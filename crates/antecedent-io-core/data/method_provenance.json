@@ -21021,12 +21021,15 @@
    "design_based.observation_recovery_estimate",
    "design_based.observation_recovery_identification",
    "propagation_chain.cyclic_evidence_joint_law",
+   "propagation_chain.declared_law_decision",
+   "propagation_chain.law_reconciliation",
    "structural.admg_conditional_transport",
    "structural.joint_z_transport_mechanism_sensitivity",
    "structural.scenario_envelope_estimate",
    "structural.transport_scenario_set",
    "structural.two_step_temporal_estimate",
-   "structural.z_transport_mechanism_sensitivity"
+   "structural.z_transport_mechanism_sensitivity",
+   "temporal.nowcast"
   ],
   "estimator": [
    "bayesian.iv_bounds.endpoint_bootstrap",

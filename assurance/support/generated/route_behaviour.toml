@@ -14188,3 +14188,68 @@ routes = [
   { route = "antecedent.mechanism_composition.provider.PreparedProviderComposition.conditional_in", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.mechanism_composition.provider.PreparedProviderComposition.counterfactual_in", stage = "evaluate", status = "supported", claim = "point_only" },
 ]
+
+[[record]]
+id = "temporal.nowcast"
+lowered = true
+refusals = [
+  { code = "unknown_variable", detail = "nowcast.unknown_series" },
+  { code = "invalid_argument", detail = "nowcast.duplicate_name" },
+  { code = "invalid_argument", detail = "nowcast.window_past_clock" },
+  { code = "invalid_argument", detail = "nowcast.values_misaligned" },
+  { code = "invalid_argument", detail = "nowcast.parameter_invalid" },
+  { code = "invalid_argument", detail = "nowcast.covariance_not_psd" },
+  { code = "execution_resource_limit", detail = "nowcast.resource_limit" },
+  { code = "cancelled_no_claim", detail = "nowcast.cancelled" },
+  { code = "invalid_argument", detail = "nowcast.artifact_invalid" },
+  { code = "invalid_argument", detail = "nowcast.artifact_refused" },
+  { code = "external_binding_mismatch", detail = "nowcast.artifact_refused" },
+  { code = "not_supported", detail = "nowcast.unit_not_supported" },
+  { code = "unknown_variable", detail = "reconciliation.unknown_series" },
+  { code = "invalid_argument", detail = "reconciliation.series_mismatch" },
+  { code = "invalid_argument", detail = "reconciliation.incoherent_structure" },
+  { code = "invalid_argument", detail = "reconciliation.covariance_not_psd" },
+]
+routes = [
+  { route = "antecedent.nowcast.PreparedNowcast.execute", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.nowcast.consume_in", stage = "replay", status = "supported", claim = "point_only" },
+  { route = "antecedent.nowcast.consume_expecting_in", stage = "replay", status = "supported", claim = "point_only" },
+  { route = "antecedent.nowcast.consume_with_identity_in", stage = "replay", status = "supported", claim = "point_only" },
+  { route = "antecedent.nowcast.consume_with_identity_expecting_in", stage = "replay", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "propagation_chain.law_reconciliation"
+lowered = true
+refusals = [
+  { code = "unknown_variable", detail = "reconciliation.unknown_series" },
+  { code = "invalid_argument", detail = "reconciliation.series_mismatch" },
+  { code = "invalid_argument", detail = "reconciliation.incoherent_structure" },
+  { code = "invalid_argument", detail = "reconciliation.covariance_not_psd" },
+  { code = "uncertainty_representation_insufficient", detail = "reconciliation.operation_undeclared" },
+  { code = "joint_law_required", detail = "reconciliation.draws_unaligned" },
+  { code = "not_supported", detail = "reconciliation.unit_not_supported" },
+]
+routes = [
+  { route = "antecedent.nowcast.reconcile_law", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.nowcast.reconcile_nowcast", stage = "evaluate", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "propagation_chain.declared_law_decision"
+lowered = true
+refusals = [
+  { code = "bridge_assumption_missing", detail = "law_demand.assumption_required" },
+  { code = "bridge_substitution_refused", detail = "law_demand.outcome_input_substitution" },
+  { code = "distribution_meaning_mismatch", detail = "law_demand.outcome_input_unmet" },
+  { code = "external_capability_missing", detail = "law_demand.operation_undeclared" },
+  { code = "distribution_meaning_mismatch", detail = "law_demand.no_artifact_meaning" },
+  { code = "quantity_semantics_mismatch", detail = "law_demand.coordinate" },
+  { code = "joint_law_required", detail = "law_demand.joint_rows_required" },
+  { code = "execution_resource_limit", detail = "law_demand.resource" },
+  { code = "decision_contract_unsatisfied", detail = "law_demand.evaluation" },
+  { code = "invalid_argument", detail = "law_demand.declaration" },
+]
+routes = [
+  { route = "antecedent.claim_decision_programs.CompiledDeclaredLawDecision.execute", stage = "evaluate", status = "supported", claim = "point_only" },
+]

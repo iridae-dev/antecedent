@@ -409,6 +409,7 @@
 #[doc(hidden)] pub fn <antecedent::StackedMechanismComposition>::fn structural_atoms(&self, evidence: alloc::vec::Vec<antecedent_design::decision_structural::AtomEvidence>) -> core::result::Result<alloc::vec::Vec<antecedent_design::decision_structural::StructuralAtom>, antecedent::MechanismCompositionRefusal>
 #[doc(hidden)] pub fn <antecedent::StudyResult>::fn estimate_mut(&mut self) -> &mut antecedent::PrimaryEstimate
 #[doc(hidden)] pub fn <antecedent::StudyResult>::fn method_records(&self) -> antecedent_io_core::method_provenance::MethodProvenanceWire
+#[doc(hidden)] pub fn <antecedent::analysis::PreparedProviderComposition>::fn interval_in(&self, contrast: &antecedent_model::compose::gaussian::MeanContrast, level: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::FirstOrderInterval, antecedent::MechanismCompositionRefusal>
 #[doc(hidden)] pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn observation_ids(&self) -> core::option::Option<&[alloc::string::String]>
 #[doc(hidden)] pub fn <antecedent::analysis::claim_decision_programs::CompiledContractDecision>::fn execute_with_evidence(&self, ctx: &antecedent_core::execution::context::ExecutionContext, evidence: core::option::Option<&antecedent_io_core::method_provenance::MethodProvenanceWire>) -> core::result::Result<antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::decision_eval::DecisionEvalError>>
 #[doc(hidden)] pub fn <antecedent::analysis::claim_decision_programs::SuppliedClaimSet>::fn adapt(self, policy: antecedent_design::decision_contract::StructuralPolicy) -> core::result::Result<antecedent_design::decision_adapters::AdaptedClaims, antecedent_design::decision_adapters::AdapterError>
@@ -416,12 +417,10 @@
 #[doc(hidden)] pub fn <antecedent::analysis::joint_panel::JointPanelError>::fn detail(&self) -> core::option::Option<&str>
 #[doc(hidden)] pub fn <antecedent::analysis::mechanism_revision::StackedDecisionPrior>::fn from_structures(labels: alloc::vec::Vec<alloc::string::String>, weights: alloc::vec::Vec<f64>, states: alloc::vec::Vec<alloc::vec::Vec<f64>>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::MechanismCompositionRefusal>
 #[doc(hidden)] pub fn <antecedent::analysis::mechanism_revision::StackedDecisionPrior>::fn weighted_rows(&self) -> (alloc::vec::Vec<f64>, alloc::vec::Vec<f64>)
-#[doc(hidden)] pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn execute_unpublished(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::result::NowcastResult, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
 #[doc(hidden)] pub fn <antecedent::analysis::recalc_temporal::TemporalSession>::fn candidate_interval_internal(&self, config: &antecedent_estimate::temporal_dependent_interval::DependentIntervalConfig, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::temporal_dependent_interval::DependentInterval, antecedent::analysis::recalc_temporal::TemporalRunError>
 #[doc(hidden)] pub fn antecedent::analysis::adaptive_choice_arrival::adaptive_choice_posterior(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, plan: &antecedent::analysis::adaptive_choice_arrival::AdaptiveChoicePlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::adaptive_choice_arrival::AdaptiveChoicePosterior, antecedent::analysis::adaptive_choice_arrival::AdaptiveChoiceReplayError>
 #[doc(hidden)] pub fn antecedent::analysis::checked_claim_composition::checked_study_claim_obligation_conflicts(parents: &[antecedent::PreparedClaimParent<'_>], operation: antecedent_contract::claim::ClaimOperation) -> alloc::vec::Vec<alloc::sync::Arc<str>>
 #[doc(hidden)] pub fn antecedent::analysis::checked_claim_composition::checked_study_claim_obligation_disagreements(parents: &[antecedent::PreparedClaimParent<'_>], operation: antecedent_contract::claim::ClaimOperation) -> alloc::vec::Vec<(alloc::sync::Arc<str>, alloc::vec::Vec<antecedent_contract::obligation::ObligationComponent>)>
-#[doc(hidden)] pub fn antecedent::analysis::claim_decision_programs::evaluate_declared_law_decision(contract: &antecedent_design::decision_contract::DecisionContract, laws: alloc::vec::Vec<antecedent_design::law_demand::NamedLaw>, plan: antecedent_design::law_carriage::DrawPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_eval::DecisionResult, antecedent_design::law_demand::LawDemandRefusal>
 #[doc(hidden)] pub fn antecedent::analysis::compiled_measurement_transport::pooled_differential_measurement() -> antecedent_io_core::unit_measurement::Measurement
 #[doc(hidden)] pub fn antecedent::analysis::discovered_transport_estimate::discovered_transport_io_failure(error: antecedent_io_core::error::IoError) -> antecedent_identify::discovered_transport::DiscoveredTransportError
 #[doc(hidden)] pub fn antecedent::analysis::discretized_composition::discretized_scm_measurement() -> antecedent_io_core::unit_measurement::Measurement
@@ -1373,6 +1372,7 @@ impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::Comp
 impl core::clone::Clone for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest
 impl core::clone::Clone for antecedent::analysis::claim_decision_programs::CompiledContractDecision
 impl core::clone::Clone for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional
+impl core::clone::Clone for antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision
 impl core::clone::Clone for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision
 impl core::clone::Clone for antecedent::analysis::claim_decision_programs::CompiledSuppliedClaimDecision
 impl core::clone::Clone for antecedent::analysis::claim_decision_programs::ContractSource
@@ -4446,6 +4446,7 @@ impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::Compil
 impl core::fmt::Debug for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest
 impl core::fmt::Debug for antecedent::analysis::claim_decision_programs::CompiledContractDecision
 impl core::fmt::Debug for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional
+impl core::fmt::Debug for antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision
 impl core::fmt::Debug for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision
 impl core::fmt::Debug for antecedent::analysis::claim_decision_programs::CompiledSuppliedClaimDecision
 impl core::fmt::Debug for antecedent::analysis::claim_decision_programs::ContractSource
@@ -6465,6 +6466,7 @@ impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::Co
 impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest [auto]
 impl core::marker::Freeze for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::marker::Freeze for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
+impl core::marker::Freeze for antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision [auto]
 impl core::marker::Freeze for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
 impl core::marker::Freeze for antecedent::analysis::claim_decision_programs::CompiledSuppliedClaimDecision [auto]
 impl core::marker::Freeze for antecedent::analysis::claim_decision_programs::ContractSource [auto]
@@ -8097,6 +8099,7 @@ impl core::marker::Send for antecedent::analysis::checked_arrival_decision::Comp
 impl core::marker::Send for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest [auto]
 impl core::marker::Send for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::marker::Send for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
+impl core::marker::Send for antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision [auto]
 impl core::marker::Send for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
 impl core::marker::Send for antecedent::analysis::claim_decision_programs::CompiledSuppliedClaimDecision [auto]
 impl core::marker::Send for antecedent::analysis::claim_decision_programs::ContractSource [auto]
@@ -10566,6 +10569,7 @@ impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::Comp
 impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest [auto]
 impl core::marker::Sync for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::marker::Sync for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
+impl core::marker::Sync for antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision [auto]
 impl core::marker::Sync for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
 impl core::marker::Sync for antecedent::analysis::claim_decision_programs::CompiledSuppliedClaimDecision [auto]
 impl core::marker::Sync for antecedent::analysis::claim_decision_programs::ContractSource [auto]
@@ -12250,6 +12254,7 @@ impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::Com
 impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest [auto]
 impl core::marker::Unpin for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::marker::Unpin for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
+impl core::marker::Unpin for antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision [auto]
 impl core::marker::Unpin for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
 impl core::marker::Unpin for antecedent::analysis::claim_decision_programs::CompiledSuppliedClaimDecision [auto]
 impl core::marker::Unpin for antecedent::analysis::claim_decision_programs::ContractSource [auto]
@@ -13923,6 +13928,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_a
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::claim_decision_programs::CompiledSuppliedClaimDecision [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::claim_decision_programs::ContractSource [auto]
@@ -15511,6 +15517,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arri
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::LongitudinalArrivalRequest [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::claim_decision_programs::CompiledContractDecision [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::claim_decision_programs::CompiledSuppliedClaimDecision [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::claim_decision_programs::ContractSource [auto]
@@ -24127,7 +24134,6 @@ pub fn <antecedent::analysis::PreparedProviderComposition>::fn closed_form(&self
 pub fn <antecedent::analysis::PreparedProviderComposition>::fn conditional_in(&self, variable: &str, operation: antecedent::analysis::ProviderLawOperation, parents: &[(&str, f64)], arguments: &[f64], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<f64>, antecedent::MechanismCompositionRefusal>
 pub fn <antecedent::analysis::PreparedProviderComposition>::fn counterfactual_in(&self, factual: &[(&str, f64)], interventions: &[(&str, f64)], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, f64)>, antecedent::MechanismCompositionRefusal>
 pub fn <antecedent::analysis::PreparedProviderComposition>::fn identity_hex(&self) -> &str
-pub fn <antecedent::analysis::PreparedProviderComposition>::fn interval_in(&self, contrast: &antecedent_model::compose::gaussian::MeanContrast, level: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::FirstOrderInterval, antecedent::MechanismCompositionRefusal>
 pub fn <antecedent::analysis::PreparedProviderComposition>::fn interventional_mean_in(&self, outcome: &str, interventions: &[(&str, f64)], n_rows: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::ProviderMonteCarloMean, antecedent::MechanismCompositionRefusal>
 pub fn <antecedent::analysis::PreparedProviderComposition>::fn into_closed_form_composition(&self) -> core::result::Result<antecedent::PreparedMechanismComposition, antecedent::MechanismCompositionRefusal>
 pub fn <antecedent::analysis::PreparedProviderComposition>::fn plan_identity_hex(&self) -> alloc::string::String
@@ -24332,6 +24338,13 @@ pub fn <antecedent::analysis::claim_decision_programs::CompiledDecisionFunctiona
 pub fn <antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision>::const fn contract(&self) -> &antecedent_design::decision_contract::DecisionContract
+pub fn <antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision>::const fn draw_plan(&self) -> antecedent_design::law_carriage::DrawPlan
+pub fn <antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::law_demand::LawDemandRefusal>>
+pub fn <antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision>::fn laws(&self) -> &[antecedent_design::law_demand::NamedLaw]
+pub fn <antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision>::const fn carrier(&self) -> &antecedent::analysis::claim_decision_programs::IdentifiedSetCarrier
 pub fn <antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision>::const fn contract(&self) -> &antecedent_design::decision_contract::admissibility::AdmissibleDecisionContract
 pub fn <antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision>::fn action_id(&self, index: usize) -> core::option::Option<&str>
@@ -25698,7 +25711,11 @@ pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn measu
 pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn report(&self) -> &antecedent_io::nonlinear_mediation_artifact::NonlinearMediationMeta
 pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn result(&self) -> &antecedent_estimate::nonlinear_mediation::NonlinearMediationEstimate
 pub fn <antecedent::analysis::nowcast::PreparedNowcast>::const fn declaration(&self) -> &antecedent_io_core::nowcast_artifact::declaration::NowcastDeclaration
-pub fn <antecedent::analysis::nowcast::PreparedNowcast>::const fn program_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::nowcast::PreparedNowcast>::const fn plan_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::result::NowcastResult, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
+pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn target_names(&self) -> &[alloc::string::String]
 pub fn <antecedent::analysis::observation_query::ConditionalLaw>::const fn law(&self) -> &antecedent_stats::result_law::ResultLaw
 pub fn <antecedent::analysis::observation_query::ConditionalLaw>::fn base_identity(&self) -> &str
@@ -27101,6 +27118,7 @@ pub fn antecedent::analysis::check_interface_connection(producer: &antecedent_co
 pub fn antecedent::analysis::checked_arrival_decision::checked_fixed_trial_arrival_expecting(active_bytes: &[u8], control_bytes: &[u8], expected_active: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_control: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_proposal: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::checked_arrival_decision::CheckedArrivalEvidence, antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
 pub fn antecedent::analysis::claim_decision_programs::compile_contract_decision(contract: antecedent_design::decision_contract::DecisionContract, source: antecedent::analysis::claim_decision_programs::ContractSource, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::claim_decision_programs::CompiledContractDecision, antecedent::CausalError>
 pub fn antecedent::analysis::claim_decision_programs::compile_decision_functional(contract: antecedent_design::decision_contract::DecisionContract, action_id: &str, functional: antecedent_design::decision_contract::DecisionFunctional, law: antecedent_io_core::distribution_artifact::DistributionArtifact, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional, antecedent::CausalError>
+pub fn antecedent::analysis::claim_decision_programs::compile_declared_law_decision(contract: antecedent_design::decision_contract::DecisionContract, laws: alloc::vec::Vec<antecedent_design::law_demand::NamedLaw>, plan: antecedent_design::law_carriage::DrawPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision, antecedent::CausalError>
 pub fn antecedent::analysis::claim_decision_programs::compile_identified_set_decision(contract: antecedent_design::decision_contract::admissibility::AdmissibleDecisionContract, carrier: antecedent::analysis::claim_decision_programs::IdentifiedSetCarrier, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision, antecedent::CausalError>
 pub fn antecedent::analysis::claim_decision_programs::compile_supplied_claim_decision(contract: antecedent_design::decision_contract::admissibility::AdmissibleDecisionContract, claims: antecedent::analysis::claim_decision_programs::SuppliedClaimSet, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::claim_decision_programs::CompiledSuppliedClaimDecision, antecedent::CausalError>
 pub fn antecedent::analysis::claim_from_artifact(bytes: &[u8], expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PropagationClaim, antecedent::analysis::JointLawPropagationRefusal>
@@ -27433,6 +27451,12 @@ pub fn antecedent::analysis::msm_sensitivity::published_msm_ate_bounds(strata: &
 pub fn antecedent::analysis::multi_level_treatment::multi_level_interval_basis(target: antecedent::analysis::multi_level_treatment::MultiLevelTargetWire, levels: usize, folds: usize, row_count: u64) -> antecedent_io_core::calibration::CalibrationBasisWire
 pub fn antecedent::analysis::multi_level_treatment::multi_level_normal_interval(effect: f64, se: f64) -> core::option::Option<(f64, f64)>
 pub fn antecedent::analysis::native_claims::native_response_coordinates(response: &antecedent_core::response::CausalResponse, schema: &antecedent_core::schema::CausalSchema, context: &antecedent::analysis::native_claims::NativeResponseContext) -> core::result::Result<alloc::vec::Vec<antecedent_contract::quantity::ScientificQuantity>, antecedent_contract::external_refusal::ExternalRefusal>
+pub fn antecedent::analysis::nowcast::consume_expecting_in(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::result::NowcastResult, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
+pub fn antecedent::analysis::nowcast::consume_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::result::NowcastResult, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
+pub fn antecedent::analysis::nowcast::consume_with_identity_expecting_in(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_identity: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::result::NowcastResult, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
+pub fn antecedent::analysis::nowcast::consume_with_identity_in(bytes: &[u8], expected_identity: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::result::NowcastResult, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
+pub fn antecedent::analysis::nowcast::reconcile_law(law: &antecedent_stats::result_law::ResultLaw, declaration: &antecedent_stats::result_law::declaration::LawDeclaration, names: &[alloc::string::String], plan: &antecedent_io_core::nowcast_artifact::declaration::ReconciliationDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::result::Reconciliation, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
+pub fn antecedent::analysis::nowcast::reconcile_nowcast(result: &antecedent_io_core::nowcast_artifact::result::NowcastResult, plan: &antecedent_io_core::nowcast_artifact::declaration::ReconciliationDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::result::Reconciliation, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
 pub fn antecedent::analysis::observation_evidence::required_bayes_factor(prior: f64, level: f64, direction: antecedent_model::observation_query::Direction, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observation_query::ObservationClaim, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn antecedent::analysis::observation_evidence::required_observations_binary_signal(prior: f64, level: f64, direction: antecedent_model::observation_query::Direction, rate_given_hypothesis: f64, rate_given_complement: f64, max_observations: u64, basis: antecedent_contract::observation_query::InferenceBasis, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observation_query::ObservationClaim, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn antecedent::analysis::observation_evidence::required_observations_conjugate(alpha: f64, beta: f64, level: f64, direction: antecedent_model::observation_query::Direction, max_observations: u64, basis: antecedent_contract::observation_query::InferenceBasis, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observation_query::ObservationClaim, antecedent::analysis::observation_query::ObservationQueryRefusal>
@@ -28883,6 +28907,8 @@ pub struct antecedent::analysis::claim_decision_programs::CompiledContractDecisi
 pub struct antecedent::analysis::claim_decision_programs::CompiledContractDecision has private fields
 pub struct antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional
 pub struct antecedent::analysis::claim_decision_programs::CompiledDecisionFunctional has private fields
+pub struct antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision
+pub struct antecedent::analysis::claim_decision_programs::CompiledDeclaredLawDecision has private fields
 pub struct antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision
 pub struct antecedent::analysis::claim_decision_programs::CompiledIdentifiedSetDecision has private fields
 pub struct antecedent::analysis::claim_decision_programs::CompiledSuppliedClaimDecision
@@ -32233,11 +32259,7 @@ pub use antecedent::analysis::nowcast::StructureRow = antecedent_io::nowcast_art
 pub use antecedent::analysis::nowcast::StructureTerm = antecedent_io::nowcast_artifact::StructureTerm
 pub use antecedent::analysis::nowcast::TargetTerm = antecedent_io::nowcast_artifact::TargetTerm
 pub use antecedent::analysis::nowcast::WindowKind = antecedent_io::nowcast_artifact::WindowKind
-pub use antecedent::analysis::nowcast::consume_expecting_in = antecedent_io::nowcast_artifact::consume_expecting_in
-pub use antecedent::analysis::nowcast::consume_in = antecedent_io::nowcast_artifact::consume_in
-pub use antecedent::analysis::nowcast::consume_with_identity_in = antecedent_io::nowcast_artifact::consume_with_identity_in
 pub use antecedent::analysis::nowcast::details = antecedent_io::nowcast_artifact::details
-pub use antecedent::analysis::nowcast::reconcile_law = antecedent_io::nowcast_artifact::reconcile_law
 pub use antecedent::analysis::observation_evidence::Direction = super::mechanism_exports::model_crate::observation_query::Direction
 pub use antecedent::analysis::observation_keys_from_ledger = antecedent::analysis::api::observation_keys_from_ledger
 pub use antecedent::analysis::observation_query::AggregateEvidence = antecedent_contract::observation_query::AggregateEvidence
@@ -32337,7 +32359,6 @@ pub use antecedent::analysis::predictive_assessment::consume_predictive_assessme
 pub use antecedent::analysis::predictive_assessment::distribution_drift = antecedent_validate::predictive_assessment::distribution_drift
 pub use antecedent::analysis::predictive_assessment::exact_expected_score = antecedent_validate::predictive_assessment::exact_expected_score
 pub use antecedent::analysis::predictive_assessment::fit_declaration_from_ledger = antecedent::analysis::api::fit_declaration_from_ledger
-pub use antecedent::analysis::predictive_assessment::forecast_law_to_result_law = antecedent_validate::predictive_assessment::forecast_law_to_result_law
 pub use antecedent::analysis::predictive_assessment::observation_keys_from_ledger = antecedent::analysis::api::observation_keys_from_ledger
 pub use antecedent::analysis::predictive_assessment::posterior_predictive_predictor = antecedent::analysis::api::posterior_predictive_predictor
 pub use antecedent::analysis::predictive_assessment::predictor_law_declaration = antecedent_validate::predictive_assessment::predictor_law_declaration
@@ -37202,6 +37223,7 @@ pub variant antecedent::planner::PlanRoute::DecisionReliabilitySelectionCorrecte
 pub variant antecedent::planner::PlanRoute::DecisionRobustVerdicts
 pub variant antecedent::planner::PlanRoute::DecisionScenarioClaims
 pub variant antecedent::planner::PlanRoute::DecisionStructuralPolicy
+pub variant antecedent::planner::PlanRoute::DeclaredLawDecision
 pub variant antecedent::planner::PlanRoute::DeclaredObservation
 pub variant antecedent::planner::PlanRoute::DeclaredScenarioCovariance
 pub variant antecedent::planner::PlanRoute::DependentMeasuredObservation
@@ -37365,6 +37387,7 @@ pub variant antecedent::planner::PlanRoute::JointZTransportSensitivityInterval
 pub variant antecedent::planner::PlanRoute::LatentClassEffects
 pub variant antecedent::planner::PlanRoute::LatentClassEffectsBayesian
 pub variant antecedent::planner::PlanRoute::LatentSoftIntervention
+pub variant antecedent::planner::PlanRoute::LawReconciliation
 pub variant antecedent::planner::PlanRoute::LearnedContinuousTrialAnalytic
 pub variant antecedent::planner::PlanRoute::LearnedContinuousTrialBayesian
 pub variant antecedent::planner::PlanRoute::LearnedContinuousTrialBootstrap
@@ -37420,6 +37443,7 @@ pub variant antecedent::planner::PlanRoute::NestedMarkovPosterior
 pub variant antecedent::planner::PlanRoute::NewPeriodRefreshBayesian
 pub variant antecedent::planner::PlanRoute::NonlinearMediationBayesian
 pub variant antecedent::planner::PlanRoute::NonlinearMediationEstimate
+pub variant antecedent::planner::PlanRoute::Nowcast
 pub variant antecedent::planner::PlanRoute::ObservationEvidenceRequirement
 pub variant antecedent::planner::PlanRoute::ObservationPosteriorUpdate
 pub variant antecedent::planner::PlanRoute::ObservationRecoveryEstimate

@@ -586,6 +586,8 @@ pub(crate) const PROPAGATION_CHAIN_DECISION_SCENARIO_CLAIMS: UnitId =
     UnitId::new("propagation_chain.decision_scenario_claims");
 pub(crate) const PROPAGATION_CHAIN_DECISION_STRUCTURAL_POLICY: UnitId =
     UnitId::new("propagation_chain.decision_structural_policy");
+pub(crate) const PROPAGATION_CHAIN_DECLARED_LAW_DECISION: UnitId =
+    UnitId::new("propagation_chain.declared_law_decision");
 pub(crate) const PROPAGATION_CHAIN_EVIDENCE_LEDGER_DEPENDENCE_RANGE: UnitId =
     UnitId::new("propagation_chain.evidence_ledger_dependence_range");
 pub(crate) const PROPAGATION_CHAIN_EVIDENCE_LEDGER_EQUAL_STUDY_GAUSSIAN: UnitId =
@@ -676,6 +678,8 @@ pub(crate) const PROPAGATION_CHAIN_JOINT_TRANSPORT_EFFECT_NODE_BUNDLE_RECOMPUTAT
 pub(crate) const PROPAGATION_CHAIN_JOINT_TRANSPORT_PREDICTIVE_NODE_DECISION_BUNDLE_RECOMPUTATION:
     UnitId =
     UnitId::new("propagation_chain.joint_transport_predictive_node_decision_bundle_recomputation");
+pub(crate) const PROPAGATION_CHAIN_LAW_RECONCILIATION: UnitId =
+    UnitId::new("propagation_chain.law_reconciliation");
 pub(crate) const PROPAGATION_CHAIN_LEDGER_POOLED_DECISION_BUNDLE_RECOMPUTATION: UnitId =
     UnitId::new("propagation_chain.ledger_pooled_decision_bundle_recomputation");
 pub(crate) const PROPAGATION_CHAIN_LOADED_JOINT_MOMENTS: UnitId =
@@ -1058,6 +1062,7 @@ pub(crate) const TEMPORAL_GENERAL_TEMPORAL_COUNTERFACTUAL: UnitId =
     UnitId::new("temporal.general_temporal_counterfactual");
 pub(crate) const TEMPORAL_NEW_PERIOD_REFRESH_BAYESIAN: UnitId =
     UnitId::new("temporal.new_period_refresh_bayesian");
+pub(crate) const TEMPORAL_NOWCAST: UnitId = UnitId::new("temporal.nowcast");
 pub(crate) const TEMPORAL_SAMPLED_TEMPORAL_PATH_TRANSPORT: UnitId =
     UnitId::new("temporal.sampled_temporal_path_transport");
 pub(crate) const TEMPORAL_SYNTHETIC_CONTROL_POINT: UnitId =

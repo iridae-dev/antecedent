@@ -313,6 +313,7 @@ units = [
   "propagation_chain.decision_robust_verdicts",
   "propagation_chain.decision_scenario_claims",
   "propagation_chain.decision_structural_policy",
+  "propagation_chain.declared_law_decision",
   "propagation_chain.evidence_ledger_dependence_range",
   "propagation_chain.evidence_ledger_equal_study_gaussian",
   "propagation_chain.evidence_ledger_hierarchical_borrowing",
@@ -357,6 +358,7 @@ units = [
   "propagation_chain.joint_scenario_attached_decision",
   "propagation_chain.joint_transport_effect_node_bundle_recomputation",
   "propagation_chain.joint_transport_predictive_node_decision_bundle_recomputation",
+  "propagation_chain.law_reconciliation",
   "propagation_chain.ledger_pooled_decision_bundle_recomputation",
   "propagation_chain.loaded_joint_moments",
   "propagation_chain.longitudinal_joint_sensitivity",
@@ -567,6 +569,7 @@ units = [
   "temporal.event_count_interval",
   "temporal.general_temporal_counterfactual",
   "temporal.new_period_refresh_bayesian",
+  "temporal.nowcast",
   "temporal.sampled_temporal_path_transport",
   "temporal.synthetic_control_point",
   "temporal.temporal_dependent_interval",
@@ -700,6 +703,7 @@ DecisionReliabilitySelectionCorrectedInterval = "propagation_chain.decision_reli
 DecisionRobustVerdicts = "propagation_chain.decision_robust_verdicts"
 DecisionScenarioClaims = "propagation_chain.decision_scenario_claims"
 DecisionStructuralPolicy = "propagation_chain.decision_structural_policy"
+DeclaredLawDecision = "propagation_chain.declared_law_decision"
 DeclaredObservation = "structural.declared_observation"
 DeclaredScenarioCovariance = "structural.declared_scenario_covariance"
 DependentMeasuredObservation = "structural.dependent_measured_observation"
@@ -854,6 +858,7 @@ JointZTransportSensitivityInterval = "structural.joint_z_transport_sensitivity_i
 LatentClassEffects = "design_based.latent_class_effects"
 LatentClassEffectsBayesian = "design_based.latent_class_effects_bayesian"
 LatentSoftIntervention = "structural.latent_soft_intervention"
+LawReconciliation = "propagation_chain.law_reconciliation"
 LearnedContinuousTrialAnalytic = "design_based.learned_continuous_trial_analytic"
 LearnedContinuousTrialBayesian = "structural.learned_continuous_trial_bayesian"
 LearnedContinuousTrialBootstrap = "design_based.learned_continuous_trial_bootstrap"
@@ -905,6 +910,7 @@ NestedMarkovPosterior = "structural.nested_markov_posterior"
 NewPeriodRefreshBayesian = "temporal.new_period_refresh_bayesian"
 NonlinearMediationBayesian = "structural.nonlinear_mediation_bayesian"
 NonlinearMediationEstimate = "structural.nonlinear_mediation_estimate"
+Nowcast = "temporal.nowcast"
 ObservationEvidenceRequirement = "structural.observation_evidence_requirement"
 ObservationPosteriorUpdate = "structural.observation_posterior_update"
 ObservationRecoveryEstimate = "design_based.observation_recovery_estimate"

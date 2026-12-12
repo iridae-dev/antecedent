@@ -662,49 +662,7 @@ removed_in = "4.0"
 [[deprecation]]
 file = "crates/antecedent-design/src/sequential_evaluation.rs"
 kind = "member"
-item = "MAX_ACTIONS"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-design/src/sequential_evaluation.rs"
-kind = "member"
-item = "MAX_ACTIONS"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-design/src/sequential_evaluation.rs"
-kind = "member"
 item = "MAX_HORIZON"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-design/src/sequential_evaluation.rs"
-kind = "member"
-item = "MAX_HORIZON"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-design/src/sequential_evaluation.rs"
-kind = "member"
-item = "MAX_HORIZON"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-design/src/sequential_evaluation.rs"
-kind = "member"
-item = "MAX_LOGGED_TRAJECTORIES"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-design/src/sequential_evaluation.rs"
-kind = "member"
-item = "MAX_LOGGED_TRAJECTORIES"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -725,34 +683,6 @@ removed_in = "4.0"
 [[deprecation]]
 file = "crates/antecedent-design/src/sequential_evaluation.rs"
 kind = "member"
-item = "MAX_MODEL_WORK"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-design/src/sequential_evaluation.rs"
-kind = "member"
-item = "MAX_MODEL_WORK"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-design/src/sequential_evaluation.rs"
-kind = "member"
-item = "MAX_POLICY_ENTRIES"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-design/src/sequential_evaluation.rs"
-kind = "member"
-item = "MAX_POLICY_ENTRIES"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-design/src/sequential_evaluation.rs"
-kind = "member"
 item = "MAX_POLICY_ENTRIES"
 since = "3.1.0"
 removed_in = "4.0"
@@ -761,34 +691,6 @@ removed_in = "4.0"
 file = "crates/antecedent-design/src/sequential_evaluation.rs"
 kind = "member"
 item = "MAX_ROLLOUTS"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-design/src/sequential_evaluation.rs"
-kind = "member"
-item = "MAX_ROLLOUTS"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-design/src/sequential_evaluation.rs"
-kind = "member"
-item = "MAX_ROLLOUTS"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-design/src/sequential_evaluation.rs"
-kind = "member"
-item = "MAX_STATES"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-design/src/sequential_evaluation.rs"
-kind = "member"
-item = "MAX_STATES"
 since = "3.1.0"
 removed_in = "4.0"
 
@@ -3176,34 +3078,6 @@ removed_in = "4.0"
 file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
 kind = "member"
 item = "MAX_BINS"
-since = "3.2.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
-kind = "member"
-item = "MAX_BINS"
-since = "3.2.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
-kind = "member"
-item = "MAX_BINS"
-since = "3.2.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
-kind = "member"
-item = "MAX_INTERVAL_LEVELS"
-since = "3.2.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
-kind = "member"
-item = "MAX_INTERVAL_LEVELS"
 since = "3.2.0"
 removed_in = "4.0"
 
@@ -6869,42 +6743,6 @@ removed_in = "4.0"
 file = "python/antecedent/predictive_assessment.py"
 kind = "python"
 item = "calibration"
-scope = "Diagnostics"
-replacement = "measurement"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "python/antecedent/predictive_assessment.py"
-kind = "python"
-item = "calibration"
-scope = "Diagnostics"
-replacement = "measurement"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "python/antecedent/predictive_assessment.py"
-kind = "python"
-item = "calibration"
-scope = "DistributionDrift"
-replacement = "measurement"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "python/antecedent/predictive_assessment.py"
-kind = "python"
-item = "calibration"
-scope = "DistributionDrift"
-replacement = "measurement"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "python/antecedent/predictive_assessment.py"
-kind = "python"
-item = "calibration"
 scope = "DistributionDrift"
 replacement = "measurement"
 since = "3.1.0"
@@ -6923,60 +6761,6 @@ removed_in = "4.0"
 file = "python/antecedent/predictive_assessment.py"
 kind = "python"
 item = "calibration"
-scope = "ScoreDifference"
-replacement = "measurement"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "python/antecedent/predictive_assessment.py"
-kind = "python"
-item = "calibration"
-scope = "ScoreDifference"
-replacement = "measurement"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "python/antecedent/predictive_assessment.py"
-kind = "python"
-item = "calibration"
-scope = "ScoreInterval"
-replacement = "measurement"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "python/antecedent/predictive_assessment.py"
-kind = "python"
-item = "calibration"
-scope = "ScoreInterval"
-replacement = "measurement"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "python/antecedent/predictive_assessment.py"
-kind = "python"
-item = "calibration"
-scope = "ScoreInterval"
-replacement = "measurement"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "python/antecedent/predictive_assessment.py"
-kind = "python"
-item = "calibration_sha"
-scope = "ScoreInterval"
-replacement = "measurement"
-since = "3.1.0"
-removed_in = "4.0"
-
-[[deprecation]]
-file = "python/antecedent/predictive_assessment.py"
-kind = "python"
-item = "calibration_sha"
 scope = "ScoreInterval"
 replacement = "measurement"
 since = "3.1.0"

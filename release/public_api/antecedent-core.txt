@@ -10051,6 +10051,7 @@ pub const antecedent_core::reason_details::nowcast::COVARIANCE_NOT_PSD: &str
 pub const antecedent_core::reason_details::nowcast::DUPLICATE_NAME: &str
 pub const antecedent_core::reason_details::nowcast::PARAMETER_INVALID: &str
 pub const antecedent_core::reason_details::nowcast::RESOURCE_LIMIT: &str
+pub const antecedent_core::reason_details::nowcast::UNIT_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::nowcast::UNKNOWN_SERIES: &str
 pub const antecedent_core::reason_details::nowcast::VALUES_MISALIGNED: &str
 pub const antecedent_core::reason_details::nowcast::WINDOW_PAST_CLOCK: &str
@@ -10785,6 +10786,7 @@ pub const antecedent_core::reason_details::reconciliation::DRAWS_UNALIGNED: &str
 pub const antecedent_core::reason_details::reconciliation::INCOHERENT_STRUCTURE: &str
 pub const antecedent_core::reason_details::reconciliation::OPERATION_UNDECLARED: &str
 pub const antecedent_core::reason_details::reconciliation::SERIES_MISMATCH: &str
+pub const antecedent_core::reason_details::reconciliation::UNIT_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::reconciliation::UNKNOWN_SERIES: &str
 pub const antecedent_core::reason_details::recovery::BOUNDS_EXCEEDED: &str
 pub const antecedent_core::reason_details::recovery::BUDGET: &str

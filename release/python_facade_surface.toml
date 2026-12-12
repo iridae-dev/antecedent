@@ -508,6 +508,42 @@ status = "internal"
 reason = "The compiled plan is not held between calls in Python: antecedent.nowcast.nowcast compiles the declaration and runs it, and antecedent.nowcast.consume_nowcast_artifact recompiles and replays a stored result."
 
 [[entry]]
+rust = "antecedent::analysis::nowcast::consume_expecting_in"
+kind = "fn"
+status = "missing"
+reason = "No Python entry calls it: only Rust tests do."
+
+[[entry]]
+rust = "antecedent::analysis::nowcast::consume_in"
+kind = "fn"
+status = "bound"
+python = "native:python/src/nowcast_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::nowcast::consume_with_identity_expecting_in"
+kind = "fn"
+status = "missing"
+reason = "No Python entry calls it: only Rust tests do."
+
+[[entry]]
+rust = "antecedent::analysis::nowcast::consume_with_identity_in"
+kind = "fn"
+status = "bound"
+python = "native:python/src/nowcast_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::nowcast::reconcile_law"
+kind = "fn"
+status = "missing"
+reason = "No Python entry calls it: only Rust tests do."
+
+[[entry]]
+rust = "antecedent::analysis::nowcast::reconcile_nowcast"
+kind = "fn"
+status = "bound"
+python = "native:python/src/nowcast_api.rs"
+
+[[entry]]
 rust = "antecedent::analysis::posterior_point::categorical_treatment"
 kind = "fn"
 status = "missing"
@@ -4918,6 +4954,12 @@ rust = "antecedent::analysis::claim_decision_programs::compile_contract_decision
 kind = "fn"
 status = "bound"
 python = "native:python/src/decision_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::claim_decision_programs::compile_declared_law_decision"
+kind = "fn"
+status = "missing"
+reason = "A compiled-program entry with no Python entry of its own yet: Python has no declared-law decision call, and the compiled program computes nothing outside the compiler."
 
 [[entry]]
 rust = "antecedent::analysis::claim_decision_programs::compile_decision_functional"

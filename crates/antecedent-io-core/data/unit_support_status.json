@@ -3800,6 +3800,14 @@
       "candidate": true
     },
     {
+      "id": "propagation_chain.declared_law_decision",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
+      ],
+      "candidate": true
+    },
+    {
       "id": "propagation_chain.evidence_ledger_dependence_range",
       "status": "not_supported",
       "missing_evidence": [
@@ -4148,6 +4156,14 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: propagation_chain.joint_transport_predictive_node_decision_bundle_recomputation: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "propagation_chain.law_reconciliation",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
       ],
       "candidate": true
     },
@@ -5828,6 +5844,14 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: temporal.new_period_refresh_bayesian: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "temporal.nowcast",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
       ],
       "candidate": true
     },
@@ -8092,6 +8116,7 @@
     "capability:propagation_chain.decision_robust_verdicts": "flagged",
     "capability:propagation_chain.decision_scenario_claims": "flagged",
     "capability:propagation_chain.decision_structural_policy": "flagged",
+    "capability:propagation_chain.declared_law_decision": "owed",
     "capability:propagation_chain.evidence_ledger_dependence_range": "flagged",
     "capability:propagation_chain.evidence_ledger_equal_study_gaussian": "flagged",
     "capability:propagation_chain.evidence_ledger_hierarchical_borrowing": "flagged",
@@ -8132,6 +8157,7 @@
     "capability:propagation_chain.joint_law_transported_spread": "flagged",
     "capability:propagation_chain.joint_outcome_bridge": "flagged",
     "capability:propagation_chain.joint_scenario_attached_decision": "flagged",
+    "capability:propagation_chain.law_reconciliation": "owed",
     "capability:propagation_chain.loaded_joint_moments": "flagged",
     "capability:propagation_chain.longitudinal_joint_sensitivity": "flagged",
     "capability:propagation_chain.mapped_posterior_transfer": "flagged",
@@ -8336,6 +8362,7 @@
     "capability:temporal.event_count_interval": "owed",
     "capability:temporal.general_temporal_counterfactual": "flagged",
     "capability:temporal.new_period_refresh_bayesian": "flagged",
+    "capability:temporal.nowcast": "owed",
     "capability:temporal.sampled_temporal_path_transport": "flagged",
     "capability:temporal.synthetic_control_point": "flagged",
     "capability:temporal.temporal_dependent_interval": "flagged",

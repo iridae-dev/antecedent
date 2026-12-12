@@ -102,6 +102,10 @@
 #[doc(hidden)] pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifact>::fn from_meta(meta: &antecedent_io_core::interface_contract_artifact::InterfaceContractMeta, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::interface_contract_artifact::InterfaceContractArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifact>::fn meta_to_bytes(meta: &antecedent_io_core::interface_contract_artifact::InterfaceContractMeta, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::interface_contract_artifact::InterfaceContractArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::interface_contract_artifact::InterfaceContractMeta)
+#[doc(hidden)] pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn replay_in(&self, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+#[doc(hidden)] pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn reconcile(&self, plan: &antecedent_io_core::nowcast_artifact::ReconciliationDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::Reconciliation, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+#[doc(hidden)] pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn set_measurement_unit(&mut self, unit: core::option::Option<(&str, &str)>)
+#[doc(hidden)] pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::fn set_measurement_unit(&mut self, unit: core::option::Option<(&str, &str)>)
 #[doc(hidden)] pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn execute_kernel(problem: antecedent_io_core::pag_identification::PagIdentificationProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::pag_identification::PagReplayError>
 #[doc(hidden)] pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn execute_retaining_stop_kernel(problem: antecedent_io_core::pag_identification::PagIdentificationProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::pag_identification::PagReplayError>
 #[doc(hidden)] pub fn <antecedent_io_core::patient_surrogate::PatientSurrogateRequest>::fn evaluate_kernel(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::patient_surrogate::PatientSurrogateResult, antecedent_io_core::patient_surrogate::PatientSurrogateError>
@@ -147,6 +151,10 @@
 #[doc(hidden)] pub fn antecedent_io_core::identity::temporal_observation_binding_matches(binding: &serde_json::value::Value, periods: usize, subject_ids: &[alloc::string::String], censoring_probabilities: &[f64], outcome_observed: &[bool], observation_history: &[bool]) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::identity::temporal_sequential_binding_matches(declaration: &serde_json::value::Value, outcome: &str, first_treatment: &str, second_treatment: &str, baseline: &[&str], intermediate: &[&str]) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::identity::temporal_survival_binding_matches(declaration: &serde_json::value::Value, duration: &str, event: &str, treatment: &str, tau: f64, delayed_entry: bool) -> bool
+#[doc(hidden)] pub fn antecedent_io_core::nowcast_artifact::consume_expecting_in(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+#[doc(hidden)] pub fn antecedent_io_core::nowcast_artifact::consume_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+#[doc(hidden)] pub fn antecedent_io_core::nowcast_artifact::consume_with_identity_in(bytes: &[u8], expected_identity: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+#[doc(hidden)] pub fn antecedent_io_core::nowcast_artifact::reconcile_law(law: &antecedent_stats::result_law::ResultLaw, declaration: &antecedent_stats::result_law::declaration::LawDeclaration, names: &[alloc::string::String], plan: &antecedent_io_core::nowcast_artifact::ReconciliationDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::Reconciliation, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 #[doc(hidden)] pub fn antecedent_io_core::observation_query_artifact::bayes_factor_range_status(factor: f64) -> &'static str
 #[doc(hidden)] pub fn antecedent_io_core::recalc_receipt_artifact::decode_parts(bytes: &[u8]) -> core::result::Result<antecedent_io_core::recalc_receipt_artifact::RecalcReceiptMeta, antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError>
 #[doc(hidden)] pub mod antecedent_io_core::unit_support
@@ -2722,6 +2730,7 @@ impl core::convert::From<antecedent_io_core::IoError> for antecedent_io_core::cr
 impl core::convert::From<antecedent_io_core::IoError> for antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifactError
 impl core::convert::From<antecedent_io_core::IoError> for antecedent_io_core::frozen_scores_artifact::FrozenScoresArtifactError
 impl core::convert::From<antecedent_io_core::IoError> for antecedent_io_core::interface_contract_artifact::InterfaceContractArtifactError
+impl core::convert::From<antecedent_io_core::IoError> for antecedent_io_core::nowcast_artifact::NowcastRefusal
 impl core::convert::From<antecedent_io_core::IoError> for antecedent_io_core::pag_identification::PagReplayError
 impl core::convert::From<antecedent_io_core::IoError> for antecedent_io_core::patient_surrogate::PatientSurrogateError
 impl core::convert::From<antecedent_io_core::IoError> for antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError
@@ -18156,7 +18165,6 @@ pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn decode_in
 pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn encode(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn expected_seal(&self) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn of_result(result: &antecedent_io_core::nowcast_artifact::NowcastResult) -> core::result::Result<Self, antecedent_io_core::IoError>
-pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn replay_in(&self, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 pub fn <antecedent_io_core::nowcast_artifact::NowcastRefusal>::fn code(&self) -> &'static str
 pub fn <antecedent_io_core::nowcast_artifact::NowcastRefusal>::fn details(&self) -> alloc::vec::Vec<&str>
 pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::const fn declaration(&self) -> &antecedent_stats::result_law::declaration::LawDeclaration
@@ -18177,9 +18185,9 @@ pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn filtered_means(
 pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn inconsistent_scalars(&self) -> &[antecedent_io_core::nowcast_artifact::InconsistentScalar]
 pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn law(&self) -> antecedent_stats::result_law::ResultLaw
 pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn mean(&self) -> &[f64]
+pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn n_inconsistent(&self) -> usize
 pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn names(&self) -> &[alloc::string::String]
-pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn reconcile(&self, plan: &antecedent_io_core::nowcast_artifact::ReconciliationDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::Reconciliation, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn smoothed_means(&self) -> core::option::Option<&[f64]>
 pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn to_wire(&self) -> antecedent_io_core::nowcast_artifact::NowcastResultWire
 pub fn <antecedent_io_core::nowcast_artifact::NowcastTarget>::fn name(&self) -> &str
@@ -18195,6 +18203,7 @@ pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn source_l
 pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn structure_identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::fn bottom_names(&self) -> &[alloc::string::String]
 pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::fn law(&self) -> antecedent_stats::result_law::ResultLaw
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::fn n_draws(&self) -> usize
 pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::fn row_names(&self) -> &[alloc::string::String]
 pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::fn to_wire(&self) -> antecedent_io_core::nowcast_artifact::ReconciliationResultWire
@@ -18887,10 +18896,6 @@ pub fn antecedent_io_core::method_provenance::route_provenance(components: &[(an
 pub fn antecedent_io_core::migrate::migrate_artifact(artifact: antecedent_io_core::EncodedArtifact) -> core::result::Result<antecedent_io_core::EncodedArtifact, antecedent_io_core::IoError>
 pub fn antecedent_io_core::migrate::read_and_migrate<R: std::io::Read>(r: R) -> core::result::Result<antecedent_io_core::EncodedArtifact, antecedent_io_core::IoError>
 pub fn antecedent_io_core::nowcast_artifact::compile(declaration: &antecedent_io_core::nowcast_artifact::NowcastDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::CompiledNowcast, antecedent_io_core::nowcast_artifact::NowcastRefusal>
-pub fn antecedent_io_core::nowcast_artifact::consume_expecting_in(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
-pub fn antecedent_io_core::nowcast_artifact::consume_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
-pub fn antecedent_io_core::nowcast_artifact::consume_with_identity_in(bytes: &[u8], expected_identity: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
-pub fn antecedent_io_core::nowcast_artifact::reconcile_law(law: &antecedent_stats::result_law::ResultLaw, declaration: &antecedent_stats::result_law::declaration::LawDeclaration, names: &[alloc::string::String], plan: &antecedent_io_core::nowcast_artifact::ReconciliationDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::Reconciliation, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 pub fn antecedent_io_core::observation_query_artifact::check_query_bounds(query: &antecedent_io_core::ObservationQueryWire) -> core::result::Result<(), antecedent_io_core::ObservationQueryArtifactError>
 pub fn antecedent_io_core::observation_query_artifact::observation_query_identity(premises: core::option::Option<&antecedent_io_core::MechanismCompositionPremisesWire>, query: &antecedent_io_core::ObservationQueryWire, inference_basis: &str) -> core::result::Result<alloc::string::String, antecedent_io_core::IoError>
 pub fn antecedent_io_core::observation_query_artifact::query_error_refusals(error: &antecedent_model::observation_query::ObservationQueryError) -> alloc::vec::Vec<antecedent_contract::external_refusal::ExternalRefusal>
