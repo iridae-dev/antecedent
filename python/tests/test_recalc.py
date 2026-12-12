@@ -668,6 +668,29 @@ def test_a_receipt_over_the_execution_byte_ceiling_is_a_resource_refusal() -> No
         require_success(RecalcReceipt.consume(blob[: len(blob) // 2]))
 
 
+def test_a_receipt_the_memory_limit_cannot_hold_while_it_decodes_is_a_resource_refusal() -> None:
+    from antecedent.errors import CausalResourceError
+    from antecedent.execution import ResourceLimits
+
+    out = require_success(RecalcSession().execute(request(), execution=Execution(seed=SEED)))
+    blob = bytes(out.receipt.export())
+    # The byte ceiling admits the receipt; the decode holds its bytes and their parsed form
+    # (at least four times the encoded size) against the limit, which cannot hold them.
+    limit = 3 * len(blob)
+    with pytest.raises(CausalResourceError) as caught:
+        require_success(
+            RecalcReceipt.consume(
+                blob, execution=Execution(seed=SEED, limits=ResourceLimits(memory_bytes=limit))
+            )
+        )
+    assert caught.value.reason_code == "execution_resource_limit"
+    assert caught.value.detail == "recalc_receipt.limits_exceeded"
+    roomy = Execution(seed=SEED, limits=ResourceLimits(memory_bytes=64 * len(blob)))
+    assert require_success(RecalcReceipt.consume(blob, execution=roomy)).identity == (
+        out.receipt.identity
+    )
+
+
 def test_the_plan_explains_each_status_with_its_determining_dependency() -> None:
     base = request()
     session = RecalcSession()

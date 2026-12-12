@@ -2884,6 +2884,7 @@ class observation_query:  # noqa: N801
     REGIME_MISMATCH: Final = "observation_query.regime_mismatch"
     REPEATED_SLOT: Final = "observation_query.repeated_slot"
     REQUEST_UNSUPPORTED: Final = "observation_query.request_unsupported"
+    RETAINED_ARTIFACT_MISMATCH: Final = "observation_query.retained_artifact_mismatch"
     UNKNOWN_LEVEL: Final = "observation_query.unknown_level"
     UNKNOWN_QUANTITY: Final = "observation_query.unknown_quantity"
     UNKNOWN_VARIABLE: Final = "observation_query.unknown_variable"
@@ -7027,6 +7028,7 @@ ALL: Final[tuple[str, ...]] = (
     "observation_query.regime_mismatch",
     "observation_query.repeated_slot",
     "observation_query.request_unsupported",
+    "observation_query.retained_artifact_mismatch",
     "observation_query.unknown_level",
     "observation_query.unknown_quantity",
     "observation_query.unknown_variable",
@@ -10758,6 +10760,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "observation_query.regime_mismatch": ("measurement_binding_mismatch",),
     "observation_query.repeated_slot": ("invalid_argument",),
     "observation_query.request_unsupported": ("route_not_supported",),
+    "observation_query.retained_artifact_mismatch": ("external_binding_mismatch",),
     "observation_query.unknown_level": ("invalid_argument",),
     "observation_query.unknown_quantity": ("invalid_argument",),
     "observation_query.unknown_variable": ("unknown_variable",),

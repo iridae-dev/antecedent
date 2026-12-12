@@ -244,10 +244,22 @@ fn consume_recalc_receipt(
     expected_identity: Option<String>,
 ) -> PyResult<ConsumePayload> {
     // Built on the calling thread: the explicit execution policy is thread-local.
-    let ceiling = antecedent::io::artifact_admission::artifact_byte_ceiling(
-        &crate::execution_api::context(0),
-    );
+    let ctx = crate::execution_api::context(0);
+    let ceiling = antecedent::io::artifact_admission::artifact_byte_ceiling(&ctx);
     detach_catch(py, move || {
+        // The decode holds the encoded bytes and their declared uncompressed size against the
+        // context's memory limit; a context that cannot admit them is the registered
+        // `execution_resource_limit` refusal.
+        let _lease = match antecedent::io::artifact_admission::admit_artifact(&ctx, artifact) {
+            Ok(lease) => lease,
+            Err(_) => {
+                let limit = RecalcReceiptArtifactError::LimitsExceeded("receipt bytes");
+                return match consume_refusal(&limit) {
+                    Some(json) => Ok((None, Some(json))),
+                    None => Err(crate::serialization_err(limit.to_string())),
+                };
+            }
+        };
         match RecalcReceiptArtifact::from_bytes_within(
             artifact,
             expected_identity.as_deref(),

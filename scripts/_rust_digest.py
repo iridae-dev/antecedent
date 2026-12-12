@@ -62,8 +62,12 @@ class Pin(str):
     def __eq__(self, other: object) -> bool:
         _VISITED.add(self.key)
         if _ADOPT is not None and isinstance(other, str) and self.key.startswith(_ADOPT):
-            if not str.__eq__(self, other):
-                _ADOPTED[self.key] = str(other)
+            if str.__eq__(self, other):
+                return True
+            if other in _sibling_digests(self.key):
+                # The text is another reviewed text of this audit: it is not this pin's text.
+                return False
+            _ADOPTED[self.key] = str(other)
             return True
         return str.__eq__(self, other)
 
@@ -74,6 +78,15 @@ class Pin(str):
 
 
 _TABLE: dict[str, str] | None = None
+
+
+def _sibling_digests(key: str) -> frozenset[str]:
+    """The digests the other pins of `key`'s audit hold."""
+    global _TABLE
+    if _TABLE is None:
+        _TABLE = load_table()
+    audit = key.partition(".")[0] + "."
+    return frozenset(v for k, v in _TABLE.items() if k != key and k.startswith(audit))
 
 
 def pin(key: str) -> Pin:

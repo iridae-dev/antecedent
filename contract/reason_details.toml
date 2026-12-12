@@ -22013,3 +22013,9 @@ id = "reconciliation.unit_not_supported"
 family = "reconciliation"
 codes = ["not_supported"]
 meaning = "A compiled reconciliation runs while the support unit of its route is not supported (release build, once the unit's gate is on); the compiler refuses before the kernel runs."
+
+[[detail]]
+id = "observation_query.retained_artifact_mismatch"
+family = "observation_query"
+codes = ["external_binding_mismatch"]
+meaning = "Bytes offered for consumption are not the observation-query artifact the consumer retained, so nothing is read from them."

@@ -405,11 +405,8 @@ impl ResultLaw {
     /// # Errors
     /// [`ResultLawError::UndeclaredOperation`] for the product form; shape, admission and
     /// cancellation errors from the form.
-    #[allow(
-        dead_code,
-        reason = "the algebra of a declared law has no caller outside the crate's own tests until a compiled route reads it"
-    )]
-    pub(crate) fn linear_map(
+    #[doc(hidden)]
+    pub fn linear_map(
         &self,
         a: &[f64],
         m: usize,
@@ -433,11 +430,8 @@ impl ResultLaw {
     /// # Errors
     /// [`ResultLawError::UndeclaredOperation`] for the scalar forms;
     /// [`ResultLawError::Shape`] for no indices or an index outside the dimension.
-    #[allow(
-        dead_code,
-        reason = "the algebra of a declared law has no caller outside the crate's own tests until a compiled route reads it"
-    )]
-    pub(crate) fn marginalise(
+    #[doc(hidden)]
+    pub fn marginalise(
         &self,
         indices: &[usize],
         ctx: &ExecutionContext,
@@ -463,11 +457,8 @@ impl ResultLaw {
     /// # Errors
     /// [`ResultLawError::UndeclaredOperation`] unless `self` is a table;
     /// [`ResultLawError::Shape`] when `other` is not a table.
-    #[allow(
-        dead_code,
-        reason = "the algebra of a declared law has no caller outside the crate's own tests until a compiled route reads it"
-    )]
-    pub(crate) fn independent_sum(
+    #[doc(hidden)]
+    pub fn independent_sum(
         &self,
         other: &Self,
         independence: &Independence,

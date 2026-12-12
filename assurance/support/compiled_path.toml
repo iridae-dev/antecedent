@@ -6298,7 +6298,7 @@ witness = "publication.finish("
 path = "antecedent::analysis::observation_query::JointMeasuredObservationPlan::consume"
 source = "crates/antecedent/src/analysis/observation_query.rs"
 disposition = "consumer"
-witness = "ObservationClaim::from_artifact(bytes, None, ctx)?"
+witness = "ObservationClaim::from_artifact(bytes, None, &scoped)?"
 
 [[rust_result]]
 path = "antecedent::analysis::cyclic::ExecutedCyclicFamily::prepare_recovered_worlds"

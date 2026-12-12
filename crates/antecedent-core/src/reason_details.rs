@@ -2142,6 +2142,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "observation_query.regime_mismatch",
     "observation_query.repeated_slot",
     "observation_query.request_unsupported",
+    "observation_query.retained_artifact_mismatch",
     "observation_query.unknown_level",
     "observation_query.unknown_quantity",
     "observation_query.unknown_variable",
@@ -5814,6 +5815,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("observation_query.regime_mismatch", &["measurement_binding_mismatch"]),
     ("observation_query.repeated_slot", &["invalid_argument"]),
     ("observation_query.request_unsupported", &["route_not_supported"]),
+    ("observation_query.retained_artifact_mismatch", &["external_binding_mismatch"]),
     ("observation_query.unknown_level", &["invalid_argument"]),
     ("observation_query.unknown_quantity", &["invalid_argument"]),
     ("observation_query.unknown_variable", &["unknown_variable"]),
@@ -12395,6 +12397,8 @@ pub mod observation_query {
     pub const REPEATED_SLOT: &str = "observation_query.repeated_slot";
     /// Detail `observation_query.request_unsupported`.
     pub const REQUEST_UNSUPPORTED: &str = "observation_query.request_unsupported";
+    /// Detail `observation_query.retained_artifact_mismatch`.
+    pub const RETAINED_ARTIFACT_MISMATCH: &str = "observation_query.retained_artifact_mismatch";
     /// Detail `observation_query.unknown_level`.
     pub const UNKNOWN_LEVEL: &str = "observation_query.unknown_level";
     /// Detail `observation_query.unknown_quantity`.

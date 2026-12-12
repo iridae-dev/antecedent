@@ -29,6 +29,7 @@ import pytest
 from antecedent import _reason_details as reason_details
 from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent import evidence_ledger as el
+from antecedent import conformal_interval as ci
 from antecedent import predictive_assessment as pa
 from antecedent.errors import (
     CausalResourceError,
@@ -1108,3 +1109,136 @@ def test_a_fresh_process_rescores_the_artifact_against_the_retained_identity(tmp
     )
     assert refusal.returncode != 0
     assert "wrong_contract" in refusal.stderr
+
+
+# --------------------------------------------------------------------------- assessment scope
+
+SCOPE_TARGET = pa.Target("outcome", "cohort", "units")
+SPLIT_OUTCOMES = [1.0, -2.0, 3.0, -4.0, 5.0, -6.0, 7.0, -8.0, 9.0]
+
+
+def scope_predictor(name, laws) -> pa.Predictor:
+    return pa.Predictor(name, laws, SCOPE_TARGET, fit=pa.FitDeclaration.not_fitted())
+
+
+def scope_split(model="m", **changes):
+    fields = {
+        "calibration": scope_predictor(model, [pa.Gaussian(0.0, 1.0)] * 9),
+        "observations": pa.Observations(
+            SCOPE_TARGET, pa.keys("calibration", range(9)), "real", SPLIT_OUTCOMES
+        ),
+        "test": scope_predictor(model, [pa.Gaussian(10.0, 1.0)]),
+        "method": ci.Split(),
+        "alpha": 0.2,
+    }
+    fields.update(changes)
+    return ci.conformal_interval(
+        fields.pop("calibration"), fields.pop("observations"), fields.pop("test"), **fields
+    )
+
+
+def refused_conformal(call) -> ci.ConformalIntervalRefusal:
+    with pytest.raises(ci.ConformalIntervalRefusal) as caught:
+        call()
+    assert_registered_refusal(caught.value)
+    return caught.value
+
+
+
+def scope_assessment(model="m") -> pa.PredictiveAssessment:
+    laws = [pa.Gaussian(0.0, 1.0)] * 4
+    observations = pa.Observations(
+        SCOPE_TARGET, pa.keys("assessed", range(4)), "real", [0.0, 0.25, 0.5, 0.75]
+    )
+    return pa.assess(
+        observations,
+        [scope_predictor(model, laws)],
+        pa.ValidationDesign.held_out_split(),
+        scores=("crps",),
+        dependence=pa.Dependence.iid(),
+    )
+
+
+def test_an_assessment_is_attested_for_its_own_law_and_leaves_the_standing_alone():
+    scored = scope_assessment()
+    own = scope_split(assessment=scored, assessment_predictor="m")
+    attested = own.assessment
+    assert attested.predictor == "m" and attested.scores == ("crps",)
+    assert attested.assessment_digest and attested.record_digest == scored.scope().digest
+    assert own.standing == "not_measured"
+    # The same interval without the assessment is the same interval.
+    assert own.identity == scope_split().identity
+    assert own.intervals == scope_split().intervals
+
+
+def test_an_assessment_is_rejected_for_another_law_population_or_horizon():
+    scored = scope_assessment()
+    error = refused_conformal(lambda: scope_split(model="other_model", assessment=scored, assessment_predictor="m"))
+    assert error.reason_code == "quantity_semantics_mismatch"
+    assert error.detail == reason_details.predictive_assessment.SCOPE_LAW_MISMATCH
+    error = refused_conformal(
+        lambda: scope_split(
+            target=pa.Target("outcome", "sub-cohort", "units"),
+            assessment=scored,
+            assessment_predictor="m",
+        )
+    )
+    assert error.detail == reason_details.predictive_assessment.SCOPE_POPULATION_MISMATCH
+    error = refused_conformal(
+        lambda: scope_split(
+            target=pa.Target("outcome", "cohort", "units", horizon_steps=2),
+            assessment=scored,
+            assessment_predictor="m",
+        )
+    )
+    assert error.detail == reason_details.predictive_assessment.SCOPE_HORIZON_MISMATCH
+    with pytest.raises(CausalValueError):
+        scope_split(assessment=scored)
+
+
+def test_the_scope_of_an_assessment_names_its_laws_target_and_scores():
+    scored = scope_assessment()
+    scope = scored.scope()
+    assert scope.bound and len(scope.digest) == 64
+    entry = scope.predictor("m")
+    assert entry.target == SCOPE_TARGET and entry.scores == ("crps",)
+    assert entry.dependence == "iid" and len(entry.law_identity) == 64
+    # The law the interval is calibrated on is the law assessed, so the attestation agrees.
+    interval = scope_split()
+    assert entry.law_identity == interval.law_identity
+    again = scored.attest("m", interval.law_identity, SCOPE_TARGET, score="crps")
+    assert again == entry
+    wrong_score = refused_assessment(
+        lambda: scored.attest("m", interval.law_identity, SCOPE_TARGET, score="brier")
+    )
+    assert wrong_score.detail == reason_details.predictive_assessment.SCOPE_SCORE_MISMATCH
+    other_quantity = refused_assessment(
+        lambda: scored.attest(
+            "m", interval.law_identity, pa.Target("other", "cohort", "units")
+        )
+    )
+    assert other_quantity.detail == reason_details.predictive_assessment.SCOPE_QUANTITY_MISMATCH
+
+
+def refused_assessment(call) -> pa.PredictiveAssessmentRefusal:
+    with pytest.raises(pa.PredictiveAssessmentRefusal) as caught:
+        call()
+    assert_registered_refusal(caught.value)
+    return caught.value
+
+
+def test_a_consumed_assessment_keeps_its_scope_and_binds_only_to_the_retained_digest():
+    scored = scope_assessment()
+    consumed = pa.consume_predictive_assessment_artifact(bytes(scored.export()), scored.identity)
+    # The artifact stores its scope under the seal: the consumed assessment names the same
+    # scope and attests for exactly that use.
+    assert consumed.scope().bound
+    assert consumed.scope().digest == scored.scope().digest
+    assert scope_split(assessment=consumed, assessment_predictor="m").assessment is not None
+
+    # Only the digest the producer retained binds; another digest does not.
+    wrong = refused_assessment(lambda: consumed.bind_scope("not-a-scope-digest"))
+    assert wrong.detail == reason_details.predictive_assessment.SCOPE_LAW_MISMATCH
+    bound = consumed.bind_scope(scored.scope().digest)
+    assert bound.scope().bound
+    assert scope_split(assessment=bound, assessment_predictor="m").assessment is not None

@@ -40,7 +40,7 @@ class DeclaredQueryExecutionTests(unittest.TestCase):
 
         def shifted(root, source, name):
             body = _local_function(root, source, name)
-            if name == "seal_compiled":
+            if name == "observation_family":
                 body = body.replace("ProgramCell::ObservationPosteriorUpdate", "ProgramCell::DeclaredObservation")
             return body
 
