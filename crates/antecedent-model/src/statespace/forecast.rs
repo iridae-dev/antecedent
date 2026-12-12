@@ -20,8 +20,9 @@ use antecedent_core::identity::{CanonicalWriter, SemanticDigest};
 use antecedent_core::{CausalRng, ExecutionContext, mix64};
 use antecedent_kernels::standard_normal;
 use antecedent_stats::result_law::{
-    AlignmentKey, DrawsLaw, GaussianLaw, LawDeclaration, NormalityBasis, ProviderSource,
-    QuantityCoordinates, ResultLaw,
+    AlignmentKey, Basis, ColumnCoordinate, Coordinates, DeclarationError, DrawsLaw, GaussianLaw,
+    LawDeclaration, LawEvidence, LawParts, NormalityBasis, ProviderSource, QuantityCoordinates,
+    Reading, Regime, ResultLaw, Subject,
 };
 
 use super::budget::{admit, f64_bytes, forward_work, quote, tape_bytes};
@@ -41,19 +42,19 @@ const TAG_RUN: &str = "antecedent.model.statespace.predictive.run.v1";
 const TAG_LAYOUT: &str = "antecedent.model.statespace.predictive.layout.v1";
 
 /// What the caller declares about the quantity a predictive law is a law of: the coordinates
-/// the evidence assessment keys on, the intervention it was computed under, and the evidence
-/// it was assessed with. The model, the design, the data and the functionals are taken from
-/// the arguments of the call, not declared here.
+/// the evidence assessment keys on (the regime carries the intervention schedule the law is
+/// computed under) and the evidence it was assessed with. The model, the design, the data and
+/// the functionals are taken from the arguments of the call, not declared here.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PredictiveScope {
     /// Identity of the population the quantity is about.
     pub population: SemanticDigest,
-    /// Identity of the regime the quantity is evaluated in.
-    pub regime: SemanticDigest,
+    /// The regime the quantity is evaluated in: the observed regime when no intervention is
+    /// applied, and a regime with the intervention's schedule otherwise. The law's reading
+    /// follows: observational for the observed regime, interventional for a scheduled one.
+    pub regime: Regime,
     /// Identity of the units the functionals are measured in.
     pub units: SemanticDigest,
-    /// Identity of the intervention the law is computed under.
-    pub intervention: SemanticDigest,
     /// Identity of the version of this mechanism (the native provider of the law).
     pub mechanism_version: SemanticDigest,
     /// Identities of the evidence records the law is assessed with.
@@ -166,7 +167,8 @@ impl PredictiveLaw {
     }
 
     /// The declaration of the law: the digests of the model, the design and the data that
-    /// produced it, the quantity coordinates, the provider and the intervention.
+    /// produced it, the quantity coordinates (with the regime and its schedule), the reading and
+    /// the provider.
     #[must_use]
     pub const fn declaration(&self) -> &LawDeclaration {
         &self.declaration
@@ -362,7 +364,8 @@ pub fn predictive_law(
         }
     }
     let law = GaussianLaw::new(mean, &cov, NormalityBasis::DeclaredModelLaw).map_err(law_error)?;
-    let declaration = declare(model, design, obs, loading, functionals, horizon, scope);
+    let declaration = declare(model, design, obs, loading, functionals, horizon, scope)
+        .map_err(declaration_error)?;
     let law_identity = ResultLaw::Gaussian(law.clone()).law_identity(&declaration);
     let pass = PassSummary {
         log_likelihood: forward.loglik,
@@ -385,7 +388,7 @@ fn declare(
     functionals: &AggregateOperator,
     horizon: usize,
     scope: &PredictiveScope,
-) -> LawDeclaration {
+) -> Result<LawDeclaration, DeclarationError> {
     let mut fit = CanonicalWriter::new(TAG_DECLARATION);
     fit.bytes(model.identity().as_bytes())
         .bytes(design.identity().as_bytes())
@@ -394,18 +397,27 @@ fn declare(
     clock.word(horizon as u64);
     let mut functional = CanonicalWriter::new(TAG_FUNCTIONAL);
     functional.bytes(functionals.identity().as_bytes()).bytes(loading.identity().as_bytes());
-    LawDeclaration::new(
-        SemanticDigest::from_bytes(fit.finish()),
-        QuantityCoordinates {
-            population: scope.population,
-            regime: scope.regime,
-            horizon: SemanticDigest::from_bytes(clock.finish()),
-            functional: SemanticDigest::from_bytes(functional.finish()),
-            units: scope.units,
-        },
-        model.identity(),
-        ProviderSource::Native { mechanism_version: scope.mechanism_version },
-        scope.intervention,
-        scope.evidence.clone(),
-    )
+    let quantity = QuantityCoordinates {
+        population: scope.population,
+        regime: scope.regime,
+        horizon: SemanticDigest::from_bytes(clock.finish()),
+        functional: SemanticDigest::from_bytes(functional.finish()),
+        units: scope.units,
+    };
+    let reading =
+        if scope.regime.is_observed() { Reading::Observational } else { Reading::Interventional };
+    LawDeclaration::new(LawParts {
+        declaration: SemanticDigest::from_bytes(fit.finish()),
+        coordinates: Coordinates::uniform(ColumnCoordinate::new(quantity)),
+        provider: model.identity(),
+        source: ProviderSource::Native { mechanism_version: scope.mechanism_version },
+        reading,
+        subject: Subject::Outcome,
+        basis: Basis::Predictive,
+        evidence: LawEvidence::declared(scope.evidence.clone()),
+    })
+}
+
+fn declaration_error(error: DeclarationError) -> ModelError {
+    ModelError::Shape { message: error.to_string() }
 }

@@ -13,7 +13,7 @@
 //! | [`GaussianLaw`] | sample, CDF, quantile and density of every linear functional, joint density, mean, covariance, linear maps, marginals, comparisons |
 //! | [`MixtureLaw`] | sample, CDF and density of every linear functional, quantile by certified bracketing, mean, covariance, linear maps, marginals, comparisons |
 //! | [`TableLaw`] | sample, CDF, quantile, mass, mean, variance, affine maps, independent sums |
-//! | [`LocationScaleLaw`] | CDF, quantile, density, mean (`df > 1`), variance (`df > 2`), affine maps |
+//! | [`LocationScaleLaw`] | sample (the quantile transform of one uniform stream), CDF, quantile, density, mean (`df > 1`), variance (`df > 2`), affine maps |
 //! | [`ProductLaw`] | sample, mean, variance |
 //! | [`DrawsLaw`] | sample (the stored draws), linear maps and marginals per draw; empirical statements |
 //!
@@ -25,19 +25,43 @@
 //! [`ResultLaw::content_digest`] covers the parameters and draws, and [`draws_identity`] derives
 //! the identity of one draw set from the law identity, its stream and its count.
 //!
+//! # The declared law
+//!
+//! A [`DeclaredLaw`] pairs a [`ResultLaw`] with its [`LawDeclaration`] and the operations it
+//! declares ([`OperationSet`]); it is the one object a producer returns and a consumer takes. A
+//! declaration states the [`Reading`], [`Subject`] and [`Basis`] of the law, one
+//! [`ColumnCoordinate`] per column (with the single [`Regime`] coordinate, whose identity
+//! includes the intervention schedule), the evidence ([`LawEvidence`]) and the obligations
+//! ([`ObligationRef`]) it rests on. Admission reads only the declaration: [`DeclaredLaw::requires`],
+//! [`DeclaredLaw::same_coordinates`] and [`DeclaredLaw::reading_admits`] return the unmet premise
+//! with the [`Supply`] that could meet it.
+//!
+//! A [`LawSet`] is an indexed family of declared laws that declares only member-quantifying
+//! operations; a [`StateIndexedLaw`] is a family indexed by an initial state that becomes a law
+//! once a state law is supplied. A [`StandingTrail`] records what each contributing operation
+//! does to the standing of a statement; standing attaches to statements, never to the law.
+//!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod alignment;
 mod compare;
+mod coordinates;
 mod declaration;
+mod declared;
 mod draws;
 mod empirical;
 mod error;
 mod gaussian;
 mod identity;
+mod law_set;
 mod location_scale;
 mod mixture;
+mod obligation;
+mod premise;
 mod product;
+mod reading;
+mod standing;
+mod state_family;
 mod support;
 mod table;
 
@@ -46,18 +70,29 @@ mod tests;
 
 pub use alignment::{AlignmentKey, Independence, jointly_usable};
 pub use compare::{Comparison, expected_shortfall_of_difference, probability_greater};
-pub use declaration::{LawDeclaration, ProviderSource, QuantityCoordinates};
+pub use coordinates::{ColumnCoordinate, Coordinates, QuantityCoordinates, Regime, VariableRole};
+pub use declaration::{LawDeclaration, LawParts, ProviderSource};
+pub use declared::{DeclaredLaw, OperationOrigin, OperationSet};
 pub use draws::DrawsLaw;
 pub use empirical::{
     BoundBasis, CentralInterval, EmpiricalMean, EmpiricalSettings, EmpiricalStatement,
     QuantileBracket, QuantileStatement, RANK_MARGIN, TailKind, TailProbability, Unbracketed,
 };
-pub use error::{LawForm, Operation, ResultLawError};
+pub use error::{DeclarationError, LawForm, Operation, ResultLawError};
 pub use gaussian::{GaussianLaw, MomentsLaw, NormalityBasis};
 pub use identity::draws_identity;
+pub use law_set::{CLASS_AGREEMENT_KIND, DECLARED_PRIOR_KIND, LawSet, SetOperation};
 pub use location_scale::LocationScaleLaw;
 pub use mixture::{CertifiedQuantile, MixtureBasis, MixtureLaw};
+pub use obligation::{LawEvidence, ObligationRef};
+pub use premise::{Component, Premise, ReadingRequirement, Supply, Unmet};
 pub use product::{BetaFactor, ProductFactor, ProductLaw};
+pub use reading::{Basis, Reading, ReadingKind, Subject, TransportRecord};
+pub use standing::{
+    ComposedStanding, NotMeasured, OwnStanding, Responsible, StandingEffect, StandingOrigin,
+    StandingTrail, TrailEntry,
+};
+pub use state_family::{INITIAL_STATE_KIND, StateIndexedLaw};
 pub use support::{
     COVARIANCE_TOLERANCE, LinearFunctional, PROBABILITY_SUM_TOLERANCE, SINGULARITY_TOLERANCE,
 };
@@ -157,7 +192,13 @@ impl ResultLaw {
             ),
             Self::LocationScale(_) => matches!(
                 operation,
-                O::Cdf | O::Quantile | O::Density | O::Mean | O::Variance | O::LinearMap
+                O::Sample
+                    | O::Cdf
+                    | O::Quantile
+                    | O::Density
+                    | O::Mean
+                    | O::Variance
+                    | O::LinearMap
             ),
             Self::Product(_) => matches!(operation, O::Sample | O::Mean | O::Variance),
             Self::Draws(_) => matches!(operation, O::Sample | O::LinearMap | O::Marginalise),
@@ -171,9 +212,10 @@ impl ResultLaw {
     /// `n` exact draws, with no alignment to any other draw set. A stored draw set returns
     /// itself and only for its own draw count.
     ///
+    /// A location-scale law samples by the quantile transform of one uniform stream.
+    ///
     /// # Errors
-    /// Undeclared for the moments, location-scale forms; shape, admission and cancellation
-    /// errors from the form.
+    /// Undeclared for the moments form; shape, admission and cancellation errors from the form.
     pub fn sample(
         &self,
         n: usize,
@@ -185,8 +227,9 @@ impl ResultLaw {
             Self::Mixture(l) => l.sample(n, rng, ctx),
             Self::Table(l) => l.sample(n, rng, ctx),
             Self::Product(l) => l.sample(n, rng, ctx),
+            Self::LocationScale(l) => l.sample(n, rng, ctx),
             Self::Draws(l) => l.sample(n),
-            Self::Moments(_) | Self::LocationScale(_) => self.refuse(Operation::Sample),
+            Self::Moments(_) => self.refuse(Operation::Sample),
         }
     }
 

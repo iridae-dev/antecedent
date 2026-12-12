@@ -815,7 +815,7 @@ pub fn condition_gaussian_linear(
         None => w.presence(false),
     };
     let lineage = SemanticDigest::from_bytes(w.finish());
-    let declaration = declaration.derived(&base_identity, &lineage);
+    let declaration = LawDeclaration::derived((declaration, &base_identity), &[], &lineage, &[]);
     let law_identity = ResultLaw::Gaussian(posterior.clone()).law_identity(&declaration);
     Ok(LinearConditioned {
         law: posterior,
@@ -1484,7 +1484,8 @@ mod tests {
         MechanismOrigin, MechanismProvenance, ParentBinding, PosteriorDependence,
     };
     use antecedent_stats::result_law::{
-        MomentsLaw, NormalityBasis, Operation, ProviderSource, QuantityCoordinates, jointly_usable,
+        Basis, ColumnCoordinate, Coordinates, LawEvidence, LawParts, MomentsLaw, NormalityBasis,
+        Operation, ProviderSource, QuantityCoordinates, Reading, Regime, Subject, jointly_usable,
     };
 
     use super::*;
@@ -1510,20 +1511,24 @@ mod tests {
 
     fn declaration(seed: u8) -> LawDeclaration {
         let d = |b: u8| SemanticDigest::from_bytes([b; 32]);
-        LawDeclaration::new(
-            d(seed),
-            QuantityCoordinates {
-                population: d(1),
-                regime: d(2),
-                horizon: d(3),
-                functional: d(4),
-                units: d(5),
-            },
-            d(6),
-            ProviderSource::Native { mechanism_version: d(7) },
-            d(8),
-            vec![d(9)],
-        )
+        let quantity = QuantityCoordinates {
+            population: d(1),
+            regime: Regime::observed().labelled(d(2)),
+            horizon: d(3),
+            functional: d(4),
+            units: d(5),
+        };
+        LawDeclaration::new(LawParts {
+            declaration: d(seed),
+            coordinates: Coordinates::uniform(ColumnCoordinate::new(quantity)),
+            provider: d(6),
+            source: ProviderSource::Native { mechanism_version: d(7) },
+            reading: Reading::Observational,
+            subject: Subject::Outcome,
+            basis: Basis::Predictive,
+            evidence: LawEvidence::declared(vec![d(9)]),
+        })
+        .expect("an observational declaration")
     }
 
     fn gaussian(mean: &[f64], covariance: &[f64], basis: NormalityBasis) -> ResultLaw {

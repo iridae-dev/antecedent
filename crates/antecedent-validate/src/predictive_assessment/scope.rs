@@ -14,8 +14,11 @@
 //! [`predictor_law_declaration`] builds the declaration from what the predictor says about
 //! itself: its source (a native model label or the provider's object identity), the quantity,
 //! population, horizon and units it predicts, the family of its laws and the observations it
-//! was fitted on. No parameter and no draw enters it, so redrawing or re-parameterising a law
-//! under one declaration keeps the identity, while a law fitted on other evidence has another.
+//! was fitted on. A predictor states no regime, so its laws are declared as laws of outcomes in
+//! the observed regime (the observational reading). The evidence is declared from the fit
+//! declaration: an undeclared fit is undeclared evidence. No parameter and no draw enters the
+//! identity, so redrawing or re-parameterising a law under one declaration keeps it, while a law
+//! fitted on other evidence has another.
 //!
 //! # Which laws have a form
 //!
@@ -35,8 +38,9 @@
 
 use antecedent_core::{CanonicalWriter, SemanticDigest, reason_code};
 use antecedent_stats::result_law::{
-    AlignmentKey, DrawsLaw, GaussianLaw, LawDeclaration, NormalityBasis, ProviderSource,
-    QuantityCoordinates, ResultLaw, TableLaw,
+    AlignmentKey, Basis, ColumnCoordinate, Coordinates, DrawsLaw, GaussianLaw, LawDeclaration,
+    LawEvidence, LawParts, NormalityBasis, ProviderSource, QuantityCoordinates, Reading, Regime,
+    ResultLaw, Subject, TableLaw,
 };
 
 use super::assess::PredictiveAssessmentSpec;
@@ -178,9 +182,9 @@ pub fn predictor_law_declaration(
         population: part("population", |w| {
             w.text(&target.population);
         }),
-        regime: part("regime", |w| {
-            w.text("none declared");
-        }),
+        // A predictor states no regime and no intervention: its laws are of outcomes in the
+        // regime nature realised, and the declaration says so as the observational reading.
+        regime: Regime::observed(),
         horizon: horizon_part(target.horizon),
         functional: part("functional", |w| {
             w.text(&target.quantity);
@@ -219,34 +223,44 @@ pub fn predictor_law_declaration(
     let (fit_class, evidence) = fit_evidence(&predictor.fit);
     let mut declaration = CanonicalWriter::new(DECLARATION_TAG);
     declaration.text(predictor.source.class()).text(kind.name()).word(fit_class);
-    Ok(LawDeclaration::new(
-        SemanticDigest::from_bytes(declaration.finish()),
-        coordinates,
+    LawDeclaration::new(LawParts {
+        declaration: SemanticDigest::from_bytes(declaration.finish()),
+        coordinates: Coordinates::uniform(ColumnCoordinate::new(coordinates)),
         provider,
         source,
-        part("intervention", |w| {
-            w.text("none");
-        }),
+        reading: Reading::Observational,
+        subject: Subject::Outcome,
+        basis: Basis::Predictive,
         evidence,
-    ))
+    })
+    .map_err(|error| {
+        invalid(
+            detail::INVALID_LAW,
+            format!("predictor `{}` has no consistent law declaration: {error}", predictor.name),
+        )
+    })
 }
 
-/// The class word of a fit declaration and the ledger identities it names.
-fn fit_evidence(fit: &FitDeclaration) -> (u64, Vec<SemanticDigest>) {
+/// The class word of a fit declaration and the evidence it names: an undeclared fit is
+/// undeclared evidence, not an empty set.
+fn fit_evidence(fit: &FitDeclaration) -> (u64, LawEvidence) {
+    let ledger = |keys: &[super::law::ObservationKey]| -> Vec<SemanticDigest> {
+        keys.iter().map(|key| SemanticDigest::from_bytes(*key.as_bytes())).collect()
+    };
     match fit {
-        FitDeclaration::FittedOn(keys) => {
-            (1, keys.iter().map(|key| SemanticDigest::from_bytes(*key.as_bytes())).collect())
-        }
-        FitDeclaration::NotFitted => (2, Vec::new()),
-        FitDeclaration::Undeclared { .. } => (3, Vec::new()),
+        FitDeclaration::FittedOn(keys) => (1, LawEvidence::declared(ledger(keys))),
+        FitDeclaration::NotFitted => (2, LawEvidence::none()),
+        FitDeclaration::Undeclared { .. } => (3, LawEvidence::undeclared()),
         FitDeclaration::PerCase(cases) => {
             let mut all = Vec::new();
             for case in cases {
-                if let FitDeclaration::FittedOn(keys) = case {
-                    all.extend(keys.iter().map(|key| SemanticDigest::from_bytes(*key.as_bytes())));
+                match case {
+                    FitDeclaration::FittedOn(keys) => all.extend(ledger(keys)),
+                    FitDeclaration::Undeclared { .. } => return (4, LawEvidence::undeclared()),
+                    FitDeclaration::NotFitted | FitDeclaration::PerCase(_) => {}
                 }
             }
-            (4, all)
+            (4, LawEvidence::declared(all))
         }
     }
 }

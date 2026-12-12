@@ -1,31 +1,22 @@
 //! The declaration a law's identity is built from.
 //!
-//! A law is named by what it is: its declaration, the coordinates of the quantity it describes,
-//! the provider (or native mechanism) that produces it, the intervention it is evaluated under
-//! and the evidence it rests on. None of these depends on a particular set of draws, so two draw
-//! sets of one law agree on the identity and differ only in their content digest.
+//! A law is named by what it is: its declaration, the coordinates of the quantity each column
+//! describes, the reading, subject and basis, the provider (or native mechanism) that produces
+//! it, the evidence it rests on and the obligations it carries. None of these depends on a
+//! particular set of draws, so two draw sets of one law agree on the identity and differ only in
+//! their content digest. Two laws that differ in any one of them are two laws.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_core::{CanonicalEncode, CanonicalWriter, SemanticDigest};
 
+use super::coordinates::Coordinates;
+use super::error::DeclarationError;
+use super::obligation::{LawEvidence, ObligationRef, merge_obligations};
+use super::reading::{Basis, Reading, Subject, TransportRecord};
+
 /// The domain tag of a derived declaration.
 const DERIVED_TAG: &str = "antecedent.result_law.declaration.derived.v1";
-
-/// The coordinates of the quantity a law describes, each as the digest of its declaration.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct QuantityCoordinates {
-    /// The population the quantity is about.
-    pub population: SemanticDigest,
-    /// The regime or intervention the quantity is defined under.
-    pub regime: SemanticDigest,
-    /// The horizon.
-    pub horizon: SemanticDigest,
-    /// The functional of the outcome.
-    pub functional: SemanticDigest,
-    /// The units.
-    pub units: SemanticDigest,
-}
 
 /// Where a law comes from: an executed provider or a native mechanism.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -46,32 +37,104 @@ pub enum ProviderSource {
     },
 }
 
+/// Everything a declaration states about a law, as the argument of [`LawDeclaration::new`].
+#[derive(Clone, Debug)]
+pub struct LawParts {
+    /// The digest of the declaration of the law (what produced it and from what).
+    pub declaration: SemanticDigest,
+    /// The coordinates of every column.
+    pub coordinates: Coordinates,
+    /// The provider identity digest.
+    pub provider: SemanticDigest,
+    /// Whether the law was executed by a provider or by a native mechanism.
+    pub source: ProviderSource,
+    /// The world the quantity lives in.
+    pub reading: Reading,
+    /// What the law is about.
+    pub subject: Subject,
+    /// What its randomness is a law of.
+    pub basis: Basis,
+    /// What the law rests on.
+    pub evidence: LawEvidence,
+}
+
 /// What a law is, independent of any draws from it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LawDeclaration {
     declaration: SemanticDigest,
-    coordinates: QuantityCoordinates,
+    coordinates: Coordinates,
     provider: SemanticDigest,
     source: ProviderSource,
-    intervention: SemanticDigest,
-    evidence: Vec<SemanticDigest>,
+    reading: Reading,
+    transport: Option<TransportRecord>,
+    subject: Subject,
+    basis: Basis,
+    evidence: LawEvidence,
+    obligations: Vec<ObligationRef>,
+}
+
+/// Refuse a reading that disagrees with the regimes of the columns.
+fn check_reading(reading: &Reading, coordinates: &Coordinates) -> Result<(), DeclarationError> {
+    let kind = reading.kind();
+    let columns = coordinates.columns();
+    match reading {
+        Reading::Observational => {
+            for (column, coordinate) in columns.iter().enumerate() {
+                if !coordinate.regime().is_observed() {
+                    return Err(DeclarationError::ReadingRegime {
+                        reading: kind,
+                        column,
+                        regime_observed: false,
+                    });
+                }
+            }
+        }
+        Reading::Interventional => {
+            for (column, coordinate) in columns.iter().enumerate() {
+                if coordinate.regime().is_observed() {
+                    return Err(DeclarationError::ReadingRegime {
+                        reading: kind,
+                        column,
+                        regime_observed: true,
+                    });
+                }
+            }
+        }
+        Reading::Counterfactual { .. } => {
+            if columns.iter().all(|coordinate| coordinate.regime().is_observed()) {
+                return Err(DeclarationError::ReadingRegime {
+                    reading: kind,
+                    column: 0,
+                    regime_observed: true,
+                });
+            }
+        }
+    }
+    Ok(())
 }
 
 impl LawDeclaration {
-    /// A declaration. `evidence` is the set of ledger identities the law was fitted on; its
-    /// order and repeats do not matter.
-    #[must_use]
-    pub fn new(
-        declaration: SemanticDigest,
-        coordinates: QuantityCoordinates,
-        provider: SemanticDigest,
-        source: ProviderSource,
-        intervention: SemanticDigest,
-        mut evidence: Vec<SemanticDigest>,
-    ) -> Self {
-        evidence.sort();
-        evidence.dedup();
-        Self { declaration, coordinates, provider, source, intervention, evidence }
+    /// A declaration with no obligations and no transport record.
+    ///
+    /// # Errors
+    /// [`DeclarationError::ReadingRegime`] when the reading disagrees with a column's regime:
+    /// an observational reading takes only the observed regime, an interventional reading only
+    /// regimes with an intervention schedule, and a counterfactual reading at least one regime
+    /// with a schedule.
+    pub fn new(parts: LawParts) -> Result<Self, DeclarationError> {
+        check_reading(&parts.reading, &parts.coordinates)?;
+        Ok(Self {
+            declaration: parts.declaration,
+            coordinates: parts.coordinates,
+            provider: parts.provider,
+            source: parts.source,
+            reading: parts.reading,
+            transport: None,
+            subject: parts.subject,
+            basis: parts.basis,
+            evidence: parts.evidence,
+            obligations: Vec::new(),
+        })
     }
 
     /// The digest of the declaration of the law.
@@ -80,9 +143,9 @@ impl LawDeclaration {
         &self.declaration
     }
 
-    /// The coordinates of the quantity.
+    /// The coordinates of every column.
     #[must_use]
-    pub const fn coordinates(&self) -> &QuantityCoordinates {
+    pub const fn coordinates(&self) -> &Coordinates {
         &self.coordinates
     }
 
@@ -98,16 +161,40 @@ impl LawDeclaration {
         &self.source
     }
 
-    /// The intervention the law is evaluated under.
+    /// The world the quantity lives in.
     #[must_use]
-    pub const fn intervention(&self) -> &SemanticDigest {
-        &self.intervention
+    pub const fn reading(&self) -> &Reading {
+        &self.reading
     }
 
-    /// The evidence ledger identities the law rests on, sorted and without repeats.
+    /// The transport record, when the law has been carried to another population.
     #[must_use]
-    pub fn evidence(&self) -> &[SemanticDigest] {
+    pub const fn transport(&self) -> Option<&TransportRecord> {
+        self.transport.as_ref()
+    }
+
+    /// What the law is about.
+    #[must_use]
+    pub const fn subject(&self) -> Subject {
+        self.subject
+    }
+
+    /// What the randomness of the law is a law of.
+    #[must_use]
+    pub const fn basis(&self) -> Basis {
+        self.basis
+    }
+
+    /// The evidence the law rests on.
+    #[must_use]
+    pub const fn evidence(&self) -> &LawEvidence {
         &self.evidence
+    }
+
+    /// The obligations the law rests on, sorted and without repeats.
+    #[must_use]
+    pub fn obligations(&self) -> &[ObligationRef] {
+        &self.obligations
     }
 
     /// The same declaration with another declaration digest.
@@ -117,43 +204,98 @@ impl LawDeclaration {
         self
     }
 
-    /// The same declaration with `evidence` added to the set.
+    /// The same declaration with one more evidence identity (see [`LawEvidence::with`]).
     #[must_use]
     pub fn with_evidence(mut self, evidence: SemanticDigest) -> Self {
-        self.evidence.push(evidence);
-        self.evidence.sort();
-        self.evidence.dedup();
+        self.evidence = self.evidence.with(evidence);
         self
     }
 
-    /// The declaration of a law derived from the law whose identity is `base_identity` by the
-    /// step whose lineage digest is `lineage`: the coordinates, provider, intervention and
-    /// evidence are kept, and the declaration digest records the base identity and the
-    /// lineage. A derived law therefore has an identity of its own, and an assessment of the
-    /// base law does not carry over to it.
+    /// The same declaration with one more obligation.
     #[must_use]
-    pub fn derived(&self, base_identity: &SemanticDigest, lineage: &SemanticDigest) -> Self {
-        let digest = CanonicalWriter::new(DERIVED_TAG)
-            .bytes(base_identity.as_bytes())
-            .bytes(lineage.as_bytes())
-            .finish();
-        let mut derived = self.clone();
-        derived.declaration = SemanticDigest::from_bytes(digest);
+    pub fn with_obligation(mut self, obligation: ObligationRef) -> Self {
+        self.obligations.push(obligation);
+        self.obligations.sort();
+        self.obligations.dedup();
+        self
+    }
+
+    /// The same declaration carried to another population by a selection diagram.
+    #[must_use]
+    pub fn with_transport(mut self, transport: TransportRecord) -> Self {
+        self.transport = Some(transport);
+        self
+    }
+
+    /// The same declaration with another basis.
+    #[must_use]
+    pub fn with_basis(mut self, basis: Basis) -> Self {
+        self.basis = basis;
+        self
+    }
+
+    /// The same declaration under other coordinates.
+    ///
+    /// # Errors
+    /// As [`Self::new`]: the reading must agree with the regimes.
+    pub fn with_coordinates(mut self, coordinates: Coordinates) -> Result<Self, DeclarationError> {
+        check_reading(&self.reading, &coordinates)?;
+        self.coordinates = coordinates;
+        Ok(self)
+    }
+
+    /// The same declaration under another reading.
+    ///
+    /// # Errors
+    /// As [`Self::new`]: the reading must agree with the regimes.
+    pub fn with_reading(mut self, reading: Reading) -> Result<Self, DeclarationError> {
+        check_reading(&reading, &self.coordinates)?;
+        self.reading = reading;
+        Ok(self)
+    }
+
+    /// The declaration of a law derived by an operation from `primary` and the `others` (each a
+    /// parent declaration with its law identity).
+    ///
+    /// The coordinates, provider, reading, transport record, subject and basis are the primary
+    /// parent's; the operation changes them through the `with_*` methods when it changes them.
+    /// The evidence is the union of the parents' (undeclared when any parent's is), the
+    /// obligations are the union of the parents' and `added`, and the declaration digest records
+    /// every parent identity and the `lineage` of the operation. A derived law therefore has an
+    /// identity of its own, and an assessment of a parent does not carry over to it.
+    #[must_use]
+    pub fn derived(
+        primary: (&Self, &SemanticDigest),
+        others: &[(&Self, &SemanticDigest)],
+        lineage: &SemanticDigest,
+        added: &[ObligationRef],
+    ) -> Self {
+        let mut writer = CanonicalWriter::new(DERIVED_TAG);
+        writer.word(1 + u64::try_from(others.len()).unwrap_or(u64::MAX));
+        writer.bytes(primary.1.as_bytes());
+        for (_, identity) in others {
+            writer.bytes(identity.as_bytes());
+        }
+        writer.bytes(lineage.as_bytes());
+        let mut derived = primary.0.clone();
+        derived.declaration = SemanticDigest::from_bytes(writer.finish());
+        for (parent, _) in others {
+            derived.evidence = derived.evidence.union(&parent.evidence);
+        }
+        derived.obligations = merge_obligations(
+            std::iter::once(primary.0.obligations.as_slice())
+                .chain(others.iter().map(|(parent, _)| parent.obligations.as_slice()))
+                .chain(std::iter::once(added)),
+        );
         derived
     }
 }
 
 impl CanonicalEncode for LawDeclaration {
     fn encode(&self, writer: &mut CanonicalWriter) {
-        let c = &self.coordinates;
-        writer
-            .bytes(self.declaration.as_bytes())
-            .bytes(c.population.as_bytes())
-            .bytes(c.regime.as_bytes())
-            .bytes(c.horizon.as_bytes())
-            .bytes(c.functional.as_bytes())
-            .bytes(c.units.as_bytes())
-            .bytes(self.provider.as_bytes());
+        writer.bytes(self.declaration.as_bytes());
+        self.coordinates.encode(writer);
+        writer.bytes(self.provider.as_bytes());
         match &self.source {
             ProviderSource::Executed { declaration, receipt } => {
                 writer.word(1).bytes(declaration.as_bytes()).bytes(receipt.as_bytes());
@@ -162,7 +304,19 @@ impl CanonicalEncode for LawDeclaration {
                 writer.word(2).bytes(mechanism_version.as_bytes());
             }
         }
-        writer.bytes(self.intervention.as_bytes());
-        writer.digest_set(self.evidence.iter().map(|d| *d.as_bytes()).collect());
+        self.reading.encode(writer);
+        match &self.transport {
+            Some(transport) => {
+                writer.presence(true);
+                transport.encode(writer);
+            }
+            None => {
+                writer.presence(false);
+            }
+        }
+        self.subject.encode(writer);
+        self.basis.encode(writer);
+        self.evidence.encode(writer);
+        writer.digest_set(self.obligations.iter().map(ObligationRef::part_digest).collect());
     }
 }

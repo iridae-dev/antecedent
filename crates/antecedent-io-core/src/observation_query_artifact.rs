@@ -87,7 +87,8 @@ use antecedent_model::observation_uncertainty::{
     redraw_conditional,
 };
 use antecedent_stats::result_law::{
-    LawDeclaration, ProviderSource, QuantityCoordinates, ResultLaw,
+    Basis, ColumnCoordinate, Coordinates, LawDeclaration, LawEvidence, LawParts, ProviderSource,
+    QuantityCoordinates, Reading, Regime, ResultLaw, Subject,
 };
 use serde::{Deserialize, Serialize};
 
@@ -582,20 +583,44 @@ fn base_law_declaration(
     let coordinate = |what: &str, value: &str| {
         tagged_digest(TAG_COORDINATE, &[what.as_bytes(), value.as_bytes()])
     };
-    Ok(LawDeclaration::new(
-        tagged_digest(TAG_BASE_LAW, &[premises_digest.as_bytes(), intervention_digest.as_bytes()]),
-        QuantityCoordinates {
-            population: coordinate("population", &spec.target.population),
-            regime: coordinate("regime", &spec.target.regime),
-            horizon: coordinate("horizon", "none"),
-            functional: coordinate("functional", "joint_law"),
-            units: coordinate("units", "model"),
-        },
-        coordinate("provider", "composed_linear_gaussian"),
-        ProviderSource::Native { mechanism_version: coordinate("mechanism", "compose.v1") },
-        tagged_digest(TAG_COORDINATE, &[b"intervention", intervention_digest.as_bytes()]),
-        Vec::new(),
-    ))
+    // The regime is the target's regime; a query with interventions is evaluated under their
+    // schedule (the one identity of the sorted interventions) and so is interventional.
+    let (regime, reading) = if interventions.is_empty() {
+        (
+            Regime::observed().labelled(coordinate("regime", &spec.target.regime)),
+            Reading::Observational,
+        )
+    } else {
+        (
+            Regime::with_schedule(tagged_digest(
+                TAG_COORDINATE,
+                &[b"intervention", intervention_digest.as_bytes()],
+            ))
+            .labelled(coordinate("regime", &spec.target.regime)),
+            Reading::Interventional,
+        )
+    };
+    let quantity = QuantityCoordinates {
+        population: coordinate("population", &spec.target.population),
+        regime,
+        horizon: coordinate("horizon", "none"),
+        functional: coordinate("functional", "joint_law"),
+        units: coordinate("units", "model"),
+    };
+    LawDeclaration::new(LawParts {
+        declaration: tagged_digest(
+            TAG_BASE_LAW,
+            &[premises_digest.as_bytes(), intervention_digest.as_bytes()],
+        ),
+        coordinates: Coordinates::uniform(ColumnCoordinate::new(quantity)),
+        provider: coordinate("provider", "composed_linear_gaussian"),
+        source: ProviderSource::Native { mechanism_version: coordinate("mechanism", "compose.v1") },
+        reading,
+        subject: Subject::Outcome,
+        basis: Basis::FixedParameter,
+        evidence: LawEvidence::undeclared(),
+    })
+    .map_err(|error| ObservationQueryArtifactError::Malformed(error.to_string()))
 }
 
 /// The refusal for a conditioning that failed.

@@ -25,7 +25,8 @@ use antecedent_model::observation_query::{
     ConditioningDraws, condition_joint_on_aggregates,
 };
 use antecedent_stats::result_law::{
-    LawDeclaration, ProviderSource, QuantityCoordinates, ResultLaw,
+    Basis, ColumnCoordinate, Coordinates, LawDeclaration, LawEvidence, LawParts, ProviderSource,
+    QuantityCoordinates, Reading, Regime, ResultLaw, Subject,
 };
 
 const TOL: f64 = 1e-12;
@@ -97,20 +98,24 @@ fn digest(byte: u8) -> SemanticDigest {
 }
 
 fn declaration(seed: u8) -> LawDeclaration {
-    LawDeclaration::new(
-        digest(seed),
-        QuantityCoordinates {
-            population: digest(1),
-            regime: digest(2),
-            horizon: digest(3),
-            functional: digest(4),
-            units: digest(5),
-        },
-        digest(6),
-        ProviderSource::Native { mechanism_version: digest(7) },
-        digest(8),
-        Vec::new(),
-    )
+    let quantity = QuantityCoordinates {
+        population: digest(1),
+        regime: Regime::observed().labelled(digest(2)),
+        horizon: digest(3),
+        functional: digest(4),
+        units: digest(5),
+    };
+    LawDeclaration::new(LawParts {
+        declaration: digest(seed),
+        coordinates: Coordinates::uniform(ColumnCoordinate::new(quantity)),
+        provider: digest(6),
+        source: ProviderSource::Native { mechanism_version: digest(7) },
+        reading: Reading::Observational,
+        subject: Subject::Outcome,
+        basis: Basis::Predictive,
+        evidence: LawEvidence::none(),
+    })
+    .expect("an observational declaration")
 }
 
 fn sum_row() -> AggregateRow {

@@ -1051,9 +1051,8 @@ fn scope(seed: u8) -> PredictiveScope {
     let d = |b: u8| SemanticDigest::from_bytes([b; 32]);
     PredictiveScope {
         population: d(seed),
-        regime: d(2),
+        regime: antecedent_stats::result_law::Regime::observed().labelled(d(2)),
         units: d(3),
-        intervention: d(4),
         mechanism_version: d(5),
         evidence: vec![d(6)],
     }

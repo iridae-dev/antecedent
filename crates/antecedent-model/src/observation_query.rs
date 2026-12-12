@@ -1755,8 +1755,12 @@ pub fn condition_law_on_aggregates(
             .map_err(cancelled_or)?;
         let mut lineage = CanonicalWriter::new(TAG_INTERVAL_LINEAGE);
         lineage.bytes(operator.identity().as_bytes()).reals(&flat);
-        chain_declaration = chain_declaration
-            .derived(&chain_identity, &SemanticDigest::from_bytes(lineage.finish()));
+        chain_declaration = LawDeclaration::derived(
+            (&chain_declaration, &chain_identity),
+            &[],
+            &SemanticDigest::from_bytes(lineage.finish()),
+            &[],
+        );
         draws = weighted.law().clone();
         chain_identity = draws.law_identity(&chain_declaration);
         last = Some(weighted);
@@ -1767,8 +1771,12 @@ pub fn condition_law_on_aggregates(
             .map_err(cancelled_or)?;
         let mut lineage = CanonicalWriter::new(TAG_VALUE_LINEAGE);
         lineage.bytes(operator.identity().as_bytes()).reals(&values).reals(&noise);
-        chain_declaration = chain_declaration
-            .derived(&chain_identity, &SemanticDigest::from_bytes(lineage.finish()));
+        chain_declaration = LawDeclaration::derived(
+            (&chain_declaration, &chain_identity),
+            &[],
+            &SemanticDigest::from_bytes(lineage.finish()),
+            &[],
+        );
         draws = weighted.law().clone();
         chain_identity = draws.law_identity(&chain_declaration);
         last = Some(weighted);

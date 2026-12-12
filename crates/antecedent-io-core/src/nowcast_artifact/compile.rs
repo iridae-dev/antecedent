@@ -16,6 +16,7 @@ use antecedent_model::reconcile::{ErrorCovariance, ErrorSample, SummingStructure
 use antecedent_model::statespace::{
     LatentLoading, ObservationDesign, Observations, PredictiveScope, StateSpaceModel,
 };
+use antecedent_stats::result_law::Regime;
 
 use super::declaration::{
     ErrorCovarianceDeclaration, NowcastDeclaration, NowcastScope, NowcastTarget, ObservedSeries,
@@ -30,6 +31,8 @@ const TAG_PLAN: &str = "antecedent.nowcast.plan.v1";
 const TAG_SCOPE: &str = "antecedent.nowcast.scope.v1";
 const TAG_MECHANISM: &str = "antecedent.nowcast.mechanism.v1";
 const TAG_COVARIANCE: &str = "antecedent.nowcast.reconciliation.covariance.v1";
+/// The wire's spelling of a scope with no intervention.
+const NO_INTERVENTION: &str = "none";
 
 /// A reconciliation declaration compiled against the target names.
 #[derive(Clone, Debug)]
@@ -404,11 +407,23 @@ fn build_scope(scope: &NowcastScope) -> Result<PredictiveScope, NowcastRefusal> 
         })?;
         evidence.push(SemanticDigest::from_bytes(bytes));
     }
+    // The declaration names the regime and the intervention separately. The law has one regime
+    // coordinate: the named regime when no intervention is declared (the wire spells that as an
+    // empty text or `none`), and the regime with the intervention's schedule otherwise.
+    let label = label_digest(TAG_SCOPE, &format!("regime:{}", scope.regime));
+    let regime = if scope.intervention.trim().is_empty() || scope.intervention == NO_INTERVENTION {
+        Regime::observed().labelled(label)
+    } else {
+        Regime::with_schedule(label_digest(
+            TAG_SCOPE,
+            &format!("intervention:{}", scope.intervention),
+        ))
+        .labelled(label)
+    };
     Ok(PredictiveScope {
         population: label_digest(TAG_SCOPE, &format!("population:{}", scope.population)),
-        regime: label_digest(TAG_SCOPE, &format!("regime:{}", scope.regime)),
+        regime,
         units: label_digest(TAG_SCOPE, &format!("units:{}", scope.units)),
-        intervention: label_digest(TAG_SCOPE, &format!("intervention:{}", scope.intervention)),
         mechanism_version: SemanticDigest::from_bytes(CanonicalWriter::new(TAG_MECHANISM).finish()),
         evidence,
     })
@@ -550,9 +565,8 @@ fn plan_identity(compiled: &CompiledNowcast) -> SemanticDigest {
     let scope = &compiled.scope;
     writer
         .bytes(scope.population.as_bytes())
-        .bytes(scope.regime.as_bytes())
+        .bytes(scope.regime.identity().as_bytes())
         .bytes(scope.units.as_bytes())
-        .bytes(scope.intervention.as_bytes())
         .bytes(scope.mechanism_version.as_bytes())
         .digest_set(scope.evidence.iter().map(|digest| *digest.as_bytes()).collect());
     match (&compiled.reconciliation, &declaration.reconciliation) {

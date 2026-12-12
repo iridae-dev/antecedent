@@ -909,7 +909,8 @@ pub fn reconcile(
         }
     }
     let lineage = SemanticDigest::from_bytes(w.finish());
-    let declaration = base_declaration.derived(&base_identity, &lineage);
+    let declaration =
+        LawDeclaration::derived((base_declaration, &base_identity), &[], &lineage, &[]);
     // Every draw went through the same map on its own, so weights and key are the base's.
     let weights = base_draws.weights().map(<[f64]>::to_vec);
     let alignment = *base_draws.alignment();
@@ -1056,25 +1057,30 @@ mod tests {
     use super::*;
     use crate::aggregate::{EdgePolicy, WindowSpec};
     use antecedent_stats::result_law::{
-        AlignmentKey, GaussianLaw, NormalityBasis, ProviderSource, QuantityCoordinates,
+        AlignmentKey, Basis, ColumnCoordinate, Coordinates, GaussianLaw, LawEvidence, LawParts,
+        NormalityBasis, ProviderSource, QuantityCoordinates, Reading, Regime, Subject,
     };
 
     fn declaration(seed: u8) -> LawDeclaration {
         let d = |b: u8| SemanticDigest::from_bytes([b; 32]);
-        LawDeclaration::new(
-            d(seed),
-            QuantityCoordinates {
-                population: d(1),
-                regime: d(2),
-                horizon: d(3),
-                functional: d(4),
-                units: d(5),
-            },
-            d(6),
-            ProviderSource::Native { mechanism_version: d(7) },
-            d(8),
-            vec![d(9)],
-        )
+        let quantity = QuantityCoordinates {
+            population: d(1),
+            regime: Regime::observed().labelled(d(2)),
+            horizon: d(3),
+            functional: d(4),
+            units: d(5),
+        };
+        LawDeclaration::new(LawParts {
+            declaration: d(seed),
+            coordinates: Coordinates::uniform(ColumnCoordinate::new(quantity)),
+            provider: d(6),
+            source: ProviderSource::Native { mechanism_version: d(7) },
+            reading: Reading::Observational,
+            subject: Subject::Outcome,
+            basis: Basis::Predictive,
+            evidence: LawEvidence::declared(vec![d(9)]),
+        })
+        .expect("an observational declaration")
     }
 
     fn base_law(data: &[f64], n: usize) -> ResultLaw {

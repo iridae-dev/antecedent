@@ -2,7 +2,12 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::error::{LawForm, Operation, ResultLawError, invalid, shape};
+use antecedent_core::{CausalRng, ExecutionContext};
+
+use super::draws::DrawsLaw;
+use super::error::{
+    CANCEL_STRIDE, LawForm, Operation, ResultLawError, admit_cells, check_cancel, invalid, shape,
+};
 use super::support::{check_map, check_open_probability, check_point};
 use crate::special::{ln_beta, student_t_ppf, student_t_sf};
 
@@ -74,6 +79,38 @@ impl LocationScaleLaw {
     pub fn quantile(&self, p: f64) -> Result<f64, ResultLawError> {
         check_open_probability(Operation::Quantile, p)?;
         Ok(self.location + self.scale * student_t_ppf(p, self.degrees_of_freedom))
+    }
+
+    /// `n` exact draws by the quantile transform of one uniform stream.
+    ///
+    /// If `U` is uniform on `(0, 1)` then `Q(U)` has the law, where `Q` is the quantile function
+    /// ([`Self::quantile`]): `P(Q(U) <= x) = P(U <= F(x)) = F(x)` because `Q` is the inverse of
+    /// the continuous, strictly increasing CDF `F`. The stream is the generator's own: row `i`
+    /// uses the `i`-th uniform, and a uniform of exactly zero (which has no quantile) is
+    /// skipped, so the draws are a deterministic function of the stream. The draws carry no
+    /// alignment to any other draw set.
+    ///
+    /// # Errors
+    /// Admission or cancellation from the context.
+    pub fn sample(
+        &self,
+        n: usize,
+        rng: &mut CausalRng,
+        ctx: &ExecutionContext,
+    ) -> Result<DrawsLaw, ResultLawError> {
+        let _lease = admit_cells(ctx, n, 8, "student draw column")?;
+        let mut values = Vec::with_capacity(n);
+        for row in 0..n {
+            if row % CANCEL_STRIDE == 0 {
+                check_cancel(ctx)?;
+            }
+            let mut u = rng.next_f64();
+            while u <= 0.0 {
+                u = rng.next_f64();
+            }
+            values.push(self.quantile(u)?);
+        }
+        DrawsLaw::from_sample(values, 1)
     }
 
     /// The exact density.

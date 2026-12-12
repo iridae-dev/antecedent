@@ -21,7 +21,8 @@ use antecedent_contract::CoverageRecord;
 use antecedent_contract::evidence_ledger::{EvidenceLedger, SourceId};
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_stats::result_law::{
-    GaussianLaw, MomentsLaw, NormalityBasis, ProviderSource, QuantityCoordinates,
+    Basis, ColumnCoordinate, Coordinates, GaussianLaw, LawEvidence, LawParts, MomentsLaw,
+    NormalityBasis, ProviderSource, QuantityCoordinates, Reading, Regime, Subject,
 };
 use antecedent_validate::conformal_interval::detail;
 use antecedent_validate::predictive_assessment::{PredictiveAssessmentSpec, detail as scope_detail};
@@ -317,20 +318,24 @@ fn an_assessment_with_no_law_identity_attests_nothing_until_it_is_bound() {
 
 fn declaration() -> LawDeclaration {
     let d = |tag: u8| SemanticDigest::from_bytes([tag; 32]);
-    LawDeclaration::new(
-        d(1),
-        QuantityCoordinates {
-            population: d(2),
-            regime: d(3),
-            horizon: d(4),
-            functional: d(5),
-            units: d(6),
-        },
-        d(7),
-        ProviderSource::Native { mechanism_version: d(8) },
-        d(9),
-        Vec::new(),
-    )
+    let quantity = QuantityCoordinates {
+        population: d(2),
+        regime: Regime::observed().labelled(d(3)),
+        horizon: d(4),
+        functional: d(5),
+        units: d(6),
+    };
+    LawDeclaration::new(LawParts {
+        declaration: d(1),
+        coordinates: Coordinates::uniform(ColumnCoordinate::new(quantity)),
+        provider: d(7),
+        source: ProviderSource::Native { mechanism_version: d(8) },
+        reading: Reading::Observational,
+        subject: Subject::Outcome,
+        basis: Basis::Predictive,
+        evidence: LawEvidence::none(),
+    })
+    .expect("an observational declaration")
 }
 
 fn composed(law: ResultLaw, n: usize) -> Vec<DeclaredLaw> {
@@ -517,14 +522,7 @@ fn a_rolling_window_weights_the_latest_rows_and_states_the_weighted_premise() {
 
 #[test]
 fn laws_of_two_identities_are_not_one_set_of_cases() {
-    let other = LawDeclaration::new(
-        SemanticDigest::from_bytes([42; 32]),
-        *declaration().coordinates(),
-        *declaration().provider(),
-        *declaration().source(),
-        *declaration().intervention(),
-        Vec::new(),
-    );
+    let other = declaration().with_declaration(SemanticDigest::from_bytes([42; 32]));
     let mixed = vec![
         DeclaredLaw::new(standard_normal(), declaration()),
         DeclaredLaw::new(standard_normal(), other),

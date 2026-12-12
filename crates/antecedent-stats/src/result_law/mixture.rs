@@ -27,6 +27,9 @@ pub enum MixtureBasis {
     /// evidence. They are not posterior probabilities and make no claim about which structure
     /// is true.
     PredictiveStacking,
+    /// A prior over the members of a set, declared by the analyst. The mixture holds under that
+    /// prior and says nothing about which member is true.
+    DeclaredPrior,
 }
 
 impl MixtureBasis {
@@ -37,13 +40,15 @@ impl MixtureBasis {
             Self::PosteriorOverHyperparameterGrid => "posterior_over_hyperparameter_grid",
             Self::PosteriorOverStructures => "posterior_over_structures",
             Self::PredictiveStacking => "predictive_stacking",
+            Self::DeclaredPrior => "declared_prior",
         }
     }
 
-    /// Whether the weights are posterior probabilities. Stacking weights are not.
+    /// Whether the weights are posterior probabilities. Stacking weights and a declared prior
+    /// are not.
     #[must_use]
     pub const fn weights_are_posterior_probabilities(self) -> bool {
-        !matches!(self, Self::PredictiveStacking)
+        matches!(self, Self::PosteriorOverHyperparameterGrid | Self::PosteriorOverStructures)
     }
 
     /// Canonical tag word; append-only.
@@ -52,6 +57,7 @@ impl MixtureBasis {
             Self::PosteriorOverHyperparameterGrid => 1,
             Self::PosteriorOverStructures => 2,
             Self::PredictiveStacking => 3,
+            Self::DeclaredPrior => 4,
         }
     }
 }

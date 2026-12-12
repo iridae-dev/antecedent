@@ -938,21 +938,53 @@ fn content_digest_changes_with_every_parameter_basis_and_key_and_with_nothing_el
     );
 }
 
+/// The five quantity coordinates of the observed regime named by `seed + 2`.
+fn quantity_with(seed: u8) -> QuantityCoordinates {
+    QuantityCoordinates {
+        population: digest(seed.wrapping_add(1)),
+        regime: Regime::observed().labelled(digest(seed.wrapping_add(2))),
+        horizon: digest(seed.wrapping_add(3)),
+        functional: digest(seed.wrapping_add(4)),
+        units: digest(seed.wrapping_add(5)),
+    }
+}
+
+/// An observational, predictive declaration of an outcome, every digest derived from `seed`;
+/// the evidence is `seed + 9` and `seed + 10`.
+fn parts_with(seed: u8) -> LawParts {
+    LawParts {
+        declaration: digest(seed),
+        coordinates: Coordinates::uniform(ColumnCoordinate::new(quantity_with(seed))),
+        provider: digest(seed.wrapping_add(6)),
+        source: ProviderSource::Native { mechanism_version: digest(seed.wrapping_add(7)) },
+        reading: Reading::Observational,
+        subject: Subject::Outcome,
+        basis: Basis::Predictive,
+        evidence: LawEvidence::declared(vec![
+            digest(seed.wrapping_add(9)),
+            digest(seed.wrapping_add(10)),
+        ]),
+    }
+}
+
 fn declaration_with(seed: u8) -> LawDeclaration {
-    LawDeclaration::new(
-        digest(seed),
-        QuantityCoordinates {
-            population: digest(seed.wrapping_add(1)),
-            regime: digest(seed.wrapping_add(2)),
-            horizon: digest(seed.wrapping_add(3)),
-            functional: digest(seed.wrapping_add(4)),
-            units: digest(seed.wrapping_add(5)),
-        },
-        digest(seed.wrapping_add(6)),
-        ProviderSource::Native { mechanism_version: digest(seed.wrapping_add(7)) },
-        digest(seed.wrapping_add(8)),
-        vec![digest(seed.wrapping_add(9)), digest(seed.wrapping_add(10))],
-    )
+    LawDeclaration::new(parts_with(seed)).expect("an observational declaration")
+}
+
+/// An interventional declaration: the regime carries the schedule named by `schedule`.
+fn interventional_with(seed: u8, schedule: u8) -> LawDeclaration {
+    let mut quantity = quantity_with(seed);
+    quantity.regime = Regime::with_schedule(digest(schedule));
+    LawDeclaration::new(LawParts {
+        coordinates: Coordinates::uniform(ColumnCoordinate::new(quantity)),
+        reading: Reading::Interventional,
+        ..parts_with(seed)
+    })
+    .expect("an interventional declaration")
+}
+
+fn declared(law: ResultLaw, seed: u8) -> DeclaredLaw {
+    DeclaredLaw::new(law, declaration_with(seed), OperationOrigin::Form).expect("declared law")
 }
 
 // A law identity reads the declaration, the form, the basis and the coordinate count, and no
@@ -1000,30 +1032,19 @@ fn law_identity_changes_with_declaration_form_basis_and_coordinates() {
         declaration.clone().with_declaration(digest(99)),
         declaration.clone().with_evidence(digest(98)),
         declaration_with(40),
-        LawDeclaration::new(
-            *declaration.declaration(),
-            QuantityCoordinates { horizon: digest(77), ..*declaration.coordinates() },
-            *declaration.provider(),
-            *declaration.source(),
-            *declaration.intervention(),
-            declaration.evidence().to_vec(),
-        ),
-        LawDeclaration::new(
-            *declaration.declaration(),
-            *declaration.coordinates(),
-            *declaration.provider(),
-            ProviderSource::Executed { declaration: digest(5), receipt: digest(6) },
-            *declaration.intervention(),
-            declaration.evidence().to_vec(),
-        ),
-        LawDeclaration::new(
-            *declaration.declaration(),
-            *declaration.coordinates(),
-            *declaration.provider(),
-            *declaration.source(),
-            digest(55),
-            declaration.evidence().to_vec(),
-        ),
+        LawDeclaration::new(LawParts {
+            coordinates: Coordinates::uniform(ColumnCoordinate::new(QuantityCoordinates {
+                horizon: digest(77),
+                ..quantity_with(10)
+            })),
+            ..parts_with(10)
+        })
+        .expect("declaration"),
+        LawDeclaration::new(LawParts {
+            source: ProviderSource::Executed { declaration: digest(5), receipt: digest(6) },
+            ..parts_with(10)
+        })
+        .expect("declaration"),
     ] {
         seen.push(base.law_identity(&other));
     }
@@ -1052,14 +1073,11 @@ fn law_identity_changes_with_declaration_form_basis_and_coordinates() {
 #[test]
 fn the_evidence_set_ignores_order_and_repeats() {
     let a = declaration_with(10);
-    let reordered = LawDeclaration::new(
-        *a.declaration(),
-        *a.coordinates(),
-        *a.provider(),
-        *a.source(),
-        *a.intervention(),
-        vec![digest(20), digest(19), digest(20)],
-    );
+    let reordered = LawDeclaration::new(LawParts {
+        evidence: LawEvidence::declared(vec![digest(20), digest(19), digest(20)]),
+        ..parts_with(10)
+    })
+    .expect("declaration");
     // declaration_with(10) holds the evidence digests 19 and 20.
     let law = ResultLaw::Gaussian(gaussian(vec![0.0], &[1.0]));
     assert_eq!(law.law_identity(&a), law.law_identity(&reordered));
@@ -1070,17 +1088,14 @@ fn a_derived_declaration_has_its_own_identity_that_names_the_base() {
     let declaration = declaration_with(10);
     let law = ResultLaw::Gaussian(gaussian(vec![0.0], &[1.0]));
     let base = law.law_identity(&declaration);
-    let derived = declaration.derived(&base, &digest(1));
+    let derive = |base: &SemanticDigest, lineage: u8| {
+        LawDeclaration::derived((&declaration, base), &[], &digest(lineage), &[])
+    };
+    let derived = derive(&base, 1);
     assert_ne!(law.law_identity(&derived), base);
-    assert_ne!(
-        law.law_identity(&derived),
-        law.law_identity(&declaration.derived(&base, &digest(2)))
-    );
+    assert_ne!(law.law_identity(&derived), law.law_identity(&derive(&base, 2)));
     let other_base = law.law_identity(&declaration_with(30));
-    assert_ne!(
-        law.law_identity(&derived),
-        law.law_identity(&declaration.derived(&other_base, &digest(1)))
-    );
+    assert_ne!(law.law_identity(&derived), law.law_identity(&derive(&other_base, 1)));
     assert_eq!(derived.coordinates(), declaration.coordinates());
     assert_eq!(derived.evidence(), declaration.evidence());
 }
@@ -1161,4 +1176,719 @@ fn resources_are_admitted_and_cancellation_is_observed() {
     // Certified quantiles poll cancellation while they search.
     let mixture = ResultLaw::Mixture(symmetric_mixture());
     assert_eq!(mixture.quantile(&f, 0.5, 1e-6, &cancelled).err(), Some(ResultLawError::Cancelled));
+}
+
+fn gauss_law(mean: f64, variance: f64) -> ResultLaw {
+    ResultLaw::Gaussian(gaussian(vec![mean], &[variance]))
+}
+
+fn set_member(key: u8, law: ResultLaw) -> (SemanticDigest, DeclaredLaw) {
+    (digest(key), declared(law, 10))
+}
+
+// Two laws that differ in reading, subject, basis, regime (schedule included), one obligation,
+// transport, evidence or one column's coordinate are two laws; draws and content are not part
+// of the identity.
+#[test]
+fn identity_follows_every_declared_coordinate_and_no_draw() {
+    let law = ResultLaw::Gaussian(gaussian(vec![0.0, 0.0], &[1.0, 0.0, 0.0, 1.0]));
+    let base = declaration_with(10);
+    let scheduled = interventional_with(10, 50);
+    let two_columns = |second: QuantityCoordinates| {
+        let coordinates = Coordinates::per_column(vec![
+            ColumnCoordinate::new(quantity_with(10)),
+            ColumnCoordinate::new(second),
+        ])
+        .expect("columns");
+        LawDeclaration::new(LawParts { coordinates, ..parts_with(10) }).expect("declaration")
+    };
+    let other_units = QuantityCoordinates { units: digest(77), ..quantity_with(10) };
+    let other_horizon = QuantityCoordinates { horizon: digest(78), ..quantity_with(10) };
+    let variants = vec![
+        base.clone(),
+        // The same coordinates under another reading, then another regime schedule.
+        scheduled.clone(),
+        scheduled.clone().with_reading(Reading::Counterfactual { coupling: digest(60) }).unwrap(),
+        scheduled.clone().with_reading(Reading::Counterfactual { coupling: digest(61) }).unwrap(),
+        interventional_with(10, 51),
+        LawDeclaration::new(LawParts { subject: Subject::Parameter, ..parts_with(10) }).unwrap(),
+        LawDeclaration::new(LawParts { basis: Basis::Posterior, ..parts_with(10) }).unwrap(),
+        base.clone().with_obligation(ObligationRef::new(digest(70), "positivity")),
+        base.clone().with_obligation(ObligationRef::new(digest(70), "overlap")),
+        base.clone().with_obligation(ObligationRef::new(digest(71), "positivity")),
+        base.clone().with_transport(TransportRecord {
+            source_population: digest(1),
+            target_population: digest(2),
+            diagram: digest(3),
+        }),
+        // Undeclared evidence is not the empty evidence.
+        LawDeclaration::new(LawParts { evidence: LawEvidence::undeclared(), ..parts_with(10) })
+            .unwrap(),
+        LawDeclaration::new(LawParts { evidence: LawEvidence::none(), ..parts_with(10) }).unwrap(),
+        // One column's coordinate, in either column and in either component.
+        two_columns(other_units),
+        two_columns(other_horizon),
+    ];
+    let mut identities: Vec<SemanticDigest> =
+        variants.iter().map(|declaration| law.law_identity(declaration)).collect();
+    let total = identities.len();
+    identities.sort();
+    identities.dedup();
+    assert_eq!(identities.len(), total, "two different declarations share a law identity");
+
+    // Two columns with equal coordinates are the one-coordinate declaration.
+    assert_eq!(
+        law.law_identity(&two_columns(quantity_with(10))),
+        law.law_identity(&base),
+        "equal per-column coordinates are one spelling"
+    );
+    // Obligations are a set: order and repeats do not matter.
+    let a = ObligationRef::new(digest(70), "positivity");
+    let b = ObligationRef::new(digest(71), "overlap");
+    let one = base.clone().with_obligation(a.clone()).with_obligation(b.clone());
+    let other = base.clone().with_obligation(b).with_obligation(a.clone()).with_obligation(a);
+    assert_eq!(law.law_identity(&one), law.law_identity(&other));
+
+    // Draw count and content are not part of the identity; the content digest follows them.
+    let few = DrawsLaw::new(vec![1.0, 2.0], 1, None, AlignmentKey::Unaligned).expect("draws");
+    let many = DrawsLaw::new(vec![5.0, 6.0, 7.0, 8.0, 9.0], 1, None, AlignmentKey::Unaligned)
+        .expect("draws");
+    let few = DeclaredLaw::new(ResultLaw::Draws(few), base.clone(), OperationOrigin::Form).unwrap();
+    let many = DeclaredLaw::new(ResultLaw::Draws(many), base, OperationOrigin::Form).unwrap();
+    assert_eq!(few.identity(), many.identity());
+    assert_ne!(few.content_digest(), many.content_digest());
+}
+
+#[test]
+fn a_reading_that_disagrees_with_the_regime_is_a_typed_construction_error() {
+    let schedule = Regime::with_schedule(digest(50));
+    let on = |regime: Regime| {
+        Coordinates::uniform(ColumnCoordinate::new(QuantityCoordinates {
+            regime,
+            ..quantity_with(10)
+        }))
+    };
+    let build = |coordinates: Coordinates, reading: Reading| {
+        LawDeclaration::new(LawParts { coordinates, reading, ..parts_with(10) }).err()
+    };
+    // An observational reading takes only the observed regime.
+    assert_eq!(
+        build(on(schedule), Reading::Observational),
+        Some(DeclarationError::ReadingRegime {
+            reading: ReadingKind::Observational,
+            column: 0,
+            regime_observed: false
+        })
+    );
+    // An interventional or counterfactual reading with the observed regime is refused.
+    assert_eq!(
+        build(on(Regime::observed()), Reading::Interventional),
+        Some(DeclarationError::ReadingRegime {
+            reading: ReadingKind::Interventional,
+            column: 0,
+            regime_observed: true
+        })
+    );
+    assert_eq!(
+        build(on(Regime::observed()), Reading::Counterfactual { coupling: digest(60) }),
+        Some(DeclarationError::ReadingRegime {
+            reading: ReadingKind::Counterfactual,
+            column: 0,
+            regime_observed: true
+        })
+    );
+    assert_eq!(build(on(schedule), Reading::Interventional), None);
+    // A cross-world joint has an observed (factual) column and a scheduled (alternate) one; an
+    // interventional joint must have a schedule in every column.
+    let cross = |first: Regime, second: Regime| {
+        Coordinates::per_column(vec![
+            ColumnCoordinate::new(QuantityCoordinates { regime: first, ..quantity_with(10) }),
+            ColumnCoordinate::new(QuantityCoordinates { regime: second, ..quantity_with(10) }),
+        ])
+        .expect("columns")
+    };
+    assert_eq!(
+        build(
+            cross(Regime::observed(), schedule),
+            Reading::Counterfactual { coupling: digest(60) }
+        ),
+        None
+    );
+    assert_eq!(
+        build(cross(schedule, Regime::observed()), Reading::Interventional),
+        Some(DeclarationError::ReadingRegime {
+            reading: ReadingKind::Interventional,
+            column: 1,
+            regime_observed: true
+        })
+    );
+    // The regime's identity includes the schedule, with or without a label.
+    assert_ne!(schedule.identity(), Regime::observed().identity());
+    assert_ne!(
+        schedule.identity(),
+        Regime::with_schedule(digest(51)).identity(),
+        "two schedules are two regimes"
+    );
+    assert_ne!(schedule.labelled(digest(1)).identity(), schedule.identity());
+}
+
+#[test]
+fn distinct_column_coordinates_must_match_the_law_dimension() {
+    let first = ColumnCoordinate::new(quantity_with(10));
+    let second = ColumnCoordinate::new(quantity_with(20));
+    let coordinates = Coordinates::per_column(vec![first, second]).expect("columns");
+    let declaration =
+        LawDeclaration::new(LawParts { coordinates, ..parts_with(10) }).expect("declaration");
+    let three =
+        ResultLaw::Gaussian(gaussian(vec![0.0; 3], &[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]));
+    assert_eq!(
+        DeclaredLaw::new(three, declaration.clone(), OperationOrigin::Form).err(),
+        Some(DeclarationError::ColumnCount { declared: 2, dimension: 3 })
+    );
+    let two = ResultLaw::Gaussian(gaussian(vec![0.0; 2], &[1.0, 0.0, 0.0, 1.0]));
+    assert!(DeclaredLaw::new(two, declaration, OperationOrigin::Form).is_ok());
+    // One shared coordinate stands for any number of columns; an empty list is refused.
+    let shared = LawDeclaration::new(parts_with(10)).expect("declaration");
+    let three =
+        ResultLaw::Gaussian(gaussian(vec![0.0; 3], &[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]));
+    assert!(DeclaredLaw::new(three, shared, OperationOrigin::Form).is_ok());
+    assert_eq!(Coordinates::per_column(Vec::new()).err(), Some(DeclarationError::NoColumns));
+}
+
+// A scalar Student-t law declares Sample by the quantile transform of one uniform stream. For
+// the Cauchy law (one degree of freedom) with location 1 and scale 2 the quantile function is
+// Q(u) = 1 + 2 tan(pi (u - 1/2)), so Q(3/4) = 1 + 2 tan(pi/4) = 3.
+#[test]
+fn location_scale_samples_by_the_quantile_transform_of_one_uniform_stream() {
+    let student = LocationScaleLaw::new(1.0, 2.0, 1.0).expect("cauchy");
+    close(student.quantile(0.75).expect("quantile"), 3.0, 1e-7);
+    let law = ResultLaw::LocationScale(student);
+    assert!(law.declares(Operation::Sample));
+    let drawn = law.sample(4, &mut CausalRng::from_seed(7), &ctx()).expect("sample");
+    assert_eq!(drawn.len(), 4);
+    assert!(drawn.weights().is_none());
+    let mut stream = CausalRng::from_seed(7);
+    for &x in drawn.values() {
+        let u = stream.next_f64();
+        // The draw is the quantile of the stream's own uniform, bit for bit, and agrees with the
+        // closed form.
+        assert_eq!(x, student.quantile(u).expect("quantile"));
+        let closed = 1.0 + 2.0 * (std::f64::consts::PI * (u - 0.5)).tan();
+        close(x, closed, 1e-6 * (1.0 + closed.abs()));
+    }
+    // The same stream gives the same draws.
+    let again = law.sample(4, &mut CausalRng::from_seed(7), &ctx()).expect("sample");
+    assert_eq!(drawn, again);
+    // A declared law of the form declares the sample.
+    assert!(declared(law, 10).declares(Operation::Sample));
+}
+
+#[test]
+fn a_set_collapses_when_its_members_agree_and_declares_no_law_operation() {
+    let class = digest(90);
+    let set = LawSet::new(
+        class,
+        vec![set_member(2, gauss_law(0.0, 1.0)), set_member(1, gauss_law(0.0, 1.0))],
+    )
+    .expect("set");
+    // Members are kept in key order.
+    assert_eq!(set.members()[0].0, digest(1));
+    assert!(set.members_agree());
+    let single = set.collapse().expect("collapse").expect("members agree");
+    assert_eq!(single.law(), &gauss_law(0.0, 1.0));
+    let kinds: Vec<&str> =
+        single.declaration().obligations().iter().map(ObligationRef::kind).collect();
+    assert_eq!(kinds, vec![CLASS_AGREEMENT_KIND]);
+    // The collapsed law has an identity of its own, not any member's.
+    assert_ne!(single.identity(), set.members()[0].1.identity());
+
+    // A set has no sample, CDF or quantile.
+    for operation in [Operation::Sample, Operation::Cdf, Operation::Quantile] {
+        assert!(!set.declares(operation));
+        assert_eq!(
+            set.require(operation).err(),
+            Some(ResultLawError::UndeclaredOperation { form: LawForm::Set, operation })
+        );
+    }
+    assert!(set.declares_set_operation(SetOperation::RangeOfMean));
+
+    // Members that disagree in content do not collapse.
+    let apart = LawSet::new(
+        class,
+        vec![set_member(1, gauss_law(0.0, 1.0)), set_member(2, gauss_law(3.0, 1.0))],
+    )
+    .expect("set");
+    assert!(!apart.members_agree());
+    assert_eq!(apart.collapse().expect("collapse"), None);
+    // The range of the mean is over the members: means 0 and 3.
+    assert_eq!(apart.range_of_mean(0).expect("range"), (0.0, 3.0));
+    // P(X <= 0) is 1/2 for N(0, 1) and Phi(-3) = 0.001349898031630095 for N(3, 1).
+    let (low, high) = apart.probability_bound(&coord(1, 0), 0.0).expect("bound");
+    close(low, 0.001_349_898_031_630_095, 1e-9);
+    close(high, 0.5, 1e-12);
+
+    // A repeated key and an empty set are refused.
+    assert_eq!(
+        LawSet::new(
+            class,
+            vec![set_member(1, gauss_law(0.0, 1.0)), set_member(1, gauss_law(1.0, 1.0))]
+        )
+        .err(),
+        Some(DeclarationError::DuplicateMember)
+    );
+    assert_eq!(LawSet::new(class, Vec::new()).err(), Some(DeclarationError::EmptySet));
+}
+
+#[test]
+fn a_mixture_under_a_prior_carries_the_prior_as_an_obligation() {
+    let set = LawSet::new(
+        digest(90),
+        vec![set_member(1, gauss_law(0.0, 1.0)), set_member(2, gauss_law(3.0, 1.0))],
+    )
+    .expect("set");
+    // 0.25 N(0, 1) + 0.75 N(3, 1) has mean 0.25 * 0 + 0.75 * 3 = 2.25.
+    let mixed = set.mixture(&[0.25, 0.75]).expect("mixture");
+    assert!(matches!(mixed.law(), ResultLaw::Mixture(_)));
+    close(mixed.law().mean().expect("mean")[0], 2.25, 1e-12);
+    assert_eq!(mixed.declaration().basis(), Basis::WeightedBelief);
+    let kinds: Vec<&str> =
+        mixed.declaration().obligations().iter().map(ObligationRef::kind).collect();
+    assert_eq!(kinds, vec![DECLARED_PRIOR_KIND]);
+    // Another prior is another obligation and another law.
+    let other = set.mixture(&[0.5, 0.5]).expect("mixture");
+    assert_ne!(mixed.declaration().obligations(), other.declaration().obligations());
+    assert_ne!(mixed.identity(), other.identity());
+    // The prior must be one weight per member summing to one.
+    assert_eq!(set.mixture(&[0.5, 0.6]).err(), Some(DeclarationError::Prior));
+    assert_eq!(set.mixture(&[1.0]).err(), Some(DeclarationError::Prior));
+
+    // Draw sets mix as one weighted draw set: {1, 2} with prior 1/2 and {10} with prior 1/2 give
+    // the rows 1, 2, 10 with weights 1/4, 1/4, 1/2.
+    let draws = |values: Vec<f64>| {
+        ResultLaw::Draws(DrawsLaw::new(values, 1, None, AlignmentKey::Unaligned).expect("draws"))
+    };
+    let of_draws = LawSet::new(
+        digest(91),
+        vec![set_member(1, draws(vec![1.0, 2.0])), set_member(2, draws(vec![10.0]))],
+    )
+    .expect("set");
+    let mixed = of_draws.mixture(&[0.5, 0.5]).expect("mixture");
+    let ResultLaw::Draws(rows) = mixed.law() else { panic!("a draw set") };
+    assert_eq!(rows.values(), &[1.0, 2.0, 10.0]);
+    assert_eq!(rows.weights(), Some(&[0.25, 0.25, 0.5][..]));
+    // A form with no exact mixture is refused.
+    let tables = LawSet::new(
+        digest(92),
+        vec![
+            set_member(1, ResultLaw::Table(table(&[0.0, 1.0], &[0.5, 0.5]))),
+            set_member(2, ResultLaw::Table(table(&[0.0, 1.0], &[0.5, 0.5]))),
+        ],
+    )
+    .expect("set");
+    assert_eq!(
+        tables.mixture(&[0.5, 0.5]).err(),
+        Some(DeclarationError::MixtureForm { form: LawForm::Table })
+    );
+}
+
+#[test]
+fn a_disagreement_in_coordinates_names_the_column_and_the_component() {
+    let law = gauss_law(0.0, 1.0);
+    let a = declared(law.clone(), 10);
+    assert_eq!(a.same_coordinates(&a), Ok(()));
+    // Another horizon: a declared operator bridges it.
+    let horizon = QuantityCoordinates { horizon: digest(77), ..quantity_with(10) };
+    let b = DeclaredLaw::new(
+        law.clone(),
+        LawDeclaration::new(LawParts {
+            coordinates: Coordinates::uniform(ColumnCoordinate::new(horizon)),
+            ..parts_with(10)
+        })
+        .unwrap(),
+        OperationOrigin::Form,
+    )
+    .unwrap();
+    assert_eq!(
+        a.same_coordinates(&b),
+        Err(vec![Unmet {
+            premise: Premise::Coordinate { column: 0, component: Component::Horizon },
+            supply: Supply::Derive
+        }])
+    );
+    // Another population and other units: both named, in component order; units never convert
+    // implicitly, so the analyst must declare the conversion.
+    let moved =
+        QuantityCoordinates { population: digest(78), units: digest(79), ..quantity_with(10) };
+    let c = DeclaredLaw::new(
+        law.clone(),
+        LawDeclaration::new(LawParts {
+            coordinates: Coordinates::uniform(ColumnCoordinate::new(moved)),
+            ..parts_with(10)
+        })
+        .unwrap(),
+        OperationOrigin::Form,
+    )
+    .unwrap();
+    let components: Vec<(Component, Supply)> = a
+        .same_coordinates(&c)
+        .expect_err("coordinates differ")
+        .iter()
+        .map(|unmet| match unmet.premise {
+            Premise::Coordinate { column: 0, component } => (component, unmet.supply),
+            other => panic!("unexpected premise {other:?}"),
+        })
+        .collect();
+    assert_eq!(
+        components,
+        vec![(Component::Population, Supply::Assume), (Component::Units, Supply::Assume)]
+    );
+    // Another regime and another variable name.
+    let regime =
+        QuantityCoordinates { regime: Regime::with_schedule(digest(50)), ..quantity_with(10) };
+    let d = DeclaredLaw::new(
+        law.clone(),
+        LawDeclaration::new(LawParts {
+            coordinates: Coordinates::uniform(
+                ColumnCoordinate::new(regime).with_variable("outcome"),
+            ),
+            reading: Reading::Interventional,
+            ..parts_with(10)
+        })
+        .unwrap(),
+        OperationOrigin::Form,
+    )
+    .unwrap();
+    let names: Vec<Component> = a
+        .same_coordinates(&d)
+        .expect_err("coordinates differ")
+        .iter()
+        .filter_map(|unmet| match unmet.premise {
+            Premise::Coordinate { component, .. } => Some(component),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(names, vec![Component::Variable, Component::Regime]);
+    // The second of two columns differs: the column is named.
+    let pair = |second: QuantityCoordinates| {
+        let coordinates = Coordinates::per_column(vec![
+            ColumnCoordinate::new(quantity_with(10)),
+            ColumnCoordinate::new(second),
+        ])
+        .unwrap();
+        DeclaredLaw::new(
+            ResultLaw::Gaussian(gaussian(vec![0.0, 0.0], &[1.0, 0.0, 0.0, 1.0])),
+            LawDeclaration::new(LawParts { coordinates, ..parts_with(10) }).unwrap(),
+            OperationOrigin::Form,
+        )
+        .unwrap()
+    };
+    assert_eq!(
+        pair(QuantityCoordinates { functional: digest(80), ..quantity_with(10) })
+            .same_coordinates(&pair(quantity_with(10))),
+        Err(vec![Unmet {
+            premise: Premise::Coordinate { column: 1, component: Component::Functional },
+            supply: Supply::Derive
+        }])
+    );
+    // Laws of different numbers of columns are not compared column by column.
+    assert_eq!(
+        a.same_coordinates(&pair(quantity_with(10))),
+        Err(vec![Unmet {
+            premise: Premise::Columns { required: 1, found: 2 },
+            supply: Supply::None
+        }])
+    );
+}
+
+#[test]
+fn operations_are_data_on_the_declared_law() {
+    let normal = gauss_law(0.0, 1.0);
+    let declaration = declaration_with(10);
+    let marginal =
+        DeclaredLaw::new(normal.clone(), declaration.clone(), OperationOrigin::Form).unwrap();
+    let backed =
+        DeclaredLaw::new(normal.clone(), declaration.clone(), OperationOrigin::ModelBacked)
+            .unwrap();
+    // A marginal form never declares the conditional or the intervention law; a model-backed
+    // law adds exactly those two.
+    for operation in [Operation::ConditionalLaw, Operation::InterventionLaw] {
+        assert!(!marginal.declares(operation) && backed.declares(operation));
+    }
+    assert_eq!(backed.operations().iter().count(), marginal.operations().iter().count() + 2);
+    assert_ne!(marginal.identity(), backed.identity());
+    assert_eq!(marginal.requires(Operation::Cdf), Ok(()));
+    // A conditional law needs a model: the analyst can declare one.
+    assert_eq!(
+        marginal.requires(Operation::InterventionLaw),
+        Err(Unmet {
+            premise: Premise::OperationDeclared(Operation::InterventionLaw),
+            supply: Supply::Assume
+        })
+    );
+    // Moments declare no distribution; a distributional basis can be assumed. Moments declare
+    // no density the analyst could supply either way, and a draw set's mean is not declared.
+    let moments = declared(ResultLaw::Moments(MomentsLaw::new(vec![0.0], &[1.0]).unwrap()), 10);
+    assert_eq!(moments.requires(Operation::Cdf).err().map(|u| u.supply), Some(Supply::Assume));
+    let draws = declared(ResultLaw::Draws(lattice(5)), 10);
+    assert_eq!(draws.requires(Operation::Mean).err().map(|u| u.supply), Some(Supply::None));
+    // A provider law is exactly its capabilities, and a capability the form cannot compute is
+    // refused.
+    let provider = DeclaredLaw::new(
+        normal,
+        declaration.clone(),
+        OperationOrigin::Provider { capabilities: vec![Operation::Mean, Operation::Sample] },
+    )
+    .unwrap();
+    assert!(provider.declares(Operation::Mean) && provider.declares(Operation::Sample));
+    assert!(!provider.declares(Operation::Cdf));
+    assert_eq!(
+        DeclaredLaw::new(
+            ResultLaw::Draws(lattice(5)),
+            declaration,
+            OperationOrigin::Provider { capabilities: vec![Operation::Cdf] },
+        )
+        .err(),
+        Some(DeclarationError::CapabilityNotComputable {
+            operation: Operation::Cdf,
+            form: LawForm::Draws
+        })
+    );
+}
+
+#[test]
+fn the_reading_check_names_the_premise_and_its_supply() {
+    let schedule = Regime::with_schedule(digest(50));
+    let outcome_input = ReadingRequirement::outcome_input(schedule);
+    let law = gauss_law(0.0, 1.0);
+    let with = |declaration: LawDeclaration| {
+        DeclaredLaw::new(law.clone(), declaration, OperationOrigin::Form).unwrap()
+    };
+    // An observational law is not an interventional input; a declared model could supply one.
+    assert_eq!(
+        with(declaration_with(10)).reading_admits(&outcome_input),
+        Err(Unmet {
+            premise: Premise::Reading {
+                required: ReadingKind::Interventional,
+                found: ReadingKind::Observational
+            },
+            supply: Supply::Assume
+        })
+    );
+    // An interventional predictive law of an outcome in the named regime is admitted.
+    assert_eq!(with(interventional_with(10, 50)).reading_admits(&outcome_input), Ok(()));
+    // Another schedule is another regime.
+    assert_eq!(
+        with(interventional_with(10, 51)).reading_admits(&outcome_input).err().map(|u| u.premise),
+        Some(Premise::Regime)
+    );
+    // A parameter posterior is not an outcome law; an observation model can be assumed. A
+    // subject never substitutes.
+    let scheduled = interventional_with(10, 50);
+    let posterior = LawDeclaration::new(LawParts {
+        basis: Basis::Posterior,
+        coordinates: scheduled.coordinates().clone(),
+        reading: Reading::Interventional,
+        ..parts_with(10)
+    })
+    .unwrap();
+    assert_eq!(
+        with(posterior).reading_admits(&outcome_input),
+        Err(Unmet { premise: Premise::Basis { found: Basis::Posterior }, supply: Supply::Assume })
+    );
+    let parameter = LawDeclaration::new(LawParts {
+        subject: Subject::Parameter,
+        coordinates: scheduled.coordinates().clone(),
+        reading: Reading::Interventional,
+        ..parts_with(10)
+    })
+    .unwrap();
+    assert_eq!(
+        with(parameter).reading_admits(&outcome_input).err().map(|u| u.supply),
+        Some(Supply::None)
+    );
+    // A transported law is admitted only where the requirement says so.
+    let transported = scheduled.with_transport(TransportRecord {
+        source_population: digest(1),
+        target_population: digest(2),
+        diagram: digest(3),
+    });
+    let transported = with(transported);
+    assert_eq!(
+        transported.reading_admits(&outcome_input).err().map(|u| (u.premise, u.supply)),
+        Some((Premise::Transported, Supply::Evidence))
+    );
+    assert_eq!(transported.reading_admits(&outcome_input.allowing_transport()), Ok(()));
+}
+
+#[test]
+fn a_derived_declaration_carries_the_union_of_the_parents_obligations() {
+    let law = gauss_law(0.0, 1.0);
+    let (x, y, z) = (
+        ObligationRef::new(digest(70), "positivity"),
+        ObligationRef::new(digest(71), "overlap"),
+        ObligationRef::new(digest(72), "invariance"),
+    );
+    let a = declared(law.clone(), 10);
+    let a = DeclaredLaw::new(
+        law.clone(),
+        a.declaration().clone().with_obligation(x.clone()),
+        OperationOrigin::Form,
+    )
+    .unwrap();
+    let b = DeclaredLaw::new(
+        law.clone(),
+        declaration_with(10).with_obligation(y.clone()).with_obligation(x.clone()),
+        OperationOrigin::Form,
+    )
+    .unwrap();
+    let derived = DeclaredLaw::derived(
+        law.clone(),
+        &[&a, &b],
+        &digest(5),
+        std::slice::from_ref(&z),
+        OperationOrigin::Form,
+    )
+    .unwrap();
+    let mut expected = vec![x, y, z];
+    expected.sort();
+    assert_eq!(derived.declaration().obligations(), expected.as_slice());
+    assert_eq!(
+        DeclaredLaw::derived(law, &[], &digest(5), &[], OperationOrigin::Form).err(),
+        Some(DeclarationError::NoParents)
+    );
+
+    // Evidence: declared parents union; one undeclared parent leaves the union undeclared, and
+    // that is not the same as no evidence.
+    assert!(derived.declaration().evidence().is_declared());
+    assert_eq!(derived.declaration().evidence().identities(), &[digest(19), digest(20)]);
+    let unknown =
+        LawDeclaration::new(LawParts { evidence: LawEvidence::undeclared(), ..parts_with(10) })
+            .unwrap();
+    let joined = LawDeclaration::derived(
+        (&declaration_with(10), &digest(1)),
+        &[(&unknown, &digest(2))],
+        &digest(5),
+        &[],
+    );
+    assert!(!joined.evidence().is_declared());
+    assert_ne!(LawEvidence::undeclared(), LawEvidence::none());
+    assert_eq!(LawEvidence::undeclared().with(digest(3)), LawEvidence::undeclared());
+}
+
+#[test]
+fn a_family_indexed_by_state_becomes_a_law_when_a_state_law_is_supplied() {
+    // Y = 3 + 2 S + e with e ~ N(0, 1): the family of laws N(3 + 2 s, 1). With S ~ N(1, 4) the
+    // marginal is N(3 + 2 * 1, 1 + 2 * 4 * 2) = N(5, 17).
+    let family =
+        StateIndexedLaw::new(declaration_with(10), gaussian(vec![3.0], &[1.0]), vec![2.0], 1)
+            .expect("family");
+    let state = declared(gauss_law(1.0, 4.0), 30);
+    let marginal = family.at(&state).expect("marginal");
+    close(marginal.law().mean().expect("mean")[0], 5.0, 1e-12);
+    close(marginal.law().covariance().expect("covariance")[0], 17.0, 1e-12);
+    let kinds: Vec<&str> =
+        marginal.declaration().obligations().iter().map(ObligationRef::kind).collect();
+    assert_eq!(kinds, vec![INITIAL_STATE_KIND]);
+    assert!(marginal.declares(Operation::ConditionalLaw));
+    // Another state law is another marginal.
+    let other = family.at(&declared(gauss_law(0.0, 4.0), 30)).expect("marginal");
+    assert_ne!(marginal.identity(), other.identity());
+    // A state law of another dimension, or of a form with no exact marginal, is refused.
+    let two = declared(ResultLaw::Gaussian(gaussian(vec![0.0, 0.0], &[1.0, 0.0, 0.0, 1.0])), 30);
+    assert!(matches!(family.at(&two), Err(DeclarationError::StateLaw { .. })));
+    let table_state = declared(ResultLaw::Table(table(&[0.0, 1.0], &[0.5, 0.5])), 30);
+    assert!(matches!(family.at(&table_state), Err(DeclarationError::StateLaw { .. })));
+}
+
+fn entry(
+    operation: u8,
+    effect: StandingEffect,
+    standing: OwnStanding,
+    inputs: usize,
+) -> TrailEntry {
+    TrailEntry::new(digest(operation), effect, standing, inputs)
+}
+
+// A composed statement is measured only with its own record or through preserving operations
+// from a measured statement; every part measured does not make the whole measured.
+#[test]
+fn a_composed_statement_is_measured_only_by_its_own_record_or_a_preserving_chain() {
+    let measured = |record: u8| OwnStanding::Measured(digest(record));
+    // The statement has a record of its own, whatever the path.
+    let trail =
+        StandingTrail::new().then(entry(1, StandingEffect::Breaks, OwnStanding::NotMeasured, 1));
+    assert_eq!(
+        trail.composed(Some(digest(9))),
+        ComposedStanding::Measured { record: digest(9), origin: StandingOrigin::OwnRecord }
+    );
+    // A measured statement mapped by two preserving operations stays measured, by that record.
+    let chain = StandingTrail::new()
+        .then(entry(1, StandingEffect::Breaks, measured(8), 1))
+        .then(entry(2, StandingEffect::Preserves, OwnStanding::NotMeasured, 1))
+        .then(entry(3, StandingEffect::Preserves, OwnStanding::NotMeasured, 1));
+    assert_eq!(
+        chain.composed(None),
+        ComposedStanding::Measured {
+            record: digest(8),
+            origin: StandingOrigin::Preserved { through: vec![digest(2), digest(3)] }
+        }
+    );
+    // One operation that breaks makes the statement unmeasured and is named.
+    let broken = StandingTrail::new()
+        .then(entry(1, StandingEffect::Breaks, measured(8), 1))
+        .then(entry(2, StandingEffect::Breaks, OwnStanding::NotMeasured, 1))
+        .then(entry(3, StandingEffect::Preserves, OwnStanding::NotMeasured, 1));
+    assert_eq!(
+        broken.composed(None),
+        ComposedStanding::NotMeasured(NotMeasured::Operations(vec![Responsible {
+            operation: digest(2),
+            effect: StandingEffect::Breaks
+        }]))
+    );
+    // Both parts are measured and the combining operation claims to preserve; with two inputs
+    // it cannot, so the whole is unmeasured and the combination is named.
+    let combine = entry(3, StandingEffect::Preserves, OwnStanding::NotMeasured, 2);
+    assert_eq!(combine.effect(), StandingEffect::Breaks);
+    let whole = StandingTrail::new()
+        .then(entry(1, StandingEffect::Breaks, measured(1), 1))
+        .then(entry(2, StandingEffect::Breaks, measured(2), 1))
+        .then(combine);
+    assert_eq!(
+        whole.composed(None),
+        ComposedStanding::NotMeasured(NotMeasured::Operations(vec![Responsible {
+            operation: digest(3),
+            effect: StandingEffect::Breaks
+        }]))
+    );
+    // An operation that forbids measurement is named as such; a trail with no measured source
+    // says so; exact and model-conditional statements carry through preserving operations.
+    let forbidden = StandingTrail::new()
+        .then(entry(1, StandingEffect::Breaks, measured(8), 1))
+        .then(entry(2, StandingEffect::Unmeasurable, OwnStanding::NotMeasured, 1));
+    assert_eq!(
+        forbidden.composed(None),
+        ComposedStanding::NotMeasured(NotMeasured::Operations(vec![Responsible {
+            operation: digest(2),
+            effect: StandingEffect::Unmeasurable
+        }]))
+    );
+    assert_eq!(
+        StandingTrail::new()
+            .then(entry(1, StandingEffect::Preserves, OwnStanding::NotMeasured, 1))
+            .composed(None),
+        ComposedStanding::NotMeasured(NotMeasured::NoMeasuredSource)
+    );
+    assert_eq!(
+        StandingTrail::new()
+            .then(entry(1, StandingEffect::Breaks, OwnStanding::Exact, 1))
+            .then(entry(2, StandingEffect::Preserves, OwnStanding::NotMeasured, 1))
+            .composed(None),
+        ComposedStanding::Exact
+    );
+    assert_eq!(
+        StandingTrail::new()
+            .then(entry(1, StandingEffect::Breaks, OwnStanding::ModelConditional, 1))
+            .composed(None),
+        ComposedStanding::ModelConditional
+    );
 }

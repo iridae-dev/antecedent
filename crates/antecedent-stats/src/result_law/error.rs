@@ -29,6 +29,9 @@ pub enum LawForm {
     Product,
     /// Retained joint draws, optionally weighted.
     Draws,
+    /// An indexed family of laws, one per member of a declared class. It is never the form of
+    /// a [`ResultLaw`](super::ResultLaw); it names a set in a refusal.
+    Set,
 }
 
 impl LawForm {
@@ -43,6 +46,7 @@ impl LawForm {
             Self::LocationScale => "location_scale",
             Self::Product => "product",
             Self::Draws => "draws",
+            Self::Set => "set",
         }
     }
 
@@ -56,6 +60,7 @@ impl LawForm {
             Self::LocationScale => 5,
             Self::Product => 6,
             Self::Draws => 7,
+            Self::Set => 8,
         }
     }
 }
@@ -103,6 +108,46 @@ pub enum Operation {
 }
 
 impl Operation {
+    /// Every operation, in tag order.
+    pub(super) const ALL: [Self; 15] = [
+        Self::Sample,
+        Self::Cdf,
+        Self::Quantile,
+        Self::Density,
+        Self::Pmf,
+        Self::Mean,
+        Self::Variance,
+        Self::Covariance,
+        Self::LinearMap,
+        Self::Marginalise,
+        Self::IndependentSum,
+        Self::ProbabilityGreater,
+        Self::ExpectedShortfall,
+        Self::ConditionalLaw,
+        Self::InterventionLaw,
+    ];
+
+    /// Canonical tag word, from one; append-only.
+    pub(super) const fn tag(self) -> u64 {
+        match self {
+            Self::Sample => 1,
+            Self::Cdf => 2,
+            Self::Quantile => 3,
+            Self::Density => 4,
+            Self::Pmf => 5,
+            Self::Mean => 6,
+            Self::Variance => 7,
+            Self::Covariance => 8,
+            Self::LinearMap => 9,
+            Self::Marginalise => 10,
+            Self::IndependentSum => 11,
+            Self::ProbabilityGreater => 12,
+            Self::ExpectedShortfall => 13,
+            Self::ConditionalLaw => 14,
+            Self::InterventionLaw => 15,
+        }
+    }
+
     /// Stable `snake_case` name.
     #[must_use]
     pub const fn name(self) -> &'static str {
@@ -191,6 +236,90 @@ pub enum ResultLawError {
     /// Cancellation was observed at a work boundary.
     #[error("result law operation cancelled")]
     Cancelled,
+}
+
+/// Why a declaration, a declared law or a set of declared laws was refused at construction.
+#[derive(Clone, Debug, PartialEq, Error)]
+#[non_exhaustive]
+pub enum DeclarationError {
+    /// The regime of a column disagrees with the reading: an observational reading takes only
+    /// the observed regime, an interventional reading only regimes with a schedule, and a
+    /// counterfactual reading at least one regime with a schedule.
+    #[error(
+        "a {reading} reading is inconsistent with the regime of column {column} (observed regime: \
+         {regime_observed})"
+    )]
+    ReadingRegime {
+        /// The reading declared.
+        reading: super::reading::ReadingKind,
+        /// The column whose regime disagrees.
+        column: usize,
+        /// Whether that regime is the observed regime.
+        regime_observed: bool,
+    },
+    /// A declaration needs at least one column coordinate.
+    #[error("a declaration needs at least one column coordinate")]
+    NoColumns,
+    /// Distinct per-column coordinates were declared for another number of columns than the law
+    /// has.
+    #[error("{declared} column coordinates were declared for a law of {dimension} columns")]
+    ColumnCount {
+        /// The number of coordinates declared.
+        declared: usize,
+        /// The number of columns of the law.
+        dimension: usize,
+    },
+    /// A derived declaration needs at least one parent.
+    #[error("a derived law needs at least one parent")]
+    NoParents,
+    /// A provider declared a capability its law form cannot compute.
+    #[error("the capability {operation} is declared but the {form} law does not compute it")]
+    CapabilityNotComputable {
+        /// The capability.
+        operation: Operation,
+        /// The form of the law.
+        form: LawForm,
+    },
+    /// A set needs at least one member.
+    #[error("a set of laws needs at least one member")]
+    EmptySet,
+    /// Two members of a set have one key.
+    #[error("two members of a set share a key")]
+    DuplicateMember,
+    /// A member of a set has another number of columns than the first.
+    #[error("member {member} has {found} columns where the set has {expected}")]
+    MemberDimension {
+        /// The index of the member in key order.
+        member: usize,
+        /// The columns of the first member.
+        expected: usize,
+        /// The columns of this member.
+        found: usize,
+    },
+    /// A member of a set has other coordinates than the first member.
+    #[error("member {member} has coordinates that differ from the first member's")]
+    MemberCoordinates {
+        /// The index of the member in key order.
+        member: usize,
+    },
+    /// A prior over members has the wrong length or is not a probability vector.
+    #[error("the prior is not one finite non-negative weight per member summing to one")]
+    Prior,
+    /// The members of a set have a form that cannot be mixed exactly.
+    #[error("members of the {form} form cannot be mixed")]
+    MixtureForm {
+        /// The form of the first member that cannot be mixed.
+        form: LawForm,
+    },
+    /// A family indexed by state was given a state law it cannot marginalise over.
+    #[error("the state law does not match the family: {reason}")]
+    StateLaw {
+        /// What failed.
+        reason: &'static str,
+    },
+    /// A numerical form refused the construction.
+    #[error("{0}")]
+    Law(#[from] ResultLawError),
 }
 
 /// A form's refusal of an operation it does not declare.
