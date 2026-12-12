@@ -1124,6 +1124,16 @@ macro_rules! program_families {
             LawReconciliation => PropagationChain;
             /// A decision contract evaluated on declared laws, each admitted to every input by its own declaration.
             DeclaredLawDecision => PropagationChain;
+            /// The split conformal interval of declared laws: the fixed predictor of each calibration law scored against the realised outcomes, widened by the conformal rank, for test laws whose declarations are compatible with those of the calibration laws.
+            ConformalSplitInterval => PropagationChain;
+            /// The rolling conformal interval of declared laws: split calibration with the latest rows weighted one and the others zero.
+            ConformalRollingInterval => PropagationChain;
+            /// The weighted conformal interval of declared laws with declared weights, which relate the calibration rows to the test population.
+            ConformalWeightedInterval => PropagationChain;
+            /// The adaptive conformal interval of declared laws for a dependent sequence: the level moves with the misses of the sequence.
+            ConformalAdaptiveInterval => PropagationChain;
+            /// The conformalized quantile interval of declared laws: the declared quantile band widened by the conformal rank of its scores.
+            ConformalizedQuantileInterval => PropagationChain;
         }
     };
 }

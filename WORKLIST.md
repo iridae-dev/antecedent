@@ -1001,13 +1001,14 @@ Status: `[ ]` · Depends on: P-9 · Blocks: P-17
 - Notes: none.
 
 ### P-11 Conformal interval as a composing operation
-Status: `[!]` · Depends on: C-14 · Blocks: AL-5, P-27, Y-3
+Status: `[w]` · Depends on: C-14 · Blocks: AL-5, P-27, Y-3
 - What: split and rolling calibration, an adaptive variant for dependent sequences and conformalized quantiles over any predictive law. Today it requires one law identity for calibration and test (excluding calibration in a source population with a test in a target, and calibration under another regime), and refuses a law without a declared mean or quantile although the guarantee needs only a fixed predictor. It is not a registered unit.
 - Why: roadmap "Conformal intervals for any predictive law"; gap 12.
 - Extends: `antecedent-stats/src/conformal.rs`, `antecedent-validate/src/conformal_interval.rs`, `crates/antecedent/src/analysis/conformal_interval.rs` (`PreparedConformalInterval::calibrate` line 544, `consume_conformal_interval_artifact` line 672), `antecedent-io/src/conformal_interval_artifact.rs`. Parallel structure: the facade-local `DeclaredLaw`/`ComposedLaw`/`CaseLaws` (C-14).
 - Where: as listed; Python `conformal_interval.py`, `python/tests/test_conformal_interval.py`.
 - Done when: a unit per variant (ADR 0049) with provenance and verification against MAPIE (D2); calibration and test laws need compatible declarations, not equal identity; sample-only laws are admitted; the interval states its exchangeability or dependence assumption; its own coverage measurement (AL-5); calibration and recalibration run under a lowered program (W-13).
 - Notes: structural property: the guarantee depends only on ranks under its premise (F-5).
+- Written, not compiled: the five variants are program cells (`ConformalSplitInterval`, `ConformalRollingInterval`, `ConformalWeightedInterval`, `ConformalAdaptiveInterval`, `ConformalizedQuantileInterval`) with a lowering, a unit stamp, a publication, consumers with expecting forms, support records and statements; admission by declaration is `antecedent-validate/src/conformal_admission.rs` (a population or regime difference or a differing predictor is a named assumption declared on the test laws and listed on the interval; a difference of variable, role, horizon, functional, units or conditioning is refused with its premise and supply); sample-only laws are read through an empirical predictor; the artifact records the admission facts. Owed: the central build and test run; the provenance of each unit (stated unavailable in `compiled_units.toml`); verification against MAPIE (D2); the coverage measurement of each unit (AL-5); the estimated-weights covariate-shift variant (Tibshirani et al. 2019 with weights estimated from the two samples) is not implemented, weights are declared; a regenerated public API listing and execution sources if the gate asks.
 
 ### P-12 Model-based interval
 Status: `[ ]` · Depends on: C-38 · Blocks: AL-5, P-16
@@ -1304,13 +1305,13 @@ Status: `[ ]` · Depends on: none · Blocks: C-38
 - Notes: gap 14.
 
 ### C-14 Fold the facade-local `DeclaredLaw`, `ComposedLaw` and `CaseLaws`
-Status: `[ ]` · Depends on: C-7 · Blocks: P-11
+Status: `[w]` · Depends on: C-7 · Blocks: P-11
 - What: `crates/antecedent/src/analysis/conformal_interval.rs` defines a trait `ComposedLaw` (line 164), a struct `DeclaredLaw` (line 174, a facade-local result-law-plus-declaration pair) and `CaseLaws` (line 220). They duplicate `antecedent_stats::result_law::DeclaredLaw`. Fold them into the stats type.
 - Why: a parallel structure (D16). The earlier worklist said "the conformal route has no `ComposedLaw` trait"; that was false.
 - Extends: `antecedent-stats/src/result_law/declared.rs`.
 - Where: `conformal_interval.rs` (`CaseLaws::from_composed` line 249, `from_predictor` line 275); `provider_identity_from_contract` line 201.
 - Done when: the conformal route takes the stats `DeclaredLaw`; no facade-local pair remains; artifact bytes unchanged.
-- Notes: part of the conformal rework (P-11).
+- Notes: part of the conformal rework (P-11). Written, not compiled: `ConformalIntervalSpec` holds `Vec<DeclaredLaw>` of the stats type, `declared_laws_of_predictor` replaces `CaseLaws::from_predictor`, and the local trait, struct and set type are removed. The artifact bytes changed (the artifact is new on this branch): it gains the calibration identity, predictor, reading, regime and obligations.
 
 ### C-15 One provider identity type
 Status: `[ ]` · Depends on: none · Blocks: none
@@ -1979,7 +1980,7 @@ Status: `[!]` · Depends on: none · Blocks: W-15
 - Extends: `gate_program` and the lowering registry; `scripts/gate_compiled_path.py`.
 - Where: as listed.
 - Done when: each is routed to a unit or classified by what its body does; the compiled-path gate passes.
-- Notes: read, not rerouted.
+- Notes: read, not rerouted. The conformal part is written, not compiled: `PreparedConformalInterval::calibrate` and `consume_conformal_interval_artifact` (and its expecting forms) enter the program of the variant's cell, so they run under a unit; the remaining items stay open.
 
 ### W-14 Report goldens
 Status: `[b]` · Depends on: none · Blocks: none
@@ -2130,7 +2131,7 @@ Status: `[!]` · Depends on: P-1, P-11 · Blocks: none
 - Extends: `nowcast.py`, `conformal_interval.py`.
 - Where: as listed.
 - Done when: they track the reworked routes.
-- Notes: none.
+- Notes: the conformal part is written, not compiled: `conformal_interval.py` takes `assumptions`, and the result gains `calibration_identity`, `predictor`, `reading`, `regime`, `obligations`, `unit` and `measurement`; `python/src/conformal_interval_api.rs` builds the declared laws and declares the named assumptions on the test laws; `python/tests/test_conformal_interval.py` follows. The nowcast part is open.
 
 ### Y-4 Assessment-scope tests live in the conformal test file
 Status: `[!]` · Depends on: none · Blocks: none

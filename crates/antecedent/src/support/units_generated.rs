@@ -549,6 +549,16 @@ pub(crate) const PROPAGATION_CHAIN_COMPOSITION_MULTI_SOURCE: UnitId =
     UnitId::new("propagation_chain.composition_multi_source");
 pub(crate) const PROPAGATION_CHAIN_COMPOSITION_VERIFIERS: UnitId =
     UnitId::new("propagation_chain.composition_verifiers");
+pub(crate) const PROPAGATION_CHAIN_CONFORMAL_ADAPTIVE_INTERVAL: UnitId =
+    UnitId::new("propagation_chain.conformal_adaptive_interval");
+pub(crate) const PROPAGATION_CHAIN_CONFORMAL_ROLLING_INTERVAL: UnitId =
+    UnitId::new("propagation_chain.conformal_rolling_interval");
+pub(crate) const PROPAGATION_CHAIN_CONFORMAL_SPLIT_INTERVAL: UnitId =
+    UnitId::new("propagation_chain.conformal_split_interval");
+pub(crate) const PROPAGATION_CHAIN_CONFORMAL_WEIGHTED_INTERVAL: UnitId =
+    UnitId::new("propagation_chain.conformal_weighted_interval");
+pub(crate) const PROPAGATION_CHAIN_CONFORMALIZED_QUANTILE_INTERVAL: UnitId =
+    UnitId::new("propagation_chain.conformalized_quantile_interval");
 pub(crate) const PROPAGATION_CHAIN_CONTRACT_ATTACHED_DECISION: UnitId =
     UnitId::new("propagation_chain.contract_attached_decision");
 pub(crate) const PROPAGATION_CHAIN_CONTRACT_LAW_DECISION: UnitId =

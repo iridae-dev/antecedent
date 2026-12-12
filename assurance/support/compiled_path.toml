@@ -8763,3 +8763,27 @@ path = "antecedent::analysis::PreparedProviderComposition::interval_in"
 source = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
 disposition = "computed"
 witness = "publication.finish(self.interval_run(contrast, level, &scoped))"
+
+[[rust_result]]
+path = "antecedent::analysis::conformal_interval::PreparedConformalInterval::calibrate"
+source = "crates/antecedent/src/analysis/conformal_interval.rs"
+disposition = "computed"
+witness = "publication.finish(computed)"
+
+[[rust_result]]
+path = "antecedent::analysis::conformal_interval::consume_conformal_interval_artifact"
+source = "crates/antecedent/src/analysis/conformal_interval.rs"
+disposition = "computed"
+witness = "replay(bytes, expected, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::conformal_interval::consume_conformal_interval_artifact_expecting"
+source = "crates/antecedent/src/analysis/conformal_interval.rs"
+disposition = "forwarded"
+witness = "consume_conformal_interval_artifact(bytes, None, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::conformal_interval::consume_conformal_interval_artifact_with_identity_expecting"
+source = "crates/antecedent/src/analysis/conformal_interval.rs"
+disposition = "forwarded"
+witness = "consume_conformal_interval_artifact(bytes, Some(expected), ctx)"

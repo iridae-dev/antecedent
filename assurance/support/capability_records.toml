@@ -35329,3 +35329,208 @@ fixtures = [
   { id = "declared_law_decision.identity.positive", role = "positive", intent = "Owed: prove that the program identity follows the contract, the laws and the draw plan, and is stable across two runs." },
 ]
 inference_outputs = []
+
+[[record]]
+id = "propagation_chain.conformal_split_interval"
+capability = "propagation_chain.conformal_split_interval"
+evidence_family = "Calibration laws and test laws, each with its declaration (the quantity coordinate, the reading, the regime, the provider and source, and the operations it declares), the realised outcome and observation identity of each calibration case, what the laws were fitted on, a level and the parameters of the split conformal variant."
+provider = "antecedent_validate::conformal_admission (the admission of the laws by their declarations); antecedent_validate::conformal_interval (the extraction of the fixed predictor and the calibration); antecedent_stats::conformal (the rank and the weighted mass)."
+inference_claim = "interval"
+owners = ["antecedent-validate", "antecedent-stats", "antecedent-io", "antecedent"]
+identity_inputs = ["the method and its declared parameters", "the level", "the identity of the calibration laws and of the test laws, their declarations and content digests", "the realised outcomes and observation identities of the calibration cases and what the laws were fitted on", "the obligations the interval stands on: the premise of the variant (exchangeable scores and a predictor fixed without the calibration rows) and every assumption declared on the test laws", "the coverage record the interval was annotated with"]
+wire_changes = []
+compatibility = "Additive. The interval runs as the program of its own unit; the artifact gains the admission facts and keeps its kind, and an interval of laws of one identity is admitted as before."
+search = false
+prerequisite_records = []
+prerequisite_reason = "No assessment or calibration of the laws is inherited: the interval states the premise it rests on, and its coverage standing is the measurement of this unit only."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/conformal_interval.rs"]
+surface_values = ["ConformalIntervalSpec", "PreparedConformalInterval", "ConformalIntervalReport"]
+refusals = [
+  { detail = "conformal_interval.assumption_required", remedy = "Declare the assumption the refusal names on the test laws, or offer test laws whose declaration meets the premise." },
+  { detail = "conformal_interval.operation_not_declared", remedy = "Offer a law that declares the mean (or the quantiles) the variant needs, or that retains draws." },
+  { detail = "conformal_interval.law_not_scalar", remedy = "Offer scalar laws." },
+  { detail = "conformal_interval.invalid_request", remedy = "Offer one outcome and one observation identity per calibration law, a level inside (0, 1) and the parameters the variant needs." },
+  { detail = "conformal_interval.calibration_overlaps_fit", remedy = "Calibrate on observations the law was not fitted on." },
+  { detail = "conformal_interval.overlap_undecided", remedy = "Declare what the law was fitted on." },
+  { detail = "conformal_interval.law_identity_mismatch", remedy = "Offer test laws of the same variable, role, horizon, functional, units and conditioning as the calibration laws." },
+  { detail = "conformal_interval.replay_mismatch", remedy = "Consume the artifact the producer wrote." },
+  { detail = "conformal_interval.invalid_artifact", remedy = "Offer an intact conformal interval artifact." },
+  { detail = "conformal_interval.resource_limit_exceeded", remedy = "Raise the context's memory limit." },
+  { detail = "conformal_interval.cancelled", remedy = "Run again without cancelling." },
+  { detail = "conformal_interval.unit_not_supported", remedy = "Run where the variant's unit is supported." },
+]
+routes = [
+  { name = "antecedent.conformal_interval.PreparedConformalInterval.calibrate", stage = "evaluate", claim = "interval" },
+  { name = "antecedent.conformal_interval.consume_conformal_interval_artifact", stage = "evaluate", claim = "interval" },
+]
+fixtures = [
+  { id = "conformal_split_interval.truth", role = "truth", intent = "Owed: the half-width of a split conformal interval over hand-derived scores equals the rank or weighted mass derived by hand." },
+  { id = "conformal_split_interval.assumption.negative", role = "negative", intent = "Owed: prove that test laws of another population, regime or predictor are refused with the premise they lack and the assumption that supplies it, and are admitted once it is declared." },
+  { id = "conformal_split_interval.replay.positive", role = "positive", intent = "Owed: prove that the program identity follows the declared inputs, is stable across two runs, and that a stored interval replays to identical bits." },
+]
+inference_outputs = []
+
+[[record]]
+id = "propagation_chain.conformal_rolling_interval"
+capability = "propagation_chain.conformal_rolling_interval"
+evidence_family = "Calibration laws and test laws, each with its declaration (the quantity coordinate, the reading, the regime, the provider and source, and the operations it declares), the realised outcome and observation identity of each calibration case, what the laws were fitted on, a level and the parameters of the rolling conformal variant."
+provider = "antecedent_validate::conformal_admission (the admission of the laws by their declarations); antecedent_validate::conformal_interval (the extraction of the fixed predictor and the calibration); antecedent_stats::conformal (the rank and the weighted mass)."
+inference_claim = "interval"
+owners = ["antecedent-validate", "antecedent-stats", "antecedent-io", "antecedent"]
+identity_inputs = ["the method and its declared parameters", "the level", "the identity of the calibration laws and of the test laws, their declarations and content digests", "the realised outcomes and observation identities of the calibration cases and what the laws were fitted on", "the obligations the interval stands on: the premise of the variant (the declared window weights) and every assumption declared on the test laws", "the coverage record the interval was annotated with"]
+wire_changes = []
+compatibility = "Additive. The interval runs as the program of its own unit; the artifact gains the admission facts and keeps its kind, and an interval of laws of one identity is admitted as before."
+search = false
+prerequisite_records = []
+prerequisite_reason = "No assessment or calibration of the laws is inherited: the interval states the premise it rests on, and its coverage standing is the measurement of this unit only."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/conformal_interval.rs"]
+surface_values = ["ConformalIntervalSpec", "PreparedConformalInterval", "ConformalIntervalReport"]
+refusals = [
+  { detail = "conformal_interval.assumption_required", remedy = "Declare the assumption the refusal names on the test laws, or offer test laws whose declaration meets the premise." },
+  { detail = "conformal_interval.operation_not_declared", remedy = "Offer a law that declares the mean (or the quantiles) the variant needs, or that retains draws." },
+  { detail = "conformal_interval.law_not_scalar", remedy = "Offer scalar laws." },
+  { detail = "conformal_interval.invalid_request", remedy = "Offer one outcome and one observation identity per calibration law, a level inside (0, 1) and the parameters the variant needs." },
+  { detail = "conformal_interval.calibration_overlaps_fit", remedy = "Calibrate on observations the law was not fitted on." },
+  { detail = "conformal_interval.overlap_undecided", remedy = "Declare what the law was fitted on." },
+  { detail = "conformal_interval.law_identity_mismatch", remedy = "Offer test laws of the same variable, role, horizon, functional, units and conditioning as the calibration laws." },
+  { detail = "conformal_interval.replay_mismatch", remedy = "Consume the artifact the producer wrote." },
+  { detail = "conformal_interval.invalid_artifact", remedy = "Offer an intact conformal interval artifact." },
+  { detail = "conformal_interval.resource_limit_exceeded", remedy = "Raise the context's memory limit." },
+  { detail = "conformal_interval.cancelled", remedy = "Run again without cancelling." },
+  { detail = "conformal_interval.unit_not_supported", remedy = "Run where the variant's unit is supported." },
+]
+routes = [
+  { name = "antecedent.conformal_interval.PreparedConformalInterval.calibrate", stage = "evaluate", claim = "interval" },
+  { name = "antecedent.conformal_interval.consume_conformal_interval_artifact", stage = "evaluate", claim = "interval" },
+]
+fixtures = [
+  { id = "conformal_rolling_interval.truth", role = "truth", intent = "Owed: the half-width of a rolling conformal interval over hand-derived scores equals the rank or weighted mass derived by hand." },
+  { id = "conformal_rolling_interval.assumption.negative", role = "negative", intent = "Owed: prove that test laws of another population, regime or predictor are refused with the premise they lack and the assumption that supplies it, and are admitted once it is declared." },
+  { id = "conformal_rolling_interval.replay.positive", role = "positive", intent = "Owed: prove that the program identity follows the declared inputs, is stable across two runs, and that a stored interval replays to identical bits." },
+]
+inference_outputs = []
+
+[[record]]
+id = "propagation_chain.conformal_weighted_interval"
+capability = "propagation_chain.conformal_weighted_interval"
+evidence_family = "Calibration laws and test laws, each with its declaration (the quantity coordinate, the reading, the regime, the provider and source, and the operations it declares), the realised outcome and observation identity of each calibration case, what the laws were fitted on, a level and the parameters of the weighted conformal variant."
+provider = "antecedent_validate::conformal_admission (the admission of the laws by their declarations); antecedent_validate::conformal_interval (the extraction of the fixed predictor and the calibration); antecedent_stats::conformal (the rank and the weighted mass)."
+inference_claim = "interval"
+owners = ["antecedent-validate", "antecedent-stats", "antecedent-io", "antecedent"]
+identity_inputs = ["the method and its declared parameters", "the level", "the identity of the calibration laws and of the test laws, their declarations and content digests", "the realised outcomes and observation identities of the calibration cases and what the laws were fitted on", "the obligations the interval stands on: the premise of the variant (the declared weights) and every assumption declared on the test laws", "the coverage record the interval was annotated with"]
+wire_changes = []
+compatibility = "Additive. The interval runs as the program of its own unit; the artifact gains the admission facts and keeps its kind, and an interval of laws of one identity is admitted as before."
+search = false
+prerequisite_records = []
+prerequisite_reason = "No assessment or calibration of the laws is inherited: the interval states the premise it rests on, and its coverage standing is the measurement of this unit only."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/conformal_interval.rs"]
+surface_values = ["ConformalIntervalSpec", "PreparedConformalInterval", "ConformalIntervalReport"]
+refusals = [
+  { detail = "conformal_interval.assumption_required", remedy = "Declare the assumption the refusal names on the test laws, or offer test laws whose declaration meets the premise." },
+  { detail = "conformal_interval.operation_not_declared", remedy = "Offer a law that declares the mean (or the quantiles) the variant needs, or that retains draws." },
+  { detail = "conformal_interval.law_not_scalar", remedy = "Offer scalar laws." },
+  { detail = "conformal_interval.invalid_request", remedy = "Offer one outcome and one observation identity per calibration law, a level inside (0, 1) and the parameters the variant needs." },
+  { detail = "conformal_interval.calibration_overlaps_fit", remedy = "Calibrate on observations the law was not fitted on." },
+  { detail = "conformal_interval.overlap_undecided", remedy = "Declare what the law was fitted on." },
+  { detail = "conformal_interval.law_identity_mismatch", remedy = "Offer test laws of the same variable, role, horizon, functional, units and conditioning as the calibration laws." },
+  { detail = "conformal_interval.replay_mismatch", remedy = "Consume the artifact the producer wrote." },
+  { detail = "conformal_interval.invalid_artifact", remedy = "Offer an intact conformal interval artifact." },
+  { detail = "conformal_interval.resource_limit_exceeded", remedy = "Raise the context's memory limit." },
+  { detail = "conformal_interval.cancelled", remedy = "Run again without cancelling." },
+  { detail = "conformal_interval.unit_not_supported", remedy = "Run where the variant's unit is supported." },
+]
+routes = [
+  { name = "antecedent.conformal_interval.PreparedConformalInterval.calibrate", stage = "evaluate", claim = "interval" },
+  { name = "antecedent.conformal_interval.consume_conformal_interval_artifact", stage = "evaluate", claim = "interval" },
+]
+fixtures = [
+  { id = "conformal_weighted_interval.truth", role = "truth", intent = "Owed: the half-width of a weighted conformal interval over hand-derived scores equals the rank or weighted mass derived by hand." },
+  { id = "conformal_weighted_interval.assumption.negative", role = "negative", intent = "Owed: prove that test laws of another population, regime or predictor are refused with the premise they lack and the assumption that supplies it, and are admitted once it is declared." },
+  { id = "conformal_weighted_interval.replay.positive", role = "positive", intent = "Owed: prove that the program identity follows the declared inputs, is stable across two runs, and that a stored interval replays to identical bits." },
+]
+inference_outputs = []
+
+[[record]]
+id = "propagation_chain.conformal_adaptive_interval"
+capability = "propagation_chain.conformal_adaptive_interval"
+evidence_family = "Calibration laws and test laws, each with its declaration (the quantity coordinate, the reading, the regime, the provider and source, and the operations it declares), the realised outcome and observation identity of each calibration case, what the laws were fitted on, a level and the parameters of the adaptive conformal variant."
+provider = "antecedent_validate::conformal_admission (the admission of the laws by their declarations); antecedent_validate::conformal_interval (the extraction of the fixed predictor and the calibration); antecedent_stats::conformal (the rank and the weighted mass)."
+inference_claim = "interval"
+owners = ["antecedent-validate", "antecedent-stats", "antecedent-io", "antecedent"]
+identity_inputs = ["the method and its declared parameters", "the level", "the identity of the calibration laws and of the test laws, their declarations and content digests", "the realised outcomes and observation identities of the calibration cases and what the laws were fitted on", "the obligations the interval stands on: the premise of the variant (a bounded step of the level over a dependent sequence) and every assumption declared on the test laws", "the coverage record the interval was annotated with"]
+wire_changes = []
+compatibility = "Additive. The interval runs as the program of its own unit; the artifact gains the admission facts and keeps its kind, and an interval of laws of one identity is admitted as before."
+search = false
+prerequisite_records = []
+prerequisite_reason = "No assessment or calibration of the laws is inherited: the interval states the premise it rests on, and its coverage standing is the measurement of this unit only."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/conformal_interval.rs"]
+surface_values = ["ConformalIntervalSpec", "PreparedConformalInterval", "ConformalIntervalReport"]
+refusals = [
+  { detail = "conformal_interval.assumption_required", remedy = "Declare the assumption the refusal names on the test laws, or offer test laws whose declaration meets the premise." },
+  { detail = "conformal_interval.operation_not_declared", remedy = "Offer a law that declares the mean (or the quantiles) the variant needs, or that retains draws." },
+  { detail = "conformal_interval.law_not_scalar", remedy = "Offer scalar laws." },
+  { detail = "conformal_interval.invalid_request", remedy = "Offer one outcome and one observation identity per calibration law, a level inside (0, 1) and the parameters the variant needs." },
+  { detail = "conformal_interval.calibration_overlaps_fit", remedy = "Calibrate on observations the law was not fitted on." },
+  { detail = "conformal_interval.overlap_undecided", remedy = "Declare what the law was fitted on." },
+  { detail = "conformal_interval.law_identity_mismatch", remedy = "Offer test laws of the same variable, role, horizon, functional, units and conditioning as the calibration laws." },
+  { detail = "conformal_interval.replay_mismatch", remedy = "Consume the artifact the producer wrote." },
+  { detail = "conformal_interval.invalid_artifact", remedy = "Offer an intact conformal interval artifact." },
+  { detail = "conformal_interval.resource_limit_exceeded", remedy = "Raise the context's memory limit." },
+  { detail = "conformal_interval.cancelled", remedy = "Run again without cancelling." },
+  { detail = "conformal_interval.unit_not_supported", remedy = "Run where the variant's unit is supported." },
+]
+routes = [
+  { name = "antecedent.conformal_interval.PreparedConformalInterval.calibrate", stage = "evaluate", claim = "interval" },
+  { name = "antecedent.conformal_interval.consume_conformal_interval_artifact", stage = "evaluate", claim = "interval" },
+]
+fixtures = [
+  { id = "conformal_adaptive_interval.truth", role = "truth", intent = "Owed: the half-width of a adaptive conformal interval over hand-derived scores equals the rank or weighted mass derived by hand." },
+  { id = "conformal_adaptive_interval.assumption.negative", role = "negative", intent = "Owed: prove that test laws of another population, regime or predictor are refused with the premise they lack and the assumption that supplies it, and are admitted once it is declared." },
+  { id = "conformal_adaptive_interval.replay.positive", role = "positive", intent = "Owed: prove that the program identity follows the declared inputs, is stable across two runs, and that a stored interval replays to identical bits." },
+]
+inference_outputs = []
+
+[[record]]
+id = "propagation_chain.conformalized_quantile_interval"
+capability = "propagation_chain.conformalized_quantile_interval"
+evidence_family = "Calibration laws and test laws, each with its declaration (the quantity coordinate, the reading, the regime, the provider and source, and the operations it declares), the realised outcome and observation identity of each calibration case, what the laws were fitted on, a level and the parameters of the conformalized quantile variant."
+provider = "antecedent_validate::conformal_admission (the admission of the laws by their declarations); antecedent_validate::conformal_interval (the extraction of the fixed predictor and the calibration); antecedent_stats::conformal (the rank and the weighted mass)."
+inference_claim = "interval"
+owners = ["antecedent-validate", "antecedent-stats", "antecedent-io", "antecedent"]
+identity_inputs = ["the method and its declared parameters", "the level", "the identity of the calibration laws and of the test laws, their declarations and content digests", "the realised outcomes and observation identities of the calibration cases and what the laws were fitted on", "the obligations the interval stands on: the premise of the variant (exchangeable scores and a quantile predictor fixed without the calibration rows) and every assumption declared on the test laws", "the coverage record the interval was annotated with"]
+wire_changes = []
+compatibility = "Additive. The interval runs as the program of its own unit; the artifact gains the admission facts and keeps its kind, and an interval of laws of one identity is admitted as before."
+search = false
+prerequisite_records = []
+prerequisite_reason = "No assessment or calibration of the laws is inherited: the interval states the premise it rests on, and its coverage standing is the measurement of this unit only."
+bounds = { cancellation = true }
+surface_rust = ["crates/antecedent/src/analysis/conformal_interval.rs"]
+surface_values = ["ConformalIntervalSpec", "PreparedConformalInterval", "ConformalIntervalReport"]
+refusals = [
+  { detail = "conformal_interval.assumption_required", remedy = "Declare the assumption the refusal names on the test laws, or offer test laws whose declaration meets the premise." },
+  { detail = "conformal_interval.operation_not_declared", remedy = "Offer a law that declares the mean (or the quantiles) the variant needs, or that retains draws." },
+  { detail = "conformal_interval.law_not_scalar", remedy = "Offer scalar laws." },
+  { detail = "conformal_interval.invalid_request", remedy = "Offer one outcome and one observation identity per calibration law, a level inside (0, 1) and the parameters the variant needs." },
+  { detail = "conformal_interval.calibration_overlaps_fit", remedy = "Calibrate on observations the law was not fitted on." },
+  { detail = "conformal_interval.overlap_undecided", remedy = "Declare what the law was fitted on." },
+  { detail = "conformal_interval.law_identity_mismatch", remedy = "Offer test laws of the same variable, role, horizon, functional, units and conditioning as the calibration laws." },
+  { detail = "conformal_interval.replay_mismatch", remedy = "Consume the artifact the producer wrote." },
+  { detail = "conformal_interval.invalid_artifact", remedy = "Offer an intact conformal interval artifact." },
+  { detail = "conformal_interval.resource_limit_exceeded", remedy = "Raise the context's memory limit." },
+  { detail = "conformal_interval.cancelled", remedy = "Run again without cancelling." },
+  { detail = "conformal_interval.unit_not_supported", remedy = "Run where the variant's unit is supported." },
+]
+routes = [
+  { name = "antecedent.conformal_interval.PreparedConformalInterval.calibrate", stage = "evaluate", claim = "interval" },
+  { name = "antecedent.conformal_interval.consume_conformal_interval_artifact", stage = "evaluate", claim = "interval" },
+]
+fixtures = [
+  { id = "conformalized_quantile_interval.truth", role = "truth", intent = "Owed: the half-width of a conformalized quantile interval over hand-derived scores equals the rank or weighted mass derived by hand." },
+  { id = "conformalized_quantile_interval.assumption.negative", role = "negative", intent = "Owed: prove that test laws of another population, regime or predictor are refused with the premise they lack and the assumption that supplies it, and are admitted once it is declared." },
+  { id = "conformalized_quantile_interval.replay.positive", role = "positive", intent = "Owed: prove that the program identity follows the declared inputs, is stable across two runs, and that a stored interval replays to identical bits." },
+]
+inference_outputs = []

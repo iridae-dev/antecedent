@@ -988,7 +988,12 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::MechanismRevisionDiscoveryProposals
         | ProgramCell::MechanismRevisionInterventionalStacking
         | ProgramCell::JointLawMixture
-        | ProgramCell::AlignedDrawMoments => Reading::Exact,
+        | ProgramCell::AlignedDrawMoments
+        | ProgramCell::ConformalSplitInterval
+        | ProgramCell::ConformalRollingInterval
+        | ProgramCell::ConformalWeightedInterval
+        | ProgramCell::ConformalAdaptiveInterval
+        | ProgramCell::ConformalizedQuantileInterval => Reading::Exact,
     }
 }
 

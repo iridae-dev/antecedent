@@ -916,3 +916,23 @@ unavailable = "The minimum-trace reconciliation of retained draws has no retaine
 [[method_provenance]]
 unit = "propagation_chain.declared_law_decision"
 unavailable = "The expected-utility decision over a declared law has no retained method record."
+
+[[method_provenance]]
+unit = "propagation_chain.conformal_split_interval"
+unavailable = "The conformal rank and the coverage guarantee of the split conformal interval have no retained method record."
+
+[[method_provenance]]
+unit = "propagation_chain.conformal_rolling_interval"
+unavailable = "The conformal rank and the coverage guarantee of the rolling conformal interval have no retained method record."
+
+[[method_provenance]]
+unit = "propagation_chain.conformal_weighted_interval"
+unavailable = "The conformal rank and the coverage guarantee of the weighted conformal interval have no retained method record."
+
+[[method_provenance]]
+unit = "propagation_chain.conformal_adaptive_interval"
+unavailable = "The conformal rank and the coverage guarantee of the adaptive conformal interval have no retained method record."
+
+[[method_provenance]]
+unit = "propagation_chain.conformalized_quantile_interval"
+unavailable = "The conformal rank and the coverage guarantee of the conformalized quantile interval have no retained method record."

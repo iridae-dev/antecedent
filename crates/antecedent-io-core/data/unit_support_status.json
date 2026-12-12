@@ -3656,6 +3656,46 @@
       "candidate": true
     },
     {
+      "id": "propagation_chain.conformal_adaptive_interval",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "propagation_chain.conformal_rolling_interval",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "propagation_chain.conformal_split_interval",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "propagation_chain.conformal_weighted_interval",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "propagation_chain.conformalized_quantile_interval",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
+      ],
+      "candidate": true
+    },
+    {
       "id": "propagation_chain.contract_attached_decision",
       "status": "not_supported",
       "missing_evidence": [
@@ -8102,6 +8142,11 @@
     "capability:propagation_chain.composed_source_inverse": "flagged",
     "capability:propagation_chain.composition_multi_source": "flagged",
     "capability:propagation_chain.composition_verifiers": "flagged",
+    "capability:propagation_chain.conformal_adaptive_interval": "owed",
+    "capability:propagation_chain.conformal_rolling_interval": "owed",
+    "capability:propagation_chain.conformal_split_interval": "owed",
+    "capability:propagation_chain.conformal_weighted_interval": "owed",
+    "capability:propagation_chain.conformalized_quantile_interval": "owed",
     "capability:propagation_chain.contract_attached_decision": "flagged",
     "capability:propagation_chain.contract_law_decision": "flagged",
     "capability:propagation_chain.cyclic_evidence_joint_law": "owed",
