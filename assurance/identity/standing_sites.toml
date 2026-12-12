@@ -326,22 +326,35 @@ checks = ["assurance:contract.transformations_keep_obligations", "adversarial:co
 [[sites]]
 id = "contract.transform.obligation_merge"
 file = "crates/antecedent-contract/src/transform.rs"
-item = "fn:obligation_merge#0"
+item = "fn:obligation_decision#0"
 facets = ["obligations"]
 action = "compose"
 released = false
 status = "checked"
-checks = ["aeneas:AntecedentRust.Transform.obligation_merge_spec", "aeneas:AntecedentRust.Transform.rust_compose_keeps_unresolved"]
+checks = ["unit:crates/antecedent-contract/src/transform.rs::the_obligation_rules_over_flags", "unit:crates/antecedent-contract/src/transform.rs::resolved_with_evidence_discharges_and_the_unresolved_record_stays_as_lineage", "unit:crates/antecedent-contract/src/transform.rs::resolved_without_evidence_does_not_hide_the_unresolved_record"]
+note = "Replaces the earlier merge decision: a resolved record with evidence discharges the unresolved record under its key and that record stays as lineage; an id under another binding is a conflict."
 
 [[sites]]
 id = "contract.transform.obligation_kept_on_replace"
 file = "crates/antecedent-contract/src/transform.rs"
-item = "fn:obligation_kept_on_replace#0"
+item = "fn:compose_obligation_records#0"
 facets = ["obligations"]
 action = "compose"
 released = false
 status = "checked"
-checks = ["aeneas:AntecedentRust.Transform.obligation_kept_on_replace_spec"]
+checks = ["unit:crates/antecedent-contract/src/transform.rs::composing_records_applies_the_report_rules_and_names_a_rebinding", "unit:crates/antecedent-contract/src/transform.rs::composition_in_either_association_keeps_the_same_obligations", "unit:crates/antecedent-contract/src/transform.rs::one_id_under_two_scopes_refuses_the_composition_and_keeps_both_records"]
+note = "Replaces the earlier replace-on-unresolved rule: no record is dropped, so an unresolved obligation is never removed and a binding conflict refuses the composition."
+
+[[sites]]
+id = "contract.obligation.obligation_passed_on"
+file = "crates/antecedent-contract/src/obligation.rs"
+item = "fn:obligation_passed_on#0"
+facets = ["obligations"]
+action = "carry"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/obligation.rs::a_passed_on_scope_binds_the_previous_binding_the_origin_and_the_operation"]
+note = "Binds an obligation an operation passes on to the claim it came from and the operation, so a surviving obligation never reads as one raised on the composed claim's own quantity."
 
 [[sites]]
 id = "contract.transform.intent_effects"

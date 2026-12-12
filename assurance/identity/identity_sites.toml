@@ -902,6 +902,82 @@ canonical = "admitted only strictly increasing and finite; reals by bit pattern"
 concern = "-0.0 and 0.0 are distinct grid spellings (their regime labels differ too); never a collision"
 
 [[sites]]
+id = "contract.provider_law.ProviderLawDeclaration.digest"
+file = "crates/antecedent-contract/src/provider_law.rs"
+item = "impl:ProviderLawDeclaration#0/fn:digest#0"
+feeds = "ProviderLawDeclaration::digest -> the declared identity of a provider conditional law, the closed-form digest it names and the verification receipt a reverify compares"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/provider_law.rs::the_digest_moves_with_every_single_field"]
+[[sites.collections]]
+name = "parents and parent domains"
+class = "ordered"
+canonical = "as declared, count-prefixed: the i-th parent has the i-th domain, so order is meaning"
+concern = ""
+[[sites.collections]]
+name = "atoms and residual reference"
+class = "ordered"
+canonical = "as declared, count-prefixed reals by bit pattern: the atom list and the reference are positional grids"
+concern = ""
+[[sites.collections]]
+name = "invariance admissions"
+class = "ordered"
+canonical = "as declared, count-prefixed; each admission frames its variable, coordinate, source, target and basis (selection targets count-prefixed)"
+concern = "two declarations listing the same admissions in another order get different digests; an over-distinction, never a collision"
+
+[[sites]]
+id = "antecedent.provider_law.closed_form_digest"
+file = "crates/antecedent/src/analysis/provider_law.rs"
+item = "fn:closed_form_digest#0"
+feeds = "ProviderLawDeclaration closed_form_digest -> the declared identity of a provider law, so a changed number refuses a reverify"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/provider_law.rs::the_closed_form_digest_moves_with_every_number"]
+[[sites.collections]]
+name = "linear-Gaussian coefficients"
+class = "ordered"
+canonical = "as declared, count-prefixed reals by bit pattern: the i-th coefficient weighs the i-th parent"
+concern = ""
+[[sites.collections]]
+name = "table levels and rows"
+class = "ordered"
+canonical = "levels as declared; rows as declared, each row's parent levels and probabilities count-prefixed: a row's probabilities are positional over the levels"
+concern = ""
+
+[[sites]]
+id = "model.aggregate.AggregateOperator.identity"
+file = "crates/antecedent-model/src/aggregate.rs"
+item = "impl:AggregateOperator#0/fn:identity#0"
+feeds = "AggregateOperator::identity -> the identity of a temporal-aggregation operator in a reconciled or composed model"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-model/src/aggregate.rs::identity_ignores_declaration_order_and_tracks_every_field"]
+[[sites.collections]]
+name = "rows"
+class = "set"
+canonical = "visited in row-name order (the stored order index); names are the address of a row, so the order rows were declared in never reaches the digest"
+concern = ""
+[[sites.collections]]
+name = "terms of one row"
+class = "set"
+canonical = "(column, weight bits) pairs in increasing column order, count-prefixed; a repeated column is refused at construction"
+concern = ""
+
+[[sites]]
+id = "contract.claim.world_point.composition_claim_premises_identity"
+file = "crates/antecedent-contract/src/claim/world_point.rs"
+item = "fn:composition_claim_premises_identity#0"
+feeds = "composition_claim_premises_identity (CanonicalWriter antecedent.composition.claim_premises.v1) -> the premises identity a checked claim composition binds for each parent"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-contract/tests/checked_world_composition.rs::site_checked_world_point_parents_and_evidence"]
+[[sites.collections]]
+name = "obligations of the assumptions slot"
+class = "ordered"
+canonical = "in slot order, count-prefixed, each with its id, scope (a bound scope by its coordinate digest), kind, status, text, source and assumption; a composed slot is already in canonical (id, binding, status) order"
+concern = "a slot built by hand in another order has another identity; an over-distinction, never a collision"
+
+[[sites]]
 id = "contract.provider_transport.AdmittedProviderSource.canonical_identity"
 file = "crates/antecedent-contract/src/provider_transport.rs"
 item = "impl:AdmittedProviderSource#0/fn:canonical_identity#0"
@@ -4516,7 +4592,7 @@ reason = "distributions sorted by regime id for presentation (ties impossible, i
 [[non_sites]]
 file = "crates/antecedent-core/src/recalc.rs"
 fn = "StageIdentities::effective"
-reason = "BTreeMap<Stage, StageIdentity> iterated via Stage::all in fixed dependency order, each part framed by StageIdentity::of; stages are a closed enum so no collection canonicalization is involved."
+reason = "BTreeMap<Stage, StageIdentity> iterated in its own key order (the declared stages only, in the canonical stage order, which is a topological order of the dependency edges), each part framed by StageIdentity::of; the map is keyed by Stage, so no collection is canonicalized, and an undeclared standing input contributes nothing."
 
 [[non_sites]]
 file = "crates/antecedent-core/src/scientific_target/contrast.rs"

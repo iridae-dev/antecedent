@@ -584,14 +584,6 @@ refusal = { path = "python/src/recalc_bounds.rs", pattern = "if\\ let\\ Some\\(l
 scope_fixture = { path = "crates/antecedent/tests/recalc_temporal.rs", pattern = "\\btemporal_history_resource_window_and_support_refusals_preserve_previous_fit\\b" }
 
 [[bound]]
-record = "propagation_chain.recalculation_temporal"
-key = "max_source_support_rows"
-implementation = [{ path = "crates/antecedent/src/analysis/recalc_temporal.rs", pattern = "ExactTransportData::try_new\\(vec!\\[joint.clone\\(\\)\\], (4096)\\)" }]
-guard = { path = "crates/antecedent/src/analysis/recalc_temporal.rs", pattern = "ExactTransportData::try_new\\(vec!\\[joint\\.clone\\(\\)\\],\\ 4096\\)" }
-refusal = { path = "crates/antecedent/src/analysis/recalc_temporal.rs", pattern = "ExactTransportData::try_new\\(vec!\\[joint\\.clone\\(\\)\\],\\ 4096\\)[\\s\\S]{0,1800}?(?:\\bErr\\s*\\(|\\.map_err\\s*\\(|\\.ok_or\\s*\\()" }
-scope_fixture = { path = "crates/antecedent/tests/recalc_temporal.rs", pattern = "\\btemporal_history_resource_window_and_support_refusals_preserve_previous_fit\\b" }
-
-[[bound]]
 record = "composition.native_authority"
 key = "max_coordinates"
 implementation = [{ path = "crates/antecedent-io-core/src/distribution_artifact.rs", constant = "MAX_DISTRIBUTION_COORDINATES" }]

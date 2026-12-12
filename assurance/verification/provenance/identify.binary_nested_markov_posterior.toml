@@ -49,7 +49,7 @@ record_sha256 = "a4e10ee1fe0691a875624dbcd41ecbcbeb992e58659813c4dda7012fa495581
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-learn/src/nested_markov_bayesian.rs"
-items = ["const MAX_DRAWS", "const OUTPUTS", "const PARAMETERS", "enum BayesianRefusal", "fn admission", "fn assemble", "fn beta", "fn bracket", "fn check_request", "fn conjugate_shapes", "fn default", "fn fit", "fn fit_chain", "fn gamma", "fn log_block", "fn probabilities", "fn slice", "fn spend", "fn summarize", "fn uniform", "fn validate", "struct ChainDraws", "struct Diagnostics", "struct Options", "struct Posterior", "struct Prior", "struct Work"]
+items = ["const AUTOCOVARIANCE_PASSES", "const EXACT_COUNT_TOTAL", "const OUTPUTS", "const PARAMETERS", "const PROPOSAL_WORK", "enum BayesianRefusal", "fn admission", "fn assemble", "fn beta", "fn bracket", "fn check_request", "fn conjugate_shapes", "fn default", "fn fit", "fn fit_chain", "fn gamma", "fn log_block", "fn probabilities", "fn quoted_bytes", "fn quoted_work", "fn slice", "fn spend", "fn summarize", "fn uniform", "fn validate", "struct ChainDraws", "struct Diagnostics", "struct Options", "struct Posterior", "struct Prior", "struct Work"]
 sha256 = "5d8ee2bd1d3a785a387075b9622758df88f4ab105d0ca425afa93098cc43a333"
 
 [[method_review.artifacts]]

@@ -3197,7 +3197,6 @@ refusals = [
   { detail = "temporal_counterfactual.non_finite_history" },
   { detail = "temporal_counterfactual.refuting_history" },
   { detail = "temporal_counterfactual.artifact_changed" },
-  { detail = "temporal_counterfactual.limits_exceeded" },
   { detail = "temporal_counterfactual.invalid_request" },
   { detail = "temporal_counterfactual.invalid_identity" },
 ]
@@ -3244,7 +3243,6 @@ refusals = [
   { detail = "temporal_counterfactual.non_finite_history" },
   { detail = "temporal_counterfactual.refuting_history" },
   { detail = "temporal_counterfactual.artifact_changed" },
-  { detail = "temporal_counterfactual.limits_exceeded" },
   { detail = "temporal_counterfactual.invalid_request" },
   { detail = "temporal_counterfactual.invalid_identity" },
 ]
@@ -9896,7 +9894,7 @@ identity_inputs = ["complete graph/query and checked causal assumptions", "named
 wire_changes = ["Additive zero-omitted component work counters preserve historical receipt digest; existing parent artifacts preserve scientific contracts."]
 compatibility = "Receipt-only resume supplies no live state; explicit supplied raw requests recompute. Unsupported graph, model, provider, support and uncertainty operations refuse."
 search = false
-bounds = { cancellation = true, history_values_per_window = 6, max_source_support_rows = 4096 }
+bounds = { cancellation = true, history_values_per_window = 6 }
 surface_rust = ["crates/antecedent/src/analysis/recalc_temporal.rs", "crates/antecedent-identify/src/sid/temporal_initial_shift.rs", "crates/antecedent-estimate/src/temporal_history_fit.rs", "crates/antecedent-io-core/src/temporal_recalc_artifact.rs"]
 surface_values = ["TemporalRunError", "TemporalRequest", "TemporalHistory", "TemporalUnit", "TemporalFunctional", "TemporalResponse", "TemporalEffect", "TemporalOutcome", "TemporalSession", "TemporalSessionHandle", "TemporalResult", "TemporalReplay", "CheckedInitialShiftSource", "TemporalHistoryWire", "TemporalUnitWire", "TemporalFunctionalWire", "TemporalRecalcRequestWire", "TemporalInitialShiftReportWire", "TemporalSourceIdProofWire", "TemporalRecalcArtifactWire", "FittedSequenceHistory"]
 surface_pyo3 = ["python/src/recalc_temporal_api.rs"]

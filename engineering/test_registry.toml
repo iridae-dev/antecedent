@@ -82,6 +82,125 @@ path = "crates/antecedent/src/analysis/design_ranking.rs"
 gates = ["inventory"]
 
 [[test]]
+id = "engineering-antecedent-analysis-provider-law"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/provider_law.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-attribution-variance-budget"
+crate = "antecedent-attribution"
+cargo_target = "lib"
+path = "crates/antecedent-attribution/src/variance_budget.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-contract-provider-law"
+crate = "antecedent-contract"
+cargo_target = "lib"
+path = "crates/antecedent-contract/src/provider_law.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-model-aggregate"
+crate = "antecedent-model"
+cargo_target = "lib"
+path = "crates/antecedent-model/src/aggregate.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-model-compose-gaussian-linear"
+crate = "antecedent-model"
+cargo_target = "lib"
+path = "crates/antecedent-model/src/compose/gaussian_linear.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-model-noise-replay"
+crate = "antecedent-model"
+cargo_target = "lib"
+path = "crates/antecedent-model/src/noise_replay.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-model-provider-law"
+crate = "antecedent-model"
+cargo_target = "lib"
+path = "crates/antecedent-model/src/provider_law.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-model-reconcile"
+crate = "antecedent-model"
+cargo_target = "lib"
+path = "crates/antecedent-model/src/reconcile.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-model-statespace-budget"
+crate = "antecedent-model"
+cargo_target = "lib"
+path = "crates/antecedent-model/src/statespace/budget.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-model-statespace-dense"
+crate = "antecedent-model"
+cargo_target = "lib"
+path = "crates/antecedent-model/src/statespace/dense.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-model-statespace-model"
+crate = "antecedent-model"
+cargo_target = "lib"
+path = "crates/antecedent-model/src/statespace/model.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-model-statespace-tests"
+crate = "antecedent-model"
+cargo_target = "lib"
+path = "crates/antecedent-model/src/statespace/tests.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-prob-sampler-admission"
+crate = "antecedent-prob"
+cargo_target = "lib"
+path = "crates/antecedent-prob/src/sampler_admission.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-stats-conformal"
+crate = "antecedent-stats"
+cargo_target = "lib"
+path = "crates/antecedent-stats/src/conformal.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-stats-result-law-tests"
+crate = "antecedent-stats"
+cargo_target = "lib"
+path = "crates/antecedent-stats/src/result_law/tests.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "engineering-antecedent-validate-predictive-assessment-budget-tests"
+crate = "antecedent-validate"
+cargo_target = "lib"
+path = "crates/antecedent-validate/src/predictive_assessment/budget_tests.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "python-provider-law-verification"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_provider_law_verification.py"
+gates = ["inventory"]
+
+[[test]]
 id = "joint-native-experiment-all-stage-reference-matrix"
 crate = "antecedent"
 cargo_target = "lib"
