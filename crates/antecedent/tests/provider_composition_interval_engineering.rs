@@ -313,7 +313,8 @@ fn the_interval_follows_the_level_and_the_draw_count_and_the_run_replays() {
     assert!(((large.upper - large.lower) - (first.upper - first.lower)).abs() < 0.2);
     let width = |(low, high): (f64, f64)| high - low;
     assert!(
-        width(simulation_large.lower_bracket().unwrap()) < width(simulation.lower_bracket().unwrap())
+        width(simulation_large.lower_bracket().unwrap())
+            < width(simulation.lower_bracket().unwrap())
     );
 }
 
@@ -345,13 +346,17 @@ fn the_premise_travels_with_the_composition_the_interval_ran_on() {
 
 #[test]
 fn a_law_with_no_operation_to_draw_from_is_refused_naming_the_assumption_that_would_supply_one() {
-    // A law that declares a mean and a distribution function but no sampler, no quantile and no
-    // coupling has no draws and no quantile to form the interval from, and a mean and a
-    // variance declare no distribution.
-    let composition =
-        prepare(verified(&declaration(DisturbanceCoupling::None, &[C::Mean, C::Cdf], "v1")));
-    let refusal =
-        composition.interval_in(&contrast(vec![arm(1.0, 2.0)]), 0.95, &ctx()).unwrap_err();
+    // A law that declares a mean, a distribution function and its quantile but no sampler and no
+    // coupling has no draws to form the interval of a contrast of two arms from: the declared
+    // quantile answers only the law of one arm that sets every parent.
+    let composition = prepare(verified(&declaration(
+        DisturbanceCoupling::None,
+        &[C::Mean, C::Cdf, C::Quantile],
+        "v1",
+    )));
+    let refusal = composition
+        .interval_in(&contrast(vec![arm(1.0, 2.0), arm(-1.0, 1.0)]), 0.95, &ctx())
+        .unwrap_err();
     refused(&refusal, "external_capability_missing", detail::PROVIDER_LAW_OPERATION_UNDECLARED);
     let named = &refusal.refusals[0];
     assert_eq!(named.capability, Some(C::Sample));
@@ -373,11 +378,7 @@ fn a_malformed_request_keeps_its_registered_refusal() {
 
     let unknown_outcome = MeanContrast { outcome: "W".into(), arms: one_arm.arms.clone() };
     let refusal = composition.interval_in(&unknown_outcome, 0.95, &ctx()).unwrap_err();
-    refused(
-        &refusal,
-        "quantity_semantics_mismatch",
-        detail::IDENTITY_DECLARATION_UNKNOWN_VARIABLE,
-    );
+    refused(&refusal, "quantity_semantics_mismatch", detail::IDENTITY_DECLARATION_UNKNOWN_VARIABLE);
 
     // A budget the draws exceed is a resource refusal, and a cancelled run is no claim.
     let little_work = ctx().with_composition_work_limit(10);
@@ -422,6 +423,9 @@ fn the_draw_count_is_not_part_of_the_plan() {
     assert_eq!(sampling_law().plan_identity_hex(), before);
     assert_eq!(
         composition.sample_in(&[], 100, &ctx()).unwrap().plan_identity,
-        composition.sample_in(&[], 100, &ctx().with_composition_interval_draws(7)).unwrap().plan_identity,
+        composition
+            .sample_in(&[], 100, &ctx().with_composition_interval_draws(7))
+            .unwrap()
+            .plan_identity,
     );
 }

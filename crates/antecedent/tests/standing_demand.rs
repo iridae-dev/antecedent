@@ -406,7 +406,12 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
         "point",
     ),
     ("analysis/observation_query.rs", "compile_joint_measured_observation", "ClaimDemand", "point"),
-    ("analysis/observation_query.rs", "seal_compiled", "TerminalSpec", "derived:Mixture,Point"),
+    (
+        "analysis/observation_query.rs",
+        "lowered_observation",
+        "TerminalSpec",
+        "derived:Mixture,Point",
+    ),
     (
         "analysis/observational_policy.rs",
         "compile_observational_policy_as",
