@@ -5,7 +5,8 @@
 
 use antecedent::analysis::PreparedStudy;
 use antecedent::analysis::checked_claim_composition::{
-    CheckedStudyClaim, PreparedClaimParent, compose_checked_study_claims,
+    CheckedStudyClaim, PreparedClaimParent, checked_study_claim_obligation_conflicts,
+    compose_checked_study_claims,
 };
 use antecedent::planner::lowered::ProblemTarget;
 use antecedent::{Dag, DenseNodeId, RefuteSuite, Study};
@@ -149,6 +150,14 @@ fn compose(
     compose_checked_study_claims(&f.output, &parents, ClaimOperation::Contrast, &limits(), &f.ctx)
 }
 
+/// The ids `compose` refuses on for the same parents, as the composition names them.
+fn conflicts(f: &Fixture, a: &ClaimEnvelope, b: &ClaimEnvelope, swapped: bool) -> Vec<Arc<str>> {
+    let pa = PreparedClaimParent { prepared: &f.first, claim: a, coefficient: 1.0 };
+    let pb = PreparedClaimParent { prepared: &f.second, claim: b, coefficient: -1.0 };
+    let parents = if swapped { [pb, pa] } else { [pa, pb] };
+    checked_study_claim_obligation_conflicts(&parents, ClaimOperation::Contrast)
+}
+
 fn record(
     id: &str,
     scope: ObligationScope,
@@ -289,12 +298,13 @@ fn an_id_held_under_different_bindings_is_refused() {
     let a = with_obligations(f.c1.clone(), vec![open("premise")]);
     let b = with_obligations(f.c2.clone(), vec![on_factor]);
     for swapped in [false, true] {
-        let CheckedWorldPointError::NotSupported(message) =
-            compose(&f, &a, &b, swapped).unwrap_err()
-        else {
-            panic!("a binding conflict is the typed obligation refusal")
-        };
-        assert!(message.starts_with("checked_claim_composition.obligation_conflict"), "{message}");
+        let error = compose(&f, &a, &b, swapped).unwrap_err();
+        assert_eq!(error, CheckedWorldPointError::ObligationConflict);
+        assert!(
+            error.to_string().starts_with("checked_claim_composition.obligation_conflict"),
+            "{error}"
+        );
+        assert_eq!(conflicts(&f, &a, &b, swapped), vec![Arc::<str>::from("premise")]);
     }
     let bound_at = |byte: u8| {
         record(
@@ -307,12 +317,11 @@ fn an_id_held_under_different_bindings_is_refused() {
     };
     let a = with_obligations(f.c1.clone(), vec![bound_at(1)]);
     let b = with_obligations(f.c2.clone(), vec![bound_at(2)]);
-    assert!(matches!(
-        compose(&f, &a, &b, false).unwrap_err(),
-        CheckedWorldPointError::NotSupported(_)
-    ));
+    assert_eq!(compose(&f, &a, &b, false).unwrap_err(), CheckedWorldPointError::ObligationConflict);
+    assert_eq!(conflicts(&f, &a, &b, false), vec![Arc::<str>::from("premise")]);
     // The same binding on both is the same obligation.
     let b = with_obligations(f.c2.clone(), vec![bound_at(1)]);
+    assert!(conflicts(&f, &a, &b, false).is_empty());
     let derived = compose(&f, &a, &b, false).unwrap();
     assert_eq!(named(&composed_obligations(&derived), "premise").len(), 1);
 }

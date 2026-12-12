@@ -102,6 +102,12 @@ pub enum CheckedWorldPointError {
     /// The exact synthesis does not have current scientific support.
     #[error("{0}")]
     NotSupported(&'static str),
+    /// Composed claims hold an obligation id under different bindings. The message
+    /// opens with the registered detail `checked_claim_composition.obligation_conflict`.
+    #[error(
+        "checked_claim_composition.obligation_conflict: composed claims hold an obligation id under different bindings"
+    )]
+    ObligationConflict,
     /// The declared target is not a linear world contrast.
     #[error("expected a linear world contrast target")]
     ExpectedContrast,

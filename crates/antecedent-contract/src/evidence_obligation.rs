@@ -247,10 +247,22 @@ fn same_set(a: &[VariableId], b: &[VariableId]) -> bool {
     a.iter().collect::<BTreeSet<_>>() == b.iter().collect::<BTreeSet<_>>()
 }
 
+/// Human-readable scope text for messages: a bound coordinate is shortened to
+/// its first eight hex digits. Never an input to an identity; see [`scope_identity_text`].
 pub(crate) fn scope_label(scope: ObligationScope) -> String {
     match scope {
-        ObligationScope::Horizon { horizon } => format!("horizon:{horizon}"),
         ObligationScope::Bound { coordinate } => format!("bound:{}", &coordinate.to_hex()[..8]),
+        other => scope_identity_text(other),
+    }
+}
+
+/// Scope text that enters derived obligation ids: the full coordinate of a
+/// bound scope, so two distinct coordinates never give one id. Every other scope
+/// reads as its stable name (with the horizon step for a horizon scope).
+pub(crate) fn scope_identity_text(scope: ObligationScope) -> String {
+    match scope {
+        ObligationScope::Horizon { horizon } => format!("horizon:{horizon}"),
+        ObligationScope::Bound { coordinate } => format!("bound:{}", coordinate.to_hex()),
         other => other.as_str().to_owned(),
     }
 }
@@ -627,7 +639,7 @@ fn canonical_content(spec: &EvidenceObligationSpec) -> String {
         "kind={};scope={};pop={};vars=[{}];do=[{}];cond=[{}];joint={};n={};slots=[{}];\
          family={};source={};step={}",
         spec.kind.as_str(),
-        scope_label(spec.scope),
+        scope_identity_text(spec.scope),
         spec.population.as_deref().unwrap_or(""),
         id_list(&spec.variables),
         id_list(&spec.regime.interventions),
@@ -869,6 +881,28 @@ mod tests {
             s.regime.conditioned_on = Arc::from(listed);
             obligation_id(s)
         });
+    }
+
+    #[test]
+    fn a_derived_id_separates_bound_coordinates_that_share_a_short_label() {
+        let mut bytes = [0xAB_u8; 32];
+        let first = antecedent_core::SemanticDigest::from_bytes(bytes);
+        bytes[31] ^= 1;
+        let second = antecedent_core::SemanticDigest::from_bytes(bytes);
+        let bound = |coordinate| {
+            let mut s = spec(EvidenceObligationKind::ProvideJointLaw);
+            s.scope = ObligationScope::Bound { coordinate };
+            s
+        };
+        assert_eq!(
+            scope_label(ObligationScope::Bound { coordinate: first }),
+            scope_label(ObligationScope::Bound { coordinate: second }),
+            "the human-readable label is the short form"
+        );
+        let a = obligation_id(bound(first)).expect("valid");
+        let b = obligation_id(bound(second)).expect("valid");
+        assert_ne!(a, b);
+        assert_eq!(a, obligation_id(bound(first)).expect("valid"));
     }
 
     #[test]

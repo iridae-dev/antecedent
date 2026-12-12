@@ -4,7 +4,7 @@ use crate::analysis::supplied_identity::{Canonical, Declaration};
 use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_contract::obligation::obligation_passed_on;
-use antecedent_contract::transform::compose_obligation_records;
+use antecedent_contract::transform::{ObligationBindingConflict, compose_obligation_records};
 use antecedent_contract::{
     AssumptionSlot, CheckedWorldPointError, CheckedWorldPointLimits, ClaimDomains, ClaimEnvelope,
     ClaimKind, ClaimOperation, DomainStatus, HandoffReceipt, ObligationKind, ObligationRecord,
@@ -17,9 +17,6 @@ use antecedent_core::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
-
-/// Refusal when composed claims hold one obligation id under different bindings.
-const OBLIGATION_CONFLICT: &str = "checked_claim_composition.obligation_conflict: composed claims hold an obligation id under different bindings";
 
 /// Id prefix of the obligation that stands for a parent claim whose assumptions
 /// the composition cannot read; the parent's claim id follows.
@@ -57,9 +54,48 @@ fn composed_assumption_slot(
     limits: &CheckedWorldPointLimits,
 ) -> Result<SlotAvailability<AssumptionSlot>, CheckedWorldPointError> {
     let first = &ordered[0].claim.reasoning.assumptions;
-    if ordered.iter().all(|parent| &parent.claim.reasoning.assumptions == first) {
+    if slots_agree(ordered) {
         return Ok(first.clone());
     }
+    let merged = composed_parent_obligations(ordered, operation)
+        .map_err(|_| CheckedWorldPointError::ObligationConflict)?;
+    if merged.len() > limits.max_assumption_records {
+        return Err(CheckedWorldPointError::TermLimit);
+    }
+    Ok(SlotAvailability::Available(AssumptionSlot::new(merged)))
+}
+
+/// Whether every parent holds the same assumption slot.
+fn slots_agree(ordered: &[&PreparedClaimParent<'_>]) -> bool {
+    let first = &ordered[0].claim.reasoning.assumptions;
+    ordered.iter().all(|parent| &parent.claim.reasoning.assumptions == first)
+}
+
+/// The obligation ids that make composing these parents refuse with
+/// [`CheckedWorldPointError::ObligationConflict`], in id order; empty when the
+/// parents' obligations compose. The same rule and implementation as the
+/// composition itself, so the ids name exactly what that refusal rests on.
+#[doc(hidden)]
+#[must_use]
+pub fn checked_study_claim_obligation_conflicts(
+    parents: &[PreparedClaimParent<'_>],
+    operation: ClaimOperation,
+) -> Vec<Arc<str>> {
+    let mut ordered: Vec<_> = parents.iter().collect();
+    ordered.sort_by_key(|p| p.claim.claim_id);
+    if ordered.is_empty() || slots_agree(&ordered) {
+        return Vec::new();
+    }
+    composed_parent_obligations(&ordered, operation).err().map_or_else(Vec::new, |c| c.ids)
+}
+
+/// The composed obligation records of parents whose slots differ, or the ids held
+/// under more than one binding. The refusal reads the bindings the parents hold
+/// before any is re-bound, then again after the re-binding.
+fn composed_parent_obligations(
+    ordered: &[&PreparedClaimParent<'_>],
+    operation: ClaimOperation,
+) -> Result<Vec<ObligationRecord>, ObligationBindingConflict> {
     let per_parent: Vec<(SemanticDigest, Vec<ObligationRecord>)> = ordered
         .iter()
         .map(|parent| {
@@ -71,9 +107,7 @@ fn composed_assumption_slot(
             (claim_id, records)
         })
         .collect();
-    // The refusal reads the bindings the parents hold, before any is re-bound.
-    compose_obligation_records(per_parent.iter().flat_map(|(_, records)| records.iter()))
-        .map_err(|_| CheckedWorldPointError::NotSupported(OBLIGATION_CONFLICT))?;
+    compose_obligation_records(per_parent.iter().flat_map(|(_, records)| records.iter()))?;
     let mut holders: BTreeMap<(Arc<str>, ObligationScope), (SemanticDigest, usize)> =
         BTreeMap::new();
     for (claim_id, records) in &per_parent {
@@ -96,12 +130,7 @@ fn composed_assumption_slot(
             record
         })
         .collect();
-    let merged = compose_obligation_records(rebound.iter())
-        .map_err(|_| CheckedWorldPointError::NotSupported(OBLIGATION_CONFLICT))?;
-    if merged.len() > limits.max_assumption_records {
-        return Err(CheckedWorldPointError::TermLimit);
-    }
-    Ok(SlotAvailability::Available(AssumptionSlot::new(merged)))
+    compose_obligation_records(rebound.iter())
 }
 
 /// An independently trusted claim paired with the prepared study that produced its program.
