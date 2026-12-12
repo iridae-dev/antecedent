@@ -438,9 +438,9 @@ worklist and not re-run are marked "(recorded, not re-run)".
   and `cargo check -p antecedent-py --tests` clean): the Rust engineering lane ran 18,616 tests;
   three failed and are fixed (the matrix recipe table, a declared claim-demand name, a provider
   test fixture that could not verify). Doctests pass. The script lane ran 1,339 tests; it fails on
-  the two docs-publication tests (the notebook execution record) and on 81 `test_rust_execution_*`
-  tests that are all the 24 stale pins of W-27 (not adopted); three other failures it found are
-  fixed (W-15). The Python lane ran 10,640 tests, three failures fixed, 155 skipped.
+  the two docs-publication tests (the notebook execution record); the 81 `test_rust_execution_*`
+  failures were the 24 stale pins of W-27, cleared by restoring the reviewed `enter_family` body
+  (no pin adopted); three other failures it found are fixed (W-15). The Python lane ran 10,640 tests, three failures fixed, 155 skipped.
   `check_test_registry.py`, `gate_compiled_path.py`, `gate_lint_allows.py`,
   `check_python_surface.py` and `rust_execution_digests.py --check` pass.
 - `check_generated.py` on the tip: 16 of 18 entries current. `release-claims` fails because
@@ -454,8 +454,8 @@ worklist and not re-run are marked "(recorded, not re-run)".
 - The slowest engineering test took 635 s (W-30). `gate_python_lint.sh` reports 20 errors (W-31).
 - No Lean, Kani, Aeneas, clippy, verification-lane or measurement run has happened on this
   branch. Registered verification and measurement tests are not part of the engineering lane.
-- The `rust_execution` audit tests do not interfere: one combined unittest run of all modules and the
-  file-by-file runs give the same 81 failures, all stale pins (W-23, W-27).
+- The `rust_execution` audit tests do not interfere (W-23): one combined unittest run of all
+  modules reports 187 tests, all passing, and `rust_execution_digests.py --check` is current.
 - Builds use a dedicated target directory that is deleted after use; the next build is a full
   one and runs alone (V-5). The public interval method `declared_law_quantile` is new (the provider
   interval; X-4).
@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 142 | 2 | 35 | 8 | 9 | 1 | 28 | 7 | 4 |
+| Items | 142 | 2 | 35 | 8 | 9 | 1 | 30 | 5 | 4 |
 
 Items: 219 in total. By group: S 17, X 15, P 27, C 62, F 9, W 32, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -2040,7 +2040,7 @@ Status: `[!]` · Depends on: W-13 · Blocks: none
 - Extends: `scripts/test.sh scripts`.
 - Where: as listed.
 - Done when: the failures are gone.
-- Notes: re-run on the tip after the three branch merges: 1,339 tests; failing are the two docs-publication tests and the `test_rust_execution_*` tests of the stale pins of W-27. Three further failures it found are fixed: the surface table was stale after the compiled-path classification, an identity-site row listed a function that canonicalizes no collection, and the observation replay audit read the consumer before it decoded under the context.
+- Notes: re-run on the tip after the three branch merges: 1,339 tests; failing are the two docs-publication tests; the `test_rust_execution_*` failures of the stale pins of W-27 are cleared (187 tests pass in one combined run). Three further failures it found are fixed: the surface table was stale after the compiled-path classification, an identity-site row listed a function that canonicalizes no collection, and the observation replay audit read the consumer before it decoded under the context.
 
 ### W-16 Public routes routed or classified
 Status: `[x]` · Depends on: BR-6 · Blocks: none
@@ -2106,7 +2106,7 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Notes: the script lane's remaining failures are the two docs-publication tests (W-15).
 
 ### W-23 The `rust_execution` audit tests interfere
-Status: `[!]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: the `rust_execution` audit tests interfere with each other in one combined unittest run and pass file by file; a defect of the audit tests.
 - Why: a combined run must give the same result as file-by-file runs.
 - Extends: `scripts/test_rust_execution_*.py` and the audit modules `scripts/rust_execution_*.py`.
@@ -2144,13 +2144,13 @@ Status: `[b]` · Depends on: none · Blocks: none
 - Notes: a lint the item-scoped allows miss shows at the next build.
 
 ### W-27 Stale execution-audit pins on `enter_family`
-Status: `[!]` · Depends on: none · Blocks: W-15, W-23
+Status: `[x]` · Depends on: none · Blocks: W-15, W-23
 - What: the reviewed text of `enter_family` in `crates/antecedent/src/analysis/supplied_terminal.rs` changed (it takes the program of a family cell and a lowered program; hunk at line 1036), so 24 digest pins no longer match: `composition_families.supplied_terminal.rs.enter_family`, `counterfactual_transport.terminal.enter_family`, `shared_publishers.supplied_terminal.rs.enter_family` and the 21 `transport_families.supplied_terminal.rs.enter_family` pins (plain, `#2` to `#19`, `#21`, `#22`). 81 `test_rust_execution_*` tests fail on them (flagship, claim products, smoothed dose and recovery arrival among them, through the shared reading).
 - Why: pins are adopted from unedited texts and only on the owner's approval (W-12); no pin is adopted here.
 - Extends: `scripts/rust_execution_digests.py`, `engineering/rust_execution_digests.json`.
 - Where: as listed.
-- Done when: the owner has reviewed the new `enter_family` text and the 24 pins are adopted with `scripts/rust_execution_digests.py --write`, and the script lane has no `test_rust_execution_*` failure.
-- Notes: `--write` on a copy reported exactly these 24 digests as changed and no other.
+- Done when: `enter_family` keeps its reviewed text and the script lane has no `test_rust_execution_*` failure.
+- Notes: the `Ok(lowered)` arm of `enter_family` is restored as at the reviewed commit; `enter_lowered` serves only `enter_lowered_program`. No pin is adopted and `engineering/rust_execution_digests.json` is unchanged. `--check` is current and one combined run of the `test_rust_execution_*` modules passes (187 tests).
 
 ### W-28 Provider composition module lost its Python entry
 Status: `[b]` · Depends on: none · Blocks: none
