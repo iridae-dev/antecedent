@@ -22,8 +22,12 @@ mod native_coordinate_parity;
 mod native_response_claims_exact_engineering;
 #[path = "nested_counterfactual_route_evidence_engineering.rs"]
 mod nested_counterfactual_route_evidence_engineering;
+#[path = "nowcast_engineering.rs"]
+mod nowcast_engineering;
 #[path = "numeric_pins_engineering.rs"]
 mod numeric_pins_engineering;
+#[path = "reconciliation_engineering.rs"]
+mod reconciliation_engineering;
 #[path = "observation_query_facade_engineering.rs"]
 mod observation_query_facade_engineering;
 #[path = "observation_recovery_lifecycle.rs"]

@@ -502,6 +502,10 @@ class chain_recovery_posterior:  # noqa: N801
     NON_POSITIVE_SCALE: Final = "chain_recovery_posterior.non_positive_scale"
 
 
+class checked_claim_composition:  # noqa: N801
+    OBLIGATION_CONFLICT: Final = "checked_claim_composition.obligation_conflict"
+
+
 class choice_inference:  # noqa: N801
     RESULT_EVIDENCE_OWED: Final = "choice_inference.result_evidence_owed"
     ROUTE_OUTCOME_MISMATCH: Final = "choice_inference.route_outcome_mismatch"
@@ -695,6 +699,7 @@ class complier_posterior:  # noqa: N801
 
 
 class composite_recalc:  # noqa: N801
+    DECISION_RESOURCE_LIMIT: Final = "composite_recalc.decision_resource_limit"
     INVALID_REQUEST: Final = "composite_recalc.invalid_request"
     NATIVE_STATE_MISMATCH: Final = "composite_recalc.native_state_mismatch"
     RECEIPT_INVALID: Final = "composite_recalc.receipt_invalid"
@@ -787,6 +792,19 @@ class conditional_study_ranking:  # noqa: N801
     RESOURCE_LIMIT: Final = "conditional_study_ranking.resource_limit"
     SOURCE_MISMATCH: Final = "conditional_study_ranking.source_mismatch"
     SOURCE_UNAVAILABLE: Final = "conditional_study_ranking.source_unavailable"
+
+
+class conformal_interval:  # noqa: N801
+    CALIBRATION_OVERLAPS_FIT: Final = "conformal_interval.calibration_overlaps_fit"
+    CANCELLED: Final = "conformal_interval.cancelled"
+    INVALID_ARTIFACT: Final = "conformal_interval.invalid_artifact"
+    INVALID_REQUEST: Final = "conformal_interval.invalid_request"
+    LAW_IDENTITY_MISMATCH: Final = "conformal_interval.law_identity_mismatch"
+    LAW_NOT_SCALAR: Final = "conformal_interval.law_not_scalar"
+    OPERATION_NOT_DECLARED: Final = "conformal_interval.operation_not_declared"
+    OVERLAP_UNDECIDED: Final = "conformal_interval.overlap_undecided"
+    REPLAY_MISMATCH: Final = "conformal_interval.replay_mismatch"
+    RESOURCE_LIMIT_EXCEEDED: Final = "conformal_interval.resource_limit_exceeded"
 
 
 class constancy_posterior:  # noqa: N801
@@ -954,20 +972,27 @@ class cross_world_uncertainty:  # noqa: N801
 
 
 class cyclic_component:  # noqa: N801
+    ARTIFACT_RESOURCE_LIMIT: Final = "cyclic_component.artifact_resource_limit"
     INVALID_REQUEST: Final = "cyclic_component.invalid_request"
     NOT_SUPPORTED: Final = "cyclic_component.not_supported"
 
 
 class cyclic_decision:  # noqa: N801
+    ARTIFACT_RESOURCE_LIMIT: Final = "cyclic_decision.artifact_resource_limit"
     INVALID_REQUEST: Final = "cyclic_decision.invalid_request"
     NOT_SUPPORTED: Final = "cyclic_decision.not_supported"
 
 
 class cyclic_family:  # noqa: N801
     CONTRACT_ABSENT: Final = "cyclic_family.contract_absent"
+    DISCOVERY_RESOURCE_LIMIT: Final = "cyclic_family.discovery_resource_limit"
     EXPERIMENTAL_RECOVERY_ONLY: Final = "cyclic_family.experimental_recovery_only"
+    FIT_RESOURCE_LIMIT: Final = "cyclic_family.fit_resource_limit"
+    FUNCTIONAL_RESOURCE_LIMIT: Final = "cyclic_family.functional_resource_limit"
     NO_INTERVENTION_WORLDS: Final = "cyclic_family.no_intervention_worlds"
+    PAG_RESOURCE_LIMIT: Final = "cyclic_family.pag_resource_limit"
     RECOVERED_LINEAR_ONLY: Final = "cyclic_family.recovered_linear_only"
+    RECOVERY_RESOURCE_LIMIT: Final = "cyclic_family.recovery_resource_limit"
     RESPONSE_RESOURCE_LIMIT: Final = "cyclic_family.response_resource_limit"
     SAMPLER_RESOURCE_LIMIT: Final = "cyclic_family.sampler_resource_limit"
     VERSION_UNSUPPORTED: Final = "cyclic_family.version_unsupported"
@@ -1473,6 +1498,7 @@ class external_recalc:  # noqa: N801
     INVALID_OUTPUT: Final = "external_recalc.invalid_output"
     INVALID_REQUEST: Final = "external_recalc.invalid_request"
     LIMITS_EXCEEDED: Final = "external_recalc.limits_exceeded"
+    METADATA_RESOURCE_LIMIT: Final = "external_recalc.metadata_resource_limit"
     OUTPUT_UNAVAILABLE: Final = "external_recalc.output_unavailable"
     POLICY_UNSUPPORTED: Final = "external_recalc.policy_unsupported"
     PROVIDER_MISMATCH: Final = "external_recalc.provider_mismatch"
@@ -2791,6 +2817,19 @@ class nonlinear_mediation:  # noqa: N801
     WRONG_CONTRACT: Final = "nonlinear_mediation.wrong_contract"
 
 
+class nowcast:  # noqa: N801
+    ARTIFACT_INVALID: Final = "nowcast.artifact_invalid"
+    ARTIFACT_REFUSED: Final = "nowcast.artifact_refused"
+    CANCELLED: Final = "nowcast.cancelled"
+    COVARIANCE_NOT_PSD: Final = "nowcast.covariance_not_psd"
+    DUPLICATE_NAME: Final = "nowcast.duplicate_name"
+    PARAMETER_INVALID: Final = "nowcast.parameter_invalid"
+    RESOURCE_LIMIT: Final = "nowcast.resource_limit"
+    UNKNOWN_SERIES: Final = "nowcast.unknown_series"
+    VALUES_MISALIGNED: Final = "nowcast.values_misaligned"
+    WINDOW_PAST_CLOCK: Final = "nowcast.window_past_clock"
+
+
 class observation_query:  # noqa: N801
     ARM_MISMATCH: Final = "observation_query.arm_mismatch"
     ARTIFACT_INVALID: Final = "observation_query.artifact_invalid"
@@ -2988,12 +3027,19 @@ class predictive_assessment:  # noqa: N801
     INVALID_OBSERVATIONS: Final = "predictive_assessment.invalid_observations"
     LAW_CALLBACK_NOT_BUILT: Final = "predictive_assessment.law_callback_not_built"
     LOG_SCORE_INFINITE: Final = "predictive_assessment.log_score_infinite"
+    NO_RESULT_LAW_FORM: Final = "predictive_assessment.no_result_law_form"
     NOT_A_CAUSAL_CLAIM: Final = "predictive_assessment.not_a_causal_claim"
     OUTCOME_KIND: Final = "predictive_assessment.outcome_kind"
     OVERLAP_UNKNOWN: Final = "predictive_assessment.overlap_unknown"
     PROVIDER_IDENTITY_INCOMPLETE: Final = "predictive_assessment.provider_identity_incomplete"
     REPORT_REPLAY_MISMATCH: Final = "predictive_assessment.report_replay_mismatch"
     RESOURCE_LIMIT_EXCEEDED: Final = "predictive_assessment.resource_limit_exceeded"
+    SCOPE_HORIZON_MISMATCH: Final = "predictive_assessment.scope_horizon_mismatch"
+    SCOPE_LAW_MISMATCH: Final = "predictive_assessment.scope_law_mismatch"
+    SCOPE_POPULATION_MISMATCH: Final = "predictive_assessment.scope_population_mismatch"
+    SCOPE_QUANTITY_MISMATCH: Final = "predictive_assessment.scope_quantity_mismatch"
+    SCOPE_SCORE_MISMATCH: Final = "predictive_assessment.scope_score_mismatch"
+    SCOPE_UNBOUND: Final = "predictive_assessment.scope_unbound"
     SCORE_NOT_DEFINED: Final = "predictive_assessment.score_not_defined"
     SCORE_NOT_PROBABILITY: Final = "predictive_assessment.score_not_probability"
     SERIAL_LAG_BELOW_HORIZON: Final = "predictive_assessment.serial_lag_below_horizon"
@@ -3644,8 +3690,18 @@ class recalc_receipt:  # noqa: N801
     COUNTS_INCONSISTENT: Final = "recalc_receipt.counts_inconsistent"
     FRESH_PROCESS_REUSE: Final = "recalc_receipt.fresh_process_reuse"
     IDENTITY_MISMATCH: Final = "recalc_receipt.identity_mismatch"
+    LIMITS_EXCEEDED: Final = "recalc_receipt.limits_exceeded"
     PLAN_MISMATCH: Final = "recalc_receipt.plan_mismatch"
     TOTALS_MISMATCH: Final = "recalc_receipt.totals_mismatch"
+
+
+class reconciliation:  # noqa: N801
+    COVARIANCE_NOT_PSD: Final = "reconciliation.covariance_not_psd"
+    DRAWS_UNALIGNED: Final = "reconciliation.draws_unaligned"
+    INCOHERENT_STRUCTURE: Final = "reconciliation.incoherent_structure"
+    OPERATION_UNDECLARED: Final = "reconciliation.operation_undeclared"
+    SERIES_MISMATCH: Final = "reconciliation.series_mismatch"
+    UNKNOWN_SERIES: Final = "reconciliation.unknown_series"
 
 
 class recovery:  # noqa: N801
@@ -5159,6 +5215,7 @@ ALL: Final[tuple[str, ...]] = (
     "chain_recovery_posterior.external_power_prior",
     "chain_recovery_posterior.mapped_prior",
     "chain_recovery_posterior.non_positive_scale",
+    "checked_claim_composition.obligation_conflict",
     "choice_inference.result_evidence_owed",
     "choice_inference.route_outcome_mismatch",
     "choice_record.analysis_date_blank",
@@ -5321,6 +5378,7 @@ ALL: Final[tuple[str, ...]] = (
     "compiled_categorical_posterior.resource_limit",
     "compiled_categorical_posterior.source_invalid",
     "complier_posterior.weak_first_stage",
+    "composite_recalc.decision_resource_limit",
     "composite_recalc.invalid_request",
     "composite_recalc.native_state_mismatch",
     "composite_recalc.receipt_invalid",
@@ -5394,6 +5452,16 @@ ALL: Final[tuple[str, ...]] = (
     "conditional_study_ranking.resource_limit",
     "conditional_study_ranking.source_mismatch",
     "conditional_study_ranking.source_unavailable",
+    "conformal_interval.calibration_overlaps_fit",
+    "conformal_interval.cancelled",
+    "conformal_interval.invalid_artifact",
+    "conformal_interval.invalid_request",
+    "conformal_interval.law_identity_mismatch",
+    "conformal_interval.law_not_scalar",
+    "conformal_interval.operation_not_declared",
+    "conformal_interval.overlap_undecided",
+    "conformal_interval.replay_mismatch",
+    "conformal_interval.resource_limit_exceeded",
     "constancy_posterior.band_not_constructed",
     "constancy_posterior.empty_contrast",
     "constancy_posterior.external_power_prior",
@@ -5516,14 +5584,21 @@ ALL: Final[tuple[str, ...]] = (
     "cross_world_uncertainty.result_mismatch",
     "cross_world_uncertainty.sampled_path_not_supported",
     "cross_world_uncertainty.unit_sampling_undeclared",
+    "cyclic_component.artifact_resource_limit",
     "cyclic_component.invalid_request",
     "cyclic_component.not_supported",
+    "cyclic_decision.artifact_resource_limit",
     "cyclic_decision.invalid_request",
     "cyclic_decision.not_supported",
     "cyclic_family.contract_absent",
+    "cyclic_family.discovery_resource_limit",
     "cyclic_family.experimental_recovery_only",
+    "cyclic_family.fit_resource_limit",
+    "cyclic_family.functional_resource_limit",
     "cyclic_family.no_intervention_worlds",
+    "cyclic_family.pag_resource_limit",
     "cyclic_family.recovered_linear_only",
+    "cyclic_family.recovery_resource_limit",
     "cyclic_family.response_resource_limit",
     "cyclic_family.sampler_resource_limit",
     "cyclic_family.version_unsupported",
@@ -5903,6 +5978,7 @@ ALL: Final[tuple[str, ...]] = (
     "external_recalc.invalid_output",
     "external_recalc.invalid_request",
     "external_recalc.limits_exceeded",
+    "external_recalc.metadata_resource_limit",
     "external_recalc.output_unavailable",
     "external_recalc.policy_unsupported",
     "external_recalc.provider_mismatch",
@@ -6860,6 +6936,16 @@ ALL: Final[tuple[str, ...]] = (
     "nonlinear_mediation.treatment_induced_confounding",
     "nonlinear_mediation.treatment_not_binary",
     "nonlinear_mediation.wrong_contract",
+    "nowcast.artifact_invalid",
+    "nowcast.artifact_refused",
+    "nowcast.cancelled",
+    "nowcast.covariance_not_psd",
+    "nowcast.duplicate_name",
+    "nowcast.parameter_invalid",
+    "nowcast.resource_limit",
+    "nowcast.unknown_series",
+    "nowcast.values_misaligned",
+    "nowcast.window_past_clock",
     "observation_query.arm_mismatch",
     "observation_query.artifact_invalid",
     "observation_query.artifact_refused",
@@ -7015,12 +7101,19 @@ ALL: Final[tuple[str, ...]] = (
     "predictive_assessment.invalid_observations",
     "predictive_assessment.law_callback_not_built",
     "predictive_assessment.log_score_infinite",
+    "predictive_assessment.no_result_law_form",
     "predictive_assessment.not_a_causal_claim",
     "predictive_assessment.outcome_kind",
     "predictive_assessment.overlap_unknown",
     "predictive_assessment.provider_identity_incomplete",
     "predictive_assessment.report_replay_mismatch",
     "predictive_assessment.resource_limit_exceeded",
+    "predictive_assessment.scope_horizon_mismatch",
+    "predictive_assessment.scope_law_mismatch",
+    "predictive_assessment.scope_population_mismatch",
+    "predictive_assessment.scope_quantity_mismatch",
+    "predictive_assessment.scope_score_mismatch",
+    "predictive_assessment.scope_unbound",
     "predictive_assessment.score_not_defined",
     "predictive_assessment.score_not_probability",
     "predictive_assessment.serial_lag_below_horizon",
@@ -7576,8 +7669,15 @@ ALL: Final[tuple[str, ...]] = (
     "recalc_receipt.counts_inconsistent",
     "recalc_receipt.fresh_process_reuse",
     "recalc_receipt.identity_mismatch",
+    "recalc_receipt.limits_exceeded",
     "recalc_receipt.plan_mismatch",
     "recalc_receipt.totals_mismatch",
+    "reconciliation.covariance_not_psd",
+    "reconciliation.draws_unaligned",
+    "reconciliation.incoherent_structure",
+    "reconciliation.operation_undeclared",
+    "reconciliation.series_mismatch",
+    "reconciliation.unknown_series",
     "recovery.bounds_exceeded",
     "recovery.budget",
     "recovery.empirical_not_supported",
@@ -8777,6 +8877,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "chain_recovery_posterior.external_power_prior": ("route_not_supported",),
     "chain_recovery_posterior.mapped_prior": ("route_not_supported",),
     "chain_recovery_posterior.non_positive_scale": ("invalid_argument",),
+    "checked_claim_composition.obligation_conflict": ("invalid_argument",),
     "choice_inference.result_evidence_owed": ("not_supported",),
     "choice_inference.route_outcome_mismatch": ("invalid_argument",),
     "choice_record.analysis_date_blank": ("invalid_argument",),
@@ -8939,6 +9040,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "compiled_categorical_posterior.resource_limit": ("execution_resource_limit",),
     "compiled_categorical_posterior.source_invalid": ("invalid_argument",),
     "complier_posterior.weak_first_stage": ("invalid_argument",),
+    "composite_recalc.decision_resource_limit": ("execution_resource_limit",),
     "composite_recalc.invalid_request": ("invalid_argument",),
     "composite_recalc.native_state_mismatch": ("invalid_argument",),
     "composite_recalc.receipt_invalid": ("invalid_argument",),
@@ -9012,6 +9114,16 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "conditional_study_ranking.resource_limit": ("invalid_argument",),
     "conditional_study_ranking.source_mismatch": ("invalid_argument",),
     "conditional_study_ranking.source_unavailable": ("route_not_supported",),
+    "conformal_interval.calibration_overlaps_fit": ("evidence_double_counted",),
+    "conformal_interval.cancelled": ("cancelled_no_claim",),
+    "conformal_interval.invalid_artifact": ("invalid_argument",),
+    "conformal_interval.invalid_request": ("invalid_argument",),
+    "conformal_interval.law_identity_mismatch": ("quantity_semantics_mismatch",),
+    "conformal_interval.law_not_scalar": ("invalid_argument",),
+    "conformal_interval.operation_not_declared": ("external_capability_missing",),
+    "conformal_interval.overlap_undecided": ("evidence_overlap_unknown",),
+    "conformal_interval.replay_mismatch": ("invalid_argument",),
+    "conformal_interval.resource_limit_exceeded": ("execution_resource_limit",),
     "constancy_posterior.band_not_constructed": ("route_not_supported",),
     "constancy_posterior.empty_contrast": ("invalid_argument",),
     "constancy_posterior.external_power_prior": ("route_not_supported",),
@@ -9134,14 +9246,21 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "cross_world_uncertainty.result_mismatch": ("invalid_argument",),
     "cross_world_uncertainty.sampled_path_not_supported": ("estimator_inference_mismatch",),
     "cross_world_uncertainty.unit_sampling_undeclared": ("sampling_dependence_unknown",),
+    "cyclic_component.artifact_resource_limit": ("execution_resource_limit",),
     "cyclic_component.invalid_request": ("invalid_argument",),
     "cyclic_component.not_supported": ("not_supported",),
+    "cyclic_decision.artifact_resource_limit": ("execution_resource_limit",),
     "cyclic_decision.invalid_request": ("invalid_argument",),
     "cyclic_decision.not_supported": ("not_supported",),
     "cyclic_family.contract_absent": ("invalid_argument",),
+    "cyclic_family.discovery_resource_limit": ("execution_resource_limit",),
     "cyclic_family.experimental_recovery_only": ("invalid_argument",),
+    "cyclic_family.fit_resource_limit": ("execution_resource_limit",),
+    "cyclic_family.functional_resource_limit": ("execution_resource_limit",),
     "cyclic_family.no_intervention_worlds": ("invalid_argument",),
+    "cyclic_family.pag_resource_limit": ("execution_resource_limit",),
     "cyclic_family.recovered_linear_only": ("invalid_argument",),
+    "cyclic_family.recovery_resource_limit": ("execution_resource_limit",),
     "cyclic_family.response_resource_limit": ("execution_resource_limit",),
     "cyclic_family.sampler_resource_limit": ("execution_resource_limit",),
     "cyclic_family.version_unsupported": ("invalid_argument",),
@@ -9521,6 +9640,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "external_recalc.invalid_output": ("invalid_argument",),
     "external_recalc.invalid_request": ("invalid_argument",),
     "external_recalc.limits_exceeded": ("invalid_argument",),
+    "external_recalc.metadata_resource_limit": ("execution_resource_limit",),
     "external_recalc.output_unavailable": ("invalid_argument",),
     "external_recalc.policy_unsupported": ("route_not_supported",),
     "external_recalc.provider_mismatch": ("invalid_argument",),
@@ -10528,6 +10648,16 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "nonlinear_mediation.treatment_induced_confounding": ("cross_world_not_identified",),
     "nonlinear_mediation.treatment_not_binary": ("invalid_argument",),
     "nonlinear_mediation.wrong_contract": ("route_not_supported",),
+    "nowcast.artifact_invalid": ("invalid_argument",),
+    "nowcast.artifact_refused": ("invalid_argument", "external_binding_mismatch"),
+    "nowcast.cancelled": ("cancelled_no_claim",),
+    "nowcast.covariance_not_psd": ("invalid_argument",),
+    "nowcast.duplicate_name": ("invalid_argument",),
+    "nowcast.parameter_invalid": ("invalid_argument",),
+    "nowcast.resource_limit": ("execution_resource_limit",),
+    "nowcast.unknown_series": ("unknown_variable",),
+    "nowcast.values_misaligned": ("invalid_argument",),
+    "nowcast.window_past_clock": ("invalid_argument",),
     "observation_query.arm_mismatch": ("measurement_binding_mismatch",),
     "observation_query.artifact_invalid": ("invalid_argument",),
     "observation_query.artifact_refused": ("invalid_argument",),
@@ -10694,12 +10824,19 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "predictive_assessment.invalid_observations": ("invalid_argument",),
     "predictive_assessment.law_callback_not_built": ("route_not_supported",),
     "predictive_assessment.log_score_infinite": ("invalid_argument",),
+    "predictive_assessment.no_result_law_form": ("route_not_supported",),
     "predictive_assessment.not_a_causal_claim": ("route_not_supported",),
     "predictive_assessment.outcome_kind": ("invalid_argument",),
     "predictive_assessment.overlap_unknown": ("evidence_overlap_unknown",),
     "predictive_assessment.provider_identity_incomplete": ("invalid_argument",),
     "predictive_assessment.report_replay_mismatch": ("invalid_argument",),
     "predictive_assessment.resource_limit_exceeded": ("execution_resource_limit",),
+    "predictive_assessment.scope_horizon_mismatch": ("quantity_semantics_mismatch",),
+    "predictive_assessment.scope_law_mismatch": ("quantity_semantics_mismatch",),
+    "predictive_assessment.scope_population_mismatch": ("quantity_semantics_mismatch",),
+    "predictive_assessment.scope_quantity_mismatch": ("quantity_semantics_mismatch",),
+    "predictive_assessment.scope_score_mismatch": ("route_not_supported",),
+    "predictive_assessment.scope_unbound": ("route_not_supported",),
     "predictive_assessment.score_not_defined": ("route_not_supported",),
     "predictive_assessment.score_not_probability": ("route_not_supported",),
     "predictive_assessment.serial_lag_below_horizon": ("sampling_dependence_unknown",),
@@ -11297,8 +11434,15 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "recalc_receipt.counts_inconsistent": ("route_not_supported",),
     "recalc_receipt.fresh_process_reuse": ("score_table_unavailable",),
     "recalc_receipt.identity_mismatch": ("route_not_supported",),
+    "recalc_receipt.limits_exceeded": ("execution_resource_limit",),
     "recalc_receipt.plan_mismatch": ("route_not_supported",),
     "recalc_receipt.totals_mismatch": ("route_not_supported",),
+    "reconciliation.covariance_not_psd": ("invalid_argument",),
+    "reconciliation.draws_unaligned": ("joint_law_required",),
+    "reconciliation.incoherent_structure": ("invalid_argument",),
+    "reconciliation.operation_undeclared": ("uncertainty_representation_insufficient",),
+    "reconciliation.series_mismatch": ("invalid_argument",),
+    "reconciliation.unknown_series": ("unknown_variable",),
     "recovery.bounds_exceeded": ("route_not_supported",),
     "recovery.budget": ("transport_budget_cancel",),
     "recovery.empirical_not_supported": ("route_not_supported",),

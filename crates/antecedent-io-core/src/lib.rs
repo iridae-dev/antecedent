@@ -97,6 +97,7 @@ pub mod migrate;
 )]
 pub mod mmap_file;
 pub mod model_operation_wire;
+pub mod nowcast_artifact;
 pub mod observation_query_artifact;
 pub mod pag_identification;
 mod panel_calibration_design;

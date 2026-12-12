@@ -21713,3 +21713,201 @@ id = "checked_claim_composition.obligation_conflict"
 family = "checked_claim_composition"
 codes = ["invalid_argument"]
 meaning = "Composed claims hold one obligation id under different bindings, so the premise cannot be passed on as one; settle the premise on each claim's own coordinate or compose claims that bind it identically."
+
+[[detail]]
+id = "nowcast.unknown_series"
+family = "nowcast"
+codes = ["unknown_variable"]
+meaning = "An observed series or a target names a latent series that was not declared; declare the latent series before observing or targeting it."
+
+[[detail]]
+id = "nowcast.duplicate_name"
+family = "nowcast"
+codes = ["invalid_argument"]
+meaning = "A latent series, an observed series, a target or a bottom series is declared twice; give each its own name."
+
+[[detail]]
+id = "nowcast.window_past_clock"
+family = "nowcast"
+codes = ["invalid_argument"]
+meaning = "An aggregate window does not fit the clock under its edge policy; lengthen the clock to cover it, shorten the window, or allow an incomplete trailing window for an observed series."
+
+[[detail]]
+id = "nowcast.values_misaligned"
+family = "nowcast"
+codes = ["invalid_argument"]
+meaning = "The values of an observed series do not line up with its windows; give one value or an explicit missing value per window, and none for a window that runs past the clock."
+
+[[detail]]
+id = "nowcast.parameter_invalid"
+family = "nowcast"
+codes = ["invalid_argument"]
+meaning = "A declared parameter, loading, weight, count or digest is malformed; declare finite parameters of the stated shape."
+
+[[detail]]
+id = "nowcast.covariance_not_psd"
+family = "nowcast"
+codes = ["invalid_argument"]
+meaning = "A declared state or initial covariance is not symmetric positive semidefinite; declare one that is."
+
+[[detail]]
+id = "nowcast.resource_limit"
+family = "nowcast"
+codes = ["execution_resource_limit"]
+meaning = "The declared sizes exceed the work or memory the execution context admits; raise the limit or declare a smaller clock, model or draw count."
+
+[[detail]]
+id = "nowcast.cancelled"
+family = "nowcast"
+codes = ["cancelled_no_claim"]
+meaning = "The run was cancelled before a law was formed; this is not a verdict on the model."
+
+[[detail]]
+id = "nowcast.artifact_invalid"
+family = "nowcast"
+codes = ["invalid_argument"]
+meaning = "The bytes are not a well formed nowcast artifact of a format this reader accepts."
+
+[[detail]]
+id = "nowcast.artifact_refused"
+family = "nowcast"
+codes = ["invalid_argument", "external_binding_mismatch"]
+meaning = "The artifact does not bind to the identity the consumer retained, or its stored result is not the replay of its declaration; read the artifact the producer wrote."
+
+[[detail]]
+id = "reconciliation.unknown_series"
+family = "reconciliation"
+codes = ["unknown_variable"]
+meaning = "A row or bottom series of the declared structure has no coordinate in the law, or an aggregate sums a series that is not a bottom series; declare a structure whose every row is a coordinate of the law."
+
+[[detail]]
+id = "reconciliation.series_mismatch"
+family = "reconciliation"
+codes = ["invalid_argument"]
+meaning = "A coordinate of the law is not a row of the declared structure, or the law's names do not match its coordinates; reconcile a law whose coordinates are exactly the rows of the structure."
+
+[[detail]]
+id = "reconciliation.incoherent_structure"
+family = "reconciliation"
+codes = ["invalid_argument"]
+meaning = "The declared structure has no aggregate row, is rank deficient over its bottom series, is not a projection, or the reconciled draws do not satisfy it."
+
+[[detail]]
+id = "reconciliation.covariance_not_psd"
+family = "reconciliation"
+codes = ["invalid_argument"]
+meaning = "The declared error covariance is not positive definite, or a series has zero or invalid error variance; declare a positive definite error covariance."
+
+[[detail]]
+id = "reconciliation.operation_undeclared"
+family = "reconciliation"
+codes = ["uncertainty_representation_insufficient"]
+meaning = "The law does not declare an operation the reconciliation needs (sampling, or retained joint draws); nothing is approximated from another operation, so reconcile a law that declares it."
+
+[[detail]]
+id = "reconciliation.draws_unaligned"
+family = "reconciliation"
+codes = ["joint_law_required"]
+meaning = "The base draws are not rows of one joint realization (their alignment key is unaligned); reconcile draws that share one alignment key."
+
+[[detail]]
+id = "predictive_assessment.scope_law_mismatch"
+family = "predictive_assessment"
+codes = ["quantity_semantics_mismatch"]
+meaning = "The assessment record is bound to a different law identity than the law it is used for; assess the law that is used."
+
+[[detail]]
+id = "predictive_assessment.scope_population_mismatch"
+family = "predictive_assessment"
+codes = ["quantity_semantics_mismatch"]
+meaning = "The assessment record names a different population than the use; an assessment is evidence only for the population it names."
+
+[[detail]]
+id = "predictive_assessment.scope_horizon_mismatch"
+family = "predictive_assessment"
+codes = ["quantity_semantics_mismatch"]
+meaning = "The assessment record names a different horizon than the use; an assessment is evidence only for the horizon it names."
+
+[[detail]]
+id = "predictive_assessment.scope_quantity_mismatch"
+family = "predictive_assessment"
+codes = ["quantity_semantics_mismatch"]
+meaning = "The assessment record names a different quantity or units than the use; assess the quantity that is used."
+
+[[detail]]
+id = "predictive_assessment.scope_score_mismatch"
+family = "predictive_assessment"
+codes = ["route_not_supported"]
+meaning = "The assessment record did not compute the scoring rule the use names; assess with that rule."
+
+[[detail]]
+id = "predictive_assessment.scope_unbound"
+family = "predictive_assessment"
+codes = ["route_not_supported"]
+meaning = "The assessment carries no law identity (it was consumed from an artifact that stores none), so it attests nothing for a use that names a law; bind it to a retained scope digest."
+
+[[detail]]
+id = "predictive_assessment.no_result_law_form"
+family = "predictive_assessment"
+codes = ["route_not_supported"]
+meaning = "The forecast law (categorical, point-evaluated or joint finite) has no result-law form, so an operation that needs a result law is refused; the law stays assessable."
+
+[[detail]]
+id = "conformal_interval.operation_not_declared"
+family = "conformal_interval"
+codes = ["external_capability_missing"]
+meaning = "The law does not declare the operation the conformal method needs (a mean, or a quantile); nothing is approximated from another operation, so use a law that declares it."
+
+[[detail]]
+id = "conformal_interval.law_not_scalar"
+family = "conformal_interval"
+codes = ["invalid_argument"]
+meaning = "The conformal interval is for a scalar quantity and the law has more than one dimension."
+
+[[detail]]
+id = "conformal_interval.invalid_request"
+family = "conformal_interval"
+codes = ["invalid_argument"]
+meaning = "The conformal request is malformed: lengths differ, a level or parameter is outside its range, or a declared weight or distance is invalid."
+
+[[detail]]
+id = "conformal_interval.calibration_overlaps_fit"
+family = "conformal_interval"
+codes = ["evidence_double_counted"]
+meaning = "A calibration observation is also in the data the law was fitted on; calibrate on observations held out of the fit."
+
+[[detail]]
+id = "conformal_interval.overlap_undecided"
+family = "conformal_interval"
+codes = ["evidence_overlap_unknown"]
+meaning = "The ledger cannot decide whether the calibration observations overlap the fit (undeclared fit or caller-minted keys); declare row-level observations for both."
+
+[[detail]]
+id = "conformal_interval.law_identity_mismatch"
+family = "conformal_interval"
+codes = ["quantity_semantics_mismatch"]
+meaning = "The calibration laws and the test laws are not laws of one identity; an interval is calibrated and applied for one law."
+
+[[detail]]
+id = "conformal_interval.replay_mismatch"
+family = "conformal_interval"
+codes = ["invalid_argument"]
+meaning = "The stored interval does not replay from its stored calibration values."
+
+[[detail]]
+id = "conformal_interval.invalid_artifact"
+family = "conformal_interval"
+codes = ["invalid_argument"]
+meaning = "The conformal interval artifact is corrupt, of another version or kind, or fails its seal or expected identity."
+
+[[detail]]
+id = "conformal_interval.resource_limit_exceeded"
+family = "conformal_interval"
+codes = ["execution_resource_limit"]
+meaning = "The execution context's byte ceiling or memory limit does not fund the interval or artifact."
+
+[[detail]]
+id = "conformal_interval.cancelled"
+family = "conformal_interval"
+codes = ["cancelled_no_claim"]
+meaning = "Cancelled before an interval existed; this is not a verdict on the law."

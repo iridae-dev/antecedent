@@ -365,6 +365,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "chain_recovery_posterior.external_power_prior",
     "chain_recovery_posterior.mapped_prior",
     "chain_recovery_posterior.non_positive_scale",
+    "checked_claim_composition.obligation_conflict",
     "choice_inference.result_evidence_owed",
     "choice_inference.route_outcome_mismatch",
     "choice_record.analysis_date_blank",
@@ -527,6 +528,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "compiled_categorical_posterior.resource_limit",
     "compiled_categorical_posterior.source_invalid",
     "complier_posterior.weak_first_stage",
+    "composite_recalc.decision_resource_limit",
     "composite_recalc.invalid_request",
     "composite_recalc.native_state_mismatch",
     "composite_recalc.receipt_invalid",
@@ -600,6 +602,16 @@ pub const REASON_DETAILS: &[&str] = &[
     "conditional_study_ranking.resource_limit",
     "conditional_study_ranking.source_mismatch",
     "conditional_study_ranking.source_unavailable",
+    "conformal_interval.calibration_overlaps_fit",
+    "conformal_interval.cancelled",
+    "conformal_interval.invalid_artifact",
+    "conformal_interval.invalid_request",
+    "conformal_interval.law_identity_mismatch",
+    "conformal_interval.law_not_scalar",
+    "conformal_interval.operation_not_declared",
+    "conformal_interval.overlap_undecided",
+    "conformal_interval.replay_mismatch",
+    "conformal_interval.resource_limit_exceeded",
     "constancy_posterior.band_not_constructed",
     "constancy_posterior.empty_contrast",
     "constancy_posterior.external_power_prior",
@@ -722,14 +734,21 @@ pub const REASON_DETAILS: &[&str] = &[
     "cross_world_uncertainty.result_mismatch",
     "cross_world_uncertainty.sampled_path_not_supported",
     "cross_world_uncertainty.unit_sampling_undeclared",
+    "cyclic_component.artifact_resource_limit",
     "cyclic_component.invalid_request",
     "cyclic_component.not_supported",
+    "cyclic_decision.artifact_resource_limit",
     "cyclic_decision.invalid_request",
     "cyclic_decision.not_supported",
     "cyclic_family.contract_absent",
+    "cyclic_family.discovery_resource_limit",
     "cyclic_family.experimental_recovery_only",
+    "cyclic_family.fit_resource_limit",
+    "cyclic_family.functional_resource_limit",
     "cyclic_family.no_intervention_worlds",
+    "cyclic_family.pag_resource_limit",
     "cyclic_family.recovered_linear_only",
+    "cyclic_family.recovery_resource_limit",
     "cyclic_family.response_resource_limit",
     "cyclic_family.sampler_resource_limit",
     "cyclic_family.version_unsupported",
@@ -1109,6 +1128,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "external_recalc.invalid_output",
     "external_recalc.invalid_request",
     "external_recalc.limits_exceeded",
+    "external_recalc.metadata_resource_limit",
     "external_recalc.output_unavailable",
     "external_recalc.policy_unsupported",
     "external_recalc.provider_mismatch",
@@ -2066,6 +2086,16 @@ pub const REASON_DETAILS: &[&str] = &[
     "nonlinear_mediation.treatment_induced_confounding",
     "nonlinear_mediation.treatment_not_binary",
     "nonlinear_mediation.wrong_contract",
+    "nowcast.artifact_invalid",
+    "nowcast.artifact_refused",
+    "nowcast.cancelled",
+    "nowcast.covariance_not_psd",
+    "nowcast.duplicate_name",
+    "nowcast.parameter_invalid",
+    "nowcast.resource_limit",
+    "nowcast.unknown_series",
+    "nowcast.values_misaligned",
+    "nowcast.window_past_clock",
     "observation_query.arm_mismatch",
     "observation_query.artifact_invalid",
     "observation_query.artifact_refused",
@@ -2221,12 +2251,19 @@ pub const REASON_DETAILS: &[&str] = &[
     "predictive_assessment.invalid_observations",
     "predictive_assessment.law_callback_not_built",
     "predictive_assessment.log_score_infinite",
+    "predictive_assessment.no_result_law_form",
     "predictive_assessment.not_a_causal_claim",
     "predictive_assessment.outcome_kind",
     "predictive_assessment.overlap_unknown",
     "predictive_assessment.provider_identity_incomplete",
     "predictive_assessment.report_replay_mismatch",
     "predictive_assessment.resource_limit_exceeded",
+    "predictive_assessment.scope_horizon_mismatch",
+    "predictive_assessment.scope_law_mismatch",
+    "predictive_assessment.scope_population_mismatch",
+    "predictive_assessment.scope_quantity_mismatch",
+    "predictive_assessment.scope_score_mismatch",
+    "predictive_assessment.scope_unbound",
     "predictive_assessment.score_not_defined",
     "predictive_assessment.score_not_probability",
     "predictive_assessment.serial_lag_below_horizon",
@@ -2782,8 +2819,15 @@ pub const REASON_DETAILS: &[&str] = &[
     "recalc_receipt.counts_inconsistent",
     "recalc_receipt.fresh_process_reuse",
     "recalc_receipt.identity_mismatch",
+    "recalc_receipt.limits_exceeded",
     "recalc_receipt.plan_mismatch",
     "recalc_receipt.totals_mismatch",
+    "reconciliation.covariance_not_psd",
+    "reconciliation.draws_unaligned",
+    "reconciliation.incoherent_structure",
+    "reconciliation.operation_undeclared",
+    "reconciliation.series_mismatch",
+    "reconciliation.unknown_series",
     "recovery.bounds_exceeded",
     "recovery.budget",
     "recovery.empirical_not_supported",
@@ -3976,6 +4020,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("chain_recovery_posterior.external_power_prior", &["route_not_supported"]),
     ("chain_recovery_posterior.mapped_prior", &["route_not_supported"]),
     ("chain_recovery_posterior.non_positive_scale", &["invalid_argument"]),
+    ("checked_claim_composition.obligation_conflict", &["invalid_argument"]),
     ("choice_inference.result_evidence_owed", &["not_supported"]),
     ("choice_inference.route_outcome_mismatch", &["invalid_argument"]),
     ("choice_record.analysis_date_blank", &["invalid_argument"]),
@@ -4138,6 +4183,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("compiled_categorical_posterior.resource_limit", &["execution_resource_limit"]),
     ("compiled_categorical_posterior.source_invalid", &["invalid_argument"]),
     ("complier_posterior.weak_first_stage", &["invalid_argument"]),
+    ("composite_recalc.decision_resource_limit", &["execution_resource_limit"]),
     ("composite_recalc.invalid_request", &["invalid_argument"]),
     ("composite_recalc.native_state_mismatch", &["invalid_argument"]),
     ("composite_recalc.receipt_invalid", &["invalid_argument"]),
@@ -4211,6 +4257,16 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("conditional_study_ranking.resource_limit", &["invalid_argument"]),
     ("conditional_study_ranking.source_mismatch", &["invalid_argument"]),
     ("conditional_study_ranking.source_unavailable", &["route_not_supported"]),
+    ("conformal_interval.calibration_overlaps_fit", &["evidence_double_counted"]),
+    ("conformal_interval.cancelled", &["cancelled_no_claim"]),
+    ("conformal_interval.invalid_artifact", &["invalid_argument"]),
+    ("conformal_interval.invalid_request", &["invalid_argument"]),
+    ("conformal_interval.law_identity_mismatch", &["quantity_semantics_mismatch"]),
+    ("conformal_interval.law_not_scalar", &["invalid_argument"]),
+    ("conformal_interval.operation_not_declared", &["external_capability_missing"]),
+    ("conformal_interval.overlap_undecided", &["evidence_overlap_unknown"]),
+    ("conformal_interval.replay_mismatch", &["invalid_argument"]),
+    ("conformal_interval.resource_limit_exceeded", &["execution_resource_limit"]),
     ("constancy_posterior.band_not_constructed", &["route_not_supported"]),
     ("constancy_posterior.empty_contrast", &["invalid_argument"]),
     ("constancy_posterior.external_power_prior", &["route_not_supported"]),
@@ -4333,14 +4389,21 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("cross_world_uncertainty.result_mismatch", &["invalid_argument"]),
     ("cross_world_uncertainty.sampled_path_not_supported", &["estimator_inference_mismatch"]),
     ("cross_world_uncertainty.unit_sampling_undeclared", &["sampling_dependence_unknown"]),
+    ("cyclic_component.artifact_resource_limit", &["execution_resource_limit"]),
     ("cyclic_component.invalid_request", &["invalid_argument"]),
     ("cyclic_component.not_supported", &["not_supported"]),
+    ("cyclic_decision.artifact_resource_limit", &["execution_resource_limit"]),
     ("cyclic_decision.invalid_request", &["invalid_argument"]),
     ("cyclic_decision.not_supported", &["not_supported"]),
     ("cyclic_family.contract_absent", &["invalid_argument"]),
+    ("cyclic_family.discovery_resource_limit", &["execution_resource_limit"]),
     ("cyclic_family.experimental_recovery_only", &["invalid_argument"]),
+    ("cyclic_family.fit_resource_limit", &["execution_resource_limit"]),
+    ("cyclic_family.functional_resource_limit", &["execution_resource_limit"]),
     ("cyclic_family.no_intervention_worlds", &["invalid_argument"]),
+    ("cyclic_family.pag_resource_limit", &["execution_resource_limit"]),
     ("cyclic_family.recovered_linear_only", &["invalid_argument"]),
+    ("cyclic_family.recovery_resource_limit", &["execution_resource_limit"]),
     ("cyclic_family.response_resource_limit", &["execution_resource_limit"]),
     ("cyclic_family.sampler_resource_limit", &["execution_resource_limit"]),
     ("cyclic_family.version_unsupported", &["invalid_argument"]),
@@ -4720,6 +4783,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("external_recalc.invalid_output", &["invalid_argument"]),
     ("external_recalc.invalid_request", &["invalid_argument"]),
     ("external_recalc.limits_exceeded", &["invalid_argument"]),
+    ("external_recalc.metadata_resource_limit", &["execution_resource_limit"]),
     ("external_recalc.output_unavailable", &["invalid_argument"]),
     ("external_recalc.policy_unsupported", &["route_not_supported"]),
     ("external_recalc.provider_mismatch", &["invalid_argument"]),
@@ -5677,6 +5741,16 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("nonlinear_mediation.treatment_induced_confounding", &["cross_world_not_identified"]),
     ("nonlinear_mediation.treatment_not_binary", &["invalid_argument"]),
     ("nonlinear_mediation.wrong_contract", &["route_not_supported"]),
+    ("nowcast.artifact_invalid", &["invalid_argument"]),
+    ("nowcast.artifact_refused", &["invalid_argument", "external_binding_mismatch"]),
+    ("nowcast.cancelled", &["cancelled_no_claim"]),
+    ("nowcast.covariance_not_psd", &["invalid_argument"]),
+    ("nowcast.duplicate_name", &["invalid_argument"]),
+    ("nowcast.parameter_invalid", &["invalid_argument"]),
+    ("nowcast.resource_limit", &["execution_resource_limit"]),
+    ("nowcast.unknown_series", &["unknown_variable"]),
+    ("nowcast.values_misaligned", &["invalid_argument"]),
+    ("nowcast.window_past_clock", &["invalid_argument"]),
     ("observation_query.arm_mismatch", &["measurement_binding_mismatch"]),
     ("observation_query.artifact_invalid", &["invalid_argument"]),
     ("observation_query.artifact_refused", &["invalid_argument"]),
@@ -5832,12 +5906,19 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("predictive_assessment.invalid_observations", &["invalid_argument"]),
     ("predictive_assessment.law_callback_not_built", &["route_not_supported"]),
     ("predictive_assessment.log_score_infinite", &["invalid_argument"]),
+    ("predictive_assessment.no_result_law_form", &["route_not_supported"]),
     ("predictive_assessment.not_a_causal_claim", &["route_not_supported"]),
     ("predictive_assessment.outcome_kind", &["invalid_argument"]),
     ("predictive_assessment.overlap_unknown", &["evidence_overlap_unknown"]),
     ("predictive_assessment.provider_identity_incomplete", &["invalid_argument"]),
     ("predictive_assessment.report_replay_mismatch", &["invalid_argument"]),
     ("predictive_assessment.resource_limit_exceeded", &["execution_resource_limit"]),
+    ("predictive_assessment.scope_horizon_mismatch", &["quantity_semantics_mismatch"]),
+    ("predictive_assessment.scope_law_mismatch", &["quantity_semantics_mismatch"]),
+    ("predictive_assessment.scope_population_mismatch", &["quantity_semantics_mismatch"]),
+    ("predictive_assessment.scope_quantity_mismatch", &["quantity_semantics_mismatch"]),
+    ("predictive_assessment.scope_score_mismatch", &["route_not_supported"]),
+    ("predictive_assessment.scope_unbound", &["route_not_supported"]),
     ("predictive_assessment.score_not_defined", &["route_not_supported"]),
     ("predictive_assessment.score_not_probability", &["route_not_supported"]),
     ("predictive_assessment.serial_lag_below_horizon", &["sampling_dependence_unknown"]),
@@ -6393,8 +6474,15 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("recalc_receipt.counts_inconsistent", &["route_not_supported"]),
     ("recalc_receipt.fresh_process_reuse", &["score_table_unavailable"]),
     ("recalc_receipt.identity_mismatch", &["route_not_supported"]),
+    ("recalc_receipt.limits_exceeded", &["execution_resource_limit"]),
     ("recalc_receipt.plan_mismatch", &["route_not_supported"]),
     ("recalc_receipt.totals_mismatch", &["route_not_supported"]),
+    ("reconciliation.covariance_not_psd", &["invalid_argument"]),
+    ("reconciliation.draws_unaligned", &["joint_law_required"]),
+    ("reconciliation.incoherent_structure", &["invalid_argument"]),
+    ("reconciliation.operation_undeclared", &["uncertainty_representation_insufficient"]),
+    ("reconciliation.series_mismatch", &["invalid_argument"]),
+    ("reconciliation.unknown_series", &["unknown_variable"]),
     ("recovery.bounds_exceeded", &["route_not_supported"]),
     ("recovery.budget", &["transport_budget_cancel"]),
     ("recovery.empirical_not_supported", &["route_not_supported"]),
@@ -8101,6 +8189,12 @@ pub mod chain_recovery_posterior {
     pub const NON_POSITIVE_SCALE: &str = "chain_recovery_posterior.non_positive_scale";
 }
 
+/// Details in the `checked_claim_composition` family.
+pub mod checked_claim_composition {
+    /// Detail `checked_claim_composition.obligation_conflict`.
+    pub const OBLIGATION_CONFLICT: &str = "checked_claim_composition.obligation_conflict";
+}
+
 /// Details in the `choice_inference` family.
 pub mod choice_inference {
     /// Detail `choice_inference.result_evidence_owed`.
@@ -8467,6 +8561,8 @@ pub mod complier_posterior {
 
 /// Details in the `composite_recalc` family.
 pub mod composite_recalc {
+    /// Detail `composite_recalc.decision_resource_limit`.
+    pub const DECISION_RESOURCE_LIMIT: &str = "composite_recalc.decision_resource_limit";
     /// Detail `composite_recalc.invalid_request`.
     pub const INVALID_REQUEST: &str = "composite_recalc.invalid_request";
     /// Detail `composite_recalc.native_state_mismatch`.
@@ -8633,6 +8729,30 @@ pub mod conditional_study_ranking {
     pub const SOURCE_MISMATCH: &str = "conditional_study_ranking.source_mismatch";
     /// Detail `conditional_study_ranking.source_unavailable`.
     pub const SOURCE_UNAVAILABLE: &str = "conditional_study_ranking.source_unavailable";
+}
+
+/// Details in the `conformal_interval` family.
+pub mod conformal_interval {
+    /// Detail `conformal_interval.calibration_overlaps_fit`.
+    pub const CALIBRATION_OVERLAPS_FIT: &str = "conformal_interval.calibration_overlaps_fit";
+    /// Detail `conformal_interval.cancelled`.
+    pub const CANCELLED: &str = "conformal_interval.cancelled";
+    /// Detail `conformal_interval.invalid_artifact`.
+    pub const INVALID_ARTIFACT: &str = "conformal_interval.invalid_artifact";
+    /// Detail `conformal_interval.invalid_request`.
+    pub const INVALID_REQUEST: &str = "conformal_interval.invalid_request";
+    /// Detail `conformal_interval.law_identity_mismatch`.
+    pub const LAW_IDENTITY_MISMATCH: &str = "conformal_interval.law_identity_mismatch";
+    /// Detail `conformal_interval.law_not_scalar`.
+    pub const LAW_NOT_SCALAR: &str = "conformal_interval.law_not_scalar";
+    /// Detail `conformal_interval.operation_not_declared`.
+    pub const OPERATION_NOT_DECLARED: &str = "conformal_interval.operation_not_declared";
+    /// Detail `conformal_interval.overlap_undecided`.
+    pub const OVERLAP_UNDECIDED: &str = "conformal_interval.overlap_undecided";
+    /// Detail `conformal_interval.replay_mismatch`.
+    pub const REPLAY_MISMATCH: &str = "conformal_interval.replay_mismatch";
+    /// Detail `conformal_interval.resource_limit_exceeded`.
+    pub const RESOURCE_LIMIT_EXCEEDED: &str = "conformal_interval.resource_limit_exceeded";
 }
 
 /// Details in the `constancy_posterior` family.
@@ -8929,6 +9049,8 @@ pub mod cross_world_uncertainty {
 
 /// Details in the `cyclic_component` family.
 pub mod cyclic_component {
+    /// Detail `cyclic_component.artifact_resource_limit`.
+    pub const ARTIFACT_RESOURCE_LIMIT: &str = "cyclic_component.artifact_resource_limit";
     /// Detail `cyclic_component.invalid_request`.
     pub const INVALID_REQUEST: &str = "cyclic_component.invalid_request";
     /// Detail `cyclic_component.not_supported`.
@@ -8937,6 +9059,8 @@ pub mod cyclic_component {
 
 /// Details in the `cyclic_decision` family.
 pub mod cyclic_decision {
+    /// Detail `cyclic_decision.artifact_resource_limit`.
+    pub const ARTIFACT_RESOURCE_LIMIT: &str = "cyclic_decision.artifact_resource_limit";
     /// Detail `cyclic_decision.invalid_request`.
     pub const INVALID_REQUEST: &str = "cyclic_decision.invalid_request";
     /// Detail `cyclic_decision.not_supported`.
@@ -8947,12 +9071,22 @@ pub mod cyclic_decision {
 pub mod cyclic_family {
     /// Detail `cyclic_family.contract_absent`.
     pub const CONTRACT_ABSENT: &str = "cyclic_family.contract_absent";
+    /// Detail `cyclic_family.discovery_resource_limit`.
+    pub const DISCOVERY_RESOURCE_LIMIT: &str = "cyclic_family.discovery_resource_limit";
     /// Detail `cyclic_family.experimental_recovery_only`.
     pub const EXPERIMENTAL_RECOVERY_ONLY: &str = "cyclic_family.experimental_recovery_only";
+    /// Detail `cyclic_family.fit_resource_limit`.
+    pub const FIT_RESOURCE_LIMIT: &str = "cyclic_family.fit_resource_limit";
+    /// Detail `cyclic_family.functional_resource_limit`.
+    pub const FUNCTIONAL_RESOURCE_LIMIT: &str = "cyclic_family.functional_resource_limit";
     /// Detail `cyclic_family.no_intervention_worlds`.
     pub const NO_INTERVENTION_WORLDS: &str = "cyclic_family.no_intervention_worlds";
+    /// Detail `cyclic_family.pag_resource_limit`.
+    pub const PAG_RESOURCE_LIMIT: &str = "cyclic_family.pag_resource_limit";
     /// Detail `cyclic_family.recovered_linear_only`.
     pub const RECOVERED_LINEAR_ONLY: &str = "cyclic_family.recovered_linear_only";
+    /// Detail `cyclic_family.recovery_resource_limit`.
+    pub const RECOVERY_RESOURCE_LIMIT: &str = "cyclic_family.recovery_resource_limit";
     /// Detail `cyclic_family.response_resource_limit`.
     pub const RESPONSE_RESOURCE_LIMIT: &str = "cyclic_family.response_resource_limit";
     /// Detail `cyclic_family.sampler_resource_limit`.
@@ -9871,6 +10005,8 @@ pub mod external_recalc {
     pub const INVALID_REQUEST: &str = "external_recalc.invalid_request";
     /// Detail `external_recalc.limits_exceeded`.
     pub const LIMITS_EXCEEDED: &str = "external_recalc.limits_exceeded";
+    /// Detail `external_recalc.metadata_resource_limit`.
+    pub const METADATA_RESOURCE_LIMIT: &str = "external_recalc.metadata_resource_limit";
     /// Detail `external_recalc.output_unavailable`.
     pub const OUTPUT_UNAVAILABLE: &str = "external_recalc.output_unavailable";
     /// Detail `external_recalc.policy_unsupported`.
@@ -12103,6 +12239,30 @@ pub mod nonlinear_mediation {
     pub const WRONG_CONTRACT: &str = "nonlinear_mediation.wrong_contract";
 }
 
+/// Details in the `nowcast` family.
+pub mod nowcast {
+    /// Detail `nowcast.artifact_invalid`.
+    pub const ARTIFACT_INVALID: &str = "nowcast.artifact_invalid";
+    /// Detail `nowcast.artifact_refused`.
+    pub const ARTIFACT_REFUSED: &str = "nowcast.artifact_refused";
+    /// Detail `nowcast.cancelled`.
+    pub const CANCELLED: &str = "nowcast.cancelled";
+    /// Detail `nowcast.covariance_not_psd`.
+    pub const COVARIANCE_NOT_PSD: &str = "nowcast.covariance_not_psd";
+    /// Detail `nowcast.duplicate_name`.
+    pub const DUPLICATE_NAME: &str = "nowcast.duplicate_name";
+    /// Detail `nowcast.parameter_invalid`.
+    pub const PARAMETER_INVALID: &str = "nowcast.parameter_invalid";
+    /// Detail `nowcast.resource_limit`.
+    pub const RESOURCE_LIMIT: &str = "nowcast.resource_limit";
+    /// Detail `nowcast.unknown_series`.
+    pub const UNKNOWN_SERIES: &str = "nowcast.unknown_series";
+    /// Detail `nowcast.values_misaligned`.
+    pub const VALUES_MISALIGNED: &str = "nowcast.values_misaligned";
+    /// Detail `nowcast.window_past_clock`.
+    pub const WINDOW_PAST_CLOCK: &str = "nowcast.window_past_clock";
+}
+
 /// Details in the `observation_query` family.
 pub mod observation_query {
     /// Detail `observation_query.arm_mismatch`.
@@ -12459,6 +12619,8 @@ pub mod predictive_assessment {
     pub const LAW_CALLBACK_NOT_BUILT: &str = "predictive_assessment.law_callback_not_built";
     /// Detail `predictive_assessment.log_score_infinite`.
     pub const LOG_SCORE_INFINITE: &str = "predictive_assessment.log_score_infinite";
+    /// Detail `predictive_assessment.no_result_law_form`.
+    pub const NO_RESULT_LAW_FORM: &str = "predictive_assessment.no_result_law_form";
     /// Detail `predictive_assessment.not_a_causal_claim`.
     pub const NOT_A_CAUSAL_CLAIM: &str = "predictive_assessment.not_a_causal_claim";
     /// Detail `predictive_assessment.outcome_kind`.
@@ -12471,6 +12633,18 @@ pub mod predictive_assessment {
     pub const REPORT_REPLAY_MISMATCH: &str = "predictive_assessment.report_replay_mismatch";
     /// Detail `predictive_assessment.resource_limit_exceeded`.
     pub const RESOURCE_LIMIT_EXCEEDED: &str = "predictive_assessment.resource_limit_exceeded";
+    /// Detail `predictive_assessment.scope_horizon_mismatch`.
+    pub const SCOPE_HORIZON_MISMATCH: &str = "predictive_assessment.scope_horizon_mismatch";
+    /// Detail `predictive_assessment.scope_law_mismatch`.
+    pub const SCOPE_LAW_MISMATCH: &str = "predictive_assessment.scope_law_mismatch";
+    /// Detail `predictive_assessment.scope_population_mismatch`.
+    pub const SCOPE_POPULATION_MISMATCH: &str = "predictive_assessment.scope_population_mismatch";
+    /// Detail `predictive_assessment.scope_quantity_mismatch`.
+    pub const SCOPE_QUANTITY_MISMATCH: &str = "predictive_assessment.scope_quantity_mismatch";
+    /// Detail `predictive_assessment.scope_score_mismatch`.
+    pub const SCOPE_SCORE_MISMATCH: &str = "predictive_assessment.scope_score_mismatch";
+    /// Detail `predictive_assessment.scope_unbound`.
+    pub const SCOPE_UNBOUND: &str = "predictive_assessment.scope_unbound";
     /// Detail `predictive_assessment.score_not_defined`.
     pub const SCORE_NOT_DEFINED: &str = "predictive_assessment.score_not_defined";
     /// Detail `predictive_assessment.score_not_probability`.
@@ -13681,10 +13855,28 @@ pub mod recalc_receipt {
     pub const FRESH_PROCESS_REUSE: &str = "recalc_receipt.fresh_process_reuse";
     /// Detail `recalc_receipt.identity_mismatch`.
     pub const IDENTITY_MISMATCH: &str = "recalc_receipt.identity_mismatch";
+    /// Detail `recalc_receipt.limits_exceeded`.
+    pub const LIMITS_EXCEEDED: &str = "recalc_receipt.limits_exceeded";
     /// Detail `recalc_receipt.plan_mismatch`.
     pub const PLAN_MISMATCH: &str = "recalc_receipt.plan_mismatch";
     /// Detail `recalc_receipt.totals_mismatch`.
     pub const TOTALS_MISMATCH: &str = "recalc_receipt.totals_mismatch";
+}
+
+/// Details in the `reconciliation` family.
+pub mod reconciliation {
+    /// Detail `reconciliation.covariance_not_psd`.
+    pub const COVARIANCE_NOT_PSD: &str = "reconciliation.covariance_not_psd";
+    /// Detail `reconciliation.draws_unaligned`.
+    pub const DRAWS_UNALIGNED: &str = "reconciliation.draws_unaligned";
+    /// Detail `reconciliation.incoherent_structure`.
+    pub const INCOHERENT_STRUCTURE: &str = "reconciliation.incoherent_structure";
+    /// Detail `reconciliation.operation_undeclared`.
+    pub const OPERATION_UNDECLARED: &str = "reconciliation.operation_undeclared";
+    /// Detail `reconciliation.series_mismatch`.
+    pub const SERIES_MISMATCH: &str = "reconciliation.series_mismatch";
+    /// Detail `reconciliation.unknown_series`.
+    pub const UNKNOWN_SERIES: &str = "reconciliation.unknown_series";
 }
 
 /// Details in the `recovery` family.
