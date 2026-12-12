@@ -251,9 +251,17 @@ fn posterior_parameters_do_not_answer_an_outcome_law_decision() {
 }
 
 fn transported_response(weights: Option<Vec<f64>>) -> TransportedResponse {
+    transported_response_of(DistributionMeaningWire::InterventionalPredictive, outcome(), weights)
+}
+
+fn transported_response_of(
+    meaning: DistributionMeaningWire,
+    quantity: ScientificQuantity,
+    weights: Option<Vec<f64>>,
+) -> TransportedResponse {
     let identity = DistributionIdentity::new(
-        DistributionMeaningWire::InterventionalPredictive,
-        &[outcome()],
+        meaning,
+        &[quantity],
         DrawAlignment::Joint,
         DistributionProvenance {
             source_id: "transported-wishlists".into(),
@@ -326,6 +334,43 @@ fn transported_law_decision_requires_accepted_support_and_replays() {
     let replay = consume_chain_decision(&bytes, Some(result.lowered_program_identity), &ctx)
         .expect("independent replay");
     assert_eq!(replay.decision, result.decision);
+}
+
+#[test]
+fn transported_observational_laws_do_not_answer_an_outcome_input() {
+    let ctx = ExecutionContext::for_tests(23);
+    let accepting = SupportPolicy {
+        unsupported: UnsupportedActionPolicy::RequireAllActions,
+        weakest_support: SupportStatus::Extrapolative,
+    };
+    for meaning in
+        [DistributionMeaningWire::EmpiricalOutcome, DistributionMeaningWire::PosteriorPredictive]
+    {
+        let response = transported_response_of(meaning, outcome(), None);
+        let refused =
+            compile_transported_law_chain_decision(&response, decision(), &accepting, &ctx)
+                .expect_err("an observational law is not the outcome under the action");
+        assert!(refused.to_string().contains("outcome risk requires an interventional predictive"));
+    }
+}
+
+#[test]
+fn transported_posterior_predictive_law_answers_a_non_outcome_input() {
+    let ctx = ExecutionContext::for_tests(29);
+    let accepting = SupportPolicy {
+        unsupported: UnsupportedActionPolicy::RequireAllActions,
+        weakest_support: SupportStatus::Extrapolative,
+    };
+    let mut mean = outcome();
+    mean.functional_id = "mean".into();
+    let mut contract = decision();
+    for action in &mut contract.actions {
+        action.inputs = vec![mean.clone()];
+    }
+    let response =
+        transported_response_of(DistributionMeaningWire::PosteriorPredictive, mean, None);
+    compile_transported_law_chain_decision(&response, contract, &accepting, &ctx)
+        .expect("a non-outcome input keeps accepting a posterior predictive law");
 }
 
 #[test]

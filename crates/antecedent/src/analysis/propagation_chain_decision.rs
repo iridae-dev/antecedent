@@ -7,11 +7,11 @@
 
 use std::sync::Arc;
 
-use antecedent_contract::ScientificQuantity;
 use antecedent_contract::dependence::SharedFactorKind;
 use antecedent_contract::propagation_chain::{
     ChainReading, ChainRefusal, LawMeaning, StageKind, TableConstruction,
 };
+use antecedent_contract::{DistributionMeaning, ScientificQuantity};
 use antecedent_core::execution_facts::OutputRetention;
 use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest};
 use antecedent_design::composition_boundary::SupportPolicy;
@@ -365,6 +365,16 @@ pub fn compile_transported_law_chain_decision(
     {
         return Err(ChainDecisionError::Coordinate(
             "transported chain law requires every declared coordinate to be supported",
+        ));
+    }
+    if !DistributionMeaning::from(law.semantic()).answers_interventional_outcome_threshold()
+        && contract
+            .actions
+            .iter()
+            .any(|action| action.inputs.iter().any(|input| input.functional_id == "outcome"))
+    {
+        return Err(ChainDecisionError::Coordinate(
+            "outcome risk requires an interventional predictive law; a transported law of another meaning is insufficient",
         ));
     }
     let alignment = law.alignment_identity()?;
