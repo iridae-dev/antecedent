@@ -97,6 +97,14 @@ pub trait LawExecutor: Send + Sync {
     /// One draw per row given the parents. `seeds` holds one word per row; a draw is a
     /// function of its parents and its seed.
     ///
+    /// A word is a full-entropy 64-bit word: across rows the words behave as independent
+    /// uniform draws from all of `u64`, so an executor may read one as a uniform with the
+    /// top 53 bits (`((word >> 11) + 0.5) / 2^53`) or use it as the seed of its own
+    /// generator. The words are not the bit pattern of a double. The same word and parents
+    /// give the same draw. The probe supplies words from a seeded stream; a compiled model
+    /// supplies, for a row, a fixed bijective mix of that row's noise value, so the same
+    /// noise always carries the same word.
+    ///
     /// # Errors
     /// The provider could not evaluate the operation.
     fn sample(
@@ -731,8 +739,12 @@ impl DynamicMechanism for ProviderLawMechanism {
             LawCoupling::None => {
                 self.require(Operation::Sample)?;
                 noise.iter().try_for_each(|&u| categorical_noise(u).map(|_| ()))?;
-                // The same noise carries the same seed, so a replay reproduces the draw.
-                let seeds: Vec<u64> = noise.iter().map(|u| u.to_bits()).collect();
+                // The same noise carries the same word, so a replay and every arm that shares
+                // the row reproduce the draw. The bit pattern of a uniform in [0, 1) shares its
+                // sign and exponent bits across rows, so the word is the bijective mix of the
+                // pattern, which is full-entropy.
+                let seeds: Vec<u64> =
+                    noise.iter().map(|u| crate::nonlinear_sde::splitmix_mix(u.to_bits())).collect();
                 self.call(Operation::Sample, self.executor.sample(&columns, &seeds, out))?;
             }
         }
@@ -1150,6 +1162,47 @@ mod tests {
         for (x, y) in a.iter().zip(b) {
             assert!((x - y).abs() <= tolerance, "{a:?} vs {b:?}");
         }
+    }
+
+    /// Writes the word it is handed, read as a uniform by the top 53 bits, as the draw.
+    struct WordAsUniform;
+
+    impl LawExecutor for WordAsUniform {
+        fn sample(
+            &self,
+            _parents: &[&[f64]],
+            seeds: &[u64],
+            output: &mut [f64],
+        ) -> Result<(), ProviderFailure> {
+            for (slot, &word) in output.iter_mut().zip(seeds) {
+                *slot = ((word >> 11) as f64 + 0.5) / (1_u64 << 53) as f64;
+            }
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn the_words_handed_to_an_uncoupled_law_are_uniform_and_follow_the_noise() {
+        let spec = description(LawCoupling::None, LawDomain::NonNegative, LawDomain::Real);
+        let slot = slot_of(spec, WordAsUniform);
+        let n = 20_000;
+        let x = vec![0.0; n];
+        let noise = draw_noise(&slot, n, 11);
+        let draws = evaluate(&slot, &x, &noise).unwrap();
+        let mean = draws.iter().sum::<f64>() / n as f64;
+        let variance = draws.iter().map(|d| (d - mean).powi(2)).sum::<f64>() / n as f64;
+        // Uniform(0, 1): mean 1/2 with standard error sqrt(1/12 / n); the variance of the
+        // sample variance is (1/80 - 1/144) / n. Five standard errors each.
+        let mean_band = 5.0 * (1.0 / 12.0 / n as f64).sqrt();
+        let variance_band = 5.0 * ((1.0 / 80.0 - 1.0 / 144.0) / n as f64).sqrt();
+        assert!((mean - 0.5).abs() < mean_band, "mean {mean}");
+        assert!((variance - 1.0 / 12.0).abs() < variance_band, "variance {variance}");
+        // The same noise carries the same word: a replay and a second arm reproduce the draw.
+        let again = evaluate(&slot, &x, &noise).unwrap();
+        assert_eq!(draws, again);
+        let swapped: Vec<f64> = noise.iter().rev().copied().collect();
+        let reversed = evaluate(&slot, &x, &swapped).unwrap();
+        assert!(draws.iter().rev().zip(&reversed).all(|(a, b)| a == b));
     }
 
     #[test]
