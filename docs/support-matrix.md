@@ -19,7 +19,7 @@ Of those cells, **1314** are typed impossibilities and
 
 ## Supported units
 
-**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3930 (verification evidence owed only 3930, other 0).**
+**Supported units: 432 (matrix cells 0, graphless rows 0, capabilities outside the matrix 432, constructions 0); not supported: 3498 (verification evidence owed only 3498, other 0).**
 
 A unit is what the compiler lowers: a coordinate with a compile recipe, a graphless route,
 a capability route or a construction. A supported unit has verification provenance and a current
@@ -34,7 +34,7 @@ The gate names missing or flagged evidence and the embedded support data marks t
 - a **graphless row** (a graphless route the compiler lowers: a design-family method with no
   graph axes, 0 supported),
 - a **capability outside the matrix** (the unit of a compiled route: transport stages,
-  adaptive procedures, decisions, bridges, 0 supported),
+  adaptive procedures, decisions, bridges, 432 supported),
 - a **construction** the builder attaches to a matrix cell (0 supported).
 
 API and stage routes listed under a capability record are **entry points**. They
