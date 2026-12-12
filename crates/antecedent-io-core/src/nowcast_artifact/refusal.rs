@@ -1,7 +1,8 @@
 //! Typed refusals of a nowcast and its reconciliation.
 //!
 //! Every refusal carries a registered reason code, a namespaced detail, the offending subject
-//! and a remedy. The detail ids are spelled once here, as the registry rows name them.
+//! and a remedy. The detail ids are re-exported from the generated registry, where each id is
+//! spelled once.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -16,40 +17,40 @@ use crate::retained_artifact::RETAINED_ARTIFACT_REFUSAL;
 
 /// The registered detail ids of the nowcast and reconciliation refusals.
 pub mod details {
-    /// An observed series or target names a latent series that was not declared.
-    pub const UNKNOWN_SERIES: &str = "nowcast.unknown_series";
-    /// A latent series, observed series or target name is declared twice.
-    pub const DUPLICATE_NAME: &str = "nowcast.duplicate_name";
-    /// An aggregate window does not fit the clock under its edge policy.
-    pub const WINDOW_PAST_CLOCK: &str = "nowcast.window_past_clock";
-    /// The values of an observed series do not line up with its windows.
-    pub const VALUES_MISALIGNED: &str = "nowcast.values_misaligned";
-    /// A declared parameter, loading, weight or count is malformed.
-    pub const PARAMETER_INVALID: &str = "nowcast.parameter_invalid";
-    /// A declared covariance is not positive semidefinite.
-    pub const COVARIANCE_NOT_PSD: &str = "nowcast.covariance_not_psd";
-    /// The declared sizes exceed the context's work or memory limits.
-    pub const RESOURCE_LIMIT: &str = "nowcast.resource_limit";
-    /// The run was cancelled before a law was formed.
-    pub const CANCELLED: &str = "nowcast.cancelled";
     /// The artifact bytes are not a well formed nowcast artifact.
-    pub const ARTIFACT_INVALID: &str = "nowcast.artifact_invalid";
+    pub use antecedent_core::reason_details::nowcast::ARTIFACT_INVALID;
     /// The artifact does not bind to the retained identity, or its stored result is not the
     /// replay of its declaration.
-    pub const ARTIFACT_REFUSED: &str = "nowcast.artifact_refused";
-    /// A series of the structure has no coordinate in the law.
-    pub const RECONCILIATION_UNKNOWN_SERIES: &str = "reconciliation.unknown_series";
-    /// A coordinate of the law is not a row of the structure.
-    pub const SERIES_MISMATCH: &str = "reconciliation.series_mismatch";
+    pub use antecedent_core::reason_details::nowcast::ARTIFACT_REFUSED;
+    /// The run was cancelled before a law was formed.
+    pub use antecedent_core::reason_details::nowcast::CANCELLED;
+    /// A declared covariance is not positive semidefinite.
+    pub use antecedent_core::reason_details::nowcast::COVARIANCE_NOT_PSD;
+    /// A latent series, observed series or target name is declared twice.
+    pub use antecedent_core::reason_details::nowcast::DUPLICATE_NAME;
+    /// A declared parameter, loading, weight or count is malformed.
+    pub use antecedent_core::reason_details::nowcast::PARAMETER_INVALID;
+    /// The declared sizes exceed the context's work or memory limits.
+    pub use antecedent_core::reason_details::nowcast::RESOURCE_LIMIT;
+    /// An observed series or target names a latent series that was not declared.
+    pub use antecedent_core::reason_details::nowcast::UNKNOWN_SERIES;
+    /// The values of an observed series do not line up with its windows.
+    pub use antecedent_core::reason_details::nowcast::VALUES_MISALIGNED;
+    /// An aggregate window does not fit the clock under its edge policy.
+    pub use antecedent_core::reason_details::nowcast::WINDOW_PAST_CLOCK;
+    /// The declared error covariance is not positive definite.
+    pub use antecedent_core::reason_details::reconciliation::COVARIANCE_NOT_PSD as RECONCILIATION_COVARIANCE_NOT_PSD;
+    /// The base draws are not rows of one joint realization.
+    pub use antecedent_core::reason_details::reconciliation::DRAWS_UNALIGNED;
     /// The structure is not coherent: rank deficient, not a projection, or the reconciled
     /// draws do not satisfy it.
-    pub const INCOHERENT_STRUCTURE: &str = "reconciliation.incoherent_structure";
-    /// The declared error covariance is not positive definite.
-    pub const RECONCILIATION_COVARIANCE_NOT_PSD: &str = "reconciliation.covariance_not_psd";
+    pub use antecedent_core::reason_details::reconciliation::INCOHERENT_STRUCTURE;
     /// The law does not declare an operation the reconciliation needs.
-    pub const OPERATION_UNDECLARED: &str = "reconciliation.operation_undeclared";
-    /// The base draws are not rows of one joint realization.
-    pub const DRAWS_UNALIGNED: &str = "reconciliation.draws_unaligned";
+    pub use antecedent_core::reason_details::reconciliation::OPERATION_UNDECLARED;
+    /// A coordinate of the law is not a row of the structure.
+    pub use antecedent_core::reason_details::reconciliation::SERIES_MISMATCH;
+    /// A series of the structure has no coordinate in the law.
+    pub use antecedent_core::reason_details::reconciliation::UNKNOWN_SERIES as RECONCILIATION_UNKNOWN_SERIES;
 }
 
 /// The refusals of a nowcast or its reconciliation: each with a registered reason code, a

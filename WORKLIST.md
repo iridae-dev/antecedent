@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 139 | 2 | 37 | 8 | 9 | 1 | 35 | 5 | 4 |
+| Items | 138 | 2 | 37 | 8 | 9 | 1 | 36 | 5 | 4 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1953,12 +1953,13 @@ Status: `[ ]` · Depends on: none · Blocks: AL-3
 - Notes: rebinding is bookkeeping, never a re-earn if the science is unchanged.
 
 ### W-6 Nowcast refusals use string literals
-Status: `[ ]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: 16 string literals in the nowcast refusals become generated constants.
 - Why: refusal details are spelled once, in the registry.
 - Extends: `contract/reason_details.toml`, `scripts/generate_reason_details.py`, `scripts/reason_detail_literals_allowlist.txt`.
 - Where: `antecedent-io-core/src/nowcast_artifact/refusal.rs`.
 - Done when: no literal remains and the allowlist is unchanged.
+- Done: `nowcast_artifact::details` re-exports the generated `nowcast` and `reconciliation` constants. The two names that collide stay `RECONCILIATION_UNKNOWN_SERIES` and `RECONCILIATION_COVARIANCE_NOT_PSD`. No new detail text. `scripts/reason_detail_literals_allowlist.txt` is byte-identical. The public API snapshot lists the sixteen constants as re-exports.
 - Notes: none.
 
 ### W-7 Two campaign mutations detect nothing until the extraction is regenerated

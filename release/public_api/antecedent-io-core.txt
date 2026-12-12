@@ -12792,22 +12792,6 @@ pub const antecedent_io_core::mechanism_revision_artifact::JOINT_POOLING_NUMERIC
 pub const antecedent_io_core::nowcast_artifact::NOWCAST_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::nowcast_artifact::NOWCAST_ARTIFACT_MAGIC: &[u8]
 pub const antecedent_io_core::nowcast_artifact::NOWCAST_ARTIFACT_VERSION: u32
-pub const antecedent_io_core::nowcast_artifact::details::ARTIFACT_INVALID: &str
-pub const antecedent_io_core::nowcast_artifact::details::ARTIFACT_REFUSED: &str
-pub const antecedent_io_core::nowcast_artifact::details::CANCELLED: &str
-pub const antecedent_io_core::nowcast_artifact::details::COVARIANCE_NOT_PSD: &str
-pub const antecedent_io_core::nowcast_artifact::details::DRAWS_UNALIGNED: &str
-pub const antecedent_io_core::nowcast_artifact::details::DUPLICATE_NAME: &str
-pub const antecedent_io_core::nowcast_artifact::details::INCOHERENT_STRUCTURE: &str
-pub const antecedent_io_core::nowcast_artifact::details::OPERATION_UNDECLARED: &str
-pub const antecedent_io_core::nowcast_artifact::details::PARAMETER_INVALID: &str
-pub const antecedent_io_core::nowcast_artifact::details::RECONCILIATION_COVARIANCE_NOT_PSD: &str
-pub const antecedent_io_core::nowcast_artifact::details::RECONCILIATION_UNKNOWN_SERIES: &str
-pub const antecedent_io_core::nowcast_artifact::details::RESOURCE_LIMIT: &str
-pub const antecedent_io_core::nowcast_artifact::details::SERIES_MISMATCH: &str
-pub const antecedent_io_core::nowcast_artifact::details::UNKNOWN_SERIES: &str
-pub const antecedent_io_core::nowcast_artifact::details::VALUES_MISALIGNED: &str
-pub const antecedent_io_core::nowcast_artifact::details::WINDOW_PAST_CLOCK: &str
 pub const antecedent_io_core::observation_query_artifact::OBSERVATION_QUERY_AGGREGATE_FEATURE: &str
 pub const antecedent_io_core::observation_query_artifact::OBSERVATION_QUERY_AGGREGATE_VERSION: u32
 pub const antecedent_io_core::observation_query_artifact::OBSERVATION_QUERY_DEPENDENT_MEASURED_FEATURE: &str
@@ -20411,6 +20395,22 @@ pub use antecedent_io_core::migrate::SUPPORTED_SOURCE_FORMATS = antecedent_io_co
 pub use antecedent_io_core::migrate::is_supported_source = antecedent_io_core::is_supported_source
 pub use antecedent_io_core::migrate_artifact = antecedent_io_core::migrate::migrate_artifact
 pub use antecedent_io_core::model_operation_wire::ModelOperationWire = antecedent_io_core::ModelOperationWire
+pub use antecedent_io_core::nowcast_artifact::details::ARTIFACT_INVALID = antecedent_core::reason_details::nowcast::ARTIFACT_INVALID
+pub use antecedent_io_core::nowcast_artifact::details::ARTIFACT_REFUSED = antecedent_core::reason_details::nowcast::ARTIFACT_REFUSED
+pub use antecedent_io_core::nowcast_artifact::details::CANCELLED = antecedent_core::reason_details::nowcast::CANCELLED
+pub use antecedent_io_core::nowcast_artifact::details::COVARIANCE_NOT_PSD = antecedent_core::reason_details::nowcast::COVARIANCE_NOT_PSD
+pub use antecedent_io_core::nowcast_artifact::details::DRAWS_UNALIGNED = antecedent_core::reason_details::reconciliation::DRAWS_UNALIGNED
+pub use antecedent_io_core::nowcast_artifact::details::DUPLICATE_NAME = antecedent_core::reason_details::nowcast::DUPLICATE_NAME
+pub use antecedent_io_core::nowcast_artifact::details::INCOHERENT_STRUCTURE = antecedent_core::reason_details::reconciliation::INCOHERENT_STRUCTURE
+pub use antecedent_io_core::nowcast_artifact::details::OPERATION_UNDECLARED = antecedent_core::reason_details::reconciliation::OPERATION_UNDECLARED
+pub use antecedent_io_core::nowcast_artifact::details::PARAMETER_INVALID = antecedent_core::reason_details::nowcast::PARAMETER_INVALID
+pub use antecedent_io_core::nowcast_artifact::details::RECONCILIATION_COVARIANCE_NOT_PSD = antecedent_core::reason_details::reconciliation::COVARIANCE_NOT_PSD
+pub use antecedent_io_core::nowcast_artifact::details::RECONCILIATION_UNKNOWN_SERIES = antecedent_core::reason_details::reconciliation::UNKNOWN_SERIES
+pub use antecedent_io_core::nowcast_artifact::details::RESOURCE_LIMIT = antecedent_core::reason_details::nowcast::RESOURCE_LIMIT
+pub use antecedent_io_core::nowcast_artifact::details::SERIES_MISMATCH = antecedent_core::reason_details::reconciliation::SERIES_MISMATCH
+pub use antecedent_io_core::nowcast_artifact::details::UNKNOWN_SERIES = antecedent_core::reason_details::nowcast::UNKNOWN_SERIES
+pub use antecedent_io_core::nowcast_artifact::details::VALUES_MISALIGNED = antecedent_core::reason_details::nowcast::VALUES_MISALIGNED
+pub use antecedent_io_core::nowcast_artifact::details::WINDOW_PAST_CLOCK = antecedent_core::reason_details::nowcast::WINDOW_PAST_CLOCK
 pub use antecedent_io_core::observation_identity_wire = antecedent_io_core::identity::observation_identity_wire
 pub use antecedent_io_core::observation_query_artifact::ConsumedObservationQuery = antecedent_io_core::ConsumedObservationQuery
 pub use antecedent_io_core::observation_query_artifact::MeasuredSlotWire = antecedent_io_core::MeasuredSlotWire
