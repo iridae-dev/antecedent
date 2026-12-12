@@ -820,6 +820,8 @@ pub(crate) const STRUCTURAL_ADMG_CONDITIONAL_BAYESIAN: UnitId =
     UnitId::new("structural.admg_conditional_bayesian");
 pub(crate) const STRUCTURAL_ADMG_CONDITIONAL_TRANSPORT: UnitId =
     UnitId::new("structural.admg_conditional_transport");
+pub(crate) const STRUCTURAL_AGGREGATE_OBSERVATION: UnitId =
+    UnitId::new("structural.aggregate_observation");
 pub(crate) const STRUCTURAL_ASSESSED_BRIDGE_POSTERIOR_DECISION: UnitId =
     UnitId::new("structural.assessed_bridge_posterior_decision");
 pub(crate) const STRUCTURAL_ASSESSED_BRIDGE_ROBUST_DECISION: UnitId =
@@ -954,6 +956,8 @@ pub(crate) const STRUCTURAL_OBSERVATION_POSTERIOR_UPDATE: UnitId =
     UnitId::new("structural.observation_posterior_update");
 pub(crate) const STRUCTURAL_POOLED_DIFFERENTIAL_TRANSPORT: UnitId =
     UnitId::new("structural.pooled_differential_transport");
+pub(crate) const STRUCTURAL_PROVIDER_COMPOSITION: UnitId =
+    UnitId::new("structural.provider_composition");
 pub(crate) const STRUCTURAL_ROOT_CAUSE_RANKING: UnitId =
     UnitId::new("structural.root_cause_ranking");
 pub(crate) const STRUCTURAL_SAMPLE_SPLIT_EFFECT: UnitId =

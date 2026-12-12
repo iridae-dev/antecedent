@@ -444,6 +444,7 @@ units = [
   "structural.adaptive_trial_transport",
   "structural.admg_conditional_bayesian",
   "structural.admg_conditional_transport",
+  "structural.aggregate_observation",
   "structural.assessed_bridge_posterior_decision",
   "structural.assessed_bridge_robust_decision",
   "structural.assessed_bridge_transport_decision",
@@ -514,6 +515,7 @@ units = [
   "structural.observation_evidence_requirement",
   "structural.observation_posterior_update",
   "structural.pooled_differential_transport",
+  "structural.provider_composition",
   "structural.root_cause_ranking",
   "structural.sample_split_effect",
   "structural.sample_split_parent_set_effect",
@@ -598,6 +600,7 @@ AdaptiveWeightingSimulation = "propagation_chain.adaptive_weighting_simulation"
 AdmgConditionalBayesian = "structural.admg_conditional_bayesian"
 AdmgConditionalTransport = "structural.admg_conditional_transport"
 AdmgConditionalTransportIdentification = "design_based.admg_conditional_transport_identification"
+AggregateObservation = "structural.aggregate_observation"
 AlignedArrivalPosterior = "design_based.aligned_arrival_posterior"
 AlignedDrawMoments = "propagation_chain.aligned_draw_moments"
 AlignedPosteriorDecisions = "planning.aligned_posterior_decisions"
@@ -951,6 +954,7 @@ ProviderCallbackConsumers = "propagation_chain.provider_callback_consumers"
 ProviderCallbackLawPosteriorProtocol = "propagation_chain.provider_callback_law_posterior_protocol"
 ProviderCallbackPortableResult = "propagation_chain.provider_callback_portable_result"
 ProviderCallbackReplayPolicy = "propagation_chain.provider_callback_replay_policy"
+ProviderComposition = "structural.provider_composition"
 QuadraticDoseBayesian = "design_based.quadratic_dose_bayesian"
 QuadraticDoseEstimate = "design_based.quadratic_dose_estimate"
 RandomizedMissingOutcomesItt = "design_based.randomized_missing_outcomes_itt"
