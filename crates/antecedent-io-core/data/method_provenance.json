@@ -1952,6 +1952,12 @@
   "structural.provider_composition": [
    "structural.provider_composition"
   ],
+  "structural.provider_composition_interval": [
+   "structural.provider_composition_interval"
+  ],
+  "structural.provider_law_verification": [
+   "structural.provider_law_verification"
+  ],
   "structural.root_cause_ranking": [
    "structural.root_cause_ranking"
   ],
@@ -18142,9 +18148,9 @@
     "A draw set declares no distribution function, quantile or density, and the route refuses them rather than reading an empirical stand-in.",
     "The law that is returned carries an identity derived from the identity of the law that was conditioned and from the evidence; the draw count and the seed fix the draw set and are not part of that identity, so two runs that differ only in the draw count name the same conditional law."
    ],
-   "digest": "11308dceaf700fd21d424d9b0f0d01eb3cb87a730d9965383d3a295e7d0e7fef",
+   "digest": "10920c5f8ac0439765ffb7b6bbdc84c821a22f7d93ef0babfb8de2707675f002",
    "id": "structural.aggregate_observation",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [],
    "sources": [
     {
@@ -20000,13 +20006,26 @@
     "A provider law is one mechanism of a structural model whose other mechanisms are declared linear-Gaussian equations. Draws are ancestral draws in topological order under hard interventions; the interventional mean is the sample mean of the draws with its standard error. Nothing is estimated beyond that.",
     "A law is called only for the operations its declaration lists, only for the provider object, version, snapshot and request it was verified for, and its parents are read in the declared order. An operation the declaration omits is refused, not built from another operation.",
     "A counterfactual is abduction, action and prediction: each mechanism's noise is abduced from the factual row and replayed under the intervention. A provider law abduces only through its declared disturbance coupling and the operations that coupling needs.",
-    "An executed law exposes no parameters, so a parameter law, a joint or cross-parameter dependence, shared latent causes and an interval of a contrast are refused rather than ignored."
+    "An executed law exposes no parameters, so a parameter law, a joint or cross-parameter dependence and shared latent causes are refused rather than ignored. The model-based interval of a contrast of jointly drawn composed-model arms is its own unit, with its own record.",
+    "The supplied law is taken as the law of its quantity. The composition guarantees the truncated factorisation of the supplied laws under hard interventions given that premise; the premise itself is not tested."
    ],
-   "digest": "b9e5cf90edfe219264528f69c07fe8e978806fda50d5c1e95840dfb078886e74",
+   "digest": "b3d1b5161b19a5006c24330c964c659ba40db7704b42549f49b163e8ce459460",
    "id": "structural.provider_composition",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [],
    "sources": [
+    {
+     "authors": [
+      "James Robins"
+     ],
+     "doi": "10.1016/0270-0255(86)90088-6",
+     "doi_verified": true,
+     "sections": [
+      "the g-computation formula"
+     ],
+     "title": "A new approach to causal inference in mortality studies with a sustained exposure period: application to control of the healthy worker survivor effect",
+     "year": 1986
+    },
     {
      "sections": [
       "Chapter 3: Monte Carlo integration"
@@ -20025,6 +20044,63 @@
      ],
      "title": "Causality",
      "year": 2009
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "The interval is model-based: it is the law's own spread, the central interval of the law of the contrast of jointly drawn composed-model arms at a stated level, with the median as its point. It represents no estimation uncertainty of the supplied laws' parameters (an executed law exposes none), so its first-order standard error is zero and it carries no coverage claim.",
+    "When the contrast is the outcome of one arm of weight one, the law producing the outcome declares its quantile operation and the arm sets every parent of that law, the bounds are that law's declared quantiles at (1 - level) / 2 and (1 + level) / 2 and no draw is taken; the simulation statement says so.",
+    "Otherwise the bounds and the point are the weighted empirical quantiles of the draws (the smallest draw whose running share reaches the level), and the simulation error is reported as a distribution-free bracket of order statistics at 95 percent confidence: with B the number of draws below the true quantile, B is Binomial(n, p) for independent draws of a continuous law and the ranks are the widest pair with each tail at most 0.025, found with a relative margin of 1e-9 so a rank is never chosen by rounding alone. The brackets concern the draws' location of the quantile and say nothing about the law's own spread or its parameters.",
+    "Too few draws to bracket a tail quantile is refused, with the draw count to raise."
+   ],
+   "digest": "4f0ebe0a2587f55ea9a4be59ef7aa7067ef61a1a98ec846eccf933dac299e8be",
+   "id": "structural.provider_composition_interval",
+   "review": "method_review",
+   "scope_limits": [],
+   "sources": [
+    {
+     "sections": [
+      "Chapter 3: Monte Carlo integration"
+     ],
+     "title": "Monte Carlo Statistical Methods"
+    },
+    {
+     "sections": [
+      "the distribution-free confidence interval of a quantile"
+     ],
+     "title": "Order Statistics"
+    },
+    {
+     "sections": [
+      "distribution-free intervals from order statistics"
+     ],
+     "title": "Statistical Intervals: A Guide for Practitioners"
+    },
+    {
+     "sections": [
+      "Section 2.3.3: the sample quantile"
+     ],
+     "title": "Approximation Theorems of Mathematical Statistics"
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "The probes are coherence checks of a supplied executor against its own declaration and, when one is declared, a closed form: seeded repeatability and output shape, values inside the declared support, a declared mean against the mean of seeded draws within a stated number of standard errors, a quantile function inverting the distribution function, a density or mass function of total mass one, and the executor against the closed form at the probe points. They are not a goodness-of-fit test against a true law, and no Kolmogorov-Smirnov, Anderson-Darling or chi-square statistic is computed.",
+    "A wrong law is rejected by a probe whose tolerance is stated; a correct law passes, and the test's own false-rejection probability is that of the stated standard-error band under normality of the mean of the draws (5.7e-7 per two-sided five-standard-error probe).",
+    "The verification receipt shows the law coherent with its declaration; it does not show that the law is the law of its quantity."
+   ],
+   "digest": "1f72ddd6ad352530530adb94ab9de43879cc67689793ec073fabf5c2659599e7",
+   "id": "structural.provider_law_verification",
+   "review": "method_review",
+   "scope_limits": [],
+   "sources": [
+    {
+     "sections": [
+      "Chapter 3: Monte Carlo integration"
+     ],
+     "title": "Monte Carlo Statistical Methods"
     }
    ]
   },
@@ -21425,8 +21501,6 @@
    "propagation_chain.cyclic_evidence_joint_law",
    "structural.admg_conditional_transport",
    "structural.joint_z_transport_mechanism_sensitivity",
-   "structural.provider_composition_interval",
-   "structural.provider_law_verification",
    "structural.scenario_envelope_estimate",
    "structural.transport_scenario_set",
    "structural.two_step_temporal_estimate",

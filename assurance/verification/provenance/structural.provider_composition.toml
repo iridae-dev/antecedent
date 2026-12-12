@@ -6,6 +6,7 @@ copied_comments = false
 copied_tests = false
 
 papers = [
+ { title = "A new approach to causal inference in mortality studies with a sustained exposure period: application to control of the healthy worker survivor effect", citation_note = "Robins, Mathematical Modelling 7(9-12), 1986. The g-computation formula: the law of the outcome under a sustained intervention is the sum over the covariates of the observed conditional laws with the intervened variable set.", doi = "10.1016/0270-0255(86)90088-6", sections = ["the g-computation formula"] },
   { title = "Monte Carlo Statistical Methods", citation_note = "Robert and Casella, Monte Carlo Statistical Methods, second edition, Springer, 2004. A book: no DOI is recorded, so the correspondence is a primary-source review item. Chapter 3 gives the sample mean of independent draws and its standard error.", sections = ["Chapter 3: Monte Carlo integration"] },
   { title = "Causality", citation_note = "Previously recorded title and bibliographic detail: Causality: Models, Reasoning, and Inference (2nd ed.)", doi = "10.1017/CBO9780511803161", sections = ["Chapter 3: the do-operator and truncated factorization", "Chapter 7: counterfactuals by abduction, action and prediction"] },
 ]
@@ -14,11 +15,56 @@ implementation_deviations = [
   "A provider law is one mechanism of a structural model whose other mechanisms are declared linear-Gaussian equations. Draws are ancestral draws in topological order under hard interventions; the interventional mean is the sample mean of the draws with its standard error. Nothing is estimated beyond that.",
   "A law is called only for the operations its declaration lists, only for the provider object, version, snapshot and request it was verified for, and its parents are read in the declared order. An operation the declaration omits is refused, not built from another operation.",
   "A counterfactual is abduction, action and prediction: each mechanism's noise is abduced from the factual row and replayed under the intervention. A provider law abduces only through its declared disturbance coupling and the operations that coupling needs.",
-  "An executed law exposes no parameters, so a parameter law, a joint or cross-parameter dependence, shared latent causes and an interval of a contrast are refused rather than ignored.",
+  "An executed law exposes no parameters, so a parameter law, a joint or cross-parameter dependence and shared latent causes are refused rather than ignored. The model-based interval of a contrast of jointly drawn composed-model arms is its own unit, with its own record.",
+  "The supplied law is taken as the law of its quantity. The composition guarantees the truncated factorisation of the supplied laws under hard interventions given that premise; the premise itself is not tested.",
 ]
 
 upstream_implementations_observed = []
 
-test_sources = [
-  "hand-computed chain X = 1 + 2 e_X and Y | x ~ Normal(0.5 + 2 x, 0.25), whose interventional mean, marginal mean and counterfactual row are derived in the test file (verification test owed)",
+test_sources = ["crates/antecedent/tests/provider_composition_verification.rs", "crates/antecedent/tests/provider_law_composition.rs"]
+
+[method_review]
+record_sha256 = "b3d1b5161b19a5006c24330c964c659ba40db7704b42549f49b163e8ce459460"
+status = "reviewed_with_limits"
+scope = "The composition of verified provider laws with declared mechanisms in provider.rs: the placement of a law as a mechanism of the structural model, ancestral sampling in topological order under hard interventions, the interventional mean with its standard error, and the declared conditional operations a law answers. Checked against the closed-form moments of a linear-Gaussian chain, observationally and under two interventions, and against the exact adjustment formula of a confounded binary structure."
+assumptions = [
+  "Each supplied law is the law of its quantity given its parents; the verification receipt shows a law coherent with its declaration, not true. The composition is the truncated factorisation of the supplied laws and inherits the premise.",
+  "Draws are independent across rows. A statistic of n rows is compared within six standard errors, so a correct composition fails a band with probability about 2e-9 per statistic.",
+  "The structure is the declared edge set; confounding is represented only by the declared parents of each law.",
 ]
+historical_exposure = "Historical author exposure cannot be independently established. This review read the product source named in its scope and compared its published values with values written from the stated formulas (the linear-Gaussian moments, derived by hand in the reference script's docstring and evaluated with NumPy, and the exact adjustment sums); no upstream implementation or test source was consulted or copied."
+redistribution = "The reference script, its lock file and frozen output and the test are repository-authored under MIT OR Apache-2.0; NumPy and SciPy are not product dependencies. The cited primary sources are linked or named, not redistributed."
+limitations = "The books were not re-read in this review, so the statements of the truncated factorisation and the g-formula rest on the record and the code comments. The reference is one three-variable linear-Gaussian chain and one three-variable binary structure; counterfactual rows and conditional operations other than the declared mean are covered by the engineering tests only. The pinned DoWhy fits mechanisms from data and does not take supplied laws, so it was not used as an oracle. The parameter law, joint parameter dependence and shared latent causes are refused, not verified."
+sources = ["https://doi.org/10.1016/0270-0255(86)90088-6", "https://doi.org/10.1017/CBO9780511803161"]
+findings_resolved = [
+  "The sample means and covariances of the composed chain, observationally and under do(X = 2) and do(Y = 1), agree with the closed-form moments within six standard errors, the Monte Carlo interventional mean and its reported standard error agree with them, and the declared conditional means chain exactly (E[Y | x = 2] = 4.5, E[Z | y = 4.5] = 1.25).",
+  "The interventional probabilities of the confounded binary structure (0.45 under do(X = 1), 0.19 under do(X = 0)) and the observational probabilities (P(Y = 1) = 0.29, P(X = 1) = 0.32) agree with the exact adjustment sums within six standard errors, and the observational conditional P(Y = 1 | X = 1) = 0.58125 differs from the interventional value as the formula requires.",
+  "The record no longer states that an interval of a contrast is refused: the model-based interval is a separate unit with its own record.",
+]
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
+items = ["impl PlacedLaw", "impl PreparedProviderComposition", "fn build", "fn linear_slot", "fn check_law"]
+sha256 = "9642e8644c3d6f469fb91b82e741692d77e68c1e5313659981fdb6c996cc9494"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/provider_composition_verification.rs"
+items = ["const ORACLE", "fn oracle", "fn number", "fn ctx", "fn unit", "struct LinearNormal", "struct Table", "fn quantity", "fn declaration", "fn verified", "fn prepare", "fn declared_root", "fn column", "fn mean", "fn covariance", "fn p_c", "fn p_x", "fn p_y", "fn a_chain_of_supplied_normal_laws_composes_to_the_closed_form_joint_normal", "fn a_confounded_binary_structure_composes_to_the_truncated_factorisation"]
+sha256 = "0f4dd01e5acfdbd27909478936f5396cff92b7295d819717eee8a4734d371446"
+
+[[method_review.artifacts]]
+role = "reference"
+path = "assurance/verification/conformance/composition/provider_composition/reference.py"
+sha256 = "d3567b975ddc41d549e09538bf13fc5453b4a49d3c7e8251257b699a173a15a1"
+
+[[method_review.artifacts]]
+role = "environment"
+path = "assurance/verification/conformance/composition/provider_composition/reference.py.lock"
+sha256 = "87774211723939884a170d86e8670db50824f24dae6ac357b443a107d4915711"
+
+[[method_review.artifacts]]
+role = "fixture"
+path = "assurance/verification/conformance/composition/provider_composition/expected.json"
+sha256 = "eab239ac8c4b9d01cf52828e3fa21d16e87a59fdec277ff929240bb3b8cc98c2"

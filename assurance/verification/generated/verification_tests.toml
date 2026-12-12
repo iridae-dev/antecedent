@@ -823,6 +823,20 @@ fixtures = ["assurance/verification/conformance/estimate/admg_frontdoor_function
 why = "Independent check previously cited by the claim of matrix `ResponseCurve/Admg/graph_posterior/Bayesian/none`, matrix `ResponseCurve/Admg/graph_posterior/Frequentist/none`; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/aggregate_observation_verification.rs"
+evidence_assertion = "a_single_exact_aggregate_is_the_schur_complement_worked_by_hand"
+basis = ["declares"]
+fixtures = []
+why = "The hand-worked case of the reference script: for `S1 = a + b + c` with `E S1 = 1.28` and `Var S1 = 4.3`, an exact value `S1 = 3` has residual 1.72; the covariance of `S1` with `(a, b, c)` is the row sums of Sigma, `(1.98, 1.8, 0.52)`, so the conditional mean is `mu + (1.98, 1.8, 0.52) * 1.72 / 4.3 = (1.792, 2.02, -0.812)`, the conditional variance of `c` is `0.34 - 0.52^2 / 4.3`, and the evidence density is `-0.5 (ln 2 pi + ln 4.3 + 1.72^2 / 4.3)`. Evidence equal to the aggregate's own mean leaves the mean at `mu` and the covariance at the same value: the variance reduction does not depend on the observed value."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/aggregate_observation_verification.rs"
+evidence_assertion = "aggregate_values_condition_the_joint_law_to_the_gaussian_formula"
+basis = ["declares"]
+fixtures = []
+why = "Conditioning the declared law on aggregate values reproduces the Gaussian conditioning formula and the density of the evidence under the aggregate's own law, for one exact aggregate and for one noisy plus one exact aggregate of a correlated model."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/aligned_arrival_posterior_exact.rs"
 evidence_assertion = "correlated_arm_rates_match_the_grid_posterior_means"
 basis = ["declares", "returns"]
@@ -6962,6 +6976,69 @@ evidence_assertion = "an_exported_callback_result_resumes_by_reuse_with_the_comp
 basis = ["declares", "returns"]
 fixtures = []
 why = "A result exported from one session and resumed in a fresh one with a compatible provider is answered from the portable payload (the hand value 2, no invocation); a provider that is not the declared object is refused, never substituted."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/provider_composition_interval_verification.rs"
+evidence_assertion = "the_bracket_ranks_are_the_binomial_ranks_at_one_hundred_draws"
+basis = ["declares"]
+fixtures = []
+why = "The ranks of the brackets at 100 draws are those of the binomial distribution: the bracket of the quartiles and the median equal the order statistics of the recorded draws at the ranks of `scipy.stats.binom` (the widest pair with each tail at most 0.025), and the exact coverage of each pair is the binomial probability stored with it."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/provider_composition_interval_verification.rs"
+evidence_assertion = "the_interval_from_draws_is_within_the_standard_error_of_a_sample_quantile_and_bracketed"
+basis = ["declares"]
+fixtures = []
+why = "Bounds from draws are empirical quantiles of the law within six standard errors of a sample quantile, and each carries an order-statistic bracket whose endpoints are the draws at the binomial ranks and lie near the law's quantiles at those ranks."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/provider_composition_interval_verification.rs"
+evidence_assertion = "the_interval_of_a_law_with_a_declared_quantile_is_its_exact_quantile_pair"
+basis = ["declares"]
+fixtures = []
+why = "When the law declares its quantile and the arm sets its parent, the interval is the law's declared quantile pair, exact, with no simulation error and no parameter uncertainty."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/provider_composition_verification.rs"
+evidence_assertion = "a_chain_of_supplied_normal_laws_composes_to_the_closed_form_joint_normal"
+basis = ["declares"]
+fixtures = []
+why = "A chain of three supplied normal laws composes to the joint normal law of the closed form: the sample means and covariances of the composed draws, observationally and under `do(X = 2)` and `do(Y = 1)`, lie within six standard errors of the hand-derived moments, the Monte Carlo interventional mean and its reported standard error agree with them, and the declared conditional means chain exactly."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/provider_composition_verification.rs"
+evidence_assertion = "a_confounded_binary_structure_composes_to_the_truncated_factorisation"
+basis = ["declares"]
+fixtures = []
+why = "A binary structure with a confounder composes by the truncated factorisation: the draws under `do(X = x)` follow the adjustment formula `sum_c P(c) P(Y = 1 | x, c)`, the observational draws follow the factorised joint, and conditioning on `X = 1` in the observational draws does not reproduce the interventional probability."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/provider_law_probe_verification.rs"
+evidence_assertion = "a_declared_density_must_have_total_mass_one"
+basis = ["declares"]
+fixtures = []
+why = "A declared log density has total mass one: the density `12 x (1 - x)^2` of a Beta(2, 3) law integrates to `12 B(2, 3) = 1` and is verified; scaled by 1.2 its mass is 1.2 and it is refused with that total. Masses `(0.7, 0.3)` on `{0, 1}` are verified; `(0.3, 0.8)` sum to 1.1 and are refused with that total."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/provider_law_probe_verification.rs"
+evidence_assertion = "a_declared_mean_is_held_to_the_standard_error_of_the_seeded_draws"
+basis = ["declares"]
+fixtures = []
+why = "A normal law that agrees with its declaration and its closed form is verified and verifies again; a declared mean that the seeded draws do not support is refused, and the refusal reports the sample mean of the draws, which lies within six standard errors of the true mean."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/provider_law_probe_verification.rs"
+evidence_assertion = "a_quantile_function_must_invert_the_distribution_function"
+basis = ["declares"]
+fixtures = []
+why = "A quantile function that does not invert the distribution function is refused at the first level, and the refusal reports `F(Q(u)) = Phi(Phi^-1(u) + delta / sigma)`."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/provider_law_probe_verification.rs"
+evidence_assertion = "an_executor_is_held_to_its_declared_closed_form_at_the_probe_points"
+basis = ["declares"]
+fixtures = []
+why = "An executor must agree with the closed form its declaration names. A Bernoulli(0.3) executor has `F(0) = 0.7`; the declared table `(0.6, 0.4)` has `F(0) = 0.6`, and the refusal reports both at the first threshold. The matching table verifies."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/quasi_rollout_routes.rs"

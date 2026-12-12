@@ -1,0 +1,159 @@
+{
+  "scope": "Model-based central interval of the law of a contrast and the simulation error of its quantiles, for the normal law Normal(2.5, 0.5^2): exact bounds from declared quantiles, empirical bounds from draws within the standard error of a sample quantile, and the order-statistic bracket ranks of the binomial distribution.",
+  "premise": "The supplied law is the law of its quantity. The interval is the law's own spread under that premise; it represents no estimation uncertainty of the law's parameters.",
+  "law": {
+    "mu": 2.5,
+    "sigma": 0.5,
+    "hand_z_95": 1.96
+  },
+  "exact": [
+    {
+      "level": 0.5,
+      "z": 0.6744897501960817,
+      "lower": 2.162755124901959,
+      "point": 2.5,
+      "upper": 2.837244875098041
+    },
+    {
+      "level": 0.9,
+      "z": 1.644853626951472,
+      "lower": 1.677573186524264,
+      "point": 2.5,
+      "upper": 3.3224268134757358
+    },
+    {
+      "level": 0.95,
+      "z": 1.959963984540054,
+      "lower": 1.520018007729973,
+      "point": 2.5,
+      "upper": 3.479981992270027
+    },
+    {
+      "level": 0.99,
+      "z": 2.5758293035489004,
+      "lower": 1.2120853482255498,
+      "point": 2.5,
+      "upper": 3.78791465177445
+    }
+  ],
+  "z_band": 6.0,
+  "false_alarm_probability_per_statistic": 1.9731752900753887e-09,
+  "empirical": {
+    "draws": 20000,
+    "level": 0.9,
+    "quantiles": [
+      {
+        "p": 0.04999999999999999,
+        "true_quantile": 1.6775731865242636,
+        "density": 0.20627128075074255,
+        "standard_error": 0.007471246094624814,
+        "band": 0.04482747656774888
+      },
+      {
+        "p": 0.5,
+        "true_quantile": 2.5,
+        "density": 0.7978845608028654,
+        "standard_error": 0.00443113462726379,
+        "band": 0.026586807763582743
+      },
+      {
+        "p": 0.95,
+        "true_quantile": 3.3224268134757358,
+        "density": 0.2062712807507429,
+        "standard_error": 0.007471246094624805,
+        "band": 0.04482747656774883
+      }
+    ],
+    "brackets": [
+      {
+        "p": 0.04999999999999999,
+        "lower_rank": 940,
+        "upper_rank": 1062,
+        "coverage": 0.9522088812273916,
+        "lower_theory": 1.6626675554878372,
+        "upper_theory": 1.6922443147661346,
+        "lower_band": 0.04573846110165084,
+        "upper_band": 0.04396662174258266
+      },
+      {
+        "p": 0.5,
+        "lower_rank": 9861,
+        "upper_rank": 10140,
+        "coverage": 0.9514875384041106,
+        "lower_theory": 2.4912890261003944,
+        "upper_theory": 2.5087736491860753,
+        "lower_band": 0.02658827400793854,
+        "upper_band": 0.026588295183805427
+      },
+      {
+        "p": 0.95,
+        "lower_rank": 18939,
+        "upper_rank": 19061,
+        "coverage": 0.9522088812273902,
+        "lower_theory": 3.3079868489788518,
+        "upper_theory": 3.337587247927244,
+        "lower_band": 0.04397991802111536,
+        "upper_band": 0.04575436185638693
+      }
+    ]
+  },
+  "ranks": {
+    "draws": 100,
+    "level": 0.5,
+    "confidence": 0.95,
+    "brackets": [
+      {
+        "p": 0.25,
+        "lower_rank": 17,
+        "upper_rank": 35,
+        "coverage": 0.962462637701025
+      },
+      {
+        "p": 0.5,
+        "lower_rank": 40,
+        "upper_rank": 61,
+        "coverage": 0.9647997997822952
+      },
+      {
+        "p": 0.75,
+        "lower_rank": 66,
+        "upper_rank": 84,
+        "coverage": 0.962462637701025
+      }
+    ]
+  },
+  "hand_tiny": {
+    "draws": 10,
+    "p": 0.5,
+    "lower_rank": 2,
+    "upper_rank": 9,
+    "coverage": 0.978515625
+  },
+  "oracle": {
+    "kind": "closed_form",
+    "project": "SciPy",
+    "method": "scipy.stats.norm.ppf and pdf for the quantiles of the normal law and the standard error of a sample quantile; scipy.stats.binom for the order-statistic ranks (the widest pair with each tail at most 0.025) and their coverage",
+    "generator": "assurance/verification/conformance/composition/provider_composition_interval/reference.py",
+    "command": "uv run --frozen --script assurance/verification/conformance/composition/provider_composition_interval/reference.py --check",
+    "environment_lock": "assurance/verification/conformance/composition/provider_composition_interval/reference.py.lock",
+    "generator_retained": true,
+    "versions": {
+      "numpy": "2.1.3",
+      "scipy": "1.14.1"
+    },
+    "limitations": "One normal contrast law. The brackets are verified at one draw count per rank check; their coverage is the binomial coverage for independent draws of a continuous law and is not re-measured by a repeated-sampling study here.",
+    "independence_basis": "The generator imports no Antecedent code. The normal quantiles are tabulated closed forms (z for 95 percent is 1.959964); the ranks are searched from scipy's binomial distribution and the hand case n = 10 is derived in the docstring and asserted.",
+    "asserted_outputs": [
+      "exact.*",
+      "empirical.quantiles.*",
+      "empirical.brackets.*",
+      "ranks.brackets.*"
+    ],
+    "context_only_outputs": [
+      "hand_tiny",
+      "false_alarm_probability_per_statistic"
+    ],
+    "executing_assertion": "crates/antecedent/tests/provider_composition_interval_verification.rs",
+    "historical_exposure": "Written from the standard formulas of the cited references; no Antecedent output was consulted to derive the values."
+  }
+}

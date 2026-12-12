@@ -1,0 +1,46 @@
+{
+  "scope": "The model-based central interval of the law Normal(2.5, 0.5^2) of one arm's outcome: exact bounds from declared quantiles at levels 0.5, 0.9, 0.95 and 0.99; empirical bounds from 20000 draws within six standard errors of a sample quantile; and the distribution-free order-statistic brackets of the median and both bounds, whose ranks are the widest pair with each binomial tail at most 0.025, at 20000 and 100 draws.",
+  "independence_basis": "scipy 1.14.1 gives the normal quantiles (norm.ppf), the density at the quantile for the standard error of a sample quantile (Serfling 1980; van der Vaart 1998) and the binomial ranks and coverage (binom.cdf, binom.sf; David and Nagaraja 2003; Hahn and Meeker 1991). The ranks are searched by definition from the binomial distribution, with a check that no tail sits within 1e-6 of the allowance, and a hand case (n = 10, p = 0.5: ranks 2 and 9, coverage 1 - 22/1024) is asserted. The executing test checks the brackets against the order statistics of draws the executor records, so the ranks are verified without a statistical tolerance. No Antecedent code is imported.",
+  "historical_exposure": "Written from the stated formulas of the cited references; no Antecedent implementation source or output was consulted to derive the values.",
+  "redistribution": "Repository-authored MIT OR Apache-2.0 reference script and deterministic inputs. NumPy and SciPy run from an isolated locked script environment outside the product and ordinary CI; no upstream source is stored.",
+  "limitations": "One normal contrast law. The stated 95 percent coverage of the brackets is the binomial coverage of the ranks for independent draws of a continuous law; it is not re-measured by a repeated-sampling study here. The interval represents the law's own spread under the premise that the supplied law is the law of its quantity, and no estimation uncertainty of the law's parameters. Contrasts of several arms are not covered.",
+  "sources": [
+    "https://docs.scipy.org/doc/scipy-1.14.1/reference/generated/scipy.stats.binom.html",
+    "https://docs.scipy.org/doc/scipy-1.14.1/reference/generated/scipy.stats.norm.html"
+  ],
+  "artifacts": [
+    {
+      "role": "generator",
+      "path": "assurance/verification/conformance/composition/provider_composition_interval/reference.py",
+      "sha256": "c0c9c44bbb6ee2f8b656c33b655a7964d639575990fb2a65305544648006ff3a"
+    },
+    {
+      "role": "environment_lock",
+      "path": "assurance/verification/conformance/composition/provider_composition_interval/reference.py.lock",
+      "sha256": "87774211723939884a170d86e8670db50824f24dae6ac357b443a107d4915711"
+    },
+    {
+      "role": "assertion_source",
+      "path": "crates/antecedent/tests/provider_composition_interval_verification.rs",
+      "items": [
+        "const ORACLE",
+        "fn oracle",
+        "fn number",
+        "fn rank",
+        "fn ctx",
+        "fn unit",
+        "struct RecordingNormal",
+        "fn quantity",
+        "fn declaration",
+        "fn composition",
+        "fn contrast",
+        "fn empirical_quantile",
+        "fn the_interval_of_a_law_with_a_declared_quantile_is_its_exact_quantile_pair",
+        "fn the_interval_from_draws_is_within_the_standard_error_of_a_sample_quantile_and_bracketed",
+        "fn the_bracket_ranks_are_the_binomial_ranks_at_one_hundred_draws"
+      ],
+      "sha256": "51fb372e1e9a44edc06b0dbb5003115c17d94ae4081e5c2ba56b3d57cbec34db"
+    }
+  ],
+  "fixture_payload_sha256": "9fff0c8b17255d8c5af80025412bda87ee03f22924dbd9e107b7bf1f0ccf367f"
+}

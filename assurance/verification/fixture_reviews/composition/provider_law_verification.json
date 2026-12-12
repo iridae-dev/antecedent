@@ -1,0 +1,49 @@
+{
+  "scope": "The numbers the probes of a provider-law verification report for deliberately wrong laws: the distribution function at a shifted quantile, the total mass of a bounded density and of a finite mass function, and the closed-form distribution function of a tiny Bernoulli table; and the error probabilities of the mean probe. The probes are coherence checks of an executor against its declaration, not a goodness-of-fit test against a true law.",
+  "independence_basis": "scipy 1.14.1 gives the normal distribution function at the shifted quantile (norm.ppf, norm.cdf), the total mass of the bounded density (integrate.quad, with the hand value 12 B(2, 3) = 1), the Bernoulli distribution function (stats.bernoulli) and the error probabilities of the five-standard-error mean probe (norm.sf). The finite-support total (0.3 + 0.8 = 1.1) and the tiny-table values are hand sums asserted in the generator. No Antecedent code is imported.",
+  "historical_exposure": "Written from the stated formulas of the cited references; no Antecedent implementation source or output was consulted to derive the values.",
+  "redistribution": "Repository-authored MIT OR Apache-2.0 reference script and deterministic inputs. NumPy and SciPy run from an isolated locked script environment outside the product and ordinary CI; no upstream source is stored.",
+  "limitations": "One normal law, one bounded density, one finite support and one Bernoulli table. The probes compute no Kolmogorov-Smirnov, Anderson-Darling or chi-square statistic, so none is verified. Probe points other than those of a parent-free law, unbounded supports, integer-valued laws, atoms and the coupling round trip are not covered.",
+  "sources": [
+    "https://docs.scipy.org/doc/scipy-1.14.1/reference/generated/scipy.stats.norm.html",
+    "https://docs.scipy.org/doc/scipy-1.14.1/reference/generated/scipy.integrate.quad.html"
+  ],
+  "artifacts": [
+    {
+      "role": "generator",
+      "path": "assurance/verification/conformance/composition/provider_law_verification/reference.py",
+      "sha256": "db9a534458f5af3a7706f8aeaff4ec9b6fd265d78a062ae320eb23a890c51011"
+    },
+    {
+      "role": "environment_lock",
+      "path": "assurance/verification/conformance/composition/provider_law_verification/reference.py.lock",
+      "sha256": "87774211723939884a170d86e8670db50824f24dae6ac357b443a107d4915711"
+    },
+    {
+      "role": "assertion_source",
+      "path": "crates/antecedent/tests/provider_law_probe_verification.rs",
+      "items": [
+        "const ORACLE",
+        "fn oracle",
+        "fn number",
+        "fn ctx",
+        "fn plan",
+        "fn unit",
+        "struct NormalLaw",
+        "struct BernoulliLaw",
+        "struct MassFunction",
+        "struct BetaDensity",
+        "fn declaration",
+        "fn normal_operations",
+        "fn failed",
+        "fn close",
+        "fn a_declared_mean_is_held_to_the_standard_error_of_the_seeded_draws",
+        "fn a_quantile_function_must_invert_the_distribution_function",
+        "fn a_declared_density_must_have_total_mass_one",
+        "fn an_executor_is_held_to_its_declared_closed_form_at_the_probe_points"
+      ],
+      "sha256": "f3ade4405fc0f9c04f6e72ac51a27fcaba86cdf44482eac9cbfc6034c97d5036"
+    }
+  ],
+  "fixture_payload_sha256": "9c9da0e7d43d3f7cea050566e8fe6fcd7cac25e4a07278e479befd61db48ca10"
+}
