@@ -234,10 +234,8 @@ fn sequential_regime_posterior_runs_through_the_study_flow_and_matches_hand_scor
     let regime = result.longitudinal_regime().unwrap();
     assert_eq!(&*regime.method, "sequential_dr");
     assert!((regime.value - 4.5).abs() < 1e-12);
-    assert_eq!(
-        &*regime.uncertainty,
-        "bayesian_bootstrap_posterior_known_sequential_randomization_no_interval"
-    );
+    assert_eq!(&*regime.uncertainty, "bayesian_bootstrap_posterior_known_sequential_randomization");
+    assert_eq!(regime.interval_reason.as_deref(), Some("interval_is_posterior_credible"));
     assert!(regime.value_interval_95.is_none());
     let posterior = result.posterior.as_ref().expect("posterior");
     let draws = posterior.draws.column(0).unwrap();
@@ -259,6 +257,38 @@ fn sequential_regime_posterior_runs_through_the_study_flow_and_matches_hand_scor
     forged.longitudinal_regime.as_mut().unwrap().value_interval_95 = Some([0.0, 9.0]);
     assert!(
         antecedent_io::encode_analysis_result_artifact(&forged, vec!["outcome".into()], "forged")
+            .is_err()
+    );
+}
+
+#[test]
+fn sequential_regime_artifact_with_the_earlier_labels_still_verifies() {
+    let data = TabularData::from_f64_columns([("outcome", &[5.0, 4.0, 3.0, 0.0][..])]).unwrap();
+    let ctx = ExecutionContext::for_tests(26);
+    let prepared = Study::tabular(data.clone())
+        .query(CausalQuery::LongitudinalRegime(regime_query()))
+        .inference(bayesian())
+        .build()
+        .unwrap()
+        .prepare(&ctx)
+        .unwrap();
+    let result = prepared.estimate(&data, &ctx).unwrap();
+    let bytes = prepared.encode_contracted_result(&result, "bayesian-regime", &ctx).unwrap();
+    let (_, _, body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
+    let mut earlier = body.clone();
+    let regime = earlier.longitudinal_regime.as_mut().unwrap();
+    regime.uncertainty =
+        "bayesian_bootstrap_posterior_known_sequential_randomization_no_interval".into();
+    regime.interval_reason = Some("bayesian_posterior_reports_no_interval".into());
+    let resealed =
+        antecedent_io::encode_analysis_result_artifact(&earlier, vec!["outcome".into()], "earlier")
+            .expect("the earlier spelling verifies");
+    assert!(antecedent_io::decode_analysis_result_artifact(&resealed).is_ok());
+    // Any other spelling is still refused.
+    let mut other = body;
+    other.longitudinal_regime.as_mut().unwrap().uncertainty = "point_only_no_interval".into();
+    assert!(
+        antecedent_io::encode_analysis_result_artifact(&other, vec!["outcome".into()], "other")
             .is_err()
     );
 }
