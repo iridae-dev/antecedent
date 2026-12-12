@@ -49,7 +49,8 @@ evidence carry happens then.
 - The Rust engineering lane (`scripts/test.sh rust`, whole workspace) ran 18,580 tests; all
   failures from its first run are fixed, the report goldens included (section 7).
 - The Python lane (`scripts/test.sh python`) ran 10,637 tests: 10,482 passed, 154 skipped. Its
-  one stub-signature failure was fixed after that run and is not re-run.
+  one stub-signature failure was fixed after that run; `test_native_stub_conformance.py` now passes
+  (12 tests).
 - The script tests (`scripts/test.sh scripts`) have failures left, listed in section 7.
 - Registered verification and measurement tests are not part of the lane.
 - **Builds.** Dedicated target directory `../antecedent-3.2.0-target`, one heavy job at a time,
@@ -315,8 +316,13 @@ Status is against the composition rule, not against the standalone kernel.
       `result_law.part`, `compose.linear_functionals`, `compose.gaussian_linear_conditioned`,
       `reconcile.structure`, `reconcile.reconciled`); tags for the assessment scope, conformal
       and nowcast identities.
-- [ ] Facade signatures unclassified for the compiled-path check (see above). The public-API
-      snapshots, source index, surface tables and Python facade rows are regenerated.
+- [b] The public-API snapshots, source index, surface tables and Python facade rows are
+      regenerated. Of the 21 facade and kernel signatures the compiled-path check left
+      unclassified, six are classified by what their bodies do: the nowcast artifact decoder and
+      the two `law` readers, the temporal recalculation expecting decoder (consumers), and the
+      predictor law declaration and identity (not scientific). Fifteen are not classified
+      because they do scientific work that reaches no unit, or have no row that is true of them
+      (items below).
 - [ ] Five provenance records re-pointed and owed a rebind at the carry.
 - [ ] Nowcast refusals use 16 string literals instead of generated constants.
 - [ ] Campaign cases `compose_discharges_without_evidence` and
@@ -327,17 +333,77 @@ Status is against the composition rule, not against the standalone kernel.
       move with the version and with nothing else: the 3.2.0 code with the version set to 3.1.0
       reproduces the claim id of a build of the prior release. The Rust and Python goldens
       carry the new Claim id and Execution lines only.
-- [!] Script tests still failing, each a decision:
-      - `test_gate_compiled_path` and the `test_rust_execution_*` suites (bridge children,
-        diagnostic families, recalc exact, recalculation, shared readers) and
-        `test_surfaces::test_every_audited_entry_point_reaches_a_unit` (entry
-        `antecedent::analysis::recalc_receipt::execute_with_receipt` reaches no unit): the
-        facade signatures added or changed on this branch are not classified in
-        `assurance/support/compiled_path.toml`, and the audit digests behind them are re-accepted
-        only for the routes the gate reaches. Decision: which owner or forwarder each unclassified
-        route takes, then `rust_execution_digests.py --write`.
-      - `test_docs_publication` (three tests): `docs/reference/release-claims-v3.2.0.md` and the
-        rendered notebook record do not exist; written when the release is cut.
+- [b] The script tests (`scripts/test.sh scripts`) ran 1,334 tests; 13 entries across eight
+      tests fail (below). `test_rust_execution_bridge_children` and
+      `test_surfaces::test_every_audited_entry_point_reaches_a_unit` pass: the first after the
+      body check of `compile_transported_law_chain_decision` listed the guard calls it now
+      makes, the second after `execute_with_receipt` reaches `RecalculationSelective` (the
+      surface scan reads a source file only up to its first inline test module, and
+      `recalc_receipt.rs` had one ahead of that function; the module now ends the file).
+- [!] Uncompiled public routes (each does scientific work and reaches no unit; none is classified
+      in `compiled_path.toml`, so `test_gate_compiled_path` stays red until each is routed):
+      - the nowcast route (`crates/antecedent/src/analysis/nowcast.rs`): `Study::prepare_nowcast`
+        and `PreparedNowcast::execute_unpublished` run the filter, the predictive law and the
+        reconciliation under no lowered program and no unit (the module states it); behind them
+        `NowcastResult::draws` (`nowcast_artifact/result.rs:342`), `NowcastResult::reconcile`
+        (`:427`), `reconcile_law` (`:508`), `NowcastArtifactWire::replay_in`
+        (`nowcast_artifact.rs:184`) and `consume_in`, `consume_expecting_in` and
+        `consume_with_identity_in` (`:244`, `:254`, `:267`) recompile and rerun it;
+      - `evaluate_declared_law_decision`
+        (`crates/antecedent/src/analysis/claim_decision_programs.rs:519`, doc-hidden): evaluates
+        a decision contract over declared laws with `decide_over_laws`; its documentation says it
+        lowers no program and stamps no unit;
+      - the law algebra reached only by those routes and by the conformal interval:
+        `ResultLaw::sample`, `quantile`, `linear_map`, `marginalise` and `independent_sum`
+        (`crates/antecedent-stats/src/result_law/mod.rs:219`, `:264`, `:406`, `:430`, `:456`).
+        `marginalise` and `independent_sum` have no production caller;
+      - `PreparedConformalInterval::calibrate` and `consume_conformal_interval_artifact`
+        (`conformal_interval.rs:544`, `:672`), `verify_provider_law`,
+        `verify_provider_law_with_closed_form` and `VerifiedProviderLaw::reverify`
+        (`provider_law.rs`), `StudyBuilder::provider_composition`,
+        `ObservationClaim::from_artifact`, `consume_observation_query_artifact` and
+        `ConditionalLaw::empirical_mean`: the census (`gate_compiled_path.py --audit-rust`) lists
+        them as owing an execution classification and none names a unit; their bodies are not
+        yet read one by one.
+- [!] No row category is true of two signatures: `PreparedProviderComposition::interval_in`
+      (`mechanism_composition/provider.rs:1532`) always refuses and computes nothing, and
+      `forecast_law_to_result_law` (`predictive_assessment/scope.rs:112`) converts a caller's
+      forecast law into its result-law form. Both return a result type, which the gate does not
+      allow a not-scientific row to do. Decision: a refusal-only and a conversion disposition, or
+      the routes that call them.
+- [!] Pinned digests of reviewed Rust texts are stale for the routes whose tests compare them
+      directly: `diagnostic_families.24` and `.target.evaluate_prepared_target`,
+      `recalc_exact.1`, `.artifact.JointBayesianArtifactWire.build` and
+      `.joint.JointBayesianRequest.validate`, `recalculation.41` and
+      `.temporal.execute_temporal`, and ten `shared_readers` pins (`13`, `19`, `22`, the
+      predictive assessment consume item, and the artifact files of the predictive assessment,
+      categorical treatment, vector treatment, nonlinear mediation and the flagship mixed
+      source). `rust_execution_digests.py --write` adopts only the pins its audits reach and
+      reports these as not compared, so it cannot refresh them. The changes under them were read:
+      the measurement and unit stamps of the target refutation, the execution-context budgets in
+      place of fixed ceilings in the joint Bayesian and temporal recalculation, the scope record
+      sealed with a predictive assessment, deprecation and measurement accessors of the treatment
+      artifacts, and a stage vocabulary key in the flagship source. None adds a route or removes
+      a check. Decision: a generator path that adopts the pins the tests compare.
+- [b] `docs/release-notes/v3.2.0.md` carries its generated claim blocks (rendered from the live
+      registry by `check_release_claims.py --write-draft`; render again as the registry changes).
+      The release-claims inventory page is split from those notes at the docs build, so no
+      `release-claims-v3.2.0.md` is committed. `test_docs_publication` keeps two failures: the
+      notebook execution record under `target/doc-notebook-previews`, written by
+      `render_notebooks.py` in the docs and release workflows and never committed.
+- [b] `obligation_scope_text` writes `horizon:N` for a horizon scope, and the text round-trips
+      through `obligation_scope_from_text`. The prior release wrote `horizon:N` in the report and
+      evidence-obligation texts and the bare `horizon` in the host and wire records; no producer
+      on either branch constructs a horizon-scoped obligation (only tests and decoders do), so
+      no stored identity or wire text changes.
+- [b] The state-indexed family test asserts that two marginals of one family under state laws
+      of equal declaration and different parameters have equal law identity and different
+      content digests. The code and the predictive-law decision agree: a law identity is the
+      digest of the declaration, coordinates, provider and evidence ("Draws derive their
+      identity from the law identity"; `ResultLaw::law_identity`: "No parameter and no draw
+      enters it"), and replay compares the content digest as well. The marginal's declaration is
+      derived from the state law's identity, so the state law's parameters are carried by the
+      content digest alone.
 - [!] `two_external_composite_identities_are_unchanged_by_the_any_number_change`
       (`crates/antecedent/tests/recalc_composite.rs`) is ignored with an empty `EXPECTED`; the
       listing must be printed at `b39a0e21b0` and pinned.

@@ -231,12 +231,15 @@ def _transported_law(body: str) -> bool:
         "letmutplan=compile_chain_decision(draft,contract,ctx)?;",
         "plan.input_methods=law.method_provenance().cloned();Ok(plan)",
     ), """
-        .any .canonical_identity .clone .cloned .collect .enumerate .filter .is_some_and .law.n_draws .ln .map
+        .any .answers_interventional_outcome_threshold .canonical_identity .clone .cloned .collect .enumerate
+        .filter .is_some_and .law.n_draws .ln .map
         .ok_or .support_status .supported.as_ref .to_hex .weights.is_some .weights.len .with_factor
         .with_output_quantity .word CanonicalWriter::new ChainChangeWire::reweight ChainCoefficientWire::fixed
         ChainCoefficientWire::input ChainDecisionError::Coordinate ChainOpWire::affine ChainSourceWire::draws
-        ChainStageWire::new Err Ok PropagationChainRecordWire::draft SemanticDigest::from_bytes Some
-        TransportedValue::Law Vec::with_capacity compile_chain_decision draft.changes.push draft.with_joint_outputs
+        ChainStageWire::new DistributionMeaning::from Err Ok PropagationChainRecordWire::draft
+        SemanticDigest::from_bytes Some
+        TransportedValue::Law Vec::with_capacity compile_chain_decision contract.actions.iter action.inputs.iter
+        draft.changes.push draft.with_joint_outputs
         law.alignment_identity law.draws law.metadata law.method_provenance law.n_draws law.quantities law.semantic
         mask.iter outputs.len outputs.push policy.weakest_support.severity quantities.is_empty quantities.iter
         quantities.len quantity.clone response.receipt response.value retained_rows.iter retained_rows.len

@@ -1997,6 +1997,15 @@ fuzz = ["audited_facade_entries"]
 cases = ["surface.s7_execute_update_with_receipt_refuses_a_malformed_request"]
 
 [[surface]]
+id = "entry:RecalculationSelective"
+kind = "entry"
+crate = "antecedent"
+entry_points = ["antecedent::analysis::recalc_receipt::execute_with_receipt"]
+files = ["crates/antecedent/src/analysis/recalc_receipt.rs"]
+lowers_to = ["RecalculationSelective"]
+units = 1
+
+[[surface]]
 id = "entry:RecalculationStaticResponse"
 kind = "entry"
 crate = "antecedent"
@@ -2782,14 +2791,6 @@ lowers_to = ["discovery.structure_stability_frequencies"]
 units = 1
 fuzz = ["transport_identify_entries"]
 cases = ["surface.published_stability_tabulation"]
-
-[[surface]]
-id = "entry:none"
-kind = "entry"
-crate = "antecedent"
-entry_points = ["antecedent::analysis::recalc_receipt::execute_with_receipt"]
-files = ["crates/antecedent/src/analysis/recalc_receipt.rs"]
-units = 0
 
 [[surface]]
 id = "entry:propagation_chain.adaptive_live_group_sequential"

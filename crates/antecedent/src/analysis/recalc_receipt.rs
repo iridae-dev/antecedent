@@ -1253,17 +1253,6 @@ fn entry_question(entry: &str) -> [u8; 32] {
     declaration.finish()
 }
 
-#[cfg(test)]
-mod entry_question_tests {
-    use super::entry_question;
-
-    #[test]
-    fn an_entry_question_binds_the_entry_name() {
-        assert_eq!(entry_question("a.run"), entry_question("a.run"));
-        assert_ne!(entry_question("a.run"), entry_question("a.resume"));
-    }
-}
-
 /// The support gate of the recalculation family `cell` at its entry point `entry`; without a
 /// context, the calling thread's log records what a release build refuses. Returns the context
 /// scoped to the entry's program, which the entry's kernel runs under.
@@ -1760,5 +1749,16 @@ mod request_code_tests {
         assert!(!weights(&[1., -1.]).are_valid(None));
         assert!(!weights(&[1., f64::NAN]).are_valid(None));
         assert!(!weights(&[]).are_valid(None));
+    }
+}
+
+#[cfg(test)]
+mod entry_question_tests {
+    use super::entry_question;
+
+    #[test]
+    fn an_entry_question_binds_the_entry_name() {
+        assert_eq!(entry_question("a.run"), entry_question("a.run"));
+        assert_ne!(entry_question("a.run"), entry_question("a.resume"));
     }
 }

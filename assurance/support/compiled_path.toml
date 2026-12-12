@@ -5398,6 +5398,27 @@ disposition = "forwarder"
 unit = "MatchedDesignSensitivity"
 direct = true
 
+[[row]]
+path = "antecedent_io_core::nowcast_artifact::NowcastArtifactWire::decode_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::nowcast_artifact::NowcastResult::law"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::nowcast_artifact::Reconciliation::law"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::temporal_recalc_artifact::TemporalRecalcArtifactWire::decode_expecting_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_validate::predictive_assessment::predictor_law_declaration"
+disposition = "not_scientific"
+reason = "reads what one predictor declares (source, target, fit evidence) into the declaration its laws are identified under; computes no estimate, interval or test"
+[[row]]
+path = "antecedent_validate::predictive_assessment::predictor_law_identity"
+disposition = "not_scientific"
+reason = "the identity digest of a predictor's laws under its declaration; computes no estimate, interval or test"
+
 [[rust_result]]
 path = "antecedent::Study::compile_discovered_temporal_class_transport"
 source = "crates/antecedent/src/analysis/compiled_discovered_temporal_transport.rs"
