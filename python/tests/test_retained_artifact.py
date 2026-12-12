@@ -127,6 +127,8 @@ LOADERS: tuple[tuple[str, bool], ...] = (
     ("antecedent.missing.consume_compiled_graph_imputation", True),
     ("antecedent.mixed_decision.MixedDecisionWorkflow.load", False),
     ("antecedent.nonlinear_mediation.consume_mediation_artifact", False),
+    ("antecedent.nowcast.consume_nowcast_artifact", False),
+    ("antecedent.conformal_interval.consume_conformal_interval_artifact", False),
     ("antecedent.nuisance_scores.load_artifact", False),
     ("antecedent.observation_query.consume_observation_query_artifact", False),
     ("antecedent.observational_policy.consume_compiled_observational_policy", False),

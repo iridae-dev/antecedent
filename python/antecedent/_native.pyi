@@ -10850,6 +10850,63 @@ def provider_law_verify(
     cancel: CancellationToken | None = None,
 ) -> tuple[VerifiedProviderLaw | None, str | None]: ...
 
+class PreparedProviderCompositionHandle:
+    def plan_identity(self) -> str: ...
+    def identity(self) -> str: ...
+    def variables(self) -> list[str]: ...
+    def provider_variables(self) -> list[str]: ...
+    def provider_origins(self) -> str: ...
+    def sample(
+        self,
+        interventions_json: str,
+        n_rows: int,
+        seed: int = 0,
+        *,
+        cancel: CancellationToken | None = None,
+        memory_limit_bytes: int | None = None,
+    ) -> tuple[tuple[list[str], list[list[float]], str] | None, str | None]: ...
+    def interventional_mean(
+        self,
+        outcome: str,
+        interventions_json: str,
+        n_rows: int,
+        seed: int = 0,
+        *,
+        cancel: CancellationToken | None = None,
+        memory_limit_bytes: int | None = None,
+    ) -> tuple[str | None, str | None]: ...
+    def conditional(
+        self,
+        variable: str,
+        operation_name: str,
+        parents_json: str,
+        arguments: list[float],
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[list[float] | None, str | None]: ...
+    def counterfactual(
+        self,
+        factual_json: str,
+        interventions_json: str,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[list[tuple[str, float]] | None, str | None]: ...
+    def interval(
+        self,
+        contrast_json: str,
+        level: float,
+        *,
+        cancel: CancellationToken | None = None,
+    ) -> tuple[str | None, str | None]: ...
+
+def provider_composition_prepare(
+    request_json: str,
+    laws: list[VerifiedProviderLaw],
+    *,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[PreparedProviderCompositionHandle | None, str | None]: ...
+
 class RevisionProposalsHandle:
     def json(self) -> str: ...
 
@@ -11249,6 +11306,54 @@ def observation_query_consume(
     *,
     cancel: CancellationToken | None = None,
 ) -> tuple[str | None, str | None]: ...
+def observation_query_observe_aggregates(
+    handle: PreparedCompositionHandle,
+    request_json: str,
+    *,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[tuple[str, bytes] | None, str | None]: ...
+def observation_query_conditional_cdf(
+    artifact: bytes,
+    variable: str,
+    t: float,
+    *,
+    cancel: CancellationToken | None = None,
+) -> tuple[float | None, str | None]: ...
+def nowcast_run(
+    declaration_json: str,
+    *,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[tuple[str, bytes] | None, str | None]: ...
+def nowcast_consume(
+    artifact: bytes,
+    expected_identity: str | None = None,
+    *,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[str | None, str | None]: ...
+def nowcast_draws(
+    artifact: bytes,
+    n_draws: int,
+    seed: int,
+    *,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[tuple[list[float], int] | None, str | None]: ...
+def nowcast_reconciled_draws(
+    artifact: bytes,
+    *,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[tuple[list[float], int] | None, str | None]: ...
+def nowcast_reconcile(
+    artifact: bytes,
+    plan_json: str,
+    *,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[tuple[str, list[float], int] | None, str | None]: ...
 
 class EvidenceLedgerHandle:
     def __init__(self) -> None: ...
@@ -11321,6 +11426,10 @@ def evidence_ledger_observation_id(domain: str, key: bytes) -> str: ...
 class PredictiveAssessmentHandle:
     def report_json(self) -> str: ...
     def identity_json(self) -> str: ...
+    def scope_json(self) -> str: ...
+    def bind_scope(
+        self, retained_digest: str
+    ) -> tuple[PredictiveAssessmentHandle | None, str | None]: ...
     def export(self, artifact_id: str) -> tuple[bytes | None, str | None]: ...
     def score_interval(
         self,
@@ -11361,6 +11470,27 @@ def predictive_assessment_drift(
     reference: list[float], comparison: list[float], bins: int
 ) -> tuple[str | None, str | None]: ...
 def predictive_assessment_observation_key(domain: str, key: bytes) -> str: ...
+def predictive_assessment_attest(
+    handle: PredictiveAssessmentHandle,
+    predictor: str,
+    law_identity: str,
+    target_json: str,
+    score: str | None = None,
+) -> tuple[str | None, str | None]: ...
+def conformal_interval_calibrate(
+    spec_json: str,
+    assessment: PredictiveAssessmentHandle | None = None,
+    *,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[tuple[str, bytes] | None, str | None]: ...
+def conformal_interval_consume(
+    artifact: bytes,
+    expected_identity: str | None = None,
+    *,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[str | None, str | None]: ...
 def predictive_assessment_ledger_fit(
     ledger: EvidenceLedgerHandle, sources_json: str
 ) -> tuple[str | None, str | None]: ...

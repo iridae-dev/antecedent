@@ -215,9 +215,12 @@ pub(super) fn register_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     tolerances_api::register(m)?;
     mechanism_composition_api::register(m)?;
     provider_law_api::register(m)?;
+    super::provider_composition_api::register(m)?;
     mechanism_revision_api::register(m)?;
     typed_mechanism_transport_api::register(m)?;
     observation_query_api::register(m)?;
+    super::nowcast_api::register(m)?;
+    super::conformal_interval_api::register(m)?;
     evidence_ledger_api::register(m)?;
     recurrent_api::register(m)?;
     sequential_evaluation_api::register(m)?;

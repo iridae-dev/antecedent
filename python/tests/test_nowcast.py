@@ -1,0 +1,364 @@
+"""Mixed-frequency nowcast and reconciliation through the Python facade.
+
+The hand case is one latent local level ``x_t`` on a clock of three periods: ``x_0 ~ N(0, 1)``,
+``x_{t+1} = x_t + e_t`` with ``Var e_t = 1``. A monthly indicator observes ``x_t + n_t`` with
+``Var n_t = 1``; a quarterly series observes the sum ``S = x_0 + x_1 + x_2`` plus noise of
+variance 1. The prior covariance of ``(x_0, x_1, x_2)`` is ``[[1, 1, 1], [1, 2, 2], [1, 2, 3]]``,
+so ``Var S = 14``, ``Cov(S, x_0) = 3``, ``Cov(S, x_1) = 5``, ``Cov(S, x_2) = 6``.
+
+* Indicator at periods 0 and 1 (``y = 1, 2``; period 2 is the ragged edge): ``E S = 3.6``,
+  ``Var S = 4.6``, ``E x_2 = 1.4``, ``Var x_2 = 1.6``, ``Cov(S, x_2) = 2.4``.
+* Only ``y_0 = 1``: ``E S = 1.5``, ``Var S = 9.5``, ``E x_2 = 0.5``, ``Var x_2 = 2.5``,
+  ``Cov = 4.5``.
+* Period 1 missing, ``y_0 = 1``, ``y_2 = 2``: ``E S = 24 / 7``, ``Var S = 26 / 7``.
+* Only the quarterly sum ``15``: ``E S = 14``, ``Var S = 14 / 15``, ``E x_2 = 6``,
+  ``Var x_2 = 0.6``, ``Cov = 0.4``.
+
+Reconciliation: two latent random walks ``a`` and ``b`` on a clock of one period, independent
+``N(0, 1)``, each observed once with noise variance 1: ``y_a = 1``, ``y_b = 3``. The posteriors are
+``a ~ N(0.5, 0.5)`` and ``b ~ N(1.5, 0.5)``; ``total = a + b`` has mean 2 and variance 1.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from antecedent import Execution, ResourceLimits
+from antecedent import _reason_details as reason_details
+from antecedent import nowcast as nc
+from antecedent.artifacts import artifact_identity
+from antecedent.errors import CausalError, CausalResourceError, CausalValueError
+from antecedent.nowcast import NowcastRefusal
+
+from _refusal import assert_registered_refusal
+
+TOL = 1e-12
+NAN = np.nan
+
+
+def local_level(state_cov: float = 1.0) -> nc.StateSpace:
+    return nc.StateSpace(
+        transition=[[1.0]],
+        disturbance_loading=[[1.0]],
+        state_cov=[[state_cov]],
+        initial_mean=[0.0],
+        initial_cov=[[1.0]],
+    )
+
+
+def indicator(values) -> nc.ObservedSeries:
+    return nc.ObservedSeries("ind", "x", "end_of_window", values=values, variance=1.0)
+
+
+def quarterly(values) -> nc.ObservedSeries:
+    return nc.ObservedSeries("gdp", "x", "sum", window=3, values=values, variance=1.0)
+
+
+def declaration(observed, **changes) -> nc.NowcastDeclaration:
+    fields = {
+        "model": local_level(),
+        "clock": 3,
+        "latent": [nc.LatentSeries.selecting("x", 1, 0)],
+        "observed": observed,
+        "targets": [
+            nc.WindowTarget("q_sum", "x", "sum", start=0, length=3),
+            nc.WindowTarget("last_month", "x", "end_of_window", start=2, length=1),
+        ],
+        "scope": nc.Scope("population", "regime", "units"),
+    }
+    fields.update(changes)
+    return nc.NowcastDeclaration(**fields)
+
+
+def check(result, expected) -> None:
+    """``(mean S, mean x_2, Var S, Cov(S, x_2), Var x_2)``."""
+    assert result.names == ("q_sum", "last_month")
+    mean_s, mean_x, var_s, cov, var_x = expected
+    assert result.mean == pytest.approx([mean_s, mean_x], abs=TOL)
+    assert result.covariance == pytest.approx(np.array([[var_s, cov], [cov, var_x]]), abs=TOL)
+
+
+def test_the_current_quarter_sum_matches_the_hand_computed_kalman_result():
+    result = nc.nowcast(declaration([indicator([1.0, 2.0, NAN]), quarterly([NAN])]))
+    check(result, (3.6, 1.4, 4.6, 2.4, 1.6))
+    assert result.n_used == 2 and result.n_missing == 2 and not result.inconsistent
+    assert result.reconciliation is None and result.smoothed_means is None
+
+
+def test_the_ragged_edge_is_a_missing_pattern_not_a_shorter_sample():
+    result = nc.nowcast(declaration([indicator([1.0, NAN, NAN]), quarterly([NAN])]))
+    check(result, (1.5, 0.5, 9.5, 4.5, 2.5))
+
+
+def test_a_missing_value_is_skipped_not_imputed():
+    result = nc.nowcast(declaration([indicator([1.0, NAN, 2.0]), quarterly([NAN])]))
+    assert result.mean[0] == pytest.approx(24.0 / 7.0, abs=TOL)
+    assert result.covariance[0, 0] == pytest.approx(26.0 / 7.0, abs=TOL)
+
+
+def test_the_quarterly_sum_enters_through_its_window_aggregate():
+    result = nc.nowcast(declaration([indicator([NAN, NAN, NAN]), quarterly([15.0])]))
+    check(result, (14.0, 6.0, 14.0 / 15.0, 0.4, 0.6))
+    assert result.n_used == 1
+
+
+def test_identities_are_reproduced_and_other_data_change_them():
+    declared = declaration([indicator([1.0, 2.0, NAN]), quarterly([NAN])])
+    first, again = nc.nowcast(declared), nc.nowcast(declared)
+    assert first.law_identity == again.law_identity
+    assert first.plan_identity == again.plan_identity
+    other = nc.nowcast(declaration([indicator([1.0, 3.0, NAN]), quarterly([NAN])]))
+    assert other.law_identity != first.law_identity
+    assert other.plan_identity != first.plan_identity
+
+
+def test_draws_are_under_a_draw_index_stream_and_do_not_enter_the_identity():
+    result = nc.nowcast(declaration([indicator([1.0, 2.0, NAN]), quarterly([NAN])]))
+    a = result.draws(5, seed=1)
+    assert a.shape == (5, 2)
+    assert np.array_equal(a, result.draws(5, seed=1))
+    assert not np.array_equal(a, result.draws(5, seed=2))
+    # Draw i depends only on (seed, i): a shorter run is a prefix of a longer one.
+    assert np.array_equal(result.draws(3, seed=1), a[:3])
+    big = result.draws(20_000, seed=3)
+    assert big.mean(axis=0) == pytest.approx(result.mean, abs=0.1)
+    assert np.cov(big.T) == pytest.approx(result.covariance, abs=0.2)
+
+
+def test_filter_and_smoother_summaries_are_exposed():
+    result = nc.nowcast(
+        declaration([indicator([1.0, 2.0, NAN]), quarterly([NAN])], smooth=True)
+    )
+    assert result.horizon == 3 and result.n_states == 1
+    assert result.filtered_means.shape == (3, 1) and result.smoothed_means.shape == (3, 1)
+    # At period 0 the filtered mean is the posterior of x_0 given y_0 = 1: 1 * 1 / 2.
+    assert result.filtered_means[0, 0] == pytest.approx(0.5, abs=TOL)
+
+
+def test_an_observation_the_model_contradicts_is_listed():
+    model = nc.StateSpace(
+        transition=[[1.0]],
+        disturbance_loading=[[1.0]],
+        state_cov=[[0.0]],
+        initial_mean=[0.0],
+        initial_cov=[[0.0]],
+    )
+    series = nc.ObservedSeries("ind", "x", "end_of_window", values=[5.0, NAN, NAN], variance=0.0)
+    result = nc.nowcast(declaration([series], model=model))
+    assert len(result.inconsistent) == 1
+    assert result.inconsistent[0].row == "ind[0]"
+    assert result.inconsistent[0].residual == pytest.approx(5.0, abs=TOL)
+
+
+def test_an_incomplete_trailing_window_is_kept_not_truncated():
+    targets = [nc.WindowTarget("first_quarter", "x", "sum", start=0, length=3)]
+    series = nc.ObservedSeries(
+        "gdp", "x", "sum", window=3, values=[15.0, NAN], variance=1.0,
+        allow_incomplete_trailing=True,
+    )
+    result = nc.nowcast(declaration([series], clock=4, targets=targets))
+    assert result.mean[0] == pytest.approx(14.0, abs=TOL)
+    with pytest.raises(NowcastRefusal) as error:
+        nc.nowcast(
+            declaration(
+                [nc.ObservedSeries("gdp", "x", "sum", window=3, values=[15.0, 1.0],
+                                   variance=1.0, allow_incomplete_trailing=True)],
+                clock=4,
+                targets=targets,
+            )
+        )
+    assert error.value.details == (reason_details.nowcast.VALUES_MISALIGNED,)
+
+
+def test_declaration_refusals_are_typed_with_a_code_and_detail():
+    ragged = indicator([NAN, NAN, NAN])
+    with pytest.raises(NowcastRefusal) as unknown:
+        nc.nowcast(declaration([nc.ObservedSeries("ind", "missing", "sum", [NAN] * 3, 1.0)]))
+    assert unknown.value.detail == reason_details.nowcast.UNKNOWN_SERIES
+    assert unknown.value.reason_code == "unknown_variable"
+    assert_registered_refusal(unknown.value)
+
+    targets = [nc.WindowTarget("t", "x", "sum", 0, 3), nc.WindowTarget("t", "x", "sum", 0, 3)]
+    with pytest.raises(NowcastRefusal) as duplicate:
+        nc.nowcast(declaration([ragged], targets=targets))
+    assert duplicate.value.detail == reason_details.nowcast.DUPLICATE_NAME
+
+    past = [nc.WindowTarget("past", "x", "sum", start=2, length=3)]
+    with pytest.raises(NowcastRefusal) as window:
+        nc.nowcast(declaration([ragged], targets=past))
+    assert window.value.detail == reason_details.nowcast.WINDOW_PAST_CLOCK
+
+    with pytest.raises(NowcastRefusal) as misaligned:
+        nc.nowcast(declaration([indicator([NAN, NAN])]))
+    assert misaligned.value.detail == reason_details.nowcast.VALUES_MISALIGNED
+
+    with pytest.raises(NowcastRefusal) as psd:
+        nc.nowcast(declaration([ragged], model=local_level(-1.0)))
+    assert psd.value.detail == reason_details.nowcast.COVARIANCE_NOT_PSD
+    assert psd.value.reason_code == "invalid_argument"
+    assert isinstance(psd.value, CausalValueError)
+
+
+def test_a_memory_limit_refuses_before_allocating():
+    declared = declaration([indicator([1.0, NAN, NAN])])
+    with pytest.raises(NowcastRefusal) as error:
+        nc.nowcast(declared, execution=Execution(limits=ResourceLimits(memory_bytes=64)))
+    assert error.value.detail == reason_details.nowcast.RESOURCE_LIMIT
+    assert error.value.reason_code == "execution_resource_limit"
+    assert isinstance(error.value, CausalResourceError)
+
+
+def test_the_artifact_replays_and_binds_to_an_identity_established_separately():
+    result = nc.nowcast(declaration([indicator([1.0, 2.0, NAN]), quarterly([NAN])]))
+    data = bytes(result.export())
+    replayed = nc.consume_nowcast_artifact(data)
+    assert replayed.law_identity == result.law_identity
+    assert np.array_equal(replayed.mean, result.mean)
+    assert np.array_equal(replayed.covariance, result.covariance)
+    assert np.array_equal(replayed.draws(4, seed=9), result.draws(4, seed=9))
+
+    bound = nc.consume_nowcast_artifact(
+        data, result.plan_identity, retained_identity=artifact_identity(data)
+    )
+    assert bound.acceptance.identity_bound and bound.acceptance.replayed
+
+    with pytest.raises(NowcastRefusal) as wrong:
+        nc.consume_nowcast_artifact(data, "0" * 64)
+    assert wrong.value.detail == reason_details.nowcast.ARTIFACT_REFUSED
+    with pytest.raises(CausalError, match="external_binding_mismatch"):
+        nc.consume_nowcast_artifact(data, retained_identity=artifact_identity(b"another"))
+
+
+def test_a_tampered_or_foreign_artifact_does_not_replay():
+    result = nc.nowcast(declaration([indicator([1.0, 2.0, NAN]), quarterly([NAN])]))
+    data = bytearray(bytes(result.export()))
+    flipped = bytearray(data)
+    flipped[len(flipped) // 2] ^= 0x01
+    with pytest.raises(NowcastRefusal) as error:
+        nc.consume_nowcast_artifact(bytes(flipped))
+    assert error.value.detail == reason_details.nowcast.ARTIFACT_INVALID
+    with pytest.raises(NowcastRefusal) as foreign:
+        nc.consume_nowcast_artifact(b"not an artifact")
+    assert foreign.value.detail == reason_details.nowcast.ARTIFACT_INVALID
+
+
+# ----------------------------------------------------------------------------- reconciliation
+
+
+def observed(name: str, latent: str, value: float) -> nc.ObservedSeries:
+    return nc.ObservedSeries(name, latent, "end_of_window", values=[value], variance=1.0)
+
+
+def weighted(name: str, terms) -> nc.WeightedTarget:
+    return nc.WeightedTarget(name, [(latent, 0, weight) for latent, weight in terms])
+
+
+def plan(covariance=None, **changes) -> nc.ReconciliationPlan:
+    fields = {
+        "bottom": ["a", "b"],
+        "aggregates": [nc.StructureRow.sum_of("total", ["a", "b"])],
+        "covariance": covariance or nc.ErrorCovariance.identity(),
+        "draws": 64,
+        "seed": 11,
+    }
+    fields.update(changes)
+    return nc.ReconciliationPlan(**fields)
+
+
+def pair_declaration(reconciliation=None, **changes) -> nc.NowcastDeclaration:
+    fields = {
+        "model": nc.StateSpace(
+            transition=np.eye(2),
+            disturbance_loading=np.eye(2),
+            state_cov=np.eye(2),
+            initial_mean=[0.0, 0.0],
+            initial_cov=np.eye(2),
+        ),
+        "clock": 1,
+        "latent": [nc.LatentSeries.selecting("a", 2, 0), nc.LatentSeries.selecting("b", 2, 1)],
+        "observed": [observed("oa", "a", 1.0), observed("ob", "b", 3.0)],
+        "targets": [
+            weighted("total", [("a", 1.0), ("b", 1.0)]),
+            weighted("a", [("a", 1.0)]),
+            weighted("b", [("b", 1.0)]),
+        ],
+        "scope": nc.Scope("population", "regime", "units"),
+        "reconciliation": reconciliation,
+    }
+    fields.update(changes)
+    return nc.NowcastDeclaration(**fields)
+
+
+def test_the_predictive_law_matches_the_hand_posterior():
+    result = nc.nowcast(pair_declaration())
+    assert result.mean == pytest.approx([2.0, 0.5, 1.5], abs=TOL)
+    assert result.covariance[0] == pytest.approx([1.0, 0.5, 0.5], abs=TOL)
+    assert result.covariance[1, 1] == pytest.approx(0.5, abs=TOL)
+    assert result.covariance[1, 2] == pytest.approx(0.0, abs=TOL)
+    assert result.reconciliation is None
+
+
+def test_reconciled_draws_are_coherent_and_the_lineage_names_the_base():
+    result = nc.nowcast(pair_declaration(plan()))
+    reconciled = result.reconciliation
+    assert reconciled.row_names == ("total", "a", "b")
+    assert reconciled.n_draws == 64 and reconciled.draws.shape == (64, 3)
+    assert np.allclose(reconciled.draws[:, 0], reconciled.draws[:, 1] + reconciled.draws[:, 2])
+    assert reconciled.max_violation < 1e-9 and reconciled.max_tolerance_ratio <= 1.0
+    assert reconciled.bottom_draws().shape == (64, 2)
+    # The reconciled law is its own law; its lineage names the base draws and the predictive law.
+    assert reconciled.law_identity != result.law_identity
+    assert reconciled.law_identity != reconciled.base_law_identity
+    assert reconciled.source_law_identity == result.law_identity
+    # Another covariance choice is another reconciled law over the same base.
+    scaled = nc.nowcast(
+        pair_declaration(plan(nc.ErrorCovariance.variance_scaling([1.0, 0.5, 0.5])))
+    ).reconciliation
+    assert scaled.base_law_identity == reconciled.base_law_identity
+    assert scaled.law_identity != reconciled.law_identity
+
+
+def test_reconciling_after_the_fact_equals_the_composed_reconciliation():
+    composed = nc.nowcast(pair_declaration(plan())).reconciliation
+    after = nc.nowcast(pair_declaration()).reconcile(plan())
+    assert after.law_identity == composed.law_identity
+    assert np.array_equal(after.draws, composed.draws)
+
+
+def test_nowcast_then_reconcile_round_trips_through_one_artifact():
+    result = nc.nowcast(pair_declaration(plan()))
+    replayed = nc.consume_nowcast_artifact(bytes(result.export()))
+    assert replayed.plan_identity == result.plan_identity
+    assert replayed.reconciliation.law_identity == result.reconciliation.law_identity
+    assert np.array_equal(replayed.reconciliation.draws, result.reconciliation.draws)
+
+
+def test_reconciliation_refusals_are_typed():
+    unknown = plan(aggregates=[nc.StructureRow.sum_of("total", ["a", "missing"])])
+    with pytest.raises(NowcastRefusal) as missing:
+        nc.nowcast(pair_declaration(unknown))
+    assert missing.value.details == (reason_details.reconciliation.UNKNOWN_SERIES,)
+
+    extra = pair_declaration(
+        plan(),
+        targets=[
+            weighted("total", [("a", 1.0), ("b", 1.0)]),
+            weighted("a", [("a", 1.0)]),
+            weighted("b", [("b", 1.0)]),
+            weighted("c", [("a", 1.0)]),
+        ],
+    )
+    with pytest.raises(NowcastRefusal) as mismatch:
+        nc.nowcast(extra)
+    assert mismatch.value.details == (reason_details.reconciliation.SERIES_MISMATCH,)
+
+    empty = plan(aggregates=[nc.StructureRow.sum_of("total", [])])
+    with pytest.raises(NowcastRefusal) as incoherent:
+        nc.nowcast(pair_declaration(empty))
+    assert incoherent.value.details == (reason_details.reconciliation.INCOHERENT_STRUCTURE,)
+
+    zero = plan(nc.ErrorCovariance.variance_scaling([1.0, 0.0, 1.0]))
+    with pytest.raises(NowcastRefusal) as not_pd:
+        nc.nowcast(pair_declaration(zero))
+    assert not_pd.value.details == (reason_details.reconciliation.COVARIANCE_NOT_PSD,)
+    assert_registered_refusal(not_pd.value)

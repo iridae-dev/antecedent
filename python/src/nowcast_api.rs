@@ -1,0 +1,412 @@
+//! Python bridge for the mixed-frequency nowcast and its reconciliation.
+//!
+//! Python states the declaration (a state-space model with declared parameters, latent series,
+//! observed series with their window aggregates and values, targets, scope and an optional
+//! reconciliation over a declared structure); the compilation, the filter, the predictive law,
+//! its identity, the artifact and every refusal are Rust's. A refusal comes back as structured
+//! JSON for the Python layer to raise as a typed exception. Nothing is estimated here: the
+//! parameters are declared.
+//!
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use antecedent::Study;
+use antecedent::analysis::nowcast::{
+    ErrorCovarianceDeclaration, LatentSeries, NowcastDeclaration, NowcastRefusal, NowcastResult,
+    NowcastScope, NowcastTarget, ObservedSeries, Reconciliation, ReconciliationDeclaration,
+    StateSpaceDeclaration, StructureRow, StructureTerm, TargetTerm, WindowKind, consume_in,
+    consume_with_identity_in,
+};
+use pyo3::prelude::*;
+use pyo3::types::PyBytes;
+use serde_json::{Map, Value as Json, json};
+
+use crate::measurement_model_api::{
+    flag, index, list, member, object, parse, real, reals, text, texts, unsigned,
+};
+use crate::observation_query_api::refusals_json;
+use crate::transport_common::execution_context;
+
+type Refused<T> = (Option<T>, Option<String>);
+type Produced = (String, Py<PyBytes>);
+
+fn refused<T>(refusal: &NowcastRefusal) -> Refused<T> {
+    (None, Some(refusals_json(refusal.code(), &refusal.refusals)))
+}
+
+// ---------------------------------------------------------------- parsing
+
+fn window_kind(map: &Map<String, Json>, key: &str) -> PyResult<WindowKind> {
+    match text(map, key)?.as_str() {
+        "sum" => Ok(WindowKind::Sum),
+        "mean" => Ok(WindowKind::Mean),
+        "end_of_window" => Ok(WindowKind::EndOfWindow),
+        other => Err(crate::value_err(format!("unknown window kind `{other}`"))),
+    }
+}
+
+fn optional_reals(map: &Map<String, Json>, key: &str) -> PyResult<Vec<Option<f64>>> {
+    list(map, key)?
+        .iter()
+        .map(|value| match value {
+            Json::Null => Ok(None),
+            other => other
+                .as_f64()
+                .map(Some)
+                .ok_or_else(|| crate::value_err(format!("`{key}` holds a non-number"))),
+        })
+        .collect()
+}
+
+fn parse_model(value: &Json) -> PyResult<StateSpaceDeclaration> {
+    let map = object(value, "state-space model")?;
+    Ok(StateSpaceDeclaration {
+        n_states: index(map, "n_states")?,
+        n_shocks: index(map, "n_shocks")?,
+        transition: reals(map, "transition")?,
+        disturbance_loading: reals(map, "disturbance_loading")?,
+        state_cov: reals(map, "state_cov")?,
+        initial_mean: reals(map, "initial_mean")?,
+        initial_cov: reals(map, "initial_cov")?,
+        state_input: reals(map, "state_input")?,
+    })
+}
+
+fn parse_latent(value: &Json) -> PyResult<LatentSeries> {
+    let map = object(value, "latent series")?;
+    Ok(LatentSeries { name: text(map, "name")?, loading: reals(map, "loading")? })
+}
+
+fn parse_observed(value: &Json) -> PyResult<ObservedSeries> {
+    let map = object(value, "observed series")?;
+    Ok(ObservedSeries {
+        name: text(map, "name")?,
+        latent: text(map, "latent")?,
+        kind: window_kind(map, "kind")?,
+        length: index(map, "length")?,
+        stride: index(map, "stride")?,
+        offset: index(map, "offset")?,
+        allow_incomplete_trailing: flag(map, "allow_incomplete_trailing")?,
+        variance: real(map, "variance")?,
+        values: optional_reals(map, "values")?,
+    })
+}
+
+fn parse_target(value: &Json) -> PyResult<NowcastTarget> {
+    let map = object(value, "target")?;
+    match text(map, "kind")?.as_str() {
+        "window" => Ok(NowcastTarget::Window {
+            name: text(map, "name")?,
+            latent: text(map, "latent")?,
+            kind: window_kind(map, "window_kind")?,
+            start: index(map, "start")?,
+            length: index(map, "length")?,
+        }),
+        "weighted" => {
+            let terms = list(map, "terms")?
+                .iter()
+                .map(|term| {
+                    let term = object(term, "target term")?;
+                    Ok(TargetTerm {
+                        latent: text(term, "latent")?,
+                        period: index(term, "period")?,
+                        weight: real(term, "weight")?,
+                    })
+                })
+                .collect::<PyResult<Vec<_>>>()?;
+            Ok(NowcastTarget::Weighted { name: text(map, "name")?, terms })
+        }
+        other => Err(crate::value_err(format!("unknown target kind `{other}`"))),
+    }
+}
+
+fn parse_scope(value: &Json) -> PyResult<NowcastScope> {
+    let map = object(value, "scope")?;
+    Ok(NowcastScope {
+        population: text(map, "population")?,
+        regime: text(map, "regime")?,
+        units: text(map, "units")?,
+        intervention: text(map, "intervention")?,
+        evidence: texts(map, "evidence")?,
+    })
+}
+
+fn parse_reconciliation(value: &Json) -> PyResult<ReconciliationDeclaration> {
+    let map = object(value, "reconciliation")?;
+    let covariance = {
+        let inner = object(member(map, "covariance")?, "error covariance")?;
+        match text(inner, "kind")?.as_str() {
+            "identity" => ErrorCovarianceDeclaration::Identity,
+            "variance_scaling" => ErrorCovarianceDeclaration::VarianceScaling {
+                variances: reals(inner, "variances")?,
+            },
+            "shrinkage" => ErrorCovarianceDeclaration::Shrinkage {
+                names: texts(inner, "names")?,
+                rows: index(inner, "rows")?,
+                data: reals(inner, "data")?,
+            },
+            other => {
+                return Err(crate::value_err(format!("unknown error covariance kind `{other}`")));
+            }
+        }
+    };
+    let aggregates = list(map, "aggregates")?
+        .iter()
+        .map(|row| {
+            let row = object(row, "structure row")?;
+            let terms = list(row, "terms")?
+                .iter()
+                .map(|term| {
+                    let term = object(term, "structure term")?;
+                    Ok(StructureTerm {
+                        bottom: text(term, "bottom")?,
+                        weight: real(term, "weight")?,
+                    })
+                })
+                .collect::<PyResult<Vec<_>>>()?;
+            Ok(StructureRow { name: text(row, "name")?, terms })
+        })
+        .collect::<PyResult<Vec<_>>>()?;
+    Ok(ReconciliationDeclaration {
+        bottom: texts(map, "bottom")?,
+        aggregates,
+        covariance,
+        draws: index(map, "draws")?,
+        seed: unsigned(map, "seed")?,
+    })
+}
+
+fn parse_declaration(value: &Json) -> PyResult<NowcastDeclaration> {
+    let map = object(value, "nowcast declaration")?;
+    Ok(NowcastDeclaration {
+        model: parse_model(member(map, "model")?)?,
+        clock: index(map, "clock")?,
+        latent: list(map, "latent")?.iter().map(parse_latent).collect::<PyResult<_>>()?,
+        observed: list(map, "observed")?.iter().map(parse_observed).collect::<PyResult<_>>()?,
+        targets: list(map, "targets")?.iter().map(parse_target).collect::<PyResult<_>>()?,
+        scope: parse_scope(member(map, "scope")?)?,
+        smooth: flag(map, "smooth")?,
+        reconciliation: match map.get("reconciliation") {
+            None | Some(Json::Null) => None,
+            Some(plan) => Some(parse_reconciliation(plan)?),
+        },
+    })
+}
+
+// ---------------------------------------------------------------- results
+
+fn rows(flat: &[f64], width: usize) -> Vec<Vec<f64>> {
+    flat.chunks(width.max(1)).map(<[f64]>::to_vec).collect()
+}
+
+fn reconciliation_json(reconciliation: &Reconciliation) -> Json {
+    let wire = reconciliation.to_wire();
+    json!({
+        "row_names": wire.row_names,
+        "bottom_names": wire.bottom_names,
+        "estimator": wire.estimator,
+        "lambda": wire.lambda_bits.map(f64::from_bits),
+        "raw_lambda": wire.raw_lambda_bits.map(f64::from_bits),
+        "n_error_rows": wire.n_error_rows,
+        "structure_identity": wire.structure_identity,
+        "source_law_identity": wire.source_law_identity,
+        "base_law_identity": wire.base_law_identity,
+        "law_identity": wire.law_identity,
+        "content_digest": wire.content_digest,
+        "n_draws": wire.n_draws,
+        "seed": wire.seed,
+        "projection_residual": f64::from_bits(wire.projection_residual_bits),
+        "projection_tolerance": f64::from_bits(wire.projection_tolerance_bits),
+        "max_violation": f64::from_bits(wire.max_violation_bits),
+        "max_tolerance_ratio": f64::from_bits(wire.max_tolerance_ratio_bits),
+    })
+}
+
+fn result_json(result: &NowcastResult) -> Json {
+    let dimension = result.names().len();
+    json!({
+        "plan_identity": result.plan_identity().to_hex(),
+        "names": result.names(),
+        "mean": result.mean(),
+        "covariance": rows(result.covariance(), dimension),
+        "law_identity": result.law_identity().to_hex(),
+        "declaration_digest": result.declaration().declaration().to_hex(),
+        "log_likelihood": result.log_likelihood(),
+        "n_used": result.n_used(),
+        "n_zero_information": result.n_zero_information(),
+        "n_missing": result.n_missing(),
+        "inconsistent": result.inconsistent_scalars().iter().map(|scalar| json!({
+            "row": scalar.row,
+            "period": scalar.period,
+            "residual": scalar.residual,
+        })).collect::<Vec<_>>(),
+        "horizon": result.horizon(),
+        "n_states": result.n_states(),
+        "filtered_means": rows(result.filtered_means(), result.n_states()),
+        "smoothed_means": result.smoothed_means().map(|m| rows(m, result.n_states())),
+        "reconciliation": result.reconciliation().map(reconciliation_json),
+    })
+}
+
+fn produced(py: Python<'_>, result: &NowcastResult) -> Refused<Produced> {
+    match result.export() {
+        Ok(bytes) => {
+            (Some((result_json(result).to_string(), PyBytes::new(py, &bytes).unbind())), None)
+        }
+        Err(refusal) => refused(&refusal),
+    }
+}
+
+// ---------------------------------------------------------------- entry points
+
+type Computed = Result<(String, Vec<u8>), NowcastRefusal>;
+
+fn produce(py: Python<'_>, outcome: Computed) -> Refused<Produced> {
+    match outcome {
+        Ok((json, bytes)) => (Some((json, PyBytes::new(py, &bytes).unbind())), None),
+        Err(refusal) => refused(&refusal),
+    }
+}
+
+/// Compile and run a nowcast declaration: `((result json, artifact bytes), refusal json)`.
+#[pyfunction]
+#[pyo3(signature = (declaration_json, *, cancel=None, memory_limit_bytes=None))]
+fn nowcast_run(
+    py: Python<'_>,
+    declaration_json: &str,
+    cancel: Option<crate::PyCancellationToken>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+) -> PyResult<Refused<Produced>> {
+    let declaration = parse_declaration(&parse(declaration_json, "nowcast declaration")?)?;
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
+    let outcome = crate::detach_catch(py, move || {
+        let ctx = execution_context(0, memory_limit_bytes, cancel);
+        let computed: Computed = Study::prepare_nowcast(&declaration, &ctx)
+            .and_then(|prepared| prepared.execute_unpublished(&ctx))
+            .and_then(|result| {
+                let bytes = result.export()?;
+                Ok((result_json(&result).to_string(), bytes))
+            });
+        Ok(computed)
+    })?;
+    Ok(produce(py, outcome))
+}
+
+/// Independently consume a nowcast artifact: seal, recompile, identity and replay to equal bits.
+#[pyfunction]
+#[pyo3(signature = (artifact, expected_identity=None, *, cancel=None, memory_limit_bytes=None))]
+fn nowcast_consume(
+    py: Python<'_>,
+    artifact: &[u8],
+    expected_identity: Option<&str>,
+    cancel: Option<crate::PyCancellationToken>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+) -> PyResult<Refused<String>> {
+    let bytes = artifact.to_vec();
+    let expected = expected_identity.map(str::to_owned);
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
+    let outcome = crate::detach_catch(py, move || {
+        let ctx = execution_context(0, memory_limit_bytes, cancel);
+        let consumed = match &expected {
+            Some(identity) => consume_with_identity_in(&bytes, identity, &ctx),
+            None => consume_in(&bytes, &ctx),
+        };
+        Ok(consumed.map(|result| result_json(&result).to_string()))
+    })?;
+    Ok(match outcome {
+        Ok(json) => (Some(json), None),
+        Err(refusal) => refused(&refusal),
+    })
+}
+
+/// `n_draws` joint draws of the targets under a draw-index alignment: `((flat draws, width),
+/// refusal json)`. Draw `i` depends only on `(seed, i)`.
+#[pyfunction]
+#[pyo3(signature = (artifact, n_draws, seed, *, cancel=None, memory_limit_bytes=None))]
+fn nowcast_draws(
+    py: Python<'_>,
+    artifact: &[u8],
+    n_draws: usize,
+    seed: u64,
+    cancel: Option<crate::PyCancellationToken>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+) -> PyResult<Refused<(Vec<f64>, usize)>> {
+    let bytes = artifact.to_vec();
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
+    let outcome = crate::detach_catch(py, move || {
+        let ctx = execution_context(0, memory_limit_bytes, cancel);
+        let drawn = consume_in(&bytes, &ctx)
+            .and_then(|result| result.draws(n_draws, seed, &ctx))
+            .map(|draws| (draws.values().to_vec(), draws.dimension()));
+        Ok(drawn)
+    })?;
+    Ok(match outcome {
+        Ok(drawn) => (Some(drawn), None),
+        Err(refusal) => refused(&refusal),
+    })
+}
+
+/// The reconciled draws at every level (aggregates, then bottom series) of a result that
+/// declared a reconciliation: `((flat draws, width), refusal json)`.
+#[pyfunction]
+#[pyo3(signature = (artifact, *, cancel=None, memory_limit_bytes=None))]
+fn nowcast_reconciled_draws(
+    py: Python<'_>,
+    artifact: &[u8],
+    cancel: Option<crate::PyCancellationToken>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+) -> PyResult<Refused<(Vec<f64>, usize)>> {
+    let bytes = artifact.to_vec();
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
+    let outcome = crate::detach_catch(py, move || {
+        let ctx = execution_context(0, memory_limit_bytes, cancel);
+        Ok(consume_in(&bytes, &ctx).map(|result| {
+            result.reconciliation().map(|r| (r.draws().values().to_vec(), r.draws().dimension()))
+        }))
+    })?;
+    match outcome {
+        Ok(Some(drawn)) => Ok((Some(drawn), None)),
+        Ok(None) => Err(crate::value_err("the nowcast declared no reconciliation")),
+        Err(refusal) => Ok(refused(&refusal)),
+    }
+}
+
+/// Reconcile the predictive law of an artifact's result over a declared structure after the
+/// fact: `((reconciliation json, flat draws, width), refusal json)`.
+#[pyfunction]
+#[pyo3(signature = (artifact, plan_json, *, cancel=None, memory_limit_bytes=None))]
+fn nowcast_reconcile(
+    py: Python<'_>,
+    artifact: &[u8],
+    plan_json: &str,
+    cancel: Option<crate::PyCancellationToken>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+) -> PyResult<Refused<(String, Vec<f64>, usize)>> {
+    let plan = parse_reconciliation(&parse(plan_json, "reconciliation")?)?;
+    let bytes = artifact.to_vec();
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
+    let outcome = crate::detach_catch(py, move || {
+        let ctx = execution_context(0, memory_limit_bytes, cancel);
+        let reconciled =
+            consume_in(&bytes, &ctx).and_then(|result| result.reconcile(&plan, &ctx)).map(|r| {
+                (
+                    reconciliation_json(&r).to_string(),
+                    r.draws().values().to_vec(),
+                    r.draws().dimension(),
+                )
+            });
+        Ok(reconciled)
+    })?;
+    Ok(match outcome {
+        Ok(value) => (Some(value), None),
+        Err(refusal) => refused(&refusal),
+    })
+}
+
+pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(nowcast_run, module)?)?;
+    module.add_function(wrap_pyfunction!(nowcast_consume, module)?)?;
+    module.add_function(wrap_pyfunction!(nowcast_draws, module)?)?;
+    module.add_function(wrap_pyfunction!(nowcast_reconciled_draws, module)?)?;
+    module.add_function(wrap_pyfunction!(nowcast_reconcile, module)?)?;
+    Ok(())
+}

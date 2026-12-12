@@ -72,6 +72,7 @@ from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from .execution import Execution, native_controls, resolve_execution
 
 __all__ = [
+    "AssessmentScope",
     "Bernoulli",
     "Categorical",
     "Dependence",
@@ -92,6 +93,7 @@ __all__ = [
     "PredictiveAssessmentRefusal",
     "PredictiveReport",
     "Predictor",
+    "PredictorScope",
     "ReplicateBounds",
     "ScoreDifference",
     "ScoreInterval",
@@ -1078,10 +1080,133 @@ def _report(wire: Mapping[str, Any]) -> PredictiveReport:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class PredictorScope:
+    """What one predictor's assessment is evidence about.
+
+    ``law_identity`` is the identity of the laws that were assessed (hexadecimal), or ``None``
+    when the record carries none: an assessment consumed from an artifact and not yet bound, or
+    laws with no result-law form. ``scores`` names the scoring rules the assessment computed and
+    ``dependence`` the declared dependence of the cases.
+    """
+
+    predictor: str
+    law_identity: str | None
+    target: Target
+    scores: tuple[str, ...]
+    dependence: str
+
+
+def _target_from_wire(wire: Mapping[str, Any]) -> Target:
+    steps = wire.get("horizon_steps")
+    return Target(
+        str(wire["quantity"]),
+        str(wire["population"]),
+        str(wire["units"]),
+        None if steps is None else int(steps),
+    )
+
+
+def _predictor_scope(wire: Mapping[str, Any]) -> PredictorScope:
+    return PredictorScope(
+        predictor=str(wire["predictor"]),
+        law_identity=wire["law_identity"],
+        target=_target_from_wire(wire["target"]),
+        scores=tuple(str(score) for score in wire["scores"]),
+        dependence=str(wire["dependence"]),
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class AssessmentScope:
+    """The scope of an assessment: the laws, population, horizon, quantity and scores it covers.
+
+    An assessment is evidence about the laws it assessed, for the target and scoring rules it
+    names, and about nothing else. ``digest`` is the value to retain to bind a consumed
+    assessment later (:meth:`PredictiveAssessment.bind_scope`); ``bound`` is false for an
+    assessment consumed from an artifact, which stores no law identity, until it is bound.
+    """
+
+    assessment: str
+    digest: str
+    bound: bool
+    predictors: tuple[PredictorScope, ...]
+
+    def predictor(self, name: str) -> PredictorScope:
+        """The scope of the predictor called ``name``."""
+        for scope in self.predictors:
+            if scope.predictor == name:
+                return scope
+        raise CausalValueError(f"no predictor named `{name}` in the assessment")
+
+
 class PredictiveAssessment(ScientificResult):
     """A sealed predictive assessment: the report, its identity and its artifact."""
 
     __slots__ = ("_handle", "_report")
+
+    def scope(self) -> AssessmentScope:
+        """What the assessment is evidence about, with the digest a consumer retains."""
+        wire = json.loads(self._handle.scope_json())
+        return AssessmentScope(
+            assessment=str(wire["assessment"]),
+            digest=str(wire["digest"]),
+            bound=bool(wire["bound"]),
+            predictors=tuple(_predictor_scope(item) for item in wire["predictors"]),
+        )
+
+    def bind_scope(self, retained_digest: str) -> PredictiveAssessment:
+        """Bind an assessment consumed from an artifact to the scope digest the producer retained.
+
+        The scope is rebuilt from the replayed laws, targets and scores and compared with
+        ``retained_digest`` (:attr:`AssessmentScope.digest` of the producer's assessment), so an
+        artifact of other laws, another population or another horizon cannot take the retained
+        record's place.
+
+        Raises:
+            PredictiveAssessmentRefusal: ``quantity_semantics_mismatch`` with
+                ``predictive_assessment.scope_law_mismatch`` for another digest.
+        """
+        handle = _unwrap(self._handle.bind_scope(_name(retained_digest, "retained_digest")))
+        return PredictiveAssessment(handle)
+
+    def attest(
+        self,
+        predictor: str,
+        law_identity: str,
+        target: Target,
+        *,
+        score: str | None = None,
+    ) -> PredictorScope:
+        """The scope of ``predictor`` when the use named lies inside what was assessed.
+
+        ``law_identity`` is the identity of the law the assessment is offered for (for an
+        interval, :attr:`~antecedent.conformal_interval.ConformalIntervalReport.law_identity`),
+        ``target`` its quantity, horizon, population and units, and ``score`` optionally the
+        scoring rule relied on.
+
+        Raises:
+            PredictiveAssessmentRefusal: ``quantity_semantics_mismatch`` for another law,
+                population, horizon, quantity or scoring rule
+                (``predictive_assessment.scope_law_mismatch``, ``scope_population_mismatch``,
+                ``scope_horizon_mismatch``, ``scope_quantity_mismatch``, ``scope_score_mismatch``),
+                and ``predictive_assessment.scope_unbound`` for an assessment consumed from an
+                artifact and not bound.
+        """
+        if not isinstance(target, Target):
+            raise CausalTypeError("target must be a Target")
+        if score is not None and score not in SCORES:
+            raise CausalValueError(f"unknown score `{score}`; use one of {', '.join(SCORES)}")
+        payload = _unwrap(
+            _native.predictive_assessment_attest(
+                self._handle,
+                _name(predictor, "predictor"),
+                _name(law_identity, "law_identity"),
+                _dumps(target.to_wire()),
+                score,
+            )
+        )
+        return _predictor_scope(json.loads(payload))
 
     def __init__(self, handle: Any) -> None:
         self._handle = handle

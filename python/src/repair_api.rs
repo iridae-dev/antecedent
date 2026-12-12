@@ -95,11 +95,32 @@ impl Contract {
     }
 }
 
+/// The bound coordinate of an obligation's scope: its digest and, when the coordinate was
+/// built from a quantity, its components. `null` for every scope that is not bound.
+fn scope_coordinate_json(scope: ObligationScope) -> serde_json::Value {
+    let ObligationScope::Bound { coordinate } = scope else {
+        return serde_json::Value::Null;
+    };
+    let text = coordinate.to_text();
+    serde_json::json!({
+        "digest": text.digest,
+        "components": text.components.map(|c| serde_json::json!({
+            "population": c.population,
+            "regime": c.regime,
+            "quantity": c.quantity,
+            "units": c.units,
+            "horizon": c.horizon,
+            "step": c.step,
+        })),
+    })
+}
+
 pub(crate) fn obligation_json(
     obligation: &EvidenceObligation,
     names: &[String],
 ) -> serde_json::Value {
     serde_json::json!({
+        "coordinate": scope_coordinate_json(obligation.scope),
         "quantities": obligation.quantities.iter().map(|(variable, quantity)| {
             (names[variable.raw() as usize].clone(), antecedent::io::quantity_wire::ScientificQuantityWire::from(quantity))
         }).collect::<BTreeMap<_, _>>(),

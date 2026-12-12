@@ -241,6 +241,55 @@ def _semantics(name: str, text: object) -> str:
 
 
 @dataclass(frozen=True, slots=True)
+class ObligationCoordinate:
+    """The bound coordinate of an obligation whose ``scope`` is ``bound``.
+
+    An obligation of one coordinate is not the obligation of another, even with the same ``id``.
+    ``digest`` identifies the coordinate. The components (population, regime, quantity, units and
+    the operation or step that left the obligation open) are lowercase hexadecimal digests of the
+    text they name; they are ``None`` for a coordinate an operation passed on with its digest
+    alone. ``horizon`` is the horizon step.
+    """
+
+    digest: str
+    population: str | None = None
+    regime: str | None = None
+    quantity: str | None = None
+    units: str | None = None
+    horizon: int | None = None
+    step: str | None = None
+
+    @classmethod
+    def _from_native(cls, value: Mapping[str, Any]) -> ObligationCoordinate:
+        parts = value.get("components") or {}
+        return cls(
+            digest=value["digest"],
+            population=parts.get("population"),
+            regime=parts.get("regime"),
+            quantity=parts.get("quantity"),
+            units=parts.get("units"),
+            horizon=parts.get("horizon"),
+            step=parts.get("step"),
+        )
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-safe form of the coordinate."""
+        return {
+            "digest": self.digest,
+            "components": None
+            if self.population is None
+            else {
+                "population": self.population,
+                "regime": self.regime,
+                "quantity": self.quantity,
+                "units": self.units,
+                "horizon": self.horizon,
+                "step": self.step,
+            },
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class EvidenceObligation:
     """One machine-readable evidence request of a failed contract.
 
@@ -272,6 +321,7 @@ class EvidenceObligation:
     proof_step: str | None
     satisfiable_by_study: bool
     quantities: Mapping[str, ScientificQuantity] = field(default_factory=dict)
+    coordinate: ObligationCoordinate | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-safe form of this request."""
@@ -279,6 +329,7 @@ class EvidenceObligation:
             "id": self.id,
             "kind": self.kind,
             "scope": self.scope,
+            "coordinate": None if self.coordinate is None else self.coordinate.to_dict(),
             "variables": list(self.variables),
             "population": self.population,
             "interventions": list(self.interventions),
@@ -318,6 +369,9 @@ class EvidenceObligation:
                 name: ScientificQuantity._from_wire(wire)
                 for name, wire in value.get("quantities", {}).items()
             },
+            coordinate=None
+            if value.get("coordinate") is None
+            else ObligationCoordinate._from_native(value["coordinate"]),
         )
 
 
@@ -2029,6 +2083,7 @@ __all__ = [
     "FrontDoorContract",
     "HedgeContract",
     "InstrumentContract",
+    "ObligationCoordinate",
     "RepairArtifactRefusal",
     "RepairBudgetRefusal",
     "RepairFamily",

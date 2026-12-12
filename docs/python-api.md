@@ -198,6 +198,7 @@ Each module below is reachable as `antecedent.<name>` after `import antecedent`,
 | `composition_bundle` | Portable composed result: build, export and independently consume a bundle | [composition.md](composition.md) |
 | `composition_verification` | End-to-end composition verification: which downstream claims survive a change upstream | [composition-verification.md](composition-verification.md) |
 | `composition` | The composition boundary: what a decision input carries and what may be combined | [composition.md](composition.md) |
+| `conformal_interval` | Conformal intervals for a predictive law with their premise, held-out rule, standing and artifact | [python-api.md](#conformal-intervals-and-assessment-scope) |
 | `counterfactual_id` | The effect of treatment on the treated on a bounded ADMG | [guides/transport-scope.md](guides/transport-scope.md) |
 | `counterfactual` | GCM counterfactual helpers | [guides/gcm-estimands.md](guides/gcm-estimands.md) |
 | `cross_world_execution` | General cross-world selective execution over a fully declared finite SCM | [cross-world-execution.md](cross-world-execution.md) |
@@ -276,6 +277,8 @@ Each module below is reachable as `antecedent.<name>` after `import antecedent`,
 | `msm_sensitivity` | Marginal sensitivity model (MSM) bounds, tipping point and sensitivity artifact | [sensitivity-and-robustness.md](sensitivity-and-robustness.md) |
 | `multi_level_treatment` | Observational contrasts between levels of a multi-level treatment | [guides/treatment-levels.md](guides/treatment-levels.md) |
 | `nonlinear_mediation` | Nonlinear continuous-mediator mediation: natural direct, indirect and total effects | [guides/mediation-and-latent-classes.md](guides/mediation-and-latent-classes.md) |
+| `provider_composition` | A verified provider law placed in a composed model: sample, intervene, query declared operations | [python-api.md](#provider-laws-in-a-composed-model) |
+| `nowcast` | Mixed-frequency nowcast of declared state-space models and coherent reconciliation | [python-api.md](#nowcast-and-reconciliation) |
 | `nuisance_scores` | Nuisance scores of a prepared study, retained as artifacts that are refit on load | [guides/dml-scores.md](guides/dml-scores.md) |
 | `observation_query` | Observation-conditioned scientific queries | [reference/refusal-codes.md](reference/refusal-codes.md) |
 | `observation` | Observation-mechanism specifications for latent scientific outcomes | [observation-queries.md](observation-queries.md) |
@@ -342,6 +345,68 @@ Each module below is reachable as `antecedent.<name>` after `import antecedent`,
 | `vector_treatment` | Joint vector-treatment coefficients | [guides/treatment-levels.md](guides/treatment-levels.md) |
 
 Every stage module is also reachable lazily from the root, for example `antecedent.design`, without a separate import.
+
+## Aggregate evidence
+
+`observation_query.condition_on_aggregates(composition, outcome, evidence, ...)` conditions a
+linear-Gaussian composition on sums, means and weighted combinations of named variables. Each
+`AggregateValue` records a value (with an optional noise variance) and each `AggregateInterval`
+records bounds (`None` is unbounded). A value-only request is exact; an interval is sampled, and
+`AggregateSampling(draws, seed)` carries the draw count and seed. The claim's `conditional_law`
+holds the Gaussian moments or the weighted draws, the evidence estimate where one is computed,
+`cdf(variable, t)` and the identity of the law, which does not depend on the draw count or seed.
+Repeated slots and inverted intervals raise `ObservationQueryRefusal` with their registered
+codes.
+
+## Nowcast and reconciliation
+
+`nowcast.nowcast(NowcastDeclaration(...))` runs a mixed-frequency state-space model whose
+parameters are declared, not estimated: the transition, loading, state covariance and observation
+variances are fixed by the caller and nothing is fitted. Missing values are skipped, never
+imputed. The result carries the predictive mean and covariance of the declared window targets, the
+filter summaries, the plan identity and the law identity; `draws(n, seed=...)` gives aligned joint
+draws and no draw enters an identity. A `ReconciliationPlan` makes the targets coherent with a
+declared aggregation structure; it is declared with the nowcast or applied afterwards with
+`NowcastResult.reconcile`, and the two agree. `export()` writes the nowcast artifact and
+`consume_nowcast_artifact` replays it. Refusals are `NowcastRefusal` with `nowcast.*` or
+`reconciliation.*` details.
+
+## Provider laws in a composed model
+
+`provider_composition.compose_with_provider_laws(mechanisms, [ProviderLawPlacement(declaration, law)], ...)`
+places a law verified by `provider_law.verify_provider_law` beside declared linear-Gaussian
+mechanisms. The prepared model samples, intervenes (`sample`, `interventional_mean` with its Monte
+Carlo standard error), answers a declared operation exactly (`conditional`) and, with a declared
+disturbance coupling, runs a `counterfactual`. A law runs only for the provider object, version,
+snapshot and request it was verified at, and only for the operations its declaration lists; an
+undeclared operation, a value outside a declared region and a law verified for another identity
+raise `MechanismCompositionRefusal`. An executed law has no parameters, so `interval` always
+raises `uncertainty_representation_insufficient`; every result names its provider origins.
+
+## Obligation scope
+
+`repair.EvidenceObligation.scope` is the scope's name (`program`, `factor`, `atom`, `horizon` or
+`bound`). For a bound scope the read-only `coordinate` field is an `ObligationCoordinate` with the
+coordinate's `digest` and, when it was built from a quantity, the optional components
+(`population`, `regime`, `quantity`, `units`, `horizon`, `step`). It is `None` for every other
+scope; scope text is never parsed to obtain it.
+
+## Conformal intervals and assessment scope
+
+`conformal_interval.conformal_interval(calibration, observations, test, method=..., alpha=...)`
+calibrates one of `Split`, `Rolling`, `Weighted`, `Adaptive` or `ConformalizedQuantile` and returns
+the intervals with the premise they rest on (`premise`, `assumption`), the calibration count and
+rank, and the coverage bound where the premise supports one. Calibration observations must not be
+among those the law was fitted on (`FitDeclaration`): an overlap, or one that cannot be decided,
+is refused. The standing is `not_measured` unless a coverage record exists at the interval's
+coordinate. `export()` writes the artifact and `consume_conformal_interval_artifact` recalibrates
+from it.
+
+`PredictiveAssessment.scope()` states which laws, population, horizon, quantity and scores an
+assessment is evidence about. `attest(predictor, law_identity, target, score=...)` checks a use
+against it, and a consumed assessment is unbound until `bind_scope(digest)` is given the digest the
+producer retained. An assessment offered to an interval is attested about the law and never
+changes the interval's standing.
 
 ## Graph posteriors over ADMGs
 

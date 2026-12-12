@@ -107,6 +107,15 @@ ALLOWLIST: dict[str, str] = {
     "antecedent.missing.ImputationSpec:seed": "declared imputation seed",
     "antecedent.missing.MissingPolicy.multiple_imputation:seed": "declared imputation seed",
     "antecedent.nonlinear_mediation.MediationBootstrap:seed": "declared bootstrap seed",
+    "antecedent.observation_query.AggregateSampling:seed": (
+        "declared draw stream of interval evidence, in the request and replayed from it"
+    ),
+    "antecedent.nowcast.ReconciliationPlan:seed": (
+        "declared stream of the reconciled base draws, in the plan identity"
+    ),
+    "antecedent.nowcast.NowcastResult.draws:seed": (
+        "declared draw stream of the predictive law, which names it in the draw alignment"
+    ),
     "antecedent.mnar_sensitivity.mnar_ate_sensitivity:seed": "declared bootstrap seed of the sampling interval",
     "antecedent.provider_callbacks.CallbackContext:stream_seed": "stream handed to a callback",
     "antecedent.provider_callbacks.Request:seed": "declared seed of a callback request",

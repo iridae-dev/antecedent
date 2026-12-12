@@ -13,15 +13,16 @@
 
 use antecedent::analysis::evidence_ledger::SourceId;
 use antecedent::analysis::predictive_assessment::{
-    AssessmentIdentity, DependenceDeclaration, EnsembleCrpsForm, FiniteTruth, FitDeclaration,
-    ForecastLaw, Horizon, LawSource, ObservationKey, Outcome, OverlapPolicy, OverlapStatus,
-    PredictiveAssessmentConsumeLimits, PredictiveAssessmentRefusal, PredictiveAssessmentReport,
-    PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws, PreparedPredictiveAssessment,
-    ProviderIdentity, ProviderTrustLabel, RealizedObservations, ScoreIntervalQuery,
-    ScoreIntervalRequest, ScoreKind, ValidationDesign, consume_predictive_assessment_artifact,
-    distribution_drift, exact_expected_score, fit_declaration_from_ledger,
-    observation_keys_from_ledger,
+    AssessmentIdentity, AssessmentUse, DependenceDeclaration, EnsembleCrpsForm, FiniteTruth,
+    FitDeclaration, ForecastLaw, Horizon, LawSource, ObservationKey, Outcome, OverlapPolicy,
+    OverlapStatus, PredictiveAssessmentConsumeLimits, PredictiveAssessmentRefusal,
+    PredictiveAssessmentReport, PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws,
+    PredictorScope, PreparedPredictiveAssessment, ProviderIdentity, ProviderTrustLabel,
+    RealizedObservations, ScoreIntervalQuery, ScoreIntervalRequest, ScoreKind, ValidationDesign,
+    consume_predictive_assessment_artifact, distribution_drift, exact_expected_score,
+    fit_declaration_from_ledger, observation_keys_from_ledger,
 };
+use antecedent::scientific::SemanticDigest;
 use antecedent::validate::predictive_assessment::score_case;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -65,7 +66,7 @@ fn contract_refusal(
 // Declarations.
 // ---------------------------------------------------------------------------
 
-fn unhex32(value: &str) -> Option<[u8; 32]> {
+pub(crate) fn unhex32(value: &str) -> Option<[u8; 32]> {
     let bytes = value.as_bytes();
     if bytes.len() != 64 {
         return None;
@@ -91,7 +92,7 @@ fn key_of(value: &Json) -> PyResult<ObservationKey> {
         .ok_or_else(|| crate::value_err("an observation key is 64 hexadecimal characters"))
 }
 
-fn keys(map: &Map<String, Json>, name: &str) -> PyResult<Vec<ObservationKey>> {
+pub(crate) fn keys(map: &Map<String, Json>, name: &str) -> PyResult<Vec<ObservationKey>> {
     list(map, name)?.iter().map(key_of).collect()
 }
 
@@ -116,7 +117,7 @@ fn u32s(map: &Map<String, Json>, name: &str) -> PyResult<Vec<u32>> {
         .collect()
 }
 
-fn parse_target(value: &Json) -> PyResult<PredictiveTarget> {
+pub(crate) fn parse_target(value: &Json) -> PyResult<PredictiveTarget> {
     let map = object(value, "predictive target")?;
     let horizon = match present(map, "horizon_steps") {
         None => Horizon::Contemporaneous,
@@ -135,7 +136,7 @@ fn parse_target(value: &Json) -> PyResult<PredictiveTarget> {
     ))
 }
 
-fn parse_law(value: &Json) -> PyResult<ForecastLaw> {
+pub(crate) fn parse_law(value: &Json) -> PyResult<ForecastLaw> {
     let map = object(value, "predictive law")?;
     let dimension = |map: &Map<String, Json>| -> PyResult<usize> {
         usize::try_from(unsigned(map, "dimension")?)
@@ -210,7 +211,7 @@ fn parse_outcomes(value: &Json) -> PyResult<Vec<Outcome>> {
     }
 }
 
-fn parse_source(value: &Json) -> PyResult<LawSource> {
+pub(crate) fn parse_source(value: &Json) -> PyResult<LawSource> {
     let map = object(value, "law source")?;
     Ok(match text(map, "class")?.as_str() {
         "native" => LawSource::Native { model: text(map, "model")? },
@@ -242,7 +243,7 @@ fn parse_source(value: &Json) -> PyResult<LawSource> {
     })
 }
 
-fn parse_fit(value: &Json) -> PyResult<FitDeclaration> {
+pub(crate) fn parse_fit(value: &Json) -> PyResult<FitDeclaration> {
     parse_fit_at(value, false)
 }
 
@@ -414,7 +415,7 @@ fn identity_json(identity: &AssessmentIdentity) -> Json {
     })
 }
 
-fn target_json(target: &PredictiveTarget) -> Json {
+pub(crate) fn target_json(target: &PredictiveTarget) -> Json {
     json!({
         "quantity": target.quantity,
         "horizon_steps": match target.horizon {
@@ -553,7 +554,7 @@ fn report_json(report: &PredictiveAssessmentReport) -> Json {
 /// A sealed predictive assessment: the report, its identity and its artifact.
 #[pyclass(name = "PredictiveAssessmentHandle", skip_from_py_object)]
 pub(crate) struct PredictiveAssessmentHandle {
-    inner: PreparedPredictiveAssessment,
+    pub(crate) inner: PreparedPredictiveAssessment,
 }
 
 #[pymethods]
@@ -566,6 +567,26 @@ impl PredictiveAssessmentHandle {
     /// The identity digests as JSON.
     fn identity_json(&self) -> String {
         identity_json(self.inner.identity()).to_string()
+    }
+
+    /// The scope of the assessment (what it is evidence about) as JSON.
+    fn scope_json(&self) -> String {
+        let scope = self.inner.scope();
+        json!({
+            "assessment": scope.assessment_digest(),
+            "digest": scope.digest(),
+            "bound": scope.is_bound(),
+            "predictors": scope.predictors().iter().map(scope_predictor_json).collect::<Vec<_>>(),
+        })
+        .to_string()
+    }
+
+    /// Bind an assessment consumed from an artifact to the scope digest the consumer retained.
+    fn bind_scope(&self, retained_digest: &str) -> Refused<PredictiveAssessmentHandle> {
+        match self.inner.clone().bind_scope(retained_digest) {
+            Ok(inner) => (Some(PredictiveAssessmentHandle { inner }), None),
+            Err(refusal) => (None, Some(refusal_json(&refusal))),
+        }
     }
 
     /// Write the `predictive_assessment_v1` artifact.
@@ -905,7 +926,43 @@ impl From<&antecedent::RetainedPredictiveReplicates> for PredictiveReplicateLaws
     }
 }
 
+fn scope_predictor_json(scope: &PredictorScope) -> Json {
+    json!({
+        "predictor": scope.predictor,
+        "law_identity": scope.law_identity.as_ref().map(SemanticDigest::to_hex),
+        "target": target_json(&scope.target),
+        "scores": scope.scores.iter().map(|score| score.name()).collect::<Vec<_>>(),
+        "dependence": scope.dependence,
+    })
+}
+
+/// The scope of predictor `predictor` when the use named by `law_identity` (hexadecimal),
+/// `target_json` and, optionally, `score` lies inside what the assessment is evidence about.
+#[pyfunction]
+#[pyo3(signature = (handle, predictor, law_identity, target_json, score=None))]
+fn predictive_assessment_attest(
+    handle: PyRef<'_, PredictiveAssessmentHandle>,
+    predictor: &str,
+    law_identity: &str,
+    target_json: &str,
+    score: Option<&str>,
+) -> PyResult<Refused<String>> {
+    crate::catch_ffi(|| {
+        let identity = unhex32(law_identity)
+            .map(SemanticDigest::from_bytes)
+            .ok_or_else(|| crate::value_err("a law identity is 64 hexadecimal characters"))?;
+        let target = parse_target(&parse(target_json, "predictive target")?)?;
+        let score = score.map(parse_score).transpose()?;
+        let claim = AssessmentUse { law_identity: &identity, target: &target, score };
+        Ok(match handle.inner.attest(predictor, &claim) {
+            Ok(scope) => (Some(scope_predictor_json(scope).to_string()), None),
+            Err(refusal) => (None, Some(refusal_json(&refusal))),
+        })
+    })
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(predictive_assessment_attest, module)?)?;
     module.add_class::<PredictiveAssessmentHandle>()?;
     module.add_class::<PredictiveReplicateLaws>()?;
     module.add_function(wrap_pyfunction!(predictive_assessment_assess, module)?)?;

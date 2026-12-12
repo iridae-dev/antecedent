@@ -139,7 +139,14 @@ signal inverted through its measurement model, posteriors after new evidence and
 required to reach a level (exact given a declared model, never an interval); continuous evidence
 on a linear-Gaussian model by Schur-complement conditioning, observation after an intervention,
 and parameter uncertainty as aligned posterior draws (a labelled spread, an interval only inside a
-measured coverage record).
+measured coverage record); aggregate and interval evidence (a sum, mean or weighted combination of
+variables recorded at a value or within an interval) gives the conditional joint law with its own
+identity.
+
+``nowcast`` declares a mixed-frequency state-space nowcast (parameters declared, never estimated),
+series observed through window aggregates with a ragged edge, the predictive law of declared
+targets with its identity, and optional probabilistic reconciliation over a declared aggregation
+structure, with a replayable artifact.
 
 ``predictive_assessment`` scores predictive laws against realized observations under a declared
 validation design: proper scores, paired differences with declared dependence, labelled
@@ -455,6 +462,8 @@ _LAZY_MODULES: tuple[str, ...] = (
     "composition",
     "composition_bundle",
     "composition_verification",
+    "conformal_interval",
+    "provider_composition",
     "counterfactual_id",
     "cross_world",
     "cross_world_execution",
@@ -501,6 +510,7 @@ _LAZY_MODULES: tuple[str, ...] = (
     "msm_sensitivity",
     "multi_level_treatment",
     "nonlinear_mediation",
+    "nowcast",
     "nuisance_scores",
     "external_learners",
     "forecasting",
@@ -610,10 +620,13 @@ if _TYPE_CHECKING:
     from . import msm_sensitivity as msm_sensitivity
     from . import multi_level_treatment as multi_level_treatment
     from . import nonlinear_mediation as nonlinear_mediation
+    from . import nowcast as nowcast
     from . import nuisance_scores as nuisance_scores
     from . import observation_query as observation_query
     from . import observational_policy as observational_policy
     from . import observational_survival as observational_survival
+    from . import conformal_interval as conformal_interval
+    from . import provider_composition as provider_composition
     from . import predictive_assessment as predictive_assessment
     from . import preflight as preflight
     from . import program_claims as program_claims

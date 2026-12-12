@@ -22,6 +22,7 @@ use antecedent::contract::{
     ExternalRefusal, InferenceBasis, MeasuredIndicator, ObservationOperation, ObservedSlot,
     SlotProvenance, SlotValue, calibration_refusal, interval_refusal,
 };
+use antecedent::io::observation_query_artifact::{ConditionalLawWire, DrawEvidenceWire};
 use antecedent::scientific::{MeasurementKind, RepresentationVersion};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
@@ -33,6 +34,7 @@ use crate::measurement_model_api::{
 use crate::mechanism_composition_api::PreparedCompositionHandle;
 use crate::transport_common::execution_context;
 
+mod aggregate;
 mod compiled;
 type Refused<T> = (Option<T>, Option<String>);
 type Claimed = (String, Py<PyBytes>);
@@ -50,7 +52,7 @@ fn one_refusal(refusal: &ExternalRefusal) -> Json {
     })
 }
 
-fn refusals_json(code: &str, refusals: &[ExternalRefusal]) -> String {
+pub(crate) fn refusals_json(code: &str, refusals: &[ExternalRefusal]) -> String {
     let all: Vec<Json> = refusals.iter().map(one_refusal).collect();
     let mut first = all.first().cloned().unwrap_or_else(|| {
         json!({
@@ -74,6 +76,55 @@ fn refused<T>(refusal: &ObservationQueryRefusal) -> Refused<T> {
 
 fn bits_levels(values: &[(String, u64)]) -> Json {
     Json::Array(values.iter().map(|(l, p)| json!([l, f64::from_bits(*p)])).collect())
+}
+
+fn floats(bits: &[u64]) -> Vec<f64> {
+    bits.iter().map(|b| f64::from_bits(*b)).collect()
+}
+
+/// A flat row-major block as rows of `width`.
+fn rows_of(bits: &[u64], width: usize) -> Vec<Vec<f64>> {
+    floats(bits).chunks(width.max(1)).map(<[f64]>::to_vec).collect()
+}
+
+fn conditional_law_json(law: &ConditionalLawWire, width: usize) -> Json {
+    match law {
+        ConditionalLawWire::Gaussian { mean_bits, covariance_bits } => json!({
+            "kind": "gaussian",
+            "mean": floats(mean_bits),
+            "covariance": rows_of(covariance_bits, width),
+        }),
+        ConditionalLawWire::Draws {
+            draws,
+            values_bits,
+            weights_bits,
+            alignment_digest,
+            effective_sample_size_bits,
+            evidence,
+            means_bits,
+            standard_errors_bits,
+        } => json!({
+            "kind": "draws",
+            "draws": draws,
+            "values": rows_of(values_bits, width),
+            "weights": floats(weights_bits),
+            "alignment_digest": alignment_digest,
+            "effective_sample_size": f64::from_bits(*effective_sample_size_bits),
+            "evidence": match evidence {
+                DrawEvidenceWire::Probability { estimate_bits, standard_error_bits } => json!({
+                    "kind": "probability",
+                    "estimate": f64::from_bits(*estimate_bits),
+                    "standard_error": f64::from_bits(*standard_error_bits),
+                }),
+                DrawEvidenceWire::LogMarginalLikelihood { estimate_bits } => json!({
+                    "kind": "log_marginal_likelihood",
+                    "estimate": f64::from_bits(*estimate_bits),
+                }),
+            },
+            "means": floats(means_bits),
+            "standard_errors": floats(standard_errors_bits),
+        }),
+    }
 }
 
 fn result_json(result: &ObservationResultWire, query: Option<&ObservationQueryWire>) -> Json {
@@ -134,6 +185,34 @@ fn result_json(result: &ObservationResultWire, query: Option<&ObservationQueryWi
                 "kind": "gaussian_conditional", "operation": operation,
                 "mean": f64::from_bits(*mean_bits), "variance": f64::from_bits(*variance_bits),
                 "evidence_log_density": density, "evidence_log_density_status": density_status,
+            })
+        }
+        ObservationResultWire::ConditionalLaw {
+            operation,
+            variables,
+            base_law_identity,
+            law_identity,
+            exact,
+            law,
+        } => {
+            let outcome = match query {
+                Some(ObservationQueryWire::GaussianAggregateOutcome { outcome, .. }) => {
+                    Some(outcome.clone())
+                }
+                _ => None,
+            };
+            json!({
+                "kind": "conditional_law",
+                "operation": operation,
+                "outcome": outcome,
+                "variables": variables,
+                "base_law_identity": base_law_identity,
+                "law_identity": law_identity,
+                "exact": exact.as_ref().map(|e| json!({
+                    "rank": e.rank,
+                    "log_evidence_density": f64::from_bits(e.log_evidence_density_bits),
+                })),
+                "law": conditional_law_json(law, variables.len()),
             })
         }
         ObservationResultWire::ParameterDraws {
@@ -752,7 +831,7 @@ fn observation_query_consume(
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, None, cancel);
         let consumed = consume_observation_query_artifact(&bytes, expected.as_deref(), &ctx);
-        let query = if matches!(&consumed, Ok(value) if matches!(&value.result, ObservationResultWire::RequiredBayesFactor { .. } | ObservationResultWire::RequiredObservations { .. }))
+        let query = if matches!(&consumed, Ok(value) if matches!(&value.result, ObservationResultWire::RequiredBayesFactor { .. } | ObservationResultWire::RequiredObservations { .. } | ObservationResultWire::ConditionalLaw { .. }))
         {
             Some(
                 antecedent::io::observation_query_artifact::ObservationQueryArtifactWire::decode(
@@ -918,5 +997,8 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(observation_query_unsupported, module)?)?;
     module.add_function(wrap_pyfunction!(observation_query_consume, module)?)?;
     module.add_function(wrap_pyfunction!(draws_spread, module)?)?;
+    module
+        .add_function(wrap_pyfunction!(aggregate::observation_query_observe_aggregates, module)?)?;
+    module.add_function(wrap_pyfunction!(aggregate::observation_query_conditional_cdf, module)?)?;
     Ok(())
 }

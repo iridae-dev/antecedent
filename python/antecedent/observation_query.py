@@ -61,6 +61,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+import numpy as np
+
 from . import _deprecation, _native, _retained
 from ._artifact_protocol import (
     ExportedArtifact,
@@ -78,13 +80,20 @@ from ._scientific import ScientificResult
 from ._validate import listed_choice as _choice
 from ._validate import name as _name
 from .errors import CausalTypeError, CausalValueError
-from .execution import Execution, resolve_execution
+from .execution import Execution, native_controls, resolve_execution
 
 __all__ = [
+    "Aggregate",
+    "AggregateInterval",
+    "AggregateSampling",
+    "AggregateValue",
     "Assigned",
+    "ConditionalLaw",
     "ConsumedObservationClaim",
     "CountData",
     "CountFittedObservation",
+    "DrawEvidence",
+    "ExactConditioning",
     "GaussianConditional",
     "Hypothetical",
     "Measured",
@@ -98,6 +107,7 @@ __all__ = [
     "RegressionData",
     "ThresholdRow",
     "condition_on",
+    "condition_on_aggregates",
     "condition_on_values",
     "condition_versus_intervene",
     "conjugate_posterior",
@@ -435,6 +445,13 @@ class ObservationClaim(ScientificResult):
             evidence_log_density=None if density is None else float(density),
             evidence_log_density_status=str(r["evidence_log_density_status"]),
         )
+
+    @property
+    def conditional_law(self) -> ConditionalLaw | None:
+        """The conditional joint law of an aggregate-evidence claim, with its identity."""
+        if self.kind != "conditional_law":
+            return None
+        return _conditional_law(self._result, self._artifact_bytes)
 
     @property
     def parameter_draws(self) -> ParameterDraws | None:
@@ -782,6 +799,305 @@ def condition_on_values(
     return _claim(
         _native.observation_query_observe(
             _handle(composition), _dumps(wire), cancel=_cancel(execution)
+        )
+    )
+
+
+# ------------------------------------------------------------ aggregate and interval evidence
+
+
+@dataclass(frozen=True, slots=True)
+class Aggregate:
+    """A named linear combination of model variables: ``sum_j weight_j * variable_j``.
+
+    A sum, a mean and a single variable are all of this form; the periods are the variables the
+    caller names, in the order it names them. Build one with :meth:`sum`, :meth:`mean`,
+    :meth:`of_variable` or directly from ``terms`` (variable to non-zero weight).
+    """
+
+    name: str
+    terms: Mapping[str, float]
+
+    @classmethod
+    def sum(cls, name: str, variables: Sequence[str]) -> Aggregate:
+        """The sum of ``variables`` under ``name``."""
+        return cls(name, {v: 1.0 for v in variables})
+
+    @classmethod
+    def mean(cls, name: str, variables: Sequence[str]) -> Aggregate:
+        """The mean of ``variables`` under ``name``: every weight is ``1 / len(variables)``."""
+        weight = 1.0 / max(len(variables), 1)
+        return cls(name, {v: weight for v in variables})
+
+    @classmethod
+    def of_variable(cls, variable: str) -> Aggregate:
+        """The single variable ``variable``, named by it."""
+        return cls(variable, {variable: 1.0})
+
+    def _wire(self, kind: str) -> dict[str, Any]:
+        if not isinstance(self.terms, Mapping):
+            raise CausalTypeError("an aggregate's terms must map variable to weight")
+        return {
+            "kind": kind,
+            "name": _name(self.name, "aggregate name"),
+            "terms": [
+                [_name(v, "aggregate variable"), _number(w, "aggregate weight")]
+                for v, w in self.terms.items()
+            ],
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class AggregateValue:
+    """Evidence that ``aggregate`` was recorded at ``value``.
+
+    ``noise_variance`` is the variance of the recording error: ``None`` states an exact
+    recording (the law is then conditioned exactly), a positive variance a noisy one.
+    """
+
+    aggregate: Aggregate
+    value: float
+    noise_variance: float | None = None
+
+    def to_wire(self) -> dict[str, Any]:
+        wire = self.aggregate._wire("value")
+        wire["value"] = _number(self.value, "aggregate value")
+        wire["noise_variance"] = (
+            None
+            if self.noise_variance is None
+            else _number(self.noise_variance, "noise_variance")
+        )
+        return wire
+
+
+@dataclass(frozen=True, slots=True)
+class AggregateInterval:
+    """Evidence that ``aggregate`` lies in ``[lower, upper]``; ``None`` leaves a side open.
+
+    Interval evidence is applied to draws, so the request must also give ``sampling``.
+    """
+
+    aggregate: Aggregate
+    lower: float | None = None
+    upper: float | None = None
+
+    def to_wire(self) -> dict[str, Any]:
+        def bound(value: float | None, what: str) -> float | None:
+            if value is None or (isinstance(value, float) and math.isinf(value)):
+                return None
+            return _number(value, what)
+
+        wire = self.aggregate._wire("interval")
+        wire["lower"] = bound(self.lower, "lower")
+        wire["upper"] = bound(self.upper, "upper")
+        return wire
+
+
+@dataclass(frozen=True, slots=True)
+class AggregateSampling:
+    """The draws interval evidence is applied to: how many, and the seed of their stream.
+
+    Neither enters the identity of the conditional law.
+    """
+
+    draws: int
+    seed: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class ExactConditioning:
+    """The exact step of a Gaussian conditional law: rank and evidence log density."""
+
+    rank: int
+    log_evidence_density: float
+
+
+@dataclass(frozen=True, slots=True)
+class DrawEvidence:
+    """What the last evidence weight of a sampled law estimates.
+
+    ``kind`` is ``probability`` (interval evidence: the weighted fraction of draws satisfying
+    it, with its binomial ``standard_error``) or ``log_marginal_likelihood`` (value evidence with
+    declared noise; no standard error).
+    """
+
+    kind: str
+    estimate: float
+    standard_error: float | None = None
+
+
+@dataclass(frozen=True, slots=True, eq=False)
+class ConditionalLaw:
+    """The conditional joint law of every variable of a claim, with its own identity.
+
+    ``form`` is ``gaussian`` (exact values: :attr:`mean` and :attr:`covariance` are declared by
+    the model and :meth:`cdf` answers) or ``draws`` (interval evidence: weighted draws in
+    :attr:`values` and :attr:`weights`; every statement from them is empirical with its Monte
+    Carlo standard error, and :meth:`cdf` is refused because a draw set declares none).
+    ``identity`` derives from the conditioned law and the evidence, not from the draw count or the
+    seed. Rows of :attr:`values` are one joint realization under :attr:`alignment_digest` only.
+    """
+
+    identity: str
+    base_identity: str
+    variables: tuple[str, ...]
+    outcome: str | None
+    form: str
+    exact: ExactConditioning | None
+    mean: np.ndarray | None
+    covariance: np.ndarray | None
+    values: np.ndarray | None
+    weights: np.ndarray | None
+    alignment_digest: str | None
+    effective_sample_size: float | None
+    evidence: DrawEvidence | None
+    empirical_means: np.ndarray | None
+    standard_errors: np.ndarray | None
+    _artifact_bytes: bytes = field(repr=False, default=b"")
+
+    @property
+    def draws(self) -> int:
+        """Number of draws of a draw-set law (``0`` for a Gaussian law)."""
+        return 0 if self.values is None else int(self.values.shape[0])
+
+    def _index(self, variable: str) -> int:
+        try:
+            return self.variables.index(variable)
+        except ValueError:
+            raise CausalValueError(f"the law has no variable `{variable}`") from None
+
+    def moments(self, variable: str | None = None) -> tuple[float, float]:
+        """``(mean, variance)`` of one variable (default: the outcome).
+
+        Declared for a Gaussian law; the weighted draws' estimates for a draw set.
+        """
+        name = variable if variable is not None else self.outcome
+        if name is None:
+            raise CausalValueError("name the variable: the law records no outcome")
+        index = self._index(name)
+        if self.mean is not None and self.covariance is not None:
+            return float(self.mean[index]), float(self.covariance[index, index])
+        assert self.values is not None and self.weights is not None
+        column = self.values[:, index]
+        mean = float(np.dot(self.weights, column))
+        return mean, float(np.dot(self.weights, (column - mean) ** 2))
+
+    def empirical_mean(self, variable: str) -> tuple[float, float]:
+        """``(estimate, Monte Carlo standard error)`` of one variable of a draw-set law."""
+        index = self._index(variable)
+        if self.empirical_means is None or self.standard_errors is None:
+            raise CausalValueError("the law is declared Gaussian: read its mean directly")
+        return float(self.empirical_means[index]), float(self.standard_errors[index])
+
+    def cdf(self, variable: str, t: float) -> float:
+        """``P(variable <= t)`` of a Gaussian conditional law.
+
+        Raises:
+            CausalUnsupportedError: a draw-set law declares no CDF.
+        """
+        self._index(variable)
+        return float(
+            _unwrap(
+                _native.observation_query_conditional_cdf(
+                    self._artifact_bytes, variable, _number(t, "t")
+                )
+            )
+        )
+
+
+def _conditional_law(result: Mapping[str, Any], artifact: bytes) -> ConditionalLaw:
+    wire = result["law"]
+    variables = tuple(str(v) for v in result["variables"])
+    exact = result.get("exact")
+    gaussian = wire["kind"] == "gaussian"
+    evidence = None if gaussian else wire["evidence"]
+
+    def array(key: str) -> np.ndarray | None:
+        if gaussian and key not in ("mean", "covariance"):
+            return None
+        if not gaussian and key in ("mean", "covariance"):
+            return None
+        out = np.array(wire[key], dtype=np.float64)
+        out.setflags(write=False)
+        return out
+
+    return ConditionalLaw(
+        identity=str(result["law_identity"]),
+        base_identity=str(result["base_law_identity"]),
+        variables=variables,
+        outcome=result.get("outcome"),
+        form=str(wire["kind"]),
+        exact=None
+        if exact is None
+        else ExactConditioning(int(exact["rank"]), float(exact["log_evidence_density"])),
+        mean=array("mean"),
+        covariance=array("covariance"),
+        values=array("values"),
+        weights=array("weights"),
+        alignment_digest=None if gaussian else str(wire["alignment_digest"]),
+        effective_sample_size=None if gaussian else float(wire["effective_sample_size"]),
+        evidence=None
+        if evidence is None
+        else DrawEvidence(
+            kind=str(evidence["kind"]),
+            estimate=float(evidence["estimate"]),
+            standard_error=evidence.get("standard_error"),
+        ),
+        empirical_means=array("means"),
+        standard_errors=array("standard_errors"),
+        _artifact_bytes=artifact,
+    )
+
+
+def condition_on_aggregates(
+    composition: Any,
+    outcome: str,
+    evidence: Sequence[AggregateValue | AggregateInterval] = (),
+    *,
+    observed: Mapping[str, float] | None = None,
+    interventions: Mapping[str, float] | None = None,
+    sampling: AggregateSampling | None = None,
+    execution: Execution | None = None,
+) -> ObservationClaim:
+    """The conditional joint law of a linear-Gaussian composition given aggregate evidence.
+
+    ``evidence`` holds :class:`AggregateValue` (a sum, mean or weighted combination recorded at a
+    value, exactly or with a noise variance) and :class:`AggregateInterval` items; ``observed``
+    holds single variables recorded exactly and ``interventions`` those set by ``do(...)``.
+    Exact values give a Gaussian law on the declared-model basis. Interval evidence needs
+    ``sampling`` and gives weighted draws: every statement from them is empirical, with its Monte
+    Carlo standard error. The claim's :attr:`ObservationClaim.conditional_law` carries the law and
+    its identity; the claim is a replayable artifact
+    (:func:`consume_observation_query_artifact`).
+
+    Raises:
+        ObservationQueryRefusal: a finite composition; blank, duplicate, unknown or inconsistent
+            evidence; an empty interval; interval evidence without ``sampling``; evidence of
+            probability zero or no draw satisfying it; inadmissible work or memory.
+    """
+    items = []
+    for item in evidence:
+        if not isinstance(item, (AggregateValue, AggregateInterval)):
+            raise CausalTypeError("evidence must hold AggregateValue and AggregateInterval items")
+        items.append(item.to_wire())
+    if sampling is not None and not isinstance(sampling, AggregateSampling):
+        raise CausalTypeError("sampling must be an AggregateSampling")
+    wire = {
+        "outcome": _name(outcome, "outcome"),
+        "interventions": _real_assignment(interventions, "interventions"),
+        "observed": _real_assignment(observed, "observed"),
+        "aggregates": items,
+        "sampling": None
+        if sampling is None
+        else {"draws": _count(sampling.draws, "draws"), "seed": _count(sampling.seed, "seed")},
+    }
+    policy = resolve_execution(execution)
+    return _claim(
+        policy._call(
+            _native.observation_query_observe_aggregates,
+            _handle(composition),
+            _dumps(wire),
+            **native_controls(policy, cancel="cancel", memory="memory_limit_bytes"),
         )
     )
 

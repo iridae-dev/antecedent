@@ -298,6 +298,7 @@ def inspect_artifact(value: Any) -> ArtifactInspection:
         (b"ANTE-JOINT-SCENARIOS-1", "joint_scenarios_v1", 1),
         (b"ANTE-COMPILED-ROBUST-1", "compiled_robust_decision_v1", 1),
         (b"ANTECEDENT-LATENT-SOFT-INTERVENTION-1", "latent_soft_intervention_forecast_v1", 1),
+        (b"ANTNOWCAST1", "nowcast_v1", 1),
     ):
         if data.startswith(magic):
             return ArtifactInspection(
@@ -564,11 +565,13 @@ _CONSUMERS: dict[str, tuple[str, str]] = {
     "decision_reliability_v1": ("decision_reliability", "consume_decision_reliability_artifact"),
     "evidence_ledger_v1": ("evidence_ledger", "consume_evidence_ledger_artifact"),
     "interface_contract_v1": ("interface_contract", "consume_interface_contract_artifact"),
+    "conformal_interval_v1": ("conformal_interval", "consume_conformal_interval_artifact"),
     "joint_law_propagation_v1": ("joint_law_propagation", "consume_joint_law_propagation_artifact"),
     "measurement_model_v1": ("measurement_models", "consume_measurement_model_artifact"),
     "mechanism_composition_v1": ("mechanism_composition", "consume_mechanism_composition_artifact"),
     "mechanism_revision_v1": ("mechanism_revision", "consume_mechanism_revision_artifact"),
     "observation_query_v1": ("observation_query", "consume_observation_query_artifact"),
+    "nowcast_v1": ("nowcast", "consume_nowcast_artifact"),
     "predictive_assessment_v1": ("predictive_assessment", "consume_predictive_assessment_artifact"),
     "scientific_bridge_exact_image_v1": ("scientific_bridge", "consume_bridge_image"),
     "scientific_bridge_v1": ("scientific_bridge", "consume_scientific_bridge_artifact"),

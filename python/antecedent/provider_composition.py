@@ -1,0 +1,414 @@
+"""A verified provider law placed in a composed model.
+
+:func:`~antecedent.provider_law.verify_provider_law` checks a provider's conditional law against
+its own declaration. This module places such a law beside declared linear-Gaussian mechanisms in
+one model that is sampled, intervened on and queried through the library's compiled path::
+
+    from antecedent import mechanism_composition as mc
+    from antecedent import provider_composition as pc
+
+    prepared = pc.compose_with_provider_laws(
+        [x_mechanism],                      # a mechanism_composition.Mechanism
+        [pc.ProviderLawPlacement(declaration, law)],
+        target_population_id="pop",
+        edges=[("X", "Y")],
+        admit_declared_mechanisms=True,
+    )
+    prepared.sample({"X": 2.0}, n_rows=1000)
+    prepared.interventional_mean("Y", {"X": 2.0}, n_rows=20_000)   # mean with standard error
+
+What is decided here, and what is not:
+
+* **Exact-request verification only.** A law runs only when it was verified by a library run, and
+  only for the provider object, version, snapshot and request the composition names
+  (``expected_identity``, defaulting to the identity the law was verified at). A law verified for
+  another identity or quantity is refused.
+* **Declared operations only.** :meth:`~PreparedProviderComposition.conditional` calls only the
+  operations the declaration lists. An undeclared one is refused by name; nothing is built from
+  the draws or from another operation.
+* **Regions.** A parent value outside the declared parent domain, and a produced or observed
+  value outside the declared output support, are refused before evaluation.
+* **Counterfactuals** need the declared disturbance coupling and the operations it needs.
+* **What an executed law is not.** It exposes no parameters, so a declared parameter law, a joint
+  or cross-parameter dependence, shared latent causes and an interval are refused rather than
+  ignored. :meth:`~PreparedProviderComposition.interval` always raises
+  ``uncertainty_representation_insufficient``; estimate a contrast by Monte Carlo with
+  :meth:`~PreparedProviderComposition.interventional_mean` and its standard error.
+* **Identity.** :attr:`~PreparedProviderComposition.plan_identity` follows the declaration and
+  receipt digests of every law and the plan; :attr:`~PreparedProviderComposition.identity` also
+  follows the numbers of every linear mechanism. Draws never enter an identity.
+
+Every result carries the provider origins (identity, digests, trust, what one draw means and the
+declared operations): a result that ran a provider law is not native to this library.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+from . import _native
+from ._freeze import thaw
+from ._refusal import raise_refusal
+from ._scientific import ScientificResult
+from ._validate import count as _count
+from ._validate import finite_number as _number
+from ._validate import name as _name
+from .errors import CausalTypeError
+from .execution import Execution, native_controls, resolve_execution
+from .mechanism_composition import (
+    Admission,
+    Dependence,
+    Mechanism,
+    MechanismCompositionRefusal,
+    MeanContrast,
+    MechanismDeclaration,
+)
+from .provider_law import ProviderIdentity, VerifiedProviderLaw
+
+__all__ = [
+    "PreparedProviderComposition",
+    "ProviderLawOrigin",
+    "ProviderLawPlacement",
+    "ProviderMonteCarloMean",
+    "compose_with_provider_laws",
+]
+
+OPERATIONS = ("mean", "cdf", "quantile", "log_probability")
+
+
+def _dumps(value: object) -> str:
+    return json.dumps(thaw(value), allow_nan=False, separators=(",", ":"))
+
+
+def _unwrap(pair: tuple[Any, str | None]) -> Any:
+    value, refusal = pair
+    raise_refusal(refusal, MechanismCompositionRefusal)
+    return value
+
+
+def _pairs(values: Mapping[str, float] | None, what: str) -> dict[str, Any]:
+    return {
+        "interventions": [
+            [_name(name, what), _number(value, f"{what} value")]
+            for name, value in (values or {}).items()
+        ]
+    }
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderLawPlacement:
+    """A verified provider law placed as the mechanism of one variable.
+
+    ``declaration`` names the quantity the law produces and the quantities it consumes, in
+    semantic coordinates; its origin, artifact and evidence identities are overwritten from the
+    law (the artifact is the declaration digest and the evidence is the receipt digest).
+    ``expected_identity`` is the provider object, version, snapshot and exact request the
+    composition is made for; it defaults to the identity the law was verified at.
+    """
+
+    declaration: MechanismDeclaration
+    law: VerifiedProviderLaw
+    expected_identity: ProviderIdentity | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderLawOrigin:
+    """What a result says about one provider law it ran."""
+
+    variable: str
+    identity: ProviderIdentity
+    declaration_digest: str
+    receipt_digest: str
+    trust: str
+    meaning: str
+    operations: tuple[str, ...]
+
+
+def _origin(wire: Mapping[str, Any]) -> ProviderLawOrigin:
+    identity = wire["identity"]
+    return ProviderLawOrigin(
+        variable=str(wire["variable"]),
+        identity=ProviderIdentity(
+            identity["provider_id"],
+            identity["object_id"],
+            identity["version_id"],
+            identity["snapshot_id"],
+            identity["request_id"],
+        ),
+        declaration_digest=str(wire["declaration_digest"]),
+        receipt_digest=str(wire["receipt_digest"]),
+        trust=str(wire["trust"]),
+        meaning=str(wire["meaning"]),
+        operations=tuple(str(op) for op in wire["operations"]),
+    )
+
+
+@dataclass(repr=False, frozen=True, slots=True)
+class ProviderMonteCarloMean(ScientificResult):
+    """An interventional mean estimated by drawing through the composed model.
+
+    ``standard_error`` is the Monte Carlo standard error of ``mean`` over ``draws``.
+    ``providers`` lists every provider law the draws ran through.
+    """
+
+    mean: float
+    standard_error: float
+    draws: int
+    providers: tuple[ProviderLawOrigin, ...]
+    plan_identity: str
+
+
+class PreparedProviderComposition:
+    """A composition of linear-Gaussian mechanisms and verified provider laws that compiled."""
+
+    __slots__ = ("_handle",)
+
+    def __init__(self, handle: Any) -> None:
+        self._handle = handle
+
+    def __repr__(self) -> str:
+        return f"PreparedProviderComposition(identity={self.identity[:12]}...)"
+
+    @property
+    def plan_identity(self) -> str:
+        """Canonical identity of the plan, including every declaration and receipt digest."""
+        return str(self._handle.plan_identity())
+
+    @property
+    def identity(self) -> str:
+        """Identity of the whole composition, including the numbers of every linear mechanism."""
+        return str(self._handle.identity())
+
+    @property
+    def variables(self) -> tuple[str, ...]:
+        """The variables of the model, in canonical order."""
+        return tuple(self._handle.variables())
+
+    @property
+    def provider_variables(self) -> tuple[str, ...]:
+        """The variables produced by a provider law."""
+        return tuple(self._handle.provider_variables())
+
+    @property
+    def provider_origins(self) -> tuple[ProviderLawOrigin, ...]:
+        """What a result says about each provider law of the composition."""
+        return tuple(_origin(item) for item in json.loads(self._handle.provider_origins()))
+
+    def sample(
+        self,
+        interventions: Mapping[str, float] | None = None,
+        *,
+        n_rows: int,
+        execution: Execution | None = None,
+    ) -> dict[str, np.ndarray]:
+        """Draw ``n_rows`` units under hard interventions (none: the observational law).
+
+        Each provider law is called only for the operations its declaration lists. The seed of
+        ``execution`` fixes the table; the run is admitted against its work and memory limits.
+
+        Raises:
+            MechanismCompositionRefusal: an unknown variable; a value outside a declared region
+                (``route_not_supported``); a provider failure; ``execution_resource_limit``
+                with ``mechanism_composition.provider_law_resource_refused``; ``cancelled_no_claim``.
+        """
+        controls = resolve_execution(execution)
+        variables, columns, _providers = _unwrap(
+            controls._call(
+                self._handle.sample,
+                _dumps(_pairs(interventions, "variable")),
+                _count(n_rows, "n_rows", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"),
+                controls.seed,
+                **native_controls(controls, cancel="cancel", memory="memory_limit_bytes"),
+            )
+        )
+        return {
+            name: np.asarray(column, dtype=np.float64)
+            for name, column in zip(variables, columns, strict=True)
+        }
+
+    def interventional_mean(
+        self,
+        outcome: str,
+        interventions: Mapping[str, float] | None = None,
+        *,
+        n_rows: int,
+        execution: Execution | None = None,
+    ) -> ProviderMonteCarloMean:
+        """The mean of ``outcome`` under hard interventions, by ``n_rows`` draws, with its
+        Monte Carlo standard error and the provider origins of the run."""
+        controls = resolve_execution(execution)
+        payload = _unwrap(
+            controls._call(
+                self._handle.interventional_mean,
+                _name(outcome, "outcome"),
+                _dumps(_pairs(interventions, "variable")),
+                _count(n_rows, "n_rows", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"),
+                controls.seed,
+                **native_controls(controls, cancel="cancel", memory="memory_limit_bytes"),
+            )
+        )
+        wire = json.loads(payload)
+        return ProviderMonteCarloMean(
+            mean=float(wire["mean"]),
+            standard_error=float(wire["standard_error"]),
+            draws=int(wire["draws"]),
+            providers=tuple(_origin(item) for item in wire["providers"]),
+            plan_identity=str(wire["plan_identity"]),
+        )
+
+    def conditional(
+        self,
+        variable: str,
+        operation: str,
+        parents: Mapping[str, float],
+        arguments: Sequence[float] = (),
+        *,
+        execution: Execution | None = None,
+    ) -> np.ndarray:
+        """One declared operation of the law of ``variable`` at stated parent values.
+
+        ``operation`` is ``mean`` (no arguments), ``cdf`` or ``log_probability`` (values) or
+        ``quantile`` (probabilities). The parents are read in the declared order whatever order
+        they are given in.
+
+        Raises:
+            MechanismCompositionRefusal: ``external_capability_missing``
+                (``mechanism_composition.provider_law_operation_undeclared``) for an operation
+                the declaration does not list, naming the law; ``route_not_supported``
+                (``provider_law_region_violated``) for a value outside a declared region.
+        """
+        if operation not in OPERATIONS:
+            raise CausalTypeError(f"operation must be one of {', '.join(OPERATIONS)}")
+        controls = resolve_execution(execution)
+        values = _unwrap(
+            controls._call(
+                self._handle.conditional,
+                _name(variable, "variable"),
+                operation,
+                _dumps(_pairs(parents, "parent")),
+                [_number(a, "argument") for a in arguments],
+                cancel=controls.cancel,
+            )
+        )
+        return np.asarray(values, dtype=np.float64)
+
+    def counterfactual(
+        self,
+        factual: Mapping[str, float],
+        interventions: Mapping[str, float],
+        *,
+        execution: Execution | None = None,
+    ) -> dict[str, float]:
+        """The value of every variable in the world where ``interventions`` were made, given a
+        factual row that names every variable once.
+
+        Raises:
+            MechanismCompositionRefusal: ``route_not_supported``
+                (``provider_law_coupling_undeclared``) for a law with no declared disturbance
+                coupling, or one whose coupling needs an operation the declaration omits.
+        """
+        controls = resolve_execution(execution)
+        row = _unwrap(
+            controls._call(
+                self._handle.counterfactual,
+                _dumps(_pairs(factual, "variable")),
+                _dumps(_pairs(interventions, "variable")),
+                cancel=controls.cancel,
+            )
+        )
+        return {name: float(value) for name, value in row}
+
+    def interval(
+        self, contrast: MeanContrast, level: float = 0.95, *, execution: Execution | None = None
+    ) -> None:
+        """Always raises: an executed law exposes no parameters, so a first-order interval has
+        nothing to propagate.
+
+        Raises:
+            MechanismCompositionRefusal: ``uncertainty_representation_insufficient``
+                (``mechanism_composition.provider_law_interval_needs_parameters``), or
+                ``invalid_argument`` for a level outside ``(0, 1)``. Estimate the contrast by
+                Monte Carlo with :meth:`interventional_mean`.
+        """
+        if not isinstance(contrast, MeanContrast):
+            raise CausalTypeError("contrast must be a MeanContrast")
+        controls = resolve_execution(execution)
+        _unwrap(
+            controls._call(
+                self._handle.interval,
+                _dumps(contrast.to_wire()),
+                float(level),
+                cancel=controls.cancel,
+            )
+        )
+        raise AssertionError("an interval of an executed law always refuses")  # pragma: no cover
+
+
+def compose_with_provider_laws(
+    mechanisms: Sequence[Mechanism],
+    provider_laws: Sequence[ProviderLawPlacement],
+    *,
+    target_population_id: str,
+    target_regime_id: str = "observational",
+    edges: Sequence[tuple[str, str]],
+    admissions: Sequence[Admission] = (),
+    dependence: Dependence | None = None,
+    admit_declared_mechanisms: bool = False,
+    execution: Execution | None = None,
+) -> PreparedProviderComposition:
+    """Compose linear-Gaussian mechanisms with at least one verified provider law.
+
+    ``edges`` is the declared graph as ``(parent, child)`` pairs. The semantic coordinates of
+    every mechanism and law are checked before any number is formed.
+
+    Raises:
+        MechanismCompositionRefusal: a law that is not exact-request verified or was verified for
+            another provider identity (``external_verification_failed``,
+            ``provider_transport.receipt_does_not_cover``) or quantity
+            (``external_binding_mismatch``); every semantic refusal of the declared coordinates;
+            a declared parameter law, joint dependence or shared latent cause, which an executed
+            law cannot honour (``route_not_supported``,
+            ``mechanism_composition.provider_law_input_not_honoured``); cancellation.
+    """
+    if not provider_laws:
+        raise CausalTypeError("a provider composition needs at least one provider law")
+    if not all(isinstance(m, Mechanism) for m in mechanisms):
+        raise CausalTypeError("mechanisms must be Mechanism objects")
+    if not all(isinstance(p, ProviderLawPlacement) for p in provider_laws):
+        raise CausalTypeError("provider_laws must be ProviderLawPlacement objects")
+    natives = []
+    placed = []
+    for index, placement in enumerate(provider_laws):
+        native = getattr(placement.law, "_native_law", None)
+        if native is None:
+            raise CausalTypeError("a provider law must come from verify_provider_law")
+        natives.append(native)
+        entry: dict[str, Any] = {"law": index, "declaration": placement.declaration.to_wire()}
+        if placement.expected_identity is not None:
+            entry["expected_identity"] = placement.expected_identity.to_wire()
+        placed.append(entry)
+    wire = {
+        "target_population_id": _name(target_population_id, "target_population_id"),
+        "target_regime_id": _name(target_regime_id, "target_regime_id"),
+        "mechanisms": [m.to_wire() for m in mechanisms],
+        "provider_laws": placed,
+        "edges": [[_name(p, "edge parent"), _name(c, "edge child")] for p, c in edges],
+        "admissions": [a.to_wire() for a in admissions],
+        "dependence": (dependence or Dependence.unknown()).to_wire(),
+        "admit_declared_mechanisms": bool(admit_declared_mechanisms),
+    }
+    controls = resolve_execution(execution)
+    handle = _unwrap(
+        controls._call(
+            _native.provider_composition_prepare,
+            _dumps(wire),
+            natives,
+            **native_controls(controls, cancel="cancel", memory="memory_limit_bytes"),
+        )
+    )
+    return PreparedProviderComposition(handle)
