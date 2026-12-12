@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 136 | 2 | 37 | 8 | 9 | 1 | 39 | 4 | 4 |
+| Items | 137 | 2 | 37 | 8 | 9 | 1 | 38 | 4 | 4 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -962,14 +962,13 @@ Status: `[b][r][p]` · Depends on: P-4, P-7, C-38 · Blocks: P-3, P-27, Y-3
 - Notes: the nowcast takes values inline and a model with declared parameters, with no study data and no ledger; a forecast scope takes its evidence digests from the caller (`PredictiveScope`, `antecedent-model/src/statespace/forecast.rs:49`). `supplied_terminal.rs::enter_family` keeps its reviewed body; the new `lower_family` helper serves the nowcast handle.
 
 ### P-2 Fitted scalar state-space and BVAR families into the multivariate kernel
-Status: `[x]` · Depends on: none · Blocks: P-23
-- What: the scalar Kalman filter is one state of the multivariate kernel. The Bayesian VAR is a Minnesota ridge on contemporaneous parents, not a second state equation.
+Status: `[ ]` · Depends on: none · Blocks: P-23
+- What: the scalar Kalman filter and smoother run through the multivariate kernel. The Bayesian VAR is a Minnesota ridge on contemporaneous parents, not a second state equation.
 - Why: a parallel structure folded back (D16); gap 8.
 - Extends: `antecedent-model/src/statespace/` (`filter.rs`, `smoother.rs`) and `antecedent-model/src/lgssm.rs` (scalar), `registry/fit/state_space.rs`.
 - Where: those files.
-- Done when: `kalman_filter` runs through `statespace::filter`; the agreement test shows `statespace::smooth` matches the Rauch–Tung–Striebel step on those moments, including period 0 and the lag-one covariance; the Bayesian VAR stays the Minnesota ridge until a fit has declared lags.
-- Done: `kalman_filter` is the one-state call of `statespace::filter` (`T = a`, `R = 1`, `Q` the process variance, `Z = 1`, `H` the observation variance, period 0 the prior). `rts_smooth` remains that backward step: it is given the filter moments, and `statespace::smooth` is given the series. The agreement test pins both to the scalar recursion, and the joint-Gaussian and rational references still agree. `fit_bvar_minnesota` is unchanged.
-- Notes: the sub-kernels are not units (D1). Parent position is not a lag. A companion-form Kalman fit of the VAR would invent a lag order and move the coefficients the registry review pins against the normal equations. Declared lags belong to P-23.
+- Done when: `kalman_filter` calls `statespace::filter` and `rts_smooth` calls `statespace::smooth`; the joint-Gaussian and rational references still agree on the scalar case. The Bayesian VAR stays the Minnesota ridge until a fit has declared lags.
+- Notes: the sub-kernels are not units (D1). The filter call has landed. The smoother still runs the local backward step, so this item is open. `statespace::smooth` takes the series, so `rts_smooth` takes the series. Parent position is not a lag. A companion-form Kalman fit of the VAR would invent a lag order and move the coefficients the registry review pins against the normal equations. Declared lags belong to P-23.
 
 ### P-3 Probabilistic hierarchical reconciliation
 Status: `[b][r][p]` · Depends on: P-1, P-7, C-37 · Blocks: P-15, P-27
