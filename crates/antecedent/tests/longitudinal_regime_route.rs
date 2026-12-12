@@ -77,6 +77,10 @@ fn four_period_sequential_dr_interval_matches_the_forward_score_and_replays() {
     use antecedent_estimate::longitudinal_regime::{
         SequentialDrInputs, SubjectHistories, evaluate_sequential_dr_value_with_subject_scores,
     };
+    antecedent::evidence_unit!(
+        "graphless",
+        "longitudinal_regime:known_sequential_randomized_four_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval"
+    );
 
     let n = 2_400;
     let mut q = query();
