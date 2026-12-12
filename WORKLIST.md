@@ -479,7 +479,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 139 | 2 | 27 | 5 | 7 | 1 | 24 | 12 | 4 |
+| Items | 139 | 2 | 27 | 5 | 7 | 1 | 25 | 11 | 4 |
 
 Items: 210 in total. By group: S 17, X 12, P 27, C 62, F 9, W 26, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -2054,13 +2054,13 @@ Status: `[ ]` · Depends on: BR-6 · Blocks: AL-3
 - Notes: the engineering tests of the routes exist and pass; they are not verification.
 
 ### W-22 Stale execution-audit pin
-Status: `[!]` · Depends on: none · Blocks: none
-- What: the pin `shared_readers` to `consume_predictive_assessment_artifact` in the execution-digest table is stale: the doc-hidden re-export `forecast_law_to_result_law` left that file's `use` list (W-17). The pin is not adopted; adoption awaits the owner.
+Status: `[x]` · Depends on: none · Blocks: none
+- What: the pin `shared_readers.13`, which covers `consume_predictive_assessment_artifact`, is adopted on the owner's approval from the unedited text. The text changed because the doc-hidden re-export `forecast_law_to_result_law` left that file's `use` list (W-17); the function's behaviour is unchanged.
 - Why: pins are adopted from unedited texts and only on the owner's approval (W-12).
 - Extends: `scripts/rust_execution_digests.py`, `scripts/rust_execution_shared_readers.py`, `engineering/rust_execution_digests.json`.
 - Where: as listed.
-- Done when: the owner adopts the new text, or the text is restored; the script lane has no failing pin.
-- Notes: one of the failures of the script lane (W-15).
+- Done when: the shared-readers audit passes and `rust_execution_digests.py --check` is current. Both hold.
+- Notes: the script lane's remaining failures are the two docs-publication tests (W-15).
 
 ### W-23 The `rust_execution` audit tests interfere
 Status: `[!]` · Depends on: none · Blocks: none
