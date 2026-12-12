@@ -1,0 +1,63 @@
+feature_id = "propagation_chain.conformalized_quantile_interval"
+implementation_crate = "antecedent-validate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+ { title = "Conformalized Quantile Regression", doi = "10.48550/arXiv.1905.03222", sections = ["conformalized quantile regression: the conformity score max(q_lo - y, y - q_hi), its finite-sample quantile as the correction, and the marginal coverage guarantee under exchangeability"] },
+]
+implementation_deviations = [
+  "The lower and upper quantile predictions are the quantiles the supplied predictive laws declare at the stated levels (the midpoint of a certified bracket no wider than the stated tolerance for a law whose quantile is a bracket), or the weighted empirical quantiles of retained draws; no quantile regression is fitted here. The levels are the caller's, not tied to alpha.",
+  "The correction is the k-th smallest score with k = ceil((n + 1)(1 - alpha)), added to the upper quantile and subtracted from the lower one (the symmetric correction of the source); it may be negative, and bounds that cross are returned as computed with the crossing flagged.",
+  "A calibration row whose lower quantile exceeds its upper is refused. The marginal coverage lower bound 1 - alpha is published; no upper bound is carried.",
+]
+upstream_implementations_observed = [
+  { project = "mapie", exposure = "black-box comparison only" },
+]
+test_sources = ["crates/antecedent/tests/conformal_interval_verification.rs", "assurance/verification/conformance/validate/conformal_intervals/reference.py", "assurance/verification/conformance/validate/conformal_intervals/expected.json"]
+
+[method_review]
+status = "reviewed_with_limits"
+scope = "CqrCorrection and conformalized_quantile_correction in antecedent-stats (the score, the rank, the correction and the interval [q_lo - Q, q_hi + Q], the crossed flag) and the ConformalizedQuantile arm of calibrate and law_values in antecedent-validate that read the declared quantiles of each law and build the interval. Not the admission of laws by declaration, the held-out-from-fit rule, the facade's standing and artifact, or any coverage frequency."
+assumptions = ["The calibration rows and the test row are exchangeable and the quantile predictions were fixed without the calibration rows; the guarantee is then marginal, P(Y in C) >= 1 - alpha.", "Nothing is claimed about the conditional coverage or the width, or about the quality of the quantile predictions."]
+historical_exposure = "Historical author exposure cannot be independently established. The route was written from the cited papers; for the oracle, the installed source of MAPIE and puncc was read to find which public routine computes the same quantity and how (its rank, level and symmetric-correction conventions), and no code, comment or test was copied. The reference runs the pinned releases through their public API on fixed lookup predictors."
+redistribution = "The reference script, its lock file, the frozen output and the test are repository-authored under MIT OR Apache-2.0; MAPIE, puncc, scikit-learn, NumPy and SciPy run from an isolated locked script environment and are not product dependencies. The cited primary sources are linked, not redistributed."
+limitations = "The published premise (exchangeable, predictor fixed without the calibration rows) and the lower bound 1 - alpha agree with the source guarantee. The reference compares MAPIE 1.6.0's ConformalizedQuantileRegressor (prefit lookup quantile predictors, symmetric correction) on the quantile predictions of Gaussian laws (scipy.stats.norm.ppf); the route asks each Gaussian quantile at a bracket tolerance of 1e-9, so the comparison tolerance is 1e-8 and the generator asserts the calibration scores are separated by more than 1e-6. MAPIE refuses a calibration set smaller than 1 / alpha, recorded for the whole-line case where the exact rank decides. The cases are Gaussian predictive laws with varying means and standard deviations on 6 to 19 rows; one case has a negative correction large enough to cross the bounds. The primary source was not re-read in full in this review. No coverage frequency is checked."
+sources = ["https://doi.org/10.48550/arXiv.1905.03222", "https://mapie.readthedocs.io/en/stable/"]
+findings_resolved = ["The reference generator asserts MAPIE's symmetric conformalized quantile intervals equal the exact-rank correction applied to the quantile predictions on every finite case; the executing test compares the published rank, correction, interval ends and crossing flags with them."]
+record_sha256 = "cc28ecbc442ad90036d6ab9d4791f3a08e19568de79acef19ec7002abfab5142"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-stats/src/conformal.rs"
+items = ["fn conformalized_quantile_correction", "impl CqrCorrection", "struct CqrCorrection", "struct CqrBounds", "impl CqrBounds", "fn conformal_rank", "fn rank_for", "fn rank_index", "fn tolerant_ceil", "fn order_statistic", "fn exchangeable_bounds", "enum ConformalPremise", "impl ConformalPremise"]
+sha256 = "a803e84e7b06f8b30e6e05c8ca40236af120d48cc177a04e0e68eb4af2f9aaa7"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-validate/src/conformal_interval.rs"
+items = ["fn calibrate", "fn law_values", "fn sorted_draws"]
+sha256 = "b161a9f48609a94b0b6915e4b09981c7ecbf0d6fb78905c95d972bc6316cb088"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/conformal_interval_verification.rs"
+items = ["const ORACLE", "const EXACT", "const QUANTILE", "fn oracle", "fn number", "fn numbers", "fn text", "fn cases", "fn cases_of", "fn close", "fn ctx", "fn target", "fn gaussian_laws", "fn request", "fn unit_sd", "fn assert_interval", "fn assert_width", "fn conformalized_quantile_intervals_equal_the_mapie_quantile_regressor"]
+sha256 = "02097f263e03521ac8e79f9ca848c36a0a50c9cd394c1b612e5a5553313e361a"
+
+[[method_review.artifacts]]
+role = "reference"
+path = "assurance/verification/conformance/validate/conformal_intervals/reference.py"
+sha256 = "416d9a0dcd04a542c305ac90041a103f06a39338e475572a760839570517553f"
+
+[[method_review.artifacts]]
+role = "environment"
+path = "assurance/verification/conformance/validate/conformal_intervals/reference.py.lock"
+sha256 = "610ccf6966a14ecedc6b43bbdfaca0e774c10b2f82580815f7d07fbad7fdfd0c"
+
+[[method_review.artifacts]]
+role = "fixture"
+path = "assurance/verification/conformance/validate/conformal_intervals/expected.json"
+sha256 = "aa23fd8a2ee954338fbe1a35f1f6eb707717b98c77e36f6de3b93a398002ee36"

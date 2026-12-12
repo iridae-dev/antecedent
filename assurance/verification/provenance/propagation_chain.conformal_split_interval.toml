@@ -1,0 +1,66 @@
+feature_id = "propagation_chain.conformal_split_interval"
+implementation_crate = "antecedent-validate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+ { title = "Distribution-Free Predictive Inference for Regression", doi = "10.1080/01621459.2017.1307116", sections = ["split conformal prediction: the finite-sample quantile of absolute-residual scores of a held-out calibration set and its marginal coverage guarantee under exchangeability"] },
+ { title = "Algorithmic Learning in a Random World", doi = "10.1007/b106715", sections = ["inductive (split) conformal prediction and the validity of conformal predictors under exchangeability"] },
+]
+implementation_deviations = [
+  "The predictor is the mean the supplied predictive law declares (or the empirical mean of its retained draws, labelled as an empirical predictor); it is fixed by the caller and never fitted here. The route computes the conformal step only.",
+  "The score is the absolute residual |y - m|, so the interval is symmetric about the test law's declared mean; the half-width is the k-th smallest calibration score with k = ceil((n + 1)(1 - alpha)), the product evaluated with a ceiling that treats a value within a few units in the last place of an integer as that integer, and the whole line when k > n.",
+  "The coverage lower bound 1 - alpha is published; the upper bound 1 - alpha + 1/(n + 1) of Lei et al. is computed by the kernel only when the scores are all distinct and is not carried on the interval.",
+  "The route additionally refuses calibration observations that overlap what the law was fitted on, and admits calibration and test laws by declaration; neither is part of the cited procedure.",
+]
+upstream_implementations_observed = [
+  { project = "mapie", exposure = "black-box comparison only" },
+  { project = "puncc", exposure = "black-box comparison only" },
+]
+test_sources = ["crates/antecedent/tests/conformal_interval_verification.rs", "assurance/verification/conformance/validate/conformal_intervals/reference.py", "assurance/verification/conformance/validate/conformal_intervals/expected.json"]
+
+[method_review]
+status = "reviewed_with_limits"
+scope = "SplitConformal and split_conformal in antecedent-stats (the rank ceil((n + 1)(1 - alpha)), its tolerant ceiling, the k-th smallest absolute residual, the all-distinct test and the coverage bounds), and the Split arm of calibrate_means in antecedent-validate that reads each law's declared mean, forms the scores and builds the interval about each test mean; the whole-line result for a vacuous rank. Not the admission of laws by declaration, the held-out-from-fit rule, the facade's standing and artifact, or any coverage frequency."
+assumptions = ["The calibration rows and the test row are exchangeable, and the predictor was fixed without the calibration rows; the guarantee is then marginal, P(Y in C) >= 1 - alpha, over the draw of calibration and test rows jointly, and is not conditional on the test row's features.", "The scores are the absolute residuals about the declared mean of each calibration law, so a different predictor, population or regime of the test law than of the calibration laws breaks exchangeability of the scores; the route lists this as an obligation or refuses the difference.", "With tied scores the lower bound still holds and the upper bound 1 - alpha + 1/(n + 1) need not."]
+historical_exposure = "Historical author exposure cannot be independently established. The route was written from the cited papers; for the oracle, the installed source of MAPIE and puncc was read to find which public routine computes the same quantity and how (its rank, level and symmetric-correction conventions), and no code, comment or test was copied. The reference runs the pinned releases through their public API on fixed lookup predictors."
+redistribution = "The reference script, its lock file, the frozen output and the test are repository-authored under MIT OR Apache-2.0; MAPIE, puncc, scikit-learn, NumPy and SciPy run from an isolated locked script environment and are not product dependencies. The cited primary sources are linked, not redistributed."
+limitations = "The published premise sentence (calibration and test rows exchangeable, predictor fixed without the calibration rows) and the lower bound 1 - alpha agree with the source guarantee; the interval states that conditional coverage is not claimed. The reference compares finite tables (n = 4 to 19, alpha 0.05 to 0.25) whose scores are exact in binary arithmetic, so it fixes the rank and the width a set of scores gives, not a coverage frequency. MAPIE 1.6.0 refuses a calibration set whose corrected level exceeds one (the whole-line case) even with infinite bounds allowed; the whole line is therefore decided by the exact rank and recorded as a MAPIE refusal. MAPIE evaluates ceil(confidence (n + 1)) in floating point without a tolerance; the cases chosen avoid a product that rounds above an integer, so the route's tolerant ceiling is exercised by the integer-product case (n = 9, alpha = 0.2) against the exact rational rank, not against MAPIE alone. The primary sources were not re-read in full in this review; the statement of the guarantee rests on the record, the code comments and the statement reproduced in Tibshirani et al. (2019) of the split theorem. No claim of coverage or calibration is made here."
+sources = ["https://doi.org/10.1080/01621459.2017.1307116", "https://doi.org/10.1007/b106715", "https://mapie.readthedocs.io/en/stable/"]
+findings_resolved = ["The reference generator asserts that MAPIE 1.6.0's split interval equals the exact rational rank rule on every finite case and that MAPIE refuses the vacuous calibration set; the executing test compares the published ranks, widths, intervals, premise and lower bound with those values."]
+record_sha256 = "a6b7cab0aa73fba08e43bd7e9d7606cc3d112dc54156c3d24d421acec6bd6739"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-stats/src/conformal.rs"
+items = ["fn split_conformal", "impl SplitConformal", "fn conformal_rank", "fn rank_for", "fn rank_index", "fn tolerant_ceil", "fn order_statistic", "fn exchangeable_bounds", "enum ConformalPremise", "impl ConformalPremise"]
+sha256 = "ba61c024240c82955a89dadbe604cd4dc0caab30a80a5a753bb2f6cb6ab4d7ea"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-validate/src/conformal_interval.rs"
+items = ["fn calibrate", "fn calibrate_means", "fn residuals", "fn law_values"]
+sha256 = "4ce051484d4db8b9501a5fc3f11856ee200ea2a65f2fb6eaf09f9c6aad65c949"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/conformal_interval_verification.rs"
+items = ["const ORACLE", "const EXACT", "const QUANTILE", "fn oracle", "fn number", "fn numbers", "fn text", "fn cases", "fn cases_of", "fn close", "fn ctx", "fn target", "fn gaussian_laws", "fn request", "fn unit_sd", "fn assert_interval", "fn assert_width", "fn split_conformal_intervals_equal_the_mapie_split_regressor"]
+sha256 = "504df4d050adc577ae7db3bef14a6de32c51115bccb88ebdad23159071bf2f19"
+
+[[method_review.artifacts]]
+role = "reference"
+path = "assurance/verification/conformance/validate/conformal_intervals/reference.py"
+sha256 = "416d9a0dcd04a542c305ac90041a103f06a39338e475572a760839570517553f"
+
+[[method_review.artifacts]]
+role = "environment"
+path = "assurance/verification/conformance/validate/conformal_intervals/reference.py.lock"
+sha256 = "610ccf6966a14ecedc6b43bbdfaca0e774c10b2f82580815f7d07fbad7fdfd0c"
+
+[[method_review.artifacts]]
+role = "fixture"
+path = "assurance/verification/conformance/validate/conformal_intervals/expected.json"
+sha256 = "aa23fd8a2ee954338fbe1a35f1f6eb707717b98c77e36f6de3b93a398002ee36"

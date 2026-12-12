@@ -1,0 +1,65 @@
+feature_id = "propagation_chain.conformal_rolling_interval"
+implementation_crate = "antecedent-validate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+ { title = "Conformal prediction beyond exchangeability", doi = "10.1214/23-AOS2276", sections = ["nonexchangeable split conformal prediction with fixed weights, here 0/1 window weights, and its coverage gap in total-variation distance"] },
+]
+implementation_deviations = [
+  "The weights are the hard window: the latest `window` calibration rows (time-ordered, the last row latest) carry weight one and the rest zero; a window longer than the rows weights every row. The weighted rule with these weights equals split conformal on the window, which is how the oracle checks it.",
+  "The test point carries weight one, the fixed-weights convention of the cited method, so the mass at +infinity is 1 / (window + 1).",
+  "The coverage gap sum(w_i d_i) / (sum w + 1) is computed only when per-row total-variation distances are declared; nothing estimates them. Without distances the interval carries no coverage lower bound.",
+  "The predictor is fixed by the caller (the declared mean of each law); no model is fitted, which is the setting in which the cited method needs no symmetry of the algorithm.",
+]
+upstream_implementations_observed = [
+  { project = "mapie", exposure = "black-box comparison only" },
+  { project = "puncc", exposure = "black-box comparison only" },
+]
+test_sources = ["crates/antecedent/tests/conformal_interval_verification.rs", "assurance/verification/conformance/validate/conformal_intervals/reference.py", "assurance/verification/conformance/validate/conformal_intervals/expected.json"]
+
+[method_review]
+status = "reviewed_with_limits"
+scope = "The Rolling arm of calibrate_means and window_weights in antecedent-validate and antecedent-stats, with weighted_conformal that reads the weighted quantile: weights one inside the window and zero outside, mass w_i / (sum w + 1) on each score and 1 / (sum w + 1) at +infinity, the smallest score whose cumulative mass reaches 1 - alpha. Not the admission of laws by declaration, the held-out-from-fit rule, the facade's standing and artifact, or any coverage frequency."
+assumptions = ["The weights are fixed before the data are seen (the window is declared, not chosen from the scores).", "Without a bound on how far the score distribution moves across the window, no coverage is claimed; with declared total-variation distances d_i the guarantee is P(Y in C) >= 1 - alpha - sum(w_i d_i) / (sum w + 1), the weighted mass of how far each calibration row's score law is from the test row's under a swap.", "The predictor is fixed without the calibration rows."]
+historical_exposure = "Historical author exposure cannot be independently established. The route was written from the cited papers; for the oracle, the installed source of MAPIE and puncc was read to find which public routine computes the same quantity and how (its rank, level and symmetric-correction conventions), and no code, comment or test was copied. The reference runs the pinned releases through their public API on fixed lookup predictors."
+redistribution = "The reference script, its lock file, the frozen output and the test are repository-authored under MIT OR Apache-2.0; MAPIE, puncc, scikit-learn, NumPy and SciPy run from an isolated locked script environment and are not product dependencies. The cited primary sources are linked, not redistributed."
+limitations = "The published premise (declared weights, rows not assumed exchangeable, the coverage gap computed only when distances are declared) agrees with the fixed-weights guarantee of the source. The source's gap uses the total-variation distance between the score vector and the vector with the test row swapped for row i; the route takes one declared distance in [0, 1] per row and does not say which distance it is, so the declared distances are only as good as the caller's reading of that definition. The reference checks rolling intervals against MAPIE's split interval on the window (an identity of the rule, not an independent implementation of weights) and puncc's weighted rule with 0/1 weights; puncc compares float cumulative masses with 1 - alpha without a tolerance, so at an exact tie it can take the next score, and those cases are recorded and decided by the exact rank. The primary source was not re-read in full in this review. No coverage frequency is checked; the whole-line case (window too short for the level) is the rank rule only."
+sources = ["https://doi.org/10.1214/23-AOS2276", "https://deel-ai.github.io/puncc/", "https://mapie.readthedocs.io/en/stable/"]
+findings_resolved = ["The reference generator asserts MAPIE on the window, puncc with 0/1 weights (away from exact ties) and the exact rational weighted quantile equal on every rolling case; the executing test compares the published widths, intervals, effective rows, premise and absent coverage gap with them."]
+record_sha256 = "981e1dacfc2e72033da6bb72082594b743d79ceee50f3009020fe51684536e52"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-stats/src/conformal.rs"
+items = ["fn window_weights", "fn weighted_conformal", "impl WeightedConformal", "struct WeightedConformal", "enum ConformalPremise", "impl ConformalPremise", "struct CompensatedSum", "impl CompensatedSum"]
+sha256 = "7d52044b6565fcb7806b5d40291bca1e6784cf93d450d6001aa03b0fef51017c"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-validate/src/conformal_interval.rs"
+items = ["fn calibrate", "fn calibrate_means", "fn weighted", "fn residuals"]
+sha256 = "98de563a498e5f36b297d2be7d198406e0c2560266919a76a5de55c9b73dd0d6"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/conformal_interval_verification.rs"
+items = ["const ORACLE", "const EXACT", "const QUANTILE", "fn oracle", "fn number", "fn numbers", "fn text", "fn cases", "fn cases_of", "fn close", "fn ctx", "fn target", "fn gaussian_laws", "fn request", "fn unit_sd", "fn assert_interval", "fn assert_width", "fn rolling_conformal_intervals_equal_mapie_on_the_window"]
+sha256 = "ac3285ea45b10426c4d22d3e422984d4c749e72b0a6a6b6845ea213f38fc07cb"
+
+[[method_review.artifacts]]
+role = "reference"
+path = "assurance/verification/conformance/validate/conformal_intervals/reference.py"
+sha256 = "416d9a0dcd04a542c305ac90041a103f06a39338e475572a760839570517553f"
+
+[[method_review.artifacts]]
+role = "environment"
+path = "assurance/verification/conformance/validate/conformal_intervals/reference.py.lock"
+sha256 = "610ccf6966a14ecedc6b43bbdfaca0e774c10b2f82580815f7d07fbad7fdfd0c"
+
+[[method_review.artifacts]]
+role = "fixture"
+path = "assurance/verification/conformance/validate/conformal_intervals/expected.json"
+sha256 = "aa23fd8a2ee954338fbe1a35f1f6eb707717b98c77e36f6de3b93a398002ee36"

@@ -1,0 +1,5 @@
+# Pinned external baseline (oracle pin only). Capability inventory lives in domain TOMLs.
+project = "puncc"
+version = "0.9.3"
+source = "https://deel-ai.github.io/puncc/"
+notes = "Reference implementation of the declared-weights split conformal rule (SplitCP with weight_func: normalised weights w_i / (sum w + 1) and 1 / (sum w + 1) at +infinity, weighted inverted-cdf quantile) for the fixture assurance/verification/conformance/validate/conformal_intervals/. It compares float cumulative masses with 1 - alpha without a tolerance, so at an exact tie it can take the next score; the fixture records those cases. Full dependency lock: assurance/verification/conformance/validate/conformal_intervals/reference.py.lock."

@@ -1,0 +1,57 @@
+{
+  "scope": "Retained generator, locked environment, declared case inputs and the executing assertions of the split, rolling, weighted, adaptive and conformalized-quantile conformal intervals against MAPIE 1.6.0 (SplitConformalRegressor and ConformalizedQuantileRegressor on prefit lookup predictors) and puncc 0.9.3 (SplitCP with weight_func): ranks, half-widths or corrections and interval ends on small tables of exact binary values, the whole-line cases, the unit-weight identity with the split interval, and every prefix of two adaptive sequences (miss count, final level, rank and interval), the adaptive window quantile read from MAPIE where it accepts the window.",
+  "independence_basis": "The generator builds every reference value through the public SplitConformalRegressor, ConformalizedQuantileRegressor and SplitCP calls on lookup predictors that return exactly the supplied predictions, and an exact rational (Fraction) derivation of the rank ceil((n + 1)(1 - alpha)) and of the weighted quantile asserts MAPIE and puncc equal. It imports no Antecedent code. MAPIE refuses the vacuous calibration set and has no weighted calibration; its adaptive recursion differs from the construction (fixed set, clipped level, strict coverage), so the adaptive reference is an explicit loop written for the fixture with MAPIE supplying each window quantile where it accepts the window; it is a hand-written reference, not a library implementation of the recursion. puncc compares float cumulative masses with 1 - alpha without a tolerance and can take the next score at an exact tie; those cases are recorded and decided by the exact rule.",
+  "historical_exposure": "Historical author exposure is unrecorded and remains unknown. The reference was written from the cited conformal-prediction papers and the public MAPIE and puncc documentation; the installed library source was read to find which routine computes the same quantity and how it orders and rounds, and no code, comment or test was copied.",
+  "redistribution": "Repository-authored MIT OR Apache-2.0 reference script and deterministic inputs. MAPIE, puncc, scikit-learn, NumPy, SciPy, pandas and matplotlib run from an isolated locked script environment outside the product and ordinary CI; no upstream source is stored.",
+  "limitations": "Small hand-sized tables with dyadic values. No coverage frequency is checked: the fixture fixes the interval a given set of scores, weights and levels gives. The coverage gap of declared distances has no library counterpart and is asserted from its formula by hand. The adaptive reference is a hand-written loop (see the independence basis). The quantile variant reads Gaussian quantiles asked at a bracket tolerance of 1e-9, compared to 1e-8. MAPIE runs under NumPy 1.26.4 because puncc requires NumPy below 2. Estimated covariate-shift weights, and the test point's own weight in the mass at +infinity, have no counterpart in the route and are not covered.",
+  "sources": [
+    "https://mapie.readthedocs.io/en/stable/",
+    "https://deel-ai.github.io/puncc/",
+    "https://doi.org/10.1214/23-AOS2276",
+    "https://doi.org/10.48550/arXiv.2106.00170",
+    "https://doi.org/10.48550/arXiv.1905.03222"
+  ],
+  "artifacts": [
+    {
+      "role": "generator",
+      "path": "assurance/verification/conformance/validate/conformal_intervals/reference.py",
+      "sha256": "416d9a0dcd04a542c305ac90041a103f06a39338e475572a760839570517553f"
+    },
+    {
+      "role": "environment_lock",
+      "path": "assurance/verification/conformance/validate/conformal_intervals/reference.py.lock",
+      "sha256": "610ccf6966a14ecedc6b43bbdfaca0e774c10b2f82580815f7d07fbad7fdfd0c"
+    },
+    {
+      "role": "assertion_source",
+      "path": "crates/antecedent/tests/conformal_interval_verification.rs",
+      "items": [
+        "const ORACLE",
+        "const EXACT",
+        "const QUANTILE",
+        "fn oracle",
+        "fn number",
+        "fn numbers",
+        "fn text",
+        "fn cases",
+        "fn cases_of",
+        "fn close",
+        "fn ctx",
+        "fn target",
+        "fn gaussian_laws",
+        "fn request",
+        "fn unit_sd",
+        "fn assert_interval",
+        "fn assert_width",
+        "fn split_conformal_intervals_equal_the_mapie_split_regressor",
+        "fn rolling_conformal_intervals_equal_mapie_on_the_window",
+        "fn weighted_conformal_intervals_equal_the_puncc_declared_weight_rule",
+        "fn declared_distances_give_the_coverage_gap_and_lower_bound_by_hand",
+        "fn adaptive_conformal_intervals_follow_the_level_recursion_over_a_sliding_window",
+        "fn conformalized_quantile_intervals_equal_the_mapie_quantile_regressor"
+      ],
+      "sha256": "051e8795dbf5858d13f9d6aa426fbb22c00221ccdb8933b833fd9cf633177e70"
+    }
+  ],
+  "fixture_payload_sha256": "aa23fd8a2ee954338fbe1a35f1f6eb707717b98c77e36f6de3b93a398002ee36"
+}

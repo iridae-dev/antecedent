@@ -2236,6 +2236,42 @@ basis = ["declares", "returns"]
 fixtures = ["assurance/verification/conformance/estimate/path_specific_edge_gformula", "assurance/verification/cyclic/recovered-asymptotic-normal/request.json"]
 
 [[test]]
+evidence_test = "crates/antecedent/tests/conformal_interval_verification.rs"
+evidence_assertion = "adaptive_conformal_intervals_follow_the_level_recursion_over_a_sliding_window"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/conformal_interval_verification.rs"
+evidence_assertion = "conformalized_quantile_intervals_equal_the_mapie_quantile_regressor"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/conformal_interval_verification.rs"
+evidence_assertion = "declared_distances_give_the_coverage_gap_and_lower_bound_by_hand"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/conformal_interval_verification.rs"
+evidence_assertion = "rolling_conformal_intervals_equal_mapie_on_the_window"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/conformal_interval_verification.rs"
+evidence_assertion = "split_conformal_intervals_equal_the_mapie_split_regressor"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/conformal_interval_verification.rs"
+evidence_assertion = "weighted_conformal_intervals_equal_the_puncc_declared_weight_rule"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/continuous_chain_transport_measurement.rs"
 evidence_assertion = "the_continuous_chain_contrast_is_the_structural_edge_effect"
 basis = ["declares", "returns"]

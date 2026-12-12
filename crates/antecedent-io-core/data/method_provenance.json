@@ -1202,6 +1202,21 @@
   "propagation_chain.composition_verifiers": [
    "propagation_chain.composition_verifiers"
   ],
+  "propagation_chain.conformal_adaptive_interval": [
+   "propagation_chain.conformal_adaptive_interval"
+  ],
+  "propagation_chain.conformal_rolling_interval": [
+   "propagation_chain.conformal_rolling_interval"
+  ],
+  "propagation_chain.conformal_split_interval": [
+   "propagation_chain.conformal_split_interval"
+  ],
+  "propagation_chain.conformal_weighted_interval": [
+   "propagation_chain.conformal_weighted_interval"
+  ],
+  "propagation_chain.conformalized_quantile_interval": [
+   "propagation_chain.conformalized_quantile_interval"
+  ],
   "propagation_chain.contract_attached_decision": [
    "propagation_chain.contract_attached_decision"
   ],
@@ -14272,6 +14287,182 @@
   },
   {
    "deviations": [
+    "The calibration set at each step is the absolute residuals of the last `window` earlier steps of one fixed predictor (the declared mean of each law), and the interval at step t is the split-conformal quantile of that window at the level alpha_t, the rank ceil((m + 1)(1 - alpha_t)) of the m residuals present; a window too short for the rank, and a level at or below zero, give the whole line, and a level at or above one gives the empty interval.",
+    "The recursion is not clipped to [0, 1]; the whole-line and empty conventions at the ends are those under which the cited deterministic bound holds. An empty interval scores a miss and the whole line a hit.",
+    "The step size gamma is declared by the caller; the starting level defaults to the target level and may be declared.",
+    "The test intervals are built at the level the recursion reaches after the last calibration step, from the last `window` residuals; the route publishes the long-run bound (max(alpha_1, 1 - alpha_1) + gamma) / (gamma T) on the miss frequency of the recursion over the T calibration steps and no coverage lower bound for the test interval."
+   ],
+   "digest": "b2379d9d0f9f19306e4f599410551e4a303632c87c032486b671caa936058843",
+   "id": "propagation_chain.conformal_adaptive_interval",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the admission of laws by declaration, the held-out-from-fit rule, the facade's standing and artifact, or the miss frequency of the test interval"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Isaac Gibbs",
+      "Emmanuel Candès"
+     ],
+     "doi": "10.48550/arXiv.2106.00170",
+     "doi_verified": true,
+     "sections": [
+      "adaptive conformal inference: the level recursion alpha_{t+1} = alpha_t + gamma (alpha - err_t) over an online sequence and its long-run error-frequency guarantee that holds for any sequence of outcomes"
+     ],
+     "title": "Adaptive Conformal Inference Under Distribution Shift",
+     "year": 2021
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "The weights are the hard window: the latest `window` calibration rows (time-ordered, the last row latest) carry weight one and the rest zero; a window longer than the rows weights every row. The weighted rule with these weights equals split conformal on the window, which is how the oracle checks it.",
+    "The test point carries weight one, the fixed-weights convention of the cited method, so the mass at +infinity is 1 / (window + 1).",
+    "The coverage gap sum(w_i d_i) / (sum w + 1) is computed only when per-row total-variation distances are declared; nothing estimates them. Without distances the interval carries no coverage lower bound.",
+    "The predictor is fixed by the caller (the declared mean of each law); no model is fitted, which is the setting in which the cited method needs no symmetry of the algorithm."
+   ],
+   "digest": "981e1dacfc2e72033da6bb72082594b743d79ceee50f3009020fe51684536e52",
+   "id": "propagation_chain.conformal_rolling_interval",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the admission of laws by declaration, the held-out-from-fit rule, the facade's standing and artifact, or any coverage frequency"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Rina Foygel Barber",
+      "Emmanuel J. Candès",
+      "Aaditya Ramdas",
+      "Ryan J. Tibshirani"
+     ],
+     "doi": "10.1214/23-AOS2276",
+     "doi_verified": true,
+     "sections": [
+      "nonexchangeable split conformal prediction with fixed weights, here 0/1 window weights, and its coverage gap in total-variation distance"
+     ],
+     "title": "Conformal prediction beyond exchangeability",
+     "year": 2023
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "The predictor is the mean the supplied predictive law declares (or the empirical mean of its retained draws, labelled as an empirical predictor); it is fixed by the caller and never fitted here. The route computes the conformal step only.",
+    "The score is the absolute residual |y - m|, so the interval is symmetric about the test law's declared mean; the half-width is the k-th smallest calibration score with k = ceil((n + 1)(1 - alpha)), the product evaluated with a ceiling that treats a value within a few units in the last place of an integer as that integer, and the whole line when k > n.",
+    "The coverage lower bound 1 - alpha is published; the upper bound 1 - alpha + 1/(n + 1) of Lei et al. is computed by the kernel only when the scores are all distinct and is not carried on the interval.",
+    "The route additionally refuses calibration observations that overlap what the law was fitted on, and admits calibration and test laws by declaration; neither is part of the cited procedure."
+   ],
+   "digest": "a6b7cab0aa73fba08e43bd7e9d7606cc3d112dc54156c3d24d421acec6bd6739",
+   "id": "propagation_chain.conformal_split_interval",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the admission of laws by declaration, the held-out-from-fit rule, the facade's standing and artifact, or any coverage frequency"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Jing Lei",
+      "Max G’Sell",
+      "Alessandro Rinaldo",
+      "Ryan J. Tibshirani",
+      "Larry Wasserman"
+     ],
+     "doi": "10.1080/01621459.2017.1307116",
+     "doi_verified": true,
+     "sections": [
+      "split conformal prediction: the finite-sample quantile of absolute-residual scores of a held-out calibration set and its marginal coverage guarantee under exchangeability"
+     ],
+     "title": "Distribution-Free Predictive Inference for Regression",
+     "year": 2018
+    },
+    {
+     "doi": "10.1007/b106715",
+     "doi_verified": true,
+     "sections": [
+      "inductive (split) conformal prediction and the validity of conformal predictors under exchangeability"
+     ],
+     "title": "Algorithmic Learning in a Random World",
+     "year": 2005
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "The weights are declared per calibration row and the test point has weight one; the mass at +infinity is 1 / (sum w + 1). This is the fixed-weights rule of the nonexchangeable method.",
+    "Covariate-shift weighted conformal prediction (Tibshirani et al.) puts the test point's own weight w(x) on +infinity, with w the likelihood ratio of the test to the calibration covariate law evaluated at the test point; the route has no test-point weight, so with likelihood-ratio weights it is that method only where w(x) = 1. Estimated weights (the second part of that paper) are not implemented.",
+    "The coverage gap sum(w_i d_i) / (sum w + 1) is computed only when per-row total-variation distances are declared.",
+    "The cumulative mass is compared with 1 - alpha with a tolerance of eight units in the last place of the total, so a mass equal to 1 - alpha in exact arithmetic counts as reaching it; ties among scores are broken by row order."
+   ],
+   "digest": "55f2deb2f9ad0804c067e92cbc3ef2ebf14a62f818e943f4cd03d91c58f80e24",
+   "id": "propagation_chain.conformal_weighted_interval",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the admission of laws by declaration, the held-out-from-fit rule, the facade's standing and artifact, or any coverage frequency"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Rina Foygel Barber",
+      "Emmanuel J. Candès",
+      "Aaditya Ramdas",
+      "Ryan J. Tibshirani"
+     ],
+     "doi": "10.1214/23-AOS2276",
+     "doi_verified": true,
+     "sections": [
+      "nonexchangeable split conformal prediction with fixed weights: normalised weights w_i / (sum w + 1) with the test point's mass at +infinity, and the coverage gap in total-variation distance"
+     ],
+     "title": "Conformal prediction beyond exchangeability",
+     "year": 2023
+    },
+    {
+     "authors": [
+      "Ryan J. Tibshirani",
+      "Rina Foygel Barber",
+      "Emmanuel J. Candes",
+      "Aaditya Ramdas"
+     ],
+     "doi": "10.48550/arXiv.1904.06019",
+     "doi_verified": true,
+     "sections": [
+      "weighted conformal prediction under covariate shift: the weighted quantile of the calibration scores with a point mass at +infinity (not implemented as stated; see the deviations)"
+     ],
+     "title": "Conformal Prediction Under Covariate Shift",
+     "year": 2019
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "The lower and upper quantile predictions are the quantiles the supplied predictive laws declare at the stated levels (the midpoint of a certified bracket no wider than the stated tolerance for a law whose quantile is a bracket), or the weighted empirical quantiles of retained draws; no quantile regression is fitted here. The levels are the caller's, not tied to alpha.",
+    "The correction is the k-th smallest score with k = ceil((n + 1)(1 - alpha)), added to the upper quantile and subtracted from the lower one (the symmetric correction of the source); it may be negative, and bounds that cross are returned as computed with the crossing flagged.",
+    "A calibration row whose lower quantile exceeds its upper is refused. The marginal coverage lower bound 1 - alpha is published; no upper bound is carried."
+   ],
+   "digest": "cc28ecbc442ad90036d6ab9d4791f3a08e19568de79acef19ec7002abfab5142",
+   "id": "propagation_chain.conformalized_quantile_interval",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the admission of laws by declaration, the held-out-from-fit rule, the facade's standing and artifact, or any coverage frequency"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Yaniv Romano",
+      "Evan Patterson",
+      "Emmanuel J. Candès"
+     ],
+     "doi": "10.48550/arXiv.1905.03222",
+     "doi_verified": true,
+     "sections": [
+      "conformalized quantile regression: the conformity score max(q_lo - y, y - q_hi), its finite-sample quantile as the correction, and the marginal coverage guarantee under exchangeability"
+     ],
+     "title": "Conformalized Quantile Regression",
+     "year": 2019
+    }
+   ]
+  },
+  {
+   "deviations": [
     "The Python Contract.evaluate / ScientificQuantity.from_effect bridge reads only an unchanged original retained native static mean ATE as one mean_difference contrast coordinate. Affine expectation can consume that point; it supplies neither absolute outcome means nor a joint law or a utility confidence interval. Original execution, support, diagnostics and original effect uncertainty remain separately inspectable, subject to actual native source/support checks.",
     "Response results may retain explicitly declared program units/population or use the contract's unambiguous declarations. Undeclared dose units mean native_numeric_scale, with no physical-unit inference or conversion.",
     "Expected utility is the weighted mean of a declared utility expression over aligned joint rows of the supplied distribution; a hard constraint excludes an action from the admissible set and never adds a penalty, and an empty admissible set is reported explicitly.",
@@ -21020,11 +21211,6 @@
    "design_based.mz_transport_identification",
    "design_based.observation_recovery_estimate",
    "design_based.observation_recovery_identification",
-   "propagation_chain.conformal_adaptive_interval",
-   "propagation_chain.conformal_rolling_interval",
-   "propagation_chain.conformal_split_interval",
-   "propagation_chain.conformal_weighted_interval",
-   "propagation_chain.conformalized_quantile_interval",
    "propagation_chain.cyclic_evidence_joint_law",
    "propagation_chain.declared_law_decision",
    "propagation_chain.law_reconciliation",

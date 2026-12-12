@@ -1,0 +1,2135 @@
+{
+ "evidence_roles": [
+  "software",
+  "verification"
+ ],
+ "evidence_kind": "internal_known_truth",
+ "evidence_source": "crates/antecedent/tests/conformal_interval_verification.rs",
+ "evidence_proposition": "The split, rolling, weighted, adaptive and conformalized-quantile intervals the conformal route publishes equal those of MAPIE (split and conformalized quantile regression on a prefit lookup predictor, and the window of the rolling rule) and of puncc (the declared-weights split rule), computed on the same predictions, outcomes and weights; the adaptive recursion is an explicit loop whose window quantiles are read from MAPIE where it accepts the window and from the exact rational rank otherwise.",
+ "limitations": "Small hand-sized tables with dyadic values so that every score, weight and level is exact in binary arithmetic. MAPIE runs under numpy 1.26.4 because puncc requires numpy below 2. MAPIE refuses a window smaller than max(1/alpha, 1/(1 - alpha)) although a finite rank exists, and implements the adaptive recursion only over a fixed calibration set with its level clipped to [0, 1] and strict coverage; the adaptive reference is therefore a loop written here, with the per-step source recorded. No claim of coverage is checked by this fixture: it fixes the interval a given set of scores gives, not its frequency.",
+ "split": [
+  {
+   "name": "nineteen_rows_alpha_one_tenth",
+   "alpha": 0.1,
+   "alpha_text": "0.1",
+   "predictions": [
+    -1.0,
+    0.75,
+    -0.25,
+    1.5,
+    0.5,
+    -0.5,
+    1.25,
+    0.25,
+    -0.75,
+    1.0,
+    0.0,
+    -1.0,
+    0.75,
+    -0.25,
+    1.5,
+    0.5,
+    -0.5,
+    1.25,
+    0.25
+   ],
+   "outcomes": [
+    -0.5,
+    -1.625,
+    4.0,
+    -4.625,
+    1.375,
+    -3.25,
+    5.875,
+    -6.25,
+    0.5,
+    -2.125,
+    5.0,
+    -7.875,
+    2.375,
+    -3.75,
+    6.875,
+    -6.75,
+    1.5,
+    -2.625,
+    6.0
+   ],
+   "test_predictions": [
+    -2.0,
+    0.5,
+    4.25
+   ],
+   "scores": [
+    0.5,
+    2.375,
+    4.25,
+    6.125,
+    0.875,
+    2.75,
+    4.625,
+    6.5,
+    1.25,
+    3.125,
+    5.0,
+    6.875,
+    1.625,
+    3.5,
+    5.375,
+    7.25,
+    2.0,
+    3.875,
+    5.75
+   ],
+   "rank": 18,
+   "whole_line": false,
+   "width": 6.875,
+   "mapie_widths": [
+    6.875,
+    6.875,
+    6.875
+   ],
+   "mapie_refuses_the_whole_line": false,
+   "intervals": [
+    [
+     -8.875,
+     4.875
+    ],
+    [
+     -6.375,
+     7.375
+    ],
+    [
+     -2.625,
+     11.125
+    ]
+   ],
+   "coverage_lower_bound": 0.9
+  },
+  {
+   "name": "nine_rows_alpha_one_fifth_integer_rank_product",
+   "alpha": 0.2,
+   "alpha_text": "0.2",
+   "predictions": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "outcomes": [
+    1.0,
+    -2.0,
+    3.0,
+    -4.0,
+    5.0,
+    -6.0,
+    7.0,
+    -8.0,
+    9.0
+   ],
+   "test_predictions": [
+    10.0,
+    -3.0
+   ],
+   "scores": [
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0,
+    7.0,
+    8.0,
+    9.0
+   ],
+   "rank": 8,
+   "whole_line": false,
+   "width": 8.0,
+   "mapie_widths": [
+    8.0,
+    8.0
+   ],
+   "mapie_refuses_the_whole_line": false,
+   "intervals": [
+    [
+     2.0,
+     18.0
+    ],
+    [
+     -11.0,
+     5.0
+    ]
+   ],
+   "coverage_lower_bound": 0.8
+  },
+  {
+   "name": "nineteen_rows_alpha_one_twentieth_rank_equals_n",
+   "alpha": 0.05,
+   "alpha_text": "0.05",
+   "predictions": [
+    0.0,
+    0.5,
+    1.0,
+    1.5,
+    0.0,
+    0.5,
+    1.0,
+    1.5,
+    0.0,
+    0.5,
+    1.0,
+    1.5,
+    0.0,
+    0.5,
+    1.0,
+    1.5,
+    0.0,
+    0.5,
+    1.0
+   ],
+   "outcomes": [
+    0.25,
+    -1.25,
+    4.25,
+    -3.25,
+    6.25,
+    -7.25,
+    10.25,
+    0.25,
+    2.75,
+    -3.75,
+    6.75,
+    -5.75,
+    8.75,
+    -0.25,
+    3.25,
+    -2.25,
+    5.25,
+    -6.25,
+    9.25
+   ],
+   "test_predictions": [
+    1.0
+   ],
+   "scores": [
+    0.25,
+    1.75,
+    3.25,
+    4.75,
+    6.25,
+    7.75,
+    9.25,
+    1.25,
+    2.75,
+    4.25,
+    5.75,
+    7.25,
+    8.75,
+    0.75,
+    2.25,
+    3.75,
+    5.25,
+    6.75,
+    8.25
+   ],
+   "rank": 19,
+   "whole_line": false,
+   "width": 9.25,
+   "mapie_widths": [
+    9.25
+   ],
+   "mapie_refuses_the_whole_line": false,
+   "intervals": [
+    [
+     -8.25,
+     10.25
+    ]
+   ],
+   "coverage_lower_bound": 0.95
+  },
+  {
+   "name": "fifteen_rows_alpha_one_quarter",
+   "alpha": 0.25,
+   "alpha_text": "0.25",
+   "predictions": [
+    0.0,
+    0.125,
+    0.25,
+    0.375,
+    0.5,
+    0.625,
+    0.75,
+    0.875,
+    1.0,
+    1.125,
+    1.25,
+    1.375,
+    1.5,
+    1.625,
+    1.75
+   ],
+   "outcomes": [
+    0.75,
+    2.875,
+    -4.5,
+    -6.375,
+    1.75,
+    3.875,
+    -4.5,
+    -6.375,
+    2.75,
+    4.875,
+    -4.5,
+    -6.375,
+    3.75,
+    5.875,
+    -4.5
+   ],
+   "test_predictions": [
+    0.0,
+    2.0
+   ],
+   "scores": [
+    0.75,
+    2.75,
+    4.75,
+    6.75,
+    1.25,
+    3.25,
+    5.25,
+    7.25,
+    1.75,
+    3.75,
+    5.75,
+    7.75,
+    2.25,
+    4.25,
+    6.25
+   ],
+   "rank": 12,
+   "whole_line": false,
+   "width": 6.25,
+   "mapie_widths": [
+    6.25,
+    6.25
+   ],
+   "mapie_refuses_the_whole_line": false,
+   "intervals": [
+    [
+     -6.25,
+     6.25
+    ],
+    [
+     -4.25,
+     8.25
+    ]
+   ],
+   "coverage_lower_bound": 0.75
+  },
+  {
+   "name": "four_rows_alpha_one_tenth_is_the_whole_line",
+   "alpha": 0.1,
+   "alpha_text": "0.1",
+   "predictions": [
+    0.0,
+    1.0,
+    2.0,
+    3.0
+   ],
+   "outcomes": [
+    0.5,
+    1.75,
+    0.25,
+    4.5
+   ],
+   "test_predictions": [
+    5.0
+   ],
+   "scores": [
+    0.5,
+    0.75,
+    1.75,
+    1.5
+   ],
+   "rank": 5,
+   "whole_line": true,
+   "width": null,
+   "mapie_widths": [
+    null
+   ],
+   "mapie_refuses_the_whole_line": true,
+   "intervals": [
+    [
+     null,
+     null
+    ]
+   ],
+   "coverage_lower_bound": 0.9
+  }
+ ],
+ "rolling": [
+  {
+   "name": "thirty_rows_window_nineteen",
+   "alpha": 0.1,
+   "alpha_text": "0.1",
+   "window": 19,
+   "predictions": [
+    0.0,
+    0.75,
+    1.5,
+    0.0,
+    0.75,
+    1.5,
+    0.0,
+    0.75,
+    1.5,
+    0.0,
+    0.75,
+    1.5,
+    0.0,
+    0.75,
+    1.5,
+    0.0,
+    0.75,
+    1.5,
+    0.0,
+    0.75,
+    1.5,
+    0.0,
+    0.75,
+    1.5,
+    0.0,
+    0.75,
+    1.5,
+    0.0,
+    0.75,
+    1.5
+   ],
+   "outcomes": [
+    0.875,
+    -1.3125,
+    5.0,
+    -4.4375,
+    6.875,
+    -5.3125,
+    1.25,
+    -0.9375,
+    5.375,
+    -4.0625,
+    7.25,
+    -4.9375,
+    1.625,
+    -0.5625,
+    5.75,
+    -3.6875,
+    7.625,
+    -4.5625,
+    2.0,
+    -0.1875,
+    6.125,
+    -3.3125,
+    8.0,
+    -4.1875,
+    2.375,
+    0.1875,
+    6.5,
+    -2.9375,
+    8.375,
+    -3.8125
+   ],
+   "test_predictions": [
+    0.5,
+    3.0
+   ],
+   "scores": [
+    0.875,
+    2.0625,
+    3.5,
+    4.4375,
+    6.125,
+    6.8125,
+    1.25,
+    1.6875,
+    3.875,
+    4.0625,
+    6.5,
+    6.4375,
+    1.625,
+    1.3125,
+    4.25,
+    3.6875,
+    6.875,
+    6.0625,
+    2.0,
+    0.9375,
+    4.625,
+    3.3125,
+    7.25,
+    5.6875,
+    2.375,
+    0.5625,
+    5.0,
+    2.9375,
+    7.625,
+    5.3125
+   ],
+   "effective_rows": 19,
+   "whole_line": false,
+   "width": 7.25,
+   "mapie_window_widths": [
+    7.25,
+    7.25
+   ],
+   "puncc_weighted_widths": [
+    7.25,
+    7.25
+   ],
+   "puncc_at_exact_tie": true,
+   "intervals": [
+    [
+     -6.75,
+     7.75
+    ],
+    [
+     -4.25,
+     10.25
+    ]
+   ]
+  },
+  {
+   "name": "twelve_rows_window_five_rank_equals_window",
+   "alpha": 0.2,
+   "alpha_text": "0.2",
+   "window": 5,
+   "predictions": [
+    0.0,
+    1.25,
+    0.25,
+    1.5,
+    0.5,
+    1.75,
+    0.75,
+    2.0,
+    1.0,
+    0.0,
+    1.25,
+    0.25
+   ],
+   "outcomes": [
+    1.375,
+    -1.3125,
+    1.25,
+    -0.4375,
+    1.125,
+    0.4375,
+    4.0,
+    1.3125,
+    3.875,
+    -0.0625,
+    3.75,
+    0.8125
+   ],
+   "test_predictions": [
+    0.5,
+    3.0
+   ],
+   "scores": [
+    1.375,
+    2.5625,
+    1.0,
+    1.9375,
+    0.625,
+    1.3125,
+    3.25,
+    0.6875,
+    2.875,
+    0.0625,
+    2.5,
+    0.5625
+   ],
+   "effective_rows": 5,
+   "whole_line": false,
+   "width": 2.875,
+   "mapie_window_widths": [
+    2.875,
+    2.875
+   ],
+   "puncc_weighted_widths": [
+    2.875,
+    2.875
+   ],
+   "puncc_at_exact_tie": false,
+   "intervals": [
+    [
+     -2.375,
+     3.375
+    ],
+    [
+     0.125,
+     5.875
+    ]
+   ]
+  },
+  {
+   "name": "nine_rows_window_larger_than_the_rows",
+   "alpha": 0.2,
+   "alpha_text": "0.2",
+   "window": 20,
+   "predictions": [
+    0.0,
+    1.75,
+    1.25,
+    0.75,
+    0.25,
+    2.0,
+    1.5,
+    1.0,
+    0.5
+   ],
+   "outcomes": [
+    1.875,
+    0.9375,
+    3.5,
+    -0.1875,
+    0.625,
+    0.9375,
+    2.25,
+    -0.1875,
+    1.625
+   ],
+   "test_predictions": [
+    0.5,
+    3.0
+   ],
+   "scores": [
+    1.875,
+    0.8125,
+    2.25,
+    0.9375,
+    0.375,
+    1.0625,
+    0.75,
+    1.1875,
+    1.125
+   ],
+   "effective_rows": 9,
+   "whole_line": false,
+   "width": 1.875,
+   "mapie_window_widths": [
+    1.875,
+    1.875
+   ],
+   "puncc_weighted_widths": [
+    2.25,
+    2.25
+   ],
+   "puncc_at_exact_tie": true,
+   "intervals": [
+    [
+     -1.375,
+     2.375
+    ],
+    [
+     1.125,
+     4.875
+    ]
+   ]
+  },
+  {
+   "name": "window_three_is_the_whole_line",
+   "alpha": 0.1,
+   "alpha_text": "0.1",
+   "window": 3,
+   "predictions": [
+    0.0,
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    0.25,
+    0.75,
+    1.25
+   ],
+   "outcomes": [
+    0.875,
+    0.4375,
+    2.5,
+    1.0625,
+    4.125,
+    -0.5625,
+    1.5,
+    0.0625
+   ],
+   "test_predictions": [
+    0.5,
+    3.0
+   ],
+   "scores": [
+    0.875,
+    0.0625,
+    1.5,
+    0.4375,
+    2.125,
+    0.8125,
+    0.75,
+    1.1875
+   ],
+   "effective_rows": 3,
+   "whole_line": true,
+   "width": null,
+   "mapie_window_widths": [
+    null,
+    null
+   ],
+   "puncc_weighted_widths": [
+    null,
+    null
+   ],
+   "puncc_at_exact_tie": false,
+   "intervals": [
+    [
+     null,
+     null
+    ],
+    [
+     null,
+     null
+    ]
+   ]
+  }
+ ],
+ "weighted": [
+  {
+   "name": "unequal_declared_weights",
+   "alpha": 0.25,
+   "alpha_text": "0.25",
+   "weights": [
+    0.5,
+    1.0,
+    2.0,
+    0.25,
+    3.0,
+    1.0,
+    0.5,
+    1.5
+   ],
+   "distances": null,
+   "predictions": [
+    0.0,
+    0.75,
+    1.5,
+    0.5,
+    1.25,
+    0.25,
+    1.0,
+    0.0
+   ],
+   "outcomes": [
+    -0.5,
+    3.125,
+    -2.75,
+    2.5,
+    -2.625,
+    1.875,
+    -2.5,
+    1.25
+   ],
+   "test_predictions": [
+    0.0,
+    2.5
+   ],
+   "scores": [
+    0.5,
+    2.375,
+    4.25,
+    2.0,
+    3.875,
+    1.625,
+    3.5,
+    1.25
+   ],
+   "effective_rows": 8,
+   "total_weight": 9.75,
+   "whole_line": false,
+   "width": 4.25,
+   "puncc_widths": [
+    4.25,
+    4.25
+   ],
+   "puncc_at_exact_tie": false,
+   "intervals": [
+    [
+     -4.25,
+     4.25
+    ],
+    [
+     -1.75,
+     6.75
+    ]
+   ]
+  },
+  {
+   "name": "zero_weight_rows_are_excluded_from_the_effective_rows",
+   "alpha": 0.2,
+   "alpha_text": "0.2",
+   "weights": [
+    0.0,
+    2.0,
+    1.0,
+    0.0,
+    4.0,
+    0.5,
+    0.0,
+    1.0,
+    2.0,
+    0.25
+   ],
+   "distances": null,
+   "predictions": [
+    0.0,
+    0.75,
+    1.5,
+    0.5,
+    1.25,
+    0.25,
+    1.0,
+    0.0,
+    0.75,
+    1.5
+   ],
+   "outcomes": [
+    -0.875,
+    3.5,
+    1.0,
+    2.875,
+    -3.0,
+    2.25,
+    -2.875,
+    1.625,
+    -2.75,
+    2.75
+   ],
+   "test_predictions": [
+    0.0,
+    2.5
+   ],
+   "scores": [
+    0.875,
+    2.75,
+    0.5,
+    2.375,
+    4.25,
+    2.0,
+    3.875,
+    1.625,
+    3.5,
+    1.25
+   ],
+   "effective_rows": 7,
+   "total_weight": 10.75,
+   "whole_line": false,
+   "width": 4.25,
+   "puncc_widths": [
+    4.25,
+    4.25
+   ],
+   "puncc_at_exact_tie": false,
+   "intervals": [
+    [
+     -4.25,
+     4.25
+    ],
+    [
+     -1.75,
+     6.75
+    ]
+   ]
+  },
+  {
+   "name": "small_total_weight_is_the_whole_line",
+   "alpha": 0.2,
+   "alpha_text": "0.2",
+   "weights": [
+    0.125,
+    0.25,
+    0.5
+   ],
+   "distances": null,
+   "predictions": [
+    0.0,
+    0.75,
+    1.5
+   ],
+   "outcomes": [
+    -1.25,
+    3.875,
+    0.625
+   ],
+   "test_predictions": [
+    0.0,
+    2.5
+   ],
+   "scores": [
+    1.25,
+    3.125,
+    0.875
+   ],
+   "effective_rows": 3,
+   "total_weight": 0.875,
+   "whole_line": true,
+   "width": null,
+   "puncc_widths": [
+    null,
+    null
+   ],
+   "puncc_at_exact_tie": false,
+   "intervals": [
+    [
+     null,
+     null
+    ],
+    [
+     null,
+     null
+    ]
+   ]
+  },
+  {
+   "name": "declared_distances_give_the_coverage_gap",
+   "alpha": 0.25,
+   "alpha_text": "0.25",
+   "weights": [
+    1.0,
+    2.0,
+    0.5,
+    1.5,
+    1.0,
+    0.25
+   ],
+   "distances": [
+    0.0,
+    0.25,
+    0.5,
+    0.125,
+    0.25,
+    0.5
+   ],
+   "predictions": [
+    0.0,
+    0.75,
+    1.5,
+    0.5,
+    1.25,
+    0.25
+   ],
+   "outcomes": [
+    -1.625,
+    4.25,
+    0.25,
+    3.625,
+    0.375,
+    3.0
+   ],
+   "test_predictions": [
+    0.0,
+    2.5
+   ],
+   "scores": [
+    1.625,
+    3.5,
+    1.25,
+    3.125,
+    0.875,
+    2.75
+   ],
+   "effective_rows": 6,
+   "total_weight": 6.25,
+   "whole_line": false,
+   "width": 3.5,
+   "puncc_widths": [
+    3.5,
+    3.5
+   ],
+   "puncc_at_exact_tie": false,
+   "intervals": [
+    [
+     -3.5,
+     3.5
+    ],
+    [
+     -1.0,
+     6.0
+    ]
+   ],
+   "coverage_gap": 0.1810344827586207,
+   "coverage_lower_bound": 0.5689655172413793
+  },
+  {
+   "name": "equal_unit_weights_equal_split_conformal",
+   "alpha": 0.2,
+   "alpha_text": "0.2",
+   "weights": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "predictions": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "outcomes": [
+    1.0,
+    -2.0,
+    3.0,
+    -4.0,
+    5.0,
+    -6.0,
+    7.0,
+    -8.0,
+    9.0
+   ],
+   "test_predictions": [
+    10.0,
+    -3.0
+   ],
+   "width": 8.0,
+   "intervals": [
+    [
+     2.0,
+     18.0
+    ],
+    [
+     -11.0,
+     5.0
+    ]
+   ]
+  }
+ ],
+ "conformalized_quantile": [
+  {
+   "name": "eighteen_rows_alpha_one_fifth",
+   "alpha": 0.2,
+   "alpha_text": "0.2",
+   "lower_level": 0.1,
+   "upper_level": 0.9,
+   "means": [
+    -1.0,
+    0.25,
+    -0.75,
+    0.5,
+    -0.5,
+    0.75,
+    -0.25,
+    1.0,
+    0.0,
+    -1.0,
+    0.25,
+    -0.75,
+    0.5,
+    -0.5,
+    0.75,
+    -0.25,
+    1.0,
+    0.0
+   ],
+   "sds": [
+    0.5,
+    0.875,
+    0.625,
+    1.0,
+    0.75,
+    0.5,
+    0.875,
+    0.625,
+    1.0,
+    0.75,
+    0.5,
+    0.875,
+    0.625,
+    1.0,
+    0.75,
+    0.5,
+    0.875,
+    0.625
+   ],
+   "outcomes": [
+    -0.875,
+    -0.40625,
+    0.0,
+    -1.09375,
+    -0.25,
+    0.1875,
+    1.0625,
+    -0.1875,
+    0.5625,
+    -1.6875,
+    1.25,
+    -1.03125,
+    1.0,
+    -1.71875,
+    1.875,
+    -0.5625,
+    1.9375,
+    -0.9375
+   ],
+   "test_means_sds": [
+    [
+     0.0,
+     1.0
+    ],
+    [
+     2.0,
+     0.5
+    ]
+   ],
+   "lower_quantiles": [
+    -1.6407757827723002,
+    -0.8713576198515254,
+    -1.5509697284653752,
+    -0.7815515655446004,
+    -1.4611636741584504,
+    0.10922421722769982,
+    -1.3713576198515254,
+    0.19903027153462483,
+    -1.2815515655446004,
+    -1.9611636741584504,
+    -0.3907757827723002,
+    -1.8713576198515254,
+    -0.3009697284653752,
+    -1.7815515655446004,
+    -0.21116367415845028,
+    -0.8907757827723002,
+    -0.12135761985152538,
+    -0.8009697284653752
+   ],
+   "upper_quantiles": [
+    -0.3592242172276998,
+    1.3713576198515254,
+    0.050969728465375175,
+    1.7815515655446004,
+    0.4611636741584503,
+    1.3907757827723002,
+    0.8713576198515254,
+    1.8009697284653752,
+    1.2815515655446004,
+    -0.038836325841549724,
+    0.8907757827723002,
+    0.3713576198515254,
+    1.3009697284653752,
+    0.7815515655446004,
+    1.7111636741584504,
+    0.3907757827723002,
+    2.1213576198515254,
+    0.8009697284653752
+   ],
+   "scores": [
+    -0.5157757827723002,
+    -0.4651076198515254,
+    -0.050969728465375175,
+    0.31219843445539963,
+    -0.7111636741584503,
+    -0.07827578277230018,
+    0.19114238014847462,
+    0.3865302715346248,
+    -0.7190515655446004,
+    -0.2736636741584504,
+    0.3592242172276998,
+    -0.8401076198515254,
+    -0.3009697284653752,
+    -0.06280156554460037,
+    0.1638363258415496,
+    -0.3282757827723002,
+    -0.18385761985152538,
+    0.13653027153462483
+   ],
+   "rank": 16,
+   "whole_line": false,
+   "correction": 0.31219843445539963,
+   "mapie_intervals": [
+    [
+     -1.59375,
+     1.59375
+    ],
+    [
+     1.0470257827723002,
+     2.9529742172276996
+    ]
+   ],
+   "mapie_refuses_the_whole_line": false,
+   "crossed": [
+    false,
+    false
+   ]
+  },
+  {
+   "name": "nineteen_rows_alpha_one_tenth",
+   "alpha": 0.1,
+   "alpha_text": "0.1",
+   "lower_level": 0.05,
+   "upper_level": 0.95,
+   "means": [
+    -0.75,
+    0.5,
+    -0.5,
+    0.75,
+    -0.25,
+    1.0,
+    0.0,
+    -1.0,
+    0.25,
+    -0.75,
+    0.5,
+    -0.5,
+    0.75,
+    -0.25,
+    1.0,
+    0.0,
+    -1.0,
+    0.25,
+    -0.75
+   ],
+   "sds": [
+    0.625,
+    1.0,
+    0.75,
+    0.5,
+    0.875,
+    0.625,
+    1.0,
+    0.75,
+    0.5,
+    0.875,
+    0.625,
+    1.0,
+    0.75,
+    0.5,
+    0.875,
+    0.625,
+    1.0,
+    0.75,
+    0.5
+   ],
+   "outcomes": [
+    -0.5625,
+    -0.25,
+    0.3125,
+    -0.375,
+    0.125,
+    0.4375,
+    1.3125,
+    -2.1875,
+    0.5625,
+    -1.6875,
+    1.4375,
+    -2.375,
+    1.125,
+    -0.9375,
+    2.5,
+    -0.125,
+    -0.34375,
+    -0.5,
+    0.3125
+   ],
+   "test_means_sds": [
+    [
+     1.0,
+     0.75
+    ]
+   ],
+   "lower_quantiles": [
+    -1.7780335168446706,
+    -1.1448536269514729,
+    -1.7336402202136045,
+    -0.07242681347573643,
+    -1.6892469235825387,
+    -0.028033516844670592,
+    -1.6448536269514729,
+    -2.2336402202136045,
+    -0.5724268134757364,
+    -2.1892469235825387,
+    -0.5280335168446706,
+    -2.144853626951473,
+    -0.48364022021360453,
+    -1.0724268134757364,
+    -0.4392469235825387,
+    -1.0280335168446706,
+    -2.644853626951473,
+    -0.9836402202136045,
+    -1.5724268134757364
+   ],
+   "upper_quantiles": [
+    0.2780335168446699,
+    2.144853626951472,
+    0.7336402202136041,
+    1.572426813475736,
+    1.189246923582538,
+    2.02803351684467,
+    1.644853626951472,
+    0.2336402202136041,
+    1.072426813475736,
+    0.689246923582538,
+    1.52803351684467,
+    1.144853626951472,
+    1.983640220213604,
+    0.572426813475736,
+    2.4392469235825383,
+    1.02803351684467,
+    0.644853626951472,
+    1.483640220213604,
+    0.07242681347573598
+   ],
+   "scores": [
+    -0.8405335168446699,
+    -0.8948536269514729,
+    -0.4211402202136041,
+    0.30257318652426357,
+    -1.064246923582538,
+    -0.4655335168446706,
+    -0.33235362695147197,
+    -0.04614022021360453,
+    -0.509926813475736,
+    -0.5017469235825387,
+    -0.09053351684466993,
+    0.23014637304852714,
+    -0.8586402202136041,
+    -0.13492681347573643,
+    0.06075307641746175,
+    -0.9030335168446706,
+    -0.988603626951472,
+    -0.48364022021360453,
+    0.24007318652426402
+   ],
+   "rank": 18,
+   "whole_line": false,
+   "correction": 0.24007318652426402,
+   "mapie_intervals": [
+    [
+     -0.47371340673786855,
+     2.4737134067378683
+    ]
+   ],
+   "mapie_refuses_the_whole_line": false,
+   "crossed": [
+    false
+   ]
+  },
+  {
+   "name": "negative_correction_can_cross_the_bounds",
+   "alpha": 0.2,
+   "alpha_text": "0.2",
+   "lower_level": 0.1,
+   "upper_level": 0.9,
+   "means": [
+    -0.5,
+    0.75,
+    -0.25,
+    1.0,
+    0.0,
+    -1.0,
+    0.25,
+    -0.75,
+    0.5,
+    -0.5,
+    0.75,
+    -0.25,
+    1.0,
+    0.0
+   ],
+   "sds": [
+    0.75,
+    0.5,
+    0.875,
+    0.625,
+    1.0,
+    0.75,
+    0.5,
+    0.875,
+    0.625,
+    1.0,
+    0.75,
+    0.5,
+    0.875,
+    0.625
+   ],
+   "outcomes": [
+    -0.4875,
+    0.721875,
+    -0.184375,
+    0.984375,
+    0.046875,
+    -1.046875,
+    0.26875,
+    -0.8015625,
+    0.50625,
+    -0.5328125,
+    0.7875,
+    -0.259375,
+    1.0375,
+    -0.040625
+   ],
+   "test_means_sds": [
+    [
+     0.0,
+     0.0625
+    ]
+   ],
+   "lower_quantiles": [
+    -1.4611636741584504,
+    0.10922421722769982,
+    -1.3713576198515254,
+    0.19903027153462483,
+    -1.2815515655446004,
+    -1.9611636741584504,
+    -0.3907757827723002,
+    -1.8713576198515254,
+    -0.3009697284653752,
+    -1.7815515655446004,
+    -0.21116367415845028,
+    -0.8907757827723002,
+    -0.12135761985152538,
+    -0.8009697284653752
+   ],
+   "upper_quantiles": [
+    0.4611636741584503,
+    1.3907757827723002,
+    0.8713576198515254,
+    1.8009697284653752,
+    1.2815515655446004,
+    -0.038836325841549724,
+    0.8907757827723002,
+    0.3713576198515254,
+    1.3009697284653752,
+    0.7815515655446004,
+    1.7111636741584504,
+    0.3907757827723002,
+    2.1213576198515254,
+    0.8009697284653752
+   ],
+   "scores": [
+    -0.9486636741584502,
+    -0.6126507827723002,
+    -1.0557326198515253,
+    -0.7853447284653752,
+    -1.2346765655446004,
+    -0.9142886741584504,
+    -0.6220257827723001,
+    -1.0697951198515254,
+    -0.7947197284653752,
+    -1.2487390655446005,
+    -0.9236636741584504,
+    -0.6314007827723002,
+    -1.0838576198515253,
+    -0.7603447284653752
+   ],
+   "rank": 12,
+   "whole_line": false,
+   "correction": -0.6314007827723002,
+   "mapie_intervals": [
+    [
+     0.5513038099257627,
+     -0.5513038099257627
+    ]
+   ],
+   "mapie_refuses_the_whole_line": false,
+   "crossed": [
+    true
+   ]
+  },
+  {
+   "name": "six_rows_alpha_one_tenth_is_the_whole_line",
+   "alpha": 0.1,
+   "alpha_text": "0.1",
+   "lower_level": 0.05,
+   "upper_level": 0.95,
+   "means": [
+    -0.25,
+    1.0,
+    0.0,
+    -1.0,
+    0.25,
+    -0.75
+   ],
+   "sds": [
+    0.875,
+    0.625,
+    1.0,
+    0.75,
+    0.5,
+    0.875
+   ],
+   "outcomes": [
+    0.21875,
+    0.75,
+    0.28125,
+    -1.125,
+    0.6875,
+    -1.3125
+   ],
+   "test_means_sds": [
+    [
+     0.0,
+     1.0
+    ]
+   ],
+   "lower_quantiles": [
+    -1.6892469235825387,
+    -0.028033516844670592,
+    -1.6448536269514729,
+    -2.2336402202136045,
+    -0.5724268134757364,
+    -2.1892469235825387
+   ],
+   "upper_quantiles": [
+    1.189246923582538,
+    2.02803351684467,
+    1.644853626951472,
+    0.2336402202136041,
+    1.072426813475736,
+    0.689246923582538
+   ],
+   "scores": [
+    -0.970496923582538,
+    -0.7780335168446706,
+    -1.363603626951472,
+    -1.1086402202136045,
+    -0.384926813475736,
+    -0.8767469235825387
+   ],
+   "rank": 7,
+   "whole_line": true,
+   "correction": null,
+   "mapie_intervals": [
+    [
+     null,
+     null
+    ]
+   ],
+   "mapie_refuses_the_whole_line": true,
+   "crossed": [
+    false
+   ]
+  }
+ ],
+ "adaptive": [
+  {
+   "name": "moderate_step_sliding_window",
+   "alpha": 0.25,
+   "gamma": 0.125,
+   "window": 6,
+   "initial_alpha": null,
+   "predictions": [
+    0.0,
+    0.75,
+    1.5,
+    0.5,
+    1.25,
+    0.25,
+    1.0,
+    0.0,
+    0.75,
+    1.5,
+    0.5,
+    1.25,
+    0.25,
+    1.0,
+    0.0,
+    0.75,
+    1.5,
+    0.5
+   ],
+   "outcomes": [
+    0.25,
+    -0.75,
+    2.5,
+    0.0,
+    3.0,
+    -1.0,
+    1.75,
+    -3.25,
+    5.25,
+    -2.5,
+    1.0,
+    -0.5,
+    1.5,
+    0.25,
+    0.25,
+    -0.75,
+    2.5,
+    0.0
+   ],
+   "residuals": [
+    0.25,
+    1.5,
+    1.0,
+    0.5,
+    1.75,
+    1.25,
+    0.75,
+    3.25,
+    4.5,
+    4.0,
+    0.5,
+    1.75,
+    1.25,
+    0.75,
+    0.25,
+    1.5,
+    1.0,
+    0.5
+   ],
+   "test_prediction": 1.0,
+   "steps": [
+    {
+     "step_kind": "whole_line",
+     "width_source": "exact_rank",
+     "hit": true
+    },
+    {
+     "step_kind": "whole_line",
+     "width_source": "exact_rank",
+     "hit": true
+    },
+    {
+     "step_kind": "whole_line",
+     "width_source": "exact_rank",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": false
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": false
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": false
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "exact_rank",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    }
+   ],
+   "prefixes": [
+    {
+     "steps": 1,
+     "misses": 0,
+     "final_alpha": 0.28125,
+     "shape": "whole_line",
+     "rank": 2,
+     "width": null
+    },
+    {
+     "steps": 2,
+     "misses": 0,
+     "final_alpha": 0.3125,
+     "shape": "whole_line",
+     "rank": 3,
+     "width": null
+    },
+    {
+     "steps": 3,
+     "misses": 0,
+     "final_alpha": 0.34375,
+     "shape": "finite",
+     "rank": 3,
+     "width": 1.5
+    },
+    {
+     "steps": 4,
+     "misses": 0,
+     "final_alpha": 0.375,
+     "shape": "finite",
+     "rank": 4,
+     "width": 1.5
+    },
+    {
+     "steps": 5,
+     "misses": 1,
+     "final_alpha": 0.28125,
+     "shape": "finite",
+     "rank": 5,
+     "width": 1.75
+    },
+    {
+     "steps": 6,
+     "misses": 1,
+     "final_alpha": 0.3125,
+     "shape": "finite",
+     "rank": 5,
+     "width": 1.5
+    },
+    {
+     "steps": 7,
+     "misses": 1,
+     "final_alpha": 0.34375,
+     "shape": "finite",
+     "rank": 5,
+     "width": 1.5
+    },
+    {
+     "steps": 8,
+     "misses": 2,
+     "final_alpha": 0.25,
+     "shape": "finite",
+     "rank": 6,
+     "width": 3.25
+    },
+    {
+     "steps": 9,
+     "misses": 3,
+     "final_alpha": 0.15625,
+     "shape": "finite",
+     "rank": 6,
+     "width": 4.5
+    },
+    {
+     "steps": 10,
+     "misses": 3,
+     "final_alpha": 0.1875,
+     "shape": "finite",
+     "rank": 6,
+     "width": 4.5
+    },
+    {
+     "steps": 11,
+     "misses": 3,
+     "final_alpha": 0.21875,
+     "shape": "finite",
+     "rank": 6,
+     "width": 4.5
+    },
+    {
+     "steps": 12,
+     "misses": 3,
+     "final_alpha": 0.25,
+     "shape": "finite",
+     "rank": 6,
+     "width": 4.5
+    },
+    {
+     "steps": 13,
+     "misses": 3,
+     "final_alpha": 0.28125,
+     "shape": "finite",
+     "rank": 6,
+     "width": 4.5
+    },
+    {
+     "steps": 14,
+     "misses": 3,
+     "final_alpha": 0.3125,
+     "shape": "finite",
+     "rank": 5,
+     "width": 4.0
+    },
+    {
+     "steps": 15,
+     "misses": 3,
+     "final_alpha": 0.34375,
+     "shape": "finite",
+     "rank": 5,
+     "width": 1.75
+    },
+    {
+     "steps": 16,
+     "misses": 3,
+     "final_alpha": 0.375,
+     "shape": "finite",
+     "rank": 5,
+     "width": 1.5
+    },
+    {
+     "steps": 17,
+     "misses": 3,
+     "final_alpha": 0.40625,
+     "shape": "finite",
+     "rank": 5,
+     "width": 1.5
+    },
+    {
+     "steps": 18,
+     "misses": 3,
+     "final_alpha": 0.4375,
+     "shape": "finite",
+     "rank": 4,
+     "width": 1.0
+    }
+   ],
+   "long_run_bound_formula": "(max(alpha_1, 1 - alpha_1) + gamma) / (gamma * T)",
+   "kinds_exercised": [
+    "finite",
+    "whole_line"
+   ]
+  },
+  {
+   "name": "large_step_reaches_both_degenerate_levels",
+   "alpha": 0.25,
+   "gamma": 0.75,
+   "window": 4,
+   "initial_alpha": 0.875,
+   "predictions": [
+    0.0,
+    0.75,
+    1.5,
+    0.5,
+    1.25,
+    0.25,
+    1.0,
+    0.0,
+    0.75,
+    1.5,
+    0.5,
+    1.25,
+    0.25,
+    1.0
+   ],
+   "outcomes": [
+    0.5,
+    -1.0,
+    2.75,
+    -0.25,
+    1.5,
+    -1.25,
+    2.0,
+    -3.5,
+    5.5,
+    -2.75,
+    1.25,
+    1.0,
+    1.75,
+    0.0
+   ],
+   "residuals": [
+    0.5,
+    1.75,
+    1.25,
+    0.75,
+    0.25,
+    1.5,
+    1.0,
+    3.5,
+    4.75,
+    4.25,
+    0.75,
+    0.25,
+    1.5,
+    1.0
+   ],
+   "test_prediction": 1.0,
+   "steps": [
+    {
+     "step_kind": "whole_line",
+     "width_source": "exact_rank",
+     "hit": true
+    },
+    {
+     "step_kind": "empty",
+     "width_source": "level_at_or_above_one",
+     "hit": false
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "exact_rank",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "exact_rank",
+     "hit": true
+    },
+    {
+     "step_kind": "empty",
+     "width_source": "level_at_or_above_one",
+     "hit": false
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": false
+    },
+    {
+     "step_kind": "whole_line",
+     "width_source": "exact_rank",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "exact_rank",
+     "hit": false
+    },
+    {
+     "step_kind": "finite",
+     "width_source": "mapie",
+     "hit": true
+    }
+   ],
+   "prefixes": [
+    {
+     "steps": 1,
+     "misses": 0,
+     "final_alpha": 1.0625,
+     "shape": "empty",
+     "rank": null,
+     "width": null
+    },
+    {
+     "steps": 2,
+     "misses": 1,
+     "final_alpha": 0.5,
+     "shape": "finite",
+     "rank": 2,
+     "width": 1.75
+    },
+    {
+     "steps": 3,
+     "misses": 1,
+     "final_alpha": 0.6875,
+     "shape": "finite",
+     "rank": 2,
+     "width": 1.25
+    },
+    {
+     "steps": 4,
+     "misses": 1,
+     "final_alpha": 0.875,
+     "shape": "finite",
+     "rank": 1,
+     "width": 0.5
+    },
+    {
+     "steps": 5,
+     "misses": 1,
+     "final_alpha": 1.0625,
+     "shape": "empty",
+     "rank": null,
+     "width": null
+    },
+    {
+     "steps": 6,
+     "misses": 2,
+     "final_alpha": 0.5,
+     "shape": "finite",
+     "rank": 3,
+     "width": 1.25
+    },
+    {
+     "steps": 7,
+     "misses": 2,
+     "final_alpha": 0.6875,
+     "shape": "finite",
+     "rank": 2,
+     "width": 0.75
+    },
+    {
+     "steps": 8,
+     "misses": 3,
+     "final_alpha": 0.125,
+     "shape": "whole_line",
+     "rank": 5,
+     "width": null
+    },
+    {
+     "steps": 9,
+     "misses": 3,
+     "final_alpha": 0.3125,
+     "shape": "finite",
+     "rank": 4,
+     "width": 4.75
+    },
+    {
+     "steps": 10,
+     "misses": 3,
+     "final_alpha": 0.5,
+     "shape": "finite",
+     "rank": 3,
+     "width": 4.25
+    },
+    {
+     "steps": 11,
+     "misses": 3,
+     "final_alpha": 0.6875,
+     "shape": "finite",
+     "rank": 2,
+     "width": 3.5
+    },
+    {
+     "steps": 12,
+     "misses": 3,
+     "final_alpha": 0.875,
+     "shape": "finite",
+     "rank": 1,
+     "width": 0.25
+    },
+    {
+     "steps": 13,
+     "misses": 4,
+     "final_alpha": 0.3125,
+     "shape": "finite",
+     "rank": 4,
+     "width": 4.25
+    },
+    {
+     "steps": 14,
+     "misses": 4,
+     "final_alpha": 0.5,
+     "shape": "finite",
+     "rank": 3,
+     "width": 1.0
+    }
+   ],
+   "long_run_bound_formula": "(max(alpha_1, 1 - alpha_1) + gamma) / (gamma * T)",
+   "kinds_exercised": [
+    "empty",
+    "finite",
+    "whole_line"
+   ]
+  }
+ ],
+ "oracle": {
+  "kind": "external_package",
+  "project": "MAPIE and puncc",
+  "version": "mapie 1.6.0, puncc 0.9.3",
+  "method": "mapie.regression.SplitConformalRegressor (prefit, absolute score) and ConformalizedQuantileRegressor (prefit, symmetric correction) on fixed lookup predictors; deel.puncc.regression.SplitCP with weight_func for the declared-weights rule; an explicit adaptive loop whose window quantiles come from MAPIE or the exact rational rank",
+  "generator": "assurance/verification/conformance/validate/conformal_intervals/reference.py",
+  "generator_retained": true,
+  "environment_lock": "assurance/verification/conformance/validate/conformal_intervals/reference.py.lock",
+  "command": "uv run --frozen --script assurance/verification/conformance/validate/conformal_intervals/reference.py --check",
+  "baseline_pin": [
+   "assurance/verification/baselines/mapie.toml",
+   "assurance/verification/baselines/puncc.toml"
+  ],
+  "limitations": "Small tables of exact binary values. The coverage gap of declared distances, the whole-line cases (MAPIE refuses them) and the adaptive recursion (no library counterpart) are decided by the exact rational rank or a hand-written loop and the test derives them by hand where stated. No coverage frequency is checked.",
+  "asserted_outputs": [
+   "split, rolling, weighted and conformalized-quantile half-widths or corrections, ranks and interval ends",
+   "the adaptive miss count, final level, rank and interval of every prefix of two sequences"
+  ],
+  "context_only_outputs": [
+   "the case inputs, the per-step width sources of the adaptive loop and the package versions"
+  ],
+  "executing_assertion": "crates/antecedent/tests/conformal_interval_verification.rs::split_conformal_intervals_equal_the_mapie_split_regressor, ::rolling_conformal_intervals_equal_mapie_on_the_window, ::weighted_conformal_intervals_equal_the_puncc_declared_weight_rule, ::adaptive_conformal_intervals_follow_the_level_recursion_over_a_sliding_window, ::conformalized_quantile_intervals_equal_the_mapie_quantile_regressor"
+ },
+ "reference": {
+  "project": "mapie",
+  "available": true,
+  "version": "1.6.0",
+  "generator_retained": true,
+  "environment_lock": "assurance/verification/conformance/validate/conformal_intervals/reference.py.lock",
+  "generation_location": "retained black-box harness; isolated locked environment",
+  "outputs_recorded_once": "expected.json holds the outputs of one run at authoring; earns compare against it and never run the reference",
+  "versions": {
+   "mapie": "1.6.0",
+   "puncc": "0.9.3",
+   "numpy": "1.26.4",
+   "scipy": "1.17.1",
+   "scikit-learn": "1.10.0",
+   "pandas": "3.0.6",
+   "matplotlib": "3.11.2",
+   "python": "3.12.13"
+  },
+  "command": "uv run --frozen --script assurance/verification/conformance/validate/conformal_intervals/reference.py --check",
+  "note": "MAPIE and puncc on fixed lookup predictors; no Antecedent code is imported or run."
+ }
+}
