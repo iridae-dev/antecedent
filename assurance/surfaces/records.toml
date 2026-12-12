@@ -5812,6 +5812,7 @@ outcome = "9b6e1892d0b9415b0a5bc8c6895f0ae70bdcc28fb99dcb29b5691f12f2755aaa"
 ran = "{\"cases\": [\"surface.declared_categorical_treatment_refuses_levels_that_do_not_cover_the_rows\", \"surface.declared_vector_treatment_refuses_a_single_treatment\", \"surface.retained_identity_bound\", \"surface.unreadable_and_kind_swapped_refused\"], \"detected_by\": {}}"
 commit = "988488ff7d6aaa7b76782d26e4c8adabfbaba00d"
 recorded_at = "2026-12-10T13:31:04+00:00"
+carry = { kind = "judgment", from_commit = "988488ff7d6aaa7b76782d26e4c8adabfbaba00d", from_fingerprint = "bcb7d0bbe8cbea3d85261b7a5e4d11d6fbdc85efc83c2c07fe82fb002eff104d", to_commit = "dfdb06a6bfca704c3be6b9b46d58922929437a59", to_fingerprint = "3cec2d7ab53dab78383dd95928e35d09b3693ec9bb1dabe35e80ebbc99727ddb", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-io/src/vector_treatment_artifact.rs"] }
 
 [[record]]
 surface = "format:vector_treatment_v1"
