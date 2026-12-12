@@ -464,7 +464,7 @@ worklist and not re-run are marked "(recorded, not re-run)".
 - The version change owes every verification record. Records stay owed until the prior release is
   fully earned and locked; then the release branch is merged in and one carry is made from its
   final earn commits (AL-3). Owed records are not a blocker before then.
-- Owed on the twelve units of W-21: the verification earn (the tests are written and ran once as a sanity run; two units wait on W-33) and measurement (AL-5). No execution-audit pin is stale.
+- Owed on the twelve units of W-21: the verification earn (the tests are written and ran once as a sanity run; all pass since W-33) and measurement (AL-5). No execution-audit pin is stale.
 - Measurement records are re-earned on this branch (D19). Verification, fuzz, adversarial and
   formal records are carried where the code under them is unchanged.
 - The final merge of the prior release inherited its verification, fuzz, adversarial and formal
@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 141 | 2 | 37 | 8 | 9 | 1 | 31 | 7 | 4 |
+| Items | 141 | 2 | 37 | 8 | 9 | 1 | 32 | 6 | 4 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -2088,7 +2088,7 @@ Status: `[b]` · Depends on: none · Blocks: none
 - Notes: the marginal's declaration derives from the state law's identity, so the state law's parameters are carried by the content digest alone.
 
 ### W-21 Verification tests for the units none credits
-Status: `[b]` · Depends on: BR-6, W-33 · Blocks: AL-3
+Status: `[b]` · Depends on: BR-6 · Blocks: AL-3
 - What: twelve units had no verification test that returns or declares them: `temporal.nowcast`, `propagation_chain.law_reconciliation`, `propagation_chain.declared_law_decision`, `structural.aggregate_observation`, `structural.provider_composition`, the five conformal units and `structural.provider_composition_interval` and `structural.provider_law_verification`. All twelve now have a written test that compiles (`cargo check --workspace --exclude antecedent-py --all-targets` clean, no compile fix needed). Verification is NOT earned: the tests ran once as a sanity run (development build, `cargo nextest` with `--ignore-default-filter`, `--run-ignored only` for the `#[ignore]` ones) and no verification record is written. Per unit:
   - `temporal.nowcast`: `nowcast_kalman_reference.rs` (suite_13), pinned statsmodels 0.14.4 Kalman smoother plus a hand-derived local-level conditioning; 2 tests pass.
   - `propagation_chain.law_reconciliation`: `law_reconciliation_reference.rs` (suite_13), pinned hierarchicalforecast 1.5.3 and the closed-form two-level example; 2 tests pass.
@@ -2096,8 +2096,8 @@ Status: `[b]` · Depends on: BR-6, W-33 · Blocks: AL-3
   - `structural.aggregate_observation`: `aggregate_observation_verification.rs`, numpy 2.1.3, scipy 1.14.1 and a hand-worked Schur complement; 2 tests pass.
   - the five conformal units: `conformal_interval_verification.rs`, MAPIE 1.6.0 (split, rolling, conformalized quantile), puncc 0.9.3 (weighted, rolling), a hand-derived adaptive loop and the coverage-gap formula by hand; 6 tests pass (they are not `#[ignore]`; the engineering nextest filter excludes them by name).
   - `structural.provider_law_verification`: `provider_law_probe_verification.rs`, scipy 1.14.1 and hand values; 4 tests pass.
-  - `structural.provider_composition`: `provider_composition_verification.rs`; 2 tests, BOTH FAIL on a code defect (W-33).
-  - `structural.provider_composition_interval`: `provider_composition_interval_verification.rs`; 3 tests, 2 pass and the draw-based interval test FAILS on the same defect (W-33).
+  - `structural.provider_composition`: `provider_composition_verification.rs`; 2 tests pass (they failed on W-33 before the fix).
+  - `structural.provider_composition_interval`: `provider_composition_interval_verification.rs`; 3 tests, 3 tests pass (the draw-based interval test failed on W-33 before the fix).
 - Why: a unit's verification record comes from a test that returned or declared it.
 - Extends: `scripts/producer_closure.py`, the `evidence_unit!` declaration and the test registry; the pattern of `longitudinal_regime_route.rs`.
 - Where: the files above; oracles under `assurance/verification/conformance/` (`validate/conformal_intervals`, `state/nowcast_kalman`, `composition/{law_reconciliation,provider_composition,provider_composition_interval,provider_law_verification,aggregate_observation}`, `design/declared_law_decision`), each with a locked `reference.py` whose `--check` passes.
@@ -2206,12 +2206,13 @@ Status: `[x]` · Depends on: BR-6 · Blocks: AL-3
 - Notes: the records are written, not independently reviewed; the verification tests they cite are W-21 and their measurement is AL-5. The provenance of the weighted conformal unit must change when W-34 changes the premise.
 
 ### W-33 Provider composition hands executors the bit pattern of a uniform as the seed word
-Status: `[!]` · Depends on: none · Blocks: W-21
+Status: `[x]` · Depends on: none · Blocks: W-21
 - What: a `LawExecutor::sample` receives one `u64` word per row. The probe path (`provider_law.rs`, around line 525) fills them with `rng.next_u64()`; the composition path (around line 735) passes `u.to_bits()` where `u` is a uniform in (0, 1), the bit pattern of a double. An executor that reads the word as a uniform (`((seed >> 11) + 0.5) / 2^53`, the only reading the contract allows for a word) sees nearly the constant 0.25 for every row, so composed draws are degenerate. Found by the sanity run of the verification tests: `a_chain_of_supplied_normal_laws_composes_to_the_closed_form_joint_normal` (mean of Y under do(X = 2): 4.161805711159696, expected 4.5, band 0.0212132; 4.5 - 0.5 * 0.6745 = 4.163); `a_confounded_binary_structure_composes_to_the_truncated_factorisation` (P(Y = 1 | do(X = 1)): 0, expected 0.45, tolerance 0.0211069); `the_interval_from_draws_is_within_the_standard_error_of_a_sample_quantile_and_bracketed` (p = 0.05: 2.160729531274458, expected 1.6775731865242636, band 0.04482747656774888).
 - Why: the seed word of one trait method has one meaning; a replay and a verification test depend on it.
 - Extends: `crates/antecedent-model/src/provider_law.rs` (`LawExecutor`, the draw path under `LawCoupling::None`).
 - Where: that file; the verification tests are `provider_composition_verification.rs` and `provider_composition_interval_verification.rs` and stay as written.
 - Done when: the composition path hands well-mixed `u64` words (a deterministic function of the noise and the row, so replay is unchanged in kind) and the three tests pass without a change to an expected value or tolerance; the doc comment of `LawExecutor::sample` states what the word is; the replay and golden tests that pin draws are re-derived.
+- Done (fix on the tip): the contract is that a word is a full-entropy 64-bit word (the probe already supplied that), so the composition path was wrong, not the executors. `evaluate_column` under `LawCoupling::None` now hands `splitmix_mix(u.to_bits())` (the existing bijective SplitMix64 finaliser of `nonlinear_sde.rs`): the same noise still gives the same word (replay, twin worlds and arms that share rows pair as before) and distinct noise values give independent-looking words. The doc comment of `LawExecutor::sample` states the contract. Evidence: the three tests of the defect pass unchanged (mean of Y under do(X = 2) and the two other values within their bands; `provider_composition_verification` 2 of 2, `provider_composition_interval_verification` 3 of 3); `provider_law_probe_verification` 4 of 4; the 45 provider engineering tests of `suite_engineering_09` and the model's 15 `provider_law` tests pass, including the new `the_words_handed_to_an_uncoupled_law_are_uniform_and_follow_the_noise` (mean and variance of 20000 words read as uniforms, and equal noise gives equal words). No engineering test pinned a composed draw, so none was re-derived; plan identities encode the plan and not the draws; provider composition was never on `3.1.0`. No execution-audit pin is stale.
 - Notes: changing the words changes every composed draw of a provider law; carry and identity effects are for the fix to check. The alternative reading (the word is opaque and the executor must hash it) would need the trait doc to say so and the tests to hash; the probe path already supplies uniform words, so the two paths should agree.
 
 ### W-34 The weighted conformal variant implements the fixed-weights rule, not the covariate-shift rule
