@@ -1036,7 +1036,16 @@ pub(crate) fn enter_family(
         family_reading(cell),
     );
     match lowered {
-        Ok(lowered) => enter_lowered(ctx, &lowered),
+        Ok(lowered) => {
+            let route = lowered.route();
+            let decision = crate::support::unit::route_decision(route);
+            let identity = lowered.identity();
+            let computing = ctx.enter_lowered_dispatch(identity);
+            crate::analysis::program_handle::gate_with_decision(&computing, route, decision.clone())
+                .map(|publication| {
+                    (computing, FamilyPublication(publication, decision, Some(identity)))
+                })
+        }
         // The program's operators are constants that always declare; were one to fail, the
         // entry still passes its family unit's gate.
         Err(_) => nested(ctx),
