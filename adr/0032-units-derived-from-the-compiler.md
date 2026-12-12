@@ -116,6 +116,16 @@ correctness is evidenced by the verification of each route that calls it. A kern
 by no registered route has no standing and none is claimed for it, and a change to a kernel
 owes the records of every route that binds it.
 
+An operation of a plan (ADR 0049) is a route. Its units are the operation at each input
+shape its specification admits: the form, and whichever of reading, basis, single-or-set and
+alignment change what the operation computes. Admission reads only what an input declares,
+so an operation behaves the same for every producer that declares the same thing. That set
+of shapes is finite and is derived from the specification. Chains of operations are not
+units and are not enumerated. A composed interval is a unit at its own composed coordinate.
+The declaration bookkeeping of a composition, how coordinates, reading and obligations change
+across a link, is checked for every pair of operations by the acceptance matrix, which is an
+engineering check and earns no record.
+
 ## Unit identity is derived
 
 A unit's id is a canonical function of the lowered program: the operations it contains and

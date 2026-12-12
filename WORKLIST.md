@@ -300,3 +300,73 @@ Highest first. Each writer guessed signatures it could not compile against.
 - [ ] Generate the release-notes claims blocks.
 - [ ] Coverage measurements for each new interval; no scoped assessment, coherence check or
       budget stands in for one.
+
+## 11. Working notes from the composition design
+
+Code-level material that does not belong in a decision record.
+
+### Existing meaning vocabularies mapped to subject, basis and reading
+
+
+| Existing value | Subject | Basis | Reading |
+|----------------|---------|-------|---------|
+| `DistributionMeaning::ParameterPosterior` | parameter | posterior | none |
+| `DistributionMeaning::CausalFunctionalPosterior` | functional | posterior | interventional |
+| `DistributionMeaning::PosteriorPredictive` | outcome | predictive | observational |
+| `DistributionMeaning::InterventionalPredictive` | outcome | predictive | interventional |
+| `DistributionMeaning::EstimatorSampling` | the estimand's subject | sampling | that of the estimand |
+| `DistributionMeaning::Bootstrap` | the estimand's subject | bootstrap | that of the estimand |
+| `DistributionMeaning::EmpiricalOutcome` | outcome | empirical | observational |
+| `LawMeaning::Sampling`, `Posterior` | as stated | sampling, posterior | carried separately |
+| `LawMeaning::Predictive` | outcome | predictive | carried separately (the value alone does not say) |
+| `LawMeaning::Innovation` | outcome disturbance | innovation | carried separately |
+| `EventLawMeaning::Fixture` | outcome | enumerated | declared |
+| `EventLawMeaning::VerifiedExternal` | outcome | predictive | provider declaration |
+| `EventLawMeaning::Fixed`, `PlugIn` | outcome | fixed-parameter conditional, plug-in | observational unless an intervention is declared |
+| `EventLawMeaning::RecursiveRefit` | outcome | predictive over refit | as above |
+| `EventLawMeaning::WeightedBelief` | outcome | weighted belief | as above |
+| `EventLawMeaning::Intervened` | outcome | as its source | interventional (scenario, conditional on the accepted bridge) |
+
+### Where each operation exists in code
+
+
+| Operation | Exists | Where |
+|-----------|--------|-------|
+| Transport | mechanism transport (fitted linear-Gaussian, static); discovered-class envelope and estimate (static and temporal, integer-coded tables); trial reweighting and graph imputation; two-step temporal sequence | `antecedent-model/src/mechanism_transport.rs`, `antecedent/src/analysis/{transported_mechanism,discovered_transport*,compiled_*transport*,bridge_transport_*}.rs` |
+| Condition | Gaussian on linear functionals; finite and conjugate Bayes; measured indicators | `antecedent-model/src/compose/gaussian_linear.rs` (`condition_gaussian_linear`), `antecedent-model/src/observation_query.rs`, `antecedent/src/analysis/observation_query.rs` |
+| Roll forward | linear-Gaussian predictive law; compiled temporal rollout under a schedule; event path forecast; latent soft-intervention forecast | `antecedent-model/src/statespace/forecast.rs`, `antecedent-model/src/temporal_rollout.rs`, `antecedent/src/analysis/events/mod.rs` |
+| Nowcast | declared-parameter state-space model with aggregate windows and ragged edge | `antecedent/src/analysis/nowcast.rs`, `antecedent-io-core/src/nowcast_artifact/` |
+| Aggregate | the one aggregate operator | `antecedent-model/src/aggregate.rs` |
+| Reconcile | sample-based minimum-trace on retained draws | `antecedent-model/src/reconcile.rs` |
+| Stack | linear-Gaussian and finite candidate stacks | `antecedent-model/src/compose/stacked.rs` |
+| Intervene | overlays, composed `law(interventions)`, event release | `antecedent-model/src/overlay.rs`, `compose/gaussian.rs`, `antecedent/src/analysis/events/release.rs` |
+| Counterfactual | noise replay, state-space replay, event replay | `antecedent-model/src/statespace/replay.rs`, `antecedent/src/analysis/events/` |
+| Interval | split, rolling, weighted, adaptive, conformalized quantiles; point-estimate-free count interval for events | `antecedent-stats/src/conformal.rs`, `antecedent/src/analysis/conformal_interval.rs`, `events/assessment.rs` |
+| Assess | proper scores, PIT, ledger overlap | `antecedent-validate/src/predictive_assessment/`, `antecedent/src/analysis/predictive_assessment.rs` |
+| Decide | demand seam; chain decision; action-world and transported-law entry points | `antecedent-design/src/decision_evaluation.rs`, `antecedent/src/analysis/propagation_chain_decision.rs` |
+| Attribute, budget | change attribution exists; the layer budget does not | `antecedent-attribution` |
+
+### Code that violates the composition rule, ordered by what fixing it opens
+
+
+Each item violates the principle today. Order is by how many compositions the fix opens.
+
+| # | Gap | Where | Opens |
+|---|-----|-------|-------|
+| 1 | No declared-law object carried between the result-law module, the distribution artifact and the chain. Each pair converts by its own entry point or not at all. The only open seam is the conformal route's `ComposedLaw` trait | `antecedent-stats/src/result_law/`, `antecedent-io-core/src/distribution_artifact.rs`, `antecedent-contract/src/propagation_chain.rs`, `antecedent/src/analysis/conformal_interval.rs` (`ComposedLaw`) | every composition |
+| 2 | `LawDeclaration` has no reading, subject, basis, per-column coordinates, obligations or declared-operation set; `QuantityCoordinates` lacks variable, conditioning and transform; `regime` and `intervention` duplicate each other | `result_law/declaration.rs` | readings, decisions, assessment scope |
+| 3 | Three meaning vocabularies mix basis and reading. The chain collapses `PosteriorPredictive`, `InterventionalPredictive` and `EmpiricalOutcome` to `LawMeaning::Predictive`. The chain's outcome guard then checks the reading `Predictive` and the regime label, not that the law is interventional; the stored-artifact guard checks the meaning. The two disagree, and an observational predictive law passes the chain's guard when its coordinate carries the action's regime label | `antecedent-contract/src/quantity.rs` (`DistributionMeaning`), `propagation_chain.rs` (`LawMeaning`), `events/mod.rs` (`EventLawMeaning`), `propagation_chain_decision.rs` (`prepare_chain_decision`, `compile_transported_law_chain_decision`), `antecedent-design/src/decision_evaluation.rs` (`answers_outcome_law`) | correct decisions on every forecast |
+| 4 | Enumerated pairings: `class_fits` gates operator class by stage kind; `compile_action_world_chain_decision` and `compile_transported_law_chain_decision` are two special entry points that accept one carrier each (the transported one only a draws law, and leaves other transport laws to a separate evaluator); the composition bundle lists about fifty node kinds, many per producer; the `composition_*`, `compiled_*transport*` and `bridge_transport_*` modules are per-pair routes | `propagation_chain.rs` (`class_fits`), `propagation_chain_decision.rs`, `antecedent-design/src/composition_bundle/vocabulary.rs`, `antecedent/src/analysis/` | the pair space itself |
+| 5 | The demand seam has no source over a declared law. `MeanDemand`, `ArtifactDemand` and `ChainLawDemand` exist; an exact or model-backed law has no route to a decision except through draws copied into a chain. The guard compares the functional identity to the string `outcome` | `decision_evaluation.rs` (`DemandSource` and its implementations) | decide over any law |
+| 6 | Producers of laws give private forms. Temporal rollout returns a `TemporalPath` of draws with no declaration; event forecasts return `EventLaw` (arrival paths), with counts computed per call and no aggregate over windows; the transported composed model exposes `JointGaussian` (variables, mean, covariance) and its forward law is read through that type, not as a declared law; provider samples enter assessment as one of eight per-case shapes that keep the values and drop the declared operations | `antecedent-model/src/temporal_rollout.rs`, `antecedent/src/analysis/events/{mod,assessment}.rs` (`count`), `compose/gaussian.rs` (`law`), `antecedent-validate/src/predictive_assessment/law.rs` (`ForecastLaw`) | forecast, transport and events into every consumer |
+| 7 | Rollout of a fitted temporal graph refuses a supplied history and starts from the last rows of the fitted series, so an initial state cannot come from another population or a declared law | `antecedent/src/analysis/execute/structural_route.rs` (temporal rollout branch) | forecast in a population with no fitted series; 5a step 4 |
+| 8 | The nowcast takes values inline and a model with declared parameters, with no study data and no ledger. The state-space kernel has no estimation and the fitted scalar state-space and Bayesian VAR families are not routed into it. A forecast scope takes its evidence digests from the caller | `antecedent-io-core/src/nowcast_artifact/declaration.rs`, `antecedent-model/src/statespace/forecast.rs` (`PredictiveScope`), `antecedent-model/src/lgssm.rs`, `registry/fit/state_space.rs` | fitted models in forecast and nowcast; ledger-decided overlap |
+| 9 | The assessment bridge writes the regime as "none declared" and the intervention as "none" in every law declaration it builds; a law assessed under an intervention or in another population is named under the wrong coordinates. Families with a form are refused: unordered categorical, finite joint | `antecedent-validate/src/predictive_assessment/scope.rs` (`predictor_law_declaration`, `forecast_law_to_result_law`) | assessment of interventional and transported laws |
+| 10 | Transport has no operation in the chain. `compile_transported_law_chain_decision` takes an already produced transported law as declared evidence and binds its receipt as a model factor; it neither runs transport nor reads the selection diagram. The mechanism route carries fitted linear-Gaussian mechanisms only, refuses a provider or declared mechanism (`origin_not_fitted`), has no interval, and its variance is the source fit's alone. The class route returns an envelope or an effect from integer-coded tables, not a law, and has no set form | `antecedent-model/src/mechanism_transport.rs`, `antecedent/src/analysis/transported_mechanism.rs`, `discovered_transport*.rs`, `propagation_chain_decision.rs` | the whole transport-then-X family |
+| 11 | Reconciliation accepts only retained draws (`NotDraws`) although Gaussian, mixture and moments laws declare `linear map`; there is no count-valid route. Conditioning exists only for a Gaussian (`NotGaussian`) although mixtures and finite joint laws condition exactly; no form declares `conditional law` or `intervention law` | `antecedent-model/src/reconcile.rs`, `compose/gaussian_linear.rs`, `result_law/mod.rs` (`declares`) | reconcile and condition on any form |
+| 12 | The conformal route refuses a law without a declared mean or quantile although the guarantee needs only a fixed predictor, and requires calibration and test laws of one identity, which excludes calibration in a source population and a test in a target (covariate shift) and calibration under another regime | `antecedent/src/analysis/conformal_interval.rs`, `antecedent-validate/src/conformal_interval.rs` | intervals on sample laws, transported intervals |
+| 13 | The location-scale form declares no sample although the quantile transform derives one exactly | `result_law/mod.rs` (`declares`) | sampling of Student-t laws into every consumer |
+| 14 | Two operation vocabularies, `ExternalCapability` and `result_law::Operation`, with no map | `antecedent-contract/src/external.rs`, `result_law/error.rs` | provider laws in operations |
+| 15 | Obligations attach to claims, not to laws. Reconciliation and the nowcast state their premises as text on the result | `antecedent-contract/src/obligation.rs`, `reconcile.rs`, `nowcast.rs` | carrying assumptions through a plan |
+| 16 | The refusal registry has no class. `route_not_supported` ("no execution route implements this combination") and `not_supported` are the engineering class by their own meaning and are raised on composition paths | `contract/reason_codes.toml`, `contract/reason_details.toml` | the acceptance check |
+| 17 | Fixed maxima where the budget rule says none: event paths, event count and the chain ancestry table | `events/mod.rs` (`MAX_EVENTS`, `MAX_PATHS`), `propagation_chain.rs` (`MAX_CHAIN_ANCESTRY_CELLS`, `MAX_CHAIN_ANCESTRY_BYTES`) | large studies |
