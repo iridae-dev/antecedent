@@ -135,6 +135,9 @@ GENERATORS = (
     "assurance/verification/conformance/estimate/interventional_distribution/reference.py",
     "assurance/verification/conformance/response/randomized_interference/reference.py",
     "assurance/verification/conformance/design/candidate_ranking/reference.py",
+    "assurance/verification/conformance/state/nowcast_kalman/reference.py",
+    "assurance/verification/conformance/composition/law_reconciliation/reference.py",
+    "assurance/verification/conformance/design/declared_law_decision/reference.py",
 )
 
 

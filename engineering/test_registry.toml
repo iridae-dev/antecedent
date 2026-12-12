@@ -1291,10 +1291,34 @@ path = "crates/antecedent-validate/src/mediation_sensitivity.rs"
 gates = ["inventory", "named"]
 
 [[test]]
+id = "declared-law-decision-reference"
+crate = "antecedent"
+cargo_target = "suite_13"
+suite_map_line = "suite_13: declared_law_decision_reference, law_reconciliation_reference, nowcast_kalman_reference, target_native_validation, two_step_posterior_reference, white_innovation_posterior_construction"
+path = "crates/antecedent/tests/declared_law_decision_reference.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "law-reconciliation-reference"
+crate = "antecedent"
+cargo_target = "suite_13"
+suite_map_line = "suite_13: declared_law_decision_reference, law_reconciliation_reference, nowcast_kalman_reference, target_native_validation, two_step_posterior_reference, white_innovation_posterior_construction"
+path = "crates/antecedent/tests/law_reconciliation_reference.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "nowcast-kalman-reference"
+crate = "antecedent"
+cargo_target = "suite_13"
+suite_map_line = "suite_13: declared_law_decision_reference, law_reconciliation_reference, nowcast_kalman_reference, target_native_validation, two_step_posterior_reference, white_innovation_posterior_construction"
+path = "crates/antecedent/tests/nowcast_kalman_reference.rs"
+gates = ["inventory", "named"]
+
+[[test]]
 id = "target-native-validation-facade"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: target_native_validation, two_step_posterior_reference, white_innovation_posterior_construction"
+suite_map_line = "suite_13: declared_law_decision_reference, law_reconciliation_reference, nowcast_kalman_reference, target_native_validation, two_step_posterior_reference, white_innovation_posterior_construction"
 path = "crates/antecedent/tests/target_native_validation.rs"
 gates = ["inventory", "named"]
 
@@ -23644,7 +23668,7 @@ gates = ["inventory", "named"]
 id = "white-innovation-posterior-construction"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: target_native_validation, two_step_posterior_reference, white_innovation_posterior_construction"
+suite_map_line = "suite_13: declared_law_decision_reference, law_reconciliation_reference, nowcast_kalman_reference, target_native_validation, two_step_posterior_reference, white_innovation_posterior_construction"
 path = "crates/antecedent/tests/white_innovation_posterior_construction.rs"
 gates = ["inventory", "named"]
 
@@ -29110,7 +29134,7 @@ gates = ["inventory"]
 id = "two-step-temporal-bayesian-facade-truth"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: target_native_validation, two_step_posterior_reference, white_innovation_posterior_construction"
+suite_map_line = "suite_13: declared_law_decision_reference, law_reconciliation_reference, nowcast_kalman_reference, target_native_validation, two_step_posterior_reference, white_innovation_posterior_construction"
 path = "crates/antecedent/tests/two_step_posterior_reference.rs"
 gates = ["inventory", "named"]
 
