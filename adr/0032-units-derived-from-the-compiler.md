@@ -110,6 +110,12 @@ Support is the support model's, never an annotation a result earns (ADR 0045).
   only if the compiler lowers it. Otherwise its checks belong to operation assurance (ADR
   0029).
 
+A unit is a compiled route a user can reach. A kernel that routes share, such as an
+operator, a filter, a conditioning step or a reconciliation, is not a unit of its own. Its
+correctness is evidenced by the verification of each route that calls it. A kernel reached
+by no registered route has no standing and none is claimed for it, and a change to a kernel
+owes the records of every route that binds it.
+
 ## Unit identity is derived
 
 A unit's id is a canonical function of the lowered program: the operations it contains and

@@ -461,8 +461,8 @@ Nothing written for 3.2 has been built yet. A route written here is not yet a re
 - [x] The state-machine tool: Lean 4, sequences enumerated in Lean and replayed by a Rust test.
 - [x] The form obligations take: an obligation is bound to the coordinate it was raised at, and composition keeps, discharges or passes it on by stated rules.
 - [x] What a predictive law is as a compiled object: its identity and declared operations, including empirical statements from a sample and certified numerical inverses.
-- [ ] For each predictive-law capability, the method, its premises and the pinned external reference. Methods are chosen for conformal intervals, reconciliation, the state-space model and the uncertainty budget. Existing pins cover the state-space filter and smoother, the quadrature and the binomial brackets; references for reconciliation, conformal intervals and the variance budget are not yet chosen.
-- [ ] Whether the new kernels are verified as their own units or through the routes that consume them.
+- [x] For each predictive-law capability, the method, its premises and the pinned external reference: `hierarchicalforecast` for reconciliation, MAPIE for conformal intervals, and the R package `sensitivity` for the variance budget.
+- [x] Whether the new kernels are verified as their own units: they are not, and are verified through the routes that consume them.
 - [ ] A home for the surrogate-index decision.
 
 **2. Foundations: in progress**

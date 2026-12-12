@@ -210,6 +210,13 @@ mechanism, transport, structure choice and forecast.
   against hand-derived values otherwise (ADR 0042). A pin follows ADR 0008: it is an
   oracle only, an executed reference with stored outputs, and never a source to translate.
   A permissively licensed reference is preferred.
+- The pinned references are `hierarchicalforecast` (Python) for minimum-trace
+  reconciliation, MAPIE (Python) for conformal intervals, and the R package `sensitivity`
+  for the budget's Shapley effects. Reconciliation is compared on reconciled means and
+  covariances, or on reconciled draws, under the same structure and covariance estimator.
+  Split and conformalized-quantile intervals are compared on interval endpoints over a fixed
+  calibration set. Shapley effects are compared on a fixed design. Each reference's version
+  is fixed in the reference environment's lock.
 - Calibration claims come only from coverage measurement. A scoped assessment, a coherence
   check or an uncertainty budget is verified as a value and never earns a calibration
   claim.
