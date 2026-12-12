@@ -405,6 +405,18 @@ worklist and not re-run are marked "(recorded, not re-run)".
 
 - This file is the handoff document of `3.2.0`. The branch is pushed and history is never
   rewritten (fix forward).
+- Three feature branches are merged on the tip (`--no-ff`, each with its own merge commit):
+  the observation routes (`c2c5e023e5`: replay of observation-query artifacts under their claim's
+  family, the decode memory lease in the Python receipt consumer, the assessment-scope Python
+  tests moved, the law algebra as doc-hidden kernel entries, the safer `--write --audit` pin
+  mode), the conformal operation (`4857741bcc`: five compiled conformal units admitted by
+  declaration, local law types folded into the stats declared law) and the provider routes
+  (`578b661ffe`: the provider composition interval under its own unit, provider-law verification
+  under a unit, plan identity built from the plan, scoped lint allows). Program cells added at
+  the end of the table in the order observation (none), conformal (five), provider (two); no
+  existing cell, unit id, program identity or artifact identity moved (the unit identity table
+  gained seven rows). The conformal interval artifact and its wire were never in the prior
+  release. Fixes on top are separate commits.
 - The prior release line (`3.1.0`) is merged at its final tip, `82aa33e404`. The earlier merge
   of it is `c0651a0e74` (from `2c4e336f18`); the final merge is `5ff555e5c1`. It brought 17
   commits: evidence records and generated files, one four-line `evidence_unit!` declaration on
@@ -422,29 +434,31 @@ worklist and not re-run are marked "(recorded, not re-run)".
 
 **Builds and tests**
 
-- At the routes' commit the Rust engineering lane ran 18,583 tests, all passing after one fix;
-  doctests pass; the Python lane ran 10,637 tests with 10,483 passed and 154 skipped; the script
-  lane ran 1,334 tests, with the two docs-publication tests (the notebook execution record) and
-  the stale execution-audit pin (W-22) failing.
-- After the final merge of the prior release the workspace type-checks
-  (`cargo check --workspace --exclude antecedent-py --all-targets` and
-  `cargo check -p antecedent-py`), and `check_test_registry.py`, `gate_compiled_path.py` and
-  `rust_execution_digests.py --check` pass. The engineering tests of the unit identity
-  contract, compiled units, nowcast, reconciliation, declared-law decision, supported static
-  cells and the readers of the generated standing tables pass on the development build. The
-  full lanes are not re-run after the merge.
-- `check_generated.py` after the merge: 16 of 18 entries current. `release-claims` fails because
+- On the tip after the three merges (`cargo check --workspace --exclude antecedent-py --all-targets`
+  and `cargo check -p antecedent-py --tests` clean): the Rust engineering lane ran 18,616 tests;
+  three failed and are fixed (the matrix recipe table, a declared claim-demand name, a provider
+  test fixture that could not verify). Doctests pass. The script lane ran 1,339 tests; it fails on
+  the two docs-publication tests (the notebook execution record) and on 81 `test_rust_execution_*`
+  tests that are all the 24 stale pins of W-27 (not adopted); three other failures it found are
+  fixed (W-15). The Python lane ran 10,640 tests, three failures fixed, 155 skipped.
+  `check_test_registry.py`, `gate_compiled_path.py`, `gate_lint_allows.py`,
+  `check_python_surface.py` and `rust_execution_digests.py --check` pass.
+- `check_generated.py` on the tip: 16 of 18 entries current. `release-claims` fails because
   `release/release_snapshots/v3.1.0.toml` does not exist (a release-time snapshot the prior
-  line has not written; AL-2). `verification-coverage` lists five units no verification test
+  line has not written; AL-2). `verification-coverage` lists twelve units no verification test
   credits: `temporal.nowcast`, `propagation_chain.law_reconciliation`,
-  `propagation_chain.declared_law_decision`, `structural.aggregate_observation` and
-  `structural.provider_composition` (W-21).
+  `propagation_chain.declared_law_decision`, `structural.aggregate_observation`,
+  `structural.provider_composition`, the five conformal units, `structural.provider_composition_interval`
+  and `structural.provider_law_verification` (W-21). The same twelve units owe a provenance record
+  (W-32) and measurement (AL-5).
+- The slowest engineering test took 635 s (W-30). `gate_python_lint.sh` reports 20 errors (W-31).
 - No Lean, Kani, Aeneas, clippy, verification-lane or measurement run has happened on this
   branch. Registered verification and measurement tests are not part of the engineering lane.
-- The `rust_execution` audit tests interfere with each other in one combined unittest run and
-  pass file by file (W-23).
+- The `rust_execution` audit tests do not interfere: one combined unittest run of all modules and the
+  file-by-file runs give the same 81 failures, all stale pins (W-23, W-27).
 - Builds use a dedicated target directory that is deleted after use; the next build is a full
-  one and runs alone (V-5).
+  one and runs alone (V-5). The public interval method `declared_law_quantile` is new (the provider
+  interval; X-4).
 
 **Evidence**
 
@@ -479,9 +493,9 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 139 | 2 | 27 | 5 | 7 | 1 | 25 | 11 | 4 |
+| Items | 142 | 2 | 35 | 8 | 9 | 1 | 28 | 7 | 4 |
 
-Items: 210 in total. By group: S 17, X 12, P 27, C 62, F 9, W 26, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
+Items: 219 in total. By group: S 17, X 15, P 27, C 62, F 9, W 32, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
 
 ## 4. Decisions
@@ -780,7 +794,7 @@ Status: `[ ]` · Depends on: none · Blocks: X-10
 - Notes: independent of the rest of the release (step 6). Size: one new view type, one receipt field, per-fold enforcement.
 
 ### X-2 Provider laws: declaration and verification
-Status: `[w][p]` · Depends on: none · Blocks: X-3, X-12
+Status: `[b][r][p]` · Depends on: none · Blocks: X-3, X-12
 - What: a provider declares a conditional law and its operations; verification runs the provider; ordinal-to-seed derivation. `verify_provider_law`, `verify_provider_law_with_closed_form` and `VerifiedProviderLaw::reverify` publish under `structural.provider_law_verification` (one program per declaration, presented closed form and plan, so the executor is what the program probes).
 - Why: roadmap external models; done 2 (an undeclared operation is a typed refusal).
 - Extends: `antecedent-contract/src/external.rs` (`ProviderObjectIdentity` line 12, `ExternalCapability` line 37), `provider_law.rs`, `crates/antecedent/src/analysis/` provider modules, Python `provider_law.py`.
@@ -789,22 +803,22 @@ Status: `[w][p]` · Depends on: none · Blocks: X-3, X-12
 - Notes: three provider-identity spellings exist (C-15).
 
 ### X-3 Provider composition
-Status: `[w][p]` · Depends on: X-2 · Blocks: X-4, X-5, X-6, X-10, X-11
+Status: `[b][r][p]` · Depends on: X-2 · Blocks: X-4, X-5, X-6, X-10, X-11
 - What: composition with sample, interventional mean, conditional and counterfactual operations; registered as `structural.provider_composition`.
 - Why: "A law the host fitted elsewhere and an external forecaster enter the same way."
 - Extends: mechanism composition (`antecedent-model/src/compose/`), `PreparedProviderComposition`, `StudyBuilder::provider_composition`.
 - Where: `crates/antecedent/tests/provider_law_composition.rs`, `provider_callbacks.rs`; Python `provider_composition.py`.
-- Done when: done for the registered unit; `StudyBuilder::provider_composition` is classified `prepared` in the compiled-path manifest (its body builds the plan and runs no program); the provenance record of the unit still says an interval is refused and is owed a refresh.
+- Done when: done for the registered unit; `StudyBuilder::provider_composition` is classified `prepared` in the compiled-path manifest (its body builds the plan and runs no program); the provenance record of the unit still says an interval is refused and is owed a refresh (W-32); the interval is its own unit.
 - Notes: none.
 
 ### X-4 Provider interval
-Status: `[w][p]` · Depends on: X-3 · Blocks: none
+Status: `[b][r][p]` · Depends on: X-3 · Blocks: none
 - What: `PreparedProviderComposition::interval_in` (signature kept) returns the model-based central interval of the composed law of a contrast at the level: the median as the point, bounds from the law's declared quantile where the contrast is one arm of weight one, the law declares its quantile and the arm sets every parent, otherwise the empirical quantiles of paired draws through `DrawsLaw::central_interval` (the result-law module; no new quantile routine). Premise: each provider law is the law of its quantity. It represents no estimation uncertainty of the laws' parameters, so `standard_error` (first-order parameter standard error) is zero, and the calibration slot is `not_measured`. Simulation error (order-statistic brackets of the median and both bounds, or exact for declared quantiles) is `interval_with_simulation_error_in`, returning the new `ProviderIntervalSimulation`: `FirstOrderInterval` is released and has no field for it. The draw count (`ExecutionContext::with_composition_interval_draws`, default 20 000; no existing context setting governs Monte Carlo size for a route whose signature has no row count: EVSI's is EVSI-specific) is a field of the interval's question, so two counts are two programs and no other unit's identity moves. Runs under `structural.provider_composition_interval`; refused for a law with neither draws nor a quantile (`provider_law_operation_undeclared`), an invalid level, an unknown variable, too few draws to bracket a tail quantile, a budget and cancellation.
 - Why: never refuse where support can be earned; roadmap "Intervals where a route returns a point".
 - Extends: P-16 (intervals for point routes) and P-11 (conformal intervals on sample laws).
 - Where: `PreparedProviderComposition::interval_in`; Python `PreparedProviderComposition.interval`.
 - Done when: builds, its engineering tests pass, and the unit's verification and measurement are earned.
-- Notes: the premise travels on the unit and `provider_origins()`, not on the result (X-13). The route publishes under `IntervalMethod::PosteriorQuantile`, the nearest existing method; a method variant for a model-based quantile interval needs an owner decision (X-13). The estimation-uncertainty interval of the provider laws' parameters stays impossible while an executed law exposes none.
+- Notes: the premise travels on the unit and `provider_origins()`, not on the result (X-13). The route publishes under `IntervalMethod::DeclaredLawQuantile` (`declared_law_quantile`), the central interval of a declared law; no existing method meant that, and `PosteriorQuantile` names a posterior. Engineering tests and the Python tests pass. The estimation-uncertainty interval of the provider laws' parameters stays impossible while an executed law exposes none.
 
 ### X-5 Finite-table mechanisms beside a provider law
 Status: `[ ]` · Depends on: X-3 · Blocks: X-9
@@ -825,7 +839,7 @@ Status: `[ ]` · Depends on: X-3 · Blocks: none
 - Notes: none.
 
 ### X-7 Provider plan identity set by overwriting
-Status: `[w]` · Depends on: none · Blocks: none
+Status: `[b]` · Depends on: none · Blocks: none
 - What: the plan identity was set by cloning the declaration and overwriting `artifact_id` and `evidence_id`. `ProviderLawInput::plan_declaration` now builds the declaration from the plan: the output, parents, conditioning and latent causes from the input, the origin as an external binding, and the artifact and evidence ids from the law's declaration and receipt digests.
 - Why: an identity written over after construction is not derived from the plan.
 - Extends: the plan identity code in the provider composition route.
@@ -881,7 +895,7 @@ Status: `[ ]` · Depends on: X-2 · Blocks: none
 
 ### X-13 The premise and the method of a provider interval on its result
 Status: `[ ]` · Depends on: X-4 · Blocks: none
-- What: the interval of a provider contrast assumes each law is the law of its quantity and is model-based. `FirstOrderInterval` cannot carry that premise as an obligation, nor its simulation error, without a new public field on a released struct; today the premise travels on the unit statement and `provider_origins()`, and the simulation error on `ProviderIntervalSimulation`. The published method is `PosteriorQuantile`, which names a posterior; a closed-set `IntervalMethod` variant for a model-based quantile interval would also need the coverage tables regenerated.
+- What: the interval of a provider contrast assumes each law is the law of its quantity and is model-based. `FirstOrderInterval` cannot carry that premise as an obligation, nor its simulation error, without a new public field on a released struct; today the premise travels on the unit statement and `provider_origins()`, and the simulation error on `ProviderIntervalSimulation`. The published method is `IntervalMethod::DeclaredLawQuantile`; the coverage tables carry it as `estimator_grid_not_measured` until a record measures it (AL-5).
 - Why: where a premise can be assumed, name it as an obligation; a result states what its interval is.
 - Extends: `FirstOrderInterval`, `IntervalMethod`, `PreparedProviderComposition::interval_in`, Python `FirstOrderInterval`.
 - Where: those items.
@@ -1029,14 +1043,14 @@ Status: `[ ]` · Depends on: P-9 · Blocks: P-17
 - Notes: none.
 
 ### P-11 Conformal interval as a composing operation
-Status: `[w]` · Depends on: C-14 · Blocks: AL-5, P-27, Y-3
+Status: `[b][r][p]` · Depends on: C-14 · Blocks: AL-5, P-27, Y-3
 - What: split and rolling calibration, an adaptive variant for dependent sequences and conformalized quantiles over any predictive law. Today it requires one law identity for calibration and test (excluding calibration in a source population with a test in a target, and calibration under another regime), and refuses a law without a declared mean or quantile although the guarantee needs only a fixed predictor. It is not a registered unit.
 - Why: roadmap "Conformal intervals for any predictive law"; gap 12.
 - Extends: `antecedent-stats/src/conformal.rs`, `antecedent-validate/src/conformal_interval.rs`, `crates/antecedent/src/analysis/conformal_interval.rs` (`PreparedConformalInterval::calibrate` line 544, `consume_conformal_interval_artifact` line 672), `antecedent-io/src/conformal_interval_artifact.rs`. Parallel structure: the facade-local `DeclaredLaw`/`ComposedLaw`/`CaseLaws` (C-14).
 - Where: as listed; Python `conformal_interval.py`, `python/tests/test_conformal_interval.py`.
 - Done when: a unit per variant (ADR 0049) with provenance and verification against MAPIE (D2); calibration and test laws need compatible declarations, not equal identity; sample-only laws are admitted; the interval states its exchangeability or dependence assumption; its own coverage measurement (AL-5); calibration and recalibration run under a lowered program (W-13).
 - Notes: structural property: the guarantee depends only on ranks under its premise (F-5).
-- Written, not compiled: the five variants are program cells (`ConformalSplitInterval`, `ConformalRollingInterval`, `ConformalWeightedInterval`, `ConformalAdaptiveInterval`, `ConformalizedQuantileInterval`) with a lowering, a unit stamp, a publication, consumers with expecting forms, support records and statements; admission by declaration is `antecedent-validate/src/conformal_admission.rs` (a population or regime difference or a differing predictor is a named assumption declared on the test laws and listed on the interval; a difference of variable, role, horizon, functional, units or conditioning is refused with its premise and supply); sample-only laws are read through an empirical predictor; the artifact records the admission facts. Owed: the central build and test run; the provenance of each unit (stated unavailable in `compiled_units.toml`); verification against MAPIE (D2); the coverage measurement of each unit (AL-5); the estimated-weights covariate-shift variant (Tibshirani et al. 2019 with weights estimated from the two samples) is not implemented, weights are declared; a regenerated public API listing and execution sources if the gate asks.
+- Compiled and tested (engineering lane and Python lane pass): the five variants are program cells (`ConformalSplitInterval`, `ConformalRollingInterval`, `ConformalWeightedInterval`, `ConformalAdaptiveInterval`, `ConformalizedQuantileInterval`) with a lowering, a unit stamp, a publication, consumers with expecting forms, support records and statements; admission by declaration is `antecedent-validate/src/conformal_admission.rs` (a population or regime difference or a differing predictor is a named assumption declared on the test laws and listed on the interval; a difference of variable, role, horizon, functional, units or conditioning is refused with its premise and supply); sample-only laws are read through an empirical predictor; the artifact records the admission facts. Owed: the central build and test run; the provenance of each unit (stated unavailable in `compiled_units.toml`); verification against MAPIE (D2); the coverage measurement of each unit (AL-5); the estimated-weights covariate-shift variant (Tibshirani et al. 2019 with weights estimated from the two samples) is not implemented, weights are declared; a regenerated public API listing and execution sources if the gate asks.
 
 ### P-12 Model-based interval
 Status: `[ ]` · Depends on: C-38 · Blocks: AL-5, P-16
@@ -1333,13 +1347,13 @@ Status: `[ ]` · Depends on: none · Blocks: C-38
 - Notes: gap 14.
 
 ### C-14 Fold the facade-local `DeclaredLaw`, `ComposedLaw` and `CaseLaws`
-Status: `[w]` · Depends on: C-7 · Blocks: P-11
+Status: `[b]` · Depends on: C-7 · Blocks: P-11
 - What: `crates/antecedent/src/analysis/conformal_interval.rs` defines a trait `ComposedLaw` (line 164), a struct `DeclaredLaw` (line 174, a facade-local result-law-plus-declaration pair) and `CaseLaws` (line 220). They duplicate `antecedent_stats::result_law::DeclaredLaw`. Fold them into the stats type.
 - Why: a parallel structure (D16). The earlier worklist said "the conformal route has no `ComposedLaw` trait"; that was false.
 - Extends: `antecedent-stats/src/result_law/declared.rs`.
 - Where: `conformal_interval.rs` (`CaseLaws::from_composed` line 249, `from_predictor` line 275); `provider_identity_from_contract` line 201.
 - Done when: the conformal route takes the stats `DeclaredLaw`; no facade-local pair remains; artifact bytes unchanged.
-- Notes: part of the conformal rework (P-11). Written, not compiled: `ConformalIntervalSpec` holds `Vec<DeclaredLaw>` of the stats type, `declared_laws_of_predictor` replaces `CaseLaws::from_predictor`, and the local trait, struct and set type are removed. The artifact bytes changed (the artifact is new on this branch): it gains the calibration identity, predictor, reading, regime and obligations.
+- Notes: part of the conformal rework (P-11). Compiled and tested: `ConformalIntervalSpec` holds `Vec<DeclaredLaw>` of the stats type, `declared_laws_of_predictor` replaces `CaseLaws::from_predictor`, and the local trait, struct and set type are removed. The artifact bytes changed (the artifact is new on this branch): it gains the calibration identity, predictor, reading, regime and obligations.
 
 ### C-15 One provider identity type
 Status: `[ ]` · Depends on: none · Blocks: none
@@ -2002,13 +2016,13 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Notes: none.
 
 ### W-13 Routes that do scientific work under no unit
-Status: `[!]` · Depends on: none · Blocks: W-15
+Status: `[x]` · Depends on: none · Blocks: W-15
 - What: known wrong: these run under no unit. Route or classify: conformal calibration (`PreparedConformalInterval::calibrate`, `consume_conformal_interval_artifact`, which ADR 0049 makes a unit per variant), `ObservationClaim::from_artifact`, `consume_observation_query_artifact`, and `ConditionalLaw::empirical_mean` (reads the retained draws of a published result). The provider part is done: `verify_provider_law`, `verify_provider_law_with_closed_form` and `VerifiedProviderLaw::reverify` publish under `structural.provider_law_verification`, and `StudyBuilder::provider_composition` is classified `prepared` (its body builds the plan and runs no program). The conformal `calibrate` and `consume_conformal_interval_artifact`, `ObservationClaim::from_artifact` and `consume_observation_query_artifact` are known to be outside any unit; `ConditionalLaw::empirical_mean` is to be classified.
 - Why: a route that does scientific work under no unit has no support decision.
 - Extends: `gate_program` and the lowering registry; `scripts/gate_compiled_path.py`.
 - Where: as listed.
 - Done when: each is routed to a unit or classified by what its body does; the compiled-path gate passes.
-- Notes: read, not rerouted. Observation part `[w]` written, not compiled: `ObservationClaim::from_artifact` and `consume_observation_query_artifact` enter the family of the replayed claim and replay under the program the producer lowers (one shared lowering; the two measured-indicator variants replay as an entry of their own family), with expecting forms `ObservationClaim::from_artifact_expecting` and `consume_observation_query_artifact_expecting` (reason `observation_query.retained_artifact_mismatch`). `ConditionalLaw::empirical_mean` reads retained draws, is not a claim candidate and needs no row. Engineering tests are in `observation_query_facade_engineering.rs`. The new public paths need the regenerated public API snapshot and the rust execution source index before `scripts/gate_compiled_path.py` passes. Conformal part written, not compiled: `PreparedConformalInterval::calibrate` and `consume_conformal_interval_artifact` (and its expecting forms) enter the program of the variant's cell, so they run under a unit;. The compiled-path check listed two methods of `PreparedProviderComposition` (`sample_in`, `interventional_mean_in`) as unclassified only while the execution-source index was stale.
+- Notes: read, not rerouted. Observation part compiled and tested: `ObservationClaim::from_artifact` and `consume_observation_query_artifact` enter the family of the replayed claim and replay under the program the producer lowers (one shared lowering; the two measured-indicator variants replay as an entry of their own family), with expecting forms `ObservationClaim::from_artifact_expecting` and `consume_observation_query_artifact_expecting` (reason `observation_query.retained_artifact_mismatch`). `ConditionalLaw::empirical_mean` reads retained draws, is not a claim candidate and needs no row. Engineering tests are in `observation_query_facade_engineering.rs`. The public API snapshot and the rust execution source index are regenerated and `scripts/gate_compiled_path.py` passes. The provider part is done: `verify_provider_law`, `verify_provider_law_with_closed_form` and `VerifiedProviderLaw::reverify` publish under `structural.provider_law_verification`, and `StudyBuilder::provider_composition` is classified `prepared`.
 
 ### W-14 Report goldens
 Status: `[b]` · Depends on: none · Blocks: none
@@ -2020,17 +2034,17 @@ Status: `[b]` · Depends on: none · Blocks: none
 - Notes: recorded, not re-run.
 
 ### W-15 Script lane
-Status: `[b]` · Depends on: W-13 · Blocks: none
+Status: `[!]` · Depends on: W-13 · Blocks: none
 - What: at the routes' commit the script tests ran 1,334 tests with the two docs-publication tests (the notebook execution record, written by `render_notebooks.py` in the docs and release workflows, never committed) and the stale execution-audit pin (W-22) failing. The compiled-path gate passes. `test_rust_execution_bridge_children` and `test_surfaces::test_every_audited_entry_point_reaches_a_unit` pass (the surface scan reads a source file only up to its first inline test module; `recalc_receipt.rs` now ends with it).
 - Why: the lane is the check on scripts and gates.
 - Extends: `scripts/test.sh scripts`.
 - Where: as listed.
 - Done when: the failures are gone.
-- Notes: the lane is not re-run after the final merge of the prior release.
+- Notes: re-run on the tip after the three branch merges: 1,339 tests; failing are the two docs-publication tests and the `test_rust_execution_*` tests of the stale pins of W-27. Three further failures it found are fixed: the surface table was stale after the compiled-path classification, an identity-site row listed a function that canonicalizes no collection, and the observation replay audit read the consumer before it decoded under the context.
 
 ### W-16 Public routes routed or classified
 Status: `[x]` · Depends on: BR-6 · Blocks: none
-- What: committed (`48223cbab1`, `35aab71423`): the nowcast route (`Study::prepare_nowcast` lowers to the `Nowcast` program; `PreparedNowcast::execute` publishes under it; `consume_in` and its three siblings replay the stored plan under the program it lowers to; the kernel entries are doc-hidden; `NowcastResult::draws` is a consumer row); reconciliation of a law and of a nowcast result (`reconcile_law`, `reconcile_nowcast`) under `propagation_chain.law_reconciliation`, a unit of its own because its input is any law that declares sampling; the decision over declared laws (`compile_declared_law_decision`); the law algebra (`ResultLaw::sample` a forwarder row and doc-hidden, `quantile` doc-hidden and a consumer row, `linear_map`, `marginalise` and `independent_sum` crate-private since they have no production caller).
+- What: committed (`48223cbab1`, `35aab71423`): the nowcast route (`Study::prepare_nowcast` lowers to the `Nowcast` program; `PreparedNowcast::execute` publishes under it; `consume_in` and its three siblings replay the stored plan under the program it lowers to; the kernel entries are doc-hidden; `NowcastResult::draws` is a consumer row); reconciliation of a law and of a nowcast result (`reconcile_law`, `reconcile_nowcast`) under `propagation_chain.law_reconciliation`, a unit of its own because its input is any law that declares sampling; the decision over declared laws (`compile_declared_law_decision`); the law algebra (`ResultLaw::sample` a forwarder row and doc-hidden, `quantile` doc-hidden and a consumer row, `linear_map`, `marginalise` and `independent_sum` doc-hidden kernel entries with no production caller (W-24)).
 - Why: routes that do scientific work are units.
 - Extends: W-13's method.
 - Where: as listed.
@@ -2039,7 +2053,7 @@ Status: `[x]` · Depends on: BR-6 · Blocks: none
 
 ### W-17 Provider interval and forecast-law conversion hidden
 Status: `[x]` · Depends on: BR-6 · Blocks: none
-- What: `PreparedProviderComposition::interval_in` (always refuses) enters the provider composition unit and finishes its refusal through it and is doc-hidden (it was not in the prior release); `forecast_law_to_result_law` is a conversion of a caller's forecast law, doc-hidden and no longer re-exported by the facade (it was not in the prior release).
+- What: `PreparedProviderComposition::interval_in` at the time refused always; it now returns the central interval of the contrast's law under `structural.provider_composition_interval` and is public (X-4; it was not in the prior release); `forecast_law_to_result_law` is a conversion of a caller's forecast law, doc-hidden and no longer re-exported by the facade (it was not in the prior release).
 - Why: internal plumbing is hidden.
 - Extends: the public API snapshots.
 - Where: as listed.
@@ -2073,9 +2087,9 @@ Status: `[b]` · Depends on: none · Blocks: none
 - Done when: done; the code and the predictive-law decision agree.
 - Notes: the marginal's declaration derives from the state law's identity, so the state law's parameters are carried by the content digest alone.
 
-### W-21 Verification tests for the five units none credits
+### W-21 Verification tests for the units none credits
 Status: `[ ]` · Depends on: BR-6 · Blocks: AL-3
-- What: `check_generated.py` (`verification-coverage`) lists five units no verification test would credit: `temporal.nowcast`, `propagation_chain.law_reconciliation`, `propagation_chain.declared_law_decision`, `structural.aggregate_observation` and `structural.provider_composition`. Each gets a verification test that returns or declares the unit, with the pinned external reference where D2 names one (reconciliation) and a hand-value statement otherwise.
+- What: `check_generated.py` (`verification-coverage`) lists twelve units no verification test would credit: `temporal.nowcast`, `propagation_chain.law_reconciliation`, `propagation_chain.declared_law_decision`, `structural.aggregate_observation`, `structural.provider_composition`, the five conformal units (`propagation_chain.conformal_split_interval`, `conformal_rolling_interval`, `conformal_weighted_interval`, `conformal_adaptive_interval` and `conformalized_quantile_interval`), `structural.provider_composition_interval` and `structural.provider_law_verification`. Each gets a verification test that returns or declares the unit, with the pinned external reference where D2 names one (reconciliation) and a hand-value statement otherwise.
 - Why: a unit's verification record comes from a test that returned or declared it.
 - Extends: `scripts/producer_closure.py`, the `evidence_unit!` declaration and the test registry; the pattern of `longitudinal_regime_route.rs`.
 - Where: the unit's engineering test file names the fixtures (`nowcast_engineering.rs`, `reconciliation_engineering.rs`, `declared_law_decision_engineering.rs`, `observation_structural_support.rs`).
@@ -2099,7 +2113,7 @@ Status: `[!]` · Depends on: none · Blocks: none
 - Where: as listed.
 - Done when: one combined run passes.
 - Notes: find the shared state (module-level caches or files) before changing a test.
-- Progress: the interference did not reproduce. On the unchanged base the 182 tests pass in a `discover` run, in reverse module order, with the digest and source-index modules first, and through `scripts/run_script_tests.py --pattern 'test_rust_execution_*.py'`; module-level state read (`_rust_digest` pin table and adoption globals, `_source_cache`, `_module_functions`, `reaching_publishers`) is keyed by path and content or validated by file stamps. The remaining digest-pin hazard is fixed: `rust_execution_digests.py --write --audit NAME` visits that audit's entries as they are and never adopts a digest equal to another pin of the same audit (`[x]`, tested against a temp table; `--check` is current). The combined run is not yet shown to pass on this branch: the rust execution source index and public API snapshot are stale for its Rust changes until regenerated.
+- Progress: the interference did not reproduce. On the unchanged base the 182 tests pass in a `discover` run, in reverse module order, with the digest and source-index modules first, and through `scripts/run_script_tests.py --pattern 'test_rust_execution_*.py'`; module-level state read (`_rust_digest` pin table and adoption globals, `_source_cache`, `_module_functions`, `reaching_publishers`) is keyed by path and content or validated by file stamps. The remaining digest-pin hazard is fixed: `rust_execution_digests.py --write --audit NAME` visits that audit's entries as they are and never adopts a digest equal to another pin of the same audit (`[x]`, tested against a temp table; `--check` is current). On the tip, after regenerating the source index and snapshots, one `python3 -m unittest test_rust_execution_*.py` run of all modules reports 187 tests with 81 failing, and the per-file runs of the script lane report the same 81 (35 shared_publishers, 17 composition_families, 7 transport_families, 6 flagship, 4 claim_products, 4 smoothed_dose, 3 recovery_arrival, one each in six others); every one is a stale pin of W-27. The combined run and the file-by-file runs agree, so the audit tests do not interfere. The item closes with W-27.
 
 ### W-24 Unreviewed `dead_code` allow on three `ResultLaw` methods
 Status: `[!]` · Depends on: none · Blocks: none
@@ -2108,7 +2122,8 @@ Status: `[!]` · Depends on: none · Blocks: none
 - Extends: `crates/antecedent-stats/src/result_law/mod.rs`.
 - Where: as listed.
 - Done when: the allow is gone and each method either has a production caller or is removed.
-- Notes: reported with W-16. `[w]` written, not compiled: no inline duplicate of the three exists and the declared-operation test requires each declared operation to have a method, so they are kept as `#[doc(hidden)] pub` kernel entries with no allow.
+- Notes: reported with W-16. Compiled: no inline duplicate of the three exists and the declared-operation test requires each declared operation to have a method, so they are kept as `#[doc(hidden)] pub` kernel entries with no allow.
+- Progress: the three methods compile as `#[doc(hidden)] pub` kernel entries with no allow, and the compiled-path gate classifies them `not_scientific` (a declared operation of a law that no unit runs). There is still no production caller of `ResultLaw::linear_map`, `marginalise` or `independent_sum` (searched all crates and the binding; only `result_law/tests.rs` calls them). They are the operations aggregation and reconciliation need (P-3, P-4, P-7); the item stays open until one of those routes calls them or they go.
 
 ### W-25 Byte golden for the nowcast artifact wire
 Status: `[ ]` · Depends on: P-1 · Blocks: none
@@ -2120,13 +2135,67 @@ Status: `[ ]` · Depends on: P-1 · Blocks: none
 - Notes: none.
 
 ### W-26 File-wide lint allow in `provider_law.rs`
-Status: `[w]` · Depends on: none · Blocks: none
+Status: `[b]` · Depends on: none · Blocks: none
 - What: the file-wide `#![allow(` at the head of `provider_law.rs` is removed. Each cast lint is allowed on the item that needs it, with a reason: `cast_precision_loss` on the numeric helpers and the test module, and `cast_possible_truncation` and `cast_sign_loss` only on `mode_seeds` and `countable_total`.
 - Why: allows are scoped and reasoned.
 - Extends: `scripts/gate_lint_allows.py`.
 - Where: `crates/antecedent/src/analysis/provider_law.rs`.
-- Done when: the gate passes (it does) and clippy over the crate is clean (not run).
+- Done when: the gate passes (it does) and clippy over the crate is clean (clippy has not been run on this branch).
 - Notes: a lint the item-scoped allows miss shows at the next build.
+
+### W-27 Stale execution-audit pins on `enter_family`
+Status: `[!]` · Depends on: none · Blocks: W-15, W-23
+- What: the reviewed text of `enter_family` in `crates/antecedent/src/analysis/supplied_terminal.rs` changed (it takes the program of a family cell and a lowered program; hunk at line 1036), so 24 digest pins no longer match: `composition_families.supplied_terminal.rs.enter_family`, `counterfactual_transport.terminal.enter_family`, `shared_publishers.supplied_terminal.rs.enter_family` and the 21 `transport_families.supplied_terminal.rs.enter_family` pins (plain, `#2` to `#19`, `#21`, `#22`). 81 `test_rust_execution_*` tests fail on them (flagship, claim products, smoothed dose and recovery arrival among them, through the shared reading).
+- Why: pins are adopted from unedited texts and only on the owner's approval (W-12); no pin is adopted here.
+- Extends: `scripts/rust_execution_digests.py`, `engineering/rust_execution_digests.json`.
+- Where: as listed.
+- Done when: the owner has reviewed the new `enter_family` text and the 24 pins are adopted with `scripts/rust_execution_digests.py --write`, and the script lane has no `test_rust_execution_*` failure.
+- Notes: `--write` on a copy reported exactly these 24 digests as changed and no other.
+
+### W-28 Provider composition module lost its Python entry
+Status: `[b]` · Depends on: none · Blocks: none
+- What: the provider branch's rewrite of `python/antecedent/provider_composition.py` ended the file after the new `interval` method and dropped `compose_with_provider_laws`, while `__all__` and the module text still named it; `generate_python_api_pages.py` reported the name as unresolved. The function is restored from the prior text (the only change is the module's own `interval` signature, which the function does not call).
+- Why: an exported name must be defined.
+- Extends: `python/antecedent/provider_composition.py`.
+- Where: as listed.
+- Done when: the Python provider composition tests and the API page generator pass (they do).
+- Notes: the cause was a whole-file rewrite that truncated the tail; the Python lane's provider tests did not run before the merge.
+
+### W-29 Observation replay audit read the consumer before its decode under the context
+Status: `[b]` · Depends on: none · Blocks: none
+- What: `scripts/rust_execution_handle_gates.py` expected `ObservationQueryArtifactWire::decode(bytes)` and the unmasked reason-detail path of the retained-artifact refusal; the consumer decodes under the context (`decode_in(bytes, ctx)`) and the masked source hides the detail path. The audit now reads both as they are.
+- Why: an audit must read the code it audits.
+- Extends: `scripts/rust_execution_handle_gates.py`, `scripts/test_rust_execution_handle_gates.py`.
+- Where: as listed.
+- Done when: the six handle-gate tests pass (they do).
+- Notes: no pin was adopted.
+
+### W-30 An engineering test runs ten minutes
+Status: `[!]` · Depends on: none · Blocks: none
+- What: `joint_panel_workflow::actual_bayesian_panel_fit_preserves_mixing_diagnostics_and_shared_draw_axes` (suite_01) took 635 s in the Rust engineering lane at test opt-level 1, against an engineering budget of twenty minutes for the whole lane. None of the merged branches touched the file.
+- Why: a test over budget points at a method defect (nested resampling, discarded work, a wrong model), not at the budget.
+- Extends: `crates/antecedent/tests/joint_panel_workflow.rs` and the sampler it runs.
+- Where: as listed.
+- Done when: the cause is found and the test runs in seconds, or the work it repeats is removed.
+- Notes: not investigated here.
+
+### W-31 Python lint errors at the tip
+Status: `[!]` · Depends on: none · Blocks: none
+- What: `scripts/gate_python_lint.sh` reports 20 ruff errors: import order in `antecedent/{validation,recalc_external,interference,decision_learning,cyclic_decisions,__init__}.py`, `tests/test_named_family_measurement.py` and `scripts/run_doc_examples.py`; unused imports in `antecedent/{selective_discovery,recalc_external}.py`, `tests/test_joint_panel.py` and `tests/test_compiled_robust_receipts.py`; `F402` in `sequential_evaluation.py`; `B023` twice in `tests/test_provider_composition.py`; `PT011` in `tests/test_recalc.py`; `B018` in `tests/test_compiled_twins_interference.py`; `B015` in `scripts/test_rust_execution_digests.py`; `E402` in a page snippet. The import order of `provider_composition.py` and `test_predictive_assessment.py` was fixed.
+- Why: CI runs the Python lint.
+- Extends: `scripts/gate_python_lint.sh`.
+- Where: as listed.
+- Done when: the gate passes.
+- Notes: not attributed to a branch.
+
+### W-32 Provenance records for the units of the three merged branches
+Status: `[ ]` · Depends on: BR-6 · Blocks: AL-3
+- What: the five conformal units (`propagation_chain.conformal_split_interval`, `conformal_rolling_interval`, `conformal_weighted_interval`, `conformal_adaptive_interval`, `conformalized_quantile_interval`), `structural.provider_composition_interval` and `structural.provider_law_verification` state their method provenance as unavailable (`assurance/support/compiled_units.toml`). Each needs a provenance record naming its method and references (the conformal rank and coverage guarantee with the pinned MAPIE reference of D2; the central interval of a declared law; the probe-based verification of a provider law).
+- Why: a unit's provenance is a record, not a sentence of unavailability.
+- Extends: `assurance/verification/provenance/`, `scripts/generate_method_provenance.py`.
+- Where: as listed.
+- Done when: each unit has a provenance record and `generate_method_provenance.py --check` is current.
+- Notes: the verification tests these units owe are W-21; their measurement is AL-5.
 
 ### 5.7 Python (Y)
 
@@ -2151,7 +2220,7 @@ Status: `[b]` · Depends on: none · Blocks: none
 - Extends: as above.
 - Where: as above.
 - Done when: done at the recorded state.
-- Notes: recorded, not re-run.
+- Notes: re-run on the tip: the Python lane ran 10,640 tests (three fixed since: a sample-only law read through its draws for conformalized quantiles, the interval calibration read as a mapping, and a script encoding rule) and the facade surface check passes with the new rows. The restored `compose_with_provider_laws` (W-28) was missing from the module until the API page generator found it.
 
 ### Y-3 Nowcast and conformal written against routes that will change
 Status: `[!]` · Depends on: P-1, P-11 · Blocks: none
@@ -2160,7 +2229,7 @@ Status: `[!]` · Depends on: P-1, P-11 · Blocks: none
 - Extends: `nowcast.py`, `conformal_interval.py`.
 - Where: as listed.
 - Done when: they track the reworked routes.
-- Notes: the conformal part is written, not compiled: `conformal_interval.py` takes `assumptions`, and the result gains `calibration_identity`, `predictor`, `reading`, `regime`, `obligations`, `unit` and `measurement`; `python/src/conformal_interval_api.rs` builds the declared laws and declares the named assumptions on the test laws; `python/tests/test_conformal_interval.py` follows. The nowcast part is open.
+- Notes: the conformal part is compiled and its tests pass: `conformal_interval.py` takes `assumptions`, and the result gains `calibration_identity`, `predictor`, `reading`, `regime`, `obligations`, `unit` and `measurement`; `python/src/conformal_interval_api.rs` builds the declared laws and declares the named assumptions on the test laws; `python/tests/test_conformal_interval.py` follows. The nowcast part is open.
 
 ### Y-4 Assessment-scope tests live in the conformal test file
 Status: `[x]` · Depends on: none · Blocks: none
@@ -2323,13 +2392,13 @@ Status: `[b]` · Depends on: none · Blocks: none
 - Notes: `d861cf687e`, `2ffd4ebb69` and `298ac4f6e1` (limit and refusal-code commits) do not apply to the prior release.
 
 ### L-2 Receipt consumer skips the decode memory lease
-Status: `[w]` · Depends on: none · Blocks: none
+Status: `[b]` · Depends on: none · Blocks: none
 - What: the receipt consumer skips the decode memory lease.
 - Why: decode work must lease memory.
 - Extends: the receipt consumer in the recalculation modules.
 - Where: `python/src/recalc_api.rs`.
 - Done when: the consumer leases.
-- Notes: the defect existed: the Python receipt consumer decoded with `from_bytes_within`, bounded by a ceiling only, and took no lease. It now admits the artifact under the memory lease first and refuses with a resource limit when the lease cannot be taken (test in `python/tests/test_recalc.py`). The observation-query consumer's second decode in `python/src/observation_query_api.rs` is leased too. Written, not compiled.
+- Notes: the defect existed: the Python receipt consumer decoded with `from_bytes_within`, bounded by a ceiling only, and took no lease. It now admits the artifact under the memory lease first and refuses with a resource limit when the lease cannot be taken (test in `python/tests/test_recalc.py`). The observation-query consumer's second decode in `python/src/observation_query_api.rs` is leased too. Compiled; `test_recalc.py` passes in the Python lane.
 
 ### L-3 Sampler work quote and nested-Markov options
 Status: `[ ]` · Depends on: none · Blocks: none
@@ -2588,7 +2657,7 @@ Status: `[b]` · Depends on: none · Blocks: V-6
 - Extends: section 2.4.
 - Where: as listed.
 - Done when: green after the merge.
-- Notes: BR-5 has landed; the lanes are not yet re-run after it.
+- Notes: BR-5 has landed. After the merge of the observation, conformal and provider branches the lanes ran once on the tip: Rust engineering 18,616 tests (3 failed, all fixed; the slow test of W-30 took 635 s), doctests all pass, script lane 1,339 tests (W-15, W-27), Python lane 10,640 tests (3 failed, all fixed).
 
 ### V-6 Lean build, trace regeneration, Aeneas extraction, then Kani
 Status: `[ ]` · Depends on: S-1, V-5 · Blocks: V-7
@@ -2674,7 +2743,7 @@ Status: `[ ]` · Depends on: P-11, P-12, P-16, P-18 · Blocks: none
 - Extends: `assurance/measurement/`.
 - Where: as listed.
 - Done when: each interval has a current record.
-- Notes: earned on this branch after the freeze.
+- Notes: earned on this branch after the freeze. The intervals owed a record include the five conformal variants, `structural.provider_composition_interval` (method `declared_law_quantile`, listed `estimator_grid_not_measured` in the coverage tables) and the conformalized quantile interval on a sample-only law.
 
 ## 6. Appendices
 
@@ -3132,7 +3201,7 @@ Every item of the earlier worklist, by its section and short name.
 - Section 4.4 producers: rollout P-6; event forecasts P-7; latent soft-intervention P-10; transported mechanisms P-5; provider samples X-12; assessment forecast laws P-13; scalar state-space and BVAR P-2; `forecasting.py` Y-12.
 - Section 5 obligations: bound scope, composition and Python coordinate: S-14; Lean model and rules: S-15; extracted model: S-16; host schema: S-17. Provider laws: declaration X-2; composition X-3; interval X-4; finite-table X-5; closed form in Python X-6; plan identity X-7; tutorial X-10. Ledger specification: S-1 to S-7, S-13. Size limits: L-1 to L-7 and BR-8. Predictive laws and external models not in an item: P-16, P-17, P-15, P-18, P-19, P-20, P-22, X-1, X-8, X-9, X-10, P-26, P-27. Not started: P-23, P-24, P-21, P-25, DOC-1.
 - Section 6 (Python): Y-1 to Y-7 (the provider-law page is DOC-2), Y-8, Y-10, Y-11.
-- Section 7 (assurance wiring): W-1 to W-20; statement standing sites F-8; adversarial cases F-6; two-external pin BR-8.
+- Section 7 (assurance wiring): W-1 to W-32; statement standing sites F-8; adversarial cases F-6; two-external pin BR-8.
 - Section 8 (first build): pin BR-8; V-1 to V-8. Section 9: V-9.
 - Section 10 (after the prior release locks): second merge BR-5; release notes AL-1; carry AL-3; claims blocks AL-2; coverage measurements AL-5.
 - Section 11: vocabulary mapping D.1; operation locations C.2; gaps D.2.
