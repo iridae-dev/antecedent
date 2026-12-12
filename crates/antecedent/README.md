@@ -1,6 +1,6 @@
 # `antecedent`
 
-Antecedent is a compiler and evidence-aware runtime for causal science. This crate is its
+Antecedent is a compiler and evidence-aware runtime for causal, predictive, and decision science. This crate is its
 Rust facade: the one dependency a Rust program needs.
 
 You declare a causal question, the structure or study design you assume, and the data.

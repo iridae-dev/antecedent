@@ -3,8 +3,8 @@ message: "If you use this software, please cite it using the metadata from this 
 type: software
 title: Antecedent
 abstract: >-
-  Antecedent is a compiler and evidence-aware runtime for causal science, in
-  Python and Rust. It checks what a causal question needs, compiles an analysis
+  Antecedent is a compiler and evidence-aware runtime for causal, predictive,
+  and decision science, in Python and Rust. It checks what a causal question needs, compiles an analysis
   that can be inspected, and executes only routes backed by provenance and an
   independent scientific check, refusing the rest with a typed reason. Each
   answer carries its identification, uncertainty, calibration status and the

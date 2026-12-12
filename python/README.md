@@ -1,6 +1,6 @@
 # Antecedent for Python
 
-Antecedent is a compiler and runtime for causal science. You declare a causal question, a causal graph or study design, and the data. Antecedent checks whether those declarations identify the quantity you asked for, compiles an analysis you can inspect before anything is fitted, and executes a supported route. Every answer carries its identification, support, uncertainty, calibration status and the methods it rests on. A question the declarations cannot answer returns a typed refusal that names what is missing.
+Antecedent is a compiler and evidence-aware runtime for causal, predictive, and decision science. You declare a causal question, a causal graph or study design, and the data. Antecedent checks whether those declarations identify the quantity you asked for, compiles an analysis you can inspect before anything is fitted, and executes a supported route. Every answer carries its identification, support, uncertainty, calibration status and the methods it rests on. A question the declarations cannot answer returns a typed refusal that names what is missing.
 
 This is the Python package. It exposes the same causal contract as the Rust crate [`antecedent`](https://crates.io/crates/antecedent), in Python's idiom. Documentation: <https://antecedent.readthedocs.io/>.
 

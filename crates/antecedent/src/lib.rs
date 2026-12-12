@@ -1,6 +1,6 @@
-//! A compiler and evidence-aware runtime for causal science: declare what you assume, ask a
-//! typed question, and get back an answer that states what it rests on, or a refusal that
-//! states why not.
+//! A compiler and evidence-aware runtime for causal, predictive, and decision science:
+//! declare what you assume, ask a typed question, and get back an answer that states what it
+//! rests on, or a refusal that states why not.
 //!
 //! `antecedent` is the facade crate of the Antecedent library. It decides whether a causal
 //! question is identified under a declared structure before it estimates anything, runs

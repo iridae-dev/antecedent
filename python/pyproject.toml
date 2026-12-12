@@ -5,7 +5,7 @@ build-backend = "maturin"
 [project]
 name = "antecedent"
 version = "3.2.0"
-description = "A compiler and evidence-aware runtime for causal science: discovery, identification, estimation, interventions and counterfactuals under structural uncertainty"
+description = "A compiler and evidence-aware runtime for causal, predictive, and decision science: discovery, identification, estimation, interventions and counterfactuals under structural uncertainty"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT OR Apache-2.0" }

@@ -1,6 +1,6 @@
 # Antecedent
 
-Antecedent is a compiler and runtime for causal science, for Python and Rust.
+Antecedent is a compiler and evidence-aware runtime for causal, predictive, and decision science, for Python and Rust.
 
 Declare a causal question, a model or study design, and the evidence. Antecedent checks what the question needs, compiles an analysis you can inspect, and executes a supported route. The answer carries its assumptions, uncertainty, provenance and limits into the comparison, decision or software that uses it. A question the declarations cannot answer returns a typed [refusal](concepts/refusals.md) that names what is missing.
 

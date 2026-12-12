@@ -1,6 +1,6 @@
 # How Antecedent works
 
-Antecedent is a compiler and runtime for causal science. You declare a question and the knowledge and evidence you bring to it. Antecedent compiles those declarations into a program you can inspect before running, executes the program, and returns a claim that keeps its question, assumptions, uncertainty and limits attached. The claim can then be reused, branched onto new data, exported or passed to a decision.
+Antecedent is a compiler and evidence-aware runtime for causal, predictive, and decision science. You declare a question and the knowledge and evidence you bring to it. Antecedent compiles those declarations into a program you can inspect before running, executes the program, and returns a claim that keeps its question, assumptions, uncertainty and limits attached. The claim can then be reused, branched onto new data, exported or passed to a decision.
 
 ```mermaid
 flowchart TD

@@ -1,5 +1,5 @@
 site_name: Antecedent
-site_description: Antecedent, a compiler and runtime for causal science, in Python and Rust
+site_description: Antecedent, a compiler and evidence-aware runtime for causal, predictive, and decision science, in Python and Rust
 site_url: https://antecedent.readthedocs.io/
 repo_url: https://github.com/iridae-dev/antecedent
 edit_uri: edit/main/docs/
