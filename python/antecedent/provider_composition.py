@@ -68,11 +68,11 @@ from .execution import Execution, native_controls, resolve_execution
 from .mechanism_composition import (
     Admission,
     Dependence,
+    FirstOrderInterval,
+    MeanContrast,
     Mechanism,
     MechanismCompositionRefusal,
-    MeanContrast,
     MechanismDeclaration,
-    FirstOrderInterval,
     _first_order_interval,
 )
 from .provider_law import ProviderIdentity, VerifiedProviderLaw

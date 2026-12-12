@@ -75,7 +75,7 @@ class WriteAuditTests(unittest.TestCase):
             _rust_digest, "_TABLE", dict(self.table)
         ):
             code = rust_execution_digests.write_table(audits, self.root)
-        written = json.loads((self.root / "engineering" / "rust_execution_digests.json").read_text("utf-8"))
+        written = json.loads((self.root / "engineering" / "rust_execution_digests.json").read_text(encoding="utf-8"))
         return code, written
 
     def test_only_the_named_audit_adopts_a_changed_text(self):

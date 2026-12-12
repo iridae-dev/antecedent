@@ -306,7 +306,7 @@ def test_what_an_executed_law_cannot_honour_is_refused_not_ignored():
     assert abs(interval.lower - 1.52) < 0.06
     assert abs(interval.upper - 3.48) < 0.06
     assert interval.standard_error == 0.0
-    assert interval.calibration.status == "not_measured"
+    assert interval.calibration["status"] == "not_measured"
     error = refused(lambda: composition.interval(contrast, 1.5))
     assert error.details == (reason_details.mechanism_composition.INTERVAL_INVALID,)
 

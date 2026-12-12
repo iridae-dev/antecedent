@@ -125,22 +125,20 @@ def test_calibration_observations_that_overlap_the_fit_are_refused():
     assert error.detail == reason_details.conformal_interval.OVERLAP_UNDECIDED
 
 
-def test_conformalized_quantiles_need_a_declared_quantile():
+def test_conformalized_quantiles_read_a_sample_only_law_through_its_draws():
     method = ci.ConformalizedQuantile(0.25, 0.75, 1e-9)
-    # A law that declares only draws declares no quantile and no mean.
+    # A law that declares only draws declares no quantile and no mean; its retained draws are the
+    # empirical predictor, and the interval is labelled so.
     draws = pa.EmpiricalSample([0.0, 1.0, 2.0])
-    quantile = ci.conformal_interval
-    error = refused(
-        lambda: quantile(
-            predictor("m", [draws] * 9),
-            observed(range(9), SPLIT_OUTCOMES),
-            predictor("m", [draws]),
-            method=method,
-            alpha=0.2,
-        )
+    result = ci.conformal_interval(
+        predictor("m", [draws] * 9),
+        observed(range(9), SPLIT_OUTCOMES),
+        predictor("m", [draws]),
+        method=method,
+        alpha=0.2,
     )
-    assert error.reason_code == "external_capability_missing"
-    assert error.detail == reason_details.conformal_interval.OPERATION_NOT_DECLARED
+    assert result.variant == "conformalized_quantile"
+    assert result.predictor == "empirical_draws"
 
     # A Gaussian law declares its quantile. With q = z_{0.75} = 0.6744897501960817 and outcomes
     # y_i = q + i the scores max(-q - y_i, y_i - q) are exactly i = 1..9; k = 8 gives the

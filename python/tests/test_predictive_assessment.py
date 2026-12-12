@@ -27,10 +27,10 @@ import antecedent as ant
 import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
-from antecedent._deprecation import AntecedentDeprecationWarning
-from antecedent import evidence_ledger as el
 from antecedent import conformal_interval as ci
+from antecedent import evidence_ledger as el
 from antecedent import predictive_assessment as pa
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import (
     CausalResourceError,
     CausalTypeError,
