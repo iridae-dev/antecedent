@@ -1,0 +1,1536 @@
+//! A verified provider-supplied conditional law as a mechanism of a composed model.
+//!
+//! [`StudyBuilder::provider_composition`] composes linear-Gaussian mechanisms with one or more
+//! [`VerifiedProviderLaw`] values into one executable model. The model runs through the
+//! compiled path: every linear mechanism is a closed-form slot, and every provider law is a
+//! dynamic slot running the provider's executor under its declaration.
+//!
+//! # What a provider law is here
+//!
+//! * A law runs only when its trust is exact-request verification by a library run of this
+//!   declaration, and only for the provider object, version, snapshot and request the
+//!   composition names ([`ProviderLawInput::expected_identity`]). The composed plan records the
+//!   declaration digest and the receipt digest of every law, so the plan identity changes when
+//!   either changes and not otherwise.
+//! * Only the operations the declaration lists are called, under observation and under an
+//!   intervention. An operation the declaration omits is a typed refusal that names the law and
+//!   the operation; no operation is built from another one.
+//! * The parents of a law are read in the order the declaration states, whatever order the
+//!   model gathers them in. A parent value outside its declared domain, a produced value outside
+//!   the declared output support and an observed value outside it are typed refusals.
+//! * A counterfactual through a law needs its declared disturbance coupling and the operations
+//!   that coupling needs.
+//! * Provider calls are admitted against the execution context: the number of evaluations
+//!   against its composition work limit and the buffers against its memory limit, and
+//!   cancellation is polled before every call.
+//!
+//! # What a provider law is not
+//!
+//! An executed law exposes no parameters. A declared parameter law, a joint or cross-parameter
+//! dependence, shared latent causes and a parameter-uncertainty interval are therefore refused
+//! rather than ignored. The closed form a law was verified against is available as
+//! [`PreparedProviderComposition::closed_form`], and rebuilding the composition from closed
+//! forms alone is refused, because a closed-form composition carries no provider identity.
+//!
+// SPDX-License-Identifier: MIT OR Apache-2.0
+#![allow(
+    clippy::cast_precision_loss,
+    reason = "row and level counts are far below 2^53 and are converted only for statistics"
+)]
+
+use std::sync::Arc;
+
+use antecedent_contract::interface_contract::SupportDomain;
+use antecedent_contract::{
+    DistributionMeaning, ExternalCapability, ExternalRefusal, ExternalTrustState,
+    MechanismCompositionDeclaration, MechanismCompositionPlan, MechanismDeclaration,
+    MechanismOriginKind, ProviderObjectIdentity, TransportAdmission, check_mechanism_composition,
+};
+use antecedent_core::execution::{AdmissionError, AdmissionLease};
+use antecedent_core::{
+    CancellationToken, CanonicalWriter, CausalRng, ExecutionContext, Intervention, StreamDomain,
+    Value, VariableId,
+};
+use antecedent_graph::{Dag, DenseNodeId};
+use antecedent_model::compose::{Domain, MeanContrast, MechanismForm, SampleTable};
+use antecedent_model::provider_law::ProviderLawMechanism;
+use antecedent_model::{
+    CompiledCausalModel, CompiledMechanismStore, DeclaredRegionKind, DynamicMechanism,
+    DynamicNoiseMeaning, InterventionOverlay, MechanismSlot, MechanismWorkspace, ModelError,
+    ModelView, NoiseInferenceMode, NoiseReplayer, NoiseSource, NoiseTable, ParentBatch, ValueBatch,
+    infer_noise_column_rng, sample_interventional, sample_observational,
+};
+
+use super::{
+    DependenceInput, MechanismCompositionRefusal, MechanismInput, MechanismSource,
+    PreparedMechanismComposition, check_cancelled, declaration_of,
+};
+use crate::analysis::StudyBuilder;
+use crate::analysis::provider_law::{VerifiedProviderLaw, hull_gap, support_gap};
+
+const IDENTITY_TAG: &str = "antecedent.provider_composition.v1";
+
+/// Stream key of the draws of a composed run.
+const DRAW_STREAM: u64 = 0x5052_4f56_4452_4157;
+
+/// Stream key of the abduction of a counterfactual.
+const ABDUCTION_STREAM: u64 = 0x5052_4f56_4142_4455;
+
+fn word(count: usize) -> u64 {
+    u64::try_from(count).unwrap_or(u64::MAX)
+}
+
+// ---------------------------------------------------------------------------
+// The request.
+// ---------------------------------------------------------------------------
+
+/// One provider-supplied law placed in a composition.
+#[derive(Clone, Debug)]
+pub struct ProviderLawInput {
+    /// The mechanism in semantic coordinates: the quantity produced and the quantities
+    /// consumed, declared shared latent causes. Its origin, artifact and evidence identities
+    /// are overwritten from the law: the origin is an external binding, the artifact is the
+    /// declaration digest and the evidence is the receipt digest.
+    pub declaration: MechanismDeclaration,
+    /// The law with the receipt of its verification.
+    pub law: VerifiedProviderLaw,
+    /// The provider object, version, snapshot and exact request the composition was made for.
+    /// A law verified for another identity is refused.
+    pub expected_identity: ProviderObjectIdentity,
+}
+
+impl ProviderLawInput {
+    /// A law placed under the identity it was verified at.
+    #[must_use]
+    pub fn for_law(declaration: MechanismDeclaration, law: VerifiedProviderLaw) -> Self {
+        let expected_identity = law.provider_identity().clone();
+        Self { declaration, law, expected_identity }
+    }
+
+    fn planned_declaration(&self) -> MechanismDeclaration {
+        let mut declaration = self.declaration.clone();
+        declaration.origin = MechanismOriginKind::ExternalBinding;
+        declaration.artifact_id = format!("provider_law:{}", self.law.declaration_digest());
+        declaration.evidence_id = format!("provider_receipt:{}", self.law.receipt_digest());
+        declaration
+    }
+}
+
+/// A declared composition of linear-Gaussian mechanisms and provider-supplied laws.
+#[derive(Clone, Debug)]
+pub struct ProviderCompositionRequest {
+    /// Target population identity.
+    pub target_population_id: String,
+    /// Target regime identity.
+    pub target_regime_id: String,
+    /// The linear-Gaussian mechanisms. A finite table, a declared parameter law and shared
+    /// latent causes are not honoured beside an executed law and are refused.
+    pub mechanisms: Vec<MechanismInput>,
+    /// The provider-supplied laws; at least one.
+    pub provider_laws: Vec<ProviderLawInput>,
+    /// Declared causal graph as `(parent variable, child variable)`.
+    pub edges: Vec<(String, String)>,
+    /// Declared admissions of mechanisms from other contexts.
+    pub admissions: Vec<TransportAdmission>,
+    /// Declared dependence between the mechanisms' estimates. An aligned joint law and a
+    /// cross-covariance describe parameters an executed law does not have and are refused.
+    pub dependence: DependenceInput,
+    /// Acknowledge mechanisms that were declared, not estimated.
+    pub admit_declared_mechanisms: bool,
+}
+
+/// An operation a provider law can be asked to evaluate at stated parent values.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum ProviderLawOperation {
+    /// The conditional mean.
+    Mean,
+    /// The conditional distribution function at stated values.
+    Cdf,
+    /// The conditional quantile at stated probabilities.
+    Quantile,
+    /// The log probability or log density at stated values.
+    LogProbability,
+}
+
+impl ProviderLawOperation {
+    const fn capability(self) -> ExternalCapability {
+        match self {
+            Self::Mean => ExternalCapability::Mean,
+            Self::Cdf => ExternalCapability::Cdf,
+            Self::Quantile => ExternalCapability::Quantile,
+            Self::LogProbability => ExternalCapability::LogProbability,
+        }
+    }
+
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Mean => "mean",
+            Self::Cdf => "cdf",
+            Self::Quantile => "quantile",
+            Self::LogProbability => "log_probability",
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Results.
+// ---------------------------------------------------------------------------
+
+/// What a result of a composed run says about one provider law it ran.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProviderLawOrigin {
+    /// The variable the law produces.
+    pub variable: String,
+    /// The provider object, version, snapshot and request identity.
+    pub identity: ProviderObjectIdentity,
+    /// The digest of the declaration the law was verified for.
+    pub declaration_digest: String,
+    /// The digest of the verification receipt.
+    pub receipt_digest: String,
+    /// The trust the law holds: exact-request verification by a library run.
+    pub trust: ExternalTrustState,
+    /// What one draw of the law means.
+    pub meaning: DistributionMeaning,
+    /// The operations the declaration lists.
+    pub operations: Vec<&'static str>,
+}
+
+/// Draws from a composed model with provider laws.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProviderComposedSample {
+    /// One column per variable, in canonical variable order.
+    pub table: SampleTable,
+    /// Every provider law the draws ran through; the result is not native to this library.
+    pub providers: Vec<ProviderLawOrigin>,
+    /// Identity of the plan, which includes every declaration and receipt digest.
+    pub plan_identity: String,
+}
+
+/// An interventional mean estimated by drawing through the composed model.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProviderMonteCarloMean {
+    /// The sample mean of the outcome.
+    pub mean: f64,
+    /// The Monte Carlo standard error of the mean.
+    pub standard_error: f64,
+    /// The number of draws.
+    pub draws: usize,
+    /// Every provider law the draws ran through.
+    pub providers: Vec<ProviderLawOrigin>,
+    /// Identity of the plan, which includes every declaration and receipt digest.
+    pub plan_identity: String,
+}
+
+// ---------------------------------------------------------------------------
+// Refusals.
+// ---------------------------------------------------------------------------
+
+fn one(refusal: ExternalRefusal) -> MechanismCompositionRefusal {
+    MechanismCompositionRefusal::one(refusal)
+}
+
+fn not_honoured(what: impl Into<String>) -> MechanismCompositionRefusal {
+    one(ExternalRefusal::new(
+        antecedent_core::reason_code!("route_not_supported"),
+        "compose",
+        antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_INPUT_NOT_HONOURED,
+    )
+    .with_offending(what)
+    .with_remedy(
+        "remove the declaration, or compose the mechanisms through their closed forms, which \
+         carry parameters",
+    ))
+}
+
+fn unsupported(stage: &'static str, what: impl Into<String>) -> MechanismCompositionRefusal {
+    MechanismCompositionRefusal::of(
+        antecedent_core::reason_code!("route_not_supported"),
+        stage,
+        antecedent_core::reason_details::mechanism_composition::REQUEST_UNSUPPORTED,
+        what,
+    )
+}
+
+fn unknown_variable(name: &str) -> MechanismCompositionRefusal {
+    MechanismCompositionRefusal::of(
+        antecedent_core::reason_code!("quantity_semantics_mismatch"),
+        "execute",
+        antecedent_core::reason_details::mechanism_composition::IDENTITY_DECLARATION_UNKNOWN_VARIABLE,
+        format!("`{name}` has no mechanism in this composition"),
+    )
+}
+
+fn operation_undeclared(mechanism: &str, operation: &str) -> MechanismCompositionRefusal {
+    let mut refusal = ExternalRefusal::new(
+        antecedent_core::reason_code!("external_capability_missing"),
+        "execute",
+        antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_OPERATION_UNDECLARED,
+    )
+    .with_offending(format!("{mechanism}: {operation}"))
+    .with_expected(format!("`{operation}` among the operations the declaration lists"))
+    .with_remedy(
+        "declare the operation in the provider's declaration and verify the law again; no other \
+         operation substitutes for it",
+    );
+    refusal.capability = capability_named(operation);
+    one(refusal)
+}
+
+fn capability_named(name: &str) -> Option<ExternalCapability> {
+    match name {
+        "mean" => Some(ExternalCapability::Mean),
+        "sample" => Some(ExternalCapability::Sample),
+        "cdf" => Some(ExternalCapability::Cdf),
+        "quantile" => Some(ExternalCapability::Quantile),
+        "log_probability" => Some(ExternalCapability::LogProbability),
+        _ => None,
+    }
+}
+
+fn region_violated(
+    kind: DeclaredRegionKind,
+    mechanism: &str,
+    value: &str,
+) -> MechanismCompositionRefusal {
+    let code = match kind {
+        DeclaredRegionKind::OutputSupport | DeclaredRegionKind::ObservedSupport => {
+            antecedent_core::reason_code!("callback_output_invalid")
+        }
+        _ => antecedent_core::reason_code!("route_not_supported"),
+    };
+    one(ExternalRefusal::new(
+        code,
+        "execute",
+        antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_REGION_VIOLATED,
+    )
+    .with_offending(format!("{mechanism}: {kind}"))
+    .with_supplied(value.to_owned())
+    .with_remedy(
+        "the law is valid only over its declared region; intervene inside it or declare a wider \
+         region and verify the law again",
+    ))
+}
+
+fn resource_refused(
+    what: impl Into<String>,
+    expected: impl Into<String>,
+    supplied: impl Into<String>,
+) -> MechanismCompositionRefusal {
+    one(ExternalRefusal::new(
+        antecedent_core::reason_code!("execution_resource_limit"),
+        "execute",
+        antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_RESOURCE_REFUSED,
+    )
+    .with_offending(what)
+    .with_expected(expected)
+    .with_supplied(supplied)
+    .with_remedy("raise the context's work or memory limit, or draw fewer rows"))
+}
+
+fn admission_refusal(error: AdmissionError, what: &str) -> MechanismCompositionRefusal {
+    if matches!(error, AdmissionError::Cancelled) {
+        return super::cancelled();
+    }
+    resource_refused(what, "buffers admitted by the execution context", error.to_string())
+}
+
+/// The refusal of a model-level failure met while running a composed model.
+fn execution_refusal(error: ModelError) -> MechanismCompositionRefusal {
+    use antecedent_core::reason_details::{callback_protocol, mechanism_composition as detail};
+    match error {
+        ModelError::Cancelled => super::cancelled(),
+        ModelError::ResourceLimit { message, required_bytes, limit_bytes } => resource_refused(
+            message,
+            format!("at most {limit_bytes} bytes"),
+            format!("{required_bytes} bytes"),
+        ),
+        ModelError::WorkLimit { message, required_work, limit_work } => resource_refused(
+            message,
+            format!("at most {limit_work} operations"),
+            format!("{required_work} operations"),
+        ),
+        ModelError::OperationNotDeclared { mechanism, operation } => {
+            operation_undeclared(&mechanism, &operation)
+        }
+        ModelError::CounterfactualCouplingUnavailable {
+            mechanism,
+            coupling,
+            missing_operation,
+        } => match missing_operation {
+            Some(operation) => operation_undeclared(&mechanism, &operation),
+            None => one(ExternalRefusal::new(
+                antecedent_core::reason_code!("route_not_supported"),
+                "execute",
+                detail::PROVIDER_LAW_COUPLING_UNDECLARED,
+            )
+            .with_offending(mechanism)
+            .with_supplied(format!("disturbance coupling `{coupling}`"))
+            .with_expected("a declared additive-residual or rank-preserving coupling")
+            .with_remedy(
+                "declare how the law's disturbance couples across worlds and verify the law \
+                 again; a coupling is never inferred from the operations the law supplies",
+            )),
+        },
+        ModelError::DeclaredRegionViolated { mechanism, kind, value } => {
+            region_violated(kind, &mechanism, &value)
+        }
+        ModelError::ProviderLawFailed { mechanism, operation, invalid_output, message } => {
+            let (code, why) = if invalid_output {
+                (
+                    antecedent_core::reason_code!("callback_output_invalid"),
+                    callback_protocol::OUTPUT_NOT_FINITE,
+                )
+            } else {
+                (
+                    antecedent_core::reason_code!("callback_provider_unavailable"),
+                    callback_protocol::PROVIDER_FAILED,
+                )
+            };
+            one(ExternalRefusal::new(code, "execute", why)
+                .with_offending(format!("{mechanism}: {operation}"))
+                .with_supplied(message))
+        }
+        ModelError::Numerical { message } => MechanismCompositionRefusal::of(
+            antecedent_core::reason_code!("invalid_argument"),
+            "execute",
+            detail::NUMERICAL_FAILURE,
+            message,
+        ),
+        other => unsupported("execute", other.to_string()),
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The placed law: the declared parent order over the gathered parents.
+// ---------------------------------------------------------------------------
+
+/// A provider law run as a dynamic mechanism. The model gathers the parents of a node in its
+/// own order; the law reads them in the order its declaration states. Cancellation is polled
+/// before every call into the provider.
+struct PlacedLaw {
+    inner: ProviderLawMechanism,
+    /// `order[k]` is the position, among the gathered parents, of the `k`-th declared parent.
+    order: Vec<usize>,
+    cancel: CancellationToken,
+}
+
+impl PlacedLaw {
+    fn poll(&self) -> Result<(), ModelError> {
+        if self.cancel.is_cancelled() { Err(ModelError::Cancelled) } else { Ok(()) }
+    }
+
+    fn declared_order(&self, parents: &ParentBatch<'_>) -> Result<Vec<f64>, ModelError> {
+        if parents.n_parents != self.order.len() {
+            return Err(ModelError::Shape {
+                message: format!(
+                    "a provider law reads {} parents and the model gathered {}",
+                    self.order.len(),
+                    parents.n_parents
+                ),
+            });
+        }
+        let mut flat = Vec::with_capacity(parents.n_rows.saturating_mul(self.order.len()));
+        for &position in &self.order {
+            flat.extend_from_slice(parents.column(position)?);
+        }
+        Ok(flat)
+    }
+}
+
+impl DynamicMechanism for PlacedLaw {
+    fn sample_noise_column(
+        &self,
+        n_rows: usize,
+        rng: &mut CausalRng,
+        output: &mut [f64],
+    ) -> Result<(), ModelError> {
+        self.poll()?;
+        self.inner.sample_noise_column(n_rows, rng, output)
+    }
+
+    fn evaluate_column(
+        &self,
+        parents: ParentBatch<'_>,
+        noise: &[f64],
+        output: &mut [f64],
+        workspace: &mut MechanismWorkspace,
+    ) -> Result<(), ModelError> {
+        self.poll()?;
+        let flat = self.declared_order(&parents)?;
+        let declared =
+            ParentBatch { n_rows: parents.n_rows, n_parents: self.order.len(), values: &flat };
+        self.inner.evaluate_column(declared, noise, output, workspace)
+    }
+
+    fn infer_noise_column(
+        &self,
+        value: &[f64],
+        parents: ParentBatch<'_>,
+        output: &mut [f64],
+    ) -> Result<(), ModelError> {
+        self.poll()?;
+        let flat = self.declared_order(&parents)?;
+        let declared =
+            ParentBatch { n_rows: parents.n_rows, n_parents: self.order.len(), values: &flat };
+        self.inner.infer_noise_column(value, declared, output)
+    }
+
+    fn infer_noise_column_rng(
+        &self,
+        value: &[f64],
+        parents: ParentBatch<'_>,
+        output: &mut [f64],
+        rng: &mut CausalRng,
+    ) -> Result<NoiseInferenceMode, ModelError> {
+        self.poll()?;
+        let flat = self.declared_order(&parents)?;
+        let declared =
+            ParentBatch { n_rows: parents.n_rows, n_parents: self.order.len(), values: &flat };
+        self.inner.infer_noise_column_rng(value, declared, output, rng)
+    }
+
+    fn noise_inference_mode(&self) -> NoiseInferenceMode {
+        self.inner.noise_inference_mode()
+    }
+
+    fn noise_meaning(&self) -> DynamicNoiseMeaning {
+        self.inner.noise_meaning()
+    }
+
+    fn log_prob_column(
+        &self,
+        values: &[f64],
+        parents: ParentBatch<'_>,
+        output: &mut [f64],
+    ) -> Result<(), ModelError> {
+        self.poll()?;
+        let flat = self.declared_order(&parents)?;
+        let declared =
+            ParentBatch { n_rows: parents.n_rows, n_parents: self.order.len(), values: &flat };
+        self.inner.log_prob_column(values, declared, output)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// The prepared composition.
+// ---------------------------------------------------------------------------
+
+#[derive(Clone)]
+enum Node {
+    Linear { intercept: f64, sigma: f64, coefficients: Vec<(String, f64)> },
+    Provider { law: VerifiedProviderLaw, order: Vec<usize> },
+}
+
+/// A composition with provider-supplied laws that compiled: one executable model and the plan
+/// it was compiled under.
+#[derive(Clone)]
+pub struct PreparedProviderComposition {
+    plan: MechanismCompositionPlan,
+    variables: Vec<String>,
+    nodes: Vec<Node>,
+    /// The compiled model with the linear slots filled; the provider slots are placed per run,
+    /// under that run's cancellation token.
+    model: CompiledCausalModel,
+    identity: String,
+}
+
+impl std::fmt::Debug for PreparedProviderComposition {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PreparedProviderComposition")
+            .field("plan_identity", &self.plan.identity_hex())
+            .field("identity", &self.identity)
+            .field("variables", &self.variables)
+            .finish_non_exhaustive()
+    }
+}
+
+fn identity_text(identity: &ProviderObjectIdentity) -> String {
+    format!(
+        "{}/{}/{}/{}/{}",
+        identity.provider_id,
+        identity.object_id,
+        identity.version_id,
+        identity.snapshot_id,
+        identity.request_id
+    )
+}
+
+/// The refusals a law owes before it is placed: its standing, the identity it was verified at
+/// and the coordinates it declares.
+fn check_law(input: &ProviderLawInput) -> Result<(), MechanismCompositionRefusal> {
+    use antecedent_core::reason_details::{mechanism_composition as detail, provider_transport};
+    let law = &input.law;
+    let declaration = law.declaration();
+    if !law.trust().verifies_conditional_law(declaration)
+        || !law.receipt().covers_library_run_conditional_law(declaration)
+    {
+        return Err(one(ExternalRefusal::new(
+            antecedent_core::reason_code!("external_verification_failed"),
+            "compose",
+            provider_transport::VERIFICATION_REQUIRED,
+        )
+        .with_offending(identity_text(law.provider_identity()))
+        .with_expected("exact-request verification of this declaration by a library run")
+        .with_remedy("verify the law with verify_provider_law before composing it")));
+    }
+    if &input.expected_identity != law.provider_identity() {
+        return Err(one(ExternalRefusal::new(
+            antecedent_core::reason_code!("external_verification_failed"),
+            "compose",
+            provider_transport::RECEIPT_DOES_NOT_COVER,
+        )
+        .with_offending("provider identity")
+        .with_expected(identity_text(&input.expected_identity))
+        .with_supplied(identity_text(law.provider_identity()))
+        .with_remedy(
+            "verify the provider object, version, snapshot and request the composition names",
+        )));
+    }
+    if declaration.contract.quantities.first() != Some(&input.declaration.output) {
+        return Err(one(ExternalRefusal::new(
+            antecedent_core::reason_code!("external_binding_mismatch"),
+            "compose",
+            provider_transport::QUANTITY_NOT_DECLARED,
+        )
+        .with_offending(input.declaration.output.variable_id.clone())
+        .with_expected("the quantity the provider's declaration states")
+        .with_supplied(format!("{:?}", input.declaration.output))));
+    }
+    let mut declared: Vec<&str> =
+        input.declaration.parents.iter().map(|p| p.variable_id.as_str()).collect();
+    declared.sort_unstable();
+    let mut supplied: Vec<&str> = declaration.parents.iter().map(String::as_str).collect();
+    supplied.sort_unstable();
+    if declared != supplied {
+        return Err(one(ExternalRefusal::new(
+            antecedent_core::reason_code!("graph_invalid"),
+            "compose",
+            detail::PARENTS_DECLARED_GRAPH_MISMATCH,
+        )
+        .with_offending(input.declaration.output.variable_id.clone())
+        .with_expected(supplied.join(", "))
+        .with_supplied(declared.join(", "))));
+    }
+    Ok(())
+}
+
+fn support_bounds(domain: &SupportDomain) -> (f64, f64) {
+    match domain {
+        SupportDomain::Real => (f64::NEG_INFINITY, f64::INFINITY),
+        SupportDomain::NonNegative => (0.0, f64::INFINITY),
+        SupportDomain::Binary => (0.0, 1.0),
+        SupportDomain::Interval { lower_bits, upper_bits } => {
+            (f64::from_bits(*lower_bits), f64::from_bits(*upper_bits))
+        }
+        SupportDomain::Categorical { levels } => (0.0, levels.len().saturating_sub(1) as f64),
+    }
+}
+
+/// Whether every value a law can produce lies in the domain its consumer was fitted on.
+fn produced_inside(output: &SupportDomain, fitted: &Domain) -> bool {
+    let (lower, upper) = support_bounds(output);
+    match fitted {
+        Domain::Real => true,
+        Domain::Interval { lo, hi } => lower >= *lo && upper <= *hi,
+        Domain::Levels(_) => false,
+    }
+}
+
+fn linear_slot(
+    variable: &str,
+    intercept: f64,
+    sigma: f64,
+    coefficients: &[(String, f64)],
+    gathered: &[&str],
+) -> Result<MechanismSlot, MechanismCompositionRefusal> {
+    use antecedent_core::reason_details::mechanism_composition as detail;
+    let invalid = |why: &str, subject: String| {
+        MechanismCompositionRefusal::of(
+            antecedent_core::reason_code!("invalid_argument"),
+            "compose",
+            why,
+            subject,
+        )
+    };
+    if !intercept.is_finite() || coefficients.iter().any(|(_, c)| !c.is_finite()) {
+        return Err(invalid(detail::SHAPE_NON_FINITE_PARAMETER, variable.to_owned()));
+    }
+    if !sigma.is_finite() || sigma < 0.0 {
+        return Err(invalid(detail::SHAPE_NEGATIVE_SCALE, variable.to_owned()));
+    }
+    if coefficients.iter().any(|(name, _)| !gathered.contains(&name.as_str())) {
+        return Err(invalid(detail::SHAPE_COEFFICIENT_PARENT_MISMATCH, variable.to_owned()));
+    }
+    let mut coeffs = Vec::with_capacity(gathered.len());
+    for parent in gathered {
+        match coefficients.iter().find(|(name, _)| name == parent) {
+            Some((_, coefficient)) => coeffs.push(*coefficient),
+            None => {
+                return Err(invalid(
+                    detail::NUMBERS_UNBOUND,
+                    format!("`{variable}` has no coefficient for its parent `{parent}`"),
+                ));
+            }
+        }
+    }
+    Ok(MechanismSlot::LinearGaussian { intercept, coeffs: Arc::from(coeffs), sigma })
+}
+
+fn dense(index: usize) -> Result<DenseNodeId, MechanismCompositionRefusal> {
+    u32::try_from(index).map(DenseNodeId::from_raw).map_err(|_| {
+        unsupported("compose", "the composition has more variables than a model can index")
+    })
+}
+
+#[allow(clippy::too_many_lines, reason = "one pass checks the request and then places each node")]
+fn build(
+    request: &ProviderCompositionRequest,
+) -> Result<PreparedProviderComposition, MechanismCompositionRefusal> {
+    if request.provider_laws.is_empty() {
+        return Err(unsupported(
+            "compose",
+            "a provider composition names at least one provider law; compose fitted mechanisms \
+             with StudyBuilder::mechanism_composition",
+        ));
+    }
+    if matches!(
+        request.dependence,
+        DependenceInput::AlignedJointLaw { .. } | DependenceInput::CrossCovariance { .. }
+    ) {
+        return Err(not_honoured(
+            "a joint parameter law or cross-covariance between the mechanisms' estimates",
+        ));
+    }
+    for input in &request.mechanisms {
+        let variable = &input.declaration.output.variable_id;
+        if input.uncertainty.is_some() {
+            return Err(not_honoured(format!("a parameter law declared for `{variable}`")));
+        }
+        if !input.latent_loadings.is_empty() || !input.declaration.latent_causes.is_empty() {
+            return Err(not_honoured(format!("shared latent causes declared for `{variable}`")));
+        }
+        if !matches!(
+            input.source,
+            MechanismSource::FittedLinear { .. } | MechanismSource::DeclaredLinear { .. }
+        ) {
+            return Err(unsupported(
+                "compose",
+                format!(
+                    "`{variable}` is not linear-Gaussian; only linear-Gaussian mechanisms \
+                     compose beside a provider law"
+                ),
+            ));
+        }
+    }
+    for input in &request.provider_laws {
+        check_law(input)?;
+    }
+    check_one_law_per_variable(&request.provider_laws)?;
+
+    let declaration = MechanismCompositionDeclaration {
+        target_population_id: request.target_population_id.clone(),
+        target_regime_id: request.target_regime_id.clone(),
+        mechanisms: request
+            .mechanisms
+            .iter()
+            .map(declaration_of)
+            .chain(request.provider_laws.iter().map(ProviderLawInput::planned_declaration))
+            .collect(),
+        edges: request.edges.clone(),
+        admissions: request.admissions.clone(),
+        dependence: request.dependence.declaration(),
+        admit_declared_mechanisms: request.admit_declared_mechanisms,
+    };
+    let plan = check_mechanism_composition(&declaration)
+        .map_err(|refusals| MechanismCompositionRefusal { refusals })?;
+
+    let mut variables: Vec<String> =
+        declaration.mechanisms.iter().map(|m| m.output.variable_id.clone()).collect();
+    variables.sort_unstable();
+    variables.dedup();
+    let index = |name: &str| variables.binary_search_by(|v| v.as_str().cmp(name)).ok();
+
+    let count = u32::try_from(variables.len()).map_err(|_| {
+        unsupported("compose", "the composition has more variables than a model can index")
+    })?;
+    let mut dag = Dag::with_variables(count);
+    for (parent, child) in &plan.edges {
+        let (Some(from), Some(to)) = (index(parent), index(child)) else {
+            return Err(MechanismCompositionRefusal::of(
+                antecedent_core::reason_code!("graph_invalid"),
+                "compose",
+                antecedent_core::reason_details::mechanism_composition::IDENTITY_EDGE_UNKNOWN_VARIABLE,
+                format!("{parent}->{child}"),
+            ));
+        };
+        dag.insert_directed(dense(from)?, dense(to)?).map_err(|_| {
+            MechanismCompositionRefusal::of(
+                antecedent_core::reason_code!("mechanism_composition_incoherent"),
+                "compose",
+                antecedent_core::reason_details::mechanism_composition::CYCLE_DIRECTED_CYCLE,
+                format!("{parent}->{child}"),
+            )
+        })?;
+    }
+    let mut model = CompiledCausalModel::compile(dag).map_err(execution_refusal)?;
+
+    let mut slots = vec![MechanismSlot::Vacant; variables.len()];
+    let mut nodes: Vec<Option<Node>> = vec![None; variables.len()];
+    for (position, name) in variables.iter().enumerate() {
+        let gather = model.gather_for(dense(position)?).ok_or_else(|| {
+            unsupported("compose", format!("the model has no parent plan for `{name}`"))
+        })?;
+        let gathered: Vec<&str> =
+            gather.parents.iter().map(|p| variables[p.as_usize()].as_str()).collect();
+        if let Some(input) =
+            request.mechanisms.iter().find(|m| m.declaration.output.variable_id == *name)
+        {
+            let (MechanismSource::FittedLinear { intercept, sigma, coefficients }
+            | MechanismSource::DeclaredLinear { intercept, sigma, coefficients }) = &input.source
+            else {
+                continue;
+            };
+            slots[position] = linear_slot(name, *intercept, *sigma, coefficients, &gathered)?;
+            for (parent, domain) in &input.parent_domains {
+                let produced = request
+                    .provider_laws
+                    .iter()
+                    .find(|p| p.declaration.output.variable_id == *parent);
+                if let Some(provider) = produced
+                    && !produced_inside(&provider.law.declaration().output_support, domain)
+                {
+                    return Err(region_violated(
+                        DeclaredRegionKind::ParentDomain,
+                        name,
+                        &format!(
+                            "`{parent}` can take values outside the domain `{name}` was fitted on"
+                        ),
+                    ));
+                }
+            }
+            nodes[position] = Some(Node::Linear {
+                intercept: *intercept,
+                sigma: *sigma,
+                coefficients: coefficients.clone(),
+            });
+        } else if let Some(input) =
+            request.provider_laws.iter().find(|p| p.declaration.output.variable_id == *name)
+        {
+            let mut order = Vec::with_capacity(input.law.declaration().parents.len());
+            for parent in &input.law.declaration().parents {
+                let slot = gathered.iter().position(|g| *g == parent.as_str()).ok_or_else(|| {
+                    MechanismCompositionRefusal::of(
+                        antecedent_core::reason_code!("graph_invalid"),
+                        "compose",
+                        antecedent_core::reason_details::mechanism_composition::PARENTS_DECLARED_GRAPH_MISMATCH,
+                        format!("`{parent}` is not a parent of `{name}` in the declared graph"),
+                    )
+                })?;
+                order.push(slot);
+            }
+            if let Some(shared) = input.declaration.latent_causes.first() {
+                return Err(not_honoured(format!(
+                    "the shared latent cause `{}` of `{name}`",
+                    shared.latent_id
+                )));
+            }
+            nodes[position] = Some(Node::Provider { law: input.law.clone(), order });
+        }
+    }
+    let nodes: Vec<Node> = nodes
+        .into_iter()
+        .zip(&variables)
+        .map(|(node, name)| {
+            node.ok_or_else(|| {
+                MechanismCompositionRefusal::of(
+                    antecedent_core::reason_code!("invalid_argument"),
+                    "compose",
+                    antecedent_core::reason_details::mechanism_composition::NUMBERS_UNBOUND,
+                    format!("`{name}` has no numbers"),
+                )
+            })
+        })
+        .collect::<Result<_, _>>()?;
+    model = model.with_mechanisms(CompiledMechanismStore { slots: Arc::from(slots) });
+
+    let mut writer = CanonicalWriter::new(IDENTITY_TAG);
+    writer.text(&plan.identity_hex());
+    for (name, node) in variables.iter().zip(&nodes) {
+        writer.text(name);
+        match node {
+            Node::Linear { intercept, sigma, coefficients } => {
+                let mut sorted = coefficients.clone();
+                sorted.sort_by(|a, b| a.0.cmp(&b.0));
+                writer.word(1).real(*intercept).real(*sigma).word(word(sorted.len()));
+                for (parent, coefficient) in &sorted {
+                    writer.text(parent).real(*coefficient);
+                }
+            }
+            Node::Provider { law, .. } => {
+                writer.word(2).text(law.declaration_digest()).text(law.receipt_digest());
+            }
+        }
+    }
+    let identity = writer.finish_hex();
+    Ok(PreparedProviderComposition { plan, variables, nodes, model, identity })
+}
+
+/// A variable has one mechanism: two provider laws for it are refused.
+fn check_one_law_per_variable(
+    laws: &[ProviderLawInput],
+) -> Result<(), MechanismCompositionRefusal> {
+    for (index, input) in laws.iter().enumerate() {
+        let variable = &input.declaration.output.variable_id;
+        if laws[..index].iter().any(|other| other.declaration.output.variable_id == *variable) {
+            return Err(unsupported(
+                "compose",
+                format!(
+                    "`{variable}` has more than one provider law; a variable has one mechanism"
+                ),
+            ));
+        }
+    }
+    Ok(())
+}
+
+impl StudyBuilder {
+    /// Prepare a declared composition of linear-Gaussian mechanisms and verified
+    /// provider-supplied laws.
+    ///
+    /// # Errors
+    /// A law that is not exact-request verified, or was verified for another provider
+    /// identity, quantity or parents; every semantic refusal of the declared coordinates; a
+    /// declared parameter law, joint dependence or shared latent cause, which an executed law
+    /// cannot honour; a consumer fitted on a domain the law's output can leave; or
+    /// cancellation.
+    pub fn provider_composition(
+        request: &ProviderCompositionRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<PreparedProviderComposition, MechanismCompositionRefusal> {
+        check_cancelled(ctx)?;
+        build(request)
+    }
+}
+
+impl PreparedProviderComposition {
+    /// The semantically checked plan, in canonical order. Its identity includes the
+    /// declaration digest and the receipt digest of every provider law.
+    #[must_use]
+    pub const fn plan(&self) -> &MechanismCompositionPlan {
+        &self.plan
+    }
+
+    /// Canonical identity of the plan.
+    #[must_use]
+    pub fn plan_identity_hex(&self) -> String {
+        self.plan.identity_hex()
+    }
+
+    /// Identity of the whole composition: the plan identity, the numbers of every linear
+    /// mechanism and the declaration and receipt digests of every provider law.
+    #[must_use]
+    pub fn identity_hex(&self) -> &str {
+        &self.identity
+    }
+
+    /// Variables of the model, in canonical order.
+    #[must_use]
+    pub fn variables(&self) -> &[String] {
+        &self.variables
+    }
+
+    /// The variables produced by a provider-supplied law.
+    #[must_use]
+    pub fn provider_variables(&self) -> Vec<&str> {
+        self.variables
+            .iter()
+            .zip(&self.nodes)
+            .filter(|(_, node)| matches!(node, Node::Provider { .. }))
+            .map(|(name, _)| name.as_str())
+            .collect()
+    }
+
+    /// What a result says about each provider law of the composition.
+    #[must_use]
+    pub fn provider_origins(&self) -> Vec<ProviderLawOrigin> {
+        self.variables
+            .iter()
+            .zip(&self.nodes)
+            .filter_map(|(name, node)| match node {
+                Node::Provider { law, .. } => Some(ProviderLawOrigin {
+                    variable: name.clone(),
+                    identity: law.provider_identity().clone(),
+                    declaration_digest: law.declaration_digest().to_owned(),
+                    receipt_digest: law.receipt_digest().to_owned(),
+                    trust: law.trust().clone(),
+                    meaning: law.declaration().contract.meaning,
+                    operations: law.declaration().operation_names(),
+                }),
+                Node::Linear { .. } => None,
+            })
+            .collect()
+    }
+
+    fn law_of(&self, variable: &str) -> Result<&VerifiedProviderLaw, MechanismCompositionRefusal> {
+        let position = self
+            .variables
+            .binary_search_by(|v| v.as_str().cmp(variable))
+            .map_err(|_| unknown_variable(variable))?;
+        match &self.nodes[position] {
+            Node::Provider { law, .. } => Ok(law),
+            Node::Linear { .. } => Err(unsupported(
+                "execute",
+                format!("`{variable}` is a linear-Gaussian mechanism, not a provider law"),
+            )),
+        }
+    }
+
+    /// The model with every provider law placed under this run's cancellation token.
+    fn model_for(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<CompiledCausalModel, MechanismCompositionRefusal> {
+        let mut slots = self.model.mechanisms.slots.to_vec();
+        for ((slot, name), node) in slots.iter_mut().zip(&self.variables).zip(&self.nodes) {
+            if let Node::Provider { law, order } = node {
+                let inner = law.mechanism().map_err(execution_refusal)?;
+                *slot = MechanismSlot::Dynamic {
+                    id: Arc::from(name.as_str()),
+                    mechanism: Arc::new(PlacedLaw {
+                        inner,
+                        order: order.clone(),
+                        cancel: ctx.cancellation.clone(),
+                    }),
+                };
+            }
+        }
+        Ok(self.model.clone().with_mechanisms(CompiledMechanismStore { slots: Arc::from(slots) }))
+    }
+
+    fn resolve(
+        &self,
+        interventions: &[(&str, f64)],
+    ) -> Result<Vec<Intervention>, MechanismCompositionRefusal> {
+        let mut resolved = Vec::with_capacity(interventions.len());
+        let mut seen: Vec<usize> = Vec::with_capacity(interventions.len());
+        for (name, value) in interventions {
+            let position = self
+                .variables
+                .binary_search_by(|v| v.as_str().cmp(name))
+                .map_err(|_| unknown_variable(name))?;
+            if seen.contains(&position) {
+                return Err(unsupported("execute", format!("`{name}` is intervened on twice")));
+            }
+            if !value.is_finite() {
+                return Err(unsupported(
+                    "execute",
+                    format!("the level of the intervention on `{name}` is not finite"),
+                ));
+            }
+            seen.push(position);
+            let raw = u32::try_from(position).map_err(|_| unknown_variable(name))?;
+            resolved.push(Intervention::set(VariableId::from_raw(raw), Value::f64(*value)));
+        }
+        Ok(resolved)
+    }
+
+    /// Admit a run of `n_rows` rows: the provider evaluations against the context's work
+    /// limit and the model's buffers against its memory limit. Hold the lease for the run.
+    fn admit(
+        &self,
+        n_rows: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<AdmissionLease, MechanismCompositionRefusal> {
+        if n_rows == 0 {
+            return Err(unsupported("execute", "a composed run needs at least one row"));
+        }
+        let providers = word(self.provider_variables().len()).max(1);
+        let work = word(n_rows).saturating_mul(providers).saturating_mul(2);
+        let limit = ctx.composition_work_limit();
+        if work > limit {
+            return Err(resource_refused(
+                "provider law evaluations of the composed run",
+                format!("at most {limit} evaluations of the declared operations"),
+                format!("{work} evaluations"),
+            ));
+        }
+        let widest = self
+            .nodes
+            .iter()
+            .map(|node| match node {
+                Node::Linear { coefficients, .. } => coefficients.len(),
+                Node::Provider { order, .. } => order.len(),
+            })
+            .max()
+            .unwrap_or(0);
+        let cells = word(self.variables.len()).saturating_mul(2).saturating_add(word(widest) + 2);
+        let bytes = word(n_rows).saturating_mul(cells).saturating_mul(8);
+        ctx.acquire_admission(0, bytes)
+            .map_err(|error| admission_refusal(error, "buffers of the composed run"))
+    }
+
+    fn draw(
+        &self,
+        interventions: &[(&str, f64)],
+        n_rows: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<ValueBatch, MechanismCompositionRefusal> {
+        check_cancelled(ctx)?;
+        let interventions = self.resolve(interventions)?;
+        let _lease = self.admit(n_rows, ctx)?;
+        let model = self.model_for(ctx)?;
+        let mut rng = ctx.rng.stream_for(StreamDomain::Execute, DRAW_STREAM);
+        let mut workspace = MechanismWorkspace::default();
+        let drawn = if interventions.is_empty() {
+            sample_observational(&model, n_rows, &mut rng, &mut workspace, ctx)
+        } else {
+            sample_interventional(&model, &interventions, n_rows, &mut rng, &mut workspace, ctx)
+        };
+        let batch = drawn.map_err(execution_refusal)?;
+        check_cancelled(ctx)?;
+        Ok(batch)
+    }
+
+    /// Draw `n_rows` units from the composed model under hard interventions. An empty list is
+    /// the observational law. Each provider law is called only for the operations its
+    /// declaration lists, with its parents in its declared order.
+    ///
+    /// # Errors
+    /// An unknown or repeated variable; a law asked for an operation it did not declare; a
+    /// parent value or produced value outside a declared region; a provider failure; a run
+    /// the context's work or memory limit refuses; or cancellation.
+    pub fn sample_in(
+        &self,
+        interventions: &[(&str, f64)],
+        n_rows: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<ProviderComposedSample, MechanismCompositionRefusal> {
+        let batch = self.draw(interventions, n_rows, ctx)?;
+        let columns = (0..self.variables.len())
+            .map(|node| batch.column(node).map(<[f64]>::to_vec))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(execution_refusal)?;
+        Ok(ProviderComposedSample {
+            table: SampleTable { variables: self.variables.clone(), columns },
+            providers: self.provider_origins(),
+            plan_identity: self.plan_identity_hex(),
+        })
+    }
+
+    /// The mean of `outcome` under hard interventions, estimated by `n_rows` draws through the
+    /// composed model, with its Monte Carlo standard error and draw count.
+    ///
+    /// # Errors
+    /// As [`Self::sample_in`], an unknown outcome, or fewer than two rows.
+    pub fn interventional_mean_in(
+        &self,
+        outcome: &str,
+        interventions: &[(&str, f64)],
+        n_rows: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<ProviderMonteCarloMean, MechanismCompositionRefusal> {
+        let position = self
+            .variables
+            .binary_search_by(|v| v.as_str().cmp(outcome))
+            .map_err(|_| unknown_variable(outcome))?;
+        if n_rows < 2 {
+            return Err(unsupported(
+                "execute",
+                "a Monte Carlo mean needs at least two draws for a standard error",
+            ));
+        }
+        let batch = self.draw(interventions, n_rows, ctx)?;
+        let column = batch.column(position).map_err(execution_refusal)?;
+        let n = column.len() as f64;
+        let mean = column.iter().sum::<f64>() / n;
+        let variance = column.iter().map(|v| (v - mean) * (v - mean)).sum::<f64>() / (n - 1.0);
+        Ok(ProviderMonteCarloMean {
+            mean,
+            standard_error: (variance / n).sqrt(),
+            draws: column.len(),
+            providers: self.provider_origins(),
+            plan_identity: self.plan_identity_hex(),
+        })
+    }
+
+    /// Evaluate one declared operation of the law that produces `variable`, at stated parent
+    /// values. `parents` names every declared parent once, in any order; the law reads them in
+    /// the order its declaration states. `arguments` are the values (for a distribution
+    /// function or a log probability) or probabilities (for a quantile) the operation is
+    /// evaluated at; a mean takes none.
+    ///
+    /// # Errors
+    /// A variable that is not a provider law; an operation the declaration does not list; a
+    /// parent set that is not the declared one; a parent or argument outside its declared
+    /// region; a provider failure or an output outside the declared support; a request the
+    /// context's work or memory limit refuses; or cancellation.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one request is checked against the declaration, evaluated and checked again"
+    )]
+    pub fn conditional_in(
+        &self,
+        variable: &str,
+        operation: ProviderLawOperation,
+        parents: &[(&str, f64)],
+        arguments: &[f64],
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<f64>, MechanismCompositionRefusal> {
+        check_cancelled(ctx)?;
+        let law = self.law_of(variable)?;
+        let operations = law.description().operations;
+        let declared = match operation {
+            ProviderLawOperation::Mean => operations.mean,
+            ProviderLawOperation::Cdf => operations.cdf,
+            ProviderLawOperation::Quantile => operations.quantile,
+            ProviderLawOperation::LogProbability => operations.log_probability,
+        };
+        if !declared || !law.declaration().declares(operation.capability()) {
+            return Err(operation_undeclared(variable, operation.name()));
+        }
+        let declaration = law.declaration();
+        if parents.len() != declaration.parents.len() {
+            return Err(parents_mismatch(variable, declaration.parents.as_slice(), parents));
+        }
+        let mut stated = Vec::with_capacity(declaration.parents.len());
+        for (name, domain) in declaration.parents.iter().zip(&declaration.parent_domains) {
+            let mut matching = parents.iter().filter(|(given, _)| given == name);
+            let (Some((_, value)), None) = (matching.next(), matching.next()) else {
+                return Err(parents_mismatch(variable, declaration.parents.as_slice(), parents));
+            };
+            if !value.is_finite() || support_gap(domain, false, *value) > 0.0 {
+                return Err(region_violated(
+                    DeclaredRegionKind::ParentDomain,
+                    variable,
+                    &value.to_string(),
+                ));
+            }
+            stated.push(*value);
+        }
+        let rows = match operation {
+            ProviderLawOperation::Mean => {
+                if !arguments.is_empty() {
+                    return Err(unsupported("execute", "the mean takes no arguments"));
+                }
+                1
+            }
+            _ => {
+                if arguments.is_empty() {
+                    return Err(unsupported(
+                        "execute",
+                        format!("`{}` needs at least one argument", operation.name()),
+                    ));
+                }
+                arguments.len()
+            }
+        };
+        let tolerance = law.description().round_trip_tolerance;
+        for &argument in arguments {
+            match operation {
+                ProviderLawOperation::Quantile => {
+                    if !(argument.is_finite() && (0.0..=1.0).contains(&argument)) {
+                        return Err(unsupported(
+                            "execute",
+                            format!("{argument} is not a probability in [0, 1]"),
+                        ));
+                    }
+                }
+                _ => {
+                    if !argument.is_finite()
+                        || support_gap(
+                            &declaration.output_support,
+                            declaration.integer_valued,
+                            argument,
+                        ) > tolerance
+                    {
+                        return Err(region_violated(
+                            DeclaredRegionKind::ObservedSupport,
+                            variable,
+                            &argument.to_string(),
+                        ));
+                    }
+                }
+            }
+        }
+        let work = word(rows);
+        if work > ctx.composition_work_limit() {
+            return Err(resource_refused(
+                "provider law evaluations",
+                format!("at most {} evaluations", ctx.composition_work_limit()),
+                format!("{work} evaluations"),
+            ));
+        }
+        let cells = word(declaration.parents.len()).saturating_add(2);
+        let _lease = ctx
+            .acquire_admission(0, work.saturating_mul(cells).saturating_mul(8))
+            .map_err(|error| admission_refusal(error, "buffers of the provider law evaluation"))?;
+        let columns: Vec<Vec<f64>> = stated.iter().map(|&v| vec![v; rows]).collect();
+        let views: Vec<&[f64]> = columns.iter().map(Vec::as_slice).collect();
+        let mut output = vec![0.0; rows];
+        let executor = law.executor();
+        check_cancelled(ctx)?;
+        let result = match operation {
+            ProviderLawOperation::Mean => executor.mean(&views, &mut output),
+            ProviderLawOperation::Cdf => executor.cdf(&views, arguments, &mut output),
+            ProviderLawOperation::Quantile => executor.quantile(&views, arguments, &mut output),
+            ProviderLawOperation::LogProbability => {
+                executor.log_probability(&views, arguments, &mut output)
+            }
+        };
+        if let Err(failure) = result {
+            return Err(execution_refusal(ModelError::ProviderLawFailed {
+                mechanism: variable.to_owned(),
+                operation: operation.name().to_owned(),
+                invalid_output: false,
+                message: failure.message().to_owned(),
+            }));
+        }
+        for &value in &output {
+            let invalid = |message: String| {
+                execution_refusal(ModelError::ProviderLawFailed {
+                    mechanism: variable.to_owned(),
+                    operation: operation.name().to_owned(),
+                    invalid_output: true,
+                    message,
+                })
+            };
+            match operation {
+                ProviderLawOperation::Mean => {
+                    if !value.is_finite() {
+                        return Err(invalid(format!("returned {value}")));
+                    }
+                    if hull_gap(&declaration.output_support, value) > tolerance {
+                        return Err(region_violated(
+                            DeclaredRegionKind::OutputSupport,
+                            variable,
+                            &value.to_string(),
+                        ));
+                    }
+                }
+                ProviderLawOperation::Cdf => {
+                    if !(value.is_finite() && (0.0..=1.0).contains(&value)) {
+                        return Err(invalid(format!(
+                            "returned {value}, which is not a probability in [0, 1]"
+                        )));
+                    }
+                }
+                ProviderLawOperation::Quantile => {
+                    if !value.is_finite() {
+                        return Err(invalid(format!("returned {value}")));
+                    }
+                    if support_gap(&declaration.output_support, declaration.integer_valued, value)
+                        > tolerance
+                    {
+                        return Err(region_violated(
+                            DeclaredRegionKind::OutputSupport,
+                            variable,
+                            &value.to_string(),
+                        ));
+                    }
+                }
+                ProviderLawOperation::LogProbability => {
+                    if value.is_nan() {
+                        return Err(invalid("returned NaN".to_owned()));
+                    }
+                }
+            }
+        }
+        Ok(output)
+    }
+
+    /// The counterfactual values of every variable: the noise of each mechanism is abduced
+    /// from the factual row `factual` (every variable, once) and replayed under hard
+    /// interventions. A provider law abduces only through its declared disturbance coupling
+    /// and the operations that coupling needs.
+    ///
+    /// # Errors
+    /// A factual row that does not name every variable once with a finite value; a law with no
+    /// declared coupling (`provider_law_coupling_undeclared`) or one whose coupling needs an
+    /// operation the declaration omits; a value outside a declared region; a run the context
+    /// refuses; or cancellation.
+    pub fn counterfactual_in(
+        &self,
+        factual: &[(&str, f64)],
+        interventions: &[(&str, f64)],
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<(String, f64)>, MechanismCompositionRefusal> {
+        check_cancelled(ctx)?;
+        let n = self.variables.len();
+        let mut row = vec![f64::NAN; n];
+        for (name, value) in factual {
+            let position = self
+                .variables
+                .binary_search_by(|v| v.as_str().cmp(name))
+                .map_err(|_| unknown_variable(name))?;
+            if !row[position].is_nan() || !value.is_finite() {
+                return Err(unsupported(
+                    "execute",
+                    format!("`{name}` is repeated or not finite in the factual row"),
+                ));
+            }
+            row[position] = *value;
+        }
+        if let Some(missing) = row.iter().position(|v| v.is_nan()) {
+            return Err(unsupported(
+                "execute",
+                format!("the factual row does not name `{}`", self.variables[missing]),
+            ));
+        }
+        let ivs = self.resolve(interventions)?;
+        let _lease = self.admit(1, ctx)?;
+        let model = self.model_for(ctx)?;
+        let mut rng = ctx.rng.stream_for(StreamDomain::Execute, ABDUCTION_STREAM);
+        let mut noise = vec![0.0; n];
+        let mut gathered = vec![0.0; n.max(1)];
+        for &node in model.node_order.iter() {
+            check_cancelled(ctx)?;
+            let gather = model.gather_for(node).ok_or_else(|| {
+                unsupported("execute", "the model has no parent plan for a variable")
+            })?;
+            gather.gather(&row, 1, &mut gathered);
+            let parents = ParentBatch {
+                n_rows: 1,
+                n_parents: gather.n_parents(),
+                values: &gathered[..gather.n_parents()],
+            };
+            let position = node.as_usize();
+            let mut out = [0.0];
+            infer_noise_column_rng(
+                model.mechanisms.get(node),
+                &row[position..=position],
+                parents,
+                &mut out,
+                &mut rng,
+            )
+            .map_err(execution_refusal)?;
+            noise[position] = out[0];
+        }
+        let table = NoiseTable::from_abducted(&model, 1, noise, &vec![false; n])
+            .map_err(execution_refusal)?;
+        let overlay =
+            InterventionOverlay::from_interventions(&model, &ivs).map_err(execution_refusal)?;
+        let view = ModelView::with_overlay(&model, overlay);
+        let replayed = NoiseReplayer::new()
+            .replay(&view, NoiseSource::Table(&table), 0, ctx)
+            .map_err(execution_refusal)?;
+        (0..n)
+            .map(|node| {
+                replayed
+                    .column(node)
+                    .map(|column| (self.variables[node].clone(), column[0]))
+                    .map_err(execution_refusal)
+            })
+            .collect()
+    }
+
+    /// A first-order interval for a contrast of interventional means. An executed law exposes
+    /// no parameters, so the interval would need a parameter law the executor does not carry:
+    /// the request is refused.
+    ///
+    /// # Errors
+    /// `invalid_argument` for a level outside `(0, 1)`; otherwise always
+    /// `provider_law_interval_needs_parameters`.
+    pub fn interval_in(
+        &self,
+        contrast: &MeanContrast,
+        level: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<super::FirstOrderInterval, MechanismCompositionRefusal> {
+        check_cancelled(ctx)?;
+        if !(level > 0.0 && level < 1.0) {
+            return Err(MechanismCompositionRefusal::of(
+                antecedent_core::reason_code!("invalid_argument"),
+                "uncertainty",
+                antecedent_core::reason_details::mechanism_composition::INTERVAL_INVALID,
+                "the interval needs a level strictly between 0 and 1",
+            ));
+        }
+        Err(one(ExternalRefusal::new(
+            antecedent_core::reason_code!("uncertainty_representation_insufficient"),
+            "uncertainty",
+            antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_INTERVAL_NEEDS_PARAMETERS,
+        )
+        .with_offending(format!("interval of `{}`", contrast.outcome))
+        .with_expected("a parameter law for every mechanism the contrast runs through")
+        .with_supplied(format!(
+            "executed provider law(s): {}",
+            self.provider_variables().join(", ")
+        ))
+        .with_remedy(
+            "estimate the contrast by Monte Carlo with interventional_mean_in and report its \
+             standard error, or compose the law's verified closed form, which carries parameters",
+        )))
+    }
+
+    /// The closed form the law that produces `variable` was verified against, as the closed
+    /// form composition describes it. The form belongs to the law only when its verification
+    /// presented it and the executor agreed with it at the probe points.
+    ///
+    /// # Errors
+    /// A variable that is not a provider law, or a law whose declaration carries no closed
+    /// form (`provider_law_closed_form_absent`): the law is reached through its own
+    /// operations, and no form is fitted to its draws.
+    pub fn closed_form(
+        &self,
+        variable: &str,
+    ) -> Result<MechanismForm, MechanismCompositionRefusal> {
+        let law = self.law_of(variable)?;
+        law.closed_form_model().map_err(one)?.ok_or_else(|| closed_form_absent(variable))
+    }
+
+    /// Rebuild the composition from closed forms alone.
+    ///
+    /// # Errors
+    /// Always a refusal. A provider law without a verified closed form is
+    /// `provider_law_closed_form_absent`; when every law has one, a closed-form composition
+    /// carries no provider, version, snapshot or request identity, so its results would read as
+    /// native, and the request is `provider_law_origin_not_preserved`.
+    pub fn into_closed_form_composition(
+        &self,
+    ) -> Result<PreparedMechanismComposition, MechanismCompositionRefusal> {
+        for variable in self.provider_variables() {
+            self.closed_form(variable)?;
+        }
+        Err(one(ExternalRefusal::new(
+            antecedent_core::reason_code!("mechanism_composition_incoherent"),
+            "compose",
+            antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_ORIGIN_NOT_PRESERVED,
+        )
+        .with_offending(self.provider_variables().join(", "))
+        .with_expected("the provider, version, snapshot and request identity of each law")
+        .with_supplied("a closed-form composition, which names none of them")
+        .with_remedy(
+            "keep the composition as a provider composition, or declare the mechanisms as \
+             analyst-written closed forms and acknowledge them as declared",
+        )))
+    }
+}
+
+fn closed_form_absent(variable: &str) -> MechanismCompositionRefusal {
+    one(ExternalRefusal::new(
+        antecedent_core::reason_code!("route_not_supported"),
+        "compose",
+        antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_CLOSED_FORM_ABSENT,
+    )
+    .with_offending(variable.to_owned())
+    .with_expected("a closed form in the declaration, presented when the law was verified")
+    .with_remedy(
+        "declare the closed form's digest and verify the law with verify_provider_law_with_closed_form",
+    ))
+}
+
+fn parents_mismatch(
+    variable: &str,
+    declared: &[String],
+    stated: &[(&str, f64)],
+) -> MechanismCompositionRefusal {
+    one(ExternalRefusal::new(
+        antecedent_core::reason_code!("graph_invalid"),
+        "execute",
+        antecedent_core::reason_details::mechanism_composition::PARENTS_DECLARED_GRAPH_MISMATCH,
+    )
+    .with_offending(variable.to_owned())
+    .with_expected(declared.join(", "))
+    .with_supplied(stated.iter().map(|(name, _)| *name).collect::<Vec<_>>().join(", ")))
+}

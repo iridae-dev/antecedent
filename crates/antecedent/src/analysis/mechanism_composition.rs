@@ -36,6 +36,15 @@
 //! the caller supplies the identities of the fit and its evidence, and a
 //! reported covariance, if any.
 //!
+//! # Provider-supplied laws
+//!
+//! A conditional law a provider supplies and the library verified by running it can be one
+//! mechanism of a composition: [`StudyBuilder::provider_composition`]. That route executes the
+//! law through the compiled model, calls only the operations the provider declared, and keeps
+//! the provider identity, the declaration and receipt digests and the law's trust on every
+//! result. It does not enter the closed-form joint law, the artifact or the refit route, which
+//! carry no provider identity.
+//!
 //! # Uncertainty
 //!
 //! Separately fitted mechanisms are not independent by default. A variance
@@ -87,6 +96,13 @@ use antecedent_model::compose::{
 
 pub use antecedent_io::mechanism_composition_artifact::{
     CompositionQueryWire, CompositionResultWire,
+};
+
+mod provider;
+
+pub use provider::{
+    PreparedProviderComposition, ProviderComposedSample, ProviderCompositionRequest,
+    ProviderLawInput, ProviderLawOperation, ProviderLawOrigin, ProviderMonteCarloMean,
 };
 
 use super::StudyBuilder;

@@ -528,7 +528,9 @@ pub use measurement_model::{
 pub use mechanism_composition::{
     ConsumedComposition, DependenceInput, FirstOrderInterval, MechanismCompositionExport,
     MechanismCompositionRefusal, MechanismCompositionRequest, MechanismInput, MechanismRefit,
-    MechanismSource, PreparedMechanismComposition, consume_mechanism_composition_artifact,
+    MechanismSource, PreparedMechanismComposition, PreparedProviderComposition,
+    ProviderComposedSample, ProviderCompositionRequest, ProviderLawInput, ProviderLawOperation,
+    ProviderLawOrigin, ProviderMonteCarloMean, consume_mechanism_composition_artifact,
 };
 pub use mechanism_revision::{
     DecisionArm, DiscoveredEdge, DiscoveredEndpoint, DiscoveredMark, DiscoveredStructureView,

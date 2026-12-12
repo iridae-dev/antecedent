@@ -45,7 +45,7 @@ use std::sync::Arc;
 use antecedent_contract::interface_contract::SupportDomain;
 use antecedent_contract::{
     DisturbanceCoupling, ExternalCapability, ExternalContractError, ExternalRefusal,
-    ExternalTrustState, ProviderLawDeclaration, ProviderObjectIdentity,
+    ExternalTrustState, ProviderLawDeclaration, ProviderLawFault, ProviderObjectIdentity,
     ProviderVerificationReceipt, VerificationProbe, VerificationProbeKind, capability_name,
     probe_name, verify_conditional_law_run,
 };
@@ -773,7 +773,7 @@ fn work_refusal(what: &str, limit: u64) -> ExternalRefusal {
 /// How far `value` lies outside the declared support: zero inside, and the distance to the
 /// nearest point otherwise. A non-integer value of an integer-valued law adds its distance to
 /// the nearest integer.
-fn support_gap(support: &SupportDomain, integer_valued: bool, value: f64) -> f64 {
+pub(crate) fn support_gap(support: &SupportDomain, integer_valued: bool, value: f64) -> f64 {
     let domain = match support {
         SupportDomain::Real => 0.0,
         SupportDomain::NonNegative => (-value).max(0.0),
@@ -791,7 +791,7 @@ fn support_gap(support: &SupportDomain, integer_valued: bool, value: f64) -> f64
 }
 
 /// How far `value` lies outside the convex hull of the support, for a mean.
-fn hull_gap(support: &SupportDomain, value: f64) -> f64 {
+pub(crate) fn hull_gap(support: &SupportDomain, value: f64) -> f64 {
     match support {
         SupportDomain::Binary => (-value).max(value - 1.0).max(0.0),
         SupportDomain::Categorical { levels } => {
@@ -2112,19 +2112,16 @@ impl VerifiedProviderLaw {
 
     /// The description the model's mechanism runs under, with the round-trip tolerance the
     /// receipt records.
-    #[allow(dead_code, reason = "read by the compiled path that binds a verified law")]
     pub(crate) const fn description(&self) -> &LawDescription {
         &self.description
     }
 
     /// The receipt.
-    #[allow(dead_code, reason = "read by the compiled path that binds a verified law")]
     pub(crate) const fn receipt(&self) -> &ProviderVerificationReceipt {
         &self.receipt
     }
 
     /// The executor.
-    #[allow(dead_code, reason = "read by the compiled path that binds a verified law")]
     pub(crate) const fn executor(&self) -> &Arc<dyn LawExecutor> {
         &self.executor
     }
@@ -2133,9 +2130,18 @@ impl VerifiedProviderLaw {
     ///
     /// # Errors
     /// The description is incoherent for the model.
-    #[allow(dead_code, reason = "read by the compiled path that binds a verified law")]
     pub(crate) fn mechanism(&self) -> Result<ProviderLawMechanism, ModelError> {
         ProviderLawMechanism::new(self.description.clone(), Arc::clone(&self.executor))
+    }
+
+    /// The closed form the law was verified against, as the model describes it, or `None`
+    /// when the declaration carries no closed form. A form exists only when the verification
+    /// that produced this value was presented with it and the executor agreed with it.
+    ///
+    /// # Errors
+    /// The presented form does not describe the declared parents.
+    pub(crate) fn closed_form_model(&self) -> Result<Option<MechanismForm>, ExternalRefusal> {
+        self.closed_form.as_ref().map(|form| form.to_model(&self.declaration)).transpose()
     }
 }
 
@@ -2189,6 +2195,24 @@ fn verify_with_closed_form(
     closed_form: Option<&ProviderClosedForm>,
 ) -> Result<VerifiedProviderLaw, ExternalRefusal> {
     plan.validate()?;
+    if let Err(ProviderLawFault::CouplingSupportInadmissible) = declaration.check() {
+        return Err(ExternalRefusal::new(
+            antecedent_core::reason_code!("mechanism_composition_incoherent"),
+            "verify",
+            antecedent_core::reason_details::mechanism_composition::PROVIDER_LAW_COUPLING_SUPPORT_INADMISSIBLE,
+        )
+        .with_offending(format!("{} coupling", declaration.coupling.as_str()))
+        .with_expected("an output support that is the whole real line and not integer-valued")
+        .with_supplied(format!(
+            "{:?}{}",
+            declaration.output_support,
+            if declaration.integer_valued { " (integer-valued)" } else { "" }
+        ))
+        .with_remedy(
+            "declare the rank-preserving coupling, or declare no coupling, for a law whose \
+             output is bounded, discrete or integer-valued",
+        ));
+    }
     declaration.validate().map_err(|error| {
         let mut refusal = error.to_refusal();
         refusal.stage = "verify";
