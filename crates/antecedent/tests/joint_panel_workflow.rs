@@ -127,7 +127,7 @@ fn actual_bayesian_panel_fit_preserves_mixing_diagnostics_and_shared_draw_axes()
         false,
         PanelInference::Bayesian {
             prior: PanelPrior::default(),
-            sampler: fixture::posterior_sampling(),
+            sampler: fixture::engineering_posterior_sampling(),
         },
     );
     let prepared = Study::prepare_joint_panel(data, request, &ctx).unwrap();
@@ -137,7 +137,7 @@ fn actual_bayesian_panel_fit_preserves_mixing_diagnostics_and_shared_draw_axes()
         antecedent_design::decision_eval::MeanEstimate::Frequentist,
     );
     let JointPanelFit::Invariant(fit) = &result.fit else { panic!("invariant mechanism") };
-    assert_eq!(result.draws.len(), 48_000);
+    assert_eq!(result.draws.len(), 8_000);
     assert!(result.draws.iter().any(Option::is_some));
     assert!(fit.diagnostics.max_rhat.is_some());
     assert_eq!(fit.diagnostics.posterior_converged, Some(true), "{:?}", fit.diagnostics);

@@ -286,6 +286,19 @@ pub fn posterior_sampling() -> antecedent_estimate::joint_panel::PanelSamplingOp
     }
 }
 
+/// The sampler for engineering tests that check the diagnostics and the shared draw axes of one
+/// retained fit and then run the experiment-to-decision chain over every draw. Thirty chain
+/// passes each cost time linear in the retained draws, so the draws are sized to the ESS and
+/// R-hat the assertions need (strict-policy margins at four chains), not to a posterior study.
+pub fn engineering_posterior_sampling() -> antecedent_estimate::joint_panel::PanelSamplingOptions {
+    antecedent_estimate::joint_panel::PanelSamplingOptions {
+        chains: 4,
+        warmup: 1000,
+        draws: 2000,
+        ..antecedent_estimate::joint_panel::PanelSamplingOptions::default()
+    }
+}
+
 /// Retained generating truth of the lag-zero (static) panel.
 pub struct LagZeroTruth {
     pub intercept: f64,
