@@ -1,0 +1,518 @@
+//! Engineering tests of the nowcast route: a mixed-frequency local-level model with a ragged
+//! edge, checked against hand-derived Gaussian conditioning, and its refusals and artifact.
+//!
+//! # The hand case
+//!
+//! One latent local level `x_t` on a clock of three periods: `x_0 ~ N(0, 1)`,
+//! `x_{t+1} = x_t + e_t` with `Var e_t = 1`. A monthly indicator observes `x_t + n_t` with
+//! `Var n_t = 1`; a quarterly series observes the sum `S = x_0 + x_1 + x_2` plus noise of
+//! variance 1. The prior covariance of `(x_0, x_1, x_2)` is
+//!
+//! ```text
+//!     [1 1 1]
+//!     [1 2 2]
+//!     [1 2 3]
+//! ```
+//!
+//! so `Var S = 14`, `Cov(S, x_0) = 3`, `Cov(S, x_1) = 5`, `Cov(S, x_2) = 6`,
+//! `Var x_2 = 3`, `Cov(x_2, x_0) = 1`, `Cov(x_2, x_1) = 2`.
+//!
+//! Observing the indicator at periods 0 and 1 (`y_0 = 1`, `y_1 = 2`; period 2 is the ragged
+//! edge, and the quarterly sum is not yet released): `Cov(y) = [[2, 1], [1, 3]]`, whose inverse
+//! is `[[3, -1], [-1, 2]] / 5`.
+//!
+//! * `S`: weights `(3, 5) inv = (0.8, 1.4)`, mean `0.8 * 1 + 1.4 * 2 = 3.6`, variance
+//!   `14 - (0.8 * 3 + 1.4 * 5) = 4.6`.
+//! * `x_2`: weights `(1, 2) inv = (0.2, 0.6)`, mean `0.2 + 1.2 = 1.4`, variance
+//!   `3 - (0.2 * 1 + 0.6 * 2) = 1.6`, and `Cov(S, x_2 | y) = 6 - (0.8 * 1 + 1.4 * 2) = 2.4`.
+//!
+//! Only `y_0 = 1`: `Cov(y) = 2`, `S` mean `3 / 2 = 1.5`, variance `14 - 9 / 2 = 9.5`; `x_2` mean
+//! `0.5`, variance `3 - 1 / 2 = 2.5`, `Cov(S, x_2 | y) = 6 - 3 / 2 = 4.5`.
+//!
+//! Period 1 missing, `y_0 = 1`, `y_2 = 2`: `Cov(y) = [[2, 1], [1, 4]]`, inverse
+//! `[[4, -1], [-1, 2]] / 7`, `Cov(S, y) = (3, 6)`, weights `(6/7, 9/7)`: `S` mean `24 / 7`,
+//! variance `14 - 72 / 7 = 26 / 7`.
+//!
+//! Only the quarterly sum, `g = 15`: `Cov(g) = 15`, `S` mean `14 * 15 / 15 = 14`, variance
+//! `14 - 196 / 15 = 14 / 15`; `x_2` mean `6`, variance `3 - 36 / 15 = 0.6`,
+//! `Cov(S, x_2 | g) = 6 - 14 * 6 / 15 = 0.4`.
+
+use antecedent::Study;
+use antecedent::analysis::nowcast::{
+    ErrorCovarianceDeclaration, LatentSeries, NowcastArtifactWire, NowcastDeclaration,
+    NowcastRefusal, NowcastScope, NowcastTarget, ObservedSeries, ReconciliationDeclaration,
+    StateSpaceDeclaration, StructureRow, WindowKind, consume_expecting_in, consume_in,
+    consume_with_identity_in, details, reconcile_law,
+};
+use antecedent_core::ExecutionContext;
+use antecedent_io::RetainedArtifactIdentity;
+use antecedent_stats::result_law::{LawDeclaration, MomentsLaw, ResultLaw};
+
+const TOL: f64 = 1e-12;
+
+fn ctx() -> ExecutionContext {
+    ExecutionContext::for_tests(1)
+}
+
+fn near(actual: f64, expected: f64) {
+    assert!((actual - expected).abs() <= TOL, "{actual} vs {expected}");
+}
+
+fn local_level(state_cov: f64) -> StateSpaceDeclaration {
+    StateSpaceDeclaration {
+        n_states: 1,
+        n_shocks: 1,
+        transition: vec![1.0],
+        disturbance_loading: vec![1.0],
+        state_cov: vec![state_cov],
+        initial_mean: vec![0.0],
+        initial_cov: vec![1.0],
+        state_input: vec![],
+    }
+}
+
+fn scope() -> NowcastScope {
+    NowcastScope {
+        population: "population".into(),
+        regime: "regime".into(),
+        units: "units".into(),
+        intervention: "none".into(),
+        evidence: vec![],
+    }
+}
+
+/// The monthly indicator: the latent level at each period plus noise of variance 1.
+fn indicator(values: Vec<Option<f64>>) -> ObservedSeries {
+    ObservedSeries {
+        name: "ind".into(),
+        latent: "x".into(),
+        kind: WindowKind::EndOfWindow,
+        length: 1,
+        stride: 1,
+        offset: 0,
+        allow_incomplete_trailing: false,
+        variance: 1.0,
+        values,
+    }
+}
+
+/// The quarterly series: the sum of the latent level over three months plus noise of variance 1.
+fn quarterly(values: Vec<Option<f64>>) -> ObservedSeries {
+    ObservedSeries {
+        name: "gdp".into(),
+        latent: "x".into(),
+        kind: WindowKind::Sum,
+        length: 3,
+        stride: 3,
+        offset: 0,
+        allow_incomplete_trailing: false,
+        variance: 1.0,
+        values,
+    }
+}
+
+fn targets() -> Vec<NowcastTarget> {
+    vec![
+        NowcastTarget::Window {
+            name: "q_sum".into(),
+            latent: "x".into(),
+            kind: WindowKind::Sum,
+            start: 0,
+            length: 3,
+        },
+        NowcastTarget::Window {
+            name: "last_month".into(),
+            latent: "x".into(),
+            kind: WindowKind::EndOfWindow,
+            start: 2,
+            length: 1,
+        },
+    ]
+}
+
+fn declaration(observed: Vec<ObservedSeries>) -> NowcastDeclaration {
+    NowcastDeclaration {
+        model: local_level(1.0),
+        clock: 3,
+        latent: vec![LatentSeries::selecting("x", 1, 0)],
+        observed,
+        targets: targets(),
+        scope: scope(),
+        smooth: false,
+        reconciliation: None,
+    }
+}
+
+fn prepare(declaration: &NowcastDeclaration) -> antecedent::analysis::nowcast::PreparedNowcast {
+    match Study::prepare_nowcast(declaration, &ctx()) {
+        Ok(prepared) => prepared,
+        Err(refusal) => panic!("the declaration was refused: {refusal}"),
+    }
+}
+
+fn refusal_of(declaration: &NowcastDeclaration, ctx: &ExecutionContext) -> NowcastRefusal {
+    match Study::prepare_nowcast(declaration, ctx) {
+        Ok(_) => panic!("the declaration was accepted"),
+        Err(refusal) => refusal,
+    }
+}
+
+fn run(declaration: &NowcastDeclaration) -> antecedent::analysis::nowcast::NowcastResult {
+    match prepare(declaration).execute_unpublished(&ctx()) {
+        Ok(result) => result,
+        Err(refusal) => panic!("the run was refused: {refusal}"),
+    }
+}
+
+/// `(mean S, mean x_2, Var S, Cov(S, x_2), Var x_2)`.
+fn check(
+    result: &antecedent::analysis::nowcast::NowcastResult,
+    expected: (f64, f64, f64, f64, f64),
+) {
+    assert_eq!(result.names(), ["q_sum".to_owned(), "last_month".to_owned()]);
+    near(result.mean()[0], expected.0);
+    near(result.mean()[1], expected.1);
+    near(result.covariance()[0], expected.2);
+    near(result.covariance()[1], expected.3);
+    near(result.covariance()[2], expected.3);
+    near(result.covariance()[3], expected.4);
+}
+
+#[test]
+fn the_current_quarter_sum_matches_the_hand_computed_kalman_result() {
+    // Indicator at periods 0 and 1, the ragged edge at period 2, the quarterly sum not yet
+    // released.
+    let result = run(&declaration(vec![
+        indicator(vec![Some(1.0), Some(2.0), None]),
+        quarterly(vec![None]),
+    ]));
+    check(&result, (3.6, 1.4, 4.6, 2.4, 1.6));
+    assert_eq!(result.n_used(), 2);
+    assert_eq!(result.n_missing(), 2);
+    assert_eq!(result.n_inconsistent(), 0);
+}
+
+#[test]
+fn the_ragged_edge_is_a_missing_pattern_not_a_shorter_sample() {
+    let result = run(&declaration(vec![
+        indicator(vec![Some(1.0), None, None]),
+        quarterly(vec![None]),
+    ]));
+    check(&result, (1.5, 0.5, 9.5, 4.5, 2.5));
+}
+
+#[test]
+fn a_missing_value_is_skipped_not_imputed() {
+    let result = run(&declaration(vec![
+        indicator(vec![Some(1.0), None, Some(2.0)]),
+        quarterly(vec![None]),
+    ]));
+    near(result.mean()[0], 24.0 / 7.0);
+    near(result.covariance()[0], 26.0 / 7.0);
+}
+
+#[test]
+fn the_quarterly_sum_enters_through_its_window_aggregate() {
+    let result = run(&declaration(vec![
+        indicator(vec![None, None, None]),
+        quarterly(vec![Some(15.0)]),
+    ]));
+    check(&result, (14.0, 6.0, 14.0 / 15.0, 0.4, 0.6));
+    assert_eq!(result.n_used(), 1);
+}
+
+#[test]
+fn a_rerun_reproduces_the_law_identity_and_other_data_change_it() {
+    let declared = declaration(vec![
+        indicator(vec![Some(1.0), Some(2.0), None]),
+        quarterly(vec![None]),
+    ]);
+    let prepared = prepare(&declared);
+    let first = prepared.execute_unpublished(&ctx()).unwrap();
+    let second = prepared.execute_unpublished(&ctx()).unwrap();
+    let fresh = run(&declared);
+    assert_eq!(first.law_identity(), second.law_identity());
+    assert_eq!(first.law_identity(), fresh.law_identity());
+    assert_eq!(first.plan_identity(), prepared.program_identity());
+    assert_eq!(first.mean(), fresh.mean());
+
+    let other = run(&declaration(vec![
+        indicator(vec![Some(1.0), Some(3.0), None]),
+        quarterly(vec![None]),
+    ]));
+    assert_ne!(other.law_identity(), first.law_identity());
+    assert_ne!(other.plan_identity(), first.plan_identity());
+}
+
+#[test]
+fn draws_share_the_law_identity_and_differ_by_stream() {
+    let result = run(&declaration(vec![
+        indicator(vec![Some(1.0), Some(2.0), None]),
+        quarterly(vec![None]),
+    ]));
+    let ctx = ctx();
+    let a = result.draws(5, 1, &ctx).unwrap();
+    let again = result.draws(5, 1, &ctx).unwrap();
+    let other = result.draws(5, 2, &ctx).unwrap();
+    let prefix = result.draws(3, 1, &ctx).unwrap();
+    assert_eq!(a.values(), again.values());
+    assert_ne!(a.values(), other.values());
+    assert_eq!(a.alignment(), again.alignment());
+    assert_ne!(a.alignment(), other.alignment());
+    // Draw `i` depends only on `(seed, i)`, so a shorter run is a prefix of a longer one.
+    assert_eq!(prefix.values(), &a.values()[..6]);
+    assert_eq!(a.dimension(), 2);
+}
+
+#[test]
+fn the_filter_and_smoother_summaries_are_exposed() {
+    let mut declared = declaration(vec![
+        indicator(vec![Some(1.0), Some(2.0), None]),
+        quarterly(vec![None]),
+    ]);
+    declared.smooth = true;
+    let result = run(&declared);
+    assert_eq!(result.horizon(), 3);
+    assert_eq!(result.n_states(), 1);
+    assert_eq!(result.filtered_means().len(), 3);
+    assert_eq!(result.smoothed_means().map(<[f64]>::len), Some(3));
+    // At period 0 the filtered mean is the posterior of `x_0` given `y_0 = 1`: `1 * 1 / 2`.
+    near(result.filtered_means()[0], 0.5);
+}
+
+#[test]
+fn an_observation_the_model_contradicts_is_counted() {
+    // No state noise and a known initial state: the model determines every period, so an
+    // indicator that disagrees with the determined value contradicts it.
+    let mut declared = declaration(vec![indicator(vec![Some(5.0), None, None])]);
+    declared.model = StateSpaceDeclaration {
+        initial_cov: vec![0.0],
+        state_cov: vec![0.0],
+        ..local_level(0.0)
+    };
+    declared.observed[0].variance = 0.0;
+    let result = run(&declared);
+    assert_eq!(result.n_inconsistent(), 1);
+    assert_eq!(result.inconsistent_scalars()[0].row, "ind[0]");
+    near(result.inconsistent_scalars()[0].residual, 5.0);
+}
+
+#[test]
+fn an_incomplete_trailing_window_is_kept_not_truncated() {
+    let mut declared = declaration(vec![quarterly(vec![Some(15.0), None])]);
+    declared.clock = 4;
+    declared.observed[0].allow_incomplete_trailing = true;
+    declared.targets = vec![NowcastTarget::Window {
+        name: "first_quarter".into(),
+        latent: "x".into(),
+        kind: WindowKind::Sum,
+        start: 0,
+        length: 3,
+    }];
+    let result = run(&declared);
+    near(result.mean()[0], 14.0);
+
+    // The incomplete window is not observable: a value for it refuses.
+    declared.observed[0].values = vec![Some(15.0), Some(1.0)];
+    let refusal = refusal_of(&declared, &ctx());
+    assert_eq!(refusal.details(), [details::VALUES_MISALIGNED]);
+}
+
+#[test]
+fn undeclared_and_duplicate_series_refuse() {
+    let mut declared = declaration(vec![indicator(vec![None, None, None])]);
+    declared.observed[0].latent = "missing".into();
+    let refusal = refusal_of(&declared, &ctx());
+    assert_eq!(refusal.details(), [details::UNKNOWN_SERIES]);
+    assert_eq!(refusal.code(), "unknown_variable");
+
+    let mut declared = declaration(vec![indicator(vec![None, None, None])]);
+    declared.targets.push(declared.targets[0].clone());
+    assert_eq!(refusal_of(&declared, &ctx()).details(), [details::DUPLICATE_NAME]);
+}
+
+#[test]
+fn a_window_that_does_not_fit_the_clock_refuses_per_its_edge_policy() {
+    // Clock of four months: the second quarter's window runs past it.
+    let mut declared = declaration(vec![quarterly(vec![Some(15.0), None])]);
+    declared.clock = 4;
+    declared.targets = vec![NowcastTarget::Window {
+        name: "first_quarter".into(),
+        latent: "x".into(),
+        kind: WindowKind::Sum,
+        start: 0,
+        length: 3,
+    }];
+    assert_eq!(refusal_of(&declared, &ctx()).details(), [details::WINDOW_PAST_CLOCK]);
+
+    // A target window must lie inside the clock.
+    let mut declared = declaration(vec![indicator(vec![None, None, None])]);
+    declared.targets = vec![NowcastTarget::Window {
+        name: "past".into(),
+        latent: "x".into(),
+        kind: WindowKind::Sum,
+        start: 2,
+        length: 3,
+    }];
+    assert_eq!(refusal_of(&declared, &ctx()).details(), [details::WINDOW_PAST_CLOCK]);
+
+    // Values that do not line up with the windows refuse.
+    let declared = declaration(vec![indicator(vec![None, None])]);
+    assert_eq!(refusal_of(&declared, &ctx()).details(), [details::VALUES_MISALIGNED]);
+}
+
+#[test]
+fn a_covariance_that_is_not_positive_semidefinite_refuses() {
+    let mut declared = declaration(vec![indicator(vec![None, None, None])]);
+    declared.model = local_level(-1.0);
+    let refusal = refusal_of(&declared, &ctx());
+    assert_eq!(refusal.details(), [details::COVARIANCE_NOT_PSD]);
+    assert_eq!(refusal.code(), "invalid_argument");
+}
+
+#[test]
+fn budgets_and_cancellation_refuse_before_allocating() {
+    let declared = declaration(vec![indicator(vec![Some(1.0), None, None])]);
+    let small = ExecutionContext::for_tests(1).with_memory_limit(Some(64));
+    let refusal = refusal_of(&declared, &small);
+    assert_eq!(refusal.details(), [details::RESOURCE_LIMIT]);
+    assert_eq!(refusal.code(), "execution_resource_limit");
+
+    let no_work = ExecutionContext::for_tests(1).with_composition_work_limit(1);
+    assert_eq!(refusal_of(&declared, &no_work).details(), [details::RESOURCE_LIMIT]);
+
+    let cancelled = ExecutionContext::for_tests(1);
+    cancelled.cancellation.cancel();
+    assert_eq!(refusal_of(&declared, &cancelled).details(), [details::CANCELLED]);
+
+    // A clock far larger than any context admits is refused by the quote, not allocated.
+    let mut huge = declared.clone();
+    huge.clock = usize::MAX / 4;
+    huge.observed = vec![];
+    huge.targets = vec![NowcastTarget::Window {
+        name: "all".into(),
+        latent: "x".into(),
+        kind: WindowKind::EndOfWindow,
+        start: 0,
+        length: 1,
+    }];
+    assert_eq!(refusal_of(&huge, &ctx()).details(), [details::RESOURCE_LIMIT]);
+}
+
+#[test]
+fn the_artifact_replays_and_binds_to_an_identity_established_separately() {
+    let declared = declaration(vec![
+        indicator(vec![Some(1.0), Some(2.0), None]),
+        quarterly(vec![None]),
+    ]);
+    let result = run(&declared);
+    let bytes = result.export().unwrap();
+
+    let replayed = consume_in(&bytes, &ctx()).unwrap();
+    assert_eq!(replayed.law_identity(), result.law_identity());
+    assert_eq!(replayed.mean(), result.mean());
+    assert_eq!(replayed.covariance(), result.covariance());
+    assert_eq!(replayed.draws(4, 9, &ctx()).unwrap(), result.draws(4, 9, &ctx()).unwrap());
+
+    let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+    assert!(consume_expecting_in(&bytes, &retained, &ctx()).is_ok());
+    let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+    let refused = consume_expecting_in(&bytes, &other, &ctx()).err().unwrap();
+    assert_eq!(refused.details(), [details::ARTIFACT_REFUSED]);
+    assert_eq!(refused.code(), "external_binding_mismatch");
+
+    let identity = result.plan_identity().to_hex();
+    assert!(consume_with_identity_in(&bytes, &identity, &ctx()).is_ok());
+    let wrong = "0".repeat(64);
+    let refused = consume_with_identity_in(&bytes, &wrong, &ctx()).err().unwrap();
+    assert_eq!(refused.details(), [details::ARTIFACT_REFUSED]);
+}
+
+#[test]
+fn a_tampered_or_resealed_artifact_does_not_replay() {
+    let result = run(&declaration(vec![
+        indicator(vec![Some(1.0), Some(2.0), None]),
+        quarterly(vec![None]),
+    ]));
+    let bytes = result.export().unwrap();
+
+    // One flipped byte breaks the seal or the encoding.
+    let mut flipped = bytes.clone();
+    let middle = flipped.len() / 2;
+    flipped[middle] ^= 0x01;
+    let refused = consume_in(&flipped, &ctx()).err().unwrap();
+    assert_eq!(refused.details(), [details::ARTIFACT_INVALID]);
+
+    // Not an artifact at all.
+    let refused = consume_in(b"not an artifact", &ctx()).err().unwrap();
+    assert_eq!(refused.details(), [details::ARTIFACT_INVALID]);
+
+    // A resealed edit of the stored result is not the replay of the declaration.
+    let mut wire = NowcastArtifactWire::of_result(&result).unwrap();
+    wire.result.mean_bits[0] ^= 1;
+    wire.seal = wire.expected_seal().unwrap();
+    let edited = wire.encode().unwrap();
+    let refused = consume_in(&edited, &ctx()).err().unwrap();
+    assert_eq!(refused.details(), [details::ARTIFACT_REFUSED]);
+
+    // A resealed edit of the data changes the plan identity the artifact claims.
+    let mut wire = NowcastArtifactWire::of_result(&result).unwrap();
+    wire.declaration.observed[0].values[0] = Some(7.0);
+    wire.seal = wire.expected_seal().unwrap();
+    let edited = wire.encode().unwrap();
+    let refused = consume_in(&edited, &ctx()).err().unwrap();
+    assert_eq!(refused.details(), [details::ARTIFACT_REFUSED]);
+}
+
+#[test]
+fn declared_draw_counts_are_bounded_by_the_byte_ceiling_before_allocation() {
+    let mut declared = declaration(vec![
+        indicator(vec![Some(1.0), Some(2.0), None]),
+        quarterly(vec![None]),
+    ]);
+    declared.reconciliation = Some(ReconciliationDeclaration {
+        bottom: vec!["q_sum".into()],
+        aggregates: vec![StructureRow::sum_of("twice", &["q_sum"])],
+        covariance: ErrorCovarianceDeclaration::Identity,
+        draws: 4,
+        seed: 3,
+    });
+    // The structure rows are not exactly the targets, so the plan refuses to compile; use the
+    // artifact of a plan without it and edit the declared count.
+    declared.reconciliation = None;
+    let result = run(&declared);
+    let mut wire = NowcastArtifactWire::of_result(&result).unwrap();
+    wire.declaration.reconciliation = Some(ReconciliationDeclaration {
+        bottom: vec!["q_sum".into(), "last_month".into()],
+        aggregates: vec![StructureRow::sum_of("both", &["q_sum", "last_month"])],
+        covariance: ErrorCovarianceDeclaration::Identity,
+        draws: 10_000_000_000,
+        seed: 3,
+    });
+    wire.seal = wire.expected_seal().unwrap();
+    let edited = wire.encode().unwrap();
+    let refused = consume_in(&edited, &ctx()).err().unwrap();
+    assert_eq!(refused.details(), [details::RESOURCE_LIMIT]);
+    assert_eq!(refused.code(), "execution_resource_limit");
+}
+
+#[test]
+fn a_law_that_does_not_declare_sampling_is_refused_by_the_reconciliation() {
+    let result = run(&declaration(vec![indicator(vec![Some(1.0), None, None])]));
+    let declaration: &LawDeclaration = result.declaration();
+    let moments = ResultLaw::Moments(MomentsLaw::new(vec![0.0; 3], &[
+        1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0,
+    ])
+    .unwrap());
+    let names: Vec<String> = ["total", "a", "b"].iter().map(|n| (*n).to_owned()).collect();
+    let plan = ReconciliationDeclaration {
+        bottom: vec!["a".into(), "b".into()],
+        aggregates: vec![StructureRow::sum_of("total", &["a", "b"])],
+        covariance: ErrorCovarianceDeclaration::Identity,
+        draws: 8,
+        seed: 1,
+    };
+    let refusal = reconcile_law(&moments, declaration, &names, &plan, &ctx()).err().unwrap();
+    assert_eq!(refusal.details(), [details::OPERATION_UNDECLARED]);
+    assert_eq!(refusal.code(), "uncertainty_representation_insufficient");
+}
