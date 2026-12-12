@@ -551,8 +551,8 @@ pub use mixed_source::{MixedSourceResult, PreparedMixedSource, consume_mixed_sou
 pub use mz_transport::{MzTransportResult, PreparedMzTransport, consume_mz_transport_artifact};
 pub use predictive_assessment::{
     PredictiveAssessmentRefusal, PreparedPredictiveAssessment, RetainedPredictiveReplicates,
-    consume_predictive_assessment_artifact, fit_declaration_from_ledger,
-    observation_keys_from_ledger, posterior_predictive_predictor,
+    consume_predictive_assessment_artifact, consume_predictive_assessment_artifact_expecting,
+    fit_declaration_from_ledger, observation_keys_from_ledger, posterior_predictive_predictor,
 };
 pub use preflight::{
     ArmCount, ArmSpec, ArmWeightEss, BatchPreflightReport, ColumnMissingness, ColumnPriority,

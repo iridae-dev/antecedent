@@ -131,6 +131,13 @@ status = "bound"
 python = "antecedent.predictive_assessment.consume_predictive_assessment_artifact"
 
 [[entry]]
+rust = "antecedent::analysis::api::consume_predictive_assessment_artifact_expecting"
+kind = "fn"
+status = "bound"
+python = "antecedent.predictive_assessment.consume_predictive_assessment_artifact"
+reason = "antecedent.predictive_assessment.consume_predictive_assessment_artifact binds the bytes to its retained identity through antecedent._retained.admit before the native consume."
+
+[[entry]]
 rust = "antecedent::analysis::api::consume_scenario_covariance_artifact"
 kind = "fn"
 status = "bound"

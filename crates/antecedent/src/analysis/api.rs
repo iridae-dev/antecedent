@@ -164,8 +164,8 @@ pub use super::{
 };
 pub use super::{
     PredictiveAssessmentRefusal, PreparedPredictiveAssessment, RetainedPredictiveReplicates,
-    consume_predictive_assessment_artifact, fit_declaration_from_ledger,
-    observation_keys_from_ledger, posterior_predictive_predictor,
+    consume_predictive_assessment_artifact, consume_predictive_assessment_artifact_expecting,
+    fit_declaration_from_ledger, observation_keys_from_ledger, posterior_predictive_predictor,
 };
 pub use super::{
     PreparedCpdagCompletionScenarios, consume_cpdag_scenarios_artifact,

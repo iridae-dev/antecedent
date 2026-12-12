@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 140 | 2 | 37 | 8 | 9 | 1 | 34 | 5 | 4 |
+| Items | 139 | 2 | 37 | 8 | 9 | 1 | 35 | 5 | 4 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1998,12 +1998,13 @@ Status: `[ ]` · Depends on: none · Blocks: none
 - Notes: none.
 
 ### W-11 Every artifact loader offers an expecting form
-Status: `[ ]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: `consume_conformal_interval_artifact`, `consume_observation_query_artifact`, `consume_predictive_assessment_artifact` and the declared-law, plan and reconciliation artifacts (when they exist) offer a form that requires an expected identity and are listed for the retained-loader scan.
 - Why: roadmap 3.1 proof target "Every loader that accepts an artifact offers a form that requires one"; the identity is established separately from the artifact.
 - Extends: `scripts/check_retained_artifact_loaders.py`, `assurance/proofs/retained_loader_compatibility.json`, Kani `retained_artifact.rs` (2 of 15 harnesses).
 - Where: as listed.
 - Done when: the scan lists each loader with an expecting form.
+- Done: the scan lists `NowcastArtifactWire::decode_in`, `ObservationQueryArtifactWire::decode_in`, `ConformalIntervalArtifact::from_bytes`, `ObservationClaim::from_artifact`, `consume_observation_query_artifact` and `consume_predictive_assessment_artifact`, each with an expecting form that binds the bytes to the retained identity before they are read. Plan-artifact loaders already listed expecting forms. `JointMeasuredObservationPlan::consume` stays on the compatibility list.
 - Notes: none.
 
 ### W-12 Sixteen pinned digests adopted

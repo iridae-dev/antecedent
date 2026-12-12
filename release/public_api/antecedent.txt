@@ -27063,6 +27063,7 @@ pub fn antecedent::analysis::api::consume_mz_transport_artifact(bytes: &[u8], li
 pub fn antecedent::analysis::api::consume_observation_recovery_artifact(bytes: &[u8], limits: antecedent_io::recovery_artifact::RecoveryConsumeLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::ObservationRecoveryResult, antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::api::consume_period_refresh_artifact(bytes: &[u8]) -> core::result::Result<(antecedent_io::period_refresh_artifact::PeriodRefreshArtifactWire, antecedent_io::period_refresh_artifact::PeriodRefreshReplay), antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::api::consume_predictive_assessment_artifact(bytes: &[u8], expected: core::option::Option<&antecedent_validate::predictive_assessment::identity::AssessmentIdentity>, limits: antecedent_io::predictive_assessment_artifact::PredictiveAssessmentConsumeLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::PreparedPredictiveAssessment, antecedent::PredictiveAssessmentRefusal>
+pub fn antecedent::analysis::api::consume_predictive_assessment_artifact_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected: core::option::Option<&antecedent_validate::predictive_assessment::identity::AssessmentIdentity>, limits: antecedent_io::predictive_assessment_artifact::PredictiveAssessmentConsumeLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::PreparedPredictiveAssessment, antecedent::PredictiveAssessmentRefusal>
 pub fn antecedent::analysis::api::consume_scenario_covariance_artifact(bytes: &[u8], limits: antecedent_io::scenario_covariance_artifact::ScenarioCovarianceConsumeLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::scenario_covariance::ScenarioCovariance, antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::api::consume_scientific_bridge_artifact(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<antecedent::ConsumedScientificBridge, antecedent::ScientificBridgeRefusal>
 pub fn antecedent::analysis::api::consume_scientific_bridge_distribution_artifact(bytes: &[u8], expected_identity: core::option::Option<&str>) -> core::result::Result<antecedent::ConsumedScientificBridgeDistribution, antecedent::ScientificBridgeRefusal>
@@ -31475,6 +31476,7 @@ pub use antecedent::analysis::consume_mz_transport_artifact = antecedent::analys
 pub use antecedent::analysis::consume_observation_recovery_artifact = antecedent::analysis::api::consume_observation_recovery_artifact
 pub use antecedent::analysis::consume_period_refresh_artifact = antecedent::analysis::api::consume_period_refresh_artifact
 pub use antecedent::analysis::consume_predictive_assessment_artifact = antecedent::analysis::api::consume_predictive_assessment_artifact
+pub use antecedent::analysis::consume_predictive_assessment_artifact_expecting = antecedent::analysis::api::consume_predictive_assessment_artifact_expecting
 pub use antecedent::analysis::consume_scenario_covariance_artifact = antecedent::analysis::api::consume_scenario_covariance_artifact
 pub use antecedent::analysis::consume_scientific_bridge_artifact = antecedent::analysis::api::consume_scientific_bridge_artifact
 pub use antecedent::analysis::consume_scientific_bridge_distribution_artifact = antecedent::analysis::api::consume_scientific_bridge_distribution_artifact
@@ -32357,6 +32359,7 @@ pub use antecedent::analysis::predictive_assessment::ScoreIntervalRequest = ante
 pub use antecedent::analysis::predictive_assessment::ScoreKind = antecedent_validate::predictive_assessment::ScoreKind
 pub use antecedent::analysis::predictive_assessment::ValidationDesign = antecedent_validate::predictive_assessment::ValidationDesign
 pub use antecedent::analysis::predictive_assessment::consume_predictive_assessment_artifact = antecedent::analysis::api::consume_predictive_assessment_artifact
+pub use antecedent::analysis::predictive_assessment::consume_predictive_assessment_artifact_expecting = antecedent::analysis::api::consume_predictive_assessment_artifact_expecting
 pub use antecedent::analysis::predictive_assessment::distribution_drift = antecedent_validate::predictive_assessment::distribution_drift
 pub use antecedent::analysis::predictive_assessment::exact_expected_score = antecedent_validate::predictive_assessment::exact_expected_score
 pub use antecedent::analysis::predictive_assessment::fit_declaration_from_ledger = antecedent::analysis::api::fit_declaration_from_ledger
@@ -33196,6 +33199,7 @@ pub use antecedent::consume_mz_transport_artifact = antecedent::analysis::api::c
 pub use antecedent::consume_observation_recovery_artifact = antecedent::analysis::api::consume_observation_recovery_artifact
 pub use antecedent::consume_period_refresh_artifact = antecedent::analysis::api::consume_period_refresh_artifact
 pub use antecedent::consume_predictive_assessment_artifact = antecedent::analysis::api::consume_predictive_assessment_artifact
+pub use antecedent::consume_predictive_assessment_artifact_expecting = antecedent::analysis::api::consume_predictive_assessment_artifact_expecting
 pub use antecedent::consume_scenario_covariance_artifact = antecedent::analysis::api::consume_scenario_covariance_artifact
 pub use antecedent::consume_scientific_bridge_artifact = antecedent::analysis::api::consume_scientific_bridge_artifact
 pub use antecedent::consume_scientific_bridge_distribution_artifact = antecedent::analysis::api::consume_scientific_bridge_distribution_artifact

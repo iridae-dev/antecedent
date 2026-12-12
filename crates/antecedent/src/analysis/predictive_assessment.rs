@@ -101,6 +101,29 @@ impl PredictiveAssessmentRefusal {
             ),
         }
     }
+
+    /// A binding refusal keeps the registered code. A message that already names a
+    /// `predictive_assessment` detail keeps that detail; the retained-artifact refusal does not,
+    /// so it is recorded as an artifact the consumer cannot admit.
+    fn from_binding(error: IoError) -> Self {
+        match error {
+            IoError::Refused { code, message } => {
+                let (detail, rest) = message
+                    .split_once(": ")
+                    .filter(|(head, _)| head.starts_with("predictive_assessment."))
+                    .unwrap_or((
+                        antecedent_core::reason_details::predictive_assessment::INVALID_ARTIFACT,
+                        message.as_str(),
+                    ));
+                Self { code, detail: detail.to_owned(), message: rest.to_owned() }
+            }
+            other => Self::new(
+                antecedent_core::reason_code!("invalid_argument"),
+                antecedent_core::reason_details::predictive_assessment::INVALID_ARTIFACT,
+                other.to_string(),
+            ),
+        }
+    }
 }
 
 impl std::fmt::Display for PredictiveAssessmentRefusal {
@@ -1054,6 +1077,24 @@ pub fn consume_predictive_assessment_artifact(
         .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error))
 }
 
+/// [`consume_predictive_assessment_artifact`], admitting only the artifact the consumer
+/// retained: the bytes bind to `retained` before they are read.
+///
+/// # Errors
+/// As [`consume_predictive_assessment_artifact`], and `external_binding_mismatch` when the bytes
+/// are not the retained artifact.
+pub fn consume_predictive_assessment_artifact_expecting(
+    bytes: &[u8],
+    retained: &antecedent_io::RetainedArtifactIdentity,
+    expected: Option<&AssessmentIdentity>,
+    limits: PredictiveAssessmentConsumeLimits,
+    ctx: &ExecutionContext,
+) -> Result<PreparedPredictiveAssessment, PredictiveAssessmentRefusal> {
+    antecedent_io::bind_retained_artifact(bytes, retained)
+        .map_err(PredictiveAssessmentRefusal::from_binding)?;
+    consume_predictive_assessment_artifact(bytes, expected, limits, ctx)
+}
+
 #[cfg(test)]
 mod question_tests {
     use super::*;
@@ -1159,5 +1200,29 @@ mod question_tests {
         assert_eq!(base, score_interval_question("d1", &query(0.9)));
         assert_ne!(base, score_interval_question("d2", &query(0.9)));
         assert_ne!(base, score_interval_question("d1", &query(0.95)));
+    }
+
+    #[test]
+    fn other_bytes_are_refused_before_the_assessment_artifact_is_read() {
+        let bytes = b"not an assessment artifact";
+        let ctx = ExecutionContext::for_tests(1);
+        let limits = PredictiveAssessmentConsumeLimits::default();
+        let other = antecedent_io::RetainedArtifactIdentity::of_bytes(b"other");
+        let refused =
+            consume_predictive_assessment_artifact_expecting(bytes, &other, None, limits, &ctx)
+                .unwrap_err();
+        assert_eq!(refused.code, "external_binding_mismatch");
+        assert!(
+            refused
+                .message
+                .contains(antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL),
+            "{refused}"
+        );
+
+        let same = antecedent_io::RetainedArtifactIdentity::of_bytes(bytes);
+        let decoded =
+            consume_predictive_assessment_artifact_expecting(bytes, &same, None, limits, &ctx)
+                .unwrap_err();
+        assert_ne!(decoded.code, "external_binding_mismatch");
     }
 }

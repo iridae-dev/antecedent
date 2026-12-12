@@ -444,7 +444,14 @@ impl ObservationClaim {
         expected_identity: Option<&str>,
         ctx: &ExecutionContext,
     ) -> Result<Self, ObservationQueryRefusal> {
-        bind_retained(bytes, retained)?;
+        antecedent_io::bind_retained_artifact(bytes, retained).map_err(|error| {
+            ObservationQueryRefusal::of(
+                antecedent_core::reason_code!("external_binding_mismatch"),
+                "consume",
+                antecedent_core::reason_details::observation_query::RETAINED_ARTIFACT_MISMATCH,
+                error.to_string(),
+            )
+        })?;
         Self::from_artifact(bytes, expected_identity, ctx)
     }
 
@@ -2232,15 +2239,6 @@ pub fn consume_observation_query_artifact_expecting(
     expected_identity: Option<&str>,
     ctx: &ExecutionContext,
 ) -> Result<ConsumedObservationClaim, ObservationQueryRefusal> {
-    bind_retained(bytes, retained)?;
-    consume_observation_query_artifact(bytes, expected_identity, ctx)
-}
-
-/// Bind `bytes` to the artifact the consumer retained before any of them is read.
-fn bind_retained(
-    bytes: &[u8],
-    retained: &RetainedArtifactIdentity,
-) -> Result<(), ObservationQueryRefusal> {
     antecedent_io::bind_retained_artifact(bytes, retained).map_err(|error| {
         ObservationQueryRefusal::of(
             antecedent_core::reason_code!("external_binding_mismatch"),
@@ -2248,7 +2246,8 @@ fn bind_retained(
             antecedent_core::reason_details::observation_query::RETAINED_ARTIFACT_MISMATCH,
             error.to_string(),
         )
-    })
+    })?;
+    consume_observation_query_artifact(bytes, expected_identity, ctx)
 }
 
 /// Tag of the declared inputs of the replay of an artifact no sealed-claim family lowers.

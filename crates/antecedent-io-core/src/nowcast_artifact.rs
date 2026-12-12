@@ -174,6 +174,22 @@ impl NowcastArtifactWire {
         Ok(wire)
     }
 
+    /// [`Self::decode_in`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::decode_in`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn decode_expecting_in(
+        bytes: &[u8],
+        retained: &RetainedArtifactIdentity,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, NowcastRefusal> {
+        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+            Self::decode_in(bytes, ctx)
+        })
+    }
+
     /// Replay the artifact: bound the declared draw counts by the context's byte ceiling,
     /// recompile the declaration, recompute the plan identity, rerun the route and require the
     /// stored result to equal the rerun in every bit.
@@ -276,4 +292,30 @@ pub fn consume_with_identity_in(
     ctx: &ExecutionContext,
 ) -> Result<NowcastResult, NowcastRefusal> {
     NowcastArtifactWire::decode_in(bytes, ctx)?.replay_in(Some(expected_identity), ctx)
+}
+
+#[cfg(test)]
+mod decode_expecting_tests {
+    use super::*;
+
+    #[test]
+    fn other_bytes_are_refused_before_the_nowcast_artifact_is_read() {
+        let bytes = b"not a nowcast artifact";
+        let ctx = ExecutionContext::for_tests(1);
+        let other = RetainedArtifactIdentity::of_bytes(b"other");
+        let refused = NowcastArtifactWire::decode_expecting_in(bytes, &other, &ctx).unwrap_err();
+        assert_eq!(refused.code(), "external_binding_mismatch");
+        assert!(
+            refused.to_string().contains(crate::retained_artifact::RETAINED_ARTIFACT_REFUSAL),
+            "{refused}"
+        );
+
+        let same = RetainedArtifactIdentity::of_bytes(bytes);
+        let decoded = NowcastArtifactWire::decode_expecting_in(bytes, &same, &ctx).unwrap_err();
+        assert_ne!(decoded.code(), "external_binding_mismatch");
+        assert!(
+            !decoded.to_string().contains(crate::retained_artifact::RETAINED_ARTIFACT_REFUSAL),
+            "{decoded}"
+        );
+    }
 }

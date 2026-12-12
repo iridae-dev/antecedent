@@ -4099,6 +4099,9 @@ disposition = "consumer"
 path = "antecedent_io_core::ObservationQueryArtifactWire::consume"
 disposition = "consumer"
 [[row]]
+path = "antecedent_io_core::ObservationQueryArtifactWire::decode_expecting_in"
+disposition = "consumer"
+[[row]]
 path = "antecedent_io_core::ObservationQueryArtifactWire::seal"
 disposition = "not_scientific"
 reason = "serialization or identity helper; computes no estimate"
@@ -5419,6 +5422,9 @@ direct = true
 
 [[row]]
 path = "antecedent_io_core::nowcast_artifact::NowcastArtifactWire::decode_in"
+disposition = "consumer"
+[[row]]
+path = "antecedent_io_core::nowcast_artifact::NowcastArtifactWire::decode_expecting_in"
 disposition = "consumer"
 [[row]]
 path = "antecedent_io_core::nowcast_artifact::NowcastResult::law"
@@ -7866,6 +7872,9 @@ path = "antecedent::analysis::api::consume_observation_recovery_artifact"
 disposition = "consumer"
 [[row]]
 path = "antecedent::analysis::api::consume_predictive_assessment_artifact"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::api::consume_predictive_assessment_artifact_expecting"
 disposition = "consumer"
 [[row]]
 path = "antecedent::analysis::api::consume_scenario_covariance_artifact"

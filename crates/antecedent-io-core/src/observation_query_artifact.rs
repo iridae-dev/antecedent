@@ -1675,6 +1675,22 @@ impl ObservationQueryArtifactWire {
         Ok(wire)
     }
 
+    /// [`Self::decode_in`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::decode_in`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn decode_expecting_in(
+        bytes: &[u8],
+        retained: &crate::retained_artifact::RetainedArtifactIdentity,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, ObservationQueryArtifactError> {
+        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+            Self::decode_in(bytes, ctx)
+        })
+    }
+
     /// A stored conditional law holds exactly the values its declared shape needs.
     fn check_stored_shapes(&self) -> Result<(), ObservationQueryArtifactError> {
         if let ObservationResultWire::ConditionalLaw { variables, law, .. } = &self.result
@@ -1975,5 +1991,27 @@ mod bound_tests {
             hypotheses,
         };
         check_query_bounds(&query).expect("memory and work admit it");
+    }
+}
+
+#[cfg(test)]
+mod decode_expecting_tests {
+    use super::*;
+
+    #[test]
+    fn other_bytes_are_refused_before_the_observation_artifact_is_read() {
+        let bytes = b"not an observation artifact";
+        let ctx = ExecutionContext::for_tests(1);
+        let other = crate::retained_artifact::RetainedArtifactIdentity::of_bytes(b"other");
+        let refused =
+            ObservationQueryArtifactWire::decode_expecting_in(bytes, &other, &ctx).unwrap_err();
+        let text = refused.to_string();
+        assert!(text.contains(crate::retained_artifact::RETAINED_ARTIFACT_REFUSAL), "{text}");
+
+        let same = crate::retained_artifact::RetainedArtifactIdentity::of_bytes(bytes);
+        let decoded =
+            ObservationQueryArtifactWire::decode_expecting_in(bytes, &same, &ctx).unwrap_err();
+        let text = decoded.to_string();
+        assert!(!text.contains(crate::retained_artifact::RETAINED_ARTIFACT_REFUSAL), "{text}");
     }
 }

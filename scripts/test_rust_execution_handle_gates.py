@@ -78,10 +78,10 @@ class HandleGateTests(unittest.TestCase):
         self._prove(
             "antecedent::analysis::observation_query::ObservationClaim::from_artifact_expecting",
             "consumer",
-            ("bind_retained(bytes, retained)?;", ""),
+            ("antecedent_io::bind_retained_artifact(bytes, retained)", "bytes"),
         )
         self._prove(
             "antecedent::analysis::observation_query::consume_observation_query_artifact_expecting",
             "consumer",
-            ("bind_retained(bytes, retained)?;", ""),
+            ("antecedent_io::bind_retained_artifact(bytes, retained)", "bytes"),
         )

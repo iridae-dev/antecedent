@@ -9654,6 +9654,7 @@ pub fn <antecedent_io::choice_inference_result_artifact::ChoiceResultSpec>::cons
 pub fn <antecedent_io::choice_inference_result_artifact::ChoiceResultSpec>::const fn outcome(&self) -> antecedent_contract::adaptive_design::matrix::OutcomeStructure
 pub fn <antecedent_io::choice_inference_result_artifact::ChoiceResultSpec>::const fn paradigm(&self) -> antecedent_contract::adaptive_design::matrix::InferenceParadigm
 pub fn <antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact>::fn from_bytes(bytes: &[u8], expected: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::error::IoError>
+pub fn <antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact>::fn from_bytes_expecting(bytes: &[u8], expected: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::error::IoError>
 pub fn <antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact>::fn identity(&self) -> &str
 pub fn <antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact>::fn outcome(&self) -> &antecedent_validate::conformal_interval::ConformalOutcome
 pub fn <antecedent_io::conformal_interval_artifact::ConformalIntervalArtifact>::fn record(&self) -> &antecedent_io::conformal_interval_artifact::ConformalIntervalRecord

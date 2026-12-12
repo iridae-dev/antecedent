@@ -840,6 +840,23 @@ impl ConformalIntervalArtifact {
         Ok(Self { record, outcome, identity })
     }
 
+    /// [`Self::from_bytes`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::from_bytes`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn from_bytes_expecting(
+        bytes: &[u8],
+        expected: Option<&str>,
+        ctx: &ExecutionContext,
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+    ) -> Result<Self, IoError> {
+        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+            Self::from_bytes(bytes, expected, ctx)
+        })
+    }
+
     fn decode(bytes: &[u8]) -> Result<ConformalIntervalArtifactWire, IoError> {
         let wire: ConformalIntervalArtifactWire =
             crate::decode_with_version(bytes, |version: u16| {
@@ -913,4 +930,39 @@ fn stored_premise(method: &ConformalMethod) -> &'static str {
         }
         ConformalMethod::Adaptive { .. } => ConformalPremise::BoundedStepLongRunFrequency,
     })
+}
+
+#[cfg(test)]
+mod from_bytes_expecting_tests {
+    use super::*;
+
+    #[test]
+    fn other_bytes_are_refused_before_the_conformal_artifact_is_read() {
+        let bytes = b"not a conformal artifact";
+        let ctx = ExecutionContext::for_tests(1);
+        let other = antecedent_io_core::RetainedArtifactIdentity::of_bytes(b"other");
+        let refused =
+            ConformalIntervalArtifact::from_bytes_expecting(bytes, None, &ctx, &other).unwrap_err();
+        match refused {
+            IoError::Refused { code, message } => {
+                assert_eq!(code, "external_binding_mismatch");
+                assert!(
+                    message
+                        .contains(antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL),
+                    "{message}"
+                );
+            }
+            other => panic!("expected a binding refusal, got {other}"),
+        }
+
+        let same = antecedent_io_core::RetainedArtifactIdentity::of_bytes(bytes);
+        let decoded =
+            ConformalIntervalArtifact::from_bytes_expecting(bytes, None, &ctx, &same).unwrap_err();
+        match decoded {
+            IoError::Refused { code, .. } if code == "external_binding_mismatch" => {
+                panic!("matching bytes were refused as a binding mismatch")
+            }
+            _ => {}
+        }
+    }
 }
