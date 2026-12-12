@@ -7045,7 +7045,7 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/recalc_composite_hand_utilities.rs"
 evidence_assertion = "composite_decision_equals_the_hand_utilities_of_the_analytic_front_door_response"
 basis = ["declares", "returns"]
-fixtures = ["assurance/verification/conformance/estimate/path_specific_edge_gformula"]
+fixtures = ["assurance/verification/conformance/estimate/path_specific_edge_gformula", "assurance/verification/cyclic/recovered-asymptotic-normal/request.json"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/recalc_design.rs"

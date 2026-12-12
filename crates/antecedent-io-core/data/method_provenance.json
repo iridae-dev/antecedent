@@ -1718,6 +1718,9 @@
   "structural.admg_conditional_bayesian": [
    "structural.admg_conditional_bayesian"
   ],
+  "structural.aggregate_observation": [
+   "structural.aggregate_observation"
+  ],
   "structural.assessed_bridge_posterior_decision": [
    "structural.assessed_bridge_posterior_decision"
   ],
@@ -1924,6 +1927,9 @@
   ],
   "structural.pooled_differential_transport": [
    "structural.pooled_differential_transport"
+  ],
+  "structural.provider_composition": [
+   "structural.provider_composition"
   ],
   "structural.root_cause_ranking": [
    "structural.root_cause_ranking"
@@ -3650,7 +3656,7 @@
    ],
    "digest": "84f238fa5f21eacddbc78d6578c18e97b19de582648eaeb1428d834bdb496479",
    "id": "cyclic.cyclic_action_world_decision",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3676,7 +3682,7 @@
    ],
    "digest": "27f77fa85a90a4e505de497bde5e0c8adff19df523457d336b03aff28a364eb0",
    "id": "cyclic.cyclic_family",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -3866,7 +3872,7 @@
    ],
    "digest": "807c794431bb2574dd138da7fc1c9f25adcb567b1ceb66d6aa6d9e711d0269f4",
    "id": "cyclic.cyclic_posterior_action_decision",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3888,7 +3894,7 @@
    ],
    "digest": "334c5abd6ef82b54f1d879a89fccc9ebc222e665a43f7e8578ef2e2695a41298",
    "id": "cyclic.cyclic_target_feedback_decision",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3946,7 +3952,7 @@
    ],
    "digest": "3a6548d653e1525b73519e4c056c67a5f1dd1b52b5f4d83942264779a6f1fe4a",
    "id": "cyclic.local_cyclic_callback",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -5809,7 +5815,7 @@
    ],
    "digest": "1147b6ba116ccceb908a92402fdfa070726eb270a209c7be07988005a37e6c50",
    "id": "design_based.predictive_distribution_drift",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the construction of the PIT values, the choice of window or bin count, or any significance level (the route attaches none)"
    ],
@@ -6157,7 +6163,7 @@
    ],
    "digest": "f910b465e050186fbff84480fb866c3bf4e1c8bea59d0d8a3c68cc218ad36152",
    "id": "design_based.repair_search_receipt",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -7168,7 +7174,7 @@
    ],
    "digest": "96c82020e666a83dbc611d5650d52be7c221d98ed54737f988d3995be2cbb122",
    "id": "discovery.binary_nested_markov_pilot",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the identification check the pilot runs before fitting (the general ID checker, covered by its own record), of the receipt / artifact / measured-inference layers in antecedent-io, of the Python bindings, of the Bayesian or Fisher producers (their own records), or of any statement that the model is the correct nested Markov model (the head/tail construction is taken as stated in the module; no theorem of either paper was re-read)"
    ],
@@ -11677,7 +11683,7 @@
    ],
    "digest": "1de20d556a39d04f92986cd6f15ed0700fba68f9ced788cfa92182728988d368",
    "id": "external.capability_negotiation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11688,7 +11694,7 @@
    ],
    "digest": "c1909932985cf40f959fda1924cfcf739b856f91b411a630499c8fd94b412ff0",
    "id": "external.object_verification",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11700,7 +11706,7 @@
    ],
    "digest": "8d14cd018a199714229ba84454a1369ff98efa07ee5f68ce1576b5280b77784a",
    "id": "external.response_binding",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11710,7 +11716,7 @@
    ],
    "digest": "763d0da638186a3b4b2613930099cfd6f09afdcccd47f240918e5db60cc88972",
    "id": "external.scientific_providers",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11720,7 +11726,7 @@
    ],
    "digest": "3c31b0a0c150e792fc3a9a6c90288aaa6c4bdc93ac9c6e230a3dbe586f8ba758",
    "id": "external.trust_receipt",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -12527,7 +12533,7 @@
    ],
    "digest": "92e94e04eaf122737fe749527c802ec5b7bbc3392e648f82955451aa4b6632a4",
    "id": "interface_contract.portable_specification",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: line-by-line reviewed here: the container reader and writer (container"
    ],
@@ -12920,7 +12926,7 @@
    ],
    "digest": "1f120bf1cd4c910280721cbf3670663256cd6f6a2c75c183745c357919f51c37",
    "id": "planning.evidence_obligations",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13111,7 +13117,7 @@
    ],
    "digest": "b276e7a30d9829b557353294c17aa0090adc7740b7fb1cf9cad70dd7232e1370",
    "id": "predictive_assessment.causal_validity",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13121,7 +13127,7 @@
    ],
    "digest": "e9bfcfbe2fe7d6f5e105b2032534f5d939f94f842c9ebe2e89fffef3907fda21",
    "id": "predictive_assessment.law_callback",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13132,7 +13138,7 @@
    ],
    "digest": "9a0dc9cb1108d69df6ce81de5931d7b3159a2c885b0d67f6233a68008d6cdf4c",
    "id": "predictive_assessment.overlap_check",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13801,7 +13807,7 @@
    ],
    "digest": "948af2bec0cc663671e11bc6a7b3776b96d1f25986dd5e1a203c7fe75bc75b3a",
    "id": "propagation_chain.bounded_component_posterior_decision",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15301,7 +15307,7 @@
    ],
    "digest": "ea046f005fba16c18a342747bc33203270004bed9f6582301398f1dc6ea018a5",
    "id": "propagation_chain.joint_component_posterior_decision",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -16341,7 +16347,7 @@
    ],
    "digest": "8a0ad93ec37cdce01fb88f4894b592565711e7c7e798d7f9a4ebef444d0f646b",
    "id": "propagation_chain.recalculation_composite",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -16400,7 +16406,7 @@
    ],
    "digest": "d648bb4e5eb3ece7c9c3604910b3104ee7fcc1fa44afab1c3b12981aecd4f0bf",
    "id": "propagation_chain.recalculation_frozen_scores",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -16441,7 +16447,7 @@
    ],
    "digest": "6b8f267c680d267946d7c0c9da900f43a36225e3be5fb790ec3c566345681e56",
    "id": "propagation_chain.recalculation_selective",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -16459,7 +16465,7 @@
    ],
    "digest": "052195661bdb306e98b4a6c9a06ad7ed13af44642c0ba51b02d21131055cbae7",
    "id": "propagation_chain.recalculation_static_response",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -17569,7 +17575,7 @@
    ],
    "digest": "0a8558654d0337d14d98ee0ab5c852882c9f7a50a0904ed9a51d60be60fd486d",
    "id": "recalculation.external_callback",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -17609,7 +17615,7 @@
    ],
    "digest": "5699aaece5d3e0c604bbed1e797daad662c500255b0bb0c56c9a89805299cc39",
    "id": "recalculation.receipt",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -17645,7 +17651,7 @@
    ],
    "digest": "19f3a40029594e48118333f0a7fd137a0079984abeda314ff105b81d3a011d1d",
    "id": "scientific_bridge.law_substitution",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -17794,6 +17800,26 @@
    "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
+  },
+  {
+   "deviations": [
+    "An exact value of a linear aggregate on a Gaussian law is the conditional Gaussian of the joint law given a linear functional of it: the aggregates are rows of one linear operator over the declared variables, and the observation noise, when declared, is added to the evidence covariance. Nothing is estimated and nothing is approximated.",
+    "Interval evidence is applied to draws taken from the law under a declared count and seed, as importance weights; the result is the weighted draw set with its Kish effective sample size, the self-normalised weighted means with their Monte Carlo standard errors and the evidence estimate. These are empirical statements with their Monte Carlo bounds and are not exact.",
+    "A draw set declares no distribution function, quantile or density, and the route refuses them rather than reading an empirical stand-in.",
+    "The law that is returned carries an identity derived from the identity of the law that was conditioned and from the evidence; the draw count and the seed fix the draw set and are not part of that identity, so two runs that differ only in the draw count name the same conditional law."
+   ],
+   "digest": "11308dceaf700fd21d424d9b0f0d01eb3cb87a730d9965383d3a295e7d0e7fef",
+   "id": "structural.aggregate_observation",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "sections": [
+      "Section 2.5: conditional distributions and independence of normal variates"
+     ],
+     "title": "An Introduction to Multivariate Statistical Analysis"
+    }
+   ]
   },
   {
    "deviations": [
@@ -18719,7 +18745,7 @@
    ],
    "digest": "f8dcce219f674383e50917e40a2755622533091e5d72f31c0a1cdb899a7ae76b",
    "id": "structural.joint_bayesian_transport",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the overlap support check, the conflict diagnostic, the calibration basis, artifacts or the public interval route, which is reported with its calibration annotation"
    ],
@@ -18875,7 +18901,7 @@
    ],
    "digest": "d40a8151b784298806937088da1e7fe98b5e10a2c3127931a6e286f7aa1a2a16",
    "id": "structural.learned_joint_transport",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the overlap support check, conflict diagnostics, artifacts or the interval route, which is reported with its calibration annotation"
    ],
@@ -19465,7 +19491,7 @@
    ],
    "digest": "e11254bc73dda260eb0389e87103e30be578661cc8bb28676f75f44d62b0a5f3",
    "id": "structural.nested_markov_posterior",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the identification check the pilot runs before fitting (the general ID checker, covered by its own record), of the receipt / artifact / measured-inference layers in antecedent-io, of the Python bindings, of the Bayesian or Fisher producers (their own records), or of any statement that the model is the correct nested Markov model (the head/tail construction is taken as stated in the module; no theorem of either paper was re-read)"
    ],
@@ -19634,6 +19660,39 @@
    "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
+  },
+  {
+   "deviations": [
+    "A provider law is one mechanism of a structural model whose other mechanisms are declared linear-Gaussian equations. Draws are ancestral draws in topological order under hard interventions; the interventional mean is the sample mean of the draws with its standard error. Nothing is estimated beyond that.",
+    "A law is called only for the operations its declaration lists, only for the provider object, version, snapshot and request it was verified for, and its parents are read in the declared order. An operation the declaration omits is refused, not built from another operation.",
+    "A counterfactual is abduction, action and prediction: each mechanism's noise is abduced from the factual row and replayed under the intervention. A provider law abduces only through its declared disturbance coupling and the operations that coupling needs.",
+    "An executed law exposes no parameters, so a parameter law, a joint or cross-parameter dependence, shared latent causes and an interval of a contrast are refused rather than ignored."
+   ],
+   "digest": "b9e5cf90edfe219264528f69c07fe8e978806fda50d5c1e95840dfb078886e74",
+   "id": "structural.provider_composition",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "sections": [
+      "Chapter 3: Monte Carlo integration"
+     ],
+     "title": "Monte Carlo Statistical Methods"
+    },
+    {
+     "authors": [
+      "Judea Pearl"
+     ],
+     "doi": "10.1017/CBO9780511803161",
+     "doi_verified": true,
+     "sections": [
+      "Chapter 3: the do-operator and truncated factorization",
+      "Chapter 7: counterfactuals by abduction, action and prediction"
+     ],
+     "title": "Causality",
+     "year": 2009
+    }
+   ]
   },
   {
    "deviations": [
@@ -20636,7 +20695,7 @@
    ],
    "digest": "b54c035d7ca0c2eb633375ee6d91176fb51cb120134678578e8f48c517e0fa67",
    "id": "temporal.general_temporal_counterfactual",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the receipt digests (their values are not checked against an independent implementation), of the artifact serialization, or of the staged executor beyond its bit-identity with the one-shot evaluators (mapped under temporal"
    ],
@@ -20748,7 +20807,7 @@
    ],
    "digest": "d59168244908ab9bd96b99990a3be04fcc456a40ed6d4b2702a2b21eb3da3b80",
    "id": "temporal.temporal_dependent_interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the keyed replicate and selection identity words (checked by golden vectors in the module), the percentile, basic and bias-corrected paths of checked_paired_effect_interval, the checked facade estimators and the replay artifact, the measured-envelope authority, or any coverage of the interval"
    ],
@@ -20776,7 +20835,7 @@
    ],
    "digest": "8765638c7576ab2f3eb14e0af478ab3e85e4fd6b9330c5958afd13fd7b56f4d3",
    "id": "temporal.temporal_fixed_population",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the receipt digests (their values are not checked against an independent implementation), of the artifact serialization, or of the staged executor beyond its bit-identity with the one-shot evaluators (mapped under temporal"
    ],
@@ -20820,7 +20879,7 @@
    ],
    "digest": "5a34b43ad25e6e176815e628fbd9b7080851641b45b491c2458f8b1a85439e33",
    "id": "temporal.temporal_selective_execution",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -20833,7 +20892,7 @@
    ],
    "digest": "1bf0019cbdde72c05d0db940f2f8b39589f43d686d388293ae7ba0514e5479fd",
    "id": "temporal.temporal_uncertain_initial_state",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -20844,7 +20903,7 @@
    ],
    "digest": "47b29e249274af06ddd07f10e8095479f028b15c8595df1ace77b634ace65e32",
    "id": "temporal.uncertain_initial_state_bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -20868,7 +20927,7 @@
    ],
    "digest": "4120df271e5b65a2f53a65a8be04c3426e0971dbcc8e46822ceddbf26f33f043",
    "id": "transport.provider_source_admission",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },

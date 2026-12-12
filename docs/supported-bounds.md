@@ -51,13 +51,9 @@ The table between the markers below is generated from the records. Prose outside
 | discovery.binary_nested_markov_pilot | max_observed | 6 | `crates/antecedent-estimate/src/nested_markov_binary.rs` |
 | structural.nested_markov_posterior | max_iterations | 1000000 | `crates/antecedent-estimate/src/nested_markov_binary.rs` |
 | discovery.binary_nested_markov_pilot | max_iterations | 1000000 | `crates/antecedent-estimate/src/nested_markov_binary.rs` |
-| temporal.temporal_uncertain_initial_state | max_initial_states | 64 | `crates/antecedent-estimate/src/temporal_initial_state.rs` |
 | temporal.temporal_uncertain_initial_state | max_horizon | 2 | `crates/antecedent-io/src/temporal_initial_state_artifact.rs` |
 | temporal.new_period_refresh | max_horizon | 2 | `crates/antecedent-estimate/src/temporal_refresh.rs` |
-| temporal.general_temporal_counterfactual | max_horizon | 2 | `crates/antecedent-counterfactual/src/temporal_cross_world.rs` |
 | temporal.temporal_fixed_population | max_horizon | 2 | `crates/antecedent-counterfactual/src/temporal_cross_world.rs` |
-| temporal.general_temporal_counterfactual | max_units | 100000 | `crates/antecedent-counterfactual/src/temporal_cross_world.rs` |
-| temporal.temporal_fixed_population | max_units | 100000 | `crates/antecedent-counterfactual/src/temporal_cross_world.rs` |
 | propagation_chain.aligned_draw_moments | max_coordinates | 1024 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
 | propagation_chain.posterior_interval_aligned_draws | max_coordinates | 1024 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
 | propagation_chain.mapped_posterior_transfer | max_coordinates | 1024 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
@@ -72,8 +68,6 @@ The table between the markers below is generated from the records. Prose outside
 | planning.z_transport_evidence_planning | max_memory_bytes | 268435456 | `crates/antecedent-design/src/repair.rs` |
 | design_based.vector_treatment_fit | max_treatments | 64 | `crates/antecedent-estimate/src/vector_treatment.rs` |
 | design_based.categorical_treatment_declared | hc_replay_row_cap | 4096 | `crates/antecedent-io/src/categorical_treatment_artifact.rs` |
-| propagation_chain.recalculation_selective | max_external_branches | 8 | `crates/antecedent-core/src/recalc.rs` |
-| recalculation.receipt | max_stages | 64 | `crates/antecedent-io-core/src/recalc_receipt_artifact.rs` |
 | propagation_chain.bundle_recomputation | max_nodes | 1024 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
 | propagation_chain.bridge_bundle_recomputation | max_nodes | 1024 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
 | propagation_chain.cyclic_posterior_bundle_recomputation | max_nodes | 1024 | `crates/antecedent-design/src/composition_bundle/vocabulary.rs` |
@@ -116,7 +110,6 @@ The table between the markers below is generated from the records. Prose outside
 | structural.transported_path_specific | max_declarations | 256 | `crates/antecedent-io-core/src/transported_counterfactual_artifact.rs` |
 | structural.learned_joint_transport | max_basis_degree | 6 | `crates/antecedent-learn/src/bayesian_basis_regression.rs` |
 | propagation_chain.recalculation_frozen_scores_artifact | max_rows | 2097152 | `crates/antecedent-io-core/src/frozen_scores_artifact.rs` |
-| recalculation.operation_inventory | max_external_branches | 8 | `crates/antecedent-core/src/recalc.rs` |
 | propagation_chain.recalculation_adjusted | input_bytes_per_value | 8 | `python/src/recalc_bounds.rs` |
 | propagation_chain.recalculation_doubly_robust | input_bytes_per_value | 8 | `python/src/recalc_bounds.rs` |
 | structural.nested_markov_fisher_interval | max_observed | 6 | `crates/antecedent-estimate/src/nested_markov_binary.rs` |
@@ -125,11 +118,9 @@ The table between the markers below is generated from the records. Prose outside
 | propagation_chain.recalculation_design_specific | input_bytes_per_value | 8 | `python/src/recalc_bounds.rs` |
 | propagation_chain.recalculation_bayesian | min_draws | 2 | `crates/antecedent/src/analysis/recalc_bayesian.rs` |
 | propagation_chain.recalculation_temporal | history_values_per_window | 6 | `python/src/recalc_temporal_api.rs` |
-| propagation_chain.recalculation_temporal | max_source_support_rows | 4096 | `crates/antecedent/src/analysis/recalc_temporal.rs` |
 | composition.native_authority | max_coordinates | 1024 | `crates/antecedent-io-core/src/distribution_artifact.rs` |
 | propagation_chain.rollout_state_consumption | max_artifact_bytes | 33554432 | `crates/antecedent-design/src/rollout_artifact.rs` |
 | recalculation.external_callback | input_bytes_per_value | 8 | `python/src/recalc_bounds.rs` |
-| recalculation.external_callback | max_branches | 8 | `crates/antecedent-core/src/recalc.rs` |
 | recalculation.external_callback | max_attempts | 256 | `crates/antecedent/src/analysis/recalc_external.rs` |
 | recalculation.external_callback | max_artifact_bytes | 6291456 | `crates/antecedent-io-core/src/external_callback_artifact.rs` |
 | temporal.effect_constancy_consumers | max_partitions | 1024 | `crates/antecedent-estimate/src/effect_constancy.rs` |
@@ -137,9 +128,7 @@ The table between the markers below is generated from the records. Prose outside
 | design_based.proposal_arrival | default_evaluation_operations | 100000 | `python/antecedent/proposal_arrival.py` |
 | design_based.proposal_arrival | default_evaluation_depth | 128 | `python/antecedent/proposal_arrival.py` |
 | design_based.proposal_arrival | max_evaluation_depth | 256 | `crates/antecedent/src/analysis/proposal_arrival.rs` |
-| propagation_chain.recalculation_composite | max_native_variables | 12 | `python/src/recalc_composite_api.rs` |
 | propagation_chain.recalculation_composite | input_bytes_per_value | 8 | `python/src/recalc_bounds.rs` |
-| propagation_chain.recalculation_composite | external_branches | 2 | `crates/antecedent/src/analysis/recalc_composite.rs` |
 | propagation_chain.recalculation_composite | utility_depth_exclusive | 64 | `crates/antecedent/src/analysis/recalc_composite.rs` |
 | propagation_chain.source_evidence_resolution | max_artifact_bytes | 16777216 | `crates/antecedent-design/src/source_evidence.rs` |
 | propagation_chain.source_evidence_resolution | max_logical_bytes | 16777216 | `crates/antecedent-design/src/source_evidence.rs` |
