@@ -1,0 +1,5 @@
+# Pinned external baseline (oracle pin only). Capability inventory lives in domain TOMLs.
+project = "hierarchicalforecast"
+version = "1.5.3"
+metadata_sha256 = "e8e47b48f2a083c5a384bc8c0122858699875350bb67e7481d64a9d772dd8ce1"
+notes = "Minimum-trace reconciliation (MinTrace with ols, wls_struct, wls_var and mint_shrink) of assurance/verification/conformance/composition/law_reconciliation/reference.py on stored base draws; the generator also computes the projection from its formula in NumPy and the Schafer-Strimmer shrinkage matrix from its published formula (lock: reference.py.lock beside it)."

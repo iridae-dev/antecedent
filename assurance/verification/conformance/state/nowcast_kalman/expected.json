@@ -1,0 +1,598 @@
+{
+  "oracle": {
+    "kind": "external_package",
+    "project": "statsmodels",
+    "version": "0.14.4",
+    "method": "statsmodels.tsa.statespace.kalman_smoother.KalmanSmoother with supplied system matrices (no parameter estimation), missing observations as NaN, the state stacked with its lags so that window aggregates and window targets are linear reads of the stacked state; cross-checked in the generator against one-shot Gaussian conditioning of the whole latent path",
+    "generator": "assurance/verification/conformance/state/nowcast_kalman/reference.py",
+    "generator_retained": true,
+    "environment_lock": "assurance/verification/conformance/state/nowcast_kalman/reference.py.lock",
+    "command": "uv run --frozen --script assurance/verification/conformance/state/nowcast_kalman/reference.py --check",
+    "limitations": "Two small synthetic cases at fixed declared parameters: the filtering, smoothing and predictive statements of the model are checked, not the estimation of its parameters, and not any calibration of the nowcast against outcomes.",
+    "asserted_outputs": [
+      "cases[*].expected.filtered_means",
+      "cases[*].expected.smoothed_means",
+      "cases[*].expected.target_mean",
+      "cases[*].expected.target_cov",
+      "cases[*].expected.log_likelihood",
+      "cases[*].expected.n_used"
+    ],
+    "context_only_outputs": [
+      "seed",
+      "agreement_with_gaussian_conditioning"
+    ],
+    "historical_exposure": "none: written for this fixture from the statsmodels public API and the Gaussian conditioning formula.",
+    "executing_assertion": "crates/antecedent/tests/nowcast_kalman_reference.rs::nowcast_kalman_reference_agrees_with_pinned_statsmodels"
+  },
+  "schema_version": 1,
+  "cases": [
+    {
+      "case": "quarterly_sum_and_monthly_indicator_with_ragged_edge",
+      "seed": 20240611,
+      "declaration": {
+        "model": {
+          "n_states": 2,
+          "n_shocks": 2,
+          "transition": [
+            1.0,
+            1.0,
+            0.0,
+            0.8
+          ],
+          "disturbance_loading": [
+            1.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "state_cov": [
+            0.3,
+            0.05,
+            0.05,
+            0.1
+          ],
+          "initial_mean": [
+            1.0,
+            0.2
+          ],
+          "initial_cov": [
+            1.5,
+            0.2,
+            0.2,
+            0.5
+          ],
+          "state_input": [
+            0.0,
+            -0.01,
+            0.05,
+            -0.01,
+            0.1,
+            -0.01,
+            0.15000000000000002,
+            -0.01,
+            0.2,
+            -0.01,
+            0.25,
+            -0.01,
+            0.30000000000000004,
+            -0.01,
+            0.35000000000000003,
+            -0.01,
+            0.4,
+            -0.01,
+            0.45,
+            -0.01,
+            0.5,
+            -0.01,
+            0.55,
+            -0.01
+          ]
+        },
+        "clock": 12,
+        "latent": [
+          {
+            "name": "x1",
+            "loading": [
+              1.0,
+              0.0
+            ]
+          },
+          {
+            "name": "x2",
+            "loading": [
+              0.5,
+              1.0
+            ]
+          }
+        ],
+        "observed": [
+          {
+            "name": "gdp_q",
+            "latent": "x1",
+            "kind": "sum",
+            "length": 3,
+            "stride": 3,
+            "offset": 0,
+            "allow_incomplete_trailing": false,
+            "variance": 0.2,
+            "values": [
+              3.2625,
+              3.2377,
+              7.4983,
+              null
+            ]
+          },
+          {
+            "name": "ind_m",
+            "latent": "x2",
+            "kind": "end_of_window",
+            "length": 1,
+            "stride": 1,
+            "offset": 0,
+            "allow_incomplete_trailing": false,
+            "variance": 0.1,
+            "values": [
+              0.9989,
+              -0.1179,
+              -0.1175,
+              -0.1212,
+              null,
+              0.3223,
+              0.9516,
+              0.4141,
+              0.8694,
+              null,
+              null,
+              null
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "name": "q4_sum_x1",
+            "kind": "window",
+            "latent": "x1",
+            "window": "sum",
+            "start": 9,
+            "length": 3
+          },
+          {
+            "name": "last_x2",
+            "kind": "window",
+            "latent": "x2",
+            "window": "end_of_window",
+            "start": 11,
+            "length": 1
+          },
+          {
+            "name": "h2_mean_x2",
+            "kind": "window",
+            "latent": "x2",
+            "window": "mean",
+            "start": 6,
+            "length": 6
+          },
+          {
+            "name": "mix",
+            "kind": "weighted",
+            "terms": [
+              {
+                "latent": "x1",
+                "period": 10,
+                "weight": 0.5
+              },
+              {
+                "latent": "x2",
+                "period": 11,
+                "weight": -1.0
+              }
+            ]
+          }
+        ],
+        "scope": {
+          "population": "reference population",
+          "regime": "observed",
+          "units": "index points",
+          "intervention": "none",
+          "evidence": []
+        }
+      },
+      "expected": {
+        "filtered_means": [
+          [
+            1.241663829787234,
+            0.3526297872340426
+          ],
+          [
+            0.8162352844187968,
+            -0.2704708802784647
+          ],
+          [
+            0.6376916560583824,
+            -0.38304714905469284
+          ],
+          [
+            0.3676492838299048,
+            -0.3091319256065462
+          ],
+          [
+            0.20851735822335865,
+            -0.25730554048523696
+          ],
+          [
+            1.1861719529918295,
+            -0.2066761250899767
+          ],
+          [
+            1.5988444648639346,
+            0.03535315854885546
+          ],
+          [
+            1.5126357137013657,
+            -0.21013109137031732
+          ],
+          [
+            2.6186673085388126,
+            -0.3652238433349803
+          ],
+          [
+            2.653443465203832,
+            -0.30217907466798427
+          ],
+          [
+            2.801264390535848,
+            -0.25174325973438744
+          ],
+          [
+            3.0495211308014603,
+            -0.21139460778750996
+          ]
+        ],
+        "smoothed_means": [
+          [
+            1.496480820028381,
+            -0.02258809176908738
+          ],
+          [
+            1.0210149867236615,
+            -0.3688519513163577
+          ],
+          [
+            0.7303397319691911,
+            -0.3572046348675758
+          ],
+          [
+            0.691228534700471,
+            -0.2727554166898092
+          ],
+          [
+            1.0440652272634143,
+            -0.1185807919950855
+          ],
+          [
+            1.4641226939776093,
+            -0.16386904716536269
+          ],
+          [
+            2.1896993223123995,
+            -0.16940889607341994
+          ],
+          [
+            2.39420384465513,
+            -0.4197112009879527
+          ],
+          [
+            2.6186673085388126,
+            -0.3652238433349803
+          ],
+          [
+            2.653443465203832,
+            -0.30217907466798427
+          ],
+          [
+            2.801264390535848,
+            -0.25174325973438744
+          ],
+          [
+            3.0495211308014603,
+            -0.21139460778750996
+          ]
+        ],
+        "target_names": [
+          "q4_sum_x1",
+          "last_x2",
+          "h2_mean_x2",
+          "mix"
+        ],
+        "target_mean": [
+          8.50422898654114,
+          1.3133659576132202,
+          1.0222898080729177,
+          0.08726623765470376
+        ],
+        "target_cov": [
+          [
+            8.327404825185186,
+            2.5516624867172917,
+            1.096993043171298,
+            -1.1176821271620043
+          ],
+          [
+            2.5516624867172917,
+            1.0978263727451631,
+            0.40390326935909787,
+            -0.6875167049291668
+          ],
+          [
+            1.096993043171298,
+            0.40390326935909787,
+            0.17181204321608573,
+            -0.21900367017121442
+          ],
+          [
+            -1.117682127162004,
+            -0.6875167049291667,
+            -0.21900367017121442,
+            0.5407010600170056
+          ]
+        ],
+        "log_likelihood": -14.18064992143039,
+        "n_used": 11
+      },
+      "agreement_with_gaussian_conditioning": 1.6644463585180347e-12
+    },
+    {
+      "case": "quarterly_mean_with_incomplete_trailing_window",
+      "seed": 20240612,
+      "declaration": {
+        "model": {
+          "n_states": 2,
+          "n_shocks": 2,
+          "transition": [
+            1.0,
+            1.0,
+            0.0,
+            0.8
+          ],
+          "disturbance_loading": [
+            1.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "state_cov": [
+            0.3,
+            0.05,
+            0.05,
+            0.1
+          ],
+          "initial_mean": [
+            1.0,
+            0.2
+          ],
+          "initial_cov": [
+            1.5,
+            0.2,
+            0.2,
+            0.5
+          ],
+          "state_input": []
+        },
+        "clock": 11,
+        "latent": [
+          {
+            "name": "x1",
+            "loading": [
+              1.0,
+              0.0
+            ]
+          },
+          {
+            "name": "x2",
+            "loading": [
+              0.5,
+              1.0
+            ]
+          }
+        ],
+        "observed": [
+          {
+            "name": "ind_q",
+            "latent": "x2",
+            "kind": "mean",
+            "length": 3,
+            "stride": 3,
+            "offset": 0,
+            "allow_incomplete_trailing": true,
+            "variance": 0.15,
+            "values": [
+              1.5142,
+              0.7912,
+              1.8646,
+              null
+            ]
+          },
+          {
+            "name": "gdp_q",
+            "latent": "x1",
+            "kind": "sum",
+            "length": 3,
+            "stride": 3,
+            "offset": 0,
+            "allow_incomplete_trailing": true,
+            "variance": 0.2,
+            "values": [
+              3.171,
+              null,
+              7.7499,
+              null
+            ]
+          },
+          {
+            "name": "ind_m",
+            "latent": "x1",
+            "kind": "end_of_window",
+            "length": 1,
+            "stride": 1,
+            "offset": 0,
+            "allow_incomplete_trailing": false,
+            "variance": 0.05,
+            "values": [
+              1.1923,
+              0.7984,
+              0.8036,
+              1.6453,
+              1.2424,
+              0.6909,
+              1.25,
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        ],
+        "targets": [
+          {
+            "name": "q3_sum_x1",
+            "kind": "window",
+            "latent": "x1",
+            "window": "sum",
+            "start": 8,
+            "length": 3
+          },
+          {
+            "name": "q2_mean_x2",
+            "kind": "window",
+            "latent": "x2",
+            "window": "mean",
+            "start": 3,
+            "length": 3
+          }
+        ],
+        "scope": {
+          "population": "reference population",
+          "regime": "observed",
+          "units": "index points",
+          "intervention": "none",
+          "evidence": []
+        }
+      },
+      "expected": {
+        "filtered_means": [
+          [
+            1.1860967741935484,
+            0.22481290322580647
+          ],
+          [
+            0.8329861566484518,
+            -0.12071453551912578
+          ],
+          [
+            0.9422494930922442,
+            0.34488369745973735
+          ],
+          [
+            1.6106348793114784,
+            0.3770090667038513
+          ],
+          [
+            1.3098191447156702,
+            0.0794800340904192
+          ],
+          [
+            0.7770787056827948,
+            -0.059145007896670515
+          ],
+          [
+            1.1987507886698372,
+            0.10002174896551368
+          ],
+          [
+            1.298772537635351,
+            0.08001739917241095
+          ],
+          [
+            3.562876123441119,
+            0.5741150975655438
+          ],
+          [
+            4.136991221006663,
+            0.45929207805243505
+          ],
+          [
+            4.596283299059098,
+            0.3674336624419481
+          ]
+        ],
+        "smoothed_means": [
+          [
+            1.1464971397978816,
+            0.377144810477009
+          ],
+          [
+            0.9220710288758238,
+            0.327515932416099
+          ],
+          [
+            0.9748264928483381,
+            0.3354597621380291
+          ],
+          [
+            1.5184338131715007,
+            0.178546801735048
+          ],
+          [
+            1.2196421987499466,
+            0.09028618108800782
+          ],
+          [
+            0.8223077513415028,
+            0.262162714886592
+          ],
+          [
+            1.3820458108657023,
+            0.5372842646823741
+          ],
+          [
+            2.60112500242771,
+            0.6466835881552736
+          ],
+          [
+            3.5628761234411193,
+            0.5741150975655438
+          ],
+          [
+            4.136991221006663,
+            0.45929207805243505
+          ],
+          [
+            4.596283299059098,
+            0.3674336624419481
+          ]
+        ],
+        "target_names": [
+          "q3_sum_x1",
+          "q2_mean_x2"
+        ],
+        "target_mean": [
+          12.29615064350688,
+          0.7703958597803742
+        ],
+        "target_cov": [
+          [
+            4.708318889326249,
+            -0.002856348370831399
+          ],
+          [
+            -0.0028563483708313993,
+            0.03721590779927906
+          ]
+        ],
+        "log_likelihood": -14.076364265275723,
+        "n_used": 12
+      },
+      "agreement_with_gaussian_conditioning": 2.4735768988648488e-12
+    }
+  ]
+}

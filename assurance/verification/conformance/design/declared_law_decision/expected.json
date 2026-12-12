@@ -1,0 +1,124 @@
+{
+  "oracle": {
+    "kind": "closed_form",
+    "project": "scipy",
+    "version": "1.14.1",
+    "method": "exact rational arithmetic for the finite law; for the Gaussian laws the closed form of the expected utilities and of the variances of the per-draw utilities, and scipy.integrate.quad of the closed-form positive part of a Gaussian over the conditioning outcome for E[max], checked against dblquad and a five-million-draw simulation",
+    "generator": "assurance/verification/conformance/design/declared_law_decision/reference.py",
+    "generator_retained": true,
+    "environment_lock": "assurance/verification/conformance/design/declared_law_decision/reference.py.lock",
+    "command": "uv run --frozen --script assurance/verification/conformance/design/declared_law_decision/reference.py --check",
+    "limitations": "Three small laws and two actions each; the expected-utility criterion only. The Gaussian figures are Monte Carlo estimates of the route, held to a bound derived from the draw count; the finite law is exact. Nothing here checks a utility the decision-maker should hold, or the calibration of the law.",
+    "asserted_outputs": [
+      "finite.expected_utility",
+      "finite.expected_regret",
+      "finite.max_regret",
+      "finite.evpi",
+      "finite.effective_draws",
+      "finite.chosen",
+      "independent_quadratic.{mean,variance,expected_regret,regret_variance,evpi,chosen}",
+      "correlated_sum_and_product.{mean,variance,expected_regret,regret_variance,evpi,chosen}"
+    ],
+    "context_only_outputs": [
+      "monte_carlo_check",
+      "quadrature_check"
+    ],
+    "historical_exposure": "none: written for this fixture from the closed forms above.",
+    "executing_assertion": "crates/antecedent/tests/declared_law_decision_reference.rs::a_finite_declared_law_decides_by_its_exact_weighted_expected_utilities"
+  },
+  "schema_version": 1,
+  "cases": {
+    "finite": {
+      "rows": [
+        [
+          1.0,
+          0.0
+        ],
+        [
+          2.0,
+          3.0
+        ],
+        [
+          4.0,
+          1.0
+        ],
+        [
+          0.0,
+          5.0
+        ]
+      ],
+      "weights": [
+        0.1,
+        0.2,
+        0.3,
+        0.4
+      ],
+      "expected_utility": [
+        1.7,
+        2.9
+      ],
+      "expected_regret": [
+        2.2,
+        1.0
+      ],
+      "max_regret": [
+        5.0,
+        3.0
+      ],
+      "evpi": 1.0,
+      "effective_draws": 3.3333333333333335,
+      "chosen": "B"
+    },
+    "independent_quadratic": {
+      "mean": [
+        2.0,
+        3.0
+      ],
+      "variance": [
+        9.0,
+        8.0
+      ],
+      "expected_regret": [
+        2.1547062614806705,
+        1.1547062614806705
+      ],
+      "regret_variance": [
+        5.890815967531604,
+        6.133078408901724
+      ],
+      "evpi": 1.154706261480671,
+      "chosen": "B",
+      "monte_carlo_check": {
+        "draws": 5000000,
+        "seed": 97,
+        "largest_deviation_in_standard_errors": 0.3643250828036179
+      },
+      "quadrature_check": 1.7514629746528954e-09
+    },
+    "correlated_sum_and_product": {
+      "mean": [
+        3.0,
+        2.5
+      ],
+      "variance": [
+        4.0,
+        10.25
+      ],
+      "expected_regret": [
+        0.4481146671587377,
+        0.9481146671587377
+      ],
+      "regret_variance": [
+        1.4519283079575163,
+        0.9483435150381736
+      ],
+      "evpi": 0.4481146671587375,
+      "chosen": "A",
+      "monte_carlo_check": {
+        "draws": 5000000,
+        "seed": 97,
+        "largest_deviation_in_standard_errors": 2.128456588219548
+      }
+    }
+  }
+}

@@ -1,0 +1,76 @@
+feature_id = "propagation_chain.declared_law_decision"
+implementation_crate = "antecedent-design"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+ { title = "Statistical Decision Theory and Bayesian Analysis", doi = "10.1007/978-1-4757-4286-2", sections = ["choice of the action that maximises expected utility under the posterior or predictive law, and the expected value of perfect information"] },
+ { title = "Theory of Games and Economic Behavior", sections = ["expected utility as the representation of preferences over lotteries"] },
+ { title = "The Foundations of Statistics", sections = ["the choice of the act that maximises expected utility, and regret"] },
+ { title = "Applied Statistical Decision Theory", sections = ["the expected value of perfect information as the difference between the expected value under perfect information and the best expected value"] },
+]
+
+implementation_deviations = [
+  "The criterion implemented here is posterior expected utility over a declared law of the outcome; the other decision criteria of the contract are covered by their own records.",
+  "A stored-draws law gives exact weighted means; an exact Gaussian law is sampled, so its expected utilities, regrets and expected value of perfect information are Monte Carlo estimates whose error is not published with the result.",
+  "Admitting a law as the answer to an action's outcome input by its declaration (an interventional reading of the outcome under the action's regime, with an observational law admitted only once ignorability is declared, and a parameter posterior refused) is this project's rule, not a cited result; the citations above cover only the expected-utility, regret and perfect-information arithmetic.",
+  "Expected regret and largest regret are taken against the best admissible action draw by draw, which requires the columns of the action inputs to be rows of one aligned law.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+  "crates/antecedent/tests/declared_law_decision_reference.rs (exact rational arithmetic and closed forms with scipy 1.14.1 quadrature for the expected value of perfect information, plus a hand-worked finite law)",
+]
+
+[method_review]
+status = "reviewed_with_limits"
+scope = "execute_source_admitted, execute_on_draws and the admission of an outcome input by declaration (decide_over_laws, declare_ignorability) in crates/antecedent-design for a declared law and a decision contract with a posterior-expected-utility criterion: the per-action expected utility, expected and largest regret, the expected value of perfect information, the chosen action, and the refusal and acceptance of an observational law and of a parameter posterior at an outcome input. Not constraints, other criteria, mean-source decisions, the program lowering, or the artifact carriage of laws."
+assumptions = ["The declared law is a predictive law of the outcome under each action's regime; its columns answer the action inputs by their declared quantities.", "Utilities are the declared expressions of the inputs; the chosen action maximises the weighted mean of the utility over the law's rows, and the expected value of perfect information is E[max_a U_a] - max_a E[U_a].", "A sampled law is read at the declared draw count and seed; an exact stored law is read at its own rows and weights."]
+historical_exposure = "Historical author exposure cannot be independently established. This review read the product source named in its scope and wrote its own reference from the definitions; no upstream implementation or test source was consulted."
+redistribution = "The reference script and its frozen output are repository-authored under MIT OR Apache-2.0; numpy and scipy are used only to produce the frozen values. No cited work is redistributed."
+limitations = "One finite law and two Gaussian laws with two actions each; the Monte Carlo figures are held to five standard errors derived from closed-form variances. The sources were identified from the implemented arithmetic, not re-read in this review, so no chapter or theorem locator is claimed, and the books have no registry-resolved identifier beyond Berger 1985. Nothing here addresses constraints, other criteria, many actions, or whether a utility or law is appropriate."
+sources = ["https://docs.scipy.org/doc/scipy-1.14.1/reference/generated/scipy.integrate.quad.html", "https://docs.python.org/3/library/fractions.html"]
+findings_resolved = ["Expected utilities, regrets and the expected value of perfect information agree with exact rational arithmetic for the finite law and with closed forms and quadrature for the Gaussian laws within the Monte Carlo bound, and the admission rule refuses and accepts as stated.", "No numerical defect was found and no product code changed."]
+record_sha256 = "649dad015fc5207c22d56fe41e83b69c8bda520d4490fbe29b98a0872337d460"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-design/src/decision_eval.rs"
+items = ["fn evaluate_contract_validated", "fn weighted_mean", "fn rank_table"]
+sha256 = "66ba346918092cf55aa68788e98cf3504e09cd332764e81e7d3db7801b11ab72"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-design/src/decision_evaluation.rs"
+items = ["fn execute_source_admitted", "fn execute_on_draws"]
+sha256 = "5d03267f441b51078c4bd180cd4b32dd72a4022c5a7bda3680e33fa53fb3016a"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-design/src/law_demand.rs"
+items = ["fn decide_over_laws", "fn declare_ignorability", "fn outcome_input_admission"]
+sha256 = "2d5b071331782979bd4d1a98fb10450f636c46bcada37491c0d41a7e28ad8c6f"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/declared_law_decision_reference.rs"
+items = ["fn a_finite_declared_law_decides_by_its_exact_weighted_expected_utilities", "fn a_gaussian_law_decides_by_the_closed_form_expected_utilities_of_a_linear_and_a_quadratic_utility", "fn a_correlated_gaussian_law_is_read_jointly_by_a_sum_and_a_product_utility", "fn an_outcome_input_is_admitted_only_by_declaration", "fn assert_gaussian_figures", "fn decide", "const SIGMAS", "const EXACT"]
+sha256 = "bcfc950954dca49b0d004860e5902ca1d568f1faaf2f0354e9e718ed28c4f664"
+
+[[method_review.artifacts]]
+role = "reference"
+path = "assurance/verification/conformance/design/declared_law_decision/reference.py"
+sha256 = "eda1d63e3ebf72f3e1e1d2528cae93d9d797225f76a9c072dd2a1756f0313e3d"
+
+[[method_review.artifacts]]
+role = "environment"
+path = "assurance/verification/conformance/design/declared_law_decision/reference.py.lock"
+sha256 = "87774211723939884a170d86e8670db50824f24dae6ac357b443a107d4915711"
+
+[[method_review.artifacts]]
+role = "fixture"
+path = "assurance/verification/conformance/design/declared_law_decision/expected.json"
+sha256 = "d3b4dbb75d1581cd960a192db85c8444e646242f5a820fea0c248432a4646227"

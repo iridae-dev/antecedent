@@ -1,0 +1,82 @@
+feature_id = "temporal.nowcast"
+implementation_crate = "antecedent-model"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+ { title = "A New Approach to Linear Filtering and Prediction Problems", doi = "10.1115/1.3662552", sections = ["the recursive estimator of a linear dynamic system state from noisy observations"] },
+ { title = "Time Series Analysis by State Space Methods", doi = "10.1093/acprof:oso/9780199641178.001.0001", sections = ["the Kalman filter, the state smoother and the likelihood by prediction error decomposition for the linear Gaussian state-space model, with missing observations skipped"] },
+ { title = "Nowcasting: The real-time informational content of macroeconomic data", doi = "10.1016/j.jmoneco.2008.05.010", sections = ["nowcasting as conditioning a latent-state model on an unbalanced panel with a ragged edge"] },
+ { title = "MAXIMUM LIKELIHOOD ESTIMATION OF FACTOR MODELS ON DATASETS WITH ARBITRARY PATTERN OF MISSING DATA", doi = "10.1002/jae.2306", sections = ["the Kalman filter and smoother with arbitrary patterns of missing observations"] },
+]
+
+implementation_deviations = [
+  "The route fixes every parameter in the declaration: it implements the filter, the smoother and the predictive law of declared targets for a declared linear Gaussian state-space model, and does no estimation (no maximum likelihood, no expectation-maximisation, no factor extraction), unlike Banbura and Modugno 2014 and Giannone, Reichlin and Small 2008, whose procedures estimate parameters.",
+  "A window aggregate of a latent series (sum, mean or end-of-window value) is observed at the last period of its window and carried by accumulator states in the kernel; the verification oracle carries the same aggregate by stacking lagged states, so the two parameterisations of one model are compared, not one code path with itself.",
+  "The predictive law of a declared target is the Gaussian law of its linear read of the state path conditional on every observation, including a partly observed window; the route also publishes the filtered and smoothed means and the log-likelihood.",
+  "When a declaration asks for reconciliation, the nowcast plan also reconciles the predictive draws inside the same plan (the compiled nowcast declaration carries the reconciliation); that step is the minimum-trace projection recorded under propagation_chain.law_reconciliation, and this record covers the filter, smoother and predictive law only.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+  "crates/antecedent/tests/nowcast_kalman_reference.rs (statsmodels 0.14.4 Kalman smoother with stacked lag states, cross-checked against brute-force Gaussian conditioning; hand-derived local level)",
+]
+
+[method_review]
+status = "reviewed_with_limits"
+scope = "The Kalman filter, smoother and joint predictive law of declared targets in crates/antecedent-model/src/statespace and crates/antecedent-io-core/src/nowcast_artifact for a declared linear Gaussian state-space model with missing observations and window aggregates: the filtered and smoothed means, the predictive mean and covariance of the targets, the log-likelihood and the used-observation count, against statsmodels 0.14.4 on the same matrices and against a hand-worked local level. Not the declaration parsing and its refusals, the budget accounting, the artifact bytes, or the reconciliation step."
+assumptions = ["The model is alpha_{t+1} = T alpha_t + c_t + R eps_t and y_t = Z alpha_t + eta_t with diagonal observation variances, alpha_0 ~ N(a0, P0), all declared and fixed.", "A missing observation (NaN) is skipped, not imputed; a window aggregate is observed at its last period.", "The predictive law of a target is its linear read of the state conditional on all observations; it carries the smoothing uncertainty, not parameter uncertainty."]
+historical_exposure = "Historical author exposure cannot be independently established. This review read the product source named in its scope and the statsmodels documentation, and wrote its own reference from the model definition; no upstream implementation or test source was copied."
+redistribution = "The reference script and its frozen output are repository-authored under MIT OR Apache-2.0; statsmodels, numpy, scipy and pandas are used only to produce the frozen values and are not product dependencies. No cited paper is redistributed."
+limitations = "Two declared models (a trend-and-slope model with correlated shocks, a deterministic input and a non-diagonal initial covariance, and a three-series aggregate model) and one hand-worked local level; agreement is to a relative 1e-9, derived from floating-point accumulation over a few dozen recursions. Sources were identified from their DOIs and the implemented procedure; the papers were not re-read in this review, so no chapter or theorem locator is claimed. Nothing here addresses parameter estimation, the calibration of the predictive law, models far from the stable region, or large state dimensions."
+sources = ["https://www.statsmodels.org/v0.14.4/statespace.html", "https://www.statsmodels.org/v0.14.4/generated/statsmodels.tsa.statespace.kalman_smoother.KalmanSmoother.html"]
+findings_resolved = ["Filtered means, smoothed means, the target mean and covariance and the log-likelihood agree with statsmodels and with brute-force Gaussian conditioning on both cases (the two references agree with each other to 2.5e-12), and the hand-worked local level matches to rounding.", "No numerical defect was found and no product code changed."]
+record_sha256 = "7b5738f8b810153984f7aa73d8275015a4ba09dc9c65c3fb46f64fe3d5f8d283"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-model/src/statespace/filter.rs"
+items = ["fn filter"]
+sha256 = "895ea8c940a1c500a2c284a2ec1c72863c55f137aff00f16d3962e7bce976768"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-model/src/statespace/smoother.rs"
+items = ["fn smooth", "fn process_period"]
+sha256 = "89ec16a5094aa1be9dd2f15ab9a8c698d1e476d8f2cdacf3826ed494148dd371"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-model/src/statespace/forecast.rs"
+items = ["fn predictive_law", "fn functional_terms"]
+sha256 = "8d27ccb431db5ff049ce7d767aae99a929879fb6a25ce496d6ea7e9f9910d907"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-io-core/src/nowcast_artifact/compile.rs"
+items = ["fn build_model", "fn build_loading", "fn observed_series_rows", "fn build_observation_operator", "fn build_target_operator"]
+sha256 = "c2dad447ef4fe4f345ff9b98ec38d6346a98236a0487c1defae9cf4749c8087d"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/nowcast_kalman_reference.rs"
+items = ["fn nowcast_kalman_reference_agrees_with_pinned_statsmodels", "fn nowcast_matches_the_hand_derived_local_level_conditioning", "fn declaration_of", "fn local_level", "fn run", "const TOLERANCE"]
+sha256 = "35cb4714ceddfc4a52ae5855a58c0062f5d0bd4b0de69d68ee06f86ab3bbcb20"
+
+[[method_review.artifacts]]
+role = "reference"
+path = "assurance/verification/conformance/state/nowcast_kalman/reference.py"
+sha256 = "967352bdd53f74ffd03471a4c17e802d54f8b9d792dad5ad52345e9e18384d00"
+
+[[method_review.artifacts]]
+role = "environment"
+path = "assurance/verification/conformance/state/nowcast_kalman/reference.py.lock"
+sha256 = "c47f4bc7c4a7fa119375224e1a939e667849c4e3980f08f031e2ed9d4e8c5a6f"
+
+[[method_review.artifacts]]
+role = "fixture"
+path = "assurance/verification/conformance/state/nowcast_kalman/expected.json"
+sha256 = "5111fd464a3f697285b6592de5efceeb53e3d48a5a46884a354693d7ef3ad50e"

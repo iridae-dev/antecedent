@@ -2894,6 +2894,34 @@ basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/declared_law_decision_reference.rs"
+evidence_assertion = "a_correlated_gaussian_law_is_read_jointly_by_a_sum_and_a_product_utility"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/design/declared_law_decision"]
+why = "Two correlated Gaussian outcomes of one regime, `(Y, W) ~ N((1, 2), [[1, 0.5], [0.5, 2]])`, read jointly by a sum and a product utility.  `U_A = Y + W`: `E = 1 + 2 = 3`, `Var = 1 + 2 + 2 * 0.5 = 4`. `U_B = Y W`: `E = mu_y mu_w + cov = 2 + 0.5 = 2.5`; by Isserlis' theorem `Var = mu_y^2 s_w^2 + mu_w^2 s_y^2 + 2 mu_y mu_w cov + s_y^2 s_w^2 + cov^2 = 2 + 4 + 2 + 2 + 0.25 = 10.25`. The Bayes action is `A` (3 against 2.5). The dependence between the columns enters both: it adds `2 cov` to the first variance and `cov` to the mean of the second, so a law read by independent marginals would give `E[U_B] = 2`. Conditional on `Y = y`, `W` is Gaussian, and `U_A - U_B = y + (1 - y) W` is Gaussian with a closed-form positive part, which the reference integrates over `Y` for `E[max]`."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/declared_law_decision_reference.rs"
+evidence_assertion = "a_finite_declared_law_decides_by_its_exact_weighted_expected_utilities"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/design/declared_law_decision"]
+why = "A stored finite law, worked by hand.  Four paired rows `(y0, y1)` = `(1, 0)`, `(2, 3)`, `(4, 1)`, `(0, 5)` with weights `0.1, 0.2, 0.3, 0.4` (they sum to one). Action `A` has utility `y0` (outcome under `do(a=0)`), action `B` has utility `y1` (outcome under `do(a=1)`).  * `E[U_A] = 0.1 * 1 + 0.2 * 2 + 0.3 * 4 + 0.4 * 0 = 0.1 + 0.4 + 1.2 = 1.7`. * `E[U_B] = 0.2 * 3 + 0.3 * 1 + 0.4 * 5 = 0.6 + 0.3 + 2.0 = 2.9`. The Bayes action is `B`. * The best utility per row is `max(y0, y1) = 1, 3, 4, 5`, so `E[max] = 0.1 + 0.6 + 1.2 + 2.0 = 3.9` and `EVPI = 3.9 - 2.9 = 1.0`. * Regret against the best per row: `A`: `0, 1, 0, 5`, so the expected regret is `0.2 * 1 + 0.4 * 5 = 2.2` and the largest is 5; `B`: `1, 0, 3, 0`, so the expected regret is `0.1 + 0.9 = 1.0` (which is the `EVPI`: the regret of the Bayes action is the value of perfect information) and the largest is 3. * Kish effective size of the weights: `1 / (0.01 + 0.04 + 0.09 + 0.16) = 1 / 0.3`."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/declared_law_decision_reference.rs"
+evidence_assertion = "a_gaussian_law_decides_by_the_closed_form_expected_utilities_of_a_linear_and_a_quadratic_utility"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/design/declared_law_decision"]
+why = "Two independent Gaussian outcomes, `Y0 ~ N(1, 1)` and `Y1 ~ N(0, 4)`, with a linear and a quadratic utility.  `U_A = 3 Y0 - 1`: `E = 3 * 1 - 1 = 2`, `Var = 9 * 1 = 9`. `U_B = 5 - 0.5 Y1^2`: `E[Y1^2] = Var Y1 = 4`, so `E = 5 - 2 = 3`; `Var(Y1^2) = 2 * 4^2 = 32` for a centred Gaussian, so `Var U_B = 0.25 * 32 = 8`. The Bayes action is `B` (3 against 2). `E[max(U_A, U_B)]` is not closed form; conditional on `Y1 = y`, `U_A - U_B` is Gaussian with mean `2 - (5 - 0.5 y^2)` and standard deviation 3, whose positive part has the closed-form mean `m Phi(m / s) + s phi(m / s)`; the reference integrates that over `Y1`."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/declared_law_decision_reference.rs"
+evidence_assertion = "an_outcome_input_is_admitted_only_by_declaration"
+basis = ["declares"]
+fixtures = []
+why = "The route's rule for admitting an outcome input, as stated.  An observational law of the outcome does not answer an action that reads the outcome under an intervention: the decision is refused with the premise it lacks (an interventional reading, found observational) and the assumption that would supply it (ignorability given the conditioning set). After that assumption is declared the same law is admitted, the decision is made over it, and the assumption and the positivity it needs are listed with the result. A law of a parameter (a posterior) is refused outright, since it is not a law of the outcome. The expected utilities of the admitted law are the closed forms: `Y1 ~ N(2, 1)` with utility `y^2` has `E = 2^2 + 1 = 5` and `Y0 ~ N(0, 1)` has `E = 1`."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/dependent_policy_exact.rs"
 evidence_assertion = "policy_values_equal_the_known_linear_response_and_the_enumerated_expectation"
 basis = ["declares", "returns"]
@@ -4563,6 +4591,20 @@ fixtures = []
 why = "A Gaussian variance change rejects the restricted fallback and does not release a pathway split or a baseline-anchored forecast. This source assertion is unearned."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/law_reconciliation_reference.rs"
+evidence_assertion = "law_reconciliation_agrees_with_pinned_hierarchicalforecast"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/composition/law_reconciliation"]
+why = "The reconciled draws and the bottom block equal the pinned package's and the formula's projection; they are coherent; their sample covariance is `P Sigma P'`; a coherent base law is a fixed point."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/law_reconciliation_reference.rs"
+evidence_assertion = "law_reconciliation_matches_the_hand_derived_two_level_example"
+basis = ["declares"]
+fixtures = []
+why = "A two-level example worked by hand: `total = a + b`.  `S = [[1, 1], [1, 0], [0, 1]]` over the bottom series `a`, `b`, with rows `(total, a, b)`. The two base draws are `(10, 3, 4)` and `(7, 5, 4)`; their incoherence `e = total - a - b` is 3 and -2.  *Identity covariance.* `S'S = [[2, 1], [1, 2]]` with determinant 3 and inverse `[[2, -1], [-1, 2]] / 3`. For the first draw `S'y = (total + a, total + b) = (13, 14)`, so `b = ((26 - 14) / 3, (-13 + 28) / 3) = (4, 5)` and the reconciled draw is `(9, 4, 5)`. In general `total' = total - e / 3`, `a' = a + e / 3`, `b' = b + e / 3`: the second draw, `e = -2`, gives `(7 + 2/3, 5 - 2/3, 4 - 2/3) = (23/3, 13/3, 10/3)`, and `13/3 + 10/3 = 23/3`.  *Declared diagonal `W = diag(2, 1, 1)`.* `W^-1 = diag(1/2, 1, 1)`, `S' W^-1 S = [[3/2, 1/2], [1/2, 3/2]]` with determinant 2 and inverse `[[3/2, -1/2], [-1/2, 3/2]] / 2`. For the first draw `S' W^-1 y = (total / 2 + a, total / 2 + b) = (8, 9)`, so `b = ((12 - 4.5) / 2, (-4 + 13.5) / 2) = (3.75, 4.75)` and the reconciled draw is `(8.5, 3.75, 4.75)`. The incoherence is shared in proportion to `W`: `total' = total - (2 / 4) e`, `a' = a + (1 / 4) e`, `b' = b + (1 / 4) e`. The second draw gives `(7 + 1, 5 - 0.5, 4 - 0.5) = (8, 4.5, 3.5)`.  The covariance of the reconciled draws is `P Sigma P'` with `P = S G`: every reconciled draw is `P y`, so the sample covariance of the two reconciled draws equals `P` applied to the sample covariance of the two base draws. With the identity covariance `P y = y - (e / 3) (1, -1, -1)`, so the reconciled draws `(9, 4, 5)` and `(23/3, 13/3, 10/3)` differ by `(4/3, -1/3, 5/3)`, and the sample covariance with two draws (denominator 1) is the outer product of that difference divided by two: its `(0, 0)` entry is `(16/9) / 2 = 8/9`."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/learned_continuous_lifecycle.rs"
 evidence_assertion = "a_learned_continuous_artifact_is_refused_by_other_trial_consumers"
 basis = ["returns"]
@@ -5950,6 +5992,20 @@ evidence_assertion = "the_pilot_fit_of_an_exact_law_is_the_latent_sum"
 basis = ["declares", "returns"]
 fixtures = []
 why = "The pilot fitted to the exact observational law of a binary SCM with a latent confounder of `x2` and `x4` (counts `law x 10^6`) returns that law cell for cell, the root margin `0.6`, and model and plug-in contrasts equal to the latent sum `E[x4 | do(x2 = 1)] - E[x4 | do(x2 = 0)]` written out over `x3` and the latent."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/nowcast_kalman_reference.rs"
+evidence_assertion = "nowcast_kalman_reference_agrees_with_pinned_statsmodels"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/state/nowcast_kalman"]
+why = "The route publishes the filtered and smoothed state means, the joint predictive law of the targets and the log-likelihood that statsmodels' Kalman smoother computes for the same declared model and data.  Case one is a trend-and-slope model with correlated state shocks, a deterministic input, a non-diagonal initial covariance, a quarterly sum and a monthly indicator, a missing value inside the sample and a ragged edge, with targets that are a sum over a window nobody has observed yet, a last value, a mean over six months half observed and a weighted combination. Case two has a quarterly mean and a quarterly sum with a window that runs past the clock and a wholly missing quarter."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/nowcast_kalman_reference.rs"
+evidence_assertion = "nowcast_matches_the_hand_derived_local_level_conditioning"
+basis = ["declares"]
+fixtures = []
+why = "A local level, worked by hand.  Model: `x_0 ~ N(0, 1)`, `x_{t+1} = x_t + e_t` with `Var e_t = 1`, three periods. Then `Cov(x_s, x_t) = Var(x_{min(s, t)}) = min(s, t) + 1`, that is  ```text [1 1 1] [1 2 2] [1 2 3] ```  The indicator is `y_t = x_t + n_t` with `Var n_t = 1`, observed at `t = 0, 1` with values 1 and 2. Then `Cov(y) = [[1, 1], [1, 2]] + I = [[2, 1], [1, 3]]`, with determinant 5 and inverse `[[3, -1], [-1, 2]] / 5`.  The quarterly target is `S = x_0 + x_1 + x_2`, so `Var S` is the sum of the nine entries, 14, and `Cov(S, x_0) = 3`, `Cov(S, x_1) = 5`, `Cov(S, x_2) = 6`. The covariances with the observations are `Cov(S, y) = (3, 5)` and `Cov(x_2, y) = (1, 2)`.  * Weights of `S`: `(3, 5) [[3, -1], [-1, 2]] / 5 = ((9 - 5) / 5, (-3 + 10) / 5) = (0.8, 1.4)`. Mean `0.8 * 1 + 1.4 * 2 = 3.6`. Variance `14 - (0.8 * 3 + 1.4 * 5) = 14 - 9.4 = 4.6`. * Weights of `x_2`: `(1, 2) [[3, -1], [-1, 2]] / 5 = (0.2, 0.6)`. Mean `0.2 + 1.2 = 1.4`. Variance `3 - (0.2 * 1 + 0.6 * 2) = 3 - 1.4 = 1.6`. * `Cov(S, x_2 | y) = 6 - (0.8 * 1 + 1.4 * 2) = 6 - 3.6 = 2.4`. * Filtered means: at `t = 0`, `Cov(x_0, y_0) / Var y_0 * 1 = 0.5`; at `t = 1` the weights of `x_1` on `(y_0, y_1)` are `(1, 2) inv = (0.2, 0.6)`, so 1.4; at `t = 2` nothing new is observed, so the filtered mean is the prediction `E[x_2 | y_0, y_1] = 1.4`. * Smoothed means: `Cov(x_0, y) = (1, 1)`, weights `(3 - 1, -1 + 2) / 5 = (0.4, 0.2)`, mean `0.4 + 0.4 = 0.8`; `x_1` and `x_2` are 1.4 as above. * Log-likelihood of `y ~ N(0, [[2, 1], [1, 3]])`: the quadratic form is `(3 * 1 - 2 * 1 * 2 + 2 * 4) / 5 = 7 / 5 = 1.4`, so `-0.5 (2 ln(2 pi) + ln 5 + 1.4) = -ln(2 pi) - 0.5 ln 5 - 0.7`."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/observation_query_facade.rs"

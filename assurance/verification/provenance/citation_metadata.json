@@ -65,6 +65,19 @@
     "url": "https://api.crossref.org/works/10.1002/9781118619179",
     "year": 1989
   },
+  "10.1002/jae.2306": {
+    "authors": [
+      "Marta Ba\u0144bura",
+      "Michele Modugno"
+    ],
+    "doi": "10.1002/jae.2306",
+    "response_sha256": "eb2fe0d7199ff3963341a91e2342316a5afd6d37ea546eafaa40021baf3cb63f",
+    "titles": [
+      "MAXIMUM LIKELIHOOD ESTIMATION OF FACTOR MODELS ON DATASETS WITH ARBITRARY PATTERN OF MISSING DATA"
+    ],
+    "url": "https://api.crossref.org/works/10.1002/jae.2306",
+    "year": 2012
+  },
   "10.1002/net.3230200503": {
     "authors": [
       "S. L. Lauritzen",
@@ -189,6 +202,18 @@
     ],
     "url": "https://api.crossref.org/works/10.1002/sim.8426",
     "year": 2020
+  },
+  "10.1007/978-1-4757-4286-2": {
+    "authors": [
+      "James O. Berger"
+    ],
+    "doi": "10.1007/978-1-4757-4286-2",
+    "response_sha256": "203b388b4f63fb7d961e4a6a473311d677e5a72f309f0d73bdcca6b7100b127f",
+    "titles": [
+      "Statistical Decision Theory and Bayesian Analysis"
+    ],
+    "url": "https://api.crossref.org/works/10.1007/978-1-4757-4286-2",
+    "year": 1985
   },
   "10.1007/978-1-4899-3242-6": {
     "authors": [
@@ -410,6 +435,21 @@
     "url": "https://api.crossref.org/works/10.1016/j.cor.2008.04.004",
     "year": 2009
   },
+  "10.1016/j.csda.2011.03.006": {
+    "authors": [
+      "Rob J. Hyndman",
+      "Roman A. Ahmed",
+      "George Athanasopoulos",
+      "Han Lin Shang"
+    ],
+    "doi": "10.1016/j.csda.2011.03.006",
+    "response_sha256": "3c867ec0df450e2b4d771352892a7a6b7f0d181044d21039dd7f99ec9c4df65d",
+    "titles": [
+      "Optimal combination forecasts for hierarchical time series"
+    ],
+    "url": "https://api.crossref.org/works/10.1016/j.csda.2011.03.006",
+    "year": 2011
+  },
   "10.1016/j.ejor.2007.08.013": {
     "authors": [
       "Salvatore Greco",
@@ -423,6 +463,36 @@
     ],
     "url": "https://api.crossref.org/works/10.1016/j.ejor.2007.08.013",
     "year": 2008
+  },
+  "10.1016/j.ejor.2022.07.040": {
+    "authors": [
+      "Anastasios Panagiotelis",
+      "Puwasala Gamakumara",
+      "George Athanasopoulos",
+      "Rob J. Hyndman"
+    ],
+    "doi": "10.1016/j.ejor.2022.07.040",
+    "response_sha256": "e75e2681055255bc78ba550acbbf0a85f533eac016ac0493e56eaab7c6f3d0b3",
+    "titles": [
+      "Probabilistic forecast reconciliation: Properties, evaluation and score optimisation"
+    ],
+    "url": "https://api.crossref.org/works/10.1016/j.ejor.2022.07.040",
+    "year": 2023
+  },
+  "10.1016/j.ijforecast.2020.06.004": {
+    "authors": [
+      "Anastasios Panagiotelis",
+      "George Athanasopoulos",
+      "Puwasala Gamakumara",
+      "Rob J. Hyndman"
+    ],
+    "doi": "10.1016/j.ijforecast.2020.06.004",
+    "response_sha256": "eeb3a29fbbf3b716df6735dea61ec176e0b90404c1cd3aa3f0fd1eab04d27aad",
+    "titles": [
+      "Forecast reconciliation: A geometric view with new insights on bias correction"
+    ],
+    "url": "https://api.crossref.org/works/10.1016/j.ijforecast.2020.06.004",
+    "year": 2021
   },
   "10.1016/j.jeconom.2007.05.001": {
     "authors": [
@@ -514,6 +584,20 @@
     ],
     "url": "https://api.crossref.org/works/10.1016/j.jeconom.2022.02.006",
     "year": 2023
+  },
+  "10.1016/j.jmoneco.2008.05.010": {
+    "authors": [
+      "Domenico Giannone",
+      "Lucrezia Reichlin",
+      "David Small"
+    ],
+    "doi": "10.1016/j.jmoneco.2008.05.010",
+    "response_sha256": "14321258a83271ea2ea37e3faf39673c1e7679fbed5f261cf4c9c7b0897f7b4c",
+    "titles": [
+      "Nowcasting: The real-time informational content of macroeconomic data"
+    ],
+    "url": "https://api.crossref.org/works/10.1016/j.jmoneco.2008.05.010",
+    "year": 2008
   },
   "10.1016/s0004-3702(98)00023-x": {
     "authors": [
@@ -1046,6 +1130,20 @@
     "url": "https://api.crossref.org/works/10.1080/01621459.2017.1319839",
     "year": 2018
   },
+  "10.1080/01621459.2018.1448825": {
+    "authors": [
+      "Shanika L. Wickramasuriya",
+      "George Athanasopoulos",
+      "Rob J. Hyndman"
+    ],
+    "doi": "10.1080/01621459.2018.1448825",
+    "response_sha256": "784a59887495609f55c6bbb1e6cbd606643251b5e678afd78acb90a7e45900a1",
+    "titles": [
+      "Optimal Forecast Reconciliation for Hierarchical and Grouped Time Series Through Trace Minimization"
+    ],
+    "url": "https://api.crossref.org/works/10.1080/01621459.2018.1448825",
+    "year": 2018
+  },
   "10.1080/01621459.2021.1920957": {
     "authors": [
       "Victor Chernozhukov",
@@ -1166,6 +1264,19 @@
     ],
     "url": "https://api.crossref.org/works/10.1090/s0025-5718-1969-0247736-4",
     "year": 1969
+  },
+  "10.1093/acprof:oso/9780199641178.001.0001": {
+    "authors": [
+      "James Durbin",
+      "Siem Jan Koopman"
+    ],
+    "doi": "10.1093/acprof:oso/9780199641178.001.0001",
+    "response_sha256": "82abc24a57f4d2ea3e247987e3f30bb4dab6fce2e15e01ccf06fde170123cfe7",
+    "titles": [
+      "Time Series Analysis by State Space Methods"
+    ],
+    "url": "https://api.crossref.org/works/10.1093/acprof%3Aoso/9780199641178.001.0001",
+    "year": 2012
   },
   "10.1093/aje/kwq439": {
     "authors": [
@@ -3182,6 +3293,19 @@
     ],
     "url": "https://api.crossref.org/works/10.21314/jor.2000.038",
     "year": 2000
+  },
+  "10.2202/1544-6115.1175": {
+    "authors": [
+      "Juliane Sch\u00e4fer",
+      "Korbinian Strimmer"
+    ],
+    "doi": "10.2202/1544-6115.1175",
+    "response_sha256": "c4db236916f51fcaf599f57d87827eb85727b14951851a7d50880d7c8ffd2c47",
+    "titles": [
+      "A Shrinkage Approach to Large-Scale Covariance Matrix Estimation and Implications for Functional Genomics"
+    ],
+    "url": "https://api.crossref.org/works/10.2202/1544-6115.1175",
+    "year": 2005
   },
   "10.2307/1402588": {
     "authors": [

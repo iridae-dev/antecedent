@@ -1,0 +1,65 @@
+feature_id = "propagation_chain.law_reconciliation"
+implementation_crate = "antecedent-model"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+ { title = "Optimal combination forecasts for hierarchical time series", doi = "10.1016/j.csda.2011.03.006", sections = ["the projection of base forecasts onto the coherent subspace by least squares on the summing matrix"] },
+ { title = "Optimal Forecast Reconciliation for Hierarchical and Grouped Time Series Through Trace Minimization", doi = "10.1080/01621459.2018.1448825", sections = ["the minimum-trace reconciliation S (S' W^-1 S)^-1 S' W^-1 and its covariance estimators"] },
+ { title = "Forecast reconciliation: A geometric view with new insights on bias correction", doi = "10.1016/j.ijforecast.2020.06.004", sections = ["reconciliation as a projection onto the coherent subspace"] },
+ { title = "Probabilistic forecast reconciliation: Properties, evaluation and score optimisation", doi = "10.1016/j.ejor.2022.07.040", sections = ["reconciling a sample from an incoherent predictive distribution by applying the projection to each draw"] },
+ { title = "A Shrinkage Approach to Large-Scale Covariance Matrix Estimation and Implications for Functional Genomics", doi = "10.2202/1544-6115.1175", sections = ["shrinkage of the sample correlation matrix toward the identity with a data-driven intensity"] },
+]
+
+implementation_deviations = [
+  "Implements the projection for retained draws only: every draw is mapped by the same matrix P = S G, so the reconciled law is the image of the base law under a linear map. No analytic reconciliation of a Gaussian law, no non-negativity constraint and no bottom-up or top-down variant is implemented.",
+  "The error-covariance estimators are the identity (ordinary least squares), a declared diagonal (weighted least squares) and the Schafer and Strimmer shrinkage of the sample correlation matrix toward the identity with the variances kept on the diagonal; a full supplied covariance is not offered.",
+  "The shrinkage intensity is estimated from a supplied sample of base-forecast errors and clipped to the unit interval; the verification package's own shrinkage differs from the formula by a ridge of 2e-8, which the shrinkage comparison tolerates.",
+  "Coherence of the output is checked and refused beyond a bound derived from the number of rows and the conditioning of the projection, not asserted.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+  "crates/antecedent/tests/law_reconciliation_reference.rs (hierarchicalforecast 1.5.3 MinTrace, the same formula in NumPy, and a hand-worked two-level example)",
+]
+
+[method_review]
+status = "reviewed_with_limits"
+scope = "reconcile and the shrinkage error covariance in crates/antecedent-model/src/reconcile.rs for stored draws: the reconciled and bottom draws, the projection, the coherence of the output, the sample covariance P Sigma P' of the reconciled draws, the fixed point for coherent input, and the recorded estimator and shrinkage intensity, under the identity, declared diagonal and shrinkage estimators. Not the declaration of the law, the plan lowering, the refusals, or the work and memory accounting."
+assumptions = ["The summing matrix S is declared and has full column rank; the reconciled draws are S G y with G = (S' W^-1 S)^-1 S' W^-1 for the declared or estimated W.", "W is the identity, a declared diagonal, or the Schafer and Strimmer shrinkage estimate of the supplied base-forecast error sample; a singular W is refused.", "Reconciliation is applied draw by draw, so the dependence of the draws on one another is preserved."]
+historical_exposure = "Historical author exposure cannot be independently established. This review read the product source named in its scope and the package documentation, and wrote its own reference from the projection formula; no upstream implementation or test source was copied."
+redistribution = "The reference script and its frozen output are repository-authored under MIT OR Apache-2.0; hierarchicalforecast is used only to produce the frozen values and is not a product dependency. No cited paper is redistributed."
+limitations = "Two hierarchies (a total of two series; three bottom series with a total, a pair sum and a weighted row) and four estimators with 24 and 30 draws; agreement is to a relative 1e-9 for the identity and diagonal estimators and 1e-6 for shrinkage (the package ridge). Sources were identified from their DOIs and the implemented procedure; the papers were not re-read in this review, so no theorem locator is claimed. Nothing here addresses very large hierarchies, ill-conditioned summing matrices, or the quality of the reconciled forecasts."
+sources = ["https://nixtlaverse.nixtla.io/hierarchicalforecast/"]
+findings_resolved = ["Reconciled draws, bottom draws and the projection agree with hierarchicalforecast 1.5.3 and with the formula to 1.6e-14 for the identity and diagonal estimators; the shrinkage output agrees to the package's 2e-8 ridge and its intensity matches the published formula.", "No numerical defect was found and no product code changed."]
+record_sha256 = "7c684cda341abf8cdbcb9928db2b4770f3d02713f17f6feeaa34a85270f10e6a"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-model/src/reconcile.rs"
+items = ["fn reconcile", "fn shrinkage_error_covariance", "fn check_coherence", "fn check_projection", "fn projection_tolerance"]
+sha256 = "6b7a211eb5dad68f680cc2417a65f305da9ce82cfb6c9941772983b4876fa0ba"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/law_reconciliation_reference.rs"
+items = ["fn law_reconciliation_agrees_with_pinned_hierarchicalforecast", "fn law_reconciliation_matches_the_hand_derived_two_level_example", "fn reconcile", "fn plan_of", "fn covariance_of", "fn assert_coherent", "const TOLERANCE", "const PACKAGE_RIDGE_TOLERANCE"]
+sha256 = "1ecbdaeb20d0d8235be862bb2b949a56f9d5024394a71b847dc0fc1e3dc6f56d"
+
+[[method_review.artifacts]]
+role = "reference"
+path = "assurance/verification/conformance/composition/law_reconciliation/reference.py"
+sha256 = "7f96613f9cef6efa416e1624828d9eea711842c1be1d7f2a29984ab570ace790"
+
+[[method_review.artifacts]]
+role = "environment"
+path = "assurance/verification/conformance/composition/law_reconciliation/reference.py.lock"
+sha256 = "799c13f38bb96314f7f9d44d503bbbe422b336bcc31ad8d18492b7a1f8e8f2c9"
+
+[[method_review.artifacts]]
+role = "fixture"
+path = "assurance/verification/conformance/composition/law_reconciliation/expected.json"
+sha256 = "2e2668b864d8f61b55e08cd356e1db4a87ed01504da77fc190323bd28feb3a23"

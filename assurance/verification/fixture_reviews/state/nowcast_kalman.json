@@ -1,0 +1,38 @@
+{
+  "scope": "Two declared linear-Gaussian state-space cases with latent window aggregates (sum, mean, end-of-window), missing observations, a ragged edge, correlated state shocks, a deterministic input and a non-diagonal initial covariance. The route's filtered means, smoothed means, joint predictive mean and covariance of the declared targets, log-likelihood and used-observation count are compared with statsmodels' Kalman smoother on the same declared matrices (state stacked with its lags) at a derived relative tolerance of 1e-9.",
+  "independence_basis": "The generator builds the model in statsmodels.tsa.statespace.KalmanSmoother with supplied matrices and NaN for missing observations, and separately conditions the whole latent path by brute-force Gaussian linear algebra; it refuses to write unless the two agree to 1e-9. It imports no Antecedent code and calls no nowcast routine. The executing assertion builds the declaration from the stored JSON and runs the public prepare and execute path.",
+  "historical_exposure": "Authored for this fixture from the model definition and the statsmodels documentation; no product implementation output was consulted to derive the values.",
+  "redistribution": "Repository-authored MIT OR Apache-2.0 generator and hand-constructed declarations; statsmodels, numpy, scipy and pandas are used only to produce the stored values and are not product dependencies.",
+  "limitations": "Two small models (three and two latent states or fewer) with fixed declared parameters; no estimation, no non-Gaussian or time-varying design beyond the deterministic input. Agreement is to floating-point accumulation at the stated tolerance, and says nothing about forecast calibration.",
+  "sources": [],
+  "artifacts": [
+    {
+      "role": "generator",
+      "path": "assurance/verification/conformance/state/nowcast_kalman/reference.py",
+      "sha256": "967352bdd53f74ffd03471a4c17e802d54f8b9d792dad5ad52345e9e18384d00"
+    },
+    {
+      "role": "environment_lock",
+      "path": "assurance/verification/conformance/state/nowcast_kalman/reference.py.lock",
+      "sha256": "c47f4bc7c4a7fa119375224e1a939e667849c4e3980f08f031e2ed9d4e8c5a6f"
+    },
+    {
+      "role": "assertion_source",
+      "path": "crates/antecedent/tests/nowcast_kalman_reference.rs",
+      "items": [
+        "fn context",
+        "fn close",
+        "fn reals",
+        "fn rows",
+        "fn window_kind",
+        "fn count",
+        "fn declaration_of",
+        "fn run",
+        "fn nowcast_kalman_reference_agrees_with_pinned_statsmodels",
+        "const TOLERANCE"
+      ],
+      "sha256": "b368660f3a016929c5965e3278517c82541daa37b41957438d5ac385ccd222c8"
+    }
+  ],
+  "fixture_payload_sha256": "5111fd464a3f697285b6592de5efceeb53e3d48a5a46884a354693d7ef3ad50e"
+}

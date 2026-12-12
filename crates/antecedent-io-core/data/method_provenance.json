@@ -1268,6 +1268,9 @@
   "propagation_chain.decision_structural_policy": [
    "propagation_chain.decision_structural_policy"
   ],
+  "propagation_chain.declared_law_decision": [
+   "propagation_chain.declared_law_decision"
+  ],
   "propagation_chain.evidence_ledger_dependence_range": [
    "propagation_chain.evidence_ledger_dependence_range"
   ],
@@ -1399,6 +1402,9 @@
   ],
   "propagation_chain.joint_transport_predictive_node_decision_bundle_recomputation": [
    "propagation_chain.joint_transport_predictive_node_decision_bundle_recomputation"
+  ],
+  "propagation_chain.law_reconciliation": [
+   "propagation_chain.law_reconciliation"
   ],
   "propagation_chain.ledger_pooled_decision_bundle_recomputation": [
    "propagation_chain.ledger_pooled_decision_bundle_recomputation"
@@ -2151,6 +2157,9 @@
   ],
   "temporal.new_period_refresh_bayesian": [
    "temporal.new_period_refresh_bayesian"
+  ],
+  "temporal.nowcast": [
+   "temporal.nowcast"
   ],
   "temporal.sampled_temporal_path_transport": [
    "temporal.temporal_path_transport"
@@ -14815,6 +14824,52 @@
   },
   {
    "deviations": [
+    "The criterion implemented here is posterior expected utility over a declared law of the outcome; the other decision criteria of the contract are covered by their own records.",
+    "A stored-draws law gives exact weighted means; an exact Gaussian law is sampled, so its expected utilities, regrets and expected value of perfect information are Monte Carlo estimates whose error is not published with the result.",
+    "Admitting a law as the answer to an action's outcome input by its declaration (an interventional reading of the outcome under the action's regime, with an observational law admitted only once ignorability is declared, and a parameter posterior refused) is this project's rule, not a cited result; the citations above cover only the expected-utility, regret and perfect-information arithmetic.",
+    "Expected regret and largest regret are taken against the best admissible action draw by draw, which requires the columns of the action inputs to be rows of one aligned law."
+   ],
+   "digest": "649dad015fc5207c22d56fe41e83b69c8bda520d4490fbe29b98a0872337d460",
+   "id": "propagation_chain.declared_law_decision",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: constraints, other criteria, mean-source decisions, the program lowering, or the artifact carriage of laws"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "James O. Berger"
+     ],
+     "doi": "10.1007/978-1-4757-4286-2",
+     "doi_verified": true,
+     "sections": [
+      "choice of the action that maximises expected utility under the posterior or predictive law, and the expected value of perfect information"
+     ],
+     "title": "Statistical Decision Theory and Bayesian Analysis",
+     "year": 1985
+    },
+    {
+     "sections": [
+      "expected utility as the representation of preferences over lotteries"
+     ],
+     "title": "Theory of Games and Economic Behavior"
+    },
+    {
+     "sections": [
+      "the choice of the act that maximises expected utility, and regret"
+     ],
+     "title": "The Foundations of Statistics"
+    },
+    {
+     "sections": [
+      "the expected value of perfect information as the difference between the expected value under perfect information and the best expected value"
+     ],
+     "title": "Applied Statistical Decision Theory"
+    }
+   ]
+  },
+  {
+   "deviations": [
     "Only one common pairwise correlation (equicorrelation) is ranged over; arbitrary correlation matrices, per-pair intervals and a general positive semidefinite completion are not implemented.",
     "The mean's monotonicity and the variance's stationarity quadratic are derived in-repo and checked against a brute-force grid, not taken from a paper.",
     "The envelope is an assumption range; it is never presented as a confidence or credible interval."
@@ -15787,6 +15842,94 @@
    "review": "none",
    "scope_limits": [],
    "sources": []
+  },
+  {
+   "deviations": [
+    "Implements the projection for retained draws only: every draw is mapped by the same matrix P = S G, so the reconciled law is the image of the base law under a linear map. No analytic reconciliation of a Gaussian law, no non-negativity constraint and no bottom-up or top-down variant is implemented.",
+    "The error-covariance estimators are the identity (ordinary least squares), a declared diagonal (weighted least squares) and the Schafer and Strimmer shrinkage of the sample correlation matrix toward the identity with the variances kept on the diagonal; a full supplied covariance is not offered.",
+    "The shrinkage intensity is estimated from a supplied sample of base-forecast errors and clipped to the unit interval; the verification package's own shrinkage differs from the formula by a ridge of 2e-8, which the shrinkage comparison tolerates.",
+    "Coherence of the output is checked and refused beyond a bound derived from the number of rows and the conditioning of the projection, not asserted."
+   ],
+   "digest": "7c684cda341abf8cdbcb9928db2b4770f3d02713f17f6feeaa34a85270f10e6a",
+   "id": "propagation_chain.law_reconciliation",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the declaration of the law, the plan lowering, the refusals, or the work and memory accounting"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Rob J. Hyndman",
+      "Roman A. Ahmed",
+      "George Athanasopoulos",
+      "Han Lin Shang"
+     ],
+     "doi": "10.1016/j.csda.2011.03.006",
+     "doi_verified": true,
+     "sections": [
+      "the projection of base forecasts onto the coherent subspace by least squares on the summing matrix"
+     ],
+     "title": "Optimal combination forecasts for hierarchical time series",
+     "year": 2011
+    },
+    {
+     "authors": [
+      "Shanika L. Wickramasuriya",
+      "George Athanasopoulos",
+      "Rob J. Hyndman"
+     ],
+     "doi": "10.1080/01621459.2018.1448825",
+     "doi_verified": true,
+     "sections": [
+      "the minimum-trace reconciliation S (S' W^-1 S)^-1 S' W^-1 and its covariance estimators"
+     ],
+     "title": "Optimal Forecast Reconciliation for Hierarchical and Grouped Time Series Through Trace Minimization",
+     "year": 2018
+    },
+    {
+     "authors": [
+      "Anastasios Panagiotelis",
+      "George Athanasopoulos",
+      "Puwasala Gamakumara",
+      "Rob J. Hyndman"
+     ],
+     "doi": "10.1016/j.ijforecast.2020.06.004",
+     "doi_verified": true,
+     "sections": [
+      "reconciliation as a projection onto the coherent subspace"
+     ],
+     "title": "Forecast reconciliation: A geometric view with new insights on bias correction",
+     "year": 2021
+    },
+    {
+     "authors": [
+      "Anastasios Panagiotelis",
+      "Puwasala Gamakumara",
+      "George Athanasopoulos",
+      "Rob J. Hyndman"
+     ],
+     "doi": "10.1016/j.ejor.2022.07.040",
+     "doi_verified": true,
+     "sections": [
+      "reconciling a sample from an incoherent predictive distribution by applying the projection to each draw"
+     ],
+     "title": "Probabilistic forecast reconciliation: Properties, evaluation and score optimisation",
+     "year": 2023
+    },
+    {
+     "authors": [
+      "Juliane Schäfer",
+      "Korbinian Strimmer"
+     ],
+     "doi": "10.2202/1544-6115.1175",
+     "doi_verified": true,
+     "sections": [
+      "shrinkage of the sample correlation matrix toward the identity with a data-driven intensity"
+     ],
+     "title": "A Shrinkage Approach to Large-Scale Covariance Matrix Estimation and Implications for Functional Genomics",
+     "year": 2005
+    }
+   ]
   },
   {
    "covered_by": [
@@ -20931,6 +21074,74 @@
   },
   {
    "deviations": [
+    "The route fixes every parameter in the declaration: it implements the filter, the smoother and the predictive law of declared targets for a declared linear Gaussian state-space model, and does no estimation (no maximum likelihood, no expectation-maximisation, no factor extraction), unlike Banbura and Modugno 2014 and Giannone, Reichlin and Small 2008, whose procedures estimate parameters.",
+    "A window aggregate of a latent series (sum, mean or end-of-window value) is observed at the last period of its window and carried by accumulator states in the kernel; the verification oracle carries the same aggregate by stacking lagged states, so the two parameterisations of one model are compared, not one code path with itself.",
+    "The predictive law of a declared target is the Gaussian law of its linear read of the state path conditional on every observation, including a partly observed window; the route also publishes the filtered and smoothed means and the log-likelihood.",
+    "When a declaration asks for reconciliation, the nowcast plan also reconciles the predictive draws inside the same plan (the compiled nowcast declaration carries the reconciliation); that step is the minimum-trace projection recorded under propagation_chain.law_reconciliation, and this record covers the filter, smoother and predictive law only."
+   ],
+   "digest": "7b5738f8b810153984f7aa73d8275015a4ba09dc9c65c3fb46f64fe3d5f8d283",
+   "id": "temporal.nowcast",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the declaration parsing and its refusals, the budget accounting, the artifact bytes, or the reconciliation step"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "R. E. Kalman"
+     ],
+     "doi": "10.1115/1.3662552",
+     "doi_verified": true,
+     "sections": [
+      "the recursive estimator of a linear dynamic system state from noisy observations"
+     ],
+     "title": "A New Approach to Linear Filtering and Prediction Problems",
+     "year": 1960
+    },
+    {
+     "authors": [
+      "James Durbin",
+      "Siem Jan Koopman"
+     ],
+     "doi": "10.1093/acprof:oso/9780199641178.001.0001",
+     "doi_verified": true,
+     "sections": [
+      "the Kalman filter, the state smoother and the likelihood by prediction error decomposition for the linear Gaussian state-space model, with missing observations skipped"
+     ],
+     "title": "Time Series Analysis by State Space Methods",
+     "year": 2012
+    },
+    {
+     "authors": [
+      "Domenico Giannone",
+      "Lucrezia Reichlin",
+      "David Small"
+     ],
+     "doi": "10.1016/j.jmoneco.2008.05.010",
+     "doi_verified": true,
+     "sections": [
+      "nowcasting as conditioning a latent-state model on an unbalanced panel with a ragged edge"
+     ],
+     "title": "Nowcasting: The real-time informational content of macroeconomic data",
+     "year": 2008
+    },
+    {
+     "authors": [
+      "Marta Bańbura",
+      "Michele Modugno"
+     ],
+     "doi": "10.1002/jae.2306",
+     "doi_verified": true,
+     "sections": [
+      "the Kalman filter and smoother with arbitrary patterns of missing observations"
+     ],
+     "title": "MAXIMUM LIKELIHOOD ESTIMATION OF FACTOR MODELS ON DATASETS WITH ARBITRARY PATTERN OF MISSING DATA",
+     "year": 2012
+    }
+   ]
+  },
+  {
+   "deviations": [
     "Donor weights are simplex-constrained least squares on the pre-period outcomes only, with no covariates and no predictor weighting matrix.",
     "The route publishes a point estimate, the leave-one-donor-out placebo effects with a descriptive rank, and, only under a declared uniform choice of the treated unit, the exact randomization tail fraction of a sharp null. It publishes no interval and no standard error; the placebo rank is not a p-value.",
     "The synthetic difference-in-differences and ridge-augmented variants follow the cited constructions in form; their published guarantees are not claimed.",
@@ -21212,8 +21423,6 @@
    "design_based.observation_recovery_estimate",
    "design_based.observation_recovery_identification",
    "propagation_chain.cyclic_evidence_joint_law",
-   "propagation_chain.declared_law_decision",
-   "propagation_chain.law_reconciliation",
    "structural.admg_conditional_transport",
    "structural.joint_z_transport_mechanism_sensitivity",
    "structural.provider_composition_interval",
@@ -21221,8 +21430,7 @@
    "structural.scenario_envelope_estimate",
    "structural.transport_scenario_set",
    "structural.two_step_temporal_estimate",
-   "structural.z_transport_mechanism_sensitivity",
-   "temporal.nowcast"
+   "structural.z_transport_mechanism_sensitivity"
   ],
   "estimator": [
    "bayesian.iv_bounds.endpoint_bootstrap",
