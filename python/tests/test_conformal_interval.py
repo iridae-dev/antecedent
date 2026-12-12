@@ -155,14 +155,15 @@ def test_conformalized_quantiles_need_a_declared_quantile():
     assert not interval.crossed
 
 
-def test_a_law_that_declares_only_draws_has_no_mean_for_a_split_interval():
+def test_a_law_that_retains_only_draws_is_read_through_them_as_an_empirical_predictor():
+    # Draws 0, 1, 2 have mean 1; the scores |y - 1| of SPLIT_OUTCOMES are 0, 3, 2, 5, 4, 7, 6, 9,
+    # 8, whose 8th smallest is 8 (alpha = 0.2, n = 9: k = ceil(10 * 0.8) = 8): [1 - 8, 1 + 8].
     draws = pa.EmpiricalSample([0.0, 1.0, 2.0])
-    error = refused(
-        lambda: split(
-            calibration=predictor("m", [draws] * 9), test=predictor("m", [draws])
-        )
-    )
-    assert error.detail == reason_details.conformal_interval.OPERATION_NOT_DECLARED
+    result = split(calibration=predictor("m", [draws] * 9), test=predictor("m", [draws]))
+    assert result.predictor == "empirical_draws"
+    assert result.intervals[0].lower == pytest.approx(-7.0, abs=1e-12)
+    assert result.intervals[0].upper == pytest.approx(9.0, abs=1e-12)
+    assert split().predictor == "declared_operation"
 
 
 def test_adaptive_inference_over_a_short_sequence_moves_the_level_by_hand():
@@ -224,12 +225,37 @@ def test_a_calibration_too_small_for_the_level_is_the_whole_line():
     assert result.width is None
 
 
-def test_laws_of_two_identities_are_not_one_set_of_cases():
-    error = refused(
-        lambda: split(test=predictor("other_model", [pa.Gaussian(10.0, 1.0)]))
-    )
+def test_a_predictor_chain_that_differs_needs_the_common_predictor_assumption():
+    other = predictor("other_model", [pa.Gaussian(10.0, 1.0)])
+    error = refused(lambda: split(test=other))
+    assert error.reason_code == "bridge_assumption_missing"
+    assert error.detail == reason_details.conformal_interval.ASSUMPTION_REQUIRED
+    declared = split(test=other, assumptions=["conformal_common_predictor"])
+    assert "conformal_common_predictor" in [kind for kind, _ in declared.obligations]
+    assert declared.intervals[0].lower == pytest.approx(2.0, abs=1e-12)
+
+
+def test_a_population_that_differs_needs_exchangeability_and_units_are_never_bridged():
+    # The test law is declared for another population: the scores are assumed exchangeable.
+    population = pa.Target("outcome", "another_cohort", "units")
+    other = predictor("m", [pa.Gaussian(10.0, 1.0)], target=population)
+    error = refused(lambda: split(test=other))
+    assert error.detail == reason_details.conformal_interval.ASSUMPTION_REQUIRED
+    declared = split(test=other, assumptions=["conformal_score_exchangeability"])
+    kinds = [kind for kind, _ in declared.obligations]
+    assert "conformal_score_exchangeability" in kinds and "conformal_exchangeability" in kinds
+    assert declared.reading == "observational"
+    units = predictor("m", [pa.Gaussian(10.0, 1.0)], target=pa.Target("outcome", "cohort", "metres"))
+    error = refused(lambda: split(test=units, assumptions=["conformal_score_exchangeability"]))
     assert error.reason_code == "quantity_semantics_mismatch"
     assert error.detail == reason_details.conformal_interval.LAW_IDENTITY_MISMATCH
+
+
+def test_each_variant_is_its_own_unit_with_its_own_measurement():
+    assert split().unit == "propagation_chain.conformal_split_interval"
+    weighted = standard(5, [1.0, -2.0, 3.0, -4.0, 5.0], ci.Weighted(weights=[1.0] * 5), 0.4)
+    assert weighted.unit == "propagation_chain.conformal_weighted_interval"
+    assert split().measurement is not None
 
 
 def test_a_malformed_request_is_refused():

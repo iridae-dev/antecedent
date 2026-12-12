@@ -21916,7 +21916,7 @@ meaning = "The ledger cannot decide whether the calibration observations overlap
 id = "conformal_interval.law_identity_mismatch"
 family = "conformal_interval"
 codes = ["quantity_semantics_mismatch"]
-meaning = "The calibration laws and the test laws are not laws of one identity; an interval is calibrated and applied for one law."
+meaning = "The calibration laws and the test laws are declared for different quantities (a different variable, role, horizon, functional, units or conditioning) and no assumption an interval can carry makes them one; the refusal names the premise and how it could be supplied."
 
 [[detail]]
 id = "conformal_interval.replay_mismatch"
@@ -21941,6 +21941,18 @@ id = "conformal_interval.cancelled"
 family = "conformal_interval"
 codes = ["cancelled_no_claim"]
 meaning = "Cancelled before an interval existed; this is not a verdict on the law."
+
+[[detail]]
+id = "conformal_interval.unit_not_supported"
+family = "conformal_interval"
+codes = ["not_supported"]
+meaning = "A compiled conformal interval runs while the support unit of its variant is not supported (release build, once the unit's gate is on); the compiler refuses before the kernel runs."
+
+[[detail]]
+id = "conformal_interval.assumption_required"
+family = "conformal_interval"
+codes = ["bridge_assumption_missing"]
+meaning = "The calibration and test laws differ in a premise of the coverage guarantee (population, regime or the predictor they are read through) that an assumption supplies; declare the assumption on the test laws and the interval runs."
 
 [[detail]]
 id = "law_demand.assumption_required"

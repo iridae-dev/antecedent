@@ -36,9 +36,17 @@ What is decided here, and what is not:
   ``evidence_double_counted`` and an overlap the ledger cannot decide raises
   ``evidence_overlap_unknown``: calibrating on fitting rows narrows the interval with no signal
   in the result.
-* **Declared operations only.** A law that does not declare the mean (or the quantile) the
-  method needs is refused by name; nothing is approximated from a sample.
-* **One law.** The calibration and test laws are of one identity; :attr:`law_identity` names it.
+* **A fixed predictor.** The predictor is the mean (or the quantiles) a law declares; a law that
+  retains draws and declares no mean is read through them, and :attr:`predictor` says
+  ``empirical_draws``. A law with neither is refused by name.
+* **Admission by declaration.** The calibration and test laws need compatible declarations (the
+  same quantity coordinate and the same predictor chain), not one identity. A difference of
+  population, regime or predictor is an assumption: the refusal
+  (``conformal_interval.assumption_required``) names it, ``assumptions=[...]`` declares it on the
+  test laws, and :attr:`obligations` lists it with the premise of the variant. A difference no
+  assumption bridges (units, horizon, functional, variable, role, conditioning) is refused.
+  :attr:`law_identity` is the identity of the test laws, :attr:`reading` and :attr:`regime` are
+  what they declare, and :attr:`measurement` is the measurement of the variant's own unit.
 * **Standing.** An interval is ``not_measured`` unless a coverage record exists at its own
   coordinate (:attr:`coordinate`); a record never changes the interval, and a scoped assessment
   of the law (:meth:`~antecedent.predictive_assessment.PredictiveAssessment.scope`) is attested
@@ -313,6 +321,12 @@ class ConformalInterval(ScientificResult):
     intervals: tuple[IntervalBounds, ...]
     target: Target
     law_identity: str
+    calibration_identity: str
+    predictor: str
+    reading: str
+    regime: str
+    obligations: tuple[tuple[str, str], ...]
+    unit: str
     standing: str
     standing_record_id: str | None
     standing_level: float | None
@@ -321,6 +335,13 @@ class ConformalInterval(ScientificResult):
     assessment: AssessmentAttestation | None
     identity: str
     _artifact_bytes: bytes = field(repr=False, default=b"")
+
+    @property
+    def measurement(self) -> Any:
+        """What the measurement records say about this variant's own unit."""
+        from .measurement import Measurement
+
+        return Measurement.of_unit(f"capability:{self.unit}")
 
 
 def _interval(payload: str, artifact: bytes) -> ConformalInterval:
@@ -355,6 +376,12 @@ def _interval(payload: str, artifact: bytes) -> ConformalInterval:
         intervals=tuple(_bounds(item) for item in wire["intervals"]),
         target=_target_from_wire(wire["target"]),
         law_identity=str(wire["law_identity"]),
+        calibration_identity=str(wire["calibration_identity"]),
+        predictor=str(wire["predictor"]),
+        reading=str(wire["reading"]),
+        regime=str(wire["regime"]),
+        obligations=tuple((str(o["kind"]), str(o["digest"])) for o in wire["obligations"]),
+        unit=str(wire["unit"]),
         standing=str(standing["label"]),
         standing_record_id=standing["record_id"],
         standing_level=standing["nominal_level"],
@@ -385,6 +412,7 @@ def conformal_interval(
     alpha: float,
     fit: FitDeclaration | None = None,
     target: Target | None = None,
+    assumptions: Sequence[str] = (),
     assessment: PredictiveAssessment | None = None,
     assessment_predictor: str | None = None,
     execution: Execution | None = None,
@@ -394,8 +422,11 @@ def conformal_interval(
     ``calibration`` holds the law of every calibration case, fixed before its outcome, and
     ``observations`` the ledger identity and realised (real) outcome of each, in time order for
     the rolling, weighted and adaptive methods. ``test`` holds the laws of the cases an interval
-    is wanted for; it must be a predictor of the same identity as ``calibration`` (same source,
-    target, and form). ``fit`` is what the law was fitted on (default: ``calibration.fit``);
+    is wanted for; its declaration must be compatible with that of ``calibration`` (same
+    quantity and same predictor chain). ``assumptions`` names the assumptions declared on the test
+    laws where the population, regime or predictor differs
+    (``conformal_score_exchangeability``, ``conformal_residual_invariance_across_regimes``,
+    ``conformal_common_predictor``); each is listed in :attr:`~ConformalInterval.obligations`. ``fit`` is what the law was fitted on (default: ``calibration.fit``);
     :meth:`~antecedent.predictive_assessment.FitDeclaration.from_ledger` resolves it from the
     evidence ledger. ``target`` is the quantity, horizon, population and units the interval is
     about (default: the target of the observations). ``alpha`` is the miscoverage level in
@@ -414,7 +445,9 @@ def conformal_interval(
             (``conformal_interval.operation_not_declared``) for a law that does not declare the
             mean or quantile the method needs; ``quantity_semantics_mismatch``
             (``conformal_interval.law_identity_mismatch``) for calibration and test laws of
-            different identities, and ``predictive_assessment.scope_*`` for an assessment of
+            different units, horizon, functional, variable or role;
+            ``bridge_assumption_missing`` (``conformal_interval.assumption_required``) for a
+            population, regime or predictor that differs with no assumption declared, and ``predictive_assessment.scope_*`` for an assessment of
             another law, population, horizon or quantity or one that is not bound;
             ``invalid_argument`` for a malformed request; ``execution_resource_limit`` and
             cancellation.
@@ -447,6 +480,7 @@ def conformal_interval(
         "fit": declared_fit.wire,
         "method": method.to_wire(),
         "alpha": _real(alpha, "alpha"),
+        "assumptions": [_name(item, "assumptions") for item in assumptions],
         "assessment_predictor": None
         if assessment_predictor is None
         else _name(assessment_predictor, "assessment_predictor"),

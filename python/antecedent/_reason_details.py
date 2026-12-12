@@ -795,6 +795,7 @@ class conditional_study_ranking:  # noqa: N801
 
 
 class conformal_interval:  # noqa: N801
+    ASSUMPTION_REQUIRED: Final = "conformal_interval.assumption_required"
     CALIBRATION_OVERLAPS_FIT: Final = "conformal_interval.calibration_overlaps_fit"
     CANCELLED: Final = "conformal_interval.cancelled"
     INVALID_ARTIFACT: Final = "conformal_interval.invalid_artifact"
@@ -805,6 +806,7 @@ class conformal_interval:  # noqa: N801
     OVERLAP_UNDECIDED: Final = "conformal_interval.overlap_undecided"
     REPLAY_MISMATCH: Final = "conformal_interval.replay_mismatch"
     RESOURCE_LIMIT_EXCEEDED: Final = "conformal_interval.resource_limit_exceeded"
+    UNIT_NOT_SUPPORTED: Final = "conformal_interval.unit_not_supported"
 
 
 class constancy_posterior:  # noqa: N801
@@ -5488,6 +5490,7 @@ ALL: Final[tuple[str, ...]] = (
     "conditional_study_ranking.resource_limit",
     "conditional_study_ranking.source_mismatch",
     "conditional_study_ranking.source_unavailable",
+    "conformal_interval.assumption_required",
     "conformal_interval.calibration_overlaps_fit",
     "conformal_interval.cancelled",
     "conformal_interval.invalid_artifact",
@@ -5498,6 +5501,7 @@ ALL: Final[tuple[str, ...]] = (
     "conformal_interval.overlap_undecided",
     "conformal_interval.replay_mismatch",
     "conformal_interval.resource_limit_exceeded",
+    "conformal_interval.unit_not_supported",
     "constancy_posterior.band_not_constructed",
     "constancy_posterior.empty_contrast",
     "constancy_posterior.external_power_prior",
@@ -9168,6 +9172,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "conditional_study_ranking.resource_limit": ("invalid_argument",),
     "conditional_study_ranking.source_mismatch": ("invalid_argument",),
     "conditional_study_ranking.source_unavailable": ("route_not_supported",),
+    "conformal_interval.assumption_required": ("bridge_assumption_missing",),
     "conformal_interval.calibration_overlaps_fit": ("evidence_double_counted",),
     "conformal_interval.cancelled": ("cancelled_no_claim",),
     "conformal_interval.invalid_artifact": ("invalid_argument",),
@@ -9178,6 +9183,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "conformal_interval.overlap_undecided": ("evidence_overlap_unknown",),
     "conformal_interval.replay_mismatch": ("invalid_argument",),
     "conformal_interval.resource_limit_exceeded": ("execution_resource_limit",),
+    "conformal_interval.unit_not_supported": ("not_supported",),
     "constancy_posterior.band_not_constructed": ("route_not_supported",),
     "constancy_posterior.empty_contrast": ("invalid_argument",),
     "constancy_posterior.external_power_prior": ("route_not_supported",),

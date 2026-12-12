@@ -123,7 +123,7 @@ Do not edit this block by hand.
 | TemporalMediationEffect | 0 | 108 | 72 |
 | TransportQuery | 0 | 36 | 144 |
 
-**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3935 (verification evidence owed only 3932, other 3).**
+**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3940 (verification evidence owed only 3932, other 8).**
 
 The table covers the 0 supported matrix cells. The headline also counts graphless rows, capabilities outside the matrix, and constructions.
 

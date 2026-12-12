@@ -4,10 +4,12 @@
 //! Every expected value is derived by hand in the comment above it.
 
 use antecedent::analysis::conformal_interval::{
-    AssessmentOffer, CaseLaws, ComposedLaw, ConformalIntervalSpec, ConformalMethod,
-    ConformalPremise, ConformalVariant, CoverageBound, DeclaredLaw, IntervalAnnotations,
-    IntervalShape, IntervalStanding, LawDeclaration, PreparedConformalInterval, ResultLaw,
-    consume_conformal_interval_artifact, coverage_construction, coverage_coordinate,
+    AssessmentOffer, ConformalIntervalAssumption, ConformalIntervalSpec, ConformalMethod,
+    ConformalPredictor, ConformalPremise, ConformalVariant, CoverageBound, DeclaredLaw,
+    IntervalAnnotations, IntervalShape, IntervalStanding, LawDeclaration,
+    PreparedConformalInterval, ResultLaw, consume_conformal_interval_artifact,
+    coverage_construction, coverage_coordinate, declare_conformal_assumption,
+    declared_laws_of_predictor,
 };
 use antecedent::analysis::evidence_ledger::{
     Lineage, ObservationId, SourceDeclaration, SourceKind,
@@ -25,7 +27,8 @@ use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io::predictive_assessment_artifact::{decode_parts_for_test, encode_parts_for_test};
 use antecedent_stats::result_law::{
     Basis, ColumnCoordinate, Coordinates, GaussianLaw, LawEvidence, LawParts, MomentsLaw,
-    NormalityBasis, ProviderSource, QuantityCoordinates, Reading, Regime, Subject,
+    NormalityBasis, OperationOrigin, ProviderSource, QuantityCoordinates, Reading, Regime,
+    Subject,
 };
 use antecedent_validate::conformal_interval::detail;
 use antecedent_validate::predictive_assessment::{
@@ -101,7 +104,7 @@ fn spec_with(
     let law_target = target(Horizon::Contemporaneous, "cohort");
     ConformalIntervalSpec {
         target: target_of_interval,
-        calibration: CaseLaws::from_predictor(&predictor(
+        calibration: declared_laws_of_predictor(&predictor(
             model,
             vec![ForecastLaw::gaussian(0.0, 1.0); 9],
             fit.clone(),
@@ -111,7 +114,7 @@ fn spec_with(
         calibration_keys: observation_keys_from_ledger(&l.ledger, l.calibration).unwrap(),
         outcomes: SPLIT_OUTCOMES.to_vec(),
         fit: fit.clone(),
-        test: CaseLaws::from_predictor(&predictor(
+        test: declared_laws_of_predictor(&predictor(
             model,
             vec![ForecastLaw::gaussian(10.0, 1.0)],
             fit,
@@ -356,7 +359,7 @@ fn declaration() -> LawDeclaration {
 }
 
 fn composed(law: ResultLaw, n: usize) -> Vec<DeclaredLaw> {
-    vec![DeclaredLaw::new(law, declaration()); n]
+    vec![DeclaredLaw::new(law, declaration(), OperationOrigin::Form).unwrap(); n]
 }
 
 fn standard_normal() -> ResultLaw {
@@ -375,7 +378,7 @@ fn composed_spec(
 ) -> ConformalIntervalSpec {
     ConformalIntervalSpec {
         target: target(Horizon::Contemporaneous, "cohort"),
-        calibration: CaseLaws::from_composed(calibration).unwrap(),
+        calibration: calibration.to_vec(),
         calibration_keys: observation_keys_from_ledger(&l.ledger, l.calibration)
             .unwrap()
             .into_iter()
@@ -383,7 +386,7 @@ fn composed_spec(
             .collect(),
         outcomes,
         fit: FitDeclaration::NotFitted,
-        test: CaseLaws::from_composed(&composed(test_law.clone(), 1)).unwrap(),
+        test: composed(test_law.clone(), 1),
         method,
         alpha,
     }
@@ -452,8 +455,12 @@ fn conformalized_quantiles_need_a_declared_quantile() {
 }
 
 #[test]
-fn a_law_that_declares_only_draws_has_no_mean_for_a_split_interval() {
+fn a_law_that_retains_only_draws_is_read_through_them_as_an_empirical_predictor() {
     use antecedent_stats::result_law::{AlignmentKey, DrawsLaw};
+    // Every law retains the draws 0, 1, 2: its empirical mean is 1. The scores |y - 1| of the
+    // outcomes 1, -2, 3, -4, 5, -6, 7, -8, 9 are 0, 3, 2, 5, 4, 7, 6, 9, 8, in order 0, 2, 3,
+    // 4, 5, 6, 7, 8, 9. With alpha = 0.2 and n = 9 the rank is ceil(10 * 0.8) = 8 and the
+    // half-width the 8th score, 8: the interval about the test mean 1 is [-7, 9].
     let l = ledger();
     let draws = ResultLaw::Draws(
         DrawsLaw::new(vec![0.0, 1.0, 2.0], 1, None, AlignmentKey::Unaligned).unwrap(),
@@ -466,6 +473,39 @@ fn a_law_that_declares_only_draws_has_no_mean_for_a_split_interval() {
         SPLIT_OUTCOMES.to_vec(),
         0.2,
     );
+    let prepared =
+        PreparedConformalInterval::calibrate(&spec, &IntervalAnnotations::default(), &ctx())
+            .unwrap();
+    let report = prepared.report();
+    assert_eq!(report.predictor, ConformalPredictor::EmpiricalDraws);
+    assert!(close(report.outcome.width, 8.0, 1e-12));
+    let interval = report.intervals()[0];
+    assert!(close(interval.lower, -7.0, 1e-12) && close(interval.upper, 9.0, 1e-12));
+}
+
+#[test]
+fn a_law_that_declares_the_operation_through_no_form_and_retains_no_draws_is_refused() {
+    use antecedent_stats::result_law::Operation;
+    // A law that declares only a CDF has no mean and retains no draws: nothing is approximated.
+    let l = ledger();
+    let spec = {
+        let mut spec = composed_spec(
+            &l,
+            &composed(standard_normal(), 9),
+            &standard_normal(),
+            ConformalMethod::Split,
+            SPLIT_OUTCOMES.to_vec(),
+            0.2,
+        );
+        let provider = DeclaredLaw::new(
+            standard_normal(),
+            declaration(),
+            OperationOrigin::Provider { capabilities: vec![Operation::Cdf] },
+        )
+        .unwrap();
+        spec.test = vec![provider];
+        spec
+    };
     let refusal =
         PreparedConformalInterval::calibrate(&spec, &IntervalAnnotations::default(), &ctx())
             .unwrap_err();
@@ -537,17 +577,159 @@ fn a_rolling_window_weights_the_latest_rows_and_states_the_weighted_premise() {
     assert_eq!(report.outcome.coverage_gap, CoverageBound::NotComputed);
 }
 
+fn another_population() -> LawDeclaration {
+    let d = |tag: u8| SemanticDigest::from_bytes([tag; 32]);
+    let quantity = QuantityCoordinates {
+        population: d(22),
+        regime: Regime::observed().labelled(d(3)),
+        horizon: d(4),
+        functional: d(5),
+        units: d(6),
+    };
+    declaration().with_coordinates(Coordinates::uniform(ColumnCoordinate::new(quantity))).unwrap()
+}
+
+fn spec_for_population(l: &Ledger, variant: ConformalMethod) -> ConformalIntervalSpec {
+    let mut spec = composed_spec(
+        l,
+        &composed(standard_normal(), 9),
+        &standard_normal(),
+        variant,
+        SPLIT_OUTCOMES.to_vec(),
+        0.2,
+    );
+    spec.test =
+        vec![DeclaredLaw::new(standard_normal(), another_population(), OperationOrigin::Form)
+            .unwrap()];
+    spec
+}
+
 #[test]
-fn laws_of_two_identities_are_not_one_set_of_cases() {
-    let other = declaration().with_declaration(SemanticDigest::from_bytes([42; 32]));
-    let mixed = vec![
-        DeclaredLaw::new(standard_normal(), declaration()),
-        DeclaredLaw::new(standard_normal(), other),
-    ];
-    let refusal = CaseLaws::from_composed(&mixed).unwrap_err();
+fn a_test_population_that_differs_is_refused_with_its_assumption_and_runs_once_declared() {
+    // The test law is declared for another population than the calibration laws. Split
+    // conformal needs the scores to be exchangeable across the two: the refusal supplies that as
+    // an assumption to declare, and the interval runs once it is, listing the obligation.
+    let l = ledger();
+    let spec = spec_for_population(&l, ConformalMethod::Split);
+    let refusal =
+        PreparedConformalInterval::calibrate(&spec, &IntervalAnnotations::default(), &ctx())
+            .unwrap_err();
+    assert_eq!(refusal.code, "bridge_assumption_missing");
+    assert_eq!(refusal.detail, detail::ASSUMPTION_REQUIRED);
+    assert!(refusal.message.contains("exchangeable"));
+
+    let mut declared = spec.clone();
+    declared.test = declare_conformal_assumption(
+        ConformalIntervalAssumption::ScoreExchangeability,
+        &spec.calibration,
+        &spec.test,
+    )
+    .unwrap();
+    let prepared =
+        PreparedConformalInterval::calibrate(&declared, &IntervalAnnotations::default(), &ctx())
+            .unwrap();
+    let report = prepared.report();
+    // The scores are 1..=9 and the half-width the 8th, 8, about the test mean 0: [-8, 8].
+    let interval = report.intervals()[0];
+    assert!(close(interval.lower, -8.0, 1e-12) && close(interval.upper, 8.0, 1e-12));
+    let kinds: Vec<&str> = report.obligations.iter().map(|(kind, _)| kind.as_str()).collect();
+    assert!(kinds.contains(&"conformal_score_exchangeability"));
+    assert!(kinds.contains(&"conformal_exchangeability"));
+    assert_eq!(report.reading, "observational");
+}
+
+#[test]
+fn declared_weights_supply_a_difference_of_population_without_an_assumption() {
+    // Equal weights of 1 on the 9 calibration rows: total 9, target mass 0.8 * 10 = 8, and the
+    // cumulative weights by score are 1, 2, ..., 9, so the half-width is the 8th score, 8,
+    // as for the split rank: the interval about the test mean 0 is [-8, 8].
+    let l = ledger();
+    let spec = spec_for_population(
+        &l,
+        ConformalMethod::Weighted { weights: vec![1.0; 9], distances: None },
+    );
+    let prepared =
+        PreparedConformalInterval::calibrate(&spec, &IntervalAnnotations::default(), &ctx())
+            .unwrap();
+    let interval = prepared.report().intervals()[0];
+    assert!(close(interval.lower, -8.0, 1e-12) && close(interval.upper, 8.0, 1e-12));
+    let kinds: Vec<&str> =
+        prepared.report().obligations.iter().map(|(kind, _)| kind.as_str()).collect();
+    assert!(kinds.contains(&"conformal_declared_weights"));
+}
+
+#[test]
+fn a_regime_that_differs_needs_the_residual_invariance_even_under_declared_weights() {
+    let l = ledger();
+    let d = |tag: u8| SemanticDigest::from_bytes([tag; 32]);
+    let quantity = QuantityCoordinates {
+        population: d(2),
+        regime: Regime::observed().labelled(d(33)),
+        horizon: d(4),
+        functional: d(5),
+        units: d(6),
+    };
+    let other = declaration()
+        .with_coordinates(Coordinates::uniform(ColumnCoordinate::new(quantity)))
+        .unwrap();
+    let mut spec = spec_for_population(
+        &l,
+        ConformalMethod::Weighted { weights: vec![1.0; 9], distances: None },
+    );
+    spec.test = vec![DeclaredLaw::new(standard_normal(), other, OperationOrigin::Form).unwrap()];
+    let refusal =
+        PreparedConformalInterval::calibrate(&spec, &IntervalAnnotations::default(), &ctx())
+            .unwrap_err();
+    assert_eq!(refusal.detail, detail::ASSUMPTION_REQUIRED);
+    assert!(refusal.message.contains("residual law"));
+}
+
+#[test]
+fn a_difference_of_units_is_refused_whatever_is_declared() {
+    let l = ledger();
+    let d = |tag: u8| SemanticDigest::from_bytes([tag; 32]);
+    let quantity = QuantityCoordinates {
+        population: d(2),
+        regime: Regime::observed().labelled(d(3)),
+        horizon: d(4),
+        functional: d(5),
+        units: d(66),
+    };
+    let other = declaration()
+        .with_coordinates(Coordinates::uniform(ColumnCoordinate::new(quantity)))
+        .unwrap();
+    let mut spec = spec_for_population(&l, ConformalMethod::Split);
+    spec.test = vec![DeclaredLaw::new(standard_normal(), other, OperationOrigin::Form).unwrap()];
+    let refusal =
+        PreparedConformalInterval::calibrate(&spec, &IntervalAnnotations::default(), &ctx())
+            .unwrap_err();
+    assert_eq!(refusal.code, "quantity_semantics_mismatch");
     assert_eq!(refusal.detail, detail::LAW_IDENTITY_MISMATCH);
-    let first = mixed[0].law().law_identity(mixed[0].declaration());
-    assert_eq!(*CaseLaws::from_composed(&mixed[..1]).unwrap().identity(), first);
+}
+
+#[test]
+fn each_variant_publishes_under_its_own_unit_and_the_interval_names_it() {
+    let l = ledger();
+    let split =
+        PreparedConformalInterval::calibrate(&split_spec(&l), &IntervalAnnotations::default(), &ctx())
+            .unwrap();
+    assert_eq!(split.unit(), "propagation_chain.conformal_split_interval");
+    // Two runs of one request are one program: the identity of the interval is the same.
+    let again =
+        PreparedConformalInterval::calibrate(&split_spec(&l), &IntervalAnnotations::default(), &ctx())
+            .unwrap();
+    assert_eq!(split.identity(), again.identity());
+    let weighted = spec_for_population(
+        &l,
+        ConformalMethod::Weighted { weights: vec![1.0; 9], distances: None },
+    );
+    let weighted =
+        PreparedConformalInterval::calibrate(&weighted, &IntervalAnnotations::default(), &ctx())
+            .unwrap();
+    assert_eq!(weighted.unit(), "propagation_chain.conformal_weighted_interval");
+    assert_ne!(split.unit(), weighted.unit());
+    // The measurement is the variant's own unit: it is reported, never inherited from another.
+    let _ = (split.measurement(), weighted.measurement());
 }
 
 #[test]

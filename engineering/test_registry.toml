@@ -201,6 +201,13 @@ path = "crates/antecedent-validate/src/predictive_assessment/scope.rs"
 gates = ["inventory"]
 
 [[test]]
+id = "engineering-antecedent-validate-conformal-admission"
+crate = "antecedent-validate"
+cargo_target = "lib"
+path = "crates/antecedent-validate/src/conformal_admission.rs"
+gates = ["inventory"]
+
+[[test]]
 id = "engineering-antecedent-validate-conformal-interval"
 crate = "antecedent-validate"
 cargo_target = "lib"

@@ -602,6 +602,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "conditional_study_ranking.resource_limit",
     "conditional_study_ranking.source_mismatch",
     "conditional_study_ranking.source_unavailable",
+    "conformal_interval.assumption_required",
     "conformal_interval.calibration_overlaps_fit",
     "conformal_interval.cancelled",
     "conformal_interval.invalid_artifact",
@@ -612,6 +613,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "conformal_interval.overlap_undecided",
     "conformal_interval.replay_mismatch",
     "conformal_interval.resource_limit_exceeded",
+    "conformal_interval.unit_not_supported",
     "constancy_posterior.band_not_constructed",
     "constancy_posterior.empty_contrast",
     "constancy_posterior.external_power_prior",
@@ -4275,6 +4277,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("conditional_study_ranking.resource_limit", &["invalid_argument"]),
     ("conditional_study_ranking.source_mismatch", &["invalid_argument"]),
     ("conditional_study_ranking.source_unavailable", &["route_not_supported"]),
+    ("conformal_interval.assumption_required", &["bridge_assumption_missing"]),
     ("conformal_interval.calibration_overlaps_fit", &["evidence_double_counted"]),
     ("conformal_interval.cancelled", &["cancelled_no_claim"]),
     ("conformal_interval.invalid_artifact", &["invalid_argument"]),
@@ -4285,6 +4288,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("conformal_interval.overlap_undecided", &["evidence_overlap_unknown"]),
     ("conformal_interval.replay_mismatch", &["invalid_argument"]),
     ("conformal_interval.resource_limit_exceeded", &["execution_resource_limit"]),
+    ("conformal_interval.unit_not_supported", &["not_supported"]),
     ("constancy_posterior.band_not_constructed", &["route_not_supported"]),
     ("constancy_posterior.empty_contrast", &["invalid_argument"]),
     ("constancy_posterior.external_power_prior", &["route_not_supported"]),
@@ -8769,6 +8773,8 @@ pub mod conditional_study_ranking {
 
 /// Details in the `conformal_interval` family.
 pub mod conformal_interval {
+    /// Detail `conformal_interval.assumption_required`.
+    pub const ASSUMPTION_REQUIRED: &str = "conformal_interval.assumption_required";
     /// Detail `conformal_interval.calibration_overlaps_fit`.
     pub const CALIBRATION_OVERLAPS_FIT: &str = "conformal_interval.calibration_overlaps_fit";
     /// Detail `conformal_interval.cancelled`.
@@ -8789,6 +8795,8 @@ pub mod conformal_interval {
     pub const REPLAY_MISMATCH: &str = "conformal_interval.replay_mismatch";
     /// Detail `conformal_interval.resource_limit_exceeded`.
     pub const RESOURCE_LIMIT_EXCEEDED: &str = "conformal_interval.resource_limit_exceeded";
+    /// Detail `conformal_interval.unit_not_supported`.
+    pub const UNIT_NOT_SUPPORTED: &str = "conformal_interval.unit_not_supported";
 }
 
 /// Details in the `constancy_posterior` family.

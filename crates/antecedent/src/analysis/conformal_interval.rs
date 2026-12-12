@@ -11,12 +11,17 @@
 //!   [`crate::analysis::predictive_assessment::fit_declaration_from_ledger`]). A shared
 //!   observation is refused, and so is an overlap the ledger cannot decide: calibrating on
 //!   fitting rows makes the interval too narrow with no signal in the result.
-//! * **Declared operations only.** A law that does not declare the mean (or the quantile) the
-//!   method needs is refused by name; nothing is approximated from a sample or from another
-//!   operation.
-//! * **One law.** The calibration laws and the test laws are laws of one identity, read from a
-//!   [`LawDeclaration`] (the identity type of the result-law module, for native and provider
-//!   laws alike), and the interval reports that identity.
+//! * **A fixed predictor.** The predictor is the mean (or the quantiles) a law declares; a law
+//!   that retains draws and declares no mean is read through them, and the interval labels the
+//!   predictor as empirical. A law that has neither is refused by name.
+//! * **Admission by declaration.** The calibration laws and the test laws are
+//!   [`DeclaredLaw`]s (the declared-law type of the result-law module, for native, provider and
+//!   composed laws alike). They are admitted when their declarations agree on the quantity
+//!   coordinate and on the predictor chain, not when they are one law. Where the population or
+//!   the regime differs, or the predictor chains differ, the missing premise is an assumption:
+//!   the refusal names it and [`declare_conformal_assumption`] declares it on the test laws, and
+//!   the interval lists it as an obligation. A difference no assumption bridges (the variable,
+//!   role, horizon, functional, units or conditioning) is refused with its premise and supply.
 //! * **Standing from its own measurement only.** The interval is reported as `not_measured`
 //!   unless a [`CoverageRecord`] at its own coordinate ([`coverage_coordinate`]) is supplied.
 //!   A scoped assessment of the law, offered through [`AssessmentOffer`], is checked against the
@@ -25,9 +30,13 @@
 //!
 //! # Composition
 //!
-//! A law produced by another compiled route enters through [`ComposedLaw`]: its result law and
-//! its declaration. [`CaseLaws::from_composed`] collects the laws of the calibration cases (or of
-//! the test cases) and checks that they share one identity.
+//! A law produced by another compiled route enters as the [`DeclaredLaw`] that route published,
+//! with the origin it declares. The interval reads nothing else of the route that produced it.
+//! The reading and the regime the test laws declare are the reading and the regime of the
+//! interval, and the unit the variant publishes under is its [`measurement`]
+//! ([`PreparedConformalInterval::measurement`]).
+//!
+//! [`measurement`]: PreparedConformalInterval::measurement
 //!
 //! # Artifact
 //!
@@ -42,8 +51,13 @@
 use antecedent_contract::{CoverageRecord, ProviderObjectIdentity};
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io::IoError;
+use antecedent_io::RetainedArtifactIdentity;
 use antecedent_io::conformal_interval_artifact::{
     ConformalIntervalArtifact, ConformalIntervalRecord,
+};
+use antecedent_stats::result_law::{OperationOrigin, Regime};
+use antecedent_validate::conformal_admission::{
+    Admission, ConformalAssumption, PredictorSource, admit, declare_assumption, premise_obligation,
 };
 use antecedent_validate::conformal_interval::{
     ConformalIntervalError, calibrate, check_calibration_disjoint, detail, law_values,
@@ -53,8 +67,15 @@ use antecedent_validate::predictive_assessment::{
     forecast_law_to_result_law, predictor_law_declaration,
 };
 
+use crate::analysis::supplied_identity::Declaration;
+use crate::analysis::supplied_terminal::{enter_family, family_measurement, family_unit};
+use crate::planner::lowered::ProgramCell;
+
 pub use antecedent_stats::conformal::{ConformalPremise, CoverageBound};
-pub use antecedent_stats::result_law::{LawDeclaration, ResultLaw};
+pub use antecedent_stats::result_law::{DeclaredLaw, LawDeclaration, ResultLaw};
+pub use antecedent_validate::conformal_admission::{
+    ConformalAssumption as ConformalIntervalAssumption, PredictorSource as ConformalPredictor,
+};
 pub use antecedent_validate::conformal_interval::{
     AdaptiveSummary, ConformalMethod, ConformalOutcome, ConformalVariant, IntervalBounds,
     IntervalShape, LawValues,
@@ -154,46 +175,6 @@ impl From<ConformalIntervalRefusal> for crate::CausalError {
 
 // -- law inputs -----------------------------------------------------------------------------
 
-/// A law produced by another compiled route, by its result law and its declaration.
-///
-/// The conformal route reads nothing else of the route that produced the law: a nowcast, a
-/// reconciled or a stacked law enters through this trait and is given an interval from the
-/// operations its result law declares. The declaration names the law's identity (its
-/// coordinates, provider, intervention and the evidence it was fitted on), and a derived law
-/// carries a declaration of its own.
-pub trait ComposedLaw {
-    /// The result law of one case.
-    fn law(&self) -> &ResultLaw;
-
-    /// The declaration the law's identity is read from.
-    fn declaration(&self) -> &LawDeclaration;
-}
-
-/// A result law with its declaration.
-#[derive(Clone, Debug, PartialEq)]
-pub struct DeclaredLaw {
-    law: ResultLaw,
-    declaration: LawDeclaration,
-}
-
-impl DeclaredLaw {
-    /// A law under its declaration.
-    #[must_use]
-    pub fn new(law: ResultLaw, declaration: LawDeclaration) -> Self {
-        Self { law, declaration }
-    }
-}
-
-impl ComposedLaw for DeclaredLaw {
-    fn law(&self) -> &ResultLaw {
-        &self.law
-    }
-
-    fn declaration(&self) -> &LawDeclaration {
-        &self.declaration
-    }
-}
-
 /// The provider identity of the law-declaration module for a provider object declared through
 /// the provider contract: the five identity fields, converted at the boundary, so one provider
 /// object is named by one value whichever crate declared it.
@@ -215,107 +196,43 @@ pub fn provider_digest_from_contract(identity: &ProviderObjectIdentity) -> Seman
     provider_identity_from_contract(identity).digest()
 }
 
-/// The laws of a set of cases, all of one identity.
-#[derive(Clone, Debug)]
-pub struct CaseLaws {
-    declaration: LawDeclaration,
-    identity: SemanticDigest,
-    laws: Vec<ResultLaw>,
+/// The per-case laws of a native or provider predictor, each as the declared law of its case.
+///
+/// The declaration is read from what the predictor declares, so an assessment of the same
+/// predictor is bound to the same identity, and the origin is the form the predictor's laws
+/// have: each law declares the operations of its form.
+///
+/// # Errors
+/// A predictor whose laws have no result-law form (unordered categorical, point-evaluated or
+/// joint finite laws), a callback source and a malformed law.
+pub fn declared_laws_of_predictor(
+    predictor: &PredictorLaws,
+) -> Result<Vec<DeclaredLaw>, ConformalIntervalRefusal> {
+    let declaration = predictor_law_declaration(predictor)?;
+    predictor
+        .laws
+        .iter()
+        .map(|law| {
+            let result = forecast_law_to_result_law(law)?;
+            DeclaredLaw::new(result, declaration.clone(), OperationOrigin::Form)
+                .map_err(|error| ConformalIntervalRefusal::invalid(error.to_string()))
+        })
+        .collect()
 }
 
-impl CaseLaws {
-    /// Laws under one declaration.
-    ///
-    /// # Errors
-    /// No laws.
-    pub fn new(
-        declaration: LawDeclaration,
-        laws: Vec<ResultLaw>,
-    ) -> Result<Self, ConformalIntervalRefusal> {
-        let Some(first) = laws.first() else {
-            return Err(ConformalIntervalRefusal::invalid("a set of cases needs at least one law"));
-        };
-        let identity = first.law_identity(&declaration);
-        if laws.iter().any(|law| law.law_identity(&declaration) != identity) {
-            return Err(identity_mismatch("the laws of the cases are not of one form"));
-        }
-        Ok(Self { declaration, identity, laws })
-    }
-
-    /// The laws of the cases of a composed route, one per case.
-    ///
-    /// # Errors
-    /// No cases, or cases that are not laws of one identity.
-    pub fn from_composed<L: ComposedLaw>(cases: &[L]) -> Result<Self, ConformalIntervalRefusal> {
-        let Some(first) = cases.first() else {
-            return Err(ConformalIntervalRefusal::invalid("a set of cases needs at least one law"));
-        };
-        let declaration = first.declaration().clone();
-        let identity = first.law().law_identity(&declaration);
-        let mut laws = Vec::with_capacity(cases.len());
-        for (index, case) in cases.iter().enumerate() {
-            if case.law().law_identity(case.declaration()) != identity {
-                return Err(identity_mismatch(&format!(
-                    "case {index} is a law of another identity than case 0"
-                )));
-            }
-            laws.push(case.law().clone());
-        }
-        Ok(Self { declaration, identity, laws })
-    }
-
-    /// The per-case laws of a native or provider predictor, as result laws.
-    ///
-    /// The declaration is read from what the predictor declares, so an assessment of the same
-    /// predictor is bound to the same identity.
-    ///
-    /// # Errors
-    /// A predictor whose laws have no result-law form (unordered categorical, point-evaluated
-    /// or joint finite laws), a callback source and a malformed law.
-    pub fn from_predictor(predictor: &PredictorLaws) -> Result<Self, ConformalIntervalRefusal> {
-        let declaration = predictor_law_declaration(predictor)?;
-        let laws =
-            predictor.laws.iter().map(forecast_law_to_result_law).collect::<Result<Vec<_>, _>>()?;
-        Self::new(declaration, laws)
-    }
-
-    /// The identity of the laws.
-    #[must_use]
-    pub fn identity(&self) -> &SemanticDigest {
-        &self.identity
-    }
-
-    /// The declaration the identity is read from.
-    #[must_use]
-    pub fn declaration(&self) -> &LawDeclaration {
-        &self.declaration
-    }
-
-    /// The laws, one per case.
-    #[must_use]
-    pub fn laws(&self) -> &[ResultLaw] {
-        &self.laws
-    }
-
-    /// The number of cases.
-    #[must_use]
-    pub fn len(&self) -> usize {
-        self.laws.len()
-    }
-
-    /// Whether there are no cases (never true for a constructed set).
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.laws.is_empty()
-    }
-}
-
-fn identity_mismatch(message: &str) -> ConformalIntervalRefusal {
-    ConformalIntervalRefusal::from_interval(&ConformalIntervalError::new(
-        antecedent_core::reason_code!("quantity_semantics_mismatch"),
-        detail::LAW_IDENTITY_MISMATCH,
-        format!("{message}; an interval is calibrated and applied for one law"),
-    ))
+/// Declare an assumption on the test laws of an interval: each law is re-declared with a derived
+/// identity and the obligation of the assumption, bound to the calibration laws. The interval
+/// then lists the obligation with the premise of its variant.
+///
+/// # Errors
+/// A law that cannot be re-declared (never for a law an interval admitted).
+pub fn declare_conformal_assumption(
+    assumption: ConformalAssumption,
+    calibration: &[DeclaredLaw],
+    test: &[DeclaredLaw],
+) -> Result<Vec<DeclaredLaw>, ConformalIntervalRefusal> {
+    declare_assumption(assumption, calibration, test)
+        .map_err(|error| ConformalIntervalRefusal::invalid(error.to_string()))
 }
 
 // -- the request ----------------------------------------------------------------------------
@@ -327,7 +244,7 @@ pub struct ConformalIntervalSpec {
     pub target: PredictiveTarget,
     /// The laws of the calibration cases, fixed before their outcomes, in time order for the
     /// rolling, weighted and adaptive methods.
-    pub calibration: CaseLaws,
+    pub calibration: Vec<DeclaredLaw>,
     /// The ledger identity of each calibration observation (see
     /// [`crate::analysis::predictive_assessment::observation_keys_from_ledger`]).
     pub calibration_keys: Vec<ObservationKey>,
@@ -336,8 +253,9 @@ pub struct ConformalIntervalSpec {
     /// What the law was fitted on (see
     /// [`crate::analysis::predictive_assessment::fit_declaration_from_ledger`]).
     pub fit: FitDeclaration,
-    /// The laws of the cases an interval is wanted for, of the identity of the calibration laws.
-    pub test: CaseLaws,
+    /// The laws of the cases an interval is wanted for. They need declarations compatible with
+    /// those of the calibration laws, not the same identity (see [`ConformalAssumption`]).
+    pub test: Vec<DeclaredLaw>,
     /// The method and its declared parameters.
     pub method: ConformalMethod,
     /// The miscoverage level, strictly inside `(0, 1)`; the interval is at level `1 - alpha`.
@@ -495,8 +413,19 @@ pub struct ConformalIntervalReport {
     pub outcome: ConformalOutcome,
     /// The quantity, horizon, population and units the intervals are about.
     pub target: PredictiveTarget,
-    /// The identity of the law the intervals apply to.
+    /// The identity of the law the intervals apply to: the identity of the test laws.
     pub law_identity: SemanticDigest,
+    /// The identity of the calibration laws.
+    pub calibration_identity: SemanticDigest,
+    /// The fixed predictor every law was read through.
+    pub predictor: PredictorSource,
+    /// The reading the test laws declare, as its name.
+    pub reading: String,
+    /// The identity of the regime the test laws declare.
+    pub regime: SemanticDigest,
+    /// The obligations the interval stands on, as kind and digest: the premise of its variant
+    /// and every assumption declared on the test laws.
+    pub obligations: Vec<(String, SemanticDigest)>,
     /// The coverage level, `1 - alpha`.
     pub level: f64,
     /// The measurement standing of the coverage.
@@ -546,11 +475,6 @@ impl PreparedConformalInterval {
         annotations: &IntervalAnnotations<'_>,
         ctx: &ExecutionContext,
     ) -> Result<Self, ConformalIntervalRefusal> {
-        if spec.calibration.identity != spec.test.identity {
-            return Err(identity_mismatch(
-                "the calibration laws and the test laws are not laws of one identity",
-            ));
-        }
         let rows = spec.calibration.len();
         if spec.outcomes.len() != rows || spec.calibration_keys.len() != rows {
             return Err(ConformalIntervalRefusal::invalid(format!(
@@ -561,12 +485,17 @@ impl PreparedConformalInterval {
             )));
         }
         check_calibration_disjoint(&spec.fit, &spec.calibration_keys)?;
-        let identity = spec.calibration.identity;
+        let variant = spec.method.variant();
+        let admission = admit(variant, &spec.calibration, &spec.test)
+            .map_err(|refusal| ConformalIntervalRefusal::from_interval(&refusal.to_error()))?;
         let assessment = annotations
             .assessment
             .map(|offer| {
-                let claim =
-                    AssessmentUse { law_identity: &identity, target: &spec.target, score: None };
+                let claim = AssessmentUse {
+                    law_identity: &admission.test_identity,
+                    target: &spec.target,
+                    score: None,
+                };
                 offer.record.attest(offer.predictor, &claim).map(|scope| AssessmentAttestation {
                     predictor: scope.predictor.clone(),
                     assessment_digest: offer.record.assessment_digest().to_owned(),
@@ -575,39 +504,46 @@ impl PreparedConformalInterval {
                 })
             })
             .transpose()?;
-        let calibration = law_values(spec.calibration.laws(), &spec.method, ctx)?;
-        let test = law_values(spec.test.laws(), &spec.method, ctx)?;
-        let outcome =
-            calibrate(&spec.method, spec.alpha, &calibration, &spec.outcomes, &test, ctx)?;
+        let mut record = declared_record(spec, &admission, annotations.coverage_record);
+        let question = program_question(&record)?;
+        let (scoped, publication) = enter_family(ctx, cell_of(variant), EVALUATOR, question)
+            .map_err(|error| unit_gate(&error.to_string()))?;
+        let computed = (|| {
+            record.calibration = law_values(&spec.calibration, &spec.method, &scoped)?;
+            record.test = law_values(&spec.test, &spec.method, &scoped)?;
+            let outcome = calibrate(
+                &spec.method,
+                spec.alpha,
+                &record.calibration,
+                &spec.outcomes,
+                &record.test,
+                &scoped,
+            )?;
+            Self::assemble(record, outcome, assessment, &admission)
+        })();
+        publication.finish(computed)
+    }
+
+    fn assemble(
+        record: ConformalIntervalRecord,
+        outcome: ConformalOutcome,
+        assessment: Option<AssessmentAttestation>,
+        admission: &Admission,
+    ) -> Result<Self, ConformalIntervalRefusal> {
         let coordinate = coverage_coordinate(outcome.variant, outcome.premise);
         let construction = coverage_construction(outcome.variant);
-        let level = 1.0 - spec.alpha;
+        let level = 1.0 - record.alpha;
         let standing =
-            annotate_standing(&coordinate, &construction, level, annotations.coverage_record)?;
-        let record = ConformalIntervalRecord {
-            method: spec.method.clone(),
-            alpha: spec.alpha,
-            law_identity: identity,
-            declaration: declaration_digest(&spec.calibration.declaration),
-            target: spec.target.clone(),
-            calibration,
-            outcomes: spec.outcomes.clone(),
-            calibration_keys: spec.calibration_keys.clone(),
-            fit: spec.fit.clone(),
-            test,
-            calibration_law_digests: spec
-                .calibration
-                .laws()
-                .iter()
-                .map(ResultLaw::content_digest)
-                .collect(),
-            test_law_digests: spec.test.laws().iter().map(ResultLaw::content_digest).collect(),
-            coverage_record: annotations.coverage_record.cloned(),
-        };
+            annotate_standing(&coordinate, &construction, level, record.coverage_record.as_ref())?;
         let report = ConformalIntervalReport {
             outcome: outcome.clone(),
-            target: spec.target.clone(),
-            law_identity: identity,
+            target: record.target.clone(),
+            law_identity: admission.test_identity,
+            calibration_identity: admission.calibration_identity,
+            predictor: admission.predictor,
+            reading: record.reading.clone(),
+            regime: record.regime,
+            obligations: record.obligations.clone(),
             level,
             standing,
             coordinate,
@@ -617,6 +553,19 @@ impl PreparedConformalInterval {
         let artifact = ConformalIntervalArtifact::seal(record, outcome)
             .map_err(|error| ConformalIntervalRefusal::from_io(&error))?;
         Ok(Self { artifact, report })
+    }
+
+    /// What the measurement records say about the interval's variant: the interval is published
+    /// under the unit of the variant it was calibrated by, and says nothing of another.
+    #[must_use]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        family_measurement(cell_of(self.report.outcome.variant))
+    }
+
+    /// The support unit the interval was published under.
+    #[must_use]
+    pub fn unit(&self) -> &'static str {
+        family_unit(cell_of(self.report.outcome.variant)).as_str()
     }
 
     /// The intervals, their premise, count, rank and standing.
@@ -649,6 +598,95 @@ impl PreparedConformalInterval {
     }
 }
 
+/// The cell of the program an interval of `variant` runs as: one unit per variant, because the
+/// guarantee, the premise and the evidence of each differ.
+#[must_use]
+pub const fn cell_of(variant: ConformalVariant) -> ProgramCell {
+    match variant {
+        ConformalVariant::Split => ProgramCell::ConformalSplitInterval,
+        ConformalVariant::Rolling => ProgramCell::ConformalRollingInterval,
+        ConformalVariant::Weighted => ProgramCell::ConformalWeightedInterval,
+        ConformalVariant::Adaptive => ProgramCell::ConformalAdaptiveInterval,
+        ConformalVariant::ConformalizedQuantile => ProgramCell::ConformalizedQuantileInterval,
+    }
+}
+
+/// The evaluator of the interval programs.
+const EVALUATOR: &str = "conformal_interval::PreparedConformalInterval::calibrate";
+/// The evaluator of the replay of a stored interval.
+const REPLAY_EVALUATOR: &str = "conformal_interval::consume_conformal_interval_artifact";
+/// The domain tag of the question of an interval program.
+const QUESTION_TAG: &str = "antecedent.conformal_interval.program.v1";
+
+fn unit_gate(message: &str) -> ConformalIntervalRefusal {
+    ConformalIntervalRefusal {
+        code: antecedent_core::reason_code!("not_supported"),
+        detail: detail::UNIT_NOT_SUPPORTED.to_owned(),
+        message: message.to_owned(),
+    }
+}
+
+/// The question of the program: the declared inputs of the interval, read before any value.
+fn program_question(
+    record: &ConformalIntervalRecord,
+) -> Result<[u8; 32], ConformalIntervalRefusal> {
+    let inputs =
+        record.program_question().map_err(|error| ConformalIntervalRefusal::from_io(&error))?;
+    Ok(Declaration::new(QUESTION_TAG).field("inputs", &inputs).finish())
+}
+
+/// The record of a request before any value is read: its declared inputs and what admission
+/// established.
+fn declared_record(
+    spec: &ConformalIntervalSpec,
+    admission: &Admission,
+    coverage_record: Option<&CoverageRecord>,
+) -> ConformalIntervalRecord {
+    let first = &spec.test[0];
+    let declaration = first.declaration();
+    let reading = declaration.reading().kind().name().to_owned();
+    let regime = declaration
+        .coordinates()
+        .column(0)
+        .map_or_else(|| Regime::observed().identity(), |column| column.regime().identity());
+    let premise = match &spec.method {
+        ConformalMethod::Split | ConformalMethod::ConformalizedQuantile { .. } => {
+            ConformalPremise::ExchangeableFixedPredictor
+        }
+        ConformalMethod::Rolling { distances, .. }
+        | ConformalMethod::Weighted { distances, .. } => {
+            ConformalPremise::DeclaredWeights { distances_declared: distances.is_some() }
+        }
+        ConformalMethod::Adaptive { .. } => ConformalPremise::BoundedStepLongRunFrequency,
+    };
+    let mut obligations: Vec<(String, SemanticDigest)> =
+        admission.assumed.iter().map(|o| (o.kind().to_owned(), *o.digest())).collect();
+    let stated = premise_obligation(premise, &admission.calibration_identity);
+    obligations.push((stated.kind().to_owned(), *stated.digest()));
+    obligations.sort();
+    obligations.dedup();
+    ConformalIntervalRecord {
+        method: spec.method.clone(),
+        alpha: spec.alpha,
+        law_identity: admission.test_identity,
+        declaration: declaration_digest(declaration),
+        calibration_identity: admission.calibration_identity,
+        predictor: admission.predictor,
+        reading,
+        regime,
+        obligations,
+        target: spec.target.clone(),
+        calibration: LawValues::Means(Vec::new()),
+        outcomes: spec.outcomes.clone(),
+        calibration_keys: spec.calibration_keys.clone(),
+        fit: spec.fit.clone(),
+        test: LawValues::Means(Vec::new()),
+        calibration_law_digests: spec.calibration.iter().map(|law| law.content_digest()).collect(),
+        test_law_digests: spec.test.iter().map(|law| law.content_digest()).collect(),
+        coverage_record: coverage_record.cloned(),
+    }
+}
+
 /// The digest of a law declaration: the value an artifact carries for it.
 fn declaration_digest(declaration: &LawDeclaration) -> SemanticDigest {
     use antecedent_core::{CanonicalEncode, CanonicalWriter};
@@ -657,26 +695,30 @@ fn declaration_digest(declaration: &LawDeclaration) -> SemanticDigest {
     SemanticDigest::from_bytes(writer.finish())
 }
 
-/// Consume a `conformal_interval_v1` artifact by recalibrating from its stored values.
-///
-/// `expected` is an interval identity the caller retained independently of the bytes
-/// ([`PreparedConformalInterval::identity`]): a consistently resealed artifact of another law or
-/// other observations is refused. The coverage record stored with the interval is checked
-/// against the interval's own coordinate again, and the standing is derived from it; an
-/// assessment offered when the interval was made is not part of the artifact.
-///
-/// # Errors
-/// Corruption, another version, a changed seal, calibration and fitting observations that
-/// overlap, a changed identity, a stored interval that does not replay, or a byte count above
-/// the byte ceiling or memory limit of the context.
-pub fn consume_conformal_interval_artifact(
+/// Replay a decoded artifact as the program its declared inputs lower to, and publish it.
+fn replay(
     bytes: &[u8],
     expected: Option<&str>,
     ctx: &ExecutionContext,
 ) -> Result<PreparedConformalInterval, ConformalIntervalRefusal> {
-    let artifact = ConformalIntervalArtifact::from_bytes(bytes, expected, ctx)
+    // The bytes are decoded under the caller's context first, so the declared inputs are known
+    // before the program is entered; the program then recalibrates under its own scope.
+    let decoded = ConformalIntervalArtifact::from_bytes(bytes, expected, ctx)
         .map_err(|error| ConformalIntervalRefusal::from_io(&error))?;
-    let record = artifact.record();
+    let variant = decoded.outcome().variant;
+    let question = program_question(decoded.record())?;
+    let (scoped, publication) = enter_family(ctx, cell_of(variant), REPLAY_EVALUATOR, question)
+        .map_err(|error| unit_gate(&error.to_string()))?;
+    let replayed = ConformalIntervalArtifact::from_bytes(bytes, expected, &scoped)
+        .map_err(|error| ConformalIntervalRefusal::from_io(&error))
+        .and_then(|artifact| report_of(artifact));
+    publication.finish(replayed)
+}
+
+fn report_of(
+    artifact: ConformalIntervalArtifact,
+) -> Result<PreparedConformalInterval, ConformalIntervalRefusal> {
+    let record = artifact.record().clone();
     let outcome = artifact.outcome().clone();
     let level = 1.0 - record.alpha;
     let coordinate = coverage_coordinate(outcome.variant, outcome.premise);
@@ -687,6 +729,11 @@ pub fn consume_conformal_interval_artifact(
         outcome,
         target: record.target.clone(),
         law_identity: record.law_identity,
+        calibration_identity: record.calibration_identity,
+        predictor: record.predictor,
+        reading: record.reading.clone(),
+        regime: record.regime,
+        obligations: record.obligations.clone(),
         level,
         standing,
         coordinate,
@@ -694,6 +741,206 @@ pub fn consume_conformal_interval_artifact(
         assessment: None,
     };
     Ok(PreparedConformalInterval { artifact, report })
+}
+
+/// Consume a `conformal_interval_v1` artifact by recalibrating from its stored values, as the
+/// program of the variant it stores.
+///
+/// `expected` is an interval identity the caller retained independently of the bytes
+/// ([`PreparedConformalInterval::identity`]): a consistently resealed artifact of another law or
+/// other observations is refused. The coverage record stored with the interval is checked
+/// against the interval's own coordinate again, and the standing is derived from it; an
+/// assessment offered when the interval was made is not part of the artifact.
+///
+/// # Errors
+/// Corruption, another version, a changed seal, calibration and fitting observations that
+/// overlap, a changed identity, a stored interval that does not replay, a byte count above
+/// the byte ceiling or memory limit of the context, and in a release build the support gate of
+/// the variant's unit.
+pub fn consume_conformal_interval_artifact(
+    bytes: &[u8],
+    expected: Option<&str>,
+    ctx: &ExecutionContext,
+) -> Result<PreparedConformalInterval, ConformalIntervalRefusal> {
+    replay(bytes, expected, ctx)
+}
+
+/// [`consume_conformal_interval_artifact`], admitting only the artifact the consumer retained:
+/// the bytes bind to `retained` before they are read.
+///
+/// # Errors
+/// As [`consume_conformal_interval_artifact`], and `external_binding_mismatch` when the bytes
+/// are not the retained artifact.
+pub fn consume_conformal_interval_artifact_expecting(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    ctx: &ExecutionContext,
+) -> Result<PreparedConformalInterval, ConformalIntervalRefusal> {
+    antecedent_io::load_expecting(bytes, retained, |bytes| {
+        consume_conformal_interval_artifact(bytes, None, ctx)
+    })
+}
+
+/// [`consume_conformal_interval_artifact`], requiring the interval identity the consumer holds
+/// independently of the bytes and admitting only the artifact the consumer retained.
+///
+/// # Errors
+/// As [`consume_conformal_interval_artifact_expecting`], and a refusal when the identity is not
+/// `expected`.
+pub fn consume_conformal_interval_artifact_with_identity_expecting(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    expected: &str,
+    ctx: &ExecutionContext,
+) -> Result<PreparedConformalInterval, ConformalIntervalRefusal> {
+    antecedent_io::load_expecting(bytes, retained, |bytes| {
+        consume_conformal_interval_artifact(bytes, Some(expected), ctx)
+    })
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ConformalSplitInterval,
+    states: "Over what range does the outcome of each test case lie with the stated coverage, from a split conformal calibration of declared laws? Estimand: One interval per test case: marginal coverage of at least one minus alpha over the calibration and test draw, finite sample, when the calibration and test scores are exchangeable and the predictor was fixed without the calibration rows; conditional coverage is not \
+        claimed. Graph: Not applicable: the laws are declared, not derived. Scope: The \
+        population, regime and horizon the test laws declare; the calibration laws need \
+        declarations compatible with them (the same quantity coordinate and the same predictor \
+        chain), and a difference of population, regime or predictor is carried as an obligation \
+        the interval lists, with exchangeability of the scores (an assumption declared on the test laws when the populations differ). NOT inherited: any assessment of the laws, the standing \
+        of the coverage (measured only from a coverage record at the interval's own \
+        coordinate), conditional coverage, and a calibration that overlaps what the laws were \
+        fitted on; a law with no declared or retained-draw predictor, a difference no \
+        assumption bridges and an overlap with the fit each refuse. Publishes an interval; \
+        nothing beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::conformal_interval::ASSUMPTION_REQUIRED,
+        antecedent_core::reason_details::conformal_interval::OPERATION_NOT_DECLARED,
+        antecedent_core::reason_details::conformal_interval::LAW_NOT_SCALAR,
+        antecedent_core::reason_details::conformal_interval::INVALID_REQUEST,
+        antecedent_core::reason_details::conformal_interval::CALIBRATION_OVERLAPS_FIT,
+        antecedent_core::reason_details::conformal_interval::OVERLAP_UNDECIDED,
+        antecedent_core::reason_details::conformal_interval::LAW_IDENTITY_MISMATCH,
+        antecedent_core::reason_details::conformal_interval::REPLAY_MISMATCH,
+        antecedent_core::reason_details::conformal_interval::INVALID_ARTIFACT,
+        antecedent_core::reason_details::conformal_interval::RESOURCE_LIMIT_EXCEEDED,
+        antecedent_core::reason_details::conformal_interval::CANCELLED,
+        antecedent_core::reason_details::conformal_interval::UNIT_NOT_SUPPORTED,
+    ],
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ConformalRollingInterval,
+    states: "Over what range does the next outcome lie, from a conformal calibration of declared laws that weights the latest rows? Estimand: One interval per test case: marginal coverage up to a gap computed from the window weights and the declared distances, or not computed; conditional coverage is not \
+        claimed. Graph: Not applicable: the laws are declared, not derived. Scope: The \
+        population, regime and horizon the test laws declare; the calibration laws need \
+        declarations compatible with them (the same quantity coordinate and the same predictor \
+        chain), and a difference of population, regime or predictor is carried as an obligation \
+        the interval lists, with the declared window weights. NOT inherited: any assessment of the laws, the standing \
+        of the coverage (measured only from a coverage record at the interval's own \
+        coordinate), conditional coverage, and a calibration that overlaps what the laws were \
+        fitted on; a law with no declared or retained-draw predictor, a difference no \
+        assumption bridges and an overlap with the fit each refuse. Publishes an interval; \
+        nothing beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::conformal_interval::ASSUMPTION_REQUIRED,
+        antecedent_core::reason_details::conformal_interval::OPERATION_NOT_DECLARED,
+        antecedent_core::reason_details::conformal_interval::LAW_NOT_SCALAR,
+        antecedent_core::reason_details::conformal_interval::INVALID_REQUEST,
+        antecedent_core::reason_details::conformal_interval::CALIBRATION_OVERLAPS_FIT,
+        antecedent_core::reason_details::conformal_interval::OVERLAP_UNDECIDED,
+        antecedent_core::reason_details::conformal_interval::LAW_IDENTITY_MISMATCH,
+        antecedent_core::reason_details::conformal_interval::REPLAY_MISMATCH,
+        antecedent_core::reason_details::conformal_interval::INVALID_ARTIFACT,
+        antecedent_core::reason_details::conformal_interval::RESOURCE_LIMIT_EXCEEDED,
+        antecedent_core::reason_details::conformal_interval::CANCELLED,
+        antecedent_core::reason_details::conformal_interval::UNIT_NOT_SUPPORTED,
+    ],
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ConformalWeightedInterval,
+    states: "Over what range does the outcome of each test case lie, from a conformal calibration of declared laws under declared weights that relate the calibration rows to the test population? Estimand: One interval per test case: marginal coverage up to a gap computed from the declared weights and distances, or not computed; conditional coverage is not \
+        claimed. Graph: Not applicable: the laws are declared, not derived. Scope: The \
+        population, regime and horizon the test laws declare; the calibration laws need \
+        declarations compatible with them (the same quantity coordinate and the same predictor \
+        chain), and a difference of population, regime or predictor is carried as an obligation \
+        the interval lists, with the declared weights, which supply the difference of population. NOT inherited: any assessment of the laws, the standing \
+        of the coverage (measured only from a coverage record at the interval's own \
+        coordinate), conditional coverage, and a calibration that overlaps what the laws were \
+        fitted on; a law with no declared or retained-draw predictor, a difference no \
+        assumption bridges and an overlap with the fit each refuse. Publishes an interval; \
+        nothing beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::conformal_interval::ASSUMPTION_REQUIRED,
+        antecedent_core::reason_details::conformal_interval::OPERATION_NOT_DECLARED,
+        antecedent_core::reason_details::conformal_interval::LAW_NOT_SCALAR,
+        antecedent_core::reason_details::conformal_interval::INVALID_REQUEST,
+        antecedent_core::reason_details::conformal_interval::CALIBRATION_OVERLAPS_FIT,
+        antecedent_core::reason_details::conformal_interval::OVERLAP_UNDECIDED,
+        antecedent_core::reason_details::conformal_interval::LAW_IDENTITY_MISMATCH,
+        antecedent_core::reason_details::conformal_interval::REPLAY_MISMATCH,
+        antecedent_core::reason_details::conformal_interval::INVALID_ARTIFACT,
+        antecedent_core::reason_details::conformal_interval::RESOURCE_LIMIT_EXCEEDED,
+        antecedent_core::reason_details::conformal_interval::CANCELLED,
+        antecedent_core::reason_details::conformal_interval::UNIT_NOT_SUPPORTED,
+    ],
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ConformalAdaptiveInterval,
+    states: "Over what range does the next outcome of a dependent sequence lie, from an adaptive conformal calibration of declared laws? Estimand: One interval per test case: a long-run frequency of misses within a bound set by the step size, with no distributional assumption; conditional coverage is not \
+        claimed. Graph: Not applicable: the laws are declared, not derived. Scope: The \
+        population, regime and horizon the test laws declare; the calibration laws need \
+        declarations compatible with them (the same quantity coordinate and the same predictor \
+        chain), and a difference of population, regime or predictor is carried as an obligation \
+        the interval lists, with a bounded step of the level over the sequence. NOT inherited: any assessment of the laws, the standing \
+        of the coverage (measured only from a coverage record at the interval's own \
+        coordinate), conditional coverage, and a calibration that overlaps what the laws were \
+        fitted on; a law with no declared or retained-draw predictor, a difference no \
+        assumption bridges and an overlap with the fit each refuse. Publishes an interval; \
+        nothing beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::conformal_interval::ASSUMPTION_REQUIRED,
+        antecedent_core::reason_details::conformal_interval::OPERATION_NOT_DECLARED,
+        antecedent_core::reason_details::conformal_interval::LAW_NOT_SCALAR,
+        antecedent_core::reason_details::conformal_interval::INVALID_REQUEST,
+        antecedent_core::reason_details::conformal_interval::CALIBRATION_OVERLAPS_FIT,
+        antecedent_core::reason_details::conformal_interval::OVERLAP_UNDECIDED,
+        antecedent_core::reason_details::conformal_interval::LAW_IDENTITY_MISMATCH,
+        antecedent_core::reason_details::conformal_interval::REPLAY_MISMATCH,
+        antecedent_core::reason_details::conformal_interval::INVALID_ARTIFACT,
+        antecedent_core::reason_details::conformal_interval::RESOURCE_LIMIT_EXCEEDED,
+        antecedent_core::reason_details::conformal_interval::CANCELLED,
+        antecedent_core::reason_details::conformal_interval::UNIT_NOT_SUPPORTED,
+    ],
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ConformalizedQuantileInterval,
+    states: "Over what range does the outcome of each test case lie, from the declared quantile band of a law widened by the conformal rank of its scores? Estimand: One interval per test case: marginal coverage of at least one minus alpha, finite sample, when the scores are exchangeable and the quantile predictor was fixed without the calibration rows; conditional coverage is not \
+        claimed. Graph: Not applicable: the laws are declared, not derived. Scope: The \
+        population, regime and horizon the test laws declare; the calibration laws need \
+        declarations compatible with them (the same quantity coordinate and the same predictor \
+        chain), and a difference of population, regime or predictor is carried as an obligation \
+        the interval lists, with exchangeability of the scores (an assumption declared on the test laws when the populations differ). NOT inherited: any assessment of the laws, the standing \
+        of the coverage (measured only from a coverage record at the interval's own \
+        coordinate), conditional coverage, and a calibration that overlaps what the laws were \
+        fitted on; a law with no declared or retained-draw predictor, a difference no \
+        assumption bridges and an overlap with the fit each refuse. Publishes an interval; \
+        nothing beyond the estimand and scope is claimed.",
+    refuses: [
+        antecedent_core::reason_details::conformal_interval::ASSUMPTION_REQUIRED,
+        antecedent_core::reason_details::conformal_interval::OPERATION_NOT_DECLARED,
+        antecedent_core::reason_details::conformal_interval::LAW_NOT_SCALAR,
+        antecedent_core::reason_details::conformal_interval::INVALID_REQUEST,
+        antecedent_core::reason_details::conformal_interval::CALIBRATION_OVERLAPS_FIT,
+        antecedent_core::reason_details::conformal_interval::OVERLAP_UNDECIDED,
+        antecedent_core::reason_details::conformal_interval::LAW_IDENTITY_MISMATCH,
+        antecedent_core::reason_details::conformal_interval::REPLAY_MISMATCH,
+        antecedent_core::reason_details::conformal_interval::INVALID_ARTIFACT,
+        antecedent_core::reason_details::conformal_interval::RESOURCE_LIMIT_EXCEEDED,
+        antecedent_core::reason_details::conformal_interval::CANCELLED,
+        antecedent_core::reason_details::conformal_interval::UNIT_NOT_SUPPORTED,
+    ],
 }
 
 #[cfg(test)]

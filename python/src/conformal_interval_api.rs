@@ -10,9 +10,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::conformal_interval::{
-    AssessmentOffer, CaseLaws, ConformalIntervalRefusal, ConformalIntervalReport,
-    ConformalIntervalSpec, ConformalMethod, IntervalAnnotations, IntervalShape, IntervalStanding,
-    PreparedConformalInterval, consume_conformal_interval_artifact,
+    AssessmentOffer, ConformalIntervalAssumption, ConformalIntervalRefusal,
+    ConformalIntervalReport, ConformalIntervalSpec, ConformalMethod, DeclaredLaw,
+    IntervalAnnotations, IntervalShape, IntervalStanding, PreparedConformalInterval,
+    consume_conformal_interval_artifact, declare_conformal_assumption, declared_laws_of_predictor,
 };
 use antecedent::analysis::predictive_assessment::PredictorLaws;
 use pyo3::prelude::*;
@@ -84,8 +85,8 @@ fn parse_predictor(value: &Json) -> PyResult<PredictorLaws> {
     })
 }
 
-fn case_laws(value: &Json) -> PyResult<Result<CaseLaws, ConformalIntervalRefusal>> {
-    Ok(CaseLaws::from_predictor(&parse_predictor(value)?))
+fn case_laws(value: &Json) -> PyResult<Result<Vec<DeclaredLaw>, ConformalIntervalRefusal>> {
+    Ok(declared_laws_of_predictor(&parse_predictor(value)?))
 }
 
 fn shape_label(shape: IntervalShape) -> &'static str {
@@ -107,7 +108,8 @@ fn standing_json(standing: &IntervalStanding) -> Json {
     json!({ "label": standing.label(), "record_id": record_id, "nominal_level": level })
 }
 
-fn report_json(report: &ConformalIntervalReport, identity: &str) -> Json {
+fn report_json(prepared: &PreparedConformalInterval) -> Json {
+    let (report, identity, unit) = (prepared.report(), prepared.identity(), prepared.unit());
     let outcome = &report.outcome;
     json!({
         "variant": outcome.variant.name(),
@@ -139,6 +141,15 @@ fn report_json(report: &ConformalIntervalReport, identity: &str) -> Json {
         })).collect::<Vec<_>>(),
         "target": target_json(&report.target),
         "law_identity": report.law_identity.to_hex(),
+        "calibration_identity": report.calibration_identity.to_hex(),
+        "predictor": report.predictor.name(),
+        "reading": report.reading,
+        "regime": report.regime.to_hex(),
+        "obligations": report.obligations.iter().map(|(kind, digest)| json!({
+            "kind": kind,
+            "digest": digest.to_hex(),
+        })).collect::<Vec<_>>(),
+        "unit": unit,
         "standing": standing_json(&report.standing),
         "coordinate": report.coordinate,
         "construction": report.construction,
@@ -178,6 +189,24 @@ fn conformal_interval_calibrate(
             Ok(laws) => laws,
             Err(refusal) => return Ok((None, Some(refusal_json(&refusal)))),
         };
+        let mut test = test;
+        if let Some(named) = map.get("assumptions").filter(|value| !value.is_null()) {
+            let named = named
+                .as_array()
+                .ok_or_else(|| crate::value_err("assumptions is a list of assumption names"))?;
+            for entry in named {
+                let kind = entry
+                    .as_str()
+                    .ok_or_else(|| crate::value_err("an assumption is named by a string"))?;
+                let assumption = ConformalIntervalAssumption::from_kind(kind).ok_or_else(|| {
+                    crate::value_err(format!("`{kind}` is not an assumption an interval carries"))
+                })?;
+                test = match declare_conformal_assumption(assumption, &calibration, &test) {
+                    Ok(declared) => declared,
+                    Err(refusal) => return Ok((None, Some(refusal_json(&refusal)))),
+                };
+            }
+        }
         let spec = ConformalIntervalSpec {
             target: parse_target(member(map, "target")?)?,
             calibration,
@@ -208,7 +237,7 @@ fn conformal_interval_calibrate(
         Ok(match prepared.export(ARTIFACT_ID) {
             Ok(bytes) => (
                 Some((
-                    report_json(prepared.report(), prepared.identity()).to_string(),
+                    report_json(&prepared).to_string(),
                     PyBytes::new(py, &bytes).unbind(),
                 )),
                 None,
@@ -232,7 +261,7 @@ fn conformal_interval_consume(
     crate::catch_ffi(|| {
         Ok(match consume_conformal_interval_artifact(artifact, expected_identity, &ctx) {
             Ok(prepared) => {
-                (Some(report_json(prepared.report(), prepared.identity()).to_string()), None)
+                (Some(report_json(&prepared).to_string()), None)
             }
             Err(refusal) => (None, Some(refusal_json(&refusal))),
         })

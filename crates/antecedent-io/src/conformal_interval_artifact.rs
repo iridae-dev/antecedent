@@ -6,7 +6,10 @@
 //! quantiles at two levels), the realised calibration outcomes, the identities of the
 //! calibration observations and of what the law was fitted on, the values each test law
 //! declared, the content digest of every law, an optional coverage record the interval was
-//! annotated with, and the intervals computed.
+//! annotated with, and the intervals computed. It also records what admitted the laws: the
+//! identity of the calibration laws and of the test laws, which fixed predictor the laws were
+//! read through, the reading and regime the test laws declare, and the obligations the interval
+//! stands on (the premise of its variant and every assumption declared on the test laws).
 //!
 //! A consumer trusts none of the stored results. It refuses a changed seal, rechecks that the
 //! calibration observations share none with the fitting observations (an overlap, or one that
@@ -29,6 +32,7 @@
 use antecedent_contract::CoverageRecord;
 use antecedent_core::{ExecutionContext, SemanticDigest, blake3_hex};
 use antecedent_stats::conformal::CoverageBound;
+use antecedent_validate::conformal_admission::{PredictorSource, premise_kind};
 use antecedent_validate::conformal_interval::{
     AdaptiveSummary, ConformalIntervalError, ConformalMethod, ConformalOutcome, IntervalBounds,
     IntervalShape, LawValues, calibrate, check_calibration_disjoint, detail,
@@ -50,6 +54,7 @@ pub const CONFORMAL_INTERVAL_ARTIFACT_KIND: &str = "conformal_interval_v1";
 
 const SEAL_TAG: &str = "conformal_interval_seal_v1";
 const IDENTITY_TAG: &str = "conformal_interval_identity_v1";
+const PROGRAM_TAG: &str = "antecedent.conformal_interval.program.v1";
 
 fn refused(error: &ConformalIntervalError) -> IoError {
     IoError::Refused { code: error.code, message: format!("{}: {}", error.detail, error.message) }
@@ -76,10 +81,20 @@ pub struct ConformalIntervalRecord {
     pub method: ConformalMethod,
     /// The miscoverage level, strictly inside `(0, 1)`.
     pub alpha: f64,
-    /// The identity of the law the interval applies to.
+    /// The identity of the law the interval applies to: the identity of the test laws.
     pub law_identity: SemanticDigest,
     /// The digest of the law's declaration.
     pub declaration: SemanticDigest,
+    /// The identity of the calibration laws.
+    pub calibration_identity: SemanticDigest,
+    /// The fixed predictor every law was read through.
+    pub predictor: PredictorSource,
+    /// The reading the test laws declare (the name of the reading kind).
+    pub reading: String,
+    /// The identity of the regime the test laws declare.
+    pub regime: SemanticDigest,
+    /// The obligations the interval stands on, as kind and digest, sorted without repeats.
+    pub obligations: Vec<(String, SemanticDigest)>,
     /// The quantity, horizon, population and units the interval is about.
     pub target: PredictiveTarget,
     /// What each calibration law declared.
@@ -98,6 +113,45 @@ pub struct ConformalIntervalRecord {
     pub test_law_digests: Vec<SemanticDigest>,
     /// The coverage record the interval was annotated with, when one was supplied.
     pub coverage_record: Option<CoverageRecord>,
+}
+
+impl ConformalIntervalRecord {
+    /// The digest of the declared inputs of the interval: everything the record holds except the
+    /// values the laws declared and the result computed from them. A program that runs the
+    /// interval is asked this question before any value is read, so the same question follows
+    /// from a request and from the record a stored interval carries.
+    ///
+    /// # Errors
+    /// An encoding failure.
+    pub fn program_question(&self) -> Result<SemanticDigest, IoError> {
+        let bytes = crate::to_cbor(&(
+            PROGRAM_TAG,
+            MethodWire::from_method(&self.method),
+            self.alpha,
+            self.law_identity.as_bytes(),
+            self.declaration.as_bytes(),
+            self.calibration_identity.as_bytes(),
+            self.predictor.name(),
+            &self.reading,
+            self.regime.as_bytes(),
+            self.obligations
+                .iter()
+                .map(|(kind, digest)| (kind.as_str(), *digest.as_bytes()))
+                .collect::<Vec<_>>(),
+            target_to_wire(&self.target),
+            &self.outcomes,
+            self.calibration_keys.iter().map(|key| *key.as_bytes()).collect::<Vec<_>>(),
+            FitWire::from_fit(&self.fit),
+            digests(&self.calibration_law_digests),
+            digests(&self.test_law_digests),
+            self.coverage_record.as_ref().map(|stored| {
+                (&stored.record_id, &stored.coordinate_id, &stored.construction, stored.nominal_level, stored.measured)
+            }),
+        ))?;
+        let mut writer = antecedent_core::CanonicalWriter::new(PROGRAM_TAG);
+        writer.bytes(&bytes);
+        Ok(SemanticDigest::from_bytes(writer.finish()))
+    }
 }
 
 // -- wire types -----------------------------------------------------------------------------
@@ -127,7 +181,9 @@ pub struct MethodWire {
 }
 
 impl MethodWire {
-    fn from_method(method: &ConformalMethod) -> Self {
+    #[doc(hidden)]
+    #[must_use]
+    pub fn from_method(method: &ConformalMethod) -> Self {
         let mut wire = Self {
             kind: method.variant().name().to_owned(),
             window: None,
@@ -312,6 +368,16 @@ pub struct CoverageRecordWire {
     pub measured: bool,
 }
 
+/// One obligation on the wire.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ObligationWire {
+    /// The kind of the obligation.
+    pub kind: String,
+    /// Its digest.
+    pub digest: [u8; 32],
+}
+
 /// One interval on the wire.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -444,6 +510,16 @@ pub struct ConformalIntervalArtifactWire {
     pub law_identity: [u8; 32],
     /// The digest of the law's declaration.
     pub declaration: [u8; 32],
+    /// The identity of the calibration laws.
+    pub calibration_identity: [u8; 32],
+    /// The fixed predictor the laws were read through.
+    pub predictor: String,
+    /// The reading the test laws declare.
+    pub reading: String,
+    /// The identity of the regime the test laws declare.
+    pub regime: [u8; 32],
+    /// The obligations the interval stands on.
+    pub obligations: Vec<ObligationWire>,
     /// The target.
     pub target: TargetWire,
     /// The calibration laws' declared values.
@@ -468,7 +544,9 @@ pub struct ConformalIntervalArtifactWire {
     pub seal: String,
 }
 
-fn target_to_wire(target: &PredictiveTarget) -> TargetWire {
+#[doc(hidden)]
+#[must_use]
+pub fn target_to_wire(target: &PredictiveTarget) -> TargetWire {
     TargetWire {
         quantity: target.quantity.clone(),
         horizon_steps: match target.horizon {
@@ -508,6 +586,15 @@ impl ConformalIntervalArtifactWire {
             alpha: record.alpha,
             law_identity: *record.law_identity.as_bytes(),
             declaration: *record.declaration.as_bytes(),
+            calibration_identity: *record.calibration_identity.as_bytes(),
+            predictor: record.predictor.name().to_owned(),
+            reading: record.reading.clone(),
+            regime: *record.regime.as_bytes(),
+            obligations: record
+                .obligations
+                .iter()
+                .map(|(kind, digest)| ObligationWire { kind: kind.clone(), digest: *digest.as_bytes() })
+                .collect(),
             target: target_to_wire(&record.target),
             calibration: ValuesWire::from_values(&record.calibration),
             outcomes: record.outcomes.clone(),
@@ -536,6 +623,17 @@ impl ConformalIntervalArtifactWire {
             alpha: self.alpha,
             law_identity: SemanticDigest::from_bytes(self.law_identity),
             declaration: SemanticDigest::from_bytes(self.declaration),
+            calibration_identity: SemanticDigest::from_bytes(self.calibration_identity),
+            predictor: PredictorSource::from_name(&self.predictor).ok_or_else(|| {
+                invalid(format!("the stored predictor `{}` is not known", self.predictor))
+            })?,
+            reading: self.reading.clone(),
+            regime: SemanticDigest::from_bytes(self.regime),
+            obligations: self
+                .obligations
+                .iter()
+                .map(|stored| (stored.kind.clone(), SemanticDigest::from_bytes(stored.digest)))
+                .collect(),
             target: target_from_wire(&self.target),
             calibration: self.calibration.to_values()?,
             outcomes: self.outcomes.clone(),
@@ -593,6 +691,11 @@ impl ConformalIntervalArtifactWire {
             self.alpha,
             self.law_identity,
             self.declaration,
+            self.calibration_identity,
+            &self.predictor,
+            &self.reading,
+            self.regime,
+            &self.obligations,
             &self.target,
             &self.calibration,
             &self.outcomes,
@@ -756,6 +859,14 @@ impl ConformalIntervalArtifact {
         }
         check_calibration_disjoint(&record.fit, &record.calibration_keys)
             .map_err(|error| refused(&error))?;
+        // The interval states the premise of its variant as an obligation; a stored interval
+        // that does not carry it is not one this producer wrote.
+        let premise = stored_premise(&record.method);
+        if !record.obligations.iter().any(|(kind, _)| kind == premise) {
+            return Err(invalid(format!(
+                "the stored interval does not carry the obligation `{premise}` its method rests on"
+            )));
+        }
         let replayed = calibrate(
             &record.method,
             record.alpha,
@@ -774,4 +885,18 @@ impl ConformalIntervalArtifact {
         }
         Ok(replayed)
     }
+}
+
+/// The kind of the premise obligation the method of a stored interval must carry.
+fn stored_premise(method: &ConformalMethod) -> &'static str {
+    use antecedent_stats::conformal::ConformalPremise;
+    premise_kind(match method {
+        ConformalMethod::Split | ConformalMethod::ConformalizedQuantile { .. } => {
+            ConformalPremise::ExchangeableFixedPredictor
+        }
+        ConformalMethod::Rolling { distances, .. } | ConformalMethod::Weighted { distances, .. } => {
+            ConformalPremise::DeclaredWeights { distances_declared: distances.is_some() }
+        }
+        ConformalMethod::Adaptive { .. } => ConformalPremise::BoundedStepLongRunFrequency,
+    })
 }

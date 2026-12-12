@@ -295,6 +295,11 @@ units = [
   "propagation_chain.composed_source_inverse",
   "propagation_chain.composition_multi_source",
   "propagation_chain.composition_verifiers",
+  "propagation_chain.conformal_adaptive_interval",
+  "propagation_chain.conformal_rolling_interval",
+  "propagation_chain.conformal_split_interval",
+  "propagation_chain.conformal_weighted_interval",
+  "propagation_chain.conformalized_quantile_interval",
   "propagation_chain.contract_attached_decision",
   "propagation_chain.contract_law_decision",
   "propagation_chain.counterfactual_transport_decision_bundle_recomputation",
@@ -664,6 +669,11 @@ ComposedSourceInverse = "propagation_chain.composed_source_inverse"
 CompositionMultiSource = "propagation_chain.composition_multi_source"
 CompositionVerifiers = "propagation_chain.composition_verifiers"
 ConditionalStudyRanking = "planning.conditional_study_ranking"
+ConformalAdaptiveInterval = "propagation_chain.conformal_adaptive_interval"
+ConformalRollingInterval = "propagation_chain.conformal_rolling_interval"
+ConformalSplitInterval = "propagation_chain.conformal_split_interval"
+ConformalWeightedInterval = "propagation_chain.conformal_weighted_interval"
+ConformalizedQuantileInterval = "propagation_chain.conformalized_quantile_interval"
 ContinuousChainTransport = "temporal.continuous_chain_transport"
 ContinuousOutcomeError = "design_based.continuous_outcome_error"
 ContinuousRegressionCalibration = "design_based.continuous_regression_calibration"

@@ -33,16 +33,18 @@ use antecedent_stats::conformal::{
     adaptive_conformal_run, conformal_rank, conformalized_quantile_correction, split_conformal,
     weighted_conformal, window_weights,
 };
-use antecedent_stats::result_law::{LinearFunctional, Operation, ResultLaw};
+use antecedent_stats::result_law::{DeclaredLaw, DrawsLaw, LinearFunctional, Operation};
 
+use crate::conformal_admission::predictor_source;
 use crate::predictive_assessment::{FitDeclaration, ObservationKey};
 
 /// Namespaced `detail` slots of the conformal interval refusals.
 pub mod detail {
     pub use antecedent_core::reason_details::conformal_interval::{
-        CALIBRATION_OVERLAPS_FIT, CANCELLED, INVALID_ARTIFACT, INVALID_REQUEST,
-        LAW_IDENTITY_MISMATCH, LAW_NOT_SCALAR, OPERATION_NOT_DECLARED, OVERLAP_UNDECIDED,
-        REPLAY_MISMATCH, RESOURCE_LIMIT_EXCEEDED,
+        ASSUMPTION_REQUIRED, CALIBRATION_OVERLAPS_FIT, CANCELLED, INVALID_ARTIFACT,
+        INVALID_REQUEST, LAW_IDENTITY_MISMATCH, LAW_NOT_SCALAR, OPERATION_NOT_DECLARED,
+        OVERLAP_UNDECIDED, REPLAY_MISMATCH, RESOURCE_LIMIT_EXCEEDED,
+        UNIT_NOT_SUPPORTED,
     };
 }
 
@@ -238,42 +240,46 @@ impl LawValues {
     }
 }
 
-/// Read what each law declares for `method`.
+/// Read the fixed predictor of each law for `method`, in row order.
 ///
-/// Every law is checked before any is evaluated: a law that does not declare the mean (or the
-/// quantile) the method needs, or that has more than one coordinate, refuses the whole request
-/// and names the law by its position.
+/// The predictor is what the law declares (its mean, or its quantiles at two levels); a law that
+/// declares neither and retains draws is read through them (the weighted mean of the draws, or
+/// their weighted empirical quantiles), which the interval labels as an empirical predictor
+/// ([`PredictorSource`]). Every law is checked before any is evaluated: a law that declares no
+/// operation to read the predictor from, or that has more than one coordinate, refuses the whole
+/// request and names the law by its position.
 ///
 /// # Errors
 /// [`detail::OPERATION_NOT_DECLARED`], [`detail::LAW_NOT_SCALAR`], a refusal of a declared
 /// operation for these parameters, an exceeded memory limit and a cancellation.
 pub fn law_values(
-    laws: &[ResultLaw],
+    laws: &[DeclaredLaw],
     method: &ConformalMethod,
     ctx: &ExecutionContext,
 ) -> Result<LawValues, ConformalIntervalError> {
-    let operation = method.variant().operation();
-    for (index, law) in laws.iter().enumerate() {
-        if !law.declares(operation) {
+    let variant = method.variant();
+    let operation = variant.operation();
+    for (index, declared) in laws.iter().enumerate() {
+        if predictor_source(variant, declared).is_none() {
             return Err(ConformalIntervalError::new(
                 reason_code!("external_capability_missing"),
                 detail::OPERATION_NOT_DECLARED,
                 format!(
-                    "law {index} is a {} law and does not declare {operation}; a {} interval \
-                     needs it, and nothing is approximated from another operation. Supply a law \
-                     that declares it",
-                    law.form(),
-                    method.variant().name()
+                    "law {index} is a {} law and neither declares {operation} nor retains draws \
+                     to read it from; a {} interval needs a fixed predictor, and nothing is \
+                     approximated from another operation. Supply a law that declares it",
+                    declared.law().form(),
+                    variant.name()
                 ),
             ));
         }
-        if law.dimension() != 1 {
+        if declared.law().dimension() != 1 {
             return Err(ConformalIntervalError::new(
                 reason_code!("invalid_argument"),
                 detail::LAW_NOT_SCALAR,
                 format!(
                     "law {index} has {} coordinates; an interval is for a scalar outcome",
-                    law.dimension()
+                    declared.law().dimension()
                 ),
             ));
         }
@@ -307,29 +313,90 @@ pub fn law_values(
                 .map_err(|error| ConformalIntervalError::invalid(error.to_string()))?;
             let mut lower = Vec::with_capacity(laws.len());
             let mut upper = Vec::with_capacity(laws.len());
-            for (index, law) in laws.iter().enumerate() {
+            for (index, declared) in laws.iter().enumerate() {
                 poll(index)?;
-                let lo = law
-                    .quantile(&functional, *lower_level, *tolerance, ctx)
-                    .map_err(|error| law_error(index, &error))?;
-                let hi = law
-                    .quantile(&functional, *upper_level, *tolerance, ctx)
-                    .map_err(|error| law_error(index, &error))?;
-                lower.push(lo.midpoint());
-                upper.push(hi.midpoint());
+                if declared.declares(Operation::Quantile) {
+                    let law = declared.law();
+                    let lo = law
+                        .quantile(&functional, *lower_level, *tolerance, ctx)
+                        .map_err(|error| law_error(index, &error))?;
+                    let hi = law
+                        .quantile(&functional, *upper_level, *tolerance, ctx)
+                        .map_err(|error| law_error(index, &error))?;
+                    lower.push(lo.midpoint());
+                    upper.push(hi.midpoint());
+                } else if let Some(draws) = declared.law().as_draws() {
+                    let sorted = sorted_draws(draws, ctx)?;
+                    lower.push(sorted.quantile(*lower_level));
+                    upper.push(sorted.quantile(*upper_level));
+                }
             }
             Ok(LawValues::Quantiles { lower, upper })
         }
         _ => {
             let mut means = Vec::with_capacity(laws.len());
-            for (index, law) in laws.iter().enumerate() {
+            for (index, declared) in laws.iter().enumerate() {
                 poll(index)?;
-                let mean = law.mean().map_err(|error| law_error(index, &error))?;
-                means.push(mean[0]);
+                if declared.declares(Operation::Mean) {
+                    let mean = declared.law().mean().map_err(|error| law_error(index, &error))?;
+                    means.push(mean[0]);
+                } else if let Some(draws) = declared.law().as_draws() {
+                    means.push(draws_mean(draws));
+                }
             }
             Ok(LawValues::Means(means))
         }
     }
+}
+
+/// The weighted mean of the retained draws of a scalar law: the empirical predictor of a law
+/// that declares no mean.
+fn draws_mean(draws: &DrawsLaw) -> f64 {
+    let values = draws.values();
+    match draws.weights() {
+        None => values.iter().sum::<f64>() / values.len() as f64,
+        Some(weights) => {
+            let total: f64 = weights.iter().sum();
+            values.iter().zip(weights).map(|(value, weight)| value * weight).sum::<f64>() / total
+        }
+    }
+}
+
+/// Retained draws of a scalar law sorted ascending, each with the running total weight.
+struct SortedDraws {
+    cumulative: Vec<(f64, f64)>,
+    total: f64,
+}
+
+impl SortedDraws {
+    /// The weighted empirical quantile `inf { x : F(x) >= p }`: for equal weights the order
+    /// statistic of rank `ceil(n p)`.
+    fn quantile(&self, p: f64) -> f64 {
+        let index = self.cumulative.partition_point(|&(_, running)| running / self.total < p);
+        self.cumulative[index.min(self.cumulative.len() - 1)].0
+    }
+}
+
+fn sorted_draws(
+    draws: &DrawsLaw,
+    ctx: &ExecutionContext,
+) -> Result<SortedDraws, ConformalIntervalError> {
+    let bytes = (draws.len() as u64).saturating_mul(2 * size_of::<f64>() as u64);
+    let _lease = ctx.acquire_admission(0, bytes).map_err(admission)?;
+    let weights = draws.weights();
+    let mut pairs: Vec<(f64, f64)> = draws
+        .values()
+        .iter()
+        .enumerate()
+        .map(|(row, value)| (*value, weights.map_or(1.0, |weights| weights[row])))
+        .collect();
+    pairs.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+    let mut running = 0.0;
+    for entry in &mut pairs {
+        running += entry.1;
+        entry.1 = running;
+    }
+    Ok(SortedDraws { cumulative: pairs, total: running })
 }
 
 /// What kind of region an interval is.
@@ -858,13 +925,127 @@ mod tests {
         assert_eq!(out.premise, ConformalPremise::BoundedStepLongRunFrequency);
     }
 
+    fn declared(law: antecedent_stats::result_law::ResultLaw) -> DeclaredLaw {
+        use antecedent_core::SemanticDigest;
+        use antecedent_stats::result_law::{
+            Basis, ColumnCoordinate, Coordinates, LawDeclaration, LawEvidence, LawParts,
+            OperationOrigin, ProviderSource, QuantityCoordinates, Reading, Regime, Subject,
+        };
+        let d = |tag: u8| SemanticDigest::from_bytes([tag; 32]);
+        let quantity = QuantityCoordinates {
+            population: d(2),
+            regime: Regime::observed(),
+            horizon: d(4),
+            functional: d(5),
+            units: d(6),
+        };
+        let declaration = LawDeclaration::new(LawParts {
+            declaration: d(1),
+            coordinates: Coordinates::uniform(ColumnCoordinate::new(quantity)),
+            provider: d(7),
+            source: ProviderSource::Native { mechanism_version: d(8) },
+            reading: Reading::Observational,
+            subject: Subject::Outcome,
+            basis: Basis::Predictive,
+            evidence: LawEvidence::none(),
+        })
+        .unwrap();
+        DeclaredLaw::new(law, declaration, OperationOrigin::Form).unwrap()
+    }
+
     #[test]
-    fn a_law_values_request_names_the_undeclared_operation() {
-        use antecedent_stats::result_law::{AlignmentKey, DrawsLaw};
-        let draws = ResultLaw::Draws(
-            DrawsLaw::new(vec![1.0, 2.0], 1, None, AlignmentKey::Unaligned).unwrap(),
-        );
-        let error = law_values(&[draws], &ConformalMethod::Split, &ctx()).unwrap_err();
+    fn a_sample_only_law_is_read_through_its_retained_draws() {
+        use antecedent_stats::result_law::{AlignmentKey, ResultLaw};
+        // Draws 0, 1, 2, 3 with equal weights: mean 6 / 4 = 1.5. The empirical quantile is
+        // inf { x : F(x) >= p } with F = 1/4, 2/4, 3/4, 1: at p = 0.25 the value 0, at p = 0.75
+        // the value 2 (F(1) = 0.5 < 0.75 <= F(2) = 0.75).
+        let draws = DrawsLaw::new(vec![0.0, 1.0, 2.0, 3.0], 1, None, AlignmentKey::Unaligned)
+            .map(ResultLaw::Draws)
+            .unwrap();
+        let laws = [declared(draws)];
+        let LawValues::Means(means) = law_values(&laws, &ConformalMethod::Split, &ctx()).unwrap()
+        else {
+            panic!("a split interval reads means");
+        };
+        assert!(close(means[0], 1.5));
+        let method = ConformalMethod::ConformalizedQuantile {
+            lower_level: 0.25,
+            upper_level: 0.75,
+            tolerance: 1e-9,
+        };
+        let LawValues::Quantiles { lower, upper } = law_values(&laws, &method, &ctx()).unwrap()
+        else {
+            panic!("a conformalized quantile interval reads quantile pairs");
+        };
+        assert!(close(lower[0], 0.0) && close(upper[0], 2.0));
+        // Weights 1, 1, 2 on 0, 1, 2: mean (0 + 1 + 4) / 4 = 1.25.
+        let weighted =
+            DrawsLaw::new(vec![0.0, 1.0, 2.0], 1, Some(vec![1.0, 1.0, 2.0]), AlignmentKey::Unaligned)
+                .map(ResultLaw::Draws)
+                .unwrap();
+        let LawValues::Means(means) =
+            law_values(&[declared(weighted)], &ConformalMethod::Split, &ctx()).unwrap()
+        else {
+            panic!("a split interval reads means");
+        };
+        assert!(close(means[0], 1.25));
+    }
+
+    #[test]
+    fn a_law_that_declares_the_operation_and_retains_no_draws_is_refused_by_name() {
+        use antecedent_stats::result_law::{MomentsLaw, ResultLaw};
+        let moments = declared(ResultLaw::Moments(MomentsLaw::new(vec![0.0], &[1.0]).unwrap()));
+        let method = ConformalMethod::ConformalizedQuantile {
+            lower_level: 0.25,
+            upper_level: 0.75,
+            tolerance: 1e-9,
+        };
+        let error = law_values(&[moments], &method, &ctx()).unwrap_err();
         assert_eq!(error.detail, detail::OPERATION_NOT_DECLARED);
+    }
+
+    #[test]
+    fn rolling_and_weighted_take_the_first_score_whose_weight_reaches_the_target_mass() {
+        // Predictions 0, outcomes 1, -2, 3, -4, 5: scores 1..5 in time order; alpha = 0.4.
+        // Rolling, window 3: weights (0, 0, 1, 1, 1), total 3, target mass 0.6 * (3 + 1) = 2.4;
+        // by score the cumulative weights are 0, 0, 1, 2, 3, and the first to reach 2.4 is the
+        // score 5. Equal weights of 1: total 5, target 0.6 * 6 = 3.6, cumulative 1, 2, 3, 4, 5:
+        // the score 4, as split conformal's rank ceil(6 * 0.6) = 4.
+        let outcomes = [1.0, -2.0, 3.0, -4.0, 5.0];
+        let calibration = LawValues::Means(vec![0.0; 5]);
+        let test = LawValues::Means(vec![10.0]);
+        let rolling = ConformalMethod::Rolling { window: 3, distances: None };
+        let out = calibrate(&rolling, 0.4, &calibration, &outcomes, &test, &ctx()).unwrap();
+        assert!(close(out.width, 5.0));
+        assert_eq!(out.rank, None);
+        assert_eq!(out.premise, ConformalPremise::DeclaredWeights { distances_declared: false });
+        let weighted = ConformalMethod::Weighted { weights: vec![1.0; 5], distances: None };
+        let out = calibrate(&weighted, 0.4, &calibration, &outcomes, &test, &ctx()).unwrap();
+        assert!(close(out.width, 4.0));
+        assert!(close(out.intervals[0].lower, 6.0) && close(out.intervals[0].upper, 14.0));
+        let split = calibrate(&ConformalMethod::Split, 0.4, &calibration, &outcomes, &test, &ctx())
+            .unwrap();
+        assert_eq!(split.rank, Some(4));
+        assert!(close(split.width, out.width));
+    }
+
+    #[test]
+    fn conformalized_quantiles_widen_the_declared_band_by_the_rank_of_the_scores() {
+        // Every calibration band is [-1, 1] and the outcomes are 2..=10, so the scores
+        // max(lo - y, y - hi) are y - 1 = 1..=9. alpha = 0.2, n = 9: k = ceil(10 * 0.8) = 8 and
+        // the correction is 8; the test band [-1, 1] becomes [-9, 9].
+        let method = ConformalMethod::ConformalizedQuantile {
+            lower_level: 0.25,
+            upper_level: 0.75,
+            tolerance: 1e-9,
+        };
+        let outcomes: Vec<f64> = (2..=10).map(f64::from).collect();
+        let calibration = LawValues::Quantiles { lower: vec![-1.0; 9], upper: vec![1.0; 9] };
+        let test = LawValues::Quantiles { lower: vec![-1.0], upper: vec![1.0] };
+        let out = calibrate(&method, 0.2, &calibration, &outcomes, &test, &ctx()).unwrap();
+        assert_eq!(out.rank, Some(8));
+        assert!(close(out.width, 8.0));
+        assert!(close(out.intervals[0].lower, -9.0) && close(out.intervals[0].upper, 9.0));
+        assert!(!out.intervals[0].crossed);
     }
 }
