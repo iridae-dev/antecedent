@@ -243,6 +243,7 @@ Changes since 3.0.0. The [release notes](docs/release-notes/v3.1.0.md) say what 
 
 ### Fixed
 
+- **The Bayesian sequential regime result no longer labels its posterior interval as absent.** Its uncertainty label is `bayesian_bootstrap_posterior_known_sequential_randomization` and its interval reason `interval_is_posterior_credible`: the equal-tailed 95% posterior interval is published and no frequentist interval is. A stored artifact with the earlier labels still verifies.
 - **A posterior predictive or empirical outcome source is no longer accepted as an action's outcome in a bridge transport decision.** `compile_bridge_transport_decision` (and the assessed routes that recompile it) refuses an outcome input whose source law is observational; an interventional predictive source is required. Other functionals are unchanged.
 - **A transported posterior predictive or empirical outcome law is no longer accepted as an action's outcome in a chain decision.** `compile_transported_law_chain_decision` (Python `compile_chain_decision` over a `TransportedResponse`) refuses an outcome input whose law is observational, as the stored-artifact path already did; an interventional predictive law is required. Means and other functionals are unchanged.
 - **A predictive assessment whose predictor lists fewer laws than cases is refused again instead of panicking.** The refusal is `invalid_argument` with detail `predictive_assessment.invalid_law`, as before the question identity encoded the declaration.

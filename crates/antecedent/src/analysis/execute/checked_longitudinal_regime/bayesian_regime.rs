@@ -34,10 +34,10 @@ const BACKEND: &str = "bayesian_bootstrap.known_sequential_randomization_regime_
 
 /// Uncertainty label of a regime result that carries a posterior.
 const BAYESIAN_REGIME_UNCERTAINTY: &str =
-    "bayesian_bootstrap_posterior_known_sequential_randomization_no_interval";
+    "bayesian_bootstrap_posterior_known_sequential_randomization";
 
-/// Why a Bayesian regime result publishes no interval.
-const BAYESIAN_REGIME_INTERVAL_REASON: &str = "bayesian_posterior_reports_no_interval";
+/// Why a Bayesian regime result carries no frequentist interval: its interval is the posterior's.
+const BAYESIAN_REGIME_INTERVAL_REASON: &str = "interval_is_posterior_credible";
 
 /// Central coverage of the posterior's equal-tailed interval.
 const COVERAGE: f64 = 0.95;

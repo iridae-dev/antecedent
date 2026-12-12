@@ -43,6 +43,15 @@ impl RegimeMethod {
     }
 }
 
+/// The earlier uncertainty label of the Bayesian sequential regime result; artifacts written
+/// with it still verify.
+const EARLIER_BAYESIAN_REGIME_UNCERTAINTY: &str =
+    "bayesian_bootstrap_posterior_known_sequential_randomization_no_interval";
+
+/// The earlier interval reason of the Bayesian sequential regime result; artifacts written
+/// with it still verify.
+const EARLIER_BAYESIAN_REGIME_INTERVAL_REASON: &str = "bayesian_posterior_reports_no_interval";
+
 /// How the uncertainty of a longitudinal regime result is stated.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum RegimeUncertainty {
@@ -55,7 +64,7 @@ enum RegimeUncertainty {
     LearnedScheduleSelection,
     SubjectScore,
     PointOnly,
-    BayesianBootstrapNoInterval,
+    BayesianBootstrapPosterior,
 }
 
 impl RegimeUncertainty {
@@ -73,8 +82,8 @@ impl RegimeUncertainty {
             }
             Self::SubjectScore => "pointwise_subject_score_95",
             Self::PointOnly => "point_only_no_interval",
-            Self::BayesianBootstrapNoInterval => {
-                "bayesian_bootstrap_posterior_known_sequential_randomization_no_interval"
+            Self::BayesianBootstrapPosterior => {
+                "bayesian_bootstrap_posterior_known_sequential_randomization"
             }
         }
     }
@@ -321,19 +330,31 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
     } else {
         RegimeUncertainty::PointOnly
     };
-    // The Bayesian sequential regime result carries its posterior and reports no interval.
+    // The Bayesian sequential regime result carries its posterior, whose equal-tailed
+    // interval is its interval; it publishes no frequentist interval.
     let bayesian_regime =
         result.posterior_artifact.is_some() && method == RegimeMethod::SequentialDr;
-    let expected_reason = if bayesian_regime {
-        Some("bayesian_posterior_reports_no_interval")
-    } else {
-        expected_reason
-    };
+    let expected_reason =
+        if bayesian_regime { Some("interval_is_posterior_credible") } else { expected_reason };
     let expected_uncertainty = if bayesian_regime {
-        RegimeUncertainty::BayesianBootstrapNoInterval
+        RegimeUncertainty::BayesianBootstrapPosterior
     } else {
         expected_uncertainty
     };
+    // The earlier spellings of the Bayesian regime strings are read as the current ones.
+    let stored_reason = regime.interval_reason.as_deref().map(|reason| {
+        if bayesian_regime && reason == EARLIER_BAYESIAN_REGIME_INTERVAL_REASON {
+            "interval_is_posterior_credible"
+        } else {
+            reason
+        }
+    });
+    let stored_uncertainty =
+        if bayesian_regime && regime.uncertainty == EARLIER_BAYESIAN_REGIME_UNCERTAINTY {
+            expected_uncertainty.wire()
+        } else {
+            regime.uncertainty.as_str()
+        };
     let interval_valid = match regime.value_interval_95 {
         Some([lo, hi]) if fitted_q.is_some() => {
             eligible_fitted_q && lo.is_finite() && hi.is_finite() && lo <= hi
@@ -504,9 +525,8 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
         || !eligible_schedule
         || regime.fitted_q_bootstrap_replicates_ok.is_some() != fitted_q.is_some()
         || !period_intervals_valid
-        || method == RegimeMethod::SequentialDr
-            && regime.interval_reason.as_deref() != expected_reason
-        || regime.interval_reason.as_deref().is_some_and(|reason| Some(reason) != expected_reason)
+        || method == RegimeMethod::SequentialDr && stored_reason != expected_reason
+        || stored_reason.is_some_and(|reason| Some(reason) != expected_reason)
         || regime.value_interval_95.is_some() && regime.interval_reason.is_some()
         || !regime.effective_sample_size.is_finite()
         || regime.effective_sample_size <= 0.0
@@ -519,7 +539,7 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
         || regime.minimum_action_probability < query.minimum_probability
         || !regime.minimum_censoring_probability.is_finite()
         || regime.minimum_censoring_probability < query.minimum_probability
-        || regime.uncertainty != expected_uncertainty.wire()
+        || stored_uncertainty != expected_uncertainty.wire()
         || regime.probability_ownership
             != if query.probabilities_known_by_design {
                 "known_sequential_randomization"
