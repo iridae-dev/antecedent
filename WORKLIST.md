@@ -98,8 +98,8 @@ Each is one commit on its own branch cut from the release branch, also cherry-pi
 | # | Defect | Branch, commit | Status |
 |---|--------|----------------|--------|
 | B1 | Evidence reuse of a result whose standing is not valid was accepted | `ledger-reuse-standing` `dfa1f9ba44` | `[w]` not compiled |
-| B2 | A transported posterior-predictive or empirical outcome law was accepted as an action's outcome in a chain decision | `decision-outcome-guard` `55b62ad74b`; here `cd9d3b55d6` | `[w]` not compiled; owes records binding the facade crate |
-| B3 | The same collapse through `source_law_meaning`, reached from `compile_bridge_transport_decision`: an observational source law was accepted as an action's outcome | `decision-outcome-guard` `c1c164ba2e`; here `4610cd7ae9` | `[w]` not compiled; owes records binding the facade crate |
+| B2 | A transported posterior-predictive or empirical outcome law was accepted as an action's outcome in a chain decision | `decision-outcome-guard` `55b62ad74b`; here `cd9d3b55d6` | `[x]` on the prior release branch as `076daf94f4`, built and targeted tests passed there |
+| B3 | The same collapse through `source_law_meaning`, reached from `compile_bridge_transport_decision`: an observational source law was accepted as an action's outcome | `decision-outcome-guard` `c1c164ba2e`; here `4610cd7ae9` | `[x]` on the prior release branch as `ddd0fb365c`, built and targeted tests passed there |
 | B4 | A chain declared directly by the caller, or built by `compile_chain_stage` on a bridged distribution, with a predictive source and the action's regime label is accepted as an outcome with no record that it is interventional. The chain vocabulary cannot express the distinction | none | `[?]` O4; reported to the release session as by-declaration |
 
 The full list, with what each touches, was sent to the release branch's session on 2026-12-12.
@@ -162,26 +162,29 @@ settle its open questions.
 
 ### 4.5 Measurement of composed statements
 
-Uncommitted text in `adr/0031-unified-evidence-records.md` (section "Measurement of composed
-statements") and a provenance draft at
-`assurance/verification/provenance-draft-composed-measurement.toml`, both awaiting the owner's
-review. Measurement on demand is ruled out: records are pre-earned and repeatable.
+The rule is in `adr/0031-unified-evidence-records.md`, section "Measurement of composed
+statements", with a provenance draft at
+`assurance/verification/provenance-draft-composed-measurement.toml` (outside the provenance
+directory, read by no gate). Decided by the owner: per-unit measurements always returned,
+composed error by total variation, conformal reset; no measurement on demand; standard
+textbooks are acceptable sources for elementary results.
 
-- Rule as drafted: per-operation records hold an own error and a transfer factor; the error
-  after a step is at most the factor times the incoming error plus the own error. Two
-  distances run side by side: total variation (exact and finite forms, tight) and Wasserstein
-  (sampled laws and Lipschitz steps; costs a square root and a density bound for a
-  probability). A terminal conformal interval resets to its variant's own record. A direct
-  chain record tightens and never gates. Seven closed reasons for no composed error.
-- [?] Scope: adopt the trail, total variation and the conformal reset, and leave the
-      Wasserstein route out until better supported (recommended).
-- [?] Whether a standard textbook is an acceptable citation for elementary results whose
-      original papers could not be opened (non-expansion of total variation, the recursion for
-      a chain of different steps, utility and regret bounds).
-- [?] New distance-kind assays per operation and input shape; existing coverage records are
-      fixed-level and back only a final statement.
-- [ ] Steps with no verified primary source are listed in the ADR text under their own heading.
-- [ ] The trail in results (needs no new science).
+- A result returns the trail of per-unit measurements for every composition, and a composed
+  error where every step has a total-variation record. Four reasons otherwise: `no_record`,
+  `outside_design`, `no_conditioning_factor`, `statement_not_covered`.
+- Total-variation records exist for exact forms and finite laws. A chain through draws of a
+  continuous law returns its trail and `no_record` unless it ends in a conformal interval.
+- Five steps combine cited facts and are stated by no source as such (the recursion, the sum
+  over independent inputs, the stack bound, the regret application, the rescaled conditioning
+  factor); the ADR lists them with the facts each combines.
+- [?] Whether per-draw pushforward of independent draws may take the continuous law's record
+      (would shrink `no_record`).
+- [ ] Owner's read of the ADR text and sources before any wiring.
+- [ ] Trail in results: each operation's record, design membership and treatment of incoming
+      error (needs no new science).
+- [ ] Total-variation assays per operation and input shape (wiring only; no earn planned).
+- [ ] Move the provenance draft into the provenance directory once the implementation exists
+      and its review table is bound.
 
 ### 4.3 Operations
 

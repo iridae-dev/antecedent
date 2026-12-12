@@ -1,0 +1,73 @@
+# Provenance record for the composed measurement error, held outside
+# assurance/verification/provenance/ so that no gate reads it. It names the method, its
+# premises and its primary sources. Nothing here is reviewed, earned or digest-bound, and no
+# result of the implementation is recorded.
+#
+# Fields that cannot be stated before the implementation exists are comments below.
+# feature_id must equal the file stem when the record is moved.
+
+feature_id = "composition.composed_measurement_error"
+# implementation_crate = (named when the implementation lands)
+
+# Clean-room flags: to be confirmed against the implementation when it lands.
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+# The method is composition arithmetic over published facts about total variation. Each entry
+# is a source of one step of the rule, marked journal, refereed proceedings or book in its
+# first section. Locators are those of the text read (the arXiv text for a paper, the authors'
+# hosted copy for a book); (record) marks an entry confirmed against the publisher's
+# bibliographic record only. A step that combines cited facts and that no source states is
+# named in implementation_deviations. Entries without a DOI have none verified.
+papers = [
+ { title = "Markov Chains and Mixing Times, second edition (book; American Mathematical Society, 2017; ISBN 978-1-4704-2962-1)", sections = ["Section 4.1, equation 4.1: total variation as the maximum over events; Proposition 4.2: one half the sum over states; Remark 4.4: triangle inequality; Proposition 4.5: one half the supremum over functions bounded by 1; Exercise 4.2: norm(mu P - nu P) <= norm(mu - nu), stated and left to the reader; finite state spaces throughout"] },
+ { title = "Information Theory: From Coding to Learning (book; Cambridge University Press, 2025; ISBN 978-1-108-83290-8)", doi = "10.1017/9781108966351", sections = ["Definition 7.1 and equation 7.3: total variation as the f-divergence of f(x) = |x - 1| / 2, a metric", "Theorem 7.4: data processing for every f-divergence through a channel, general measurable spaces", "Theorem 7.5(b): joint convexity", "Theorem 7.7(a): supremum over events and one half the supremum over functions bounded by 1; read in the authors' prepublication copy, which states that its numbering matches the printed book"] },
+ { title = "On choosing and bounding probability metrics (journal)", doi = "10.1111/j.1751-5823.2002.tb00178.x", sections = ["total variation as supremum over events, half a supremum over functions bounded by 1, and infimum of P(X != Y) over couplings, so that the expectation of a bounded function differs by at most its range times the distance (arXiv:math/0209021)"] },
+ { title = "On the local Lipschitz stability of Bayesian inverse problems (journal)", doi = "10.1088/1361-6420/ab6f43", sections = ["Theorem 8 of arXiv:1906.07120, second statement: for measurable Phi: E -> [0, infinity), total variation of posteriors under prior perturbation is at most (2 / Z) times that of the priors, Z the integral of exp(-Phi) against the first prior"] },
+ { title = "Understanding Machine Learning: From Theory to Algorithms (book; Cambridge University Press, 2014; ISBN 978-1-107-05713-5)", sections = ["Lemma 4.2 (Section 4.1): an epsilon/2-representative sample makes a minimiser of the empirical risk epsilon-optimal"] },
+ { title = "Probability: Theory and Examples, fifth edition (book; Cambridge University Press, 2019; ISBN 978-1-108-47368-2)", doi = "10.1017/9781108591034", sections = ["Theorem 1.1.1(ii): subadditivity of a measure, Boole's inequality for a probability; read in the author's hosted copy of the fifth edition"] },
+ { title = "Multiple comparisons among means (journal)", doi = "10.1080/01621459.1961.10482090", sections = ["(record) simultaneous statements by the Bonferroni inequality; text not opened"] },
+ { title = "The Use of Confidence or Fiducial Limits Illustrated in the Case of the Binomial (journal)", doi = "10.1093/biomet/26.4.404", sections = ["exact binomial interval, under the order statistic of the own error"] },
+ { title = "Distribution-Free Predictive Inference for Regression (journal)", doi = "10.1080/01621459.2017.1307116", sections = ["Theorem 2.2 of arXiv:1604.04173: split conformal marginal coverage"] },
+ { title = "Algorithmic Learning in a Random World (book; Springer, 2005)", doi = "10.1007/b106715", sections = ["textbook pointer for conformal prediction"] },
+ { title = "Conformalized Quantile Regression (refereed proceedings)", sections = ["marginal coverage guarantee (abstract of arXiv:1905.03222); NeurIPS 32, 3543-3553"] },
+ { title = "Conformal Prediction Under Covariate Shift (refereed proceedings)", sections = ["Corollary 1 and Theorem 2 of arXiv:1904.06019: coverage with the exact likelihood ratio; NeurIPS 32, 2530-2540. No result for an estimated ratio"] },
+ { title = "Conformal prediction beyond exchangeability (journal)", doi = "10.1214/23-AOS2276", sections = ["Theorem 2 of arXiv:2202.13415: coverage bound with total variation distances of the residual vector and its swapped copies"] },
+ { title = "Adaptive Conformal Inference Under Distribution Shift (refereed proceedings)", sections = ["Proposition 4.1 of arXiv:2106.00170: long-run coverage bound; NeurIPS 2021"] },
+ { title = "Present Position and Potential Developments: Some Personal Views: Statistical Theory: The Prequential Approach (journal)", doi = "10.2307/2981683", sections = ["prequential approach; uniformity of the probability integral transform"] },
+ { title = "Evaluating Density Forecasts with Applications to Financial Risk Management (journal)", doi = "10.2307/2527342", sections = ["evaluation of density forecasts by the probability integral transform"] },
+ { title = "Probabilistic Forecasts, Calibration and Sharpness (journal)", doi = "10.1111/j.1467-9868.2007.00587.x", sections = ["probabilistic calibration of a predictive distribution; a calibrated forecaster can differ from the true law"] },
+ { title = "Validation of Software for Bayesian Models Using Posterior Quantiles (journal)", doi = "10.1198/106186006X136976", sections = ["validation of Bayesian computation by simulation from the prior"] },
+ { title = "Optimal Forecast Reconciliation for Hierarchical and Grouped Time Series Through Trace Minimization (journal)", doi = "10.1080/01621459.2018.1448825", sections = ["minimum-trace reconciliation"] },
+ { title = "Forecast reconciliation: A geometric view with new insights on bias correction (journal)", sections = ["reconciliation as projection onto the coherent subspace; unbiasedness preserved (International Journal of Forecasting 37(1), 343-359)"] },
+ { title = "Probabilistic forecast reconciliation: Properties, evaluation and score optimisation (journal)", doi = "10.1016/j.ejor.2022.07.040", sections = ["extension of reconciliation to probabilistic forecasts (European Journal of Operational Research 306(2), 693-706)"] },
+]
+
+implementation_deviations = [
+  "No source states the recursion E_j <= kappa_j E_(j-1) + eps_j with a different kernel at each step. It combines the triangle inequality and non-expansion of total variation under a kernel, each cited.",
+  "No source states the sum of the bounds of independent inputs, the stack bound sum_k w_hat_k E_k + eps_stack, or the regret bound for a ranking by computed expected utilities. The first two combine the triangle inequality, joint convexity and non-expansion; the third applies the argument of Lemma 4.2 of Shalev-Shwartz and Ben-David with the largest expected-utility error in place of the uniform deviation of an empirical risk.",
+  "The conditioning factor 2 Lmax / Zc is Sprungk Theorem 8 (second statement, measurable Phi: E -> [0, infinity), Z the evidence of the first prior) with the weight divided by its supremum and the computed law as the first prior. A weight that is zero somewhere, or an event or an exact value as evidence, is outside the theorem and has no factor.",
+  "Levin, Peres and Wilmer state non-expansion of total variation under a kernel as Exercise 4.2 for finite spaces; Polyanskiy and Wu Theorem 7.4 states it for every f-divergence on general spaces, and total variation is the f-divergence of f(x) = |x - 1| / 2 (equation 7.3).",
+  "Total variation between a sampled law and a law with a density is 1 (mutually singular laws), so a sampled law against a continuous truth has no total-variation record. A chain through one returns its trail and the reason no_record, unless it ends in a conformal interval, which takes its own coverage record.",
+  "The own error is the order statistic of replicate distances whose binomial tail bounds the exceedance; the assay scores total variation between exact output laws by its definition (sum for finite laws, quadrature of the density difference otherwise). No formula of the distance between two Gaussians in terms of their parameters is cited.",
+  "The conformal records are the variants' own coverage records. The coverage gap beyond exchangeability needs total variation distances of residual vectors that declared weights do not supply; no source bounds the gap for estimated weights, and none is claimed.",
+  "Dunn (1961) was confirmed by the publisher record only; Boole's inequality itself is cited to Durrett Theorem 1.1.1(ii). Talts et al. (2018, arXiv:1804.06788) is a preprint, not peer reviewed, and only a secondary pointer.",
+  "The composed error is the error of the machinery under met premises. Obligations are carried separately and are not part of any bound.",
+]
+
+upstream_implementations_observed = []
+
+# What is established: each cited bound for the class and conditions stated in the decision
+# record. What is not: that any implementation computes the rule, that any record exists, that
+# any bound is tight, or that a composed bound is useful on any chain. Nothing is reviewed.
+test_sources = []
+
+# Before this file moves into assurance/verification/provenance/: the implementation exists
+# and names its modules; a [method_review] or [non_algorithm_review] table is bound by
+# scripts/bind_review_digests.py against reviewed items and a reference with hand values;
+# the DOIs above are re-resolved by scripts/verify_provenance_citations.py; the entries
+# without a DOI are checked against the publisher or arXiv page; the feature_id and file stem
+# agree; and the compiled unit that cites the record is declared in
+# assurance/support/compiled_units.toml.
