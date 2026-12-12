@@ -5821,3 +5821,4 @@ outcome = "6bdb571ede4adf5fbb4825b14e8dff339ddabd9095175df554ee3139df49966f"
 ran = "{\"outcome\": \"no crash\", \"seconds\": 120, \"targets\": [\"analysis_entries\", \"formats_io\"]}"
 commit = "06a2f71afe052b91fb8fc47fb8010131186aa571"
 recorded_at = "2026-12-10T12:39:11+00:00"
+carry = { kind = "judgment", from_commit = "06a2f71afe052b91fb8fc47fb8010131186aa571", from_fingerprint = "213661fbf54af55a871869ab1b0d1e4ff375eb1f57f1289724612f056fdf3357", to_commit = "28311ac864263a36b7cb58a7f9d6509d1af7465e", to_fingerprint = "e82b76d06b880b3051ee0418fbb1297216f571cdd33f9075fb46bf878262e617", reason = "API and routing changes only; input handling of the surface unchanged", author = "Charles Hinshaw", input_scope = "manifest", covers = ["crates/antecedent-io/src/vector_treatment_artifact.rs"] }
