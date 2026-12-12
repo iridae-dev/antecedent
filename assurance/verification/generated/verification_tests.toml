@@ -1871,19 +1871,19 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
 evidence_assertion = "a_supplied_predictive_tail_is_the_empirical_fraction_with_inclusive_ties"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
 evidence_assertion = "a_supplied_prior_shift_is_the_hand_computed_standardised_mean_shift"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
 evidence_assertion = "a_weighted_simple_regression_has_the_closed_form_slope_robust_error_and_robustness_value"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -1895,7 +1895,7 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
 evidence_assertion = "orthogonal_exposure_columns_decouple_and_the_range_is_read_at_the_weakest_parameter"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -1913,31 +1913,31 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
 evidence_assertion = "supplied_mediation_components_follow_the_imai_keele_yamamoto_closed_form"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
 evidence_assertion = "supplied_mediation_paths_break_even_at_the_closed_form_robustness_values"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
 evidence_assertion = "supplied_mediation_posteriors_of_constant_draws_are_the_closed_form"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
 evidence_assertion = "supplied_summaries_reproduce_the_published_robustness_values_and_the_benchmark_closed_form"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
 evidence_assertion = "supplied_vectors_are_read_at_the_weakest_coordinate_by_the_closed_form_robustness_value"
-basis = ["declares"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -4761,13 +4761,6 @@ fixtures = []
 why = "500-subject design; value, SE, interval against hand telescoped scores."
 
 [[test]]
-evidence_test = "crates/antecedent/tests/longitudinal_regime_measurement.rs"
-evidence_assertion = "four_period_sequential_dr_coverage_and_publication"
-basis = ["returns"]
-fixtures = []
-why = "The public estimator's publication matches the trajectory gate across five fixed combinations of sequential overlap and censoring, with a full-history match-count boundary that varies across draws. It prints conditional-on-publication coverage against the population value of six. The formal coverage record scores the measured fair-coin censoring design at its declared sample-size grid."
-
-[[test]]
 evidence_test = "crates/antecedent/tests/longitudinal_regime_route.rs"
 evidence_assertion = "fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstraps"
 basis = ["declares", "returns"]
@@ -4777,7 +4770,7 @@ why = "An independent two-period reference expands whole-subject draws within fi
 [[test]]
 evidence_test = "crates/antecedent/tests/longitudinal_regime_route.rs"
 evidence_assertion = "four_period_sequential_dr_interval_matches_the_forward_score_and_replays"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "Independent check previously cited by the claim of graphless `longitudinal_regime:known_sequential_randomized_four_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval`; kept a scientific row after the per-unit citation fields were removed."
 
