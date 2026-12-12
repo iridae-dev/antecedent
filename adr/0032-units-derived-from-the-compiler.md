@@ -118,12 +118,18 @@ owes the records of every route that binds it.
 
 An operation of a plan (ADR 0049) is a route. Its units are the operation at each input
 shape its specification admits: the form, and whichever of reading, basis, single-or-set and
-alignment change what the operation computes. Admission reads only what an input declares,
-so an operation behaves the same for every producer that declares the same thing. That set
-of shapes is finite and is derived from the specification. Chains of operations are not
-units and are not enumerated. A composed interval is a unit at its own composed coordinate.
-The declaration bookkeeping of a composition, how coordinates, reading and obligations change
-across a link, is checked for every pair of operations by the acceptance matrix, which is an
+alignment change what the operation computes. A link is that operation at one such shape.
+Admission reads only what an input declares, so an operation behaves the same for every
+producer that declares the same thing. That set of shapes is finite and is derived from the
+specification. Chains of operations are not units and are not enumerated, because the set of
+chains is unbounded. A direct record of a chain never makes the chain a unit. A method the
+literature defines as one method is one unit however many steps it runs. Reconciliation is
+one operation and one unit whether it is declared inside a nowcast plan or applied
+afterwards. A composed interval is a unit at its own composed coordinate. A unit from an
+earlier release that named a chain is restated as the operations at the input shapes its
+tests exercised, and verification carries to each of those. The declaration bookkeeping of a
+composition, how coordinates, reading and obligations change across a link, is deterministic
+and is checked for every pair of operations by the acceptance matrix, which is an
 engineering check and earns no record.
 
 ## Unit identity is derived

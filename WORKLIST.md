@@ -2419,12 +2419,12 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Notes: the paragraphs under it are DOC-1.
 
 ### DOC-4 Fold D5 and D6 into the ADRs
-Status: `[ ]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: fold the unit rule (D5, D18) into `adr/0032-units-derived-from-the-compiler.md` and the standing rule (D6) into `adr/0049-predictive-laws.md`, in place, no new ADR. Confirm D9, D11 and D12 are where the table of decisions says.
 - Why: ADRs are canonical and edited in place; the worklist is deleted.
 - Extends: those ADRs.
 - Where: as listed.
-- Done when: the ADRs state the rules and no code, script, test or record cites an ADR.
+- Done when: done. ADR 0032 states the unit rule that was only in the worklist. ADR 0049 already states the standing rule. D9, D11 and D12 are at the lines the decisions table names. Code, scripts and tests cite no ADR.
 - Notes: D5 and D6 say "to fold" in the earlier list.
 
 ### 5.9 Size limits from the execution context (L)
