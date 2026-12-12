@@ -18,6 +18,54 @@ implementation_deviations = [
 
 upstream_implementations_observed = []
 
-test_sources = [
-  "the closed-form Schur complement of a sum over four periods of a linear-Gaussian chain, derived independently by hand (verification test owed)",
+test_sources = ["crates/antecedent/tests/aggregate_observation_verification.rs", "crates/antecedent/tests/observation_query_aggregates_engineering.rs"]
+
+[method_review]
+record_sha256 = "10920c5f8ac0439765ffb7b6bbdc84c821a22f7d93ef0babfb8de2707675f002"
+status = "reviewed_with_limits"
+scope = "The producer side of an observation of linear aggregates on a composed linear-Gaussian law: the aggregates as rows of one linear operator over the declared variables, the evidence law (A mu, A Sigma A' + R), the conditional mean and covariance given exact or noisy aggregate values, and the log density of the evidence. Checked on a correlated three-variable chain against NumPy and SciPy closed forms, and the single-aggregate Schur complement by hand."
+assumptions = [
+  "The prior law is the declared linear-Gaussian composition and the evidence is the exact value of each aggregate or the value plus declared Gaussian noise with covariance R.",
+  "The reference values are the Gaussian conditioning formulas, mu + Sigma A' (A Sigma A' + R)^-1 (y - A mu) and Sigma - Sigma A' (A Sigma A' + R)^-1 A Sigma; the code is held to them to a tight tolerance, not to a Monte Carlo band.",
 ]
+historical_exposure = "Historical author exposure cannot be independently established. This review read the product source named in its scope and compared its published values with values written from the stated formulas, evaluated with NumPy and SciPy and checked against hand derivations in the reference script's docstring; no upstream implementation or test source was consulted or copied."
+redistribution = "The reference script, its lock file and frozen output and the test are repository-authored under MIT OR Apache-2.0; NumPy and SciPy are not product dependencies. The cited primary source is named, not redistributed."
+limitations = "The book was not re-read in this review, so the statement of the conditional normal law rests on the record and the code comments. The reference is one three-variable chain and two evidence sets. Interval evidence applied to draws is empirical and is not verified here; the replay of the observation query is the consumer's plumbing and is not part of this unit."
+sources = ["https://numpy.org/doc/2.1/", "https://docs.scipy.org/doc/scipy-1.14.1/reference/generated/scipy.stats.multivariate_normal.html"]
+findings_resolved = [
+  "The conditional mean and covariance of the chain given one exact aggregate and given a noisy aggregate with an exact one agree with the Gaussian conditioning formulas, and the log density of the evidence equals the log density of N(A mu, A Sigma A' + R) at the observed values.",
+  "The single exact aggregate case agrees with the hand-derived Schur complement, and the evidence equals the aggregate mean at the prior mean.",
+]
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/observation_query.rs"
+items = ["fn observe_aggregates", "fn aggregate_row_wire"]
+sha256 = "9eadecdd197b37298df100232981981ea6d378973848dd4b3084300f0f51f5a2"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-model/src/compose/gaussian_linear.rs"
+items = ["fn condition_gaussian_linear", "impl LinearConditioned", "impl PivotedCholesky"]
+sha256 = "81624020280d0299e3826b946e7e3cd75d83d906001d0188267406e57ac13e4b"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/aggregate_observation_verification.rs"
+items = ["const ORACLE", "fn oracle", "fn number", "fn text", "fn ctx", "fn quantity", "fn model", "fn aggregate", "fn claim_of", "fn gaussian_of", "fn aggregate_values_condition_the_joint_law_to_the_gaussian_formula", "fn a_single_exact_aggregate_is_the_schur_complement_worked_by_hand"]
+sha256 = "a0d511ea9c5bcd3214748c459bf0f2480b23ba11f890afb2369ca3f23506322e"
+
+[[method_review.artifacts]]
+role = "reference"
+path = "assurance/verification/conformance/composition/aggregate_observation/reference.py"
+sha256 = "d111667548ae6dcddf01b18bf1f5626ef249f45ade85733d8236a28c39fc6482"
+
+[[method_review.artifacts]]
+role = "environment"
+path = "assurance/verification/conformance/composition/aggregate_observation/reference.py.lock"
+sha256 = "87774211723939884a170d86e8670db50824f24dae6ac357b443a107d4915711"
+
+[[method_review.artifacts]]
+role = "fixture"
+path = "assurance/verification/conformance/composition/aggregate_observation/expected.json"
+sha256 = "79b3e6fe8e35ebbf351bab3bcfeb22eb186aca305ff33f94de8bcc57071ed268"

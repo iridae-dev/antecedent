@@ -1,0 +1,66 @@
+feature_id = "structural.provider_law_verification"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+ { title = "Monte Carlo Statistical Methods", citation_note = "Robert and Casella, Monte Carlo Statistical Methods, second edition, Springer, 2004. A book: no DOI is recorded, so the correspondence is a primary-source review item. Chapter 3 gives the sample mean of independent draws and its standard error, against which a declared mean is held.", sections = ["Chapter 3: Monte Carlo integration"] },
+]
+
+implementation_deviations = [
+  "The probes are coherence checks of a supplied executor against its own declaration and, when one is declared, a closed form: seeded repeatability and output shape, values inside the declared support, a declared mean against the mean of seeded draws within a stated number of standard errors, a quantile function inverting the distribution function, a density or mass function of total mass one, and the executor against the closed form at the probe points. They are not a goodness-of-fit test against a true law, and no Kolmogorov-Smirnov, Anderson-Darling or chi-square statistic is computed.",
+  "A wrong law is rejected by a probe whose tolerance is stated; a correct law passes, and the test's own false-rejection probability is that of the stated standard-error band under normality of the mean of the draws (5.7e-7 per two-sided five-standard-error probe).",
+  "The verification receipt shows the law coherent with its declaration; it does not show that the law is the law of its quantity.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = ["crates/antecedent/tests/provider_law_probe_verification.rs", "crates/antecedent/src/analysis/provider_law.rs"]
+
+[method_review]
+record_sha256 = "1f72ddd6ad352530530adb94ab9de43879cc67689793ec073fabf5c2659599e7"
+status = "reviewed_with_limits"
+scope = "The probes of verify_provider_law and verify_provider_law_with_closed_form in provider_law.rs that the checked tests exercise: the mean against seeded draws, the quantile round trip, the total mass of a bounded density and of a finite mass function, and the agreement of an executor with a declared closed form. Values are checked against SciPy and by hand."
+assumptions = [
+  "A probe reports an observed value, an expected value and a tolerance; a law whose observed value lies beyond the tolerance is refused naming the probe.",
+  "The mean probe compares a declared mean with the mean of seeded draws within five standard errors of that mean; under normality a correct law is rejected with probability 5.7e-7, and the wrong laws of the tests lie 64 standard errors away.",
+]
+historical_exposure = "Historical author exposure cannot be independently established. This review read the product source named in its scope and compared its probe values with values written from the stated closed forms and a SciPy evaluation of the normal and Bernoulli distributions and of the bounded density's integral; no upstream implementation or test source was consulted or copied."
+redistribution = "The reference script, its lock file and frozen output and the test are repository-authored under MIT OR Apache-2.0; NumPy and SciPy are not product dependencies. The cited primary source is named, not redistributed."
+limitations = "The book was not re-read in this review. Only the probes named in the scope are verified here; integer-valued laws, atoms, unbounded supports, parent-dependent probe points, the disturbance coupling round trip and the seeded-repeatability and support probes are covered by the engineering tests only. The reference is one normal law, one bounded density, one finite mass function and one Bernoulli table."
+sources = ["https://docs.scipy.org/doc/scipy-1.14.1/reference/generated/scipy.stats.norm.html", "https://docs.scipy.org/doc/scipy-1.14.1/reference/generated/scipy.integrate.quad.html"]
+findings_resolved = [
+  "A declared mean off by 0.5 is rejected by the mean probe and one of the right value is accepted; the allowance is five standard errors and the false-rejection probability of a correct law is 5.7e-7.",
+  "A quantile function shifted by 0.25 is rejected by the round trip, which reports F(Q(0.1)) = 0.2172 as scipy.stats.norm gives, and the correct pair is accepted.",
+  "A density scaled to total mass 1.2 and a mass function summing to 1.1 are rejected naming the observed total, and the normalised versions are accepted.",
+  "An executor with Bernoulli probability 0.3 is rejected against a declared table with 0.4 naming the distribution function values 0.7 and 0.6, and agreement is accepted.",
+]
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/provider_law.rs"
+items = ["fn verify_provider_law", "fn verify_with_closed_form", "impl Run", "fn mean_agreement", "fn inversion", "fn masses", "fn densities", "fn mass_normalization", "fn closed_form", "impl Moments", "fn form_cdf", "fn form_mean"]
+sha256 = "1a54858e48d4ab4c92e847b1b24f38e77437ef21fb2c9a00cdf0d20508865097"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/provider_law_probe_verification.rs"
+items = ["const ORACLE", "fn oracle", "fn number", "fn ctx", "fn plan", "fn unit", "struct NormalLaw", "struct BernoulliLaw", "struct MassFunction", "struct BetaDensity", "fn declaration", "fn normal_operations", "fn failed", "fn close", "fn a_declared_mean_is_held_to_the_standard_error_of_the_seeded_draws", "fn a_quantile_function_must_invert_the_distribution_function", "fn a_declared_density_must_have_total_mass_one", "fn an_executor_is_held_to_its_declared_closed_form_at_the_probe_points"]
+sha256 = "f3ade4405fc0f9c04f6e72ac51a27fcaba86cdf44482eac9cbfc6034c97d5036"
+
+[[method_review.artifacts]]
+role = "reference"
+path = "assurance/verification/conformance/composition/provider_law_verification/reference.py"
+sha256 = "db9a534458f5af3a7706f8aeaff4ec9b6fd265d78a062ae320eb23a890c51011"
+
+[[method_review.artifacts]]
+role = "environment"
+path = "assurance/verification/conformance/composition/provider_law_verification/reference.py.lock"
+sha256 = "87774211723939884a170d86e8670db50824f24dae6ac357b443a107d4915711"
+
+[[method_review.artifacts]]
+role = "fixture"
+path = "assurance/verification/conformance/composition/provider_law_verification/expected.json"
+sha256 = "9c9da0e7d43d3f7cea050566e8fe6fcd7cac25e4a07278e479befd61db48ca10"

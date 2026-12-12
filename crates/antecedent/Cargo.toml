@@ -1918,6 +1918,22 @@ name = "predictive_check_verification"
 path = "tests/predictive_check_verification.rs"
 
 [[test]]
+name = "aggregate_observation_verification"
+path = "tests/aggregate_observation_verification.rs"
+
+[[test]]
+name = "provider_composition_verification"
+path = "tests/provider_composition_verification.rs"
+
+[[test]]
+name = "provider_composition_interval_verification"
+path = "tests/provider_composition_interval_verification.rs"
+
+[[test]]
+name = "provider_law_probe_verification"
+path = "tests/provider_law_probe_verification.rs"
+
+[[test]]
 name = "external_cross_fit_verification"
 path = "tests/external_cross_fit_verification.rs"
 

@@ -1,0 +1,233 @@
+{
+  "scope": "Law of linear aggregates and Gaussian conditioning on aggregate values of one correlated three-variable linear-Gaussian chain: one exact aggregate, and one noisy plus one exact aggregate.",
+  "tolerance": {
+    "absolute": 1e-10
+  },
+  "model": {
+    "variables": [
+      "a",
+      "b",
+      "c"
+    ],
+    "mechanisms": [
+      {
+        "variable": "a",
+        "intercept": 1.0,
+        "sigma": 1.0,
+        "parents": []
+      },
+      {
+        "variable": "b",
+        "intercept": 0.5,
+        "sigma": 0.6,
+        "parents": [
+          {
+            "variable": "a",
+            "coefficient": 0.8
+          }
+        ]
+      },
+      {
+        "variable": "c",
+        "intercept": -1.0,
+        "sigma": 0.5,
+        "parents": [
+          {
+            "variable": "a",
+            "coefficient": 0.5
+          },
+          {
+            "variable": "b",
+            "coefficient": -0.4
+          }
+        ]
+      }
+    ],
+    "outcome": "c",
+    "joint_mean": [
+      1.0,
+      1.3,
+      -1.02
+    ],
+    "joint_covariance": [
+      [
+        1.0,
+        0.8,
+        0.17999999999999994
+      ],
+      [
+        0.8,
+        1.0,
+        -4.130029651605582e-17
+      ],
+      [
+        0.17999999999999994,
+        -2.7755575615628914e-17,
+        0.33999999999999997
+      ]
+    ]
+  },
+  "aggregates": {
+    "S1": [
+      {
+        "variable": "a",
+        "weight": 1.0
+      },
+      {
+        "variable": "b",
+        "weight": 1.0
+      },
+      {
+        "variable": "c",
+        "weight": 1.0
+      }
+    ],
+    "S2": [
+      {
+        "variable": "a",
+        "weight": 1.0
+      },
+      {
+        "variable": "c",
+        "weight": -2.0
+      }
+    ]
+  },
+  "cases": {
+    "single_exact": {
+      "evidence": [
+        {
+          "aggregate": "S1",
+          "value": 3.0,
+          "noise_variance": null
+        }
+      ],
+      "aggregate_mean": [
+        1.2799999999999998
+      ],
+      "aggregate_covariance": [
+        [
+          4.3
+        ]
+      ],
+      "evidence_covariance": [
+        [
+          4.3
+        ]
+      ],
+      "log_evidence_density": -1.9922460445544312,
+      "conditional_mean": [
+        1.7920000000000003,
+        2.02,
+        -0.812
+      ],
+      "conditional_covariance": [
+        [
+          0.08827906976744182,
+          -0.028837209302325584,
+          -0.05944186046511629
+        ],
+        [
+          -0.028837209302325584,
+          0.24651162790697667,
+          -0.21767441860465114
+        ],
+        [
+          -0.05944186046511629,
+          -0.21767441860465114,
+          0.27711627906976743
+        ]
+      ]
+    },
+    "two_noisy_and_exact": {
+      "evidence": [
+        {
+          "aggregate": "S1",
+          "value": 3.0,
+          "noise_variance": 0.5
+        },
+        {
+          "aggregate": "S2",
+          "value": 2.0,
+          "noise_variance": null
+        }
+      ],
+      "aggregate_mean": [
+        1.2799999999999998,
+        3.04
+      ],
+      "aggregate_covariance": [
+        [
+          4.3,
+          0.9400000000000002
+        ],
+        [
+          0.9400000000000002,
+          1.6400000000000001
+        ]
+      ],
+      "evidence_covariance": [
+        [
+          4.8,
+          0.9400000000000002
+        ],
+        [
+          0.9400000000000002,
+          1.6400000000000001
+        ]
+      ],
+      "log_evidence_density": -3.7691923962702796,
+      "conditional_mean": [
+        1.4709518630874021,
+        1.5218075668250246,
+        -0.26452406845629906
+      ],
+      "conditional_covariance": [
+        [
+          0.13954553259687463,
+          -0.020033197870757302,
+          0.06977276629843736
+        ],
+        [
+          -0.020033197870757302,
+          0.18745349436208558,
+          -0.010016598935378646
+        ],
+        [
+          0.06977276629843737,
+          -0.010016598935378623,
+          0.03488638314921866
+        ]
+      ]
+    }
+  },
+  "oracle": {
+    "kind": "closed_form",
+    "project": "NumPy and SciPy",
+    "method": "numpy linear algebra for the joint moments of the chain, the affine map A mu and A Sigma A', and the conditioning formulas; scipy.stats.multivariate_normal.logpdf for the log density of the evidence",
+    "generator": "assurance/verification/conformance/composition/aggregate_observation/reference.py",
+    "command": "uv run --frozen --script assurance/verification/conformance/composition/aggregate_observation/reference.py --check",
+    "environment_lock": "assurance/verification/conformance/composition/aggregate_observation/reference.py.lock",
+    "generator_retained": true,
+    "versions": {
+      "numpy": "2.1.3",
+      "scipy": "1.14.1"
+    },
+    "limitations": "One three-variable chain and two evidence sets. Interval evidence applied to draws is not covered: it is an empirical statement and this reference computes closed forms only.",
+    "independence_basis": "The generator derives the joint moments from the chain's coefficients by (I - B)^-1 and asserts them against the hand derivation in its docstring, then applies the affine-map and conditioning formulas with numpy and the evidence density with scipy. It imports no Antecedent code.",
+    "asserted_outputs": [
+      "cases.*.conditional_mean",
+      "cases.*.conditional_covariance",
+      "cases.*.log_evidence_density"
+    ],
+    "context_only_outputs": [
+      "model.*",
+      "aggregates.*",
+      "cases.*.aggregate_mean",
+      "cases.*.aggregate_covariance",
+      "cases.*.evidence_covariance"
+    ],
+    "executing_assertion": "crates/antecedent/tests/aggregate_observation_verification.rs",
+    "historical_exposure": "Written from the Gaussian affine-map and conditioning formulas of the cited reference; no Antecedent implementation source or output was consulted to derive the values."
+  }
+}

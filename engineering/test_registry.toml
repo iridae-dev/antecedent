@@ -35401,6 +35401,34 @@ path = "crates/antecedent/tests/predictive_check_verification.rs"
 gates = ["inventory"]
 
 [[test]]
+id = "antecedent-aggregate-observation-verification"
+crate = "antecedent"
+cargo_target = "aggregate_observation_verification"
+path = "crates/antecedent/tests/aggregate_observation_verification.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-provider-composition-verification"
+crate = "antecedent"
+cargo_target = "provider_composition_verification"
+path = "crates/antecedent/tests/provider_composition_verification.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-provider-composition-interval-verification"
+crate = "antecedent"
+cargo_target = "provider_composition_interval_verification"
+path = "crates/antecedent/tests/provider_composition_interval_verification.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-provider-law-probe-verification"
+crate = "antecedent"
+cargo_target = "provider_law_probe_verification"
+path = "crates/antecedent/tests/provider_law_probe_verification.rs"
+gates = ["inventory"]
+
+[[test]]
 id = "antecedent-scoped-static-search-verification"
 crate = "antecedent"
 cargo_target = "scoped_static_search_verification"

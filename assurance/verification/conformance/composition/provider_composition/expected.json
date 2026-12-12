@@ -1,0 +1,261 @@
+{
+  "scope": "Composition of supplied conditional laws along a declared structure: the joint moments of a linear-Gaussian chain of three supplied laws, observational and under do(X = 2) and do(Y = 1), and the interventional and observational probabilities of a binary confounded structure by exact enumeration of the truncated factorisation.",
+  "premise": "Each supplied law is the law of its quantity. This is the unit's premise, not a derived fact; the references compute what follows from it.",
+  "rows": 20000,
+  "z_band": 6.0,
+  "false_alarm_probability_per_statistic": 1.9731752900753887e-09,
+  "chain": {
+    "variables": [
+      "X",
+      "Y",
+      "Z"
+    ],
+    "declared": {
+      "X": {
+        "intercept": 1.0,
+        "sigma": 2.0,
+        "parents": []
+      },
+      "Y": {
+        "intercept": 0.5,
+        "sigma": 0.5,
+        "parents": [
+          {
+            "variable": "X",
+            "coefficient": 2.0
+          }
+        ]
+      },
+      "Z": {
+        "intercept": -1.0,
+        "sigma": 0.3,
+        "parents": [
+          {
+            "variable": "Y",
+            "coefficient": 0.5
+          }
+        ]
+      }
+    },
+    "cases": {
+      "observational": {
+        "interventions": [],
+        "mean": [
+          1.0,
+          2.5,
+          0.25
+        ],
+        "covariance": [
+          [
+            4.0,
+            8.0,
+            4.0
+          ],
+          [
+            8.0,
+            16.25,
+            8.125
+          ],
+          [
+            4.0,
+            8.125,
+            4.1525
+          ]
+        ],
+        "mean_tolerance": [
+          0.08485281374238571,
+          0.17102631376487068,
+          0.08645519070593737
+        ],
+        "covariance_tolerance": [
+          [
+            0.24000600022500934,
+            0.48188339936184665,
+            0.24228275845951636
+          ],
+          [
+            0.48188339936184665,
+            0.9750243759141006,
+            0.4902048194767692
+          ],
+          [
+            0.24228275845951636,
+            0.4902048194767692,
+            0.24915622898358786
+          ]
+        ]
+      },
+      "do_X_2": {
+        "interventions": [
+          {
+            "variable": "X",
+            "value": 2.0
+          }
+        ],
+        "mean": [
+          2.0,
+          4.5,
+          1.25
+        ],
+        "covariance": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.25,
+            0.125
+          ],
+          [
+            0.0,
+            0.125,
+            0.1525
+          ]
+        ],
+        "mean_tolerance": [
+          0.0,
+          0.021213203435596427,
+          0.01656804152578089
+        ],
+        "covariance_tolerance": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.015000375014063084,
+            0.009836403699619444
+          ],
+          [
+            0.0,
+            0.009836403699619444,
+            0.009150228758578483
+          ]
+        ]
+      },
+      "do_Y_1": {
+        "interventions": [
+          {
+            "variable": "Y",
+            "value": 1.0
+          }
+        ],
+        "mean": [
+          1.0,
+          1.0,
+          -0.5
+        ],
+        "covariance": [
+          [
+            4.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.09
+          ]
+        ],
+        "mean_tolerance": [
+          0.08485281374238571,
+          0.0,
+          0.012727922061357855
+        ],
+        "covariance_tolerance": [
+          [
+            0.24000600022500934,
+            0.0,
+            0.025456480542684626
+          ],
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.025456480542684626,
+            0.0,
+            0.005400135005062711
+          ]
+        ]
+      }
+    },
+    "declared_conditional_means": {
+      "y_given_x_2": 4.5,
+      "z_given_y_4_5": 1.25
+    }
+  },
+  "discrete": {
+    "rows": 20000,
+    "p_c": 0.3,
+    "p_x_given_c": {
+      "0": 0.2,
+      "1": 0.6
+    },
+    "p_y_given_x_c": {
+      "00": 0.1,
+      "01": 0.4,
+      "10": 0.3,
+      "11": 0.8
+    },
+    "interventional_p_y_do_x1": 0.45,
+    "interventional_p_y_do_x0": 0.19,
+    "observational_p_y": 0.29,
+    "observational_p_x": 0.32,
+    "observational_p_y_given_x1": 0.58125,
+    "exact": {
+      "p_y_do_x1": "9/20",
+      "p_y_do_x0": "19/100",
+      "p_y": "29/100",
+      "p_x": "8/25",
+      "p_y_given_x1": "93/160"
+    },
+    "tolerance_p_y_do_x1": 0.021106870919205434,
+    "tolerance_p_y_do_x0": 0.01664391780801624,
+    "tolerance_p_y": 0.019251493448561335,
+    "tolerance_p_x": 0.01979090700296477,
+    "z_band": 6.0
+  },
+  "oracle": {
+    "kind": "closed_form",
+    "project": "NumPy and SciPy",
+    "method": "(I - B)^-1 for the joint moments of a linear-Gaussian chain under hard interventions (cross-checked against hand-derived moments), exact rational enumeration of the truncated factorisation for the binary structure (cross-checked against hand sums and a numpy evaluation), scipy.stats.norm for the false-alarm probability of the six-standard-error bands",
+    "generator": "assurance/verification/conformance/composition/provider_composition/reference.py",
+    "command": "uv run --frozen --script assurance/verification/conformance/composition/provider_composition/reference.py --check",
+    "environment_lock": "assurance/verification/conformance/composition/provider_composition/reference.py.lock",
+    "generator_retained": true,
+    "versions": {
+      "numpy": "2.1.3",
+      "scipy": "1.14.1"
+    },
+    "limitations": "One three-variable chain and one three-variable binary structure; the supplied laws are taken as the laws of their quantities. No DoWhy or pgmpy value is used: the pinned DoWhy fits its mechanisms from data and does not take supplied laws.",
+    "independence_basis": "The generator imports no Antecedent code. The chain's moments follow from its coefficients and are asserted against the hand derivation in the docstring; the discrete probabilities are exact rational sums asserted against the hand sums.",
+    "asserted_outputs": [
+      "chain.cases.*.mean",
+      "chain.cases.*.covariance",
+      "chain.declared_conditional_means",
+      "discrete.interventional_p_y_do_x1",
+      "discrete.interventional_p_y_do_x0",
+      "discrete.observational_p_y",
+      "discrete.observational_p_y_given_x1"
+    ],
+    "context_only_outputs": [
+      "chain.cases.*.mean_tolerance",
+      "chain.cases.*.covariance_tolerance",
+      "discrete.tolerance_*",
+      "false_alarm_probability_per_statistic"
+    ],
+    "executing_assertion": "crates/antecedent/tests/provider_composition_verification.rs",
+    "historical_exposure": "Written from the truncated factorisation and the moments of linear-Gaussian chains; no Antecedent output was consulted to derive the values."
+  }
+}
