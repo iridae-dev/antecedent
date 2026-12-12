@@ -283,7 +283,9 @@ fn sequential_regime_artifact_with_the_earlier_labels_still_verifies() {
     let resealed =
         antecedent_io::encode_analysis_result_artifact(&earlier, vec!["outcome".into()], "earlier")
             .expect("the earlier spelling verifies");
-    assert!(antecedent_io::decode_analysis_result_artifact(&resealed).is_ok());
+    let mut sealed = Vec::new();
+    resealed.write_to(&mut sealed).unwrap();
+    assert!(antecedent_io::decode_analysis_result_artifact(&sealed).is_ok());
     // Any other spelling is still refused.
     let mut other = body;
     other.longitudinal_regime.as_mut().unwrap().uncertainty = "point_only_no_interval".into();
