@@ -50,6 +50,9 @@ route = "FiniteActionInverse"
 path = "antecedent::analysis::composition_verification::load_decision"
 disposition = "consumer"
 [[row]]
+path = "antecedent::analysis::conformal_interval::declared_laws_of_predictor"
+disposition = "consumer"
+[[row]]
 path = "antecedent::analysis::decision_claims::envelope_identified_utilities"
 disposition = "consumer"
 [[row]]
@@ -4190,6 +4193,10 @@ path = "antecedent_io_core::analysis_wire::identification_to_wire_with_registry"
 disposition = "not_scientific"
 reason = "serialization or identity helper; computes no estimate"
 [[row]]
+path = "antecedent_io_core::artifact_admission::admit_artifact"
+disposition = "not_scientific"
+reason = "Admits the encoded bytes of an artifact against the memory limit of the context and returns the lease that holds them; reads no value."
+[[row]]
 path = "antecedent_io_core::artifact_identity"
 disposition = "not_scientific"
 reason = "identity of artifact bytes a consumer retains; computes no estimate"
@@ -5023,6 +5030,18 @@ reason = "construction, serialization, identity or gating helper; computes no es
 path = "antecedent_stats::measurement_error::exposure_rates_from_validation"
 disposition = "not_scientific"
 reason = "constructs the declared outcome-specific misclassification-rate input of the exposure misclassification correction from validation counts (two BinaryErrorRates::from_validation_counts calls: proportions with binomial variances); it corrects nothing and estimates no effect, interval or test"
+[[row]]
+path = "antecedent_stats::result_law::ResultLaw::independent_sum"
+disposition = "not_scientific"
+reason = "A declared operation of a law: the law of the sum of two independent laws, formed under a cancellation token; no unit runs it."
+[[row]]
+path = "antecedent_stats::result_law::ResultLaw::linear_map"
+disposition = "not_scientific"
+reason = "A declared operation of a law: the law of an affine map of the law, formed under the context; no unit runs it."
+[[row]]
+path = "antecedent_stats::result_law::ResultLaw::marginalise"
+disposition = "not_scientific"
+reason = "A declared operation of a law: the marginal law of selected coordinates, formed under the context; no unit runs it."
 [[row]]
 path = "antecedent_validate::AlphaThresholdSensitivity::run"
 disposition = "forwarder"
@@ -8760,6 +8779,12 @@ witness = "enter_reconciliation(RESULT_RECONCILIATION_EVALUATOR, question.finish
 
 [[rust_result]]
 path = "antecedent::analysis::PreparedProviderComposition::interval_in"
+source = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
+disposition = "forwarded"
+witness = "self.interval_with_simulation_error_in(contrast, level, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::PreparedProviderComposition::interval_with_simulation_error_in"
 source = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
 disposition = "computed"
 witness = "match self.interval_run(contrast, level, &scoped) {"

@@ -345,6 +345,32 @@ status = "bound"
 python = "antecedent.conformal_interval.consume_conformal_interval_artifact"
 
 [[entry]]
+rust = "antecedent::analysis::conformal_interval::consume_conformal_interval_artifact_expecting"
+kind = "fn"
+status = "bound"
+python = "antecedent.conformal_interval.consume_conformal_interval_artifact"
+reason = "antecedent.conformal_interval.consume_conformal_interval_artifact binds the bytes to its retained identity through antecedent._retained.admit before python/src/conformal_interval_api.rs consumes them."
+
+[[entry]]
+rust = "antecedent::analysis::conformal_interval::consume_conformal_interval_artifact_with_identity_expecting"
+kind = "fn"
+status = "bound"
+python = "antecedent.conformal_interval.consume_conformal_interval_artifact"
+reason = "antecedent.conformal_interval.consume_conformal_interval_artifact binds the bytes to its retained identity through antecedent._retained.admit before python/src/conformal_interval_api.rs consumes them."
+
+[[entry]]
+rust = "antecedent::analysis::conformal_interval::declare_conformal_assumption"
+kind = "fn"
+status = "bound"
+python = "antecedent.conformal_interval.conformal_interval"
+
+[[entry]]
+rust = "antecedent::analysis::conformal_interval::declared_laws_of_predictor"
+kind = "fn"
+status = "bound"
+python = "antecedent.conformal_interval.conformal_interval"
+
+[[entry]]
 rust = "antecedent::analysis::conformal_interval::coverage_construction"
 kind = "fn"
 status = "internal"
@@ -1568,6 +1594,13 @@ rust = "antecedent::analysis::observation_query::consume_observation_query_artif
 kind = "fn"
 status = "bound"
 python = "antecedent.observation_query.consume_observation_query_artifact"
+
+[[entry]]
+rust = "antecedent::analysis::observation_query::consume_observation_query_artifact_expecting"
+kind = "fn"
+status = "bound"
+python = "antecedent.observation_query.consume_observation_query_artifact"
+reason = "antecedent.observation_query.consume_observation_query_artifact binds the bytes to its retained identity through antecedent._retained.admit before python/src/observation_query_api.rs consumes them."
 
 [[entry]]
 rust = "antecedent::analysis::observation_query::retain_counts"
