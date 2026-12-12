@@ -103,9 +103,11 @@ def _payload(
     input_order = (
         ("native", *declared) if request.input_order is None else tuple(request.input_order)
     )
-    if len(input_order) != len(declared) + 1 or set(input_order) != {"native", *declared}:
+    # The count is checked here; which inputs the order names (one that repeats or omits an
+    # input) is the compiler's to refuse, with its structured refusal.
+    if len(input_order) != len(declared) + 1:
         raise CausalValueError(
-            "input_order must name exactly the native input and one external.<branch> input per "
+            "input_order must name the native input and one external.<branch> input per "
             "callback request",
             reason_code="invalid_argument",
         )

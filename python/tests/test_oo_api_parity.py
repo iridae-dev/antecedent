@@ -595,7 +595,7 @@ def test_path_specific_and_distribution_queries():
         ),
         (
             "consume_joint_transport_posterior",
-            "data kind expected_identity retained_identity limits",
+            "data kind expected_identity retained_identity limits execution",
             "JointTransportPosterior",
         ),
     ],

@@ -8,7 +8,7 @@ from dataclasses import replace
 import pytest
 from antecedent import Admg, Execution, proposals, repair
 from antecedent import _reason_details as reason_details
-from antecedent.errors import CausalSerializationError, CausalValueError
+from antecedent.errors import CausalResourceError, CausalSerializationError, CausalValueError
 from antecedent.proposal_arrival import ArrivedStudy, consume_arrival
 from antecedent.transport import advanced as tr
 
@@ -192,7 +192,8 @@ def test_arrival_loaded_bundle_requires_original_artifacts_and_expected_identity
     from antecedent import Execution, ResourceLimits
 
     starved = Execution(limits=ResourceLimits(memory_bytes=1024))
-    with pytest.raises(CausalValueError, match="memory"):
+    # A memory-limit refusal is an execution resource limit, not an invalid argument.
+    with pytest.raises(CausalResourceError, match="memory"):
         consume_arrival(b"x" * 4096, expected_proposal=bundle.identity, execution=starved)
 
 

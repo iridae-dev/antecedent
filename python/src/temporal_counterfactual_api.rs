@@ -79,7 +79,6 @@ fn evaluate_temporal_counterfactual(
     artifact_id: &str,
     seed: u64,
 ) -> PyResult<EvaluatePayload> {
-    check_size(request_json)?;
     let request: TemporalCounterfactualRequestWire =
         serde_json::from_str(request_json).map_err(|e| {
             with_reason_code(
@@ -176,7 +175,6 @@ fn evaluate_general_temporal_counterfactual(
     artifact_id: &str,
     seed: u64,
 ) -> PyResult<EvaluatePayload> {
-    check_size(request_json)?;
     let request: GeneralTemporalRequestWire = serde_json::from_str(request_json).map_err(|e| {
         with_reason_code(
             value_err(format!("temporal_counterfactual.invalid_request: {e}")),

@@ -21,10 +21,19 @@ use pyo3::types::PyBytes;
 use serde_json::{Map, Value as Json, json};
 
 use crate::measurement_model_api::{
-    flag, index, list, member, object, parse, real, reals, text, texts, unsigned,
+    flag, index, list, member, object, real, reals, text, texts, unsigned,
 };
 use crate::observation_query_api::refusals_json;
 use crate::transport_common::execution_context;
+
+/// Read a declaration's JSON text. The size is not admitted here: the compiler quotes every
+/// declared size against the execution context before it allocates and refuses with the
+/// nowcast's own `nowcast.resource_limit`, which a text-size check ahead of it would replace
+/// with an unnamed refusal.
+fn parse(text: &str, what: &str) -> PyResult<Json> {
+    serde_json::from_str(text)
+        .map_err(|error| crate::value_err(format!("invalid {what} declaration: {error}")))
+}
 
 type Refused<T> = (Option<T>, Option<String>);
 type Produced = (String, Py<PyBytes>);

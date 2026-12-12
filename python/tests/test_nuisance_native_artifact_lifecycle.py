@@ -118,11 +118,15 @@ def test_expected_digest_is_checked_before_refitting_and_corruption_is_operation
     attempt = observe_native_attempts(
         lambda: _native.consume_array_fit_artifact(bytes(artifact), max_numbers=0)
     )
-    with pytest.raises(CausalResourceError) as caught:
+    with pytest.raises(CausalResourceError):
         attempt.unwrap()
+    assert attempt.report.operations["posterior_fit"].attempted == 0
+    # The execution's memory limit refuses the same bytes with the artifact's own detail.
+    starved = ant.Execution(limits=ant.ResourceLimits(memory_bytes=1))
+    with pytest.raises(CausalResourceError) as caught:
+        starved._call(_native.consume_array_fit_artifact, bytes(artifact))
     assert caught.value.reason_code == "execution_resource_limit"
     assert caught.value.detail == reason_details.array_fit.RESOURCE_LIMIT_EXCEEDED
-    assert attempt.report.operations["posterior_fit"].attempted == 0
     # With no cap stated the load is bounded by the execution alone, and replays.
     assert _native.consume_array_fit_artifact(bytes(artifact)) is not None
 

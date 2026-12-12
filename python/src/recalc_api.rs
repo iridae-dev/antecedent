@@ -11,7 +11,6 @@
 use crate::NumericColumn;
 use std::collections::BTreeMap;
 
-use crate::bridge::check_declared_size;
 use antecedent::analysis::recalc_receipt::{
     RecalcOutcome, RecalcRequest, RecalcRequestCode, RecalcRunError, RecalcSession, TargetWeights,
     UtilitySpec, execute_with_receipt,
@@ -58,13 +57,13 @@ pub(crate) fn request_failure(detail: RecalcRequestCode) -> PyErr {
 /// A recalculation request the memory limit of the execution context does not fund:
 /// `execution_resource_limit` with `recalc.memory_budget_exceeded`.
 pub(crate) fn memory_budget_exceeded(text: impl AsRef<str>) -> PyErr {
-    with_reason_code(
-        crate::CausalResourceError::new_err(format!(
-            "{}: {}",
-            antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED,
-            text.as_ref()
-        )),
-        antecedent::reason::reason_code!("execution_resource_limit"),
+    let detail = antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED;
+    crate::with_detail(
+        with_reason_code(
+            crate::CausalResourceError::new_err(format!("{detail}: {}", text.as_ref())),
+            antecedent::reason::reason_code!("execution_resource_limit"),
+        ),
+        Some(detail),
     )
 }
 
@@ -84,7 +83,11 @@ pub(crate) fn artifact_invalid(error: &RecalcReceiptArtifactError) -> PyErr {
 }
 
 pub(crate) fn parse_json<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> PyResult<T> {
-    check_declared_size(text, &format!("recalc {what}"))?;
+    crate::bridge::check_declared_size_for(
+        text,
+        &format!("recalc {what}"),
+        antecedent::reason::reason_details::recalc::MEMORY_BUDGET_EXCEEDED,
+    )?;
     serde_json::from_str(text).map_err(|e| {
         invalid(
             antecedent::reason::reason_details::recalc::INVALID_DECLARATION,

@@ -160,6 +160,13 @@ def test_joint_posterior_size_is_bounded_by_the_execution_fit_work_limit():
     from antecedent.transport._joint_posterior import _measured
 
     options = fixture()
+    # The measured producer states its design: a four-row target. Within it, the execution's
+    # fit work limit alone refuses the fit.
+    options["target"] = tr.JointTransportTarget(
+        "target",
+        tr.JointTransportIdentity("snapshot-target", tuple(f"target:{i}" for i in range(4))),
+        {"x": np.array([-0.4, -0.2, 0.1, 0.3])},
+    )
     kwargs = dict(
         treatment="a",
         outcome="y",

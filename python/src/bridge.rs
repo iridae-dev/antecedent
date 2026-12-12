@@ -37,15 +37,24 @@ pub(crate) fn cell_ceiling() -> Option<usize> {
 /// admitted. `what` names the declaration, the artifact or the identity as its binding always
 /// spelled it.
 pub(crate) fn check_declared_len(len: usize, what: &str) -> PyResult<()> {
+    check_declared_len_for(len, what, None)
+}
+
+/// [`check_declared_len`] for a family that registers its own refusal detail: the resource
+/// error carries `detail` (its `reason_code` is `execution_resource_limit` either way).
+pub(crate) fn check_declared_len_for(len: usize, what: &str, detail: Option<&str>) -> PyResult<()> {
     let ctx = crate::execution_api::context(0);
     let bytes = (len as u64).saturating_mul(DECLARED_COPY_FACTOR);
     if let Some(limit) = ctx.memory_limit_bytes().filter(|limit| bytes > *limit) {
-        return Err(crate::with_reason_code(
-            crate::CausalResourceError::new_err(format!(
-                "{what} is too large: {bytes} bytes of working copies exceed the execution \
-                 memory limit of {limit} bytes"
-            )),
-            antecedent::reason::reason_code!("execution_resource_limit"),
+        return Err(crate::with_detail(
+            crate::with_reason_code(
+                crate::CausalResourceError::new_err(format!(
+                    "{what} is too large: {bytes} bytes of working copies exceed the execution \
+                     memory limit of {limit} bytes"
+                )),
+                antecedent::reason::reason_code!("execution_resource_limit"),
+            ),
+            detail,
         ));
     }
     Ok(())
@@ -55,6 +64,11 @@ pub(crate) fn check_declared_len(len: usize, what: &str) -> PyResult<()> {
 /// (`"{what} declaration is too large: ..."`).
 pub(crate) fn check_declared_size(text: &str, what: &str) -> PyResult<()> {
     check_declared_len(text.len(), &format!("{what} declaration"))
+}
+
+/// [`check_declared_size`] for a family that registers its own refusal detail.
+pub(crate) fn check_declared_size_for(text: &str, what: &str, detail: &str) -> PyResult<()> {
+    check_declared_len_for(text.len(), &format!("{what} declaration"), Some(detail))
 }
 
 /// A caller-chosen count limit (`max_rows`, `max_depth`, ...) read from Python.

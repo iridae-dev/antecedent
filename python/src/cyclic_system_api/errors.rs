@@ -41,7 +41,7 @@ fn classified_operation_error(
                 ExperimentalFitError::Admission(_)
                 | ExperimentalFitError::BudgetExceeded { .. }
                 | ExperimentalFitError::ResourceOverflow => {
-                    crate::CausalResourceError::new_err(failure.to_string())
+                    crate::resource_py_err(failure.to_string())
                 }
                 _ => crate::value_err(failure.to_string()),
             };
@@ -87,7 +87,7 @@ fn classified_operation_error(
                 Some(antecedent::gcm::nonlinear_equilibrium::EquilibriumError::Resource(_))
             )
         {
-            return crate::CausalResourceError::new_err(error.to_string());
+            return crate::resource_py_err(error.to_string());
         }
         match cause.source() {
             Some(source) => cause = source,
@@ -109,9 +109,7 @@ fn world_refusal_error(
                 refusal.next_attempt.sentence(),
             )
         }
-        CyclicRefusalKind::Execution { .. } => {
-            crate::CausalResourceError::new_err(refusal.to_string())
-        }
+        CyclicRefusalKind::Execution { .. } => crate::resource_py_err(refusal.to_string()),
         _ => crate::value_err(refusal.to_string()),
     }
 }

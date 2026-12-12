@@ -327,16 +327,16 @@ def refused_assessment(call) -> pa.PredictiveAssessmentRefusal:
     return caught.value
 
 
-def test_a_consumed_assessment_attests_nothing_until_it_is_bound():
+def test_a_consumed_assessment_keeps_its_scope_and_binds_only_to_the_retained_digest():
     scored = assessment()
     consumed = pa.consume_predictive_assessment_artifact(bytes(scored.export()), scored.identity)
-    # An artifact stores no law identity: the consumed assessment is unbound.
-    assert not consumed.scope().bound
-    error = refused(lambda: split(assessment=consumed, assessment_predictor="m"))
-    assert error.detail == reason_details.predictive_assessment.SCOPE_UNBOUND
+    # The artifact stores its scope under the seal: the consumed assessment names the same
+    # scope and attests for exactly that use.
+    assert consumed.scope().bound
+    assert consumed.scope().digest == scored.scope().digest
+    assert split(assessment=consumed, assessment_predictor="m").assessment is not None
 
-    # Binding to the scope digest the producer retained restores the attestation; another digest
-    # does not bind.
+    # Only the digest the producer retained binds; another digest does not.
     wrong = refused_assessment(lambda: consumed.bind_scope("not-a-scope-digest"))
     assert wrong.detail == reason_details.predictive_assessment.SCOPE_LAW_MISMATCH
     bound = consumed.bind_scope(scored.scope().digest)

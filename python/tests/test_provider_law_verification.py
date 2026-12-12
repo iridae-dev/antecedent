@@ -411,7 +411,10 @@ def test_a_log_probability_that_does_not_sum_to_one_is_refused():
     with pytest.raises(ExternalRefusal) as caught:
         pl.verify_provider_law(declaration(**_BERNOULLI), Scaled(), plan=PLAN)
     assert caught.value.detail == _FAILED_PROBE
-    assert caught.value.offending.startswith("normalization")
+    # The scaled mass at a level disagrees with the jump of the distribution function, which
+    # the known-truth probe compares before the mass is summed.
+    assert caught.value.offending.startswith("known_truth")
+    assert "jump of the distribution function" in caught.value.offending
 
 
 def test_a_count_law_that_returns_fractions_is_refused():

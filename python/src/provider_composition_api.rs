@@ -165,7 +165,7 @@ impl PreparedProviderCompositionHandle {
 
     /// Draws under hard interventions (`[]` for observation): variables and columns, with the
     /// provider origins and the plan identity.
-    #[pyo3(signature = (interventions_json, n_rows, seed=0, *, cancel=None, memory_limit_bytes=None))]
+    #[pyo3(signature = (interventions_json, n_rows, seed, *, cancel=None, memory_limit_bytes=None))]
     fn sample(
         &self,
         interventions_json: &str,
@@ -193,7 +193,7 @@ impl PreparedProviderCompositionHandle {
     }
 
     /// The Monte Carlo mean of `outcome` under interventions, as JSON.
-    #[pyo3(signature = (outcome, interventions_json, n_rows, seed=0, *, cancel=None, memory_limit_bytes=None))]
+    #[pyo3(signature = (outcome, interventions_json, n_rows, seed, *, cancel=None, memory_limit_bytes=None))]
     fn interventional_mean(
         &self,
         outcome: &str,

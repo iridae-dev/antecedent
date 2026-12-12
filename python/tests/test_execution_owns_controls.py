@@ -31,6 +31,18 @@ ALLOWLIST: dict[str, str] = {
     "antecedent.interference.evaluate_dependent_policies:seed": (
         "the scientific seed of the cluster bootstrap, bound into the receipt's declaration"
     ),
+    "antecedent.nowcast.Reconciliation:seed": (
+        "the scientific seed of the reconciled draw stream the result reports; draw i depends only "
+        "on (seed, i) and the reconciled law's identity carries it"
+    ),
+    "antecedent.provider_law.ProbePlan:seed": (
+        "the scientific seed of the probe draws, declared in the plan and bound into the "
+        "verification record; a plan without one takes the seed of the execution"
+    ),
+    "antecedent.provider_law.ProbePlan.wire:default_seed": (
+        "the seed a plan that states none falls back on: the caller passes the seed of its "
+        "execution, so the plan's own seed stays the scientific one"
+    ),
     # --- constructors and declarations of Execution itself ---------------------------------
     "antecedent.execution.Execution:seed": "Execution owns the seed",
     "antecedent.execution.Execution:threads": "Execution owns the thread count",

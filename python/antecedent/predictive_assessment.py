@@ -1107,8 +1107,8 @@ class PredictorScope:
     """What one predictor's assessment is evidence about.
 
     ``law_identity`` is the identity of the laws that were assessed (hexadecimal), or ``None``
-    when the record carries none: an assessment consumed from an artifact and not yet bound, or
-    laws with no result-law form. ``scores`` names the scoring rules the assessment computed and
+    when the record carries none: an assessment consumed from an artifact written before the
+    artifact stored its scope and not yet bound, or laws with no result-law form. ``scores`` names the scoring rules the assessment computed and
     ``dependence`` the declared dependence of the cases.
     """
 
@@ -1145,8 +1145,9 @@ class AssessmentScope:
 
     An assessment is evidence about the laws it assessed, for the target and scoring rules it
     names, and about nothing else. ``digest`` is the value to retain to bind a consumed
-    assessment later (:meth:`PredictiveAssessment.bind_scope`); ``bound`` is false for an
-    assessment consumed from an artifact, which stores no law identity, until it is bound.
+    assessment later (:meth:`PredictiveAssessment.bind_scope`); an artifact stores its scope under
+    its seal, so a consumed assessment is bound; ``bound`` is false only for one read from an
+    artifact written before the scope was stored, until it is bound.
     """
 
     assessment: str
@@ -1213,7 +1214,7 @@ class PredictiveAssessment(ScientificResult):
                 (``predictive_assessment.scope_law_mismatch``, ``scope_population_mismatch``,
                 ``scope_horizon_mismatch``, ``scope_quantity_mismatch``, ``scope_score_mismatch``),
                 and ``predictive_assessment.scope_unbound`` for an assessment consumed from an
-                artifact and not bound.
+                artifact that stores no scope and not bound.
         """
         if not isinstance(target, Target):
             raise CausalTypeError("target must be a Target")

@@ -30,9 +30,21 @@ use serde_json::{Map, Value as Json, json};
 
 use crate::evidence_ledger_api::EvidenceLedgerHandle;
 use crate::measurement_model_api::{
-    list, member, object, opt_text, parse, present, real, reals, small, text, texts, unsigned,
+    list, member, object, opt_text, present, real, reals, small, text, texts, unsigned,
 };
 use crate::transport_common::execution_context;
+
+/// Read a declared JSON text, admitting its size against the execution's memory limit with the
+/// assessment's own resource-limit detail.
+fn parse(text: &str, what: &str) -> PyResult<Json> {
+    crate::bridge::check_declared_size_for(
+        text,
+        what,
+        antecedent::reason::reason_details::predictive_assessment::RESOURCE_LIMIT_EXCEEDED,
+    )?;
+    serde_json::from_str(text)
+        .map_err(|error| crate::value_err(format!("invalid {what} declaration: {error}")))
+}
 
 // ---------------------------------------------------------------------------
 // Refusals as data.
