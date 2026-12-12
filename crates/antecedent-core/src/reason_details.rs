@@ -613,6 +613,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "conformal_interval.overlap_undecided",
     "conformal_interval.replay_mismatch",
     "conformal_interval.resource_limit_exceeded",
+    "conformal_interval.unit_not_supported",
     "constancy_posterior.band_not_constructed",
     "constancy_posterior.empty_contrast",
     "constancy_posterior.external_power_prior",
@@ -4286,6 +4287,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("conformal_interval.overlap_undecided", &["evidence_overlap_unknown"]),
     ("conformal_interval.replay_mismatch", &["invalid_argument"]),
     ("conformal_interval.resource_limit_exceeded", &["execution_resource_limit"]),
+    ("conformal_interval.unit_not_supported", &["not_supported"]),
     ("constancy_posterior.band_not_constructed", &["route_not_supported"]),
     ("constancy_posterior.empty_contrast", &["invalid_argument"]),
     ("constancy_posterior.external_power_prior", &["route_not_supported"]),
@@ -8791,6 +8793,8 @@ pub mod conformal_interval {
     pub const REPLAY_MISMATCH: &str = "conformal_interval.replay_mismatch";
     /// Detail `conformal_interval.resource_limit_exceeded`.
     pub const RESOURCE_LIMIT_EXCEEDED: &str = "conformal_interval.resource_limit_exceeded";
+    /// Detail `conformal_interval.unit_not_supported`.
+    pub const UNIT_NOT_SUPPORTED: &str = "conformal_interval.unit_not_supported";
 }
 
 /// Details in the `constancy_posterior` family.

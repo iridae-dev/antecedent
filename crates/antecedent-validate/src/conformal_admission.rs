@@ -134,6 +134,12 @@ impl ConformalAssumption {
         }
     }
 
+    /// The assumption of the obligation kind `kind`, when there is one.
+    #[must_use]
+    pub fn from_kind(kind: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|assumption| assumption.kind() == kind)
+    }
+
     /// What the assumption states.
     #[must_use]
     pub const fn statement(self) -> &'static str {

@@ -54,6 +54,7 @@ pub const CONFORMAL_INTERVAL_ARTIFACT_KIND: &str = "conformal_interval_v1";
 
 const SEAL_TAG: &str = "conformal_interval_seal_v1";
 const IDENTITY_TAG: &str = "conformal_interval_identity_v1";
+const PROGRAM_TAG: &str = "antecedent.conformal_interval.program.v1";
 
 fn refused(error: &ConformalIntervalError) -> IoError {
     IoError::Refused { code: error.code, message: format!("{}: {}", error.detail, error.message) }
@@ -112,6 +113,45 @@ pub struct ConformalIntervalRecord {
     pub test_law_digests: Vec<SemanticDigest>,
     /// The coverage record the interval was annotated with, when one was supplied.
     pub coverage_record: Option<CoverageRecord>,
+}
+
+impl ConformalIntervalRecord {
+    /// The digest of the declared inputs of the interval: everything the record holds except the
+    /// values the laws declared and the result computed from them. A program that runs the
+    /// interval is asked this question before any value is read, so the same question follows
+    /// from a request and from the record a stored interval carries.
+    ///
+    /// # Errors
+    /// An encoding failure.
+    pub fn program_question(&self) -> Result<SemanticDigest, IoError> {
+        let bytes = crate::to_cbor(&(
+            PROGRAM_TAG,
+            MethodWire::from_method(&self.method),
+            self.alpha,
+            self.law_identity.as_bytes(),
+            self.declaration.as_bytes(),
+            self.calibration_identity.as_bytes(),
+            self.predictor.name(),
+            &self.reading,
+            self.regime.as_bytes(),
+            self.obligations
+                .iter()
+                .map(|(kind, digest)| (kind.as_str(), *digest.as_bytes()))
+                .collect::<Vec<_>>(),
+            target_to_wire(&self.target),
+            &self.outcomes,
+            self.calibration_keys.iter().map(|key| *key.as_bytes()).collect::<Vec<_>>(),
+            FitWire::from_fit(&self.fit),
+            digests(&self.calibration_law_digests),
+            digests(&self.test_law_digests),
+            self.coverage_record.as_ref().map(|stored| {
+                (&stored.record_id, &stored.coordinate_id, &stored.construction, stored.nominal_level, stored.measured)
+            }),
+        ))?;
+        let mut writer = antecedent_core::CanonicalWriter::new(PROGRAM_TAG);
+        writer.bytes(&bytes);
+        Ok(SemanticDigest::from_bytes(writer.finish()))
+    }
 }
 
 // -- wire types -----------------------------------------------------------------------------

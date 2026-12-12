@@ -21943,6 +21943,12 @@ codes = ["cancelled_no_claim"]
 meaning = "Cancelled before an interval existed; this is not a verdict on the law."
 
 [[detail]]
+id = "conformal_interval.unit_not_supported"
+family = "conformal_interval"
+codes = ["not_supported"]
+meaning = "A compiled conformal interval runs while the support unit of its variant is not supported (release build, once the unit's gate is on); the compiler refuses before the kernel runs."
+
+[[detail]]
 id = "conformal_interval.assumption_required"
 family = "conformal_interval"
 codes = ["bridge_assumption_missing"]
