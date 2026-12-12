@@ -287,11 +287,7 @@ fn validate_common(
     quantities: &[ScientificQuantity],
     capabilities: &[ExternalCapability],
 ) -> Result<(), ExternalContractError> {
-    if !identity.is_complete()
-        || quantities.is_empty()
-        || quantities.len() > 1_024
-        || capabilities.is_empty()
-    {
+    if !identity.is_complete() || quantities.is_empty() || capabilities.is_empty() {
         return Err(ExternalContractError::InvalidIdentity);
     }
     if quantities.iter().any(|quantity| quantity.validate().is_err()) {
