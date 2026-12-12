@@ -157,7 +157,9 @@ impl LongitudinalCalibrationDesign {
 pub struct LongitudinalRegimeQuery {
     /// Complete finite endpoint outcome column, one row per subject.
     pub outcome: VariableId,
-    /// Evaluation method; both routes are point-only.
+    /// Evaluation method. Each method publishes a 95% interval where its route's conditions
+    /// hold (subject-clustered, subject-score, excluded-fold or fixed-known Q, whole-subject
+    /// refit percentile, or simultaneous schedule bounds) and its point value otherwise.
     pub method: LongitudinalRegimeMethod,
     /// Optional prespecified study law for empirical calibration.
     pub calibration_design: Option<LongitudinalCalibrationDesign>,

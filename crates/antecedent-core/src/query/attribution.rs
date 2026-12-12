@@ -22,7 +22,8 @@ use super::error::QueryError;
 /// rather than of the sample.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum AnomalyReference {
-    /// Robust median / `1.4826·MAD` of the observed target column (default).
+    /// Robust median / `1.4826·MAD` of the observed target column (default), scored on a
+    /// Gaussian tail.
     #[default]
     Empirical,
     /// A fixed reference location and scale, stored as bit patterns so the query

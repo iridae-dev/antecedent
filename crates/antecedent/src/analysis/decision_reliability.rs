@@ -15,7 +15,9 @@
 //!   with a winner's-curse bound, a held-out re-evaluation on an independent stream or
 //!   a sample split, and the identity of the streams that selected and validated.
 //!
-//! Everything is a point diagnostic labelled uncalibrated. Ranking and optimality
+//! The inspected value and its standard error are point diagnostics labelled uncalibrated;
+//! Wald and Wilson intervals are published separately, each with its own calibration
+//! status. Ranking and optimality
 //! probabilities (best, top-k, better than a baseline) are Monte Carlo estimates under
 //! the supplied law over the candidate set as supplied; they refuse adaptively
 //! generated candidates without a [`CandidateSearchRecord`]. Publishing any ranking

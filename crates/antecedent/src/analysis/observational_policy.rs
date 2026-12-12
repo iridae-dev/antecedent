@@ -14,8 +14,11 @@
 //!
 //! A policy declared as learned on the rows that score it is refused. The estimator is the
 //! cross-fitted doubly robust score of [`antecedent_estimate::observational_policy`]; its
-//! standard error is an influence-function standard error whose calibration is **`not_measured`**,
-//! so no interval is produced.
+//! standard error is an influence-function standard error whose calibration is **`not_measured`**.
+//! The ordinary report carries that standard error and no interval. The held-out and
+//! cross-fitted candidate values also publish separately keyed Wald intervals
+//! ([`HeldOutPolicyValueInterval`], [`CrossFittedPolicyValueInterval`]), each with its own
+//! calibration slot.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

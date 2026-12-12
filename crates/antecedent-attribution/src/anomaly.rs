@@ -54,10 +54,11 @@ use crate::coalition::{Coalition, ensure_player_bitset};
 use crate::error::AttributionError;
 use crate::shapley::{CoalitionPayoff, estimate_shapley};
 
-/// Empirical two-sided outlier tail for one target's marginal.
+/// Two-sided outlier tail for one target's marginal, on a Gaussian reference whose location
+/// and scale are estimated robustly from the observed values.
 ///
 /// Scores a value by how far into the tail its outlierness falls:
-/// `−log P(τ(Y) ≥ τ(y))` with `τ(y) = |y − median|`, estimated from the observed values.
+/// `−log P(|Z| ≥ |z|)` with `z = (y − median) / (1.4826 · MAD)` and `Z` standard normal.
 ///
 /// Two-sided because "anomalous" here means unusually far from the bulk in either
 /// direction; a one-sided tail would score a large negative excursion as perfectly
