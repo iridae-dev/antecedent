@@ -499,7 +499,9 @@ def checkCombination (s : State) (req : CombinationRequest) : Option Refusal :=
     | .evidenceReuse of =>
       match findResult s.results of with
       | none => some .unknownResult
-      | some e => if e.status = .valid then none else some .resultNotValid
+      | some e =>
+        if e.status = .valid ∧ effClass s.sources s.stale s.results of = some Revalidation.stillValid
+        then none else some .resultNotValid
     | .repeatedObservationUse srcs stageStated =>
       if srcs.isEmpty || !stageStated then some .operationArity else checkListed ss srcs
   replaced.or (body.or (if (findResult s.results req.result).isSome then some .duplicateResult
@@ -861,9 +863,31 @@ theorem checkCombination_none {s : State} {req : CombinationRequest}
     | some pe =>
       refine ⟨pe, rfl, ?_⟩
       simp only [hf] at hbody
-      by_cases hv : pe.status = .valid
-      · exact hv
-      · simp [hv] at hbody
+      by_cases hv : pe.status = .valid ∧
+          effClass s.sources s.stale s.results p = some Revalidation.stillValid
+      · exact hv.1
+      · rw [if_neg hv] at hbody
+        cases hbody
+
+/-- An accepted reuse cites a result whose effective class, after any pending
+reclassification, is still valid. -/
+theorem checkCombination_reuse_current {s : State} {req : CombinationRequest}
+    (h : checkCombination s req = none) :
+    ∀ p, req.operation = .evidenceReuse p →
+      effClass s.sources s.stale s.results p = some Revalidation.stillValid := by
+  simp only [checkCombination, Option.or_eq_none_iff] at h
+  obtain ⟨_, hbody, _⟩ := h
+  intro p hp
+  simp only [hp] at hbody
+  cases hf : findResult s.results p with
+  | none => simp [hf] at hbody
+  | some pe =>
+    simp only [hf] at hbody
+    by_cases hv : pe.status = .valid ∧
+        effClass s.sources s.stale s.results p = some Revalidation.stillValid
+    · exact hv.2
+    · rw [if_neg hv] at hbody
+      cases hbody
 
 
 theorem checkReplacement_fresh {ss : List SourceEntry} {r : Retire} {target : Nat}
@@ -1773,45 +1797,36 @@ theorem still_valid_support_rests_on_active_sources {s : State} (h : Reachable s
   subst hid
   exact ⟨e', findResult_of_mem hshadow he', hv, valid_result_sources_active h he' hv⟩
 
-/-! ## Reuse while a reclassification is pending -/
+/-! ## Reuse of a result that is not current -/
 
-/-- `check_reuse` reads the stored status of the cited result, not the status a pending
-reclassification would give it. So while a reclassification is pending, a reuse of a result
-that is stored valid but whose effective class is not still valid is accepted, and the new
-result, stored valid, has an effective class that is not still valid either: it inherits the
-cited result's pending loss rather than hiding it. -/
-theorem reuse_of_not_current_accepted_while_pending {s : State} (hst : s.stale = true)
-    {req : CombinationRequest} {of : Nat} {pe : ResultEntry}
-    (hop : req.operation = .evidenceReuse of) (hrep : req.replaces = none)
-    (hfresh : findResult s.results req.result = none)
-    (hpe : findResult s.results of = some pe) (hpv : pe.status = .valid)
+/-- `check_reuse` reads the class of the cited result after any pending reclassification,
+as `require_valid` does. A reuse of a result whose effective class is not still valid is
+refused, whether the class is the stored one or the one a pending reclassification would
+give. -/
+theorem reuse_of_not_current_refused {s : State} {req : CombinationRequest} {of : Nat}
+    (hop : req.operation = .evidenceReuse of)
     (hnot : effClass s.sources s.stale s.results of ≠ some .stillValid) :
-    ∃ s', step s (.combine req) = .ok s' ∧ s'.stale = true ∧
-      effClass s'.sources s'.stale s'.results req.result ≠ some .stillValid := by
-  have hcheck : checkCombination s req = none := by
-    simp [checkCombination, hop, hrep, hpe, hpv, hfresh]
-  have hs' : step s (.combine req) = .ok
-      { s.record (.combine req) with
-        results := { id := req.result, operation := req.operation, replaces := none,
-                     createdBy := s.log.length, status := .valid } :: s.results
-        stale := true } := by
-    simp [step, hcheck, hrep, hst]
-  refine ⟨_, hs', rfl, ?_⟩
-  unfold effClass
-  simp only [↓reduceIte, Bool.not_true, Bool.false_or, hop, hpe, hpv]
-  have hsrc : (s.record (.combine req)).sources = s.sources := rfl
-  rw [hsrc]
-  rw [hst] at hnot
-  cases hq : effClass s.sources true s.results of with
-  | none =>
-    simp [ResultStatus.isTerminal, ResultStatus.revalidation, statusStep, StatusStep.apply]
-  | some c =>
-    cases c with
-    | stillValid => exact absurd hq hnot
-    | recompute =>
-      simp [ResultStatus.isTerminal, ResultStatus.revalidation, statusStep, StatusStep.apply]
-    | withdrawn =>
-      simp [ResultStatus.isTerminal, ResultStatus.revalidation, statusStep, StatusStep.apply]
+    ∃ r, step s (.combine req) = .error r := by
+  cases hs : step s (.combine req) with
+  | error r => exact ⟨r, rfl⟩
+  | ok s' =>
+    exfalso
+    simp only [step] at hs
+    split at hs
+    · simp at hs
+    · rename_i hcheck
+      exact hnot (checkCombination_reuse_current hcheck of hop)
+
+/-- A result whose stored status is not valid cannot be reused. -/
+theorem reuse_of_not_valid_refused {s : State} {req : CombinationRequest} {of : Nat}
+    {pe : ResultEntry} (hop : req.operation = .evidenceReuse of)
+    (hpe : findResult s.results of = some pe) (hnv : pe.status ≠ .valid) :
+    ∃ r, step s (.combine req) = .error r := by
+  refine reuse_of_not_current_refused hop ?_
+  intro hcl
+  obtain ⟨e, he, hv⟩ := effClass_stillValid hcl
+  rw [hpe] at he
+  exact hnv (by rw [Option.some.inj he]; exact hv)
 
 /-- The ledger in which result 2 reuses result 1, and result 1 is then replaced by result 3, so
 a reclassification is pending: result 2 is stored valid and a reader sees it as needing
@@ -1824,9 +1839,8 @@ def pendingExample : State :=
       .combine { result := 2, operation := .evidenceReuse 1, replaces := none },
       .combine { result := 3, operation := .statisticalPooling [1, 2], replaces := some 1 } ]
 
-/-- The premises of `reuse_of_not_current_accepted_while_pending` hold of a reachable ledger,
-and the reuse is accepted: the new result 4, reusing the stored-valid result 2, is stored valid
-and its effective class is recompute. -/
+/-- In that ledger result 2 is stored valid and a reader sees it as needing recomputation, and
+a reuse of result 2 is refused as `resultNotValid`. -/
 theorem pending_reuse_example :
     pendingExample.stale = true ∧
     (findResult pendingExample.results 2).map (·.status) = some .valid ∧
@@ -1834,8 +1848,8 @@ theorem pending_reuse_example :
       = some .recompute ∧
     (match step pendingExample
         (.combine { result := 4, operation := .evidenceReuse 2, replaces := none }) with
-      | .ok s' => effClass s'.sources s'.stale s'.results 4
-      | .error _ => none) = some .recompute := by
+      | .ok _ => none
+      | .error r => some r) = some Refusal.resultNotValid := by
   decide
 
 end Antecedent.LedgerMachine

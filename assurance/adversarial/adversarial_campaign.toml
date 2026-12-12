@@ -104,6 +104,24 @@ kind = "changing"
 runner = "python"
 test = "test_a_relevant_transport_change_changes_the_source_identity"
 
+# Trace replay of the evidence ledger against its Lean specification
+# (assurance/proofs/Antecedent/LedgerMachine.lean). The scope is the finite set of operation
+# sequences in assurance/proofs/traces/ledger_machine_traces.json, over the alphabets and up to
+# the lengths its scopes state, on EvidenceLedger::apply. It proves nothing about other
+# sequences and the specification's theorems claim nothing about the Rust; the two are
+# recorded apart.
+[[cases]]
+id = "ledger.machine_trace_file_lists_every_sequence"
+kind = "bound"
+runner = "rust"
+test = "the_trace_file_lists_every_sequence_of_its_scopes"
+
+[[cases]]
+id = "ledger.machine_traces_replayed"
+kind = "bound"
+runner = "rust"
+test = "the_production_ledger_follows_every_enumerated_sequence"
+
 [[cases]]
 id = "claims.relay_weakening_accepted"
 kind = "preserving"
@@ -1967,9 +1985,23 @@ caught_by = ["acceptance.no_expectation_never_bound", "acceptance.bound_over_all
 [[mutations]]
 id = "compose_drops_earlier_unresolved_obligation"
 file = "crates/antecedent-contract/src/transform.rs"
-old = "    !same_id || unresolved"
-new = "    !same_id"
-caught_by = ["contract.chain_keeps_unresolved_obligations", "contract.translated_compose_rule_proved"]
+old = "        && a.kind == b.kind\n"
+new = "        && true\n"
+caught_by = ["contract.chain_keeps_unresolved_obligations"]
+
+[[mutations]]
+id = "compose_discharges_without_evidence"
+file = "crates/antecedent-contract/src/transform.rs"
+old = "    existing_unresolved && incoming_resolved && evidence_present && same_key"
+new = "    existing_unresolved && incoming_resolved && same_key"
+caught_by = ["contract.translated_compose_rule_proved"]
+
+[[mutations]]
+id = "compose_conflict_treated_as_append"
+file = "crates/antecedent-contract/src/transform.rs"
+old = "    same_id && !same_key"
+new = "    same_id && !same_key && false"
+caught_by = ["contract.translated_compose_rule_proved"]
 
 [[mutations]]
 id = "compose_overwrites_layer_effects"
@@ -2212,8 +2244,8 @@ caught_by = ["claims.translated_checks_proved", "claims.handoff_chain_never_rest
 [[mutations]]
 id = "compose_resolved_record_hides_unresolved"
 file = "crates/antecedent-contract/src/transform.rs"
-old = "    if identical || (!unresolved && same_id) {"
-new = "    if identical || same_id {"
+old = "    } else if identical || text_only_duplicate {"
+new = "    } else if identical || text_only_duplicate || same_key {"
 caught_by = ["contract.chain_keeps_unresolved_obligations", "contract.translated_compose_rule_proved"]
 
 [[mutations]]
@@ -2376,8 +2408,8 @@ caught_by = ["standing.bridged_claim_never_asserts_more_than_its_source"]
 [[mutations]]
 id = "bridged_claim_drops_source_obligations"
 file = "crates/antecedent-contract/src/bridge/claim.rs"
-old = "    obligations.extend(source_obligations(source));"
-new = "    let _ = source_obligations(source);"
+old = "    obligations.extend(passed_on_source_obligations(contract, source.claim_id, source));"
+new = "    let _ = passed_on_source_obligations(contract, source.claim_id, source);"
 caught_by = ["standing.bridged_claim_never_asserts_more_than_its_source"]
 
 [[mutations]]
@@ -3903,8 +3935,8 @@ caught_by = ["surface.posterior_request_refused"]
 [[mutations]]
 id = "surface_fit_iteration_bound_unchecked"
 file = "crates/antecedent-estimate/src/nested_markov_binary.rs"
-old = 'if options.max_iterations == 0 || options.max_iterations > MAX_ITERATIONS_CAP {'
-new = 'if false {'
+old = '    if options.max_iterations == 0 {'
+new = '    if false {'
 caught_by = ["surface.fit_options_refused"]
 
 [[mutations]]

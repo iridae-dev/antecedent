@@ -70,10 +70,15 @@ def relayTable : Domain → Domain → Bool
   Antecedent.Framing.set natOrder List.singleton List.singleton (x :: x :: xs) =
     Antecedent.Framing.set natOrder List.singleton List.singleton (xs.reverse ++ [x]))
 
--- Replacing an obligation may only discard a matching obligation that is resolved.
-#eval Testable.check (∀ sameId unresolved : Bool,
-  Antecedent.Contract.keptOnReplace sameId unresolved = false ↔
-    sameId = true ∧ unresolved = false)
+-- A record discharges an unresolved obligation only when it carries evidence.
+#eval Testable.check (∀ i t sid sk r ku : Bool,
+  Antecedent.Contract.obligationDecision i t sid sk r ku false ≠
+    Antecedent.Contract.ObligationDecision.appendAsDischarge)
+
+-- An id present under another scope is a conflict, whatever else is true of the record.
+#eval Testable.check (∀ i t r ku ev : Bool,
+  Antecedent.Contract.obligationDecision i t true false r ku ev =
+    Antecedent.Contract.ObligationDecision.conflict)
 
 -- A withdrawal takes precedence over a numerical reason to recompute.
 #eval Testable.check (∀ numerical : Bool,

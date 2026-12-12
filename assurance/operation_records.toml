@@ -374,10 +374,10 @@ generated = ["implementation", "justification"]
 inputs = ["a transformation report", "the next transformation report"]
 output = "the composed report, bound to the first report's input identities"
 premises = []
-transformation = "per-layer effects unioned; later obligations added in order, a resolved one never hiding an earlier record with its id and an unresolved one replacing only resolved records with its id; a refusal of either step refuses the chain"
+transformation = "per-layer effects unioned; the obligation records of both steps inserted in order into a book that deletes none: an identical record, or an unresolved record repeating an unresolved one except for its description, is skipped, a resolved record with evidence discharges the unresolved record with its key, which stays, and an id under another scope is kept beside it and refuses the composition; a refusal of either step refuses the chain"
 justification = [
-    { record = "contract.transformations_keep_obligations", kind = "machine_checked_proof", tool = "lean", binds = "none", names = ["Antecedent.Contract.Contract.means_add_premise", "Antecedent.Contract.Contract.drop_premise_unsound", "Antecedent.Contract.compose_keeps_unresolved", "Antecedent.Contract.compose_effects", "Antecedent.Contract.compose_refused", "Antecedent.Contract.chain_keeps_unresolved", "Antecedent.Contract.chain_keeps_effects", "Antecedent.Contract.addObligationBy_eq"] },
-    { record = "contract.transformations_keep_obligations", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Transform.obligation_merge_spec", "AntecedentRust.Transform.obligation_kept_on_replace_spec", "AntecedentRust.Transform.obligation_unresolved_spec", "AntecedentRust.Transform.rust_compose_keeps_unresolved"], scope = "The composition rule of TransformationReport::compose, as a model over obligations (id, kind, status) and per-layer effects. The obligation decisions (obligation_merge, obligation_kept_on_replace) and the unresolved rule (obligation_unresolved) are the production Rust translated by Charon and Aeneas and proved equal to the model's; the loop that applies them to the record list and the per-layer union are modeled. Input identities and refusal messages are outside this record. The production compose is also exercised by the adversarial campaign (contract.* cases)." },
+    { record = "contract.transformations_keep_obligations", kind = "machine_checked_proof", tool = "lean", binds = "none", names = ["Antecedent.Contract.Contract.means_add_premise", "Antecedent.Contract.Contract.drop_premise_unsound", "Antecedent.Contract.addObligation_keeps", "Antecedent.Contract.addObligation_resolved_kept", "Antecedent.Contract.addObligation_represents_unresolved", "Antecedent.Contract.discharge_requires", "Antecedent.Contract.discharge_appends", "Antecedent.Contract.no_discharge_without_evidence", "Antecedent.Contract.add_conflict", "Antecedent.Contract.compose_keeps_unresolved", "Antecedent.Contract.compose_keeps_resolved", "Antecedent.Contract.compose_conflict", "Antecedent.Contract.compose_effects", "Antecedent.Contract.compose_refused", "Antecedent.Contract.chain_keeps_unresolved", "Antecedent.Contract.chain_keeps_effects"] },
+    { record = "contract.transformations_keep_obligations", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Transform.obligation_conflict_spec", "AntecedentRust.Transform.discharge_valid_spec", "AntecedentRust.Transform.obligation_decision_spec", "AntecedentRust.Transform.obligation_unresolved_spec", "AntecedentRust.Transform.rust_compose_keeps_unresolved"], scope = "The composition rule of TransformationReport::compose, as a model over obligation records (id, scope, kind, status, whether evidence is carried, and one field standing for the remaining fields apart from the description) and per-layer effects. The obligation decision (obligation_decision, with obligation_conflict and discharge_valid) and the unresolved rule (obligation_unresolved) are the production Rust translated by Charon and Aeneas and proved equal to the model's; the book that computes the decision's inputs from the records present and applies the decision, and the per-layer union, are modeled. Input identities, the order of the composed records and refusal messages are outside this record. The production compose is also exercised by the adversarial campaign (contract.* cases)." },
 ]
 implementation = { public_path = "antecedent_contract::TransformationReport::compose", bound_by = ["contract.transformations_keep_obligations"] }
 obligations = [
@@ -385,49 +385,76 @@ obligations = [
     { obligation = "a refusal of either step", carried_in = "refusal" },
 ]
 limitations = [
-    "The record loop and the per-layer union are modeled (addObligationBy), not translated; the merge decisions are.",
-    "Obligation records are compared by id, kind and status in the model; the production comparison also covers scope, source, required check, evidence, assumption and description.",
-    "No associativity or identity of composition is claimed or proved.",
+    "The book that decides each record and the per-layer union are modeled (addObligation), not translated; the decision rules are.",
+    "The model compares the source, required check, evidence text and assumption of two records as one abstract field; the production comparison covers each.",
+    "No associativity, identity or order independence of composition is claimed or proved: the order decides which of several unresolved records that differ only in their description is kept.",
 ]
 empty = { premises = "Any two reports compose; a refused step refuses the composition rather than being rejected by it." }
 
 [[operations]]
-id = "antecedent_contract::transform::obligation_merge"
+id = "antecedent_contract::transform::obligation_decision"
 file = "crates/antecedent-contract/src/transform.rs"
-item = "fn:obligation_merge#0"
+item = "fn:obligation_decision#0"
 generated = ["implementation", "justification"]
 inputs = [
     "whether an identical record is present",
+    "whether an unresolved record that differs only in description is present",
     "whether a record with the same id is present",
-    "whether the later record is unresolved",
+    "whether a record with the same id and scope is present",
+    "whether the incoming record is resolved",
+    "whether the records with its key include an unresolved one",
+    "whether the incoming record carries evidence",
 ]
-output = "skip, replace resolved records with its id, or append"
+output = "skip, append, append as the discharge of an unresolved record, or conflict"
 premises = []
-transformation = "skip when identical or a resolved record meets its id; replace resolved records when unresolved; append otherwise"
+transformation = "conflict when the id is present under another scope; skip when identical or repeating an unresolved record except for its description; append as a discharge when a resolved record with evidence meets an unresolved record with its key; append otherwise"
 justification = [
-    { record = "contract.transformations_keep_obligations", kind = "machine_checked_proof", tool = "lean", binds = "none", names = ["Antecedent.Contract.Contract.means_add_premise", "Antecedent.Contract.Contract.drop_premise_unsound", "Antecedent.Contract.compose_keeps_unresolved", "Antecedent.Contract.compose_effects", "Antecedent.Contract.compose_refused", "Antecedent.Contract.chain_keeps_unresolved", "Antecedent.Contract.chain_keeps_effects", "Antecedent.Contract.addObligationBy_eq"] },
-    { record = "contract.transformations_keep_obligations", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Transform.obligation_merge_spec", "AntecedentRust.Transform.obligation_kept_on_replace_spec", "AntecedentRust.Transform.obligation_unresolved_spec", "AntecedentRust.Transform.rust_compose_keeps_unresolved"], scope = "The composition rule of TransformationReport::compose, as a model over obligations (id, kind, status) and per-layer effects. The obligation decisions (obligation_merge, obligation_kept_on_replace) and the unresolved rule (obligation_unresolved) are the production Rust translated by Charon and Aeneas and proved equal to the model's; the loop that applies them to the record list and the per-layer union are modeled. Input identities and refusal messages are outside this record. The production compose is also exercised by the adversarial campaign (contract.* cases)." },
+    { record = "contract.transformations_keep_obligations", kind = "machine_checked_proof", tool = "lean", binds = "none", names = ["Antecedent.Contract.Contract.means_add_premise", "Antecedent.Contract.Contract.drop_premise_unsound", "Antecedent.Contract.addObligation_keeps", "Antecedent.Contract.addObligation_resolved_kept", "Antecedent.Contract.addObligation_represents_unresolved", "Antecedent.Contract.discharge_requires", "Antecedent.Contract.discharge_appends", "Antecedent.Contract.no_discharge_without_evidence", "Antecedent.Contract.add_conflict", "Antecedent.Contract.compose_keeps_unresolved", "Antecedent.Contract.compose_keeps_resolved", "Antecedent.Contract.compose_conflict", "Antecedent.Contract.compose_effects", "Antecedent.Contract.compose_refused", "Antecedent.Contract.chain_keeps_unresolved", "Antecedent.Contract.chain_keeps_effects"] },
+    { record = "contract.transformations_keep_obligations", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Transform.obligation_conflict_spec", "AntecedentRust.Transform.discharge_valid_spec", "AntecedentRust.Transform.obligation_decision_spec", "AntecedentRust.Transform.obligation_unresolved_spec", "AntecedentRust.Transform.rust_compose_keeps_unresolved"], scope = "The composition rule of TransformationReport::compose, as a model over obligation records (id, scope, kind, status, whether evidence is carried, and one field standing for the remaining fields apart from the description) and per-layer effects. The obligation decision (obligation_decision, with obligation_conflict and discharge_valid) and the unresolved rule (obligation_unresolved) are the production Rust translated by Charon and Aeneas and proved equal to the model's; the book that computes the decision's inputs from the records present and applies the decision, and the per-layer union, are modeled. Input identities, the order of the composed records and refusal messages are outside this record. The production compose is also exercised by the adversarial campaign (contract.* cases)." },
 ]
 implementation = { visibility = "crate", bound_by = ["contract.transformations_keep_obligations"] }
 obligations = []
 limitations = []
-empty = { premises = "A total function over three booleans.", obligations = "Its output is a decision; it carries nothing to a user.", limitations = "Translated by Aeneas and proved equal to the specification's rule; nothing in its scope is unjustified." }
+empty = { premises = "A total function over seven booleans.", obligations = "Its output is a decision; it carries nothing to a user.", limitations = "Translated by Aeneas and proved equal to the specification's rule; nothing in its scope is unjustified." }
 
 [[operations]]
-id = "antecedent_contract::transform::obligation_kept_on_replace"
+id = "antecedent_contract::transform::discharge_valid"
 file = "crates/antecedent-contract/src/transform.rs"
-item = "fn:obligation_kept_on_replace#0"
+item = "fn:discharge_valid#0"
 generated = ["implementation", "justification"]
 inputs = [
-    "whether an earlier record has the later record's id",
-    "whether the earlier record is unresolved",
+    "whether the existing record is unresolved",
+    "whether the incoming record is resolved",
+    "whether the incoming record carries evidence",
+    "whether the two have one key",
 ]
-output = "whether the earlier record survives the replacement"
+output = "whether the incoming record discharges the existing one"
 premises = []
-transformation = "another id, or unresolved itself"
+transformation = "all four hold"
 justification = [
-    { record = "contract.transformations_keep_obligations", kind = "machine_checked_proof", tool = "lean", binds = "none", names = ["Antecedent.Contract.Contract.means_add_premise", "Antecedent.Contract.Contract.drop_premise_unsound", "Antecedent.Contract.compose_keeps_unresolved", "Antecedent.Contract.compose_effects", "Antecedent.Contract.compose_refused", "Antecedent.Contract.chain_keeps_unresolved", "Antecedent.Contract.chain_keeps_effects", "Antecedent.Contract.addObligationBy_eq"] },
-    { record = "contract.transformations_keep_obligations", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Transform.obligation_merge_spec", "AntecedentRust.Transform.obligation_kept_on_replace_spec", "AntecedentRust.Transform.obligation_unresolved_spec", "AntecedentRust.Transform.rust_compose_keeps_unresolved"], scope = "The composition rule of TransformationReport::compose, as a model over obligations (id, kind, status) and per-layer effects. The obligation decisions (obligation_merge, obligation_kept_on_replace) and the unresolved rule (obligation_unresolved) are the production Rust translated by Charon and Aeneas and proved equal to the model's; the loop that applies them to the record list and the per-layer union are modeled. Input identities and refusal messages are outside this record. The production compose is also exercised by the adversarial campaign (contract.* cases)." },
+    { record = "contract.transformations_keep_obligations", kind = "machine_checked_proof", tool = "lean", binds = "none", names = ["Antecedent.Contract.Contract.means_add_premise", "Antecedent.Contract.Contract.drop_premise_unsound", "Antecedent.Contract.addObligation_keeps", "Antecedent.Contract.addObligation_resolved_kept", "Antecedent.Contract.addObligation_represents_unresolved", "Antecedent.Contract.discharge_requires", "Antecedent.Contract.discharge_appends", "Antecedent.Contract.no_discharge_without_evidence", "Antecedent.Contract.add_conflict", "Antecedent.Contract.compose_keeps_unresolved", "Antecedent.Contract.compose_keeps_resolved", "Antecedent.Contract.compose_conflict", "Antecedent.Contract.compose_effects", "Antecedent.Contract.compose_refused", "Antecedent.Contract.chain_keeps_unresolved", "Antecedent.Contract.chain_keeps_effects"] },
+    { record = "contract.transformations_keep_obligations", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Transform.obligation_conflict_spec", "AntecedentRust.Transform.discharge_valid_spec", "AntecedentRust.Transform.obligation_decision_spec", "AntecedentRust.Transform.obligation_unresolved_spec", "AntecedentRust.Transform.rust_compose_keeps_unresolved"], scope = "The composition rule of TransformationReport::compose, as a model over obligation records (id, scope, kind, status, whether evidence is carried, and one field standing for the remaining fields apart from the description) and per-layer effects. The obligation decision (obligation_decision, with obligation_conflict and discharge_valid) and the unresolved rule (obligation_unresolved) are the production Rust translated by Charon and Aeneas and proved equal to the model's; the book that computes the decision's inputs from the records present and applies the decision, and the per-layer union, are modeled. Input identities, the order of the composed records and refusal messages are outside this record. The production compose is also exercised by the adversarial campaign (contract.* cases)." },
+]
+implementation = { visibility = "crate", bound_by = ["contract.transformations_keep_obligations"] }
+obligations = []
+limitations = []
+empty = { premises = "A total predicate over four booleans.", obligations = "Its output is a decision; it carries nothing to a user.", limitations = "Translated by Aeneas and proved equal to the specification's rule; nothing in its scope is unjustified." }
+
+[[operations]]
+id = "antecedent_contract::transform::obligation_conflict"
+file = "crates/antecedent-contract/src/transform.rs"
+item = "fn:obligation_conflict#0"
+generated = ["implementation", "justification"]
+inputs = [
+    "whether a record with the incoming record's id is present",
+    "whether a record with its id and scope is present",
+]
+output = "whether the incoming record binds an id that is held under another scope"
+premises = []
+transformation = "the id is present, but not under the incoming record's scope"
+justification = [
+    { record = "contract.transformations_keep_obligations", kind = "machine_checked_proof", tool = "lean", binds = "none", names = ["Antecedent.Contract.Contract.means_add_premise", "Antecedent.Contract.Contract.drop_premise_unsound", "Antecedent.Contract.addObligation_keeps", "Antecedent.Contract.addObligation_resolved_kept", "Antecedent.Contract.addObligation_represents_unresolved", "Antecedent.Contract.discharge_requires", "Antecedent.Contract.discharge_appends", "Antecedent.Contract.no_discharge_without_evidence", "Antecedent.Contract.add_conflict", "Antecedent.Contract.compose_keeps_unresolved", "Antecedent.Contract.compose_keeps_resolved", "Antecedent.Contract.compose_conflict", "Antecedent.Contract.compose_effects", "Antecedent.Contract.compose_refused", "Antecedent.Contract.chain_keeps_unresolved", "Antecedent.Contract.chain_keeps_effects"] },
+    { record = "contract.transformations_keep_obligations", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Transform.obligation_conflict_spec", "AntecedentRust.Transform.discharge_valid_spec", "AntecedentRust.Transform.obligation_decision_spec", "AntecedentRust.Transform.obligation_unresolved_spec", "AntecedentRust.Transform.rust_compose_keeps_unresolved"], scope = "The composition rule of TransformationReport::compose, as a model over obligation records (id, scope, kind, status, whether evidence is carried, and one field standing for the remaining fields apart from the description) and per-layer effects. The obligation decision (obligation_decision, with obligation_conflict and discharge_valid) and the unresolved rule (obligation_unresolved) are the production Rust translated by Charon and Aeneas and proved equal to the model's; the book that computes the decision's inputs from the records present and applies the decision, and the per-layer union, are modeled. Input identities, the order of the composed records and refusal messages are outside this record. The production compose is also exercised by the adversarial campaign (contract.* cases)." },
 ]
 implementation = { visibility = "crate", bound_by = ["contract.transformations_keep_obligations"] }
 obligations = []
@@ -444,8 +471,8 @@ output = "whether the obligation still blocks a stronger claim"
 premises = []
 transformation = "its check did not run or failed, or its assumption is only declared or contradicted"
 justification = [
-    { record = "contract.transformations_keep_obligations", kind = "machine_checked_proof", tool = "lean", binds = "none", names = ["Antecedent.Contract.Contract.means_add_premise", "Antecedent.Contract.Contract.drop_premise_unsound", "Antecedent.Contract.compose_keeps_unresolved", "Antecedent.Contract.compose_effects", "Antecedent.Contract.compose_refused", "Antecedent.Contract.chain_keeps_unresolved", "Antecedent.Contract.chain_keeps_effects", "Antecedent.Contract.addObligationBy_eq"] },
-    { record = "contract.transformations_keep_obligations", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Transform.obligation_merge_spec", "AntecedentRust.Transform.obligation_kept_on_replace_spec", "AntecedentRust.Transform.obligation_unresolved_spec", "AntecedentRust.Transform.rust_compose_keeps_unresolved"], scope = "The composition rule of TransformationReport::compose, as a model over obligations (id, kind, status) and per-layer effects. The obligation decisions (obligation_merge, obligation_kept_on_replace) and the unresolved rule (obligation_unresolved) are the production Rust translated by Charon and Aeneas and proved equal to the model's; the loop that applies them to the record list and the per-layer union are modeled. Input identities and refusal messages are outside this record. The production compose is also exercised by the adversarial campaign (contract.* cases)." },
+    { record = "contract.transformations_keep_obligations", kind = "machine_checked_proof", tool = "lean", binds = "none", names = ["Antecedent.Contract.Contract.means_add_premise", "Antecedent.Contract.Contract.drop_premise_unsound", "Antecedent.Contract.addObligation_keeps", "Antecedent.Contract.addObligation_resolved_kept", "Antecedent.Contract.addObligation_represents_unresolved", "Antecedent.Contract.discharge_requires", "Antecedent.Contract.discharge_appends", "Antecedent.Contract.no_discharge_without_evidence", "Antecedent.Contract.add_conflict", "Antecedent.Contract.compose_keeps_unresolved", "Antecedent.Contract.compose_keeps_resolved", "Antecedent.Contract.compose_conflict", "Antecedent.Contract.compose_effects", "Antecedent.Contract.compose_refused", "Antecedent.Contract.chain_keeps_unresolved", "Antecedent.Contract.chain_keeps_effects"] },
+    { record = "contract.transformations_keep_obligations", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Transform.obligation_conflict_spec", "AntecedentRust.Transform.discharge_valid_spec", "AntecedentRust.Transform.obligation_decision_spec", "AntecedentRust.Transform.obligation_unresolved_spec", "AntecedentRust.Transform.rust_compose_keeps_unresolved"], scope = "The composition rule of TransformationReport::compose, as a model over obligation records (id, scope, kind, status, whether evidence is carried, and one field standing for the remaining fields apart from the description) and per-layer effects. The obligation decision (obligation_decision, with obligation_conflict and discharge_valid) and the unresolved rule (obligation_unresolved) are the production Rust translated by Charon and Aeneas and proved equal to the model's; the book that computes the decision's inputs from the records present and applies the decision, and the per-layer union, are modeled. Input identities, the order of the composed records and refusal messages are outside this record. The production compose is also exercised by the adversarial campaign (contract.* cases)." },
 ]
 implementation = { visibility = "crate", bound_by = ["contract.transformations_keep_obligations"] }
 obligations = []
@@ -678,6 +705,34 @@ implementation = { visibility = "crate", bound_by = ["revalidation.raised_only_b
 obligations = []
 limitations = []
 empty = { premises = "A total function over two booleans.", obligations = "Its output is a class; it carries nothing to a user.", limitations = "Translated by Aeneas and proved equal to the specification's rule; nothing in its scope is unjustified." }
+
+[[operations]]
+id = "antecedent_contract::evidence_ledger::ledger::EvidenceLedger::apply"
+file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
+item = "impl:EvidenceLedger#0/fn:apply#0"
+tests = [
+    "unit:assurance/adversarial/tests/ledger_machine_replay.rs::the_trace_file_lists_every_sequence_of_its_scopes",
+    "unit:assurance/adversarial/tests/ledger_machine_replay.rs::the_production_ledger_follows_every_enumerated_sequence",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "an evidence ledger",
+    "one ledger operation (add, update, replace, supersede or withdraw a source, combine, or revalidate downstream)",
+]
+output = "the applied operation, or a typed refusal that leaves the ledger unchanged"
+premises = []
+transformation = "plans the operation against the ledger's sources and results, refusing with the rule it breaks, then records it in the log and applies its effect: new or retired sources, a new result and the results it replaces, and the deferred reclassification of dependent results"
+justification = [
+    { record = "ledger.machine_invariants", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.LedgerMachine.inv_empty", "Antecedent.LedgerMachine.step_inv", "Antecedent.LedgerMachine.reachable_inv", "Antecedent.LedgerMachine.refusal_leaves_state", "Antecedent.LedgerMachine.log_append_only", "Antecedent.LedgerMachine.result_never_valid_again", "Antecedent.LedgerMachine.source_never_active_again", "Antecedent.LedgerMachine.combine_requires_usable_sources", "Antecedent.LedgerMachine.combine_refuses_retired_source", "Antecedent.LedgerMachine.valid_result_sources_active", "Antecedent.LedgerMachine.valid_reuse_cites_valid", "Antecedent.LedgerMachine.revalidate_clears_pending", "Antecedent.LedgerMachine.still_valid_support_rests_on_active_sources", "Antecedent.LedgerMachine.reuse_of_not_current_refused", "Antecedent.LedgerMachine.reuse_of_not_valid_refused", "Antecedent.LedgerMachine.pending_reuse_example"], model_assumptions = ["the Lean 4 kernel", "the specification's transitions and refusals correspond to EvidenceLedger::apply and the checks it calls (reviewed, and replayed on a finite set of sequences, not machine-checked)", "the abstractions the specification states hold of the sequences it is applied to: one number stands for one declaration, and sources are examined in the order of their identities"] },
+    { kind = "test", test = "unit:assurance/adversarial/tests/ledger_machine_replay.rs::the_trace_file_lists_every_sequence_of_its_scopes" },
+    { kind = "test", test = "unit:assurance/adversarial/tests/ledger_machine_replay.rs::the_production_ledger_follows_every_enumerated_sequence" },
+]
+implementation = { public_path = "antecedent_contract::evidence_ledger::EvidenceLedger::apply", bound_by = ["ledger.machine_invariants"] }
+obligations = []
+limitations = [
+    "The proof is about the specification, for sequences of every length; the replay covers the finite sequences of assurance/proofs/traces/ledger_machine_traces.json on the production ledger. Neither stands for the other.",
+]
+empty = { premises = "The refusals are raised by the checks plan calls and each names its rule; apply itself restricts nothing further.", obligations = "A ledger operation records evidence and carries no claim obligation." }
 
 [[operations]]
 id = "antecedent_contract::evidence_ledger::ledger::loss_class"

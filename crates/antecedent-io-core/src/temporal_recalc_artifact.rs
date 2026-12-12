@@ -518,6 +518,22 @@ impl TemporalRecalcArtifactWire {
     ) -> Result<Self, IoError> {
         crate::retained_artifact::load_expecting(bytes, retained, Self::decode)
     }
+
+    /// [`Self::decode_in`], admitting only the artifact the consumer retained: the bytes bind to
+    /// `retained` before they are read.
+    ///
+    /// # Errors
+    /// As [`Self::decode_in`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn decode_expecting_in(
+        bytes: &[u8],
+        retained: &crate::retained_artifact::RetainedArtifactIdentity,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Self, IoError> {
+        crate::retained_artifact::load_expecting(bytes, retained, |bytes| {
+            Self::decode_in(bytes, ctx)
+        })
+    }
     /// Full report equality through canonical wire encoding, including NaN semantics.
     /// # Errors
     /// Encoding failure.
@@ -628,6 +644,27 @@ mod retained_tests {
         );
         let refused =
             format!("{:?}", TemporalRecalcArtifactWire::decode_expecting(bytes, &other).err());
+        assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
+    }
+
+    #[test]
+    fn temporal_recalc_artifact_expecting_in_refuses_other_bytes() {
+        let bytes: &[u8] = b"not an artifact";
+        let retained = RetainedArtifactIdentity::of_bytes(bytes);
+        let other = RetainedArtifactIdentity::of_bytes(b"another artifact");
+        let ctx = antecedent_core::ExecutionContext::production_default(0);
+        // The retained bytes reach the decoder, which refuses them as it would unbound.
+        assert_eq!(
+            format!(
+                "{:?}",
+                TemporalRecalcArtifactWire::decode_expecting_in(bytes, &retained, &ctx).err()
+            ),
+            format!("{:?}", TemporalRecalcArtifactWire::decode_in(bytes, &ctx).err()),
+        );
+        let refused = TemporalRecalcArtifactWire::decode_expecting_in(bytes, &other, &ctx)
+            .err()
+            .map(|error| format!("{error:?}"))
+            .expect("other bytes are refused");
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
     }
 }

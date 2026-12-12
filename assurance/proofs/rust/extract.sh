@@ -84,8 +84,7 @@ extract Standing antecedent-contract \
 
 # The obligation rule of TransformationReport::compose.
 extract Transform antecedent-contract \
-  --start-from 'antecedent_contract::transform::obligation_merge' \
-  --start-from 'antecedent_contract::transform::obligation_kept_on_replace' \
+  --start-from 'antecedent_contract::transform::obligation_decision' \
   --start-from 'antecedent_contract::obligation::obligation_unresolved' \
   --include 'antecedent_core::assumption::AssumptionStatus'
 

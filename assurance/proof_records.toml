@@ -392,22 +392,25 @@ checked_commit = "03c0e895ce0a5401468b38751ff7d567996b410d"
 
 [[records]]
 id = "contract.transformations_keep_obligations"
-proposition = "A contract's claim holds wherever its premises hold, and dropping a premise is not sound in general. Composing transformation reports, and any chain of them, keeps every unresolved obligation of every step, records every effect any step recorded on each layer, and is refused when any step was refused: no chain of transformations ends with a stronger standing than a step left it."
-scope = "The composition rule of TransformationReport::compose, as a model over obligations (id, kind, status) and per-layer effects. The obligation decisions (obligation_merge, obligation_kept_on_replace) and the unresolved rule (obligation_unresolved) are the production Rust translated by Charon and Aeneas and proved equal to the model's; the loop that applies them to the record list and the per-layer union are modeled. Input identities and refusal messages are outside this record. The production compose is also exercised by the adversarial campaign (contract.* cases)."
+proposition = "A contract's claim holds wherever its premises hold, and dropping a premise is not sound in general. Composing transformation reports, and any chain of them, deletes no obligation record: every unresolved obligation of every step stays (or, when an unresolved record that differs from it only in its description is already present, that record stays), every resolved record stays, a resolved record that carries evidence is appended as the discharge of an unresolved record with its key while that record stays, and a record whose id is held under another scope is kept beside it. Composition records every effect any step recorded on each layer and is refused when any step was refused: no chain of transformations ends with a stronger standing than a step left it."
+scope = "The composition rule of TransformationReport::compose, as a model over obligation records (id, scope, kind, status, whether evidence is carried, and one field standing for the remaining fields apart from the description) and per-layer effects. The obligation decision (obligation_decision, with obligation_conflict and discharge_valid) and the unresolved rule (obligation_unresolved) are the production Rust translated by Charon and Aeneas and proved equal to the model's; the book that computes the decision's inputs from the records present and applies the decision, and the per-layer union, are modeled. Input identities, the order of the composed records and refusal messages are outside this record. The production compose is also exercised by the adversarial campaign (contract.* cases)."
 trusted = [
     "the Lean 4 kernel",
     "Charon and Aeneas translate the Rust items faithfully",
     "the Aeneas model of the standard-library operations the items use: enum discriminant reads and boolean operations",
-    "the loop of TransformationReport::compose applies obligation_merge and obligation_kept_on_replace to its record list as addObligationBy states (reviewed, not machine-checked)",
+    "ObligationBook::insert computes the inputs of obligation_decision from the records present as decisionFor states and applies the decision as ObligationDecision.apply states (reviewed, not machine-checked)",
+    "TransformationReport::compose inserts the records of both reports in order into an empty book and refuses the composed report when the book holds an id under two scopes (reviewed, not machine-checked)",
 ]
 limitations = [
-    "Obligation records are compared by id, kind and status in the model; the production comparison also covers scope, source, required check, evidence, assumption and description.",
+    "Composition order independence is not claimed or proved: the order decides which of several unresolved records that differ only in their description is kept (the earliest). The order of the composed records is not modeled.",
+    "The model compares the source, required check, evidence text and assumption of two records as one abstract field; differs_only_in_description compares each.",
 ]
 
 operations = [
     "antecedent_contract::transform::TransformationReport::compose",
-    "antecedent_contract::transform::obligation_merge",
-    "antecedent_contract::transform::obligation_kept_on_replace",
+    "antecedent_contract::transform::obligation_decision",
+    "antecedent_contract::transform::discharge_valid",
+    "antecedent_contract::transform::obligation_conflict",
     "antecedent_contract::obligation::obligation_unresolved",
 ]
 
@@ -418,12 +421,20 @@ files = ["assurance/proofs/Antecedent/Contract.lean"]
 theorems = [
     "Antecedent.Contract.Contract.means_add_premise",
     "Antecedent.Contract.Contract.drop_premise_unsound",
+    "Antecedent.Contract.addObligation_keeps",
+    "Antecedent.Contract.addObligation_resolved_kept",
+    "Antecedent.Contract.addObligation_represents_unresolved",
+    "Antecedent.Contract.discharge_requires",
+    "Antecedent.Contract.discharge_appends",
+    "Antecedent.Contract.no_discharge_without_evidence",
+    "Antecedent.Contract.add_conflict",
     "Antecedent.Contract.compose_keeps_unresolved",
+    "Antecedent.Contract.compose_keeps_resolved",
+    "Antecedent.Contract.compose_conflict",
     "Antecedent.Contract.compose_effects",
     "Antecedent.Contract.compose_refused",
     "Antecedent.Contract.chain_keeps_unresolved",
     "Antecedent.Contract.chain_keeps_effects",
-    "Antecedent.Contract.addObligationBy_eq",
 ]
 
 [[records.checks]]
@@ -435,16 +446,21 @@ files = [
     "assurance/proofs/rust/AntecedentRust/Extracted/Transform/Funs.lean",
 ]
 theorems = [
-    "AntecedentRust.Transform.obligation_merge_spec",
-    "AntecedentRust.Transform.obligation_kept_on_replace_spec",
+    "AntecedentRust.Transform.obligation_conflict_spec",
+    "AntecedentRust.Transform.discharge_valid_spec",
+    "AntecedentRust.Transform.obligation_decision_spec",
     "AntecedentRust.Transform.obligation_unresolved_spec",
     "AntecedentRust.Transform.rust_compose_keeps_unresolved",
 ]
 rust_items = [
     { file = "crates/antecedent-contract/src/transform.rs", items = [
-        "enum:ObligationMerge#0",
-        "fn:obligation_merge#0",
-        "fn:obligation_kept_on_replace#0",
+        "enum:ObligationDecision#0",
+        "fn:obligation_conflict#0",
+        "fn:discharge_valid#0",
+        "fn:obligation_decision#0",
+        "struct:ObligationBook#0",
+        "impl:ObligationBook#0/fn:insert#0",
+        "fn:differs_only_in_description#0",
         "impl:TransformationReport#0/fn:compose#0",
     ] },
     { file = "crates/antecedent-contract/src/obligation.rs", items = [
@@ -1403,4 +1419,54 @@ theorems = [
 ]
 model_items = [
     { file = "crates/antecedent-design/src/proposal_receipt/evidence.rs", items = ["impl:ArrivalRequirement#0/fn:check_sample_count#0"] },
+]
+
+[[records]]
+id = "ledger.machine_invariants"
+proposition = "In the specification of the evidence ledger as a transition system, for operation sequences of every length: a refused operation leaves the ledger as it is and an applied one only extends its log; a source that is not active never becomes active again and a result that is not valid never becomes valid again; a combination is accepted only over sources that are in the ledger and none of whose lineage is retired; a reuse of a result is accepted only when the cited result is stored valid and its effective class, after any pending reclassification, is still valid, so a result whose standing is not valid cannot be reused; a result that a reader sees as still valid, including while a reclassification is pending, rests only on stored-valid results whose sources are active."
+scope = "The specification in assurance/proofs/Antecedent/LedgerMachine.lean: sources, results and the log as small natural numbers with the operation and refusal names of LedgerOperation and the production refusal details, the five combination forms, retirement, the reclassification walk, the pending reclassification and the effective class. It abstracts away canonical digests and every encoding, shared storage, observations, overlap and mass accounting, claim classes, text, lineage forms other than an exact copy, and the size limits of decoders. The theorems are about the specification only; the Rust ledger is exercised against it by the trace replay of the adversarial campaign (ledger.machine_trace_file_lists_every_sequence and ledger.machine_traces_replayed), which is a separate and finite check."
+trusted = [
+    "the Lean 4 kernel",
+    "the specification's transitions and refusals correspond to EvidenceLedger::apply and the checks it calls (reviewed, and replayed on a finite set of sequences, not machine-checked)",
+    "the abstractions the specification states hold of the sequences it is applied to: one number stands for one declaration, and sources are examined in the order of their identities",
+]
+limitations = [
+    "The theorems say nothing about the Rust ledger: a proof about the model and a replay of finite traces are different kinds of check and neither stands for the other.",
+    "Operation sequences are of every length, but the model has no observations, overlap, mass or digests, so none of the double-counting refusals can arise in it.",
+]
+operations = ["antecedent_contract::evidence_ledger::ledger::EvidenceLedger::apply"]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["assurance/proofs/Antecedent/LedgerMachine.lean"]
+theorems = [
+    "Antecedent.LedgerMachine.inv_empty",
+    "Antecedent.LedgerMachine.step_inv",
+    "Antecedent.LedgerMachine.reachable_inv",
+    "Antecedent.LedgerMachine.refusal_leaves_state",
+    "Antecedent.LedgerMachine.log_append_only",
+    "Antecedent.LedgerMachine.result_never_valid_again",
+    "Antecedent.LedgerMachine.source_never_active_again",
+    "Antecedent.LedgerMachine.combine_requires_usable_sources",
+    "Antecedent.LedgerMachine.combine_refuses_retired_source",
+    "Antecedent.LedgerMachine.valid_result_sources_active",
+    "Antecedent.LedgerMachine.valid_reuse_cites_valid",
+    "Antecedent.LedgerMachine.revalidate_clears_pending",
+    "Antecedent.LedgerMachine.still_valid_support_rests_on_active_sources",
+    "Antecedent.LedgerMachine.reuse_of_not_current_refused",
+    "Antecedent.LedgerMachine.reuse_of_not_valid_refused",
+    "Antecedent.LedgerMachine.pending_reuse_example",
+]
+model_items = [
+    { file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs", items = [
+        "impl:EvidenceLedger#0/fn:apply#0",
+        "impl:EvidenceLedger#0/fn:plan#0",
+        "impl:EvidenceLedger#0/fn:plan_retire#0",
+        "impl:EvidenceLedger#0/fn:check_combination#0",
+        "impl:EvidenceLedger#0/fn:check_reuse#0",
+        "impl:EvidenceLedger#0/fn:effective_class#0",
+        "impl:EvidenceLedger#0/fn:require_valid#0",
+        "impl:EvidenceLedger#0/fn:require_usable#0",
+    ] },
 ]

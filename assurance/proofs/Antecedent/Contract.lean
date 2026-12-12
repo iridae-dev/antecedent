@@ -8,9 +8,23 @@ a contract is described by a report: per semantic layer, what the transformation
 did (preserved, weakened, invalidated, refused, ...), and the obligations it
 introduced or kept. This file proves that the meaning of a contract depends on
 every premise (dropping one is not sound in general), and that composing
-transformation reports never drops an unresolved obligation, never erases an
-effect recorded on a layer, and never clears a refusal: a chain of
-transformations cannot end with a stronger standing than any step left it.
+transformation reports deletes no obligation record, keeps every unresolved
+obligation (or, when an earlier unresolved record differs from it only in its
+description, that record), never erases an effect recorded on a layer, and never
+clears a refusal: a chain of transformations cannot end with a stronger standing
+than any step left it.
+
+Records are keyed by id and scope (the binding). Composition inserts the records one
+at a time into a book, deciding each with `obligationDecision`:
+* an identical record, or an unresolved record that differs from an unresolved record
+  with its key only in its description, is skipped (the earliest is kept);
+* a resolved record that carries evidence and shares the key of an unresolved record
+  is appended as its discharge, and the unresolved record stays;
+* a record whose id is present under another scope is a conflict: both are kept and
+  the composition is refused;
+* any other record is appended.
+Nothing is ever removed from the book. The order of the result and the refusal
+message are not modelled.
 
 Rust counterparts:
 * `Quantity`           ↔ `antecedent_contract::quantity::ScientificQuantity`
@@ -18,9 +32,12 @@ Rust counterparts:
 * `ObligationKind`     ↔ `antecedent_contract::obligation::ObligationKind`
 * `Obligation.unresolved` ↔ `ObligationRecord::is_unresolved`
 * `Report.compose`     ↔ `antecedent_contract::transform::TransformationReport::compose`
-* `obligationMerge`, `keptOnReplace`, `obligationUnresolved` ↔
-  `antecedent_contract::transform::{obligation_merge, obligation_kept_on_replace}` and
+* `addObligation`      ↔ `ObligationBook::insert` (private), applying the decision
+* `obligationConflict`, `dischargeValid`, `obligationDecision`, `obligationUnresolved` ↔
+  `antecedent_contract::transform::{obligation_conflict, discharge_valid, obligation_decision}` and
   `antecedent_contract::obligation::obligation_unresolved` (proved equal in `assurance/proofs/rust`)
+* `Obligation.onlyDescriptionDiffers` ↔ `differs_only_in_description`, with `rest` standing for the
+  source, required check, evidence text and assumption, which the model does not separate.
 The composition is exercised on the production code by the adversarial campaign
 (`assurance/adversarial/adversarial_campaign.toml`, `contract.*` cases).
 -/
@@ -62,11 +79,18 @@ def ObligationKind.unresolved : ObligationKind → Bool
   | .checkNotRun | .failedCheck => true
   | _ => false
 
-/-- One obligation a contract or claim carries. -/
+/-- One obligation a contract or claim carries. Its key is its id and scope (the binding);
+`hasEvidence` says whether it carries non-empty evidence; `rest` stands for the fields that
+are neither named here nor the description (source, required check, evidence text,
+assumption). -/
 structure Obligation where
   id : String
+  scope : Nat
   kind : ObligationKind
   status : AssumptionStatus
+  hasEvidence : Bool
+  rest : Nat
+  description : Nat
   deriving DecidableEq
 
 /-- Unresolved: its check did not run or failed, or its assumption is only declared or is
@@ -127,52 +151,6 @@ def Report.effectsOn (r : Report) (l : Layer) : List Effect :=
 def Report.refused (r : Report) : Bool :=
   r.effects.any (fun e => e.2 == .refused)
 
-/-- Adding one later obligation, as `TransformationReport::compose` does. -/
-def addObligation (acc : List Obligation) (o : Obligation) : List Obligation :=
-  if acc.contains o then acc
-  else if !o.unresolved && acc.any (fun e => e.id == o.id) then acc
-  else if o.unresolved then (acc.filter (fun e => e.id != o.id || e.unresolved)) ++ [o]
-  else acc ++ [o]
-
-/-- `r` then `s`: effects are unioned per layer and obligations added in order. -/
-def Report.compose (r s : Report) : Report where
-  effects := r.effects ++ s.effects
-  obligations := s.obligations.foldl addObligation r.obligations
-
-theorem addObligation_keeps_unresolved (acc : List Obligation) (o e : Obligation)
-    (he : e ∈ acc) (hu : e.unresolved = true) : e ∈ addObligation acc o := by
-  unfold addObligation
-  split
-  · exact he
-  split
-  · exact he
-  split
-  · exact List.mem_append_left _ (List.mem_filter.2 ⟨he, by simp [hu]⟩)
-  · exact List.mem_append_left _ he
-
-theorem addObligation_adds_unresolved (acc : List Obligation) (o : Obligation)
-    (hu : o.unresolved = true) : o ∈ addObligation acc o := by
-  by_cases h : acc.contains o
-  · simp only [addObligation, h, ↓reduceIte]
-    exact List.contains_iff_mem.1 h
-  · have hm : o ∉ acc := fun hm => h (List.contains_iff_mem.2 hm)
-    simp [addObligation, hu, hm]
-
-theorem foldl_keeps_unresolved (os acc : List Obligation) (e : Obligation)
-    (he : e ∈ acc) (hu : e.unresolved = true) : e ∈ os.foldl addObligation acc := by
-  induction os generalizing acc with
-  | nil => exact he
-  | cons o os ih => exact ih _ (addObligation_keeps_unresolved acc o e he hu)
-
-theorem foldl_adds_unresolved (os acc : List Obligation) (e : Obligation)
-    (he : e ∈ os) (hu : e.unresolved = true) : e ∈ os.foldl addObligation acc := by
-  induction os generalizing acc with
-  | nil => simp at he
-  | cons o os ih =>
-    rcases List.mem_cons.1 he with rfl | h
-    · exact foldl_keeps_unresolved os _ e (addObligation_adds_unresolved acc e hu) hu
-    · exact ih _ h
-
 /-- The unresolved rule as the Rust check states it (`obligation_unresolved`). -/
 def obligationUnresolved (k : ObligationKind) (s : AssumptionStatus) : Bool :=
   k.unresolved || s == .declared || s == .contradicted
@@ -180,43 +158,370 @@ def obligationUnresolved (k : ObligationKind) (s : AssumptionStatus) : Bool :=
 theorem Obligation.unresolved_eq (o : Obligation) :
     o.unresolved = obligationUnresolved o.kind o.status := rfl
 
-/-- What composition does with one later obligation (`ObligationMerge`). -/
-inductive Merge where
+/-! ## The composition decision -/
+
+/-- Two records have the same key: the same id under the same scope. -/
+def Obligation.sameKey (a b : Obligation) : Bool := a.id == b.id && a.scope == b.scope
+
+/-- Two records agree on every field except the description
+(`differs_only_in_description`). -/
+def Obligation.onlyDescriptionDiffers (a b : Obligation) : Bool :=
+  decide ({ a with description := 0 } = { b with description := 0 })
+
+/-- What composition does with one incoming obligation record (`ObligationDecision`). -/
+inductive ObligationDecision where
   | skip
-  | replaceResolved
   | append
+  | appendAsDischarge
+  | conflict
   deriving DecidableEq, Repr
 
-/-- The decision as the Rust check states it (`obligation_merge`). -/
-def obligationMerge (identical sameId unresolved : Bool) : Merge :=
-  if identical || (!unresolved && sameId) then .skip
-  else if unresolved then .replaceResolved
+/-- The id is present, but not under the incoming record's scope (`obligation_conflict`). -/
+def obligationConflict (sameId sameKey : Bool) : Bool := sameId && !sameKey
+
+/-- An existing unresolved record, a resolved incoming record carrying evidence, and one key
+(`discharge_valid`). -/
+def dischargeValid (existingUnresolved incomingResolved evidencePresent sameKey : Bool) : Bool :=
+  existingUnresolved && incomingResolved && evidencePresent && sameKey
+
+/-- The decision as the Rust check states it (`obligation_decision`), from: an identical record
+is present, an unresolved record differing only in description is present, the id is present,
+the key is present, the incoming record is resolved, the key has an unresolved record, the
+incoming record carries evidence. -/
+def obligationDecision (identical textOnlyDuplicate sameId sameKey incomingResolved
+    keyHasUnresolved evidencePresent : Bool) : ObligationDecision :=
+  if obligationConflict sameId sameKey then .conflict
+  else if identical || textOnlyDuplicate then .skip
+  else if dischargeValid keyHasUnresolved incomingResolved evidencePresent sameKey then
+    .appendAsDischarge
   else .append
 
-/-- Which earlier record survives a replacement, as the Rust check states it. -/
-def keptOnReplace (sameId unresolved : Bool) : Bool := !sameId || unresolved
-
-/-- One later obligation added as the production loop adds it, from the two decisions. -/
-def addObligationBy (acc : List Obligation) (o : Obligation) : List Obligation :=
-  match obligationMerge (acc.contains o) (acc.any fun e => e.id == o.id) o.unresolved with
+/-- The book after one decision: nothing is removed, and every outcome but a skip adds the
+incoming record. -/
+def ObligationDecision.apply (d : ObligationDecision) (acc : List Obligation) (o : Obligation) :
+    List Obligation :=
+  match d with
   | .skip => acc
-  | .replaceResolved => acc.filter (fun e => keptOnReplace (e.id == o.id) e.unresolved) ++ [o]
   | .append => acc ++ [o]
+  | .appendAsDischarge => acc ++ [o]
+  | .conflict => acc ++ [o]
 
-/-- The production decisions add an obligation exactly as `addObligation` does. -/
-theorem addObligationBy_eq (acc : List Obligation) (o : Obligation) :
-    addObligationBy acc o = addObligation acc o := by
-  unfold addObligationBy addObligation obligationMerge keptOnReplace
-  cases hc : acc.contains o <;> cases hu : o.unresolved <;>
-    cases ha : (acc.any fun e => e.id == o.id) <;> simp [bne, *]
+/-- Whether an unresolved incoming record repeats an unresolved record of the book except
+for its description. -/
+def textOnlyDuplicateIn (acc : List Obligation) (o : Obligation) : Bool :=
+  o.unresolved && acc.any (fun r => r.unresolved && r.onlyDescriptionDiffers o)
 
-/-- Composition never drops an unresolved obligation of either report. -/
+/-- The decision for an incoming record, from the book (`ObligationBook::insert`). -/
+def decisionFor (acc : List Obligation) (o : Obligation) : ObligationDecision :=
+  obligationDecision (acc.contains o) (textOnlyDuplicateIn acc o)
+    (acc.any fun r => r.id == o.id) (acc.any fun r => r.sameKey o)
+    (!o.unresolved) (acc.any fun r => r.sameKey o && r.unresolved) o.hasEvidence
+
+/-- Adding one incoming obligation to the book, as `ObligationBook::insert` does. -/
+def addObligation (acc : List Obligation) (o : Obligation) : List Obligation :=
+  (decisionFor acc o).apply acc o
+
+/-- The composed records of a list of reports' records, in the order visited
+(`TransformationReport::compose`). -/
+def composeObligations (os : List Obligation) : List Obligation :=
+  os.foldl addObligation []
+
+/-- `r` then `s`: effects are unioned per layer and obligations composed in order. -/
+def Report.compose (r s : Report) : Report where
+  effects := r.effects ++ s.effects
+  obligations := composeObligations (r.obligations ++ s.obligations)
+
+/-! ## Facts about records and decisions -/
+
+theorem Obligation.sameKey_refl (o : Obligation) : o.sameKey o = true := by
+  simp [Obligation.sameKey]
+
+theorem Obligation.onlyDescriptionDiffers_refl (o : Obligation) :
+    o.onlyDescriptionDiffers o = true := by
+  simp [Obligation.onlyDescriptionDiffers]
+
+theorem Obligation.onlyDescriptionDiffers_trans {a b c : Obligation}
+    (h1 : a.onlyDescriptionDiffers b = true) (h2 : b.onlyDescriptionDiffers c = true) :
+    a.onlyDescriptionDiffers c = true := by
+  simp only [Obligation.onlyDescriptionDiffers, decide_eq_true_eq] at h1 h2 ⊢
+  exact h1.trans h2
+
+/-- Records that differ only in their description have one key. -/
+theorem Obligation.sameKey_of_onlyDescriptionDiffers {a b : Obligation}
+    (h : a.onlyDescriptionDiffers b = true) : a.sameKey b = true := by
+  simp only [Obligation.onlyDescriptionDiffers, decide_eq_true_eq] at h
+  have h1 : a.id = b.id := by simpa using congrArg Obligation.id h
+  have h2 : a.scope = b.scope := by simpa using congrArg Obligation.scope h
+  simp [Obligation.sameKey, h1, h2]
+
+/-- Only an identical record or a description-only repeat is skipped. -/
+theorem decision_skip (i t sid sk r ku ev : Bool)
+    (h : obligationDecision i t sid sk r ku ev = .skip) : i = true ∨ t = true := by
+  cases i <;> cases t <;> cases sid <;> cases sk <;> cases r <;> cases ku <;> cases ev <;>
+    simp_all [obligationDecision, obligationConflict, dischargeValid]
+
+/-- A record whose id is present under another scope is a conflict. -/
+theorem decision_conflict (i t r ku ev : Bool) :
+    obligationDecision i t true false r ku ev = .conflict := by
+  simp [obligationDecision, obligationConflict]
+
+/-- A resolved record with evidence and the key of an unresolved record, not already present,
+is a discharge. -/
+theorem decision_discharge (sid : Bool) :
+    obligationDecision false false sid true true true true = .appendAsDischarge := by
+  cases sid <;> simp [obligationDecision, obligationConflict, dischargeValid]
+
+/-- A discharge needs a new resolved record with evidence, and an unresolved record with its
+key. -/
+theorem decision_discharge_requires (i t sid sk r ku ev : Bool)
+    (h : obligationDecision i t sid sk r ku ev = .appendAsDischarge) :
+    i = false ∧ t = false ∧ sk = true ∧ r = true ∧ ku = true ∧ ev = true := by
+  cases i <;> cases t <;> cases sid <;> cases sk <;> cases r <;> cases ku <;> cases ev <;>
+    simp_all [obligationDecision, obligationConflict, dischargeValid]
+
+theorem decisionFor_skip {acc : List Obligation} {o : Obligation}
+    (h : decisionFor acc o = .skip) :
+    acc.contains o = true ∨ textOnlyDuplicateIn acc o = true :=
+  decision_skip _ _ _ _ _ _ _ h
+
+/-! ## What the book keeps -/
+
+theorem ObligationDecision.apply_keeps (d : ObligationDecision) (acc : List Obligation)
+    (o e : Obligation) (he : e ∈ acc) : e ∈ d.apply acc o := by
+  cases d <;> simp [ObligationDecision.apply, he]
+
+/-- Adding an obligation deletes no record of the book, resolved or not. -/
+theorem addObligation_keeps (acc : List Obligation) (o e : Obligation) (he : e ∈ acc) :
+    e ∈ addObligation acc o :=
+  ObligationDecision.apply_keeps _ _ _ _ he
+
+theorem addObligation_of_ne_skip {acc : List Obligation} {o : Obligation}
+    (h : decisionFor acc o ≠ .skip) : addObligation acc o = acc ++ [o] := by
+  unfold addObligation
+  cases hd : decisionFor acc o with
+  | skip => exact absurd hd h
+  | append => rfl
+  | appendAsDischarge => rfl
+  | conflict => rfl
+
+/-- A resolved incoming record is always in the book afterwards. -/
+theorem addObligation_resolved_kept (acc : List Obligation) (o : Obligation)
+    (h : o.unresolved = false) : o ∈ addObligation acc o := by
+  by_cases hs : decisionFor acc o = .skip
+  · rcases decisionFor_skip hs with hi | ht
+    · have hm : o ∈ acc := List.contains_iff_mem.1 hi
+      have hsk : addObligation acc o = acc := by
+        unfold addObligation
+        simp [hs, ObligationDecision.apply]
+      rw [hsk]
+      exact hm
+    · simp [textOnlyDuplicateIn, h] at ht
+  · rw [addObligation_of_ne_skip hs]
+    simp
+
+/-- An unresolved incoming record is in the book afterwards, or an unresolved record of the
+book that differs from it only in its description stands for it. -/
+theorem addObligation_represents_unresolved (acc : List Obligation) (o : Obligation)
+    (hu : o.unresolved = true) :
+    ∃ r ∈ addObligation acc o, r.unresolved = true ∧ r.onlyDescriptionDiffers o = true := by
+  by_cases hs : decisionFor acc o = .skip
+  · have hsk : addObligation acc o = acc := by
+      unfold addObligation
+      simp [hs, ObligationDecision.apply]
+    rw [hsk]
+    rcases decisionFor_skip hs with hi | ht
+    · exact ⟨o, List.contains_iff_mem.1 hi, hu, Obligation.onlyDescriptionDiffers_refl o⟩
+    · simp only [textOnlyDuplicateIn, hu, Bool.true_and, List.any_eq_true,
+        Bool.and_eq_true] at ht
+      obtain ⟨x, hx, hxu, hxd⟩ := ht
+      exact ⟨x, hx, hxu, hxd⟩
+  · rw [addObligation_of_ne_skip hs]
+    exact ⟨o, by simp, hu, Obligation.onlyDescriptionDiffers_refl o⟩
+
+/-- Some record with the incoming record's key is in the book afterwards. -/
+theorem addObligation_key_present (acc : List Obligation) (o : Obligation) :
+    ∃ r ∈ addObligation acc o, r.sameKey o = true := by
+  by_cases hs : decisionFor acc o = .skip
+  · have hsk : addObligation acc o = acc := by
+      unfold addObligation
+      simp [hs, ObligationDecision.apply]
+    rw [hsk]
+    rcases decisionFor_skip hs with hi | ht
+    · exact ⟨o, List.contains_iff_mem.1 hi, Obligation.sameKey_refl o⟩
+    · simp only [textOnlyDuplicateIn, List.any_eq_true, Bool.and_eq_true] at ht
+      obtain ⟨_, x, hx, _, hxd⟩ := ht
+      exact ⟨x, hx, Obligation.sameKey_of_onlyDescriptionDiffers hxd⟩
+  · rw [addObligation_of_ne_skip hs]
+    exact ⟨o, by simp, Obligation.sameKey_refl o⟩
+
+/-! ## Discharge -/
+
+/-- A discharge is made only by a resolved record that carries evidence, over an unresolved
+record with its key. -/
+theorem discharge_requires {acc : List Obligation} {o : Obligation}
+    (h : decisionFor acc o = .appendAsDischarge) :
+    o.unresolved = false ∧ o.hasEvidence = true ∧
+      ∃ r ∈ acc, r.sameKey o = true ∧ r.unresolved = true := by
+  obtain ⟨_, _, _, hr, hku, hev⟩ := decision_discharge_requires _ _ _ _ _ _ _ h
+  have hres : o.unresolved = false := by simpa using hr
+  obtain ⟨x, hx, hxd⟩ := List.any_eq_true.1 hku
+  have hx' := Bool.and_eq_true.1 hxd
+  exact ⟨hres, hev, x, hx, hx'.1, hx'.2⟩
+
+/-- A resolved record that carries evidence discharges an unresolved record with its key: the
+resolved record is appended and the unresolved record stays. -/
+theorem discharge_appends (acc : List Obligation) (o r : Obligation) (hr : r ∈ acc)
+    (hk : r.sameKey o = true) (hu : r.unresolved = true) (hres : o.unresolved = false)
+    (hev : o.hasEvidence = true) (hnew : o ∉ acc) :
+    decisionFor acc o = .appendAsDischarge ∧ o ∈ addObligation acc o ∧
+      r ∈ addObligation acc o := by
+  have hc : acc.contains o = false := by
+    cases h : acc.contains o
+    · rfl
+    · exact absurd (List.contains_iff_mem.1 h) hnew
+  have ht : textOnlyDuplicateIn acc o = false := by simp [textOnlyDuplicateIn, hres]
+  have hsk : (acc.any fun x => x.sameKey o) = true := List.any_eq_true.2 ⟨r, hr, hk⟩
+  have hku : (acc.any fun x => x.sameKey o && x.unresolved) = true :=
+    List.any_eq_true.2 ⟨r, hr, by simp [hk, hu]⟩
+  have hd : decisionFor acc o = .appendAsDischarge := by
+    unfold decisionFor
+    rw [hc, ht, hsk, hku, hres, hev]
+    exact decision_discharge _
+  have hadd : addObligation acc o = acc ++ [o] :=
+    addObligation_of_ne_skip (by simp [hd])
+  refine ⟨hd, ?_, ?_⟩
+  · rw [hadd]; simp
+  · rw [hadd]; simp [hr]
+
+/-- Without evidence a resolved record discharges nothing. -/
+theorem no_discharge_without_evidence (acc : List Obligation) (o : Obligation)
+    (h : o.hasEvidence = false) : decisionFor acc o ≠ .appendAsDischarge := by
+  intro hd
+  have := (discharge_requires hd).2.1
+  simp [h] at this
+
+/-! ## Binding conflicts -/
+
+/-- Some id is held under two scopes. -/
+abbrev Conflicted (b : List Obligation) : Prop :=
+  ∃ x ∈ b, ∃ y ∈ b, x.id = y.id ∧ x.scope ≠ y.scope
+
+theorem Conflicted.mono {a b : List Obligation} (h : ∀ e ∈ a, e ∈ b) (ha : Conflicted a) :
+    Conflicted b := by
+  obtain ⟨x, hx, y, hy, h1, h2⟩ := ha
+  exact ⟨x, h x hx, y, h y hy, h1, h2⟩
+
+/-- An incoming record whose id is held under another scope makes the book conflicted: both
+records are kept. -/
+theorem add_conflict (acc : List Obligation) (o r : Obligation) (hr : r ∈ acc)
+    (hid : r.id = o.id) (hscope : r.scope ≠ o.scope) : Conflicted (addObligation acc o) := by
+  by_cases hk : ∃ r' ∈ acc, r'.sameKey o = true
+  · obtain ⟨r', hr', hk'⟩ := hk
+    simp only [Obligation.sameKey, Bool.and_eq_true, beq_iff_eq] at hk'
+    have hacc : Conflicted acc :=
+      ⟨r, hr, r', hr', by rw [hid, hk'.1], by rw [hk'.2]; exact hscope⟩
+    exact hacc.mono (fun e he => addObligation_keeps acc o e he)
+  · have hsk : (acc.any fun x => x.sameKey o) = false := by
+      by_contra hne
+      exact hk (List.any_eq_true.1 (by simpa using hne))
+    have hsid : (acc.any fun x => x.id == o.id) = true :=
+      List.any_eq_true.2 ⟨r, hr, by simp [hid]⟩
+    have hd : decisionFor acc o = .conflict := by
+      unfold decisionFor
+      rw [hsk, hsid]
+      exact decision_conflict _ _ _ _ _
+    have hadd : addObligation acc o = acc ++ [o] :=
+      addObligation_of_ne_skip (by simp [hd])
+    rw [hadd]
+    exact ⟨r, List.mem_append_left _ hr, o, by simp, hid, hscope⟩
+
+/-! ## Folding a list of records -/
+
+theorem foldl_keeps (os acc : List Obligation) (e : Obligation) (he : e ∈ acc) :
+    e ∈ os.foldl addObligation acc := by
+  induction os generalizing acc with
+  | nil => exact he
+  | cons o os ih => exact ih _ (addObligation_keeps acc o e he)
+
+/-- A resolved record of the list is in the composed book. -/
+theorem foldl_keeps_resolved (os acc : List Obligation) (e : Obligation)
+    (he : e ∈ os) (hr : e.unresolved = false) : e ∈ os.foldl addObligation acc := by
+  induction os generalizing acc with
+  | nil => simp at he
+  | cons o os ih =>
+    rcases List.mem_cons.1 he with rfl | h
+    · exact foldl_keeps os _ e (addObligation_resolved_kept acc e hr)
+    · exact ih _ h
+
+/-- An unresolved record of the list is in the composed book, or an unresolved record that
+differs from it only in its description stands for it. -/
+theorem foldl_represents_unresolved (os acc : List Obligation) (e : Obligation)
+    (he : e ∈ os) (hu : e.unresolved = true) :
+    ∃ x ∈ os.foldl addObligation acc, x.unresolved = true ∧ x.onlyDescriptionDiffers e = true := by
+  induction os generalizing acc with
+  | nil => simp at he
+  | cons o os ih =>
+    rcases List.mem_cons.1 he with rfl | h
+    · obtain ⟨x, hx, h1, h2⟩ := addObligation_represents_unresolved acc e hu
+      exact ⟨x, foldl_keeps os _ x hx, h1, h2⟩
+    · exact ih _ h
+
+/-- Every key of the list has a record in the composed book. -/
+theorem foldl_key_present (os acc : List Obligation) (e : Obligation) (he : e ∈ os) :
+    ∃ x ∈ os.foldl addObligation acc, x.sameKey e = true := by
+  induction os generalizing acc with
+  | nil => simp at he
+  | cons o os ih =>
+    rcases List.mem_cons.1 he with rfl | h
+    · obtain ⟨x, hx, hk⟩ := addObligation_key_present acc e
+      exact ⟨x, foldl_keeps os _ x hx, hk⟩
+    · exact ih _ h
+
+/-- Two records of the list with one id and different scopes leave the composed book
+conflicted, with both bindings kept. -/
+theorem foldl_conflict (os acc : List Obligation) (o1 o2 : Obligation)
+    (h1 : o1 ∈ os) (h2 : o2 ∈ os) (hid : o1.id = o2.id) (hs : o1.scope ≠ o2.scope) :
+    Conflicted (os.foldl addObligation acc) := by
+  obtain ⟨r1, hr1, k1⟩ := foldl_key_present os acc o1 h1
+  obtain ⟨r2, hr2, k2⟩ := foldl_key_present os acc o2 h2
+  simp only [Obligation.sameKey, Bool.and_eq_true, beq_iff_eq] at k1 k2
+  exact ⟨r1, hr1, r2, hr2, by rw [k1.1, k2.1, hid], by rw [k1.2, k2.2]; exact hs⟩
+
+/-- Composition deletes no unresolved obligation of either report: each is in the composed
+report, or an unresolved record that differs from it only in its description is. -/
 theorem compose_keeps_unresolved (r s : Report) (e : Obligation)
     (he : e ∈ r.obligations ∨ e ∈ s.obligations) (hu : e.unresolved = true) :
+    ∃ x ∈ (r.compose s).obligations, x.unresolved = true ∧
+      x.onlyDescriptionDiffers e = true := by
+  have hm : e ∈ r.obligations ++ s.obligations := by
+    rcases he with h | h
+    · exact List.mem_append_left _ h
+    · exact List.mem_append_right _ h
+  exact foldl_represents_unresolved _ [] e hm hu
+
+/-- A resolved record of either report is never deleted. -/
+theorem compose_keeps_resolved (r s : Report) (e : Obligation)
+    (he : e ∈ r.obligations ∨ e ∈ s.obligations) (hr : e.unresolved = false) :
     e ∈ (r.compose s).obligations := by
-  rcases he with h | h
-  · exact foldl_keeps_unresolved _ _ e h hu
-  · exact foldl_adds_unresolved _ _ e h hu
+  have hm : e ∈ r.obligations ++ s.obligations := by
+    rcases he with h | h
+    · exact List.mem_append_left _ h
+    · exact List.mem_append_right _ h
+  exact foldl_keeps_resolved _ [] e hm hr
+
+/-- One id under two scopes in the two reports leaves the composed report holding both
+bindings, which the production composition refuses. -/
+theorem compose_conflict (r s : Report) (o1 o2 : Obligation)
+    (h1 : o1 ∈ r.obligations ∨ o1 ∈ s.obligations)
+    (h2 : o2 ∈ r.obligations ∨ o2 ∈ s.obligations)
+    (hid : o1.id = o2.id) (hs : o1.scope ≠ o2.scope) :
+    Conflicted (r.compose s).obligations := by
+  have hm : ∀ e, (e ∈ r.obligations ∨ e ∈ s.obligations) → e ∈ r.obligations ++ s.obligations := by
+    intro e he
+    rcases he with h | h
+    · exact List.mem_append_left _ h
+    · exact List.mem_append_right _ h
+  exact foldl_conflict _ [] o1 o2 (hm o1 h1) (hm o2 h2) hid hs
 
 /-- Composition records exactly the effects either report recorded on each layer. -/
 theorem compose_effects (r s : Report) (l : Layer) (x : Effect) :
@@ -233,22 +538,28 @@ theorem compose_refused (r s : Report) (h : r.refused = true ∨ s.refused = tru
 def chain (first : Report) (rest : List Report) : Report :=
   rest.foldl Report.compose first
 
-/-- No unresolved obligation of any step of a chain is dropped. -/
+/-- No unresolved obligation of any step of a chain is dropped: each is in the chain's report,
+or an unresolved record that differs from it only in its description is. -/
 theorem chain_keeps_unresolved (first : Report) (rest : List Report) (e : Obligation)
     (he : e ∈ first.obligations ∨ ∃ r ∈ rest, e ∈ r.obligations) (hu : e.unresolved = true) :
-    e ∈ (chain first rest).obligations := by
-  induction rest generalizing first with
+    ∃ x ∈ (chain first rest).obligations, x.unresolved = true ∧
+      x.onlyDescriptionDiffers e = true := by
+  induction rest generalizing first e with
   | nil =>
     rcases he with h | ⟨r, hr, _⟩
-    · exact h
+    · exact ⟨e, h, hu, Obligation.onlyDescriptionDiffers_refl e⟩
     · simp at hr
   | cons r rest ih =>
-    apply ih
     rcases he with h | ⟨r', hr', h'⟩
-    · exact Or.inl (compose_keeps_unresolved _ _ e (Or.inl h) hu)
-    · rcases List.mem_cons.1 hr' with rfl | hmem
-      · exact Or.inl (compose_keeps_unresolved _ _ e (Or.inr h') hu)
-      · exact Or.inr ⟨r', hmem, h'⟩
+    · obtain ⟨x, hx, hxu, hxd⟩ := compose_keeps_unresolved first r e (Or.inl h) hu
+      obtain ⟨y, hy, hyu, hyd⟩ := ih (first.compose r) x (Or.inl hx) hxu
+      exact ⟨y, hy, hyu, Obligation.onlyDescriptionDiffers_trans hyd hxd⟩
+    · rcases List.mem_cons.1 hr' with h'' | hmem
+      · rw [h''] at h'
+        obtain ⟨x, hx, hxu, hxd⟩ := compose_keeps_unresolved first r e (Or.inr h') hu
+        obtain ⟨y, hy, hyu, hyd⟩ := ih (first.compose r) x (Or.inl hx) hxu
+        exact ⟨y, hy, hyu, Obligation.onlyDescriptionDiffers_trans hyd hxd⟩
+      · exact ih (first.compose r) e (Or.inr ⟨r', hmem, h'⟩) hu
 
 /-- An effect recorded by any step of a chain is recorded by the chain. -/
 theorem chain_keeps_effects (first : Report) (rest : List Report) (l : Layer) (x : Effect)
