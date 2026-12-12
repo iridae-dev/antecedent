@@ -123,8 +123,7 @@ fix needs a reader for both spellings.
 The draft is `adr/0049-composition-draft.md` (untracked until folded). Decisions D4 to D12
 settle its open questions.
 
-- [ ] Fold the draft into ADR 0049 in place; put the unit rule (D5) in ADR 0032; remove the
-      draft file.
+- [x] The rule is in ADR 0049 and the unit rule in ADR 0032 (`ec96209765`). Code-level notes are in section 11.
 - [ ] Operation specifications declared beside each operation: requirements, effects on form,
       coordinates, reading, obligations, alignment and standing, and each premise with its
       supply (derive, test, assume, evidence, none).
@@ -136,26 +135,53 @@ settle its open questions.
 
 - [w] `ResultLaw` forms, declared operations, empirical statements, alignment.
 - [w] `LawDeclaration` with identity separate from content digest.
-- [ ] Declaration gains reading, subject, basis, per-column coordinates, obligations, declared
-      operation set; one regime coordinate (D10).
+- [w] Declaration has reading, subject, basis, per-column coordinates, obligation and evidence
+      references, a declared operation set and one regime coordinate (`1d31bc48e1`).
 - [ ] One vocabulary: `DistributionMeaning`, `LawMeaning` and `EventLawMeaning` map to subject,
       basis and reading.
-- [ ] Conversions: draws law to and from `DistributionArtifact`; exact form to artifact as
-      draws with the source identity; plan node to law.
-- [ ] Set form (D7) and state-indexed family (D9).
-- [ ] Location-scale declares a sample by the quantile transform.
+- [w] Conversions between a declared law and `DistributionArtifact`, both ways (`320e58b1da`).
+      The artifact has no evidence field, so a law read from one has undeclared evidence.
+- [ ] Plan node to law.
+- [w] Set form (D7) and state-indexed family (D9).
+- [w] Location-scale declares a sample by the quantile transform.
 - [ ] One operation vocabulary shared with provider capabilities.
 - [ ] Obligations attach to laws and are carried by every operation.
-- [ ] Standing trail per statement (D6).
+- [w] Standing trail per statement (D6). Composed error is not in it yet (section 4.5).
 
 ### 4.2 The plan
 
 - [ ] Propagation chain extended to the plan graph: a declared law per node, a stage kind per
       operation, `class_fits` removed, existing chain identities unchanged (O5).
-- [ ] A demand source over a declared law, with the outcome guard as a predicate on the
-      declaration.
+- [w] A demand source over a declared law; one outcome guard shared with the stored-distribution
+      source; an observational law is refused naming the assumption and runs once it is declared.
+- [ ] The decision over declared laws as a registered unit with a compiled entry (it is an
+      unpublished internal path today).
+- [!] New test file is named `z_declared_law_decision_engineering.rs`; rename without the prefix.
 - [ ] Per-origin ledger source for rolling error sets (D12).
 - [ ] Selective recalculation through plan nodes.
+
+### 4.5 Measurement of composed statements
+
+Uncommitted text in `adr/0031-unified-evidence-records.md` (section "Measurement of composed
+statements") and a provenance draft at
+`assurance/verification/provenance-draft-composed-measurement.toml`, both awaiting the owner's
+review. Measurement on demand is ruled out: records are pre-earned and repeatable.
+
+- Rule as drafted: per-operation records hold an own error and a transfer factor; the error
+  after a step is at most the factor times the incoming error plus the own error. Two
+  distances run side by side: total variation (exact and finite forms, tight) and Wasserstein
+  (sampled laws and Lipschitz steps; costs a square root and a density bound for a
+  probability). A terminal conformal interval resets to its variant's own record. A direct
+  chain record tightens and never gates. Seven closed reasons for no composed error.
+- [?] Scope: adopt the trail, total variation and the conformal reset, and leave the
+      Wasserstein route out until better supported (recommended).
+- [?] Whether a standard textbook is an acceptable citation for elementary results whose
+      original papers could not be opened (non-expansion of total variation, the recursion for
+      a chain of different steps, utility and regret bounds).
+- [?] New distance-kind assays per operation and input shape; existing coverage records are
+      fixed-level and back only a final statement.
+- [ ] Steps with no verified primary source are listed in the ADR text under their own heading.
+- [ ] The trail in results (needs no new science).
 
 ### 4.3 Operations
 
