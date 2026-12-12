@@ -10739,12 +10739,3 @@ name = "interventions of one arm (variable, value)"
 class = "set"
 canonical = "written as a set of per-pair sub-digests, sorted and deduplicated, so the listing order does not change the question"
 concern = ""
-
-[[sites]]
-id = "antecedent.provider_law.verification_question"
-file = "crates/antecedent/src/analysis/provider_law.rs"
-item = "fn:verification_question#0"
-feeds = "the question digest of one verification of a provider law -> the lowered program identity the verification runs under"
-released = false
-status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/provider_law.rs::the_verification_program_follows_the_declaration_the_form_and_the_plan"]

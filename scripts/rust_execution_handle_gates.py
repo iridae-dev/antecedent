@@ -207,7 +207,7 @@ def _observation(root, index, source: str, owner: str, fn, raw: str, syntax: str
             return "consumer", "Verifies the retained program, query and complete observation replay without publishing"
         return None
     prefix = (
-        "check_cancelled(ctx)?;letwire=ObservationQueryArtifactWire::decode(bytes).map_err(artifact_refusal)?;"
+        "check_cancelled(ctx)?;letwire=ObservationQueryArtifactWire::decode_in(bytes,ctx).map_err(artifact_refusal)?;"
     )
     read = "replay(&wire,expected_identity,ctx)?;"
     if (
@@ -228,9 +228,8 @@ def _observation(root, index, source: str, owner: str, fn, raw: str, syntax: str
             body == "bind_retained(bytes,retained)?;consume_observation_query_artifact(bytes,expected_identity,ctx)")
     ) and _local_function(root, source, "bind_retained") == (
         "antecedent_io::bind_retained_artifact(bytes,retained).map_err(|error|{ObservationQueryRefusal::of("
-        'antecedent_core::reason_code!(""),"",antecedent_core::reason_details::observation_query::RETAINED_ARTIFACT_MISMATCH,'
-        "error.to_string(),)})"
-    ).replace(",)", ")"):
+        'antecedent_core::reason_code!(""),"","",error.to_string(),)})'
+    ):
         return "consumer", "Binds the bytes to the retained artifact, then replays through the verified consumer"
     if fn.name in {"condition_on", "intervene_on", "observe_continuous"} and owner == "PreparedMechanismComposition":
         from rust_execution_audit import _closed_call
