@@ -60,10 +60,11 @@ so a second, smaller merge follows once it is locked; the evidence carry happens
   (`36d9526a7f`).
 - No Lean, Kani, Aeneas, clippy, verification-lane or calibration run has happened. Registered
   verification and measurement tests are not part of the engineering lane.
-- Work in progress in the working tree: compiled routes for the nowcast, the reconciliation and
-  the decision over declared laws.
-- **Builds.** The build target directory is deleted; the next build is a full one, one heavy job
-  at a time (section 8).
+- The nowcast, the reconciliation and the decision over declared laws run through the compiler
+  as registered units (`temporal.nowcast`, `propagation_chain.law_reconciliation`,
+  `propagation_chain.declared_law_decision`); the workspace compiles and the Rust engineering
+  lane passes with them. Their records are owed (section 7).
+- **Builds.** The build target directory is rebuilt; one heavy job at a time (section 8).
 - **Evidence.** The version change owes every verification record. Records stay owed until the
   prior release is fully earned and locked; then the release branch is merged in and one carry
   is made from its final earn commits. Owed records are not a blocker before then.
@@ -76,7 +77,7 @@ such as `[b][p]` counts under each):
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |------|-------|-------|-------|-------|-------|-------|-------|-------|-------|
-| Items | 65 | 11 | 30 | 2 | 11 | 1 | 17 | 7 | 1 |
+| Items | 67 | 2 | 35 | 6 | 9 | 1 | 17 | 11 | 1 |
 
 ## 2. Decisions
 
@@ -208,10 +209,11 @@ The rule is `adr/0049-predictive-laws.md`. Decisions D4 to D12 settle its open q
 - [b] A demand source over a declared law (`law_demand.rs`, `320e58b1da`); one outcome guard
       shared with the stored-distribution source; an observational law is refused naming the
       assumption and runs once it is declared.
-- [w] The decision over declared laws as a registered unit with a compiled entry:
+- [r] The decision over declared laws as a registered unit with a compiled entry:
       `compile_declared_law_decision` lowers to `propagation_chain.declared_law_decision` and
-      `CompiledDeclaredLawDecision::execute` stamps it (`[p]`: capability record with owed
-      fixtures; no provenance record yet).
+      `CompiledDeclaredLawDecision::execute` stamps it; compiles, engineering tests pass. No
+      Python call reaches it (`python_facade_surface.toml` row `missing`); no provenance record
+      yet.
 - [x] The test file is `declared_law_decision_engineering.rs`; its include, suite map stem and
       registry rows follow.
 - [ ] Per-origin ledger source for rolling error sets (D12).
@@ -259,16 +261,16 @@ Status is against the composition rule, not against the standalone kernel.
 | Transport | exists for fitted linear-Gaussian mechanisms and discovered classes | `[ ]` | forward law is private; no operation in the chain; refuses provider mechanisms; no set form |
 | Condition (value, aggregate, interval) | `[b]` | `[r][p]` registered as `structural.aggregate_observation` (`ce414dc6ba`) | Gaussian only; mixtures and finite joints condition exactly and are not wired; takes a composed model, not any law |
 | Roll forward | exists (temporal rollout, events, state-space) | `[ ]` | rollout refuses a supplied history; outputs are private forms |
-| Nowcast | `[w]` | `[w]` unit `temporal.nowcast`, `[p]` | takes no study data or ledger; declared parameters only; fitted state-space and BVAR families not routed in; provenance record owed |
+| Nowcast | `[b]` | `[r]` unit `temporal.nowcast`, `[p]` | takes no study data or ledger; declared parameters only; fitted state-space and BVAR families not routed in; provenance record owed |
 | Aggregate | `[b]` | `[ ]` | event counts still computed ad hoc |
-| Reconcile | `[w]` | `[w]` unit `propagation_chain.law_reconciliation`, `[p]` | accepts only draws; count route missing (D8); error rows not ledger-checked (D12); provenance record owed |
+| Reconcile | `[b]` | `[r]` unit `propagation_chain.law_reconciliation`, `[p]` | accepts only draws; count route missing (D8); error rows not ledger-checked (D12); provenance record owed |
 | Stack | exists | `[ ]` | weights across populations (D11) |
 | Intervene | exists | `[ ]` | not expressed on a declared law |
 | Counterfactual | exists (noise replay, state-space replay, events) | `[ ]` | state-space temporal counterfactual route not started |
 | Interval, conformal | `[b]`, `[p]` | `[!]` | requires one law identity for calibration and test; refuses sample-only laws; not a registered unit |
 | Interval, model-based | exists | `[ ]` | |
 | Assess | exists; scope `[b]`, `[p]` | `[b]` | bridge hard-codes regime "none declared"; scope persisted in the artifact |
-| Decide | exists; declared laws `[w]` | `[w]` unit `propagation_chain.declared_law_decision`, `[p]` | provenance record owed |
+| Decide | exists; declared laws `[b]` | `[r]` unit `propagation_chain.declared_law_decision` | no Python call yet; provenance record owed |
 | Attribute, budget | kernel `[b]` | `[ ]` | layer budget route not started |
 
 ### 4.4 Producers that must emit a declared law
@@ -387,7 +389,7 @@ Status is against the composition rule, not against the standalone kernel.
       makes, the second after `execute_with_receipt` reaches `RecalculationSelective` (the
       surface scan reads a source file only up to its first inline test module, and
       `recalc_receipt.rs` had one ahead of that function; the module now ends the file).
-- [w] Public routes that did scientific work under no unit are routed or classified:
+- [b] Public routes that did scientific work under no unit are routed or classified:
       - the nowcast route (`crates/antecedent/src/analysis/nowcast.rs`): `Study::prepare_nowcast`
         lowers the declaration to the `Nowcast` program (`temporal.nowcast`); `PreparedNowcast::execute`
         publishes under it; `consume_in`, `consume_expecting_in`, `consume_with_identity_in` and
@@ -405,15 +407,24 @@ Status is against the composition rule, not against the standalone kernel.
         decision and the reconciliation) and doc-hidden; `quantile` is doc-hidden and a consumer
         row, its caller being the conformal calibration below; `linear_map`, `marginalise` and
         `independent_sum` have no production caller and are crate-private;
-      - routes that still do scientific work under no unit (read, not rerouted):
-        `PreparedConformalInterval::calibrate` and `consume_conformal_interval_artifact`
-        calibrate and recalibrate under no lowered program; `verify_provider_law`,
-        `verify_provider_law_with_closed_form` and `VerifiedProviderLaw::reverify` probe an
-        executor under no unit; `ObservationClaim::from_artifact` and
-        `consume_observation_query_artifact` replay the observation artifact without entering
-        its family; `ConditionalLaw::empirical_mean` reads the retained draws of a published
-        result; `StudyBuilder::provider_composition` builds the plan and publishes nothing.
-- [w] `PreparedProviderComposition::interval_in` (always refuses) enters the provider
+      - routes that still do scientific work under no unit are the three `[!]` items below
+        (read, not rerouted); `ConditionalLaw::empirical_mean` reads the retained draws of a
+        published result and `StudyBuilder::provider_composition` builds the plan and publishes
+        nothing.
+- [!] `PreparedConformalInterval::calibrate` and `consume_conformal_interval_artifact` calibrate
+      and recalibrate under no lowered program.
+- [!] `verify_provider_law`, `verify_provider_law_with_closed_form` and
+      `VerifiedProviderLaw::reverify` probe an executor under no unit.
+- [!] `ObservationClaim::from_artifact` and `consume_observation_query_artifact` replay the
+      observation artifact without entering its family.
+- [ ] Bound provenance records for the three new units: the Kalman filter and state-space model
+      with its missing-value treatment (`temporal.nowcast`), minimum-trace reconciliation
+      (`propagation_chain.law_reconciliation`) and the expected-utility decision
+      (`propagation_chain.declared_law_decision`). Each is disposed as unavailable in
+      `compiled_units.toml` until its record exists.
+- [ ] `identity_sites.toml` rows for the canonical sites of the new units (the nowcast plan and
+      reconciliation identities, the declared-law decision program identity).
+- [b] `PreparedProviderComposition::interval_in` (always refuses) enters the provider
       composition unit and finishes its refusal through it, and is doc-hidden (it was not in
       3.1.0); `forecast_law_to_result_law` is a conversion of a caller's forecast law, doc-hidden
       and no longer re-exported by the facade (it was not in 3.1.0).
