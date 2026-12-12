@@ -50,6 +50,10 @@ pub use error::{ObservationQueryArtifactError, query_error_refusals};
 use error::{composition_error, query_error, refused, registry_refusal};
 
 pub use wire::{
+    AggregateEvidenceWire, AggregateRowWire, ConditionalLawWire, ConditioningDrawsWire,
+    DrawEvidenceWire, ExactConditioningWire,
+};
+pub use wire::{
     DependentMeasurementWire, MeasuredSlotWire, ObservationQueryWire, ObservationResultWire,
     RedrawPriorWire, RedrawTargetWire, RetainedMechanismWire,
 };
@@ -60,12 +64,17 @@ use wire::{level_bits, real_refs};
 use antecedent_contract::{
     InferenceBasis, MeasuredIndicator, MechanismOriginKind, ObservationContext, ObservedSlot,
     QuantityRole, ScientificQuantity, SlotProvenance, SlotValue, measured_likelihood,
-    mixed_conditioning_refusal,
+    mixed_conditioning_refusal, zero_probability_evidence_refusal,
 };
 use antecedent_core::measurement_model::{MeasurementKind, RepresentationVersion};
+use antecedent_core::{CanonicalEncode, CanonicalWriter, SemanticDigest};
 use antecedent_core::{ExecutionContext, IdentityDomain};
 use antecedent_model::compose::{
     ComposedFinite, ComposedLinearGaussian, ComposedModelSpec, FiniteLaw, MechanismOrigin,
+};
+use antecedent_model::observation_query::{
+    AggregateConditioningError, ConditionalJointLaw, ConditioningDraws,
+    condition_joint_on_aggregates,
 };
 use antecedent_model::observation_query::{
     BetaBernoulli, Direction, FiniteBayesModel, condition, condition_gaussian,
@@ -76,6 +85,9 @@ use antecedent_model::observation_query::{
 use antecedent_model::observation_uncertainty::{
     GaussianSufficient, ParameterDraws, RetainedMechanism, TableCountRow, TableCounts,
     redraw_conditional,
+};
+use antecedent_stats::result_law::{
+    LawDeclaration, ProviderSource, QuantityCoordinates, ResultLaw,
 };
 use serde::{Deserialize, Serialize};
 
@@ -108,6 +120,10 @@ pub const OBSERVATION_QUERY_DEPENDENT_MEASURED_VERSION: u32 = 4;
 /// Required feature of dependent-error conditioning.
 pub const OBSERVATION_QUERY_DEPENDENT_MEASURED_FEATURE: &str =
     "observation_query_dependent_measured_v1";
+/// Additive format for the conditional joint law given aggregate and interval evidence.
+pub const OBSERVATION_QUERY_AGGREGATE_VERSION: u32 = 5;
+/// Required feature of aggregate and interval conditioning.
+pub const OBSERVATION_QUERY_AGGREGATE_FEATURE: &str = "observation_query_aggregate_v1";
 /// Former cap on retained mechanisms and parent-configuration rows of one retained table; the
 /// sizes are now admitted against the execution context's memory and work limits.
 #[deprecated(
@@ -169,6 +185,19 @@ pub fn observation_query_identity(
     query: &ObservationQueryWire,
     inference_basis: &str,
 ) -> Result<String, IoError> {
+    if query.is_aggregate() {
+        return crate::digest_hex(
+            IdentityDomain::Program,
+            &(
+                OBSERVATION_QUERY_AGGREGATE_FEATURE,
+                OBSERVATION_QUERY_AGGREGATE_VERSION,
+                query.operation(),
+                inference_basis,
+                premises,
+                query,
+            ),
+        );
+    }
     if query.is_dependent_measured() {
         return crate::digest_hex(
             IdentityDomain::Program,
@@ -245,6 +274,27 @@ pub fn check_query_bounds(
         | ObservationQueryWire::GaussianOutcome { .. }
         | ObservationQueryWire::ConditionalInterventionalOutcome { .. }
         | ObservationQueryWire::ThresholdCrossing { .. } => Ok(()),
+        ObservationQueryWire::GaussianAggregateOutcome { aggregates, sampling, .. } => {
+            // Every count is admitted against the context's memory and work limits before any
+            // table is built from it; nothing is capped by a fixed constant.
+            let terms = aggregates.iter().fold(0usize, |total, evidence| {
+                let row = match evidence {
+                    AggregateEvidenceWire::Value { row, .. }
+                    | AggregateEvidenceWire::Interval { row, .. } => row,
+                };
+                total.saturating_add(row.terms.len())
+            });
+            admit_values(terms.saturating_add(aggregates.len()), "aggregate evidence")?;
+            if let Some(sampling) = sampling {
+                if sampling.draws == 0 {
+                    return Err(ObservationQueryArtifactError::Malformed(
+                        "a sampling declaration needs at least one draw".into(),
+                    ));
+                }
+                admit_values(sampling.draws as usize, "conditioning draws")?;
+            }
+            Ok(())
+        }
         ObservationQueryWire::JointMeasuredOutcome { measured, dependence, .. } => {
             if measured.len() < 2 || dependence != "conditionally_independent_given_construct" {
                 return Err(ObservationQueryArtifactError::Malformed(
@@ -473,6 +523,9 @@ fn evaluate_composed(
 ) -> Result<ObservationResultWire, ObservationQueryArtifactError> {
     match query {
         ObservationQueryWire::GaussianOutcome { .. } => evaluate_gaussian(spec, query, ctx),
+        ObservationQueryWire::GaussianAggregateOutcome { .. } => {
+            evaluate_aggregate(spec, query, ctx)
+        }
         ObservationQueryWire::ParameterRedraw { .. } => evaluate_redraw(spec, query, ctx),
         _ => evaluate_finite(spec, query, ctx),
     }
@@ -498,6 +551,232 @@ fn evaluate_gaussian(
         variance_bits: answer.variance.to_bits(),
         evidence_log_density_bits: answer.evidence_log_density.map(f64::to_bits),
     })
+}
+
+const TAG_BASE_LAW: &str = "antecedent.io.observation_query.aggregate_base_law.v1";
+const TAG_COORDINATE: &str = "antecedent.io.observation_query.aggregate_coordinate.v1";
+const TAG_ALIGNMENT: &str = "antecedent.io.observation_query.aggregate_alignment.v1";
+
+fn tagged_digest(tag: &str, parts: &[&[u8]]) -> SemanticDigest {
+    let mut writer = CanonicalWriter::new(tag);
+    for part in parts {
+        writer.bytes(part);
+    }
+    SemanticDigest::from_bytes(writer.finish())
+}
+
+/// The declaration of the base joint law of a composed linear-Gaussian model under the
+/// interventions of a query: the identity of the premises, the population and regime the
+/// premises target, and the interventions.
+fn base_law_declaration(
+    spec: &ComposedModelSpec,
+    interventions: &[(String, u64)],
+) -> Result<LawDeclaration, ObservationQueryArtifactError> {
+    let premises = MechanismCompositionPremisesWire::from_spec(spec);
+    let premises_digest = crate::digest_hex(IdentityDomain::Program, &premises)
+        .map_err(|error| digest_error(&error))?;
+    let mut sorted = interventions.to_vec();
+    sorted.sort();
+    let intervention_digest = crate::digest_hex(IdentityDomain::Program, &sorted)
+        .map_err(|error| digest_error(&error))?;
+    let coordinate = |what: &str, value: &str| {
+        tagged_digest(TAG_COORDINATE, &[what.as_bytes(), value.as_bytes()])
+    };
+    Ok(LawDeclaration::new(
+        tagged_digest(TAG_BASE_LAW, &[premises_digest.as_bytes(), intervention_digest.as_bytes()]),
+        QuantityCoordinates {
+            population: coordinate("population", &spec.target.population),
+            regime: coordinate("regime", &spec.target.regime),
+            horizon: coordinate("horizon", "none"),
+            functional: coordinate("functional", "joint_law"),
+            units: coordinate("units", "model"),
+        },
+        coordinate("provider", "composed_linear_gaussian"),
+        ProviderSource::Native { mechanism_version: coordinate("mechanism", "compose.v1") },
+        tagged_digest(TAG_COORDINATE, &[b"intervention", intervention_digest.as_bytes()]),
+        Vec::new(),
+    ))
+}
+
+/// The refusal for a conditioning that failed.
+#[allow(clippy::too_many_lines, reason = "one arm per refusal")]
+fn aggregate_error(error: AggregateConditioningError) -> ObservationQueryArtifactError {
+    use antecedent_core::reason_details::observation_query as detail;
+    use antecedent_model::compose::gaussian_linear::{AdmissionRefusal, LinearConditioningError};
+    let invalid = antecedent_core::reason_code!("invalid_argument");
+    match error {
+        AggregateConditioningError::UnknownVariable(name) => refused(registry_refusal(
+            antecedent_core::reason_code!("unknown_variable"),
+            detail::UNKNOWN_VARIABLE,
+            name,
+            "name a variable of the composed model",
+        )),
+        AggregateConditioningError::RepeatedEvidence(name) => refused(registry_refusal(
+            invalid,
+            detail::REPEATED_SLOT,
+            name,
+            "state each variable and each aggregate at most once",
+        )),
+        AggregateConditioningError::InvalidAggregate { aggregate, reason } => {
+            refused(registry_refusal(
+                invalid,
+                detail::INVALID_DECLARATION,
+                format!("{aggregate}: {reason}"),
+                "declare the aggregate over named variables with finite non-zero weights",
+            ))
+        }
+        AggregateConditioningError::DrawsRequired => refused(registry_refusal(
+            invalid,
+            detail::INVALID_DECLARATION,
+            "sampling".to_owned(),
+            "state a draw count above zero and a seed for evidence that is applied to draws",
+        )),
+        AggregateConditioningError::NotDeclared { form, operation } => refused(registry_refusal(
+            antecedent_core::reason_code!("route_not_supported"),
+            detail::REQUEST_UNSUPPORTED,
+            format!("{form}: {operation}"),
+            "use a law form that declares the operation",
+        )),
+        AggregateConditioningError::Cancelled
+        | AggregateConditioningError::Conditioning(LinearConditioningError::Admission(
+            AdmissionRefusal::Cancelled,
+        )) => ObservationQueryArtifactError::Cancelled,
+        AggregateConditioningError::Conditioning(LinearConditioningError::ImpossibleEvidence {
+            ..
+        }) => refused(zero_probability_evidence_refusal()),
+        AggregateConditioningError::Conditioning(LinearConditioningError::NoAcceptedDraws {
+            ..
+        }) => refused(zero_probability_evidence_refusal()),
+        AggregateConditioningError::Conditioning(
+            LinearConditioningError::ZeroNoiseLikelihood { functional },
+        ) => refused(registry_refusal(
+            invalid,
+            detail::INVALID_DECLARATION,
+            functional,
+            "state a positive noise variance for a value applied to draws; exact values have probability zero there",
+        )),
+        AggregateConditioningError::Conditioning(LinearConditioningError::Admission(other)) => {
+            ObservationQueryArtifactError::Replay(other.to_string())
+        }
+        other => ObservationQueryArtifactError::Replay(other.to_string()),
+    }
+}
+
+fn conditional_law_wire(
+    operation: &str,
+    law: &ConditionalJointLaw,
+) -> Result<ObservationResultWire, ObservationQueryArtifactError> {
+    let to_bits = |values: &[f64]| values.iter().map(|v| v.to_bits()).collect::<Vec<u64>>();
+    let exact = law.exact().map(|exact| ExactConditioningWire {
+        rank: u32::try_from(exact.rank).unwrap_or(u32::MAX),
+        log_evidence_density_bits: exact.log_evidence_density.to_bits(),
+    });
+    let wire = match (law.law(), law.sampled()) {
+        (ResultLaw::Gaussian(gaussian), None) => ConditionalLawWire::Gaussian {
+            mean_bits: to_bits(gaussian.mean()),
+            covariance_bits: to_bits(gaussian.covariance()),
+        },
+        (ResultLaw::Draws(draws), Some(sampled)) => {
+            let weights = draws.weights().ok_or_else(|| {
+                ObservationQueryArtifactError::Malformed(
+                    "the conditioned draws carry no weights".into(),
+                )
+            })?;
+            let mut writer = CanonicalWriter::new(TAG_ALIGNMENT);
+            draws.alignment().encode(&mut writer);
+            let evidence = match sampled.evidence {
+                antecedent_model::compose::gaussian_linear::EvidenceEstimate::Probability {
+                    estimate,
+                    standard_error,
+                } => DrawEvidenceWire::Probability {
+                    estimate_bits: estimate.to_bits(),
+                    standard_error_bits: standard_error.to_bits(),
+                },
+                antecedent_model::compose::gaussian_linear::EvidenceEstimate::LogMarginalLikelihood {
+                    estimate,
+                } => DrawEvidenceWire::LogMarginalLikelihood { estimate_bits: estimate.to_bits() },
+                _ => {
+                    return Err(ObservationQueryArtifactError::Malformed(
+                        "an evidence estimate this format does not carry".into(),
+                    ));
+                }
+            };
+            ConditionalLawWire::Draws {
+                draws: u32::try_from(draws.len()).map_err(|_| {
+                    ObservationQueryArtifactError::LimitsExceeded("conditioning draws")
+                })?,
+                values_bits: to_bits(draws.values()),
+                weights_bits: to_bits(weights),
+                alignment_digest: SemanticDigest::from_bytes(writer.finish()).to_hex(),
+                effective_sample_size_bits: sampled.effective_sample_size.to_bits(),
+                evidence,
+                means_bits: to_bits(&sampled.means),
+                standard_errors_bits: to_bits(&sampled.standard_errors),
+            }
+        }
+        _ => {
+            return Err(ObservationQueryArtifactError::Malformed(
+                "the conditional law has a form this format does not carry".into(),
+            ));
+        }
+    };
+    Ok(ObservationResultWire::ConditionalLaw {
+        operation: operation.to_owned(),
+        variables: law.variables().to_vec(),
+        base_law_identity: law.base_identity().to_hex(),
+        law_identity: law.identity().to_hex(),
+        exact,
+        law: wire,
+    })
+}
+
+fn evaluate_aggregate(
+    spec: &ComposedModelSpec,
+    query: &ObservationQueryWire,
+    ctx: &ExecutionContext,
+) -> Result<ObservationResultWire, ObservationQueryArtifactError> {
+    let ObservationQueryWire::GaussianAggregateOutcome {
+        outcome,
+        interventions,
+        observed,
+        aggregates,
+        sampling,
+    } = query
+    else {
+        return Err(ObservationQueryArtifactError::Malformed(
+            "an aggregate evaluation was given another query".to_owned(),
+        ));
+    };
+    let model = ComposedLinearGaussian::compile(spec).map_err(composition_error)?;
+    let joint = model.law(&real_refs(interventions)).map_err(composition_error)?;
+    if !joint.variables().iter().any(|v| v == outcome) {
+        return Err(refused(registry_refusal(
+            antecedent_core::reason_code!("unknown_variable"),
+            antecedent_core::reason_details::observation_query::UNKNOWN_VARIABLE,
+            outcome.clone(),
+            "name a variable of the composed model",
+        )));
+    }
+    if let Some((name, _)) =
+        observed.iter().find(|(name, _)| interventions.iter().any(|(i, _)| i == name))
+    {
+        return Err(refused(mixed_conditioning_refusal(name)));
+    }
+    let declaration = base_law_declaration(spec, interventions)?;
+    let exact_values: Vec<(String, f64)> =
+        observed.iter().map(|(name, value)| (name.clone(), f64::from_bits(*value))).collect();
+    let constraints: Vec<_> = aggregates.iter().map(AggregateEvidenceWire::to_constraint).collect();
+    let sampling = sampling.map(|s| ConditioningDraws { draws: s.draws as usize, seed: s.seed });
+    let law = condition_joint_on_aggregates(
+        &joint,
+        &declaration,
+        &exact_values,
+        &constraints,
+        sampling,
+        ctx,
+    )
+    .map_err(aggregate_error)?;
+    conditional_law_wire(query.operation(), &law)
 }
 
 fn retained_from_wire(item: &RetainedMechanismWire) -> RetainedMechanism {
@@ -1211,7 +1490,9 @@ pub fn evaluate_observation_query(
 
 /// The format version and feature marker a query is carried under.
 const fn format_of(query: &ObservationQueryWire) -> (u32, &'static str) {
-    if query.is_dependent_measured() {
+    if query.is_aggregate() {
+        (OBSERVATION_QUERY_AGGREGATE_VERSION, OBSERVATION_QUERY_AGGREGATE_FEATURE)
+    } else if query.is_dependent_measured() {
         (OBSERVATION_QUERY_DEPENDENT_MEASURED_VERSION, OBSERVATION_QUERY_DEPENDENT_MEASURED_FEATURE)
     } else if query.is_joint_measured() {
         (OBSERVATION_QUERY_JOINT_MEASURED_VERSION, OBSERVATION_QUERY_JOINT_MEASURED_FEATURE)
@@ -1331,6 +1612,7 @@ impl ObservationQueryArtifactWire {
                 || version == OBSERVATION_QUERY_GENERAL_ARTIFACT_VERSION
                 || version == OBSERVATION_QUERY_JOINT_MEASURED_VERSION
                 || version == OBSERVATION_QUERY_DEPENDENT_MEASURED_VERSION
+                || version == OBSERVATION_QUERY_AGGREGATE_VERSION
             {
                 Ok(())
             } else {
@@ -1339,6 +1621,45 @@ impl ObservationQueryArtifactWire {
         })?;
         wire.check_format()?;
         Ok(wire)
+    }
+
+    /// As [`Self::decode`], admitting the bytes and the decoded form against the context first:
+    /// bytes over the context's artifact ceiling are refused before any is read, and every
+    /// stored count of a conditional law is checked against its declared shape before the
+    /// result is replayed or allocated from.
+    ///
+    /// # Errors
+    /// As [`Self::decode`]; `LimitsExceeded` when the context cannot hold the artifact;
+    /// `Cancelled` when it was cancelled first.
+    pub fn decode_in(
+        bytes: &[u8],
+        ctx: &ExecutionContext,
+    ) -> Result<Self, ObservationQueryArtifactError> {
+        if bytes.len() > crate::artifact_admission::artifact_byte_ceiling(ctx) {
+            return Err(ObservationQueryArtifactError::LimitsExceeded("artifact bytes"));
+        }
+        let _lease =
+            crate::artifact_admission::admit_artifact(ctx, bytes).map_err(|error| match error {
+                IoError::Admission(antecedent_core::execution::AdmissionError::Cancelled) => {
+                    ObservationQueryArtifactError::Cancelled
+                }
+                _ => ObservationQueryArtifactError::LimitsExceeded("artifact decode"),
+            })?;
+        let wire = Self::decode(bytes)?;
+        wire.check_stored_shapes()?;
+        Ok(wire)
+    }
+
+    /// A stored conditional law holds exactly the values its declared shape needs.
+    fn check_stored_shapes(&self) -> Result<(), ObservationQueryArtifactError> {
+        if let ObservationResultWire::ConditionalLaw { variables, law, .. } = &self.result
+            && !law.shape_is_consistent(variables.len())
+        {
+            return Err(ObservationQueryArtifactError::Malformed(
+                "the stored conditional law does not have the shape its variables declare".into(),
+            ));
+        }
+        Ok(())
     }
 
     /// As [`Self::decode`], admitting only the artifact the consumer retained.
@@ -1386,6 +1707,7 @@ impl ObservationQueryArtifactWire {
         ctx: &ExecutionContext,
     ) -> Result<ConsumedObservationQuery, ObservationQueryArtifactError> {
         self.check_format()?;
+        self.check_stored_shapes()?;
         if let Some(p) = &self.premises {
             check_premises_bounds(p)?;
         }

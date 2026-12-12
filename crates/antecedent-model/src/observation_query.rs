@@ -1304,3 +1304,522 @@ pub fn observations_required_conjugate(
         bayes_factor_per_observation: None,
     })
 }
+
+// ------------------------------------------- aggregate and interval evidence on a joint law
+
+use std::collections::BTreeMap;
+
+use antecedent_core::{CanonicalWriter, CausalRng, SemanticDigest, mix64};
+use antecedent_stats::result_law::{
+    AlignmentKey, DrawsLaw, GaussianLaw, LawDeclaration, NormalityBasis, ResultLaw, ResultLawError,
+};
+
+use crate::aggregate::{AggregateOperator, RowKind, RowSpec};
+use crate::compose::JointGaussian;
+use crate::compose::gaussian_linear::{
+    AdmissionRefusal, EvidenceEstimate, LinearConditioningError, WeightedDraws,
+    condition_draws_on_intervals, condition_draws_on_values, condition_gaussian_linear,
+};
+
+const TAG_VALUE_LINEAGE: &str = "antecedent.model.observation_query.aggregate_values.v1";
+const TAG_INTERVAL_LINEAGE: &str = "antecedent.model.observation_query.aggregate_intervals.v1";
+const TAG_DRAW_RUN: &str = "antecedent.model.observation_query.conditioning_draws.v1";
+const TAG_DRAW_LAYOUT: &str = "antecedent.model.observation_query.conditioning_layout.v1";
+
+/// A linear aggregate of named variables: `sum_j weight_j * variable_j`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AggregateRow {
+    /// The name of the aggregate, unique among the evidence of one query.
+    pub name: String,
+    /// The `(variable, weight)` terms.
+    pub terms: Vec<(String, f64)>,
+}
+
+/// Evidence on one aggregate of a continuous joint law.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum AggregateConstraint {
+    /// The aggregate was recorded at `value`; `noise_variance` is the variance of the recording
+    /// error, `None` for an exact recording.
+    Value {
+        /// The aggregate.
+        row: AggregateRow,
+        /// The recorded value.
+        value: f64,
+        /// The variance of the recording error.
+        noise_variance: Option<f64>,
+    },
+    /// The aggregate lies in `[lower, upper]`; a bound may be infinite.
+    Interval {
+        /// The aggregate.
+        row: AggregateRow,
+        /// The lower bound.
+        lower: f64,
+        /// The upper bound.
+        upper: f64,
+    },
+}
+
+/// The draws a sampled conditional law is made from. Neither the count nor the seed enters the
+/// identity of the law they produce, only the identity of the draw set.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ConditioningDraws {
+    /// Number of draws taken from the law before the evidence is applied.
+    pub draws: usize,
+    /// Seed of the draw stream.
+    pub seed: u64,
+}
+
+/// Why a joint law could not be conditioned on aggregate evidence.
+#[derive(Clone, Debug, PartialEq, thiserror::Error)]
+#[non_exhaustive]
+pub enum AggregateConditioningError {
+    /// An aggregate names a variable the law does not have.
+    #[error("unknown variable `{0}`")]
+    UnknownVariable(String),
+    /// Two pieces of evidence share a name.
+    #[error("evidence `{0}` is declared more than once")]
+    RepeatedEvidence(String),
+    /// An aggregate is empty, repeats a variable or does not fit the law.
+    #[error("aggregate `{aggregate}`: {reason}")]
+    InvalidAggregate {
+        /// The aggregate.
+        aggregate: String,
+        /// What is wrong with it.
+        reason: String,
+    },
+    /// Evidence that is applied to draws was stated without a draw count and a seed.
+    #[error("this evidence is applied to draws: state a draw count above zero and a seed")]
+    DrawsRequired,
+    /// The law's form does not declare the operation the evidence needs. Nothing is
+    /// approximated in its place.
+    #[error("a {form} law does not declare {operation}")]
+    NotDeclared {
+        /// The form of the law.
+        form: &'static str,
+        /// The operation that was needed.
+        operation: &'static str,
+    },
+    /// A refusal of the conditioning kernels.
+    #[error(transparent)]
+    Conditioning(#[from] LinearConditioningError),
+    /// A refusal of the law types.
+    #[error(transparent)]
+    Law(#[from] ResultLawError),
+    /// The aggregate operator refused its declaration.
+    #[error("aggregate operator: {0}")]
+    Operator(String),
+    /// Cancellation was observed at a work boundary.
+    #[error("observation query cancelled")]
+    Cancelled,
+}
+
+/// What the exact step of a conditional law reports.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ExactConditioning {
+    /// Rank of the evidence covariance: the number of independent functionals the values held.
+    pub rank: usize,
+    /// Log density of the evidence on the range of its covariance.
+    pub log_evidence_density: f64,
+}
+
+/// What the sampled step of a conditional law reports. Every number is an estimate from draws.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SampledConditioning {
+    /// The Kish effective sample size of the weighted draws.
+    pub effective_sample_size: f64,
+    /// What the last evidence weight estimates, with its error.
+    pub evidence: EvidenceEstimate,
+    /// Weighted mean of every variable, in the law's variable order.
+    pub means: Vec<f64>,
+    /// Self-normalised Monte Carlo standard error of every mean.
+    pub standard_errors: Vec<f64>,
+}
+
+/// The conditional joint law of every variable, with its own identity.
+///
+/// A Gaussian law conditioned on exact or noisy aggregate values is again a Gaussian law on the
+/// base law's normality basis. A law conditioned on an interval, or a sampled law conditioned on
+/// anything, is the draws carrying importance weights; every statement taken from it is an
+/// empirical statement with its Monte Carlo error, and it declares no CDF, quantile or density.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ConditionalJointLaw {
+    variables: Vec<String>,
+    law: ResultLaw,
+    declaration: LawDeclaration,
+    identity: SemanticDigest,
+    base_identity: SemanticDigest,
+    exact: Option<ExactConditioning>,
+    sampled: Option<SampledConditioning>,
+}
+
+impl ConditionalJointLaw {
+    /// The variables, in the law's coordinate order.
+    #[must_use]
+    pub fn variables(&self) -> &[String] {
+        &self.variables
+    }
+
+    /// The conditional law.
+    #[must_use]
+    pub const fn law(&self) -> &ResultLaw {
+        &self.law
+    }
+
+    /// The conditional law, consumed.
+    #[must_use]
+    pub fn into_law(self) -> ResultLaw {
+        self.law
+    }
+
+    /// The declaration the identity is read from.
+    #[must_use]
+    pub const fn declaration(&self) -> &LawDeclaration {
+        &self.declaration
+    }
+
+    /// The identity of the conditional law: derived from the base law's identity and the
+    /// evidence (the operator, the values or bounds and the noise), never from a draw count or a
+    /// seed.
+    #[must_use]
+    pub const fn identity(&self) -> SemanticDigest {
+        self.identity
+    }
+
+    /// The identity of the law that was conditioned.
+    #[must_use]
+    pub const fn base_identity(&self) -> SemanticDigest {
+        self.base_identity
+    }
+
+    /// The exact step, when the evidence held values a Gaussian law was conditioned on.
+    #[must_use]
+    pub const fn exact(&self) -> Option<&ExactConditioning> {
+        self.exact.as_ref()
+    }
+
+    /// The sampled step, when the law is a weighted draw set.
+    #[must_use]
+    pub const fn sampled(&self) -> Option<&SampledConditioning> {
+        self.sampled.as_ref()
+    }
+}
+
+/// One resolved row of evidence: its name and its `(coordinate, weight)` terms.
+struct EvidenceRow {
+    name: String,
+    terms: Vec<(usize, f64)>,
+}
+
+fn operator_error(error: &crate::error::ModelError) -> AggregateConditioningError {
+    AggregateConditioningError::Operator(error.to_string())
+}
+
+fn resolve_row(
+    row: &AggregateRow,
+    index: &BTreeMap<&str, usize>,
+) -> Result<EvidenceRow, AggregateConditioningError> {
+    if row.terms.is_empty() {
+        return Err(AggregateConditioningError::InvalidAggregate {
+            aggregate: row.name.clone(),
+            reason: "an aggregate combines at least one variable".into(),
+        });
+    }
+    let mut terms = Vec::with_capacity(row.terms.len());
+    for (variable, weight) in &row.terms {
+        let Some(&column) = index.get(variable.as_str()) else {
+            return Err(AggregateConditioningError::UnknownVariable(variable.clone()));
+        };
+        if terms.iter().any(|&(c, _)| c == column) {
+            return Err(AggregateConditioningError::InvalidAggregate {
+                aggregate: row.name.clone(),
+                reason: format!("variable `{variable}` appears twice"),
+            });
+        }
+        terms.push((column, *weight));
+    }
+    Ok(EvidenceRow { name: row.name.clone(), terms })
+}
+
+/// The operator whose rows are `rows`, in the order given. A row of weights all exactly one is a
+/// sum, one of weights all `1 / len` a mean, any other a weighted row.
+fn operator_of(
+    rows: &[&EvidenceRow],
+    coordinates: usize,
+) -> Result<AggregateOperator, AggregateConditioningError> {
+    let specs: Vec<RowSpec> = rows
+        .iter()
+        .map(|row| {
+            let mean_weight = 1.0 / row.terms.len() as f64;
+            let kind = if row.terms.iter().all(|&(_, w)| w.to_bits() == 1.0_f64.to_bits()) {
+                RowKind::Flow
+            } else if row.terms.iter().all(|&(_, w)| w.to_bits() == mean_weight.to_bits()) {
+                RowKind::Mean
+            } else {
+                RowKind::Weighted
+            };
+            RowSpec::new(row.name.clone(), kind, row.terms.clone())
+        })
+        .collect();
+    AggregateOperator::from_rows(coordinates, specs).map_err(|error| operator_error(&error))
+}
+
+fn cancelled_or(error: LinearConditioningError) -> AggregateConditioningError {
+    if matches!(error, LinearConditioningError::Admission(AdmissionRefusal::Cancelled)) {
+        AggregateConditioningError::Cancelled
+    } else {
+        AggregateConditioningError::Conditioning(error)
+    }
+}
+
+fn law_failure(error: ResultLawError) -> AggregateConditioningError {
+    if matches!(error, ResultLawError::Cancelled) {
+        AggregateConditioningError::Cancelled
+    } else {
+        AggregateConditioningError::Law(error)
+    }
+}
+
+/// Condition the joint law `base` of `variables` on single-variable values, aggregate values and
+/// intervals.
+///
+/// * A Gaussian law conditioned on values (`exact_values` are exact recordings of single
+///   variables, an aggregate value may carry noise) is exact: the result is a Gaussian law on the
+///   base law's normality basis, with the identity the conditioning kernel derives from the base
+///   identity and the evidence.
+/// * Interval evidence, or a draw set as the base, is applied to draws by importance weights. A
+///   Gaussian base needs `sampling` (the draws are taken from the exact conditional of the
+///   values, when there are any). The result is the draws carrying the weights, under the
+///   alignment key the kernel derives, with the weighted mean and Monte Carlo standard error of
+///   every variable. Its identity is derived from the base identity and the evidence and does not
+///   read the draw count or the seed.
+/// * Exact values on a draw set have probability zero and are refused; so is any base form that
+///   declares neither linear conditioning nor sampling. Nothing is approximated.
+///
+/// The rows are applied in the order of their names, so the order the evidence was listed in
+/// changes neither the result nor the identity.
+///
+/// # Errors
+/// An unknown variable, a repeated name, an invalid aggregate, interval evidence without draws,
+/// a base form that does not declare the operation, any refusal of the conditioning kernels
+/// (impossible evidence, no draw satisfying the evidence, inadmissible work or memory), or
+/// cancellation.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one pass: resolve the evidence, condition exactly, then weight the draws, deriving the identity at each step"
+)]
+pub fn condition_law_on_aggregates(
+    base: &ResultLaw,
+    declaration: &LawDeclaration,
+    variables: &[String],
+    exact_values: &[(String, f64)],
+    aggregates: &[AggregateConstraint],
+    sampling: Option<ConditioningDraws>,
+    ctx: &ExecutionContext,
+) -> Result<ConditionalJointLaw, AggregateConditioningError> {
+    if ctx.cancellation.is_cancelled() {
+        return Err(AggregateConditioningError::Cancelled);
+    }
+    let n = variables.len();
+    if base.dimension() != n {
+        return Err(AggregateConditioningError::InvalidAggregate {
+            aggregate: String::new(),
+            reason: format!("the law has {} coordinates for {n} variables", base.dimension()),
+        });
+    }
+    let index: BTreeMap<&str, usize> =
+        variables.iter().enumerate().map(|(i, v)| (v.as_str(), i)).collect();
+
+    // Value rows (single-variable exact values, then aggregate values) and interval rows.
+    let mut names = BTreeSet::new();
+    let mut value_rows: Vec<(EvidenceRow, f64, Option<f64>)> = Vec::new();
+    let mut interval_rows: Vec<(EvidenceRow, f64, f64)> = Vec::new();
+    for (variable, value) in exact_values {
+        let row = resolve_row(
+            &AggregateRow { name: variable.clone(), terms: vec![(variable.clone(), 1.0)] },
+            &index,
+        )?;
+        if !names.insert(row.name.clone()) {
+            return Err(AggregateConditioningError::RepeatedEvidence(row.name));
+        }
+        value_rows.push((row, *value, None));
+    }
+    for constraint in aggregates {
+        match constraint {
+            AggregateConstraint::Value { row, value, noise_variance } => {
+                let resolved = resolve_row(row, &index)?;
+                if !names.insert(resolved.name.clone()) {
+                    return Err(AggregateConditioningError::RepeatedEvidence(resolved.name));
+                }
+                value_rows.push((resolved, *value, *noise_variance));
+            }
+            AggregateConstraint::Interval { row, lower, upper } => {
+                let resolved = resolve_row(row, &index)?;
+                if !names.insert(resolved.name.clone()) {
+                    return Err(AggregateConditioningError::RepeatedEvidence(resolved.name));
+                }
+                interval_rows.push((resolved, *lower, *upper));
+            }
+        }
+    }
+    value_rows.sort_by(|a, b| a.0.name.cmp(&b.0.name));
+    interval_rows.sort_by(|a, b| a.0.name.cmp(&b.0.name));
+    let value_operands: Vec<&EvidenceRow> = value_rows.iter().map(|(row, _, _)| row).collect();
+    let interval_operands: Vec<&EvidenceRow> =
+        interval_rows.iter().map(|(row, _, _)| row).collect();
+    let values: Vec<f64> = value_rows.iter().map(|(_, value, _)| *value).collect();
+    let noise: Vec<f64> = value_rows.iter().map(|(_, _, noise)| noise.unwrap_or(0.0)).collect();
+    let any_noise = value_rows.iter().any(|(_, _, noise)| noise.is_some());
+
+    let base_identity = base.law_identity(declaration);
+    let mut law = base.clone();
+    let mut declaration = declaration.clone();
+    let mut identity = base_identity;
+    let mut exact = None;
+    let mut exact_done = value_rows.is_empty();
+
+    // Exact conditioning of a Gaussian law on the values.
+    if !value_rows.is_empty() && matches!(law, ResultLaw::Gaussian(_)) {
+        let operator = operator_of(&value_operands, n)?;
+        let conditioned = condition_gaussian_linear(
+            &law,
+            &declaration,
+            &operator,
+            &values,
+            any_noise.then_some(noise.as_slice()),
+            ctx,
+        )
+        .map_err(cancelled_or)?;
+        exact = Some(ExactConditioning {
+            rank: conditioned.rank(),
+            log_evidence_density: conditioned.log_evidence_density(),
+        });
+        declaration = conditioned.declaration().clone();
+        law = conditioned.into_law();
+        identity = law.law_identity(&declaration);
+        exact_done = true;
+    }
+
+    if interval_rows.is_empty() && exact_done {
+        return Ok(ConditionalJointLaw {
+            variables: variables.to_vec(),
+            law,
+            declaration,
+            identity,
+            base_identity,
+            exact,
+            sampled: None,
+        });
+    }
+
+    // Everything else is applied to draws.
+    let mut draws: DrawsLaw = match &law {
+        ResultLaw::Gaussian(gaussian) => {
+            let Some(sampling) = sampling.filter(|s| s.draws > 0) else {
+                return Err(AggregateConditioningError::DrawsRequired);
+            };
+            let mut rng = CausalRng::from_seed(mix64(sampling.seed));
+            let mut run = CanonicalWriter::new(TAG_DRAW_RUN);
+            run.bytes(identity.as_bytes())
+                .word(sampling.seed)
+                .word(u64::try_from(sampling.draws).unwrap_or(u64::MAX));
+            let layout = CanonicalWriter::new(TAG_DRAW_LAYOUT).finish();
+            gaussian.sample(sampling.draws, &mut rng, ctx).map_err(law_failure)?.with_alignment(
+                AlignmentKey::DrawIndex {
+                    run: SemanticDigest::from_bytes(run.finish()),
+                    chain_layout: SemanticDigest::from_bytes(layout),
+                },
+            )
+        }
+        ResultLaw::Draws(stored) => stored.clone(),
+        other => {
+            return Err(AggregateConditioningError::NotDeclared {
+                form: other.form().name(),
+                operation: "conditioning on a linear functional",
+            });
+        }
+    };
+    let targets = AggregateOperator::empty(n)
+        .and_then(|empty| empty.with_identity(variables))
+        .map_err(|error| operator_error(&error))?;
+    let mut last: Option<WeightedDraws> = None;
+    let mut chain_identity = identity;
+    let mut chain_declaration = declaration;
+
+    if !interval_rows.is_empty() {
+        let operator = operator_of(&interval_operands, n)?;
+        let bounds: Vec<(f64, f64)> =
+            interval_rows.iter().map(|(_, lower, upper)| (*lower, *upper)).collect();
+        let flat: Vec<f64> = bounds.iter().flat_map(|&(lower, upper)| [lower, upper]).collect();
+        let weighted = condition_draws_on_intervals(&draws, &operator, &bounds, &targets, ctx)
+            .map_err(cancelled_or)?;
+        let mut lineage = CanonicalWriter::new(TAG_INTERVAL_LINEAGE);
+        lineage.bytes(operator.identity().as_bytes()).reals(&flat);
+        chain_declaration = chain_declaration
+            .derived(&chain_identity, &SemanticDigest::from_bytes(lineage.finish()));
+        draws = weighted.law().clone();
+        chain_identity = draws.law_identity(&chain_declaration);
+        last = Some(weighted);
+    }
+    if !exact_done {
+        let operator = operator_of(&value_operands, n)?;
+        let weighted = condition_draws_on_values(&draws, &operator, &values, &noise, &targets, ctx)
+            .map_err(cancelled_or)?;
+        let mut lineage = CanonicalWriter::new(TAG_VALUE_LINEAGE);
+        lineage.bytes(operator.identity().as_bytes()).reals(&values).reals(&noise);
+        chain_declaration = chain_declaration
+            .derived(&chain_identity, &SemanticDigest::from_bytes(lineage.finish()));
+        draws = weighted.law().clone();
+        chain_identity = draws.law_identity(&chain_declaration);
+        last = Some(weighted);
+    }
+    let Some(weighted) = last else {
+        return Err(AggregateConditioningError::DrawsRequired);
+    };
+    let sampled = SampledConditioning {
+        effective_sample_size: weighted.effective_sample_size(),
+        evidence: weighted.evidence(),
+        means: weighted.means().to_vec(),
+        standard_errors: weighted.standard_errors().to_vec(),
+    };
+    Ok(ConditionalJointLaw {
+        variables: variables.to_vec(),
+        law: ResultLaw::Draws(draws),
+        declaration: chain_declaration,
+        identity: chain_identity,
+        base_identity,
+        exact,
+        sampled: Some(sampled),
+    })
+}
+
+/// Condition the joint Gaussian law of a composed linear-Gaussian model (possibly under
+/// `do(...)`) on aggregate evidence; see [`condition_law_on_aggregates`]. The law keeps the
+/// declared-model normality basis.
+///
+/// # Errors
+/// As [`condition_law_on_aggregates`]; a covariance the Gaussian law refuses.
+pub fn condition_joint_on_aggregates(
+    joint: &JointGaussian,
+    declaration: &LawDeclaration,
+    exact_values: &[(String, f64)],
+    aggregates: &[AggregateConstraint],
+    sampling: Option<ConditioningDraws>,
+    ctx: &ExecutionContext,
+) -> Result<ConditionalJointLaw, AggregateConditioningError> {
+    let gaussian = GaussianLaw::new(
+        joint.mean().to_vec(),
+        joint.covariance_matrix(),
+        NormalityBasis::DeclaredModelLaw,
+    )
+    .map_err(law_failure)?;
+    condition_law_on_aggregates(
+        &ResultLaw::Gaussian(gaussian),
+        declaration,
+        joint.variables(),
+        exact_values,
+        aggregates,
+        sampling,
+        ctx,
+    )
+}

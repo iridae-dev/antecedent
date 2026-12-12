@@ -425,7 +425,7 @@ impl ObservationClaim {
         ctx: &ExecutionContext,
     ) -> Result<Self, ObservationQueryRefusal> {
         check_cancelled(ctx)?;
-        let wire = ObservationQueryArtifactWire::decode(bytes).map_err(artifact_refusal)?;
+        let wire = ObservationQueryArtifactWire::decode_in(bytes, ctx).map_err(artifact_refusal)?;
         wire.consume(expected_identity, ctx).map_err(artifact_refusal)?;
         Ok(Self { wire })
     }
@@ -499,6 +499,19 @@ impl ObservationClaim {
     /// of a Gaussian claim; the log density is `None` when nothing was observed.
     #[must_use]
     pub fn gaussian_conditional(&self) -> Option<(f64, f64, Option<f64>)> {
+        if let ObservationResultWire::ConditionalLaw { exact, .. } = &self.wire.result {
+            let ObservationQueryWire::GaussianAggregateOutcome { outcome, .. } = &self.wire.query
+            else {
+                return None;
+            };
+            let law = self.conditional_law()?;
+            let (mean, variance) = law.outcome_moments(outcome)?;
+            return Some((
+                mean,
+                variance,
+                exact.map(|exact| f64::from_bits(exact.log_evidence_density_bits)),
+            ));
+        }
         match &self.wire.result {
             ObservationResultWire::GaussianConditional {
                 mean_bits,
@@ -829,6 +842,296 @@ impl CompiledProgramHandle for DeclaredObservationProgram<'_> {
     }
 }
 
+// ------------------------------------------------ aggregate and interval evidence
+
+pub use antecedent_contract::observation_query::{AggregateEvidence, ContinuousAggregate};
+use antecedent_contract::observation_query::{
+    ContinuousEvidenceRequest, check_continuous_evidence,
+};
+use antecedent_io::observation_query_artifact::{
+    AggregateEvidenceWire, AggregateRowWire, ConditionalLawWire, ConditioningDrawsWire,
+};
+use antecedent_stats::result_law::{
+    AlignmentKey, DrawsLaw, EmpiricalMean, EmpiricalSettings, GaussianLaw, LinearFunctional,
+    NormalityBasis, ResultLaw, ResultLawError,
+};
+
+/// The draws evidence is applied to when it is not an exact value on a Gaussian law: interval
+/// evidence needs them. The count and the seed fix the draw set; neither enters the identity of
+/// the conditional law.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct AggregateSampling {
+    /// Number of draws taken from the law before the evidence is applied.
+    pub draws: u32,
+    /// Seed of the draw stream.
+    pub seed: u64,
+}
+
+/// A request for the conditional joint law of a linear-Gaussian composition, given recorded
+/// values, aggregate values (with optional observation noise) and intervals on variables or
+/// aggregates, optionally under `do(...)`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AggregateObservationRequest {
+    /// The outcome variable whose mean and variance the claim also answers.
+    pub outcome: String,
+    /// `(variable, value)` set by intervention.
+    pub interventions: Vec<(String, f64)>,
+    /// `(variable, value)` recorded exactly.
+    pub observed: Vec<(String, f64)>,
+    /// Evidence on linear aggregates of the variables.
+    pub aggregates: Vec<AggregateEvidence>,
+    /// The draws interval evidence is applied to; required exactly when there is any.
+    pub sampling: Option<AggregateSampling>,
+}
+
+/// The conditional law of a claim, with its own identity.
+///
+/// Exact aggregate values give a Gaussian law on the declared-model basis. Interval evidence
+/// gives weighted draws: every statement taken from them is an empirical statement with its
+/// Monte Carlo bound, and the law declares no CDF, quantile or density.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ConditionalLaw {
+    identity: String,
+    base_identity: String,
+    variables: Vec<String>,
+    law: ResultLaw,
+}
+
+impl ConditionalLaw {
+    /// The identity of the conditional law (lowercase hex): derived from the base law's identity
+    /// and the evidence, not from the draw count or the seed.
+    #[must_use]
+    pub fn identity(&self) -> &str {
+        &self.identity
+    }
+
+    /// The identity of the law that was conditioned.
+    #[must_use]
+    pub fn base_identity(&self) -> &str {
+        &self.base_identity
+    }
+
+    /// The variables, in the order of the law's coordinates.
+    #[must_use]
+    pub fn variables(&self) -> &[String] {
+        &self.variables
+    }
+
+    /// The law.
+    #[must_use]
+    pub const fn law(&self) -> &ResultLaw {
+        &self.law
+    }
+
+    fn index_of(&self, variable: &str) -> Result<usize, ResultLawError> {
+        self.variables
+            .iter()
+            .position(|name| name == variable)
+            .ok_or(ResultLawError::Shape { reason: "the law has no such variable" })
+    }
+
+    /// `P(variable <= t)` of a Gaussian conditional law; a draw-set law declares no CDF and
+    /// refuses.
+    ///
+    /// # Errors
+    /// An unknown variable, or `UndeclaredOperation` for a draw set.
+    pub fn cdf(&self, variable: &str, t: f64) -> Result<f64, ResultLawError> {
+        let index = self.index_of(variable)?;
+        self.law.cdf(&LinearFunctional::coordinate(self.variables.len(), index)?, t)
+    }
+
+    /// The empirical mean of `variable` with its Monte Carlo standard error, for a draw-set law.
+    ///
+    /// # Errors
+    /// An unknown variable, a law that is not a draw set (its mean is declared, read from
+    /// [`Self::law`]), or too few effective draws.
+    pub fn empirical_mean(
+        &self,
+        variable: &str,
+        confidence: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<EmpiricalMean, ResultLawError> {
+        let index = self.index_of(variable)?;
+        let ResultLaw::Draws(draws) = &self.law else {
+            return Err(ResultLawError::Shape {
+                reason: "the law is declared Gaussian: read its mean directly",
+            });
+        };
+        draws.mean_statement(
+            &LinearFunctional::coordinate(self.variables.len(), index)?,
+            &EmpiricalSettings::new(confidence)?,
+            ctx,
+        )
+    }
+
+    /// The mean and variance of one variable: declared for a Gaussian law, the weighted draws'
+    /// estimates for a draw set.
+    fn outcome_moments(&self, variable: &str) -> Option<(f64, f64)> {
+        let index = self.index_of(variable).ok()?;
+        let n = self.variables.len();
+        match &self.law {
+            ResultLaw::Gaussian(gaussian) => {
+                Some((gaussian.mean()[index], gaussian.covariance()[index * n + index]))
+            }
+            ResultLaw::Draws(draws) => {
+                let values = draws.values();
+                let rows = draws.len();
+                let weight = |row: usize| draws.weights().map_or(1.0 / rows as f64, |w| w[row]);
+                let mean: f64 = (0..rows).map(|row| weight(row) * values[row * n + index]).sum();
+                let variance: f64 = (0..rows)
+                    .map(|row| weight(row) * (values[row * n + index] - mean).powi(2))
+                    .sum();
+                Some((mean, variance))
+            }
+            _ => None,
+        }
+    }
+}
+
+fn from_bits(bits: &[u64]) -> Vec<f64> {
+    bits.iter().map(|b| f64::from_bits(*b)).collect()
+}
+
+impl ObservationClaim {
+    /// The conditional joint law of a claim made through
+    /// [`PreparedMechanismComposition::observe_aggregates`], rebuilt from the stored result;
+    /// `None` for any other claim.
+    #[must_use]
+    pub fn conditional_law(&self) -> Option<ConditionalLaw> {
+        let ObservationResultWire::ConditionalLaw {
+            variables,
+            base_law_identity,
+            law_identity,
+            law,
+            ..
+        } = &self.wire.result
+        else {
+            return None;
+        };
+        let rebuilt = match law {
+            ConditionalLawWire::Gaussian { mean_bits, covariance_bits } => ResultLaw::Gaussian(
+                GaussianLaw::new(
+                    from_bits(mean_bits),
+                    &from_bits(covariance_bits),
+                    NormalityBasis::DeclaredModelLaw,
+                )
+                .ok()?,
+            ),
+            ConditionalLawWire::Draws { values_bits, weights_bits, alignment_digest, .. } => {
+                ResultLaw::Draws(
+                    DrawsLaw::new(
+                        from_bits(values_bits),
+                        variables.len(),
+                        Some(from_bits(weights_bits)),
+                        // The draws are rows of one joint law only under the stored key; the digest
+                        // of that key is carried as a declared block so no other set pairs with it.
+                        AlignmentKey::DeclaredBlock(SemanticDigest::from_bytes(
+                            antecedent_core::digest_from_hex(alignment_digest)?,
+                        )),
+                    )
+                    .ok()?,
+                )
+            }
+        };
+        Some(ConditionalLaw {
+            identity: law_identity.clone(),
+            base_identity: base_law_identity.clone(),
+            variables: variables.clone(),
+            law: rebuilt,
+        })
+    }
+}
+
+fn aggregate_row_wire(aggregate: &ContinuousAggregate) -> AggregateRowWire {
+    AggregateRowWire {
+        name: aggregate.name.clone(),
+        terms: aggregate.terms.iter().map(|(v, w)| (v.clone(), w.to_bits())).collect(),
+    }
+}
+
+impl PreparedMechanismComposition {
+    /// The conditional joint law of this linear-Gaussian composition given recorded values,
+    /// aggregate values (optionally noisy) and intervals, under `do(interventions)` when there
+    /// are any.
+    ///
+    /// Aggregate values on the Gaussian law are exact: the claim's law is Gaussian on the
+    /// declared-model basis. Interval evidence is applied to draws: the claim's law is the
+    /// weighted draw set, and every statement from it is an empirical statement with its Monte
+    /// Carlo bound. The law carries an identity derived from the base law and the evidence.
+    ///
+    /// # Errors
+    /// A finite composition; any refusal of the evidence check (blank, duplicate, unknown or
+    /// inconsistent evidence, an empty interval); interval evidence without draws; evidence of
+    /// probability zero or no draw satisfying it; inadmissible work or memory; cancellation.
+    pub fn observe_aggregates(
+        &self,
+        request: &AggregateObservationRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<ObservationClaim, ObservationQueryRefusal> {
+        check_cancelled(ctx)?;
+        if !matches!(self.family(), MechanismFamily::LinearGaussian) {
+            return Err(ObservationQueryRefusal::of(
+                antecedent_core::reason_code!("route_not_supported"),
+                "observe",
+                antecedent_core::reason_details::observation_query::REQUEST_UNSUPPORTED,
+                "aggregate evidence on a finite composition",
+            ));
+        }
+        check_continuous_evidence(&ContinuousEvidenceRequest {
+            assignments: ContinuousSlotsRequest {
+                operation: if request.interventions.is_empty() {
+                    ObservationOperation::Conditioning
+                } else {
+                    ObservationOperation::Intervention
+                },
+                outcome_id: &request.outcome,
+                observed: &request.observed,
+                interventions: &request.interventions,
+            },
+            aggregates: &request.aggregates,
+            variables: None,
+        })
+        .map_err(ObservationQueryRefusal::one)?;
+        let mut aggregates = Vec::with_capacity(request.aggregates.len());
+        for evidence in &request.aggregates {
+            aggregates.push(match evidence {
+                AggregateEvidence::Value { aggregate, value, noise_variance } => {
+                    AggregateEvidenceWire::Value {
+                        row: aggregate_row_wire(aggregate),
+                        value_bits: value.to_bits(),
+                        noise_variance_bits: noise_variance.map(f64::to_bits),
+                    }
+                }
+                AggregateEvidence::Interval { aggregate, lower, upper } => {
+                    AggregateEvidenceWire::Interval {
+                        row: aggregate_row_wire(aggregate),
+                        lower_bits: lower.to_bits(),
+                        upper_bits: upper.to_bits(),
+                    }
+                }
+                other => {
+                    return Err(ObservationQueryRefusal::of(
+                        antecedent_core::reason_code!("route_not_supported"),
+                        "observe",
+                        antecedent_core::reason_details::observation_query::REQUEST_UNSUPPORTED,
+                        other.aggregate().name.clone(),
+                    ));
+                }
+            });
+        }
+        let query = ObservationQueryWire::GaussianAggregateOutcome {
+            outcome: request.outcome.clone(),
+            interventions: real_bits(&request.interventions),
+            observed: real_bits(&request.observed),
+            aggregates,
+            sampling: request
+                .sampling
+                .map(|s| ConditioningDrawsWire { draws: s.draws, seed: s.seed }),
+        };
+        seal_compiled(Some(self.spec()), query, InferenceBasis::DeclaredModel, ctx)
+    }
+}
+
 fn seal_compiled(
     spec: Option<&antecedent_model::compose::ComposedModelSpec>,
     query: ObservationQueryWire,
@@ -855,6 +1158,14 @@ fn seal_compiled(
             FunctionalKind::ConditionalObservation,
             "composed_model",
             Reading::Posterior,
+        ),
+        (Some(_), Query::GaussianAggregateOutcome { sampling, .. }) => (
+            ProgramCell::DeclaredObservation,
+            "observation.aggregate_query.v1",
+            FunctionalKind::ConditionalObservation,
+            "composed_model",
+            // Evidence applied to draws is a Monte Carlo reading; exact values are exact.
+            if sampling.is_some() { Reading::MonteCarlo } else { Reading::Exact },
         ),
         (
             Some(_),
@@ -1836,7 +2147,7 @@ pub fn consume_observation_query_artifact(
     ctx: &ExecutionContext,
 ) -> Result<ConsumedObservationClaim, ObservationQueryRefusal> {
     check_cancelled(ctx)?;
-    let wire = ObservationQueryArtifactWire::decode(bytes).map_err(artifact_refusal)?;
+    let wire = ObservationQueryArtifactWire::decode_in(bytes, ctx).map_err(artifact_refusal)?;
     let consumed = wire.consume(expected_identity, ctx).map_err(artifact_refusal)?;
     Ok(ConsumedObservationClaim {
         identity: consumed.identity,

@@ -464,6 +464,261 @@ pub fn check_continuous_assignments(
     Ok(())
 }
 
+// ------------------------------------------------------- aggregate and interval evidence
+
+/// A named linear functional of named variables: `sum_j weight_j * variable_j`. A sum, a mean
+/// and an end-of-window value over declared periods are all of this one form; the periods are
+/// the variables the caller names, in the order it names them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ContinuousAggregate {
+    /// The name of the aggregate, unique among the evidence of one request.
+    pub name: String,
+    /// The `(variable, weight)` terms. A variable appears once; a weight is finite and not zero.
+    pub terms: Vec<(String, f64)>,
+}
+
+impl ContinuousAggregate {
+    /// The sum of `variables` under `name`.
+    #[must_use]
+    pub fn sum<S: AsRef<str>>(name: impl Into<String>, variables: &[S]) -> Self {
+        Self {
+            name: name.into(),
+            terms: variables.iter().map(|v| (v.as_ref().to_owned(), 1.0)).collect(),
+        }
+    }
+
+    /// The mean of `variables` under `name`: every weight is `1 / variables.len()`.
+    #[must_use]
+    pub fn mean<S: AsRef<str>>(name: impl Into<String>, variables: &[S]) -> Self {
+        let weight = 1.0 / variables.len().max(1) as f64;
+        Self {
+            name: name.into(),
+            terms: variables.iter().map(|v| (v.as_ref().to_owned(), weight)).collect(),
+        }
+    }
+
+    /// A weighted combination of variables under `name`.
+    #[must_use]
+    pub fn weighted(name: impl Into<String>, terms: Vec<(String, f64)>) -> Self {
+        Self { name: name.into(), terms }
+    }
+
+    /// The single variable `variable`, named by it: an interval on one variable is an interval
+    /// on this aggregate.
+    #[must_use]
+    pub fn of_variable(variable: &str) -> Self {
+        Self { name: variable.to_owned(), terms: vec![(variable.to_owned(), 1.0)] }
+    }
+}
+
+/// Evidence on a linear aggregate of a continuous joint law.
+#[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
+pub enum AggregateEvidence {
+    /// The aggregate was recorded at `value`, with an optional observation-noise variance. No
+    /// noise states an exact recording.
+    Value {
+        /// The aggregate.
+        aggregate: ContinuousAggregate,
+        /// The recorded value.
+        value: f64,
+        /// The variance of the recording error, finite and not negative.
+        noise_variance: Option<f64>,
+    },
+    /// The aggregate lies in `[lower, upper]`; a bound may be infinite.
+    Interval {
+        /// The aggregate.
+        aggregate: ContinuousAggregate,
+        /// The lower bound.
+        lower: f64,
+        /// The upper bound.
+        upper: f64,
+    },
+}
+
+impl AggregateEvidence {
+    /// The aggregate the evidence is about.
+    #[must_use]
+    pub const fn aggregate(&self) -> &ContinuousAggregate {
+        match self {
+            Self::Value { aggregate, .. } | Self::Interval { aggregate, .. } => aggregate,
+        }
+    }
+}
+
+/// A request with single-variable values, aggregate values and intervals, to be checked before
+/// any probability is formed.
+#[derive(Clone, Debug)]
+pub struct ContinuousEvidenceRequest<'a> {
+    /// The single-variable values and interventions, checked as by
+    /// [`check_continuous_assignments`].
+    pub assignments: ContinuousSlotsRequest<'a>,
+    /// The aggregate values and intervals.
+    pub aggregates: &'a [AggregateEvidence],
+    /// The variables of the law the evidence is about; `None` leaves unknown names to the
+    /// evaluator.
+    pub variables: Option<&'a [String]>,
+}
+
+/// The terms of an aggregate as a sorted, comparable signature.
+fn aggregate_signature(terms: &[(String, f64)]) -> Vec<(&str, u64)> {
+    let mut signature: Vec<(&str, u64)> =
+        terms.iter().map(|(v, w)| (v.as_str(), w.to_bits())).collect();
+    signature.sort_unstable();
+    signature
+}
+
+/// Check the aggregate evidence of a request together with its single-variable values.
+///
+/// # Errors
+/// The first failed check, as a coded structured refusal: every refusal of
+/// [`check_continuous_assignments`]; a blank aggregate or variable name; an aggregate with no
+/// terms, a repeated term, or a weight that is zero or not finite; a name used by two pieces of
+/// evidence (a single-variable value counts under its variable's name); two pieces of evidence
+/// about the same functional (a value and an interval, or two intervals, would restate or
+/// contradict one another); a variable the law does not have; a value that is not finite; a
+/// noise variance that is negative or not finite; an interval that is empty or not a number.
+#[allow(
+    clippy::result_large_err,
+    reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
+)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "a flat sequence of independent evidence checks, each with its own coded refusal"
+)]
+#[allow(
+    clippy::neg_cmp_op_on_partial_ord,
+    reason = "a bound that is not a number must be refused with the empty interval"
+)]
+pub fn check_continuous_evidence(
+    request: &ContinuousEvidenceRequest<'_>,
+) -> Result<(), ExternalRefusal> {
+    check_continuous_assignments(&request.assignments)?;
+    let invalid = antecedent_core::reason_code!("invalid_argument");
+    let mut names: BTreeSet<&str> =
+        request.assignments.observed.iter().map(|(v, _)| v.as_str()).collect();
+    let single_weight = 1.0_f64.to_bits();
+    let mut signatures: BTreeSet<Vec<(&str, u64)>> = request
+        .assignments
+        .observed
+        .iter()
+        .map(|(v, _)| vec![(v.as_str(), single_weight)])
+        .collect();
+    for evidence in request.aggregates {
+        let aggregate = evidence.aggregate();
+        if blank(&aggregate.name) {
+            return Err(refuse(
+                invalid,
+                antecedent_core::reason_details::observation_query::BLANK_FIELD,
+                "aggregate",
+                "name every aggregate",
+            ));
+        }
+        if aggregate.terms.is_empty() {
+            return Err(refuse(
+                invalid,
+                antecedent_core::reason_details::observation_query::INVALID_DECLARATION,
+                aggregate.name.clone(),
+                "an aggregate combines at least one variable",
+            ));
+        }
+        if !names.insert(aggregate.name.as_str()) {
+            return Err(refuse(
+                invalid,
+                antecedent_core::reason_details::observation_query::REPEATED_SLOT,
+                aggregate.name.clone(),
+                "give each piece of evidence its own name and state each aggregate once",
+            ));
+        }
+        let mut variables = BTreeSet::new();
+        for (variable, weight) in &aggregate.terms {
+            if blank(variable) {
+                return Err(refuse(
+                    invalid,
+                    antecedent_core::reason_details::observation_query::BLANK_FIELD,
+                    aggregate.name.clone(),
+                    "name the variable of every term of an aggregate",
+                ));
+            }
+            if !weight.is_finite() {
+                return Err(refuse(
+                    invalid,
+                    antecedent_core::reason_details::observation_query::VALUE_NOT_FINITE,
+                    format!("{}:{variable}", aggregate.name),
+                    "supply a finite weight",
+                ));
+            }
+            if weight.abs() <= 0.0 {
+                return Err(refuse(
+                    invalid,
+                    antecedent_core::reason_details::observation_query::INVALID_DECLARATION,
+                    format!("{}:{variable}", aggregate.name),
+                    "omit a term of weight zero",
+                ));
+            }
+            if !variables.insert(variable.as_str()) {
+                return Err(refuse(
+                    invalid,
+                    antecedent_core::reason_details::observation_query::REPEATED_SLOT,
+                    format!("{}:{variable}", aggregate.name),
+                    "name each variable once in an aggregate and combine its weights",
+                ));
+            }
+            if let Some(known) = request.variables
+                && !known.iter().any(|k| k == variable)
+            {
+                return Err(refuse(
+                    antecedent_core::reason_code!("unknown_variable"),
+                    antecedent_core::reason_details::observation_query::UNKNOWN_VARIABLE,
+                    variable.clone(),
+                    "name a variable of the composed model",
+                ));
+            }
+        }
+        if !signatures.insert(aggregate_signature(&aggregate.terms)) {
+            return Err(refuse(
+                invalid,
+                antecedent_core::reason_details::observation_query::REPEATED_SLOT,
+                aggregate.name.clone(),
+                "this functional already carries evidence; state it once, with the intersection of its intervals",
+            ));
+        }
+        match evidence {
+            AggregateEvidence::Value { value, noise_variance, .. } => {
+                if !value.is_finite() {
+                    return Err(refuse(
+                        invalid,
+                        antecedent_core::reason_details::observation_query::VALUE_NOT_FINITE,
+                        aggregate.name.clone(),
+                        "supply a finite real value",
+                    ));
+                }
+                if let Some(noise) = noise_variance
+                    && (!noise.is_finite() || *noise < 0.0)
+                {
+                    return Err(refuse(
+                        invalid,
+                        antecedent_core::reason_details::observation_query::INVALID_DECLARATION,
+                        aggregate.name.clone(),
+                        "declare the observation noise as a finite, non-negative variance",
+                    ));
+                }
+            }
+            AggregateEvidence::Interval { lower, upper, .. } => {
+                if !(lower < upper) {
+                    return Err(refuse(
+                        invalid,
+                        antecedent_core::reason_details::observation_query::INVALID_INTERVAL,
+                        aggregate.name.clone(),
+                        "state an interval with its lower bound below its upper bound",
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
 fn measured_as_construct(slot: &ObservedSlot, indicator: &MeasuredIndicator) -> ExternalRefusal {
     ExternalRefusal::new(
         antecedent_core::reason_code!("proxy_offered_as_construct"),
@@ -1016,6 +1271,120 @@ mod tests {
             refusal.detail,
             antecedent_core::reason_details::observation_query::OUTCOME_ASSIGNED
         );
+    }
+
+    fn evidence_request<'a>(
+        aggregates: &'a [AggregateEvidence],
+        observed: &'a [(String, f64)],
+        variables: &'a [String],
+    ) -> ContinuousEvidenceRequest<'a> {
+        ContinuousEvidenceRequest {
+            assignments: ContinuousSlotsRequest {
+                operation: ObservationOperation::Conditioning,
+                outcome_id: "y",
+                observed,
+                interventions: &[],
+            },
+            aggregates,
+            variables: Some(variables),
+        }
+    }
+
+    fn period_names() -> Vec<String> {
+        ["x1", "x2", "x3", "x4", "y"].iter().map(|v| (*v).to_owned()).collect()
+    }
+
+    #[test]
+    fn aggregate_values_and_intervals_over_named_periods_are_checked() {
+        let variables = period_names();
+        let periods = ["x1", "x2", "x3", "x4"];
+        let ok = [
+            AggregateEvidence::Value {
+                aggregate: ContinuousAggregate::sum("total", &periods),
+                value: 10.0,
+                noise_variance: Some(0.5),
+            },
+            AggregateEvidence::Interval {
+                aggregate: ContinuousAggregate::of_variable("x2"),
+                lower: 0.0,
+                upper: f64::INFINITY,
+            },
+        ];
+        assert!(check_continuous_evidence(&evidence_request(&ok, &[], &variables)).is_ok());
+        let mean = ContinuousAggregate::mean("average", &periods);
+        assert!(mean.terms.iter().all(|(_, w)| w.to_bits() == 0.25_f64.to_bits()));
+    }
+
+    #[test]
+    fn inconsistent_duplicated_or_unknown_aggregate_evidence_is_refused() {
+        let variables = period_names();
+        let periods = ["x1", "x2"];
+        let value = |name: &str, terms: &[&str], noise: Option<f64>| AggregateEvidence::Value {
+            aggregate: ContinuousAggregate::sum(name, terms),
+            value: 1.0,
+            noise_variance: noise,
+        };
+        let detail = |aggregates: &[AggregateEvidence], observed: &[(String, f64)]| {
+            check_continuous_evidence(&evidence_request(aggregates, observed, &variables))
+                .unwrap_err()
+                .detail
+        };
+        use antecedent_core::reason_details::observation_query as details;
+        // A name used twice, and the same functional stated twice under two names.
+        assert_eq!(
+            detail(&[value("a", &periods, None), value("a", &["x3"], None)], &[]),
+            details::REPEATED_SLOT
+        );
+        assert_eq!(
+            detail(&[value("a", &periods, None), value("b", &["x2", "x1"], None)], &[]),
+            details::REPEATED_SLOT
+        );
+        // An interval on a variable that also has a recorded value.
+        let interval = AggregateEvidence::Interval {
+            aggregate: ContinuousAggregate { name: "w".into(), terms: vec![("x1".into(), 1.0)] },
+            lower: 0.0,
+            upper: 1.0,
+        };
+        assert_eq!(
+            detail(std::slice::from_ref(&interval), &[("x1".to_owned(), 0.5)]),
+            details::REPEATED_SLOT
+        );
+        // A variable the law does not have, a repeated term, a zero weight, a negative noise.
+        assert_eq!(detail(&[value("a", &["nope"], None)], &[]), details::UNKNOWN_VARIABLE);
+        assert_eq!(detail(&[value("a", &["x1", "x1"], None)], &[]), details::REPEATED_SLOT);
+        let zero = AggregateEvidence::Value {
+            aggregate: ContinuousAggregate::weighted("z", vec![("x1".into(), 0.0)]),
+            value: 1.0,
+            noise_variance: None,
+        };
+        assert_eq!(detail(&[zero], &[]), details::INVALID_DECLARATION);
+        assert_eq!(detail(&[value("a", &periods, Some(-1.0))], &[]), details::INVALID_DECLARATION);
+        // An empty interval, a point interval and a bound that is not a number.
+        for (lower, upper) in [(2.0, 1.0), (1.0, 1.0), (f64::NAN, 1.0)] {
+            let empty = AggregateEvidence::Interval {
+                aggregate: ContinuousAggregate::of_variable("x1"),
+                lower,
+                upper,
+            };
+            assert_eq!(detail(&[empty], &[]), details::INVALID_INTERVAL);
+        }
+        // A value that is not finite and an aggregate with no terms.
+        let nan = AggregateEvidence::Value {
+            aggregate: ContinuousAggregate::sum("n", &periods),
+            value: f64::NAN,
+            noise_variance: None,
+        };
+        assert_eq!(detail(&[nan], &[]), details::VALUE_NOT_FINITE);
+        let none: [&str; 0] = [];
+        assert_eq!(detail(&[value("e", &none, None)], &[]), details::INVALID_DECLARATION);
+        // Refusals carry their remedy.
+        let refusal = check_continuous_evidence(&evidence_request(
+            &[value("a", &["nope"], None)],
+            &[],
+            &variables,
+        ))
+        .unwrap_err();
+        assert!(refusal.remedy.is_some() && refusal.validate().is_ok());
     }
 
     #[test]

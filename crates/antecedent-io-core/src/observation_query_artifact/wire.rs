@@ -1,5 +1,6 @@
 //! Wire declarations and replay comparison for observation queries.
 
+use antecedent_model::observation_query::{AggregateConstraint, AggregateRow};
 use antecedent_model::observation_uncertainty::{RedrawPrior, RedrawTarget};
 use serde::{Deserialize, Serialize};
 
@@ -196,6 +197,91 @@ pub(super) fn real_refs(pairs: &[(String, u64)]) -> Vec<(&str, f64)> {
     pairs.iter().map(|(n, b)| (n.as_str(), f64::from_bits(*b))).collect()
 }
 
+/// A linear aggregate of named variables, its weights as bit patterns.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AggregateRowWire {
+    /// The name of the aggregate, unique among the evidence of one query.
+    pub name: String,
+    /// `(variable, weight bits)`.
+    pub terms: Vec<(String, u64)>,
+}
+
+impl AggregateRowWire {
+    fn to_row(&self) -> AggregateRow {
+        AggregateRow {
+            name: self.name.clone(),
+            terms: self.terms.iter().map(|(v, b)| (v.clone(), f64::from_bits(*b))).collect(),
+        }
+    }
+}
+
+/// Evidence on one aggregate of a continuous joint law.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum AggregateEvidenceWire {
+    /// The aggregate was recorded at a value, with an optional noise variance.
+    Value {
+        /// The aggregate.
+        row: AggregateRowWire,
+        /// The recorded value, as bits.
+        value_bits: u64,
+        /// The variance of the recording error, as bits; `None` for an exact recording.
+        noise_variance_bits: Option<u64>,
+    },
+    /// The aggregate lies in an interval.
+    Interval {
+        /// The aggregate.
+        row: AggregateRowWire,
+        /// The lower bound, as bits (may be `-inf`).
+        lower_bits: u64,
+        /// The upper bound, as bits (may be `+inf`).
+        upper_bits: u64,
+    },
+}
+
+impl AggregateEvidenceWire {
+    /// The name of the aggregate the evidence is about.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        match self {
+            Self::Value { row, .. } | Self::Interval { row, .. } => &row.name,
+        }
+    }
+
+    pub(super) fn to_constraint(&self) -> AggregateConstraint {
+        match self {
+            Self::Value { row, value_bits, noise_variance_bits } => AggregateConstraint::Value {
+                row: row.to_row(),
+                value: f64::from_bits(*value_bits),
+                noise_variance: noise_variance_bits.map(f64::from_bits),
+            },
+            Self::Interval { row, lower_bits, upper_bits } => AggregateConstraint::Interval {
+                row: row.to_row(),
+                lower: f64::from_bits(*lower_bits),
+                upper: f64::from_bits(*upper_bits),
+            },
+        }
+    }
+
+    fn row_mut(&mut self) -> &mut AggregateRowWire {
+        match self {
+            Self::Value { row, .. } | Self::Interval { row, .. } => row,
+        }
+    }
+}
+
+/// The draws a query that applies its evidence to draws takes: their count and the seed of their
+/// stream. They fix the draw set; they are not part of the identity of the law.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConditioningDrawsWire {
+    /// Number of draws.
+    pub draws: u32,
+    /// Seed of the draw stream.
+    pub seed: u64,
+}
+
 /// What is asked.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
@@ -255,6 +341,23 @@ pub enum ObservationQueryWire {
         interventions: Vec<(String, u64)>,
         /// `(variable, value bits)` recorded.
         observed: Vec<(String, u64)>,
+    },
+    /// The conditional joint law of a composed linear-Gaussian model, under
+    /// `do(interventions)` when there are any, given single-variable values and evidence on
+    /// linear aggregates of its variables (values with optional observation noise, and
+    /// intervals). The result is the conditional law itself. Interval evidence is applied to
+    /// draws and then needs `sampling`. Format version 5.
+    GaussianAggregateOutcome {
+        /// Outcome variable, whose mean and variance the result also answers.
+        outcome: String,
+        /// `(variable, value bits)` set by intervention.
+        interventions: Vec<(String, u64)>,
+        /// `(variable, value bits)` recorded exactly.
+        observed: Vec<(String, u64)>,
+        /// Evidence on aggregates.
+        aggregates: Vec<AggregateEvidenceWire>,
+        /// The draws the evidence is applied to, when it is applied to draws.
+        sampling: Option<ConditioningDrawsWire>,
     },
     /// `P(outcome | do(interventions), observed values)` on a composed finite
     /// model: the truncated factorization conditioned on the recorded values,
@@ -390,6 +493,13 @@ impl ObservationQueryWire {
                     (false, false) => "conditional_intervention",
                 }
             }
+            Self::GaussianAggregateOutcome { interventions, .. } => {
+                if interventions.is_empty() {
+                    "conditioning"
+                } else {
+                    "conditional_intervention"
+                }
+            }
             Self::ConditionalInterventionalOutcome { .. } => "conditional_intervention",
             Self::JointMeasuredOutcome { interventions, .. }
             | Self::DependentMeasuredOutcome { interventions, .. } => {
@@ -421,11 +531,19 @@ impl ObservationQueryWire {
                 | Self::ConditioningVersusIntervention { .. }
                 | Self::ThresholdCrossing { .. }
                 | Self::GaussianOutcome { .. }
+                | Self::GaussianAggregateOutcome { .. }
                 | Self::ConditionalInterventionalOutcome { .. }
                 | Self::JointMeasuredOutcome { .. }
                 | Self::DependentMeasuredOutcome { .. }
                 | Self::ParameterRedraw { .. }
         )
+    }
+
+    /// Whether the query conditions a joint law on aggregate or interval evidence; it has its
+    /// own format version and returns the conditional law.
+    #[must_use]
+    pub const fn is_aggregate(&self) -> bool {
+        matches!(self, Self::GaussianAggregateOutcome { .. })
     }
 
     /// Whether the query is one of the general queries, carried in format
@@ -468,7 +586,8 @@ impl ObservationQueryWire {
             Self::InterventionalOutcome { interventions, .. } => interventions.dedup(),
             Self::ConditioningVersusIntervention { assignment, .. } => assignment.dedup(),
             Self::ThresholdCrossing { background, .. } => background.dedup(),
-            Self::GaussianOutcome { interventions, observed, .. } => {
+            Self::GaussianOutcome { interventions, observed, .. }
+            | Self::GaussianAggregateOutcome { interventions, observed, .. } => {
                 interventions.dedup();
                 observed.dedup();
             }
@@ -503,6 +622,14 @@ impl ObservationQueryWire {
             Self::GaussianOutcome { interventions, observed, .. } => {
                 interventions.sort();
                 observed.sort();
+            }
+            Self::GaussianAggregateOutcome { interventions, observed, aggregates, .. } => {
+                interventions.sort();
+                observed.sort();
+                for evidence in aggregates.iter_mut() {
+                    evidence.row_mut().terms.sort();
+                }
+                aggregates.sort_by(|a, b| a.name().cmp(b.name()));
             }
             Self::ConditionalInterventionalOutcome { interventions, observed, .. } => {
                 interventions.sort();
@@ -604,6 +731,23 @@ pub enum ObservationResultWire {
         /// bits; `None` when nothing was observed.
         evidence_log_density_bits: Option<u64>,
     },
+    /// The conditional joint law of every variable of a linear-Gaussian composition given
+    /// aggregate and interval evidence, with the identity of the law.
+    ConditionalLaw {
+        /// `conditioning` or `conditional_intervention`.
+        operation: String,
+        /// The variables, in the order of the law's coordinates.
+        variables: Vec<String>,
+        /// Identity of the law that was conditioned (digest, lowercase hex).
+        base_law_identity: String,
+        /// Identity of the conditional law (digest, lowercase hex): derived from the base law
+        /// identity and the evidence, not from the draw count or the seed.
+        law_identity: String,
+        /// The exact step, when the evidence held values a Gaussian law was conditioned on.
+        exact: Option<ExactConditioningWire>,
+        /// The law.
+        law: ConditionalLawWire,
+    },
     /// Aligned posterior draws of the queried quantities.
     ParameterDraws {
         /// Functional ids of the quantities, in column order.
@@ -660,6 +804,68 @@ pub enum ObservationResultWire {
     },
 }
 
+/// The exact step of a conditional law: values a Gaussian law was conditioned on.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ExactConditioningWire {
+    /// Rank of the evidence covariance.
+    pub rank: u32,
+    /// Log density of the evidence on the range of its covariance, as bits.
+    pub log_evidence_density_bits: u64,
+}
+
+/// What the last evidence weight of a sampled law estimates, as bits.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum DrawEvidenceWire {
+    /// Interval evidence: the weighted fraction of draws that satisfy it and its binomial
+    /// standard error.
+    Probability {
+        /// The estimate.
+        estimate_bits: u64,
+        /// The standard error.
+        standard_error_bits: u64,
+    },
+    /// Value evidence with declared noise: the log of the mean likelihood over the draws.
+    LogMarginalLikelihood {
+        /// The estimate.
+        estimate_bits: u64,
+    },
+}
+
+/// The conditional law, as bit patterns.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum ConditionalLawWire {
+    /// A Gaussian law on the declared-model normality basis.
+    Gaussian {
+        /// The mean over the variables, as bits.
+        mean_bits: Vec<u64>,
+        /// The row-major covariance, as bits.
+        covariance_bits: Vec<u64>,
+    },
+    /// Draws carrying importance weights: a sampled law, whose every statement is empirical.
+    Draws {
+        /// Number of draws.
+        draws: u32,
+        /// Draw-major values, as bits.
+        values_bits: Vec<u64>,
+        /// Normalised weight of every draw, as bits.
+        weights_bits: Vec<u64>,
+        /// Digest of the alignment key the weighted draws carry (lowercase hex): they are rows
+        /// of one joint law only under this key.
+        alignment_digest: String,
+        /// The Kish effective sample size, as bits.
+        effective_sample_size_bits: u64,
+        /// What the last evidence weight estimates.
+        evidence: DrawEvidenceWire,
+        /// Weighted mean of every variable, as bits.
+        means_bits: Vec<u64>,
+        /// Self-normalised Monte Carlo standard error of every mean, as bits.
+        standard_errors_bits: Vec<u64>,
+    },
+}
+
 /// How far a replayed number may sit from the stored one.
 ///
 /// Parameter redraws and the log, exp and gamma functions of the posterior queries run on
@@ -700,6 +906,93 @@ fn optional_levels_close(
         (Some(s), Some(r)) => levels_close(s, r),
         (None, None) => true,
         _ => false,
+    }
+}
+
+impl ConditionalLawWire {
+    /// Whether this stored law is the replay of `replayed`: the same kind, exactly equal counts
+    /// and digests and numbers within [`OBSERVATION_REPLAY`].
+    fn replays_as(&self, replayed: &Self) -> bool {
+        match (self, replayed) {
+            (
+                Self::Gaussian { mean_bits: sm, covariance_bits: sc },
+                Self::Gaussian { mean_bits: rm, covariance_bits: rc },
+            ) => all_bits_close(sm, rm) && all_bits_close(sc, rc),
+            (
+                Self::Draws {
+                    draws: sd,
+                    values_bits: sv,
+                    weights_bits: sw,
+                    alignment_digest: sa,
+                    effective_sample_size_bits: se,
+                    evidence: sev,
+                    means_bits: sm,
+                    standard_errors_bits: ss,
+                },
+                Self::Draws {
+                    draws: rd,
+                    values_bits: rv,
+                    weights_bits: rw,
+                    alignment_digest: ra,
+                    effective_sample_size_bits: re,
+                    evidence: rev,
+                    means_bits: rm,
+                    standard_errors_bits: rs,
+                },
+            ) => {
+                sd == rd
+                    && sa == ra
+                    && all_bits_close(sv, rv)
+                    && all_bits_close(sw, rw)
+                    && bits_close(*se, *re)
+                    && all_bits_close(sm, rm)
+                    && all_bits_close(ss, rs)
+                    && match (sev, rev) {
+                        (
+                            DrawEvidenceWire::Probability {
+                                estimate_bits: se,
+                                standard_error_bits: ss,
+                            },
+                            DrawEvidenceWire::Probability {
+                                estimate_bits: re,
+                                standard_error_bits: rs,
+                            },
+                        ) => bits_close(*se, *re) && bits_close(*ss, *rs),
+                        (
+                            DrawEvidenceWire::LogMarginalLikelihood { estimate_bits: s },
+                            DrawEvidenceWire::LogMarginalLikelihood { estimate_bits: r },
+                        ) => bits_close(*s, *r),
+                        _ => false,
+                    }
+            }
+            _ => false,
+        }
+    }
+
+    /// Check the counts of a stored law against its variables before anything is allocated
+    /// from them: every vector holds the number of values its declared shape needs.
+    pub(super) fn shape_is_consistent(&self, variables: usize) -> bool {
+        match self {
+            Self::Gaussian { mean_bits, covariance_bits } => {
+                mean_bits.len() == variables
+                    && variables.checked_mul(variables) == Some(covariance_bits.len())
+            }
+            Self::Draws {
+                draws,
+                values_bits,
+                weights_bits,
+                means_bits,
+                standard_errors_bits,
+                ..
+            } => {
+                let rows = *draws as usize;
+                rows > 0
+                    && rows.checked_mul(variables) == Some(values_bits.len())
+                    && weights_bits.len() == rows
+                    && means_bits.len() == variables
+                    && standard_errors_bits.len() == variables
+            }
+        }
     }
 }
 
@@ -873,6 +1166,41 @@ impl ObservationResultWire {
                     && bits_close(*sm, *rm)
                     && bits_close(*sv, *rv)
                     && optional_bits_close(*sd, *rd)
+            }
+            (
+                Self::ConditionalLaw {
+                    operation: so,
+                    variables: sv,
+                    base_law_identity: sb,
+                    law_identity: si,
+                    exact: se,
+                    law: sl,
+                },
+                Self::ConditionalLaw {
+                    operation: ro,
+                    variables: rv,
+                    base_law_identity: rb,
+                    law_identity: ri,
+                    exact: re,
+                    law: rl,
+                },
+            ) => {
+                so == ro
+                    && sv == rv
+                    && sb == rb
+                    && si == ri
+                    && match (se, re) {
+                        (Some(s), Some(r)) => {
+                            s.rank == r.rank
+                                && bits_close(
+                                    s.log_evidence_density_bits,
+                                    r.log_evidence_density_bits,
+                                )
+                        }
+                        (None, None) => true,
+                        _ => false,
+                    }
+                    && sl.replays_as(rl)
             }
             (
                 Self::ParameterDraws {
