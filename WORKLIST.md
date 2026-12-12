@@ -79,6 +79,189 @@ such as `[b][p]` counts under each):
 |------|-------|-------|-------|-------|-------|-------|-------|-------|-------|
 | Items | 67 | 2 | 35 | 6 | 9 | 1 | 17 | 11 | 1 |
 
+## Scope check against the roadmap
+
+`ROADMAP.md` (3.2 in full, order of work, done-when lists, "Rules for every release", operation
+records, adversarial testing, CI and release gates) read against this file and against the code at
+the last commit. Verdicts: covered (an item does the work as the roadmap states it), narrow (an
+item exists and its words cover less than the roadmap's), missing (no item). Each narrow and
+missing finding has a `[ ]` item in sections 4 to 7, ending "(scope check)". The count table is
+not changed by this section.
+
+### A. Roadmap deliverables for 3.2
+
+47 deliverables: 16 covered, 14 narrow, 17 missing.
+
+| # | Roadmap deliverable | Worklist | Verdict |
+|---|---------------------|----------|---------|
+| A1 | "Transition rules for creating, withdrawing and superseding evidence ... verified against the Rust ledger" | section 5 evidence ledger specification (`[w]`) | covered |
+| A2 | "Rules for when a prepared analysis may be reused after branching, retargeting, rebinding data or changing an assumption" | none; the ledger model's `evidenceReuse` is reuse of a result, not of a prepared study | missing |
+| A3 | "Rules for artifact identity, replay, and current versus historical authority" | none | missing |
+| A4 | "Machine-readable obligations ... keeping, discharging or passing on unresolved premises" | section 5 obligations (`[b]`, Lean `[w]`, host schema `[ ]`) | narrow: the Lean model keeps `scope` as a number, so the typed coordinate, conflict by component and `obligation_passed_on` are unstated; the union a `LawDeclaration` carries (`result_law/obligation.rs`) has no rule |
+| A5 | "A state-machine specification in Lean 4 ... evidence changes, preparation and retargeting, artifact export and acceptance, identity changes, reuse after a dependency changed, and composition of compatible and incompatible quantities" | the ledger alone: "Lean model with the corrected reuse rule" | narrow: the alphabet is the seven ledger operations; five of the six named areas have no specification |
+| A6 | "A Lean program enumerates every operation sequence ... a Rust test replays each one" | "Trace file regenerated (stale ...)"; "A record kind for trace replay" | covered |
+| A7 | "Minimized counterexamples kept as permanent regression tests" | none | missing |
+| A8 | Done 1: "Withdrawn evidence cannot regain authority through any supported transition, reuse or artifact path" | ledger invariants only | narrow: no artifact path, no prepared-study path, no plan-node path |
+| A9 | Done 2: "Reuse after a relevant dependency change is rejected within the verified scope" | none | missing |
+| A10 | Done 3: "A composition of at least two operations keeps its unresolved premises and rejects incompatible meanings" | section 5 obligations; `Contract.lean` | narrow: the scope is claim transformation reports; composition of declared laws (ADR 0049 closure) has no specification or replay, and the acceptance matrix is an engineering check |
+| A11 | Done 4: "Every operation sequence up to a stated length and alphabet ... replayed ... same statuses and refusal codes" | ledger only | narrow |
+| A12 | Done 5: "A deliberately introduced fault in identity checking, dependency tracking or authority transitions is caught by trace replay" | none; no mutation of the campaign lists `ledger.machine_traces_replayed` in `caught_by` | missing |
+| A13 | Done 6: "Assurance records keep properties proved on the model apart from the finite set of traces" | "A record kind for trace replay" | covered |
+| E1 | Relational learner: tables, relationships, entity identities, per-entity cutoff, fold view, fit receipt (done 1) | none; no code | missing |
+| E2 | Conditional law as an executable mechanism; a host-fitted law and an external forecaster "enter the same way" | section 5 provider laws (`[r][p]`); "Provider samples" `[ ]` | narrow: finite-table mechanisms beside a provider law, a provider interval (`[!]`) and transport of a provider mechanism (`origin_not_fitted`) are open |
+| E3 | Done 2: "runs under an intervention only for operations it declared, and a missing operation is a typed refusal" | 4.1 "One operation vocabulary shared with provider capabilities" | covered |
+| E4 | Discovery proposal: initial graph or ranked changes, checked and scored by the search, proposal probability as correction, receipt names the model, standing not raised (done 3) | none | missing |
+| E5 | 3.1 "What remains": external conditional laws and structural proposals as revision inputs; "a stack of mixed families is refused" | none | missing |
+| E6 | Tutorials for a relational model, a probabilistic mechanism, a learned discovery model | section 5 provider laws "Tutorial" | narrow: one of three |
+| P1 | Scoped assessment as an attesting record | 4.3 Assess `[b]`, section 6 | covered |
+| P2 | Conformal intervals (split, rolling, adaptive, conformalized quantiles) | 4.3 Interval `[b][p]` / `[!]` | covered |
+| P3 | Probabilistic hierarchical reconciliation | 4.3 Reconcile `[w]` | covered |
+| P4 | Uncertainty budget, parts add to the total | 4.3 row "layer budget route not started" | covered (row only, no item) |
+| P5 | "Intervals where a route returns a point today: transport, horizon composition, inverse queries, and policy and regime values that feed a forecast" | 4.3 Transport row ("no interval") | narrow: one of four named routes |
+| P6 | "Multi-step and nonlinear counterfactuals, counterfactuals on state-space models, and replay of an event path ... disturbances held fixed" | 4.3 Counterfactual row ("state-space ... not started") | narrow: multi-step and nonlinear are unnamed |
+| P7 | Nowcasting observation models | 4.3 Nowcast `[w]` | covered |
+| P8 | Observation queries on continuous joint laws | 4.3 Condition `[b]`, `[r][p]` | covered (Gaussian only is listed) |
+| P9 | "A surrogate index over a continuous surrogate or over several surrogates" | only "Surrogate-index decision record home" | missing |
+| P10 | "Stacking ... with selection-aware uncertainty" | 4.3 Stack `[ ]` (weights across populations) | narrow: the effect of choosing the weights on the interval, and value of information over a stack that uses it, are unnamed |
+| P11 | "Wider measured scope for joint Bayesian transport" | none | missing |
+| P12 | "Regime-aware predictive laws": uncertainty about membership and change location carried into the forecast | D10 regime coordinate only | missing |
+| P13 | Done 1: a nowcast "reconciled, stacked and given a conformal interval, runs as one compiled study and replays from one artifact" | 4.2 plan items | narrow: no item builds that study |
+| P14 | Done 2: every interval has its own coverage measurement | section 10 | covered |
+| P15 | Done 3: assessment rejected for another law, population or horizon | 4.3 Assess `[b]` | covered |
+| P16 | Done 4: "Reconciled draws satisfy the aggregation structure exactly, and the uncertainty budget's parts reproduce the total" | reconcile `[w]`; no budget route | narrow |
+| P17 | Done 5: unchanged intervention reproduces the observed path | none | missing |
+| P18 | Done 6: regime uncertainty reported; stacked interval wider where selection matters | none | missing |
+| P19 | Step 1: "the method, its premises, and the pinned external reference" per capability | D2 (three pins; Shapley "not yet checked") | narrow: none for the nowcast and state-space route, counterfactuals, regime, selection-aware stacking, surrogate index |
+| P20 | Step 1 exit: "the open questions for 3.2 are closed or restated" (what the specification abstracts away; sequence length and alphabet) | none | missing |
+| X1 | Operation records: every verified operation has the eight fields | 4 "Operation specifications declared beside each operation" | covered |
+| X2 | Adversarial cases from a specification: meaning-preserving, meaning-changing, invalid | section 7: two campaign cases that "detect nothing" | missing for the new operations |
+| X3 | Reviewed mutations: "accepting mismatched evidence", "restoring withdrawn authority", "dropping a dependence obligation" | none for new code | missing |
+| X4 | 3.1 proof target: identity of "every order-insensitive identity encoding" | section 7 "Six identity tags deferred until kernels settle" | narrow: deferral of a stated exit |
+| X5 | 3.1 proof target: "Every loader that accepts an artifact offers a form that requires" an expected identity | none | missing: `consume_conformal_interval_artifact`, `consume_observation_query_artifact`, `consume_predictive_assessment_artifact` have no expecting form |
+| X6 | Gates: records exist, state scope, match code | sections 7, 10 | covered |
+| X7 | "Keep calibration separate" | D6, D15, 4.5 | covered |
+| X8 | "No second compiler"; one plan graph | 4.2 | covered |
+
+### B. Between releases
+
+Named by a later release:
+
+- 3.3: "Unsupported transport must not become identification through composition, and a
+  model-conditional prediction must not acquire identified standing." The 3.2 plan graph is where
+  that composition first exists; no 3.2 adversarial case checks it (X2).
+- 3.5: "Code or contract changes invalidate or rerun the affected checks" covers the binding of
+  3.2 records; no new work for 3.2.
+
+Needed for 3.2 to be sound and named by no release:
+
+- The composition rule has no formal statement. ADR 0049 closure, admission from declarations,
+  per-statement standing (preserves, breaks, unmeasurable) and the supply of each premise are
+  established by an engineering matrix that earns no record. The roadmap's 3.2 formal list is
+  ledger, reuse, artifacts and obligations. 3.3 starts at causal derivations and 3.4 at estimation
+  building blocks. Either 3.2 states the rules in Lean, or the roadmap says the rule rests on the
+  generated matrix alone.
+- Kernels of the predictive operations (aggregate operator, minimum-trace projection, Gaussian
+  conditioning, conformal quantile rank, mixture stack, Shapley additivity) have no named
+  verification. 3.4 names "expectations and conditioning, weighting and covariance, marginalization"
+  and "a few critical kernels", not these.
+- 3.1 "Expand to other operations after the pilot" (checkpoint, progress, cancellation): no later
+  release takes it, and the 3.2 operations (nowcast, reconcile, conformal calibration, the
+  Shapley budget) are long-running.
+- Statement-level standing and the measurement trail are assurance of a new kind (D6, D15); 3.5
+  "Assurance evidence ... next to the existing support status" does not name them.
+
+In the worklist and in no roadmap text (roadmap to amend, the owner decides):
+
+- Sections 4.1 to 4.5 as a whole: declared law and closure, refusal classes, acceptance matrix,
+  plan graph, units as operation by input shape (ADR 0032), the standing trail and the measurement
+  trail. The roadmap's predictive-law part says only "composes with the others" and "one compiled
+  study".
+- Budgets in place of fixed maxima (section 5), the prior-release defect fixes (section 3) and the
+  predictive-assessment scope accessor (O2) are release hygiene with no roadmap sentence.
+
+### C. Retroactive reach: what the new concepts require of existing capabilities
+
+Counts are from the last commit.
+
+**C1. Declared law and closure**
+
+| Existing capability | Needs | Worklist |
+|---------------------|-------|----------|
+| `DistributionMeaning` (7 variants; named in 227 files), `LawMeaning` (4; 51 files), `EventLawMeaning` (6 files) | one subject, basis, reading mapping; the wire spellings (`DistributionMeaningWire`, the chain record) keep their bytes | 4.1 "One vocabulary" covers the first; the wire forms are not named: MISSING |
+| About 30 producers build a `DistributionArtifact` (`joint_panel/experiment`, `preference_decision`, `mechanism_revision`, `bridge_transport_decision`, ...) and so convert to a declared law | their evidence declared, because a law with undeclared evidence cannot be assessed, calibrated, reconciled or stacked (every overlap check undecidable) | 4.1 notes "undeclared evidence"; no item: MISSING |
+| Eight producers in 4.4 | declaration at the producer | 4.4 |
+| Law-bearing types outside 4.4: bootstrap and rollout resampling (`rollout_resampling.rs`, `temporal_response/bootstrap.rs`), `cross_world_execution_artifact`, `temporal_counterfactual_artifact`, `temporal_counterfactual_general_artifact`, `propagation_chain_record/wire.rs`, stacked laws (`compose/stacked.rs`) | declaration or conversion | MISSING |
+| Effect estimates with a sampling or posterior law (about 50 modules of `antecedent-estimate` retain draws) | convert through the artifact where the producer builds one; no list says which do | MISSING: acceptance step 4 (closure of carriage: every public type that bears a law is a declared law or converts; a law-bearing type that neither does is `pending`) is not an item |
+| Python: no module reads or passes a declared law (`provider_law.py`, `cyclic.py` and `transported_response.py` mention the declaration only) | Python idiom for the same | section 6 has `forecasting.py` only: MISSING |
+
+**C2. Plan graph and operations**
+
+| Existing capability | Needs | Worklist |
+|---------------------|-------|----------|
+| `propagation_chain.rs` `class_fits`, `LawMeaning`, one-column draws | declared law per node, vector valued, one stage kind per operation, identities unchanged (O5) | 4.2 `[ ]` |
+| Four `DemandSource` implementations carry their own outcome guard (`MeanDemand`, `ArtifactDemand`, `LawDemand`, `ChainLawDemand`); the chain's reads the reading label | one predicate on the declaration | `LawDemand` `[b]`; chain: B4, O4 |
+| Per-pair entry points `compile_action_world_chain_decision`, `compile_transported_law_chain_decision`, about fifty composition-bundle node kinds (`composition_bundle/vocabulary.rs`), the `compiled_*transport*` and `bridge_transport_*` modules | deprecated toward the plan with replacements named, or derived from specifications | gap 4 in section 11 names them; no item: MISSING |
+| `contract/producer_consumer.toml`: 35 producers by 8 consumers (280 cells, 47 refusals) and a Rust matrix of 33 by 31 (86 cells) | a list of supported pairings is the thing the closure rule forbids; generate from the specifications or retire with `docs/producer-consumer-matrix.md` and `python/tests/test_producer_consumer_matrix.py` | MISSING |
+| The operations of 4.3 | accept and emit declared laws | 4.3 status column |
+
+**C3. Refusal classes and premise supply**
+
+| Existing capability | Needs | Worklist |
+|---------------------|-------|----------|
+| `contract/reason_details.toml`: 3,666 details, 184 codes, no class; 537 details under `route_not_supported`; 1,405 mentions of the token in non-test crates | class for each composition-path refusal, supply and premise id for scientific ones, engineering count at zero | 4 "Refusal classes" (class and count only): the zero count and the supply field are MISSING |
+
+**C4. Obligation coordinates and ledger sources**
+
+| Existing capability | Needs | Worklist |
+|---------------------|-------|----------|
+| `ObligationScope` used at 115 sites in 22 files; Lean `Obligation.scope : Nat` | typed coordinate in the Lean rules | A4: narrow |
+| Overlap checks per final fit in predictive assessment, mechanism stacking validation, conformal calibration, mechanism revision lineage | per-origin ledger sources (D12) | D12 names reconciliation only: MISSING |
+
+**C5. Units**
+
+| Existing capability | Needs | Worklist |
+|---------------------|-------|----------|
+| 157 of 838 provenance records are `propagation_chain.*`; 17 are per-producer `*_bundle_recomputation`; 9 are `composition.*` | the unit set re-derived as operation by input shape; which existing units merge, split or stay; carries | D5 states the rule; no item: MISSING |
+| O9 criterion for shapes | cross-shape agreement tests in the verification lane | O9 open |
+
+**C6. Measurement trail**
+
+| Existing capability | Needs | Worklist |
+|---------------------|-------|----------|
+| 81 `measurement()` accessors, each one unit's record | multi-operation results return the trail: chain decision, mechanism composition, mechanism revision, stacked laws, temporal counterfactual, events, nowcast, conformal interval, predictive assessment, observation query, provider composition, reconciliation have no accessor; prepared studies other than `joint_response` have none | 4.5 trail item names results, studies and plans |
+| Python | the trail readable in Python | MISSING |
+| Wording | no text implying composed calibration | 4.5 `[ ]` |
+
+**C7. Formal work from 3.1 and earlier that is incomplete or becomes false**
+
+| Existing artefact | State | Worklist |
+|-------------------|-------|----------|
+| `LedgerMachine.lean`, `LedgerTraces.lean`, `ledger_machine_replay.rs`: seven operations; observations, overlap and mass abstracted | no prepared-study reuse, artifact seal and load, identity change or plan-node authority; 3.1's "withdrawal prevents current reuse even when the stored artifact still replays" is not in the model | A2, A3, A5, A8, A9: MISSING |
+| `Contract.lean` | typed coordinate, passed-on binding, declaration carriage | narrow |
+| `Standing.lean`, `standing_sites.toml` | claim standing only; statement standing and the trail of D6 (`result_law/standing.rs`) have no site and no theorem | MISSING |
+| `identity_sites.toml` (1,553 sites) | no site for `result_law/identity.rs` and `declaration.rs` (sorted and deduplicated obligations, evidence, operations; multiset mixtures), the set form, nowcast declaration, reconciliation structure, assessment scope, conformal declaration, plan node | deferred (X4) |
+| `retained_loader_compatibility.json`, Kani `retained_artifact.rs` (2 harnesses of 15 in 5 files) | three new loaders without an expecting form | MISSING (X5) |
+| Aeneas extraction (5 kernels) | `Transform` regenerated | `[ ]` in section 5 |
+| Adversarial campaign | two cases detect nothing; none for law admission | X2, X3 |
+
+**C8. Budgets, kernels, compiled path**
+
+| Existing capability | Needs | Worklist |
+|---------------------|-------|----------|
+| Fixed maxima | removed | section 5 `[ ]` items (events, chain ancestry); the other entries of `contract/limits.toml` (175) are not assessed here |
+| Six routes under no unit (section 7) | routed or classified | "read, not rerouted": no item: MISSING |
+| Scalar state-space and BVAR beside the multivariate kernel | one kernel | 4.4 `[ ]` |
+
+**C9. Python.** Declared law readable and passable, trail, per-origin sources, typed obligation
+coordinate, set forms: section 6 lists none of the first three.
+
+**C10. Docs.** Pages that describe the earlier shape: `docs/producer-consumer-matrix.md`,
+`docs/joint-law-propagation.md`, `docs/predictive-assessment.md`,
+`docs/composition-verification.md`, `docs/provider-laws.md`, `docs/architecture/decision-layer.md`,
+`docs/api/composition.md`, `docs/decisions.md`, `docs/guides/external-learners-and-forecasts.md`.
+O3 is open and has no item. The one-sentence description is current in 11 files outside this file
+and the ADR.
+
 ## 2. Decisions
 
 ### Made
@@ -174,6 +357,54 @@ The rule is `adr/0049-predictive-laws.md`. Decisions D4 to D12 settle its open q
 - [ ] Refusal classes in the reason registry (scientific, engineering, resource, standing);
       `route_not_supported` and `not_supported` classed as engineering and counted.
 - [ ] Acceptance matrix generated from the specifications (O6).
+- [ ] Refusal classes reach zero engineering refusals on composition paths: each of the 537 details
+      under `route_not_supported` in `contract/reason_details.toml` is routed, or reclassified with
+      its reason, and each scientific detail on a composition path names its operation, premise
+      identifier and supply; the check counts raise sites in `crates/antecedent*/src`
+      (scope check).
+- [ ] Closure of carriage (acceptance step 4): the compiled-path classification
+      (`assurance/support/compiled_path.toml`, `scripts/gate_compiled_path.py`) marks every public
+      facade or kernel type that bears a law and lists it as a declared law, as converting to one,
+      or `pending`; release closure allows no `pending` row (scope check).
+- [ ] Evidence on laws that come from existing results: the distribution artifact carries the
+      evidence of its law (`crates/antecedent-io-core/src/distribution_artifact.rs`,
+      `crates/antecedent-design/src/law_carriage.rs`), and the 30 producers that build one declare
+      it (`analysis/joint_panel/experiment/*`, `preference_decision.rs`, `mechanism_revision.rs`,
+      `bridge_transport_decision.rs`, `checked_arrival_decision.rs` and the others
+      `DistributionArtifact::new` reaches), so assessment, conformal calibration, reconciliation
+      and stacking decide overlap from the ledger for them; no new wire field moves a stored
+      identity (scope check).
+- [ ] The law-bearing types that no producer item names declare a law or convert: bootstrap and
+      rollout resampling (`antecedent-estimate/src/rollout_resampling.rs`,
+      `temporal_response/bootstrap.rs`), `cross_world_execution_artifact.rs`,
+      `temporal_counterfactual_artifact.rs`, `temporal_counterfactual_general_artifact.rs`,
+      `propagation_chain_record/wire.rs` (`antecedent-io-core/src`), and stacked laws
+      (`antecedent-model/src/compose/stacked.rs`); the wire spellings of `LawMeaning` and
+      `DistributionMeaningWire` map to the one vocabulary with their bytes unchanged (scope check).
+- [ ] Per-pair surfaces under the plan: `compile_action_world_chain_decision`,
+      `compile_transported_law_chain_decision`, the composition-bundle node kinds
+      (`antecedent-design/src/composition_bundle/vocabulary.rs`), `compiled_*transport*` and
+      `bridge_transport_*` are each derived from the operation specifications or deprecated with
+      the replacement named and removed in 4.0; stored identities do not move (scope check).
+- [ ] `contract/producer_consumer.toml` (35 producers by 8 consumers, a Rust matrix of 33 by 31)
+      is generated from the specifications and the acceptance matrix, or retired with
+      `docs/producer-consumer-matrix.md`, `scripts/generate_dictionary_tables.py` and
+      `python/tests/test_producer_consumer_matrix.py`; no hand list of supported pairings remains
+      (scope check).
+- [ ] Per-origin ledger sources serve every overlap consumer, not reconciliation alone: predictive
+      assessment (`antecedent-validate/src/predictive_assessment`), mechanism stacking validation
+      overlap, conformal calibration and mechanism revision lineage decide overlap per origin
+      against that origin's training rows (D12) (scope check).
+- [ ] Units derived as operation by input shape for the existing routes: which of the 157
+      `propagation_chain.*` units (17 `*_bundle_recomputation`, the per-producer decision bundles),
+      the 9 `composition.*` and the transport units merge, split or stay; the rule of ADR 0032
+      applied by the generator in `assurance/support/`, with each carry named and the cross-shape
+      agreement tests (O9) in the verification lane (scope check).
+- [ ] Specification and replay of the composition rule beyond obligations: the admission check
+      (operations, reading and coordinates, evidence, premises), the effect of each operation on
+      standing, and the supply of each premise are stated in one Lean module with the operation
+      names of the operation specifications, proved for sequences of every length, and replayed
+      against the compiled planner (extends section 5 ledger specification) (scope check).
 
 ### 4.1 The declared law
 
@@ -298,6 +529,12 @@ Status is against the composition rule, not against the standalone kernel.
 - [ ] Extracted Rust model regenerated; two standing sites pointed back at theorems.
 - [ ] Host schema: optional `coordinate` on `evidence_obligation` and `unmet_obligation`
       (`crates/antecedent/schemas/host_contract.schema.json`, `scripts/generate_host_schema.py`).
+- [ ] The obligation rules in Lean state what the code does now: `Obligation.scope` is the typed
+      coordinate (not a number) so conflict by component, the passed-on binding
+      (`obligation_passed_on`) and the union a `LawDeclaration` carries through an operation
+      (`antecedent-stats/src/result_law/obligation.rs`) are theorems of
+      `assurance/proofs/Antecedent/Contract.lean`, with the Rust items bound in
+      `assurance/proof_records.toml` and a standing-site row for each (scope check).
 
 ### Provider laws
 - [b][p] Declaration, verification by running, ordinal-to-seed derivation. Not a registered
@@ -315,6 +552,29 @@ Status is against the composition rule, not against the standalone kernel.
       (unearned). Lean has not been run on it.
 - [ ] Trace file regenerated (stale; at least 22 sequences diverge).
 - [ ] A record kind for trace replay, apart from proved properties.
+- [ ] Decide what the specification abstracts away (observations, overlap and mass accounting,
+      canonical digests, lineage forms other than an exact copy) and which of those get their own
+      check against the Rust ledger, and the sequence length and alphabet at which a seeded fault
+      in identity checking, dependency tracking or authority transitions is always caught; the
+      open question of 3.2 is closed or restated narrower (scope check).
+- [ ] Reuse of a prepared analysis in Lean: branching, retargeting, rebinding data and changing an
+      assumption each name what stays valid and what is refused after a changed dependency, with
+      the production operations of the prepared study (`antecedent/src/analysis/prepared`) as the
+      operation names; invariants for sequences of every length (scope check).
+- [ ] Artifact identity, replay and authority in Lean: export, seal, load, acceptance with an
+      independently held expected identity, replay after withdrawal (historical authority kept,
+      current authority lost), and the plan node whose evidence is withdrawn goes stale by
+      dependency; invariants proved for every length (scope check).
+- [ ] Trace replay over the full operation set: the enumerator's alphabets cover evidence changes,
+      preparation and retargeting, artifact export and acceptance, identity changes, reuse after a
+      dependency changed, and composition of compatible and incompatible quantities; each is
+      replayed through the production entry point and compares statuses and refusal codes
+      (`assurance/proofs/LedgerTraces.lean`, a replay test per machine in
+      `assurance/adversarial/tests`) (scope check).
+- [ ] A deliberately introduced fault in identity checking, dependency tracking and authority
+      transitions, each a reviewed mutation of the campaign that lists the trace replay in
+      `caught_by`; the replay fails on it and the shortest failing sequence is kept as a
+      regression test with the file that records it (scope check).
 
 ### Size limits from the execution context
 - [b] Samplers, temporal counterfactual, recalculation (branch set, composite, external,
@@ -329,11 +589,72 @@ Status is against the composition rule, not against the standalone kernel.
 - [ ] Event paths and count, chain ancestry table still have fixed maxima.
 - [ ] `Stage::dependencies` is deprecated with only a hidden replacement.
 
+### Predictive laws and external models not yet in an item (scope check)
+- [ ] Intervals where a route returns a point: transported mechanisms and discovered-class
+      transport (`antecedent-model/src/mechanism_transport.rs`,
+      `antecedent/src/analysis/transported_mechanism.rs`, `discovered_transport*.rs`), horizon
+      composition (`analysis/horizon_composition.rs`), inverse queries
+      (`antecedent-design/src/inverse_query.rs`, `analysis/inverse_outcome.rs`), and policy and
+      regime values that feed a forecast; the dependence between the composed parts is carried
+      into each interval, and each has its own coverage measurement (scope check).
+- [ ] General temporal counterfactuals: multi-step and nonlinear mechanisms, state-space models
+      and an event path replayed under a changed intervention with the inferred disturbances
+      fixed; a counterfactual with no change reproduces the observed path
+      (`antecedent-model/src/statespace/replay.rs`, `antecedent/src/analysis/events/`,
+      `antecedent-io-core/src/temporal_counterfactual_general_artifact.rs`) (scope check).
+- [ ] Uncertainty budget route: layers measurement, mechanism, transport, structure choice and
+      forecast as factors of the plan; the shares sum to the total within the stated tolerance on
+      a composed result; reconciled draws satisfy the structure exactly; the Shapley reference
+      (R `sensitivity`) is checked for availability or replaced by a Python reference
+      (`antecedent-attribution/src/shapley.rs`) (scope check).
+- [ ] Selection-aware stacking: the stacked interval accounts for the weights having been chosen
+      on evidence, and is wider than one that ignores selection in a case where it matters;
+      mixed families stack (a stack of mixed families is refused today); value of information over
+      a stack uses the widened uncertainty (`antecedent-model/src/compose/stacked.rs`) (scope
+      check).
+- [ ] Regime-aware predictive laws: a forecast through discovered regimes or change points carries
+      the uncertainty of membership and of change location, reports it, and the regimes stay a
+      proposal with no standing (scope check).
+- [ ] Continuous and multi-surrogate indices, their standing from validation evidence that shares
+      no observation with the fit (`antecedent-data/src/surrogate.rs`,
+      `antecedent-contract/src/bridge/`) (scope check).
+- [ ] Wider measured scope for joint Bayesian transport: many sources and many covariates, in the
+      transport units' own measurement (scope check).
+- [ ] Relational learner: declared tables, relationships, entity identities and per-entity time
+      cutoff; each fold reads only that view; the snapshot and information scope are in the fit
+      receipt; a held-out label or a column past its cutoff is unreachable
+      (`antecedent-learn`, `antecedent/src/analysis/declared_learners.rs`,
+      `portable_learner_fit.rs`), deterministic stand-in in the tests (scope check).
+- [ ] Discovery proposals: a learned model proposes an initial graph or ranked changes, checked
+      against the declared constraints and scored by the existing search, the proposal probability
+      is the correction where a sampler needs it, the receipt names the proposer, and the
+      proposed graph's standing is not raised (scope check).
+- [ ] External conditional laws and structural proposals as inputs to mechanism revision and
+      stacking, with provider identity and trust kept; stacks of linear-Gaussian and finite
+      families with a provider law (`antecedent/src/analysis/mechanism_revision*.rs`) (scope
+      check).
+- [ ] Tutorials for a relational model and a learned discovery model, with fold isolation,
+      leakage, portability and standing (scope check).
+- [ ] The method, premises and pinned external reference of each capability above that has none
+      in ADR 0049 (nowcast state-space route, temporal counterfactuals, regime-aware laws,
+      selection-aware stacking, surrogate index, budget) are written into the record that owns
+      the subject (scope check).
+- [ ] One compiled study that runs a mixed-frequency nowcast, reconciles it over a declared
+      structure, stacks it with a law of another family, gives it a conformal interval, and
+      replays from one artifact; the engineering test names each step and the interval's coverage
+      record (scope check).
+
 ### Not started
 - [ ] State-space parameters fitted from data.
 - [ ] Sparse observed-history representation for the temporal recalculation joint.
 - [ ] Surrogate-index decision record home.
 - [ ] Scope record artifact for assessments consumed from older artifacts (they stay unbound).
+- [ ] Pages that describe only the earlier shape are rewritten for prediction and decision beside
+      causal questions, and say no composition is calibrated because its operations are:
+      `docs/joint-law-propagation.md`, `docs/predictive-assessment.md`,
+      `docs/composition-verification.md`, `docs/architecture/decision-layer.md`,
+      `docs/api/composition.md`, `docs/decisions.md`, `docs/guides/external-learners-and-forecasts.md`,
+      the paragraphs under the project description (O3) (scope check).
 
 ## 6. Python surface
 
@@ -352,6 +673,18 @@ Status is against the composition rule, not against the standalone kernel.
 - [ ] Provider-law page says Python has no composition route; now false.
 - [ ] The obligation scope text writes `horizon:N` where the prior release wrote `horizon`; no
       producer builds a horizon-scoped obligation, so no identity moves today.
+- [ ] Python reads and passes a declared law in Python idiom: its declaration (reading, subject,
+      basis, coordinates, operations, obligations, evidence), conversion to and from a stored
+      distribution, a set form and a state-indexed family as results, and a law as the input of
+      the declared-law decision, reconciliation, conformal interval and assessment
+      (`python/antecedent/forecasting.py`, `provider_law.py`, `joint_law_propagation.py`,
+      `python/src/*_api.rs`, `_native.pyi`) (scope check).
+- [ ] Python returns the measurement trail from every result, prepared study and plan that has
+      one in Rust, one type, with prepared entries marked as determined at run (scope check).
+- [ ] Python parity for each retroactive item of sections 4 and 5 (declared evidence on stored
+      distributions, per-origin ledger sources, relational learner, discovery proposals,
+      surrogate indices, regime-aware laws, selection-aware stacking, new intervals,
+      temporal counterfactuals, budget) lands with its Rust route (scope check).
 
 ## 7. Assurance wiring
 
@@ -376,6 +709,39 @@ Status is against the composition rule, not against the standalone kernel.
 - [ ] Campaign cases `compose_discharges_without_evidence` and
       `compose_conflict_treated_as_append` detect nothing until the extraction is regenerated.
 - [ ] Capability records and provenance for the two new units carry no method review.
+- [ ] Identity sites for every new encoder, written with the item and not deferred to the
+      carry: `result_law/identity.rs` and `declaration.rs` (obligations, evidence and declared
+      operations sorted and deduplicated, mixture and product multisets), `law_set.rs`,
+      `state_family.rs`, the nowcast declaration and aggregate rows, the reconciliation
+      structure, the assessment scope, the conformal declaration and the plan node; each is
+      classified `set`, `multiset` or `ordered` in `assurance/identity/identity_sites.toml` with
+      a check on the production function (scope check).
+- [ ] Standing sites and a theorem for statement standing: `antecedent-stats/src/result_law/standing.rs`
+      and each operation's effect (preserves, breaks, unmeasurable) in
+      `assurance/identity/standing_sites.toml`, with the statement that a composition never has
+      better standing than its parts proved over the operation set, as `Standing.lean` does for
+      claim derivations (scope check).
+- [ ] Every artifact loader added on this branch offers a form that requires an expected
+      identity and is listed for the retained-loader scan: `consume_conformal_interval_artifact`,
+      `consume_observation_query_artifact`, `consume_predictive_assessment_artifact`, and the
+      declared-law, plan and reconciliation artifacts when they exist
+      (`scripts/check_retained_artifact_loaders.py`,
+      `assurance/proofs/retained_loader_compatibility.json`) (scope check).
+- [ ] Adversarial cases generated from the operation specifications for the new operations:
+      meaning-preserving (a permitted reordering, an equivalent regime spelling), meaning-changing
+      (another population, regime, horizon, evidence set or dependence model carries the
+      obligation or refuses) and invalid (observational law at an interventional input,
+      overlapping calibration rows, a withdrawn source restored through an artifact), with
+      mutations for accepting mismatched evidence, restoring withdrawn authority, dropping a
+      dependence obligation and dropping a declared operation, in
+      `assurance/adversarial/adversarial_campaign.toml` (scope check).
+- [ ] The routes that still do scientific work under no unit are routed to a unit or classified:
+      conformal calibration (`PreparedConformalInterval::calibrate`,
+      `consume_conformal_interval_artifact`, which ADR 0049 makes a unit per variant),
+      `verify_provider_law`, `verify_provider_law_with_closed_form`,
+      `VerifiedProviderLaw::reverify`, `ObservationClaim::from_artifact`,
+      `consume_observation_query_artifact`, `ConditionalLaw::empirical_mean` and
+      `StudyBuilder::provider_composition` (scope check).
 - [b] `report::every_scenario_matches_its_golden_markdown_and_html` passes. The execution
       identity carries the library version, and the claim id binds the execution digest, so both
       move with the version and with nothing else: the 3.2.0 code with the version set to 3.1.0
