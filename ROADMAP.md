@@ -496,12 +496,15 @@ Nothing written for 3.2 has been built yet. A route written here is not yet a re
 **3. Evidence and intervals: in progress**
 
 - Scoped assessment as an attesting record
-  - [ ] In progress: the assessment record bound to a law identity and rejected for another law, population or horizon.
-  - [ ] Built. Python. Assurance.
+  - [x] Written: the assessment bound to a law identity and rejected for another law, population, horizon, quantity or score.
+  - [ ] In progress: the scope kept in the assessment artifact. An assessment read from an artifact is unbound today.
+  - [ ] In progress: Python.
+  - [ ] Built. Assurance.
 - Conformal intervals
   - [x] Written: split, conformalized-quantile, weighted and adaptive conformal kernels, built from laws through the operations they declare.
-  - [ ] In progress: the compiled route, with calibration observations kept apart from the fit.
-  - [ ] Built. Python. Assurance.
+  - [x] Written: split, rolling, weighted, adaptive and conformalized-quantile intervals on a study, each stating its premise, with calibration observations kept apart from the fit and an artifact that replays.
+  - [ ] In progress: the route registered as its own unit, and Python.
+  - [ ] Built. Assurance: a coverage measurement for each interval.
 - Intervals where a route returns a point today
   - [x] Reviewed: where results reduce a computed distribution to a point or a standard error (transport, horizon composition, policy and regime values, the evidence pool, decisions).
   - [x] Written: the law a result carries, with declared operations, empirical statements and alignment between laws. Its identity names what the law is and is separate from the digest of its content.
@@ -519,17 +522,20 @@ Nothing written for 3.2 has been built yet. A route written here is not yet a re
 
 - Observation queries on continuous joint laws
   - [x] Written: conditioning a Gaussian or sampled law on values, intervals and linear aggregates.
-  - [ ] In progress: the compiled route returning the conditional law with its own identity.
-  - [ ] Built. Python. Assurance.
+  - [x] Written: a composed model conditioned on aggregate values and intervals, returning the conditional law with its own identity, with an artifact that replays.
+  - [ ] In progress: the route registered as its own unit, and Python.
+  - [ ] Built. Assurance.
 - Nowcasting observation models
   - [x] Written: the shared aggregate operator (sum, mean, end-of-window and weighted windows) and the multivariate state-space model with mixed frequencies, missing observations and a ragged edge, each with an identity.
-  - [ ] In progress: the compiled nowcast route with declared parameters.
-  - [ ] State-space parameters fitted from data.
-  - [ ] Built. Python. Assurance.
+  - [x] Written: a nowcast prepared on a study from a declared model, returning the predictive law, with an artifact that replays.
+  - [ ] In progress: the route registered as its own unit, and Python.
+  - [ ] State-space parameters fitted from data. The route takes declared parameters only.
+  - [ ] Built. Assurance.
 - Probabilistic reconciliation
   - [x] Written: minimum-trace reconciliation of draws with an independent coherence check and its lineage.
-  - [ ] In progress: the compiled route, composed with the nowcast in one study.
-  - [ ] Built. Python. Assurance.
+  - [x] Written: reconciliation of any law with named coordinates, and a nowcast declared with one as a single plan, result and artifact.
+  - [ ] In progress: registration with the nowcast route, and Python.
+  - [ ] Built. Assurance.
 - General temporal counterfactuals
   - [x] Written: disturbance smoothing and replay on state-space models.
   - [ ] Multi-step and nonlinear counterfactuals, and replay of an event path.
