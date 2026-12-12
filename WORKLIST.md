@@ -58,7 +58,7 @@ anticipated, and only the science may prevent it.
 | D13 | The project is described as "a compiler and evidence-aware runtime for causal, predictive, and decision science" everywhere | `31ae8d23f2` |
 | D14 | Fixes for defects that also exist in the prior release are isolated, cherry-pickable commits and are prepared before other work | section 3 |
 
-**Reading of D5** (to be confirmed by the owner). Because admission reads only what an input
+**Reading of D5** (confirmed by the owner, 2026-12-12). Because admission reads only what an input
 declares, an operation behaves the same for every producer that declares the same thing. So
 the thing to verify is an operation at each distinct input shape it admits: the form, and
 whichever of reading, basis, set-or-single and alignment change what the operation computes.
@@ -67,7 +67,7 @@ which is unbounded. The declaration bookkeeping (how coordinates, reading and ob
 change) is deterministic and is checked for every pair of operations by the acceptance matrix,
 which is an engineering check and earns no record.
 
-**Reading of D6** (to be confirmed by the owner). The existing rule that a composition never
+**Reading of D6** (confirmed by the owner, 2026-12-12). The existing rule that a composition never
 has better standing than its parts stays. Added: each operation declares what it does to the
 standing of a statement, one of *preserves* (for example a monotone map of a measured
 interval), *breaks* (the statement needs a measurement at its new coordinate) or *cannot be
@@ -81,7 +81,6 @@ preserving chain from a measured statement or by its own record.
 
 | # | Question | Recommendation |
 |---|----------|----------------|
-| O1 | Confirm the readings of D5 and D6 above | As written |
 | O2 | The assessment scope was added as a public field on `PredictiveAssessmentMeta`, a released struct that is not non-exhaustive | Move behind an accessor |
 | O3 | Rewrite the paragraphs under the new project description, which still describe only causal capabilities | Owner's call |
 | O4 | Does the chain-record route need a way to mark a law interventional, or is the caller's declaration enough if surfaced as an obligation (section 3, item B3) | Decide with the composition rule; affects the prior release only if judged a defect |
@@ -105,10 +104,17 @@ The full list, with what each touches, was sent to the release branch's session 
 Limit and refusal-code commits on this branch (`d861cf687e`, `2ffd4ebb69`, `298ac4f6e1`) do not
 apply there and stay here.
 
-To check before the window closes: wrong emitted labels noted earlier may also exist in the
-prior release (`"point_only"` on an off-policy result that has a Wald interval; the
-longitudinal regime's "no interval" description; `AnomalyReference::Empirical`; a reliability
-diagnostic string). Not yet triaged.
+Labels checked against the release tip and reported to its session: three of four were stale
+comments only. One is real: the Bayesian longitudinal regime result is labelled
+`..._no_interval` with reason `bayesian_posterior_reports_no_interval` while it publishes an
+equal-tailed 95% posterior interval (`checked_longitudinal_regime/bayesian_regime.rs`). An
+artifact verifier recomputes the label (`analysis_result_artifact/graphless/policy.rs`), so the
+fix needs a reader for both spellings.
+
+- [ ] Correct the Bayesian regime label here, with a dual-spelling reader, unless the release
+      session asks for it sooner.
+- [ ] Stale comments: `longitudinal_regime.rs` ("both routes are point-only"),
+      `decision_reliability.rs` module doc, `observational_policy.rs` ("no interval is produced").
 
 ## 4. Composition rule
 
