@@ -1710,30 +1710,33 @@ crate::support::statement! {
 crate::support::statement! {
     operation: crate::planner::PlanRoute::ProviderCompositionInterval,
     states: "Given a composed model whose mechanisms are linear-Gaussian and conditional laws a \
-        provider supplied and the library verified by running them, and a contrast of \
-        interventional means of an outcome, what is the contrast and what interval does the \
-        Monte Carlo error of its estimate leave around it at a stated level? Estimand: The \
-        contrast of the interventional means of the outcome under the composed model, its \
-        Monte Carlo point estimate, the standard error of that estimate and the equal-tailed \
-        normal interval at the level. Graph: Static acyclic directed graph over continuous \
+        provider supplied and the library verified by running them, and a contrast of an \
+        outcome over weighted arms of hard interventions, what range holds the middle share of \
+        the contrast's law under the model at a stated level? Estimand: The central interval \
+        of the law of the contrast under the composed model, its median as the point, and the \
+        bounds at the two tail levels. Graph: Static acyclic directed graph over continuous \
         variables; every provider law is one mechanism whose parents are read in the order its \
         declaration states. Scope: One target population and regime of the composed model, for \
         the provider object, version, snapshot and request each law was verified for. Every \
         provider law is taken as the law of its quantity: that premise is the provider's, and \
-        the receipt shows only that the executor is coherent with its declaration. Rows are \
-        drawn jointly through the composed model under each arm of the contrast from one seeded \
-        stream, the contrast of each row is formed, and the interval is the normal interval of \
-        the mean of those row contrasts with its standard error (Robert and Casella, Monte \
-        Carlo Statistical Methods, ch. 3), correct whether or not the arms' draws are \
-        dependent. NOT inherited: any parameter uncertainty of a provider law, which an \
-        executed law does not expose, any statement that the law is the right one for the \
-        population, any coverage of the interval beyond the Monte Carlo error it reports, any \
-        calibration claim, and any assessment or interval of the provider; an interval is \
-        refused for a law that declares none of the operations a draw needs (the sample, or \
-        the quantile under a rank-preserving coupling), since a mean and a variance declare no \
-        distribution, and for a level outside (0, 1), an unknown variable, a run the \
-        context's work or memory limit refuses and cancellation. Publishes a point and an \
-        interval labelled not measured; nothing beyond the estimand and scope is claimed.",
+        the receipt shows only that the executor is coherent with its declaration. The \
+        interval is model-based: it is the spread of the law itself. Where the contrast is one \
+        arm of weight one and the law that produces the outcome declares its quantile and the \
+        arm sets every parent, the bounds are that law's declared quantiles; otherwise rows are \
+        drawn jointly through the composed model under each arm from one seeded stream, the \
+        contrast of each row is formed, and the bounds are the empirical quantiles of those \
+        rows, with the distribution-free order-statistic brackets of the median and of both \
+        bounds reported as simulation error. NOT inherited: any estimation uncertainty of the \
+        parameters of a provider law, which an executed law does not expose, so the first-order \
+        standard error is zero, any statement that the law is the right one for the \
+        population, any coverage of the interval, any calibration claim, and any assessment or \
+        interval of the provider; an interval is refused for a law that declares none of the \
+        operations a draw needs and no quantile (the sample, or the quantile under a \
+        rank-preserving coupling), since a mean and a variance declare no distribution, and for \
+        a level outside (0, 1), an unknown variable, too few draws to bracket a tail quantile, \
+        a run the context's work or memory limit refuses and cancellation. Publishes a point \
+        and an interval labelled not measured; nothing beyond the estimand and scope is \
+        claimed.",
     refuses: [
         antecedent_core::reason_details::mechanism_composition::IDENTITY_DECLARATION_UNKNOWN_VARIABLE,
         antecedent_core::reason_details::mechanism_composition::INTERVAL_INVALID,

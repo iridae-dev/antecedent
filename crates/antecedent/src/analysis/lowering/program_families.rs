@@ -1124,7 +1124,7 @@ macro_rules! program_families {
             LawReconciliation => PropagationChain;
             /// A decision contract evaluated on declared laws, each admitted to every input by its own declaration.
             DeclaredLawDecision => PropagationChain;
-            /// The normal interval of the Monte Carlo error of a contrast of interventional means of a composed model whose provider laws are taken as the laws of their quantities: paired draws under each arm, the contrast of each row, its mean and the standard error of that mean.
+            /// The model-based central interval of the law of a contrast over arms of hard interventions of a composed model whose provider laws are taken as the laws of their quantities: declared quantiles of the one law where it declares them, otherwise empirical quantiles of paired draws under each arm, with the simulation error of those quantiles.
             ProviderCompositionInterval => Structural;
             /// The verification of a provider's conditional law by running its executor at probe points over its declared parent domains and checking it against its own declaration and, where presented, its closed form.
             ProviderLawVerification => Structural;

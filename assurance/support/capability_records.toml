@@ -35333,8 +35333,8 @@ inference_outputs = []
 [[record]]
 id = "structural.provider_composition_interval"
 capability = "structural.provider_composition_interval"
-evidence_family = "A composition of linear-Gaussian mechanisms and verified provider-supplied conditional laws whose declarations list the operations a draw needs, a contrast of interventional means of one outcome (weighted arms, each a set of hard interventions), a level and a draw count from the execution context; draws carry the seed of the execution context."
-provider = "antecedent::analysis::mechanism_composition::provider (the composed model, the joint draws under each arm and the row contrast); antecedent_stats::result_law (the draws law and the Monte Carlo mean with its standard error); antecedent_model::provider_law (the provider mechanism)."
+evidence_family = "A composition of linear-Gaussian mechanisms and verified provider-supplied conditional laws whose declarations list the operations a draw needs, a contrast of one outcome over weighted arms of hard interventions, a level and a draw count from the execution context; draws carry the seed of the execution context. The interval is the central interval of the law of the contrast under the model (model-based): its bounds are the declared quantiles of the one law the contrast is where that law declares its quantile and the arm sets its parents, and otherwise the empirical quantiles of the paired draws; the order-statistic brackets of the median and of both bounds are the simulation error."
+provider = "antecedent::analysis::mechanism_composition::provider (the composed model, the joint draws under each arm and the row contrast); antecedent_stats::result_law (the draws law with its central interval and the order-statistic brackets of its quantiles); antecedent_model::provider_law (the provider mechanism)."
 inference_claim = "interval"
 owners = ["antecedent-stats", "antecedent-model", "antecedent"]
 identity_inputs = ["the composition plan identity, which includes the declaration digest and the receipt digest of every provider law, and the numbers of every linear mechanism", "the outcome, the weight of every arm and its interventions as a set of (variable, IEEE bit pattern) pairs, in arm order", "the level", "the draw count of the execution context"]
@@ -35358,9 +35358,9 @@ routes = [
   { name = "antecedent.mechanism_composition.provider.PreparedProviderComposition.interval_in", stage = "uncertainty", claim = "interval" },
 ]
 fixtures = [
-  { id = "provider_composition_interval.gaussian_contrast.truth", role = "truth", intent = "Owed: the contrast of interventional means of a linear mechanism feeding a Gaussian provider law equals its hand-derived value within the stated multiple of the reported standard error, and the interval is the normal interval of that standard error." },
+  { id = "provider_composition_interval.gaussian_contrast.truth", role = "truth", intent = "Owed: the contrast of interventional means of a linear mechanism feeding a Gaussian provider law equals its hand-derived value within the stated multiple of the reported standard error, and the interval is the central interval of the law of that contrast within the simulation error of its quantiles." },
   { id = "provider_composition_interval.moments_only.negative", role = "negative", intent = "Owed: prove that a provider law that declares none of the operations a draw needs is refused with the operation it lacks and the remedy that supplies a distribution." },
-  { id = "provider_composition_interval.paired_arms.positive", role = "positive", intent = "Owed: prove that the standard error of a contrast whose arms share one seeded stream is that of the mean of the row contrasts, not the sum of the arms' variances." },
+  { id = "provider_composition_interval.paired_arms.positive", role = "positive", intent = "Owed: prove that the law of a contrast whose arms share one seeded stream is the law of the row contrasts, not of independent arms." },
 ]
 inference_outputs = []
 

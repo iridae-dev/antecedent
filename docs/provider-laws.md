@@ -196,6 +196,7 @@ before every call.
   that names every variable once, then replays it under hard interventions. A provider law
   abduces only through its declared disturbance coupling and the operations that coupling
   needs.
+- **Interval.** `interval_in(contrast, level)` returns the central interval of the law of a contrast over weighted arms of hard interventions: the middle `level` of the law under the model, with the median as the point. Where the contrast is one arm of weight one and the law declares its quantile and the arm sets every parent, the bounds are the declared quantiles; otherwise they are the empirical quantiles of rows drawn together under every arm, so the arms' draws are paired. The interval is model-based: it is the spread of the law, assuming each provider law is the law of its quantity, and it represents no estimation uncertainty of the laws' parameters. The simulation error of the quantiles comes from `interval_with_simulation_error_in`.
 - **Closed form.** `closed_form(variable)` returns the closed form a law was verified against,
   when its declaration carries one and the verification presented it.
 

@@ -1,14 +1,14 @@
-//! The interval of a contrast of interventional means of a provider composition, through the
-//! facade: a Monte Carlo interval of the contrast the composed model implies, the premise that
-//! each provider law is the law of its quantity carried on the composition, and the refusals
-//! that stay refusals.
+//! The interval of a contrast of a provider composition, through the facade: the central
+//! interval of the law of the contrast under the composed model, the simulation error of its
+//! quantiles reported beside it, the premise that each provider law is the law of its quantity
+//! carried on the composition, and the refusals that stay refusals.
 //!
 //! Hand-computed oracle. `X = 1 + 2 e_X` (declared linear), and the provider law is
-//! `Y | x ~ Normal(0.5 + 2 x, 0.5^2)`:
-//!   E[Y | do(X=2)] = 4.5 and E[Y | do(X=0)] = 0.5, both with Var(Y | do(x)) = 0.25;
-//!   the contrast E[Y | do(X=2)] - E[Y | do(X=0)] is 4.0.
-//! With `n` rows per arm the standard error of a single-arm mean is 0.5 / sqrt(n); every
-//! tolerance below is a multiple of it, so it follows the draw count.
+//! `Y | x ~ Normal(0.5 + 2 x, 0.5^2)`. Under `do(X=2)` the law of `Y` is `N(4.5, 0.5^2)`, so the
+//! central 95% interval is `4.5 -/+ 1.96 * 0.5 = [3.52, 5.48]`, with median 4.5. Under `do(X=0)`
+//! it is `N(0.5, 0.5^2)`. The empirical quantile at `p` of `n` draws has standard error
+//! `sqrt(p (1 - p) / n) / f(q)`, with `f` the density at the quantile; every tolerance below is
+//! a multiple of it.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -227,78 +227,106 @@ fn refused(refusal: &MechanismCompositionRefusal, code: &str, why: &str) {
 /// The 0.975 quantile of the standard normal.
 const Z_975: f64 = 1.959_963_984_540_054;
 
-#[test]
-fn the_interval_of_a_gaussian_provider_mean_is_the_normal_interval_of_its_monte_carlo_error() {
-    let composition = sampling_law();
-    let interval = composition.interval_in(&contrast(vec![arm(1.0, 2.0)]), 0.95, &ctx()).unwrap();
+/// The sample sizes below are `DRAWS = 10_000`. The 0.025 quantile of `N(4.5, 0.25)` has density
+/// `phi(1.96) / 0.5 = 0.0584 / 0.5 = 0.1169`, so its standard error is
+/// `sqrt(0.025 * 0.975 / 10_000) / 0.1169 = 0.00156 / 0.1169 = 0.0134`; the median's is
+/// `sqrt(0.25 / 10_000) / 0.7979 = 0.0063`.
+const TAIL_SE: f64 = 0.0134;
+const MEDIAN_SE: f64 = 0.0063;
 
-    // E[Y | do(X=2)] = 0.5 + 2 * 2 = 4.5; the standard error of a mean of 10_000 draws with
-    // standard deviation 0.5 is 0.5 / 100 = 0.005.
-    let expected_error = 0.5 / (DRAWS as f64).sqrt();
-    assert!(
-        (interval.point - 4.5).abs() <= 6.0 * expected_error,
-        "the point {} is within six standard errors of 4.5",
-        interval.point
-    );
-    // The sample standard deviation of 10_000 normal draws is within 10% of the truth with
-    // probability beyond 1 - 1e-40 (its relative standard error is 1 / sqrt(2n) = 0.7%).
-    assert!(
-        (interval.standard_error - expected_error).abs() <= 0.1 * expected_error,
-        "the standard error {} is near {expected_error}",
-        interval.standard_error
-    );
-    // The interval is the equal-tailed normal interval of that standard error.
+#[test]
+fn the_interval_of_a_gaussian_provider_law_is_the_central_interval_of_that_law() {
+    let composition = sampling_law();
+    let (interval, simulation) = composition
+        .interval_with_simulation_error_in(&contrast(vec![arm(1.0, 2.0)]), 0.95, &ctx())
+        .unwrap();
+
+    // The law is N(4.5, 0.25): median 4.5, bounds 4.5 -/+ 1.96 * 0.5 = 3.52 and 5.48, each within
+    // five standard errors of an empirical quantile of 10_000 draws.
+    assert!((interval.point - 4.5).abs() <= 5.0 * MEDIAN_SE, "{interval:?}");
+    assert!((interval.lower - (4.5 - Z_975 * 0.5)).abs() <= 5.0 * TAIL_SE, "{interval:?}");
+    assert!((interval.upper - (4.5 + Z_975 * 0.5)).abs() <= 5.0 * TAIL_SE, "{interval:?}");
     assert_eq!(interval.level, 0.95);
-    let half = Z_975 * interval.standard_error;
-    assert!((interval.upper - interval.point - half).abs() <= 1e-9, "{interval:?}");
-    assert!((interval.point - interval.lower - half).abs() <= 1e-9, "{interval:?}");
-    // The interval reports a Monte Carlo error, not a coverage claim.
+    // The interval is the law's own spread: no parameter variance is represented.
+    assert_eq!(interval.standard_error, 0.0);
     assert_eq!(
         interval.calibration,
         antecedent_io_core::contract_section::CalibrationSlotWire::not_measured(
             antecedent_io_core::calibration::CONSTRUCTION_NOT_MEASURED,
         )
     );
+
+    // The simulation error is reported apart: each simulated quantile lies inside its own
+    // order-statistic bracket, and the brackets are of the order of the standard errors above
+    // (a 95% bracket is about +/- 2 standard errors).
+    assert!(!simulation.is_exact());
+    assert_eq!(simulation.draws(), DRAWS);
+    let (low, high) = simulation.lower_bracket().expect("bracketed");
+    assert!(low <= interval.lower && interval.lower <= high);
+    assert!(high - low <= 8.0 * TAIL_SE, "{low} {high}");
+    let (low, high) = simulation.point_bracket().expect("bracketed");
+    assert!(low <= interval.point && interval.point <= high);
+    assert!(high - low <= 8.0 * MEDIAN_SE, "{low} {high}");
+    let (low, high) = simulation.upper_bracket().expect("bracketed");
+    assert!(low <= interval.upper && interval.upper <= high);
 }
 
 #[test]
-fn the_interval_follows_the_draw_count_and_the_run_replays() {
+fn a_declared_quantile_gives_the_bounds_exactly_and_no_simulation_error() {
+    // A rank-preserving law declares its quantile, and the arm sets the law's one parent: the
+    // bounds are Q(0.025 | x = 2) = 4.5 - 1.959964 * 0.5 and Q(0.975 | x = 2), whatever the
+    // draws would have said.
+    let composition = prepare(verified(&declaration(
+        DisturbanceCoupling::RankPreserving,
+        &[C::Sample, C::Cdf, C::Quantile, C::Mean],
+        "v1",
+    )));
+    let (interval, simulation) = composition
+        .interval_with_simulation_error_in(&contrast(vec![arm(1.0, 2.0)]), 0.95, &ctx())
+        .unwrap();
+    assert!((interval.lower - (4.5 - Z_975 * 0.5)).abs() <= 1e-6, "{interval:?}");
+    assert!((interval.upper - (4.5 + Z_975 * 0.5)).abs() <= 1e-6, "{interval:?}");
+    assert!((interval.point - 4.5).abs() <= 1e-6, "{interval:?}");
+    assert!(simulation.is_exact());
+    assert_eq!(simulation.lower_bracket(), None);
+}
+
+#[test]
+fn the_interval_follows_the_level_and_the_draw_count_and_the_run_replays() {
     let composition = sampling_law();
     let one_arm = contrast(vec![arm(1.0, 2.0)]);
     let first = composition.interval_in(&one_arm, 0.95, &ctx()).unwrap();
     let again = composition.interval_in(&one_arm, 0.95, &ctx()).unwrap();
     assert_eq!(first, again, "a seeded run repeats bit for bit");
 
-    // Four times the draws halves the standard error: 0.5 / sqrt(40_000) = 0.0025.
-    let more = ctx().with_composition_interval_draws(4 * DRAWS);
-    let tighter = composition.interval_in(&one_arm, 0.95, &more).unwrap();
-    let expected_error = 0.5 / ((4 * DRAWS) as f64).sqrt();
-    assert!((tighter.standard_error - expected_error).abs() <= 0.1 * expected_error);
-    assert!(tighter.standard_error < first.standard_error);
-
-    // A wider level widens the interval at the same standard error: z(0.995) > z(0.975).
+    // A wider level widens the interval of the same law: z(0.995) = 2.576 against 1.960.
     let wider = composition.interval_in(&one_arm, 0.99, &ctx()).unwrap();
-    assert_eq!(wider.standard_error, first.standard_error);
     assert!(wider.upper - wider.lower > first.upper - first.lower);
+
+    // The law does not narrow with more draws; only the simulation error does: the bracket of
+    // the lower bound shrinks by about a half with four times the draws.
+    let more = ctx().with_composition_interval_draws(4 * DRAWS);
+    let (large, simulation_large) =
+        composition.interval_with_simulation_error_in(&one_arm, 0.95, &more).unwrap();
+    let (_, simulation) =
+        composition.interval_with_simulation_error_in(&one_arm, 0.95, &ctx()).unwrap();
+    assert!(((large.upper - large.lower) - (first.upper - first.lower)).abs() < 0.2);
+    let width = |(low, high): (f64, f64)| high - low;
+    assert!(
+        width(simulation_large.lower_bracket().unwrap()) < width(simulation.lower_bracket().unwrap())
+    );
 }
 
 #[test]
-fn a_contrast_of_two_arms_is_estimated_from_rows_drawn_together() {
+fn the_law_of_a_contrast_of_paired_arms_is_that_of_the_row_contrasts() {
     let composition = sampling_law();
-    // 1 * E[Y | do(X=2)] - 1 * E[Y | do(X=0)] = 4.5 - 0.5 = 4.
+    // Both arms read one seeded stream, so row i of do(X=2) and of do(X=0) carry the same
+    // disturbance: the row contrast is (0.5 + 4 + e) - (0.5 + 0 + e) = 4 for every row. Were the
+    // arms independent the law would be N(4, 0.5) with a central 95% interval 4 -/+ 1.38.
     let difference = contrast(vec![arm(1.0, 2.0), arm(-1.0, 0.0)]);
     let interval = composition.interval_in(&difference, 0.95, &ctx()).unwrap();
-    // Were the arms independent the standard error would be sqrt(0.25 + 0.25) / sqrt(n); drawing
-    // each row once under both arms never does worse than that.
-    let independent = (0.5_f64).sqrt() / (DRAWS as f64).sqrt();
-    assert!((interval.point - 4.0).abs() <= 6.0 * independent, "{}", interval.point);
-    assert!(interval.standard_error <= 1.05 * independent, "{}", interval.standard_error);
-
-    // Weights are the contrast's: 0.5 * 4.5 + 0.5 * 0.5 = 2.5, with variance at most 0.25.
-    let average = contrast(vec![arm(0.5, 2.0), arm(0.5, 0.0)]);
-    let interval = composition.interval_in(&average, 0.95, &ctx()).unwrap();
-    let bound = 0.5 / (DRAWS as f64).sqrt();
-    assert!((interval.point - 2.5).abs() <= 6.0 * bound, "{}", interval.point);
+    assert!((interval.point - 4.0).abs() <= 1e-6, "{interval:?}");
+    assert!(interval.upper - interval.lower <= 1e-6, "{interval:?}");
 }
 
 #[test]
@@ -317,13 +345,11 @@ fn the_premise_travels_with_the_composition_the_interval_ran_on() {
 
 #[test]
 fn a_law_with_no_operation_to_draw_from_is_refused_naming_the_assumption_that_would_supply_one() {
-    // A law that declares a mean, a distribution function and a quantile but no sampler and no
-    // coupling has no draws, and a mean and a variance declare no distribution.
-    let composition = prepare(verified(&declaration(
-        DisturbanceCoupling::None,
-        &[C::Mean, C::Cdf, C::Quantile],
-        "v1",
-    )));
+    // A law that declares a mean and a distribution function but no sampler, no quantile and no
+    // coupling has no draws and no quantile to form the interval from, and a mean and a
+    // variance declare no distribution.
+    let composition =
+        prepare(verified(&declaration(DisturbanceCoupling::None, &[C::Mean, C::Cdf], "v1")));
     let refusal =
         composition.interval_in(&contrast(vec![arm(1.0, 2.0)]), 0.95, &ctx()).unwrap_err();
     refused(&refusal, "external_capability_missing", detail::PROVIDER_LAW_OPERATION_UNDECLARED);
@@ -377,5 +403,25 @@ fn the_interval_publishes_under_its_own_unit() {
         entries.contains("provider_composition_interval")
             || entries.contains("ProviderCompositionInterval"),
         "{entries}"
+    );
+}
+
+#[test]
+fn the_draw_count_is_not_part_of_the_plan() {
+    // The setting changes the interval's program (pinned beside its question, in the module of
+    // the route) and nothing of the composition: its plan identity is the same whatever the
+    // context asks of the interval, and the observational operations do not read it.
+    let composition = sampling_law();
+    let one_arm = contrast(vec![arm(1.0, 2.0)]);
+    let before = composition.plan_identity_hex();
+    let identity = composition.identity_hex().to_owned();
+    composition.interval_in(&one_arm, 0.95, &ctx().with_composition_interval_draws(500)).unwrap();
+    composition.interval_in(&one_arm, 0.95, &ctx().with_composition_interval_draws(900)).unwrap();
+    assert_eq!(composition.plan_identity_hex(), before);
+    assert_eq!(composition.identity_hex(), identity);
+    assert_eq!(sampling_law().plan_identity_hex(), before);
+    assert_eq!(
+        composition.sample_in(&[], 100, &ctx()).unwrap().plan_identity,
+        composition.sample_in(&[], 100, &ctx().with_composition_interval_draws(7)).unwrap().plan_identity,
     );
 }

@@ -297,11 +297,15 @@ def test_what_an_executed_law_cannot_honour_is_refused_not_ignored():
         "route_not_supported",
         reason_details.mechanism_composition.PROVIDER_LAW_INPUT_NOT_HONOURED,
     )
-    # The interval of a contrast is its Monte Carlo error: E[Y | do(X=1)] = 0.5 + 2 = 2.5.
+    # The interval is the central interval of the law of Y under do(X=1), N(2.5, 0.5^2): bounds
+    # 2.5 -/+ 1.96 * 0.5 = 1.52 and 3.48. The quantile of 20_000 draws at 0.025 has standard error
+    # sqrt(.025 * .975 / 20_000) / (phi(1.96) / 0.5) = 0.0095, so 0.06 is over six of them.
     contrast = mc.MeanContrast.mean_at("Y", {"X": 1.0})
-    interval = composition.interval(contrast, 0.95, draws=5_000)
-    assert abs(interval.point - 2.5) < 6.0 * interval.standard_error
-    assert interval.lower < interval.point < interval.upper
+    interval = composition.interval(contrast, 0.95, draws=20_000)
+    assert abs(interval.point - 2.5) < 0.06
+    assert abs(interval.lower - 1.52) < 0.06
+    assert abs(interval.upper - 3.48) < 0.06
+    assert interval.standard_error == 0.0
     assert interval.calibration.status == "not_measured"
     error = refused(lambda: composition.interval(contrast, 1.5))
     assert error.details == (reason_details.mechanism_composition.INTERVAL_INVALID,)

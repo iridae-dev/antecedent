@@ -799,12 +799,12 @@ Status: `[w][p]` · Depends on: X-2 · Blocks: X-4, X-5, X-6, X-10, X-11
 
 ### X-4 Provider interval
 Status: `[w][p]` · Depends on: X-3 · Blocks: none
-- What: `PreparedProviderComposition::interval_in` (signature kept) returns the normal interval of the Monte Carlo error of a contrast of interventional means, formed from rows drawn jointly under every arm (`ExecutionContext::composition_interval_draws`, default 20 000), under the premise that each provider law is the law of its quantity. It runs under its own unit, `structural.provider_composition_interval`. It is refused for a law that declares none of the operations a draw needs (`provider_law_operation_undeclared`, remedy naming the assumption that would supply a distribution), for an invalid level, an unknown variable, a budget and cancellation. It represents no parameter uncertainty and its calibration slot is `not_measured`.
+- What: `PreparedProviderComposition::interval_in` (signature kept) returns the model-based central interval of the composed law of a contrast at the level: the median as the point, bounds from the law's declared quantile where the contrast is one arm of weight one, the law declares its quantile and the arm sets every parent, otherwise the empirical quantiles of paired draws through `DrawsLaw::central_interval` (the result-law module; no new quantile routine). Premise: each provider law is the law of its quantity. It represents no estimation uncertainty of the laws' parameters, so `standard_error` (first-order parameter standard error) is zero, and the calibration slot is `not_measured`. Simulation error (order-statistic brackets of the median and both bounds, or exact for declared quantiles) is `interval_with_simulation_error_in`, returning the new `ProviderIntervalSimulation`: `FirstOrderInterval` is released and has no field for it. The draw count (`ExecutionContext::with_composition_interval_draws`, default 20 000; no existing context setting governs Monte Carlo size for a route whose signature has no row count: EVSI's is EVSI-specific) is a field of the interval's question, so two counts are two programs and no other unit's identity moves. Runs under `structural.provider_composition_interval`; refused for a law with neither draws nor a quantile (`provider_law_operation_undeclared`), an invalid level, an unknown variable, too few draws to bracket a tail quantile, a budget and cancellation.
 - Why: never refuse where support can be earned; roadmap "Intervals where a route returns a point".
 - Extends: P-16 (intervals for point routes) and P-11 (conformal intervals on sample laws).
 - Where: `PreparedProviderComposition::interval_in`; Python `PreparedProviderComposition.interval`.
 - Done when: builds, its engineering tests pass, and the unit's verification and measurement are earned.
-- Notes: the premise travels on the unit and `provider_origins()`, not on the result: `FirstOrderInterval` is released and cannot gain a field (X-13). The model-based central interval of the law itself is P-12.
+- Notes: the premise travels on the unit and `provider_origins()`, not on the result (X-13). The route publishes under `IntervalMethod::PosteriorQuantile`, the nearest existing method; a method variant for a model-based quantile interval needs an owner decision (X-13). The estimation-uncertainty interval of the provider laws' parameters stays impossible while an executed law exposes none.
 
 ### X-5 Finite-table mechanisms beside a provider law
 Status: `[ ]` · Depends on: X-3 · Blocks: X-9
@@ -879,18 +879,18 @@ Status: `[ ]` · Depends on: X-2 · Blocks: none
 - Notes: order with C-16.
 
 
-### X-13 The premise of a provider interval on its result
+### X-13 The premise and the method of a provider interval on its result
 Status: `[ ]` · Depends on: X-4 · Blocks: none
-- What: the interval of a provider contrast assumes each law is the law of its quantity. `FirstOrderInterval` cannot carry that premise as an obligation without a new public field on a released struct; today it travels on the unit statement and `provider_origins()`.
-- Why: where a premise can be assumed, name it as an obligation.
-- Extends: `FirstOrderInterval`, `PreparedProviderComposition::interval_in`, Python `FirstOrderInterval`.
+- What: the interval of a provider contrast assumes each law is the law of its quantity and is model-based. `FirstOrderInterval` cannot carry that premise as an obligation, nor its simulation error, without a new public field on a released struct; today the premise travels on the unit statement and `provider_origins()`, and the simulation error on `ProviderIntervalSimulation`. The published method is `PosteriorQuantile`, which names a posterior; a closed-set `IntervalMethod` variant for a model-based quantile interval would also need the coverage tables regenerated.
+- Why: where a premise can be assumed, name it as an obligation; a result states what its interval is.
+- Extends: `FirstOrderInterval`, `IntervalMethod`, `PreparedProviderComposition::interval_in`, Python `FirstOrderInterval`.
 - Where: those items.
-- Done when: a result of a provider interval names the premise on the result, by a route that keeps the released struct (a wrapper result or a variant, per the 3.x policy), with Python parity.
+- Done when: a result of a provider interval names the premise and its method on the result, by a route that keeps the released struct (a wrapper result or a variant, per the 3.x policy), with Python parity.
 - Notes: needs an owner decision on the shape.
 
 ### X-14 Model-based central interval of a provider law
 Status: `[ ]` · Depends on: X-4, P-12 · Blocks: none
-- What: the central interval of a provider law from a declared quantile or distribution function, with an empirical bracket for a sample-only law (ADR 0049's model-based row), beside the Monte Carlo interval of a contrast.
+- What: the central interval of a provider law as a unit of its own for the general case (ADR 0049's model-based row): arms with weights other than one, laws whose parents the arm does not set, and a law-level interval outside a contrast. The contrast route (X-4) already takes declared quantiles in the single-law case and empirical quantiles otherwise.
 - Why: a quantile-declaring law answers an interval the contrast route does not.
 - Extends: `DrawsLaw::central_interval`, `PreparedProviderComposition`.
 - Where: `crates/antecedent/src/analysis/mechanism_composition/provider.rs`.

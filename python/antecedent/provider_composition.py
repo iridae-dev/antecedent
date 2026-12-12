@@ -31,12 +31,14 @@ What is decided here, and what is not:
 * **Counterfactuals** need the declared disturbance coupling and the operations it needs.
 * **What an executed law is not.** It exposes no parameters, so a declared parameter law, a joint
   or cross-parameter dependence and shared latent causes are refused rather than ignored.
-* **The interval of a contrast** is the normal interval of the Monte Carlo error of the contrast
-  :meth:`~PreparedProviderComposition.interval` estimates from rows drawn together under every
-  arm. It assumes that each provider law is the law of its quantity, which the verification
-  receipt does not test, and it represents no parameter uncertainty; its calibration slot is
-  ``not_measured``. A law that declares no operation to draw from is refused, naming the
-  assumption that would supply one; a mean and a variance declare no distribution.
+* **The interval of a contrast** is model-based: :meth:`~PreparedProviderComposition.interval`
+  returns the central interval of the law of the contrast at ``level`` (the median is the point),
+  from a declared quantile where the law has one and the arm sets its parents, otherwise from the
+  empirical quantiles of rows drawn together under every arm. It assumes that each provider law is
+  the law of its quantity, which the verification receipt does not test; it represents no
+  estimation uncertainty of the laws' parameters (``standard_error`` is zero) and its calibration
+  slot is ``not_measured``. A law that declares neither the operations a draw needs nor a quantile
+  is refused, naming the assumption that would supply a distribution.
 * **Identity.** :attr:`~PreparedProviderComposition.plan_identity` follows the declaration and
   receipt digests of every law and the plan; :attr:`~PreparedProviderComposition.identity` also
   follows the numbers of every linear mechanism. Draws never enter an identity.
@@ -336,17 +338,18 @@ class PreparedProviderComposition:
         draws: int | None = None,
         execution: Execution | None = None,
     ) -> FirstOrderInterval:
-        """The interval of a contrast of interventional means, from rows drawn together under
-        every arm: the normal interval at ``level`` of the Monte Carlo error of the contrast.
+        """The model-based central interval of the law of a contrast at ``level``.
 
-        The premise is that each provider law is the law of its quantity; no parameter
-        uncertainty is represented, and the calibration slot is ``not_measured``. ``draws`` is the
-        number of rows per arm (default: the execution context's).
+        The point is the median of the law. ``draws`` is the number of rows per arm when the
+        bounds come from draws (default: the execution context's); a count is part of the
+        interval's identity. No estimation uncertainty of the provider laws' parameters is
+        represented, and the calibration slot is ``not_measured``.
 
         Raises:
             MechanismCompositionRefusal: ``external_capability_missing``
                 (``mechanism_composition.provider_law_operation_undeclared``) for a law that
-                declares no operation to draw from, or ``invalid_argument`` for a level outside
+                declares neither an operation to draw from nor a quantile, or
+                ``invalid_argument`` for a level outside
                 ``(0, 1)``.
         """
         if not isinstance(contrast, MeanContrast):

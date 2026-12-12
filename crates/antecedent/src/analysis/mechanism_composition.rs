@@ -102,7 +102,8 @@ mod provider;
 
 pub use provider::{
     PreparedProviderComposition, ProviderComposedSample, ProviderCompositionRequest,
-    ProviderLawInput, ProviderLawOperation, ProviderLawOrigin, ProviderMonteCarloMean,
+    ProviderIntervalSimulation, ProviderLawInput, ProviderLawOperation, ProviderLawOrigin,
+    ProviderMonteCarloMean,
 };
 
 use super::StudyBuilder;
