@@ -370,3 +370,69 @@ class PreparedProviderComposition:
             )
         )
         return _first_order_interval(json.loads(payload))
+
+
+
+def compose_with_provider_laws(
+    mechanisms: Sequence[Mechanism],
+    provider_laws: Sequence[ProviderLawPlacement],
+    *,
+    target_population_id: str,
+    target_regime_id: str = "observational",
+    edges: Sequence[tuple[str, str]],
+    admissions: Sequence[Admission] = (),
+    dependence: Dependence | None = None,
+    admit_declared_mechanisms: bool = False,
+    execution: Execution | None = None,
+) -> PreparedProviderComposition:
+    """Compose linear-Gaussian mechanisms with at least one verified provider law.
+
+    ``edges`` is the declared graph as ``(parent, child)`` pairs. The semantic coordinates of
+    every mechanism and law are checked before any number is formed.
+
+    Raises:
+        MechanismCompositionRefusal: a law that is not exact-request verified or was verified for
+            another provider identity (``external_verification_failed``,
+            ``provider_transport.receipt_does_not_cover``) or quantity
+            (``external_binding_mismatch``); every semantic refusal of the declared coordinates;
+            a declared parameter law, joint dependence or shared latent cause, which an executed
+            law cannot honour (``route_not_supported``,
+            ``mechanism_composition.provider_law_input_not_honoured``); cancellation.
+    """
+    if not provider_laws:
+        raise CausalTypeError("a provider composition needs at least one provider law")
+    if not all(isinstance(m, Mechanism) for m in mechanisms):
+        raise CausalTypeError("mechanisms must be Mechanism objects")
+    if not all(isinstance(p, ProviderLawPlacement) for p in provider_laws):
+        raise CausalTypeError("provider_laws must be ProviderLawPlacement objects")
+    natives = []
+    placed = []
+    for index, placement in enumerate(provider_laws):
+        native = getattr(placement.law, "_native_law", None)
+        if native is None:
+            raise CausalTypeError("a provider law must come from verify_provider_law")
+        natives.append(native)
+        entry: dict[str, Any] = {"law": index, "declaration": placement.declaration.to_wire()}
+        if placement.expected_identity is not None:
+            entry["expected_identity"] = placement.expected_identity.to_wire()
+        placed.append(entry)
+    wire = {
+        "target_population_id": _name(target_population_id, "target_population_id"),
+        "target_regime_id": _name(target_regime_id, "target_regime_id"),
+        "mechanisms": [m.to_wire() for m in mechanisms],
+        "provider_laws": placed,
+        "edges": [[_name(p, "edge parent"), _name(c, "edge child")] for p, c in edges],
+        "admissions": [a.to_wire() for a in admissions],
+        "dependence": (dependence or Dependence.unknown()).to_wire(),
+        "admit_declared_mechanisms": bool(admit_declared_mechanisms),
+    }
+    controls = resolve_execution(execution)
+    handle = _unwrap(
+        controls._call(
+            _native.provider_composition_prepare,
+            _dumps(wire),
+            natives,
+            **native_controls(controls, cancel="cancel", memory="memory_limit_bytes"),
+        )
+    )
+    return PreparedProviderComposition(handle)
