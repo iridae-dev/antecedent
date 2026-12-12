@@ -371,20 +371,16 @@ Status is against the composition rule, not against the standalone kernel.
       forecast law into its result-law form. Both return a result type, which the gate does not
       allow a not-scientific row to do. Decision: a refusal-only and a conversion disposition, or
       the routes that call them.
-- [!] Pinned digests of reviewed Rust texts are stale for the routes whose tests compare them
-      directly: `diagnostic_families.24` and `.target.evaluate_prepared_target`,
-      `recalc_exact.1`, `.artifact.JointBayesianArtifactWire.build` and
-      `.joint.JointBayesianRequest.validate`, `recalculation.41` and
-      `.temporal.execute_temporal`, and ten `shared_readers` pins (`13`, `19`, `22`, the
-      predictive assessment consume item, and the artifact files of the predictive assessment,
-      categorical treatment, vector treatment, nonlinear mediation and the flagship mixed
-      source). `rust_execution_digests.py --write` adopts only the pins its audits reach and
-      reports these as not compared, so it cannot refresh them. The changes under them were read:
-      the measurement and unit stamps of the target refutation, the execution-context budgets in
-      place of fixed ceilings in the joint Bayesian and temporal recalculation, the scope record
-      sealed with a predictive assessment, deprecation and measurement accessors of the treatment
-      artifacts, and a stage vocabulary key in the flagship source. None adds a route or removes
-      a check. Decision: a generator path that adopts the pins the tests compare.
+- [x] The sixteen pinned digests of reviewed Rust texts that the audit tests compare directly
+      are adopted on the owner's approval, from the unedited texts only: two in
+      `diagnostic_families`, three in `recalc_exact`, two in `recalculation` and nine in
+      `shared_readers`. The changes under them are budgets in place of fixed ceilings,
+      measurement and unit stamps, the scope record of a predictive assessment, deprecation and
+      measurement accessors, and a stage vocabulary key; none adds or removes a route. The four
+      audits pass and the table check is current.
+- [ ] `rust_execution_digests.py --write` cannot refresh pins that only the audit tests compare,
+      and in adopting mode a text compared against several pins overwrites the first; give the
+      writer a path over the unedited texts.
 - [b] `docs/release-notes/v3.2.0.md` carries its generated claim blocks (rendered from the live
       registry by `check_release_claims.py --write-draft`; render again as the registry changes).
       The release-claims inventory page is split from those notes at the docs build, so no
