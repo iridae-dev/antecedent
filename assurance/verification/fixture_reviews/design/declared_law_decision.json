@@ -1,0 +1,45 @@
+{
+  "scope": "A stored finite law with unequal weights (exact), and two Gaussian laws (independent with a linear and a quadratic utility; correlated with a sum and a product utility) scored by draws. Expected utility, expected regret, largest regret, expected value of perfect information and the chosen action are compared with exact rational arithmetic and closed forms, with the Monte Carlo figures held to five standard errors derived from the closed-form variances.",
+  "independence_basis": "The generator evaluates the finite law in exact Fractions, takes the Gaussian means and variances from closed forms, and obtains E[max] by scipy.integrate.quad of the closed-form positive part of a Gaussian over the conditioning outcome; the result is checked against dblquad and a five-million-draw simulation. It imports no Antecedent code.",
+  "historical_exposure": "Authored for this fixture from the definitions of expected utility, regret and the expected value of perfect information; no product implementation output was consulted.",
+  "redistribution": "Repository-authored MIT OR Apache-2.0 generator; numpy and scipy are used only to produce the stored values.",
+  "limitations": "Three small laws and two actions; expected-utility criterion only. Monte Carlo figures are bounded from the draw count, not exact. Nothing here checks the calibration of a law or the choice of utility.",
+  "sources": [],
+  "artifacts": [
+    {
+      "role": "generator",
+      "path": "assurance/verification/conformance/design/declared_law_decision/reference.py",
+      "sha256": "eda1d63e3ebf72f3e1e1d2528cae93d9d797225f76a9c072dd2a1756f0313e3d"
+    },
+    {
+      "role": "environment_lock",
+      "path": "assurance/verification/conformance/design/declared_law_decision/reference.py.lock",
+      "sha256": "87774211723939884a170d86e8670db50824f24dae6ac357b443a107d4915711"
+    },
+    {
+      "role": "assertion_source",
+      "path": "crates/antecedent/tests/declared_law_decision_reference.rs",
+      "items": [
+        "fn digest",
+        "fn quantity",
+        "fn named",
+        "fn gaussian",
+        "fn action",
+        "fn contract",
+        "fn decide",
+        "fn reals",
+        "fn expect_close",
+        "fn reference",
+        "fn assert_gaussian_figures",
+        "fn a_finite_declared_law_decides_by_its_exact_weighted_expected_utilities",
+        "fn a_gaussian_law_decides_by_the_closed_form_expected_utilities_of_a_linear_and_a_quadratic_utility",
+        "fn a_correlated_gaussian_law_is_read_jointly_by_a_sum_and_a_product_utility",
+        "fn an_outcome_input_is_admitted_only_by_declaration",
+        "const SIGMAS",
+        "const EXACT"
+      ],
+      "sha256": "c5471d004b23c667db791d55388011a6b6ec857dde6a929b21a8f6b86d9b1d5a"
+    }
+  ],
+  "fixture_payload_sha256": "d3b4dbb75d1581cd960a192db85c8444e646242f5a820fea0c248432a4646227"
+}
