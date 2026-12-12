@@ -3659,7 +3659,7 @@
       "id": "propagation_chain.conformal_adaptive_interval",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: propagation_chain.conformal_adaptive_interval: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -3667,7 +3667,7 @@
       "id": "propagation_chain.conformal_rolling_interval",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: propagation_chain.conformal_rolling_interval: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -3675,7 +3675,7 @@
       "id": "propagation_chain.conformal_split_interval",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: propagation_chain.conformal_split_interval: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -3683,7 +3683,7 @@
       "id": "propagation_chain.conformal_weighted_interval",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: propagation_chain.conformal_weighted_interval: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -3691,7 +3691,7 @@
       "id": "propagation_chain.conformalized_quantile_interval",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: propagation_chain.conformalized_quantile_interval: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -3843,7 +3843,7 @@
       "id": "propagation_chain.declared_law_decision",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: propagation_chain.declared_law_decision: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -4203,7 +4203,7 @@
       "id": "propagation_chain.law_reconciliation",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: propagation_chain.law_reconciliation: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -5491,7 +5491,7 @@
       "id": "structural.provider_law_verification",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: structural.provider_law_verification: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -5907,7 +5907,7 @@
       "id": "temporal.nowcast",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: temporal.nowcast: current verification execution link owed"
       ],
       "candidate": true
     },
