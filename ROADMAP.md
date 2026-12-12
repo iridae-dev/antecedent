@@ -443,7 +443,7 @@ Each item moves through the same stages, and an item is done only at the last on
 - **Assurance**: provenance is bound and verification tests compare against a pinned reference.
 - **Done**: the step's exit condition holds.
 
-Nothing written for 3.2 has been built yet. Evidence for the 3.2.0 branch is carried once, after 3.1.0 is fully earned.
+Nothing written for 3.2 has been built yet. A route written here is not yet a registered unit: registration, test-suite assignment and the Python binding follow once the routes are built. Evidence for the 3.2.0 branch is carried once, after 3.1.0 is fully earned.
 
 | Step | Status |
 | --- | --- |
@@ -461,39 +461,50 @@ Nothing written for 3.2 has been built yet. Evidence for the 3.2.0 branch is car
 - [x] The state-machine tool: Lean 4, sequences enumerated in Lean and replayed by a Rust test.
 - [x] The form obligations take: an obligation is bound to the coordinate it was raised at, and composition keeps, discharges or passes it on by stated rules.
 - [x] What a predictive law is as a compiled object: its identity and declared operations, including empirical statements from a sample and certified numerical inverses.
-- [ ] For each predictive-law capability, the method, its premises and the pinned external reference. Methods are chosen for conformal intervals, reconciliation, the state-space model and the uncertainty budget. The pinned references are not yet named.
+- [ ] For each predictive-law capability, the method, its premises and the pinned external reference. Methods are chosen for conformal intervals, reconciliation, the state-space model and the uncertainty budget. Existing pins cover the state-space filter and smoother, the quadrature and the binomial brackets; references for reconciliation, conformal intervals and the variance budget are not yet chosen.
+- [ ] Whether the new kernels are verified as their own units or through the routes that consume them.
 - [ ] A home for the surrogate-index decision.
 
 **2. Foundations: in progress**
 
 - Ledger transition rules and specification
   - [x] Written: the transition rules and the Lean specification of the ledger.
-  - [ ] The Lean model updated for the corrected reuse check (a result whose standing is not valid is not reused).
+  - [x] Written: the Lean model updated for the corrected reuse check (a result that is not valid and current is not reused), with the refusal proved.
+  - [x] Written: a proof record for the specification, and campaign cases for the trace replay.
+  - [ ] The trace file regenerated from the updated specification.
+  - [ ] A record kind for trace replay, kept apart from properties proved on the model.
   - [ ] Built: proofs checked and generated traces replayed against the Rust ledger.
-  - [ ] Assurance: proof records and the trace-replay record kind.
 - Obligations carried through one existing composition
   - [x] Written: the scope, its identity, and the keep, discharge and conflict rules.
-  - [ ] The scope read and written by the repair artifact, the prepared-study inspection and the surrogate bridge.
-  - [ ] Compiled route: checked claim composition carries obligations, with the wire section.
-  - [ ] Python.
-  - [ ] Built. Assurance: the composition rules proved.
+  - [x] Written: the scope read and written by the repair artifact, the contract wire, host records, the prepared-study inspection and the surrogate bridge.
+  - [x] Written: checked claim composition carries obligations, bridge producers bind the ones they raise, and a binding conflict is its own refusal in Rust and Python.
+  - [x] Written: the Lean model of the decision rules, with keep, discharge and conflict proved.
+  - [ ] Coordinates that disagree in population, units or horizon rejected by component. The scope carries only a digest today.
+  - [ ] Python: the scope and its coordinate readable on obligation records.
+  - [ ] The extracted Rust model regenerated, and the two standing sites pointed back at theorems.
+  - [ ] Built.
 - A conditional law as an executable mechanism
   - [x] Written: a provider-supplied law is verified by running it (probes, closed forms, normalization), with its identity.
   - [x] Written: the Python declaration and verification calls.
-  - [ ] Compiled route: the law runs inside a composed model, and each undeclared operation is a typed refusal. One of nine refusals is emitted so far.
+  - [x] Written: a verified law runs inside a composed model under observation, intervention and counterfactual, and each undeclared operation, coupling or region violation is a typed refusal.
+  - [x] Written: Python re-verification and observation origin, and the provider-law page.
+  - [ ] An interval for a composition that contains a provider law. It is refused today.
+  - [ ] Finite-table mechanisms beside a provider law.
+  - [ ] The route registered as its own unit, with its Python binding.
   - [ ] Built. Assurance. Tutorial.
 
 **3. Evidence and intervals: in progress**
 
 - Scoped assessment as an attesting record
-  - [ ] Law identity and one provider identity type on the assessment record.
-  - [ ] Compiled route, Python, assurance.
+  - [ ] In progress: the assessment record bound to a law identity and rejected for another law, population or horizon.
+  - [ ] Built. Python. Assurance.
 - Conformal intervals
-  - [x] Written: split, conformalized-quantile, weighted and adaptive conformal kernels.
-  - [ ] Built. Compiled route. Python. Assurance.
+  - [x] Written: split, conformalized-quantile, weighted and adaptive conformal kernels, built from laws through the operations they declare.
+  - [ ] In progress: the compiled route, with calibration observations kept apart from the fit.
+  - [ ] Built. Python. Assurance.
 - Intervals where a route returns a point today
   - [x] Reviewed: where results reduce a computed distribution to a point or a standard error (transport, horizon composition, policy and regime values, the evidence pool, decisions).
-  - [x] Written: the law a result carries, with declared operations, empirical statements and alignment between laws.
+  - [x] Written: the law a result carries, with declared operations, empirical statements and alignment between laws. Its identity names what the law is and is separate from the digest of its content.
   - [ ] Results retain what they compute: bootstrap replicates and influence values, then cluster and trimmed influence, then Bayesian draws and mixtures.
   - [ ] Claim composition and the propagation planner use retained laws in place of a normal approximation.
   - [ ] Transported effects, the evidence pool and decisions carry laws.
@@ -508,13 +519,17 @@ Nothing written for 3.2 has been built yet. Evidence for the 3.2.0 branch is car
 
 - Observation queries on continuous joint laws
   - [x] Written: conditioning a Gaussian or sampled law on values, intervals and linear aggregates.
-  - [ ] Built. Compiled route with the conditional law's identity. Python. Assurance.
+  - [ ] In progress: the compiled route returning the conditional law with its own identity.
+  - [ ] Built. Python. Assurance.
 - Nowcasting observation models
-  - [x] Written: the shared aggregate operator (sum, mean, end-of-window and weighted windows) and the multivariate state-space model with mixed frequencies, missing observations and a ragged edge.
-  - [ ] Built. Compiled route. Python. Assurance.
+  - [x] Written: the shared aggregate operator (sum, mean, end-of-window and weighted windows) and the multivariate state-space model with mixed frequencies, missing observations and a ragged edge, each with an identity.
+  - [ ] In progress: the compiled nowcast route with declared parameters.
+  - [ ] State-space parameters fitted from data.
+  - [ ] Built. Python. Assurance.
 - Probabilistic reconciliation
-  - [x] Written: minimum-trace reconciliation of draws with an independent coherence check.
-  - [ ] Built. Compiled route with lineage. Python. Assurance.
+  - [x] Written: minimum-trace reconciliation of draws with an independent coherence check and its lineage.
+  - [ ] In progress: the compiled route, composed with the nowcast in one study.
+  - [ ] Built. Python. Assurance.
 - General temporal counterfactuals
   - [x] Written: disturbance smoothing and replay on state-space models.
   - [ ] Multi-step and nonlinear counterfactuals, and replay of an event path.
@@ -543,10 +558,13 @@ Nothing written for 3.2 has been built yet. Evidence for the 3.2.0 branch is car
 
 - [x] Written: artifact loading and fitting, the samplers, temporal counterfactuals and recalculation, and any number of external recalculation branches with unchanged identities for up to eight.
 - [ ] Built. Only the artifact-loading and fitting part has been compiled, before it was merged with the rest.
-- [ ] Samplers: tests for the joint-panel, cyclic-decision and posterior-row routes, and the work quote for data-heavy targets.
-- [ ] Recalculation: the composite route's fixed count of two external studies, and a receipt over the byte ceiling reported as a resource limit.
-- [ ] The finite structural-model counterfactual route.
-- [ ] Composition and the cyclic family, adaptive inference, and the remaining artifact consumers.
+- [x] Written: the cyclic family (fitting, functionals, discovery, recovery and its artifacts), composite recalculation with any number of external studies, and external recalculation metadata.
+- [x] Written: Python enforces no ceiling the library dropped, its consumers take an execution budget, and budget refusals arrive as the resource error with their detail.
+- [x] Checked: the finite structural-model counterfactual route has no enforced size ceiling.
+- [ ] The identities of a two-external composite plan pinned against the earlier code.
+- [ ] Samplers: the work quote for data-heavy targets, and sampler options on the nested-Markov Bayesian route (fixed in the Python binding today).
+- [ ] The temporal refresh consumer.
+- [ ] Composition, adaptive inference, and the remaining artifact consumers.
 
 ## 3.3: Causal derivations
 
