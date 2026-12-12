@@ -1,7 +1,11 @@
 """The pinned digest table of the Rust execution audits and its generator."""
 
+import json
+import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import _paths  # noqa: F401
 import _rust_digest
@@ -34,6 +38,62 @@ class PinnedDigestTests(unittest.TestCase):
     def test_digest_ignores_whitespace_only(self):
         self.assertEqual(_rust_digest.digest("a  b\n c"), _rust_digest.digest("abc"))
         self.assertNotEqual(_rust_digest.digest("ab"), _rust_digest.digest("ac"))
+
+
+class WriteAuditTests(unittest.TestCase):
+    """`--write --audit NAME` against a table of its own."""
+
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.root, ignore_errors=True))
+        (self.root / "scripts").mkdir()
+        (self.root / "engineering").mkdir()
+        self.table = {
+            "alpha.one": _rust_digest.sha_hex("one"),
+            "alpha.two": _rust_digest.sha_hex("two"),
+            "beta.one": _rust_digest.sha_hex("beta-one"),
+        }
+        for audit in ("alpha", "beta"):
+            names = [key.partition(".")[2] for key in self.table if key.startswith(audit + ".")]
+            body = "".join(f'pin("{audit}.{name}")\n' for name in names)
+            (self.root / "scripts" / f"rust_execution_{audit}.py").write_text(body, encoding="utf-8")
+        (self.root / "engineering" / "rust_execution_digests.json").write_text(
+            _rust_digest.render_table(self.table), encoding="utf-8"
+        )
+
+    def _write(self, audits, live):
+        """Run `write_table` with an audit that compares each pin with its live text."""
+
+        def audit(root):
+            for key, text in live.items():
+                _rust_digest.Pin(key, self.table[key]) == _rust_digest.sha_hex(text)
+            return []
+
+        fake = type(sys)("gate_compiled_path")
+        fake.compiled_path_problems = audit
+        with patch.dict(sys.modules, {"gate_compiled_path": fake}), patch.object(
+            _rust_digest, "_TABLE", dict(self.table)
+        ):
+            code = rust_execution_digests.write_table(audits, self.root)
+        written = json.loads((self.root / "engineering" / "rust_execution_digests.json").read_text("utf-8"))
+        return code, written
+
+    def test_only_the_named_audit_adopts_a_changed_text(self):
+        code, written = self._write(["alpha"], {"alpha.one": "one-edited", "beta.one": "beta-edited"})
+        self.assertEqual(code, 0)
+        self.assertEqual(written["alpha.one"], _rust_digest.sha_hex("one-edited"))
+        self.assertEqual(written["beta.one"], self.table["beta.one"])
+        self.assertEqual(written["alpha.two"], self.table["alpha.two"])
+
+    def test_a_pin_never_adopts_the_digest_of_another_pin_of_its_audit(self):
+        code, written = self._write(["alpha"], {"alpha.one": "two"})
+        self.assertEqual(code, 0)
+        self.assertEqual(written, self.table)
+
+    def test_an_unknown_audit_is_refused_without_writing(self):
+        code, written = self._write(["gamma"], {})
+        self.assertEqual(code, 2)
+        self.assertEqual(written, self.table)
 
 
 if __name__ == "__main__":

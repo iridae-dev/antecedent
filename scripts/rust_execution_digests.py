@@ -12,7 +12,10 @@ The `rust_execution_*` audits name each reviewed Rust text with
         Re-reviewed Rust text: run the compiled-path audits with the pins of the
         named audits (all audits when none is named) adopting the live digest,
         then rewrite the table. Review `git diff engineering/` afterwards: every
-        changed line is a Rust text whose review you are re-accepting.
+        changed line is a Rust text whose review you are re-accepting. A pin never
+        adopts a digest another pin of its audit already holds: that text is a
+        different reviewed text, so the audit that compares it with this pin keeps
+        rejecting it. The audits are visited as they are; none is edited.
 """
 
 from __future__ import annotations
@@ -70,6 +73,12 @@ def check_problems(root: Path = ROOT) -> list[str]:
 def write_table(audits: list[str], root: Path = ROOT) -> int:
     from gate_compiled_path import compiled_path_problems
 
+    named = pinned_keys(root)
+    known = {key.partition(".")[0] for key in named}
+    unknown = sorted(set(audits) - known)
+    if unknown:
+        print(f"unknown audit(s): {', '.join(unknown)}; known: {', '.join(sorted(known))}", file=sys.stderr)
+        return 2
     prefixes = tuple(f"{audit}." for audit in audits) or ("",)
     _rust_digest.adopting(prefixes)
     try:
@@ -80,7 +89,6 @@ def write_table(audits: list[str], root: Path = ROOT) -> int:
         _rust_digest.adopting(None)
     table = _rust_digest.load_table(root / "engineering" / "rust_execution_digests.json")
     table.update(adopted)
-    named = pinned_keys(root)
     for key in list(table):
         if key not in named:
             del table[key]
