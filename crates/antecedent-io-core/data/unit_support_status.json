@@ -4848,6 +4848,14 @@
       "candidate": true
     },
     {
+      "id": "structural.aggregate_observation",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: structural.aggregate_observation: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
       "id": "structural.assessed_bridge_posterior_decision",
       "status": "not_supported",
       "missing_evidence": [
@@ -5404,6 +5412,14 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: structural.pooled_differential_transport: current verification execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "structural.provider_composition",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: structural.provider_composition: current verification execution link owed"
       ],
       "candidate": true
     },
@@ -8197,6 +8213,7 @@
     "capability:structural.adaptive_trial_transport": "flagged",
     "capability:structural.admg_conditional_bayesian": "flagged",
     "capability:structural.admg_conditional_transport": "flagged",
+    "capability:structural.aggregate_observation": "owed",
     "capability:structural.assessed_bridge_posterior_decision": "flagged",
     "capability:structural.assessed_bridge_robust_decision": "flagged",
     "capability:structural.assessed_bridge_transport_decision": "flagged",
@@ -8267,6 +8284,7 @@
     "capability:structural.observation_evidence_requirement": "flagged",
     "capability:structural.observation_posterior_update": "flagged",
     "capability:structural.pooled_differential_transport": "flagged",
+    "capability:structural.provider_composition": "owed",
     "capability:structural.root_cause_ranking": "flagged",
     "capability:structural.sample_split_effect": "flagged",
     "capability:structural.sample_split_parent_set_effect": "flagged",

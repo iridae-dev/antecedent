@@ -19,7 +19,7 @@ Of those cells, **1314** are typed impossibilities and
 
 ## Supported units
 
-**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3930 (verification evidence owed only 3930, other 0).**
+**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3932 (verification evidence owed only 3932, other 0).**
 
 A unit is what the compiler lowers: a coordinate with a compile recipe, a graphless route,
 a capability route or a construction. A supported unit has verification provenance and a current
@@ -68,7 +68,7 @@ product describes the dimensions of the matrix.
 
 Interval calibration of the 0 matrix cells: 0 have coverage records; 0 across 0 distinct coordinates have no coverage measurement for their estimator (`not_measured`); 0 report no interval (`no_interval_reported`). A supported unit therefore does not imply that its interval coverage was measured, and cited records do not by themselves make a result `calibrated` (see `result.measurement`).
 
-3903 declared product units need current performance measurements on synthetic
+3905 declared product units need current performance measurements on synthetic
 truth, including point estimates, decisions and applicable interval publishers.
 
 Static Frequentist `ResponseCurve` cells, and Frequentist `TemporalDag`
