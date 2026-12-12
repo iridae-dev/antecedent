@@ -85,8 +85,8 @@ from ._validate import real, text
 from .decision import PreferenceRefusal
 from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
-from .measurement import Measurement, measurement_of
 from .joint_distribution import JointDistributionArtifact
+from .measurement import Measurement, measurement_of
 from .outcomes import outcome_operation
 
 if TYPE_CHECKING:

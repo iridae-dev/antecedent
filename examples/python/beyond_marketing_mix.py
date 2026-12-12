@@ -18,8 +18,8 @@ from dataclasses import replace
 
 from antecedent import (
     CachePolicy,
-    artifacts,
     Execution,
+    artifacts,
     decision,
 )
 from antecedent import (

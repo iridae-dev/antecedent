@@ -66,7 +66,8 @@ class WriteAuditTests(unittest.TestCase):
 
         def audit(root):
             for key, text in live.items():
-                _rust_digest.Pin(key, self.table[key]) == _rust_digest.sha_hex(text)
+                # The comparison is the audit: a Pin records that it was visited when compared.
+                bool(_rust_digest.Pin(key, self.table[key]) == _rust_digest.sha_hex(text))
             return []
 
         fake = type(sys)("gate_compiled_path")

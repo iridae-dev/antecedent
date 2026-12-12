@@ -48,8 +48,8 @@ from ._artifact_protocol import (
     container_bytes,
 )
 from ._cyclic_typed import _limits, _with_execution
-from ._freeze import freeze
 from ._deprecation import fields_deprecated
+from ._freeze import freeze
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from .decision import ActionOutcome, ConstraintExclusion, Contract, Verdict

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import antecedent as ant
-import pytest
 from antecedent import decision_robust as robust
 from antecedent.outcomes import require_success
 

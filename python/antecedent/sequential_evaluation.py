@@ -383,8 +383,8 @@ class FiniteModel:
     support_overrides: tuple[SupportOverride, ...] = ()
 
     def __post_init__(self) -> None:
-        for field in ("population", "regime", "period", "state_variable", "label"):
-            _name(getattr(self, field), field)
+        for attribute in ("population", "regime", "period", "state_variable", "label"):
+            _name(getattr(self, attribute), attribute)
         object.__setattr__(self, "states", tuple(_name(s, "state") for s in self.states))
         object.__setattr__(self, "initial", _reals(self.initial, "initial law"))
         object.__setattr__(self, "horizon", _count(self.horizon, "horizon"))

@@ -270,7 +270,7 @@ def test_saturation_contrasts_can_name_a_subset_and_refuse_other_designs() -> No
     result = require_success(ant.analyze(data, graph=[], query=query))
     assert result.labels == ("total",)
     with pytest.raises(Exception, match="no coordinate 'direct'"):
-        result.direct
+        _ = result.direct
     with pytest.raises(Exception, match="SaturationContrasts are the contrasts"):
         interference.InterferenceQuery(
             interference.BernoulliAssignment(0.5),

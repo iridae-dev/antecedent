@@ -14,12 +14,12 @@ from . import _reason_details as reason_details
 from ._columns import hold_unresolved, scalar_or_values
 from ._data import as_columns
 from ._deprecation import direct_path_deprecated
-from ._prepared_contrasts import ContrastSetResult as _ContrastSetResult
 from ._native import estimate_network_interference as _estimate_network_interference
 from ._native import (
     estimate_observational_network_exposure as _estimate_observational_network_exposure,
 )
 from ._native import estimate_saturation_interference as _estimate_saturation_interference
+from ._prepared_contrasts import ContrastSetResult as _ContrastSetResult
 from .errors import (
     CausalEstimateError,
     CausalSerializationError,

@@ -110,9 +110,7 @@ def compose(law, mechanisms=None, **changes) -> pc.PreparedProviderComposition:
         "admit_declared_mechanisms": True,
     }
     fields.update(changes)
-    return pc.compose_with_provider_laws(
-        mechanisms or [x_mechanism()], [placement(law)], **fields
-    )
+    return pc.compose_with_provider_laws(mechanisms or [x_mechanism()], [placement(law)], **fields)
 
 
 def refused(call) -> MechanismCompositionRefusal:
@@ -151,7 +149,9 @@ def test_a_verified_law_runs_under_observation_and_intervention_and_matches_hand
     assert np.all(held["X"] == 2.0)
     # The seed fixes the table.
     again = composition.sample(n_rows=50, execution=Execution(seed=5))
-    assert np.array_equal(again["Y"], composition.sample(n_rows=50, execution=Execution(seed=5))["Y"])
+    assert np.array_equal(
+        again["Y"], composition.sample(n_rows=50, execution=Execution(seed=5))["Y"]
+    )
 
     # The declared mean evaluated at stated parents is exact.
     assert list(composition.conditional("Y", "mean", {"X": 2.0})) == [4.5]
@@ -172,7 +172,9 @@ def test_a_verified_law_runs_under_observation_and_intervention_and_matches_hand
 def test_an_operation_the_law_did_not_declare_is_a_typed_refusal():
     composition = compose(verified())
     for operation, arguments in (("quantile", [0.5]), ("cdf", [4.5]), ("log_probability", [4.5])):
-        error = refused(lambda: composition.conditional("Y", operation, {"X": 2.0}, arguments))
+        error = refused(
+            lambda op=operation, args=arguments: composition.conditional("Y", op, {"X": 2.0}, args)
+        )
         expect(
             error,
             "external_capability_missing",
@@ -222,9 +224,7 @@ def test_a_law_not_verified_for_the_exact_request_is_refused():
         error, "external_binding_mismatch", reason_details.provider_transport.QUANTITY_NOT_DECLARED
     )
     with pytest.raises(CausalTypeError):
-        pc.compose_with_provider_laws(
-            [x_mechanism()], [], target_population_id="pop", edges=[]
-        )
+        pc.compose_with_provider_laws([x_mechanism()], [], target_population_id="pop", edges=[])
 
 
 def test_the_plan_identity_follows_the_declaration_and_the_receipt_and_nothing_else():

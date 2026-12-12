@@ -2,8 +2,8 @@
 """Execute marked documentation snippets and the exact sources embedded in guides."""
 
 import argparse
-import re
 import os
+import re
 import runpy
 import sys
 import time

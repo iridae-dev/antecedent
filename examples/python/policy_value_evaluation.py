@@ -20,8 +20,8 @@ Run: `python examples/python/policy_value_evaluation.py`."""
 
 from __future__ import annotations
 
-import numpy as np
 import antecedent as ant
+import numpy as np
 from antecedent import policy
 from antecedent.outcomes import require_success
 

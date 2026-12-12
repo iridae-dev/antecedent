@@ -386,7 +386,7 @@ def test_branches_beyond_the_first_eight_are_accepted_and_usable_as_strings() ->
     # The declared members keep their identity.
     assert Stage("prior.3") is Stage.PRIOR_3
     for bad in ("external_study.01", "external_study.-1", "external_study.4294967296", "prior.x"):
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="is not a valid Stage"):
             Stage(bad)
 
 

@@ -149,16 +149,16 @@ from ._native import (
     target_posterior_predictive as _target_posterior_predictive,
 )
 from ._native import (
-    target_supplied_posterior_predictive_compiled as _target_supplied_posterior_predictive_compiled,
-)
-from ._native import (
-    target_supplied_prior_sensitivity_compiled as _target_supplied_prior_sensitivity_compiled,
-)
-from ._native import (
     target_prior_sensitivity as _target_prior_sensitivity,
 )
 from ._native import (
     target_refutation_plan as _target_refutation_plan,
+)
+from ._native import (
+    target_supplied_posterior_predictive_compiled as _target_supplied_posterior_predictive_compiled,
+)
+from ._native import (
+    target_supplied_prior_sensitivity_compiled as _target_supplied_prior_sensitivity_compiled,
 )
 from ._native import (
     validate_environment_holdout as _validate_environment_holdout,

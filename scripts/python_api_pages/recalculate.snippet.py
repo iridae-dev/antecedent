@@ -1,5 +1,6 @@
 import antecedent as ant
 import numpy as np
+from antecedent import recalc
 
 
 def sample(seed, shift=0.0):
@@ -30,7 +31,5 @@ if report.recommendation == "refresh":
     print(refreshed.answer.value)
 
 # Selective recalculation reports what each session family keeps current.
-from antecedent import recalc
-
 standing = recalc.session_standing("static")
 print(standing.calibration.status)

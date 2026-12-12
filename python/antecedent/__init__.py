@@ -573,6 +573,7 @@ if _TYPE_CHECKING:
     from . import composition as composition
     from . import composition_bundle as composition_bundle
     from . import composition_verification as composition_verification
+    from . import conformal_interval as conformal_interval
     from . import counterfactual_id as counterfactual_id
     from . import cross_world as cross_world
     from . import cross_world_execution as cross_world_execution
@@ -625,8 +626,6 @@ if _TYPE_CHECKING:
     from . import observation_query as observation_query
     from . import observational_policy as observational_policy
     from . import observational_survival as observational_survival
-    from . import conformal_interval as conformal_interval
-    from . import provider_composition as provider_composition
     from . import predictive_assessment as predictive_assessment
     from . import preflight as preflight
     from . import program_claims as program_claims
@@ -634,6 +633,7 @@ if _TYPE_CHECKING:
     from . import proposal_arrival as proposal_arrival
     from . import proposals as proposals
     from . import provider_callbacks as provider_callbacks
+    from . import provider_composition as provider_composition
     from . import provider_law as provider_law
     from . import recalc as recalc
     from . import recalc_adjusted as recalc_adjusted

@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import pytest
-from _multi_source_fixtures import native_claim
 from antecedent import design as dr
 from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.measurement import Measurement
 from antecedent.outcomes import require_success
+
+from _multi_source_fixtures import native_claim
 from test_design_ranking import _frozen, _rank
 
 
