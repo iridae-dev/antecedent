@@ -1728,6 +1728,36 @@ dependency_manifest = "pass:verification:antecedent::compiled_twins_sensitivity_
 carry = { kind = "judgment", from_commit = "c1504dd23437b326985fa0de1967eee25961cb77", from_fingerprint = "8d60c9885fd8f95f8e7b243fcbf5741cd960801121e79187f459181a8914dbcc", to_commit = "2e7c11108e07cd4a065f95515de969ff12ad3e35", to_fingerprint = "40398e6a4a4f76db0fe0dfcaa5ff4541ac6ae0f1e1a9f79cabf23ec5cc2b7499", reason = "The facade crate gained one measurement test target for the predictive checks: a new file under tests/ and its Cargo test entry. No dependency, feature, product source, verification assertion or fixture changed, so the compile-time audit differs only by that test entry and every recorded pass stands.", author = "Charles Hinshaw", input_scope = "manifest", covers = ["manifest_owed:selected Nix compile-time audit changed"] }
 
 [[record]]
+test = "antecedent::compiled_twins_supplied_sensitivity::a_supplied_predictive_tail_is_the_empirical_fraction_with_inclusive_ties"
+roles = ["verification"]
+passed = true
+commit = "0f25ca555bbe87b67eefba3df9b5976ec01bca9a"
+dirty = false
+fingerprint = "9f513e283a58886257bdd9be50127067c7e7fa44d9b85d8f2771dccdc32685fc"
+recorded_at = "2026-12-12T04:41:54Z"
+dependency_manifest = "pass:verification:antecedent::compiled_twins_supplied_sensitivity::a_supplied_predictive_tail_is_the_empirical_fraction_with_inclusive_ties"
+
+[[record]]
+test = "antecedent::compiled_twins_supplied_sensitivity::a_supplied_prior_shift_is_the_hand_computed_standardised_mean_shift"
+roles = ["verification"]
+passed = true
+commit = "0f25ca555bbe87b67eefba3df9b5976ec01bca9a"
+dirty = false
+fingerprint = "9f513e283a58886257bdd9be50127067c7e7fa44d9b85d8f2771dccdc32685fc"
+recorded_at = "2026-12-12T04:41:54Z"
+dependency_manifest = "pass:verification:antecedent::compiled_twins_supplied_sensitivity::a_supplied_prior_shift_is_the_hand_computed_standardised_mean_shift"
+
+[[record]]
+test = "antecedent::compiled_twins_supplied_sensitivity::a_weighted_simple_regression_has_the_closed_form_slope_robust_error_and_robustness_value"
+roles = ["verification"]
+passed = true
+commit = "0f25ca555bbe87b67eefba3df9b5976ec01bca9a"
+dirty = false
+fingerprint = "9f513e283a58886257bdd9be50127067c7e7fa44d9b85d8f2771dccdc32685fc"
+recorded_at = "2026-12-12T04:41:54Z"
+dependency_manifest = "pass:verification:antecedent::compiled_twins_supplied_sensitivity::a_weighted_simple_regression_has_the_closed_form_slope_robust_error_and_robustness_value"
+
+[[record]]
 test = "antecedent::compiled_twins_supplied_sensitivity::matched_sets_follow_the_randomization_moments_and_the_worst_hidden_covariate"
 roles = ["verification"]
 passed = true
@@ -1737,6 +1767,16 @@ fingerprint = "a3a64e77249e79ca7ee41e931b887aef7b9b854e69abcdd628c3ce48843c7f94"
 recorded_at = "2026-12-09T16:00:14Z"
 dependency_manifest = "pass:verification:antecedent::compiled_twins_supplied_sensitivity::matched_sets_follow_the_randomization_moments_and_the_worst_hidden_covariate"
 carry = { kind = "judgment", from_commit = "c1504dd23437b326985fa0de1967eee25961cb77", from_fingerprint = "a3a64e77249e79ca7ee41e931b887aef7b9b854e69abcdd628c3ce48843c7f94", to_commit = "2e7c11108e07cd4a065f95515de969ff12ad3e35", to_fingerprint = "2e2c33e0bb8820f0fb9b1542879848e580e6758437ace748ba8074d1c4b88f92", reason = "The facade crate gained one measurement test target for the predictive checks: a new file under tests/ and its Cargo test entry. No dependency, feature, product source, verification assertion or fixture changed, so the compile-time audit differs only by that test entry and every recorded pass stands.", author = "Charles Hinshaw", input_scope = "manifest", covers = ["manifest_owed:selected Nix compile-time audit changed"] }
+
+[[record]]
+test = "antecedent::compiled_twins_supplied_sensitivity::orthogonal_exposure_columns_decouple_and_the_range_is_read_at_the_weakest_parameter"
+roles = ["verification"]
+passed = true
+commit = "0f25ca555bbe87b67eefba3df9b5976ec01bca9a"
+dirty = false
+fingerprint = "9f513e283a58886257bdd9be50127067c7e7fa44d9b85d8f2771dccdc32685fc"
+recorded_at = "2026-12-12T04:41:54Z"
+dependency_manifest = "pass:verification:antecedent::compiled_twins_supplied_sensitivity::orthogonal_exposure_columns_decouple_and_the_range_is_read_at_the_weakest_parameter"
 
 [[record]]
 test = "antecedent::compiled_twins_supplied_sensitivity::posterior_evalues_read_the_median_and_the_counted_retention"
@@ -1759,6 +1799,56 @@ fingerprint = "a3a64e77249e79ca7ee41e931b887aef7b9b854e69abcdd628c3ce48843c7f94"
 recorded_at = "2026-12-09T16:00:14Z"
 dependency_manifest = "pass:verification:antecedent::compiled_twins_supplied_sensitivity::ratio_evalues_are_the_closed_form_of_vanderweele_and_ding"
 carry = { kind = "judgment", from_commit = "c1504dd23437b326985fa0de1967eee25961cb77", from_fingerprint = "a3a64e77249e79ca7ee41e931b887aef7b9b854e69abcdd628c3ce48843c7f94", to_commit = "2e7c11108e07cd4a065f95515de969ff12ad3e35", to_fingerprint = "2c4bc9b489eab2138e579eb5e7cfdcaa8642e90fcabe60301b7e760a769f0fcb", reason = "The facade crate gained one measurement test target for the predictive checks: a new file under tests/ and its Cargo test entry. No dependency, feature, product source, verification assertion or fixture changed, so the compile-time audit differs only by that test entry and every recorded pass stands.", author = "Charles Hinshaw", input_scope = "manifest", covers = ["manifest_owed:selected Nix compile-time audit changed"] }
+
+[[record]]
+test = "antecedent::compiled_twins_supplied_sensitivity::supplied_mediation_components_follow_the_imai_keele_yamamoto_closed_form"
+roles = ["verification"]
+passed = true
+commit = "0f25ca555bbe87b67eefba3df9b5976ec01bca9a"
+dirty = false
+fingerprint = "9f513e283a58886257bdd9be50127067c7e7fa44d9b85d8f2771dccdc32685fc"
+recorded_at = "2026-12-12T04:41:54Z"
+dependency_manifest = "pass:verification:antecedent::compiled_twins_supplied_sensitivity::supplied_mediation_components_follow_the_imai_keele_yamamoto_closed_form"
+
+[[record]]
+test = "antecedent::compiled_twins_supplied_sensitivity::supplied_mediation_paths_break_even_at_the_closed_form_robustness_values"
+roles = ["verification"]
+passed = true
+commit = "0f25ca555bbe87b67eefba3df9b5976ec01bca9a"
+dirty = false
+fingerprint = "9f513e283a58886257bdd9be50127067c7e7fa44d9b85d8f2771dccdc32685fc"
+recorded_at = "2026-12-12T04:41:54Z"
+dependency_manifest = "pass:verification:antecedent::compiled_twins_supplied_sensitivity::supplied_mediation_paths_break_even_at_the_closed_form_robustness_values"
+
+[[record]]
+test = "antecedent::compiled_twins_supplied_sensitivity::supplied_mediation_posteriors_of_constant_draws_are_the_closed_form"
+roles = ["verification"]
+passed = true
+commit = "0f25ca555bbe87b67eefba3df9b5976ec01bca9a"
+dirty = false
+fingerprint = "9f513e283a58886257bdd9be50127067c7e7fa44d9b85d8f2771dccdc32685fc"
+recorded_at = "2026-12-12T04:41:54Z"
+dependency_manifest = "pass:verification:antecedent::compiled_twins_supplied_sensitivity::supplied_mediation_posteriors_of_constant_draws_are_the_closed_form"
+
+[[record]]
+test = "antecedent::compiled_twins_supplied_sensitivity::supplied_summaries_reproduce_the_published_robustness_values_and_the_benchmark_closed_form"
+roles = ["verification"]
+passed = true
+commit = "0f25ca555bbe87b67eefba3df9b5976ec01bca9a"
+dirty = false
+fingerprint = "9f513e283a58886257bdd9be50127067c7e7fa44d9b85d8f2771dccdc32685fc"
+recorded_at = "2026-12-12T04:41:54Z"
+dependency_manifest = "pass:verification:antecedent::compiled_twins_supplied_sensitivity::supplied_summaries_reproduce_the_published_robustness_values_and_the_benchmark_closed_form"
+
+[[record]]
+test = "antecedent::compiled_twins_supplied_sensitivity::supplied_vectors_are_read_at_the_weakest_coordinate_by_the_closed_form_robustness_value"
+roles = ["verification"]
+passed = true
+commit = "0f25ca555bbe87b67eefba3df9b5976ec01bca9a"
+dirty = false
+fingerprint = "9f513e283a58886257bdd9be50127067c7e7fa44d9b85d8f2771dccdc32685fc"
+recorded_at = "2026-12-12T04:41:54Z"
+dependency_manifest = "pass:verification:antecedent::compiled_twins_supplied_sensitivity::supplied_vectors_are_read_at_the_weakest_coordinate_by_the_closed_form_robustness_value"
 
 [[record]]
 test = "antecedent::compiled_twins_supplied_sensitivity::the_gamma_one_bound_is_the_exact_signed_rank_permutation_p_value"
