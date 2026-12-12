@@ -1,0 +1,42 @@
+{
+  "scope": "Two hierarchies (a total of two series, and three bottom series with a total, a pair sum and a weighted row) with stored base draws, reconciled under the identity, declared-diagonal and Schafer-Strimmer shrinkage error estimators. Reconciled draws, bottom draws, the projection, coherence, the reconciled sample covariance and the fixed point of a coherent base are compared with hierarchicalforecast 1.5.3 MinTrace and with the same projection computed in NumPy from the formula.",
+  "independence_basis": "The generator calls hierarchicalforecast.methods.MinTrace fit_predict on the supplied summing matrix and draws, and computes the projection S (S' W^-1 S)^-1 S' W^-1 in NumPy with explicit inverses; the Schafer-Strimmer matrix is rebuilt from its published formula. It imports no Antecedent code.",
+  "historical_exposure": "Authored for this fixture from the minimum-trace definition and the package documentation; no product implementation output was consulted.",
+  "redistribution": "Repository-authored MIT OR Apache-2.0 generator and hand-constructed hierarchies; hierarchicalforecast is used only to produce the stored values and is not a product dependency.",
+  "limitations": "Two hierarchies and three estimators; the shrinkage estimate differs from the package's by the package's own ridge of 2e-8, which the shrinkage comparison tolerance (1e-6) allows. The route supplies no full error covariance and no non-negativity constraint, so neither is exercised.",
+  "sources": [],
+  "artifacts": [
+    {
+      "role": "generator",
+      "path": "assurance/verification/conformance/composition/law_reconciliation/reference.py",
+      "sha256": "7f96613f9cef6efa416e1624828d9eea711842c1be1d7f2a29984ab570ace790"
+    },
+    {
+      "role": "environment_lock",
+      "path": "assurance/verification/conformance/composition/law_reconciliation/reference.py.lock",
+      "sha256": "799c13f38bb96314f7f9d44d503bbbe422b336bcc31ad8d18492b7a1f8e8f2c9"
+    },
+    {
+      "role": "assertion_source",
+      "path": "crates/antecedent/tests/law_reconciliation_reference.rs",
+      "items": [
+        "fn context",
+        "fn close",
+        "fn reals",
+        "fn rows",
+        "fn texts",
+        "fn quantity",
+        "fn reconcile",
+        "fn plan_of",
+        "fn covariance_of",
+        "fn sample_covariance",
+        "fn assert_coherent",
+        "fn law_reconciliation_agrees_with_pinned_hierarchicalforecast",
+        "const TOLERANCE",
+        "const PACKAGE_RIDGE_TOLERANCE"
+      ],
+      "sha256": "304c94b0fcab69a5b44bdbf29210f306ecb065f587bfb23f90c84ea8e6eb44b9"
+    }
+  ],
+  "fixture_payload_sha256": "2e2668b864d8f61b55e08cd356e1db4a87ed01504da77fc190323bd28feb3a23"
+}
