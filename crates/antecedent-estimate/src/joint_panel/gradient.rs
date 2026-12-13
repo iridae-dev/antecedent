@@ -375,16 +375,11 @@ fn accumulate_mechanism(
     }
 }
 
-/// Exact score of the independent-group likelihood. `shared_x` holds the residual-law
-/// coordinates; period `t` uses the mechanism coordinates `slot_x[slot_of(t)]`. `None` for a
-/// spatial residual law, an invalid decoded parameter or a numerical failure.
-pub(super) fn independent_score(
-    data: &CompiledPanel<'_>,
-    shared_x: &[f64],
-    slot_x: &[Vec<f64>],
-    slot_of: &dyn Fn(usize) -> usize,
-) -> Option<Score> {
-    independent_score_with(data, shared_x, slot_x, slot_of, true)
+/// Exact score with one mechanism for every period. Its decoded parameters supply
+/// both the residual law and the single mechanism slot.
+pub(super) fn static_score(data: &CompiledPanel<'_>, x: &[f64]) -> Option<Score> {
+    let parameters = decode(data, x)?;
+    score_decoded(data, x, &parameters, &[x], |_| &parameters, &|_| 0)
 }
 
 /// [`independent_score`] with the decoding of bit-identical slot coordinates optionally shared.
@@ -400,7 +395,6 @@ pub(super) fn independent_score_with(
     if data.family.spatial.is_some() {
         return None;
     }
-    let layout = layout(data);
     let base = decode(data, shared_x)?;
     let mut decoded: Vec<PanelParameters> = Vec::with_capacity(slot_x.len());
     let mut decoded_of: Vec<usize> = Vec::with_capacity(slot_x.len());
@@ -420,7 +414,18 @@ pub(super) fn independent_score_with(
             }
         }
     }
-    let slot_p = |slot: usize| &decoded[decoded_of[slot]];
+    score_decoded(data, shared_x, &base, slot_x, |slot| &decoded[decoded_of[slot]], slot_of)
+}
+
+fn score_decoded<'a>(
+    data: &CompiledPanel<'_>,
+    shared_x: &[f64],
+    base: &PanelParameters,
+    slot_x: &[impl AsRef<[f64]>],
+    slot_p: impl Fn(usize) -> &'a PanelParameters,
+    slot_of: &dyn Fn(usize) -> usize,
+) -> Option<Score> {
+    let layout = layout(data);
     let mut shared = vec![0.0; shared_x.len()];
     let mut slots = vec![vec![0.0; shared_x.len()]; slot_x.len()];
     let mut responses = ResponseScratch::default();
@@ -454,7 +459,7 @@ pub(super) fn independent_score_with(
             accumulate_mechanism(
                 data,
                 slot_p(slot),
-                &slot_x[slot],
+                slot_x[slot].as_ref(),
                 group,
                 group_index,
                 time,

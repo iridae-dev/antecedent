@@ -612,6 +612,70 @@ mod tests {
         }
         (model, rows)
     }
+
+    #[test]
+    #[ignore = "timing harness with serialized replay output"]
+    fn sampler_compilation_cyclic_benchmark() {
+        use antecedent_model::mechanism_expr::MechanismExpression as Expr;
+        use std::{hint::black_box, time::Instant};
+
+        let directory = std::env::var_os("ANTECEDENT_SAMPLER_BENCH_OUTPUT").unwrap();
+        let directory = std::path::Path::new(&directory);
+        let (legacy, rows) = independent_panel();
+        let mut expression = legacy.clone();
+        let equation = &mut expression.equations[0];
+        equation.weights.fill(0.0);
+        equation.activation = Activation::Identity;
+        equation.parameters = vec![0.35];
+        equation.expression = Some(Expr::Tanh {
+            argument: Box::new(Expr::Multiply {
+                factors: vec![Expr::Parameter { parameter: 0 }, Expr::Variable { variable: 1 }],
+            }),
+        });
+        let legacy_weight = CyclicParameter::Weight { equation: 0, parent: 1 };
+        let expression_parameter =
+            CyclicParameter::ExpressionParameter { equation: 0, parameter: 0 };
+        let intercept = CyclicParameter::Intercept { equation: 1 };
+        let cases = [
+            ("cyclic-legacy", &legacy, &rows[..96], vec![legacy_weight]),
+            (
+                "cyclic-expression-small",
+                &expression,
+                &rows[..96],
+                vec![expression_parameter, intercept],
+            ),
+            (
+                "cyclic-expression-large",
+                &expression,
+                &rows[..600],
+                vec![expression_parameter, intercept],
+            ),
+        ];
+        let options =
+            MetropolisOptions { chains: 4, warmup: 200, draws: 256, proposal_scale: 0.04 };
+        for (name, model, rows, parameters) in cases {
+            for round in 0..6 {
+                let started = Instant::now();
+                let result = black_box(
+                    sample_cyclic_posterior(
+                        model,
+                        &parameters,
+                        rows,
+                        1.0,
+                        options,
+                        &ExecutionContext::for_tests(33),
+                    )
+                    .unwrap(),
+                );
+                let elapsed = started.elapsed();
+                assert!(result.samples.iter().flatten().all(|value| value.is_finite()));
+                let bytes = serde_json::to_vec(&result).unwrap();
+                std::fs::write(directory.join(format!("{name}-{round}.json")), bytes).unwrap();
+                println!("SAMPLER {name} {round} {}", elapsed.as_nanos());
+            }
+        }
+    }
+
     #[test]
     fn cyclic_likelihood_recovers_from_interventions_and_predicts_unseen_joint_regime() {
         let (truth, rows) = independent_panel();

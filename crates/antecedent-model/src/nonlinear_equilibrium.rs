@@ -16,6 +16,7 @@ use crate::sparse_equilibrium::{
 use antecedent_core::ExecutionContext;
 use antecedent_graph::{CyclicDigraph, DenseNodeId};
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::time::Instant;
 use thiserror::Error;
@@ -210,8 +211,8 @@ impl Equation {
 }
 
 /// Compiled mechanism tapes and one evaluation buffer shared by a pass of residual probes.
-struct StructuralTapes {
-    tapes: Vec<Option<MechanismTape>>,
+struct StructuralTapes<'a> {
+    tapes: Cow<'a, [Option<MechanismTape>]>,
     scratch: MechanismEvaluation,
 }
 
@@ -941,21 +942,62 @@ impl EquilibriumModel {
         reads: &[Vec<usize>],
         local: &HashMap<usize, usize>,
     ) -> Result<CsrMatrix, EquilibriumError> {
+        Self::sparse_jacobian_with(
+            rows_of,
+            reads,
+            |j| local.get(&j).copied(),
+            |i| {
+                self.equations[i]
+                    .input_derivatives(state)
+                    .unwrap_or_else(|_| vec![f64::NAN; state.len()])
+            },
+        )
+    }
+
+    fn sparse_jacobian_with(
+        rows_of: &[usize],
+        reads: &[Vec<usize>],
+        local_column: impl Fn(usize) -> Option<usize>,
+        mut derivatives: impl FnMut(usize) -> Vec<f64>,
+    ) -> Result<CsrMatrix, EquilibriumError> {
         let mut rows = Vec::with_capacity(rows_of.len());
         for (a, &i) in rows_of.iter().enumerate() {
-            let derivatives = self.equations[i]
-                .input_derivatives(state)
-                .unwrap_or_else(|_| vec![f64::NAN; state.len()]);
+            let derivatives = derivatives(i);
             let mut row = Vec::with_capacity(reads[i].len() + 1);
             row.push((a, 1.0));
             for &j in &reads[i] {
-                if let Some(&b) = local.get(&j) {
+                if let Some(b) = local_column(j) {
                     row.push((b, -derivatives[j]));
                 }
             }
             rows.push(row);
         }
         CsrMatrix::from_rows(rows_of.len(), rows)
+    }
+
+    fn planned_block_jacobian(
+        &self,
+        state: &[f64],
+        block: &[usize],
+        reads: &[Vec<usize>],
+        tapes: &mut StructuralTapes<'_>,
+    ) -> Result<CsrMatrix, EquilibriumError> {
+        // Condensation returns each block in ascending dense-id order.
+        Self::sparse_jacobian_with(
+            block,
+            reads,
+            |j| block.binary_search(&j).ok(),
+            |i| {
+                let equation = &self.equations[i];
+                let derivatives = if let Some(tape) = &tapes.tapes[i] {
+                    tape.evaluate_into(state, &equation.parameters, &mut tapes.scratch)
+                        .map(|()| tapes.scratch.gradient().to_vec())
+                } else {
+                    equation.input_derivatives(state)
+                };
+                derivatives.unwrap_or_else(|_| vec![f64::NAN; state.len()])
+            },
+        )
     }
 
     /// Derivative-bound matrix of a block: entry `(a, b)` bounds `|d f_a / d x_b|` globally.
@@ -1067,24 +1109,30 @@ impl EquilibriumModel {
 
     /// Tapes of every compositional mechanism, compiled once for the residual probes of one
     /// solve or likelihood pass instead of once per scalar residual.
-    fn structural_tapes(&self) -> StructuralTapes {
+    fn structural_tapes(&self) -> StructuralTapes<'static> {
         StructuralTapes {
-            tapes: self
-                .equations
-                .iter()
-                .map(|e| {
-                    e.expression
-                        .as_ref()
-                        .and_then(|x| x.compile(e.weights.len(), e.parameters.len()).ok())
-                })
-                .collect(),
+            tapes: Cow::Owned(
+                self.equations
+                    .iter()
+                    .map(|e| {
+                        e.expression
+                            .as_ref()
+                            .and_then(|x| x.compile(e.weights.len(), e.parameters.len()).ok())
+                    })
+                    .collect(),
+            ),
             scratch: MechanismEvaluation::empty(),
         }
     }
 
     /// [`Equation::structural_value`] for equation `i`, with its tape compiled in `tapes`. An
     /// uncompilable or unevaluable mechanism is NaN, as in the uncached path.
-    fn structural_value_with(&self, tapes: &mut StructuralTapes, i: usize, state: &[f64]) -> f64 {
+    fn structural_value_with(
+        &self,
+        tapes: &mut StructuralTapes<'_>,
+        i: usize,
+        state: &[f64],
+    ) -> f64 {
         let e = &self.equations[i];
         if e.expression.is_none() {
             return e.structural_value(state).unwrap_or(f64::NAN);
@@ -1103,7 +1151,7 @@ impl EquilibriumModel {
 
     fn residual_with(
         &self,
-        tapes: &mut StructuralTapes,
+        tapes: &mut StructuralTapes<'_>,
         state: &[f64],
         noise: &[f64],
         free: &[usize],
@@ -1292,7 +1340,7 @@ impl EquilibriumModel {
         self.validate()?;
         let n = self.order();
         let reads = self.read_sets()?;
-        let tapes = self.structural_tapes().tapes;
+        let tapes = self.structural_tapes().tapes.into_owned();
         let tape_nodes = tapes.iter().flatten().map(MechanismTape::nodes).max().unwrap_or(0);
         let affine = self
             .equations
@@ -1381,8 +1429,10 @@ impl EquilibriumModel {
         let mut certified = vec![false; plan.regimes.len()];
         let mut affine_logdet: Vec<Option<f64>> = vec![None; plan.regimes.len()];
         let zero_noise = vec![0.0; n];
-        let mut tapes =
-            StructuralTapes { tapes: plan.tapes.clone(), scratch: MechanismEvaluation::empty() };
+        let mut tapes = StructuralTapes {
+            tapes: Cow::Borrowed(&plan.tapes),
+            scratch: MechanismEvaluation::empty(),
+        };
         let mut sum = 0.0;
         for (row, &at) in rows.iter().zip(&plan.row_regime) {
             check_cancel(ctx)?;
@@ -1419,8 +1469,8 @@ impl EquilibriumModel {
                 // product of the diagonal blocks' determinants.
                 let mut logdet = 0.0;
                 for block in blocks {
-                    let local = local_positions(block);
-                    let jac = self.sparse_jacobian(&row.values, block, &reads, &local)?;
+                    let jac =
+                        self.planned_block_jacobian(&row.values, block, &reads, &mut tapes)?;
                     let lu = SparseLu::factor(&jac, usize::MAX, &mut || check_cancel(ctx))
                         .map_err(|e| factor_failure(e, f64::NAN, usize::MAX))?;
                     logdet += lu.log_abs_determinant();
@@ -2242,6 +2292,39 @@ mod likelihood_plan_tests {
                     }
                 }
             }
+        }
+    }
+
+    #[test]
+    fn planned_expression_jacobians_match_direct_evaluation() {
+        use crate::mechanism_expr::MechanismExpression as Expr;
+
+        let mut a = equation("a", 0.3, vec![0.0; 3], Activation::Identity);
+        a.expression = Some(Expr::Tanh {
+            argument: Box::new(Expr::Multiply {
+                factors: vec![Expr::Parameter { parameter: 0 }, Expr::Variable { variable: 1 }],
+            }),
+        });
+        a.parameters = vec![0.2];
+        let mut b = equation("b", -0.1, vec![0.0; 3], Activation::Identity);
+        b.expression = Some(Expr::Sin {
+            argument: Box::new(Expr::Multiply {
+                factors: vec![Expr::Parameter { parameter: 0 }, Expr::Variable { variable: 0 }],
+            }),
+        });
+        b.parameters = vec![-0.4];
+        let mut model = EquilibriumModel {
+            equations: vec![a, b, equation("c", 0.2, vec![0.1, 0.0, 0.0], Activation::Identity)],
+            noise_covariance: vec![1.0, 0.2, 0.0, 0.2, 0.8, 0.1, 0.0, 0.1, 1.2],
+        };
+        let rows = rows();
+        let ctx = ExecutionContext::for_tests(1);
+        let plan = model.prepare_likelihood(&rows).unwrap();
+        for parameter in [0.2, -0.3, 0.0, 0.6] {
+            model.equations[0].parameters[0] = parameter;
+            let planned = model.log_likelihood_planned(&plan, &rows, &ctx).unwrap();
+            let direct = model.log_likelihood(&rows, &ctx).unwrap();
+            assert_eq!(planned.to_bits(), direct.to_bits());
         }
     }
 
