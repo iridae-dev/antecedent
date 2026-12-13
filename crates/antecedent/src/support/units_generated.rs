@@ -596,8 +596,16 @@ pub(crate) const PROPAGATION_CHAIN_DECISION_SCENARIO_CLAIMS: UnitId =
     UnitId::new("propagation_chain.decision_scenario_claims");
 pub(crate) const PROPAGATION_CHAIN_DECISION_STRUCTURAL_POLICY: UnitId =
     UnitId::new("propagation_chain.decision_structural_policy");
+pub(crate) const PROPAGATION_CHAIN_DECLARED_LAW_AGGREGATE: UnitId =
+    UnitId::new("propagation_chain.declared_law_aggregate");
+pub(crate) const PROPAGATION_CHAIN_DECLARED_LAW_ATTRIBUTION: UnitId =
+    UnitId::new("propagation_chain.declared_law_attribution");
 pub(crate) const PROPAGATION_CHAIN_DECLARED_LAW_DECISION: UnitId =
     UnitId::new("propagation_chain.declared_law_decision");
+pub(crate) const PROPAGATION_CHAIN_DECLARED_LAW_MODEL_INTERVAL: UnitId =
+    UnitId::new("propagation_chain.declared_law_model_interval");
+pub(crate) const PROPAGATION_CHAIN_DECLARED_LAW_STACKING: UnitId =
+    UnitId::new("propagation_chain.declared_law_stacking");
 pub(crate) const PROPAGATION_CHAIN_EVIDENCE_LEDGER_DEPENDENCE_RANGE: UnitId =
     UnitId::new("propagation_chain.evidence_ledger_dependence_range");
 pub(crate) const PROPAGATION_CHAIN_EVIDENCE_LEDGER_EQUAL_STUDY_GAUSSIAN: UnitId =

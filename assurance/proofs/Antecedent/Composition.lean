@@ -119,17 +119,19 @@ def nextStanding (op : Operation) (d : Decl) : Nat :=
 def nextReading (op : Operation) (d : Decl) : Reading :=
   match op with
   | .intervene => .interventional
+  | .nowcast => .observational
   | .counterfactual => .counterfactual
   | .rollForward => if d.regime = 0 then .observational else .interventional
-  | .transport | .condition | .nowcast | .aggregate | .reconcile | .stack | .interval | .assess
+  | .transport | .condition | .aggregate | .reconcile | .stack | .interval | .assess
     | .decide | .attribute =>
     d.reading
 
-/-- Intervene replaces the regime with a new identity. Every other operation keeps it. -/
+/-- Intervene replaces the regime; a nowcast reads the observed regime. -/
 def nextRegime (op : Operation) (d : Decl) : Nat :=
   match op with
   | .intervene => d.regime + 1
-  | .transport | .condition | .rollForward | .nowcast | .aggregate | .reconcile | .stack
+  | .nowcast => 0
+  | .transport | .condition | .rollForward | .aggregate | .reconcile | .stack
     | .counterfactual | .interval | .assess | .decide | .attribute =>
     d.regime
 
@@ -157,11 +159,11 @@ def apply (op : Operation) (d : Decl) : Decl :=
     obligations := d.obligations ++ added op
     standing := nextStanding op d }
 
-/-- Whether the output is a law. Assess, decide and attribute are not. -/
+/-- Whether the output is a law. Interval, assess, decide and attribute return reports. -/
 def carriesLaw : Operation → Bool
-  | .assess | .decide | .attribute => false
+  | .interval | .assess | .decide | .attribute => false
   | .transport | .condition | .rollForward | .nowcast | .aggregate | .reconcile | .stack
-    | .intervene | .counterfactual | .interval =>
+    | .intervene | .counterfactual =>
     true
 
 /-- Admission is a predicate on the declaration. It is the check `admit` reads. -/
@@ -215,7 +217,7 @@ theorem admitted_yields (op : Operation) (d : Decl) (_h : admits op d) :
     (apply op d).regime = nextRegime op d ∧
     (apply op d).obligations = d.obligations ++ added op ∧
     (apply op d).standing = nextStanding op d ∧
-    (carriesLaw op = true ∨ op = .assess ∨ op = .decide ∨ op = .attribute) := by
+    (carriesLaw op = true ∨ op = .interval ∨ op = .assess ∨ op = .decide ∨ op = .attribute) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · exact apply_reading op d
   · exact apply_regime op d

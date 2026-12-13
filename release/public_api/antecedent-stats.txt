@@ -18,6 +18,7 @@
 #[doc(hidden)] pub fn <antecedent_stats::FaerBackend>::fn least_squares_coefficients_and_rss(&self, x_colmajor: &[f64], nrows: usize, ncols: usize, y: &[f64]) -> core::result::Result<(alloc::vec::Vec<f64>, f64), antecedent_stats::StatsError>
 #[doc(hidden)] pub fn <antecedent_stats::PartialCorrelation>::fn test_one(&self, columns: &[&[f64]], z_flat: &[usize], significance: antecedent_stats::SignificanceMethod, workspace: &mut antecedent_stats::CiWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::CiResult, antecedent_stats::StatsError>
 #[doc(hidden)] pub fn <antecedent_stats::faer_backend::SharedDesignLeastSquares<'_>>::fn coefficients(&mut self, y: &[f64]) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_stats::StatsError>
+#[doc(hidden)] pub fn <antecedent_stats::result_law::GaussianLaw>::fn joint_log_density(&self, x: &[f64]) -> core::result::Result<f64, antecedent_stats::result_law::ResultLawError>
 #[doc(hidden)] pub fn <antecedent_stats::result_law::Independence>::const fn from_evidence(evidence: antecedent_core::identity::SemanticDigest) -> Self
 #[doc(hidden)] pub fn <antecedent_stats::result_law::ResultLaw>::fn independent_sum(&self, other: &Self, independence: &antecedent_stats::result_law::Independence, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_stats::result_law::ResultLawError>
 #[doc(hidden)] pub fn <antecedent_stats::result_law::ResultLaw>::fn linear_map(&self, a: &[f64], m: usize, shift: core::option::Option<&[f64]>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_stats::result_law::ResultLawError>
@@ -474,20 +475,24 @@ impl core::clone::Clone for antecedent_stats::measurement_error::TwoByTwoCounts
 impl core::clone::Clone for antecedent_stats::measurement_error::ValidationSummary
 impl core::clone::Clone for antecedent_stats::measurement_error::VarianceComponents
 impl core::clone::Clone for antecedent_stats::power::EquicorrelatedComparisons
+impl core::clone::Clone for antecedent_stats::result_law::AlignmentChange
 impl core::clone::Clone for antecedent_stats::result_law::AlignmentKey
 impl core::clone::Clone for antecedent_stats::result_law::Basis
 impl core::clone::Clone for antecedent_stats::result_law::BetaFactor
 impl core::clone::Clone for antecedent_stats::result_law::BoundBasis
 impl core::clone::Clone for antecedent_stats::result_law::CentralInterval
 impl core::clone::Clone for antecedent_stats::result_law::CertifiedQuantile
+impl core::clone::Clone for antecedent_stats::result_law::Check
 impl core::clone::Clone for antecedent_stats::result_law::ColumnCoordinate
 impl core::clone::Clone for antecedent_stats::result_law::Comparison
 impl core::clone::Clone for antecedent_stats::result_law::Component
 impl core::clone::Clone for antecedent_stats::result_law::ComposedStanding
+impl core::clone::Clone for antecedent_stats::result_law::CoordinateChange
 impl core::clone::Clone for antecedent_stats::result_law::Coordinates
 impl core::clone::Clone for antecedent_stats::result_law::DeclarationError
 impl core::clone::Clone for antecedent_stats::result_law::DeclaredLaw
 impl core::clone::Clone for antecedent_stats::result_law::DrawsLaw
+impl core::clone::Clone for antecedent_stats::result_law::Effect
 impl core::clone::Clone for antecedent_stats::result_law::EmpiricalMean
 impl core::clone::Clone for antecedent_stats::result_law::EmpiricalSettings
 impl core::clone::Clone for antecedent_stats::result_law::EmpiricalStatement
@@ -497,6 +502,7 @@ impl core::clone::Clone for antecedent_stats::result_law::LawDeclaration
 impl core::clone::Clone for antecedent_stats::result_law::LawEvidence
 impl core::clone::Clone for antecedent_stats::result_law::LawFacets
 impl core::clone::Clone for antecedent_stats::result_law::LawForm
+impl core::clone::Clone for antecedent_stats::result_law::LawOutput
 impl core::clone::Clone for antecedent_stats::result_law::LawParts
 impl core::clone::Clone for antecedent_stats::result_law::LawSet
 impl core::clone::Clone for antecedent_stats::result_law::LinearFunctional
@@ -510,8 +516,13 @@ impl core::clone::Clone for antecedent_stats::result_law::ObligationRef
 impl core::clone::Clone for antecedent_stats::result_law::Operation
 impl core::clone::Clone for antecedent_stats::result_law::OperationOrigin
 impl core::clone::Clone for antecedent_stats::result_law::OperationSet
+impl core::clone::Clone for antecedent_stats::result_law::OperationSpec
+impl core::clone::Clone for antecedent_stats::result_law::OutputForm
+impl core::clone::Clone for antecedent_stats::result_law::OutputOperations
+impl core::clone::Clone for antecedent_stats::result_law::OutputStanding
 impl core::clone::Clone for antecedent_stats::result_law::OwnStanding
 impl core::clone::Clone for antecedent_stats::result_law::Premise
+impl core::clone::Clone for antecedent_stats::result_law::PremiseSpec
 impl core::clone::Clone for antecedent_stats::result_law::ProductFactor
 impl core::clone::Clone for antecedent_stats::result_law::ProductLaw
 impl core::clone::Clone for antecedent_stats::result_law::ProviderSource
@@ -519,6 +530,7 @@ impl core::clone::Clone for antecedent_stats::result_law::QuantileBracket
 impl core::clone::Clone for antecedent_stats::result_law::QuantileStatement
 impl core::clone::Clone for antecedent_stats::result_law::QuantityCoordinates
 impl core::clone::Clone for antecedent_stats::result_law::Reading
+impl core::clone::Clone for antecedent_stats::result_law::ReadingChange
 impl core::clone::Clone for antecedent_stats::result_law::ReadingKind
 impl core::clone::Clone for antecedent_stats::result_law::ReadingRequirement
 impl core::clone::Clone for antecedent_stats::result_law::Regime
@@ -526,6 +538,7 @@ impl core::clone::Clone for antecedent_stats::result_law::Responsible
 impl core::clone::Clone for antecedent_stats::result_law::ResultLaw
 impl core::clone::Clone for antecedent_stats::result_law::ResultLawError
 impl core::clone::Clone for antecedent_stats::result_law::SetOperation
+impl core::clone::Clone for antecedent_stats::result_law::SpecGroup
 impl core::clone::Clone for antecedent_stats::result_law::StandingEffect
 impl core::clone::Clone for antecedent_stats::result_law::StandingOrigin
 impl core::clone::Clone for antecedent_stats::result_law::StandingTrail
@@ -533,6 +546,7 @@ impl core::clone::Clone for antecedent_stats::result_law::StateIndexedLaw
 impl core::clone::Clone for antecedent_stats::result_law::Subject
 impl core::clone::Clone for antecedent_stats::result_law::Supply
 impl core::clone::Clone for antecedent_stats::result_law::TableLaw
+impl core::clone::Clone for antecedent_stats::result_law::TableOperation
 impl core::clone::Clone for antecedent_stats::result_law::TailKind
 impl core::clone::Clone for antecedent_stats::result_law::TailProbability
 impl core::clone::Clone for antecedent_stats::result_law::TrailEntry
@@ -623,18 +637,23 @@ impl core::cmp::Eq for antecedent_stats::measurement_error::DetectionDirection
 impl core::cmp::Eq for antecedent_stats::measurement_error::ExposureOutcomeCounts
 impl core::cmp::Eq for antecedent_stats::measurement_error::LatentClassIdentification
 impl core::cmp::Eq for antecedent_stats::measurement_error::TwoByTwoCounts
+impl core::cmp::Eq for antecedent_stats::result_law::AlignmentChange
 impl core::cmp::Eq for antecedent_stats::result_law::AlignmentKey
 impl core::cmp::Eq for antecedent_stats::result_law::Basis
 impl core::cmp::Eq for antecedent_stats::result_law::BoundBasis
+impl core::cmp::Eq for antecedent_stats::result_law::Check
 impl core::cmp::Eq for antecedent_stats::result_law::ColumnCoordinate
 impl core::cmp::Eq for antecedent_stats::result_law::Component
 impl core::cmp::Eq for antecedent_stats::result_law::ComposedStanding
+impl core::cmp::Eq for antecedent_stats::result_law::CoordinateChange
 impl core::cmp::Eq for antecedent_stats::result_law::Coordinates
+impl core::cmp::Eq for antecedent_stats::result_law::Effect
 impl core::cmp::Eq for antecedent_stats::result_law::Independence
 impl core::cmp::Eq for antecedent_stats::result_law::LawDeclaration
 impl core::cmp::Eq for antecedent_stats::result_law::LawEvidence
 impl core::cmp::Eq for antecedent_stats::result_law::LawFacets
 impl core::cmp::Eq for antecedent_stats::result_law::LawForm
+impl core::cmp::Eq for antecedent_stats::result_law::LawOutput
 impl core::cmp::Eq for antecedent_stats::result_law::MixtureBasis
 impl core::cmp::Eq for antecedent_stats::result_law::NormalityBasis
 impl core::cmp::Eq for antecedent_stats::result_law::NotMeasured
@@ -642,21 +661,29 @@ impl core::cmp::Eq for antecedent_stats::result_law::ObligationRef
 impl core::cmp::Eq for antecedent_stats::result_law::Operation
 impl core::cmp::Eq for antecedent_stats::result_law::OperationOrigin
 impl core::cmp::Eq for antecedent_stats::result_law::OperationSet
+impl core::cmp::Eq for antecedent_stats::result_law::OperationSpec
+impl core::cmp::Eq for antecedent_stats::result_law::OutputForm
+impl core::cmp::Eq for antecedent_stats::result_law::OutputOperations
+impl core::cmp::Eq for antecedent_stats::result_law::OutputStanding
 impl core::cmp::Eq for antecedent_stats::result_law::OwnStanding
 impl core::cmp::Eq for antecedent_stats::result_law::Premise
+impl core::cmp::Eq for antecedent_stats::result_law::PremiseSpec
 impl core::cmp::Eq for antecedent_stats::result_law::ProviderSource
 impl core::cmp::Eq for antecedent_stats::result_law::QuantityCoordinates
 impl core::cmp::Eq for antecedent_stats::result_law::Reading
+impl core::cmp::Eq for antecedent_stats::result_law::ReadingChange
 impl core::cmp::Eq for antecedent_stats::result_law::ReadingKind
 impl core::cmp::Eq for antecedent_stats::result_law::ReadingRequirement
 impl core::cmp::Eq for antecedent_stats::result_law::Regime
 impl core::cmp::Eq for antecedent_stats::result_law::Responsible
 impl core::cmp::Eq for antecedent_stats::result_law::SetOperation
+impl core::cmp::Eq for antecedent_stats::result_law::SpecGroup
 impl core::cmp::Eq for antecedent_stats::result_law::StandingEffect
 impl core::cmp::Eq for antecedent_stats::result_law::StandingOrigin
 impl core::cmp::Eq for antecedent_stats::result_law::StandingTrail
 impl core::cmp::Eq for antecedent_stats::result_law::Subject
 impl core::cmp::Eq for antecedent_stats::result_law::Supply
+impl core::cmp::Eq for antecedent_stats::result_law::TableOperation
 impl core::cmp::Eq for antecedent_stats::result_law::TailKind
 impl core::cmp::Eq for antecedent_stats::result_law::TrailEntry
 impl core::cmp::Eq for antecedent_stats::result_law::TransportRecord
@@ -950,20 +977,24 @@ impl core::cmp::PartialEq for antecedent_stats::measurement_error::TwoByTwoCount
 impl core::cmp::PartialEq for antecedent_stats::measurement_error::ValidationSummary
 impl core::cmp::PartialEq for antecedent_stats::measurement_error::VarianceComponents
 impl core::cmp::PartialEq for antecedent_stats::power::EquicorrelatedComparisons
+impl core::cmp::PartialEq for antecedent_stats::result_law::AlignmentChange
 impl core::cmp::PartialEq for antecedent_stats::result_law::AlignmentKey
 impl core::cmp::PartialEq for antecedent_stats::result_law::Basis
 impl core::cmp::PartialEq for antecedent_stats::result_law::BetaFactor
 impl core::cmp::PartialEq for antecedent_stats::result_law::BoundBasis
 impl core::cmp::PartialEq for antecedent_stats::result_law::CentralInterval
 impl core::cmp::PartialEq for antecedent_stats::result_law::CertifiedQuantile
+impl core::cmp::PartialEq for antecedent_stats::result_law::Check
 impl core::cmp::PartialEq for antecedent_stats::result_law::ColumnCoordinate
 impl core::cmp::PartialEq for antecedent_stats::result_law::Comparison
 impl core::cmp::PartialEq for antecedent_stats::result_law::Component
 impl core::cmp::PartialEq for antecedent_stats::result_law::ComposedStanding
+impl core::cmp::PartialEq for antecedent_stats::result_law::CoordinateChange
 impl core::cmp::PartialEq for antecedent_stats::result_law::Coordinates
 impl core::cmp::PartialEq for antecedent_stats::result_law::DeclarationError
 impl core::cmp::PartialEq for antecedent_stats::result_law::DeclaredLaw
 impl core::cmp::PartialEq for antecedent_stats::result_law::DrawsLaw
+impl core::cmp::PartialEq for antecedent_stats::result_law::Effect
 impl core::cmp::PartialEq for antecedent_stats::result_law::EmpiricalMean
 impl core::cmp::PartialEq for antecedent_stats::result_law::EmpiricalSettings
 impl core::cmp::PartialEq for antecedent_stats::result_law::EmpiricalStatement
@@ -973,6 +1004,7 @@ impl core::cmp::PartialEq for antecedent_stats::result_law::LawDeclaration
 impl core::cmp::PartialEq for antecedent_stats::result_law::LawEvidence
 impl core::cmp::PartialEq for antecedent_stats::result_law::LawFacets
 impl core::cmp::PartialEq for antecedent_stats::result_law::LawForm
+impl core::cmp::PartialEq for antecedent_stats::result_law::LawOutput
 impl core::cmp::PartialEq for antecedent_stats::result_law::LawSet
 impl core::cmp::PartialEq for antecedent_stats::result_law::LinearFunctional
 impl core::cmp::PartialEq for antecedent_stats::result_law::LocationScaleLaw
@@ -985,8 +1017,13 @@ impl core::cmp::PartialEq for antecedent_stats::result_law::ObligationRef
 impl core::cmp::PartialEq for antecedent_stats::result_law::Operation
 impl core::cmp::PartialEq for antecedent_stats::result_law::OperationOrigin
 impl core::cmp::PartialEq for antecedent_stats::result_law::OperationSet
+impl core::cmp::PartialEq for antecedent_stats::result_law::OperationSpec
+impl core::cmp::PartialEq for antecedent_stats::result_law::OutputForm
+impl core::cmp::PartialEq for antecedent_stats::result_law::OutputOperations
+impl core::cmp::PartialEq for antecedent_stats::result_law::OutputStanding
 impl core::cmp::PartialEq for antecedent_stats::result_law::OwnStanding
 impl core::cmp::PartialEq for antecedent_stats::result_law::Premise
+impl core::cmp::PartialEq for antecedent_stats::result_law::PremiseSpec
 impl core::cmp::PartialEq for antecedent_stats::result_law::ProductFactor
 impl core::cmp::PartialEq for antecedent_stats::result_law::ProductLaw
 impl core::cmp::PartialEq for antecedent_stats::result_law::ProviderSource
@@ -994,6 +1031,7 @@ impl core::cmp::PartialEq for antecedent_stats::result_law::QuantileBracket
 impl core::cmp::PartialEq for antecedent_stats::result_law::QuantileStatement
 impl core::cmp::PartialEq for antecedent_stats::result_law::QuantityCoordinates
 impl core::cmp::PartialEq for antecedent_stats::result_law::Reading
+impl core::cmp::PartialEq for antecedent_stats::result_law::ReadingChange
 impl core::cmp::PartialEq for antecedent_stats::result_law::ReadingKind
 impl core::cmp::PartialEq for antecedent_stats::result_law::ReadingRequirement
 impl core::cmp::PartialEq for antecedent_stats::result_law::Regime
@@ -1001,6 +1039,7 @@ impl core::cmp::PartialEq for antecedent_stats::result_law::Responsible
 impl core::cmp::PartialEq for antecedent_stats::result_law::ResultLaw
 impl core::cmp::PartialEq for antecedent_stats::result_law::ResultLawError
 impl core::cmp::PartialEq for antecedent_stats::result_law::SetOperation
+impl core::cmp::PartialEq for antecedent_stats::result_law::SpecGroup
 impl core::cmp::PartialEq for antecedent_stats::result_law::StandingEffect
 impl core::cmp::PartialEq for antecedent_stats::result_law::StandingOrigin
 impl core::cmp::PartialEq for antecedent_stats::result_law::StandingTrail
@@ -1008,6 +1047,7 @@ impl core::cmp::PartialEq for antecedent_stats::result_law::StateIndexedLaw
 impl core::cmp::PartialEq for antecedent_stats::result_law::Subject
 impl core::cmp::PartialEq for antecedent_stats::result_law::Supply
 impl core::cmp::PartialEq for antecedent_stats::result_law::TableLaw
+impl core::cmp::PartialEq for antecedent_stats::result_law::TableOperation
 impl core::cmp::PartialEq for antecedent_stats::result_law::TailKind
 impl core::cmp::PartialEq for antecedent_stats::result_law::TailProbability
 impl core::cmp::PartialEq for antecedent_stats::result_law::TrailEntry
@@ -1446,20 +1486,24 @@ impl core::fmt::Debug for antecedent_stats::measurement_error::TwoByTwoCounts
 impl core::fmt::Debug for antecedent_stats::measurement_error::ValidationSummary
 impl core::fmt::Debug for antecedent_stats::measurement_error::VarianceComponents
 impl core::fmt::Debug for antecedent_stats::power::EquicorrelatedComparisons
+impl core::fmt::Debug for antecedent_stats::result_law::AlignmentChange
 impl core::fmt::Debug for antecedent_stats::result_law::AlignmentKey
 impl core::fmt::Debug for antecedent_stats::result_law::Basis
 impl core::fmt::Debug for antecedent_stats::result_law::BetaFactor
 impl core::fmt::Debug for antecedent_stats::result_law::BoundBasis
 impl core::fmt::Debug for antecedent_stats::result_law::CentralInterval
 impl core::fmt::Debug for antecedent_stats::result_law::CertifiedQuantile
+impl core::fmt::Debug for antecedent_stats::result_law::Check
 impl core::fmt::Debug for antecedent_stats::result_law::ColumnCoordinate
 impl core::fmt::Debug for antecedent_stats::result_law::Comparison
 impl core::fmt::Debug for antecedent_stats::result_law::Component
 impl core::fmt::Debug for antecedent_stats::result_law::ComposedStanding
+impl core::fmt::Debug for antecedent_stats::result_law::CoordinateChange
 impl core::fmt::Debug for antecedent_stats::result_law::Coordinates
 impl core::fmt::Debug for antecedent_stats::result_law::DeclarationError
 impl core::fmt::Debug for antecedent_stats::result_law::DeclaredLaw
 impl core::fmt::Debug for antecedent_stats::result_law::DrawsLaw
+impl core::fmt::Debug for antecedent_stats::result_law::Effect
 impl core::fmt::Debug for antecedent_stats::result_law::EmpiricalMean
 impl core::fmt::Debug for antecedent_stats::result_law::EmpiricalSettings
 impl core::fmt::Debug for antecedent_stats::result_law::EmpiricalStatement
@@ -1469,6 +1513,7 @@ impl core::fmt::Debug for antecedent_stats::result_law::LawDeclaration
 impl core::fmt::Debug for antecedent_stats::result_law::LawEvidence
 impl core::fmt::Debug for antecedent_stats::result_law::LawFacets
 impl core::fmt::Debug for antecedent_stats::result_law::LawForm
+impl core::fmt::Debug for antecedent_stats::result_law::LawOutput
 impl core::fmt::Debug for antecedent_stats::result_law::LawParts
 impl core::fmt::Debug for antecedent_stats::result_law::LawSet
 impl core::fmt::Debug for antecedent_stats::result_law::LinearFunctional
@@ -1482,8 +1527,13 @@ impl core::fmt::Debug for antecedent_stats::result_law::ObligationRef
 impl core::fmt::Debug for antecedent_stats::result_law::Operation
 impl core::fmt::Debug for antecedent_stats::result_law::OperationOrigin
 impl core::fmt::Debug for antecedent_stats::result_law::OperationSet
+impl core::fmt::Debug for antecedent_stats::result_law::OperationSpec
+impl core::fmt::Debug for antecedent_stats::result_law::OutputForm
+impl core::fmt::Debug for antecedent_stats::result_law::OutputOperations
+impl core::fmt::Debug for antecedent_stats::result_law::OutputStanding
 impl core::fmt::Debug for antecedent_stats::result_law::OwnStanding
 impl core::fmt::Debug for antecedent_stats::result_law::Premise
+impl core::fmt::Debug for antecedent_stats::result_law::PremiseSpec
 impl core::fmt::Debug for antecedent_stats::result_law::ProductFactor
 impl core::fmt::Debug for antecedent_stats::result_law::ProductLaw
 impl core::fmt::Debug for antecedent_stats::result_law::ProviderSource
@@ -1491,6 +1541,7 @@ impl core::fmt::Debug for antecedent_stats::result_law::QuantileBracket
 impl core::fmt::Debug for antecedent_stats::result_law::QuantileStatement
 impl core::fmt::Debug for antecedent_stats::result_law::QuantityCoordinates
 impl core::fmt::Debug for antecedent_stats::result_law::Reading
+impl core::fmt::Debug for antecedent_stats::result_law::ReadingChange
 impl core::fmt::Debug for antecedent_stats::result_law::ReadingKind
 impl core::fmt::Debug for antecedent_stats::result_law::ReadingRequirement
 impl core::fmt::Debug for antecedent_stats::result_law::Regime
@@ -1498,6 +1549,7 @@ impl core::fmt::Debug for antecedent_stats::result_law::Responsible
 impl core::fmt::Debug for antecedent_stats::result_law::ResultLaw
 impl core::fmt::Debug for antecedent_stats::result_law::ResultLawError
 impl core::fmt::Debug for antecedent_stats::result_law::SetOperation
+impl core::fmt::Debug for antecedent_stats::result_law::SpecGroup
 impl core::fmt::Debug for antecedent_stats::result_law::StandingEffect
 impl core::fmt::Debug for antecedent_stats::result_law::StandingOrigin
 impl core::fmt::Debug for antecedent_stats::result_law::StandingTrail
@@ -1505,6 +1557,7 @@ impl core::fmt::Debug for antecedent_stats::result_law::StateIndexedLaw
 impl core::fmt::Debug for antecedent_stats::result_law::Subject
 impl core::fmt::Debug for antecedent_stats::result_law::Supply
 impl core::fmt::Debug for antecedent_stats::result_law::TableLaw
+impl core::fmt::Debug for antecedent_stats::result_law::TableOperation
 impl core::fmt::Debug for antecedent_stats::result_law::TailKind
 impl core::fmt::Debug for antecedent_stats::result_law::TailProbability
 impl core::fmt::Debug for antecedent_stats::result_law::TrailEntry
@@ -1577,6 +1630,7 @@ impl core::hash::Hash for antecedent_stats::continuous_error::SimexExtrapolant
 impl core::hash::Hash for antecedent_stats::layout_rules::LayoutOp
 impl core::hash::Hash for antecedent_stats::layout_rules::Product
 impl core::hash::Hash for antecedent_stats::layout_rules::StorageLayout
+impl core::hash::Hash for antecedent_stats::result_law::AlignmentChange
 impl core::hash::Hash for antecedent_stats::result_law::AlignmentKey
 impl core::hash::Hash for antecedent_stats::result_law::Basis
 impl core::hash::Hash for antecedent_stats::result_law::BoundBasis
@@ -1587,9 +1641,11 @@ impl core::hash::Hash for antecedent_stats::result_law::NormalityBasis
 impl core::hash::Hash for antecedent_stats::result_law::ObligationRef
 impl core::hash::Hash for antecedent_stats::result_law::Operation
 impl core::hash::Hash for antecedent_stats::result_law::OperationSet
+impl core::hash::Hash for antecedent_stats::result_law::OutputStanding
 impl core::hash::Hash for antecedent_stats::result_law::OwnStanding
 impl core::hash::Hash for antecedent_stats::result_law::Premise
 impl core::hash::Hash for antecedent_stats::result_law::Reading
+impl core::hash::Hash for antecedent_stats::result_law::ReadingChange
 impl core::hash::Hash for antecedent_stats::result_law::ReadingKind
 impl core::hash::Hash for antecedent_stats::result_law::Regime
 impl core::hash::Hash for antecedent_stats::result_law::Responsible
@@ -1597,6 +1653,7 @@ impl core::hash::Hash for antecedent_stats::result_law::SetOperation
 impl core::hash::Hash for antecedent_stats::result_law::StandingEffect
 impl core::hash::Hash for antecedent_stats::result_law::Subject
 impl core::hash::Hash for antecedent_stats::result_law::Supply
+impl core::hash::Hash for antecedent_stats::result_law::TableOperation
 impl core::hash::Hash for antecedent_stats::result_law::TailKind
 impl core::hash::Hash for antecedent_stats::result_law::TrailEntry
 impl core::hash::Hash for antecedent_stats::result_law::TransportRecord
@@ -1769,39 +1826,52 @@ impl core::marker::Copy for antecedent_stats::measurement_error::LatentClassSett
 impl core::marker::Copy for antecedent_stats::measurement_error::ObservedClassSummary
 impl core::marker::Copy for antecedent_stats::measurement_error::TwoByTwoCounts
 impl core::marker::Copy for antecedent_stats::power::EquicorrelatedComparisons
+impl core::marker::Copy for antecedent_stats::result_law::AlignmentChange
 impl core::marker::Copy for antecedent_stats::result_law::AlignmentKey
 impl core::marker::Copy for antecedent_stats::result_law::Basis
 impl core::marker::Copy for antecedent_stats::result_law::BetaFactor
 impl core::marker::Copy for antecedent_stats::result_law::BoundBasis
 impl core::marker::Copy for antecedent_stats::result_law::CentralInterval
 impl core::marker::Copy for antecedent_stats::result_law::CertifiedQuantile
+impl core::marker::Copy for antecedent_stats::result_law::Check
 impl core::marker::Copy for antecedent_stats::result_law::Comparison
 impl core::marker::Copy for antecedent_stats::result_law::Component
+impl core::marker::Copy for antecedent_stats::result_law::CoordinateChange
+impl core::marker::Copy for antecedent_stats::result_law::Effect
 impl core::marker::Copy for antecedent_stats::result_law::EmpiricalMean
 impl core::marker::Copy for antecedent_stats::result_law::EmpiricalSettings
 impl core::marker::Copy for antecedent_stats::result_law::EmpiricalStatement
 impl core::marker::Copy for antecedent_stats::result_law::Independence
 impl core::marker::Copy for antecedent_stats::result_law::LawFacets
 impl core::marker::Copy for antecedent_stats::result_law::LawForm
+impl core::marker::Copy for antecedent_stats::result_law::LawOutput
 impl core::marker::Copy for antecedent_stats::result_law::LocationScaleLaw
 impl core::marker::Copy for antecedent_stats::result_law::MixtureBasis
 impl core::marker::Copy for antecedent_stats::result_law::NormalityBasis
 impl core::marker::Copy for antecedent_stats::result_law::Operation
 impl core::marker::Copy for antecedent_stats::result_law::OperationSet
+impl core::marker::Copy for antecedent_stats::result_law::OperationSpec
+impl core::marker::Copy for antecedent_stats::result_law::OutputForm
+impl core::marker::Copy for antecedent_stats::result_law::OutputOperations
+impl core::marker::Copy for antecedent_stats::result_law::OutputStanding
 impl core::marker::Copy for antecedent_stats::result_law::OwnStanding
 impl core::marker::Copy for antecedent_stats::result_law::Premise
+impl core::marker::Copy for antecedent_stats::result_law::PremiseSpec
 impl core::marker::Copy for antecedent_stats::result_law::ProviderSource
 impl core::marker::Copy for antecedent_stats::result_law::QuantileBracket
 impl core::marker::Copy for antecedent_stats::result_law::QuantileStatement
 impl core::marker::Copy for antecedent_stats::result_law::QuantityCoordinates
 impl core::marker::Copy for antecedent_stats::result_law::Reading
+impl core::marker::Copy for antecedent_stats::result_law::ReadingChange
 impl core::marker::Copy for antecedent_stats::result_law::ReadingKind
 impl core::marker::Copy for antecedent_stats::result_law::Regime
 impl core::marker::Copy for antecedent_stats::result_law::Responsible
 impl core::marker::Copy for antecedent_stats::result_law::SetOperation
+impl core::marker::Copy for antecedent_stats::result_law::SpecGroup
 impl core::marker::Copy for antecedent_stats::result_law::StandingEffect
 impl core::marker::Copy for antecedent_stats::result_law::Subject
 impl core::marker::Copy for antecedent_stats::result_law::Supply
+impl core::marker::Copy for antecedent_stats::result_law::TableOperation
 impl core::marker::Copy for antecedent_stats::result_law::TailKind
 impl core::marker::Copy for antecedent_stats::result_law::TailProbability
 impl core::marker::Copy for antecedent_stats::result_law::TrailEntry
@@ -2144,20 +2214,24 @@ impl core::marker::Freeze for antecedent_stats::measurement_error::TwoByTwoCount
 impl core::marker::Freeze for antecedent_stats::measurement_error::ValidationSummary [auto]
 impl core::marker::Freeze for antecedent_stats::measurement_error::VarianceComponents [auto]
 impl core::marker::Freeze for antecedent_stats::power::EquicorrelatedComparisons [auto]
+impl core::marker::Freeze for antecedent_stats::result_law::AlignmentChange [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::AlignmentKey [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::Basis [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::BetaFactor [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::BoundBasis [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::CentralInterval [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::CertifiedQuantile [auto]
+impl core::marker::Freeze for antecedent_stats::result_law::Check [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::ColumnCoordinate [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::Comparison [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::Component [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::ComposedStanding [auto]
+impl core::marker::Freeze for antecedent_stats::result_law::CoordinateChange [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::Coordinates [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::DeclarationError [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::DeclaredLaw [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::DrawsLaw [auto]
+impl core::marker::Freeze for antecedent_stats::result_law::Effect [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::EmpiricalMean [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::EmpiricalSettings [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::EmpiricalStatement [auto]
@@ -2167,6 +2241,7 @@ impl core::marker::Freeze for antecedent_stats::result_law::LawDeclaration [auto
 impl core::marker::Freeze for antecedent_stats::result_law::LawEvidence [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::LawFacets [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::LawForm [auto]
+impl core::marker::Freeze for antecedent_stats::result_law::LawOutput [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::LawParts [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::LawSet [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::LinearFunctional [auto]
@@ -2180,8 +2255,13 @@ impl core::marker::Freeze for antecedent_stats::result_law::ObligationRef [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::Operation [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::OperationOrigin [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::OperationSet [auto]
+impl core::marker::Freeze for antecedent_stats::result_law::OperationSpec [auto]
+impl core::marker::Freeze for antecedent_stats::result_law::OutputForm [auto]
+impl core::marker::Freeze for antecedent_stats::result_law::OutputOperations [auto]
+impl core::marker::Freeze for antecedent_stats::result_law::OutputStanding [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::OwnStanding [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::Premise [auto]
+impl core::marker::Freeze for antecedent_stats::result_law::PremiseSpec [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::ProductFactor [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::ProductLaw [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::ProviderSource [auto]
@@ -2189,6 +2269,7 @@ impl core::marker::Freeze for antecedent_stats::result_law::QuantileBracket [aut
 impl core::marker::Freeze for antecedent_stats::result_law::QuantileStatement [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::QuantityCoordinates [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::Reading [auto]
+impl core::marker::Freeze for antecedent_stats::result_law::ReadingChange [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::ReadingKind [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::ReadingRequirement [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::Regime [auto]
@@ -2196,6 +2277,7 @@ impl core::marker::Freeze for antecedent_stats::result_law::Responsible [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::ResultLaw [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::ResultLawError [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::SetOperation [auto]
+impl core::marker::Freeze for antecedent_stats::result_law::SpecGroup [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::StandingEffect [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::StandingOrigin [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::StandingTrail [auto]
@@ -2203,6 +2285,7 @@ impl core::marker::Freeze for antecedent_stats::result_law::StateIndexedLaw [aut
 impl core::marker::Freeze for antecedent_stats::result_law::Subject [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::Supply [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::TableLaw [auto]
+impl core::marker::Freeze for antecedent_stats::result_law::TableOperation [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::TailKind [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::TailProbability [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::TrailEntry [auto]
@@ -2564,20 +2647,24 @@ impl core::marker::Send for antecedent_stats::measurement_error::TwoByTwoCounts 
 impl core::marker::Send for antecedent_stats::measurement_error::ValidationSummary [auto]
 impl core::marker::Send for antecedent_stats::measurement_error::VarianceComponents [auto]
 impl core::marker::Send for antecedent_stats::power::EquicorrelatedComparisons [auto]
+impl core::marker::Send for antecedent_stats::result_law::AlignmentChange [auto]
 impl core::marker::Send for antecedent_stats::result_law::AlignmentKey [auto]
 impl core::marker::Send for antecedent_stats::result_law::Basis [auto]
 impl core::marker::Send for antecedent_stats::result_law::BetaFactor [auto]
 impl core::marker::Send for antecedent_stats::result_law::BoundBasis [auto]
 impl core::marker::Send for antecedent_stats::result_law::CentralInterval [auto]
 impl core::marker::Send for antecedent_stats::result_law::CertifiedQuantile [auto]
+impl core::marker::Send for antecedent_stats::result_law::Check [auto]
 impl core::marker::Send for antecedent_stats::result_law::ColumnCoordinate [auto]
 impl core::marker::Send for antecedent_stats::result_law::Comparison [auto]
 impl core::marker::Send for antecedent_stats::result_law::Component [auto]
 impl core::marker::Send for antecedent_stats::result_law::ComposedStanding [auto]
+impl core::marker::Send for antecedent_stats::result_law::CoordinateChange [auto]
 impl core::marker::Send for antecedent_stats::result_law::Coordinates [auto]
 impl core::marker::Send for antecedent_stats::result_law::DeclarationError [auto]
 impl core::marker::Send for antecedent_stats::result_law::DeclaredLaw [auto]
 impl core::marker::Send for antecedent_stats::result_law::DrawsLaw [auto]
+impl core::marker::Send for antecedent_stats::result_law::Effect [auto]
 impl core::marker::Send for antecedent_stats::result_law::EmpiricalMean [auto]
 impl core::marker::Send for antecedent_stats::result_law::EmpiricalSettings [auto]
 impl core::marker::Send for antecedent_stats::result_law::EmpiricalStatement [auto]
@@ -2587,6 +2674,7 @@ impl core::marker::Send for antecedent_stats::result_law::LawDeclaration [auto]
 impl core::marker::Send for antecedent_stats::result_law::LawEvidence [auto]
 impl core::marker::Send for antecedent_stats::result_law::LawFacets [auto]
 impl core::marker::Send for antecedent_stats::result_law::LawForm [auto]
+impl core::marker::Send for antecedent_stats::result_law::LawOutput [auto]
 impl core::marker::Send for antecedent_stats::result_law::LawParts [auto]
 impl core::marker::Send for antecedent_stats::result_law::LawSet [auto]
 impl core::marker::Send for antecedent_stats::result_law::LinearFunctional [auto]
@@ -2600,8 +2688,13 @@ impl core::marker::Send for antecedent_stats::result_law::ObligationRef [auto]
 impl core::marker::Send for antecedent_stats::result_law::Operation [auto]
 impl core::marker::Send for antecedent_stats::result_law::OperationOrigin [auto]
 impl core::marker::Send for antecedent_stats::result_law::OperationSet [auto]
+impl core::marker::Send for antecedent_stats::result_law::OperationSpec [auto]
+impl core::marker::Send for antecedent_stats::result_law::OutputForm [auto]
+impl core::marker::Send for antecedent_stats::result_law::OutputOperations [auto]
+impl core::marker::Send for antecedent_stats::result_law::OutputStanding [auto]
 impl core::marker::Send for antecedent_stats::result_law::OwnStanding [auto]
 impl core::marker::Send for antecedent_stats::result_law::Premise [auto]
+impl core::marker::Send for antecedent_stats::result_law::PremiseSpec [auto]
 impl core::marker::Send for antecedent_stats::result_law::ProductFactor [auto]
 impl core::marker::Send for antecedent_stats::result_law::ProductLaw [auto]
 impl core::marker::Send for antecedent_stats::result_law::ProviderSource [auto]
@@ -2609,6 +2702,7 @@ impl core::marker::Send for antecedent_stats::result_law::QuantileBracket [auto]
 impl core::marker::Send for antecedent_stats::result_law::QuantileStatement [auto]
 impl core::marker::Send for antecedent_stats::result_law::QuantityCoordinates [auto]
 impl core::marker::Send for antecedent_stats::result_law::Reading [auto]
+impl core::marker::Send for antecedent_stats::result_law::ReadingChange [auto]
 impl core::marker::Send for antecedent_stats::result_law::ReadingKind [auto]
 impl core::marker::Send for antecedent_stats::result_law::ReadingRequirement [auto]
 impl core::marker::Send for antecedent_stats::result_law::Regime [auto]
@@ -2616,6 +2710,7 @@ impl core::marker::Send for antecedent_stats::result_law::Responsible [auto]
 impl core::marker::Send for antecedent_stats::result_law::ResultLaw [auto]
 impl core::marker::Send for antecedent_stats::result_law::ResultLawError [auto]
 impl core::marker::Send for antecedent_stats::result_law::SetOperation [auto]
+impl core::marker::Send for antecedent_stats::result_law::SpecGroup [auto]
 impl core::marker::Send for antecedent_stats::result_law::StandingEffect [auto]
 impl core::marker::Send for antecedent_stats::result_law::StandingOrigin [auto]
 impl core::marker::Send for antecedent_stats::result_law::StandingTrail [auto]
@@ -2623,6 +2718,7 @@ impl core::marker::Send for antecedent_stats::result_law::StateIndexedLaw [auto]
 impl core::marker::Send for antecedent_stats::result_law::Subject [auto]
 impl core::marker::Send for antecedent_stats::result_law::Supply [auto]
 impl core::marker::Send for antecedent_stats::result_law::TableLaw [auto]
+impl core::marker::Send for antecedent_stats::result_law::TableOperation [auto]
 impl core::marker::Send for antecedent_stats::result_law::TailKind [auto]
 impl core::marker::Send for antecedent_stats::result_law::TailProbability [auto]
 impl core::marker::Send for antecedent_stats::result_law::TrailEntry [auto]
@@ -2935,20 +3031,24 @@ impl core::marker::StructuralPartialEq for antecedent_stats::measurement_error::
 impl core::marker::StructuralPartialEq for antecedent_stats::measurement_error::ValidationSummary
 impl core::marker::StructuralPartialEq for antecedent_stats::measurement_error::VarianceComponents
 impl core::marker::StructuralPartialEq for antecedent_stats::power::EquicorrelatedComparisons
+impl core::marker::StructuralPartialEq for antecedent_stats::result_law::AlignmentChange
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::AlignmentKey
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Basis
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::BetaFactor
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::BoundBasis
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::CentralInterval
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::CertifiedQuantile
+impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Check
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::ColumnCoordinate
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Comparison
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Component
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::ComposedStanding
+impl core::marker::StructuralPartialEq for antecedent_stats::result_law::CoordinateChange
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Coordinates
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::DeclarationError
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::DeclaredLaw
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::DrawsLaw
+impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Effect
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::EmpiricalMean
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::EmpiricalSettings
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::EmpiricalStatement
@@ -2958,6 +3058,7 @@ impl core::marker::StructuralPartialEq for antecedent_stats::result_law::LawDecl
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::LawEvidence
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::LawFacets
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::LawForm
+impl core::marker::StructuralPartialEq for antecedent_stats::result_law::LawOutput
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::LawSet
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::LinearFunctional
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::LocationScaleLaw
@@ -2970,8 +3071,13 @@ impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Obligat
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Operation
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::OperationOrigin
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::OperationSet
+impl core::marker::StructuralPartialEq for antecedent_stats::result_law::OperationSpec
+impl core::marker::StructuralPartialEq for antecedent_stats::result_law::OutputForm
+impl core::marker::StructuralPartialEq for antecedent_stats::result_law::OutputOperations
+impl core::marker::StructuralPartialEq for antecedent_stats::result_law::OutputStanding
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::OwnStanding
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Premise
+impl core::marker::StructuralPartialEq for antecedent_stats::result_law::PremiseSpec
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::ProductFactor
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::ProductLaw
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::ProviderSource
@@ -2979,6 +3085,7 @@ impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Quantil
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::QuantileStatement
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::QuantityCoordinates
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Reading
+impl core::marker::StructuralPartialEq for antecedent_stats::result_law::ReadingChange
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::ReadingKind
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::ReadingRequirement
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Regime
@@ -2986,6 +3093,7 @@ impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Respons
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::ResultLaw
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::ResultLawError
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::SetOperation
+impl core::marker::StructuralPartialEq for antecedent_stats::result_law::SpecGroup
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::StandingEffect
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::StandingOrigin
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::StandingTrail
@@ -2993,6 +3101,7 @@ impl core::marker::StructuralPartialEq for antecedent_stats::result_law::StateIn
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Subject
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Supply
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::TableLaw
+impl core::marker::StructuralPartialEq for antecedent_stats::result_law::TableOperation
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::TailKind
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::TailProbability
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::TrailEntry
@@ -3353,20 +3462,24 @@ impl core::marker::Sync for antecedent_stats::measurement_error::TwoByTwoCounts 
 impl core::marker::Sync for antecedent_stats::measurement_error::ValidationSummary [auto]
 impl core::marker::Sync for antecedent_stats::measurement_error::VarianceComponents [auto]
 impl core::marker::Sync for antecedent_stats::power::EquicorrelatedComparisons [auto]
+impl core::marker::Sync for antecedent_stats::result_law::AlignmentChange [auto]
 impl core::marker::Sync for antecedent_stats::result_law::AlignmentKey [auto]
 impl core::marker::Sync for antecedent_stats::result_law::Basis [auto]
 impl core::marker::Sync for antecedent_stats::result_law::BetaFactor [auto]
 impl core::marker::Sync for antecedent_stats::result_law::BoundBasis [auto]
 impl core::marker::Sync for antecedent_stats::result_law::CentralInterval [auto]
 impl core::marker::Sync for antecedent_stats::result_law::CertifiedQuantile [auto]
+impl core::marker::Sync for antecedent_stats::result_law::Check [auto]
 impl core::marker::Sync for antecedent_stats::result_law::ColumnCoordinate [auto]
 impl core::marker::Sync for antecedent_stats::result_law::Comparison [auto]
 impl core::marker::Sync for antecedent_stats::result_law::Component [auto]
 impl core::marker::Sync for antecedent_stats::result_law::ComposedStanding [auto]
+impl core::marker::Sync for antecedent_stats::result_law::CoordinateChange [auto]
 impl core::marker::Sync for antecedent_stats::result_law::Coordinates [auto]
 impl core::marker::Sync for antecedent_stats::result_law::DeclarationError [auto]
 impl core::marker::Sync for antecedent_stats::result_law::DeclaredLaw [auto]
 impl core::marker::Sync for antecedent_stats::result_law::DrawsLaw [auto]
+impl core::marker::Sync for antecedent_stats::result_law::Effect [auto]
 impl core::marker::Sync for antecedent_stats::result_law::EmpiricalMean [auto]
 impl core::marker::Sync for antecedent_stats::result_law::EmpiricalSettings [auto]
 impl core::marker::Sync for antecedent_stats::result_law::EmpiricalStatement [auto]
@@ -3376,6 +3489,7 @@ impl core::marker::Sync for antecedent_stats::result_law::LawDeclaration [auto]
 impl core::marker::Sync for antecedent_stats::result_law::LawEvidence [auto]
 impl core::marker::Sync for antecedent_stats::result_law::LawFacets [auto]
 impl core::marker::Sync for antecedent_stats::result_law::LawForm [auto]
+impl core::marker::Sync for antecedent_stats::result_law::LawOutput [auto]
 impl core::marker::Sync for antecedent_stats::result_law::LawParts [auto]
 impl core::marker::Sync for antecedent_stats::result_law::LawSet [auto]
 impl core::marker::Sync for antecedent_stats::result_law::LinearFunctional [auto]
@@ -3389,8 +3503,13 @@ impl core::marker::Sync for antecedent_stats::result_law::ObligationRef [auto]
 impl core::marker::Sync for antecedent_stats::result_law::Operation [auto]
 impl core::marker::Sync for antecedent_stats::result_law::OperationOrigin [auto]
 impl core::marker::Sync for antecedent_stats::result_law::OperationSet [auto]
+impl core::marker::Sync for antecedent_stats::result_law::OperationSpec [auto]
+impl core::marker::Sync for antecedent_stats::result_law::OutputForm [auto]
+impl core::marker::Sync for antecedent_stats::result_law::OutputOperations [auto]
+impl core::marker::Sync for antecedent_stats::result_law::OutputStanding [auto]
 impl core::marker::Sync for antecedent_stats::result_law::OwnStanding [auto]
 impl core::marker::Sync for antecedent_stats::result_law::Premise [auto]
+impl core::marker::Sync for antecedent_stats::result_law::PremiseSpec [auto]
 impl core::marker::Sync for antecedent_stats::result_law::ProductFactor [auto]
 impl core::marker::Sync for antecedent_stats::result_law::ProductLaw [auto]
 impl core::marker::Sync for antecedent_stats::result_law::ProviderSource [auto]
@@ -3398,6 +3517,7 @@ impl core::marker::Sync for antecedent_stats::result_law::QuantileBracket [auto]
 impl core::marker::Sync for antecedent_stats::result_law::QuantileStatement [auto]
 impl core::marker::Sync for antecedent_stats::result_law::QuantityCoordinates [auto]
 impl core::marker::Sync for antecedent_stats::result_law::Reading [auto]
+impl core::marker::Sync for antecedent_stats::result_law::ReadingChange [auto]
 impl core::marker::Sync for antecedent_stats::result_law::ReadingKind [auto]
 impl core::marker::Sync for antecedent_stats::result_law::ReadingRequirement [auto]
 impl core::marker::Sync for antecedent_stats::result_law::Regime [auto]
@@ -3405,6 +3525,7 @@ impl core::marker::Sync for antecedent_stats::result_law::Responsible [auto]
 impl core::marker::Sync for antecedent_stats::result_law::ResultLaw [auto]
 impl core::marker::Sync for antecedent_stats::result_law::ResultLawError [auto]
 impl core::marker::Sync for antecedent_stats::result_law::SetOperation [auto]
+impl core::marker::Sync for antecedent_stats::result_law::SpecGroup [auto]
 impl core::marker::Sync for antecedent_stats::result_law::StandingEffect [auto]
 impl core::marker::Sync for antecedent_stats::result_law::StandingOrigin [auto]
 impl core::marker::Sync for antecedent_stats::result_law::StandingTrail [auto]
@@ -3412,6 +3533,7 @@ impl core::marker::Sync for antecedent_stats::result_law::StateIndexedLaw [auto]
 impl core::marker::Sync for antecedent_stats::result_law::Subject [auto]
 impl core::marker::Sync for antecedent_stats::result_law::Supply [auto]
 impl core::marker::Sync for antecedent_stats::result_law::TableLaw [auto]
+impl core::marker::Sync for antecedent_stats::result_law::TableOperation [auto]
 impl core::marker::Sync for antecedent_stats::result_law::TailKind [auto]
 impl core::marker::Sync for antecedent_stats::result_law::TailProbability [auto]
 impl core::marker::Sync for antecedent_stats::result_law::TrailEntry [auto]
@@ -3773,20 +3895,24 @@ impl core::marker::Unpin for antecedent_stats::measurement_error::TwoByTwoCounts
 impl core::marker::Unpin for antecedent_stats::measurement_error::ValidationSummary [auto]
 impl core::marker::Unpin for antecedent_stats::measurement_error::VarianceComponents [auto]
 impl core::marker::Unpin for antecedent_stats::power::EquicorrelatedComparisons [auto]
+impl core::marker::Unpin for antecedent_stats::result_law::AlignmentChange [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::AlignmentKey [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::Basis [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::BetaFactor [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::BoundBasis [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::CentralInterval [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::CertifiedQuantile [auto]
+impl core::marker::Unpin for antecedent_stats::result_law::Check [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::ColumnCoordinate [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::Comparison [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::Component [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::ComposedStanding [auto]
+impl core::marker::Unpin for antecedent_stats::result_law::CoordinateChange [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::Coordinates [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::DeclarationError [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::DeclaredLaw [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::DrawsLaw [auto]
+impl core::marker::Unpin for antecedent_stats::result_law::Effect [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::EmpiricalMean [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::EmpiricalSettings [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::EmpiricalStatement [auto]
@@ -3796,6 +3922,7 @@ impl core::marker::Unpin for antecedent_stats::result_law::LawDeclaration [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::LawEvidence [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::LawFacets [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::LawForm [auto]
+impl core::marker::Unpin for antecedent_stats::result_law::LawOutput [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::LawParts [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::LawSet [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::LinearFunctional [auto]
@@ -3809,8 +3936,13 @@ impl core::marker::Unpin for antecedent_stats::result_law::ObligationRef [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::Operation [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::OperationOrigin [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::OperationSet [auto]
+impl core::marker::Unpin for antecedent_stats::result_law::OperationSpec [auto]
+impl core::marker::Unpin for antecedent_stats::result_law::OutputForm [auto]
+impl core::marker::Unpin for antecedent_stats::result_law::OutputOperations [auto]
+impl core::marker::Unpin for antecedent_stats::result_law::OutputStanding [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::OwnStanding [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::Premise [auto]
+impl core::marker::Unpin for antecedent_stats::result_law::PremiseSpec [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::ProductFactor [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::ProductLaw [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::ProviderSource [auto]
@@ -3818,6 +3950,7 @@ impl core::marker::Unpin for antecedent_stats::result_law::QuantileBracket [auto
 impl core::marker::Unpin for antecedent_stats::result_law::QuantileStatement [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::QuantityCoordinates [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::Reading [auto]
+impl core::marker::Unpin for antecedent_stats::result_law::ReadingChange [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::ReadingKind [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::ReadingRequirement [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::Regime [auto]
@@ -3825,6 +3958,7 @@ impl core::marker::Unpin for antecedent_stats::result_law::Responsible [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::ResultLaw [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::ResultLawError [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::SetOperation [auto]
+impl core::marker::Unpin for antecedent_stats::result_law::SpecGroup [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::StandingEffect [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::StandingOrigin [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::StandingTrail [auto]
@@ -3832,6 +3966,7 @@ impl core::marker::Unpin for antecedent_stats::result_law::StateIndexedLaw [auto
 impl core::marker::Unpin for antecedent_stats::result_law::Subject [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::Supply [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::TableLaw [auto]
+impl core::marker::Unpin for antecedent_stats::result_law::TableOperation [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::TailKind [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::TailProbability [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::TrailEntry [auto]
@@ -4193,20 +4328,24 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::measurement_e
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::measurement_error::ValidationSummary [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::measurement_error::VarianceComponents [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::power::EquicorrelatedComparisons [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::AlignmentChange [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::AlignmentKey [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::Basis [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::BetaFactor [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::BoundBasis [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::CentralInterval [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::CertifiedQuantile [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::Check [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::ColumnCoordinate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::Comparison [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::Component [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::ComposedStanding [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::CoordinateChange [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::Coordinates [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::DeclarationError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::DeclaredLaw [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::DrawsLaw [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::Effect [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::EmpiricalMean [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::EmpiricalSettings [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::EmpiricalStatement [auto]
@@ -4216,6 +4355,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::L
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::LawEvidence [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::LawFacets [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::LawForm [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::LawOutput [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::LawParts [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::LawSet [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::LinearFunctional [auto]
@@ -4229,8 +4369,13 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::O
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::Operation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::OperationOrigin [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::OperationSet [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::OperationSpec [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::OutputForm [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::OutputOperations [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::OutputStanding [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::OwnStanding [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::Premise [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::PremiseSpec [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::ProductFactor [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::ProductLaw [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::ProviderSource [auto]
@@ -4238,6 +4383,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::Q
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::QuantileStatement [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::QuantityCoordinates [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::Reading [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::ReadingChange [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::ReadingKind [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::ReadingRequirement [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::Regime [auto]
@@ -4245,6 +4391,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::R
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::ResultLaw [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::ResultLawError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::SetOperation [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::SpecGroup [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::StandingEffect [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::StandingOrigin [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::StandingTrail [auto]
@@ -4252,6 +4399,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::S
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::Subject [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::Supply [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::TableLaw [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::TableOperation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::TailKind [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::TailProbability [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::TrailEntry [auto]
@@ -4612,20 +4760,24 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::measurement_erro
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::measurement_error::ValidationSummary [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::measurement_error::VarianceComponents [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::power::EquicorrelatedComparisons [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::AlignmentChange [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::AlignmentKey [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Basis [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::BetaFactor [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::BoundBasis [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::CentralInterval [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::CertifiedQuantile [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Check [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::ColumnCoordinate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Comparison [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Component [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::ComposedStanding [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::CoordinateChange [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Coordinates [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::DeclarationError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::DeclaredLaw [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::DrawsLaw [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Effect [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::EmpiricalMean [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::EmpiricalSettings [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::EmpiricalStatement [auto]
@@ -4635,6 +4787,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::LawD
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::LawEvidence [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::LawFacets [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::LawForm [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::LawOutput [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::LawParts [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::LawSet [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::LinearFunctional [auto]
@@ -4648,8 +4801,13 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Obli
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Operation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::OperationOrigin [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::OperationSet [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::OperationSpec [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::OutputForm [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::OutputOperations [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::OutputStanding [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::OwnStanding [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Premise [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::PremiseSpec [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::ProductFactor [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::ProductLaw [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::ProviderSource [auto]
@@ -4657,6 +4815,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Quan
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::QuantileStatement [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::QuantityCoordinates [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Reading [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::ReadingChange [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::ReadingKind [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::ReadingRequirement [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Regime [auto]
@@ -4664,6 +4823,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Resp
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::ResultLaw [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::ResultLawError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::SetOperation [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::SpecGroup [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::StandingEffect [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::StandingOrigin [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::StandingTrail [auto]
@@ -4671,6 +4831,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Stat
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Subject [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Supply [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::TableLaw [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::TableOperation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::TailKind [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::TailProbability [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::TrailEntry [auto]
@@ -4948,6 +5109,7 @@ pub const <antecedent_stats::adaptive_inference::ResourceBudget>::DEFAULT: Self
 pub const <antecedent_stats::adaptive_inference::StopReason>::ALL: [Self; 4]
 pub const <antecedent_stats::measurement_error::FalsePositiveRate>::NONE: Self
 pub const <antecedent_stats::result_law::EmpiricalStatement>::LABEL: &'static str
+pub const <antecedent_stats::result_law::TableOperation>::ALL: [Self; 13]
 pub const antecedent_stats::CALIBRATION_STATUS: &str
 pub const antecedent_stats::CORRELATION_RANGE_LABEL: &str
 pub const antecedent_stats::DEFAULT_MECHANISM_PERMUTATIONS: usize
@@ -5090,6 +5252,14 @@ pub enum antecedent_stats::measurement_error::DetectionDirection
 pub enum antecedent_stats::measurement_error::DetectionFunction
 pub enum antecedent_stats::measurement_error::ExposureErrorStructure
 pub enum antecedent_stats::propagation_chain::MixedSource<'a>
+pub enum antecedent_stats::result_law::AlignmentChange
+pub enum antecedent_stats::result_law::Check
+pub enum antecedent_stats::result_law::CoordinateChange
+pub enum antecedent_stats::result_law::OutputForm
+pub enum antecedent_stats::result_law::OutputOperations
+pub enum antecedent_stats::result_law::OutputStanding
+pub enum antecedent_stats::result_law::ReadingChange
+pub enum antecedent_stats::result_law::TableOperation
 pub enum antecedent_stats::survival::SurvivalEndpoint
 pub enum antecedent_stats::synthesis_transport::SummaryOrigin
 pub field antecedent_stats::BlockTest::x_cols: &'a [usize]
@@ -6169,9 +6339,20 @@ pub field antecedent_stats::power::EquicorrelatedComparisons::comparisons: usize
 pub field antecedent_stats::power::EquicorrelatedComparisons::correlation: f64
 pub field antecedent_stats::power::EquicorrelatedComparisons::df: core::option::Option<f64>
 pub field antecedent_stats::power::EquicorrelatedComparisons::two_sided: bool
+pub field antecedent_stats::result_law::Effect::alignment: antecedent_stats::result_law::AlignmentChange
+pub field antecedent_stats::result_law::Effect::coordinates: &'static [antecedent_stats::result_law::CoordinateChange]
+pub field antecedent_stats::result_law::Effect::law_outputs: &'static [antecedent_stats::result_law::LawOutput]
+pub field antecedent_stats::result_law::Effect::meaning: core::option::Option<(antecedent_stats::result_law::Subject, antecedent_stats::result_law::Basis)>
+pub field antecedent_stats::result_law::Effect::obligations: &'static [&'static str]
+pub field antecedent_stats::result_law::Effect::output: antecedent_stats::result_law::OutputStanding
+pub field antecedent_stats::result_law::Effect::reading: antecedent_stats::result_law::ReadingChange
+pub field antecedent_stats::result_law::Effect::standing: antecedent_stats::result_law::StandingEffect
 pub field antecedent_stats::result_law::LawFacets::basis: core::option::Option<antecedent_stats::result_law::Basis>
 pub field antecedent_stats::result_law::LawFacets::reading: core::option::Option<antecedent_stats::result_law::Reading>
 pub field antecedent_stats::result_law::LawFacets::subject: core::option::Option<antecedent_stats::result_law::Subject>
+pub field antecedent_stats::result_law::LawOutput::form: antecedent_stats::result_law::OutputForm
+pub field antecedent_stats::result_law::LawOutput::method: &'static str
+pub field antecedent_stats::result_law::LawOutput::operations: antecedent_stats::result_law::OutputOperations
 pub field antecedent_stats::result_law::LawParts::basis: antecedent_stats::result_law::Basis
 pub field antecedent_stats::result_law::LawParts::coordinates: antecedent_stats::result_law::Coordinates
 pub field antecedent_stats::result_law::LawParts::declaration: antecedent_core::identity::SemanticDigest
@@ -6180,6 +6361,11 @@ pub field antecedent_stats::result_law::LawParts::provider: antecedent_core::ide
 pub field antecedent_stats::result_law::LawParts::reading: antecedent_stats::result_law::Reading
 pub field antecedent_stats::result_law::LawParts::source: antecedent_stats::result_law::ProviderSource
 pub field antecedent_stats::result_law::LawParts::subject: antecedent_stats::result_law::Subject
+pub field antecedent_stats::result_law::OperationSpec::groups: &'static [antecedent_stats::result_law::SpecGroup]
+pub field antecedent_stats::result_law::OperationSpec::operation: antecedent_stats::result_law::TableOperation
+pub field antecedent_stats::result_law::PremiseSpec::check: core::option::Option<antecedent_stats::result_law::Check>
+pub field antecedent_stats::result_law::PremiseSpec::id: &'static str
+pub field antecedent_stats::result_law::PremiseSpec::supply: antecedent_stats::result_law::Supply
 pub field antecedent_stats::result_law::QuantityCoordinates::functional: antecedent_core::identity::SemanticDigest
 pub field antecedent_stats::result_law::QuantityCoordinates::horizon: antecedent_core::identity::SemanticDigest
 pub field antecedent_stats::result_law::QuantityCoordinates::population: antecedent_core::identity::SemanticDigest
@@ -6187,6 +6373,9 @@ pub field antecedent_stats::result_law::QuantityCoordinates::regime: antecedent_
 pub field antecedent_stats::result_law::QuantityCoordinates::units: antecedent_core::identity::SemanticDigest
 pub field antecedent_stats::result_law::Responsible::effect: antecedent_stats::result_law::StandingEffect
 pub field antecedent_stats::result_law::Responsible::operation: antecedent_core::identity::SemanticDigest
+pub field antecedent_stats::result_law::SpecGroup::effect: antecedent_stats::result_law::Effect
+pub field antecedent_stats::result_law::SpecGroup::name: &'static str
+pub field antecedent_stats::result_law::SpecGroup::premises: &'static [antecedent_stats::result_law::PremiseSpec]
 pub field antecedent_stats::result_law::TransportRecord::diagram: antecedent_core::identity::SemanticDigest
 pub field antecedent_stats::result_law::TransportRecord::source_population: antecedent_core::identity::SemanticDigest
 pub field antecedent_stats::result_law::TransportRecord::target_population: antecedent_core::identity::SemanticDigest
@@ -6674,6 +6863,7 @@ pub fn <antecedent_stats::measurement_error::LinearMoments>::fn solve(&self) -> 
 pub fn <antecedent_stats::power::EquicorrelatedComparisons>::fn dunnett_critical(&self, alpha: f64) -> core::option::Option<f64>
 pub fn <antecedent_stats::power::EquicorrelatedComparisons>::fn none_reach(&self, noncentrality: f64, critical: f64) -> f64
 pub fn <antecedent_stats::power::EquicorrelatedComparisons>::fn rejection_tail(&self, noncentrality: f64, critical: &[f64]) -> core::option::Option<alloc::vec::Vec<f64>>
+pub fn <antecedent_stats::result_law::AlignmentChange>::const fn name(self) -> &'static str
 pub fn <antecedent_stats::result_law::AlignmentKey>::fn derived(&self, step: &antecedent_core::identity::SemanticDigest) -> Self
 pub fn <antecedent_stats::result_law::Basis>::const fn name(self) -> &'static str
 pub fn <antecedent_stats::result_law::BetaFactor>::const fn a(&self) -> f64
@@ -6703,6 +6893,7 @@ pub fn <antecedent_stats::result_law::Comparison>::const fn empirical(&self) -> 
 pub fn <antecedent_stats::result_law::Comparison>::const fn exact(&self) -> core::option::Option<f64>
 pub fn <antecedent_stats::result_law::Component>::const fn name(self) -> &'static str
 pub fn <antecedent_stats::result_law::Component>::const fn supply(self) -> antecedent_stats::result_law::Supply
+pub fn <antecedent_stats::result_law::CoordinateChange>::const fn name(self) -> &'static str
 pub fn <antecedent_stats::result_law::Coordinates>::const fn is_uniform(&self) -> bool
 pub fn <antecedent_stats::result_law::Coordinates>::fn check_dimension(&self, dimension: usize) -> core::result::Result<(), antecedent_stats::result_law::DeclarationError>
 pub fn <antecedent_stats::result_law::Coordinates>::fn column(&self, index: usize) -> core::option::Option<&antecedent_stats::result_law::ColumnCoordinate>
@@ -6850,6 +7041,9 @@ pub fn <antecedent_stats::result_law::OperationSet>::const fn empty() -> Self
 pub fn <antecedent_stats::result_law::OperationSet>::const fn with(self, operation: antecedent_stats::result_law::Operation) -> Self
 pub fn <antecedent_stats::result_law::OperationSet>::fn iter(self) -> impl core::iter::traits::iterator::Iterator<Item = antecedent_stats::result_law::Operation>
 pub fn <antecedent_stats::result_law::OperationSet>::fn of_form(law: &antecedent_stats::result_law::ResultLaw) -> Self
+pub fn <antecedent_stats::result_law::OutputForm>::const fn name(self) -> &'static str
+pub fn <antecedent_stats::result_law::OutputOperations>::const fn name(self) -> &'static str
+pub fn <antecedent_stats::result_law::OutputStanding>::const fn name(self) -> &'static str
 pub fn <antecedent_stats::result_law::ProductLaw>::fn factors(&self) -> &[antecedent_stats::result_law::ProductFactor]
 pub fn <antecedent_stats::result_law::ProductLaw>::fn mean(&self) -> f64
 pub fn <antecedent_stats::result_law::ProductLaw>::fn new(factors: alloc::vec::Vec<antecedent_stats::result_law::ProductFactor>, _independence: &antecedent_stats::result_law::Independence) -> core::result::Result<Self, antecedent_stats::result_law::ResultLawError>
@@ -6867,6 +7061,7 @@ pub fn <antecedent_stats::result_law::QuantileBracket>::const fn upper(&self) ->
 pub fn <antecedent_stats::result_law::QuantileBracket>::const fn upper_rank(&self) -> u64
 pub fn <antecedent_stats::result_law::Reading>::const fn coupling(&self) -> core::option::Option<&antecedent_core::identity::SemanticDigest>
 pub fn <antecedent_stats::result_law::Reading>::const fn kind(&self) -> antecedent_stats::result_law::ReadingKind
+pub fn <antecedent_stats::result_law::ReadingChange>::const fn name(self) -> &'static str
 pub fn <antecedent_stats::result_law::ReadingKind>::const fn name(self) -> &'static str
 pub fn <antecedent_stats::result_law::ReadingRequirement>::const fn allows_transport(&self) -> bool
 pub fn <antecedent_stats::result_law::ReadingRequirement>::const fn coupling(&self) -> core::option::Option<&antecedent_core::identity::SemanticDigest>
@@ -6925,6 +7120,8 @@ pub fn <antecedent_stats::result_law::TableLaw>::fn sample(&self, n: usize, rng:
 pub fn <antecedent_stats::result_law::TableLaw>::fn second_moment(&self) -> f64
 pub fn <antecedent_stats::result_law::TableLaw>::fn support(&self) -> &[f64]
 pub fn <antecedent_stats::result_law::TableLaw>::fn variance(&self) -> f64
+pub fn <antecedent_stats::result_law::TableOperation>::const fn name(self) -> &'static str
+pub fn <antecedent_stats::result_law::TableOperation>::const fn specification(self) -> &'static antecedent_stats::result_law::OperationSpec
 pub fn <antecedent_stats::result_law::TailProbability>::const fn basis(&self) -> antecedent_stats::result_law::BoundBasis
 pub fn <antecedent_stats::result_law::TailProbability>::const fn confidence(&self) -> f64
 pub fn <antecedent_stats::result_law::TailProbability>::const fn effective_sample_size(&self) -> f64
@@ -7283,6 +7480,8 @@ pub fn antecedent_stats::regularized::soft_threshold(z: f64, gamma: f64) -> f64
 pub fn antecedent_stats::regularized_incomplete_beta(x: f64, a: f64, b: f64) -> f64
 pub fn antecedent_stats::response::silverman_bandwidth(x: &[f64]) -> core::result::Result<f64, antecedent_stats::StatsError>
 pub fn antecedent_stats::response::silverman_normal_reference_factor(n: usize, dim: usize) -> core::result::Result<f64, antecedent_stats::StatsError>
+pub fn antecedent_stats::result_law::admit(operation: antecedent_stats::result_law::TableOperation, law: &antecedent_stats::result_law::DeclaredLaw) -> core::result::Result<(), alloc::vec::Vec<antecedent_stats::result_law::Unmet>>
+pub fn antecedent_stats::result_law::admit_group(operation: antecedent_stats::result_law::TableOperation, group: &str, law: &antecedent_stats::result_law::DeclaredLaw) -> core::result::Result<(), alloc::vec::Vec<antecedent_stats::result_law::Unmet>>
 pub fn antecedent_stats::result_law::draws_identity(law_identity: &antecedent_core::identity::SemanticDigest, stream: &antecedent_core::identity::SemanticDigest, count: usize) -> antecedent_core::identity::SemanticDigest
 pub fn antecedent_stats::result_law::expected_shortfall_of_difference(law: &antecedent_stats::result_law::ResultLaw, i: usize, j: usize, settings: &antecedent_stats::result_law::EmpiricalSettings, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::result_law::Comparison, antecedent_stats::result_law::ResultLawError>
 pub fn antecedent_stats::result_law::jointly_usable(a: &antecedent_stats::result_law::AlignmentKey, b: &antecedent_stats::result_law::AlignmentKey) -> bool
@@ -7703,6 +7902,7 @@ pub struct antecedent_stats::result_law::DeclaredLaw
 pub struct antecedent_stats::result_law::DeclaredLaw has private fields
 pub struct antecedent_stats::result_law::DrawsLaw
 pub struct antecedent_stats::result_law::DrawsLaw has private fields
+pub struct antecedent_stats::result_law::Effect
 pub struct antecedent_stats::result_law::EmpiricalMean
 pub struct antecedent_stats::result_law::EmpiricalMean has private fields
 pub struct antecedent_stats::result_law::EmpiricalSettings
@@ -7716,6 +7916,7 @@ pub struct antecedent_stats::result_law::LawDeclaration has private fields
 pub struct antecedent_stats::result_law::LawEvidence
 pub struct antecedent_stats::result_law::LawEvidence has private fields
 pub struct antecedent_stats::result_law::LawFacets
+pub struct antecedent_stats::result_law::LawOutput
 pub struct antecedent_stats::result_law::LawParts
 pub struct antecedent_stats::result_law::LawSet
 pub struct antecedent_stats::result_law::LawSet has private fields
@@ -7731,6 +7932,8 @@ pub struct antecedent_stats::result_law::ObligationRef
 pub struct antecedent_stats::result_law::ObligationRef has private fields
 pub struct antecedent_stats::result_law::OperationSet
 pub struct antecedent_stats::result_law::OperationSet has private fields
+pub struct antecedent_stats::result_law::OperationSpec
+pub struct antecedent_stats::result_law::PremiseSpec
 pub struct antecedent_stats::result_law::ProductLaw
 pub struct antecedent_stats::result_law::ProductLaw has private fields
 pub struct antecedent_stats::result_law::QuantileBracket
@@ -7741,6 +7944,7 @@ pub struct antecedent_stats::result_law::ReadingRequirement has private fields
 pub struct antecedent_stats::result_law::Regime
 pub struct antecedent_stats::result_law::Regime has private fields
 pub struct antecedent_stats::result_law::Responsible
+pub struct antecedent_stats::result_law::SpecGroup
 pub struct antecedent_stats::result_law::StandingTrail
 pub struct antecedent_stats::result_law::StandingTrail has private fields
 pub struct antecedent_stats::result_law::StateIndexedLaw
@@ -8736,6 +8940,11 @@ pub variant antecedent_stats::measurement_error::MeasurementErrorError::WorkLimi
 pub variant antecedent_stats::measurement_error::MeasurementErrorError::YoudenTooSmall { youden: f64, minimum: f64 }
 pub variant antecedent_stats::propagation_chain::MixedSource::Draws(&'a [f64])
 pub variant antecedent_stats::propagation_chain::MixedSource::Fixed(antecedent_stats::Enclosure)
+pub variant antecedent_stats::result_law::AlignmentChange::Derived
+pub variant antecedent_stats::result_law::AlignmentChange::Fresh
+pub variant antecedent_stats::result_law::AlignmentChange::Kept
+pub variant antecedent_stats::result_law::AlignmentChange::NewDrawIndex
+pub variant antecedent_stats::result_law::AlignmentChange::SharedRows
 pub variant antecedent_stats::result_law::AlignmentKey::DeclaredBlock(antecedent_core::identity::SemanticDigest)
 pub variant antecedent_stats::result_law::AlignmentKey::DrawIndex { run: antecedent_core::identity::SemanticDigest, chain_layout: antecedent_core::identity::SemanticDigest }
 pub variant antecedent_stats::result_law::AlignmentKey::ResampleIndex { scheme: antecedent_core::identity::SemanticDigest, seed: u64, replicates: u64 }
@@ -8753,6 +8962,12 @@ pub variant antecedent_stats::result_law::Basis::Sampling
 pub variant antecedent_stats::result_law::Basis::WeightedBelief
 pub variant antecedent_stats::result_law::BoundBasis::Asymptotic
 pub variant antecedent_stats::result_law::BoundBasis::FiniteSample
+pub variant antecedent_stats::result_law::Check::AnyDeclared(&'static [antecedent_stats::result_law::Operation])
+pub variant antecedent_stats::result_law::Check::Basis(antecedent_stats::result_law::Basis)
+pub variant antecedent_stats::result_law::Check::Declares(antecedent_stats::result_law::Operation)
+pub variant antecedent_stats::result_law::Check::ModelBacked
+pub variant antecedent_stats::result_law::Check::Reading(antecedent_stats::result_law::ReadingKind)
+pub variant antecedent_stats::result_law::Check::Subject(antecedent_stats::result_law::Subject)
 pub variant antecedent_stats::result_law::Comparison::Empirical(antecedent_stats::result_law::EmpiricalStatement)
 pub variant antecedent_stats::result_law::Comparison::Exact(f64)
 pub variant antecedent_stats::result_law::Component::Conditioning
@@ -8768,6 +8983,12 @@ pub variant antecedent_stats::result_law::ComposedStanding::Exact
 pub variant antecedent_stats::result_law::ComposedStanding::Measured { record: antecedent_core::identity::SemanticDigest, origin: antecedent_stats::result_law::StandingOrigin }
 pub variant antecedent_stats::result_law::ComposedStanding::ModelConditional
 pub variant antecedent_stats::result_law::ComposedStanding::NotMeasured(antecedent_stats::result_law::NotMeasured)
+pub variant antecedent_stats::result_law::CoordinateChange::Columns
+pub variant antecedent_stats::result_law::CoordinateChange::Conditioning
+pub variant antecedent_stats::result_law::CoordinateChange::Functional
+pub variant antecedent_stats::result_law::CoordinateChange::Horizon
+pub variant antecedent_stats::result_law::CoordinateChange::Population
+pub variant antecedent_stats::result_law::CoordinateChange::Regime
 pub variant antecedent_stats::result_law::DeclarationError::CapabilityNotComputable { operation: antecedent_stats::result_law::Operation, form: antecedent_stats::result_law::LawForm }
 pub variant antecedent_stats::result_law::DeclarationError::ColumnCount { declared: usize, dimension: usize }
 pub variant antecedent_stats::result_law::DeclarationError::DuplicateMember
@@ -8820,6 +9041,17 @@ pub variant antecedent_stats::result_law::Operation::Variance
 pub variant antecedent_stats::result_law::OperationOrigin::Form
 pub variant antecedent_stats::result_law::OperationOrigin::ModelBacked
 pub variant antecedent_stats::result_law::OperationOrigin::Provider { capabilities: alloc::vec::Vec<antecedent_stats::result_law::Operation> }
+pub variant antecedent_stats::result_law::OutputForm::Fixed(antecedent_stats::result_law::LawForm)
+pub variant antecedent_stats::result_law::OutputForm::Input
+pub variant antecedent_stats::result_law::OutputForm::StateIndexed
+pub variant antecedent_stats::result_law::OutputOperations::FromForm
+pub variant antecedent_stats::result_law::OutputOperations::Retained
+pub variant antecedent_stats::result_law::OutputStanding::Attests
+pub variant antecedent_stats::result_law::OutputStanding::Exact
+pub variant antecedent_stats::result_law::OutputStanding::ModelConditional
+pub variant antecedent_stats::result_law::OutputStanding::NoCoverage
+pub variant antecedent_stats::result_law::OutputStanding::NotMeasured
+pub variant antecedent_stats::result_law::OutputStanding::Terminal
 pub variant antecedent_stats::result_law::OwnStanding::Exact
 pub variant antecedent_stats::result_law::OwnStanding::Measured(antecedent_core::identity::SemanticDigest)
 pub variant antecedent_stats::result_law::OwnStanding::ModelConditional
@@ -8844,6 +9076,13 @@ pub variant antecedent_stats::result_law::QuantileStatement::Unbracketed(anteced
 pub variant antecedent_stats::result_law::Reading::Counterfactual { coupling: antecedent_core::identity::SemanticDigest }
 pub variant antecedent_stats::result_law::Reading::Interventional
 pub variant antecedent_stats::result_law::Reading::Observational
+pub variant antecedent_stats::result_law::ReadingChange::Counterfactual
+pub variant antecedent_stats::result_law::ReadingChange::Interventional
+pub variant antecedent_stats::result_law::ReadingChange::NotALaw
+pub variant antecedent_stats::result_law::ReadingChange::Observational
+pub variant antecedent_stats::result_law::ReadingChange::Schedule
+pub variant antecedent_stats::result_law::ReadingChange::Terminal
+pub variant antecedent_stats::result_law::ReadingChange::Unchanged
 pub variant antecedent_stats::result_law::ReadingKind::Counterfactual
 pub variant antecedent_stats::result_law::ReadingKind::Interventional
 pub variant antecedent_stats::result_law::ReadingKind::Observational
@@ -8879,6 +9118,19 @@ pub variant antecedent_stats::result_law::Supply::Derive
 pub variant antecedent_stats::result_law::Supply::Evidence
 pub variant antecedent_stats::result_law::Supply::None
 pub variant antecedent_stats::result_law::Supply::Test
+pub variant antecedent_stats::result_law::TableOperation::Aggregate
+pub variant antecedent_stats::result_law::TableOperation::Assess
+pub variant antecedent_stats::result_law::TableOperation::Attribute
+pub variant antecedent_stats::result_law::TableOperation::Condition
+pub variant antecedent_stats::result_law::TableOperation::Counterfactual
+pub variant antecedent_stats::result_law::TableOperation::Decide
+pub variant antecedent_stats::result_law::TableOperation::Interval
+pub variant antecedent_stats::result_law::TableOperation::Intervene
+pub variant antecedent_stats::result_law::TableOperation::Nowcast
+pub variant antecedent_stats::result_law::TableOperation::Reconcile
+pub variant antecedent_stats::result_law::TableOperation::RollForward
+pub variant antecedent_stats::result_law::TableOperation::Stack
+pub variant antecedent_stats::result_law::TableOperation::Transport
 pub variant antecedent_stats::result_law::TailKind::AtMost
 pub variant antecedent_stats::result_law::TailKind::Exceeds
 pub variant antecedent_stats::result_law::VariableRole::Aggregate

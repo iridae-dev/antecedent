@@ -2,39 +2,58 @@
 //!
 //! SPDX-License-Identifier: MIT OR Apache-2.0
 
+mod aggregate;
+mod attribute;
+mod decision;
 mod gaussian;
+mod interval;
 mod roll_forward;
+mod stack;
 
+pub use self::attribute::{AttributionDeclaration, AttributionLayer};
+pub use self::decision::{DecisionLawBinding, LawDecisionDeclaration};
+pub use self::interval::{ModelIntervalBounds, ModelIntervalDeclaration};
 pub use self::roll_forward::RollForwardDeclaration;
+pub use self::stack::{StackDeclaration, StackFitDependence, StackValidationRow};
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use antecedent_attribution::variance_budget::VarianceBudget;
 use antecedent_contract::ExternalRefusal;
 use antecedent_core::execution::AdmissionLease;
 use antecedent_core::physical_operator::PhysicalEffect;
 pub use antecedent_core::recalc::{NodeRecalcEntry, NodeRecalcStatus};
 use antecedent_core::recalc::{NodeStage, RecalcPlan, StageIdentity};
 use antecedent_core::{ExecutionContext, SemanticDigest};
+use antecedent_design::decision_eval::DecisionResult;
 use antecedent_io::RetainedArtifactIdentity;
 use antecedent_io::nowcast_artifact::{CompiledNowcast, CompiledReconciliation};
 use antecedent_io::propagation_chain_record::GraphSlots;
 use antecedent_io_core::MechanismCompositionPremisesWire;
 use antecedent_io_core::artifact_admission::{admit_artifact_bytes, artifact_byte_ceiling};
+use antecedent_model::aggregate::AggregateOperator;
 use antecedent_model::compose::ComposedModelSpec;
 use antecedent_stats::result_law::{
     Coordinates, DeclaredLaw, Operation, OperationOrigin, TableOperation, admit,
 };
 use serde::{Deserialize, Serialize};
 
+use self::attribute::CompiledAttribution;
+use self::decision::CompiledDecision;
 use self::gaussian::GaussianModel;
-use super::nowcast::{NowcastDeclaration, NowcastRefusal, ReconciliationDeclaration, details};
+use self::interval::CompiledModelInterval;
+use super::nowcast::{
+    NowcastDeclaration, NowcastRefusal, ReconciliationDeclaration, StructureRow, details,
+};
 use super::supplied_identity::{Declaration, Wire};
 use super::supplied_terminal::{compiled_terminal, family_unit, lower_family_graph, nested_family};
 use crate::planner::lowered::ProgramCell;
 
 const VERSION: u32 = 5;
 const FEATURE: &str = "propagation_chain_declared_law_v5";
+const REPORT_FEATURE: &str = "declared_law_plan_aggregate_interval_v1";
+const MULTI_INPUT_FEATURE: &str = "declared_law_plan_stacking_attribution_v1";
 const GAUSSIAN_FEATURE: &str = "declared_law_plan_fitted_gaussian_v1";
 const TAG: &str = "antecedent.declared_law_plan.v1";
 const EVALUATOR: &str = "law_plan::execute";
@@ -82,6 +101,42 @@ pub enum LawPlanOperation {
         /// Transition and horizon.
         declaration: RollForwardDeclaration,
     },
+    /// Fit a predictive mixture or carry the weights of a retained source mixture.
+    Stack {
+        /// Candidate laws in their declared order. For weight transfer the source
+        /// stack is first, followed by its corresponding target candidates.
+        inputs: Vec<String>,
+        /// Evidence or assumption for the weight calculation.
+        declaration: Box<StackDeclaration>,
+    },
+    /// Report a terminal variance budget over selected columns of aligned draws.
+    Attribute {
+        /// ID of the joint draw law.
+        input: String,
+        /// Outcome and layer columns.
+        declaration: AttributionDeclaration,
+    },
+    /// Compute explicit linear aggregates of columns from one law.
+    Aggregate {
+        /// ID of the input law.
+        input: String,
+        /// Named weighted rows of input columns.
+        rows: Vec<StructureRow>,
+    },
+    /// Report a model-conditional equal-tailed interval without a coverage claim.
+    ModelInterval {
+        /// ID of the input law.
+        input: String,
+        /// Column and level of the terminal interval.
+        declaration: ModelIntervalDeclaration,
+    },
+    /// Score a decision contract against the named input laws.
+    Decide {
+        /// IDs of the law inputs, matching the declared binding order.
+        inputs: Vec<String>,
+        /// The retained contract, bindings and draw plan.
+        declaration: Box<LawDecisionDeclaration>,
+    },
     /// Apply minimum-trace reconciliation under the declared aggregation structure.
     Reconcile {
         /// ID of the input law node.
@@ -95,9 +150,13 @@ impl LawPlanOperation {
     fn inputs(&self) -> &[String] {
         match self {
             Self::Nowcast { .. } | Self::FittedGaussian { .. } => &[],
+            Self::Stack { inputs, .. } | Self::Decide { inputs, .. } => inputs,
             Self::Reconcile { input, .. }
             | Self::Transport { input, .. }
             | Self::RollForward { input, .. }
+            | Self::Attribute { input, .. }
+            | Self::Aggregate { input, .. }
+            | Self::ModelInterval { input, .. }
             | Self::Condition { input, .. }
             | Self::Intervene { input, .. } => std::slice::from_ref(input),
         }
@@ -128,7 +187,7 @@ pub struct LawPlanNode {
 pub struct LawPlan {
     /// Operations in execution order.
     pub nodes: Vec<LawPlanNode>,
-    /// The ID of the output law node.
+    /// The ID of the output law or terminal report node.
     pub output: String,
 }
 
@@ -138,6 +197,9 @@ enum Step {
     Condition { parent: usize, evidence: Vec<(String, f64)>, names: Vec<String> },
     Intervene { parent: usize, values: Vec<(String, f64)>, names: Vec<String> },
     Nowcast(Box<CompiledNowcast>),
+    Stack { parents: Vec<usize>, declaration: Box<StackDeclaration>, names: Vec<String> },
+    Terminal { parents: Vec<usize>, operation: TerminalOperation },
+    Aggregate { parent: usize, operator: AggregateOperator },
     RollForward { parent: usize, declaration: RollForwardDeclaration },
     Reconcile { parent: usize, operation: CompiledReconciliation },
 }
@@ -152,6 +214,9 @@ impl Step {
             Self::Transport { .. } => ProgramCell::FittedMechanismTransport,
             Self::Condition { .. } => ProgramCell::AggregateObservation,
             Self::Intervene { .. } => ProgramCell::FittedMechanismQuery,
+            Self::Stack { .. } => ProgramCell::DeclaredLawStacking,
+            Self::Terminal { operation, .. } => operation.cell(),
+            Self::Aggregate { .. } => ProgramCell::DeclaredLawAggregate,
             Self::Reconcile { .. } => ProgramCell::LawReconciliation,
         }
     }
@@ -163,6 +228,12 @@ impl Step {
             Self::Transport { .. } => PhysicalEffect::Transport,
             Self::Condition { .. } => PhysicalEffect::Condition,
             Self::Intervene { .. } => PhysicalEffect::Intervene,
+            Self::Stack { declaration, .. } => match declaration.as_ref() {
+                StackDeclaration::Fit { .. } => PhysicalEffect::Fit,
+                StackDeclaration::Transfer { .. } => PhysicalEffect::Transport,
+            },
+            Self::Terminal { .. } => PhysicalEffect::Solve,
+            Self::Aggregate { .. } => PhysicalEffect::Read,
             Self::Reconcile { .. } => PhysicalEffect::Condition,
         }
     }
@@ -174,7 +245,10 @@ impl Step {
             Self::FittedGaussian { names, .. }
             | Self::Transport { names, .. }
             | Self::Condition { names, .. }
-            | Self::Intervene { names, .. } => names,
+            | Self::Intervene { names, .. }
+            | Self::Stack { names, .. } => names,
+            Self::Terminal { .. } => &[],
+            Self::Aggregate { operator, .. } => operator.names(),
             Self::Reconcile { operation, .. } => operation.row_names(),
         }
     }
@@ -222,6 +296,17 @@ impl Step {
             }
             Self::RollForward { parent, declaration } => {
                 return Ok((declaration.execute(results[*parent].law(), ctx)?, None));
+            }
+            Self::Stack { parents, declaration, .. } => {
+                let inputs =
+                    parents.iter().map(|&parent| results[parent].law()).collect::<Vec<_>>();
+                return Ok((declaration.execute(&inputs, ctx)?, None));
+            }
+            Self::Aggregate { parent, operator } => {
+                return Ok((aggregate::execute(operator, results[*parent].law(), ctx)?, None));
+            }
+            Self::Terminal { .. } => {
+                return Err(invalid("the operation publishes a terminal report"));
             }
             Self::Reconcile { parent, operation } => {
                 let parent = &results[*parent];
@@ -324,6 +409,24 @@ impl LawPlan {
         }) {
             features.push(GAUSSIAN_FEATURE.to_owned());
         }
+        if self.nodes.iter().any(|node| {
+            matches!(
+                node.operation,
+                LawPlanOperation::Stack { .. } | LawPlanOperation::Attribute { .. }
+            )
+        }) {
+            features.push(MULTI_INPUT_FEATURE.to_owned());
+        }
+        if self.nodes.iter().any(|node| {
+            matches!(
+                node.operation,
+                LawPlanOperation::Aggregate { .. }
+                    | LawPlanOperation::ModelInterval { .. }
+                    | LawPlanOperation::Decide { .. }
+            )
+        }) {
+            features.push(REPORT_FEATURE.to_owned());
+        }
         features
     }
 
@@ -406,6 +509,84 @@ impl LawPlan {
                     declaration.check(steps[parent].names())?;
                     (Step::RollForward { parent, declaration: declaration.clone() }, None)
                 }
+                LawPlanOperation::Stack { inputs, declaration } => {
+                    let parents =
+                        inputs.iter().map(|input| earlier(input)).collect::<Result<Vec<_>, _>>()?;
+                    let candidates = declaration.candidates(&parents);
+                    if candidates.len() < 2
+                        || parents.iter().collect::<std::collections::BTreeSet<_>>().len()
+                            != parents.len()
+                    {
+                        return Err(invalid(
+                            "stack requires at least two distinct candidate nodes",
+                        ));
+                    }
+                    let names = steps[candidates[0]].names().to_vec();
+                    if parents.iter().any(|&parent| steps[parent].names() != names) {
+                        return Err(refusal(
+                            antecedent_core::reason_code!("quantity_semantics_mismatch"),
+                            antecedent_core::reason_details::law_plan::COORDINATES_OR_READING,
+                            "stack requires identical candidate column names and order",
+                        ));
+                    }
+                    let width = names.len() as u64;
+                    retained_bytes = retained_bytes.saturating_add(
+                        width
+                            .saturating_mul(width.saturating_add(1))
+                            .saturating_mul(candidates.len() as u64)
+                            .saturating_mul(8),
+                    );
+                    (Step::Stack { parents, declaration: declaration.clone(), names }, None)
+                }
+                LawPlanOperation::Attribute { input, declaration } => {
+                    if output != index || index + 1 != self.nodes.len() {
+                        return Err(invalid("attribution must be the final node and graph output"));
+                    }
+                    let parent = earlier(input)?;
+                    let operation = declaration.compile(steps[parent].names())?;
+                    (
+                        Step::Terminal {
+                            parents: vec![parent],
+                            operation: TerminalOperation::Attribute(operation),
+                        },
+                        None,
+                    )
+                }
+                LawPlanOperation::Aggregate { input, rows } => {
+                    let parent = earlier(input)?;
+                    let operator = aggregate::compile(steps[parent].names(), rows)?;
+                    (Step::Aggregate { parent, operator }, draw_counts[parent])
+                }
+                LawPlanOperation::ModelInterval { input, declaration } => {
+                    if output != index || index + 1 != self.nodes.len() {
+                        return Err(invalid(
+                            "a model interval must be the final node and graph output",
+                        ));
+                    }
+                    let parent = earlier(input)?;
+                    let operation = declaration.compile(steps[parent].names())?;
+                    (
+                        Step::Terminal {
+                            parents: vec![parent],
+                            operation: TerminalOperation::ModelInterval(operation),
+                        },
+                        None,
+                    )
+                }
+                LawPlanOperation::Decide { inputs, declaration } => {
+                    if output != index || index + 1 != self.nodes.len() {
+                        return Err(invalid("a decision must be the final node and graph output"));
+                    }
+                    let parents =
+                        inputs.iter().map(|input| earlier(input)).collect::<Result<Vec<_>, _>>()?;
+                    let names =
+                        parents.iter().map(|&parent| steps[parent].names()).collect::<Vec<_>>();
+                    let operation = declaration.compile(&names, ctx)?;
+                    (
+                        Step::Terminal { parents, operation: TerminalOperation::Decide(operation) },
+                        None,
+                    )
+                }
                 LawPlanOperation::Reconcile { input, declaration } => {
                     let parent = earlier(input)?;
                     let compiled =
@@ -480,12 +661,188 @@ impl LawPlanNodeResult {
     }
 }
 
-/// The declared laws returned by a single graph execution.
+/// A published terminal variance budget bound to the law it attributes.
+#[derive(Clone)]
+pub struct LawPlanAttribution {
+    id: String,
+    law_identity: SemanticDigest,
+    input_identity: StageIdentity,
+    budget: VarianceBudget,
+}
+
+impl LawPlanAttribution {
+    /// The terminal node ID.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The input law whose variance is attributed.
+    #[must_use]
+    pub const fn law_identity(&self) -> SemanticDigest {
+        self.law_identity
+    }
+
+    /// Variance shares and closure of the budget.
+    #[must_use]
+    pub const fn budget(&self) -> &VarianceBudget {
+        &self.budget
+    }
+}
+
+/// A terminal model interval bound to its input law.
+#[derive(Clone)]
+pub struct LawPlanModelInterval {
+    id: String,
+    law_identity: SemanticDigest,
+    input_identity: StageIdentity,
+    bounds: ModelIntervalBounds,
+}
+
+impl LawPlanModelInterval {
+    /// The terminal node ID.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The identity of the law whose quantiles were evaluated.
+    #[must_use]
+    pub const fn law_identity(&self) -> SemanticDigest {
+        self.law_identity
+    }
+
+    /// The two quantile brackets.
+    #[must_use]
+    pub const fn bounds(&self) -> &ModelIntervalBounds {
+        &self.bounds
+    }
+}
+
+/// A terminal decision result and its bound source laws.
+#[derive(Clone)]
+pub struct LawPlanDecision {
+    id: String,
+    source_identity: SemanticDigest,
+    input_identity: StageIdentity,
+    result: Box<DecisionResult>,
+    content: String,
+}
+
+impl LawPlanDecision {
+    /// The terminal node ID.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The ordered input laws' commitment.
+    #[must_use]
+    pub const fn source_identity(&self) -> SemanticDigest {
+        self.source_identity
+    }
+
+    /// The evaluated decision, including its obligations.
+    #[must_use]
+    pub fn result(&self) -> &DecisionResult {
+        &self.result
+    }
+}
+
+enum TerminalOperation {
+    Attribute(CompiledAttribution),
+    ModelInterval(CompiledModelInterval),
+    Decide(CompiledDecision),
+}
+
+impl TerminalOperation {
+    fn cell(&self) -> ProgramCell {
+        match self {
+            Self::Attribute(_) => ProgramCell::DeclaredLawAttribution,
+            Self::ModelInterval(_) => ProgramCell::DeclaredLawModelInterval,
+            Self::Decide(_) => ProgramCell::DeclaredLawDecision,
+        }
+    }
+
+    fn execute(
+        &self,
+        id: &str,
+        input_identity: StageIdentity,
+        parents: &[usize],
+        nodes: &[LawPlanNodeResult],
+        ctx: &ExecutionContext,
+    ) -> Result<TerminalReport, NowcastRefusal> {
+        let law = nodes[parents[0]].law();
+        let law_identity = law.identity();
+        let id = id.to_owned();
+        Ok(match self {
+            Self::Attribute(operation) => TerminalReport::Attribution(LawPlanAttribution {
+                id,
+                law_identity,
+                input_identity,
+                budget: operation.execute(law, ctx)?,
+            }),
+            Self::ModelInterval(operation) => TerminalReport::ModelInterval(LawPlanModelInterval {
+                id,
+                law_identity,
+                input_identity,
+                bounds: operation.execute(law, ctx)?,
+            }),
+            Self::Decide(operation) => {
+                let (result, source_identity, content) = operation.execute(parents, nodes, ctx)?;
+                TerminalReport::Decision(LawPlanDecision {
+                    id,
+                    source_identity,
+                    input_identity,
+                    result: Box::new(result),
+                    content,
+                })
+            }
+        })
+    }
+}
+
+#[derive(Clone)]
+enum TerminalReport {
+    Attribution(LawPlanAttribution),
+    ModelInterval(LawPlanModelInterval),
+    Decision(LawPlanDecision),
+}
+
+impl TerminalReport {
+    fn node(&self) -> (&str, StageIdentity) {
+        match self {
+            Self::Attribution(report) => (report.id(), report.input_identity),
+            Self::ModelInterval(report) => (report.id(), report.input_identity),
+            Self::Decision(report) => (report.id(), report.input_identity),
+        }
+    }
+
+    fn seal(&self) -> NodeSeal {
+        match self {
+            Self::Attribution(report) => NodeSeal {
+                identity: report.law_identity.to_hex(),
+                content: attribute::content(&report.budget).to_hex(),
+            },
+            Self::ModelInterval(report) => NodeSeal {
+                identity: report.law_identity.to_hex(),
+                content: report.bounds.content().to_hex(),
+            },
+            Self::Decision(report) => NodeSeal {
+                identity: report.source_identity.to_hex(),
+                content: report.content.clone(),
+            },
+        }
+    }
+}
+
+/// The declared laws and optional terminal report returned by a graph.
 pub struct LawPlanResult {
     plan: LawPlan,
     identity: SemanticDigest,
     nodes: Vec<LawPlanNodeResult>,
     output: usize,
+    terminal: Option<TerminalReport>,
     recalculation: Option<Vec<NodeRecalcEntry>>,
     _lease: AdmissionLease,
 }
@@ -497,7 +854,7 @@ impl CompiledLawPlan {
     /// # Errors
     /// Any unit's support refusal, a resource limit, or a refusal of an operation.
     pub fn execute(&self, ctx: &ExecutionContext) -> Result<LawPlanResult, NowcastRefusal> {
-        self.run(ctx, None, &[])
+        self.run(ctx, None, &[], None)
     }
 
     /// Run this graph using the node laws still held by `previous`. Only nodes whose inputs or
@@ -513,7 +870,11 @@ impl CompiledLawPlan {
     ) -> Result<LawPlanResult, NowcastRefusal> {
         let retained: BTreeMap<_, _> =
             previous.nodes.iter().map(|node| (node.id(), node)).collect();
-        let identities = retained.iter().map(|(&id, node)| (id, node.inputs)).collect();
+        let identities = retained
+            .iter()
+            .map(|(&id, node)| (id, node.inputs))
+            .chain(previous.terminal.iter().map(TerminalReport::node))
+            .collect();
         let requested = self.plan.nodes.iter().zip(&self.node_inputs).map(|(node, &own)| {
             NodeStage { id: &node.id, own, dependencies: node.operation.inputs() }
         });
@@ -523,13 +884,18 @@ impl CompiledLawPlan {
             .iter()
             .map(|entry| {
                 if entry.status == NodeRecalcStatus::Reused {
-                    Some(retained[entry.id.as_str()])
+                    retained.get(entry.id.as_str()).copied()
                 } else {
                     None
                 }
             })
             .collect();
-        let mut result = self.run(ctx, None, &reuse)?;
+        let terminal = previous.terminal.as_ref().filter(|report| {
+            receipt.iter().any(|entry| {
+                entry.id == report.node().0 && entry.status == NodeRecalcStatus::Reused
+            })
+        });
+        let mut result = self.run(ctx, None, &reuse, terminal)?;
         result.recalculation = Some(receipt);
         Ok(result)
     }
@@ -539,6 +905,7 @@ impl CompiledLawPlan {
         ctx: &ExecutionContext,
         expected: Option<&[NodeSeal]>,
         reuse: &[Option<&LawPlanNodeResult>],
+        retained_terminal: Option<&TerminalReport>,
     ) -> Result<LawPlanResult, NowcastRefusal> {
         let scoped = ctx.enter_lowered_dispatch(self.identity());
         let lease =
@@ -568,7 +935,10 @@ impl CompiledLawPlan {
                             Step::FittedGaussian { .. }
                             | Step::Transport { .. }
                             | Step::Condition { .. }
-                            | Step::Intervene { .. } => error.detail,
+                            | Step::Intervene { .. }
+                            | Step::Stack { .. }
+                            | Step::Terminal { .. }
+                            | Step::Aggregate { .. } => error.detail,
                             Step::Reconcile { .. } => {
                                 antecedent_core::reason_details::reconciliation::UNIT_NOT_SUPPORTED
                             }
@@ -578,8 +948,25 @@ impl CompiledLawPlan {
                 })
             })
             .collect::<Result<Vec<_>, _>>()?;
-        let mut nodes = Vec::with_capacity(self.steps.len());
+        let mut nodes = Vec::<LawPlanNodeResult>::with_capacity(self.steps.len());
+        let mut output = self.output;
+        let mut terminal = None;
         for (index, (node, step)) in self.plan.nodes.iter().zip(&self.steps).enumerate() {
+            if let Step::Terminal { parents, operation } = step {
+                output = parents[0];
+                terminal = Some(if let Some(retained) = retained_terminal {
+                    retained.clone()
+                } else {
+                    operation.execute(
+                        &node.id,
+                        self.node_inputs[index],
+                        parents,
+                        &nodes,
+                        &scoped,
+                    )?
+                });
+                continue;
+            }
             if let Some(retained) = reuse.get(index).copied().flatten() {
                 nodes.push(retained.clone());
                 continue;
@@ -598,7 +985,8 @@ impl CompiledLawPlan {
             plan: self.plan.clone(),
             identity: self.identity(),
             nodes,
-            output: self.output,
+            output,
+            terminal,
             recalculation: None,
             _lease: lease,
         };
@@ -608,7 +996,8 @@ impl CompiledLawPlan {
             ));
         }
         for (index, publication) in publications.into_iter().enumerate() {
-            if reuse.get(index).is_none_or(Option::is_none) {
+            let reused_terminal = index == self.output && retained_terminal.is_some();
+            if !reused_terminal && reuse.get(index).is_none_or(Option::is_none) {
                 publication.finish(Ok::<_, NowcastRefusal>(()))?;
             }
         }
@@ -640,7 +1029,7 @@ impl LawPlanResult {
         self.identity
     }
 
-    /// The declared output node.
+    /// The output law. For a terminal report this is the law the report describes.
     #[must_use]
     pub fn output(&self) -> &LawPlanNodeResult {
         &self.nodes[self.output]
@@ -659,6 +1048,33 @@ impl LawPlanResult {
         self.recalculation.as_deref()
     }
 
+    /// The terminal attribution report, if the graph requested one.
+    #[must_use]
+    pub const fn attribution(&self) -> Option<&LawPlanAttribution> {
+        match &self.terminal {
+            Some(TerminalReport::Attribution(report)) => Some(report),
+            _ => None,
+        }
+    }
+
+    /// The terminal model-based interval, if the graph requested one.
+    #[must_use]
+    pub const fn model_interval(&self) -> Option<&LawPlanModelInterval> {
+        match &self.terminal {
+            Some(TerminalReport::ModelInterval(report)) => Some(report),
+            _ => None,
+        }
+    }
+
+    /// The terminal decision, if the graph requested one.
+    #[must_use]
+    pub const fn decision(&self) -> Option<&LawPlanDecision> {
+        match &self.terminal {
+            Some(TerminalReport::Decision(report)) => Some(report),
+            _ => None,
+        }
+    }
+
     fn seals(&self) -> Vec<NodeSeal> {
         self.nodes
             .iter()
@@ -666,6 +1082,7 @@ impl LawPlanResult {
                 identity: node.law.identity().to_hex(),
                 content: node.law.content_digest().to_hex(),
             })
+            .chain(self.terminal.iter().map(TerminalReport::seal))
             .collect()
     }
 
@@ -714,7 +1131,7 @@ pub fn consume_law_plan_artifact(
     {
         return Err(artifact_refusal("law plan identity differs from the expected graph"));
     }
-    prepared.run(ctx, Some(&wire.results), &[])
+    prepared.run(ctx, Some(&wire.results), &[], None)
 }
 
 /// Replay an artifact whose original bytes were bound independently by the caller.

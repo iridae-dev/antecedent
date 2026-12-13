@@ -60,8 +60,12 @@ def main() -> int:
         return 1
     for spec in table["specifications"]:
         effect = spec.get("effect")
-        if not effect or not {"reading", "alignment", "standing", "output"} <= set(effect):
-            print(f"{spec['id']} has no standing effect", file=sys.stderr)
+        fields = {
+            "reading", "alignment", "standing", "output", "law_outputs",
+            "coordinates", "obligations", "meaning",
+        }
+        if not effect or not fields <= set(effect):
+            print(f"{spec['id']} has an incomplete output effect", file=sys.stderr)
             return 1
     return 0
 

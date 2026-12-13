@@ -2,7 +2,9 @@
 # Rust and Python modules expose it as a constant, and tests and producers name the
 # constant. Recoding a detail is a change to its `id` and nothing else.
 # `codes` lists the reason codes the detail is refused under (one detail may carry
-# several); `meaning` is the one-line condition. Regenerate with
+# several); `meaning` is the one-line condition. An optional `class` overrides
+# the codes' defaults and requires `class_reason`. A detail without a code must
+# declare its class directly. Regenerate with
 # `python3 scripts/generate_reason_details.py`.
 
 [[detail]]
@@ -2443,6 +2445,8 @@ meaning = "A compact export does not declare its response as a conditional treat
 
 [[detail]]
 id = "cohort_decision.extrapolative_not_accepted"
+class = "scientific"
+class_reason = "Using this extrapolative source requires the caller to accept the declared covariate shift."
 family = "cohort_decision"
 codes = ["not_supported"]
 meaning = "A source built under a declared covariate shift is offered to a decision without acknowledging that it is extrapolative."
@@ -4489,6 +4493,8 @@ meaning = "The evidence, request or derived quantity declaration is inconsistent
 
 [[detail]]
 id = "decision_evidence.publication_not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "decision_evidence"
 codes = ["not_supported"]
 meaning = "The requested decision-evidence result does not have current scientific support."
@@ -4723,6 +4729,8 @@ meaning = "Bayes over structures is requested without genuine structure probabil
 
 [[detail]]
 id = "descriptive_comparison.admission_refused"
+class = "resource"
+class_reason = "The execution could not obtain a scratch or memory lease."
 family = "descriptive_comparison"
 codes = []
 meaning = "Refusal detail emitted by the source; no record declares its condition."
@@ -4759,6 +4767,8 @@ meaning = "The adjusted estimate is not a difference of means at active 1 versus
 
 [[detail]]
 id = "descriptive_comparison.fold_exceeds_lease"
+class = "resource"
+class_reason = "The fold exceeds the admitted CPU or memory lease."
 family = "descriptive_comparison"
 codes = []
 meaning = "Refusal detail emitted by the source; no record declares its condition."
@@ -4789,6 +4799,8 @@ meaning = "The source carries no joint covariance of the mean pair: the transfor
 
 [[detail]]
 id = "descriptive_comparison.learner_exceeds_lease"
+class = "resource"
+class_reason = "The learner exceeds the admitted memory lease."
 family = "descriptive_comparison"
 codes = []
 meaning = "Refusal detail emitted by the source; no record declares its condition."
@@ -5767,6 +5779,8 @@ meaning = "A supersession replaces something that is not a model or claim, or a 
 
 [[detail]]
 id = "evidence_ledger.support_not_earned"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "evidence_ledger"
 codes = ["not_supported"]
 meaning = "The requested synthesis has no current scientific support for its Rust publication."
@@ -6607,6 +6621,8 @@ meaning = "The graph has fewer than two nodes."
 
 [[detail]]
 id = "graph_falsification.work_limit"
+class = "resource"
+class_reason = "The relabelling work exceeds the budget."
 family = "graph_falsification"
 codes = []
 meaning = "Refusal detail emitted by the source; no record declares its condition."
@@ -6619,6 +6635,8 @@ meaning = "A graph atom failed numerically or was skipped for part of the graph 
 
 [[detail]]
 id = "graph_imputation.atom_not_lowered"
+class = "engineering"
+class_reason = "The prepared graph did not retain the required lowered atom."
 family = "graph_imputation"
 codes = []
 meaning = "Refusal detail emitted by the source; no record declares its condition."
@@ -6715,6 +6733,8 @@ meaning = "The replay reports no point or interval."
 
 [[detail]]
 id = "graph_imputation.wrong_dispatch"
+class = "engineering"
+class_reason = "The atom was dispatched outside its retained composite."
 family = "graph_imputation"
 codes = []
 meaning = "Refusal detail emitted by the source; no record declares its condition."
@@ -7711,6 +7731,8 @@ meaning = "A product, nonlinear functional or chained transformation is requeste
 
 [[detail]]
 id = "joint_law_propagation.publication_not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "joint_law_propagation"
 codes = ["not_supported"]
 meaning = "The owning unit lacks the evidence required to return this joint-law product."
@@ -8011,6 +8033,8 @@ meaning = "A class falls below the minimum weight or its effect is not separated
 
 [[detail]]
 id = "latent_soft_intervention.forecast_inadequate"
+class = "scientific"
+class_reason = "The fitted law fails its held-out forecast premise."
 family = "latent_soft_intervention"
 codes = ["not_supported"]
 meaning = "The held-out evaluation leaves the fitted recorded-action response inadequate for forecasting."
@@ -8371,12 +8395,16 @@ meaning = "Original source/scalar or envelope bounds exceeded."
 
 [[detail]]
 id = "measured_inference.consumer_bounds_exceeded"
+class = "resource"
+class_reason = "The consumer declined the stored size or work."
 family = "measured_inference"
 codes = []
 meaning = "Refusal detail emitted by the source; no record declares its condition."
 
 [[detail]]
 id = "measured_inference.invalid_expectation"
+class = "scientific"
+class_reason = "The requested measurement coordinate is invalid."
 family = "measured_inference"
 codes = []
 meaning = "Refusal detail emitted by the source; no record declares its condition."
@@ -8389,12 +8417,16 @@ meaning = "Actual reported scalar is invalid, duplicated or has incompatible lev
 
 [[detail]]
 id = "measured_inference.memory_budget_exceeded"
+class = "resource"
+class_reason = "The consumer exceeded its memory budget."
 family = "measured_inference"
 codes = []
 meaning = "Refusal detail emitted by the source; no record declares its condition."
 
 [[detail]]
 id = "measured_inference.source_report_not_supported"
+class = "standing"
+class_reason = "The retained source report cannot support the requested measurement."
 family = "measured_inference"
 codes = []
 meaning = "Refusal detail emitted by the source; no record declares its condition."
@@ -9079,6 +9111,8 @@ meaning = "The probe buffers of a provider-supplied law's verification were refu
 
 [[detail]]
 id = "mechanism_composition.provider_law_region_violated"
+class = "scientific"
+class_reason = "A supplied parent or value violates the law's declared region."
 family = "mechanism_composition"
 codes = ["callback_output_invalid", "route_not_supported"]
 meaning = "A provider-supplied law is asked about, or produces, a value outside the region its declaration states: a parent outside its declared domain, an output outside the declared support, or an observed value outside it."
@@ -9145,6 +9179,8 @@ meaning = "A mechanism fitted in another regime has no declared invariance."
 
 [[detail]]
 id = "mechanism_composition.publication_not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "mechanism_composition"
 codes = ["not_supported"]
 meaning = "The owning unit lacks the evidence required to return this mechanism composition product."
@@ -12829,6 +12865,8 @@ meaning = "The choice tolerance is not finite; supply a finite, non-negative tol
 
 [[detail]]
 id = "prior_composition.unit_not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "prior_composition"
 codes = ["not_supported"]
 meaning = "A compiled external prior composition or transport runs while its support unit is not supported (release build, once the unit's gate is on)."
@@ -13255,6 +13293,8 @@ meaning = "A posterior is asked of a chain not sealed with a posterior reading."
 
 [[detail]]
 id = "propagation_chain.not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "propagation_chain"
 codes = ["not_supported"]
 meaning = "A release build refuses the chain because its support unit is not supported."
@@ -15391,6 +15431,8 @@ meaning = "The union declaration or its run is invalid: a resampling, unit, stra
 
 [[detail]]
 id = "sampling_assumption_union.not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "sampling_assumption_union"
 codes = ["not_supported"]
 meaning = "A release build refuses the union because its support unit is not supported."
@@ -15973,6 +16015,8 @@ meaning = "A measured quantity is offered as the latent construct with no measur
 
 [[detail]]
 id = "scientific_bridge.publication_not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "scientific_bridge"
 codes = ["not_supported"]
 meaning = "The owning unit lacks the evidence required to return this bridged product."
@@ -16513,6 +16557,8 @@ meaning = "A surface, grid, coordinate or action declaration is malformed, non-f
 
 [[detail]]
 id = "sensitivity_decision_composition.sampling_not_reported"
+class = "standing"
+class_reason = "The retained result has no sampling interval to publish."
 family = "sensitivity_decision_composition"
 codes = ["not_supported"]
 meaning = "A Python caller declares a surface without a sampling interval: the artifact records the interval as withheld (a stored statement, not a call refusal) with this code and detail rather than implying a sampling interval exists."
@@ -17785,12 +17831,16 @@ meaning = "The survival posterior needs its hazard model and prior declared; the
 
 [[detail]]
 id = "switchback_posterior.carryover_unrestricted"
+class = "scientific"
+class_reason = "Unrestricted carryover prevents identifying the direct effect under this design."
 family = "switchback_posterior"
 codes = ["not_supported", "effect_not_identified"]
 meaning = "Unrestricted treatment carryover has no likelihood in which the direct effect is identified; declare first-order carryover or randomize with washout periods."
 
 [[detail]]
 id = "switchback_posterior.dependence_undeclared"
+class = "scientific"
+class_reason = "The posterior requires a declared within-sequence dependence model."
 family = "switchback_posterior"
 codes = ["not_supported", "sampling_dependence_unknown"]
 meaning = "A posterior over switchback effects needs a stated within-sequence dependence model; declare independent, compound-symmetric or autoregressive periods."
@@ -19548,6 +19598,36 @@ codes = ["route_not_supported"]
 meaning = "The outcome has no parents in the compiled model, so there is no input to allocate a unit's change to."
 
 [[detail]]
+id = "law_plan.coordinates_or_reading"
+family = "law_plan"
+codes = ["quantity_semantics_mismatch"]
+meaning = "The candidates of a declared-law stack differ on the quantity coordinates, subject, basis or reading."
+
+[[detail]]
+id = "law_plan.layer_absent"
+family = "law_plan"
+codes = ["uncertainty_representation_insufficient"]
+meaning = "The graph does not retain aligned draws for one or more requested attribution layers."
+
+[[detail]]
+id = "law_plan.mixed_units_or_partition"
+family = "law_plan"
+codes = ["quantity_semantics_mismatch"]
+meaning = "The aggregate lacks common population, regime or compatible coordinates for the proposed sum."
+
+[[detail]]
+id = "law_plan.quantile_or_cdf"
+family = "law_plan"
+codes = ["uncertainty_representation_insufficient"]
+meaning = "The declared law exposes neither a quantile nor a cumulative distribution for a model-based interval."
+
+[[detail]]
+id = "law_plan.weights_across_populations"
+family = "law_plan"
+codes = ["quantity_semantics_mismatch"]
+meaning = "Weights require validation in the target population or a declared assumption that transports a source stack's weights."
+
+[[detail]]
 id = "mechanism_revision.lineage_cycle"
 family = "mechanism_revision"
 codes = ["graph_invalid"]
@@ -20047,6 +20127,8 @@ meaning = "The components, ports, connections, clamps, evidence inputs, calibrat
 
 [[detail]]
 id = "cyclic_decision.not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "cyclic_decision"
 codes = ["not_supported"]
 meaning = "A release build refuses the cyclic decision because its support unit is not supported."
@@ -20059,6 +20141,8 @@ meaning = "A cyclic decision artifact, written or read, exceeds the artifact byt
 
 [[detail]]
 id = "cyclic_component.not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "cyclic_component"
 codes = ["not_supported"]
 meaning = "A release build refuses the connected feedback decision because its support unit is not supported."
@@ -20125,6 +20209,8 @@ meaning = "The PAG search exceeded a work, depth or admission bound before a sci
 
 [[detail]]
 id = "pag_identification.not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "pag_identification"
 codes = ["not_supported"]
 meaning = "The direct PAG compiler's capability is unavailable under the current support gate."
@@ -20293,12 +20379,16 @@ meaning = "The learned-regime payload, replay resources or selected-regime revie
 
 [[detail]]
 id = "adaptive_inference.result_evidence_owed"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "adaptive_inference"
 codes = ["not_supported"]
 meaning = "The requested adaptive result's exact live publisher lacks current release evidence."
 
 [[detail]]
 id = "choice_inference.result_evidence_owed"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "choice_inference"
 codes = ["not_supported"]
 meaning = "The requested choice result's exact live publisher lacks current release evidence."
@@ -20413,18 +20503,24 @@ meaning = "A cyclic family artifact carries a record version this reader does no
 
 [[detail]]
 id = "fallback.evidence_needs_owed"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "fallback"
 codes = ["not_supported"]
 meaning = "The fallback evidence-needs product lacks current release evidence."
 
 [[detail]]
 id = "imputation_selection.evidence_owed"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "imputation_selection"
 codes = ["not_supported"]
 meaning = "The pooled result with graph selection repeated on completed tables lacks its own current scientific evidence."
 
 [[detail]]
 id = "prepared_score_retarget.evidence_owed"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "prepared_score_retarget"
 codes = ["not_supported"]
 meaning = "The prepared score estimate under the replacement target lacks its own current scientific evidence."
@@ -20437,30 +20533,40 @@ meaning = "A row-weight target is exported or encoded for a handle that holds ne
 
 [[detail]]
 id = "batch_joint_family.evidence_owed"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "batch_joint_family"
 codes = ["not_supported"]
 meaning = "The batch joint-inference product lacks its own current scientific evidence."
 
 [[detail]]
 id = "z_transport_composition.independent_components"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "z_transport_composition"
 codes = ["not_supported"]
 meaning = "The exact two-source composition has outstanding scientific evidence."
 
 [[detail]]
 id = "z_transport_composition.intervention_factorized_components"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "z_transport_composition"
 codes = ["not_supported"]
 meaning = "The exact two-source composition has outstanding scientific evidence."
 
 [[detail]]
 id = "joint_cells.publication_not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "joint_cells"
 codes = ["not_supported"]
 meaning = "The exact factorized joint-cell result is missing current scientific evidence."
 
 [[detail]]
 id = "support_recipe.change_attribution_refuters"
+class = "scientific"
+class_reason = "The proposed refuter cannot distinguish valid and heterogeneous results for this functional."
 family = "support_recipe"
 codes = ["not_supported"]
 meaning = "Cheap and full validation of a change attribution is refused: the total change is a difference of two population means and the allocation a Shapley function of mechanism swaps, so refits on within-population subsets and resamples leave the replicate at the original whatever heterogeneity is planted, and the refuter state could not flag it. Run the change attribution with the `none` suite."
@@ -20485,6 +20591,8 @@ meaning = "The compiler has no route for this query on this graph class and stru
 
 [[detail]]
 id = "support_recipe.pag_counterfactual_refuters"
+class = "scientific"
+class_reason = "The proposed placebo responds to the association present even when this conditional counterfactual is identified."
 family = "support_recipe"
 codes = ["not_supported"]
 meaning = "Cheap and full validation of a counterfactual on a PAG, or over a graph posterior of PAG atoms, is refused: the effect is identified only through a visible treatment edge, so the placebo treatment leaves the parent's association on the outcome and would flag valid data. Run it with the `none` suite."
@@ -20809,6 +20917,8 @@ meaning = "The numbers of the parent or a specialization cannot be pooled: anoth
 
 [[detail]]
 id = "mechanism_revision.publication_not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "mechanism_revision"
 codes = ["not_supported"]
 meaning = "The owning unit lacks the evidence required to return this mechanism revision product."
@@ -21326,6 +21436,8 @@ meaning = "A panel feature contains a callback; panel features must be callback-
 
 [[detail]]
 id = "joint_panel.experiment_prior_not_bayesian"
+class = "scientific"
+class_reason = "An experimental prior requires a posterior law for the panel parameters."
 family = "joint_panel"
 codes = ["not_supported"]
 meaning = "An experiment update needs Bayesian inference on the panel; cluster sampling draws cannot become an experimental prior."
@@ -21350,42 +21462,56 @@ meaning = "The randomization units do not cover the independent source groups ex
 
 [[detail]]
 id = "joint_panel.restriction_carryover_mismatch"
+class = "scientific"
+class_reason = "The declared carryover differs from the fitted lag order."
 family = "joint_panel"
 codes = ["not_supported"]
 meaning = "The declared unrolled graph reaches a different carryover than the fitted mechanism's lag order."
 
 [[detail]]
 id = "joint_panel.restriction_history_feedback"
+class = "scientific"
+class_reason = "The declared program depends on history unavailable in the fitted mechanism."
 family = "joint_panel"
 codes = ["not_supported"]
 meaning = "The declared unrolled graph lets the program respond to outcome history, which the fitted mechanism does not realize."
 
 [[detail]]
 id = "joint_panel.restriction_serial_mismatch"
+class = "scientific"
+class_reason = "The restriction conflicts with the fitted serial dependence."
 family = "joint_panel"
 codes = ["not_supported"]
 meaning = "Serial outcome dependence in the declared unrolled graph does not match the fitted AR(1) errors."
 
 [[detail]]
 id = "joint_panel.restriction_identified_within_model"
+class = "scientific"
+class_reason = "Identification is available only under the declared parametric restriction."
 family = "joint_panel"
 codes = ["not_supported"]
 meaning = "The joint response is identified only under the declared Gaussian restriction, not nonparametrically."
 
 [[detail]]
 id = "joint_panel.restriction_mechanism_time_varying"
+class = "scientific"
+class_reason = "The proposed time-invariance premise is contradicted by the fitted mechanism."
 family = "joint_panel"
 codes = ["not_supported"]
 meaning = "The fitted mechanism is time-varying and has no residual check for the declared Gaussian restriction."
 
 [[detail]]
 id = "joint_panel.restriction_innovations_not_gaussian"
+class = "scientific"
+class_reason = "The innovations fail the declared Gaussian restriction."
 family = "joint_panel"
 codes = ["not_supported"]
 meaning = "The whitened innovations of the fitted panel are flagged as non-Gaussian, withdrawing the declared restriction."
 
 [[detail]]
 id = "joint_panel.restriction_mean_not_represented"
+class = "scientific"
+class_reason = "The fitted mechanism does not represent the mean under the stated restriction."
 family = "joint_panel"
 codes = ["not_supported"]
 meaning = "The fitted mechanism does not represent the observed mean in a feature, withdrawing the declared restriction."
@@ -21938,6 +22064,8 @@ meaning = "Cancelled before an interval existed; this is not a verdict on the la
 
 [[detail]]
 id = "conformal_interval.unit_not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "conformal_interval"
 codes = ["not_supported"]
 meaning = "A compiled conformal interval runs while the support unit of its variant is not supported (release build, once the unit's gate is on); the compiler refuses before the kernel runs."
@@ -22010,12 +22138,16 @@ meaning = "The laws offered to a decision are not a consistent declaration: no l
 
 [[detail]]
 id = "nowcast.unit_not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "nowcast"
 codes = ["not_supported"]
 meaning = "A compiled nowcast or reconciliation runs while the support unit of its route is not supported (release build, once the unit's gate is on); the compiler refuses before the kernel runs."
 
 [[detail]]
 id = "reconciliation.unit_not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "reconciliation"
 codes = ["not_supported"]
 meaning = "A compiled reconciliation runs while the support unit of its route is not supported (release build, once the unit's gate is on); the compiler refuses before the kernel runs."
@@ -22028,6 +22160,8 @@ meaning = "Bytes offered for consumption are not the observation-query artifact 
 
 [[detail]]
 id = "provider_transport.unit_not_supported"
+class = "standing"
+class_reason = "The release publication requires current evidence for the owning unit."
 family = "provider_transport"
 codes = ["not_supported"]
 meaning = "A provider law is verified while the support unit of its route is not supported (release build, once the unit's gate is on); the compiler refuses before the executor runs."
