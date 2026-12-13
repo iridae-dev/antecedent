@@ -10,7 +10,7 @@
   "pass:formal:identity.canonical_framing_injective": "bb44b26a7928883ffac326aa29b009f726ace5259e8b7b02c1b98ed1137a67bc",
   "pass:formal:identity.order_insensitive_declarations": "8f7b14833eba28009d6dec97145499615e90ef0ee11a54ef850bd4afea6c0acb",
   "pass:formal:identity.static_graph_and_law_identities": "f74d5cf51e06cde65b5478b0c43a0849d2809c70dd0fbdf3d6945bfd114c986d",
-  "pass:formal:ledger.machine_invariants": "73deab439d788476dd7b2a4b53c485198a086cee3fcec17e0426ec4129e772ad",
+  "pass:formal:ledger.machine_invariants": "9d96b91f599b837c51a2786172dde2fcd1fe7673a18b1fa32159dc673d89d2a8",
   "pass:formal:ledger.machine_traces": "a8150b0db2cdf6f3220cf1f8241d59105975b82f71098dcd023c30894e01e5c9",
   "pass:formal:proposal.arrival_binding_model": "c17e0aff69127a1c85f02fb75daaeb5f4f39c181cd56c1c049d40245ff4f1727",
   "pass:formal:revalidation.raised_only_by_recomputation": "c98da177b79e52a1ef37d8ba7e6007653d2a11a9b0d8d310ec5ab65928511bd1",
