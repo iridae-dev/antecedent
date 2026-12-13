@@ -58,6 +58,10 @@ name = "blas_layout"
 harness = false
 
 [[test]]
+name = "composition_acceptance_matrix"
+path = "tests/composition_acceptance_matrix.rs"
+
+[[test]]
 name = "adaptive_measurement"
 path = "tests/adaptive_measurement.rs"
 

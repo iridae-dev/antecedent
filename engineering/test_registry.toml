@@ -4802,6 +4802,13 @@ path = "crates/antecedent-state/tests/streaming_memory_bound.rs"
 gates = ["inventory", "named"]
 
 [[test]]
+id = "composition-acceptance-matrix"
+crate = "antecedent-stats"
+cargo_target = "composition_acceptance_matrix"
+path = "crates/antecedent-stats/tests/composition_acceptance_matrix.rs"
+gates = ["inventory", "named"]
+
+[[test]]
 id = "adaptive-inference-oracle"
 crate = "antecedent-stats"
 cargo_target = "adaptive_inference_oracle"

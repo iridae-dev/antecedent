@@ -9,6 +9,34 @@ Each route below gives the question it answers, its scope bounds, claim label, P
 entry point and refusal namespace. The measured-spread routes are in
 [composed uncertainty](guides/composed-uncertainty.md); to check which downstream claims survive a change see [composition verification](composition-verification.md).
 
+
+## Generated composition admission
+
+The repository's `contract/composition_acceptance.json` enumerates ordered
+operation pairs and triples from the operation specifications. The specification
+groups include both conformal and model-based intervals. Each fixture describes
+a law form, model backing, reading, subject, and basis.
+
+An outcome's `fixtures` and `steps` are zero-based indexes into the fixture and
+admission tables. A refusal names the operation's premise and its declared
+supply. A triple includes a fixture only when its first two steps admit that
+fixture and each produces a law for the next operation.
+
+The generator compares each predicted declaration refusal with production
+admission. Premises marked `checked_at_admission: false` require additional
+operation inputs, such as a transport witness or the evidence ledger. A
+declaration admission leaves those checks to the compiled route. This is
+engineering coverage of declaration admission.
+
+Use this command to regenerate the matrix.
+
+```sh
+cargo run --locked -p antecedent-stats --example composition_acceptance -- \
+  --write contract/composition_acceptance.json
+```
+
+The `composition_acceptance_matrix` Rust test checks the committed bytes.
+
 ## Program binding
 
 - **Question.** Is an external claim bound to the actual identified program and

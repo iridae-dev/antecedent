@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 114 | 0 | 39 | 9 | 8 | 1 | 62 | 4 | 3 |
+| Items | 113 | 0 | 40 | 9 | 8 | 1 | 62 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1634,12 +1634,13 @@ Status: `[ ]` · Depends on: C-39 · Blocks: C-42
 - Notes: sized by 533 details.
 
 ### C-41 Acceptance matrix generated from the specifications
-Status: `[ ]` · Depends on: C-38, O6 · Blocks: C-36, F-4
+Status: `[b]` · Depends on: C-38, O6 · Blocks: C-36, F-4
 - What: the acceptance matrix over pairs of operations (and triples generated only from reachable specifications, O6) is generated from the specifications; an engineering check that earns no record.
 - Why: roadmap done 2; D5 (the declaration bookkeeping is checked for every pair).
 - Extends: the generator style of `scripts/render_matrix_admission.py`.
 - Where: new generator; output not hand edited.
 - Done when: every pair is admitted or refused with a scientific reason; an engineering refusal is a failure.
+- Progress: `contract/composition_acceptance.json` supplies F-4 with the typed declaration cases for all 196 ordered pairs and 1,694 triples with reachable prefixes. It is generated from the 14 specification groups and seven law forms and checked against production declaration admission. Numerical execution and premises that need populations, evidence, assumptions, or other operation inputs still need the compiled routes and replay coverage.
 - Notes: the matrix is engineering, not verification (engineering tests never count as verification).
 
 ### C-42 Closure of carriage
