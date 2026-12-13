@@ -3,7 +3,7 @@
 use super::likelihood;
 use super::{
     PanelData, PanelDraw, PanelError, PanelFit, PanelFitDiagnostics, PanelFitOptions,
-    PanelInference, PanelOptimizerOptions, PanelPrior, check_cancelled, invalid,
+    PanelInference, PanelOptimizerOptions, PanelParameters, PanelPrior, check_cancelled, invalid,
 };
 use antecedent_core::{
     ExecutionContext,
@@ -107,15 +107,14 @@ pub(super) fn log_likelihood_score(
     if data.family.spatial.is_some() {
         return numerical_score(x, ctx, &|values| likelihood::log_likelihood(data, values));
     }
-    let exact: Option<Vec<f64>> =
-        super::gradient::independent_score(data, x, &[x.to_vec()], &|_| 0).map(|score| {
-            score
-                .shared
-                .iter()
-                .zip(&score.slots[0])
-                .map(|(shared, mechanism)| shared + mechanism)
-                .collect()
-        });
+    let exact: Option<Vec<f64>> = super::gradient::static_score(data, x).map(|score| {
+        score
+            .shared
+            .iter()
+            .zip(&score.slots[0])
+            .map(|(shared, mechanism)| shared + mechanism)
+            .collect()
+    });
     // A degenerate design (an innovation or intercept scale at its clamp, a perfectly flat
     // outcome) can overflow an exact derivative whose objective is still finite. The
     // central-difference score is the reference behaviour there, so it is used for that
@@ -562,6 +561,10 @@ pub(super) fn log_prior(data: &PanelData, x: &[f64], prior: &PanelPrior) -> f64 
     let Some(p) = likelihood::decode(data, x) else {
         return f64::NEG_INFINITY;
     };
+    decoded_log_prior(data, x, &p, prior)
+}
+
+fn decoded_log_prior(data: &PanelData, x: &[f64], p: &PanelParameters, prior: &PanelPrior) -> f64 {
     let layout = likelihood::layout(data);
     let linear = layout.base;
     let mut value =
@@ -1208,7 +1211,13 @@ fn posterior_draws(
     ctx: &ExecutionContext,
 ) -> Result<Vec<Option<PanelDraw>>, PanelError> {
     let p = likelihood::parameter_count(data);
-    let posterior = |x: &[f64]| likelihood::log_likelihood(data, x) + log_prior(data, x, prior);
+    let posterior = |x: &[f64]| {
+        let Some(decoded) = likelihood::decode(data, x) else {
+            return f64::NEG_INFINITY;
+        };
+        likelihood::decoded_log_likelihood(data, &decoded)
+            + decoded_log_prior(data, x, &decoded, prior)
+    };
     // The exact panel score plus the central-difference gradient of the prior.
     let posterior_score = |x: &[f64]| -> Result<Vec<f64>, PanelError> {
         let mut gradient = log_likelihood_score(data, x, ctx)?;

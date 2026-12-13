@@ -1557,3 +1557,53 @@ fn both_gradient_sources_reach_the_same_optimum() {
         analytic.likelihood
     );
 }
+
+#[test]
+#[ignore = "timing harness with serialized replay output"]
+fn sampler_compilation_panel_benchmark() {
+    use std::{hint::black_box, time::Instant};
+
+    let directory = std::env::var_os("ANTECEDENT_SAMPLER_BENCH_OUTPUT").unwrap();
+    let directory = std::path::Path::new(&directory);
+    for (name, spatial) in [("panel-independent", None), ("panel-spatial", Some(line(6, 1.0)))] {
+        let family = PanelFamily {
+            adstock: PanelAdstock::Geometric,
+            saturation: PanelSaturation::Hill,
+            scope: PanelSaturationScope::Classes { assignment: vec![0, 0, 0, 1, 1, 1] },
+            spatial,
+        };
+        let initial = truth(&family);
+        let data = simulate(family, &initial, 6, 12, 404);
+        let options = PanelFitOptions {
+            optimizer: PanelOptimizerOptions { max_iterations: 100, gradient_tolerance: 1e-2 },
+            inference: PanelInference::Bayesian {
+                prior: PanelPrior::default(),
+                sampler: PanelSamplingOptions {
+                    chains: 2,
+                    warmup: 40,
+                    draws: 64,
+                    proposal_scale: 0.3,
+                    max_rhat: 5.0,
+                    min_ess: 1.0,
+                },
+            },
+            initial: Some(initial),
+        };
+        for round in 0..6 {
+            let started = Instant::now();
+            let fit = black_box(fit_panel(&data, &options, &context(4)).unwrap());
+            let elapsed = started.elapsed();
+            assert!(fit.diagnostics.posterior_converged == Some(true));
+            let bytes = serde_json::to_vec(&(
+                fit.point,
+                fit.draws,
+                fit.diagnostics,
+                fit.source_identity.to_hex(),
+                fit.inference,
+            ))
+            .unwrap();
+            std::fs::write(directory.join(format!("{name}-{round}.json")), bytes).unwrap();
+            println!("SAMPLER {name} {round} {}", elapsed.as_nanos());
+        }
+    }
+}

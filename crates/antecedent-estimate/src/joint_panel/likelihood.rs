@@ -1211,8 +1211,12 @@ pub(super) fn log_likelihood(data: &CompiledPanel<'_>, x: &[f64]) -> f64 {
     let Some(p) = decode(data, x) else {
         return f64::NEG_INFINITY;
     };
-    let residuals = residuals(data, &p);
-    marginal(data, &p, &residuals, Detail::Value)
+    decoded_log_likelihood(data, &p)
+}
+
+pub(super) fn decoded_log_likelihood(data: &CompiledPanel<'_>, p: &PanelParameters) -> f64 {
+    let residuals = residuals(data, p);
+    marginal(data, p, &residuals, Detail::Value)
         .map_or(f64::NEG_INFINITY, |value| value.log_likelihood)
 }
 #[cfg(test)]
