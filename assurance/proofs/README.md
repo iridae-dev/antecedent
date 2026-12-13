@@ -129,8 +129,9 @@ lake exe ledger_traces           # rewrites traces/ledger_machine_traces.json
 `assurance/adversarial/tests/ledger_machine_replay.rs` replays each listed sequence
 through `EvidenceLedger::apply` and compares statuses and refusal details at every step. The
 replay's scope is these finite sequences on this implementation; it proves nothing about other
-sequences, and the proofs claim nothing about the Rust. It lives in the assurance workspace, not
-in the engineering lane:
+sequences, and the proofs claim nothing about the Rust. It is its own record kind
+(`trace_replay` on `ledger.machine_traces`), not a `machine_checked_proof`. It lives in the
+assurance workspace, not in the engineering lane:
 
 ```bash
 cargo test --manifest-path assurance/adversarial/Cargo.toml --test ledger_machine_replay

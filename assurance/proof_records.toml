@@ -1471,3 +1471,29 @@ model_items = [
         "impl:EvidenceLedger#0/fn:require_usable#0",
     ] },
 ]
+
+[[records]]
+id = "ledger.machine_traces"
+proposition = "Every sequence in the ledger trace file, up to the stated length of each stated alphabet, has the same status and refusal as EvidenceLedger::apply."
+scope = "The finite sequences in assurance/proofs/traces/ledger_machine_traces.json, replayed by assurance/adversarial/tests/ledger_machine_replay.rs. This is not a proof about the specification, and the specification's theorems are not a proof about these traces."
+trusted = [
+    "the replay builds each catalogue parent list as the lineage whose parents are that list",
+    "the digests of the catalogue sort in the order of the source numbers",
+]
+limitations = [
+    "The check covers only the sequences in the file. It says nothing about a longer sequence or an operation the alphabets omit.",
+    "A proof about the model and this replay are different kinds of check, and neither stands for the other.",
+]
+operations = ["antecedent_contract::evidence_ledger::ledger::EvidenceLedger::apply"]
+
+[[records.checks]]
+kind = "trace_replay"
+tool = "replay"
+files = ["assurance/proofs/traces/ledger_machine_traces.json"]
+replay_test = "assurance/adversarial/tests/ledger_machine_replay.rs"
+scopes = [
+    { name = "sources", alphabet = 10, length = 4 },
+    { name = "results", alphabet = 8, length = 5 },
+    { name = "refusals", alphabet = 21, length = 3 },
+    { name = "parents", alphabet = 3, length = 2 },
+]

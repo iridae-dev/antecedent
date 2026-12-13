@@ -73,6 +73,7 @@ CHECK_KINDS = {
     "machine_checked_proof": "lean",
     "verified_implementation": "lean+aeneas",
     "bounded_model_check": "kani",
+    "trace_replay": "replay",
 }
 # Pins every record depends on, whatever its kind.
 TOOLCHAIN_FILES = [
@@ -90,6 +91,7 @@ KIND_TOOLCHAIN_FILES = {
         "assurance/proofs/rust/extract.sh",
     ],
     "bounded_model_check": ["assurance/proofs/kani/Cargo.toml", "assurance/proofs/kani/Cargo.lock"],
+    "trace_replay": [],
 }
 RECORD_KEYS = {"id", "proposition", "scope", "trusted", "limitations", "operations", "checks"}
 # Statements that end a proof without proving it, or assume what should be proved.
@@ -140,10 +142,67 @@ def _lean_code(text: str) -> str:
     return "".join(output)
 
 
+TRACE_REPLAY_TESTS = (
+    "the_trace_file_lists_every_sequence_of_its_scopes",
+    "the_production_ledger_follows_every_enumerated_sequence",
+)
+
+
+def _trace_replay_errors(root: Path, rid: str, check: dict) -> list[str]:
+    """A trace replay names a file, its scopes and a Rust test. It is not a proof."""
+    import json
+
+    errors = []
+    if check.get("theorems") or check.get("model_items") or check.get("rust_items"):
+        errors.append(f"{rid}: a trace replay is not a proof of the model")
+    replay = check.get("replay_test")
+    if not isinstance(replay, str) or not replay:
+        errors.append(f"{rid}: a trace replay names its replay test")
+    else:
+        try:
+            test = _read(root, replay)
+        except Problem as problem:
+            errors.append(f"{rid}: {problem}")
+            test = ""
+        for name in TRACE_REPLAY_TESTS:
+            if not re.search(rf"\bfn\s+{name}\b", test):
+                errors.append(f"{rid}: {replay} does not declare {name}")
+    scopes = check.get("scopes")
+    traces = [rel for rel in check.get("files", []) if rel.endswith("ledger_machine_traces.json")]
+    if len(traces) != 1 or not isinstance(scopes, list) or not scopes:
+        errors.append(f"{rid}: a trace replay names the trace file and its scopes")
+        return errors
+    try:
+        payload = json.loads(_read(root, traces[0]))
+        found = {scope["name"]: scope for scope in payload["scopes"]}
+    except (Problem, json.JSONDecodeError, KeyError, TypeError) as problem:
+        errors.append(f"{rid}: {traces[0]} is not a trace file: {problem}")
+        return errors
+    stated = {}
+    for scope in scopes:
+        if not isinstance(scope, dict) or not {"name", "alphabet", "length"} <= set(scope):
+            errors.append(f"{rid}: a trace scope names its alphabet and length")
+            continue
+        stated[scope["name"]] = scope
+    if set(found) != set(stated):
+        errors.append(f"{rid}: trace scopes {sorted(found)} are not the record's {sorted(stated)}")
+    for name, scope in stated.items():
+        actual = found.get(name)
+        if actual is None:
+            continue
+        if scope["alphabet"] != len(actual["alphabet"]) or scope["length"] != actual["length"]:
+            errors.append(
+                f"{rid}: scope {name} is alphabet {len(actual['alphabet'])} length {actual['length']}"
+            )
+    return errors
+
+
 def check_files(check: dict) -> list[str]:
     files = list(check.get("files", []))
     if check["kind"] == "bounded_model_check":
         files += [h["file"] for h in check.get("harnesses", [])]
+    if check["kind"] == "trace_replay" and check.get("replay_test"):
+        files.append(check["replay_test"])
     return files
 
 
@@ -220,6 +279,8 @@ def validate(root: Path, data: dict, toolchain: dict) -> list[str]:
                         errors.append(f"{rid}: no #[kani::proof] fn {harness['name']} in {harness['file']}")
                 if not check.get("harnesses"):
                     errors.append(f"{rid}: a bounded_model_check names its harnesses")
+            elif kind == "trace_replay":
+                errors.extend(_trace_replay_errors(root, rid, check))
             else:
                 texts = []
                 for rel in check.get("files", []):
@@ -233,6 +294,9 @@ def validate(root: Path, data: dict, toolchain: dict) -> list[str]:
                 if not check.get("theorems"):
                     errors.append(f"{rid}: a {kind} names its theorems")
         if kinds_known:
+            kinds = {check.get("kind") for check in record["checks"]}
+            if "trace_replay" in kinds and kinds != {"trace_replay"}:
+                errors.append(f"{rid}: a trace replay is its own record, not a proof")
             try:
                 resolve_inputs(root, record)
             except Problem as problem:
@@ -444,6 +508,17 @@ def _lean_phase(source: Path, kind: str, relative: str, module: str, selected: l
     return version
 
 
+def _replay_phase(source: Path) -> str:
+    """Run the ledger trace replay. The version is the cargo that ran it."""
+    version = _invoke(["cargo", "test", "--version"], source).strip()
+    _invoke(
+        ["cargo", "test", "--locked", "--test", "ledger_machine_replay", "--",
+         *TRACE_REPLAY_TESTS],
+        source / "assurance/adversarial",
+    )
+    return version
+
+
 def _kani_phase(source: Path, harnesses: list[str], toolchain: dict,
                 failures: dict[str, str]) -> str:
     from concurrent.futures import ThreadPoolExecutor
@@ -494,6 +569,11 @@ def _earn(source: Path, records: list[dict], toolchain: dict) -> tuple[dict[str,
                 source, kind, relative, module, selected, toolchain))
         except (PhaseFailed, ValueError, OSError) as error:
             failures[tool] = f"{error}\n{getattr(error, 'tail', '')}".rstrip()
+    if any(check["kind"] == "trace_replay" for check in checks):
+        try:
+            execution["replay"] = _timed("replay", lambda: _replay_phase(source))
+        except (PhaseFailed, ValueError, OSError) as error:
+            failures["replay"] = f"{error}\n{getattr(error, 'tail', '')}".rstrip()
     harnesses = sorted({harness["name"] for check in checks
                         for harness in check.get("harnesses", [])})
     if harnesses:

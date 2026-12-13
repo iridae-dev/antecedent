@@ -27,7 +27,7 @@ import evidence_manifests as evidence
 
 POLICY = "formal-source-trees-v1"
 TOOLS = {"machine_checked_proof": "lean", "verified_implementation": "lean+aeneas",
-         "bounded_model_check": "kani", "campaign": "campaign"}
+         "bounded_model_check": "kani", "campaign": "campaign", "trace_replay": "replay"}
 # Capture whole source trees until both compiler frontends report a complete closure.
 RUST_INPUTS = (".cargo", "crates", "python")
 RUST_FILES = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml")
@@ -138,11 +138,19 @@ def crate_sources(checker: evidence.Checker, crate: str) -> tuple[set[str], set[
 
 
 def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
+    kinds = {check["kind"] for check in record["checks"]}
+    if kinds == {"trace_replay"}:
+        paths = set(RECIPE_FILES)
+        for check in record["checks"]:
+            paths.update(check.get("files", []))
+            paths.add(check["replay_test"])
+        return [{"kind": kind, "path": path, "role": "execution",
+                 "digest": checker.input_digest(kind, path)}
+                for kind, path in (("file", path) for path in sorted(paths))]
     paths = {"assurance/proofs/toolchain.toml", *RECIPE_FILES}
     trees = {"assurance/proofs/Antecedent"}
     paths.update(("assurance/proofs/Antecedent.lean", "assurance/proofs/lean-toolchain", "assurance/proofs/lakefile.toml",
                   "assurance/proofs/lake-manifest.json"))
-    kinds = {check["kind"] for check in record["checks"]}
     paths.update(model["file"] for check in record["checks"]
                  for model in check.get("model_items", []))
     crates: set[str] = set()

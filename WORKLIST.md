@@ -484,7 +484,7 @@ worklist and not re-run are marked "(recorded, not re-run)".
 - Registry sizes at the tip: `identity_sites.toml` 557 sites (996 collections); `standing_sites.toml`
   393 sites; `compiled_path.toml` 1,972 table entries; `reason_details.toml` 3,666 details under 184
   codes; `producer_consumer.toml` 35 producers, 8 consumers, 280 cells, 47 refusals; `limits.toml` 175
-  entries; adversarial campaign 610 cases and 418 mutations; 70 fuzz targets; 15 proof records; 15
+  entries; adversarial campaign 610 cases and 418 mutations; 70 fuzz targets; 16 proof records; 15
   Kani harnesses in 5 files; 5 Aeneas kernels; 771 `support::statement!` invocations.
 
 **Items per mark.** The table is recomputed from the `Status:` lines of the items in section 5.

@@ -81,6 +81,60 @@ class FormalReceiptsTest(unittest.TestCase):
             (root / model).write_text("different production model", encoding="utf-8")
             self.assertIn(f"file:{model}", " ".join(formal_receipts.check(root, [spec])))
 
+    def test_trace_replay_is_not_a_model_proof_and_binds_its_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            contents = {
+                "tools/evidence-analyzer/pin.toml": 'release = "test"\ncommit = "test"\n',
+            }
+            for relative in formal_receipts.RECIPE_FILES:
+                contents[relative] = "recipe"
+            trace = "assurance/proofs/traces/ledger_machine_traces.json"
+            replay = "assurance/adversarial/tests/ledger_machine_replay.rs"
+            contents[trace] = '{"scopes":[{"name":"parents","alphabet":[1,2,3],"length":2}]}'
+            contents[replay] = (
+                "fn the_trace_file_lists_every_sequence_of_its_scopes() {}\n"
+                "fn the_production_ledger_follows_every_enumerated_sequence() {}\n"
+            )
+            for relative, body in contents.items():
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(body, encoding="utf-8")
+            check = {
+                "kind": "trace_replay",
+                "tool": "replay",
+                "files": [trace],
+                "replay_test": replay,
+                "scopes": [{"name": "parents", "alphabet": 3, "length": 2}],
+            }
+            record = {
+                "id": "ledger.machine_traces",
+                "proposition": "replay",
+                "scope": "the file",
+                "trusted": ["the replay"],
+                "limitations": ["finite"],
+                "operations": ["crate::apply"],
+                "checks": [check],
+            }
+            self.assertEqual(proofs._trace_replay_errors(root, record["id"], check), [])
+            proved = dict(check, theorems=["Antecedent.LedgerMachine.inv_empty"],
+                          model_items=[{"file": replay, "items": ["x"]}])
+            self.assertIn("not a proof", " ".join(proofs._trace_replay_errors(root, record["id"], proved)))
+            checker = formal_receipts.evidence.Checker(root)
+            formal_receipts.publish(root, [
+                formal_receipts.manifest(record, "c" * 40, {"replay": "test"}, checker)
+            ])
+            self.assertEqual(formal_receipts.check(root, [record]), [])
+            (root / "README.md").write_text("unrelated", encoding="utf-8")
+            self.assertEqual(formal_receipts.check(root, [record]), [])
+            (root / trace).write_text(
+                '{"scopes":[{"name":"parents","alphabet":[1,2],"length":2}]}', encoding="utf-8"
+            )
+            self.assertIn(f"file:{trace}", " ".join(formal_receipts.check(root, [record])))
+            (root / trace).write_text(contents[trace], encoding="utf-8")
+            (root / replay).write_text(contents[replay] + "fn extra() {}\n", encoding="utf-8")
+            self.assertIn(f"file:{replay}", " ".join(formal_receipts.check(root, [record])))
+
     def test_lean_lint_handles_nested_comments_and_strings(self):
         source = '''/- /- sorry -/ still comment -/
 def message := "-- a string /-"
