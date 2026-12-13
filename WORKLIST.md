@@ -1588,12 +1588,13 @@ Status: `[b][r]` · Depends on: C-30, C-31 · Blocks: C-36
 - Notes: the 17 `*_bundle_recomputation` provenance records bind per-producer bundles (C-44).
 
 ### C-36 Retire the hand-maintained producer and consumer tables
-Status: `[ ]` · Depends on: C-35, C-41 · Blocks: none
+Status: `[x]` · Depends on: C-35, C-41 · Blocks: none
 - What: `contract/producer_consumer.toml` (35 producers by 8 consumers, 280 cells, 47 refusals) and the Rust matrix (33 by 31, 86 `rust_cell` entries) are generated from the specifications and the acceptance matrix or retired with `docs/producer-consumer-matrix.md`, `scripts/generate_dictionary_tables.py` and `python/tests/test_producer_consumer_matrix.py`; no hand list of supported pairings remains.
 - Why: roadmap done 2; a list of supported pairings is what the closure rule forbids.
 - Extends: the acceptance matrix (C-41).
 - Where: as listed. Traps: `scripts/producer_closure.py` is about evidence producers, not this pairing; `python/tests/test_producer_consumer_matrix.py` is cited as a test source by the 17 `*_bundle_recomputation` provenance records, so retiring it moves evidence (C-44); whether a Rust test executes the 86 `rust_cell` entries is unverified (only `scripts/generate_dictionary_tables.py` was found reading them).
 - Done when: no hand pairing list remains; a new producer whose declaration meets an operation's requirements composes with it without changes to the consumer (a test adds a synthetic producer).
+- Done: the handwritten Python and Rust pairing tables and their documentation generator are retired. Concrete numerical, replay, and typed-refusal tests stay at their existing evidence source path. A synthetic provider feeds a compiled decision through a declared sample capability and aligned draws, independently of any producer registration. The specification matrix supplies the declaration cases.
 - Notes: grep the readers before deleting (section 2.5).
 
 ### C-37 Obligations through `LawDeclaration::derived` in every operation

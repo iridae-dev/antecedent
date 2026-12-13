@@ -329,10 +329,9 @@ is a `MechanismCompositionRefusal` listing every defect (`refusals`,
 its calibration slot. Revising, stacking and pooling mechanisms are in
 [revise mechanisms and carry structure uncertainty](guides/mechanism-revision.md).
 
-The `composed_model` producer is a row of
-[the producer and consumer matrix](producer-consumer-matrix.md): a composed model
-is a point mean source for the declared-adapter consumers and is refused by the
-rest with typed errors. The design composition-bundle has no node kind for a composed model.
+A composed model can supply a [declared point mean](producer-consumer-matrix.md)
+through a checked adapter. The mean is available to consumers that require that
+coordinate and accept point means.
 
 #### Checked Python handoffs
 

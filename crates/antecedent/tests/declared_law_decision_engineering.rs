@@ -23,8 +23,9 @@ use antecedent_design::law_demand::{
 };
 use antecedent_design::law_vocabulary::declare_law;
 use antecedent_stats::result_law::{
-    AlignmentKey, Basis, DrawsLaw, GaussianLaw, LawEvidence, LawSet, NormalityBasis, Premise,
-    Reading, ReadingKind, ResultLaw, Subject, Supply, Unmet,
+    AlignmentKey, Basis, DeclaredLaw, DrawsLaw, GaussianLaw, LawDeclaration, LawEvidence, LawParts,
+    LawSet, NormalityBasis, Operation, OperationOrigin, Premise, ProviderSource, Reading,
+    ReadingKind, ResultLaw, Subject, Supply, Unmet,
 };
 
 /// Decide through the compiled twin: the program the declaration lowers to, run under the
@@ -327,6 +328,52 @@ fn a_law_round_trips_through_its_artifact_and_the_stored_guard_agrees_with_the_m
     assert!(meaning_answers_outcome_input(DistributionMeaning::InterventionalPredictive));
     assert!(!meaning_answers_outcome_input(DistributionMeaning::ParameterPosterior));
     assert!(!meaning_answers_outcome_input(DistributionMeaning::PosteriorPredictive));
+}
+
+#[test]
+fn an_unregistered_producer_reaches_the_decision_by_its_declaration() {
+    let names = vec![quantity("y0", "do(a=0)"), quantity("y1", "do(a=1)")];
+    let producer = digest("test.synthetic_producer", "fixture only");
+    let draws =
+        DrawsLaw::new(vec![1.0, 2.0, 3.0, 4.0], 2, None, AlignmentKey::DeclaredBlock(producer))
+            .unwrap();
+    let input = named(
+        ResultLaw::Draws(draws),
+        names.clone(),
+        Reading::Interventional,
+        Subject::Outcome,
+        Basis::Predictive,
+    );
+    let (form, coordinates) = input.law.into_parts();
+    let declaration = LawDeclaration::new(LawParts {
+        declaration: producer,
+        coordinates: coordinates.coordinates().clone(),
+        provider: producer,
+        source: ProviderSource::Executed { declaration: producer, receipt: producer },
+        reading: Reading::Interventional,
+        subject: Subject::Outcome,
+        basis: Basis::Predictive,
+        evidence: LawEvidence::undeclared(),
+    })
+    .unwrap();
+    let law = DeclaredLaw::new(
+        form,
+        declaration,
+        OperationOrigin::Provider { capabilities: vec![Operation::Sample] },
+    )
+    .unwrap();
+    let problem = contract(vec![action("A", names[0].clone()), action("B", names[1].clone())]);
+    let result = evaluate_declared_law_decision(
+        &problem,
+        vec![NamedLaw { law, names }],
+        DrawPlan { draws: 2, seed: 8 },
+        &ExecutionContext::for_tests(28),
+    )
+    .unwrap();
+    // The aligned rows give mean squares (1 + 9)/2 and (4 + 16)/2.
+    assert_eq!(result.actions[0].expected_utility, 5.0);
+    assert_eq!(result.actions[1].expected_utility, 10.0);
+    assert_eq!(result.verdict, Verdict::UniquelyOptimal("B".into()));
 }
 
 /// The same two-action contract the first test decides: Y0 ~ N(1, 1), Y1 ~ N(0, 4),

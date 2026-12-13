@@ -173,7 +173,7 @@ An exact law whose conditioning event has zero mass is a support failure, never 
 
 The `counterfactual_transport_v2` artifact keeps the model class, the query with its selection diagram, the evidence catalog and law tables, the derivation with its search receipt, and the point with the identity of every law it read; an obstruction keeps the two-model witness instead. A premises digest and a data digest bind it. A consumer holding the bytes and an expected identity re-decides under the stored limits, requires the identical derivation, recomputes the point bit for bit and re-verifies a witness by exact enumeration. The search receipt records the cumulative work charged for closure enumeration, and the reader refuses a `counterfactual_transport_v1` artifact, whose receipts use different accounting, rather than read them as current ones. Replay detects corruption and resealed edits that change the answer; it does not detect a producer that seals a wrong graph, query or law on purpose.
 
-The result is a point. The inverse-outcome query and the decision contract do not take it as a forward source; it enters those consumers only as a declared mean source that keeps the point-only label. See the [producer and consumer matrix](producer-consumer-matrix.md).
+The result is a point. The inverse-outcome query and the decision contract do not take it as a forward source; it enters those consumers only as a declared mean source that keeps the point-only label. See the [composition admission](producer-consumer-matrix.md).
 
 ## Estimate the probability from counted data
 

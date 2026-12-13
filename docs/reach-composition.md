@@ -1,34 +1,9 @@
 # Reach of measurement, composition, evidence and transport routes
 
-A route is useful only where something can consume it. This page records, for
-each route of the measurement, mechanism-composition, evidence-ledger and
-counterfactual-transport packages, what inference mode it has and whether it
-can feed each downstream consumer. It describes the Rust facades in
-`crates/antecedent/src/analysis/`; the Python entry of each cell is named in the
-[producer and consumer matrix](producer-consumer-matrix.md), whose cells these rows follow.
-
-Every cell is exactly one state. "Not considered" is not a state.
-
-| State | Meaning |
-| --- | --- |
-| **DIRECT** | The consumer takes the route's typed output with no translation; code and a test exist. |
-| **ADAPTER** | An explicit adapter in code converts the output to what the consumer accepts, keeping the label. The mean and inverse adapters declare a `MeanSource` coordinate (quantity, units, population, regime, functional) carrying the point, with the producer identity as provider; they answer an affine utility or a target mean, carry no standard error, variance, law or sample into the decision, and refuse a quantile or probability criterion (`decision_evaluation.mean_source_insufficient`). |
-| **REFUSED** | The request is refused with a typed reason; the registered detail is named. |
-| **NO ROUTE** | By design the request cannot be formed from this output, and the reason is stated; there is no typed refusal to emit. |
-| **NOT CONNECTED** | No adapter connects this output to the consumer, so the consumer has no way to accept it and the value stays point-only. The owner is the module an adapter would belong in. |
-
-An ADAPTER or DIRECT cell never upgrades a label. A point stays a point, an
-uncalibrated standard error stays labelled `uncalibrated_standard_error`, an
-assumption range stays an assumption range, and no posterior or coverage
-statement exists for any row below: an interval route is supported only with an
-independent check of its construction, and without one it refuses (the code is
-named in the row). Two rows report an interval: the equal-tailed Wald interval
-of a measurement estimate, from the point and its delta-method standard error,
-and the pooled interval of an evidence-ledger result. Each carries its
-calibration status, which says whether a coverage record measured that
-construction; no consumer below takes either interval.
-
-Consumers and their owning modules:
+The measurement, mechanism, evidence-ledger and counterfactual-transport routes
+below describe the quantities and inference modes each family produces.
+Consumers admit those outputs through their declarations. See
+[composing producers and consumers](producer-consumer-matrix.md).
 
 | Consumer | Owner of an adapter |
 | --- | --- |
@@ -59,17 +34,16 @@ route's allowed and refused operations, and a refused operation reads
 `route_not_supported` / `measurement_model.operation_not_supported` with the
 reason from the card.
 
-| Route | Inference mode | Allowed downstream operation | Decision | Inverse query | Sensitivity | Design ranking | Counterfactual | Transport | Temporal | Composition |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| classical continuous error | point-only, uncalibrated SE | linear adjusted effect; linear functional of the corrected coefficients (`downstream_linear_functional`) | ADAPTER (declared mean of the latent quantity) | ADAPTER (the same mean as a claim) | REFUSED (`CausalTypeError`: not a `SensitivityArtifact`) | REFUSED (`CausalTypeError`: a point is neither prior nor signal) | REFUSED (conditioning on the construct) | REFUSED (invariance premise) | REFUSED (time-varying error) | REFUSED (`CompositionBundleRefusal`: no node kind) |
-| repeated measurements | point-only, uncalibrated SE | as above | ADAPTER (declared mean of the latent quantity) | ADAPTER (the same mean as a claim) | REFUSED (`CausalTypeError`: not a `SensitivityArtifact`) | REFUSED (`CausalTypeError`: a point is neither prior nor signal) | REFUSED (conditioning on the construct) | REFUSED (invariance premise) | REFUSED (time-varying error) | REFUSED (`CompositionBundleRefusal`: no node kind) |
-| binary misclassification | point-only, uncalibrated SE | latent prevalence; risk difference | ADAPTER (declared mean of the latent quantity) | ADAPTER (the same mean as a claim) | REFUSED (`CausalTypeError`: not a `SensitivityArtifact`) | REFUSED (`CausalTypeError`: a point is neither prior nor signal) | REFUSED (per-unit conditioning) | REFUSED (invariance premise) | REFUSED (time-varying error) | REFUSED (`CompositionBundleRefusal`: no node kind) |
-| probabilistic categorical | point-only, uncalibrated SE | latent prevalence; category outcome means | ADAPTER (declared mean of the latent quantity) | ADAPTER (the same mean as a claim) | REFUSED (`CausalTypeError`: not a `SensitivityArtifact`) | REFUSED (`CausalTypeError`: a point is neither prior nor signal) | REFUSED (per-unit soft assignments) | REFUSED (invariance premise) | REFUSED (time-varying error) | REFUSED (`CompositionBundleRefusal`: no node kind) |
-| external latent posterior | point-only (provider posterior in, Rubin or posterior-mean substitution out), uncalibrated SE | linear adjusted effect; linear functional | ADAPTER (declared mean of the latent quantity) | ADAPTER (the same mean as a claim) | REFUSED (`CausalTypeError`: not a `SensitivityArtifact`) | REFUSED (`CausalTypeError`: a point is neither prior nor signal) | REFUSED (not an allowed operation) | REFUSED (bound to the posterior's population and regime) | REFUSED (time-varying error) | REFUSED (`CompositionBundleRefusal`: no node kind) |
+| Route | Inference mode | Allowed downstream operation |
+| --- | --- | --- |
+| classical continuous error | point-only, uncalibrated SE | linear adjusted effect; linear functional of the corrected coefficients (`downstream_linear_functional`) |
+| repeated measurements | point-only, uncalibrated SE | as above |
+| binary misclassification | point-only, uncalibrated SE | latent prevalence; risk difference |
+| probabilistic categorical | point-only, uncalibrated SE | latent prevalence; category outcome means |
+| external latent posterior | point-only (provider posterior in, Rubin or posterior-mean substitution out), uncalibrated SE | linear adjusted effect; linear functional |
 
-Refusal details for this table: counterfactual and transport cells are
-`measurement_model.operation_not_supported` (the operations
-`condition_on_construct` and `transport_to_other_population`); an
+The measurement model refuses `condition_on_construct` and
+`transport_to_other_population` with `measurement_model.operation_not_supported`. An
 intervention on a representation's coordinates is
 `measurement_model.operation_not_supported` or
 `measurement_model.learned_coordinates_not_intervenable`; error that differs
@@ -105,13 +79,13 @@ scales fixed and is uncalibrated. Finite tables are exact enumeration with no
 uncertainty propagation (`mechanism_composition.uncertainty_family_unsupported`
 for a request to propagate it).
 
-| Route | Inference mode | Decision | Inverse query | Sensitivity | Design ranking | Counterfactual | Transport | Temporal | Composition |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| interventional law (linear-Gaussian) | exact-given-declared (closed form) | ADAPTER (declared means under each action; the law is not carried) | ADAPTER (`inverse_forward_source`: replayed mean per action) | REFUSED (`CausalTypeError`: not a `SensitivityArtifact`) | REFUSED (`CausalTypeError`: not a `design.StatePrior`) | REFUSED (conditioning is a separate query) | REFUSED unless admitted by a declared selection diagram or invariance | REFUSED (horizon mismatch, cycles) | REFUSED (`CompositionBundleRefusal`: no node kind) |
-| mean contrast with variance | point-only + uncalibrated first-order variance | ADAPTER (declared means; the variance is not carried) | ADAPTER (declared means as a `MeanClaim`) | REFUSED (`CausalTypeError`: not a `SensitivityArtifact`) | REFUSED (`CausalTypeError`: not a `design.StatePrior`) | REFUSED (conditioning is a separate query) | REFUSED unless admitted | REFUSED (horizon mismatch, cycles) | REFUSED (`CompositionBundleRefusal`: no node kind) |
-| structural samples | exact draws from the composed law, named noise streams | NOT CONNECTED | NOT CONNECTED | NOT CONNECTED | NOT CONNECTED | REFUSED (conditioning is a separate query) | REFUSED unless admitted | REFUSED (horizon mismatch, cycles) | NOT CONNECTED |
-| finite intervention distribution | exact-finite (enumeration, truncated factorization) | ADAPTER (declared means; the law is not carried) | ADAPTER (`inverse_forward_source`: exact law of each action under the caller's coding) | REFUSED (`CausalTypeError`: not a `SensitivityArtifact`) | REFUSED (`CausalTypeError`: not a `design.StatePrior`) | REFUSED (conditioning is a separate query) | REFUSED unless admitted | REFUSED (horizon mismatch, cycles) | REFUSED (`CompositionBundleRefusal`: no node kind) |
-| interval or posterior of a composed functional | closed | REFUSED | REFUSED | REFUSED | REFUSED | REFUSED | REFUSED | REFUSED | REFUSED |
+| Route | Inference mode |
+| --- | --- |
+| interventional law (linear-Gaussian) | exact-given-declared (closed form) |
+| mean contrast with variance | point-only + uncalibrated first-order variance |
+| structural samples | exact draws from the composed law, named noise streams |
+| finite intervention distribution | exact-finite (enumeration, truncated factorization) |
+| interval or posterior of a composed functional | closed |
 
 Refusal details: a conditioning request or a query of the other family is
 `mechanism_composition.request_unsupported`; a mechanism fitted in another
@@ -179,15 +153,15 @@ Every combination is a point except the pooled interval, which is reported
 with its calibration status. The dependence range is an assumption range and is
 labelled so. Nothing is a posterior.
 
-| Route | Inference mode | Decision | Inverse query | Sensitivity | Design ranking | Counterfactual | Transport | Temporal | Composition |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| statistical pooling (inverse variance, declared covariance) | point-only, model-based variance | ADAPTER (declared pooled quantity as a `MeanSource`) | ADAPTER (the same mean as a `MeanClaim`) | REFUSED (`CausalTypeError`: not a `SensitivityArtifact`) | REFUSED (`CausalTypeError`: not a `design.StatePrior`) | NO ROUTE (a pooled summary carries no structural model) | NOT CONNECTED (a transported claim entering a pool with its identity is not composed) | NOT CONNECTED | REFUSED (`CompositionBundleRefusal`: no node kind) |
-| random effects (DerSimonian-Laird, REML) | point-only, variance conditional on the estimated tau squared | ADAPTER (declared pooled quantity as a `MeanSource`) | ADAPTER (the same mean as a `MeanClaim`) | REFUSED (`CausalTypeError`: not a `SensitivityArtifact`) | REFUSED (`CausalTypeError`: not a `design.StatePrior`) | NO ROUTE | NOT CONNECTED | NOT CONNECTED | REFUSED (`CompositionBundleRefusal`: no node kind) |
-| hierarchical borrowing | point-only posterior mean and variance under the declared finite prior | ADAPTER (declared pooled quantity as a `MeanSource`) | ADAPTER (the same mean as a `MeanClaim`) | REFUSED (`CausalTypeError`: not a `SensitivityArtifact`) | REFUSED (`CausalTypeError`: not a `design.StatePrior`) | NO ROUTE | NOT CONNECTED | NOT CONNECTED | REFUSED (`CompositionBundleRefusal`: no node kind) |
-| dependence range | assumption range (not an interval) | REFUSED (`CausalTypeError`: an assumption range has no point) | REFUSED (an envelope has no mean) | REFUSED (`CausalTypeError`: not a `SensitivityArtifact`) | REFUSED (`CausalTypeError`: not a `design.StatePrior`) | NO ROUTE | NOT CONNECTED | NOT CONNECTED | REFUSED (`CompositionBundleRefusal`: no node kind) |
-| transported claim registration | identity-bearing registration, never native data | NOT CONNECTED | NOT CONNECTED | NOT CONNECTED | NOT CONNECTED | NO ROUTE | DIRECT | NOT CONNECTED | NOT CONNECTED |
-| evidence reuse, repeated observation use | accounting only (mass counted once, flagged `data_reuse`) | NO ROUTE (no numeric value) | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE (accounting only) | NO ROUTE | NOT CONNECTED |
-| pooled interval (`EvidenceLedger.pooled_interval`: Wald `z` for fixed-effect and declared-covariance pooling, Hartung-Knapp-Sidik-Jonkman `t` for random effects) | interval with its calibration status; refused (`route_not_supported`) for hierarchical borrowing and a dependence range | NO ROUTE (the mean adapters carry the pooled point, not the interval) | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE |
+| Route | Inference mode |
+| --- | --- |
+| statistical pooling (inverse variance, declared covariance) | point-only, model-based variance |
+| random effects (DerSimonian-Laird, REML) | point-only, variance conditional on the estimated tau squared |
+| hierarchical borrowing | point-only posterior mean and variance under the declared finite prior |
+| dependence range | assumption range (not an interval) |
+| transported claim registration | identity-bearing registration, never native data |
+| evidence reuse, repeated observation use | accounting only (mass counted once, flagged `data_reuse`) |
+| pooled interval (`EvidenceLedger.pooled_interval`: Wald `z` for fixed-effect and declared-covariance pooling, Hartung-Knapp-Sidik-Jonkman `t` for random effects) | interval with its calibration status; refused (`route_not_supported`) for hierarchical borrowing and a dependence range |
 
 The pooled interval is `EvidenceLedger.pooled_interval`, reported with its calibration
 status. The
@@ -230,13 +204,13 @@ The sampled route is a plug-in (or smoothed plug-in) point with an
 uncalibrated delta-method standard error, or a structural range over a
 declared unseen-mass family; the row has no interval route.
 
-| Route | Inference mode | Decision | Inverse query | Sensitivity | Design ranking | Counterfactual | Transport | Temporal | Composition |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| exact finite laws (identified) | exact-finite, point-only | ADAPTER (declared means of the outcome indicator under each action; an affine utility only) | ADAPTER (the same means as a `MeanClaim`) | REFUSED (`CausalTypeError`: not a `SensitivityArtifact`) | REFUSED (`CausalTypeError`: not a `design.StatePrior`) | DIRECT (nested and conditional counterfactual events, natural direct and indirect effects) | DIRECT (evidence catalog of population, regime, snapshot) | NO ROUTE (static graph class; temporal transport has its own rows) | REFUSED (`CompositionBundleRefusal`: no node kind) |
-| proven obstruction | exact witness, no value | REFUSED | REFUSED | REFUSED | REFUSED | DIRECT (the witness re-verifies by enumeration) | DIRECT | REFUSED | NOT CONNECTED |
-| sampled plug-in point | point-only, uncalibrated delta-method SE | ADAPTER (the same declared means; the standard error is not carried) | ADAPTER (the same means as a `MeanClaim`) | REFUSED (`CausalTypeError`: not a `SensitivityArtifact`) | REFUSED (`CausalTypeError`: not a `design.StatePrior`) | DIRECT (evaluates the stored derivation unchanged) | DIRECT (evidence catalog of population, regime, snapshot) | NO ROUTE (static graph class; temporal transport has its own rows) | REFUSED (`CompositionBundleRefusal`: no node kind) |
-| sampled unseen-mass envelope | structural range, no point | NOT CONNECTED | NOT CONNECTED | NOT CONNECTED | NOT CONNECTED | DIRECT | DIRECT | NO ROUTE (static graph class; temporal transport has its own rows) | NOT CONNECTED |
-| sampled interval | closed | REFUSED | REFUSED | REFUSED | REFUSED | REFUSED | REFUSED | REFUSED | REFUSED |
+| Route | Inference mode |
+| --- | --- |
+| exact finite laws (identified) | exact-finite, point-only |
+| proven obstruction | exact witness, no value |
+| sampled plug-in point | point-only, uncalibrated delta-method SE |
+| sampled unseen-mass envelope | structural range, no point |
+| sampled interval | closed |
 
 Refusal details: counted, empirical or posterior laws given to the exact
 route are `counterfactual_transport.no_sampled_inference`; a cyclic graph
@@ -261,18 +235,18 @@ interval), and a changed source, diagram, target or calibration record is
 classified still valid, recompute or withdrawn by `transport_revalidation`
 (a calibration established at another target is withdrawn, never inherited).
 
-| Route | Inference mode | Decision | Inverse query | Sensitivity | Design ranking | Counterfactual | Transport | Temporal | Composition |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| transported response, point (cohort effect, policy, synthesis, declared) | point-only, extrapolative, receipt carried | DIRECT (`evaluate_transported`; law and interval REFUSED) | DIRECT under an accepting input policy; REFUSED `transported_not_accepted` otherwise | DIRECT (assumption range) | NOT CONNECTED | NO ROUTE | DIRECT (revalidation) | NOT CONNECTED | NOT CONNECTED |
-| transported response, law | transported law, receipt carried | DIRECT (probability criterion; interval REFUSED) | DIRECT under an accepting input policy | REFUSED (`transport_sensitivity.law_response_not_scalar`) | NOT CONNECTED | NO ROUTE | DIRECT (revalidation) | NOT CONNECTED | NOT CONNECTED |
-| cohort effect under a declared selection shift | point-only, labelled extrapolative | ADAPTER (declared mean source) | ADAPTER (`cohort_forward_source`; accepting policy) | DIRECT | NOT CONNECTED | NO ROUTE | DIRECT | NOT CONNECTED | NOT CONNECTED |
-| transported policy value (initial-state law shifted, selection diagram declared) | point-only, exact finite enumeration | ADAPTER (value as a declared mean) | ADAPTER | REFUSED | NOT CONNECTED | NO ROUTE | DIRECT (library; Python `transported_constructors.from_policy`) | REFUSED (use the period route) | NOT CONNECTED |
-| period shift of a policy value (fixed horizon, time-invariant mechanisms) | point-only | ADAPTER | ADAPTER | REFUSED | NOT CONNECTED | NO ROUTE | REFUSED (`temporal_policy_transport.mechanism_time_varying`) | DIRECT (library; Python `transported_constructors.from_period_shift`) | NOT CONNECTED |
-| adaptive trial as a transport source (recorded-probability standardization) | point-only, uncalibrated, no variance | ADAPTER (declared mean contrast) | REFUSED | REFUSED | REFUSED | NO ROUTE | DIRECT (library, finite strata; Python `transported_constructors.from_adaptive_trial`) | REFUSED | NOT CONNECTED |
-| discovered CPDAG class | structural envelope, never a point or interval | REFUSED | REFUSED | REFUSED (`transport_sensitivity.no_scalar_family`) | REFUSED | NO ROUTE | DIRECT (library and Python `transport.discovered.transport_across_class` for a CPDAG or PAG class, estimates through `transport.discovered.analyze_discovered_transport_estimate`; temporal classes at a declared horizon in the library) | NO ROUTE | NOT CONNECTED |
-| provider output as source evidence | point-only or not_measured, never native target data, never measured | not applicable (source evidence) | not applicable | not applicable | not applicable | NO ROUTE | DIRECT (admission; attested never relabelled verified) | NO ROUTE | NOT CONNECTED |
-| discretized composition | point-only with a computed mean-contrast bound | REFUSED (`discretized_scm.point_only` for an interval) | REFUSED | REFUSED | REFUSED | NO ROUTE | NO ROUTE | NO ROUTE | NOT CONNECTED |
-| whole-path cross-world spread (finite Markovian row) | uncalibrated spread, never added across estimands | REFUSED (`cross_world_execution.no_interval_method`) | REFUSED | REFUSED | REFUSED | DIRECT | REFUSED (`cross_world_uncertainty.no_transported_path_derivation`) | NO ROUTE | NOT CONNECTED |
+| Route | Inference mode |
+| --- | --- |
+| transported response, point (cohort effect, policy, synthesis, declared) | point-only, extrapolative, receipt carried |
+| transported response, law | transported law, receipt carried |
+| cohort effect under a declared selection shift | point-only, labelled extrapolative |
+| transported policy value (initial-state law shifted, selection diagram declared) | point-only, exact finite enumeration |
+| period shift of a policy value (fixed horizon, time-invariant mechanisms) | point-only |
+| adaptive trial as a transport source (recorded-probability standardization) | point-only, uncalibrated, no variance |
+| discovered CPDAG class | structural envelope, never a point or interval |
+| provider output as source evidence | point-only or not_measured, never native target data, never measured |
+| discretized composition | point-only with a computed mean-contrast bound |
+| whole-path cross-world spread (finite Markovian row) | uncalibrated spread, never added across estimands |
 
 Temporal transport of a policy value is delivered by
 `temporal_policy_transport`, not by the counterfactual route above. None of
@@ -281,40 +255,25 @@ path-specific transport is not supported.
 
 ## Derived uncertainty, transported vertical and discovery routes
 
-These rows describe the library and Python entries of the derived-uncertainty,
-transported-measurement, transported-mechanism, transported-cohort and
-discovery routes. The first column after the inference mode names the own
-consumer recorded in the Rust tables of the
-[producer and consumer matrix](producer-consumer-matrix.md), with the executing
-test that backs each cell. No row carries an interval or a coverage statement.
+The derived-uncertainty, transported-measurement, transported-mechanism,
+transported-cohort, and discovery families expose the following readouts.
 
-Minimum-DIRECT floor: every producer in those tables has at least one DIRECT
-cell with an executing test, or a documented REFUSED cell where no consumer in
-code takes the output. The transported spread meets the floor with a DIRECT
-cell (the propagation consumer replays both the covariance and the aligned
-spread to identical bits) and REFUSED cells for the decision-reliability,
-mechanism-composition and inverse-query consumers. The repeated-measures report
-is a terminal derived statement and meets the floor with a documented REFUSED
-cell: it has no decision-reliability route.
-
-| Route | Inference mode | Own consumer | Decision | Inverse query | Sensitivity | Design ranking | Counterfactual | Transport | Temporal | Composition |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| composed spread (linear moments, aligned functional) | uncalibrated spread, derived and not_measured | DIRECT (`propagation_artifact`: rebuilt from its bytes under the retained identity) | NO ROUTE (a spread is not a utility input) | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NOT CONNECTED |
-| composed exceedance (probability, band, verdict; known-weight mixture) | uncalibrated spread, derived and not_measured | DIRECT (`propagation_artifact`) | NO ROUTE (no utility reading) | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NOT CONNECTED |
-| transported spread (source sampling, target sampling, transport functional) | uncalibrated spread, all three pieces and their dependence named | DIRECT (`propagation_artifact`: replays to identical bits); REFUSED for decision-reliability, composition and inverse query | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NOT CONNECTED |
-| composed interval | no interval route; one needs an independent check of the composed construction | REFUSED (`published_route`: `not_supported`, with the mismatch named) | REFUSED | REFUSED | REFUSED | REFUSED | REFUSED | REFUSED | REFUSED | REFUSED |
-| derived decision uncertainty (numerical, selection, rollout components) | derived and not_measured, components never combined | DIRECT (`decision_reliability_derived`: re-derived from the carried draws); REFUSED when published | DIRECT (assessed on the bound decision's own draws) | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NOT CONNECTED |
-| repeated-measures or clustered procedure report | exact forms plus seeded simulation, derived and not_measured | REFUSED (`decision_reliability_derived`: no route) | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NOT CONNECTED |
-| transported cohort effect (facade over the fitted-effect transport) | point-only, extrapolative, typed receipt | DIRECT (`decision`: the existing cohort-mean source) | DIRECT (interval and law REFUSED) | ADAPTER (`cohort_forward_source`; accepting policy) | DIRECT | NO ROUTE | NO ROUTE | DIRECT (revalidation) | NO ROUTE | NOT CONNECTED |
-| transported measurement estimate (carried or target-established error rates) | point-only, uncalibrated, typed receipt | DIRECT (`measurement_artifact`: the existing artifact replays) | NOT CONNECTED | NOT CONNECTED | NOT CONNECTED | NOT CONNECTED | NO ROUTE (an error-rate invariance is not a counterfactual claim) | DIRECT (library) | NO ROUTE | NOT CONNECTED |
-| transported mechanism composition (carried or refitted linear-Gaussian mechanisms) | point-only with a labelled parameter-only variance | DIRECT (`mechanism_composition_artifact`: replays to the same bits) | NOT CONNECTED | ADAPTER (`inverse_forward_source` of the composition) | NOT CONNECTED | NOT CONNECTED | REFUSED (conditioning is a separate query) | DIRECT (library; a selection arrow into a carried mechanism refused) | NO ROUTE | NOT CONNECTED |
-| per-population discovery | structure only, nothing pooled, differences descriptive | DIRECT (`claim_set`: one claim per population) | NO ROUTE (a structure has no response) | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | REFUSED (`selective_discovery.differences_are_not_selection_targets`) | NO ROUTE | NOT CONNECTED |
-| sample-split discovery | structure on the discovery part; analysis part bound by a receipt | DIRECT (`evidence_ledger`: two disjoint sources; reuse refused) | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NO ROUTE | NOT CONNECTED |
+| Route | Inference mode | Own consumer |
+| --- | --- | --- |
+| composed spread (linear moments, aligned functional) | uncalibrated spread, derived and not_measured | DIRECT (`propagation_artifact`: rebuilt from its bytes under the retained identity) |
+| composed exceedance (probability, band, verdict; known-weight mixture) | uncalibrated spread, derived and not_measured | DIRECT (`propagation_artifact`) |
+| transported spread (source sampling, target sampling, transport functional) | uncalibrated spread, all three pieces and their dependence named | DIRECT (`propagation_artifact`: replays to identical bits); REFUSED for decision-reliability, composition and inverse query |
+| composed interval | no interval route; one needs an independent check of the composed construction | REFUSED (`published_route`: `not_supported`, with the mismatch named) |
+| derived decision uncertainty (numerical, selection, rollout components) | derived and not_measured, components never combined | DIRECT (`decision_reliability_derived`: re-derived from the carried draws); REFUSED when published |
+| repeated-measures or clustered procedure report | exact forms plus seeded simulation, derived and not_measured | REFUSED (`decision_reliability_derived`: no route) |
+| transported cohort effect (facade over the fitted-effect transport) | point-only, extrapolative, typed receipt | DIRECT (`decision`: the existing cohort-mean source) |
+| transported measurement estimate (carried or target-established error rates) | point-only, uncalibrated, typed receipt | DIRECT (`measurement_artifact`: the existing artifact replays) |
+| transported mechanism composition (carried or refitted linear-Gaussian mechanisms) | point-only with a labelled parameter-only variance | DIRECT (`mechanism_composition_artifact`: replays to the same bits) |
+| per-population discovery | structure only, nothing pooled, differences descriptive | DIRECT (`claim_set`: one claim per population) |
+| sample-split discovery | structure on the discovery part; analysis part bound by a receipt | DIRECT (`evidence_ledger`: two disjoint sources; reuse refused) |
 
 ## Reading the table
 
-- A NOT CONNECTED cell records that the consumer has no way to accept this
-  output and which module an adapter would belong in. It is not a promise.
 - Apart from the two intervals below, frequentist and Bayesian modes are not
   supported for any row: each would need an independent check of its
   whole-method construction, and every such route refuses with a typed

@@ -213,7 +213,7 @@ nav:
   - What these routes do not do: user-facing-limits.md
   - Capability inventory: capabilities.md
   - Comparison: comparison.md
-  - Producer and consumer matrix: producer-consumer-matrix.md
+  - Composition admission: producer-consumer-matrix.md
 - Migrate to 3.0: migration.md
 - Migrate to 3.1: migration-3.1.md
 - Release notes for 3.2: release-notes/v3.2.0.md

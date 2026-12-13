@@ -1,16 +1,7 @@
-"""The producer/consumer matrix, executed (``docs/producer-consumer-matrix.md``).
+"""Concrete composition and scientific artifact regressions.
 
-Rows are the producers of a scientific object, columns the consumers that could take it.
-Each cell is ``DIRECT`` (a supported route takes the object), ``ADAPTER`` (a named,
-caller-written step or a different entry point takes it) or ``REFUSED`` (the consumer must
-not take it: a joint law, a posterior or a causal response is never inferred from a
-neighbouring object). Cell status lives in ``contract/producer_consumer.toml``;
-this file executes each cell and does not read the markdown table.
-
-Every ``DIRECT`` and ``ADAPTER`` cell runs a small producer through the consumer and asserts a
-hand-derived value; every ``REFUSED`` cell feeds the producer to every entry point of the
-consumer and asserts that it is not accepted, with the exact exception type where the
-consumer types its input. The hand values mirror the single-route tests they reuse:
+Each test uses a specific declaration or a typed boundary and checks its own oracle.
+The hand values mirror the single-route tests they reuse.
 
 * native response ``E[y | do(1)] = 3`` and ``E[y | do(2)] = 5`` with utilities ``m1`` and
   ``m2 - 1.5``, so ``A = 3`` and ``B = 3.5``;
@@ -43,7 +34,6 @@ import hashlib
 import json
 import subprocess
 import sys
-import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from functools import lru_cache
@@ -94,7 +84,6 @@ from antecedent.compact_export import (
     Quantity,
 )
 from antecedent.errors import (
-    CausalSerializationError,
     CausalTypeError,
     CausalUnsupportedError,
     CausalValueError,
@@ -102,7 +91,7 @@ from antecedent.errors import (
 from antecedent.estimation import RetargetClaim
 from antecedent.execution import Execution
 from antecedent.external import ExternalRefusal
-from antecedent.inference import PosteriorArtifact, encode_posterior_artifact
+from antecedent.inference import PosteriorArtifact
 from antecedent.joint_distribution import (
     DistributionIdentity,
     JointDistributionArtifact,
@@ -119,80 +108,9 @@ from antecedent.transport import advanced as transport
 from antecedent.transport import sensitivity as transport_sensitivity
 
 from _refusal import assert_registered_refusal
-from _repo_text import REPO_ROOT
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import generate_cross_surface_fixtures as gen  # noqa: E402
-
-PRODUCERS: tuple[str, ...] = (
-    "native_response",
-    "fitted_effect_model",
-    "retargeted_batch",
-    "external_claim",
-    "joint_draws",
-    "bayesian_prior",
-    "identified_scenarios",
-    "sensitivity_artifact",
-    "decision",
-    "study_ranking",
-    "failed_contract",
-    "measurement_result",
-    "composed_model",
-    "evidence_ledger",
-    "counterfactual_transport_result",
-    "cohort_decision_source",
-    "decision_reliability_report",
-    "adaptive_monitoring_contract",
-    "adaptive_inference_result",
-    "choice_inference_result",
-    "interface_contract_artifact",
-    "composition_verification_result",
-    "observation_query_claim",
-    "predictive_assessment",
-    "scientific_bridge_claim",
-    "sequential_policy_evaluation",
-    "propagated_claim",
-    "dependence_envelope",
-    "selective_discovery_result",
-    "cross_world_execution_result",
-    "callback_result",
-    "external_mechanism_system",
-    "transported_response",
-    "discretized_composition",
-    "whole_path_account",
-)
-CONSUMERS: tuple[str, ...] = (
-    "decision",
-    "inverse_query",
-    "design_ranking",
-    "sensitivity_decision",
-    "scenario_decision",
-    "repair",
-    "bundle_node",
-    "recalc_plan",
-)
-TYPED = (CausalTypeError, CausalValueError, CausalUnsupportedError, CausalSerializationError)
-
-# --------------------------------------------------------------------------------- the table
-# One row per producer, one status per consumer, in CONSUMERS order. The checks
-# registered below must agree with contract/producer_consumer.toml.
-_MATRIX = tomllib.loads(
-    (REPO_ROOT / "contract" / "producer_consumer.toml").read_text(encoding="utf-8")
-)
-if tuple(row["key"] for row in _MATRIX["producer"]) != PRODUCERS:
-    raise AssertionError("producer_consumer.toml producers drifted from this file")
-if tuple(row["key"] for row in _MATRIX["consumer"]) != CONSUMERS:
-    raise AssertionError("producer_consumer.toml consumers drifted from this file")
-_BY_PAIR = {(row["producer"], row["consumer"]): row["status"] for row in _MATRIX["cell"]}
-STATUS: dict[str, tuple[str, ...]] = {
-    producer: tuple(_BY_PAIR[(producer, consumer)] for consumer in CONSUMERS)
-    for producer in PRODUCERS
-}
-
-
-def _status(producer: str, consumer: str) -> str:
-    return STATUS[producer][CONSUMERS.index(consumer)]
-
 
 # ------------------------------------------------------------------------------- fixtures: native
 
@@ -1023,7 +941,7 @@ def _build_objects() -> Objs:
 
 
 @pytest.fixture(scope="module")
-def objs() -> Objs:
+def o() -> Objs:
     return _build_objects()
 
 
@@ -1097,137 +1015,6 @@ def _sequential() -> Sequential:
     )
 
 
-def _object(producer: str, o: Objs) -> object:
-    return {
-        "native_response": o.native,
-        "fitted_effect_model": o.compact,
-        "retargeted_batch": o.retarget,
-        "external_claim": o.claim,
-        "joint_draws": o.law,
-        "bayesian_prior": o.posterior,
-        "identified_scenarios": o.stage,
-        "sensitivity_artifact": o.sensitivity,
-        "decision": o.result,
-        "study_ranking": o.ranking,
-        "failed_contract": o.failed,
-        "measurement_result": o.measurement,
-        "composed_model": o.composition,
-        "evidence_ledger": o.ledgered.ledger,
-        "scientific_bridge_claim": _bridged().claim,
-        "interface_contract_artifact": _contracted().contract,
-        "composition_verification_result": _verified().result,
-        "counterfactual_transport_result": o.transported.treated,
-        "cohort_decision_source": o.cohort,
-        "decision_reliability_report": o.reliability,
-        "observation_query_claim": o.observation,
-        "adaptive_monitoring_contract": o.adaptive.contract,
-        "adaptive_inference_result": o.adaptive.result,
-        "choice_inference_result": o.choice.result,
-        "predictive_assessment": _assessed(),
-        "sequential_policy_evaluation": _sequential().artifact,
-        "propagated_claim": _propagated(),
-        "dependence_envelope": _envelope(),
-        "selective_discovery_result": _discovered().outcome,
-        "cross_world_execution_result": _crossed(),
-        "callback_result": _callbacked().execution,
-        "external_mechanism_system": _externalized().artifact,
-        "transported_response": _carried(),
-        "discretized_composition": _discretized(),
-        "whole_path_account": _whole_path(),
-    }[producer]
-
-
-def _companions(producer: str, o: Objs) -> tuple[object, ...]:
-    """The other objects the row stands for, fed to the same entry points as the primary one."""
-    return {
-        "measurement_result": (o.measurement_prepared,),
-        "composed_model": (o.composition_export,),
-        "observation_query_claim": (o.observation_pair,),
-        "evidence_ledger": (o.ledgered.pooled, o.ledgered.envelope, o.ledgered.export),
-        "scientific_bridge_claim": (
-            _bridged().prepared,
-            _bridged().exported,
-            _bridged().consumed,
-        ),
-        "interface_contract_artifact": (_contracted().exported, _contracted().consumed),
-        "composition_verification_result": (_verified().exported, _verified().consumed),
-        "adaptive_monitoring_contract": (o.adaptive.session,),
-        "adaptive_inference_result": (o.adaptive.consumed, o.adaptive.session),
-        "choice_inference_result": (o.choice.consumed, o.choice.session),
-        "predictive_assessment": (_assessed().report, _assessed().identity),
-        "sequential_policy_evaluation": (
-            _sequential().evaluation,
-            _sequential().model,
-            _sequential().policy,
-        ),
-        "counterfactual_transport_result": (
-            o.transported.control,
-            o.transported.sampled_treated,
-            o.transported.sampled_control,
-        ),
-        "selective_discovery_result": (_discovered().adapter, _discovered().exported),
-        "callback_result": (_callbacked().exported, _callbacked().consumed),
-    }.get(producer, ())
-
-
-def _bundle_payload(producer: str, o: Objs) -> object:
-    """What a caller would hand ``add_artifact``: bytes where the producer has an export."""
-    if producer == "fitted_effect_model":
-        return bytes(o.compact.export())
-    if producer == "bayesian_prior":
-        return bytes(encode_posterior_artifact(o.posterior))
-    if producer == "identified_scenarios":
-        return bytes(o.stage.export())
-    if producer == "measurement_result":
-        return bytes(o.measurement.export())
-    if producer == "composed_model":
-        return o.composition_export.data
-    if producer == "evidence_ledger":
-        return o.ledgered.export.data
-    if producer == "scientific_bridge_claim":
-        return _bridged().exported.data
-    if producer == "interface_contract_artifact":
-        return _contracted().exported.data
-    if producer == "composition_verification_result":
-        return _verified().exported.data
-    if producer == "counterfactual_transport_result":
-        return bytes(o.transported.treated.export())
-    if producer == "cohort_decision_source":
-        return bytes(o.cohort.export())
-    if producer == "decision_reliability_report":
-        return bytes(o.reliability.export())
-    if producer == "observation_query_claim":
-        return bytes(o.observation.export())
-    if producer == "adaptive_monitoring_contract":
-        return o.adaptive.contract_bytes
-    if producer == "adaptive_inference_result":
-        return o.adaptive.result_bytes
-    if producer == "choice_inference_result":
-        return o.choice.result_bytes
-    if producer == "predictive_assessment":
-        return bytes(_assessed().export())
-    if producer == "sequential_policy_evaluation":
-        return bytes(_sequential().artifact.export())
-    if producer == "propagated_claim":
-        return bytes(_propagated().export())
-    if producer == "dependence_envelope":
-        return bytes(_envelope().export())
-    if producer == "selective_discovery_result":
-        return _discovered().exported.data
-    if producer == "cross_world_execution_result":
-        return _crossed().to_bytes()
-    if producer == "callback_result":
-        return _callbacked().exported.data
-    if producer == "external_mechanism_system":
-        return _externalized().artifact.data
-    return _object(producer, o)
-
-
-# --------------------------------------------------------------------------------- feeders
-# The slot of each consumer that expects the producer: (label, callable, exception type the
-# consumer raises for a neighbour, or None where the consumer does not type its input).
-
-
 def _feed_evaluate(obj: Any) -> object:
     return require_success(gen.decision_contract().evaluate(obj))
 
@@ -1241,112 +1028,8 @@ def _feed_inverse(obj: Any) -> object:
     return require_success(query.evaluate(obj))
 
 
-def _feed_prior(obj: Any) -> object:
-    framed = dr.DesignDecision(
-        contract="contract-1", actions=GUESS_ACTIONS, prior=obj, utility_units="utility"
-    )
-    return dr.rank_designs(
-        [_guess_candidate("cand-1", 0.75)], decision=framed, signal=_signal_spec()
-    )
-
-
 def _feed_sensitivity(obj: Any) -> object:
     return require_success(sd.decide(gen.decision_contract(), obj))
-
-
-def _feed_scenarios(obj: Any) -> object:
-    return scenario_decision.decide_from_scenarios(
-        gen.decision_contract(),
-        obj,
-        "report_only",
-        outcomes=[scenario_decision.OutcomeBinding("p", gen.COLUMNS[0])],
-        causal_contract_id="c",
-    )
-
-
-def _feed_cpdag(obj: Any) -> object:
-    return scenario_decision.decide_from_cpdag_completions(
-        gen.decision_contract(),
-        obj,
-        "report_only",
-        outcomes=[scenario_decision.OutcomeBinding("p", gen.COLUMNS[0])],
-        causal_contract_id="c",
-    )
-
-
-def _feed_obligations(obj: Any) -> object:
-    return require_success(repair.obligations(obj))
-
-
-def _feed_repair(obj: Any) -> object:
-    return require_success(repair.repair(obj, []))
-
-
-def _feed_bundle(obj: Any) -> object:
-    return cb.Bundle.builder().add_artifact("auto", obj)
-
-
-Expected = type[BaseException] | tuple[type[BaseException], ...] | None
-Feeder = tuple[str, Callable[[Any], object], Expected]
-FEEDERS: dict[str, tuple[Feeder, ...]] = {
-    "decision": (
-        ("Contract.evaluate", _feed_evaluate, CausalTypeError),
-        ("evaluate_with_support", _feed_support, CausalTypeError),
-    ),
-    "inverse_query": (("InverseQuery.evaluate", _feed_inverse, CausalTypeError),),
-    "design_ranking": (("rank_designs(prior=)", _feed_prior, CausalTypeError),),
-    "sensitivity_decision": (("sensitivity_decision.decide", _feed_sensitivity, CausalTypeError),),
-    "scenario_decision": (
-        ("decide_from_scenarios", _feed_scenarios, CausalTypeError),
-        (
-            "decide_from_cpdag_completions",
-            _feed_cpdag,
-            scenario_decision.ScenarioDecisionRefusal,
-        ),
-    ),
-    "repair": (
-        ("repair.obligations", _feed_obligations, CausalTypeError),
-        ("repair.repair", _feed_repair, CausalTypeError),
-    ),
-    "bundle_node": (
-        ("add_artifact('auto')", _feed_bundle, (CausalTypeError, cb.CompositionBundleRefusal)),
-    ),
-}
-
-
-def _payload(producer: str, consumer: str, o: Objs) -> object:
-    return _bundle_payload(producer, o) if consumer == "bundle_node" else _object(producer, o)
-
-
-def _payloads(producer: str, consumer: str, o: Objs) -> tuple[object, ...]:
-    """The primary payload and the row's companions, each as ``consumer`` would be handed it.
-
-    A bundle consumer is also handed the exporter objects themselves (the estimate, the ledger
-    session, the result) so that an exporter that is not the bundle protocol is typed.
-    """
-    primary = _payload(producer, consumer, o)
-    if consumer == "bundle_node":
-        extras = (_object(producer, o), *_companions(producer, o))
-        return (primary, *extras)
-    return (primary, *_companions(producer, o))
-
-
-def _check_refused(producer: str, consumer: str, o: Objs) -> None:
-    """No entry point of ``consumer`` accepts ``producer``; typed where the consumer types it."""
-    for payload in _payloads(producer, consumer, o):
-        for label, feed, expected in FEEDERS[consumer]:
-            if producer == "dependence_envelope" and feed in (_feed_evaluate, _feed_inverse):
-                expected = CausalUnsupportedError
-            with pytest.raises(Exception) as caught:  # noqa: PT011
-                feed(payload)
-            if expected is not None:
-                assert isinstance(caught.value, expected) or (
-                    isinstance(caught.value, CausalValueError)
-                    and "as_mean_source" in str(caught.value)
-                ), (producer, label, type(caught.value))
-
-
-# --------------------------------------------------------------------------- recalc adapter
 
 
 def _workflow(changed: Stage, identity: str) -> dict[Stage, str]:
@@ -1369,7 +1052,7 @@ def _check_recalc_adapter(stage: Stage, identity: str) -> None:
 # ------------------------------------------------------------------------------------- checks
 
 
-def _check_native_decision(o: Objs) -> None:
+def test_native_decision(o: Objs) -> None:
     contract = _native_contract(decision.Criterion.expected_utility())
     source = o.native.as_decision_source(contract)
     decided = require_success(contract.evaluate(source.source))
@@ -1420,7 +1103,7 @@ def _check_native_decision(o: Objs) -> None:
         require_success(contract.evaluate(o.native))  # type: ignore[arg-type]
 
 
-def _check_native_inverse(o: Objs) -> None:
+def test_native_inverse(o: Objs) -> None:
     contract = _native_contract(decision.Criterion.expected_utility())
     mean_claim = o.native.as_decision_source(contract).mean_claim()
     answered = require_success(
@@ -1447,7 +1130,7 @@ def _check_native_inverse(o: Objs) -> None:
     assert retained.source_evidence[0].diagnostics == o.native.source_evidence.diagnostics
 
 
-def _check_claim_decision(o: Objs) -> None:
+def test_claim_decision(o: Objs) -> None:
     contract = _mean_contract(o.claim)
     decided = require_success(contract.evaluate(o.claim))
     by_id = {a.id: a for a in decided.actions}
@@ -1483,7 +1166,7 @@ def _check_claim_decision(o: Objs) -> None:
         assert_registered_refusal(refused.value)
 
 
-def _check_claim_inverse(o: Objs) -> None:
+def test_claim_inverse(o: Objs) -> None:
     contract = _mean_contract(o.claim)
     query = iq.InverseQuery(contract, ("wait", "treat"), (iq.target_mean(5.0),))
     answered = require_success(query.evaluate(o.claim))
@@ -1496,7 +1179,7 @@ def _check_claim_inverse(o: Objs) -> None:
     assert refused.value.detail == reason_details.decision_evaluation.MEAN_SOURCE_INSUFFICIENT
 
 
-def _check_claim_bundle(o: Objs) -> None:
+def test_claim_bundle(o: Objs) -> None:
     contract = _mean_contract(o.claim)
     result = cb.mean_decision(contract, o.claim)
     assert cb.detect_kind(result) == "decision_result"
@@ -1531,7 +1214,7 @@ def _check_claim_bundle(o: Objs) -> None:
     assert_registered_refusal(insufficient.value)
 
 
-def _check_law_decision(o: Objs) -> None:
+def test_law_decision(o: Objs) -> None:
     contract = gen.decision_contract()
     decided = require_success(contract.evaluate(o.law))
     by_id = {a.id: a for a in decided.actions}
@@ -1554,7 +1237,7 @@ def _check_law_decision(o: Objs) -> None:
     assert probability.value == pytest.approx(0.5, abs=1e-12)
 
 
-def _check_law_inverse(o: Objs) -> None:
+def test_law_inverse(o: Objs) -> None:
     contract = gen.decision_contract()
     query = iq.InverseQuery(contract, ("risky", "safe"), (iq.target_mean(2.5),))
     answered = require_success(query.evaluate(o.law))
@@ -1564,7 +1247,7 @@ def _check_law_inverse(o: Objs) -> None:
     assert answered.selected == "safe"
 
 
-def _check_law_bundle(o: Objs) -> None:
+def test_law_bundle(o: Objs) -> None:
     bundle = _joint_bundle(gen.decision_contract(), o.law)
     consumed = require_success(
         cb.consume_bundle(bytes(bundle.export()), expected_identity=bundle.identity)
@@ -1576,7 +1259,7 @@ def _check_law_bundle(o: Objs) -> None:
     assert consumed.node("law").facts["law"] == "joint_draw"
 
 
-def _check_prior_design(o: Objs) -> None:
+def test_prior_design(o: Objs) -> None:
     # The posterior is summarised by the caller into three equally weighted states
     # (mean - sd, mean, mean + sd) of the quantity `ate`: 1.9, 2.0 and 2.1.
     mean, sd_ = o.posterior.mean[2], o.posterior.sd[2]
@@ -1613,7 +1296,7 @@ def _check_prior_design(o: Objs) -> None:
     assert not hasattr(ac, "adapt_prior_to_signal")
 
 
-def _check_scenarios_decision(o: Objs) -> None:
+def test_scenarios_decision(o: Objs) -> None:
     # Independent finite structures are decided by the robustness adapters, over laws the
     # caller supplies for each structure (a transport stage retains no joint law in Python).
     support = decision_robust.Support("supported")
@@ -1661,7 +1344,7 @@ def _check_scenarios_decision(o: Objs) -> None:
         require_success(gen.decision_contract().evaluate(o.stage))
 
 
-def _check_scenarios_inverse(o: Objs) -> None:
+def test_scenarios_inverse(o: Objs) -> None:
     law = gen.decision_source()
     contract = gen.decision_contract()
     query = iq.InverseQuery(contract, ("risky", "safe"), (iq.target_mean(2.5),))
@@ -1680,7 +1363,7 @@ def _check_scenarios_inverse(o: Objs) -> None:
         require_success(query.evaluate(o.stage))  # type: ignore[arg-type]
 
 
-def _check_scenarios_scenario(o: Objs) -> None:
+def test_scenarios_scenario(o: Objs) -> None:
     decided = _decide_scenarios(o.stage, 0.2, "report_only")
     assert decided.kind == "transport_scenarios"
     # direct: treat 0.56 - 0.2 = 0.36 against hold 0.28; standardize: 0.35 - 0.2 = 0.15 vs 0.175.
@@ -1696,7 +1379,7 @@ def _check_scenarios_scenario(o: Objs) -> None:
     assert bayes.value.reason_code == "decision_contract_unsatisfied"
 
 
-def _check_sensitivity_decision(o: Objs) -> None:
+def test_sensitivity_decision(o: Objs) -> None:
     result = require_success(sd.decide(o.sensitivity.contract(), o.sensitivity))
     assert result.kind == "assumption_dependent"
     assert not result.robust
@@ -1714,7 +1397,7 @@ def _check_sensitivity_decision(o: Objs) -> None:
     assert composed.value.reason_code == "route_not_supported"
 
 
-def _check_sensitivity_bundle(o: Objs) -> None:
+def test_sensitivity_bundle(o: Objs) -> None:
     data = bytes(o.sensitivity.export())
     assert cb.detect_kind(data) == "sensitivity"
     described = cb.describe_artifact("sensitivity", data)
@@ -1729,7 +1412,7 @@ def _check_sensitivity_bundle(o: Objs) -> None:
     assert consumed.value("sensitivity", "grid_points") == pytest.approx(3.0)
 
 
-def _check_decision_design(o: Objs) -> None:
+def test_decision_design(o: Objs) -> None:
     # The decision's contract (not its result) is what a value-of-information problem binds.
     q = _state("state")
     contract = decision.Contract(
@@ -1776,7 +1459,7 @@ def _check_decision_design(o: Objs) -> None:
     assert again.decision_contract_identity == o.result.contract_identity
 
 
-def _check_decision_bundle(o: Objs) -> None:
+def test_decision_bundle(o: Objs) -> None:
     # A joint-draw result exports and replays; it is a bundle node beneath its law and contract.
     exported = bytes(o.result.export(artifact_id="result"))
     assert cb.detect_kind(exported) == "decision_result"
@@ -1797,7 +1480,7 @@ def _check_decision_bundle(o: Objs) -> None:
     assert orphan.value("result", "safe.expected_utility") is None
 
 
-def _check_ranking_design(o: Objs) -> None:
+def test_ranking_design(o: Objs) -> None:
     consumed = require_success(
         dr.consume(bytes(o.ranking.export()), expected_identity=o.ranking.expectation())
     )
@@ -1821,7 +1504,7 @@ def _check_ranking_design(o: Objs) -> None:
     assert refused.value.detail == reason_details.design_ranking.COST_UNITS_MISMATCH
 
 
-def _check_ranking_bundle(o: Objs) -> None:
+def test_ranking_bundle(o: Objs) -> None:
     data = bytes(o.ranking.export())
     assert cb.detect_kind(data) == "study_ranking"
     builder = cb.Bundle.builder().add_artifact("study_ranking", data)
@@ -1832,7 +1515,7 @@ def _check_ranking_bundle(o: Objs) -> None:
     assert_registered_refusal(wrong.value)
 
 
-def _check_failed_repair(o: Objs) -> None:
+def test_failed_repair(o: Objs) -> None:
     (obligation,) = repair.obligations(o.failed)
     assert obligation.kind == "provide_joint_law"
     assert set(obligation.variables) == {"t", "y", "z1", "z2"}
@@ -1851,7 +1534,7 @@ def _check_failed_repair(o: Objs) -> None:
         repair.obligations(object())
 
 
-def _recalc_stage(producer: str, o: Objs) -> tuple[Stage, str]:
+def _recalc_stage_fixtures(o: Objs) -> dict[str, tuple[Stage, str]]:
     """The stage a caller declares each producer's identity into, and that identity."""
     return {
         "native_response": (Stage.QUERY, o.native.program_identity),
@@ -1909,15 +1592,15 @@ def _recalc_stage(producer: str, o: Objs) -> tuple[Stage, str]:
         "transported_response": (Stage.EVIDENCE, _carried().identity),
         "discretized_composition": (Stage.EVIDENCE, _discretized().identity),
         "whole_path_account": (Stage.EVIDENCE, _whole_path().identity),
-    }[producer]
+    }
 
 
-def _check_recalc_for(producer: str, o: Objs) -> None:
-    stage, identity = _recalc_stage(producer, o)
-    _check_recalc_adapter(stage, identity)
+def test_recalculation_reads_supplied_stage_identities(o: Objs) -> None:
+    for stage, identity in _recalc_stage_fixtures(o).values():
+        _check_recalc_adapter(stage, identity)
 
 
-def _check_retargeted_recalc(o: Objs) -> None:
+def test_retargeted_recalc(o: Objs) -> None:
     """The recalculation executor is itself the retargeting producer: reweight, no refit."""
     base = _recalc_request()
     session = RecalcSession()
@@ -2144,13 +1827,13 @@ def _declared_measurement(o: Objs) -> Declared:
     )
 
 
-def _check_measurement_decision(o: Objs) -> None:
+def test_measurement_decision(o: Objs) -> None:
     declared = _declared_measurement(o)
     _check_declared_decision(declared, act=0.2, hold=0.6, selected="hold")
     _check_raw_rejected(o.measurement, o.measurement_prepared, feeders=_DECISION_FEEDERS)
 
 
-def _check_measurement_inverse(o: Objs) -> None:
+def test_measurement_inverse(o: Objs) -> None:
     declared = _declared_measurement(o)
     _check_declared_inverse(declared, target=0.5, feasible=("hold",))
     _check_raw_rejected(o.measurement, o.measurement_prepared, feeders=_INVERSE_FEEDERS)
@@ -2198,13 +1881,13 @@ def _declared_composition(o: Objs) -> Declared:
     )
 
 
-def _check_composition_decision(o: Objs) -> None:
+def test_composition_decision(o: Objs) -> None:
     declared = _declared_composition(o)
     _check_declared_decision(declared, act=27.0, hold=1.0, selected="act")
     _check_raw_rejected(o.composition, o.composition_export, feeders=_DECISION_FEEDERS)
 
 
-def _check_composition_inverse(o: Objs) -> None:
+def test_composition_inverse(o: Objs) -> None:
     declared = _declared_composition(o)
     _check_declared_inverse(declared, target=5.0, feasible=("act",))
     _check_raw_rejected(o.composition, o.composition_export, feeders=_INVERSE_FEEDERS)
@@ -2267,13 +1950,13 @@ def _ledger_objects(o: Objs) -> tuple[object, ...]:
     )
 
 
-def _check_ledger_decision(o: Objs) -> None:
+def test_ledger_decision(o: Objs) -> None:
     declared = _declared_ledger(o)
     _check_declared_decision(declared, act=4.6, hold=2.8, selected="act")
     _check_raw_rejected(*_ledger_objects(o), feeders=_DECISION_FEEDERS)
 
 
-def _check_ledger_inverse(o: Objs) -> None:
+def test_ledger_inverse(o: Objs) -> None:
     declared = _declared_ledger(o)
     _check_declared_inverse(declared, target=3.0, feasible=("act",))
     _check_raw_rejected(*_ledger_objects(o), feeders=_INVERSE_FEEDERS)
@@ -2282,7 +1965,7 @@ def _check_ledger_inverse(o: Objs) -> None:
 # ----------------------------------------------------- counterfactual transport result
 
 
-def _check_ledger_bundle(o: Objs) -> None:
+def test_ledger_bundle(o: Objs) -> None:
     ledgered = o.ledgered
     quantity = _declared_ledger(o).quantities[0]
     selection = require_success(
@@ -2361,14 +2044,14 @@ def _transport_objects(o: Objs) -> tuple[object, ...]:
     return (t.treated, t.control, t.sampled_treated, t.sampled_control)
 
 
-def _check_transport_decision(o: Objs) -> None:
+def test_transport_decision(o: Objs) -> None:
     for sampled in (False, True):
         declared = _declared_transport(o, sampled=sampled)
         _check_declared_decision(declared, act=2.0, hold=1.0, selected="act")
     _check_raw_rejected(*_transport_objects(o), feeders=_DECISION_FEEDERS)
 
 
-def _check_transport_inverse(o: Objs) -> None:
+def test_transport_inverse(o: Objs) -> None:
     for sampled in (False, True):
         declared = _declared_transport(o, sampled=sampled)
         _check_declared_inverse(declared, target=1.5, feasible=("act",))
@@ -2389,7 +2072,7 @@ def _transport_decision_bundle(
     )
 
 
-def _check_transport_bundle(o: Objs) -> None:
+def test_transport_bundle(o: Objs) -> None:
     revised = _transported("revised-target")
     for result, replacement, construction in (
         (o.transported.treated, revised.treated, "exact_finite_law"),
@@ -2494,7 +2177,7 @@ def _cohort_contract(source: cd.CohortDecisionSource) -> decision.Contract:
     )
 
 
-def _check_cohort_decision(o: Objs) -> None:
+def test_cohort_decision(o: Objs) -> None:
     source = o.cohort
     # Oracle: 0.2 * 1.5 + 0.3 * 2.25 + 0.5 * 2.5 = 2.225; 4 * 2.225 - 1.5 = 7.4.
     assert source.mean_contrast == pytest.approx(2.225, abs=1e-12)
@@ -2543,7 +2226,7 @@ def _check_cohort_decision(o: Objs) -> None:
     assert replayed.mean_contrast == source.mean_contrast
 
 
-def _check_cohort_inverse(o: Objs) -> None:
+def test_cohort_inverse(o: Objs) -> None:
     source = o.cohort
     contract = _cohort_contract(source)
     answered = require_success(
@@ -2569,7 +2252,7 @@ def _check_cohort_inverse(o: Objs) -> None:
 # -------------------------------------------------------------- bundle boundary (new rows)
 
 
-def _check_compact_model_bundle(o: Objs) -> None:
+def test_compact_model_bundle(o: Objs) -> None:
     description = cb.describe_artifact("auto", o.compact)
     assert description.kind == "compact_fitted_effect_model"
     assert description.identity == o.compact.identity
@@ -2613,7 +2296,7 @@ def _check_compact_model_bundle(o: Objs) -> None:
     assert isinstance(swapped.node("cohort").status, cb.Failed)
 
 
-def _check_cohort_bundle(o: Objs) -> None:
+def test_cohort_bundle(o: Objs) -> None:
     source = o.cohort
     contract = _cohort_contract(source)
     assert cb.detect_kind(source) == "cohort_decision_source"
@@ -2634,18 +2317,33 @@ def _check_cohort_bundle(o: Objs) -> None:
     assert consumed.value("decision", "treat.expected_utility") == pytest.approx(7.4)
 
 
-def _check_no_bundle_node_kind(producer: str, o: Objs) -> None:
-    """The producer's artifact is not a bundle node kind, whatever kind it is offered as."""
-    payload = _bundle_payload(producer, o)
-    assert isinstance(payload, bytes)
-    assert cb.detect_kind(payload) is None
-    for kind in ("decision_result", "distribution"):
-        with pytest.raises(cb.CompositionBundleRefusal) as wrong:
-            cb.Bundle.builder().add_artifact(kind, payload)
-        assert_registered_refusal(wrong.value)
+def test_bundle_rejects_other_artifact_families(o: Objs) -> None:
+    payloads = (
+        bytes(o.measurement.export()),
+        o.composition_export.data,
+        bytes(o.reliability.export()),
+        o.adaptive.contract_bytes,
+        o.adaptive.result_bytes,
+        o.choice.result_bytes,
+        bytes(_assessed().export()),
+        bytes(_sequential().artifact.export()),
+        _contracted().exported.data,
+        _verified().exported.data,
+        bytes(_propagated().export()),
+        bytes(_envelope().export()),
+        _crossed().to_bytes(),
+        _callbacked().exported.data,
+        _externalized().artifact.data,
+    )
+    for payload in payloads:
+        assert cb.detect_kind(payload) is None
+        for kind in ("decision_result", "distribution"):
+            with pytest.raises(cb.CompositionBundleRefusal) as wrong:
+                cb.Bundle.builder().add_artifact(kind, payload)
+            assert_registered_refusal(wrong.value)
 
 
-def _check_bridge_bundle(o: Objs) -> None:
+def test_bridge_bundle(o: Objs) -> None:
     """A bridged mean is a bundle node: replayed, published as a mean only, never a law."""
     payload = _bridged().exported.data
     assert cb.detect_kind(payload) == "scientific_bridge"
@@ -2663,7 +2361,7 @@ def _check_bridge_bundle(o: Objs) -> None:
     assert consumed.value("bridge", "source_value") == pytest.approx(0.8, abs=1e-12)
 
 
-def _check_observation_bundle(o: Objs) -> None:
+def test_observation_bundle(o: Objs) -> None:
     """An observation query is a bundle node: its own consumer replays it."""
     payload = bytes(o.observation.export())
     assert cb.detect_kind(payload) == "observation_query"
@@ -2710,13 +2408,13 @@ def _declared_reliability(o: Objs) -> Declared:
     )
 
 
-def _check_reliability_decision(o: Objs) -> None:
+def test_reliability_decision(o: Objs) -> None:
     declared = _declared_reliability(o)
     _check_declared_decision(declared, act=9.0, hold=5.0, selected="act")
     _check_raw_rejected(o.reliability, o.reliability.report, feeders=_DECISION_FEEDERS)
 
 
-def _check_reliability_inverse(o: Objs) -> None:
+def test_reliability_inverse(o: Objs) -> None:
     declared = _declared_reliability(o)
     _check_declared_inverse(declared, target=6.0, feasible=("act",))
     _check_raw_rejected(o.reliability, o.reliability.report, feeders=_INVERSE_FEEDERS)
@@ -2769,7 +2467,7 @@ def _adaptive_objects(o: Objs) -> tuple[object, ...]:
     return (a.session, a.result, a.consumed, a.contract)
 
 
-def _check_adaptive_decision(o: Objs) -> None:
+def test_adaptive_decision(o: Objs) -> None:
     declared = _declared_adaptive(o)
     # act = 4 m - 1 = 0.8214..., hold = 2 m = 0.9107...: hold is selected.
     m = 51.0 / 112.0
@@ -2777,7 +2475,7 @@ def _check_adaptive_decision(o: Objs) -> None:
     _check_raw_rejected(*_adaptive_objects(o), feeders=_DECISION_FEEDERS)
 
 
-def _check_adaptive_inverse(o: Objs) -> None:
+def test_adaptive_inverse(o: Objs) -> None:
     declared = _declared_adaptive(o)
     _check_declared_inverse(declared, target=0.9, feasible=("hold",))
     _check_raw_rejected(*_adaptive_objects(o), feeders=_INVERSE_FEEDERS)
@@ -2873,14 +2571,14 @@ def _declared_observation(o: Objs) -> Declared:
     )
 
 
-def _check_observation_decision(o: Objs) -> None:
+def test_observation_decision(o: Objs) -> None:
     declared = _declared_observation(o)
     # act = 4 * 0.78 - 1 = 2.12 reads the conditional probability; hold = 2 * 0.6 = 1.2.
     _check_declared_decision(declared, act=2.12, hold=1.2, selected="act")
     _check_raw_rejected(o.observation, o.observation_pair, feeders=_DECISION_FEEDERS)
 
 
-def _check_observation_inverse(o: Objs) -> None:
+def test_observation_inverse(o: Objs) -> None:
     declared = _declared_observation(o)
     _check_declared_inverse(declared, target=1.5, feasible=("act",))
     _check_raw_rejected(o.observation, o.observation_pair, feeders=_INVERSE_FEEDERS)
@@ -3163,7 +2861,7 @@ def _bridge_objects() -> tuple[object, ...]:
     return (bridged.claim, bridged.prepared, bridged.exported, bridged.consumed)
 
 
-def _check_bridge_decision(o: Objs) -> None:
+def test_bridge_decision(o: Objs) -> None:
     declared = _declared_bridge()
     value = declared.means[0]
     _check_declared_decision(declared, act=4 * value - 1.0, hold=2 * value, selected="act")
@@ -3172,7 +2870,7 @@ def _check_bridge_decision(o: Objs) -> None:
         _feed_evaluate(_bridged().claim)
 
 
-def _check_bridge_inverse(o: Objs) -> None:
+def test_bridge_inverse(o: Objs) -> None:
     declared = _declared_bridge()
     _check_declared_inverse(declared, target=2.0, feasible=("act",))
     _check_raw_rejected(_bridged().prepared, _bridged().exported, feeders=_INVERSE_FEEDERS)
@@ -3181,7 +2879,6 @@ def _check_bridge_inverse(o: Objs) -> None:
 
 # ------------------------------------------------------------------------- the check registry
 
-Check = Callable[[Objs], None]
 # ------------------------------------------------------- sequential policy evaluation
 
 
@@ -3232,13 +2929,13 @@ def _sequential_objects(o: Objs) -> tuple[object, ...]:
     return (sequential.artifact, sequential.evaluation, sequential.model, sequential.policy)
 
 
-def _check_sequential_decision(o: Objs) -> None:
+def test_sequential_decision(o: Objs) -> None:
     declared = _declared_sequential(o)
     _check_declared_decision(declared, act=5.0, hold=3.0, selected="act")
     _check_raw_rejected(*_sequential_objects(o), feeders=_DECISION_FEEDERS)
 
 
-def _check_sequential_inverse(o: Objs) -> None:
+def test_sequential_inverse(o: Objs) -> None:
     declared = _declared_sequential(o)
     _check_declared_inverse(declared, target=4.0, feasible=("act",))
     _check_raw_rejected(*_sequential_objects(o), feeders=_INVERSE_FEEDERS)
@@ -3291,20 +2988,20 @@ def _declared_propagated(o: Objs) -> Declared:
     )
 
 
-def _check_propagated_decision(o: Objs) -> None:
+def test_propagated_decision(o: Objs) -> None:
     declared = _declared_propagated(o)
     # Utilities 4 m - 1 and 2 m at m = 2.
     _check_declared_decision(declared, act=7.0, hold=4.0, selected="act")
     _check_raw_rejected(_propagated(), feeders=_DECISION_FEEDERS)
 
 
-def _check_propagated_inverse(o: Objs) -> None:
+def test_propagated_inverse(o: Objs) -> None:
     declared = _declared_propagated(o)
     _check_declared_inverse(declared, target=5.0, feasible=("act",))
     _check_raw_rejected(_propagated(), feeders=_INVERSE_FEEDERS)
 
 
-def _check_envelope_is_not_a_source(o: Objs) -> None:
+def test_envelope_is_not_a_source(o: Objs) -> None:
     """E[XY] over every coupling of Bernoulli(1/4), Bernoulli(1/2) is [0, 1/4]: no point."""
     claim = _envelope()
     assert claim.label == "structural_envelope" and claim.is_envelope
@@ -3382,14 +3079,14 @@ def _declared_crossed(o: Objs) -> Declared:
     )
 
 
-def _check_crossed_decision(o: Objs) -> None:
+def test_crossed_decision(o: Objs) -> None:
     declared = _declared_crossed(o)
     # Utilities 4 m - 1 and 2 m at m = 1/4.
     _check_declared_decision(declared, act=0.0, hold=0.5, selected="hold")
     _check_raw_rejected(_crossed(), feeders=_DECISION_FEEDERS)
 
 
-def _check_crossed_inverse(o: Objs) -> None:
+def test_crossed_inverse(o: Objs) -> None:
     declared = _declared_crossed(o)
     _check_declared_inverse(declared, target=0.25, feasible=("hold",))
     _check_raw_rejected(_crossed(), feeders=_INVERSE_FEEDERS)
@@ -3450,7 +3147,7 @@ def _analysis() -> Any:
     )
 
 
-def _check_carried_decision(o: Objs) -> None:
+def test_carried_decision(o: Objs) -> None:
     response = _carried()
     contract = _carried_contract()
     decided = require_success(
@@ -3485,7 +3182,7 @@ def _check_carried_decision(o: Objs) -> None:
     _check_raw_rejected(response, feeders=_DECISION_FEEDERS)
 
 
-def _check_carried_inverse(o: Objs) -> None:
+def test_carried_inverse(o: Objs) -> None:
     response = _carried()
     contract = _carried_contract()
     source = isrc.transported_forward_source(response, accepts_transported=True)
@@ -3509,7 +3206,7 @@ def _check_carried_inverse(o: Objs) -> None:
     _check_raw_rejected(response, feeders=_INVERSE_FEEDERS)
 
 
-def _check_carried_sensitivity(o: Objs) -> None:
+def test_carried_sensitivity(o: Objs) -> None:
     response = _carried()
     reference = _declared_quantity(
         "keep", "contrast:do(t=1)-do(t=0)", units="units", population="clinic_b"
@@ -3564,7 +3261,7 @@ def _discretized() -> dcomp.PreparedDiscretizedComposition:
     return composition.discretize(4)
 
 
-def _check_discretized_is_a_point(o: Objs) -> None:
+def test_discretized_is_a_point(o: Objs) -> None:
     discretized = _discretized()
     values = discretized.variable("X").level_values
     result = require_success(
@@ -3611,7 +3308,7 @@ def _whole_path() -> cwx.WholePathAccount:
     )
 
 
-def _check_account_is_a_spread(o: Objs) -> None:
+def test_account_is_a_spread(o: Objs) -> None:
     account = _whole_path()
     assert account.label == "uncalibrated_spread"
     assert account.value == pytest.approx(169 / 210, abs=1e-12)
@@ -3626,297 +3323,10 @@ def _check_account_is_a_spread(o: Objs) -> None:
     _check_raw_rejected(account, feeders=_DECISION_FEEDERS + _INVERSE_FEEDERS)
 
 
-CHECKS: dict[tuple[str, str], Check] = {
-    ("native_response", "decision"): _check_native_decision,
-    ("native_response", "inverse_query"): _check_native_inverse,
-    ("fitted_effect_model", "bundle_node"): _check_compact_model_bundle,
-    ("retargeted_batch", "recalc_plan"): _check_retargeted_recalc,
-    ("external_claim", "decision"): _check_claim_decision,
-    ("external_claim", "inverse_query"): _check_claim_inverse,
-    ("external_claim", "bundle_node"): _check_claim_bundle,
-    ("joint_draws", "decision"): _check_law_decision,
-    ("joint_draws", "inverse_query"): _check_law_inverse,
-    ("joint_draws", "bundle_node"): _check_law_bundle,
-    ("bayesian_prior", "design_ranking"): _check_prior_design,
-    ("identified_scenarios", "decision"): _check_scenarios_decision,
-    ("identified_scenarios", "inverse_query"): _check_scenarios_inverse,
-    ("identified_scenarios", "scenario_decision"): _check_scenarios_scenario,
-    ("sensitivity_artifact", "sensitivity_decision"): _check_sensitivity_decision,
-    ("sensitivity_artifact", "bundle_node"): _check_sensitivity_bundle,
-    ("decision", "design_ranking"): _check_decision_design,
-    ("decision", "bundle_node"): _check_decision_bundle,
-    ("study_ranking", "design_ranking"): _check_ranking_design,
-    ("study_ranking", "bundle_node"): _check_ranking_bundle,
-    ("failed_contract", "repair"): _check_failed_repair,
-    ("measurement_result", "decision"): _check_measurement_decision,
-    ("measurement_result", "inverse_query"): _check_measurement_inverse,
-    ("composed_model", "decision"): _check_composition_decision,
-    ("composed_model", "inverse_query"): _check_composition_inverse,
-    ("evidence_ledger", "bundle_node"): _check_ledger_bundle,
-    ("evidence_ledger", "decision"): _check_ledger_decision,
-    ("evidence_ledger", "inverse_query"): _check_ledger_inverse,
-    ("scientific_bridge_claim", "decision"): _check_bridge_decision,
-    ("scientific_bridge_claim", "inverse_query"): _check_bridge_inverse,
-    ("scientific_bridge_claim", "bundle_node"): _check_bridge_bundle,
-    ("counterfactual_transport_result", "decision"): _check_transport_decision,
-    ("counterfactual_transport_result", "inverse_query"): _check_transport_inverse,
-    ("counterfactual_transport_result", "bundle_node"): _check_transport_bundle,
-    ("cohort_decision_source", "decision"): _check_cohort_decision,
-    ("cohort_decision_source", "inverse_query"): _check_cohort_inverse,
-    ("cohort_decision_source", "bundle_node"): _check_cohort_bundle,
-    ("decision_reliability_report", "decision"): _check_reliability_decision,
-    ("decision_reliability_report", "inverse_query"): _check_reliability_inverse,
-    ("observation_query_claim", "decision"): _check_observation_decision,
-    ("observation_query_claim", "inverse_query"): _check_observation_inverse,
-    ("observation_query_claim", "bundle_node"): _check_observation_bundle,
-    ("adaptive_inference_result", "decision"): _check_adaptive_decision,
-    ("adaptive_inference_result", "inverse_query"): _check_adaptive_inverse,
-    ("sequential_policy_evaluation", "decision"): _check_sequential_decision,
-    ("sequential_policy_evaluation", "inverse_query"): _check_sequential_inverse,
-    ("propagated_claim", "decision"): _check_propagated_decision,
-    ("propagated_claim", "inverse_query"): _check_propagated_inverse,
-    ("cross_world_execution_result", "decision"): _check_crossed_decision,
-    ("cross_world_execution_result", "inverse_query"): _check_crossed_inverse,
-    ("transported_response", "decision"): _check_carried_decision,
-    ("transported_response", "inverse_query"): _check_carried_inverse,
-    ("transported_response", "sensitivity_decision"): _check_carried_sensitivity,
-}
-#: Further checks of a REFUSED cell, beyond feeding every entry point of the consumer.
-REFUSED_EXTRAS: dict[tuple[str, str], Check] = {
-    (producer, "bundle_node"): (
-        lambda o, producer=producer: _check_no_bundle_node_kind(producer, o)
-    )
-    for producer in (
-        "measurement_result",
-        "composed_model",
-        "decision_reliability_report",
-        "adaptive_monitoring_contract",
-        "adaptive_inference_result",
-        "choice_inference_result",
-        "predictive_assessment",
-        "sequential_policy_evaluation",
-        "interface_contract_artifact",
-        "composition_verification_result",
-        "propagated_claim",
-        "dependence_envelope",
-        "cross_world_execution_result",
-        "callback_result",
-        "external_mechanism_system",
-    )
-}
-REFUSED_EXTRAS[("dependence_envelope", "decision")] = _check_envelope_is_not_a_source
-REFUSED_EXTRAS[("discretized_composition", "decision")] = _check_discretized_is_a_point
-REFUSED_EXTRAS[("whole_path_account", "decision")] = _check_account_is_a_spread
-
-
-def _run_cell(producer: str, consumer: str, o: Objs) -> None:
-    status = _status(producer, consumer)
-    if status == "REFUSED":
-        _check_refused(producer, consumer, o)
-        if (producer, consumer) in REFUSED_EXTRAS:
-            REFUSED_EXTRAS[(producer, consumer)](o)
-        return
-    if (producer, consumer) in CHECKS:
-        CHECKS[(producer, consumer)](o)
-        return
-    assert consumer == "recalc_plan" and status == "ADAPTER", (producer, consumer)
-    _check_recalc_for(producer, o)
-
-
-# ----------------------------------------------------------------------- the table is complete
-
-
-def test_producer_consumer_matrix_declares_every_cell_once_and_counts_them() -> None:
-    assert set(STATUS) == set(PRODUCERS)
-    assert all(len(row) == len(CONSUMERS) for row in STATUS.values())
-    cells = [status for row in STATUS.values() for status in row]
-    assert len(cells) == len(PRODUCERS) * len(CONSUMERS) == 280
-    assert cells.count("DIRECT") == 21
-    assert cells.count("ADAPTER") == 66
-    assert cells.count("REFUSED") == 193
-    assert set(cells) == {"DIRECT", "ADAPTER", "REFUSED"}
-    # Every non-refused cell has a check; the only shared one is the recalc adapter.
-    for producer in PRODUCERS:
-        for consumer in CONSUMERS:
-            status = _status(producer, consumer)
-            if status != "REFUSED" and consumer != "recalc_plan":
-                assert (producer, consumer) in CHECKS, (producer, consumer)
-    for producer, consumer in CHECKS:
-        assert _status(producer, consumer) != "REFUSED", (producer, consumer)
-
-
-# ------------------------------------------------------------------------- one test per row
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_native_response_row(consumer: str, objs: Objs) -> None:
-    _run_cell("native_response", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_fitted_effect_model_row(consumer: str, objs: Objs) -> None:
-    _run_cell("fitted_effect_model", consumer, objs)
-    # Its own consumer is the only thing that evaluates it, with a model-based SE and no more.
-    estimate = objs.compact.evaluate({"x": 2.0})
+def test_compact_model_prediction_remains_unmeasured(o: Objs) -> None:
+    estimate = o.compact.evaluate({"x": 2.0})
     assert estimate.point == pytest.approx(3.0, abs=1e-12)
     assert "not_measured" in estimate.calibration
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_retargeted_batch_row(consumer: str, objs: Objs) -> None:
-    _run_cell("retargeted_batch", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_external_claim_row(consumer: str, objs: Objs) -> None:
-    _run_cell("external_claim", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_joint_draws_row(consumer: str, objs: Objs) -> None:
-    _run_cell("joint_draws", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_bayesian_prior_row(consumer: str, objs: Objs) -> None:
-    _run_cell("bayesian_prior", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_identified_scenarios_row(consumer: str, objs: Objs) -> None:
-    _run_cell("identified_scenarios", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_sensitivity_artifact_row(consumer: str, objs: Objs) -> None:
-    _run_cell("sensitivity_artifact", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_decision_row(consumer: str, objs: Objs) -> None:
-    _run_cell("decision", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_study_ranking_row(consumer: str, objs: Objs) -> None:
-    _run_cell("study_ranking", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_failed_contract_row(consumer: str, objs: Objs) -> None:
-    _run_cell("failed_contract", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_measurement_result_row(consumer: str, objs: Objs) -> None:
-    _run_cell("measurement_result", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_composed_model_row(consumer: str, objs: Objs) -> None:
-    _run_cell("composed_model", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_evidence_ledger_row(consumer: str, objs: Objs) -> None:
-    _run_cell("evidence_ledger", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_counterfactual_transport_result_row(
-    consumer: str, objs: Objs
-) -> None:
-    _run_cell("counterfactual_transport_result", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_cohort_decision_source_row(consumer: str, objs: Objs) -> None:
-    _run_cell("cohort_decision_source", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_decision_reliability_report_row(
-    consumer: str, objs: Objs
-) -> None:
-    _run_cell("decision_reliability_report", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_observation_query_claim_row(consumer: str, objs: Objs) -> None:
-    _run_cell("observation_query_claim", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_adaptive_monitoring_contract_row(
-    consumer: str, objs: Objs
-) -> None:
-    _run_cell("adaptive_monitoring_contract", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_adaptive_inference_result_row(consumer: str, objs: Objs) -> None:
-    _run_cell("adaptive_inference_result", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_choice_inference_result_row(consumer: str, objs: Objs) -> None:
-    _run_cell("choice_inference_result", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_predictive_assessment_row(consumer: str, objs: Objs) -> None:
-    _run_cell("predictive_assessment", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_interface_contract_artifact_row(
-    consumer: str, objs: Objs
-) -> None:
-    _run_cell("interface_contract_artifact", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_composition_verification_result_row(
-    consumer: str, objs: Objs
-) -> None:
-    _run_cell("composition_verification_result", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_scientific_bridge_claim_row(consumer: str, objs: Objs) -> None:
-    _run_cell("scientific_bridge_claim", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_propagated_claim_row(consumer: str, objs: Objs) -> None:
-    _run_cell("propagated_claim", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_dependence_envelope_row(consumer: str, objs: Objs) -> None:
-    _run_cell("dependence_envelope", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_selective_discovery_result_row(consumer: str, objs: Objs) -> None:
-    _run_cell("selective_discovery_result", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_cross_world_execution_result_row(
-    consumer: str, objs: Objs
-) -> None:
-    _run_cell("cross_world_execution_result", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_callback_result_row(consumer: str, objs: Objs) -> None:
-    _run_cell("callback_result", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_external_mechanism_system_row(consumer: str, objs: Objs) -> None:
-    _run_cell("external_mechanism_system", consumer, objs)
 
 
 def test_producer_consumer_matrix_a_classification_is_not_a_decision_source() -> None:
@@ -3983,33 +3393,10 @@ def test_producer_consumer_matrix_a_good_score_is_not_a_decision_source() -> Non
 # ------------------------------------------------------------------------ cross-cutting rules
 
 
-def test_producer_consumer_matrix_every_boundary_rejects_neighbours_with_typed_errors(
-    objs: Objs,
-) -> None:
-    """Every refused producer reaches a checked boundary, including exporter protocols."""
-    for producer in PRODUCERS:
-        for consumer in FEEDERS:
-            if _status(producer, consumer) != "REFUSED":
-                continue
-            for payload in _payloads(producer, consumer, objs):
-                for label, feed, expected in FEEDERS[consumer]:
-                    assert expected is not None, (producer, label)
-                    if producer == "dependence_envelope" and feed in (
-                        _feed_evaluate,
-                        _feed_inverse,
-                    ):
-                        expected = CausalUnsupportedError
-                    with pytest.raises(
-                        (expected if isinstance(expected, tuple) else (expected,))
-                        + (CausalValueError,)
-                    ):
-                        feed(payload)
-
-
 def test_producer_consumer_matrix_invalid_export_signatures_are_typed_but_callback_errors_propagate(
-    objs: Objs,
+    o: Objs,
 ) -> None:
-    direct = cb.Bundle.builder().add_artifact(objs.compact)
+    direct = cb.Bundle.builder().add_artifact(o.compact)
     assert direct.last_node_id.startswith("compact_fitted_effect_model:")
 
     class UnselectedExporter:
@@ -4029,10 +3416,10 @@ def test_producer_consumer_matrix_invalid_export_signatures_are_typed_but_callba
 
 
 def test_producer_consumer_matrix_a_mean_never_answers_a_probability_a_quantile_or_a_law(
-    objs: Objs,
+    o: Objs,
 ) -> None:
-    contract = _mean_contract(objs.claim)
-    mean_input = comp.DecisionInput.from_claim("claim", objs.claim)
+    contract = _mean_contract(o.claim)
+    mean_input = comp.DecisionInput.from_claim("claim", o.claim)
     law_input = _stated_law_input("law")
     # The mean is a distribution functional's special case only for the expectation.
     assert require_success(
@@ -4060,32 +3447,10 @@ def test_producer_consumer_matrix_a_mean_never_answers_a_probability_a_quantile_
         contract,
         actions=(
             decision.Action(
-                "treat", inputs=(objs.claim.quantities[2],), utility=decision.x(0) * decision.x(0)
+                "treat", inputs=(o.claim.quantities[2],), utility=decision.x(0) * decision.x(0)
             ),
             contract.actions[0],
         ),
     )
     with pytest.raises(cb.UnsupportedLawRefusal):
-        cb.mean_decision(squared, objs.claim)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_sequential_policy_evaluation_row(
-    consumer: str, objs: Objs
-) -> None:
-    _run_cell("sequential_policy_evaluation", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_transported_response_row(consumer: str, objs: Objs) -> None:
-    _run_cell("transported_response", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_discretized_composition_row(consumer: str, objs: Objs) -> None:
-    _run_cell("discretized_composition", consumer, objs)
-
-
-@pytest.mark.parametrize("consumer", CONSUMERS)
-def test_producer_consumer_matrix_whole_path_account_row(consumer: str, objs: Objs) -> None:
-    _run_cell("whole_path_account", consumer, objs)
+        cb.mean_decision(squared, o.claim)
