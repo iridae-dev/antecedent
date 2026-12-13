@@ -36,11 +36,26 @@ cargo run --locked -p antecedent-stats --example composition_acceptance -- \
   --write contract/composition_acceptance.json
 ```
 
-The `composition_acceptance_matrix` Rust test checks the committed bytes. The compiled
-nowcast tests use its pair and triple predictions while running the production
-plan, checking coherent draws and replaying the graph artifact. The rolling
-reconciliation regression checks the actual ledger inputs when an early
-calibration error shares training observations.
+The `composition_acceptance_matrix` Rust test checks the committed bytes. The
+`law_plan_compiled_acceptance_matrix` test runs compiled nowcast, reconciliation,
+fitted Gaussian transport, point conditioning, hard intervention, and linear roll forward for the
+observed model-backed Gaussian predictive fixture. It checks predictions for
+the exercised pairs and triples, checks numerical results, and replays each
+graph from one artifact. The transport regression refuses a selected mechanism
+without a target refit. The rolling reconciliation regression checks the ledger
+when an early calibration error shares training observations.
+
+To require an execution case for every declaration fixture in the matrix, run:
+
+```sh
+ANTECEDENT_REQUIRE_FULL_COMPOSITION_EXECUTION=1 cargo test --locked \
+  -p antecedent --features development --test suite_engineering_08 \
+  law_plan_compiled_acceptance_matrix -- --nocapture
+```
+
+This check currently fails on missing coverage. The matrix also needs concrete
+population, assumption, and evidence fixtures to cover ADR 0049's execution
+criterion.
 
 ## Program binding
 

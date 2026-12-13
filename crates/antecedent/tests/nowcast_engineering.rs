@@ -39,7 +39,8 @@
 
 use antecedent::Study;
 use antecedent::analysis::law_plan::{
-    LawPlan, LawPlanNode, LawPlanOperation, NodeRecalcStatus, consume_law_plan_artifact,
+    LawPlan, LawPlanNode, LawPlanOperation, NodeRecalcStatus, RollForwardDeclaration,
+    consume_law_plan_artifact,
 };
 use antecedent::analysis::nowcast::{
     ErrorCovarianceDeclaration, LatentSeries, NowcastArtifactWire, NowcastDeclaration,
@@ -551,29 +552,115 @@ fn law_plan() -> LawPlan {
     }
 }
 
-#[test]
-fn the_compiled_nowcast_and_reconciliation_paths_match_the_matrix_readings() {
-    let matrix: serde_json::Value =
-        serde_json::from_str(include_str!("../../../contract/composition_acceptance.json"))
+struct CompiledAcceptance {
+    matrix: serde_json::Value,
+    checked: std::collections::BTreeMap<Vec<String>, std::collections::BTreeSet<usize>>,
+}
+
+impl CompiledAcceptance {
+    fn new() -> Self {
+        let matrix: serde_json::Value =
+            serde_json::from_str(include_str!("../../../contract/composition_acceptance.json"))
+                .unwrap();
+        Self { matrix, checked: Default::default() }
+    }
+
+    fn observed_predictive_model_fixture(&self) -> usize {
+        self.matrix["fixtures"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .position(|fixture| {
+                fixture["form"] == "gaussian"
+                    && fixture["model_backed"] == true
+                    && fixture["reading"] == "observational"
+                    && fixture["subject"] == "outcome"
+                    && fixture["basis"] == "predictive"
+            })
+            .unwrap()
+    }
+
+    fn check(
+        &mut self,
+        operations: &[&str],
+        fixture: usize,
+        nodes: &[antecedent::analysis::law_plan::LawPlanNodeResult],
+    ) {
+        let section = if operations.len() == 2 { "pairs" } else { "triples" };
+        let row = self.matrix[section]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["operations"] == serde_json::json!(operations))
             .unwrap();
-    let fixture = matrix["fixtures"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .position(|fixture| {
-            fixture["form"] == "gaussian"
-                && fixture["model_backed"] == true
-                && fixture["reading"] == "observational"
-                && fixture["subject"] == "outcome"
-                && fixture["basis"] == "predictive"
-        })
-        .unwrap();
+        let steps = row["outcomes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|outcome| {
+                outcome["fixtures"].as_array().unwrap().contains(&serde_json::json!(fixture))
+            })
+            .unwrap()["steps"]
+            .as_array()
+            .unwrap();
+        assert_eq!(steps.len(), nodes.len());
+        for (step, node) in steps.iter().zip(nodes) {
+            let prediction = &self.matrix["admissions"][step.as_u64().unwrap() as usize];
+            assert_eq!(prediction["status"], "admitted");
+            assert_eq!(prediction["carries_law"], true);
+            assert_eq!(prediction["reading"], node.law().declaration().reading().kind().name());
+            assert_eq!(node.law().declaration().basis().name(), "predictive");
+        }
+        let recorded =
+            self.checked.entry(operations.iter().map(|name| (*name).into()).collect()).or_default();
+        assert!(recorded.insert(fixture));
+    }
+
+    fn check_coverage(&self) {
+        let mut counts = [(0usize, 0usize); 2];
+        for (section, (total, executed)) in ["pairs", "triples"].into_iter().zip(&mut counts) {
+            for row in self.matrix[section].as_array().unwrap() {
+                let fixtures = row["outcomes"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .flat_map(|outcome| outcome["fixtures"].as_array().unwrap());
+                let operations =
+                    serde_json::from_value::<Vec<String>>(row["operations"].clone()).unwrap();
+                let checked = self.checked.get(&operations);
+                for fixture in fixtures {
+                    *total += 1;
+                    if checked
+                        .is_some_and(|ids| ids.contains(&(fixture.as_u64().unwrap() as usize)))
+                    {
+                        *executed += 1;
+                    }
+                }
+            }
+        }
+        let [(pairs, checked_pairs), (triples, checked_triples)] = counts;
+        let coverage = format!(
+            "Compiled declaration fixtures: {checked_pairs}/{pairs} pair cases, {checked_triples}/{triples} triple cases"
+        );
+        println!("{coverage}");
+        if std::env::var_os("ANTECEDENT_REQUIRE_FULL_COMPOSITION_EXECUTION").is_some() {
+            assert!(checked_pairs == pairs && checked_triples == triples, "{coverage}");
+        }
+    }
+}
+
+#[test]
+fn law_plan_compiled_acceptance_matrix() {
+    let mut acceptance = CompiledAcceptance::new();
+    check_nowcast_matrix_cases(&mut acceptance);
+    check_transport_matrix_cases(&mut acceptance);
+    acceptance.check_coverage();
+}
+
+fn check_nowcast_matrix_cases(acceptance: &mut CompiledAcceptance) {
     let mut plan = law_plan();
     let context = ctx();
-    for (section, operations) in [
-        ("pairs", &["nowcast", "reconcile"][..]),
-        ("triples", &["nowcast", "reconcile", "reconcile"][..]),
-    ] {
+    for operations in [&["nowcast", "reconcile"][..], &["nowcast", "reconcile", "reconcile"][..]] {
         if operations.len() == 3 {
             let LawPlanOperation::Reconcile { declaration, .. } = &plan.nodes[1].operation else {
                 unreachable!("the fixture's second node is reconciliation");
@@ -587,30 +674,13 @@ fn the_compiled_nowcast_and_reconciliation_paths_match_the_matrix_readings() {
             });
             plan.output = "coherent_again".into();
         }
-        let row = matrix[section]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|row| row["operations"] == serde_json::json!(operations))
-            .unwrap();
-        let outcomes = row["outcomes"].as_array().unwrap();
-        let outcome = outcomes
-            .iter()
-            .find(|outcome| {
-                outcome["fixtures"].as_array().unwrap().contains(&serde_json::json!(fixture))
-            })
-            .unwrap();
-        let steps = outcome["steps"].as_array().unwrap();
         let compiled = plan.compile(&context).unwrap();
         let result = compiled.execute(&context).unwrap();
-        assert_eq!(steps.len(), result.nodes().len());
-        for (step, node) in steps.iter().zip(result.nodes()) {
-            let expected = &matrix["admissions"][step.as_u64().unwrap() as usize];
-            assert_eq!(expected["status"], "admitted");
-            assert_eq!(expected["carries_law"], true);
-            assert_eq!(expected["reading"], node.law().declaration().reading().kind().name());
-            assert_eq!(node.law().declaration().basis().name(), "predictive");
-        }
+        acceptance.check(
+            operations,
+            acceptance.observed_predictive_model_fixture(),
+            result.nodes(),
+        );
         let output = result.output();
         let vectors = output.law().law().as_draws().unwrap();
         assert_eq!(vectors.dimension(), 3);
@@ -624,6 +694,257 @@ fn the_compiled_nowcast_and_reconciliation_paths_match_the_matrix_readings() {
             consume_law_plan_artifact(&bytes, Some(compiled.identity()), &context).unwrap();
         assert_eq!(replay.export().unwrap(), bytes);
     }
+}
+
+fn fitted_transport_plan() -> LawPlan {
+    use antecedent_io_core::MechanismCompositionPremisesWire;
+    use antecedent_model::compose::{
+        ComposedModelSpec, Domain, MechanismContext, MechanismDescriptor, MechanismForm,
+        MechanismOrigin, MechanismProvenance, ParentBinding, PosteriorDependence,
+        SelectionDiagramDeclaration, SelectionNodeDeclaration,
+    };
+
+    let context = |population: &str| MechanismContext {
+        population: population.into(),
+        regime: "observed".into(),
+    };
+    let mechanism = |name: &str, population: &str, intercept, parent: Option<(&str, f64)>| {
+        MechanismDescriptor {
+            variable: name.into(),
+            form: MechanismForm::LinearGaussian {
+                intercept,
+                sigma: 1.0,
+                coefficients: parent
+                    .map(|(name, coefficient)| (name.into(), coefficient))
+                    .into_iter()
+                    .collect(),
+            },
+            parents: parent
+                .map(|(parent, _)| ParentBinding {
+                    variable: parent.into(),
+                    units: "u".into(),
+                    transform: "identity".into(),
+                    domain: Domain::Real,
+                })
+                .into_iter()
+                .collect(),
+            conditioning_set: parent.map(|(parent, _)| parent.into()).into_iter().collect(),
+            output_units: "u".into(),
+            output_transform: "identity".into(),
+            output_support: Domain::Real,
+            context: context(population),
+            provenance: MechanismProvenance {
+                origin: MechanismOrigin::Fitted,
+                artifact_id: format!("{population}:fit:{name}"),
+                evidence_id: format!("{population}:data:{name}"),
+            },
+            latents: Vec::new(),
+            uncertainty: None,
+        }
+    };
+    let source = ComposedModelSpec {
+        target: context("source"),
+        mechanisms: vec![
+            mechanism("x", "source", 1.0, None),
+            mechanism("y", "source", 2.0, Some(("x", 3.0))),
+        ],
+        edges: vec![("x".into(), "y".into())],
+        invariances: Vec::new(),
+        selection_diagrams: Vec::new(),
+        dependence: PosteriorDependence::Unknown,
+        admit_declared_mechanisms: false,
+    };
+    let target = ComposedModelSpec {
+        target: context("target"),
+        mechanisms: vec![mechanism("x", "target", 4.0, None)],
+        edges: Vec::new(),
+        invariances: Vec::new(),
+        selection_diagrams: vec![SelectionDiagramDeclaration {
+            source_population: "source".into(),
+            target_population: "target".into(),
+            selection_nodes: vec![SelectionNodeDeclaration {
+                name: "selection".into(),
+                points_into: vec!["x".into()],
+            }],
+        }],
+        dependence: PosteriorDependence::Unknown,
+        admit_declared_mechanisms: false,
+    };
+    LawPlan {
+        nodes: vec![
+            LawPlanNode {
+                id: "source".into(),
+                operation: LawPlanOperation::FittedGaussian {
+                    declaration: Box::new(MechanismCompositionPremisesWire::from_spec(&source)),
+                },
+            },
+            LawPlanNode {
+                id: "target".into(),
+                operation: LawPlanOperation::Transport {
+                    input: "source".into(),
+                    declaration: Box::new(MechanismCompositionPremisesWire::from_spec(&target)),
+                },
+            },
+        ],
+        output: "target".into(),
+    }
+}
+
+#[test]
+fn law_plan_transports_fitted_mechanisms_and_replays_the_target_law() {
+    let context = ctx();
+    let mut plan = fitted_transport_plan();
+    let run = plan.compile(&context).unwrap().execute(&context).unwrap();
+    let source = run.nodes()[0].law();
+    let target = run.output().law();
+    assert_eq!(source.law().mean().unwrap(), vec![1.0, 5.0]);
+    assert_eq!(target.law().mean().unwrap(), vec![4.0, 14.0]);
+    let record = target.declaration().transport().unwrap();
+    assert_eq!(
+        &record.source_population,
+        &source.declaration().coordinates().column(0).unwrap().quantity().population
+    );
+    assert_eq!(
+        &record.target_population,
+        &target.declaration().coordinates().column(0).unwrap().quantity().population
+    );
+    assert_ne!(record.source_population, record.target_population);
+    assert!(
+        target
+            .declaration()
+            .obligations()
+            .iter()
+            .any(|obligation| obligation.kind() == "selection_diagram"
+                && obligation.digest() == &record.diagram)
+    );
+    assert_eq!(target.declaration().evidence().identities().len(), 3);
+    let bytes = run.export().unwrap();
+    let replay = consume_law_plan_artifact(&bytes, Some(run.identity()), &context).unwrap();
+    assert_eq!(replay.export().unwrap(), bytes);
+
+    let LawPlanOperation::Transport { declaration, .. } = &mut plan.nodes[1].operation else {
+        unreachable!();
+    };
+    declaration.mechanisms.clear();
+    let refused = plan.compile(&context).unwrap().execute(&context).err().unwrap();
+    assert!(refused.details().contains(&antecedent_core::reason_details::mechanism_composition::POPULATION_SELECTION_ARROW_INTO_MECHANISM));
+}
+
+fn check_transport_matrix_cases(acceptance: &mut CompiledAcceptance) {
+    let context = ctx();
+    let condition = |input: &str, observed: &str| LawPlanOperation::Condition {
+        input: input.into(),
+        evidence: vec![(observed.into(), 5.0)],
+    };
+    let intervene = |input: &str| LawPlanOperation::Intervene {
+        input: input.into(),
+        values: vec![("x".into(), 5.0)],
+    };
+    let roll = |input: &str| LawPlanOperation::RollForward {
+        input: input.into(),
+        declaration: RollForwardDeclaration {
+            state_columns: vec!["x".into(), "y".into()],
+            steps: 2,
+            transition: vec![1.0, 0.0, 0.0, 1.0],
+            innovation_covariance: vec![1.0, 0.0, 0.0, 1.0],
+            schedule: None,
+        },
+    };
+    let reconcile = |input: &str| LawPlanOperation::Reconcile {
+        input: input.into(),
+        declaration: ReconciliationDeclaration {
+            bottom: vec!["x".into()],
+            aggregates: vec![StructureRow::sum_of("y", &["x"])],
+            covariance: ErrorCovarianceDeclaration::Identity,
+            draws: 32,
+            seed: 1,
+        },
+    };
+    for (operations, nodes, expected_mean) in [
+        (vec!["transport", "condition"], vec![condition("target", "x")], vec![17.0]),
+        (vec!["transport", "reconcile"], vec![reconcile("target")], vec![]),
+        (
+            vec!["transport", "roll_forward", "reconcile"],
+            vec![roll("target"), reconcile("roll_forward")],
+            vec![],
+        ),
+        (vec!["transport", "intervene"], vec![intervene("target")], vec![5.0, 17.0]),
+        (vec!["transport", "roll_forward"], vec![roll("target")], vec![4.0, 14.0]),
+        (
+            vec!["transport", "intervene", "roll_forward"],
+            vec![intervene("target"), roll("intervene")],
+            vec![5.0, 17.0],
+        ),
+        (
+            vec!["transport", "intervene", "condition"],
+            vec![intervene("target"), condition("intervene", "y")],
+            vec![5.0],
+        ),
+    ] {
+        let mut plan = fitted_transport_plan();
+        for (name, operation) in operations[1..].iter().zip(nodes) {
+            plan.nodes.push(LawPlanNode { id: (*name).into(), operation });
+            plan.output = (*name).into();
+        }
+        let run = plan.compile(&context).unwrap().execute(&context).unwrap();
+        acceptance.check(
+            &operations,
+            acceptance.observed_predictive_model_fixture(),
+            &run.nodes()[1..],
+        );
+        assert!(run.nodes()[1..].iter().all(|node| node.law().declaration().transport().is_some()));
+        let output = run.output().law();
+        if let Some(draws) = output.law().as_draws() {
+            assert_eq!(draws.values().len(), 64);
+            for row in draws.values().chunks_exact(2) {
+                near(row[0], row[1]);
+            }
+        } else {
+            assert_eq!(output.law().mean().unwrap(), expected_mean);
+        }
+        if plan.output == "roll_forward" {
+            let forecast = output.law().covariance().unwrap();
+            let initial = run.nodes()[run.nodes().len() - 2].law().law().covariance().unwrap();
+            for (index, (prediction, prior)) in forecast.into_iter().zip(initial).enumerate() {
+                near(prediction, prior + if index % 3 == 0 { 2.0 } else { 0.0 });
+            }
+        }
+        let bytes = run.export().unwrap();
+        let replay = consume_law_plan_artifact(&bytes, Some(run.identity()), &context).unwrap();
+        assert_eq!(replay.export().unwrap(), bytes);
+    }
+}
+
+#[test]
+fn law_plan_rolls_transported_state_over_an_additive_schedule() {
+    let context = ctx();
+    let mut plan = fitted_transport_plan();
+    plan.nodes.push(LawPlanNode {
+        id: "forecast".into(),
+        operation: LawPlanOperation::RollForward {
+            input: "target".into(),
+            declaration: RollForwardDeclaration {
+                state_columns: vec!["x".into(), "y".into()],
+                steps: 2,
+                transition: vec![0.5, 0.0, 0.0, 1.0],
+                innovation_covariance: vec![1.0, 0.0, 0.0, 1.0],
+                schedule: Some(vec![vec![2.0, 0.0], vec![3.0, -2.0]]),
+            },
+        },
+    });
+    plan.output = "forecast".into();
+    let run = plan.compile(&context).unwrap().execute(&context).unwrap();
+    let before = run.nodes()[1].law().declaration().coordinates().column(0).unwrap();
+    let output = run.output().law();
+    assert_eq!(output.declaration().reading().kind().name(), "interventional");
+    let after = output.declaration().coordinates().column(0).unwrap();
+    assert_ne!(before.quantity().horizon, after.quantity().horizon);
+    assert_eq!(before.quantity().population, after.quantity().population);
+    assert!(after.regime().schedule().is_some());
+    assert_eq!(output.law().mean().unwrap(), vec![5.0, 12.0]);
+    let bytes = run.export().unwrap();
+    let replay = consume_law_plan_artifact(&bytes, Some(run.identity()), &context).unwrap();
+    assert_eq!(replay.export().unwrap(), bytes);
 }
 
 #[test]

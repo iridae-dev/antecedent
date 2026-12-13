@@ -175,7 +175,7 @@ pub struct TransportedMechanismComposition {
     lineage_binding: Option<antecedent_core::SemanticDigest>,
 }
 
-fn model_error(error: CompositionError) -> MechanismCompositionRefusal {
+pub(super) fn model_error(error: CompositionError) -> MechanismCompositionRefusal {
     let one = |code: &'static str, detail: &str, subject: String, remedy: &'static str| {
         MechanismCompositionRefusal {
             refusals: vec![

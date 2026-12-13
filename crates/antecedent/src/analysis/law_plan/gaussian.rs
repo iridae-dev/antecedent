@@ -1,0 +1,398 @@
+//! Native fitted Gaussian laws and their selection-diagram transport.
+//!
+//! SPDX-License-Identifier: MIT OR Apache-2.0
+
+use std::sync::Arc;
+
+use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest, digest_from_hex};
+use antecedent_io_core::MechanismCompositionPremisesWire;
+use antecedent_model::compose::{
+    ComposedLinearGaussian, ComposedModelSpec, JointGaussian, MechanismOrigin,
+    SelectionDiagramDeclaration,
+};
+use antecedent_model::mechanism_transport::{
+    DETAIL_DIAGRAM_SOURCE_MISMATCH, MechanismTransportRequest, transport_linear_gaussian,
+};
+use antecedent_stats::result_law::{
+    Basis, ColumnCoordinate, Coordinates, DeclaredLaw, GaussianLaw, LawDeclaration, LawEvidence,
+    LawParts, NormalityBasis, ObligationRef, OperationOrigin, ProviderSource, QuantityCoordinates,
+    Reading, Regime, ResultLaw, Subject, TableOperation, TransportRecord,
+};
+
+use super::{NowcastRefusal, admit_operation, details, invalid, refusal};
+use crate::analysis::supplied_identity::{Declaration, Wire};
+use crate::analysis::transported_mechanism::model_error;
+
+pub(super) struct GaussianModel {
+    model: Arc<ComposedLinearGaussian>,
+    interventions: Vec<(String, f64)>,
+}
+
+impl GaussianModel {
+    fn new(model: ComposedLinearGaussian) -> Self {
+        Self { model: Arc::new(model), interventions: Vec::new() }
+    }
+
+    fn joint(&self) -> Result<JointGaussian, NowcastRefusal> {
+        let interventions: Vec<_> =
+            self.interventions.iter().map(|(name, value)| (name.as_str(), *value)).collect();
+        self.model.law(&interventions).map_err(model_refusal)
+    }
+
+    fn reading(&self) -> Reading {
+        if self.interventions.is_empty() { Reading::Observational } else { Reading::Interventional }
+    }
+
+    fn regime(&self) -> Regime {
+        let label = coordinate("regime", &self.model.spec().target.regime);
+        if self.interventions.is_empty() {
+            Regime::observed().labelled(label)
+        } else {
+            Regime::with_schedule(values_digest("intervention", &self.interventions))
+                .labelled(label)
+        }
+    }
+}
+
+fn values_digest(kind: &str, values: &[(String, f64)]) -> SemanticDigest {
+    SemanticDigest::from_bytes(
+        Declaration::new("antecedent.law_plan.gaussian.values.v1")
+            .field("kind", kind)
+            .field("values", &Wire(&values))
+            .finish(),
+    )
+}
+
+fn derived_from(base: &DeclaredLaw, operation: SemanticDigest) -> SemanticDigest {
+    let mut lineage = CanonicalWriter::new("antecedent.law_plan.gaussian.derived.v1");
+    lineage.bytes(base.identity().as_bytes()).bytes(operation.as_bytes());
+    SemanticDigest::from_bytes(lineage.finish())
+}
+
+pub(super) fn assignments(
+    input_names: &[String],
+    values: &[(String, f64)],
+) -> Result<Vec<(String, f64)>, NowcastRefusal> {
+    let mut values = values.to_vec();
+    values.sort_by(|a, b| a.0.cmp(&b.0));
+    if values.is_empty()
+        || values.windows(2).any(|pair| pair[0].0 == pair[1].0)
+        || values.iter().any(|(name, value)| !input_names.contains(name) || !value.is_finite())
+    {
+        return Err(invalid("supply finite values for distinct variables in the input law"));
+    }
+    Ok(values)
+}
+
+pub(super) fn intervene(
+    base: &DeclaredLaw,
+    model: &GaussianModel,
+    values: &[(String, f64)],
+    ctx: &ExecutionContext,
+) -> Result<(DeclaredLaw, GaussianModel), NowcastRefusal> {
+    reserve_work(model.model.variables().len(), ctx)?;
+    let mut interventions = model.interventions.clone();
+    for (name, value) in values {
+        match interventions.binary_search_by(|(variable, _)| variable.cmp(name)) {
+            Ok(index) => interventions[index].1 = *value,
+            Err(index) => interventions.insert(index, (name.clone(), *value)),
+        }
+    }
+    let model = GaussianModel { model: Arc::clone(&model.model), interventions };
+    let identity = derived_from(base, values_digest("intervention", values));
+    let declaration = inherit(declaration(&model, identity)?, base);
+    let joint = model.joint()?;
+    let law =
+        law(joint.mean(), joint.covariance_matrix(), declaration, OperationOrigin::ModelBacked)?;
+    Ok((law, model))
+}
+
+pub(super) fn condition(
+    base: &DeclaredLaw,
+    model: &GaussianModel,
+    evidence: &[(String, f64)],
+    ctx: &ExecutionContext,
+) -> Result<DeclaredLaw, NowcastRefusal> {
+    reserve_work(model.model.variables().len(), ctx)?;
+    for (name, _) in evidence {
+        if model.interventions.iter().any(|(intervened, _)| intervened == name) {
+            return Err(refusal(
+                antecedent_core::reason_code!("quantity_semantics_mismatch"),
+                antecedent_core::reason_details::mechanism_composition::REQUEST_UNSUPPORTED,
+                "cannot use an intervention assignment as observed evidence",
+            ));
+        }
+    }
+    let values: Vec<_> = evidence.iter().map(|(name, value)| (name.as_str(), *value)).collect();
+    let conditional = model.joint()?.condition(&values).map_err(|error| {
+        refusal(
+            antecedent_core::reason_code!("quantity_semantics_mismatch"),
+            antecedent_core::reason_details::mechanism_composition::REQUEST_UNSUPPORTED,
+            error.to_string(),
+        )
+    })?;
+    let event = values_digest("condition", evidence);
+    let columns = base.declaration().coordinates().columns();
+    let coordinates = Coordinates::per_column(
+        columns
+            .iter()
+            .filter(|column| !evidence.iter().any(|(name, _)| column.variable() == Some(name)))
+            .map(|column| column.clone().with_conditioning(event))
+            .collect(),
+    )
+    .map_err(|error| invalid(error.to_string()))?;
+    let declaration = base
+        .declaration()
+        .clone()
+        .with_declaration(derived_from(base, event))
+        .with_coordinates(coordinates)
+        .map_err(|error| invalid(error.to_string()))?;
+    law(conditional.mean(), conditional.covariance_matrix(), declaration, OperationOrigin::Form)
+}
+
+fn inherit(mut declaration: LawDeclaration, base: &DeclaredLaw) -> LawDeclaration {
+    if let Some(record) = base.declaration().transport() {
+        declaration = declaration.with_transport(*record);
+    }
+    for obligation in base.declaration().obligations() {
+        declaration = declaration.with_obligation(obligation.clone());
+    }
+    for evidence in base.declaration().evidence().identities() {
+        declaration = declaration.with_evidence(*evidence);
+    }
+    declaration
+}
+
+pub(super) fn spec(
+    declaration: &MechanismCompositionPremisesWire,
+) -> Result<ComposedModelSpec, NowcastRefusal> {
+    declaration.to_spec().map_err(|error| invalid(error.to_string()))
+}
+
+pub(super) fn source(
+    spec: &ComposedModelSpec,
+    ctx: &ExecutionContext,
+) -> Result<(DeclaredLaw, GaussianModel), NowcastRefusal> {
+    if spec.admit_declared_mechanisms
+        || spec.mechanisms.iter().any(|m| m.provenance.origin != MechanismOrigin::Fitted)
+    {
+        return Err(refusal(
+            antecedent_core::reason_code!("route_not_supported"),
+            antecedent_core::reason_details::mechanism_transport::ORIGIN_NOT_FITTED,
+            "supply fitted mechanisms for the source law",
+        ));
+    }
+    reserve_work(spec.mechanisms.len(), ctx)?;
+    let model = GaussianModel::new(ComposedLinearGaussian::compile(spec).map_err(model_refusal)?);
+    let identity = SemanticDigest::from_bytes(
+        Declaration::new("antecedent.law_plan.fitted_gaussian.v1")
+            .field("model", &Wire(&MechanismCompositionPremisesWire::from_spec(model.model.spec())))
+            .finish(),
+    );
+    let declaration = declaration(&model, identity)?;
+    let joint = model.joint()?;
+    let law =
+        law(joint.mean(), joint.covariance_matrix(), declaration, OperationOrigin::ModelBacked)?;
+    Ok((law, model))
+}
+
+pub(super) fn check_target(
+    target: &ComposedModelSpec,
+    input_names: &[String],
+) -> Result<(), NowcastRefusal> {
+    if !target.edges.is_empty() || target.admit_declared_mechanisms {
+        return Err(invalid("transport takes its graph from the input and uses fitted mechanisms"));
+    }
+    if target.selection_diagrams.len() != 1 {
+        return Err(invalid("declare exactly one transport selection diagram"));
+    }
+    for mechanism in &target.mechanisms {
+        if mechanism.provenance.origin != MechanismOrigin::Fitted
+            || !input_names.contains(&mechanism.variable)
+        {
+            return Err(invalid("each target refit must be fitted and name an input variable"));
+        }
+    }
+    Ok(())
+}
+
+pub(super) fn transport(
+    model: &GaussianModel,
+    base: &DeclaredLaw,
+    target: &ComposedModelSpec,
+    ctx: &ExecutionContext,
+) -> Result<(DeclaredLaw, GaussianModel), NowcastRefusal> {
+    admit_operation(TableOperation::Transport, base)?;
+    let [diagram] = target.selection_diagrams.as_slice() else {
+        return Err(invalid("declare exactly one transport selection diagram"));
+    };
+    if diagram.source_population != model.model.spec().target.population {
+        return Err(refusal(
+            antecedent_core::reason_code!("quantity_semantics_mismatch"),
+            DETAIL_DIAGRAM_SOURCE_MISMATCH,
+            "selection diagram source must name the input law's population",
+        ));
+    }
+    reserve_work(model.model.variables().len(), ctx)?;
+    for refit in &target.mechanisms {
+        let source = model
+            .model
+            .spec()
+            .mechanisms
+            .iter()
+            .find(|model| model.variable == refit.variable)
+            .ok_or_else(|| invalid("target refit does not name a source variable"))?;
+        if source.output_units != refit.output_units
+            || source.output_transform != refit.output_transform
+        {
+            return Err(refusal(
+                antecedent_core::reason_code!("quantity_semantics_mismatch"),
+                antecedent_core::reason_details::mechanism_composition::REQUEST_UNSUPPORTED,
+                format!("target refit changes the units or scale of {}", refit.variable),
+            ));
+        }
+    }
+    let request = MechanismTransportRequest {
+        target: target.target.clone(),
+        diagram: diagram.clone(),
+        source_mechanisms: model.model.spec().mechanisms.clone(),
+        target_mechanisms: target.mechanisms.clone(),
+        edges: model.model.spec().edges.clone(),
+        invariances: target.invariances.clone(),
+        dependence: target.dependence.clone(),
+    };
+    let transported = transport_linear_gaussian(&request).map_err(model_refusal)?;
+    let model = GaussianModel {
+        model: Arc::new(transported.model().clone()),
+        interventions: model.interventions.clone(),
+    };
+    let version = SemanticDigest::from_bytes(transported.identity());
+    let mut lineage = CanonicalWriter::new("antecedent.law_plan.transported_gaussian.v1");
+    lineage.bytes(base.identity().as_bytes()).bytes(version.as_bytes());
+    let diagram_digest = diagram_digest(diagram);
+    let declaration =
+        inherit(declaration(&model, SemanticDigest::from_bytes(lineage.finish()))?, base)
+            .with_transport(TransportRecord {
+                source_population: coordinate("population", &diagram.source_population),
+                target_population: coordinate("population", &diagram.target_population),
+                diagram: diagram_digest,
+            })
+            .with_obligation(ObligationRef::new(diagram_digest, "selection_diagram"));
+    let joint = model.joint()?;
+    let law =
+        law(joint.mean(), joint.covariance_matrix(), declaration, OperationOrigin::ModelBacked)?;
+    Ok((law, model))
+}
+
+fn diagram_digest(diagram: &SelectionDiagramDeclaration) -> SemanticDigest {
+    let mut writer = CanonicalWriter::new("antecedent.law_plan.selection_diagram.v1");
+    writer.text(&diagram.source_population).text(&diagram.target_population);
+    let mut nodes = diagram.selection_nodes.clone();
+    for node in &mut nodes {
+        node.points_into.sort();
+    }
+    nodes.sort_by(|a, b| (&a.name, &a.points_into).cmp(&(&b.name, &b.points_into)));
+    writer.word(nodes.len() as u64);
+    for node in &nodes {
+        writer.text(&node.name).word(node.points_into.len() as u64);
+        for variable in &node.points_into {
+            writer.text(variable);
+        }
+    }
+    SemanticDigest::from_bytes(writer.finish())
+}
+
+fn coordinate(kind: &str, value: &str) -> SemanticDigest {
+    let mut writer = CanonicalWriter::new("antecedent.law_plan.gaussian.coordinate.v1");
+    writer.text(kind).text(value);
+    SemanticDigest::from_bytes(writer.finish())
+}
+
+fn declaration(
+    model: &GaussianModel,
+    identity: SemanticDigest,
+) -> Result<LawDeclaration, NowcastRefusal> {
+    let spec = model.model.spec();
+    let population = coordinate("population", &spec.target.population);
+    let regime = model.regime();
+    let coordinates = Coordinates::per_column(
+        spec.mechanisms
+            .iter()
+            .map(|mechanism| {
+                ColumnCoordinate::new(QuantityCoordinates {
+                    population,
+                    regime,
+                    horizon: coordinate("horizon", "static"),
+                    functional: coordinate("functional", "identity"),
+                    units: coordinate("units", &mechanism.output_units),
+                })
+                .with_variable(&mechanism.variable)
+                .with_transform(coordinate("transform", &mechanism.output_transform))
+            })
+            .collect(),
+    )
+    .map_err(|error| invalid(error.to_string()))?;
+    let evidence = LawEvidence::declared(
+        spec.mechanisms
+            .iter()
+            .filter(|m| m.provenance.origin == MechanismOrigin::Fitted)
+            .map(|m| {
+                let id = &m.provenance.evidence_id;
+                digest_from_hex(id)
+                    .map_or_else(|| coordinate("evidence", id), SemanticDigest::from_bytes)
+            })
+            .collect(),
+    );
+    let mut declaration = LawDeclaration::new(LawParts {
+        declaration: identity,
+        coordinates,
+        provider: coordinate("provider", "native_fitted_gaussian"),
+        source: ProviderSource::Native { mechanism_version: identity },
+        reading: model.reading(),
+        subject: Subject::Outcome,
+        basis: Basis::Predictive,
+        evidence,
+    })
+    .map_err(|error| invalid(error.to_string()))?;
+    for invariance in &spec.invariances {
+        declaration = declaration.with_obligation(ObligationRef::new(
+            coordinate("invariance", &invariance.assumption_id),
+            "mechanism_invariance",
+        ));
+    }
+    Ok(declaration)
+}
+
+fn law(
+    mean: &[f64],
+    covariance: &[f64],
+    declaration: LawDeclaration,
+    origin: OperationOrigin,
+) -> Result<DeclaredLaw, NowcastRefusal> {
+    let law = GaussianLaw::new(mean.to_vec(), covariance, NormalityBasis::DeclaredModelLaw)
+        .map_err(|error| invalid(error.to_string()))?;
+    DeclaredLaw::new(ResultLaw::Gaussian(law), declaration, origin)
+        .map_err(|error| invalid(error.to_string()))
+}
+
+fn reserve_work(width: usize, ctx: &ExecutionContext) -> Result<(), NowcastRefusal> {
+    if ctx.cancellation.is_cancelled() {
+        return Err(refusal(
+            antecedent_core::reason_code!("cancelled_no_claim"),
+            details::CANCELLED,
+            "Gaussian law evaluation cancelled",
+        ));
+    }
+    if (width as u64).saturating_pow(3) > ctx.composition_work_limit() {
+        return Err(refusal(
+            antecedent_core::reason_code!("execution_resource_limit"),
+            details::RESOURCE_LIMIT,
+            "Gaussian law exceeds the composition work limit",
+        ));
+    }
+    Ok(())
+}
+
+fn model_refusal(error: antecedent_model::compose::CompositionError) -> NowcastRefusal {
+    NowcastRefusal { refusals: model_error(error).refusals }
+}

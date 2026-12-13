@@ -8763,6 +8763,12 @@ disposition = "computed"
 witness = "publication.finish("
 
 [[rust_result]]
+path = "antecedent::analysis::transported_mechanism::TransportedMechanismComposition::export"
+source = "crates/antecedent/src/analysis/transported_mechanism.rs"
+disposition = "computed"
+witness = "publication.finish(Ok(MechanismCompositionExport"
+
+[[rust_result]]
 path = "antecedent::analysis::law_plan::LawPlan::compile"
 source = "crates/antecedent/src/analysis/law_plan.rs"
 disposition = "prepared"

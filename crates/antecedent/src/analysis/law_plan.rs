@@ -2,7 +2,13 @@
 //!
 //! SPDX-License-Identifier: MIT OR Apache-2.0
 
+mod gaussian;
+mod roll_forward;
+
+pub use self::roll_forward::RollForwardDeclaration;
+
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use antecedent_contract::ExternalRefusal;
 use antecedent_core::execution::AdmissionLease;
@@ -13,12 +19,15 @@ use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io::RetainedArtifactIdentity;
 use antecedent_io::nowcast_artifact::{CompiledNowcast, CompiledReconciliation};
 use antecedent_io::propagation_chain_record::GraphSlots;
+use antecedent_io_core::MechanismCompositionPremisesWire;
 use antecedent_io_core::artifact_admission::{admit_artifact_bytes, artifact_byte_ceiling};
+use antecedent_model::compose::ComposedModelSpec;
 use antecedent_stats::result_law::{
     Coordinates, DeclaredLaw, Operation, OperationOrigin, TableOperation, admit,
 };
 use serde::{Deserialize, Serialize};
 
+use self::gaussian::GaussianModel;
 use super::nowcast::{NowcastDeclaration, NowcastRefusal, ReconciliationDeclaration, details};
 use super::supplied_identity::{Declaration, Wire};
 use super::supplied_terminal::{compiled_terminal, family_unit, lower_family_graph, nested_family};
@@ -26,6 +35,7 @@ use crate::planner::lowered::ProgramCell;
 
 const VERSION: u32 = 5;
 const FEATURE: &str = "propagation_chain_declared_law_v5";
+const GAUSSIAN_FEATURE: &str = "declared_law_plan_fitted_gaussian_v1";
 const TAG: &str = "antecedent.declared_law_plan.v1";
 const EVALUATOR: &str = "law_plan::execute";
 
@@ -33,10 +43,44 @@ const EVALUATOR: &str = "law_plan::execute";
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
 pub enum LawPlanOperation {
+    /// Evaluate a native fitted linear-Gaussian composition in its observed regime.
+    FittedGaussian {
+        /// The retained fitted mechanisms and their composition.
+        declaration: Box<MechanismCompositionPremisesWire>,
+    },
+    /// Carry fitted mechanisms under the selection diagram and evaluate the target law.
+    Transport {
+        /// ID of a fitted model law.
+        input: String,
+        /// One selection diagram, the target context and any target-fitted replacements.
+        /// The input graph supplies the edges.
+        declaration: Box<MechanismCompositionPremisesWire>,
+    },
     /// Form the joint predictive law of the declared nowcast targets.
     Nowcast {
         /// The model, observation design, data, and targets.
         declaration: Box<NowcastDeclaration>,
+    },
+    /// Compute the conditional law of the unobserved variables given point observations.
+    Condition {
+        /// ID of the input model law.
+        input: String,
+        /// Observed values by variable name.
+        evidence: Vec<(String, f64)>,
+    },
+    /// Evaluate a model under a hard intervention.
+    Intervene {
+        /// ID of the input model law.
+        input: String,
+        /// Set or replace the intervention assignments by variable name.
+        values: Vec<(String, f64)>,
+    },
+    /// Propagate a Gaussian state law through a declared linear transition and schedule.
+    RollForward {
+        /// ID of the initial law node.
+        input: String,
+        /// Transition and horizon.
+        declaration: RollForwardDeclaration,
     },
     /// Apply minimum-trace reconciliation under the declared aggregation structure.
     Reconcile {
@@ -50,8 +94,12 @@ pub enum LawPlanOperation {
 impl LawPlanOperation {
     fn inputs(&self) -> &[String] {
         match self {
-            Self::Nowcast { .. } => &[],
-            Self::Reconcile { input, .. } => std::slice::from_ref(input),
+            Self::Nowcast { .. } | Self::FittedGaussian { .. } => &[],
+            Self::Reconcile { input, .. }
+            | Self::Transport { input, .. }
+            | Self::RollForward { input, .. }
+            | Self::Condition { input, .. }
+            | Self::Intervene { input, .. } => std::slice::from_ref(input),
         }
     }
 
@@ -85,21 +133,36 @@ pub struct LawPlan {
 }
 
 enum Step {
+    FittedGaussian { spec: Box<ComposedModelSpec>, names: Vec<String> },
+    Transport { parent: usize, target: Box<ComposedModelSpec>, names: Vec<String> },
+    Condition { parent: usize, evidence: Vec<(String, f64)>, names: Vec<String> },
+    Intervene { parent: usize, values: Vec<(String, f64)>, names: Vec<String> },
     Nowcast(Box<CompiledNowcast>),
+    RollForward { parent: usize, declaration: RollForwardDeclaration },
     Reconcile { parent: usize, operation: CompiledReconciliation },
 }
+
+type NodeValue = (DeclaredLaw, Option<Arc<GaussianModel>>);
 
 impl Step {
     fn cell(&self) -> ProgramCell {
         match self {
-            Self::Nowcast(_) => ProgramCell::Nowcast,
+            Self::Nowcast(_) | Self::RollForward { .. } => ProgramCell::Nowcast,
+            Self::FittedGaussian { .. } => ProgramCell::FittedMechanismQuery,
+            Self::Transport { .. } => ProgramCell::FittedMechanismTransport,
+            Self::Condition { .. } => ProgramCell::AggregateObservation,
+            Self::Intervene { .. } => ProgramCell::FittedMechanismQuery,
             Self::Reconcile { .. } => ProgramCell::LawReconciliation,
         }
     }
 
     fn effect(&self) -> PhysicalEffect {
         match self {
-            Self::Nowcast(_) => PhysicalEffect::Scan,
+            Self::Nowcast(_) | Self::RollForward { .. } => PhysicalEffect::Scan,
+            Self::FittedGaussian { .. } => PhysicalEffect::ReuseFrozenFit,
+            Self::Transport { .. } => PhysicalEffect::Transport,
+            Self::Condition { .. } => PhysicalEffect::Condition,
+            Self::Intervene { .. } => PhysicalEffect::Intervene,
             Self::Reconcile { .. } => PhysicalEffect::Condition,
         }
     }
@@ -107,6 +170,11 @@ impl Step {
     fn names(&self) -> &[String] {
         match self {
             Self::Nowcast(nowcast) => nowcast.target_names(),
+            Self::RollForward { declaration, .. } => &declaration.state_columns,
+            Self::FittedGaussian { names, .. }
+            | Self::Transport { names, .. }
+            | Self::Condition { names, .. }
+            | Self::Intervene { names, .. } => names,
             Self::Reconcile { operation, .. } => operation.row_names(),
         }
     }
@@ -115,23 +183,50 @@ impl Step {
         &self,
         results: &[LawPlanNodeResult],
         ctx: &ExecutionContext,
-    ) -> Result<DeclaredLaw, NowcastRefusal> {
+    ) -> Result<NodeValue, NowcastRefusal> {
         let (law, declaration) = match self {
+            Self::FittedGaussian { spec, .. } => {
+                let (law, model) = gaussian::source(spec, ctx)?;
+                return Ok((law, Some(Arc::new(model))));
+            }
+            Self::Transport { parent, target, .. } => {
+                let parent = &results[*parent];
+                let model = parent.model.as_deref().ok_or_else(|| {
+                    refusal(
+                        antecedent_core::reason_code!("route_not_supported"),
+                        antecedent_core::reason_details::mechanism_transport::ORIGIN_NOT_FITTED,
+                        "transport requires the input law's fitted mechanisms",
+                    )
+                })?;
+                let (law, model) = gaussian::transport(model, parent.law(), target, ctx)?;
+                return Ok((law, Some(Arc::new(model))));
+            }
+            Self::Condition { parent, evidence, .. } => {
+                let parent = &results[*parent];
+                admit_operation(TableOperation::Condition, parent.law())?;
+                let model =
+                    parent.model.as_deref().ok_or_else(|| invalid("missing conditional model"))?;
+                return Ok((gaussian::condition(parent.law(), model, evidence, ctx)?, None));
+            }
+            Self::Intervene { parent, values, .. } => {
+                let parent = &results[*parent];
+                admit_operation(TableOperation::Intervene, parent.law())?;
+                let model =
+                    parent.model.as_deref().ok_or_else(|| invalid("missing intervention model"))?;
+                let (law, model) = gaussian::intervene(parent.law(), model, values, ctx)?;
+                return Ok((law, Some(Arc::new(model))));
+            }
             Self::Nowcast(nowcast) => {
                 let result = nowcast.execute(ctx)?;
                 (result.law(), result.declaration().clone())
             }
+            Self::RollForward { parent, declaration } => {
+                return Ok((declaration.execute(results[*parent].law(), ctx)?, None));
+            }
             Self::Reconcile { parent, operation } => {
                 let parent = &results[*parent];
                 let base = parent.law();
-                admit(TableOperation::Reconcile, base).map_err(|unmet| {
-                    let reasons = unmet.iter().map(ToString::to_string).collect::<Vec<_>>();
-                    refusal(
-                        antecedent_core::reason_code!("uncertainty_representation_insufficient"),
-                        details::OPERATION_UNDECLARED,
-                        reasons.join(", "),
-                    )
-                })?;
+                admit_operation(TableOperation::Reconcile, base)?;
                 if base.law().as_draws().is_none() {
                     base.requires(Operation::Sample).map_err(|error| {
                         refusal(
@@ -171,8 +266,20 @@ impl Step {
             }
         };
         DeclaredLaw::new(law, declaration, OperationOrigin::Form)
+            .map(|law| (law, None))
             .map_err(|error| invalid(error.to_string()))
     }
+}
+
+fn admit_operation(operation: TableOperation, law: &DeclaredLaw) -> Result<(), NowcastRefusal> {
+    admit(operation, law).map_err(|unmet| {
+        let reasons = unmet.iter().map(ToString::to_string).collect::<Vec<_>>();
+        refusal(
+            antecedent_core::reason_code!("uncertainty_representation_insufficient"),
+            details::OPERATION_UNDECLARED,
+            reasons.join(", "),
+        )
+    })
 }
 
 fn refusal(code: &'static str, detail: &'static str, message: impl Into<String>) -> NowcastRefusal {
@@ -203,6 +310,23 @@ compiled_terminal! {
 }
 
 impl LawPlan {
+    fn required_features(&self) -> Vec<String> {
+        let mut features = vec![FEATURE.to_owned()];
+        if self.nodes.iter().any(|node| {
+            matches!(
+                node.operation,
+                LawPlanOperation::FittedGaussian { .. }
+                    | LawPlanOperation::Transport { .. }
+                    | LawPlanOperation::RollForward { .. }
+                    | LawPlanOperation::Condition { .. }
+                    | LawPlanOperation::Intervene { .. }
+            )
+        }) {
+            features.push(GAUSSIAN_FEATURE.to_owned());
+        }
+        features
+    }
+
     /// Resolve the graph, validate its node declarations and lower it as one program.
     ///
     /// # Errors
@@ -232,7 +356,24 @@ impl LawPlan {
                     "law plan compilation cancelled",
                 ));
             }
+            let earlier = |input: &str| {
+                slots.get(input).filter(|parent| *parent < index).ok_or_else(|| {
+                    invalid(format!("node {} needs an earlier input {input}", node.id))
+                })
+            };
             let (step, draws) = match &node.operation {
+                LawPlanOperation::FittedGaussian { declaration } => {
+                    let spec = gaussian::spec(declaration)?.canonical();
+                    let names = spec.mechanisms.iter().map(|m| m.variable.clone()).collect();
+                    (Step::FittedGaussian { spec: Box::new(spec), names }, None)
+                }
+                LawPlanOperation::Transport { input, declaration } => {
+                    let parent = earlier(input)?;
+                    let target = gaussian::spec(declaration)?.canonical();
+                    let names = steps[parent].names().to_vec();
+                    gaussian::check_target(&target, &names)?;
+                    (Step::Transport { parent, target: Box::new(target), names }, None)
+                }
                 LawPlanOperation::Nowcast { declaration } => {
                     if declaration.reconciliation.is_some() {
                         return Err(invalid("declare reconciliation as its own graph node"));
@@ -240,11 +381,33 @@ impl LawPlan {
                     let compiled = antecedent_io::nowcast_artifact::compile(declaration, ctx)?;
                     (Step::Nowcast(Box::new(compiled)), None)
                 }
+                LawPlanOperation::Condition { input, evidence } => {
+                    let parent = earlier(input)?;
+                    let evidence = gaussian::assignments(steps[parent].names(), evidence)?;
+                    let names: Vec<_> = steps[parent]
+                        .names()
+                        .iter()
+                        .filter(|name| !evidence.iter().any(|(observed, _)| observed == *name))
+                        .cloned()
+                        .collect();
+                    if names.is_empty() {
+                        return Err(invalid("condition leaves no unobserved variables"));
+                    }
+                    (Step::Condition { parent, evidence, names }, None)
+                }
+                LawPlanOperation::Intervene { input, values } => {
+                    let parent = earlier(input)?;
+                    let names = steps[parent].names().to_vec();
+                    let values = gaussian::assignments(&names, values)?;
+                    (Step::Intervene { parent, values, names }, None)
+                }
+                LawPlanOperation::RollForward { input, declaration } => {
+                    let parent = earlier(input)?;
+                    declaration.check(steps[parent].names())?;
+                    (Step::RollForward { parent, declaration: declaration.clone() }, None)
+                }
                 LawPlanOperation::Reconcile { input, declaration } => {
-                    let parent =
-                        slots.get(input).filter(|parent| *parent < index).ok_or_else(|| {
-                            invalid(format!("node {} needs an earlier input {input}", node.id))
-                        })?;
+                    let parent = earlier(input)?;
                     let compiled =
                         CompiledReconciliation::for_law(declaration, steps[parent].names())?;
                     (
@@ -286,6 +449,7 @@ pub struct LawPlanNodeResult {
     id: String,
     names: Vec<String>,
     law: DeclaredLaw,
+    model: Option<Arc<GaussianModel>>,
     unit: &'static str,
     inputs: StageIdentity,
 }
@@ -398,9 +562,13 @@ impl CompiledLawPlan {
                     refusal(
                         antecedent_core::reason_code!("not_supported"),
                         match step {
-                            Step::Nowcast(_) => {
+                            Step::Nowcast(_) | Step::RollForward { .. } => {
                                 antecedent_core::reason_details::nowcast::UNIT_NOT_SUPPORTED
                             }
+                            Step::FittedGaussian { .. }
+                            | Step::Transport { .. }
+                            | Step::Condition { .. }
+                            | Step::Intervene { .. } => error.detail,
                             Step::Reconcile { .. } => {
                                 antecedent_core::reason_details::reconciliation::UNIT_NOT_SUPPORTED
                             }
@@ -416,11 +584,12 @@ impl CompiledLawPlan {
                 nodes.push(retained.clone());
                 continue;
             }
-            let law = step.execute(&nodes, &scoped)?;
+            let (law, model) = step.execute(&nodes, &scoped)?;
             nodes.push(LawPlanNodeResult {
                 id: node.id.clone(),
                 names: step.names().to_vec(),
                 law,
+                model,
                 unit: family_unit(step.cell()).as_str(),
                 inputs: self.node_inputs[index],
             });
@@ -458,7 +627,7 @@ struct NodeSeal {
 #[serde(deny_unknown_fields)]
 struct PlanWire {
     version: u32,
-    required_features: [String; 1],
+    required_features: Vec<String>,
     plan: LawPlan,
     identity: String,
     results: Vec<NodeSeal>,
@@ -508,7 +677,7 @@ impl LawPlanResult {
     pub fn export(&self) -> Result<Vec<u8>, NowcastRefusal> {
         antecedent_io::to_cbor(&PlanWire {
             version: VERSION,
-            required_features: [FEATURE.to_owned()],
+            required_features: self.plan.required_features(),
             plan: self.plan.clone(),
             identity: self.identity.to_hex(),
             results: self.seals(),
@@ -536,7 +705,7 @@ pub fn consume_law_plan_artifact(
     }
     let _lease = admit_artifact_bytes(ctx, bytes.len()).map_err(NowcastRefusal::from)?;
     let wire: PlanWire = antecedent_io::from_cbor(bytes).map_err(NowcastRefusal::from)?;
-    if wire.version != VERSION || wire.required_features != [FEATURE] {
+    if wire.version != VERSION || wire.required_features != wire.plan.required_features() {
         return Err(artifact_refusal("unsupported law plan artifact version or feature"));
     }
     let prepared = wire.plan.compile(ctx)?;

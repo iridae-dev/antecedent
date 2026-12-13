@@ -1,0 +1,228 @@
+//! Roll a retained Gaussian initial law forward through a declared state equation.
+//!
+//! SPDX-License-Identifier: MIT OR Apache-2.0
+
+use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest};
+use antecedent_model::aggregate::{AggregateOperator, RowKind, RowSpec};
+use antecedent_model::error::ModelError;
+use antecedent_model::statespace::{
+    FilterOptions, LatentLoading, ObservationDesign, Observations, PredictiveScope,
+    StateSpaceModel, predictive_law,
+};
+use antecedent_stats::result_law::{
+    ColumnCoordinate, Coordinates, DeclaredLaw, LawDeclaration, LawParts, OperationOrigin, Reading,
+    Regime, TableOperation,
+};
+use serde::{Deserialize, Serialize};
+
+use super::{NowcastRefusal, admit_operation, details, invalid, refusal};
+use crate::analysis::supplied_identity::{Declaration, Wire};
+
+/// A linear-Gaussian transition out of a named initial state law.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RollForwardDeclaration {
+    /// State coordinates in the same order as the initial law's columns.
+    pub state_columns: Vec<String>,
+    /// Number of transitions to the requested forecast.
+    pub steps: usize,
+    /// Row-major state transition matrix.
+    pub transition: Vec<f64>,
+    /// Row-major covariance of independent Gaussian innovations, shared across transitions.
+    pub innovation_covariance: Vec<f64>,
+    /// Optional additive intervention at each transition, in the order of the state columns.
+    pub schedule: Option<Vec<Vec<f64>>>,
+}
+
+impl RollForwardDeclaration {
+    pub(super) fn check(&self, names: &[String]) -> Result<(), NowcastRefusal> {
+        let n = names.len();
+        if self.state_columns != names || n == 0 || self.steps == 0 {
+            return Err(invalid(
+                "declare the input coordinates in order and at least one transition",
+            ));
+        }
+        let square = n.checked_mul(n).ok_or_else(|| invalid("state dimension overflow"))?;
+        if self.transition.len() != square || self.innovation_covariance.len() != square {
+            return Err(invalid(
+                "transition and innovation covariance must be square on the state columns",
+            ));
+        }
+        if self.schedule.as_ref().is_some_and(|schedule| {
+            schedule.len() != self.steps || schedule.iter().any(|row| row.len() != n)
+        }) {
+            return Err(invalid("supply one intervention vector per transition"));
+        }
+        Ok(())
+    }
+
+    pub(super) fn execute(
+        &self,
+        base: &DeclaredLaw,
+        ctx: &ExecutionContext,
+    ) -> Result<DeclaredLaw, NowcastRefusal> {
+        admit_operation(TableOperation::RollForward, base)?;
+        let antecedent_stats::result_law::ResultLaw::Gaussian(gaussian) = base.law() else {
+            return Err(refusal(
+                antecedent_core::reason_code!("uncertainty_representation_insufficient"),
+                details::OPERATION_UNDECLARED,
+                "linear-Gaussian rollout needs a Gaussian initial state law",
+            ));
+        };
+        let initial = base.declaration();
+        let columns = initial.coordinates();
+        let first = columns.column(0).ok_or_else(|| invalid("missing state coordinate"))?;
+        let quantity = first.quantity();
+        let n = self.state_columns.len();
+        for index in 0..n {
+            let column =
+                columns.column(index).ok_or_else(|| invalid("missing state coordinate"))?;
+            let other = column.quantity();
+            if (other.population, other.regime, other.horizon)
+                != (quantity.population, quantity.regime, quantity.horizon)
+            {
+                return Err(refusal(
+                    antecedent_core::reason_code!("quantity_semantics_mismatch"),
+                    details::PARAMETER_INVALID,
+                    "the initial state needs one population, regime and clock",
+                ));
+            }
+        }
+        let horizon =
+            self.steps.checked_add(1).ok_or_else(|| invalid("forecast clock overflow"))?;
+        let width = n.checked_mul(horizon).ok_or_else(|| invalid("forecast dimension overflow"))?;
+        let work = (horizon as u64).saturating_mul((n as u64).saturating_pow(3));
+        if work > ctx.composition_work_limit() {
+            return Err(refusal(
+                antecedent_core::reason_code!("execution_resource_limit"),
+                details::RESOURCE_LIMIT,
+                "forecast exceeds the composition work limit",
+            ));
+        }
+        let mut identity = vec![0.0; self.transition.len()];
+        for col in 0..n {
+            identity[col * n + col] = 1.0;
+        }
+        let mut model = StateSpaceModel::new(
+            n,
+            n,
+            self.transition.clone(),
+            identity,
+            self.innovation_covariance.clone(),
+            gaussian.mean().to_vec(),
+            gaussian.covariance().to_vec(),
+        )
+        .map_err(model_error)?;
+        let mut regime = quantity.regime;
+        if let Some(schedule) = &self.schedule {
+            model = model.with_state_input(schedule.clone()).map_err(model_error)?;
+            let digest = Declaration::new("antecedent.law_plan.roll_forward.schedule.v1")
+                .field("prior_regime", &regime.identity())
+                .field("offsets", &Wire(schedule))
+                .finish();
+            let next = Regime::with_schedule(SemanticDigest::from_bytes(digest));
+            regime = regime.label().map_or(next, |label| next.labelled(*label));
+        }
+        let design =
+            ObservationDesign::from_rows(&model, horizon, Vec::new()).map_err(model_error)?;
+        let obs = Observations::all_missing(&design);
+        let loading =
+            LatentLoading::selection(n, &(0..n).collect::<Vec<_>>()).map_err(model_error)?;
+        let output = AggregateOperator::from_rows(
+            width,
+            self.state_columns
+                .iter()
+                .enumerate()
+                .map(|(index, name)| {
+                    RowSpec::new(name, RowKind::Stock, vec![(index * horizon + self.steps, 1.0)])
+                })
+                .collect(),
+        )
+        .map_err(model_error)?;
+        let result = predictive_law(
+            &model,
+            &design,
+            &obs,
+            &loading,
+            &output,
+            &PredictiveScope {
+                population: quantity.population,
+                regime,
+                units: quantity.units,
+                mechanism_version: model.identity(),
+                evidence: initial.evidence().identities().to_vec(),
+            },
+            &FilterOptions::default(),
+            ctx,
+        )
+        .map_err(model_error)?;
+        let mut clock = CanonicalWriter::new("antecedent.law_plan.roll_forward.horizon.v1");
+        clock.bytes(quantity.horizon.as_bytes()).word(self.steps as u64);
+        let new_horizon = SemanticDigest::from_bytes(clock.finish());
+        let output_columns = (0..n)
+            .map(|index| {
+                let column = columns.column(index).expect("input coordinates were checked");
+                let mut quantity = *column.quantity();
+                quantity.horizon = new_horizon;
+                quantity.regime = regime;
+                let mut projected =
+                    ColumnCoordinate::new(quantity).with_variable(&self.state_columns[index]);
+                if let Some(role) = column.role() {
+                    projected = projected.with_role(role);
+                }
+                if let Some(transform) = column.transform() {
+                    projected = projected.with_transform(*transform);
+                }
+                for event in column.conditioning() {
+                    projected = projected.with_conditioning(*event);
+                }
+                projected
+            })
+            .collect();
+        let coordinates =
+            Coordinates::per_column(output_columns).map_err(|error| invalid(error.to_string()))?;
+        let identity = Declaration::new("antecedent.law_plan.roll_forward.v1")
+            .field("base", &base.identity())
+            .field("dynamics", &Wire(self))
+            .finish();
+        let mut declaration = LawDeclaration::new(LawParts {
+            declaration: SemanticDigest::from_bytes(identity),
+            coordinates,
+            provider: *result.declaration().provider(),
+            source: *result.declaration().source(),
+            reading: if regime.is_observed() {
+                Reading::Observational
+            } else {
+                Reading::Interventional
+            },
+            subject: initial.subject(),
+            basis: initial.basis(),
+            evidence: initial.evidence().clone(),
+        })
+        .map_err(|error| invalid(error.to_string()))?;
+        for obligation in initial.obligations() {
+            declaration = declaration.with_obligation(obligation.clone());
+        }
+        if let Some(transport) = initial.transport() {
+            declaration = declaration.with_transport(*transport);
+        }
+        DeclaredLaw::new(result.law(), declaration, OperationOrigin::Form)
+            .map_err(|error| invalid(error.to_string()))
+    }
+}
+
+fn model_error(error: ModelError) -> NowcastRefusal {
+    match error {
+        ModelError::Cancelled => refusal(
+            antecedent_core::reason_code!("cancelled_no_claim"),
+            details::CANCELLED,
+            error.to_string(),
+        ),
+        ModelError::ResourceLimit { .. } | ModelError::WorkLimit { .. } => refusal(
+            antecedent_core::reason_code!("execution_resource_limit"),
+            details::RESOURCE_LIMIT,
+            error.to_string(),
+        ),
+        _ => invalid(error.to_string()),
+    }
+}

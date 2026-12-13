@@ -1014,6 +1014,7 @@ Status: `[ ]` · Depends on: P-4, C-38 · Blocks: P-16, X-11
 - Extends: `antecedent-model/src/mechanism_transport.rs`, `crates/antecedent/src/analysis/{transported_mechanism,discovered_transport*,compiled_*transport*,bridge_transport_*}.rs`.
 - Where: those files; the class route returns an envelope or an effect from integer-coded tables, not a law.
 - Done when: transport accepts and emits declared laws; the transported composed model's forward law is read as a declared law, not through `JointGaussian`; the specification is declared; Python parity.
+- Progress: fitted linear-Gaussian mechanisms now produce a native graph law. A transport node reads its parent's retained model and the target selection diagram, carries eligible mechanisms, evaluates the target law, and records the population change, evidence, and transport obligation. Provider mechanisms, graph-class set output, and Python parity are still open.
 - Notes: the later release's rule "unsupported transport must not become identification through composition" first applies here (appendix A, B).
 
 ### P-6 Roll forward
@@ -1023,6 +1024,7 @@ Status: `[ ]` · Depends on: C-38 · Blocks: P-16, P-17, P-19
 - Extends: `antecedent-model/src/statespace/forecast.rs`, `antecedent-model/src/temporal_rollout.rs`, `crates/antecedent/src/analysis/execute/structural_route.rs` (temporal rollout branch).
 - Where: those files; `TemporalPath` returns draws with no declaration today.
 - Done when: rollout returns a declared law with its regime and intervention schedule coordinates (D10); a forecast runs in a population with no fitted series; specification declared.
+- Progress: the law plan can use a retained Gaussian law as the initial state for an explicitly declared linear state equation, including a finite additive intervention schedule without fitted history. The legacy temporal mechanism rollout and state-indexed output are still open.
 - Notes: outputs are private forms today.
 
 ### P-7 Aggregate and event forecasts
@@ -1646,7 +1648,8 @@ Status: `[b]` · Depends on: C-38, O6 · Blocks: C-36, F-4
 - Where: new generator; output not hand edited.
 - Done when: every pair is admitted or refused with a scientific reason; an engineering refusal is a failure.
 - Progress: `contract/composition_acceptance.json` supplies F-4 with the typed declaration cases for all 196 ordered pairs and 1,694 triples with reachable prefixes. It is generated from the 14 specification groups and seven law forms and checked against production declaration admission. Numerical execution and premises that need populations, evidence, assumptions, or other operation inputs still need the compiled routes and replay coverage.
-- Progress: compiled nowcast → reconciliation and nowcast → reconciliation → reconciliation now check the matrix's predicted readings, numeric coherence, and one-artifact replay. Reconciliation checks the declared input operation before projection. The rolling-error regression exercises the deferred evidence premise and confirms the typed refusal. Full execution coverage still needs native graph routes including P-5 transport, P-6 roll forward, P-8 stacking, and P-15 attribution.
+- Progress: compiled tests compare nowcast → reconciliation, nowcast → reconciliation → reconciliation, transport → condition, transport → intervene, transport → roll forward, transport → reconcile, transport → intervene → condition, transport → intervene → roll forward, and transport → roll forward → reconcile with the matrix for the observed model-backed Gaussian predictive fixture. Tests check numerical results and one-artifact replay. Transport refuses a selection arrow whose mechanism was never refitted in the target, and rolling reconciliation refuses shared training and error observations.
+- Open: the compiled coverage check reports uncovered declaration fixtures and fails in full mode. The ADR also needs operation request fixtures that cross population, evidence and assumption supplies. Stacking and attribution still need native graph routes, and Gaussian roll forward covers only a supplied initial state and additive schedules. The matrix generator currently preserves the input form and backing after an admission, so it cannot predict form changes such as reconciliation returning draws or conditioning producing a law without an executable intervention model.
 - Notes: the matrix is engineering, not verification (engineering tests never count as verification).
 
 ### C-42 Closure of carriage
