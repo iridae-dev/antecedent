@@ -64,7 +64,7 @@ import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from . import _native, _retained
 from ._artifact_protocol import ExportedArtifact, artifact_consumer, container_bytes
@@ -81,6 +81,9 @@ from .predictive_assessment import (
     Target,
     _target_from_wire,
 )
+
+if TYPE_CHECKING:
+    from .evidence_ledger import EvidenceLedger
 
 __all__ = [
     "Adaptive",
@@ -424,6 +427,8 @@ def conformal_interval(
     assumptions: Sequence[str] = (),
     assessment: PredictiveAssessment | None = None,
     assessment_predictor: str | None = None,
+    ledger: EvidenceLedger | None = None,
+    rolling_source: str | None = None,
     execution: Execution | None = None,
 ) -> ConformalInterval:
     """Calibrate ``method`` on the calibration cases and build an interval for every test case.
@@ -438,7 +443,9 @@ def conformal_interval(
     ``conformal_common_predictor``); each is listed in :attr:`~ConformalInterval.obligations`. ``fit`` is what the law was fitted on (default: ``calibration.fit``);
     :meth:`~antecedent.predictive_assessment.FitDeclaration.from_ledger` resolves it from the
     evidence ledger. ``target`` is the quantity, horizon, population and units the interval is
-    about (default: the target of the observations). ``alpha`` is the miscoverage level in
+    about (default: the target of the observations). Supply ``ledger`` and ``rolling_source``
+    to check each calibration observation against its registered training origin. The
+    calibration keys must follow the source's test row order. ``alpha`` is the miscoverage level in
     ``(0, 1)``; the interval is at level ``1 - alpha``.
 
     An ``assessment`` (a :class:`~antecedent.predictive_assessment.PredictiveAssessment`) offered
@@ -495,11 +502,16 @@ def conformal_interval(
         else _name(assessment_predictor, "assessment_predictor"),
     }
     controls = resolve_execution(execution)
+    ledger_handle = getattr(ledger, "_handle", None)
+    if ledger is not None and ledger_handle is None:
+        raise CausalTypeError("ledger must be an evidence_ledger.EvidenceLedger")
     payload, artifact = _unwrap(
         controls._call(
             _native.conformal_interval_calibrate,
             json.dumps(spec, allow_nan=False, separators=(",", ":")),
             None if assessment is None else assessment._handle,
+            ledger=ledger_handle,
+            rolling_source=rolling_source,
             **native_controls(controls, cancel="cancel", memory="memory_limit_bytes"),
         )
     )

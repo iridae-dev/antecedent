@@ -20,6 +20,7 @@ use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use serde_json::{Map, Value as Json, json};
 
+use crate::evidence_ledger_api::{EvidenceLedgerHandle, source_id};
 use crate::measurement_model_api::{
     index, list, member, object, opt_text, parse, present, real, reals, text,
 };
@@ -168,11 +169,13 @@ fn report_json(prepared: &PreparedConformalInterval) -> Json {
 /// `assessment`, when given, is offered for the law as the evidence of the predictor named in
 /// the request's `assessment_predictor`.
 #[pyfunction]
-#[pyo3(signature = (spec_json, assessment=None, *, cancel=None, memory_limit_bytes=None))]
+#[pyo3(signature = (spec_json, assessment=None, *, ledger=None, rolling_source=None, cancel=None, memory_limit_bytes=None))]
 fn conformal_interval_calibrate(
     py: Python<'_>,
     spec_json: &str,
     assessment: Option<PyRef<'_, PredictiveAssessmentHandle>>,
+    ledger: Option<PyRef<'_, EvidenceLedgerHandle>>,
+    rolling_source: Option<&str>,
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<(String, Py<PyBytes>)>> {
@@ -230,7 +233,18 @@ fn conformal_interval_calibrate(
             }
         };
         let annotations = IntervalAnnotations { coverage_record: None, assessment: offer };
-        let prepared = match PreparedConformalInterval::calibrate(&spec, &annotations, &ctx) {
+        let calibrated = match (ledger.as_deref(), rolling_source) {
+            (None, None) => PreparedConformalInterval::calibrate(&spec, &annotations, &ctx),
+            (Some(ledger), Some(source)) => PreparedConformalInterval::calibrate_rolling(
+                spec,
+                ledger.ledger(),
+                source_id(source)?,
+                &annotations,
+                &ctx,
+            ),
+            _ => return Err(crate::value_err("supply the ledger and rolling source together")),
+        };
+        let prepared = match calibrated {
             Ok(prepared) => prepared,
             Err(refusal) => return Ok((None, Some(refusal_json(&refusal)))),
         };

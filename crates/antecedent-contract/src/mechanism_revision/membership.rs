@@ -3,12 +3,14 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::lineage::refuse;
 use super::obligations::UnresolvedRevisionIssue;
 use super::{MechanismRevisionRefusal, Refusals};
-use crate::evidence_ledger::{EvidenceLedger, Overlap, SourceId, SourceStatus};
+use crate::evidence_ledger::{
+    EvidenceLedger, Lineage, Overlap, RefusalKind, RollingErrorOrigin, SourceId, SourceStatus,
+};
 
 /// The part evidence played in a revision.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
@@ -223,11 +225,93 @@ fn validation_refusal(other: EvidenceRole, subject: String) -> MechanismRevision
     }
 }
 
+fn rolling_origins(ledger: &EvidenceLedger, source: SourceId) -> Option<&[RollingErrorOrigin]> {
+    match &ledger.source(source)?.declaration.lineage {
+        Lineage::RollingErrors { origins, .. } => Some(origins),
+        _ => None,
+    }
+}
+
+fn held_out_validations<'a>(
+    ledger: &'a EvidenceLedger,
+    memberships: &[EvidenceMembership],
+    historical: bool,
+) -> Result<BTreeMap<SourceId, &'a [RollingErrorOrigin]>, Refusals> {
+    let mut rolling = BTreeMap::new();
+    let mut refusals = Vec::new();
+    for id in memberships
+        .iter()
+        .filter(|m| m.role == EvidenceRole::Validation)
+        .flat_map(|m| m.sources.iter().copied())
+    {
+        if rolling_origins(ledger, id).is_none() {
+            continue;
+        }
+        match ledger.require_held_out_origins(id) {
+            Ok(origins) => {
+                rolling.insert(id, origins);
+            }
+            Err(error) => {
+                let subject = format!("validation:{id}: {}", error.message);
+                let refusal = match error.kind {
+                    RefusalKind::DoubleCounted if historical => refuse!(
+                        "evidence_double_counted", PROPOSAL_LINEAGE_OVERLAP, subject,
+                        "retain validation evidence disjoint from the fit at each origin"
+                    ),
+                    RefusalKind::DoubleCounted => validation_refusal(EvidenceRole::Fit, subject),
+                    _ => MechanismRevisionRefusal::new(
+                        error.code,
+                        antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAP_UNKNOWN,
+                        subject,
+                        "register active training and test sources with row-level observations at each origin",
+                    ),
+                };
+                refusals.push(refusal);
+            }
+        }
+    }
+    if refusals.is_empty() { Ok(rolling) } else { Err(refusals) }
+}
+
+fn validation_rows(
+    source: SourceId,
+    origins: Option<&[RollingErrorOrigin]>,
+) -> impl Iterator<Item = SourceId> {
+    std::iter::once(source)
+        .filter(move |_| origins.is_none())
+        .chain(origins.into_iter().flatten().map(|origin| origin.test))
+}
+
+/// Cross-role tests compare the observations scored by rolling validation, rather than the
+/// union of training and test evidence that stands behind each residual.
+fn validation_overlap(
+    ledger: &EvidenceLedger,
+    a: SourceId,
+    b: SourceId,
+    left: Option<&[RollingErrorOrigin]>,
+    right: Option<&[RollingErrorOrigin]>,
+) -> PairOverlap {
+    if a == b {
+        return PairOverlap::Shared(None);
+    }
+    let mut outcome = PairOverlap::Independent;
+    for a in validation_rows(a, left) {
+        for b in validation_rows(b, right) {
+            match pair_overlap(ledger, a, b) {
+                shared @ PairOverlap::Shared(_) => return shared,
+                PairOverlap::Unknown => outcome = PairOverlap::Unknown,
+                PairOverlap::Independent => {}
+            }
+        }
+    }
+    outcome
+}
+
 /// Check the evidence roles of a revision against the evidence ledger.
 ///
 /// * validation evidence may share no observation with fit, selection or proposal
-///   evidence, however the revision is declared; an overlap that cannot be computed is
-///   refused too, since independence is never assumed;
+///   evidence. Rolling validation is checked against its own origin fits and its test rows
+///   are checked against selection and proposal evidence. Unknown overlap is refused;
 /// * proposal, fit and selection evidence may share observations only when the
 ///   revision declares the reuse (`declared_reuse` on either role of the pair); a
 ///   declared reuse is recorded in the report, an undeclared one is refused, and an
@@ -248,6 +332,7 @@ pub fn check_memberships(
     if !refusals.is_empty() {
         return Err(refusals);
     }
+    let rolling = held_out_validations(ledger, memberships, false)?;
     let mut ordered: Vec<&EvidenceMembership> = memberships.iter().collect();
     ordered.sort_by_key(|m| m.role);
     for (position, first) in ordered.iter().enumerate() {
@@ -259,7 +344,22 @@ pub fn check_memberships(
                 for b in &second.sources {
                     let subject =
                         format!("{}:{a}|{}:{b}", first.role.as_str(), second.role.as_str());
-                    match pair_overlap(ledger, *a, *b) {
+                    let left = (first.role == EvidenceRole::Validation)
+                        .then(|| rolling.get(a).copied())
+                        .flatten();
+                    let right = (second.role == EvidenceRole::Validation)
+                        .then(|| rolling.get(b).copied())
+                        .flatten();
+                    // The declared training source at each origin is authoritative for
+                    // validation against fit. Reusing the validation source itself as fit
+                    // still shares the observations scored by that source.
+                    if a != b
+                        && ((first.role == EvidenceRole::Fit && right.is_some())
+                            || (second.role == EvidenceRole::Fit && left.is_some()))
+                    {
+                        continue;
+                    }
+                    match validation_overlap(ledger, *a, *b, left, right) {
                         PairOverlap::Independent => {}
                         PairOverlap::Shared(_) if validation => {
                             let other =
@@ -340,11 +440,11 @@ impl LineageStep {
 /// Check the validation evidence of a later step against every role of every earlier step.
 ///
 /// An observation that served in any role of an earlier step (proposal, fit, selection or
-/// validation) is refused as validation evidence of `next`, however the revision is declared:
-/// a row that informed an earlier choice, or was seen to validate one, is burned for
-/// validation. An overlap the ledger cannot compute is refused too, since independence is
-/// never assumed. The proposal, fit and selection roles of `next` are not constrained here;
-/// the within-step rule of [`check_memberships`] governs them.
+/// validation) is refused as validation evidence of `next`. For rolling validation, compare
+/// each test set with its own training source. Earlier fits that are absent from the rolling
+/// declaration and earlier proposal, selection and validation observations are still checked.
+/// A rolling source in an earlier validation role contributes its test observations. Unknown overlap is refused. The within-step rule of
+/// [`check_memberships`] governs proposal, fit and selection roles of `next`.
 ///
 /// # Errors
 /// One refusal per validation source that shares observations with, or cannot be shown
@@ -354,14 +454,27 @@ pub fn check_lineage_memberships(
     history: &[LineageStep],
     next: &[EvidenceMembership],
 ) -> Result<(), Refusals> {
+    let rolling = held_out_validations(ledger, next, true)?;
     let mut refusals = Vec::new();
     for later in next.iter().filter(|m| m.role == EvidenceRole::Validation) {
         for b in &later.sources {
+            let right = rolling.get(b).copied();
             for step in history {
                 for earlier in &step.memberships {
                     for a in &earlier.sources {
+                        if a != b
+                            && earlier.role == EvidenceRole::Fit
+                            && right.is_some_and(|origins| {
+                                origins.iter().any(|origin| origin.training == *a)
+                            })
+                        {
+                            continue;
+                        }
+                        let left = (earlier.role == EvidenceRole::Validation)
+                            .then(|| rolling_origins(ledger, *a))
+                            .flatten();
                         let subject = format!("{}:{a}|validation:{b}", earlier.role.as_str());
-                        match pair_overlap(ledger, *a, *b) {
+                        match validation_overlap(ledger, *a, *b, left, right) {
                             PairOverlap::Independent => {}
                             PairOverlap::Shared(_) => refusals.push(refuse!(
                                 "evidence_double_counted",

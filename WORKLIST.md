@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 119 | 0 | 38 | 8 | 8 | 1 | 58 | 4 | 3 |
+| Items | 118 | 0 | 38 | 8 | 8 | 1 | 59 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1568,13 +1568,13 @@ Status: `[x]` · Depends on: S-1 · Blocks: C-34, P-18
   use the `evidence_ledger_rolling_errors_v1` feature marker.
 
 ### C-34 Per-origin ledger sources serve every overlap consumer
-Status: `[ ]` · Depends on: C-33 · Blocks: none
+Status: `[x]` · Depends on: C-33 · Blocks: none
 - What: predictive assessment (`antecedent-validate/src/predictive_assessment`), mechanism stacking validation overlap, conformal calibration and mechanism revision lineage decide overlap per origin against that origin's training rows.
 - Why: D12 names reconciliation only; each currently checks overlap per final fit.
 - Extends: C-33.
 - Where: as listed.
 - Done when: each consumer uses the per-origin source; a test with overlap in an early origin fails for each.
-- Notes: none.
+- Done: Assessment and conformal calibration bind their ordered cases to a registered rolling source. Stacking and revision use it in the validation role. Each consumer accepts later reuse in a training set and rejects overlap at the first origin. Existing artifact formats and the 13 frozen chain fixtures are unchanged.
 
 ### C-35 Per-pair surfaces under the plan
 Status: `[ ]` · Depends on: C-30, C-31 · Blocks: C-36

@@ -23,8 +23,8 @@ use super::overlap::{
 };
 use super::refusal::{LedgerError, RefusalKind};
 use super::source::{
-    EffectiveObservations, EvidenceSource, Lineage, ObservationBasis, SourceDeclaration,
-    SourceKind, SourceStatus,
+    EffectiveObservations, EvidenceSource, Lineage, ObservationBasis, RollingErrorOrigin,
+    SourceDeclaration, SourceKind, SourceStatus,
 };
 
 // The sizes below are the defaults that decoders of untrusted ledger records apply to their
@@ -434,22 +434,52 @@ impl EvidenceLedger {
         rows: usize,
         content: SemanticDigest,
     ) -> Result<(), LedgerError> {
-        let source = self.require_usable(id)?;
-        let Lineage::RollingErrors { origins, content: expected } = &source.declaration.lineage
-        else {
-            return Err(invalid!(
-                "evidence_ledger.invalid_declaration",
-                "source {id} does not declare rolling error origins"
-            )
-            .with_sources([id]));
-        };
-        if *expected != content || origins.len() != rows {
+        let (origins, expected) = self.rolling_error_declaration(id)?;
+        if expected != content || origins.len() != rows {
             return Err(invalid!(
                 "evidence_ledger.lineage_rows_mismatch",
                 "the error rows do not match the sample registered by source {id}"
             )
             .with_sources([id]));
         }
+        self.check_rolling_origins(id, origins)
+    }
+
+    /// Check the current standing and each origin's training/test separation. Returns the
+    /// source pairs in the registered row order for consumers binding their own input rows.
+    ///
+    /// # Errors
+    /// Unknown or unusable lineage, or an origin whose training and test rows overlap or are
+    /// not known.
+    pub fn require_held_out_origins(
+        &self,
+        id: SourceId,
+    ) -> Result<&[RollingErrorOrigin], LedgerError> {
+        let (origins, _) = self.rolling_error_declaration(id)?;
+        self.check_rolling_origins(id, origins)?;
+        Ok(origins)
+    }
+
+    fn rolling_error_declaration(
+        &self,
+        id: SourceId,
+    ) -> Result<(&[RollingErrorOrigin], SemanticDigest), LedgerError> {
+        let source = self.require_usable(id)?;
+        match &source.declaration.lineage {
+            Lineage::RollingErrors { origins, content } => Ok((origins, *content)),
+            _ => Err(invalid!(
+                "evidence_ledger.invalid_declaration",
+                "source {id} does not declare rolling error origins"
+            )
+            .with_sources([id])),
+        }
+    }
+
+    fn check_rolling_origins(
+        &self,
+        id: SourceId,
+        origins: &[RollingErrorOrigin],
+    ) -> Result<(), LedgerError> {
         for (index, origin) in origins.iter().enumerate() {
             let (training, test) =
                 (self.require_known(origin.training)?, self.require_known(origin.test)?);

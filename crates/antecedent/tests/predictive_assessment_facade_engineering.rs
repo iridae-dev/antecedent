@@ -2,6 +2,9 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 
+#[path = "common/rolling_overlap.rs"]
+mod rolling_overlap;
+
 use antecedent::analysis::evidence_ledger::{
     Lineage, ObservationId, SourceDeclaration, SourceKind,
 };
@@ -224,5 +227,38 @@ fn a_fresh_consumer_rescores_the_exported_assessment() {
     assert_eq!(
         refusal.detail,
         antecedent_core::reason_details::predictive_assessment::WRONG_CONTRACT
+    );
+}
+
+#[test]
+fn rolling_assessment_rejects_an_early_origin_fit_leak() {
+    let mut ledger = EvidenceLedger::new();
+    let (clean, leaked, tests, _) =
+        rolling_overlap::sources(|source| ledger.add_source(source).unwrap());
+    let keys = tests
+        .into_iter()
+        .flat_map(|source| observation_keys_from_ledger(&ledger, source).unwrap())
+        .collect();
+    let mut spec = spec_over(keys, FitDeclaration::NotFitted);
+    spec.design = ValidationDesign::RollingOrigin { origins: vec![0, 1], horizon_steps: 1 };
+    spec.dependence = None;
+    spec.observations.target.horizon = Horizon::Steps(1);
+    spec.predictors[0].target.horizon = Horizon::Steps(1);
+    spec.overlap_policy = OverlapPolicy::RequireHeldOut;
+    let report =
+        PreparedPredictiveAssessment::assess_rolling(spec.clone(), &ledger, &[clean], &ctx())
+            .unwrap();
+    assert!(matches!(report.report().predictors[0].overlap, OverlapStatus::HeldOutVerified { .. }));
+    let refusal =
+        PreparedPredictiveAssessment::assess_rolling(spec.clone(), &ledger, &[leaked], &ctx())
+            .unwrap_err();
+    assert_eq!(refusal.code, "evidence_double_counted");
+    assert!(refusal.message.contains("row 0"));
+    spec.observations.ids.swap(0, 1);
+    assert_eq!(
+        PreparedPredictiveAssessment::assess_rolling(spec, &ledger, &[clean], &ctx())
+            .unwrap_err()
+            .code,
+        "invalid_argument"
     );
 }

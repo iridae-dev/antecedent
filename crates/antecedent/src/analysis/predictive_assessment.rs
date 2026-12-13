@@ -36,7 +36,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::evidence_ledger::{
-    EffectiveObservations, EvidenceLedger, ObservationId, SourceId,
+    EffectiveObservations, EvidenceLedger, LedgerError, ObservationId, RefusalKind, SourceId,
 };
 use antecedent_core::ExecutionContext;
 
@@ -83,6 +83,14 @@ pub struct PredictiveAssessmentRefusal {
 }
 
 impl PredictiveAssessmentRefusal {
+    fn rolling_shape(message: impl Into<String>) -> Self {
+        Self::new(
+            antecedent_core::reason_code!("invalid_argument"),
+            antecedent_core::reason_details::predictive_assessment::OVERLAP_UNKNOWN,
+            message,
+        )
+    }
+
     fn new(code: &'static str, detail: &str, message: impl Into<String>) -> Self {
         Self { code, detail: detail.to_owned(), message: message.into() }
     }
@@ -233,6 +241,48 @@ pub fn observation_keys_from_ledger(
             ),
         )),
     }
+}
+
+/// Ordered observation keys and per-case fits from one registered rolling source.
+#[derive(Clone, Debug)]
+pub(crate) struct RollingCases {
+    /// The test observation at each origin, in declared order.
+    pub observations: Vec<ObservationKey>,
+    /// The corresponding fit declarations.
+    pub fit: FitDeclaration,
+}
+
+/// Resolve held-out cases from a rolling error source in the current evidence ledger.
+///
+/// # Errors
+/// A refusal of the ledger's origin check or a test source that does not name one outcome.
+pub(crate) fn rolling_cases_from_ledger(
+    ledger: &EvidenceLedger,
+    source: SourceId,
+) -> Result<RollingCases, PredictiveAssessmentRefusal> {
+    let origins = ledger.require_held_out_origins(source).map_err(rolling_refusal)?;
+    let mut observations = Vec::with_capacity(origins.len());
+    let mut fits = Vec::with_capacity(origins.len());
+    for (index, origin) in origins.iter().enumerate() {
+        let tests = observation_keys_from_ledger(ledger, origin.test)?;
+        let [key] = tests.as_slice() else {
+            return Err(PredictiveAssessmentRefusal::rolling_shape(format!(
+                "rolling origin {index} must name one test observation for its outcome"
+            )));
+        };
+        observations.push(*key);
+        fits.push(fit_declaration_from_ledger(ledger, &[origin.training])?);
+    }
+    Ok(RollingCases { observations, fit: FitDeclaration::PerCase(fits) })
+}
+
+fn rolling_refusal(error: LedgerError) -> PredictiveAssessmentRefusal {
+    use antecedent_core::reason_details::predictive_assessment as detail;
+    let detail = match error.kind {
+        RefusalKind::DoubleCounted => detail::IN_SAMPLE,
+        _ => detail::OVERLAP_UNKNOWN,
+    };
+    PredictiveAssessmentRefusal::new(error.code, detail, error.message)
 }
 
 /// The posterior predictive replicates of a Bayesian check as a named predictor
@@ -442,6 +492,37 @@ impl PreparedPredictiveAssessment {
                 })
                 .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error)),
         )
+    }
+
+    /// Assess with a registered rolling source for each predictor, in predictor order.
+    /// The registered test keys must match the spec's observation keys in order. Fit
+    /// declarations come from the ledger, and the assessment retains the ordinary per-case
+    /// fit and observation encoding.
+    ///
+    /// # Errors
+    /// As [`Self::assess`], invalid rolling sources or an observation order mismatch.
+    pub fn assess_rolling(
+        mut spec: PredictiveAssessmentSpec,
+        ledger: &EvidenceLedger,
+        sources: &[SourceId],
+        ctx: &ExecutionContext,
+    ) -> Result<Self, PredictiveAssessmentRefusal> {
+        if sources.len() != spec.predictors.len() {
+            return Err(PredictiveAssessmentRefusal::rolling_shape(
+                "declare one rolling source per predictor",
+            ));
+        }
+        for (predictor, &source) in spec.predictors.iter_mut().zip(sources) {
+            let cases = rolling_cases_from_ledger(ledger, source)?;
+            if cases.observations != spec.observations.ids {
+                return Err(PredictiveAssessmentRefusal::rolling_shape(format!(
+                    "predictor `{}` must follow its rolling source's test observation order",
+                    predictor.name
+                )));
+            }
+            predictor.fit = cases.fit;
+        }
+        Self::assess(&spec, ctx)
     }
 
     /// The scope this assessment covers: for each predictor the identity of its laws, the

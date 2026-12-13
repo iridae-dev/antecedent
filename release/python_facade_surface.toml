@@ -7342,3 +7342,15 @@ rust = "antecedent::gcm::fit_gcm_with_in"
 kind = "fn"
 status = "internal"
 reason = "the execution-context form of fit_gcm_with; Python passes execution to the same operation"
+
+[[entry]]
+rust = "antecedent::PreparedPredictiveAssessment::assess_rolling"
+kind = "method"
+status = "bound"
+python = "antecedent.predictive_assessment.assess"
+
+[[entry]]
+rust = "antecedent::analysis::conformal_interval::PreparedConformalInterval::calibrate_rolling"
+kind = "method"
+status = "bound"
+python = "antecedent.conformal_interval.conformal_interval"

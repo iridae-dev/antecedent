@@ -700,9 +700,11 @@ impl PredictiveAssessmentHandle {
 
 /// Assess the declared laws against the realized observations.
 #[pyfunction]
-#[pyo3(signature = (spec_json, *, seed=0, cancel=None, memory_limit_bytes=None))]
+#[pyo3(signature = (spec_json, *, ledger=None, rolling_sources=None, seed=0, cancel=None, memory_limit_bytes=None))]
 fn predictive_assessment_assess(
     spec_json: &str,
+    ledger: Option<PyRef<'_, EvidenceLedgerHandle>>,
+    rolling_sources: Option<Vec<String>>,
     seed: u64,
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
@@ -711,7 +713,18 @@ fn predictive_assessment_assess(
     crate::catch_ffi(|| {
         let spec = parse_spec(&parse(spec_json, "predictive assessment")?)?;
         let ctx = execution_context(seed, memory_limit_bytes, cancel);
-        Ok(match PreparedPredictiveAssessment::assess(&spec, &ctx) {
+        let assessed = match (ledger.as_deref(), rolling_sources) {
+            (None, None) => PreparedPredictiveAssessment::assess(&spec, &ctx),
+            (Some(ledger), Some(sources)) => {
+                let sources = sources
+                    .iter()
+                    .map(|source| crate::evidence_ledger_api::source_id(source))
+                    .collect::<PyResult<Vec<_>>>()?;
+                PreparedPredictiveAssessment::assess_rolling(spec, ledger.ledger(), &sources, &ctx)
+            }
+            _ => return Err(crate::value_err("supply the ledger and rolling sources together")),
+        };
+        Ok(match assessed {
             Ok(inner) => (Some(PredictiveAssessmentHandle { inner }), None),
             Err(refusal) => (None, Some(refusal_json(&refusal))),
         })

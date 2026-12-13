@@ -8,6 +8,9 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#[path = "common/rolling_overlap.rs"]
+mod rolling_overlap;
+
 use antecedent::analysis::mechanism_revision::{
     ConsumedRevisionPayload, JointBetweenSpec, JointMemberSpec, JointPoolingSpec, JointWithinSpec,
     StackedQueryWire, consume_mechanism_revision_artifact,
@@ -1456,6 +1459,34 @@ mod value_of_information {
     }
 
     #[test]
+    fn stacking_rejects_an_early_origin_fit_leak() {
+        let mut fx = fixture();
+        let (clean, leaked, _, final_fit) =
+            super::rolling_overlap::sources(|source| fx.ledger.add_source(source).unwrap());
+        let (session, candidates) = stack_parts(&fx, (1.0, -1.0), None);
+        let attempt = |source| {
+            session.stack(
+                candidates.clone(),
+                StackValidation::Gaussian(SampleTable {
+                    variables: vec!["X".into(), "Y".into()],
+                    columns: vec![vec![1.0, 1.0], vec![1.0, -1.0]],
+                }),
+                vec![
+                    EvidenceMembership::new(EvidenceRole::Fit, [fx.fit0, fx.fit1, final_fit]),
+                    EvidenceMembership::new(EvidenceRole::Validation, [source]),
+                ],
+                &fx.ledger,
+                StackingConfig::new(0, 1),
+                &ctx(),
+            )
+        };
+        assert!(attempt(clean).is_ok());
+        let refused = attempt(leaked).expect_err("the first test outcome leaked into its fit");
+        assert!(details(&refused).contains(&antecedent_core::reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAPS_FIT));
+        assert!(refused.to_string().contains("row 0"));
+    }
+
+    #[test]
     fn stacking_input_that_cannot_score_is_refused_with_its_detail() {
         use antecedent_core::reason_details::mechanism_revision as detail;
         let fx = fixture();
@@ -2102,6 +2133,45 @@ mod discovery_proposals {
         let options = validate_on_overlap(&w.ledger, w.overlapping);
         let after = w.session.add_alternative("M", input, &options).unwrap_err();
         assert!(after.details().contains(&reason::PROPOSAL_LINEAGE_OVERLAP));
+    }
+
+    #[test]
+    fn revision_lineage_rejects_an_early_origin_fit_leak() {
+        use antecedent_contract::mechanism_revision::{LineageStep, check_lineage_memberships};
+
+        let mut w = world();
+        let (clean, leaked, tests, final_fit) =
+            super::rolling_overlap::sources(|source| w.ledger.add_source(source).unwrap());
+        let previous = LineageStep::new([EvidenceMembership::new(EvidenceRole::Fit, [final_fit])]);
+        let validation = |source| EvidenceMembership::new(EvidenceRole::Validation, [source]);
+        assert!(
+            check_lineage_memberships(
+                w.ledger.ledger(),
+                std::slice::from_ref(&previous),
+                &[validation(clean)]
+            )
+            .is_ok()
+        );
+        let separate_fit =
+            LineageStep::new([EvidenceMembership::new(EvidenceRole::Fit, [tests[0]])]);
+        let refusal =
+            check_lineage_memberships(w.ledger.ledger(), &[separate_fit], &[validation(clean)])
+                .unwrap_err();
+        assert_eq!(refusal[0].detail, reason::PROPOSAL_LINEAGE_OVERLAP);
+        let refusal =
+            check_lineage_memberships(w.ledger.ledger(), &[previous], &[validation(leaked)])
+                .unwrap_err();
+        assert_eq!(refusal[0].detail, reason::PROPOSAL_LINEAGE_OVERLAP);
+        assert!(refusal[0].subject.contains("row 0"));
+
+        let options = RevisionOptions {
+            memberships: vec![validation(leaked)],
+            ledger: Some(&w.ledger),
+            ..RevisionOptions::default()
+        };
+        let input = mechanism("M", &[("X", 0.4), ("Z", 0.1)], w.fit);
+        let refusal = w.session.add_alternative("M", input, &options).unwrap_err();
+        assert!(refusal.details().contains(&reason::MEMBERSHIP_VALIDATION_OVERLAPS_FIT));
     }
 
     #[test]

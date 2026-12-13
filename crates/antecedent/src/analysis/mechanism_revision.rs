@@ -1461,10 +1461,9 @@ impl MechanismRevisionSession {
 
     /// Stack alternative compositions on retained validation evidence.
     ///
-    /// The ledger must show the validation evidence to share no observation with the fit,
-    /// selection or proposal evidence declared in `memberships`; an overlap, an overlap that
-    /// cannot be computed and a missing validation role are refused before any weight is
-    /// formed.
+    /// The ledger checks independent validation against fit, selection and proposal evidence.
+    /// For rolling validation it checks each origin against its own training rows, and its
+    /// test rows against selection and proposal evidence. These checks precede any weighting.
     ///
     /// # Errors
     /// The refusals of the membership check, fewer than two or incompatible candidates, rows

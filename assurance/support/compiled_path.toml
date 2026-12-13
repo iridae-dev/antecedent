@@ -8869,3 +8869,15 @@ path = "antecedent::StudyBuilder::provider_composition"
 source = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
 disposition = "prepared"
 witness = "build(request)"
+
+[[rust_result]]
+path = "antecedent::PreparedPredictiveAssessment::assess_rolling"
+source = "crates/antecedent/src/analysis/predictive_assessment.rs"
+disposition = "forwarded"
+witness = "Self::assess(&spec, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::conformal_interval::PreparedConformalInterval::calibrate_rolling"
+source = "crates/antecedent/src/analysis/conformal_interval.rs"
+disposition = "forwarded"
+witness = "Self::calibrate(&spec, annotations, ctx)"

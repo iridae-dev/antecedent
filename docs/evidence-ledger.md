@@ -74,7 +74,7 @@ accounted and is listed as unknown.
 A prior elicited without data is declared with an empty observation set; it
 overlaps nothing, including undeclared evidence.
 
-## Rolling reconciliation errors
+## Rolling errors and evaluation
 
 For shrinkage reconciliation, register a source for the ordered error matrix. Give
 one pair of ledger source IDs per error row. Each pair names the training evidence
@@ -96,6 +96,18 @@ Update exhaustive Rust matches to handle `Lineage::RollingErrors` and initialize
 `rolling_errors` in direct `LineageWire` literals. Ledger artifacts containing this
 lineage require a reader that supports `evidence_ledger_rolling_errors_v1`.
 Existing ledger artifact identities and bytes are preserved.
+
+Predictive assessment takes one rolling source per predictor through
+`assess_rolling` in Rust or the `ledger` and `rolling_sources` arguments in
+Python. Conformal calibration takes one through `calibrate_rolling` in Rust or
+the `ledger` and `rolling_source` arguments in Python. Each source supplies
+one test observation per origin in the same order as the scored cases and
+supplies the fit declaration for those cases.
+
+For stacking and mechanism revision, use a rolling source in the validation
+membership. The ledger checks each test set against its own training set.
+Proposal, selection, and earlier validation checks still compare the scored
+test observations with the observations those roles used.
 
 ## Revision
 

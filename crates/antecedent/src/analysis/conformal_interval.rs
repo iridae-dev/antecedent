@@ -48,6 +48,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_contract::evidence_ledger::{EvidenceLedger, SourceId};
 use antecedent_contract::{CoverageRecord, ProviderObjectIdentity};
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io::IoError;
@@ -67,6 +68,7 @@ use antecedent_validate::predictive_assessment::{
     forecast_law_to_result_law, predictor_law_declaration,
 };
 
+use crate::analysis::predictive_assessment::rolling_cases_from_ledger;
 use crate::analysis::supplied_identity::Declaration;
 use crate::analysis::supplied_terminal::{enter_family, family_measurement, family_unit};
 use crate::planner::lowered::ProgramCell;
@@ -528,6 +530,45 @@ impl PreparedConformalInterval {
             Self::assemble(record, outcome, assessment, &admission)
         })();
         publication.finish(computed)
+    }
+
+    /// Calibrate using the training and test sources recorded for each rolling origin.
+    /// Calibration keys must agree with the ledger in the declared order.
+    ///
+    /// # Errors
+    /// As [`Self::calibrate`], an unusable rolling source or a calibration order mismatch.
+    pub fn calibrate_rolling(
+        mut spec: ConformalIntervalSpec,
+        ledger: &EvidenceLedger,
+        source: SourceId,
+        annotations: &IntervalAnnotations<'_>,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, ConformalIntervalRefusal> {
+        let cases = rolling_cases_from_ledger(ledger, source).map_err(|error| {
+            let detail = match error.code {
+                "evidence_double_counted" => detail::CALIBRATION_OVERLAPS_FIT,
+                "evidence_overlap_unknown" => detail::OVERLAP_UNDECIDED,
+                _ => {
+                    return ConformalIntervalRefusal {
+                        code: error.code,
+                        detail: error.detail,
+                        message: error.message,
+                    };
+                }
+            };
+            ConformalIntervalRefusal {
+                code: error.code,
+                detail: detail.to_owned(),
+                message: error.message,
+            }
+        })?;
+        if spec.calibration_keys != cases.observations {
+            return Err(ConformalIntervalRefusal::invalid(
+                "calibration must follow the rolling source's test observation order",
+            ));
+        }
+        spec.fit = cases.fit;
+        Self::calibrate(&spec, annotations, ctx)
     }
 
     fn assemble(

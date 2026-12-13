@@ -11630,6 +11630,8 @@ class PredictiveAssessmentHandle:
 def predictive_assessment_assess(
     spec_json: str,
     *,
+    ledger: EvidenceLedgerHandle | None = None,
+    rolling_sources: list[str] | None = None,
     seed: int = 0,
     cancel: CancellationToken | None = None,
     memory_limit_bytes: int | None = None,
@@ -11663,6 +11665,8 @@ def conformal_interval_calibrate(
     spec_json: str,
     assessment: PredictiveAssessmentHandle | None = None,
     *,
+    ledger: EvidenceLedgerHandle | None = None,
+    rolling_source: str | None = None,
     cancel: CancellationToken | None = None,
     memory_limit_bytes: int | None = None,
 ) -> tuple[tuple[str, bytes] | None, str | None]: ...

@@ -3,6 +3,9 @@
 //!
 //! Every expected value is derived by hand in the comment above it.
 
+#[path = "common/rolling_overlap.rs"]
+mod rolling_overlap;
+
 use antecedent::analysis::conformal_interval::{
     AssessmentOffer, ConformalIntervalAssumption, ConformalIntervalSpec, ConformalMethod,
     ConformalPredictor, ConformalPremise, ConformalVariant, CoverageBound, DeclaredLaw,
@@ -873,4 +876,44 @@ fn the_artifact_round_trips_and_replays_and_binds_its_identity() {
     // A byte ceiling below the artifact refuses before decoding.
     let small = ExecutionContext::for_tests(5).with_memory_limit(Some(16));
     assert!(consume_conformal_interval_artifact(&bytes, None, &small).is_err());
+}
+
+#[test]
+fn rolling_calibration_rejects_an_early_origin_fit_leak() {
+    let mut l = ledger();
+    let (clean, leaked, tests, _) =
+        rolling_overlap::sources(|source| l.evidence.add_source(source).unwrap());
+    let normal = standard_normal();
+    let mut spec = composed_spec(
+        &l,
+        &composed(normal.clone(), 2),
+        &normal,
+        ConformalMethod::Rolling { window: 2, distances: None },
+        vec![1.0, 2.0],
+        0.4,
+    );
+    spec.calibration_keys = tests
+        .into_iter()
+        .flat_map(|source| observation_keys_from_ledger(&l.evidence, source).unwrap())
+        .collect();
+    let annotations = IntervalAnnotations::default();
+    let result = PreparedConformalInterval::calibrate_rolling(
+        spec.clone(),
+        &l.evidence,
+        clean,
+        &annotations,
+        &ctx(),
+    )
+    .unwrap();
+    assert_eq!(result.report().outcome.calibration_count, 2);
+    let refusal = PreparedConformalInterval::calibrate_rolling(
+        spec,
+        &l.evidence,
+        leaked,
+        &annotations,
+        &ctx(),
+    )
+    .unwrap_err();
+    assert_eq!(refusal.code, "evidence_double_counted");
+    assert!(refusal.message.contains("row 0"));
 }

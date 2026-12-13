@@ -53,7 +53,7 @@ import json
 import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from . import _native, _retained
 from ._artifact_protocol import (
@@ -72,6 +72,9 @@ from ._validate import name as _name
 from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from .execution import Execution, native_controls, resolve_execution
 from .measurement import Measurement, measurement_of
+
+if TYPE_CHECKING:
+    from .evidence_ledger import EvidenceLedger
 
 __all__ = [
     "AssessmentScope",
@@ -1339,6 +1342,8 @@ def assess(
     comparisons: Sequence[tuple[str, str]] = (),
     require_held_out: bool = False,
     score_interval: tuple[float, str] | None = None,
+    ledger: EvidenceLedger | None = None,
+    rolling_sources: Sequence[str] | None = None,
     execution: Execution | None = None,
 ) -> PredictiveAssessment:
     """Assess predictive laws against realized observations.
@@ -1347,7 +1352,9 @@ def assess(
     ``brier``, ``energy_score``). ``comparisons`` is a list of ``(candidate, reference)`` names;
     empty compares every other predictor with the first. ``require_held_out`` refuses an
     in-sample or unverified predictor instead of labelling it. ``score_interval`` is a
-    ``(level, method)`` request that is always refused.
+    ``(level, method)`` request that is always refused. Supply ``ledger`` and one
+    ``rolling_sources`` ID per predictor to resolve each fit from the registered origins.
+    The observation keys must follow the test rows in each source's registered order.
 
     Raises:
         PredictiveAssessmentRefusal: a target or horizon mismatch
@@ -1357,6 +1364,9 @@ def assess(
             or a requested interval (``not_supported``).
     """
     execution = resolve_execution(execution)
+    ledger_handle = getattr(ledger, "_handle", None)
+    if ledger is not None and ledger_handle is None:
+        raise CausalTypeError("ledger must be an evidence_ledger.EvidenceLedger")
     if not isinstance(observations, Observations):
         raise CausalTypeError("observations must be an Observations")
     if not isinstance(design, ValidationDesign):
@@ -1392,6 +1402,8 @@ def assess(
         execution._call(
             _native.predictive_assessment_assess,
             _dumps(spec),
+            ledger=ledger_handle,
+            rolling_sources=None if rolling_sources is None else list(rolling_sources),
             seed=_count(
                 execution.seed, "seed", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"
             ),

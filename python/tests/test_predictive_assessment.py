@@ -46,6 +46,73 @@ TOL = 1e-12
 INV_SQRT_PI = 1.0 / math.sqrt(math.pi)
 
 
+def test_rolling_ledger_binds_assessment_and_calibration_cases():
+    ledger = el.EvidenceLedger()
+
+    def source(name, rows):
+        return ledger.add_source(
+            el.SourceDeclaration(name, "observation_set", el.rows("cohort", rows))
+        )
+
+    early_fit = source("early fit", [0])
+    later_fit = source("later fit", [0, 1])
+    early_test = source("early test", [1])
+    later_test = source("later test", [2])
+
+    def errors(name, first_fit):
+        lineage = el.Lineage(
+            {
+                "kind": "rolling_errors",
+                "origins": [
+                    {"training": first_fit, "test": early_test},
+                    {"training": later_fit, "test": later_test},
+                ],
+                "content": "61" * 32,
+            }
+        )
+        return ledger.add_source(el.SourceDeclaration(name, "observation_set", lineage=lineage))
+
+    clean = errors("held out", early_fit)
+    leaked = errors("early leak", later_fit)
+    target = pa.Target("outcome", "cohort", "mmHg", 1)
+    observations = observed([1.0, 2.0], target=target, start=1)
+    model = predictor("m", [pa.Gaussian(0.0, 1.0)] * 2, target=target)
+    test = predictor("m", [pa.Gaussian(0.0, 1.0)], target=target)
+
+    def assess(source):
+        return pa.assess(
+            observations,
+            [model],
+            pa.ValidationDesign.rolling_origin([0, 1], 1),
+            scores=("crps",),
+            require_held_out=True,
+            ledger=ledger,
+            rolling_sources=[source],
+        )
+
+    def calibrate(source):
+        return ci.conformal_interval(
+            model,
+            observations,
+            test,
+            method=ci.Rolling(2),
+            alpha=0.4,
+            ledger=ledger,
+            rolling_source=source,
+        )
+
+    assert assess(clean).report.predictor("m").score("crps").mean > 0
+    assert calibrate(clean).calibration_count == 2
+    for run, refusal_type in (
+        (assess, PredictiveAssessmentRefusal),
+        (calibrate, ci.ConformalIntervalRefusal),
+    ):
+        with pytest.raises(refusal_type) as caught:
+            run(leaked)
+        assert caught.value.reason_code == "evidence_double_counted"
+        assert_registered_refusal(caught.value)
+
+
 # --------------------------------------------------------------------------- oracles
 
 
