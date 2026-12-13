@@ -218,6 +218,21 @@ Rosenbaum (2000). Call `validation.amplify(Γ, Λ)`. You get the outcome effect 
 unobserved covariate with treatment effect `Λ` needs to produce `Γ`
 (Rosenbaum and Silber 2009).
 
+### Covariate groups and two-axis OLS sensitivity
+
+`validation.retained_omitted_variable_bias_profile(study_or_result, ...)` uses the
+checked cohort and adjustment columns of an unweighted linear mean contrast.
+Declare `benchmark_groups={"region": ["region_b", "region_c"]}` to measure those
+columns jointly, and `multipliers=[(1, 1), (2, 1)]` to compare strengths on the
+treatment and outcome sides. Use ascending `treatment_grid` and `outcome_grid`
+values to locate the effect or significance threshold. Each point gives an
+adjusted estimate, t statistic where defined, and a conditional confidence
+interval. The result retains the producing program identity.
+
+Use `validation.omitted_variable_bias_contour` when you have a classical OLS
+summary, or `validation.omitted_variable_bias_profile` to fit an unweighted
+working model on a complete numeric table. [Cinelli and Hazlett](https://doi.org/10.1111/rssb.12348)
+
 ### Vector targets and posteriors
 
 A claim about a conditional effect (one coordinate per stratum), a temporal

@@ -814,10 +814,11 @@ pub mod joint_panel {
         PanelChannelParameters, PanelChannelProgram, PanelData, PanelDraw, PanelError, PanelFamily,
         PanelFamilyParameters, PanelFamilyPrior, PanelFeatureInputs, PanelFit, PanelFitDiagnostics,
         PanelFitOptions, PanelGroup, PanelInference, PanelInteractionParameter,
-        PanelInteractionSpec, PanelLawResponses, PanelOptimizerOptions, PanelParameters,
-        PanelPrior, PanelProgram, PanelProjectedLaw, PanelResponse, PanelSamplingOptions,
-        PanelSaturation, PanelSaturationScope, PanelScenario, PanelSpatial, PanelSpatialKernel,
-        PanelStreamReceipt, expression, family, validate_fit_options, validate_panel_programs,
+        PanelInteractionSpec, PanelLawResponses, PanelNutsDiagnostics, PanelOptimizerOptions,
+        PanelParameters, PanelPrior, PanelProgram, PanelProjectedLaw, PanelResponse,
+        PanelSamplingOptions, PanelSaturation, PanelSaturationScope, PanelScenario, PanelSpatial,
+        PanelSpatialKernel, PanelStreamReceipt, expression, family, validate_fit_options,
+        validate_panel_programs,
     };
 
     /// Aligned four-component reference-world decompositions of panel responses.
@@ -1297,6 +1298,21 @@ pub mod joint_panel {
         antecedent_estimate::joint_panel::PanelError,
     > {
         antecedent_estimate::joint_panel::fit_panel(data, options, ctx)
+    }
+
+    /// Inspect No-U-Turn diagnostics for a numerical joint-panel fit under a caller-owned policy.
+    /// A report is available only when the panel attempts a plain No-U-Turn retry. Pass a
+    /// progress sink to receive the first divergence and first maximum-depth event per chain
+    /// and phase as they occur. The diagnostics are returned alongside the fit.
+    ///
+    /// # Errors
+    /// Explicit input, numerical, shared resource or cancellation failures.
+    pub fn fit_panel_with_nuts_diagnostics(
+        data: &PanelData,
+        options: &PanelFitOptions,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<(PanelFit, Option<PanelNutsDiagnostics>), PanelError> {
+        antecedent_estimate::joint_panel::fit_panel_with_nuts_diagnostics(data, options, ctx)
     }
 
     /// Reduce a stationary fitted law to one linear functional per world without ever holding

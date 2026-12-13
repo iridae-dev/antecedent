@@ -270,6 +270,7 @@ mod smoothed_dose_api;
 mod source_evidence_api;
 mod source_projection_api;
 mod stability;
+mod specialist_sensitivity_api;
 mod staleness_api;
 mod state_api;
 mod structure_stability_api;

@@ -1,0 +1,16 @@
+feature_id = "validate.prior_draw_reuse"
+implementation_crate = "antecedent-validate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "The perturbation scales diagonal coefficient variances while preserving the explicit conjugate residual variance law and likelihood. The conditional Gaussian prior density ratio supplies self-normalized weights on independent conjugate draws.",
+  "Reuse is scoped to nearby multipliers. Concentrated weights and unsupported multiplier values take the exact refit path. The cutoffs are a numerical policy for this pilot. No standing or calibration is assigned to the approximate summaries.",
+  "The base and fallback points use the original refit computation. Approximate points are opt-in summaries and do not enter the existing posterior and artifact routes.",
+]
+upstream_implementations_observed = []
+test_sources = [
+  "crates/antecedent-validate/src/bayesian_checks/prior_sensitivity/reweighted.rs (analytic Gaussian reference, exact fallback bits, concentrated-weight refusal and ignored matched timing probe)",
+]

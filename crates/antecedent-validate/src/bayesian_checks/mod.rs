@@ -13,7 +13,10 @@ pub use predictive::{
     PosteriorPredictiveCheck, PredictiveCheckKind, PredictiveCheckReport, PredictiveNoise,
     PriorPredictiveCheck, ResidualDiscrepancy, ResidualStatistic, SerialDiscrepancy,
 };
-pub use prior_sensitivity::{ExternalAlphaSensitivity, PriorSensitivity, with_prior_sensitivity};
+pub use prior_sensitivity::{
+    ExternalAlphaSensitivity, PriorDrawReuse, PriorDrawReusePoint, PriorSensitivity,
+    with_prior_sensitivity,
+};
 pub use sbc::{SbcReport, SimulationBasedCalibration};
 
 #[cfg(test)]

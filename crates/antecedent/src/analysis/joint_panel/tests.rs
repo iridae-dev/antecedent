@@ -134,6 +134,59 @@ pub(super) fn fixture() -> (PanelData, JointPanelRequest) {
     (source, request)
 }
 #[test]
+fn prepared_nuts_sidecar_preserves_artifact_bytes_and_estimate_cache() {
+    let (source, mut request) = fixture();
+    request.target = request.target.with_inference(InferenceSelection::Bayesian);
+    // Force the existing retry with a small deterministic schedule and a strict ESS floor.
+    request.options.optimizer.max_iterations = 2;
+    request.options.inference = PanelInference::Bayesian {
+        prior: engine::PanelPrior::default(),
+        sampler: engine::PanelSamplingOptions {
+            chains: 2,
+            warmup: 4,
+            draws: 8,
+            min_ess: 100.0,
+            ..engine::PanelSamplingOptions::default()
+        },
+    };
+    let mut ctx = ExecutionContext::for_tests(29);
+    ctx.cache_policy = antecedent_core::execution::CachePolicy::enabled(None);
+    let baseline = Study::prepare_joint_panel(source.clone(), request.clone(), &ctx).unwrap();
+    let observed = Study::prepare_joint_panel(source, request, &ctx).unwrap();
+    let (entry, scoped) =
+        if compiled::unit_supported(crate::planner::lowered::JointPanelRoute::Response)
+            || cfg!(feature = "development")
+        {
+            (Entry::Public, ctx.clone())
+        } else {
+            // Both public methods enforce the release gate. The numerical test below runs as
+            // a child of a lowered program when the public route is disabled in this build.
+            let Err(original) = baseline.estimate(&ctx) else { panic!("expected release refusal") };
+            let Err(with_sidecar) = observed.estimate_with_nuts_diagnostics(&ctx) else {
+                panic!("the sidecar must also enforce the release gate")
+            };
+            assert_eq!(original.to_string(), with_sidecar.to_string());
+            assert!(original.to_string().contains("reason=not_supported"));
+            let enclosing = baseline.program_identity();
+            (Entry::Child(enclosing), ctx.enter_lowered_dispatch(enclosing))
+        };
+    let expected = baseline.estimate_entry(entry, &scoped).unwrap();
+    let observe = || match entry {
+        Entry::Public => observed.estimate_with_nuts_diagnostics(&scoped),
+        _ => observed.estimate_with_diagnostics_entry(entry, &scoped, true),
+    };
+    let (actual, report) = observe().unwrap();
+    let report = report.expect("the strict ESS floor requires a NUTS retry");
+    assert_eq!(report.sampler.chains[0].sampling.transitions, 8);
+    assert!(!report.selected);
+    assert_eq!(actual.export(&ctx).unwrap(), expected.export(&ctx).unwrap());
+    let (reused, report) = observe().unwrap();
+    assert!(report.is_none(), "the cached estimate did not run a new NUTS retry");
+    assert_eq!(reused.point, actual.point);
+    assert_eq!(observed.fits_performed(), 1);
+}
+
+#[test]
 fn inspection_retains_actual_failed_design_and_exact_history_without_fitting() {
     let (source, request) = fixture();
     let prepared =

@@ -273,6 +273,32 @@ impl CheckedBayesianDagAteExecution {
         self.validators.iter().map(|validator| Arc::from(validator.name())).collect()
     }
 
+    pub(crate) fn local_prior_sensitivity(
+        &self,
+        data: &TabularData,
+        variance_multipliers: &[f64],
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<antecedent_validate::PriorDrawReusePoint>, CausalError> {
+        let (projected, query, estimand) =
+            project_for_ate_estimate(data, self.operation.query(), self.operation.estimand())?;
+        let mut fitter = bayesian_gcomp(&self.config, ctx);
+        let prepared = fitter.prepare(&projected, &estimand, &query)?;
+        let (prior, _) = resolve_bayesian_prior_with_conflict(&self.config, &prepared, Some(ctx))?;
+        fitter.prior = Some(prior.unwrap_or_else(|| fitter.prior_in_force(prepared.design.ncols)));
+        let grid = antecedent_validate::PriorSensitivity {
+            variance_multipliers: Arc::from(variance_multipliers),
+            ..antecedent_validate::PriorSensitivity::standard_resolved_grid()
+        };
+        grid.evaluate_with_draw_reuse(
+            &fitter,
+            &prepared,
+            self.operation.identification().status,
+            &mut BayesianGCompWorkspace::default(),
+            ctx,
+        )
+        .map_err(CausalError::from)
+    }
+
     /// Retention is optional. The cache cap charges retained buffers in full,
     /// including shared owners, plus a metadata allowance. Finite execution RAM
     /// policies use ordinary execution until retained state has an admission lease. One entry,

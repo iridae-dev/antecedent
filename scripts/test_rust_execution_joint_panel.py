@@ -48,6 +48,21 @@ class JointPanelExecutionTest(unittest.TestCase):
         self.assertFalse(_wrapper(ROOT, source, "PreparedStudy<OtherState>", body))
         self.assertFalse(_wrapper(ROOT, source, owner, body.replace("Entry::Public", "Entry::Child")))
 
+        diagnostics = _typed_item(ROOT, source, "estimate_with_nuts_diagnostics", owner)
+        self.assertTrue(_wrapper(ROOT, source, owner, diagnostics))
+        original = (ROOT / source).read_text(encoding="utf-8")
+        with tempfile.TemporaryDirectory() as temporary:
+            copy = Path(temporary) / source
+            copy.parent.mkdir(parents=True)
+            for before, after in (
+                (".map(|(result, _)| result)", ".map(|(_, diagnostics)| diagnostics)"),
+                ("publication.finish(result)", "other.finish(result)"),
+            ):
+                with self.subTest(mutated=before):
+                    self.assertIn(before, original)
+                    copy.write_text(original.replace(before, after), encoding="utf-8")
+                    self.assertFalse(_wrapper(Path(temporary), source, owner, body))
+
     def test_streamed_output_publishes_the_retargeted_program_and_context(self):
         source = _PANEL + "/streamed.rs"
         owner, name = "JointPanelResult", "project_frozen_streamed"

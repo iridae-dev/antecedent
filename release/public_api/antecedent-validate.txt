@@ -177,6 +177,8 @@ impl core::clone::Clone for antecedent_validate::PosteriorPredictiveCheck
 impl core::clone::Clone for antecedent_validate::PredictiveCheckKind
 impl core::clone::Clone for antecedent_validate::PredictiveCheckReport
 impl core::clone::Clone for antecedent_validate::PredictiveNoise
+impl core::clone::Clone for antecedent_validate::PriorDrawReuse
+impl core::clone::Clone for antecedent_validate::PriorDrawReusePoint
 impl core::clone::Clone for antecedent_validate::PriorPredictiveCheck
 impl core::clone::Clone for antecedent_validate::PriorSensitivity
 impl core::clone::Clone for antecedent_validate::QueryRefutationPlan
@@ -221,6 +223,9 @@ impl core::clone::Clone for antecedent_validate::ValidationSuite
 impl core::clone::Clone for antecedent_validate::ValidatorId
 impl core::clone::Clone for antecedent_validate::ZTransportMechanismSensitivityResult
 impl core::clone::Clone for antecedent_validate::ZTransportSensitivityError
+impl core::clone::Clone for antecedent_validate::attrition_bounds::AttritionBounds
+impl core::clone::Clone for antecedent_validate::attrition_bounds::AttritionConfidenceInterval
+impl core::clone::Clone for antecedent_validate::attrition_bounds::AttritionSampling
 impl core::clone::Clone for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::clone::Clone for antecedent_validate::bayesian_checks::ResidualStatistic
 impl core::clone::Clone for antecedent_validate::conformal_admission::Admission
@@ -259,6 +264,10 @@ impl core::clone::Clone for antecedent_validate::mnar_sensitivity::MnarSensitivi
 impl core::clone::Clone for antecedent_validate::mnar_sensitivity::MnarSensitivitySpec
 impl core::clone::Clone for antecedent_validate::mnar_sensitivity::MnarTipping
 impl core::clone::Clone for antecedent_validate::mnar_sensitivity::MnarTippingSide
+impl core::clone::Clone for antecedent_validate::omitted_variable_bias::OvbBenchmark
+impl core::clone::Clone for antecedent_validate::omitted_variable_bias::OvbContour
+impl core::clone::Clone for antecedent_validate::omitted_variable_bias::OvbPoint
+impl core::clone::Clone for antecedent_validate::omitted_variable_bias::OvbProfile
 impl core::clone::Clone for antecedent_validate::predictive_assessment::AssessmentIdentity
 impl core::clone::Clone for antecedent_validate::predictive_assessment::AssessmentUncertainty
 impl core::clone::Clone for antecedent_validate::predictive_assessment::CalibrationDiagnostics
@@ -348,6 +357,7 @@ impl core::cmp::Eq for antecedent_validate::TippingStatus
 impl core::cmp::Eq for antecedent_validate::ValidationError
 impl core::cmp::Eq for antecedent_validate::ValidatorId
 impl core::cmp::Eq for antecedent_validate::ZTransportSensitivityError
+impl core::cmp::Eq for antecedent_validate::attrition_bounds::AttritionSampling
 impl core::cmp::Eq for antecedent_validate::bayesian_checks::ResidualStatistic
 impl core::cmp::Eq for antecedent_validate::conformal_admission::Admission
 impl core::cmp::Eq for antecedent_validate::conformal_admission::AdmissionRefusal
@@ -448,6 +458,8 @@ impl core::cmp::PartialEq for antecedent_validate::PlaceboMode
 impl core::cmp::PartialEq for antecedent_validate::PosteriorEValue
 impl core::cmp::PartialEq for antecedent_validate::PredictiveCheckKind
 impl core::cmp::PartialEq for antecedent_validate::PredictiveNoise
+impl core::cmp::PartialEq for antecedent_validate::PriorDrawReuse
+impl core::cmp::PartialEq for antecedent_validate::PriorDrawReusePoint
 impl core::cmp::PartialEq for antecedent_validate::QueryRefutationPlan
 impl core::cmp::PartialEq for antecedent_validate::RangePoint
 impl core::cmp::PartialEq for antecedent_validate::Recommendation
@@ -476,6 +488,9 @@ impl core::cmp::PartialEq for antecedent_validate::ValidationError
 impl core::cmp::PartialEq for antecedent_validate::ValidatorId
 impl core::cmp::PartialEq for antecedent_validate::ZTransportMechanismSensitivityResult
 impl core::cmp::PartialEq for antecedent_validate::ZTransportSensitivityError
+impl core::cmp::PartialEq for antecedent_validate::attrition_bounds::AttritionBounds
+impl core::cmp::PartialEq for antecedent_validate::attrition_bounds::AttritionConfidenceInterval
+impl core::cmp::PartialEq for antecedent_validate::attrition_bounds::AttritionSampling
 impl core::cmp::PartialEq for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::cmp::PartialEq for antecedent_validate::bayesian_checks::ResidualStatistic
 impl core::cmp::PartialEq for antecedent_validate::conformal_admission::Admission
@@ -514,6 +529,10 @@ impl core::cmp::PartialEq for antecedent_validate::mnar_sensitivity::MnarSensiti
 impl core::cmp::PartialEq for antecedent_validate::mnar_sensitivity::MnarSensitivitySpec
 impl core::cmp::PartialEq for antecedent_validate::mnar_sensitivity::MnarTipping
 impl core::cmp::PartialEq for antecedent_validate::mnar_sensitivity::MnarTippingSide
+impl core::cmp::PartialEq for antecedent_validate::omitted_variable_bias::OvbBenchmark
+impl core::cmp::PartialEq for antecedent_validate::omitted_variable_bias::OvbContour
+impl core::cmp::PartialEq for antecedent_validate::omitted_variable_bias::OvbPoint
+impl core::cmp::PartialEq for antecedent_validate::omitted_variable_bias::OvbProfile
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::AssessmentIdentity
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::AssessmentUncertainty
 impl core::cmp::PartialEq for antecedent_validate::predictive_assessment::CalibrationDiagnostics
@@ -716,6 +735,8 @@ impl core::fmt::Debug for antecedent_validate::PosteriorPredictiveCheck
 impl core::fmt::Debug for antecedent_validate::PredictiveCheckKind
 impl core::fmt::Debug for antecedent_validate::PredictiveCheckReport
 impl core::fmt::Debug for antecedent_validate::PredictiveNoise
+impl core::fmt::Debug for antecedent_validate::PriorDrawReuse
+impl core::fmt::Debug for antecedent_validate::PriorDrawReusePoint
 impl core::fmt::Debug for antecedent_validate::PriorPredictiveCheck
 impl core::fmt::Debug for antecedent_validate::PriorSensitivity
 impl core::fmt::Debug for antecedent_validate::QueryRefutationPlan
@@ -761,6 +782,9 @@ impl core::fmt::Debug for antecedent_validate::ValidationSuite
 impl core::fmt::Debug for antecedent_validate::ValidatorId
 impl core::fmt::Debug for antecedent_validate::ZTransportMechanismSensitivityResult
 impl core::fmt::Debug for antecedent_validate::ZTransportSensitivityError
+impl core::fmt::Debug for antecedent_validate::attrition_bounds::AttritionBounds
+impl core::fmt::Debug for antecedent_validate::attrition_bounds::AttritionConfidenceInterval
+impl core::fmt::Debug for antecedent_validate::attrition_bounds::AttritionSampling
 impl core::fmt::Debug for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::fmt::Debug for antecedent_validate::bayesian_checks::ResidualStatistic
 impl core::fmt::Debug for antecedent_validate::common::AlignedRefit
@@ -801,6 +825,10 @@ impl core::fmt::Debug for antecedent_validate::mnar_sensitivity::MnarSensitivity
 impl core::fmt::Debug for antecedent_validate::mnar_sensitivity::MnarSensitivitySpec
 impl core::fmt::Debug for antecedent_validate::mnar_sensitivity::MnarTipping
 impl core::fmt::Debug for antecedent_validate::mnar_sensitivity::MnarTippingSide
+impl core::fmt::Debug for antecedent_validate::omitted_variable_bias::OvbBenchmark
+impl core::fmt::Debug for antecedent_validate::omitted_variable_bias::OvbContour
+impl core::fmt::Debug for antecedent_validate::omitted_variable_bias::OvbPoint
+impl core::fmt::Debug for antecedent_validate::omitted_variable_bias::OvbProfile
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::AssessmentIdentity
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::AssessmentUncertainty
 impl core::fmt::Debug for antecedent_validate::predictive_assessment::CalibrationDiagnostics
@@ -940,6 +968,8 @@ impl core::marker::Copy for antecedent_validate::NullTransform
 impl core::marker::Copy for antecedent_validate::PlaceboMode
 impl core::marker::Copy for antecedent_validate::PredictiveCheckKind
 impl core::marker::Copy for antecedent_validate::PredictiveNoise
+impl core::marker::Copy for antecedent_validate::PriorDrawReuse
+impl core::marker::Copy for antecedent_validate::PriorDrawReusePoint
 impl core::marker::Copy for antecedent_validate::QueryRefutationPlan
 impl core::marker::Copy for antecedent_validate::RangePoint
 impl core::marker::Copy for antecedent_validate::Recommendation
@@ -953,6 +983,8 @@ impl core::marker::Copy for antecedent_validate::TippingBracket
 impl core::marker::Copy for antecedent_validate::TippingStatus
 impl core::marker::Copy for antecedent_validate::UndirectedLinkStability
 impl core::marker::Copy for antecedent_validate::ValidatorId
+impl core::marker::Copy for antecedent_validate::attrition_bounds::AttritionConfidenceInterval
+impl core::marker::Copy for antecedent_validate::attrition_bounds::AttritionSampling
 impl core::marker::Copy for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::marker::Copy for antecedent_validate::bayesian_checks::ResidualStatistic
 impl core::marker::Copy for antecedent_validate::conformal_admission::ConformalAssumption
@@ -972,6 +1004,7 @@ impl core::marker::Copy for antecedent_validate::mnar_sensitivity::MnarMechanism
 impl core::marker::Copy for antecedent_validate::mnar_sensitivity::MnarModel
 impl core::marker::Copy for antecedent_validate::mnar_sensitivity::MnarSamplingInterval
 impl core::marker::Copy for antecedent_validate::mnar_sensitivity::MnarTippingSide
+impl core::marker::Copy for antecedent_validate::omitted_variable_bias::OvbPoint
 impl core::marker::Copy for antecedent_validate::predictive_assessment::AssessmentUncertainty
 impl core::marker::Copy for antecedent_validate::predictive_assessment::EnsembleCrpsForm
 impl core::marker::Copy for antecedent_validate::predictive_assessment::Horizon
@@ -1070,6 +1103,8 @@ impl core::marker::Freeze for antecedent_validate::PosteriorPredictiveCheck [aut
 impl core::marker::Freeze for antecedent_validate::PredictiveCheckKind [auto]
 impl core::marker::Freeze for antecedent_validate::PredictiveCheckReport [auto]
 impl core::marker::Freeze for antecedent_validate::PredictiveNoise [auto]
+impl core::marker::Freeze for antecedent_validate::PriorDrawReuse [auto]
+impl core::marker::Freeze for antecedent_validate::PriorDrawReusePoint [auto]
 impl core::marker::Freeze for antecedent_validate::PriorPredictiveCheck [auto]
 impl core::marker::Freeze for antecedent_validate::PriorSensitivity [auto]
 impl core::marker::Freeze for antecedent_validate::QueryRefutationPlan [auto]
@@ -1115,6 +1150,9 @@ impl core::marker::Freeze for antecedent_validate::ValidationSuite [auto]
 impl core::marker::Freeze for antecedent_validate::ValidatorId [auto]
 impl core::marker::Freeze for antecedent_validate::ZTransportMechanismSensitivityResult [auto]
 impl core::marker::Freeze for antecedent_validate::ZTransportSensitivityError [auto]
+impl core::marker::Freeze for antecedent_validate::attrition_bounds::AttritionBounds [auto]
+impl core::marker::Freeze for antecedent_validate::attrition_bounds::AttritionConfidenceInterval [auto]
+impl core::marker::Freeze for antecedent_validate::attrition_bounds::AttritionSampling [auto]
 impl core::marker::Freeze for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::marker::Freeze for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
 impl core::marker::Freeze for antecedent_validate::common::AlignedRefit [auto]
@@ -1155,6 +1193,10 @@ impl core::marker::Freeze for antecedent_validate::mnar_sensitivity::MnarSensiti
 impl core::marker::Freeze for antecedent_validate::mnar_sensitivity::MnarSensitivitySpec [auto]
 impl core::marker::Freeze for antecedent_validate::mnar_sensitivity::MnarTipping [auto]
 impl core::marker::Freeze for antecedent_validate::mnar_sensitivity::MnarTippingSide [auto]
+impl core::marker::Freeze for antecedent_validate::omitted_variable_bias::OvbBenchmark [auto]
+impl core::marker::Freeze for antecedent_validate::omitted_variable_bias::OvbContour [auto]
+impl core::marker::Freeze for antecedent_validate::omitted_variable_bias::OvbPoint [auto]
+impl core::marker::Freeze for antecedent_validate::omitted_variable_bias::OvbProfile [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::AssessmentIdentity [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::AssessmentUncertainty [auto]
 impl core::marker::Freeze for antecedent_validate::predictive_assessment::CalibrationDiagnostics [auto]
@@ -1294,6 +1336,8 @@ impl core::marker::Send for antecedent_validate::PosteriorPredictiveCheck [auto]
 impl core::marker::Send for antecedent_validate::PredictiveCheckKind [auto]
 impl core::marker::Send for antecedent_validate::PredictiveCheckReport [auto]
 impl core::marker::Send for antecedent_validate::PredictiveNoise [auto]
+impl core::marker::Send for antecedent_validate::PriorDrawReuse [auto]
+impl core::marker::Send for antecedent_validate::PriorDrawReusePoint [auto]
 impl core::marker::Send for antecedent_validate::PriorPredictiveCheck [auto]
 impl core::marker::Send for antecedent_validate::PriorSensitivity [auto]
 impl core::marker::Send for antecedent_validate::QueryRefutationPlan [auto]
@@ -1339,6 +1383,9 @@ impl core::marker::Send for antecedent_validate::ValidationSuite [auto]
 impl core::marker::Send for antecedent_validate::ValidatorId [auto]
 impl core::marker::Send for antecedent_validate::ZTransportMechanismSensitivityResult [auto]
 impl core::marker::Send for antecedent_validate::ZTransportSensitivityError [auto]
+impl core::marker::Send for antecedent_validate::attrition_bounds::AttritionBounds [auto]
+impl core::marker::Send for antecedent_validate::attrition_bounds::AttritionConfidenceInterval [auto]
+impl core::marker::Send for antecedent_validate::attrition_bounds::AttritionSampling [auto]
 impl core::marker::Send for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::marker::Send for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
 impl core::marker::Send for antecedent_validate::conformal_admission::Admission [auto]
@@ -1378,6 +1425,10 @@ impl core::marker::Send for antecedent_validate::mnar_sensitivity::MnarSensitivi
 impl core::marker::Send for antecedent_validate::mnar_sensitivity::MnarSensitivitySpec [auto]
 impl core::marker::Send for antecedent_validate::mnar_sensitivity::MnarTipping [auto]
 impl core::marker::Send for antecedent_validate::mnar_sensitivity::MnarTippingSide [auto]
+impl core::marker::Send for antecedent_validate::omitted_variable_bias::OvbBenchmark [auto]
+impl core::marker::Send for antecedent_validate::omitted_variable_bias::OvbContour [auto]
+impl core::marker::Send for antecedent_validate::omitted_variable_bias::OvbPoint [auto]
+impl core::marker::Send for antecedent_validate::omitted_variable_bias::OvbProfile [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::AssessmentIdentity [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::AssessmentUncertainty [auto]
 impl core::marker::Send for antecedent_validate::predictive_assessment::CalibrationDiagnostics [auto]
@@ -1490,6 +1541,8 @@ impl core::marker::StructuralPartialEq for antecedent_validate::PlaceboMode
 impl core::marker::StructuralPartialEq for antecedent_validate::PosteriorEValue
 impl core::marker::StructuralPartialEq for antecedent_validate::PredictiveCheckKind
 impl core::marker::StructuralPartialEq for antecedent_validate::PredictiveNoise
+impl core::marker::StructuralPartialEq for antecedent_validate::PriorDrawReuse
+impl core::marker::StructuralPartialEq for antecedent_validate::PriorDrawReusePoint
 impl core::marker::StructuralPartialEq for antecedent_validate::QueryRefutationPlan
 impl core::marker::StructuralPartialEq for antecedent_validate::RangePoint
 impl core::marker::StructuralPartialEq for antecedent_validate::Recommendation
@@ -1518,6 +1571,9 @@ impl core::marker::StructuralPartialEq for antecedent_validate::ValidationError
 impl core::marker::StructuralPartialEq for antecedent_validate::ValidatorId
 impl core::marker::StructuralPartialEq for antecedent_validate::ZTransportMechanismSensitivityResult
 impl core::marker::StructuralPartialEq for antecedent_validate::ZTransportSensitivityError
+impl core::marker::StructuralPartialEq for antecedent_validate::attrition_bounds::AttritionBounds
+impl core::marker::StructuralPartialEq for antecedent_validate::attrition_bounds::AttritionConfidenceInterval
+impl core::marker::StructuralPartialEq for antecedent_validate::attrition_bounds::AttritionSampling
 impl core::marker::StructuralPartialEq for antecedent_validate::bayesian_checks::ResidualDiscrepancy
 impl core::marker::StructuralPartialEq for antecedent_validate::bayesian_checks::ResidualStatistic
 impl core::marker::StructuralPartialEq for antecedent_validate::conformal_admission::Admission
@@ -1556,6 +1612,10 @@ impl core::marker::StructuralPartialEq for antecedent_validate::mnar_sensitivity
 impl core::marker::StructuralPartialEq for antecedent_validate::mnar_sensitivity::MnarSensitivitySpec
 impl core::marker::StructuralPartialEq for antecedent_validate::mnar_sensitivity::MnarTipping
 impl core::marker::StructuralPartialEq for antecedent_validate::mnar_sensitivity::MnarTippingSide
+impl core::marker::StructuralPartialEq for antecedent_validate::omitted_variable_bias::OvbBenchmark
+impl core::marker::StructuralPartialEq for antecedent_validate::omitted_variable_bias::OvbContour
+impl core::marker::StructuralPartialEq for antecedent_validate::omitted_variable_bias::OvbPoint
+impl core::marker::StructuralPartialEq for antecedent_validate::omitted_variable_bias::OvbProfile
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::AssessmentIdentity
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::AssessmentUncertainty
 impl core::marker::StructuralPartialEq for antecedent_validate::predictive_assessment::CalibrationDiagnostics
@@ -1694,6 +1754,8 @@ impl core::marker::Sync for antecedent_validate::PosteriorPredictiveCheck [auto]
 impl core::marker::Sync for antecedent_validate::PredictiveCheckKind [auto]
 impl core::marker::Sync for antecedent_validate::PredictiveCheckReport [auto]
 impl core::marker::Sync for antecedent_validate::PredictiveNoise [auto]
+impl core::marker::Sync for antecedent_validate::PriorDrawReuse [auto]
+impl core::marker::Sync for antecedent_validate::PriorDrawReusePoint [auto]
 impl core::marker::Sync for antecedent_validate::PriorPredictiveCheck [auto]
 impl core::marker::Sync for antecedent_validate::PriorSensitivity [auto]
 impl core::marker::Sync for antecedent_validate::QueryRefutationPlan [auto]
@@ -1739,6 +1801,9 @@ impl core::marker::Sync for antecedent_validate::ValidationSuite [auto]
 impl core::marker::Sync for antecedent_validate::ValidatorId [auto]
 impl core::marker::Sync for antecedent_validate::ZTransportMechanismSensitivityResult [auto]
 impl core::marker::Sync for antecedent_validate::ZTransportSensitivityError [auto]
+impl core::marker::Sync for antecedent_validate::attrition_bounds::AttritionBounds [auto]
+impl core::marker::Sync for antecedent_validate::attrition_bounds::AttritionConfidenceInterval [auto]
+impl core::marker::Sync for antecedent_validate::attrition_bounds::AttritionSampling [auto]
 impl core::marker::Sync for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::marker::Sync for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
 impl core::marker::Sync for antecedent_validate::conformal_admission::Admission [auto]
@@ -1778,6 +1843,10 @@ impl core::marker::Sync for antecedent_validate::mnar_sensitivity::MnarSensitivi
 impl core::marker::Sync for antecedent_validate::mnar_sensitivity::MnarSensitivitySpec [auto]
 impl core::marker::Sync for antecedent_validate::mnar_sensitivity::MnarTipping [auto]
 impl core::marker::Sync for antecedent_validate::mnar_sensitivity::MnarTippingSide [auto]
+impl core::marker::Sync for antecedent_validate::omitted_variable_bias::OvbBenchmark [auto]
+impl core::marker::Sync for antecedent_validate::omitted_variable_bias::OvbContour [auto]
+impl core::marker::Sync for antecedent_validate::omitted_variable_bias::OvbPoint [auto]
+impl core::marker::Sync for antecedent_validate::omitted_variable_bias::OvbProfile [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::AssessmentIdentity [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::AssessmentUncertainty [auto]
 impl core::marker::Sync for antecedent_validate::predictive_assessment::CalibrationDiagnostics [auto]
@@ -1918,6 +1987,8 @@ impl core::marker::Unpin for antecedent_validate::PosteriorPredictiveCheck [auto
 impl core::marker::Unpin for antecedent_validate::PredictiveCheckKind [auto]
 impl core::marker::Unpin for antecedent_validate::PredictiveCheckReport [auto]
 impl core::marker::Unpin for antecedent_validate::PredictiveNoise [auto]
+impl core::marker::Unpin for antecedent_validate::PriorDrawReuse [auto]
+impl core::marker::Unpin for antecedent_validate::PriorDrawReusePoint [auto]
 impl core::marker::Unpin for antecedent_validate::PriorPredictiveCheck [auto]
 impl core::marker::Unpin for antecedent_validate::PriorSensitivity [auto]
 impl core::marker::Unpin for antecedent_validate::QueryRefutationPlan [auto]
@@ -1963,6 +2034,9 @@ impl core::marker::Unpin for antecedent_validate::ValidationSuite [auto]
 impl core::marker::Unpin for antecedent_validate::ValidatorId [auto]
 impl core::marker::Unpin for antecedent_validate::ZTransportMechanismSensitivityResult [auto]
 impl core::marker::Unpin for antecedent_validate::ZTransportSensitivityError [auto]
+impl core::marker::Unpin for antecedent_validate::attrition_bounds::AttritionBounds [auto]
+impl core::marker::Unpin for antecedent_validate::attrition_bounds::AttritionConfidenceInterval [auto]
+impl core::marker::Unpin for antecedent_validate::attrition_bounds::AttritionSampling [auto]
 impl core::marker::Unpin for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::marker::Unpin for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
 impl core::marker::Unpin for antecedent_validate::common::AlignedRefit [auto]
@@ -2003,6 +2077,10 @@ impl core::marker::Unpin for antecedent_validate::mnar_sensitivity::MnarSensitiv
 impl core::marker::Unpin for antecedent_validate::mnar_sensitivity::MnarSensitivitySpec [auto]
 impl core::marker::Unpin for antecedent_validate::mnar_sensitivity::MnarTipping [auto]
 impl core::marker::Unpin for antecedent_validate::mnar_sensitivity::MnarTippingSide [auto]
+impl core::marker::Unpin for antecedent_validate::omitted_variable_bias::OvbBenchmark [auto]
+impl core::marker::Unpin for antecedent_validate::omitted_variable_bias::OvbContour [auto]
+impl core::marker::Unpin for antecedent_validate::omitted_variable_bias::OvbPoint [auto]
+impl core::marker::Unpin for antecedent_validate::omitted_variable_bias::OvbProfile [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::AssessmentIdentity [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::AssessmentUncertainty [auto]
 impl core::marker::Unpin for antecedent_validate::predictive_assessment::CalibrationDiagnostics [auto]
@@ -2136,6 +2214,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::PosteriorP
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::PredictiveCheckKind [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::PredictiveCheckReport [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::PredictiveNoise [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::PriorDrawReuse [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::PriorDrawReusePoint [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::PriorPredictiveCheck [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::PriorSensitivity [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::QueryRefutationPlan [auto]
@@ -2178,6 +2258,9 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::Validation
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::ValidatorId [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::ZTransportMechanismSensitivityResult [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::ZTransportSensitivityError [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::attrition_bounds::AttritionBounds [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::attrition_bounds::AttritionConfidenceInterval [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::attrition_bounds::AttritionSampling [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::conformal_admission::Admission [auto]
@@ -2217,6 +2300,10 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::mnar_sensi
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::mnar_sensitivity::MnarSensitivitySpec [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::mnar_sensitivity::MnarTipping [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::mnar_sensitivity::MnarTippingSide [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::omitted_variable_bias::OvbBenchmark [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::omitted_variable_bias::OvbContour [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::omitted_variable_bias::OvbPoint [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::omitted_variable_bias::OvbProfile [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::AssessmentIdentity [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::AssessmentUncertainty [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::predictive_assessment::CalibrationDiagnostics [auto]
@@ -2350,6 +2437,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::PosteriorPred
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::PredictiveCheckKind [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::PredictiveCheckReport [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::PredictiveNoise [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::PriorDrawReuse [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::PriorDrawReusePoint [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::PriorPredictiveCheck [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::PriorSensitivity [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::QueryRefutationPlan [auto]
@@ -2392,6 +2481,9 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::ValidationOut
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::ValidatorId [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::ZTransportMechanismSensitivityResult [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::ZTransportSensitivityError [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::attrition_bounds::AttritionBounds [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::attrition_bounds::AttritionConfidenceInterval [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::attrition_bounds::AttritionSampling [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::bayesian_checks::ResidualDiscrepancy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::bayesian_checks::ResidualStatistic [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::conformal_admission::Admission [auto]
@@ -2431,6 +2523,10 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::mnar_sensitiv
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::mnar_sensitivity::MnarSensitivitySpec [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::mnar_sensitivity::MnarTipping [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::mnar_sensitivity::MnarTippingSide [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::omitted_variable_bias::OvbBenchmark [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::omitted_variable_bias::OvbContour [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::omitted_variable_bias::OvbPoint [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::omitted_variable_bias::OvbProfile [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::AssessmentIdentity [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::AssessmentUncertainty [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_validate::predictive_assessment::CalibrationDiagnostics [auto]
@@ -2494,6 +2590,15 @@ impl serde_core::ser::Serialize for antecedent_validate::data_diagnostics::DataD
 impl serde_core::ser::Serialize for antecedent_validate::data_diagnostics::DataDiagnosticSpec
 impl serde_core::ser::Serialize for antecedent_validate::data_diagnostics::DataDiagnostics
 impl serde_core::ser::Serialize for antecedent_validate::data_diagnostics::DataDiagnosticsReport
+impl<'a, Column: core::clone::Clone> core::clone::Clone for antecedent_validate::omitted_variable_bias::OvbProfileSpec<'a, Column>
+impl<'a, Column: core::fmt::Debug> core::fmt::Debug for antecedent_validate::omitted_variable_bias::OvbProfileSpec<'a, Column>
+impl<'a, Column: core::marker::Copy> core::marker::Copy for antecedent_validate::omitted_variable_bias::OvbProfileSpec<'a, Column>
+impl<'a, Column> core::marker::Freeze for antecedent_validate::omitted_variable_bias::OvbProfileSpec<'a, Column> [auto]
+impl<'a, Column> core::marker::Send for antecedent_validate::omitted_variable_bias::OvbProfileSpec<'a, Column> where Column: core::marker::Sync [auto]
+impl<'a, Column> core::marker::Sync for antecedent_validate::omitted_variable_bias::OvbProfileSpec<'a, Column> where Column: core::marker::Sync [auto]
+impl<'a, Column> core::marker::Unpin for antecedent_validate::omitted_variable_bias::OvbProfileSpec<'a, Column> [auto]
+impl<'a, Column> core::panic::unwind_safe::RefUnwindSafe for antecedent_validate::omitted_variable_bias::OvbProfileSpec<'a, Column> where Column: core::panic::unwind_safe::RefUnwindSafe [auto]
+impl<'a, Column> core::panic::unwind_safe::UnwindSafe for antecedent_validate::omitted_variable_bias::OvbProfileSpec<'a, Column> where Column: core::panic::unwind_safe::RefUnwindSafe [auto]
 impl<'a> !core::marker::Send for antecedent_validate::PreparedRefutation<'a> [auto]
 impl<'a> !core::marker::Send for antecedent_validate::RefutationProblem<'a> [auto]
 impl<'a> !core::marker::Sync for antecedent_validate::PreparedRefutation<'a> [auto]
@@ -2784,6 +2889,7 @@ pub enum antecedent_validate::NullTransform
 pub enum antecedent_validate::PlaceboMode
 pub enum antecedent_validate::PredictiveCheckKind
 pub enum antecedent_validate::PredictiveNoise
+pub enum antecedent_validate::PriorDrawReuse
 pub enum antecedent_validate::QueryRefutationPlan
 pub enum antecedent_validate::Recommendation
 pub enum antecedent_validate::RefutationScope
@@ -2796,6 +2902,7 @@ pub enum antecedent_validate::TippingStatus
 pub enum antecedent_validate::ValidationOutcome
 pub enum antecedent_validate::ValidatorId
 pub enum antecedent_validate::ZTransportSensitivityError
+pub enum antecedent_validate::attrition_bounds::AttritionSampling
 pub enum antecedent_validate::bayesian_checks::ResidualStatistic
 pub enum antecedent_validate::conformal_admission::LawRole
 pub enum antecedent_validate::conformal_admission::PredictorSource
@@ -3168,6 +3275,11 @@ pub field antecedent_validate::PredictiveCheckReport::residual_p_value: f64
 pub field antecedent_validate::PredictiveCheckReport::serial: core::option::Option<antecedent_validate::SerialDiscrepancy>
 pub field antecedent_validate::PreparedRefutation::panel: core::option::Option<antecedent_validate::PanelSliceTemplate<'a>>
 pub field antecedent_validate::PreparedRefutation::problem: antecedent_validate::RefutationProblem<'a>
+pub field antecedent_validate::PriorDrawReusePoint::lower: f64
+pub field antecedent_validate::PriorDrawReusePoint::mean: f64
+pub field antecedent_validate::PriorDrawReusePoint::method: antecedent_validate::PriorDrawReuse
+pub field antecedent_validate::PriorDrawReusePoint::multiplier: f64
+pub field antecedent_validate::PriorDrawReusePoint::upper: f64
 pub field antecedent_validate::PriorPredictiveCheck::family: antecedent_stats::glm::GlmFamily
 pub field antecedent_validate::PriorPredictiveCheck::n_sims: u32
 pub field antecedent_validate::PriorPredictiveCheck::seed: u64
@@ -3342,6 +3454,14 @@ pub field antecedent_validate::ZTransportMechanismSensitivityResult::provider_sn
 pub field antecedent_validate::ZTransportMechanismSensitivityResult::query_binding: alloc::string::String
 pub field antecedent_validate::ZTransportMechanismSensitivityResult::response: antecedent_validate::DiscreteKernelSensitivityResult
 pub field antecedent_validate::ZTransportMechanismSensitivityResult::source_regime: antecedent_core::ids::RegimeId
+pub field antecedent_validate::attrition_bounds::AttritionBounds::arm_observed: [usize; 2]
+pub field antecedent_validate::attrition_bounds::AttritionBounds::arm_sizes: [usize; 2]
+pub field antecedent_validate::attrition_bounds::AttritionBounds::identified_set: antecedent_core::response::IdentifiedSet<f64>
+pub field antecedent_validate::attrition_bounds::AttritionBounds::outcome_support: [f64; 2]
+pub field antecedent_validate::attrition_bounds::AttritionBounds::sampling_interval: core::option::Option<antecedent_validate::attrition_bounds::AttritionConfidenceInterval>
+pub field antecedent_validate::attrition_bounds::AttritionConfidenceInterval::level: f64
+pub field antecedent_validate::attrition_bounds::AttritionConfidenceInterval::lower: f64
+pub field antecedent_validate::attrition_bounds::AttritionConfidenceInterval::upper: f64
 pub field antecedent_validate::bayesian_checks::ResidualDiscrepancy::observed: f64
 pub field antecedent_validate::bayesian_checks::ResidualDiscrepancy::p_value: f64
 pub field antecedent_validate::bayesian_checks::ResidualDiscrepancy::predictive_mean: f64
@@ -3545,6 +3665,31 @@ pub field antecedent_validate::mnar_sensitivity::MnarTippingSide::bracket_lower:
 pub field antecedent_validate::mnar_sensitivity::MnarTippingSide::changes_to: i8
 pub field antecedent_validate::mnar_sensitivity::MnarTippingSide::iterations: usize
 pub field antecedent_validate::mnar_sensitivity::MnarTippingSide::parameter: f64
+pub field antecedent_validate::omitted_variable_bias::OvbBenchmark::kd: f64
+pub field antecedent_validate::omitted_variable_bias::OvbBenchmark::ky: f64
+pub field antecedent_validate::omitted_variable_bias::OvbBenchmark::name: alloc::string::String
+pub field antecedent_validate::omitted_variable_bias::OvbBenchmark::observed_outcome_r2: f64
+pub field antecedent_validate::omitted_variable_bias::OvbBenchmark::observed_treatment_r2: f64
+pub field antecedent_validate::omitted_variable_bias::OvbBenchmark::point: antecedent_validate::omitted_variable_bias::OvbPoint
+pub field antecedent_validate::omitted_variable_bias::OvbContour::alpha: f64
+pub field antecedent_validate::omitted_variable_bias::OvbContour::outcome_grid: alloc::vec::Vec<f64>
+pub field antecedent_validate::omitted_variable_bias::OvbContour::points: alloc::vec::Vec<antecedent_validate::omitted_variable_bias::OvbPoint>
+pub field antecedent_validate::omitted_variable_bias::OvbContour::treatment_grid: alloc::vec::Vec<f64>
+pub field antecedent_validate::omitted_variable_bias::OvbPoint::adjusted_estimate: f64
+pub field antecedent_validate::omitted_variable_bias::OvbPoint::adjusted_standard_error: f64
+pub field antecedent_validate::omitted_variable_bias::OvbPoint::adjusted_t: core::option::Option<f64>
+pub field antecedent_validate::omitted_variable_bias::OvbPoint::lower: f64
+pub field antecedent_validate::omitted_variable_bias::OvbPoint::r2dz: f64
+pub field antecedent_validate::omitted_variable_bias::OvbPoint::r2yz: f64
+pub field antecedent_validate::omitted_variable_bias::OvbPoint::upper: f64
+pub field antecedent_validate::omitted_variable_bias::OvbProfile::benchmarks: alloc::vec::Vec<antecedent_validate::omitted_variable_bias::OvbBenchmark>
+pub field antecedent_validate::omitted_variable_bias::OvbProfile::contour: antecedent_validate::omitted_variable_bias::OvbContour
+pub field antecedent_validate::omitted_variable_bias::OvbProfile::summary: antecedent_validate::LinearAdjustmentSummary
+pub field antecedent_validate::omitted_variable_bias::OvbProfileSpec::alpha: f64
+pub field antecedent_validate::omitted_variable_bias::OvbProfileSpec::groups: &'a [(&'a str, &'a [Column])]
+pub field antecedent_validate::omitted_variable_bias::OvbProfileSpec::multipliers: &'a [(f64, f64)]
+pub field antecedent_validate::omitted_variable_bias::OvbProfileSpec::outcome_grid: &'a [f64]
+pub field antecedent_validate::omitted_variable_bias::OvbProfileSpec::treatment_grid: &'a [f64]
 pub field antecedent_validate::predictive_assessment::AssessmentIdentity::configuration: alloc::string::String
 pub field antecedent_validate::predictive_assessment::AssessmentIdentity::design: alloc::string::String
 pub field antecedent_validate::predictive_assessment::AssessmentIdentity::digest: alloc::string::String
@@ -3827,6 +3972,7 @@ pub fn <antecedent_validate::PriorSensitivity>::fn evaluate(&self, estimator: &a
 pub fn <antecedent_validate::PriorSensitivity>::fn evaluate_external_alpha(&self, estimator: &antecedent_estimate::bayesian::gcomp::BayesianGComputationAte, problem: &antecedent_estimate::bayesian::gcomp::PreparedBayesianProblem, identification: antecedent_core::identification::IdentificationStatus, workspace: &mut antecedent_estimate::bayesian::gcomp::BayesianGCompWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext, external: antecedent_validate::ExternalAlphaSensitivity<'_>) -> core::result::Result<(antecedent_prob::diagnostics::PriorSensitivitySummary, alloc::vec::Vec<antecedent_estimate::bayesian::CausalPosterior>), antecedent_validate::ValidationError>
 pub fn <antecedent_validate::PriorSensitivity>::fn evaluate_in_force(&self, estimator: &antecedent_estimate::bayesian::gcomp::BayesianGComputationAte, problem: &antecedent_estimate::bayesian::gcomp::PreparedBayesianProblem, identification: antecedent_core::identification::IdentificationStatus, workspace: &mut antecedent_estimate::bayesian::gcomp::BayesianGCompWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent_prob::diagnostics::PriorSensitivitySummary, alloc::vec::Vec<antecedent_estimate::bayesian::CausalPosterior>), antecedent_validate::ValidationError>
 pub fn <antecedent_validate::PriorSensitivity>::fn evaluate_resolved_prior(&self, estimator: &antecedent_estimate::bayesian::gcomp::BayesianGComputationAte, problem: &antecedent_estimate::bayesian::gcomp::PreparedBayesianProblem, identification: antecedent_core::identification::IdentificationStatus, workspace: &mut antecedent_estimate::bayesian::gcomp::BayesianGCompWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent_prob::diagnostics::PriorSensitivitySummary, alloc::vec::Vec<antecedent_estimate::bayesian::CausalPosterior>), antecedent_validate::ValidationError>
+pub fn <antecedent_validate::PriorSensitivity>::fn evaluate_with_draw_reuse(&self, estimator: &antecedent_estimate::bayesian::gcomp::BayesianGComputationAte, problem: &antecedent_estimate::bayesian::gcomp::PreparedBayesianProblem, identification: antecedent_core::identification::IdentificationStatus, workspace: &mut antecedent_estimate::bayesian::gcomp::BayesianGCompWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<antecedent_validate::PriorDrawReusePoint>, antecedent_validate::ValidationError>
 pub fn <antecedent_validate::PriorSensitivity>::fn for_estimator(estimator: &antecedent_estimate::bayesian::gcomp::BayesianGComputationAte) -> Self
 pub fn <antecedent_validate::PriorSensitivity>::fn standard_alpha_grid() -> Self
 pub fn <antecedent_validate::PriorSensitivity>::fn standard_grid() -> Self
@@ -4020,6 +4166,8 @@ pub fn <antecedent_validate::target_native::LocalLinearity>::fn to_report(&self,
 pub fn <antecedent_validate::target_native::RetainedTargetReports>::fn reports(&self) -> &[antecedent_validate::TargetRefutationReport]
 pub fn antecedent_validate::amplify(gamma: f64, lambda: f64) -> core::option::Option<f64>
 pub fn antecedent_validate::assess_exported_baseline(bytes: &[u8], data: &antecedent_data::dataset::TabularData, policy: &antecedent_validate::StalenessPolicy, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::StalenessReport, antecedent_validate::StalenessError>
+pub fn antecedent_validate::attrition_bounds::randomized_attrition_bounds(assignment: &[u8], outcome: &[core::option::Option<f64>], outcome_support: [f64; 2], level: core::option::Option<f64>) -> core::result::Result<antecedent_validate::attrition_bounds::AttritionBounds, antecedent_validate::ValidationError>
+pub fn antecedent_validate::attrition_bounds::randomized_attrition_bounds_for_query(query: &antecedent_core::query::randomized::RandomizedEffectQuery, outcome: &[core::option::Option<f64>], outcome_support: [f64; 2], level: core::option::Option<f64>, sampling: core::option::Option<antecedent_validate::attrition_bounds::AttritionSampling>) -> core::result::Result<antecedent_validate::attrition_bounds::AttritionBounds, antecedent_validate::ValidationError>
 pub fn antecedent_validate::bayesian_checks::with_prior_sensitivity(posterior: antecedent_estimate::bayesian::CausalPosterior, summary: antecedent_prob::diagnostics::PriorSensitivitySummary) -> antecedent_estimate::bayesian::CausalPosterior
 pub fn antecedent_validate::benchmark_bound(r2dxj: f64, r2yxj: f64, kd: f64, ky: f64) -> core::result::Result<antecedent_validate::BenchmarkBound, antecedent_validate::ValidationError>
 pub fn antecedent_validate::certify_target_refutations(claim: &antecedent_validate::RefutationTarget, reports: &[antecedent_validate::TargetRefutationReport]) -> core::result::Result<antecedent_validate::TargetCertificate, antecedent_validate::TargetCertificationError>
@@ -4083,6 +4231,8 @@ pub fn antecedent_validate::mnar_sensitivity::mnar_sensitivity(data: &antecedent
 pub fn antecedent_validate::msm_ate_bounds_at(strata: &[antecedent_validate::MsmStratum], lambda: f64) -> core::result::Result<antecedent_validate::MsmPoint, antecedent_validate::MsmSensitivityError>
 pub fn antecedent_validate::msm_ate_sensitivity(strata: &[antecedent_validate::MsmStratum], spec: &antecedent_validate::MsmSensitivitySpec) -> core::result::Result<antecedent_validate::MsmSensitivityResult, antecedent_validate::MsmSensitivityError>
 pub fn antecedent_validate::msm_dirichlet_posterior(strata: &[antecedent_validate::MsmStratum], request: antecedent_estimate::posterior_mean::PosteriorRequest) -> core::result::Result<f64, antecedent_estimate::error::EstimationError>
+pub fn antecedent_validate::omitted_variable_bias::ovb_contour(summary: &antecedent_validate::LinearAdjustmentSummary, treatment_grid: &[f64], outcome_grid: &[f64], alpha: f64) -> core::result::Result<antecedent_validate::omitted_variable_bias::OvbContour, antecedent_validate::ValidationError>
+pub fn antecedent_validate::omitted_variable_bias::ovb_profile_from_data(outcome: &[f64], treatment: &[f64], covariates: &[alloc::vec::Vec<f64>], spec: antecedent_validate::omitted_variable_bias::OvbProfileSpec<'_>) -> core::result::Result<antecedent_validate::omitted_variable_bias::OvbProfile, antecedent_validate::ValidationError>
 pub fn antecedent_validate::omitted_variable_bias::ovb_range(target: antecedent_validate::RefutationTarget, summary: &antecedent_validate::LinearAdjustmentSummary, q: f64, alpha: f64, r2yz_extreme: f64) -> core::result::Result<antecedent_validate::AssumptionRange, antecedent_validate::ValidationError>
 pub fn antecedent_validate::omitted_variable_bias::partial_r2_from_t(t: f64, dof: f64) -> f64
 pub fn antecedent_validate::ovb_posterior_range(target: antecedent_validate::RefutationTarget, posterior: &antecedent_validate::OvbPosterior<'_>, level: f64, r2yz_extreme: f64) -> core::result::Result<antecedent_validate::AssumptionRange, antecedent_validate::ValidationError>
@@ -4127,6 +4277,7 @@ pub fn antecedent_validate::target_native::replicate_reference_tail(value: f64, 
 pub fn antecedent_validate::target_native::retain_target_reports(reports: &[antecedent_validate::TargetRefutationReport], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::target_native::RetainedTargetReports, antecedent_validate::ValidationError>
 pub fn antecedent_validate::target_native::target_refuter_stream(kind: antecedent_validate::TargetRefuterKind, replicate: u32, ctx: &antecedent_core::execution::context::ExecutionContext) -> antecedent_core::execution::rng::CausalRng
 pub mod antecedent_validate::assumption_range
+pub mod antecedent_validate::attrition_bounds
 pub mod antecedent_validate::bayesian_checks
 pub mod antecedent_validate::bootstrap_refute
 pub mod antecedent_validate::common
@@ -4242,6 +4393,7 @@ pub struct antecedent_validate::PosteriorEValue
 pub struct antecedent_validate::PosteriorPredictiveCheck
 pub struct antecedent_validate::PredictiveCheckReport
 pub struct antecedent_validate::PreparedRefutation<'a>
+pub struct antecedent_validate::PriorDrawReusePoint
 pub struct antecedent_validate::PriorPredictiveCheck
 pub struct antecedent_validate::PriorSensitivity
 pub struct antecedent_validate::RandomCommonCause
@@ -4279,6 +4431,8 @@ pub struct antecedent_validate::UnobservedCommonCause
 pub struct antecedent_validate::ValidationSuite
 pub struct antecedent_validate::ValidationSuite has private fields
 pub struct antecedent_validate::ZTransportMechanismSensitivityResult
+pub struct antecedent_validate::attrition_bounds::AttritionBounds
+pub struct antecedent_validate::attrition_bounds::AttritionConfidenceInterval
 pub struct antecedent_validate::bayesian_checks::ResidualDiscrepancy
 pub struct antecedent_validate::common::AlignedRefit
 pub struct antecedent_validate::conformal_admission::Admission
@@ -4310,6 +4464,11 @@ pub struct antecedent_validate::mnar_sensitivity::MnarSensitivityResult
 pub struct antecedent_validate::mnar_sensitivity::MnarSensitivitySpec
 pub struct antecedent_validate::mnar_sensitivity::MnarTipping
 pub struct antecedent_validate::mnar_sensitivity::MnarTippingSide
+pub struct antecedent_validate::omitted_variable_bias::OvbBenchmark
+pub struct antecedent_validate::omitted_variable_bias::OvbContour
+pub struct antecedent_validate::omitted_variable_bias::OvbPoint
+pub struct antecedent_validate::omitted_variable_bias::OvbProfile
+pub struct antecedent_validate::omitted_variable_bias::OvbProfileSpec<'a, Column = usize>
 pub struct antecedent_validate::predictive_assessment::AssessmentIdentity
 pub struct antecedent_validate::predictive_assessment::AssessmentUncertainty
 pub struct antecedent_validate::predictive_assessment::AssessmentUse<'a>
@@ -4384,6 +4543,8 @@ pub use antecedent_validate::bayesian_checks::PosteriorPredictiveCheck = anteced
 pub use antecedent_validate::bayesian_checks::PredictiveCheckKind = antecedent_validate::PredictiveCheckKind
 pub use antecedent_validate::bayesian_checks::PredictiveCheckReport = antecedent_validate::PredictiveCheckReport
 pub use antecedent_validate::bayesian_checks::PredictiveNoise = antecedent_validate::PredictiveNoise
+pub use antecedent_validate::bayesian_checks::PriorDrawReuse = antecedent_validate::PriorDrawReuse
+pub use antecedent_validate::bayesian_checks::PriorDrawReusePoint = antecedent_validate::PriorDrawReusePoint
 pub use antecedent_validate::bayesian_checks::PriorPredictiveCheck = antecedent_validate::PriorPredictiveCheck
 pub use antecedent_validate::bayesian_checks::PriorSensitivity = antecedent_validate::PriorSensitivity
 pub use antecedent_validate::bayesian_checks::SbcReport = antecedent_validate::SbcReport
@@ -4662,6 +4823,9 @@ pub variant antecedent_validate::PredictiveCheckKind::Posterior
 pub variant antecedent_validate::PredictiveCheckKind::Prior
 pub variant antecedent_validate::PredictiveNoise::Likelihood
 pub variant antecedent_validate::PredictiveNoise::MeanOnlyImproperScale
+pub variant antecedent_validate::PriorDrawReuse::Base
+pub variant antecedent_validate::PriorDrawReuse::Refit
+pub variant antecedent_validate::PriorDrawReuse::Reweighted { effective_draws: f64, max_weight: f64 }
 pub variant antecedent_validate::QueryRefutationPlan::TemporalMediation { full: bool }
 pub variant antecedent_validate::Recommendation::Refresh
 pub variant antecedent_validate::Recommendation::Refuse
@@ -4761,6 +4925,7 @@ pub variant antecedent_validate::ZTransportSensitivityError::InvalidProof
 pub variant antecedent_validate::ZTransportSensitivityError::InvalidSensitivity(antecedent_validate::DiscreteKernelSensitivityError)
 pub variant antecedent_validate::ZTransportSensitivityError::ProviderMismatch
 pub variant antecedent_validate::ZTransportSensitivityError::UnsupportedDomain
+pub variant antecedent_validate::attrition_bounds::AttritionSampling::IndependentSuperpopulationUnits
 pub variant antecedent_validate::bayesian_checks::ResidualStatistic::Curvature
 pub variant antecedent_validate::bayesian_checks::ResidualStatistic::ExcessKurtosis
 pub variant antecedent_validate::bayesian_checks::ResidualStatistic::Skewness

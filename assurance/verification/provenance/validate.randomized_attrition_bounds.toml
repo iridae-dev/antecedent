@@ -1,0 +1,19 @@
+feature_id = "validate.randomized_attrition_bounds"
+implementation_crate = "antecedent-validate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = [
+  { title = "Nonparametric Analysis of Randomized Experiments with Missing Covariate and Outcome Data", sections = ["Sharp extreme-value bounds for missing outcomes", "https://doi.org/10.1080/01621459.2000.10473902"] },
+  { title = "Probability Inequalities for Sums of Bounded Random Variables", sections = ["Theorem 2: independent bounded summands", "https://doi.org/10.1080/01621459.1963.10500830"] },
+]
+implementation_deviations = [
+  "Unadjusted independent-unit two-arm Bernoulli assignment with common probability or complete randomization. Both potential outcomes are in a supplied finite support. All randomized units in both arms enter the endpoint completion denominators.",
+  "Optional finite-sample confidence interval covers the entire population identified set, conditional on assignment, via two one-sided Hoeffding bounds joined by a union bound. Independent superpopulation units are an explicit declaration when using the checked experiment route. The interval is reported separately from the sample endpoint estimates."
+]
+upstream_implementations_observed = []
+test_sources = [
+  "crates/antecedent-validate/src/attrition_bounds.rs (hand-computed completions independently confirmed using R base, support widening, full and absent outcomes, Hoeffding radius and invalid declarations)",
+  "python/tests/test_specialist_sensitivity.py",
+]

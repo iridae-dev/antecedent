@@ -26,6 +26,7 @@ pub use designs::{
 mod experiment;
 mod explanation;
 mod gaussian_restriction;
+pub use antecedent_estimate::joint_panel::PanelNutsDiagnostics;
 pub use explanation::{
     ChangeComponent, CheckedReferenceDecomposition, DecompositionEndpoint,
     DecompositionJointUncertainty, DesignAdaptiveReference, HistoricalPopulationReference,
@@ -647,6 +648,21 @@ impl PreparedStudy<JointPanelState> {
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<JointPanelResult, JointPanelError> {
         self.estimate_entry(Entry::Public, ctx)
     }
+    /// Execute the same prepared panel and observe a plain No-U-Turn retry performed by this call.
+    ///
+    /// The sidecar is available for invariant Bayesian panels that use this retry. A cached fit,
+    /// a first run that meets its convergence checks, or another sampler yields no report.
+    /// A progress sink receives bounded geometry alerts during the observed retry.
+    ///
+    /// # Errors
+    /// As in [`Self::estimate`], plus refusal of the diagnostic storage quote.
+    pub fn estimate_with_nuts_diagnostics(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<(JointPanelResult, Option<PanelNutsDiagnostics>), JointPanelError> {
+        self.estimate_with_diagnostics_entry(Entry::Public, ctx, true)
+    }
+
     /// [`Self::estimate`] reached through `entry`: a public call passes the release support
     /// gate, a child of the enclosing program whose dispatch `ctx` runs inside does not.
     ///
@@ -657,11 +673,22 @@ impl PreparedStudy<JointPanelState> {
         entry: Entry,
         ctx: &ExecutionContext,
     ) -> Result<JointPanelResult, JointPanelError> {
+        self.estimate_with_diagnostics_entry(entry, ctx, false).map(|(result, _)| result)
+    }
+
+    fn estimate_with_diagnostics_entry(
+        &self,
+        entry: Entry,
+        ctx: &ExecutionContext,
+        collect_nuts_diagnostics: bool,
+    ) -> Result<(JointPanelResult, Option<PanelNutsDiagnostics>), JointPanelError> {
         let (scoped, publication) = self.enter_publication(entry, ctx)?;
         // The result keeps the caller's worker context, not the dispatch-scoped one.
         let kept = ctx.serial_inner();
         let result = scoped
-            .try_map_indexed(1, |_, worker| self.estimate_impl(worker, &kept))
+            .try_map_indexed(1, |_, worker| {
+                self.estimate_impl(worker, &kept, collect_nuts_diagnostics)
+            })
             .map_err(worker_error)?
             .pop()
             .ok_or_else(|| JointPanelError::compile("admitted panel worker returned no result"));
@@ -671,7 +698,8 @@ impl PreparedStudy<JointPanelState> {
         &self,
         ctx: &ExecutionContext,
         kept: &ExecutionContext,
-    ) -> Result<JointPanelResult, JointPanelError> {
+        collect_nuts_diagnostics: bool,
+    ) -> Result<(JointPanelResult, Option<PanelNutsDiagnostics>), JointPanelError> {
         source::check_cancelled(ctx)?;
         self.state
             .identification
@@ -682,8 +710,10 @@ impl PreparedStudy<JointPanelState> {
             lease.observe_current();
         }
         let dependency = source::fit_dependency(&self.state, ctx)?;
-        let fit = self.fit(dependency, ctx)?;
-        self.evaluate_fit(fit, dependency, ctx, kept)
+        let (fit, nuts_diagnostics) =
+            self.fit_with_diagnostics(dependency, ctx, collect_nuts_diagnostics)?;
+        let result = self.evaluate_fit(fit, dependency, ctx, kept)?;
+        Ok((result, nuts_diagnostics))
     }
     /// Evaluate `fit` over this handle's worlds with `ctx`; the result keeps `kept`, the
     /// caller's context, for its downstream ports and artifact.
@@ -745,6 +775,15 @@ impl PreparedStudy<JointPanelState> {
         dependency: SemanticDigest,
         ctx: &ExecutionContext,
     ) -> Result<JointPanelFit, JointPanelError> {
+        self.fit_with_diagnostics(dependency, ctx, false).map(|(fit, _)| fit)
+    }
+
+    fn fit_with_diagnostics(
+        &self,
+        dependency: SemanticDigest,
+        ctx: &ExecutionContext,
+        collect_nuts_diagnostics: bool,
+    ) -> Result<(JointPanelFit, Option<PanelNutsDiagnostics>), JointPanelError> {
         let mut cache = loop {
             source::check_cancelled(ctx)?;
             match self.state.fits.slot.try_lock() {
@@ -762,10 +801,11 @@ impl PreparedStudy<JointPanelState> {
             && *key == dependency
         {
             source::observe_reuse();
-            return Ok(fit.clone());
+            return Ok((fit.clone(), None));
         }
         *cache = None;
         source::check_cancelled(ctx)?;
+        let mut nuts_diagnostics = None;
         let fit = match &self.state.request.temporal {
             Some(spec) => {
                 JointPanelFit::Varying(Arc::new(engine::time_varying::fit_temporal_panel(
@@ -774,6 +814,15 @@ impl PreparedStudy<JointPanelState> {
                     &self.state.request.options,
                     ctx,
                 )?))
+            }
+            None if collect_nuts_diagnostics => {
+                let (fit, diagnostics) = engine::fit_panel_with_nuts_diagnostics(
+                    &self.state.data,
+                    &self.state.request.options,
+                    ctx,
+                )?;
+                nuts_diagnostics = diagnostics;
+                JointPanelFit::Invariant(Arc::new(fit))
             }
             None => JointPanelFit::Invariant(Arc::new(engine::fit_panel(
                 &self.state.data,
@@ -790,7 +839,7 @@ impl PreparedStudy<JointPanelState> {
         {
             *cache = Some((dependency, fit.clone()));
         }
-        Ok(fit)
+        Ok((fit, nuts_diagnostics))
     }
     /// Native facts survive success, resource refusal and cancellation.
     #[must_use]

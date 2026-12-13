@@ -76,3 +76,44 @@ path/to/saved/antecedent_estimate sampler_compilation_ --ignored --nocapture --t
 Use the filter `sampler_compilation_panel_benchmark` for the panel-only passes.
 Compare corresponding JSON files with `cmp`. Each probe prints its fixture
 name, repetition number, and elapsed nanoseconds on its `SAMPLER` line.
+
+## Native specialist branch replay
+
+The same five fixtures ran on the native specialist worktree and its base
+at `87c25f6f00`. Builds used release optimization, 16 codegen units, and no
+LTO on macOS arm64 with Rust 1.97.1. The passes ran in reference, candidate,
+candidate, reference order and excluded the first of six repetitions per
+fixture and pass from timing. Each build contributes ten timings per
+fixture. Medians and observed min–max are in milliseconds.
+
+| Fixture | Base | Native specialist worktree |
+| --- | ---: | ---: |
+| cyclic-legacy | 257.35 (175.38–332.28) | 161.97 (149.38–373.09) |
+| cyclic-expression-small | 593.87 (489.66–698.29) | 372.67 (335.15–390.69) |
+| cyclic-expression-large | 3622.16 (2617.50–4689.13) | 2461.22 (2137.11–3673.58) |
+| panel-independent | 63.26 (61.51–113.06) | 60.64 (57.01–94.61) |
+| panel-spatial | 447.88 (327.82–606.94) | 401.97 (305.93–587.08) |
+
+Every complete serialized result matched across builds and repetitions.
+All five SHA-256 digests also match the historical results above. The comparison
+covered 120 serialized results.
+
+The forest code is outside these sampler paths. The branch’s plain joint-panel
+NUTS retry can report divergences and depth saturation during a fit with a
+progress sink, and report per-chain energy and acceptance summaries through
+the native diagnostics sidecar. A forced-retry regression separately checks
+serialized draws and diagnostics with the sidecar enabled.
+
+Timing drift was substantial. For example, the median of the larger cyclic
+expression fixture rose from 2.16 s to 3.52 s across the two candidate passes.
+The timing table records the observed runs without attributing differences to
+sampler improvements.
+
+The Gaussian HMC and MCMC summary controls ran in the same four-pass order.
+The table reports the median of two Criterion estimates per build. All
+differences are small relative to the measured dispersion in these controls.
+
+| Control | Base | Native specialist worktree |
+| --- | ---: | ---: |
+| Gaussian HMC, 30 rows, one coefficient | 67.97 µs | 68.85 µs |
+| MCMC summary, four chains of 256 draws, two parameters | 407.06 µs | 417.26 µs |

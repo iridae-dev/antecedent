@@ -27,6 +27,30 @@ CalibrationStatus = Literal[
 __version__: str
 __build_optimized__: bool
 
+def ovb_contour_native(
+    estimate: float,
+    standard_error: float,
+    dof: float,
+    treatment_grid: Sequence[float],
+    outcome_grid: Sequence[float],
+    alpha: float,
+) -> str: ...
+def ovb_profile_native(
+    outcome: Sequence[float],
+    treatment: Sequence[float],
+    covariates: Sequence[Sequence[float]],
+    groups: Sequence[tuple[str, Sequence[int]]],
+    multipliers: Sequence[tuple[float, float]],
+    treatment_grid: Sequence[float],
+    outcome_grid: Sequence[float],
+    alpha: float,
+) -> str: ...
+def randomized_attrition_bounds_native(
+    assignment: Sequence[int],
+    outcome: Sequence[float | None],
+    outcome_support: tuple[float, float],
+    level: float | None,
+) -> str: ...
 def external_aipw_crossfit(
     outcome: Any,
     treatment: Any,
@@ -1819,6 +1843,26 @@ class PreparedAnalysis:
         self, *, policy_json: str | None = None, seed: int = 1, threads: int | None = None
     ) -> bytes: ...
     def staleness_plan_json(self) -> str: ...
+    def local_prior_sensitivity_bound(
+        self,
+        variance_multipliers: list[float],
+        *,
+        require_completed: bool = False,
+        seed: int = 1,
+        threads: int | None = None,
+    ) -> str: ...
+    def retained_ovb_profile_bound(
+        self,
+        groups: Sequence[tuple[str, Sequence[str]]],
+        multipliers: Sequence[tuple[float, float]],
+        treatment_grid: Sequence[float],
+        outcome_grid: Sequence[float],
+        *,
+        alpha: float,
+        require_completed: bool = False,
+        seed: int = 1,
+        threads: int | None = None,
+    ) -> str: ...
     def sensitivity_range_bound(
         self,
         analysis: str,

@@ -1,0 +1,19 @@
+feature_id = "validate.ovb_profile"
+implementation_crate = "antecedent-validate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = [
+  { title = "Making Sense of Sensitivity: Extending Omitted Variable Bias", sections = ["Sections 3–5: conditional bias and variance, benchmark bounds and calibration by observed covariates", "https://doi.org/10.1111/rssb.12348"] },
+]
+implementation_deviations = [
+  "Unweighted full-rank classical OLS, one omitted-confounder direction and pointwise two-sided adjusted t intervals. Grid points use the treatment and outcome partial R²s. Undefined adjusted t statistics are absent.",
+  "Observed benchmark groups are removed jointly in two nested regressions on the same row set. The grouped summary uses residualized treatment RSS for the classical OLS variance, admitting valid zero treatment coefficients.",
+  "The retained route restricts the profile to the checked unweighted linear 0-to-1 mean contrast, original cohort and adjustment columns. Confidence limits use the working OLS variance. The existing one-dimensional report keeps its original calculation and payload."
+]
+upstream_implementations_observed = []
+test_sources = [
+  "crates/antecedent-validate/src/omitted_variable_bias/profile.rs (published Darfur adjustment and independently confirmed nested-regression values)",
+  "python/tests/test_specialist_sensitivity.py",
+]

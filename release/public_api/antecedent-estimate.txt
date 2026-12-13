@@ -424,6 +424,9 @@ impl core::clone::Clone for antecedent_estimate::GappedAlignedRows
 impl core::clone::Clone for antecedent_estimate::GlmAdjustmentAte
 impl core::clone::Clone for antecedent_estimate::GlmAdjustmentWorkspace
 impl core::clone::Clone for antecedent_estimate::GraphEffectDraws
+impl core::clone::Clone for antecedent_estimate::GroupedCate
+impl core::clone::Clone for antecedent_estimate::GroupedCatePoint
+impl core::clone::Clone for antecedent_estimate::GroupedCateVariance
 impl core::clone::Clone for antecedent_estimate::HeldOutCase
 impl core::clone::Clone for antecedent_estimate::HistoryOperatorFault
 impl core::clone::Clone for antecedent_estimate::HydrateMapping
@@ -455,6 +458,7 @@ impl core::clone::Clone for antecedent_estimate::LevelRows
 impl core::clone::Clone for antecedent_estimate::LinearAdjustmentAte
 impl core::clone::Clone for antecedent_estimate::LinearContrast
 impl core::clone::Clone for antecedent_estimate::LinearFitKind
+impl core::clone::Clone for antecedent_estimate::LocalLinearForestOptions
 impl core::clone::Clone for antecedent_estimate::LoweredCounterfactualItem
 impl core::clone::Clone for antecedent_estimate::MatchedSetCounts
 impl core::clone::Clone for antecedent_estimate::MaxDeviationBand
@@ -951,6 +955,7 @@ impl core::clone::Clone for antecedent_estimate::joint_panel::PanelGroup
 impl core::clone::Clone for antecedent_estimate::joint_panel::PanelInference
 impl core::clone::Clone for antecedent_estimate::joint_panel::PanelInteractionParameter
 impl core::clone::Clone for antecedent_estimate::joint_panel::PanelInteractionSpec
+impl core::clone::Clone for antecedent_estimate::joint_panel::PanelNutsDiagnostics
 impl core::clone::Clone for antecedent_estimate::joint_panel::PanelOptimizerOptions
 impl core::clone::Clone for antecedent_estimate::joint_panel::PanelParameters
 impl core::clone::Clone for antecedent_estimate::joint_panel::PanelPrior
@@ -1798,6 +1803,9 @@ impl core::cmp::PartialEq for antecedent_estimate::FrontDoorDerivativeInference
 impl core::cmp::PartialEq for antecedent_estimate::FrontDoorOutcomeModel
 impl core::cmp::PartialEq for antecedent_estimate::GapSelection
 impl core::cmp::PartialEq for antecedent_estimate::GappedAlignedRows
+impl core::cmp::PartialEq for antecedent_estimate::GroupedCate
+impl core::cmp::PartialEq for antecedent_estimate::GroupedCatePoint
+impl core::cmp::PartialEq for antecedent_estimate::GroupedCateVariance
 impl core::cmp::PartialEq for antecedent_estimate::HeldOutCase
 impl core::cmp::PartialEq for antecedent_estimate::HistoryOperatorFault
 impl core::cmp::PartialEq for antecedent_estimate::HydrateMapping
@@ -2243,6 +2251,7 @@ impl core::cmp::PartialEq for antecedent_estimate::joint_panel::PanelGroup
 impl core::cmp::PartialEq for antecedent_estimate::joint_panel::PanelInference
 impl core::cmp::PartialEq for antecedent_estimate::joint_panel::PanelInteractionParameter
 impl core::cmp::PartialEq for antecedent_estimate::joint_panel::PanelInteractionSpec
+impl core::cmp::PartialEq for antecedent_estimate::joint_panel::PanelNutsDiagnostics
 impl core::cmp::PartialEq for antecedent_estimate::joint_panel::PanelOptimizerOptions
 impl core::cmp::PartialEq for antecedent_estimate::joint_panel::PanelParameters
 impl core::cmp::PartialEq for antecedent_estimate::joint_panel::PanelPrior
@@ -2791,6 +2800,7 @@ impl core::default::Default for antecedent_estimate::JointRecord
 impl core::default::Default for antecedent_estimate::LearnedContinuousOptions
 impl core::default::Default for antecedent_estimate::LinearAdjustmentAte
 impl core::default::Default for antecedent_estimate::LinearFitKind
+impl core::default::Default for antecedent_estimate::LocalLinearForestOptions
 impl core::default::Default for antecedent_estimate::MenuContext
 impl core::default::Default for antecedent_estimate::NuisanceFallback
 impl core::default::Default for antecedent_estimate::NuisanceScopeUse
@@ -3013,6 +3023,9 @@ impl core::fmt::Debug for antecedent_estimate::GappedAlignedRows
 impl core::fmt::Debug for antecedent_estimate::GlmAdjustmentAte
 impl core::fmt::Debug for antecedent_estimate::GlmAdjustmentWorkspace
 impl core::fmt::Debug for antecedent_estimate::GraphEffectDraws
+impl core::fmt::Debug for antecedent_estimate::GroupedCate
+impl core::fmt::Debug for antecedent_estimate::GroupedCatePoint
+impl core::fmt::Debug for antecedent_estimate::GroupedCateVariance
 impl core::fmt::Debug for antecedent_estimate::HeldOutCase
 impl core::fmt::Debug for antecedent_estimate::HistoryOperatorFault
 impl core::fmt::Debug for antecedent_estimate::HydrateMapping
@@ -3044,6 +3057,7 @@ impl core::fmt::Debug for antecedent_estimate::LevelRows
 impl core::fmt::Debug for antecedent_estimate::LinearAdjustmentAte
 impl core::fmt::Debug for antecedent_estimate::LinearContrast
 impl core::fmt::Debug for antecedent_estimate::LinearFitKind
+impl core::fmt::Debug for antecedent_estimate::LocalLinearForestOptions
 impl core::fmt::Debug for antecedent_estimate::LoweredCounterfactualItem
 impl core::fmt::Debug for antecedent_estimate::MatchedSetCounts
 impl core::fmt::Debug for antecedent_estimate::MaxDeviationBand
@@ -3545,6 +3559,7 @@ impl core::fmt::Debug for antecedent_estimate::joint_panel::PanelInference
 impl core::fmt::Debug for antecedent_estimate::joint_panel::PanelInteractionParameter
 impl core::fmt::Debug for antecedent_estimate::joint_panel::PanelInteractionSpec
 impl core::fmt::Debug for antecedent_estimate::joint_panel::PanelLawResponses
+impl core::fmt::Debug for antecedent_estimate::joint_panel::PanelNutsDiagnostics
 impl core::fmt::Debug for antecedent_estimate::joint_panel::PanelOptimizerOptions
 impl core::fmt::Debug for antecedent_estimate::joint_panel::PanelParameters
 impl core::fmt::Debug for antecedent_estimate::joint_panel::PanelPrior
@@ -4148,6 +4163,8 @@ impl core::marker::Copy for antecedent_estimate::EstimateUncertainty
 impl core::marker::Copy for antecedent_estimate::ExactF64
 impl core::marker::Copy for antecedent_estimate::FrontDoorDerivativeInference
 impl core::marker::Copy for antecedent_estimate::FrontDoorOutcomeModel
+impl core::marker::Copy for antecedent_estimate::GroupedCatePoint
+impl core::marker::Copy for antecedent_estimate::GroupedCateVariance
 impl core::marker::Copy for antecedent_estimate::HeldOutCase
 impl core::marker::Copy for antecedent_estimate::IndependenceUnit
 impl core::marker::Copy for antecedent_estimate::IntervalConstruction
@@ -4164,6 +4181,7 @@ impl core::marker::Copy for antecedent_estimate::LevelMean
 impl core::marker::Copy for antecedent_estimate::LevelRows
 impl core::marker::Copy for antecedent_estimate::LinearContrast
 impl core::marker::Copy for antecedent_estimate::LinearFitKind
+impl core::marker::Copy for antecedent_estimate::LocalLinearForestOptions
 impl core::marker::Copy for antecedent_estimate::MatchedSetCounts
 impl core::marker::Copy for antecedent_estimate::MediationPosteriorSummary
 impl core::marker::Copy for antecedent_estimate::MenuContext
@@ -4591,6 +4609,9 @@ impl core::marker::Freeze for antecedent_estimate::GappedAlignedRows [auto]
 impl core::marker::Freeze for antecedent_estimate::GlmAdjustmentAte [auto]
 impl core::marker::Freeze for antecedent_estimate::GlmAdjustmentWorkspace [auto]
 impl core::marker::Freeze for antecedent_estimate::GraphEffectDraws [auto]
+impl core::marker::Freeze for antecedent_estimate::GroupedCate [auto]
+impl core::marker::Freeze for antecedent_estimate::GroupedCatePoint [auto]
+impl core::marker::Freeze for antecedent_estimate::GroupedCateVariance [auto]
 impl core::marker::Freeze for antecedent_estimate::HeldOutCase [auto]
 impl core::marker::Freeze for antecedent_estimate::HistoryOperatorFault [auto]
 impl core::marker::Freeze for antecedent_estimate::HydrateMapping [auto]
@@ -4622,6 +4643,7 @@ impl core::marker::Freeze for antecedent_estimate::LevelRows [auto]
 impl core::marker::Freeze for antecedent_estimate::LinearAdjustmentAte [auto]
 impl core::marker::Freeze for antecedent_estimate::LinearContrast [auto]
 impl core::marker::Freeze for antecedent_estimate::LinearFitKind [auto]
+impl core::marker::Freeze for antecedent_estimate::LocalLinearForestOptions [auto]
 impl core::marker::Freeze for antecedent_estimate::LoweredCounterfactualItem [auto]
 impl core::marker::Freeze for antecedent_estimate::MatchedSetCounts [auto]
 impl core::marker::Freeze for antecedent_estimate::MaxDeviationBand [auto]
@@ -5119,6 +5141,7 @@ impl core::marker::Freeze for antecedent_estimate::joint_panel::PanelInference [
 impl core::marker::Freeze for antecedent_estimate::joint_panel::PanelInteractionParameter [auto]
 impl core::marker::Freeze for antecedent_estimate::joint_panel::PanelInteractionSpec [auto]
 impl core::marker::Freeze for antecedent_estimate::joint_panel::PanelLawResponses [auto]
+impl core::marker::Freeze for antecedent_estimate::joint_panel::PanelNutsDiagnostics [auto]
 impl core::marker::Freeze for antecedent_estimate::joint_panel::PanelOptimizerOptions [auto]
 impl core::marker::Freeze for antecedent_estimate::joint_panel::PanelParameters [auto]
 impl core::marker::Freeze for antecedent_estimate::joint_panel::PanelPrior [auto]
@@ -5726,6 +5749,9 @@ impl core::marker::Send for antecedent_estimate::GappedAlignedRows [auto]
 impl core::marker::Send for antecedent_estimate::GlmAdjustmentAte [auto]
 impl core::marker::Send for antecedent_estimate::GlmAdjustmentWorkspace [auto]
 impl core::marker::Send for antecedent_estimate::GraphEffectDraws [auto]
+impl core::marker::Send for antecedent_estimate::GroupedCate [auto]
+impl core::marker::Send for antecedent_estimate::GroupedCatePoint [auto]
+impl core::marker::Send for antecedent_estimate::GroupedCateVariance [auto]
 impl core::marker::Send for antecedent_estimate::HeldOutCase [auto]
 impl core::marker::Send for antecedent_estimate::HistoryOperatorFault [auto]
 impl core::marker::Send for antecedent_estimate::HydrateMapping [auto]
@@ -5757,6 +5783,7 @@ impl core::marker::Send for antecedent_estimate::LevelRows [auto]
 impl core::marker::Send for antecedent_estimate::LinearAdjustmentAte [auto]
 impl core::marker::Send for antecedent_estimate::LinearContrast [auto]
 impl core::marker::Send for antecedent_estimate::LinearFitKind [auto]
+impl core::marker::Send for antecedent_estimate::LocalLinearForestOptions [auto]
 impl core::marker::Send for antecedent_estimate::LoweredCounterfactualItem [auto]
 impl core::marker::Send for antecedent_estimate::MatchedSetCounts [auto]
 impl core::marker::Send for antecedent_estimate::MaxDeviationBand [auto]
@@ -6258,6 +6285,7 @@ impl core::marker::Send for antecedent_estimate::joint_panel::PanelInference [au
 impl core::marker::Send for antecedent_estimate::joint_panel::PanelInteractionParameter [auto]
 impl core::marker::Send for antecedent_estimate::joint_panel::PanelInteractionSpec [auto]
 impl core::marker::Send for antecedent_estimate::joint_panel::PanelLawResponses [auto]
+impl core::marker::Send for antecedent_estimate::joint_panel::PanelNutsDiagnostics [auto]
 impl core::marker::Send for antecedent_estimate::joint_panel::PanelOptimizerOptions [auto]
 impl core::marker::Send for antecedent_estimate::joint_panel::PanelParameters [auto]
 impl core::marker::Send for antecedent_estimate::joint_panel::PanelPrior [auto]
@@ -6821,6 +6849,9 @@ impl core::marker::StructuralPartialEq for antecedent_estimate::FrontDoorDerivat
 impl core::marker::StructuralPartialEq for antecedent_estimate::FrontDoorOutcomeModel
 impl core::marker::StructuralPartialEq for antecedent_estimate::GapSelection
 impl core::marker::StructuralPartialEq for antecedent_estimate::GappedAlignedRows
+impl core::marker::StructuralPartialEq for antecedent_estimate::GroupedCate
+impl core::marker::StructuralPartialEq for antecedent_estimate::GroupedCatePoint
+impl core::marker::StructuralPartialEq for antecedent_estimate::GroupedCateVariance
 impl core::marker::StructuralPartialEq for antecedent_estimate::HeldOutCase
 impl core::marker::StructuralPartialEq for antecedent_estimate::HydrateMapping
 impl core::marker::StructuralPartialEq for antecedent_estimate::IndependenceUnit
@@ -7264,6 +7295,7 @@ impl core::marker::StructuralPartialEq for antecedent_estimate::joint_panel::Pan
 impl core::marker::StructuralPartialEq for antecedent_estimate::joint_panel::PanelInference
 impl core::marker::StructuralPartialEq for antecedent_estimate::joint_panel::PanelInteractionParameter
 impl core::marker::StructuralPartialEq for antecedent_estimate::joint_panel::PanelInteractionSpec
+impl core::marker::StructuralPartialEq for antecedent_estimate::joint_panel::PanelNutsDiagnostics
 impl core::marker::StructuralPartialEq for antecedent_estimate::joint_panel::PanelOptimizerOptions
 impl core::marker::StructuralPartialEq for antecedent_estimate::joint_panel::PanelParameters
 impl core::marker::StructuralPartialEq for antecedent_estimate::joint_panel::PanelPrior
@@ -7817,6 +7849,9 @@ impl core::marker::Sync for antecedent_estimate::GappedAlignedRows [auto]
 impl core::marker::Sync for antecedent_estimate::GlmAdjustmentAte [auto]
 impl core::marker::Sync for antecedent_estimate::GlmAdjustmentWorkspace [auto]
 impl core::marker::Sync for antecedent_estimate::GraphEffectDraws [auto]
+impl core::marker::Sync for antecedent_estimate::GroupedCate [auto]
+impl core::marker::Sync for antecedent_estimate::GroupedCatePoint [auto]
+impl core::marker::Sync for antecedent_estimate::GroupedCateVariance [auto]
 impl core::marker::Sync for antecedent_estimate::HeldOutCase [auto]
 impl core::marker::Sync for antecedent_estimate::HistoryOperatorFault [auto]
 impl core::marker::Sync for antecedent_estimate::HydrateMapping [auto]
@@ -7848,6 +7883,7 @@ impl core::marker::Sync for antecedent_estimate::LevelRows [auto]
 impl core::marker::Sync for antecedent_estimate::LinearAdjustmentAte [auto]
 impl core::marker::Sync for antecedent_estimate::LinearContrast [auto]
 impl core::marker::Sync for antecedent_estimate::LinearFitKind [auto]
+impl core::marker::Sync for antecedent_estimate::LocalLinearForestOptions [auto]
 impl core::marker::Sync for antecedent_estimate::LoweredCounterfactualItem [auto]
 impl core::marker::Sync for antecedent_estimate::MatchedSetCounts [auto]
 impl core::marker::Sync for antecedent_estimate::MaxDeviationBand [auto]
@@ -8349,6 +8385,7 @@ impl core::marker::Sync for antecedent_estimate::joint_panel::PanelInference [au
 impl core::marker::Sync for antecedent_estimate::joint_panel::PanelInteractionParameter [auto]
 impl core::marker::Sync for antecedent_estimate::joint_panel::PanelInteractionSpec [auto]
 impl core::marker::Sync for antecedent_estimate::joint_panel::PanelLawResponses [auto]
+impl core::marker::Sync for antecedent_estimate::joint_panel::PanelNutsDiagnostics [auto]
 impl core::marker::Sync for antecedent_estimate::joint_panel::PanelOptimizerOptions [auto]
 impl core::marker::Sync for antecedent_estimate::joint_panel::PanelParameters [auto]
 impl core::marker::Sync for antecedent_estimate::joint_panel::PanelPrior [auto]
@@ -8958,6 +8995,9 @@ impl core::marker::Unpin for antecedent_estimate::GappedAlignedRows [auto]
 impl core::marker::Unpin for antecedent_estimate::GlmAdjustmentAte [auto]
 impl core::marker::Unpin for antecedent_estimate::GlmAdjustmentWorkspace [auto]
 impl core::marker::Unpin for antecedent_estimate::GraphEffectDraws [auto]
+impl core::marker::Unpin for antecedent_estimate::GroupedCate [auto]
+impl core::marker::Unpin for antecedent_estimate::GroupedCatePoint [auto]
+impl core::marker::Unpin for antecedent_estimate::GroupedCateVariance [auto]
 impl core::marker::Unpin for antecedent_estimate::HeldOutCase [auto]
 impl core::marker::Unpin for antecedent_estimate::HistoryOperatorFault [auto]
 impl core::marker::Unpin for antecedent_estimate::HydrateMapping [auto]
@@ -8989,6 +9029,7 @@ impl core::marker::Unpin for antecedent_estimate::LevelRows [auto]
 impl core::marker::Unpin for antecedent_estimate::LinearAdjustmentAte [auto]
 impl core::marker::Unpin for antecedent_estimate::LinearContrast [auto]
 impl core::marker::Unpin for antecedent_estimate::LinearFitKind [auto]
+impl core::marker::Unpin for antecedent_estimate::LocalLinearForestOptions [auto]
 impl core::marker::Unpin for antecedent_estimate::LoweredCounterfactualItem [auto]
 impl core::marker::Unpin for antecedent_estimate::MatchedSetCounts [auto]
 impl core::marker::Unpin for antecedent_estimate::MaxDeviationBand [auto]
@@ -9490,6 +9531,7 @@ impl core::marker::Unpin for antecedent_estimate::joint_panel::PanelInference [a
 impl core::marker::Unpin for antecedent_estimate::joint_panel::PanelInteractionParameter [auto]
 impl core::marker::Unpin for antecedent_estimate::joint_panel::PanelInteractionSpec [auto]
 impl core::marker::Unpin for antecedent_estimate::joint_panel::PanelLawResponses [auto]
+impl core::marker::Unpin for antecedent_estimate::joint_panel::PanelNutsDiagnostics [auto]
 impl core::marker::Unpin for antecedent_estimate::joint_panel::PanelOptimizerOptions [auto]
 impl core::marker::Unpin for antecedent_estimate::joint_panel::PanelParameters [auto]
 impl core::marker::Unpin for antecedent_estimate::joint_panel::PanelPrior [auto]
@@ -10102,6 +10144,9 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::GappedAlig
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::GlmAdjustmentAte [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::GlmAdjustmentWorkspace [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::GraphEffectDraws [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::GroupedCate [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::GroupedCatePoint [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::GroupedCateVariance [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::HeldOutCase [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::HistoryOperatorFault [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::HydrateMapping [auto]
@@ -10133,6 +10178,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::LevelRows 
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::LinearAdjustmentAte [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::LinearContrast [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::LinearFitKind [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::LocalLinearForestOptions [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::LoweredCounterfactualItem [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::MatchedSetCounts [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::MaxDeviationBand [auto]
@@ -10634,6 +10680,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::joint_pane
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::joint_panel::PanelInteractionParameter [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::joint_panel::PanelInteractionSpec [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::joint_panel::PanelLawResponses [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::joint_panel::PanelNutsDiagnostics [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::joint_panel::PanelOptimizerOptions [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::joint_panel::PanelParameters [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::joint_panel::PanelPrior [auto]
@@ -11242,6 +11289,9 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::GappedAligned
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::GlmAdjustmentAte [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::GlmAdjustmentWorkspace [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::GraphEffectDraws [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::GroupedCate [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::GroupedCatePoint [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::GroupedCateVariance [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::HeldOutCase [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::HistoryOperatorFault [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::HydrateMapping [auto]
@@ -11273,6 +11323,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::LevelRows [au
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::LinearAdjustmentAte [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::LinearContrast [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::LinearFitKind [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::LocalLinearForestOptions [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::LoweredCounterfactualItem [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::MatchedSetCounts [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::MaxDeviationBand [auto]
@@ -11774,6 +11825,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::joint_panel::
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::joint_panel::PanelInteractionParameter [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::joint_panel::PanelInteractionSpec [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::joint_panel::PanelLawResponses [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::joint_panel::PanelNutsDiagnostics [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::joint_panel::PanelOptimizerOptions [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::joint_panel::PanelParameters [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::joint_panel::PanelPrior [auto]
@@ -14496,6 +14548,16 @@ pub field antecedent_estimate::GlmAdjustmentWorkspace::retain_point: bool
 pub field antecedent_estimate::GlmAdjustmentWorkspace::retained_point: core::option::Option<antecedent_estimate::RetainedGlmPoint>
 pub field antecedent_estimate::GraphEffectDraws::effect_draws: alloc::sync::Arc<[f64]>
 pub field antecedent_estimate::GraphEffectDraws::graph_key: u64
+pub field antecedent_estimate::GroupedCate::groups: usize
+pub field antecedent_estimate::GroupedCate::points: alloc::vec::Vec<antecedent_estimate::GroupedCatePoint>
+pub field antecedent_estimate::GroupedCate::rows_per_group: usize
+pub field antecedent_estimate::GroupedCate::trees_per_group: usize
+pub field antecedent_estimate::GroupedCatePoint::complete_groups: usize
+pub field antecedent_estimate::GroupedCatePoint::estimate: core::option::Option<f64>
+pub field antecedent_estimate::GroupedCatePoint::variance: core::option::Option<antecedent_estimate::GroupedCateVariance>
+pub field antecedent_estimate::GroupedCateVariance::between_group_variance: f64
+pub field antecedent_estimate::GroupedCateVariance::sampling_variance: f64
+pub field antecedent_estimate::GroupedCateVariance::within_group_noise: f64
 pub field antecedent_estimate::HeldOutCase::baseline: f64
 pub field antecedent_estimate::HeldOutCase::baseline_sd: f64
 pub field antecedent_estimate::HeldOutCase::outcome: f64
@@ -14628,6 +14690,10 @@ pub field antecedent_estimate::LinearAdjustmentAte::sampling_weights: core::opti
 pub field antecedent_estimate::LinearAdjustmentAte::treatment_declaration: antecedent_estimate::TreatmentDeclaration
 pub field antecedent_estimate::LinearContrast::se: f64
 pub field antecedent_estimate::LinearContrast::value: f64
+pub field antecedent_estimate::LocalLinearForestOptions::folds: usize
+pub field antecedent_estimate::LocalLinearForestOptions::outcome: antecedent_learn::spec::LearnerSpec
+pub field antecedent_estimate::LocalLinearForestOptions::slope_ridge: f64
+pub field antecedent_estimate::LocalLinearForestOptions::treatment: antecedent_learn::spec::LearnerSpec
 pub field antecedent_estimate::LoweredCounterfactualItem::arena: antecedent_expr::CausalExprArena
 pub field antecedent_estimate::LoweredCounterfactualItem::root: antecedent_expr::ExprId
 pub field antecedent_estimate::LoweredCounterfactualItem::variables: alloc::vec::Vec<antecedent_core::ids::VariableId>
@@ -16847,6 +16913,8 @@ pub field antecedent_estimate::joint_panel::PanelInteractionParameter::id: alloc
 pub field antecedent_estimate::joint_panel::PanelInteractionSpec::expression: antecedent_io_core::query_wire::expression::ValueExprWire
 pub field antecedent_estimate::joint_panel::PanelInteractionSpec::id: alloc::string::String
 pub field antecedent_estimate::joint_panel::PanelInteractionSpec::inputs: antecedent_estimate::joint_panel::PanelFeatureInputs
+pub field antecedent_estimate::joint_panel::PanelNutsDiagnostics::sampler: antecedent_prob::gradient_hmc::diagnostics::NutsDiagnostics
+pub field antecedent_estimate::joint_panel::PanelNutsDiagnostics::selected: bool
 pub field antecedent_estimate::joint_panel::PanelOptimizerOptions::gradient_tolerance: f64
 pub field antecedent_estimate::joint_panel::PanelOptimizerOptions::max_iterations: usize
 pub field antecedent_estimate::joint_panel::PanelParameters::channels: alloc::vec::Vec<antecedent_estimate::joint_panel::PanelChannelParameters>
@@ -18847,6 +18915,8 @@ pub fn <antecedent_estimate::CausalForest>::const fn with_max_cuts(self, max_cut
 pub fn <antecedent_estimate::CausalForest>::const fn with_max_depth(self, max_depth: usize) -> Self
 pub fn <antecedent_estimate::CausalForest>::const fn with_min_leaf(self, min_leaf: usize) -> Self
 pub fn <antecedent_estimate::CausalForest>::const fn with_n_trees(self, n_trees: usize) -> Self
+pub fn <antecedent_estimate::CausalForest>::fn grouped_cate(&self, problem: &antecedent_estimate::PreparedPropensityProblem, profiles: &[&[f64]], trees_per_group: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::GroupedCate, antecedent_estimate::EstimationError>
+pub fn <antecedent_estimate::CausalForest>::fn grouped_local_linear_cate(&self, problem: &antecedent_estimate::PreparedPropensityProblem, profiles: &[&[f64]], trees_per_group: usize, options: antecedent_estimate::LocalLinearForestOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::GroupedCate, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::CausalForest>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedPropensityProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::CausalForest>::fn with_cluster_dml(self, spec: antecedent_estimate::ClusterDml) -> Self
 pub fn <antecedent_estimate::CausalForest>::fn with_cluster_ids(self, labels: alloc::vec::Vec<u32>) -> Self
@@ -19134,6 +19204,7 @@ pub fn <antecedent_estimate::GlmAdjustmentAte>::fn with_panel_times(self, panel_
 pub fn <antecedent_estimate::GlmAdjustmentAte>::fn with_sampling_design(self, design: antecedent_core::sampling_design::SamplingDesign) -> Self
 pub fn <antecedent_estimate::GlmAdjustmentAte>::fn with_sampling_weights(self, weights: antecedent_estimate::SamplingWeights) -> Self
 pub fn <antecedent_estimate::GlmAdjustmentAte>::fn with_source_cluster_ids(self, cluster_ids: alloc::vec::Vec<u32>) -> Self
+pub fn <antecedent_estimate::GroupedCateVariance>::fn candidate_standard_error(self) -> core::option::Option<f64>
 pub fn <antecedent_estimate::HistoryOperatorFault>::const fn operator(&self) -> &antecedent_model::history_operators::HistoryOperatorError
 pub fn <antecedent_estimate::HydrateSource<'a>>::fn summaries(quantities: &'a [antecedent_prob::posterior::PosteriorQuantityKind], mean: &'a [f64], sd: &'a [f64]) -> Self
 pub fn <antecedent_estimate::HydrateSource<'a>>::fn with_coefficient_covariance(self, covariance: core::option::Option<&'a [f64]>) -> Self
@@ -20399,6 +20470,7 @@ pub fn antecedent_estimate::joint_panel::evaluate_panel_law(data: &antecedent_es
 pub fn antecedent_estimate::joint_panel::evaluate_panel_programs(data: &antecedent_estimate::joint_panel::PanelData, draw: &antecedent_estimate::joint_panel::PanelDraw, programs: &[antecedent_estimate::joint_panel::PanelProgram], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<antecedent_estimate::joint_panel::PanelResponse>, antecedent_estimate::joint_panel::PanelError>
 pub fn antecedent_estimate::joint_panel::expression::compile_panel_expression(data: &antecedent_estimate::joint_panel::PanelData, path: &[antecedent_estimate::joint_panel::PanelDraw], program: &antecedent_estimate::joint_panel::PanelProgram, controls: &[antecedent_estimate::joint_panel::expression::PanelExpressionControl], time_weights: &[f64], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::joint_panel::expression::CompiledPanelExpression, antecedent_estimate::joint_panel::PanelError>
 pub fn antecedent_estimate::joint_panel::fit_panel(data: &antecedent_estimate::joint_panel::PanelData, options: &antecedent_estimate::joint_panel::PanelFitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::joint_panel::PanelFit, antecedent_estimate::joint_panel::PanelError>
+pub fn antecedent_estimate::joint_panel::fit_panel_with_nuts_diagnostics(data: &antecedent_estimate::joint_panel::PanelData, options: &antecedent_estimate::joint_panel::PanelFitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent_estimate::joint_panel::PanelFit, core::option::Option<antecedent_estimate::joint_panel::PanelNutsDiagnostics>), antecedent_estimate::joint_panel::PanelError>
 pub fn antecedent_estimate::joint_panel::project_panel_law(data: &antecedent_estimate::joint_panel::PanelData, point: &antecedent_estimate::joint_panel::PanelDraw, draws: &[core::option::Option<antecedent_estimate::joint_panel::PanelDraw>], programs: &[antecedent_estimate::joint_panel::PanelProgram], weights: &[alloc::vec::Vec<f64>], tile_draws: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::joint_panel::PanelProjectedLaw, antecedent_estimate::joint_panel::PanelError>
 pub fn antecedent_estimate::joint_panel::project_panel_responses(rows: &[antecedent_estimate::joint_panel::PanelResponse], weights: &[alloc::vec::Vec<f64>]) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_estimate::joint_panel::PanelError>
 pub fn antecedent_estimate::joint_panel::project_temporal_law(data: &antecedent_estimate::joint_panel::PanelData, point: &antecedent_estimate::joint_panel::time_varying::TemporalPanelDraw, draws: &[core::option::Option<antecedent_estimate::joint_panel::time_varying::TemporalPanelDraw>], programs: &[antecedent_estimate::joint_panel::PanelProgram], weights: &[alloc::vec::Vec<f64>], tile_draws: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::joint_panel::PanelProjectedLaw, antecedent_estimate::joint_panel::PanelError>
@@ -21059,6 +21131,9 @@ pub struct antecedent_estimate::GappedAlignedRows
 pub struct antecedent_estimate::GlmAdjustmentAte
 pub struct antecedent_estimate::GlmAdjustmentWorkspace
 pub struct antecedent_estimate::GraphEffectDraws
+pub struct antecedent_estimate::GroupedCate
+pub struct antecedent_estimate::GroupedCatePoint
+pub struct antecedent_estimate::GroupedCateVariance
 pub struct antecedent_estimate::HeldOutCase
 pub struct antecedent_estimate::HistoryOperatorFault
 pub struct antecedent_estimate::HydrateSource<'a>
@@ -21084,6 +21159,7 @@ pub struct antecedent_estimate::LevelMean
 pub struct antecedent_estimate::LevelRows
 pub struct antecedent_estimate::LinearAdjustmentAte
 pub struct antecedent_estimate::LinearContrast
+pub struct antecedent_estimate::LocalLinearForestOptions
 pub struct antecedent_estimate::LoweredCounterfactualItem
 pub struct antecedent_estimate::MatchedSetCounts
 pub struct antecedent_estimate::MaxDeviationBand
@@ -21561,6 +21637,7 @@ pub struct antecedent_estimate::joint_panel::PanelInteractionParameter
 pub struct antecedent_estimate::joint_panel::PanelInteractionSpec
 pub struct antecedent_estimate::joint_panel::PanelLawResponses
 pub struct antecedent_estimate::joint_panel::PanelLawResponses has private fields
+pub struct antecedent_estimate::joint_panel::PanelNutsDiagnostics
 pub struct antecedent_estimate::joint_panel::PanelOptimizerOptions
 pub struct antecedent_estimate::joint_panel::PanelParameters
 pub struct antecedent_estimate::joint_panel::PanelPrior

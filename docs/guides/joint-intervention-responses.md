@@ -158,6 +158,10 @@ Reference artifacts can replay historical numbers with `replay_reference_decompo
 
 Frequentist cluster-sandwich and local Gaussian realizations are approximations, not posterior draws. Bayesian consumption requires its convergence checks. The fitted panel publishes no supported interval. Its parameter law is model-conditional. Nothing measures its coverage. `calibration` reads `not_measured`. The reliability of a selected decision is not measured. The reliability of a next-study ranking is not measured. Successful numerical execution does not supply that reliability.
 
+When an invariant Bayesian panel retries with the plain No-U-Turn sampler, the Rust execution progress sink reports the first divergence and first maximum-depth event in each chain during warmup and sampling. The fraction in each alert describes its chain and phase. A divergence flags an invalid leapfrog state or a large Hamiltonian error. Frequent depth-limit stops indicate that trajectories use the full work budget before turning. A U-turn on the final allowed doubling can also register as reaching the maximum depth.
+
+Use `PreparedStudy<JointPanelState>::estimate_with_nuts_diagnostics` to read per-chain counts, leapfrog work, acceptance, step size, and the post-warmup energy diagnostic alongside the ordinary result. The report identifies whether the retry supplied the result's draws. An estimate served from the fit cache has no new retry or report. The sidecar stays outside artifact encoding and the publication policy.
+
 ## Intervals with a calibration statement
 
 In Rust, five readings return a 95% interval. Each reading also returns the calibration key the result derives for it, and that key's standing against the shipped coverage records:

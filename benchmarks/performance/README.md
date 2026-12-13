@@ -38,6 +38,17 @@ complete prepared Bayesian calls after the timed cells. Inspect with
 `python/.venv/bin/python -m pstats /tmp/prepared.prof`. Profiler times identify
 costs; use the unprofiled samples for performance comparisons.
 
+To compare the public payloads for connected staggered DiD imputation,
+unbalanced Sun–Abraham, causal forests, full Bayesian refutation and linear
+omitted-variable-bias sensitivity, run the same harness once with each build
+installed. The first run writes the reference bytes. The second fails if any
+payload differs. Use matching Python dependencies and build features.
+
+```sh
+python benchmarks/performance/compare_specialist_artifacts.py /tmp/specialist-before
+python benchmarks/performance/compare_specialist_artifacts.py /tmp/specialist-after --compare /tmp/specialist-before
+```
+
 Rust first-answer benchmark IDs bind row and thread counts. Its existing control
 uses 199 bootstrap replicates and 400 posterior draws at rows >= 10000.
 
@@ -109,3 +120,8 @@ provides an isolated preparation comparison. Compile before running it. The
 probe requires `CLASSIC_MEASURE=1`; `CLASSIC_REVERSE=1` reverses reference/candidate
 order. It is a diagnostic probe, not release calibration or evidence of a
 performance improvement on its own.
+
+The [grouped causal forest benchmark](grouped-causal-forest.md) records
+pointwise bias, experimental coverage, runtime and bit equality. The
+[prepared Bayesian sampler benchmark](sampler-compilation.md) records panel and
+cyclic fit timing and serialized replay.

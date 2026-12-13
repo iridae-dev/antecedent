@@ -76,7 +76,10 @@ impl core::clone::Clone for antecedent_prob::WeightedGraphSamples
 impl core::clone::Clone for antecedent_prob::WeightedTarget
 impl core::clone::Clone for antecedent_prob::fit_counts::BayesianWorkCounts
 impl core::clone::Clone for antecedent_prob::gradient_hmc::GradientHmcOptions
+impl core::clone::Clone for antecedent_prob::gradient_hmc::NutsChainDiagnostics
+impl core::clone::Clone for antecedent_prob::gradient_hmc::NutsDiagnostics
 impl core::clone::Clone for antecedent_prob::gradient_hmc::NutsOptions
+impl core::clone::Clone for antecedent_prob::gradient_hmc::NutsPhaseDiagnostics
 impl core::clone::Clone for antecedent_prob::gradient_hmc::StepAdaptation
 impl core::clone::Clone for antecedent_prob::gradient_hmc::Transition
 impl core::clone::Clone for antecedent_prob::metropolis::MetropolisDraws
@@ -144,6 +147,9 @@ impl core::cmp::PartialEq for antecedent_prob::TransportPolicy
 impl core::cmp::PartialEq for antecedent_prob::WeightedGraphSamples
 impl core::cmp::PartialEq for antecedent_prob::WeightedTarget
 impl core::cmp::PartialEq for antecedent_prob::fit_counts::BayesianWorkCounts
+impl core::cmp::PartialEq for antecedent_prob::gradient_hmc::NutsChainDiagnostics
+impl core::cmp::PartialEq for antecedent_prob::gradient_hmc::NutsDiagnostics
+impl core::cmp::PartialEq for antecedent_prob::gradient_hmc::NutsPhaseDiagnostics
 impl core::convert::From<alloc::vec::Vec<f64>> for antecedent_prob::CoefficientPrecision
 impl core::convert::From<antecedent_core::execution::pipeline::MapExecutionError<antecedent_prob::metropolis::MetropolisError>> for antecedent_prob::metropolis::MetropolisError
 impl core::convert::From<antecedent_prob::TransportError> for antecedent_prob::ProbError
@@ -161,6 +167,7 @@ impl core::default::Default for antecedent_prob::PriorSensitivitySummary
 impl core::default::Default for antecedent_prob::PriorSet
 impl core::default::Default for antecedent_prob::fit_counts::BayesianWorkCounts
 impl core::default::Default for antecedent_prob::gradient_hmc::GradientHmcOptions
+impl core::default::Default for antecedent_prob::gradient_hmc::NutsPhaseDiagnostics
 impl core::error::Error for antecedent_prob::ProbError
 impl core::error::Error for antecedent_prob::TransportError
 impl core::error::Error for antecedent_prob::metropolis::MetropolisError
@@ -223,7 +230,10 @@ impl core::fmt::Debug for antecedent_prob::WeightedGraphSamples
 impl core::fmt::Debug for antecedent_prob::WeightedTarget
 impl core::fmt::Debug for antecedent_prob::fit_counts::BayesianWorkCounts
 impl core::fmt::Debug for antecedent_prob::gradient_hmc::GradientHmcOptions
+impl core::fmt::Debug for antecedent_prob::gradient_hmc::NutsChainDiagnostics
+impl core::fmt::Debug for antecedent_prob::gradient_hmc::NutsDiagnostics
 impl core::fmt::Debug for antecedent_prob::gradient_hmc::NutsOptions
+impl core::fmt::Debug for antecedent_prob::gradient_hmc::NutsPhaseDiagnostics
 impl core::fmt::Debug for antecedent_prob::gradient_hmc::StepAdaptation
 impl core::fmt::Debug for antecedent_prob::gradient_hmc::Transition
 impl core::fmt::Debug for antecedent_prob::metropolis::MetropolisDraws
@@ -270,7 +280,9 @@ impl core::marker::Copy for antecedent_prob::TransportKernel
 impl core::marker::Copy for antecedent_prob::TransportPolicy
 impl core::marker::Copy for antecedent_prob::fit_counts::BayesianWorkCounts
 impl core::marker::Copy for antecedent_prob::gradient_hmc::GradientHmcOptions
+impl core::marker::Copy for antecedent_prob::gradient_hmc::NutsChainDiagnostics
 impl core::marker::Copy for antecedent_prob::gradient_hmc::NutsOptions
+impl core::marker::Copy for antecedent_prob::gradient_hmc::NutsPhaseDiagnostics
 impl core::marker::Copy for antecedent_prob::gradient_hmc::StepAdaptation
 impl core::marker::Copy for antecedent_prob::metropolis::MetropolisOptions
 impl core::marker::Freeze for antecedent_prob::AlphaCriterion [auto]
@@ -332,7 +344,10 @@ impl core::marker::Freeze for antecedent_prob::WeightedGraphSamples [auto]
 impl core::marker::Freeze for antecedent_prob::WeightedTarget [auto]
 impl core::marker::Freeze for antecedent_prob::fit_counts::BayesianWorkCounts [auto]
 impl core::marker::Freeze for antecedent_prob::gradient_hmc::GradientHmcOptions [auto]
+impl core::marker::Freeze for antecedent_prob::gradient_hmc::NutsChainDiagnostics [auto]
+impl core::marker::Freeze for antecedent_prob::gradient_hmc::NutsDiagnostics [auto]
 impl core::marker::Freeze for antecedent_prob::gradient_hmc::NutsOptions [auto]
+impl core::marker::Freeze for antecedent_prob::gradient_hmc::NutsPhaseDiagnostics [auto]
 impl core::marker::Freeze for antecedent_prob::gradient_hmc::StepAdaptation [auto]
 impl core::marker::Freeze for antecedent_prob::gradient_hmc::Transition [auto]
 impl core::marker::Freeze for antecedent_prob::metropolis::MetropolisDraws [auto]
@@ -397,7 +412,10 @@ impl core::marker::Send for antecedent_prob::WeightedGraphSamples [auto]
 impl core::marker::Send for antecedent_prob::WeightedTarget [auto]
 impl core::marker::Send for antecedent_prob::fit_counts::BayesianWorkCounts [auto]
 impl core::marker::Send for antecedent_prob::gradient_hmc::GradientHmcOptions [auto]
+impl core::marker::Send for antecedent_prob::gradient_hmc::NutsChainDiagnostics [auto]
+impl core::marker::Send for antecedent_prob::gradient_hmc::NutsDiagnostics [auto]
 impl core::marker::Send for antecedent_prob::gradient_hmc::NutsOptions [auto]
+impl core::marker::Send for antecedent_prob::gradient_hmc::NutsPhaseDiagnostics [auto]
 impl core::marker::Send for antecedent_prob::gradient_hmc::StepAdaptation [auto]
 impl core::marker::Send for antecedent_prob::gradient_hmc::Transition [auto]
 impl core::marker::Send for antecedent_prob::metropolis::MetropolisDraws [auto]
@@ -452,6 +470,9 @@ impl core::marker::StructuralPartialEq for antecedent_prob::TransportPolicy
 impl core::marker::StructuralPartialEq for antecedent_prob::WeightedGraphSamples
 impl core::marker::StructuralPartialEq for antecedent_prob::WeightedTarget
 impl core::marker::StructuralPartialEq for antecedent_prob::fit_counts::BayesianWorkCounts
+impl core::marker::StructuralPartialEq for antecedent_prob::gradient_hmc::NutsChainDiagnostics
+impl core::marker::StructuralPartialEq for antecedent_prob::gradient_hmc::NutsDiagnostics
+impl core::marker::StructuralPartialEq for antecedent_prob::gradient_hmc::NutsPhaseDiagnostics
 impl core::marker::Sync for antecedent_prob::AlphaCriterion [auto]
 impl core::marker::Sync for antecedent_prob::AlphaSelectionOptions [auto]
 impl core::marker::Sync for antecedent_prob::AlphaSensitivityRow [auto]
@@ -511,7 +532,10 @@ impl core::marker::Sync for antecedent_prob::WeightedGraphSamples [auto]
 impl core::marker::Sync for antecedent_prob::WeightedTarget [auto]
 impl core::marker::Sync for antecedent_prob::fit_counts::BayesianWorkCounts [auto]
 impl core::marker::Sync for antecedent_prob::gradient_hmc::GradientHmcOptions [auto]
+impl core::marker::Sync for antecedent_prob::gradient_hmc::NutsChainDiagnostics [auto]
+impl core::marker::Sync for antecedent_prob::gradient_hmc::NutsDiagnostics [auto]
 impl core::marker::Sync for antecedent_prob::gradient_hmc::NutsOptions [auto]
+impl core::marker::Sync for antecedent_prob::gradient_hmc::NutsPhaseDiagnostics [auto]
 impl core::marker::Sync for antecedent_prob::gradient_hmc::StepAdaptation [auto]
 impl core::marker::Sync for antecedent_prob::gradient_hmc::Transition [auto]
 impl core::marker::Sync for antecedent_prob::metropolis::MetropolisDraws [auto]
@@ -576,7 +600,10 @@ impl core::marker::Unpin for antecedent_prob::WeightedGraphSamples [auto]
 impl core::marker::Unpin for antecedent_prob::WeightedTarget [auto]
 impl core::marker::Unpin for antecedent_prob::fit_counts::BayesianWorkCounts [auto]
 impl core::marker::Unpin for antecedent_prob::gradient_hmc::GradientHmcOptions [auto]
+impl core::marker::Unpin for antecedent_prob::gradient_hmc::NutsChainDiagnostics [auto]
+impl core::marker::Unpin for antecedent_prob::gradient_hmc::NutsDiagnostics [auto]
 impl core::marker::Unpin for antecedent_prob::gradient_hmc::NutsOptions [auto]
+impl core::marker::Unpin for antecedent_prob::gradient_hmc::NutsPhaseDiagnostics [auto]
 impl core::marker::Unpin for antecedent_prob::gradient_hmc::StepAdaptation [auto]
 impl core::marker::Unpin for antecedent_prob::gradient_hmc::Transition [auto]
 impl core::marker::Unpin for antecedent_prob::metropolis::MetropolisDraws [auto]
@@ -641,7 +668,10 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_prob::WeightedGraphS
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_prob::WeightedTarget [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_prob::fit_counts::BayesianWorkCounts [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_prob::gradient_hmc::GradientHmcOptions [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_prob::gradient_hmc::NutsChainDiagnostics [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_prob::gradient_hmc::NutsDiagnostics [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_prob::gradient_hmc::NutsOptions [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_prob::gradient_hmc::NutsPhaseDiagnostics [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_prob::gradient_hmc::StepAdaptation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_prob::gradient_hmc::Transition [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_prob::metropolis::MetropolisDraws [auto]
@@ -706,7 +736,10 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_prob::WeightedGraphSamp
 impl core::panic::unwind_safe::UnwindSafe for antecedent_prob::WeightedTarget [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_prob::fit_counts::BayesianWorkCounts [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_prob::gradient_hmc::GradientHmcOptions [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_prob::gradient_hmc::NutsChainDiagnostics [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_prob::gradient_hmc::NutsDiagnostics [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_prob::gradient_hmc::NutsOptions [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_prob::gradient_hmc::NutsPhaseDiagnostics [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_prob::gradient_hmc::StepAdaptation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_prob::gradient_hmc::Transition [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_prob::metropolis::MetropolisDraws [auto]
@@ -1005,12 +1038,26 @@ pub field antecedent_prob::gradient_hmc::GradientHmcOptions::initial_step: f64
 pub field antecedent_prob::gradient_hmc::GradientHmcOptions::leapfrog_steps: u32
 pub field antecedent_prob::gradient_hmc::GradientHmcOptions::target_accept: f64
 pub field antecedent_prob::gradient_hmc::GradientHmcOptions::warmup: usize
+pub field antecedent_prob::gradient_hmc::NutsChainDiagnostics::chain: usize
+pub field antecedent_prob::gradient_hmc::NutsChainDiagnostics::energy_bfmi: core::option::Option<f64>
+pub field antecedent_prob::gradient_hmc::NutsChainDiagnostics::sampling: antecedent_prob::gradient_hmc::NutsPhaseDiagnostics
+pub field antecedent_prob::gradient_hmc::NutsChainDiagnostics::warmup: antecedent_prob::gradient_hmc::NutsPhaseDiagnostics
+pub field antecedent_prob::gradient_hmc::NutsDiagnostics::chains: alloc::vec::Vec<antecedent_prob::gradient_hmc::NutsChainDiagnostics>
+pub field antecedent_prob::gradient_hmc::NutsDiagnostics::max_depth: u32
 pub field antecedent_prob::gradient_hmc::NutsOptions::chains: usize
 pub field antecedent_prob::gradient_hmc::NutsOptions::draws: usize
 pub field antecedent_prob::gradient_hmc::NutsOptions::initial_step: f64
 pub field antecedent_prob::gradient_hmc::NutsOptions::max_depth: u32
 pub field antecedent_prob::gradient_hmc::NutsOptions::target_accept: f64
 pub field antecedent_prob::gradient_hmc::NutsOptions::warmup: usize
+pub field antecedent_prob::gradient_hmc::NutsPhaseDiagnostics::depth_limit_stops: usize
+pub field antecedent_prob::gradient_hmc::NutsPhaseDiagnostics::divergences: usize
+pub field antecedent_prob::gradient_hmc::NutsPhaseDiagnostics::last_step_size: core::option::Option<f64>
+pub field antecedent_prob::gradient_hmc::NutsPhaseDiagnostics::leapfrog_steps: u128
+pub field antecedent_prob::gradient_hmc::NutsPhaseDiagnostics::max_depth_hits: usize
+pub field antecedent_prob::gradient_hmc::NutsPhaseDiagnostics::mean_acceptance: core::option::Option<f64>
+pub field antecedent_prob::gradient_hmc::NutsPhaseDiagnostics::transitions: usize
+pub field antecedent_prob::gradient_hmc::NutsPhaseDiagnostics::u_turns: usize
 pub field antecedent_prob::gradient_hmc::StepAdaptation::step: f64
 pub field antecedent_prob::gradient_hmc::Transition::accept_prob: f64
 pub field antecedent_prob::gradient_hmc::Transition::accepted: bool
@@ -1229,6 +1276,7 @@ pub fn antecedent_prob::gradient_hmc::nuts_step(position: &mut alloc::vec::Vec<f
 pub fn antecedent_prob::gradient_hmc::nuts_steps_at_most(max_depth: u32) -> u128
 pub fn antecedent_prob::gradient_hmc::sample_gradient_hmc_dispersed_parallel(center: &[f64], spread: f64, options: antecedent_prob::gradient_hmc::GradientHmcOptions, ctx: &antecedent_core::execution::context::ExecutionContext, target: &antecedent_prob::gradient_hmc::GradientTarget<'_>) -> core::result::Result<antecedent_prob::metropolis::MetropolisDraws, antecedent_prob::metropolis::MetropolisError>
 pub fn antecedent_prob::gradient_hmc::sample_nuts_dispersed_parallel(center: &[f64], spread: f64, options: antecedent_prob::gradient_hmc::NutsOptions, ctx: &antecedent_core::execution::context::ExecutionContext, target: &antecedent_prob::gradient_hmc::GradientTarget<'_>) -> core::result::Result<antecedent_prob::metropolis::MetropolisDraws, antecedent_prob::metropolis::MetropolisError>
+pub fn antecedent_prob::gradient_hmc::sample_nuts_with_diagnostics(center: &[f64], spread: f64, options: antecedent_prob::gradient_hmc::NutsOptions, ctx: &antecedent_core::execution::context::ExecutionContext, target: &antecedent_prob::gradient_hmc::GradientTarget<'_>) -> core::result::Result<(antecedent_prob::metropolis::MetropolisDraws, antecedent_prob::gradient_hmc::NutsDiagnostics), antecedent_prob::metropolis::MetropolisError>
 pub fn antecedent_prob::gradient_hmc::sample_tempered_nuts_dispersed_parallel(center: &[f64], spread: f64, options: antecedent_prob::gradient_hmc::NutsOptions, ladder: &[f64], ctx: &antecedent_core::execution::context::ExecutionContext, target: &antecedent_prob::gradient_hmc::GradientTarget<'_>) -> core::result::Result<antecedent_prob::metropolis::MetropolisDraws, antecedent_prob::metropolis::MetropolisError>
 pub fn antecedent_prob::gradient_hmc::transition(position: &mut alloc::vec::Vec<f64>, logp: &mut f64, gradient: &mut alloc::vec::Vec<f64>, step: f64, leapfrog_steps: u32, target: &antecedent_prob::gradient_hmc::GradientTarget<'_>, rng: &mut antecedent_core::execution::rng::CausalRng) -> core::result::Result<antecedent_prob::gradient_hmc::Transition, antecedent_prob::metropolis::MetropolisError>
 pub fn antecedent_prob::kernel_bandwidth_sensitivity(family: antecedent_prob::KernelFamily, bandwidths: &[f64], distances: &[f64], unit_effects: &[f64], min_ess_fraction: f64) -> core::result::Result<alloc::vec::Vec<antecedent_prob::BandwidthSensitivityRow>, antecedent_prob::TransportError>
@@ -1327,7 +1375,10 @@ pub struct antecedent_prob::finite_belief::AffineGaussianExperiment<'a>
 pub struct antecedent_prob::finite_belief::JointAffineGaussianExperiment<'a>
 pub struct antecedent_prob::fit_counts::BayesianWorkCounts
 pub struct antecedent_prob::gradient_hmc::GradientHmcOptions
+pub struct antecedent_prob::gradient_hmc::NutsChainDiagnostics
+pub struct antecedent_prob::gradient_hmc::NutsDiagnostics
 pub struct antecedent_prob::gradient_hmc::NutsOptions
+pub struct antecedent_prob::gradient_hmc::NutsPhaseDiagnostics
 pub struct antecedent_prob::gradient_hmc::StepAdaptation
 pub struct antecedent_prob::gradient_hmc::StepAdaptation has private fields
 pub struct antecedent_prob::gradient_hmc::Transition

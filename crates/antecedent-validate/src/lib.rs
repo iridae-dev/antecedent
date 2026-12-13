@@ -6,6 +6,7 @@
 #![deny(missing_docs)]
 
 pub mod assumption_range;
+pub mod attrition_bounds;
 pub mod bayesian_checks;
 pub mod bootstrap_refute;
 pub mod common;
@@ -52,8 +53,8 @@ pub mod vector_sensitivity;
 pub use assumption_range::{AssumptionRange, RangePoint, SensitivityAssumption};
 pub use bayesian_checks::{
     ExternalAlphaSensitivity, PosteriorPredictiveCheck, PredictiveCheckKind, PredictiveCheckReport,
-    PredictiveNoise, PriorPredictiveCheck, PriorSensitivity, SbcReport, SerialDiscrepancy,
-    SimulationBasedCalibration, with_prior_sensitivity,
+    PredictiveNoise, PriorDrawReuse, PriorDrawReusePoint, PriorPredictiveCheck, PriorSensitivity,
+    SbcReport, SerialDiscrepancy, SimulationBasedCalibration, with_prior_sensitivity,
 };
 pub use bootstrap_refute::BootstrapRefute;
 pub use common::{

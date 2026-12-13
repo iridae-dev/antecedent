@@ -123,6 +123,16 @@ def _wrapper(root, source: str, owner: str, body: str) -> bool:
     # Demand value-preserving delegation to a single inherent helper and trace
     # its typed handle, including the retargeted rather than original program.
     helper_body = _typed_item(root, source, call[1], owner)
+    if (
+        source == _PANEL + ".rs"
+        and owner == _PREPARED
+        and call[1] == "estimate_entry"
+        and _compact(helper_body)
+        == "self.estimate_with_diagnostics_entry(entry,ctx,false).map(|(result,_)|result)"
+    ):
+        # The ordinary estimate projects the result from the shared publishing
+        # operation. Require its exact projection before following that helper.
+        helper_body = _typed_item(root, source, "estimate_with_diagnostics_entry", owner)
     if owner in {"PreparedStudy<JointPanelState>", "JointPanelResult"} and _compact(_typed_item(
         root, _PANEL + ".rs", "enter_publication", "PreparedStudy<JointPanelState>"
     )) != "entry.enter_publication(ctx,&self.state.lowered)":

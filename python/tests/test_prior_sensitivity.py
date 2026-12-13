@@ -59,3 +59,28 @@ def test_prior_sensitivity_skipped_on_default_refute():
     )
     assert result.validation.prior_predictive is not None
     assert result.validation.prior_sensitivity is None
+
+
+def test_local_prior_sensitivity_uses_retained_result_and_keeps_its_artifact():
+    from antecedent.validation import local_prior_sensitivity
+
+    data, edges = _confounded()
+    execution = antecedent.Execution(seed=19, threads=1)
+    result = require_success(
+        antecedent.analyze(
+            data,
+            graph=edges,
+            query=antecedent.AverageEffect(treatment="t", outcome="y"),
+            inference=antecedent.Bayesian(n_draws=200, backend="conjugate"),
+            refute="none",
+            execution=execution,
+        )
+    )
+    artifact = bytes(result.export())
+    report = local_prior_sensitivity(result, [0.9, 1.0, 4.0], execution=execution)
+    assert report.target.family == "scalar_average_effect"
+    assert [point.method for point in report.points] == ["reweighted", "base", "refit"]
+    effective_draws = report.points[0].effective_draws
+    assert effective_draws is not None and effective_draws >= 100
+    assert report.points[1].mean == result.posterior.effect_mean
+    assert bytes(result.export()) == artifact

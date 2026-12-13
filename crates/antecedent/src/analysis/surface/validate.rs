@@ -9,6 +9,9 @@ pub use antecedent_validate::{
 
 // --- Further items the language bindings use, re-exported from their defining crates ---
 
+/// Opt-in local sensitivity of a conjugate Gaussian ATE to its explicit coefficient prior.
+pub use antecedent_validate::{PriorDrawReuse, PriorDrawReusePoint, PriorSensitivity};
+
 /// A sensitivity analysis reported as an assumption range tied to its target.
 pub use antecedent_validate::AssumptionRange;
 /// Object-safe custom effect validators.
@@ -29,6 +32,14 @@ pub use antecedent_validate::SyntheticNullCalibration;
 pub use antecedent_validate::ValidationError;
 /// Rosenbaum sensitivity bounds for matched designs.
 pub use antecedent_validate::amplify;
+pub use antecedent_validate::attrition_bounds::{
+    AttritionBounds, AttritionConfidenceInterval, AttritionSampling, randomized_attrition_bounds,
+    randomized_attrition_bounds_for_query,
+};
+pub use antecedent_validate::omitted_variable_bias::{
+    OvbBenchmark, OvbContour, OvbPoint, OvbProfile, OvbProfileSpec, ovb_contour,
+    ovb_profile_from_data,
+};
 /// PCMCI link-frequency stability and parameter grids.
 pub use antecedent_validate::{
     AlphaThresholdSensitivity, BlockBootstrapStability, CiTestSensitivity,

@@ -38,6 +38,15 @@ from . import _deprecation, _native
 from ._callback_signature import check_signature
 from ._data import as_columns, as_multi_env_columns
 from ._defaults import METHOD
+from ._ovb_profile import (
+    OvbBenchmark,
+    OvbContour,
+    OvbPoint,
+    OvbProfile,
+    _decode_ovb_profile,
+    omitted_variable_bias_contour,
+    omitted_variable_bias_profile,
+)
 from ._scientific import ScientificResult
 from ._validate import name as _name
 from .errors import CausalTypeError, CausalValueError, StructuredRefusal
@@ -1161,6 +1170,91 @@ def sensitivity_range(
         threads=controls.threads,
     )
     return _sensitivity(analysis, raw)
+
+
+@dataclass(frozen=True)
+class LocalPriorSensitivityPoint:
+    """Posterior effect summary at one coefficient-prior variance multiplier."""
+
+    multiplier: float
+    mean: float
+    lower: float
+    upper: float
+    method: Literal["base", "reweighted", "refit"]
+    effective_draws: float | None
+    max_weight: float | None
+
+
+@dataclass(frozen=True)
+class LocalPriorSensitivity:
+    """Prior-posterior comparisons bound to the prepared study's causal target."""
+
+    target: RefutationTarget
+    points: tuple[LocalPriorSensitivityPoint, ...]
+
+
+def local_prior_sensitivity(
+    source: PreparedAnalysis[Any] | Outcome[Any] | ResultAPI,
+    variance_multipliers: Sequence[float],
+    *,
+    execution: Execution | None = None,
+) -> LocalPriorSensitivity:
+    """Vary the resolved coefficient-prior variances of a checked conjugate Gaussian ATE.
+
+    Each point uses the existing refit for the base or an unsuitable perturbation.
+    A nearby point with reliable importance weights uses a weighted summary, and
+    reports its effective draw count and maximum normalized weight. The summary
+    is scoped to the unchanged result and its causal target.
+    """
+    native, controls, completed = _native_preparation(
+        source, execution, "local_prior_sensitivity", "local prior sensitivity of an outcome"
+    )
+    raw = controls._call(
+        native.local_prior_sensitivity_bound,
+        [float(value) for value in variance_multipliers],
+        require_completed=completed,
+        seed=controls.seed,
+        threads=controls.threads,
+    )
+    wire = json.loads(raw)
+    return LocalPriorSensitivity(
+        RefutationTarget._from_wire(wire["target"]),
+        tuple(LocalPriorSensitivityPoint(**point) for point in wire["points"]),
+    )
+
+
+def retained_omitted_variable_bias_profile(
+    source: PreparedAnalysis[Any] | Outcome[Any] | ResultAPI,
+    *,
+    treatment_grid: Sequence[float],
+    outcome_grid: Sequence[float],
+    benchmark_groups: Mapping[str, Sequence[str]] | None = None,
+    multipliers: Sequence[tuple[float, float]] = ((1.0, 1.0),),
+    alpha: float = 0.05,
+    execution: Execution | None = None,
+) -> OvbProfile:
+    """Profile a prepared linear ATE on its original observations and adjustment set.
+
+    Groups may name columns in the study's checked adjustment set. A retained outcome
+    or result reuses its native producer result. Passing an unexecuted preparation runs
+    its study once. Each interval uses the classical OLS working variance for the
+    specified confounding strengths.
+    """
+    native, controls, completed = _native_preparation(
+        source, execution, "retained_omitted_variable_bias_profile", "an OVB profile of an outcome"
+    )
+    raw = controls._call(
+        native.retained_ovb_profile_bound,
+        [(name, list(members)) for name, members in (benchmark_groups or {}).items()],
+        multipliers,
+        treatment_grid,
+        outcome_grid,
+        alpha=alpha,
+        require_completed=completed,
+        seed=controls.seed,
+        threads=controls.threads,
+    )
+    return _decode_ovb_profile(json.loads(raw))
 
 
 def sensitivity_vector_range(
@@ -2564,6 +2658,12 @@ def supplied_posterior_predictive_target(
 
 __all__ = [
     "AssumptionRange",
+    "OvbBenchmark",
+    "OvbContour",
+    "OvbPoint",
+    "OvbProfile",
+    "LocalPriorSensitivity",
+    "LocalPriorSensitivityPoint",
     "RangePoint",
     "RefutationTarget",
     "RefuterRefusal",
@@ -2572,11 +2672,13 @@ __all__ = [
     "TargetRefutation",
     "TargetRefutationSpec",
     "refute_target",
+    "retained_omitted_variable_bias_profile",
     "amplify",
     "derivative_consistency",
     "evalue",
     "evalue_posterior",
     "evalue_vector",
+    "local_prior_sensitivity",
     "local_linearity",
     "matched_design_sensitivity",
     "matched_sets_sensitivity",
@@ -2587,8 +2689,10 @@ __all__ = [
     "msm_parameter_sensitivity",
     "msm_parameter_sensitivity_refit",
     "omitted_variable_bias",
+    "omitted_variable_bias_contour",
     "omitted_variable_bias_from_data",
     "omitted_variable_bias_posterior",
+    "omitted_variable_bias_profile",
     "omitted_variable_bias_vector",
     "posterior_predictive_target",
     "prior_sensitivity_target",

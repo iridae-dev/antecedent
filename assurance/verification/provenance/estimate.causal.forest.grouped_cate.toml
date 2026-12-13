@@ -1,0 +1,26 @@
+feature_id = "estimate.causal.forest.grouped_cate"
+implementation_crate = "antecedent-estimate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+ { title = "Generalized Random Forests", doi = "10.1214/18-AOS1709", sections = ["4.1 Consistency of the Bootstrap of Little Bags"] },
+]
+
+implementation_deviations = [
+ "The grouped Rust sidecar averages Antecedent's native uncentered honest leaf contrasts, with the native ancestor fallback, at caller-fixed profiles. It does not solve a forest-weighted local moment equation or add locally centered nuisances.",
+ "Variance is the sample variance of half-sample group means less their estimated within-group tree noise. The signed difference is retained. The candidate standard error requires complete groups and positive finite corrected variance.",
+ "Results have no calibrated intervals, coverage claims, or artifact support. The existing estimator and portable prediction format retain their original semantics.",
+ "The route accepts IID unweighted rows with binary treatment and uses independent deterministic half-sample and tree streams.",
+]
+
+upstream_implementations_observed = [
+ { project = "grf", exposure = "paper and public algorithm documentation", notes = "No implementation or tests were consulted or copied." },
+]
+
+test_sources = [
+ "Independent two-level ANOVA examples in crates/antecedent-estimate/src/causal_forest/grouped.rs",
+ "Native executable synthetic forest fixtures in crates/antecedent-estimate/src/causal_forest.rs",
+]

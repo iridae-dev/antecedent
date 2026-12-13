@@ -8977,3 +8977,81 @@ path = "antecedent::analysis::transported_counterfactual::TransportedCounterfact
 source = "crates/antecedent/src/analysis/compiled_transported_counterfactual.rs"
 disposition = "computed"
 witness = "publication.finish(Ok(compiled))"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::retained_ovb_profile"
+source = "crates/antecedent/src/analysis/sensitivity_range.rs"
+disposition = "computed"
+witness = "let bound = self.bind(result, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::local_prior_sensitivity"
+source = "crates/antecedent/src/analysis/sensitivity_range.rs"
+disposition = "computed"
+witness = "let (data, _) = self.checked_result(result, ctx)?;"
+
+[[rust_result]]
+path = "antecedent_validate::omitted_variable_bias::ovb_contour"
+source = "crates/antecedent-validate/src/omitted_variable_bias/profile.rs"
+disposition = "computed"
+witness = "let critical = critical_value(summary, alpha)?;"
+
+[[rust_result]]
+path = "antecedent_validate::omitted_variable_bias::ovb_profile_from_data"
+source = "crates/antecedent-validate/src/omitted_variable_bias/profile.rs"
+disposition = "computed"
+witness = "let fit = linear_adjustment_fit_for_groups(outcome, treatment, covariates, &groups, false)?;"
+
+[[rust_result]]
+path = "antecedent_validate::attrition_bounds::randomized_attrition_bounds"
+source = "crates/antecedent-validate/src/attrition_bounds.rs"
+disposition = "computed"
+witness = "let identified_set = IdentifiedSet { lower, upper };"
+
+[[rust_result]]
+path = "antecedent_validate::attrition_bounds::randomized_attrition_bounds_for_query"
+source = "crates/antecedent-validate/src/attrition_bounds.rs"
+disposition = "forwarded"
+witness = "randomized_attrition_bounds(&assignment, outcome, outcome_support, level)"
+
+[[rust_result]]
+path = "antecedent_estimate::CausalForest::grouped_cate"
+source = "crates/antecedent-estimate/src/causal_forest/grouped.rs"
+disposition = "computed"
+witness = "self.grouped_cate_inner::<false>(problem, profiles, trees_per_group, ctx)"
+
+[[rust_result]]
+path = "antecedent_estimate::CausalForest::grouped_local_linear_cate"
+source = "crates/antecedent-estimate/src/causal_forest/local_linear.rs"
+disposition = "computed"
+witness = "self.check_grouped_input(problem, profiles, trees_per_group)?;"
+
+[[rust_result]]
+path = "antecedent::estimate::joint_panel::fit_panel_with_nuts_diagnostics"
+source = "crates/antecedent/src/analysis/surface/estimate.rs"
+disposition = "forwarded"
+witness = "antecedent_estimate::joint_panel::fit_panel_with_nuts_diagnostics(data, options, ctx)"
+
+[[rust_result]]
+path = "antecedent_validate::PriorSensitivity::evaluate_in_force"
+source = "crates/antecedent-validate/src/bayesian_checks/prior_sensitivity.rs"
+disposition = "forwarded"
+witness = "self.evaluate_resolved_prior(estimator, problem, identification, workspace, ctx)"
+
+[[rust_result]]
+path = "antecedent_validate::PriorSensitivity::evaluate_resolved_prior"
+source = "crates/antecedent-validate/src/bayesian_checks/prior_sensitivity.rs"
+disposition = "computed"
+witness = "for &mult in self.variance_multipliers.iter()"
+
+[[rust_result]]
+path = "antecedent_validate::PriorSensitivity::evaluate"
+source = "crates/antecedent-validate/src/bayesian_checks/prior_sensitivity.rs"
+disposition = "computed"
+witness = "for &scale in self.scales.iter()"
+
+[[rust_result]]
+path = "antecedent_validate::PriorSensitivity::evaluate_external_alpha"
+source = "crates/antecedent-validate/src/bayesian_checks/prior_sensitivity.rs"
+disposition = "computed"
+witness = "for &mult in self.alphas.iter()"

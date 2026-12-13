@@ -30,6 +30,11 @@ use antecedent_kernels::standard_normal;
 use crate::metropolis::{MetropolisDraws, MetropolisError};
 use crate::sampler_admission::{SamplerQuote, admit};
 
+mod diagnostics;
+
+use diagnostics::{ChainAccumulator, StopReason, TrajectoryDiagnostics};
+pub use diagnostics::{NutsChainDiagnostics, NutsDiagnostics, NutsPhaseDiagnostics};
+
 /// The most trajectory doublings a No-U-Turn transition can declare: the steps of a trajectory
 /// of `2^depth` states are counted in a `usize`, so a deeper declaration cannot be represented
 /// (62 where `usize` has 64 bits).
@@ -407,9 +412,10 @@ struct Subtree {
     inner_p: Vec<f64>,
     outer: Phase,
     proposal: Phase,
+    proposal_energy: f64,
     log_weight: f64,
     momentum: Vec<f64>,
-    valid: bool,
+    stop: Option<StopReason>,
     accept_sum: f64,
     steps: usize,
 }
@@ -460,16 +466,16 @@ fn leapfrog(
     Ok(Some(Phase { q, p, logp, gradient }))
 }
 
-/// A one-step subtree that stopped the trajectory. The caller reads only its validity, its
-/// acceptance sum and its step count.
+/// One failed leapfrog step that stopped the trajectory.
 const fn invalid_leaf() -> Subtree {
     Subtree {
         inner_p: Vec::new(),
         outer: Phase::empty(),
         proposal: Phase::empty(),
+        proposal_energy: f64::NAN,
         log_weight: f64::NEG_INFINITY,
         momentum: Vec::new(),
-        valid: false,
+        stop: Some(StopReason::Divergence),
         accept_sum: 0.0,
         steps: 1,
     }
@@ -510,52 +516,54 @@ fn build(
             inner_p: next.p.clone(),
             outer: next,
             proposal,
+            proposal_energy: energy,
             log_weight: -error,
-            valid: true,
+            stop: None,
             accept_sum: (-error).exp().min(1.0),
             steps: 1,
         });
     }
     let first = build(from, step, depth - 1, h0, target, rng)?;
-    if !first.valid {
+    if first.stop.is_some() {
         return Ok(first);
     }
     let second = build(&first.outer, step, depth - 1, h0, target, rng)?;
     let accept_sum = first.accept_sum + second.accept_sum;
     let steps = first.steps + second.steps;
-    if !second.valid {
-        return Ok(Subtree { valid: false, accept_sum, steps, ..second });
+    if second.stop.is_some() {
+        return Ok(Subtree { accept_sum, steps, ..second });
     }
     let log_weight = log_add(first.log_weight, second.log_weight);
-    let proposal = if rng.next_f64().ln() < second.log_weight - log_weight {
-        second.proposal
+    let (proposal, proposal_energy) = if rng.next_f64().ln() < second.log_weight - log_weight {
+        (second.proposal, second.proposal_energy)
     } else {
-        first.proposal
+        (first.proposal, first.proposal_energy)
     };
     let momentum: Vec<f64> =
         first.momentum.iter().zip(&second.momentum).map(|(a, b)| a + b).collect();
-    let valid = !turned(&momentum, &first.inner_p, &second.outer.p);
+    let stop = turned(&momentum, &first.inner_p, &second.outer.p).then_some(StopReason::UTurn);
     Ok(Subtree {
         inner_p: first.inner_p,
         outer: second.outer,
         proposal,
+        proposal_energy,
         log_weight,
         momentum,
-        valid,
+        stop,
         accept_sum,
         steps,
     })
 }
 
 /// One No-U-Turn transition (multinomial sampling, Betancourt 2017) from `current`, returning
-/// the next state and the mean acceptance statistic of the trajectory.
+/// the next state, mean acceptance statistic and trajectory diagnostics.
 fn nuts_transition(
     current: &Phase,
     step: f64,
     max_depth: u32,
     target: &GradientTarget<'_>,
     rng: &mut CausalRng,
-) -> Result<(Phase, f64), MetropolisError> {
+) -> Result<(Phase, f64, TrajectoryDiagnostics), MetropolisError> {
     let start = Phase {
         p: (0..current.q.len()).map(|_| standard_normal(rng)).collect(),
         ..current.clone()
@@ -563,6 +571,9 @@ fn nuts_transition(
     let h0 = hamiltonian(&start);
     let (mut backward, mut forward) = (start.clone(), start.clone());
     let mut sample = start.clone();
+    let mut energy = h0;
+    let mut completed_depth = 0;
+    let mut reason = StopReason::DepthLimit;
     let mut log_weight = 0.0_f64;
     let mut momentum = start.p.clone();
     let (mut accept_sum, mut steps) = (0.0, 0_usize);
@@ -572,11 +583,14 @@ fn nuts_transition(
         let subtree = build(edge, if forwards { step } else { -step }, depth, h0, target, rng)?;
         accept_sum += subtree.accept_sum;
         steps += subtree.steps;
-        if !subtree.valid {
+        if let Some(stop) = subtree.stop {
+            reason = stop;
             break;
         }
+        completed_depth += 1;
         if rng.next_f64().ln() < subtree.log_weight - log_weight {
             sample = subtree.proposal;
+            energy = subtree.proposal_energy;
         }
         log_weight = log_add(log_weight, subtree.log_weight);
         for (m, s) in momentum.iter_mut().zip(&subtree.momentum) {
@@ -588,11 +602,14 @@ fn nuts_transition(
             backward = subtree.outer;
         }
         if turned(&momentum, &backward.p, &forward.p) {
+            reason = StopReason::UTurn;
             break;
         }
     }
     let accept = if steps == 0 { 0.0 } else { accept_sum / steps as f64 };
-    Ok((Phase { p: Vec::new(), ..sample }, accept))
+    let diagnostic =
+        TrajectoryDiagnostics { reason, depth: completed_depth, steps, step_size: step, energy };
+    Ok((Phase { p: Vec::new(), ..sample }, accept, diagnostic))
 }
 
 /// One No-U-Turn transition from `position` (log density `logp`, gradient `gradient`),
@@ -611,15 +628,29 @@ pub fn nuts_step(
     target: &GradientTarget<'_>,
     rng: &mut CausalRng,
 ) -> Result<Transition, MetropolisError> {
+    nuts_step_diagnostic(position, logp, gradient, step, max_depth, target, rng)
+        .map(|(transition, _)| transition)
+}
+
+fn nuts_step_diagnostic(
+    position: &mut Vec<f64>,
+    logp: &mut f64,
+    gradient: &mut Vec<f64>,
+    step: f64,
+    max_depth: u32,
+    target: &GradientTarget<'_>,
+    rng: &mut CausalRng,
+) -> Result<(Transition, TrajectoryDiagnostics), MetropolisError> {
     let jittered = step * (0.8 + 0.4 * rng.next_f64());
     let current =
         Phase { q: position.clone(), p: Vec::new(), logp: *logp, gradient: gradient.clone() };
-    let (next, accept_prob) = nuts_transition(&current, jittered, max_depth, target, rng)?;
+    let (next, accept_prob, diagnostics) =
+        nuts_transition(&current, jittered, max_depth, target, rng)?;
     let accepted = next.q != *position;
     *position = next.q;
     *logp = next.logp;
     *gradient = next.gradient;
-    Ok(Transition { accepted, accept_prob })
+    Ok((Transition { accepted, accept_prob }, diagnostics))
 }
 
 /// Sample a target with the No-U-Turn sampler under the identity metric, each chain starting
@@ -627,7 +658,8 @@ pub fn nuts_step(
 /// adapted by dual averaging toward `target_accept` during warmup and fixed afterwards.
 /// Chains run under `ctx.parallelism` on streams keyed by their index, so the draws do not
 /// depend on the thread count. The sampler does not certify mixing: the caller gates the
-/// draws on R-hat and ESS.
+/// draws on R-hat and ESS. If the context has a progress sink, the first divergence and
+/// first maximum-depth event in each chain and phase are reported as they occur.
 ///
 /// # Errors
 /// An invalid shape, a start outside the support after 64 redraws, a non-finite target,
@@ -639,6 +671,35 @@ pub fn sample_nuts_dispersed_parallel(
     ctx: &ExecutionContext,
     target: &GradientTarget<'_>,
 ) -> Result<MetropolisDraws, MetropolisError> {
+    sample_nuts::<false>(center, spread, options, ctx, target).map(|(draws, _)| draws)
+}
+
+/// Sample plain No-U-Turn chains and return bounded, per-chain diagnostics for that run.
+///
+/// The execution progress sink, if present, receives the first divergence and first maximum
+/// depth hit in each phase of each chain. These alerts include the chain and the fraction
+/// of its current phase completed. Alerts from different chains can be interleaved.
+///
+/// # Errors
+/// As in [`sample_nuts_dispersed_parallel`], plus refusal of the diagnostic storage quote.
+pub fn sample_nuts_with_diagnostics(
+    center: &[f64],
+    spread: f64,
+    options: NutsOptions,
+    ctx: &ExecutionContext,
+    target: &GradientTarget<'_>,
+) -> Result<(MetropolisDraws, NutsDiagnostics), MetropolisError> {
+    let (draws, chains) = sample_nuts::<true>(center, spread, options, ctx, target)?;
+    Ok((draws, NutsDiagnostics { max_depth: options.max_depth, chains }))
+}
+
+fn sample_nuts<const TRACK: bool>(
+    center: &[f64],
+    spread: f64,
+    options: NutsOptions,
+    ctx: &ExecutionContext,
+    target: &GradientTarget<'_>,
+) -> Result<(MetropolisDraws, Vec<NutsChainDiagnostics>), MetropolisError> {
     let p = center.len();
     if p == 0
         || options.chains < 2
@@ -653,35 +714,43 @@ pub fn sample_nuts_dispersed_parallel(
         return Err(MetropolisError::Invalid("shape"));
     }
     let bytes = retained_bytes(p, options.chains, options.draws, p.saturating_mul(8))?;
+    let diagnostics_bytes = if TRACK {
+        // The per-worker report and the indexed and packed copies can coexist at merge.
+        (options.chains as u128) * 3 * size_of::<NutsChainDiagnostics>() as u128
+    } else {
+        0
+    };
     let quote = SamplerQuote::new(
         options.chains,
         options.warmup,
         options.draws,
         0,
         nuts_transition_work(p, options.max_depth, 1),
-        u128::from(bytes),
+        u128::from(bytes) + diagnostics_bytes,
     );
     let _lease = admit(ctx, "No-U-Turn sampling", quote)?;
     let chains = ctx.map_indexed(options.chains, |chain, _inner| {
-        run_nuts_chain(chain, center, spread, options, ctx, target)
+        run_nuts_chain::<TRACK>(chain, center, spread, options, ctx, target)
     })?;
     let mut samples = Vec::with_capacity(p * options.chains * options.draws);
     let mut accepted = Vec::with_capacity(options.chains);
-    for (chain_samples, count) in chains {
+    let mut diagnostics = Vec::with_capacity(if TRACK { options.chains } else { 0 });
+    for (chain_samples, count, report) in chains {
         samples.extend_from_slice(&chain_samples);
         accepted.push(count);
+        diagnostics.extend(report.map(|report| *report));
     }
-    Ok(MetropolisDraws { samples, accepted })
+    Ok((MetropolisDraws { samples, accepted }, diagnostics))
 }
 
-fn run_nuts_chain(
+fn run_nuts_chain<const TRACK: bool>(
     chain: usize,
     center: &[f64],
     spread: f64,
     options: NutsOptions,
     ctx: &ExecutionContext,
     target: &GradientTarget<'_>,
-) -> Result<(Vec<f64>, usize), MetropolisError> {
+) -> Result<(Vec<f64>, usize, Option<Box<NutsChainDiagnostics>>), MetropolisError> {
     let p = center.len();
     let mut rng =
         ctx.rng.stream(antecedent_core::derive_stream(0x4e55_5453_4348_4e53, chain as u64));
@@ -706,6 +775,8 @@ fn run_nuts_chain(
     let mut step = options.initial_step;
     let mut samples = Vec::with_capacity(p * options.draws);
     let mut moved = 0_usize;
+    let mut diagnostics = ChainAccumulator::default();
+    let observe = TRACK || ctx.progress.is_some();
     for iteration in 0..options.warmup + options.draws {
         if ctx.cancellation.is_cancelled() {
             return Err(MetropolisError::Cancelled);
@@ -715,7 +786,7 @@ fn run_nuts_chain(
         } else if iteration < options.warmup {
             step = adaptation.step;
         }
-        let outcome = nuts_step(
+        let (outcome, trajectory) = nuts_step_diagnostic(
             &mut position,
             &mut logp,
             &mut gradient,
@@ -724,14 +795,26 @@ fn run_nuts_chain(
             target,
             &mut rng,
         )?;
-        if iteration < options.warmup {
+        let warmup = iteration < options.warmup;
+        if observe {
+            diagnostics.record(
+                chain,
+                warmup,
+                options.max_depth,
+                if warmup { options.warmup } else { options.draws },
+                outcome.accept_prob,
+                trajectory,
+                ctx,
+            );
+        }
+        if warmup {
             adaptation.update(outcome.accept_prob);
         } else {
             moved += usize::from(outcome.accepted);
             samples.extend_from_slice(&position);
         }
     }
-    Ok((samples, moved))
+    Ok((samples, moved, TRACK.then(|| Box::new(diagnostics.finish(chain)))))
 }
 
 /// Replica exchange of No-U-Turn chains: each of `options.chains` chains runs one replica per

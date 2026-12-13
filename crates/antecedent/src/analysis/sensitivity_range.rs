@@ -63,6 +63,9 @@ use antecedent_core::{
 use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::EffectEstimate;
 use antecedent_stats::{DenseLinearAlgebra, FaerBackend, LeastSquaresWorkspace};
+use antecedent_validate::omitted_variable_bias::{
+    OvbProfile, OvbProfileSpec, ovb_profile_from_data,
+};
 use antecedent_validate::target_native::{RefutationTarget, TargetFamily};
 use antecedent_validate::{
     AssumptionRange, BenchmarkBound, EValueBounds, EffectInterval, EffectScale,
@@ -89,6 +92,15 @@ mod vector;
 
 pub use msm_posterior::{MSM_POSTERIOR_STREAM, MsmParameterPosterior};
 pub use vector::{SensitivityVectorOutcome, SensitivityVectorRequest, sensitivity_vector_range};
+
+/// Prior perturbation summaries tied to a prepared study's reported causal target.
+#[derive(Clone, Debug)]
+pub struct LocalPriorSensitivity {
+    /// Target supplied by the unchanged result and its producing program.
+    pub target: RefutationTarget,
+    /// Grid points in the caller's order, with the method used for each point.
+    pub points: Vec<antecedent_validate::PriorDrawReusePoint>,
+}
 
 /// Estimated bytes one stratum's two arm tables, its key and its index entry hold.
 const STRATUM_BYTES: u64 = 512;
@@ -662,6 +674,29 @@ impl PreparedStudy {
         }
     }
 
+    /// Evaluate nearby coefficient-prior changes for a retained conjugate Gaussian ATE.
+    ///
+    /// The result must come from this prepared study on the retained rows. Uses the same
+    /// checked adjustment and resolved prior as that study, and automatically refits
+    /// perturbations whose importance weights are unsuitable. The summaries describe
+    /// prior sensitivity of the target and are separate from its published posterior.
+    ///
+    /// # Errors
+    ///
+    /// A foreign or modified result, a route other than checked Bayesian DAG adjustment,
+    /// an unsupported backend or prior, or an invalid grid or failed fit.
+    pub fn local_prior_sensitivity(
+        &self,
+        result: &StudyResult,
+        variance_multipliers: &[f64],
+        ctx: &ExecutionContext,
+    ) -> Result<LocalPriorSensitivity, CausalError> {
+        let (data, _) = self.checked_result(result, ctx)?;
+        let target = result_refutation_target(result)?;
+        let points = self.retained_local_prior_sensitivity(data, variance_multipliers, ctx)?;
+        Ok(LocalPriorSensitivity { target, points })
+    }
+
     /// The retained table and the producing program of `result`, after checking that this
     /// handle's lowered program produced it, unmodified, from these exact observations.
     fn checked_result(
@@ -796,6 +831,89 @@ impl PreparedStudy {
         })
         .map_err(|error| crate::compile_reason!("route_not_supported", "{error}"))?;
         Ok(SensitivityRangeOutcome::MarginalSensitivity { strata, result })
+    }
+}
+
+impl PreparedStudy {
+    /// Profile the retained unweighted linear ATE on its own cohort and checked adjustment set.
+    ///
+    /// The caller can group existing adjustment columns. This report uses the classical OLS
+    /// working variance and is conditional on the declared hypothetical confounder strengths.
+    ///
+    /// # Errors
+    ///
+    /// A result from a different program or dataset, a result outside the scalar linear 0-to-1
+    /// mean contrast, a group that names a nonadjustment column, or a numerical/profile refusal.
+    pub fn retained_ovb_profile(
+        &self,
+        result: &StudyResult,
+        spec: OvbProfileSpec<'_, VariableId>,
+        ctx: &ExecutionContext,
+    ) -> Result<OvbProfile, CausalError> {
+        let bound = self.bind(result, ctx)?;
+        let CausalQuery::AverageEffect(query) = self.query() else {
+            return Err(CausalError::Unsupported {
+                message: "a retained OVB profile requires a static average-effect study",
+            });
+        };
+        let level = |intervention: &Intervention| match intervention {
+            Intervention::Set { value, .. } => value.as_f64(),
+            _ => None,
+        };
+        if !matches!(query.target_population, TargetPopulation::AllObserved)
+            || !matches!(query.outcome_functional, OutcomeFunctional::Mean)
+            || !query.effect_modifiers.is_empty()
+            || level(&query.control) != Some(0.0)
+            || level(&query.active) != Some(1.0)
+            || result.posterior.is_some()
+            || result.logical_plan.estimator.as_deref()
+                != Some(crate::EstimatorId::LinearAdjustmentAte.as_str())
+        {
+            return Err(CausalError::Unsupported {
+                message: "a retained OVB profile requires the untransformed linear-adjustment mean contrast from treatment 0 to 1 without effect modifiers",
+            });
+        }
+        let covariates = bound.covariates();
+        let indices = spec.groups.iter().map(|&(_, ids)| {
+            ids.iter()
+                .map(|id| covariates.iter().position(|candidate| candidate == id).ok_or(
+                    CausalError::Unsupported {
+                        message: "a retained OVB benchmark group can use only the study's checked adjustment columns",
+                    },
+                ))
+                .collect::<Result<Vec<_>, _>>()
+        }).collect::<Result<Vec<_>, _>>()?;
+        let groups: Vec<_> = spec
+            .groups
+            .iter()
+            .zip(&indices)
+            .map(|(&(name, _), columns)| (name, columns.as_slice()))
+            .collect();
+        let mut ids = vec![bound.outcome, bound.treatment];
+        ids.extend(covariates);
+        let mut columns = complete_cases(bound.data, &ids)?;
+        let adjustment = columns.split_off(2);
+        let result_profile = ovb_profile_from_data(
+            &columns[0],
+            &columns[1],
+            &adjustment,
+            OvbProfileSpec {
+                groups: &groups,
+                multipliers: spec.multipliers,
+                treatment_grid: spec.treatment_grid,
+                outcome_grid: spec.outcome_grid,
+                alpha: spec.alpha,
+            },
+        )?;
+        let reported = result.effect();
+        let fitted = result_profile.summary.estimate;
+        let tolerance = 1e-10 * reported.abs().max(fitted.abs()).max(1.0);
+        if !reported.is_finite() || (fitted - reported).abs() > tolerance {
+            return Err(CausalError::Unsupported {
+                message: "the retained estimate does not equal the unweighted working OLS coefficient on its checked cohort",
+            });
+        }
+        Ok(result_profile)
     }
 }
 

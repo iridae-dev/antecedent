@@ -229,7 +229,27 @@ fn actual_posterior_draws_include_conditional_random_effect_uncertainty_and_repo
         },
         initial: Some(draw.parameters),
     };
-    let fit = fit_panel(&data, &options, &ExecutionContext::for_tests(29)).unwrap();
+    let ctx = ExecutionContext::for_tests(29);
+    let fit = fit_panel(&data, &options, &ctx).unwrap();
+    let (observed, report) = fit_panel_with_nuts_diagnostics(&data, &options, &ctx).unwrap();
+    assert_eq!(
+        serde_json::to_string(&observed.draws).unwrap(),
+        serde_json::to_string(&fit.draws).unwrap()
+    );
+    assert_eq!(
+        serde_json::to_string(&observed.diagnostics).unwrap(),
+        serde_json::to_string(&fit.diagnostics).unwrap()
+    );
+    let report = report.expect("the initial run missed the declared convergence threshold");
+    assert!(!report.selected, "the NUTS retry also missed that threshold");
+    assert_eq!(report.sampler.chains.len(), 2);
+    assert!(
+        report
+            .sampler
+            .chains
+            .iter()
+            .all(|chain| chain.warmup.transitions == 16 && chain.sampling.transitions == 16)
+    );
     assert_eq!(fit.draws.len(), 32);
     assert_eq!(fit.diagnostics.posterior_converged, Some(false));
     let one = fit.draws[0].as_ref().unwrap();

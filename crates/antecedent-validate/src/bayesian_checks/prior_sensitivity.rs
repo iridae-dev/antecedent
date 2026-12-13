@@ -2,6 +2,10 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+mod reweighted;
+
+pub use reweighted::{PriorDrawReuse, PriorDrawReusePoint};
+
 use std::sync::Arc;
 
 use antecedent_core::ExecutionContext;

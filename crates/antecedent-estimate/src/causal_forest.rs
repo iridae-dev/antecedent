@@ -34,6 +34,11 @@ use crate::propensity::{
     PreparedPropensityProblem, default_propensity_overlap, prepare_propensity_problem_with_registry,
 };
 
+mod grouped;
+mod local_linear;
+pub use grouped::{GroupedCate, GroupedCatePoint, GroupedCateVariance};
+pub use local_linear::LocalLinearForestOptions;
+
 const SUBSAMPLE_FRACTION: f64 = 0.5;
 /// Floor of the candidate cut count per feature; larger nodes scale it with the node size.
 const MIN_CUTS: usize = 16;
@@ -762,10 +767,6 @@ fn subsample(
     Ok(idx)
 }
 
-#[allow(
-    clippy::needless_pass_by_value,
-    reason = "the helper retains its established ownership interface"
-)]
 fn grow_from(
     node: NodeRows,
     depth: usize,
@@ -773,20 +774,33 @@ fn grow_from(
     shape: TreeShape,
     rng: &mut CausalRng,
 ) -> Node {
-    let ForestData { p, y, t, .. } = *data;
-    let TreeShape { min_leaf, max_depth, .. } = shape;
-    if depth >= max_depth || node.len() < min_leaf.saturating_mul(2) || p == 0 {
-        return Node::leaf(leaf_stat(y, t, &node.rows));
+    grow_tree_from(node, depth, data, shape, rng, &best_split, &|rows| {
+        Node::leaf(leaf_stat(data.y, data.t, rows))
+    })
+}
+
+/// Grow the same stable partitions with a caller-provided split score and leaf payload.
+fn grow_tree_from(
+    node: NodeRows,
+    depth: usize,
+    data: &ForestData<'_>,
+    shape: TreeShape,
+    rng: &mut CausalRng,
+    split_at: &impl Fn(&NodeRows, &ForestData<'_>, TreeShape, &mut CausalRng) -> Option<Split>,
+    leaf: &impl Fn(&[Row]) -> Node,
+) -> Node {
+    if depth >= shape.max_depth || node.len() < shape.min_leaf.saturating_mul(2) || data.p == 0 {
+        return leaf(&node.rows);
     }
-    let Some(split) = best_split(&node, data, shape, rng) else {
-        return Node::leaf(leaf_stat(y, t, &node.rows));
+    let Some(split) = split_at(&node, data, shape, rng) else {
+        return leaf(&node.rows);
     };
     let (left, right) = node.split(data, split);
     Node::Split {
         feature: split.feature,
         threshold: split.threshold,
-        left: Box::new(grow_from(left, depth + 1, data, shape, rng)),
-        right: Box::new(grow_from(right, depth + 1, data, shape, rng)),
+        left: Box::new(grow_tree_from(left, depth + 1, data, shape, rng, split_at, leaf)),
+        right: Box::new(grow_tree_from(right, depth + 1, data, shape, rng, split_at, leaf)),
     }
 }
 
@@ -895,11 +909,30 @@ fn candidate_thresholds(sorted: &[f64], max_cuts: usize) -> Vec<f64> {
 }
 
 fn fill_cate(node: &mut Node, rows: &[Row], data: &ForestData<'_>, parent: Option<LeafEstimate>) {
+    fill_honest::<true>(node, rows, data, parent);
+}
+
+fn fill_honest<const DISPERSION: bool>(
+    node: &mut Node,
+    rows: &[Row],
+    data: &ForestData<'_>,
+    parent: Option<LeafEstimate>,
+) {
     let ForestData { x, n, p, y, t, .. } = *data;
-    let honest = leaf_stat(y, t, rows).or(parent);
+    let own = if DISPERSION {
+        leaf_stat(y, t, rows)
+    } else {
+        tau_from_sums(arm_sums(y, t, rows)).map(|cate| LeafEstimate { cate, se: None })
+    };
+    if !DISPERSION && own.is_none() {
+        // Descendants use subsets of these honest rows. If either arm is absent,
+        // every descendant has the same ancestor fallback.
+        *node = Node::leaf(parent);
+        return;
+    }
+    let honest = own.or(parent);
     match node {
         Node::Leaf { cate, se } => {
-            // Empty/single-arm estimation leaves must never reuse split outcomes.
             *cate = honest.map(|h| h.cate);
             *se = honest.and_then(|h| h.se);
         }
@@ -909,8 +942,8 @@ fn fill_cate(node: &mut Node, rows: &[Row], data: &ForestData<'_>, parent: Optio
             }
             let (feature, threshold) = (*feature, *threshold);
             let (l, r) = partition_rows(rows, |row| x[feature * n + ix(row)] <= threshold);
-            fill_cate(left, &l, data, honest);
-            fill_cate(right, &r, data, honest);
+            fill_honest::<DISPERSION>(left, &l, data, honest);
+            fill_honest::<DISPERSION>(right, &r, data, honest);
         }
     }
 }
@@ -966,6 +999,8 @@ fn leaf_dispersion_from_leaf_ses(se_ss: f64, se_hits: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    mod measurement;
+
     #[test]
     fn threshold_candidates_keep_small_and_adjacent_finite_values() {
         use super::candidate_thresholds;
@@ -1103,6 +1138,195 @@ mod tests {
             ),
             z,
         )
+    }
+
+    #[test]
+    fn grouped_cate_is_thread_deterministic_without_changing_the_default_fit() {
+        let (data, estimand, _) = interaction_scm(500, 7);
+        let query =
+            AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
+        let estimator = CausalForest::new().with_n_trees(80).with_max_depth(4);
+        let prepared = estimator.prepare(&data, &estimand, &query).unwrap();
+        let serial = ExecutionContext::for_tests(2);
+        let mut parallel = ExecutionContext::for_tests(2)
+            .with_admission(antecedent_core::execution::AdmissionPool::fixed(4, u64::MAX));
+        parallel.parallelism =
+            antecedent_core::Parallelism::bounded(std::num::NonZeroU32::new(4).unwrap());
+        let legacy_bytes = |effect: EffectEstimate| {
+            let model = effect.heterogeneity.fitted_effect.unwrap();
+            let cate = effect.heterogeneity.cate.unwrap();
+            let dispersion = effect.heterogeneity.cate_leaf_dispersion.unwrap();
+            serde_json::to_vec(&(model.as_ref(), cate.as_ref(), dispersion.as_ref())).unwrap()
+        };
+        let default_before =
+            legacy_bytes(estimator.fit_kernel(&prepared, &serial, AssumptionSet::new()).unwrap());
+        let profiles: &[&[f64]] = &[&[-0.75], &[0.0], &[0.75]];
+        let first = estimator.grouped_cate(&prepared, profiles, 4, &serial).unwrap();
+        let second = estimator.grouped_cate(&prepared, profiles, 4, &parallel).unwrap();
+        assert_eq!((first.groups, first.trees_per_group, first.rows_per_group), (20, 4, 250));
+        let bits = |report: GroupedCate| {
+            report
+                .points
+                .into_iter()
+                .map(|point| {
+                    let variance = point.variance.unwrap();
+                    assert_eq!(point.complete_groups, 20);
+                    (
+                        [
+                            point.estimate.unwrap().to_bits(),
+                            variance.between_group_variance.to_bits(),
+                            variance.within_group_noise.to_bits(),
+                            variance.sampling_variance.to_bits(),
+                        ],
+                        variance.candidate_standard_error().map(f64::to_bits),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        let reference =
+            estimator.grouped_cate_inner::<true>(&prepared, profiles, 4, &serial).unwrap();
+        assert_eq!(bits(first), bits(reference.clone()));
+        assert_eq!(bits(second), bits(reference));
+        assert_eq!(
+            default_before,
+            legacy_bytes(estimator.fit_kernel(&prepared, &serial, AssumptionSet::new()).unwrap())
+        );
+    }
+
+    #[test]
+    fn grouped_cate_refuses_unsupported_shapes_and_independence_units() {
+        let (data, estimand, _) = interaction_scm(100, 8);
+        let query =
+            AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
+        let estimator = CausalForest::new().with_n_trees(12);
+        let mut prepared = estimator.prepare(&data, &estimand, &query).unwrap();
+        let ctx = ExecutionContext::for_tests(3);
+        assert!(estimator.grouped_cate(&prepared, &[&[0.0]], 5, &ctx).is_err());
+        assert!(estimator.grouped_cate(&prepared, &[&[]], 4, &ctx).is_err());
+        assert!(estimator.grouped_cate(&prepared, &[&[f64::NAN]], 4, &ctx).is_err());
+        assert!(
+            estimator
+                .clone()
+                .with_honesty(false)
+                .grouped_cate(&prepared, &[&[0.0]], 4, &ctx)
+                .is_err()
+        );
+        prepared.fold_units = Some(Arc::from(vec![0; prepared.nrows]));
+        assert!(estimator.grouped_cate(&prepared, &[&[0.0]], 4, &ctx).is_err());
+    }
+
+    #[test]
+    #[ignore = "measurement harness for experimental grouped CATE coverage and runtime"]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "coverage and alternating timing share the configuration"
+    )]
+    fn grouped_cate_coverage_and_runtime() {
+        use std::{hint::black_box, time::Instant};
+
+        let query =
+            AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
+        let estimator = CausalForest::new().with_n_trees(200).with_max_depth(6);
+        let trees_per_group = 4;
+        let points = [-0.75, 0.0, 0.75];
+        let values = points.map(|x| [x]);
+        let profiles = values.each_ref().map(|x| x.as_slice());
+        let repetitions = 128;
+        for (scenario, slope) in [("constant", 0.0), ("heterogeneous", 1.0)] {
+            let (mut measured, mut covered) = ([0; 3], [0; 3]);
+            let (mut bias, mut squared_errors, mut width) = ([0.0; 3], [0.0; 3], [0.0; 3]);
+            for replicate in 0..repetitions {
+                let (data, estimand, z) = interaction_scm(800, 700_000 + replicate);
+                let mut prepared = estimator.prepare(&data, &estimand, &query).unwrap();
+                if slope == 0.0 {
+                    prepared.outcome = prepared
+                        .outcome
+                        .iter()
+                        .zip(z.iter().zip(prepared.treatment.iter()))
+                        .map(|(y, (x, t))| y - x * t)
+                        .collect();
+                }
+                let ctx = ExecutionContext::for_tests(800_000 + replicate);
+                let result =
+                    estimator.grouped_cate(&prepared, &profiles, trees_per_group, &ctx).unwrap();
+                for (j, point) in result.points.into_iter().enumerate() {
+                    let error = point.estimate.unwrap() - (1.0 + slope * points[j]);
+                    bias[j] += error;
+                    squared_errors[j] += error * error;
+                    if let Some(se) = point.variance.and_then(|v| v.candidate_standard_error()) {
+                        measured[j] += 1;
+                        covered[j] += usize::from(error.abs() <= 1.959_963_984_540_054 * se);
+                        width[j] += 2.0 * 1.959_963_984_540_054 * se;
+                    }
+                }
+            }
+            eprintln!("{scenario} scenario, {repetitions} repetitions, n=800");
+            for (j, x) in points.into_iter().enumerate() {
+                eprintln!(
+                    "x={x:+.2} covered {}/{} offered ({} total), bias {:.4}, RMSE {:.4}, average width {:.4}",
+                    covered[j],
+                    measured[j],
+                    repetitions,
+                    bias[j] / repetitions as f64,
+                    (squared_errors[j] / repetitions as f64).sqrt(),
+                    width[j] / measured[j] as f64,
+                );
+            }
+        }
+
+        let (data, estimand, _) = interaction_scm(4_000, 900_000);
+        let prepared = estimator.prepare(&data, &estimand, &query).unwrap();
+        let ctx = ExecutionContext::for_tests(900_001);
+        let x: Vec<_> = prepared.covariates.iter().flat_map(|col| col.iter().copied()).collect();
+        let forest_data = ForestData {
+            x: &x,
+            n: prepared.nrows,
+            p: prepared.covariates.len(),
+            y: &prepared.outcome,
+            t: &prepared.treatment,
+            clusters: None,
+        };
+        let shape = TreeShape {
+            min_leaf: estimator.min_leaf,
+            max_depth: estimator.max_depth,
+            max_cuts: estimator.max_cuts,
+        };
+        let plain = || {
+            ctx.map_indexed(estimator.n_trees, |b, inner| {
+                let mut rng = inner.rng.stream_for(
+                    StreamDomain::Estimate,
+                    antecedent_core::derive_stream(0xC0F0_0000, b as u64),
+                );
+                let tree = grow_tree(&forest_data, shape, true, &mut rng)?;
+                Ok::<_, EstimationError>(
+                    profiles.map(|row| tree.predict_leaf(row, 1, forest_data.p, 0)),
+                )
+            })
+            .unwrap()
+        };
+        let grouped =
+            || estimator.grouped_cate(&prepared, &profiles, trees_per_group, &ctx).unwrap();
+        black_box(plain());
+        black_box(grouped());
+        let (mut plain_ms, mut grouped_ms) = (Vec::new(), Vec::new());
+        for index in 0..9 {
+            for ordinary in [index % 2 == 0, index % 2 != 0] {
+                let start = Instant::now();
+                if ordinary {
+                    black_box(plain());
+                    plain_ms.push(start.elapsed().as_secs_f64() * 1_000.0);
+                } else {
+                    black_box(grouped());
+                    grouped_ms.push(start.elapsed().as_secs_f64() * 1_000.0);
+                }
+            }
+        }
+        plain_ms.sort_by(f64::total_cmp);
+        grouped_ms.sort_by(f64::total_cmp);
+        eprintln!(
+            "n=4000, 200 trees, 3 fixed profiles, single-thread: plain {:.3} ms ({plain_ms:?}), grouped {:.3} ms ({grouped_ms:?})",
+            plain_ms[4], grouped_ms[4],
+        );
     }
 
     #[test]

@@ -1,0 +1,22 @@
+feature_id = "estimate.causal.forest.grouped_local_linear"
+implementation_crate = "antecedent-estimate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+ { title = "Local Linear Forests", doi = "10.1080/10618600.2020.1831930" },
+ { title = "Generalized Random Forests", doi = "10.1214/18-AOS1709", sections = ["4.1 Consistency of the Bootstrap of Little Bags"] },
+]
+
+implementation_deviations = [
+ "Native residual-on-residual splits use out-of-fold predictions from the existing nuisance learners. The placement and estimation rows are disjoint within each tree. Their residuals can share nuisance training data.",
+ "At fixed profiles the local intercept is obtained from equally tree-weighted dense moments with slope-only regularization. Unsupported profiles and unstable local intercepts are withheld.",
+ "The grouped variance uses a first-order linearization of the intercept conditional on fitted nuisances and its existing within-group noise subtraction. It supplies no composition interval or coverage guarantee.",
+]
+
+test_sources = [
+ "Native linear-effect recovery and ties/single-arm parity fixtures in crates/antecedent-estimate/src/causal_forest/tests/measurement.rs",
+ "Native simulation and wall-clock measurements in benchmarks/performance/grouped-causal-forest.md",
+]

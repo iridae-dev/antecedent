@@ -38,6 +38,24 @@ Every route here keeps these apart, and refuses to add them together:
   (`msm_sensitivity.composition_not_supported`, or
   `sensitivity_decision_composition.composition_not_supported` at decide time).
 
+## Unrestricted attrition in a randomized experiment
+
+Use `RandomizedEffect.attrition_bounds(data, outcome_support=(lower, upper))`
+for an unadjusted, two-arm complete or common-probability Bernoulli experiment. The
+existing experiment declaration supplies assignments and row alignment. Keep one
+row per randomized unit, including missing outcomes, and declare the possible
+values of both potential outcomes. The array entry point is
+`antecedent.attrition_bounds.randomized_attrition_bounds`.
+
+The estimated identified-set endpoints fill missing treated outcomes with the
+outcome minimum and missing controls with the maximum for the lower endpoint,
+then reverse those fills for the upper endpoint. The original denominators apply
+in both arms. If the units were independently sampled from a superpopulation, pass
+`sampling="independent_superpopulation_units"` with `level=0.95` to obtain a separate conservative Hoeffding
+interval covering both population endpoints.
+[Horowitz and Manski](https://doi.org/10.1080/01621459.2000.10473902) ·
+[Hoeffding](https://doi.org/10.1080/01621459.1963.10500830)
+
 ## Missing outcomes not at random: `mnar_ate_sensitivity`
 
 Runnable example: [`examples/python/missing_outcome_sensitivity.py`](https://github.com/iridae-dev/antecedent/blob/v3.2.0/examples/python/missing_outcome_sensitivity.py).

@@ -2145,6 +2145,7 @@ impl core::clone::Clone for antecedent::analysis::selective_discovery::DeclaredC
 impl core::clone::Clone for antecedent::analysis::selective_discovery::DiscoveryClaimKeys
 impl core::clone::Clone for antecedent::analysis::selective_discovery::GraphAcceptance
 impl core::clone::Clone for antecedent::analysis::selective_discovery::SelectiveSearchResult
+impl core::clone::Clone for antecedent::analysis::sensitivity_range::LocalPriorSensitivity
 impl core::clone::Clone for antecedent::analysis::sensitivity_range::MediationReferencePosterior
 impl core::clone::Clone for antecedent::analysis::sensitivity_range::MsmParameterPosterior
 impl core::clone::Clone for antecedent::analysis::sensitivity_range::MsmRefitRequest
@@ -5304,6 +5305,7 @@ impl core::fmt::Debug for antecedent::analysis::selective_discovery::DiscoveryCl
 impl core::fmt::Debug for antecedent::analysis::selective_discovery::GraphAcceptance
 impl core::fmt::Debug for antecedent::analysis::selective_discovery::SelectiveDiscoverySession
 impl core::fmt::Debug for antecedent::analysis::selective_discovery::SelectiveSearchResult
+impl core::fmt::Debug for antecedent::analysis::sensitivity_range::LocalPriorSensitivity
 impl core::fmt::Debug for antecedent::analysis::sensitivity_range::MediationReferencePosterior
 impl core::fmt::Debug for antecedent::analysis::sensitivity_range::MsmParameterPosterior
 impl core::fmt::Debug for antecedent::analysis::sensitivity_range::MsmRefitRequest
@@ -7365,6 +7367,7 @@ impl core::marker::Freeze for antecedent::analysis::scope_refusals::ScopeRefusal
 impl core::marker::Freeze for antecedent::analysis::selective_discovery::DeclaredCompletion [auto]
 impl core::marker::Freeze for antecedent::analysis::selective_discovery::DiscoveryClaimKeys [auto]
 impl core::marker::Freeze for antecedent::analysis::selective_discovery::GraphAcceptance [auto]
+impl core::marker::Freeze for antecedent::analysis::sensitivity_range::LocalPriorSensitivity [auto]
 impl core::marker::Freeze for antecedent::analysis::sensitivity_range::MediationReferencePosterior [auto]
 impl core::marker::Freeze for antecedent::analysis::sensitivity_range::MsmParameterPosterior [auto]
 impl core::marker::Freeze for antecedent::analysis::sensitivity_range::MsmRefitRequest [auto]
@@ -9065,6 +9068,7 @@ impl core::marker::Send for antecedent::analysis::selective_discovery::Discovery
 impl core::marker::Send for antecedent::analysis::selective_discovery::GraphAcceptance [auto]
 impl core::marker::Send for antecedent::analysis::selective_discovery::SelectiveDiscoverySession [auto]
 impl core::marker::Send for antecedent::analysis::selective_discovery::SelectiveSearchResult [auto]
+impl core::marker::Send for antecedent::analysis::sensitivity_range::LocalPriorSensitivity [auto]
 impl core::marker::Send for antecedent::analysis::sensitivity_range::MediationReferencePosterior [auto]
 impl core::marker::Send for antecedent::analysis::sensitivity_range::MsmParameterPosterior [auto]
 impl core::marker::Send for antecedent::analysis::sensitivity_range::MsmRefitRequest [auto]
@@ -11566,6 +11570,7 @@ impl core::marker::Sync for antecedent::analysis::selective_discovery::Discovery
 impl core::marker::Sync for antecedent::analysis::selective_discovery::GraphAcceptance [auto]
 impl core::marker::Sync for antecedent::analysis::selective_discovery::SelectiveDiscoverySession [auto]
 impl core::marker::Sync for antecedent::analysis::selective_discovery::SelectiveSearchResult [auto]
+impl core::marker::Sync for antecedent::analysis::sensitivity_range::LocalPriorSensitivity [auto]
 impl core::marker::Sync for antecedent::analysis::sensitivity_range::MediationReferencePosterior [auto]
 impl core::marker::Sync for antecedent::analysis::sensitivity_range::MsmParameterPosterior [auto]
 impl core::marker::Sync for antecedent::analysis::sensitivity_range::MsmRefitRequest [auto]
@@ -13269,6 +13274,7 @@ impl core::marker::Unpin for antecedent::analysis::selective_discovery::Discover
 impl core::marker::Unpin for antecedent::analysis::selective_discovery::GraphAcceptance [auto]
 impl core::marker::Unpin for antecedent::analysis::selective_discovery::SelectiveDiscoverySession [auto]
 impl core::marker::Unpin for antecedent::analysis::selective_discovery::SelectiveSearchResult [auto]
+impl core::marker::Unpin for antecedent::analysis::sensitivity_range::LocalPriorSensitivity [auto]
 impl core::marker::Unpin for antecedent::analysis::sensitivity_range::MediationReferencePosterior [auto]
 impl core::marker::Unpin for antecedent::analysis::sensitivity_range::MsmParameterPosterior [auto]
 impl core::marker::Unpin for antecedent::analysis::sensitivity_range::MsmRefitRequest [auto]
@@ -14897,6 +14903,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::selective
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::selective_discovery::GraphAcceptance [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::selective_discovery::SelectiveDiscoverySession [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::selective_discovery::SelectiveSearchResult [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::sensitivity_range::LocalPriorSensitivity [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::sensitivity_range::MediationReferencePosterior [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::sensitivity_range::MsmParameterPosterior [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::sensitivity_range::MsmRefitRequest [auto]
@@ -16504,6 +16511,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::selective_di
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::selective_discovery::GraphAcceptance [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::selective_discovery::SelectiveDiscoverySession [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::selective_discovery::SelectiveSearchResult [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::sensitivity_range::LocalPriorSensitivity [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::sensitivity_range::MediationReferencePosterior [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::sensitivity_range::MsmParameterPosterior [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::sensitivity_range::MsmRefitRequest [auto]
@@ -22017,6 +22025,8 @@ pub field antecedent::analysis::selective_discovery::GraphAcceptance::declared_b
 pub field antecedent::analysis::selective_discovery::SelectiveSearchResult::outcome: antecedent_discovery::selective::outcome::DiscoveryOutcome
 pub field antecedent::analysis::selective_discovery::SelectiveSearchResult::report: antecedent_discovery::selective::adapter::SelectiveRunReport
 pub field antecedent::analysis::selective_discovery::SelectiveSearchResult::state: core::option::Option<antecedent_discovery::selective::portable::PortableDiscoveryState>
+pub field antecedent::analysis::sensitivity_range::LocalPriorSensitivity::points: alloc::vec::Vec<antecedent_validate::bayesian_checks::prior_sensitivity::reweighted::PriorDrawReusePoint>
+pub field antecedent::analysis::sensitivity_range::LocalPriorSensitivity::target: antecedent_validate::target_native::RefutationTarget
 pub field antecedent::analysis::sensitivity_range::MediationReferencePosterior::beta_mediator: alloc::vec::Vec<f64>
 pub field antecedent::analysis::sensitivity_range::MediationReferencePosterior::mediator_outcome: alloc::vec::Vec<f64>
 pub field antecedent::analysis::sensitivity_range::MediationReferencePosterior::mediator_scale: f64
@@ -23458,6 +23468,7 @@ pub fn <antecedent::PreparedStudy<antecedent::analysis::joint_panel::JointPanelS
 pub fn <antecedent::PreparedStudy<antecedent::analysis::joint_panel::JointPanelState>>::fn estimate(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::joint_panel::JointPanelResult, antecedent::analysis::joint_panel::JointPanelError>
 pub fn <antecedent::PreparedStudy<antecedent::analysis::joint_panel::JointPanelState>>::fn estimate_observed(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> antecedent_core::execution_attempt::ExecutionAttempt<antecedent::analysis::joint_panel::JointPanelResult, antecedent::analysis::joint_panel::JointPanelError>
 pub fn <antecedent::PreparedStudy<antecedent::analysis::joint_panel::JointPanelState>>::fn estimate_projected(&self, functional: &antecedent::analysis::joint_panel::JointPanelResponseFunctional, tile_draws: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::joint_panel::JointPanelProjectedLaw, antecedent::analysis::joint_panel::JointPanelError>
+pub fn <antecedent::PreparedStudy<antecedent::analysis::joint_panel::JointPanelState>>::fn estimate_with_nuts_diagnostics(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent::analysis::joint_panel::JointPanelResult, core::option::Option<antecedent_estimate::joint_panel::PanelNutsDiagnostics>), antecedent::analysis::joint_panel::JointPanelError>
 pub fn <antecedent::PreparedStudy<antecedent::analysis::joint_panel::JointPanelState>>::fn fits_performed(&self) -> usize
 pub fn <antecedent::PreparedStudy<antecedent::analysis::joint_panel::JointPanelState>>::fn inspect(&self) -> antecedent::analysis::joint_panel::JointPanelInspection
 pub fn <antecedent::PreparedStudy<antecedent::analysis::joint_panel::JointPanelState>>::fn model_data(&self) -> &antecedent_estimate::joint_panel::PanelData
@@ -23517,6 +23528,7 @@ pub fn <antecedent::PreparedStudy>::fn falsify_graph(&self, config: &antecedent_
 pub fn <antecedent::PreparedStudy>::fn identification_details(&self) -> core::result::Result<serde_json::value::Value, antecedent::CausalError>
 pub fn <antecedent::PreparedStudy>::fn identification_view(&self) -> antecedent::analysis::PreparedIdentificationView<'_>
 pub fn <antecedent::PreparedStudy>::fn inspect(&self) -> core::result::Result<antecedent::CausalContract, antecedent::CausalError>
+pub fn <antecedent::PreparedStudy>::fn local_prior_sensitivity(&self, result: &antecedent::StudyResult, variance_multipliers: &[f64], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::sensitivity_range::LocalPriorSensitivity, antecedent::CausalError>
 pub fn <antecedent::PreparedStudy>::fn materialize(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::CausalError>
 pub fn <antecedent::PreparedStudy>::fn model_operation(&self, operation: &antecedent_core::query::model_operations::ModelOperation, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::model_operation::CompiledModelOperation, antecedent::CausalError>
 pub fn <antecedent::PreparedStudy>::fn plan(&self) -> &antecedent::planner::PhysicalExecutionPlan
@@ -23547,6 +23559,7 @@ pub fn <antecedent::PreparedStudy>::fn refute_series(&self, prior: &antecedent::
 pub fn <antecedent::PreparedStudy>::fn reload_retained_refresh(&self, spilled: &antecedent::retained_refresh::SpilledRefresh, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::retained_refresh::RetainedRefresh, antecedent::CausalError>
 pub fn <antecedent::PreparedStudy>::fn report(&self, result: core::option::Option<&antecedent::StudyResult>, ctx: &antecedent_core::execution::context::ExecutionContext, format: antecedent::report::ReportFormat) -> core::result::Result<alloc::string::String, antecedent::CausalError>
 pub fn <antecedent::PreparedStudy>::fn retained_operation(&self) -> antecedent::analysis::RetainedOperation<'_>
+pub fn <antecedent::PreparedStudy>::fn retained_ovb_profile(&self, result: &antecedent::StudyResult, spec: antecedent_validate::omitted_variable_bias::profile::OvbProfileSpec<'_, antecedent_core::ids::VariableId>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::omitted_variable_bias::profile::OvbProfile, antecedent::CausalError>
 pub fn <antecedent::PreparedStudy>::fn retained_refresh_family(&self) -> core::result::Result<antecedent::retained_refresh::RefreshFamily, antecedent::CausalError>
 pub fn <antecedent::PreparedStudy>::fn retarget(&self, weights: &[f64], depends_on: &[antecedent_core::ids::VariableId], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::StudyResult, antecedent::CausalError>
 pub fn <antecedent::PreparedStudy>::fn run_sharing_base(&self, study: &antecedent::Study, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::StudyResult, antecedent::CausalError>
@@ -28023,6 +28036,7 @@ pub fn antecedent::discovery_defaults::resolve_ci(name: &str, weights: core::opt
 pub fn antecedent::discovery_defaults::static_pc_constraints(alpha: f64, max_cond_size: usize) -> antecedent_discovery::constraints::DiscoveryConstraints
 pub fn antecedent::estimate::estimand_compatible_with_estimator(method: antecedent_expr::estimand::EstimandMethod, estimator: &antecedent::EstimatorId) -> bool
 pub fn antecedent::estimate::identification_status_acceptable(status: antecedent_core::identification::IdentificationStatus) -> bool
+pub fn antecedent::estimate::joint_panel::fit_panel_with_nuts_diagnostics(data: &antecedent_estimate::joint_panel::PanelData, options: &antecedent_estimate::joint_panel::PanelFitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent_estimate::joint_panel::PanelFit, core::option::Option<antecedent_estimate::joint_panel::PanelNutsDiagnostics>), antecedent_estimate::joint_panel::PanelError>
 pub fn antecedent::estimate::nested_markov_binary::published_nested_markov_pilot(input: &antecedent_estimate::nested_markov_binary::NestedMarkovInput, options: &antecedent_estimate::nested_markov_binary::FitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::nested_markov_binary::PilotReport, alloc::boxed::Box<antecedent_estimate::nested_markov_binary::NestedMarkovRefusal>>
 pub fn antecedent::estimate::require_identified(result: &antecedent_identify::result::IdentificationResult) -> core::result::Result<(), antecedent::CausalError>
 pub fn antecedent::estimate::select_estimand(identification: &antecedent_identify::result::IdentificationResult, estimator: antecedent::EstimatorId) -> core::result::Result<antecedent_expr::estimand::IdentifiedEstimand, antecedent::CausalError>
@@ -30225,6 +30239,7 @@ pub struct antecedent::analysis::selective_discovery::DiscoverySnapshot<'a>
 pub struct antecedent::analysis::selective_discovery::GraphAcceptance
 pub struct antecedent::analysis::selective_discovery::SelectiveDiscoverySession
 pub struct antecedent::analysis::selective_discovery::SelectiveDiscoverySession has private fields
+pub struct antecedent::analysis::sensitivity_range::LocalPriorSensitivity
 pub struct antecedent::analysis::sensitivity_source::SourceBackedSensitivity
 pub struct antecedent::analysis::sensitivity_source::SourceBackedSensitivity has private fields
 pub struct antecedent::analysis::sensitivity_source::SourceLimits
@@ -32287,6 +32302,7 @@ pub use antecedent::analysis::joint_panel::JointPanelScientificScope = ports::Jo
 pub use antecedent::analysis::joint_panel::MechanismPeriodMap = explanation::MechanismPeriodMap
 pub use antecedent::analysis::joint_panel::PanelDecomposition = explanation::PanelDecomposition
 pub use antecedent::analysis::joint_panel::PanelDecompositionRequest = explanation::PanelDecompositionRequest
+pub use antecedent::analysis::joint_panel::PanelNutsDiagnostics = antecedent_estimate::joint_panel::PanelNutsDiagnostics
 pub use antecedent::analysis::joint_panel::ReferenceDecomposition = explanation::ReferenceDecomposition
 pub use antecedent::analysis::joint_panel::ReferenceDecompositionCovariance = explanation::ReferenceDecompositionCovariance
 pub use antecedent::analysis::joint_panel::StreamedDecomposition = explanation::StreamedDecomposition
@@ -34306,6 +34322,7 @@ pub use antecedent::estimate::joint_panel::PanelInference = antecedent_estimate:
 pub use antecedent::estimate::joint_panel::PanelInteractionParameter = antecedent_estimate::joint_panel::PanelInteractionParameter
 pub use antecedent::estimate::joint_panel::PanelInteractionSpec = antecedent_estimate::joint_panel::PanelInteractionSpec
 pub use antecedent::estimate::joint_panel::PanelLawResponses = antecedent_estimate::joint_panel::PanelLawResponses
+pub use antecedent::estimate::joint_panel::PanelNutsDiagnostics = antecedent_estimate::joint_panel::PanelNutsDiagnostics
 pub use antecedent::estimate::joint_panel::PanelOptimizerOptions = antecedent_estimate::joint_panel::PanelOptimizerOptions
 pub use antecedent::estimate::joint_panel::PanelParameters = antecedent_estimate::joint_panel::PanelParameters
 pub use antecedent::estimate::joint_panel::PanelPrior = antecedent_estimate::joint_panel::PanelPrior
@@ -35875,6 +35892,9 @@ pub use antecedent::transport_trial_to_weighted_target = antecedent::analysis::a
 pub use antecedent::utility_interval = super::utility_interval
 pub use antecedent::validate::AlphaThresholdSensitivity = antecedent_validate::AlphaThresholdSensitivity
 pub use antecedent::validate::AssumptionRange = antecedent_validate::AssumptionRange
+pub use antecedent::validate::AttritionBounds = antecedent_validate::attrition_bounds::AttritionBounds
+pub use antecedent::validate::AttritionConfidenceInterval = antecedent_validate::attrition_bounds::AttritionConfidenceInterval
+pub use antecedent::validate::AttritionSampling = antecedent_validate::attrition_bounds::AttritionSampling
 pub use antecedent::validate::BlockBootstrapStability = antecedent_validate::BlockBootstrapStability
 pub use antecedent::validate::CiTestSensitivity = antecedent_validate::CiTestSensitivity
 pub use antecedent::validate::ComponentModel = antecedent_validate::ComponentModel
@@ -35904,12 +35924,20 @@ pub use antecedent::validate::MediationSensitivitySummary = antecedent_validate:
 pub use antecedent::validate::MsmWeightPeriod = antecedent_validate::MsmWeightPeriod
 pub use antecedent::validate::NullTransform = antecedent_validate::NullTransform
 pub use antecedent::validate::OrientationStability = antecedent_validate::OrientationStability
+pub use antecedent::validate::OvbBenchmark = antecedent_validate::omitted_variable_bias::OvbBenchmark
+pub use antecedent::validate::OvbContour = antecedent_validate::omitted_variable_bias::OvbContour
+pub use antecedent::validate::OvbPoint = antecedent_validate::omitted_variable_bias::OvbPoint
 pub use antecedent::validate::OvbPosterior = antecedent_validate::OvbPosterior
+pub use antecedent::validate::OvbProfile = antecedent_validate::omitted_variable_bias::OvbProfile
+pub use antecedent::validate::OvbProfileSpec = antecedent_validate::omitted_variable_bias::OvbProfileSpec
 pub use antecedent::validate::PosteriorPredictiveCheck = antecedent_validate::PosteriorPredictiveCheck
 pub use antecedent::validate::PredictiveCheckKind = antecedent_validate::PredictiveCheckKind
 pub use antecedent::validate::PredictiveCheckReport = antecedent_validate::PredictiveCheckReport
 pub use antecedent::validate::PredictiveNoise = antecedent_validate::PredictiveNoise
+pub use antecedent::validate::PriorDrawReuse = antecedent_validate::PriorDrawReuse
+pub use antecedent::validate::PriorDrawReusePoint = antecedent_validate::PriorDrawReusePoint
 pub use antecedent::validate::PriorPredictiveCheck = antecedent_validate::PriorPredictiveCheck
+pub use antecedent::validate::PriorSensitivity = antecedent_validate::PriorSensitivity
 pub use antecedent::validate::RefutationProblem = antecedent_validate::RefutationProblem
 pub use antecedent::validate::RefutationReport = antecedent_validate::RefutationReport
 pub use antecedent::validate::RefutationScope = antecedent_validate::RefutationScope
@@ -35925,8 +35953,12 @@ pub use antecedent::validate::ZTransportSensitivityError = antecedent_validate::
 pub use antecedent::validate::amplify = antecedent_validate::amplify
 pub use antecedent::validate::apply_conflict_and_compose_kernel = antecedent_validate::apply_conflict_and_compose_kernel
 pub use antecedent::validate::data_diagnostics::DATA_DIAGNOSTIC_CHECKS = antecedent_validate::data_diagnostics::DATA_DIAGNOSTIC_CHECKS
+pub use antecedent::validate::ovb_contour = antecedent_validate::omitted_variable_bias::ovb_contour
+pub use antecedent::validate::ovb_profile_from_data = antecedent_validate::omitted_variable_bias::ovb_profile_from_data
 pub use antecedent::validate::predictive_assessment::PredictiveAssessmentError = antecedent_validate::predictive_assessment::PredictiveAssessmentError
 pub use antecedent::validate::predictive_assessment::score_case = antecedent_validate::predictive_assessment::score_case
+pub use antecedent::validate::randomized_attrition_bounds = antecedent_validate::attrition_bounds::randomized_attrition_bounds
+pub use antecedent::validate::randomized_attrition_bounds_for_query = antecedent_validate::attrition_bounds::randomized_attrition_bounds_for_query
 pub use antecedent::validate::rosenbaum::DEFAULT_GAMMA_GRID = antecedent_validate::rosenbaum::DEFAULT_GAMMA_GRID
 pub use antecedent::validate::rosenbaum::MatchedSet = antecedent_validate::rosenbaum::MatchedSet
 pub use antecedent::validate::rosenbaum::MatchedSetScore = antecedent_validate::rosenbaum::MatchedSetScore

@@ -167,6 +167,96 @@ fn an_unbalanced_panel_is_read_as_observed_by_every_robust_estimator() {
 }
 
 #[test]
+fn imputation_requires_the_unit_and_period_to_share_an_untreated_component() {
+    // Bridge connects periods 1 and 2. B connects periods 2 and 3. D's post-adoption
+    // imputation remains identified if a resample omits Bridge, while A's two do not.
+    let mut sim = Simulated {
+        outcome: Vec::new(),
+        kept: Vec::new(),
+        units: Vec::new(),
+        clusters: Vec::new(),
+        periods: Vec::new(),
+        cohorts: Vec::new(),
+        covariates: Vec::new(),
+    };
+    for (unit, cohort, rows) in [
+        ("A", 2, &[(1, 10.0), (2, 25.0), (3, 37.0)][..]),
+        ("B", 0, &[(2, 30.0), (3, 40.0)]),
+        ("Bridge", 0, &[(1, 100.0), (2, 120.0)]),
+        ("D", 3, &[(2, 6.0), (3, 21.0)]),
+    ] {
+        let label = Arc::<str>::from(unit);
+        for &(period, outcome) in rows {
+            sim.units.push(Arc::clone(&label));
+            sim.clusters.push(Arc::clone(&label));
+            sim.kept.push(true);
+            sim.cohorts.push(cohort);
+            sim.periods.push(period);
+            sim.outcome.push(outcome);
+        }
+    }
+    let declared = spec(RolloutDidEstimator::Imputation, DidComparisonGroup::NeverTreated);
+    let ctx = ExecutionContext::for_tests(3);
+    let full = estimate_rollout_did(&sim.panel(), &declared, None, &ctx).unwrap();
+    assert_eq!(full.unimputed_treated_observations, 0);
+    assert_eq!(full.group_time.len(), 3);
+
+    let prepared = prepare(&sim.panel(), &declared).unwrap();
+    let (cells, missing) = super::imputation_cells(&prepared, 0, &[1.0, 1.0, 0.0, 1.0]).unwrap();
+    assert_eq!(missing, 2);
+    assert_eq!(cells.keys().copied().collect::<Vec<_>>(), vec![(3, 3)]);
+    assert!((cells[&(3, 3)].att - 5.0).abs() < 1e-8);
+
+    // Remove the bridge from the observed sample as well and check the public report.
+    sim.kept[5..7].fill(false);
+    let disconnected = estimate_rollout_did(&sim.panel(), &declared, None, &ctx).unwrap();
+    assert_eq!(disconnected.unimputed_treated_observations, 2);
+    assert_eq!(disconnected.group_time.len(), 1);
+    assert!((disconnected.overall.estimate - 5.0).abs() < 1e-8);
+}
+
+#[test]
+fn two_way_projection_retains_the_original_coefficient_bits() {
+    // This weighted panel mixes two observed components and absent unit and period
+    // levels. The original allocation-per-sweep implementation emitted these bits.
+    let rows = [
+        (0, 0, 1.5, 0.75),
+        (0, 1, -0.25, 0.75),
+        (1, 0, 0.55, 2.5),
+        (1, 2, 0.25, 2.5),
+        (2, 1, -2.0, 1.125),
+        (2, 2, 3.125, 1.125),
+        (4, 3, 0.1, 0.1),
+        (4, 4, 2.1, 0.1),
+    ];
+    let (units, periods) = super::two_way_effects(&rows, 5, 6).unwrap();
+    let bits = |values: Vec<Option<f64>>| {
+        values.into_iter().map(|value| value.map(f64::to_bits)).collect::<Vec<_>>()
+    };
+    assert_eq!(
+        bits(units),
+        [
+            Some(4_612_664_024_702_348_932),
+            Some(4_598_530_164_261_792_248),
+            Some(4_612_229_885_331_478_029),
+            None,
+            Some(4_610_638_767_944_998_306),
+        ]
+    );
+    assert_eq!(
+        bits(periods),
+        [
+            Some(0),
+            Some(13_838_702_917_692_393_022),
+            Some(4_598_366_050_038_033_488),
+            Some(13_833_560_444_837_037_064),
+            Some(4_599_662_061_698_412_514),
+            None,
+        ]
+    );
+}
+
+#[test]
 fn the_attrition_slope_is_zero_when_nothing_is_missing_and_the_missing_share_otherwise() {
     let ctx = ExecutionContext::for_tests(3);
     let balanced = staggered(18, 100, 0.0);

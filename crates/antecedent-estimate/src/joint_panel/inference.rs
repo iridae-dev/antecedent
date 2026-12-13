@@ -679,6 +679,7 @@ pub(super) fn fit(
     data: &PanelData,
     options: &PanelFitOptions,
     ctx: &ExecutionContext,
+    nuts_diagnostics: Option<&mut Option<super::PanelNutsDiagnostics>>,
 ) -> Result<PanelFit, PanelError> {
     super::validate_fit_options(data, options)?;
     check_cancelled(ctx)?;
@@ -783,6 +784,7 @@ pub(super) fn fit(
                 sampler,
                 &mut diagnostics,
                 ctx,
+                nuts_diagnostics,
             )?,
         };
         diagnostics.failed_draws = draws.iter().filter(|draw| draw.is_none()).count();
@@ -1054,6 +1056,7 @@ fn whitened_run(
     posterior: &(impl Fn(&[f64]) -> f64 + Sync),
     posterior_score: &(impl Fn(&[f64]) -> Result<Vec<f64>, PanelError> + Sync),
     ctx: &ExecutionContext,
+    nuts_diagnostics: Option<&mut Option<super::PanelNutsDiagnostics>>,
 ) -> Result<PosteriorRun, PanelError> {
     let p = center.len();
     let mut lower = vec![0.0; p * p];
@@ -1099,14 +1102,29 @@ fn whitened_run(
         initial_step: sampler.proposal_scale,
         target_accept: PANEL_TARGET_ACCEPT,
     };
+    let mut nuts_report = None;
     let samples = if kind == Sampler::Nuts {
-        antecedent_prob::gradient_hmc::sample_nuts_dispersed_parallel(
-            &vec![0.0; p],
-            spread,
-            nuts,
-            ctx,
-            &target,
-        )
+        if nuts_diagnostics.is_some() {
+            antecedent_prob::gradient_hmc::sample_nuts_with_diagnostics(
+                &vec![0.0; p],
+                spread,
+                nuts,
+                ctx,
+                &target,
+            )
+            .map(|(draws, report)| {
+                nuts_report = Some(report);
+                draws
+            })
+        } else {
+            antecedent_prob::gradient_hmc::sample_nuts_dispersed_parallel(
+                &vec![0.0; p],
+                spread,
+                nuts,
+                ctx,
+                &target,
+            )
+        }
     } else if kind == Sampler::Tempered {
         antecedent_prob::gradient_hmc::sample_tempered_nuts_dispersed_parallel(
             &vec![0.0; p],
@@ -1140,6 +1158,9 @@ fn whitened_run(
         && summary.min_bulk_ess >= sampler.min_ess
         && summary.min_tail_ess >= sampler.min_ess
         && all_chains_moved(&transformed, sampler.chains, sampler.draws, p);
+    if let (Some(sidecar), Some(report)) = (nuts_diagnostics, nuts_report) {
+        *sidecar = Some(super::PanelNutsDiagnostics { sampler: report, selected: converged });
+    }
     Ok(PosteriorRun { transformed, summary, converged })
 }
 
@@ -1172,6 +1193,7 @@ fn resample(
     posterior: &(impl Fn(&[f64]) -> f64 + Sync),
     posterior_score: &(impl Fn(&[f64]) -> Result<Vec<f64>, PanelError> + Sync),
     ctx: &ExecutionContext,
+    nuts_diagnostics: Option<&mut Option<super::PanelNutsDiagnostics>>,
 ) -> Result<Option<PosteriorRun>, PanelError> {
     let p = mode.len();
     let from_declared = match optimize_target(declared.to_vec(), optimizer, ctx, posterior) {
@@ -1204,6 +1226,7 @@ fn resample(
         posterior,
         posterior_score,
         &retry_context(ctx),
+        nuts_diagnostics,
     )?;
     if second.converged {
         return Ok(Some(second));
@@ -1218,6 +1241,7 @@ fn resample(
         posterior,
         posterior_score,
         &retry_context_at(ctx, 1),
+        None,
     )?;
     Ok(third.converged.then_some(third))
 }
@@ -1232,6 +1256,7 @@ fn posterior_draws(
     sampler: &super::PanelSamplingOptions,
     diagnostics: &mut PanelFitDiagnostics,
     ctx: &ExecutionContext,
+    nuts_diagnostics: Option<&mut Option<super::PanelNutsDiagnostics>>,
 ) -> Result<Vec<Option<PanelDraw>>, PanelError> {
     let p = likelihood::parameter_count(data);
     let posterior = |x: &[f64]| {
@@ -1281,10 +1306,20 @@ fn posterior_draws(
         &posterior,
         &posterior_score,
         ctx,
+        None,
     )?;
     if !run.converged
-        && let Some(second) =
-            resample(&mode, declared, &run, optimizer, sampler, &posterior, &posterior_score, ctx)?
+        && let Some(second) = resample(
+            &mode,
+            declared,
+            &run,
+            optimizer,
+            sampler,
+            &posterior,
+            &posterior_score,
+            ctx,
+            nuts_diagnostics,
+        )?
     {
         run = second;
     }
@@ -1397,7 +1432,7 @@ mod bootstrap_tests {
             ..options.clone()
         };
         assert_ne!(options.identity(&source).unwrap(), old.identity(&source).unwrap());
-        let fitted = fit(&source, &options, &ctx).unwrap();
+        let fitted = fit(&source, &options, &ctx, None).unwrap();
         assert!(fitted.draws.iter().all(Option::is_some));
         assert!(fitted.diagnostics.uncertainty.contains("bootstrap"));
     }

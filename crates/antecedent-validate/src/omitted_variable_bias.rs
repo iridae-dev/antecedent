@@ -37,6 +37,12 @@ use crate::ValidationError;
 use crate::assumption_range::{AssumptionRange, RangePoint, SensitivityAssumption};
 use crate::target_native::RefutationTarget;
 
+mod profile;
+pub use profile::{
+    OvbBenchmark, OvbContour, OvbPoint, OvbProfile, OvbProfileSpec, ovb_contour,
+    ovb_profile_from_data,
+};
+
 /// Summary statistics of a linear-adjustment estimate.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct LinearAdjustmentSummary {
@@ -302,6 +308,19 @@ pub fn linear_adjustment_fit(
     treatment: &[f64],
     covariates: &[Vec<f64>],
 ) -> Result<LinearAdjustmentFit, ValidationError> {
+    let indices: Vec<_> = (0..covariates.len()).collect();
+    let groups: Vec<_> = indices.iter().map(std::slice::from_ref).collect();
+    linear_adjustment_fit_for_groups(outcome, treatment, covariates, &groups, true)
+}
+
+#[allow(clippy::cast_precision_loss, reason = "a row count fits in an exact f64 integer")]
+fn linear_adjustment_fit_for_groups(
+    outcome: &[f64],
+    treatment: &[f64],
+    covariates: &[Vec<f64>],
+    groups: &[&[usize]],
+    legacy_summary: bool,
+) -> Result<LinearAdjustmentFit, ValidationError> {
     let n = outcome.len();
     if treatment.len() != n || covariates.iter().any(|c| c.len() != n) {
         return Err(ValidationError::NotApplicable {
@@ -342,31 +361,37 @@ pub fn linear_adjustment_fit(
     let (coefficients, rss_full) = fit(&full_columns, outcome)?;
     let mut without_d: Vec<&[f64]> = vec![ones.as_slice()];
     without_d.extend(covariates.iter().map(Vec::as_slice));
-    let (_, rss_without_d) = fit(&without_d, outcome)?;
     let dof = (n - p) as f64;
-    if !(rss_full > 0.0 && rss_without_d > rss_full) {
-        return Err(ValidationError::NotApplicable {
-            message: "the treatment explains no residual outcome variance, or the outcome is \
-                      fitted exactly",
-        });
-    }
-    let t2 = dof * (rss_without_d - rss_full) / rss_full;
     let estimate = coefficients[1];
-    let summary = LinearAdjustmentSummary::new(estimate, estimate.abs() / t2.sqrt(), dof)?;
-    let mut r2_treatment = Vec::with_capacity(covariates.len());
-    let mut r2_outcome = Vec::with_capacity(covariates.len());
-    for j in 0..covariates.len() {
+    let (standard_error, d_rss_full) = if legacy_summary {
+        let (_, rss_without_d) = fit(&without_d, outcome)?;
+        if !(rss_full > 0.0 && rss_without_d > rss_full) {
+            return Err(ValidationError::NotApplicable {
+                message: "the treatment explains no residual outcome variance, or the outcome is \
+                          fitted exactly",
+            });
+        }
+        let t2 = dof * (rss_without_d - rss_full) / rss_full;
+        let d_rss_full = if groups.is_empty() { 0.0 } else { fit(&without_d, treatment)?.1 };
+        (estimate.abs() / t2.sqrt(), d_rss_full)
+    } else {
+        let (_, d_rss_full) = fit(&without_d, treatment)?;
+        // Frisch–Waugh–Lovell: the classical coefficient variance divides the
+        // outcome residual variance by the residualized treatment's sum of squares.
+        (((rss_full / dof) / d_rss_full).sqrt(), d_rss_full)
+    };
+    let summary = LinearAdjustmentSummary::new(estimate, standard_error, dof)?;
+    let mut r2_treatment = Vec::with_capacity(groups.len());
+    let mut r2_outcome = Vec::with_capacity(groups.len());
+    for group in groups {
         let others: Vec<&[f64]> = covariates
             .iter()
             .enumerate()
-            .filter(|(i, _)| *i != j)
+            .filter(|(i, _)| !group.contains(i))
             .map(|(_, c)| c.as_slice())
             .collect();
-        let mut d_full: Vec<&[f64]> = vec![ones.as_slice()];
-        d_full.extend(covariates.iter().map(Vec::as_slice));
         let mut d_reduced: Vec<&[f64]> = vec![ones.as_slice()];
         d_reduced.extend(others.iter().copied());
-        let (_, d_rss_full) = fit(&d_full, treatment)?;
         let (_, d_rss_reduced) = fit(&d_reduced, treatment)?;
         r2_treatment.push((1.0 - d_rss_full / d_rss_reduced).max(0.0));
         let mut y_reduced: Vec<&[f64]> = vec![ones.as_slice(), treatment];

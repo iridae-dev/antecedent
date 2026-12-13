@@ -1531,23 +1531,25 @@ fn saturated_cells(
     }
     let mut gram = vec![0.0; k * k];
     let mut rhs = vec![0.0; k];
+    let mut active = Vec::new();
     for (rows, weight) in kept.iter().zip(weights) {
         if rows.is_empty() {
             continue;
         }
         let m = rows.len() as f64;
         let mean_y = rows.iter().map(|row| row.1).sum::<f64>() / m;
-        let mut active: Vec<usize> = Vec::with_capacity(2 * rows.len());
+        active.clear();
+        active.reserve(2 * rows.len());
         for &(t, y, cell) in rows {
-            let columns: Vec<usize> =
-                lam_col[t].into_iter().chain(cell.map(|key| cell_cols[&key])).collect();
-            for &a in &columns {
+            // Period first, then cohort-period, as in the within-unit reduction below.
+            let columns = [lam_col[t], cell.map(|key| cell_cols[&key])];
+            for a in columns.into_iter().flatten() {
                 rhs[a] += weight * y;
-                for &b in &columns {
+                for b in columns.into_iter().flatten() {
                     gram[a * k + b] += weight;
                 }
+                active.push(a);
             }
-            active.extend(columns);
         }
         for &a in &active {
             rhs[a] -= weight * mean_y;
@@ -1595,6 +1597,11 @@ fn imputation_cells(
         |unit: &PanelUnit, period: i64| unit.cohort == 0 || period < unit.cohort - delta;
     let index: BTreeMap<i64, usize> =
         prepared.periods.iter().enumerate().map(|(i, period)| (*period, i)).collect();
+    // Periods observed by the same untreated unit are in the same component of the
+    // positive-weight unit-period graph. A unit belongs to the component of its first edge.
+    let mut parent: Vec<usize> = (0..prepared.periods.len()).collect();
+    let mut components = parent.len();
+    let mut first_untreated = vec![None; prepared.units.len()];
     let mut rows: Vec<(usize, usize, f64, f64)> = Vec::new();
     for (u, (unit, weight)) in prepared.units.iter().zip(weights).enumerate() {
         if *weight <= 0.0 {
@@ -1602,12 +1609,22 @@ fn imputation_cells(
         }
         for (period, value) in &unit.outcomes {
             if untreated(unit, *period) {
-                rows.push((u, index[period], *value, *weight));
+                let t = index[period];
+                let first = *first_untreated[u].get_or_insert(t);
+                if components > 1 {
+                    let (a, b) = (root(&mut parent, first), root(&mut parent, t));
+                    if a != b {
+                        parent[a] = b;
+                        components -= 1;
+                    }
+                }
+                rows.push((u, t, *value, *weight));
             }
         }
     }
     let (alpha, lambda) = two_way_effects(&rows, prepared.units.len(), prepared.periods.len())
         .ok_or("the untreated two-way fixed effects did not converge")?;
+    let period_component: Vec<usize> = (0..parent.len()).map(|t| root(&mut parent, t)).collect();
     let mut sums: BTreeMap<(i64, i64), (f64, f64, usize)> = BTreeMap::new();
     let mut unimputed = 0usize;
     for (u, (unit, weight)) in prepared.units.iter().zip(weights).enumerate() {
@@ -1618,8 +1635,13 @@ fn imputation_cells(
             if untreated(unit, *period) {
                 continue;
             }
-            match (alpha[u], lambda[index[period]]) {
-                (Some(a), Some(l)) => {
+            let t = index[period];
+            // Distinct components can shift their unit and period effects independently.
+            match (alpha[u], lambda[t]) {
+                (Some(a), Some(l))
+                    if first_untreated[u]
+                        .is_some_and(|first| period_component[first] == period_component[t]) =>
+                {
                     let entry = sums.entry((unit.cohort, *period)).or_insert((0.0, 0.0, 0));
                     entry.0 += weight * (value - a - l);
                     entry.1 += weight;
@@ -1672,9 +1694,11 @@ fn two_way_effects(
     let scale = 1.0 + rows.iter().fold(0.0_f64, |largest, (_, _, y, _)| largest.max(y.abs()));
     let mut alpha = vec![0.0; units];
     let mut lambda = vec![0.0; periods];
+    let mut next_alpha = vec![0.0; units];
+    let mut next_lambda = vec![0.0; periods];
     let mut converged = false;
     for _ in 0..PROJECTION_ITERATIONS {
-        let mut next_alpha = vec![0.0; units];
+        next_alpha.fill(0.0);
         for (u, t, y, w) in rows {
             next_alpha[*u] += w * (y - lambda[*t]);
         }
@@ -1683,7 +1707,7 @@ fn two_way_effects(
                 *value /= total;
             }
         }
-        let mut next_lambda = vec![0.0; periods];
+        next_lambda.fill(0.0);
         for (u, t, y, w) in rows {
             next_lambda[*t] += w * (y - next_alpha[*u]);
         }
@@ -1697,8 +1721,8 @@ fn two_way_effects(
             .zip(&next_alpha)
             .chain(lambda.iter().zip(&next_lambda))
             .fold(0.0_f64, |largest, (old, new)| largest.max((old - new).abs()));
-        alpha = next_alpha;
-        lambda = next_lambda;
+        std::mem::swap(&mut alpha, &mut next_alpha);
+        std::mem::swap(&mut lambda, &mut next_lambda);
         if movement < PROJECTION_TOLERANCE * scale {
             converged = true;
             break;
@@ -1719,21 +1743,22 @@ fn two_way_effects(
 fn twfe_static(prepared: &PreparedRollout) -> Option<f64> {
     let index: BTreeMap<i64, usize> =
         prepared.periods.iter().enumerate().map(|(i, period)| (*period, i)).collect();
-    let mut outcome_rows = Vec::new();
-    let mut treatment_rows = Vec::new();
+    let mut rows = Vec::with_capacity(prepared.rows);
     for (u, unit) in prepared.units.iter().enumerate() {
         for (period, value) in &unit.outcomes {
-            let treated = unit.cohort > 0 && *period >= unit.cohort;
-            outcome_rows.push((u, index[period], *value, 1.0));
-            treatment_rows.push((u, index[period], if treated { 1.0 } else { 0.0 }, 1.0));
+            rows.push((u, index[period], *value, 1.0));
         }
     }
     let residual = |rows: &[(usize, usize, f64, f64)]| -> Option<Vec<f64>> {
         let (alpha, lambda) = two_way_effects(rows, prepared.units.len(), prepared.periods.len())?;
         rows.iter().map(|(u, t, y, _)| Some(y - alpha[*u]? - lambda[*t]?)).collect()
     };
-    let y = residual(&outcome_rows)?;
-    let d = residual(&treatment_rows)?;
+    let y = residual(&rows)?;
+    for (u, t, value, _) in &mut rows {
+        let cohort = prepared.units[*u].cohort;
+        *value = if cohort > 0 && prepared.periods[*t] >= cohort { 1.0 } else { 0.0 };
+    }
+    let d = residual(&rows)?;
     let denominator: f64 = d.iter().map(|value| value * value).sum();
     (denominator > 1e-12).then(|| y.iter().zip(&d).map(|(a, b)| a * b).sum::<f64>() / denominator)
 }

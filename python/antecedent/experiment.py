@@ -22,7 +22,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import KW_ONLY, dataclass, field
 from numbers import Integral, Real
-from typing import Literal, cast
+from typing import TYPE_CHECKING, Literal, cast
 
 import numpy as np
 
@@ -49,6 +49,9 @@ from .interference import (
 from .interference import (
     estimate as estimate_interference,
 )
+
+if TYPE_CHECKING:
+    from .attrition_bounds import AttritionBounds
 
 
 @dataclass(frozen=True, slots=True)
@@ -793,6 +796,64 @@ class RandomizedEffect:
                 "randomization inference requires an unadjusted complete two-arm design, "
                 "or an unadjusted Bernoulli design of at most twenty rows"
             )
+
+    def attrition_bounds(
+        self,
+        data: object,
+        *,
+        outcome_support: tuple[float, float],
+        level: float | None = None,
+        sampling: Literal["independent_superpopulation_units"] | None = None,
+    ) -> AttritionBounds:
+        """Bound this experiment's ITT using its original randomized denominators.
+
+        Support must cover both potential outcomes. Supply one data row per randomized
+        unit, including missing outcomes. A confidence level requires an explicit
+        sampling="independent_superpopulation_units" declaration.
+        """
+        from ._columns import resolve_query
+        from ._data import as_columns
+        from .attrition_bounds import randomized_attrition_bounds
+
+        if sampling is not None and sampling != "independent_superpopulation_units":
+            raise CausalValueError("unknown attrition sampling declaration")
+        if level is not None and sampling is None:
+            raise CausalValueError(
+                "an attrition confidence interval requires explicitly declared "
+                "independent superpopulation units"
+            )
+        query, cohort = resolve_query(self, data)
+        design = query.design
+        if (
+            not isinstance(design, ExperimentDesign)
+            or not isinstance(design.assignment, (BernoulliAssignment, CompleteRandomization))
+            or query.weights is not None
+            or query.ancova_covariates
+            or query.cuped is not None
+            or query.estimated_cuped is not None
+            or query.cupac is not None
+            or query.exact_randomization_test
+        ):
+            raise CausalUnsupportedError(
+                "attrition bounds require an unadjusted two-arm Bernoulli or complete design",
+                reason_code="route_not_supported",
+            )
+        if isinstance(design.assignment, BernoulliAssignment):
+            probabilities = design.assignment.probabilities
+            if not isinstance(probabilities, Real) and len(set(probabilities)) != 1:
+                raise CausalUnsupportedError(
+                    "attrition bounds require a common Bernoulli assignment probability",
+                    reason_code="route_not_supported",
+                )
+        names, columns = as_columns(cohort)
+        if query.outcome not in names:
+            raise CausalValueError(f"outcome column {query.outcome!r} is missing from data")
+        return randomized_attrition_bounds(
+            [int(assigned) for assigned in resolved(design.realized_assignment)],
+            columns[names.index(query.outcome)],
+            outcome_support=outcome_support,
+            level=level,
+        )
 
     def to_interference_query(self) -> InterferenceQuery:
         """Lower ITT to the shared native randomization estimator contract."""

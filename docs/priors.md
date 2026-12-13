@@ -534,6 +534,25 @@ and convergence are checked before ranking. It does not reconstruct posterior
 draws from a mean and variance or make an unidentified effect identified.
 See [design ranking](design-ranking.md) for the complete source-to-study example.
 
+## Reuse draws for nearby prior settings
+
+`validation.local_prior_sensitivity` in Python and
+`PreparedStudy::local_prior_sensitivity` in Rust evaluate a variance-multiplier grid
+on a conjugate Gaussian ATE result from the same prepared study. It uses the
+study's checked adjustment and resolved diagonal coefficient prior. The
+numerical API is `antecedent::validate::PriorSensitivity::evaluate_with_draw_reuse`.
+The operation fits the prior in force once, then
+reweights the joint coefficient and residual-variance draws by the conditional
+prior density ratio. The prior means, likelihood and residual-variance prior
+stay fixed. Each result names its evaluation method and, for reweighted
+results, reports the effective number of weighted draws and the largest
+normalized weight.
+
+The base point and fallback points return the existing refit's effect summary.
+Nearby points use an approximate weighted mean and equal-tail endpoints if the
+weights pass the concentration checks. The usual refutation path continues to
+refit and publish its existing artifacts.
+
 ## Related
 
 - [Uncertainty](concepts/uncertainty.md)

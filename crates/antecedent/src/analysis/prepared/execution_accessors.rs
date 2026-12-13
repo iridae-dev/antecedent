@@ -97,6 +97,20 @@ typed_accessors! {
 }
 
 impl super::PreparedStudy {
+    pub(crate) fn retained_local_prior_sensitivity(
+        &self,
+        data: &TabularData,
+        variance_multipliers: &[f64],
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<Vec<antecedent_validate::PriorDrawReusePoint>, CausalError> {
+        let PreparedExecution::BayesianGcomp(operation) = &self.execution else {
+            return Err(CausalError::Unsupported {
+                message: "local prior sensitivity requires a checked Bayesian DAG average-effect study",
+            });
+        };
+        operation.local_prior_sensitivity(data, variance_multipliers, ctx)
+    }
+
     /// The exact static identification retained by this prepared execution.
     pub(crate) fn retained_static_identification(
         &self,

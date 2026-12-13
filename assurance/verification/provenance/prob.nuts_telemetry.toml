@@ -1,0 +1,24 @@
+feature_id = "prob.nuts_telemetry"
+implementation_crate = "antecedent-prob"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+  { title = "Diagnosing Suboptimal Cotangent Disintegrations in Hamiltonian Monte Carlo", doi = "10.48550/arXiv.1604.00695", sections = ["Energy exploration and empirical Bayesian fraction of missing information"] },
+]
+implementation_deviations = [
+  "Observes the existing Antecedent multinomial No-U-Turn transition. The proposal and random streams are unchanged.",
+  "Counts invalid leapfrog states and excess Hamiltonian error as divergences. U-turn and depth-limit stop reasons are exclusive, while reaching maximum depth can coincide with a U-turn on the last allowed doubling.",
+  "Energy BFMI is a per-chain sampling-phase estimate using the Hamiltonian of the selected phase. Warmup energies and replica exchanges are outside this calculation.",
+  "A progress sink receives bounded first-event alerts. The opt-in sidecar is independent of panel publication and artifact encoding.",
+]
+upstream_implementations_observed = [
+  { project = "Stan", exposure = "Public diagnostic guide and definition of selected-phase Hamiltonian reviewed. No source, tests, or comments copied.", url = "https://mc-stan.org/docs/cmdstan-guide/diagnose_utility.html" },
+]
+test_sources = [
+  "crates/antecedent-prob/src/gradient_hmc/diagnostics.rs (controlled divergence, alert timing, joint depth limit and U-turn, energy moments, and selected-draw identity)",
+  "crates/antecedent-estimate/src/joint_panel/tests.rs (unchanged fit and diagnostic sidecar from an attempted retry)",
+  "crates/antecedent/src/analysis/joint_panel/tests.rs (opt-in prepared sidecar, cache reuse, and artifact-byte comparison)",
+]

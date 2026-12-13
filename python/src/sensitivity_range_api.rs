@@ -492,6 +492,66 @@ fn period_columns(
 
 #[pymethods]
 impl PyPreparedAnalysis {
+    #[pyo3(signature = (variance_multipliers, *, require_completed=false, seed=1, threads=None))]
+    fn local_prior_sensitivity_bound(
+        &self,
+        py: Python<'_>,
+        variance_multipliers: Vec<f64>,
+        require_completed: bool,
+        seed: u64,
+        threads: Option<u32>,
+    ) -> PyResult<String> {
+        use antecedent::validate::PriorDrawReuse;
+
+        let (source, retained) = self.target_refutation_source();
+        if require_completed && retained.is_none() {
+            return Err(crate::refusal(
+                "route_not_supported",
+                "local prior sensitivity requires the exact retained native producer result",
+            ));
+        }
+        detach_catch(py, move || {
+            let ctx = py_execution_context(seed, resolve_user_threads(threads));
+            let study = source.materialize(&ctx).map_err(py_err)?;
+            let study = crate::interrupt::bind_study_validators(&study)?;
+            let result = if let Some(result) = retained {
+                result
+            } else {
+                Arc::new(study.estimate_retained(&ctx).map_err(py_err)?)
+            };
+            let report = study
+                .local_prior_sensitivity(&result, &variance_multipliers, &ctx)
+                .map_err(py_err)?;
+            let points: Vec<_> = report
+                .points
+                .into_iter()
+                .map(|point| {
+                    let (method, effective_draws, max_weight) = match point.method {
+                        PriorDrawReuse::Base => ("base", None, None),
+                        PriorDrawReuse::Refit => ("refit", None, None),
+                        PriorDrawReuse::Reweighted { effective_draws, max_weight } => {
+                            ("reweighted", Some(effective_draws), Some(max_weight))
+                        }
+                    };
+                    json!({
+                        "multiplier": point.multiplier,
+                        "mean": point.mean,
+                        "lower": point.lower,
+                        "upper": point.upper,
+                        "method": method,
+                        "effective_draws": effective_draws,
+                        "max_weight": max_weight,
+                    })
+                })
+                .collect();
+            Ok(json!({
+                "target": crate::target_validation_api::target_json(&report.target),
+                "points": points,
+            })
+            .to_string())
+        })
+    }
+
     /// Run one sensitivity analysis on this preparation's own retained result; the outcome as
     /// JSON in the shape of the direct sensitivity function of the same analysis.
     #[pyo3(signature = (analysis, *, q=1.0, alpha=0.05, r2yz_extreme=1.0, kd=1.0, ky=None,
@@ -579,6 +639,73 @@ impl PyPreparedAnalysis {
                     ),
                 );
             }
+            Ok(wire.to_string())
+        })
+    }
+
+    /// Profile the retained linear adjustment or run an unexecuted preparation once.
+    #[pyo3(signature = (groups, multipliers, treatment_grid, outcome_grid, *, alpha, require_completed=false, seed=1, threads=None))]
+    fn retained_ovb_profile_bound(
+        &self,
+        py: Python<'_>,
+        groups: Vec<(String, Vec<String>)>,
+        multipliers: Vec<(f64, f64)>,
+        treatment_grid: Vec<f64>,
+        outcome_grid: Vec<f64>,
+        alpha: f64,
+        require_completed: bool,
+        seed: u64,
+        threads: Option<u32>,
+    ) -> PyResult<String> {
+        let (source, retained) = self.target_refutation_source();
+        if require_completed && retained.is_none() {
+            return Err(crate::refusal(
+                "route_not_supported",
+                "target_refutation.live_result_required: an OVB profile of an outcome requires the exact retained native producer result",
+            ));
+        }
+        let groups = groups
+            .into_iter()
+            .map(|(name, columns)| {
+                let ids = columns
+                    .iter()
+                    .map(|column| crate::graph_build::schema_var_id(source.schema(), column))
+                    .collect::<PyResult<Vec<_>>>()?;
+                Ok((name, ids))
+            })
+            .collect::<PyResult<Vec<_>>>()?;
+        detach_catch(py, move || {
+            let ctx = py_execution_context(seed, resolve_user_threads(threads));
+            let study = source.materialize(&ctx).map_err(py_err)?;
+            let study = crate::interrupt::bind_study_validators(&study)?;
+            let original_executions = u32::from(retained.is_none());
+            let result = if let Some(result) = retained {
+                result
+            } else {
+                Arc::new(study.estimate_retained(&ctx).map_err(py_err)?)
+            };
+            let groups: Vec<_> =
+                groups.iter().map(|(name, ids)| (name.as_str(), ids.as_slice())).collect();
+            let profile = study
+                .retained_ovb_profile(
+                    &result,
+                    antecedent::validate::OvbProfileSpec {
+                        groups: &groups,
+                        multipliers: &multipliers,
+                        treatment_grid: &treatment_grid,
+                        outcome_grid: &outcome_grid,
+                        alpha,
+                    },
+                    &ctx,
+                )
+                .map_err(py_err)?;
+            let mut wire = crate::specialist_sensitivity_api::profile_json(&profile);
+            wire["original_executions"] = json!(original_executions);
+            wire["program"] = json!(
+                result
+                    .lowered_program_identity()
+                    .map(|identity| { crate::target_validation_api::hex(identity.as_bytes()) })
+            );
             Ok(wire.to_string())
         })
     }

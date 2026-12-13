@@ -957,10 +957,42 @@ pub fn fit_panel(
     options: &PanelFitOptions,
     ctx: &ExecutionContext,
 ) -> Result<PanelFit, PanelError> {
-    ctx.try_map_indexed(1, |_, worker| inference::fit(data, options, worker))
+    ctx.try_map_indexed(1, |_, worker| inference::fit(data, options, worker, None))
         .map_err(map_execution_error)?
         .pop()
         .ok_or_else(|| invalid("missing admitted fit worker"))
+}
+
+/// Diagnostics from the plain No-U-Turn retry of a joint-panel fit.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PanelNutsDiagnostics {
+    /// Per-chain geometry and work during warmup and sampling.
+    pub sampler: antecedent_prob::gradient_hmc::NutsDiagnostics,
+    /// Whether this retry passed the panel's existing convergence checks and supplied its draws.
+    pub selected: bool,
+}
+
+/// Fit a joint panel and collect diagnostics for its plain No-U-Turn retry, if attempted.
+///
+/// This wrapper returns telemetry separately from the fit. A retry is only attempted when
+/// the first, fixed-length run misses its convergence checks. The report can describe a retry
+/// whose draws were discarded. Pass a progress sink to receive bounded alerts during the retry.
+///
+/// # Errors
+/// As in [`fit_panel`], plus refusal of the diagnostic storage quote.
+pub fn fit_panel_with_nuts_diagnostics(
+    data: &PanelData,
+    options: &PanelFitOptions,
+    ctx: &ExecutionContext,
+) -> Result<(PanelFit, Option<PanelNutsDiagnostics>), PanelError> {
+    ctx.try_map_indexed(1, |_, worker| {
+        let mut diagnostics = None;
+        let fit = inference::fit(data, options, worker, Some(&mut diagnostics))?;
+        Ok((fit, diagnostics))
+    })
+    .map_err(map_execution_error)?
+    .pop()
+    .ok_or_else(|| invalid("missing admitted fit worker"))
 }
 
 /// Evaluate all declared programs from one complete mechanism/random-effect draw.
