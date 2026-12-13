@@ -49,7 +49,7 @@ The partial-correlation and block-shuffle benchmarks also completed all four pas
 
 ## Follow-up on 3.2.0
 
-The results above use baseline `7c15147497`. The performance changes were merged alongside the native specialist work at `4434e40695`. Paired Python development builds and a quiet-machine rerun of the graph-posterior mixture on the combined tree are pending. The graph benchmark now prints `USER_PATH_STRUCTURE_BITS` for the retained per-graph values and masses in addition to the earlier scalar digest.
+The results above use baseline `7c15147497`. The [3.2.0 review](3.2.0-review.md) records the reruns on the combined branch, using `origin/3.2.0` as its baseline. The graph benchmark also prints `USER_PATH_STRUCTURE_BITS` for the retained per-graph values and masses.
 
 ## Reproduce
 

@@ -11,6 +11,7 @@ papers = [
 ]
 
 implementation_deviations = [
+ "The local-linear alternative is compiled only in the benchmark and test harness. The grouped mean is the public grouped estimator.",
  "Native residual-on-residual splits use out-of-fold predictions from the existing nuisance learners. The placement and estimation rows are disjoint within each tree. Their residuals can share nuisance training data.",
  "At fixed profiles the local intercept is obtained from equally tree-weighted dense moments with slope-only regularization. Unsupported profiles and unstable local intercepts are withheld.",
  "The grouped variance uses a first-order linearization of the intercept conditional on fitted nuisances and its existing within-group noise subtraction. It supplies no composition interval or coverage guarantee.",

@@ -8979,6 +8979,12 @@ disposition = "computed"
 witness = "publication.finish(Ok(compiled))"
 
 [[rust_result]]
+path = "antecedent::PreparedStudy::sensitivity_range"
+source = "crates/antecedent/src/analysis/sensitivity_range.rs"
+disposition = "computed"
+witness = "publication.finish(self.sensitivity_range_retained(result, request, &scoped))"
+
+[[rust_result]]
 path = "antecedent::PreparedStudy::retained_ovb_profile"
 source = "crates/antecedent/src/analysis/sensitivity_range.rs"
 disposition = "computed"
@@ -9019,12 +9025,6 @@ path = "antecedent_estimate::CausalForest::grouped_cate"
 source = "crates/antecedent-estimate/src/causal_forest/grouped.rs"
 disposition = "computed"
 witness = "self.grouped_cate_inner::<false>(problem, profiles, trees_per_group, ctx)"
-
-[[rust_result]]
-path = "antecedent_estimate::CausalForest::grouped_local_linear_cate"
-source = "crates/antecedent-estimate/src/causal_forest/local_linear.rs"
-disposition = "computed"
-witness = "self.check_grouped_input(problem, profiles, trees_per_group)?;"
 
 [[rust_result]]
 path = "antecedent::estimate::joint_panel::fit_panel_with_nuts_diagnostics"

@@ -843,7 +843,8 @@ impl PreparedStudy {
     /// # Errors
     ///
     /// A result from a different program or dataset, a result outside the scalar linear 0-to-1
-    /// mean contrast, a group that names a nonadjustment column, or a numerical/profile refusal.
+    /// mean contrast, declared sampling weights, a group that names a nonadjustment column, or
+    /// a numerical/profile refusal.
     pub fn retained_ovb_profile(
         &self,
         result: &StudyResult,
@@ -871,6 +872,17 @@ impl PreparedStudy {
         {
             return Err(CausalError::Unsupported {
                 message: "a retained OVB profile requires the untransformed linear-adjustment mean contrast from treatment 0 to 1 without effect modifiers",
+            });
+        }
+        if self
+            .study()
+            .declared
+            .estimator_spec
+            .as_deref()
+            .is_some_and(|spec| spec.sampling_weights_calibration_label().is_some())
+        {
+            return Err(CausalError::Unsupported {
+                message: "a retained OVB profile requires an unweighted linear-adjustment fit",
             });
         }
         let covariates = bound.covariates();

@@ -97,8 +97,21 @@ impl CausalForest {
         let n = problem.nrows;
         let p = problem.covariates.len();
         let rows_per_group = n.div_ceil(2);
-        let _design = crate::util::admit_array::<f64>(ctx, n, p)?;
-        let _group_predictions = crate::util::admit_array::<Moments>(ctx, groups, profiles.len())?;
+        // The design and group predictions coexist. Admit them together so concurrent
+        // fits cannot hold one reservation while waiting for the other.
+        let scratch_bytes = n
+            .checked_mul(p)
+            .and_then(|cells| cells.checked_mul(size_of::<f64>()))
+            .and_then(|design_bytes| {
+                groups
+                    .checked_mul(profiles.len())
+                    .and_then(|cells| cells.checked_mul(size_of::<Moments>()))
+                    .and_then(|group_bytes| design_bytes.checked_add(group_bytes))
+            })
+            .ok_or(EstimationError::ResampleBuffer(
+                crate::ResampleBufferFault::DrawBufferOverflow,
+            ))?;
+        let _scratch = crate::util::admit_array::<u8>(ctx, scratch_bytes, 1)?;
         let x: Vec<f64> = problem.covariates.iter().flat_map(|col| col.iter().copied()).collect();
         let data =
             ForestData { x: &x, n, p, y: &problem.outcome, t: &problem.treatment, clusters: None };

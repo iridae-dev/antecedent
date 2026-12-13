@@ -298,9 +298,7 @@ pub use bayesian::{
     endpoint_monte_carlo_error, hmc_draw_floor_from_notes, hydrate_prior,
     hydrate_prior_from_coefficient_moments, nonidentified_with_prior, supported_min_draws,
 };
-pub use causal_forest::{
-    CausalForest, GroupedCate, GroupedCatePoint, GroupedCateVariance, LocalLinearForestOptions,
-};
+pub use causal_forest::{CausalForest, GroupedCate, GroupedCatePoint, GroupedCateVariance};
 pub use cell_aipw::{
     CellContrastSpec, CellSaturatedAipw, CellScoreSpec, ContinuousCellSpec, MAX_JOINT_BINARY,
     POINT_CDE_UNSUPPORTED, SharedCellInputs, cell_minus_control_contrast, contrast_named,

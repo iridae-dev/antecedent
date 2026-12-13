@@ -2,9 +2,11 @@ import antecedent as ant
 import numpy as np
 import pytest
 from antecedent.attrition_bounds import randomized_attrition_bounds
-from antecedent.errors import CausalValueError
+from antecedent.errors import CausalUnsupportedError, CausalValueError
+from antecedent.estimators import LinearAdjustment
 from antecedent.experiment import ExperimentDesign, RandomizedEffect
 from antecedent.interference import CompleteRandomization
+from antecedent.outcomes import require_success
 from antecedent.validation import (
     omitted_variable_bias_contour,
     omitted_variable_bias_profile,
@@ -113,3 +115,26 @@ def test_prepared_ovb_profile_uses_exact_retained_result():
     assert retained.original_executions == 0
     assert retained.benchmarks == direct.benchmarks
     assert retained.contour == direct.contour
+
+
+def test_retained_ovb_refuses_weighted_fit_with_same_point_estimate():
+    x = np.tile([-1.0, -1.0, 1.0, 1.0], 10).repeat(2)
+    d = np.tile([0.0, 1.0, 0.0, 1.0], 10).repeat(2)
+    y = 2.0 * d + 0.5 * x + np.tile([-1.0, 1.0], 40)
+    outcome = ant.analyze(
+        {"x": x, "d": d, "y": y, "w": 2.0 + x},
+        graph=[("x", "d"), ("x", "y"), ("d", "y")],
+        query=ant.AverageEffect("d", "y"),
+        estimator=LinearAdjustment(weights="w"),
+        inference=ant.Frequentist(bootstrap=0),
+        refute="none",
+    )
+    estimate = require_success(outcome).estimate
+    assert estimate.ate == pytest.approx(2.0)
+    assert estimate.sampling_weights is not None
+    with pytest.raises(CausalUnsupportedError, match="requires an unweighted"):
+        retained_omitted_variable_bias_profile(
+            outcome,
+            treatment_grid=[0.0, 0.15],
+            outcome_grid=[0.0, 0.20],
+        )

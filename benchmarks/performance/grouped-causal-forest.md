@@ -9,7 +9,7 @@ runs the full original tree fitting operations with the same bag and tree RNG
 streams. The benchmark compares the IEEE-754 bits of every point estimate and
 variance component, plus complete-group counts and missing values.
 
-The cross-fitted local-linear CATE method fits five out-of-fold nuisance folds
+The benchmark-only cross-fitted local-linear comparison fits five out-of-fold nuisance folds
 with ordinary least squares for the marginal outcome and logistic regression for
 treatment. Splits maximize residualized effect heterogeneity. At each fixed
 profile, the forest pools local moments from honest estimation leaves with equal
@@ -46,7 +46,9 @@ standard normal adjustment. All scenarios use logistic assignment and additive
 Gaussian outcome noise. The first three use constant, linear, and sinusoidal
 treatment effects. The strong-confounding scenario uses a linear effect, a
 steeper propensity slope, and quadratic outcome prognosis. Each comparison fits
-both methods on the same simulated sample. Timing excludes fixture preparation
+the grouped mean reference, optimized grouped mean, and local-linear comparison
+on the same simulated sample. It checks every grouped mean estimate and variance
+component bit for bit before collecting error metrics. Timing excludes fixture preparation
 and includes all work after the prepared problem, including the local-linear
 nuisance fits and candidate variance. It uses three fixed profiles, one warmup
 per method, and nine repetitions in rotating order. The eight-column timing
@@ -97,8 +99,8 @@ RMSE at both sample sizes with the default outcome learner. In the 800-row
 upper-tail cell, bias fell from +0.28655 to −0.06944 while RMSE rose from
 0.36592 to 0.41009. Coverage improved from 152/192 to 165/192 in that cell.
 Across the 15 cells, local-linear coverage ranged from 83.3% to 94.3% when
-withheld intervals counted as misses. These results leave the intervals
-outside composition.
+withheld intervals counted as misses. The grouped mean stays the single grouped estimator. The local-linear comparison
+runs only in the benchmark harness, and grouped intervals stay outside composition.
 
 The older grouped mean simulation was rerun on its original seeds and profiles
 (−0.75, 0, and 0.75). It covered 677 of 768 cells including misses for

@@ -8,6 +8,8 @@ which is ignored by Git; retain the reusable harness and tests in the repository
 The [bit-identical performance comparisons](bit-identical-optimizations.md)
 record before/after runs for optimization work and reruns of affected controls
 from the [hot-path baseline registry](../../benches/baselines/baselines.toml).
+The [3.2.0 review](3.2.0-review.md) records matched reruns on the combined
+release branch and the grouped forest accuracy review.
 
 First check that the intended Python environment imports the checkout:
 
@@ -54,6 +56,11 @@ payload differs. Use matching Python dependencies and build features.
 python benchmarks/performance/compare_specialist_artifacts.py /tmp/specialist-before
 python benchmarks/performance/compare_specialist_artifacts.py /tmp/specialist-after --compare /tmp/specialist-before
 ```
+
+Pass `--timing-repeats 9` to time the original public fixtures and retain
+every elapsed sample in `timings.json`. The first fit warms each fixture and
+provides its reference payload. Each timed fit must reproduce those bytes.
+Serialization runs outside the timing interval.
 
 Rust first-answer benchmark IDs bind row and thread counts. Its existing control
 uses 199 bootstrap replicates and 400 posterior draws at rows >= 10000.

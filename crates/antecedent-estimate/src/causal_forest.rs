@@ -35,9 +35,11 @@ use crate::propensity::{
 };
 
 mod grouped;
+#[cfg(test)]
 mod local_linear;
 pub use grouped::{GroupedCate, GroupedCatePoint, GroupedCateVariance};
-pub use local_linear::LocalLinearForestOptions;
+#[cfg(test)]
+use local_linear::LocalLinearForestOptions;
 
 const SUBSAMPLE_FRACTION: f64 = 0.5;
 /// Floor of the candidate cut count per feature; larger nodes scale it with the node size.
@@ -1211,6 +1213,16 @@ mod tests {
                 .grouped_cate(&prepared, &[&[0.0]], 4, &ctx)
                 .is_err()
         );
+        let design_only_budget = (prepared.nrows * size_of::<f64>()) as u64;
+        let tight_ctx = ctx.clone().with_admission(
+            antecedent_core::execution::AdmissionPool::fixed(1, design_only_budget),
+        );
+        assert!(matches!(
+            estimator.grouped_cate(&prepared, &[&[0.0]], 4, &tight_ctx),
+            Err(EstimationError::ResampleBuffer(crate::ResampleBufferFault::DrawBufferAdmission(
+                _
+            )))
+        ));
         prepared.fold_units = Some(Arc::from(vec![0; prepared.nrows]));
         assert!(estimator.grouped_cate(&prepared, &[&[0.0]], 4, &ctx).is_err());
     }

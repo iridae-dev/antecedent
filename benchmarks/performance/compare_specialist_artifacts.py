@@ -7,7 +7,12 @@ import dataclasses
 import hashlib
 import json
 import sys
+import time
+from collections.abc import Callable
 from pathlib import Path
+from typing import TypeVar
+
+_T = TypeVar("_T")
 
 
 def main() -> int:
@@ -22,7 +27,15 @@ def main() -> int:
     parser.add_argument(
         "--compare", type=Path, help="payload directory from the reference build"
     )
+    parser.add_argument(
+        "--timing-repeats",
+        type=int,
+        default=0,
+        help="time each original fixture after one warmup, with export outside the timer",
+    )
     options = parser.parse_args()
+    if options.timing_repeats < 0:
+        parser.error("--timing-repeats must be nonnegative")
     options.output.mkdir(parents=True, exist_ok=True)
 
     # Reuse the deterministic public-route tests' data fixtures for both builds.
@@ -63,6 +76,23 @@ def main() -> int:
         ):
             mismatches.append(name)
 
+    timings: dict[str, list[int]] = {}
+
+    def run(name: str, fit: Callable[[], _T], encode: Callable[[_T], bytes]) -> None:
+        payload = encode(fit())
+        if options.timing_repeats:
+            samples = []
+            for _ in range(options.timing_repeats):
+                start = time.perf_counter_ns()
+                result = fit()
+                samples.append(time.perf_counter_ns() - start)
+                if encode(result) != payload:
+                    raise RuntimeError(
+                        f"{name} produced different bytes on a repeated call"
+                    )
+            timings[name] = samples
+        write(name, payload)
+
     execution = ant.Execution(seed=19, threads=1)
 
     panel = _unbalanced(_staggered_panel(seed=5, per_cohort=100))
@@ -71,53 +101,74 @@ def main() -> int:
         ("sun_abraham", "sun_abraham.artifact"),
     ):
         query = StaggeredRollout("y", "unit", "period", "cohort", estimator=estimator)
-        result = require_success(ant.analyze(panel, query=query, execution=execution))
-        write(filename, bytes(result.export()))
+        run(
+            filename,
+            lambda query=query: require_success(
+                ant.analyze(panel, query=query, execution=execution)
+            ),
+            lambda result: bytes(result.export()),
+        )
 
     data = _confounded()
     graph = [("z", "t"), ("z", "y"), ("t", "y")]
     query = ant.AverageEffect("t", "y")
-    forest = require_success(
-        ant.analyze(
-            data,
-            graph=graph,
-            query=query,
-            estimator=CausalForest(n_trees=80, min_leaf=8, max_depth=4),
-            inference=ant.Frequentist(bootstrap=0),
-            refute=False,
-            execution=execution,
-        )
+    forest = CausalForest(n_trees=80, min_leaf=8, max_depth=4)
+    frequentist = ant.Frequentist(bootstrap=0)
+    bayesian = ant.Bayesian(n_draws=48, backend="conjugate")
+    run(
+        "causal-forest.artifact",
+        lambda: require_success(
+            ant.analyze(
+                data,
+                graph=graph,
+                query=query,
+                estimator=forest,
+                inference=frequentist,
+                refute=False,
+                execution=execution,
+            )
+        ),
+        lambda result: bytes(result.export()),
     )
-    write("causal-forest.artifact", bytes(forest.export()))
-    bayesian = require_success(
-        ant.analyze(
-            data,
-            graph=graph,
-            query=query,
-            inference=ant.Bayesian(n_draws=48, backend="conjugate"),
-            refute="full",
-            execution=execution,
-        )
+    run(
+        "bayesian-full-refute.artifact",
+        lambda: require_success(
+            ant.analyze(
+                data,
+                graph=graph,
+                query=query,
+                inference=bayesian,
+                refute="full",
+                execution=execution,
+            )
+        ),
+        lambda result: bytes(result.export()),
     )
-    write("bayesian-full-refute.artifact", bytes(bayesian.export()))
 
-    sensitivity = validation.sensitivity_range(
-        _effect_study(data), "omitted_variable_bias"
-    )
-    assert sensitivity.range is not None
-    record = {
-        "method": sensitivity.method,
-        "summary": sensitivity.summary,
-        "range": {
-            item.name: getattr(sensitivity.range, item.name)
-            for item in dataclasses.fields(sensitivity.range)
-            if not item.name.startswith("_")
-        },
-    }
-    write(
+    study = _effect_study(data)
+
+    def encode_sensitivity(sensitivity) -> bytes:
+        assert sensitivity.range is not None
+        record = {
+            "method": sensitivity.method,
+            "summary": sensitivity.summary,
+            "range": {
+                item.name: getattr(sensitivity.range, item.name)
+                for item in dataclasses.fields(sensitivity.range)
+                if not item.name.startswith("_")
+            },
+        }
+        return json.dumps(record, sort_keys=True, default=dataclasses.asdict).encode()
+
+    run(
         "omitted-variable-bias.json",
-        json.dumps(record, sort_keys=True, default=dataclasses.asdict).encode(),
+        lambda: validation.sensitivity_range(study, "omitted_variable_bias"),
+        encode_sensitivity,
     )
+    if timings:
+        (options.output / "timings.json").write_text(
+            json.dumps(timings, indent=2) + "\n"
+        )
     if mismatches:
         print("Differing payloads: " + ", ".join(mismatches), file=sys.stderr)
         return 1

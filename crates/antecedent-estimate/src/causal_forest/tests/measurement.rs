@@ -183,7 +183,10 @@ fn grouped_local_linear_coverage_benchmark() {
             for index in 0..repetitions {
                 let problem = simulation(&estimator, n, 91_000 + n as u64 + index, scenario);
                 let ctx = ExecutionContext::for_tests(710_000 + n as u64 + index);
+                let reference =
+                    estimator.grouped_cate_inner::<true>(&problem, &profiles, 4, &ctx).unwrap();
                 let grouped = estimator.grouped_cate(&problem, &profiles, 4, &ctx).unwrap();
+                assert_eq!(bit_pattern(&reference), bit_pattern(&grouped));
                 let local = estimator
                     .grouped_local_linear_cate(
                         &problem,

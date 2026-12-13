@@ -458,7 +458,6 @@ impl core::clone::Clone for antecedent_estimate::LevelRows
 impl core::clone::Clone for antecedent_estimate::LinearAdjustmentAte
 impl core::clone::Clone for antecedent_estimate::LinearContrast
 impl core::clone::Clone for antecedent_estimate::LinearFitKind
-impl core::clone::Clone for antecedent_estimate::LocalLinearForestOptions
 impl core::clone::Clone for antecedent_estimate::LoweredCounterfactualItem
 impl core::clone::Clone for antecedent_estimate::MatchedSetCounts
 impl core::clone::Clone for antecedent_estimate::MaxDeviationBand
@@ -2800,7 +2799,6 @@ impl core::default::Default for antecedent_estimate::JointRecord
 impl core::default::Default for antecedent_estimate::LearnedContinuousOptions
 impl core::default::Default for antecedent_estimate::LinearAdjustmentAte
 impl core::default::Default for antecedent_estimate::LinearFitKind
-impl core::default::Default for antecedent_estimate::LocalLinearForestOptions
 impl core::default::Default for antecedent_estimate::MenuContext
 impl core::default::Default for antecedent_estimate::NuisanceFallback
 impl core::default::Default for antecedent_estimate::NuisanceScopeUse
@@ -3057,7 +3055,6 @@ impl core::fmt::Debug for antecedent_estimate::LevelRows
 impl core::fmt::Debug for antecedent_estimate::LinearAdjustmentAte
 impl core::fmt::Debug for antecedent_estimate::LinearContrast
 impl core::fmt::Debug for antecedent_estimate::LinearFitKind
-impl core::fmt::Debug for antecedent_estimate::LocalLinearForestOptions
 impl core::fmt::Debug for antecedent_estimate::LoweredCounterfactualItem
 impl core::fmt::Debug for antecedent_estimate::MatchedSetCounts
 impl core::fmt::Debug for antecedent_estimate::MaxDeviationBand
@@ -4181,7 +4178,6 @@ impl core::marker::Copy for antecedent_estimate::LevelMean
 impl core::marker::Copy for antecedent_estimate::LevelRows
 impl core::marker::Copy for antecedent_estimate::LinearContrast
 impl core::marker::Copy for antecedent_estimate::LinearFitKind
-impl core::marker::Copy for antecedent_estimate::LocalLinearForestOptions
 impl core::marker::Copy for antecedent_estimate::MatchedSetCounts
 impl core::marker::Copy for antecedent_estimate::MediationPosteriorSummary
 impl core::marker::Copy for antecedent_estimate::MenuContext
@@ -4643,7 +4639,6 @@ impl core::marker::Freeze for antecedent_estimate::LevelRows [auto]
 impl core::marker::Freeze for antecedent_estimate::LinearAdjustmentAte [auto]
 impl core::marker::Freeze for antecedent_estimate::LinearContrast [auto]
 impl core::marker::Freeze for antecedent_estimate::LinearFitKind [auto]
-impl core::marker::Freeze for antecedent_estimate::LocalLinearForestOptions [auto]
 impl core::marker::Freeze for antecedent_estimate::LoweredCounterfactualItem [auto]
 impl core::marker::Freeze for antecedent_estimate::MatchedSetCounts [auto]
 impl core::marker::Freeze for antecedent_estimate::MaxDeviationBand [auto]
@@ -5783,7 +5778,6 @@ impl core::marker::Send for antecedent_estimate::LevelRows [auto]
 impl core::marker::Send for antecedent_estimate::LinearAdjustmentAte [auto]
 impl core::marker::Send for antecedent_estimate::LinearContrast [auto]
 impl core::marker::Send for antecedent_estimate::LinearFitKind [auto]
-impl core::marker::Send for antecedent_estimate::LocalLinearForestOptions [auto]
 impl core::marker::Send for antecedent_estimate::LoweredCounterfactualItem [auto]
 impl core::marker::Send for antecedent_estimate::MatchedSetCounts [auto]
 impl core::marker::Send for antecedent_estimate::MaxDeviationBand [auto]
@@ -7883,7 +7877,6 @@ impl core::marker::Sync for antecedent_estimate::LevelRows [auto]
 impl core::marker::Sync for antecedent_estimate::LinearAdjustmentAte [auto]
 impl core::marker::Sync for antecedent_estimate::LinearContrast [auto]
 impl core::marker::Sync for antecedent_estimate::LinearFitKind [auto]
-impl core::marker::Sync for antecedent_estimate::LocalLinearForestOptions [auto]
 impl core::marker::Sync for antecedent_estimate::LoweredCounterfactualItem [auto]
 impl core::marker::Sync for antecedent_estimate::MatchedSetCounts [auto]
 impl core::marker::Sync for antecedent_estimate::MaxDeviationBand [auto]
@@ -9029,7 +9022,6 @@ impl core::marker::Unpin for antecedent_estimate::LevelRows [auto]
 impl core::marker::Unpin for antecedent_estimate::LinearAdjustmentAte [auto]
 impl core::marker::Unpin for antecedent_estimate::LinearContrast [auto]
 impl core::marker::Unpin for antecedent_estimate::LinearFitKind [auto]
-impl core::marker::Unpin for antecedent_estimate::LocalLinearForestOptions [auto]
 impl core::marker::Unpin for antecedent_estimate::LoweredCounterfactualItem [auto]
 impl core::marker::Unpin for antecedent_estimate::MatchedSetCounts [auto]
 impl core::marker::Unpin for antecedent_estimate::MaxDeviationBand [auto]
@@ -10178,7 +10170,6 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::LevelRows 
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::LinearAdjustmentAte [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::LinearContrast [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::LinearFitKind [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::LocalLinearForestOptions [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::LoweredCounterfactualItem [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::MatchedSetCounts [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::MaxDeviationBand [auto]
@@ -11323,7 +11314,6 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::LevelRows [au
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::LinearAdjustmentAte [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::LinearContrast [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::LinearFitKind [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::LocalLinearForestOptions [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::LoweredCounterfactualItem [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::MatchedSetCounts [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::MaxDeviationBand [auto]
@@ -14690,10 +14680,6 @@ pub field antecedent_estimate::LinearAdjustmentAte::sampling_weights: core::opti
 pub field antecedent_estimate::LinearAdjustmentAte::treatment_declaration: antecedent_estimate::TreatmentDeclaration
 pub field antecedent_estimate::LinearContrast::se: f64
 pub field antecedent_estimate::LinearContrast::value: f64
-pub field antecedent_estimate::LocalLinearForestOptions::folds: usize
-pub field antecedent_estimate::LocalLinearForestOptions::outcome: antecedent_learn::spec::LearnerSpec
-pub field antecedent_estimate::LocalLinearForestOptions::slope_ridge: f64
-pub field antecedent_estimate::LocalLinearForestOptions::treatment: antecedent_learn::spec::LearnerSpec
 pub field antecedent_estimate::LoweredCounterfactualItem::arena: antecedent_expr::CausalExprArena
 pub field antecedent_estimate::LoweredCounterfactualItem::root: antecedent_expr::ExprId
 pub field antecedent_estimate::LoweredCounterfactualItem::variables: alloc::vec::Vec<antecedent_core::ids::VariableId>
@@ -18916,7 +18902,6 @@ pub fn <antecedent_estimate::CausalForest>::const fn with_max_depth(self, max_de
 pub fn <antecedent_estimate::CausalForest>::const fn with_min_leaf(self, min_leaf: usize) -> Self
 pub fn <antecedent_estimate::CausalForest>::const fn with_n_trees(self, n_trees: usize) -> Self
 pub fn <antecedent_estimate::CausalForest>::fn grouped_cate(&self, problem: &antecedent_estimate::PreparedPropensityProblem, profiles: &[&[f64]], trees_per_group: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::GroupedCate, antecedent_estimate::EstimationError>
-pub fn <antecedent_estimate::CausalForest>::fn grouped_local_linear_cate(&self, problem: &antecedent_estimate::PreparedPropensityProblem, profiles: &[&[f64]], trees_per_group: usize, options: antecedent_estimate::LocalLinearForestOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::GroupedCate, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::CausalForest>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, query: &antecedent_core::query::average::AverageEffectQuery) -> core::result::Result<antecedent_estimate::PreparedPropensityProblem, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::CausalForest>::fn with_cluster_dml(self, spec: antecedent_estimate::ClusterDml) -> Self
 pub fn <antecedent_estimate::CausalForest>::fn with_cluster_ids(self, labels: alloc::vec::Vec<u32>) -> Self
@@ -21159,7 +21144,6 @@ pub struct antecedent_estimate::LevelMean
 pub struct antecedent_estimate::LevelRows
 pub struct antecedent_estimate::LinearAdjustmentAte
 pub struct antecedent_estimate::LinearContrast
-pub struct antecedent_estimate::LocalLinearForestOptions
 pub struct antecedent_estimate::LoweredCounterfactualItem
 pub struct antecedent_estimate::MatchedSetCounts
 pub struct antecedent_estimate::MaxDeviationBand

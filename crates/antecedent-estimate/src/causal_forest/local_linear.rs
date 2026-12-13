@@ -1,4 +1,4 @@
-//! Grouped honest forest with an orthogonal local-linear score.
+//! Benchmark-only comparison of the grouped forest with an orthogonal local-linear score.
 //!
 //! SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -21,7 +21,7 @@ const MAX_INTERCEPT_LEVERAGE: f64 = 10.0;
 
 /// Nuisance learners and slope regularization for grouped local-linear CATE.
 #[derive(Clone, Copy, Debug)]
-pub struct LocalLinearForestOptions {
+pub(super) struct LocalLinearForestOptions {
     /// Number of stratified folds when the prepared problem has no recorded fold plan.
     pub folds: usize,
     /// Learner for the conditional outcome mean E[Y | X].
@@ -61,7 +61,7 @@ impl CausalForest {
     ///
     /// See [Self::grouped_cate] for input restrictions. Also refuses invalid options,
     /// unusable nuisance predictions, and designs whose local moments exceed admission.
-    pub fn grouped_local_linear_cate(
+    pub(super) fn grouped_local_linear_cate(
         &self,
         problem: &PreparedPropensityProblem,
         profiles: &[&[f64]],
