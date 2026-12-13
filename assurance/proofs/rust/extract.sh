@@ -120,3 +120,8 @@ extract Framing antecedent-core \
   --start-from 'antecedent_core::framing::frame_u32_multiset' \
   --opaque 'antecedent_core::framing::sort_digests' \
   --opaque 'antecedent_core::framing::sort_u32s'
+
+# The admission kernel. It decides a declaration check from facts and nothing else.
+extract Admission antecedent-stats \
+  --start-from 'antecedent_stats::result_law::admission::check_fails' \
+  --start-from 'antecedent_stats::result_law::admission::admits'

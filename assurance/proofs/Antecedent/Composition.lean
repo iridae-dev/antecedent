@@ -247,4 +247,56 @@ theorem sequence_keeps (ops : List Operation) (d : Decl) (o : Nat) (h : o ∈ d.
     (run ops d).standing ≤ d.standing ∧ o ∈ (run ops d).obligations :=
   ⟨run_standing ops d, run_obligations ops d o h⟩
 
+/-- A declaration check the kernel decides. -/
+inductive KCheck where
+  | conditionalLaw
+  | interventionLaw
+  | linearMap
+  | meanOrQuantile
+  | quantileOrCdf
+  | modelBacked
+  | readingInterventional
+  | subjectOutcome
+  | basisPredictive
+  deriving DecidableEq, Repr
+
+/-- The facts the kernel reads off a declaration. -/
+structure KFacts where
+  conditionalLaw : Bool
+  interventionLaw : Bool
+  linearMap : Bool
+  mean : Bool
+  quantile : Bool
+  cdf : Bool
+  modelBacked : Bool
+  readingInterventional : Bool
+  subjectOutcome : Bool
+  basisPredictive : Bool
+
+/-- Whether the check fails. This is `admission::check_fails`. -/
+def checkFails (check : KCheck) (facts : KFacts) : Bool :=
+  match check with
+  | .conditionalLaw => !facts.conditionalLaw
+  | .interventionLaw => !facts.interventionLaw
+  | .linearMap => !facts.linearMap
+  | .meanOrQuantile => !(facts.mean || facts.quantile)
+  | .quantileOrCdf => !(facts.quantile || facts.cdf)
+  | .modelBacked => !facts.modelBacked
+  | .readingInterventional => !facts.readingInterventional
+  | .subjectOutcome => !facts.subjectOutcome
+  | .basisPredictive => !facts.basisPredictive
+
+/-- Whether the operation admits the facts. This is `admission::admits`. -/
+def admitsBool (op : Operation) (facts : KFacts) : Bool :=
+  match op with
+  | .condition => !checkFails .conditionalLaw facts
+  | .rollForward | .nowcast | .counterfactual => !checkFails .modelBacked facts
+  | .aggregate | .reconcile => !checkFails .linearMap facts
+  | .intervene => !checkFails .interventionLaw facts
+  | .interval => !checkFails .meanOrQuantile facts
+  | .decide =>
+    !checkFails .readingInterventional facts && !checkFails .subjectOutcome facts &&
+      !checkFails .basisPredictive facts
+  | .transport | .stack | .assess | .attribute => true
+
 end Antecedent.Composition

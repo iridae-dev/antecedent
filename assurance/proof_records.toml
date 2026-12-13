@@ -1658,3 +1658,43 @@ theorems = [
     "Antecedent.Composition.apply_regime",
     "Antecedent.Composition.sequence_keeps",
 ]
+
+[[records]]
+id = "composition.admission_kernel"
+proposition = "The admission kernel decides a declaration check and an operation's admission exactly as the composition rule does, and it never fails."
+scope = "antecedent_stats::result_law::admission::check_fails and admits, translated by Charon and Aeneas and proved equal to Antecedent.Composition.checkFails and admitsBool. The production admit path calls these functions."
+trusted = [
+    "the Lean 4 kernel",
+    "Charon and Aeneas translate the admission kernel faithfully",
+    "the Aeneas model of boolean operations and enum matches is correct",
+]
+limitations = [
+    "The kernel reads facts gathered from a declaration. Gathering those facts, and the supply named on each premise, is outside the translation.",
+    "Evidence overlap, selection diagrams and ledger rows are not this proof.",
+]
+operations = [
+    "antecedent_stats::result_law::admission::check_fails",
+    "antecedent_stats::result_law::admission::admits",
+]
+
+[[records.checks]]
+kind = "verified_implementation"
+tool = "lean+aeneas"
+files = [
+    "assurance/proofs/rust/AntecedentRust/Admission.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Admission/Types.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Admission/Funs.lean",
+]
+theorems = [
+    "AntecedentRust.Admission.check_fails_spec",
+    "AntecedentRust.Admission.admits_spec",
+]
+rust_items = [
+    { file = "crates/antecedent-stats/src/result_law/admission.rs", items = [
+        "enum:KernelOp#0",
+        "enum:KernelCheck#0",
+        "struct:KernelFacts#0",
+        "fn:check_fails#0",
+        "fn:admits#0",
+    ] },
+]

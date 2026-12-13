@@ -4371,3 +4371,41 @@ limitations = [
     "The Lean model uses numeric regime identities.",
 ]
 empty = { obligations = "an unmet premise is the result; the operation's carried obligations are on the yielded law" }
+
+[[operations]]
+id = "antecedent_stats::result_law::admission::admits"
+file = "crates/antecedent-stats/src/result_law/admission.rs"
+item = "fn:admits#0"
+generated = ["implementation", "justification"]
+inputs = ["the table operation", "the facts gathered from the declaration"]
+output = "whether the operation admits the declaration"
+premises = []
+transformation = "The predicate of the composition rule: each operation names the declaration checks it requires, and a transport, stack, assessment or attribution admits any declaration."
+justification = [
+    { record = "composition.admission_kernel", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Admission.check_fails_spec", "AntecedentRust.Admission.admits_spec"], scope = "antecedent_stats::result_law::admission::check_fails and admits, translated by Charon and Aeneas and proved equal to Antecedent.Composition.checkFails and admitsBool. The production admit path calls these functions." },
+]
+implementation = { visibility = "crate", bound_by = ["composition.admission_kernel"] }
+obligations = []
+limitations = [
+    "The predicate is the conformal interval's check. The model-based interval is check_fails of a quantile or a CDF.",
+]
+empty = { premises = "a failed predicate is the result, not a separate refusal token", obligations = "carrying obligations is the effect of an admitted operation" }
+
+[[operations]]
+id = "antecedent_stats::result_law::admission::check_fails"
+file = "crates/antecedent-stats/src/result_law/admission.rs"
+item = "fn:check_fails#0"
+generated = ["implementation", "justification"]
+inputs = ["the declaration check", "the facts gathered from the declaration"]
+output = "whether the check fails"
+premises = []
+transformation = "Each check is the absence of the fact it names. A mean or a quantile satisfies the conformal interval. A quantile or a CDF satisfies the model-based interval."
+justification = [
+    { record = "composition.admission_kernel", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Admission.check_fails_spec", "AntecedentRust.Admission.admits_spec"], scope = "antecedent_stats::result_law::admission::check_fails and admits, translated by Charon and Aeneas and proved equal to Antecedent.Composition.checkFails and admitsBool. The production admit path calls these functions." },
+]
+implementation = { visibility = "crate", bound_by = ["composition.admission_kernel"] }
+obligations = []
+limitations = [
+    "The supply of a failed check is named by the specification, not by this function.",
+]
+empty = { premises = "a failed check is the result, not a separate refusal token", obligations = "this function does not carry obligations" }

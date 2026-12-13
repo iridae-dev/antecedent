@@ -7,6 +7,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use super::admission::{self, KernelCheck, KernelFacts, KernelOp};
 use super::declared::{DeclaredLaw, OperationOrigin};
 use super::error::Operation;
 use super::premise::{Premise, Supply, Unmet};
@@ -510,7 +511,13 @@ const ATTRIBUTE: OperationSpec = OperationSpec {
 /// Each declaration requirement the law does not meet, with the supply the specification
 /// states for that premise.
 pub fn admit(operation: TableOperation, law: &DeclaredLaw) -> Result<(), Vec<Unmet>> {
-    check_group(&operation.specification().groups[0], law)
+    let facts = facts_of(law);
+    let unmet = collect(&operation.specification().groups[0], law, facts);
+    if admission::admits(kernel_op(operation), facts) && unmet.is_empty() {
+        Ok(())
+    } else {
+        Err(unmet)
+    }
 }
 
 /// Admit `law` to the named group of `operation`.
@@ -532,45 +539,93 @@ pub fn admit_group(
     let Some(group) = spec.groups.iter().find(|candidate| candidate.name == group) else {
         panic!("`{group}` is not a group of {}", operation.name());
     };
-    check_group(group, law)
-}
-
-fn check_group(group: &SpecGroup, law: &DeclaredLaw) -> Result<(), Vec<Unmet>> {
-    let mut unmet = Vec::new();
-    for premise in group.premises {
-        let Some(check) = premise.check else { continue };
-        let Some(found) = failed(check, law) else { continue };
-        unmet.push(Unmet { premise: found, supply: premise.supply });
-    }
+    let facts = facts_of(law);
+    let unmet = collect(group, law, facts);
     if unmet.is_empty() { Ok(()) } else { Err(unmet) }
 }
 
-fn failed(check: Check, law: &DeclaredLaw) -> Option<Premise> {
+fn collect(group: &SpecGroup, law: &DeclaredLaw, facts: KernelFacts) -> Vec<Unmet> {
+    let mut unmet = Vec::new();
+    for premise in group.premises {
+        let Some(check) = premise.check else { continue };
+        let Some(kind) = kernel_check(check) else { continue };
+        if admission::check_fails(kind, facts) {
+            unmet.push(Unmet { premise: missed(check, law), supply: premise.supply });
+        }
+    }
+    unmet
+}
+
+fn kernel_op(operation: TableOperation) -> KernelOp {
+    match operation {
+        TableOperation::Transport => KernelOp::Transport,
+        TableOperation::Condition => KernelOp::Condition,
+        TableOperation::RollForward => KernelOp::RollForward,
+        TableOperation::Nowcast => KernelOp::Nowcast,
+        TableOperation::Aggregate => KernelOp::Aggregate,
+        TableOperation::Reconcile => KernelOp::Reconcile,
+        TableOperation::Stack => KernelOp::Stack,
+        TableOperation::Intervene => KernelOp::Intervene,
+        TableOperation::Counterfactual => KernelOp::Counterfactual,
+        TableOperation::Interval => KernelOp::Interval,
+        TableOperation::Assess => KernelOp::Assess,
+        TableOperation::Decide => KernelOp::Decide,
+        TableOperation::Attribute => KernelOp::Attribute,
+    }
+}
+
+fn kernel_check(check: Check) -> Option<KernelCheck> {
     match check {
-        Check::Declares(operation) => {
-            (!law.declares(operation)).then_some(Premise::OperationDeclared(operation))
+        Check::Declares(Operation::ConditionalLaw) => Some(KernelCheck::ConditionalLaw),
+        Check::Declares(Operation::InterventionLaw) => Some(KernelCheck::InterventionLaw),
+        Check::Declares(Operation::LinearMap) => Some(KernelCheck::LinearMap),
+        Check::AnyDeclared(operations) if operations == [Operation::Mean, Operation::Quantile] => {
+            Some(KernelCheck::MeanOrQuantile)
         }
-        Check::AnyDeclared(operations) => {
-            if operations.iter().any(|operation| law.declares(*operation)) {
-                None
-            } else {
-                Some(Premise::OperationDeclared(operations[0]))
-            }
+        Check::AnyDeclared(operations) if operations == [Operation::Quantile, Operation::Cdf] => {
+            Some(KernelCheck::QuantileOrCdf)
         }
-        Check::ModelBacked => (!matches!(law.origin(), OperationOrigin::ModelBacked))
-            .then_some(Premise::OperationDeclared(Operation::ConditionalLaw)),
+        Check::ModelBacked => Some(KernelCheck::ModelBacked),
+        Check::Reading(ReadingKind::Interventional) => Some(KernelCheck::ReadingInterventional),
+        Check::Subject(Subject::Outcome) => Some(KernelCheck::SubjectOutcome),
+        Check::Basis(Basis::Predictive) => Some(KernelCheck::BasisPredictive),
+        Check::Declares(_)
+        | Check::AnyDeclared(_)
+        | Check::Reading(_)
+        | Check::Subject(_)
+        | Check::Basis(_) => None,
+    }
+}
+
+fn facts_of(law: &DeclaredLaw) -> KernelFacts {
+    KernelFacts {
+        conditional_law: law.declares(Operation::ConditionalLaw),
+        intervention_law: law.declares(Operation::InterventionLaw),
+        linear_map: law.declares(Operation::LinearMap),
+        mean: law.declares(Operation::Mean),
+        quantile: law.declares(Operation::Quantile),
+        cdf: law.declares(Operation::Cdf),
+        model_backed: matches!(law.origin(), OperationOrigin::ModelBacked),
+        reading_interventional: law.declaration().reading().kind() == ReadingKind::Interventional,
+        subject_outcome: law.declaration().subject() == Subject::Outcome,
+        basis_predictive: law.declaration().basis() == Basis::Predictive,
+    }
+}
+
+fn missed(check: Check, law: &DeclaredLaw) -> Premise {
+    match check {
+        Check::Declares(operation) => Premise::OperationDeclared(operation),
+        Check::AnyDeclared(operations) => Premise::OperationDeclared(
+            operations.first().copied().unwrap_or(Operation::ConditionalLaw),
+        ),
+        Check::ModelBacked => Premise::OperationDeclared(Operation::ConditionalLaw),
         Check::Reading(required) => {
-            let found = law.declaration().reading().kind();
-            (found != required).then_some(Premise::Reading { required, found })
+            Premise::Reading { required, found: law.declaration().reading().kind() }
         }
         Check::Subject(required) => {
-            let found = law.declaration().subject();
-            (found != required).then_some(Premise::Subject { required, found })
+            Premise::Subject { required, found: law.declaration().subject() }
         }
-        Check::Basis(required) => {
-            let found = law.declaration().basis();
-            (found != required).then_some(Premise::Basis { found })
-        }
+        Check::Basis(required) => Premise::Basis { found: law.declaration().basis() },
     }
 }
 
