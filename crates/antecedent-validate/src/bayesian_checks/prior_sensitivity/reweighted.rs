@@ -443,7 +443,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "timing harness for the prior grid comparison"]
+    #[ignore = "timing harness for the release prior grid comparison"]
     fn measure_local_grid() {
         let (estimator, problem) = fixture(20_000);
         let grid = grid((0..21).map(|i| 0.8 + f64::from(i) * 0.02).collect::<Vec<_>>());

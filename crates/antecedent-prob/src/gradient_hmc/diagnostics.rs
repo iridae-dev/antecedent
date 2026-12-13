@@ -323,7 +323,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "timing harness for the NUTS diagnostic observer"]
+    #[ignore = "timing harness for manual release measurement of the NUTS diagnostic observer"]
     fn measure_nuts_telemetry() {
         use std::hint::black_box;
         use std::time::Instant;

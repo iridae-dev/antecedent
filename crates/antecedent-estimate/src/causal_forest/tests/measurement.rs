@@ -169,7 +169,7 @@ fn simulation(
 }
 
 #[test]
-#[ignore = "measurement harness for grouped CATE point and experimental interval quality"]
+#[ignore = "measurement: release comparison of grouped CATE point and experimental interval quality"]
 fn grouped_local_linear_coverage_benchmark() {
     let estimator = CausalForest::new().with_n_trees(200).with_max_depth(6);
     let x = [-1.5, 0.0, 1.5];
@@ -234,7 +234,7 @@ fn add_noise_columns(input: &mut PreparedPropensityProblem, p: usize) {
 }
 
 #[test]
-#[ignore = "timing harness for grouped CATE wall time and exact output parity"]
+#[ignore = "timing harness for grouped CATE wall time and exact output parity in release builds"]
 fn grouped_local_linear_runtime_benchmark() {
     let estimator = CausalForest::new().with_n_trees(200).with_max_depth(6);
     for (n, p) in [(800, 1), (4_000, 1), (20_000, 8)] {

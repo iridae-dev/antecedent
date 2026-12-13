@@ -1216,7 +1216,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "measurement harness for experimental grouped CATE coverage and runtime"]
+    #[ignore = "measurement: release benchmark for experimental grouped CATE coverage and runtime"]
     #[allow(
         clippy::too_many_lines,
         reason = "coverage and alternating timing share the configuration"
