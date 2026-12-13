@@ -2440,8 +2440,8 @@ caught_by = ["identity_sites.preferences.value_model_relations_and_terms"]
 [[mutations]]
 id = "removed_input_masked_by_an_earlier_change"
 file = "crates/antecedent-core/src/recalc.rs"
-old = "                return StageStatus::Recomputed { because };\n            }\n            first.get_or_insert(because);"
-new = "                first.get_or_insert(because);\n            }\n            first.get_or_insert(because);"
+old = "            if self.rule == PlannerRule::RemovalFirst && change.kind == ChangeKind::Removed {\n                return Some(change);\n            }\n            first.get_or_insert(change);"
+new = "            if self.rule == PlannerRule::RemovalFirst && change.kind == ChangeKind::Removed {\n                first.get_or_insert(change);\n            }\n            first.get_or_insert(change);"
 caught_by = ["standing.recalc_dependents_never_outrank_their_dependencies"]
 
 [[mutations]]
@@ -2468,8 +2468,8 @@ caught_by = ["standing.claim_domains_never_raise_without_evidence"]
 [[mutations]]
 id = "planner_rules_swapped"
 file = "crates/antecedent-core/src/recalc.rs"
-old = "            if removal_first\n"
-new = "            if !removal_first\n"
+old = "            if self.rule == PlannerRule::RemovalFirst && change.kind == ChangeKind::Removed {\n"
+new = "            if self.rule != PlannerRule::RemovalFirst && change.kind == ChangeKind::Removed {\n"
 caught_by = ["standing.recalc.removal_first_never_raises_over_first_change", "standing.recalc_dependents_never_outrank_their_dependencies"]
 
 [[mutations]]
@@ -5413,8 +5413,8 @@ caught_by = ["surface.propagation_chain_seal_changes"]
 [[mutations]]
 id = "surface_chain_seal_identity_constant"
 file = "crates/antecedent-io-core/src/propagation_chain_record.rs"
-old = 'draft.identity = propagation_chain_identity(&draft)?;'
-new = 'draft.identity = String::from("sealed");'
+old = 'self.identity = propagation_chain_identity(&self)?;'
+new = 'self.identity = String::from("sealed");'
 caught_by = ["surface.propagation_chain_seal_changes"]
 
 [[mutations]]
