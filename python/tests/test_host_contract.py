@@ -24,6 +24,35 @@ REGISTRY = load_toml(REPO_ROOT / "contract" / "reason_codes.toml")["code"]
 PACKAGE = REPO_ROOT / "python" / "antecedent"
 
 
+def _obligation_document(definition: dict) -> dict:
+    samples = {
+        "string": "value",
+        "boolean": True,
+        "array": [],
+    }
+    document = {}
+    for key in definition["required"]:
+        kind = definition["properties"][key]["type"]
+        if isinstance(kind, list):
+            kind = kind[0]
+        document[key] = samples[kind]
+    return document
+
+
+def test_an_obligation_without_a_coordinate_is_still_in_the_schema():
+    """A record that omits the optional coordinate has only declared fields."""
+    schema = load_json(SCHEMA_PATH)["$defs"]
+    for name in ("unmet_obligation", "evidence_obligation"):
+        definition = schema[name]
+        assert definition["additionalProperties"] is False
+        assert "coordinate" in definition["properties"]
+        assert "coordinate" not in definition["required"]
+        document = _obligation_document(definition)
+        assert "coordinate" not in document
+        assert set(document) <= set(definition["properties"])
+        assert set(definition["required"]) <= set(document)
+
+
 def test_the_committed_schema_matches_its_generator():
     result = subprocess.run(
         [sys.executable, str(REPO_ROOT / "scripts" / "generate_host_schema.py"), "--check"],

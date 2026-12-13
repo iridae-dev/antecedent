@@ -375,6 +375,36 @@ def build() -> dict[str, object]:
             },
             "additionalProperties": False,
         },
+        "coordinate_components": {
+            "type": "object",
+            "description": "The components of a bound obligation coordinate, each text as lowercase hex.",
+            "required": ["population", "regime", "quantity", "units", "horizon", "step"],
+            "properties": {
+                "population": {"type": "string"},
+                "regime": {"type": "string"},
+                "quantity": {"type": "string"},
+                "units": {"type": "string"},
+                "horizon": {"type": "integer", "minimum": 0},
+                "step": {"type": "string"},
+            },
+            "additionalProperties": False,
+        },
+        "obligation_coordinate": {
+            "type": "object",
+            "description": "The coordinate of a bound obligation scope. Absent on every other scope. "
+            "Components are present only when the coordinate was built from a quantity.",
+            "required": ["digest"],
+            "properties": {
+                "digest": {"type": "string"},
+                "components": {
+                    "oneOf": [
+                        {"$ref": "#/$defs/coordinate_components"},
+                        {"type": "null"},
+                    ]
+                },
+            },
+            "additionalProperties": False,
+        },
         "unmet_obligation": {
             "type": "object",
             "description": "An obligation of the contract that is not yet resolved: a check "
@@ -387,6 +417,7 @@ def build() -> dict[str, object]:
                 "status": {"type": "string"},
                 "required_check": {"type": ["string", "null"]},
                 "description": {"type": "string"},
+                "coordinate": {"$ref": "#/$defs/obligation_coordinate"},
             },
             "additionalProperties": False,
         },
@@ -438,6 +469,7 @@ def build() -> dict[str, object]:
                 "family": {"type": "string"},
                 "proof_step": {"type": ["string", "null"]},
                 "satisfiable_by_study": {"type": "boolean"},
+                "coordinate": {"$ref": "#/$defs/obligation_coordinate"},
             },
             "additionalProperties": False,
         },
