@@ -4169,3 +4169,76 @@ limitations = [
     "Justified by tests only: no proof check covers this operation, and no check binds its item by digest.",
 ]
 empty = { obligations = "the probability is a point and carries no requirement" }
+
+[[operations]]
+id = "antecedent::analysis::prepared::PreparedStudy::rebind_data"
+file = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+item = "impl:PreparedStudy#0/fn:rebind_data#0"
+generated = ["implementation", "justification"]
+inputs = ["a prepared tabular study", "new observations", "an execution context"]
+output = "a study on the new observations, or a schema refusal that leaves the original"
+premises = []
+transformation = "A different schema is refused. The same source keeps the checked operation. A different source is a new preparation and does not keep the fitted law."
+justification = [
+    { record = "prepared.reuse_after_dependency_change", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.PreparedReuse.reuse_ok_iff", "Antecedent.PreparedReuse.reuse_refused_iff", "Antecedent.PreparedReuse.reuse_after_relevant_dependency_change", "Antecedent.PreparedReuse.reuse_after_relevant_dependency_change_any_length", "Antecedent.PreparedReuse.refused_is_error"], model_assumptions = ["the Lean 4 kernel", "the specification's transitions correspond to the production operations named in the scope"] },
+]
+implementation = { public_path = "antecedent::PreparedStudy::rebind_data", facade_paths = ["antecedent::PreparedStudy::rebind_data"], bound_by = ["prepared.reuse_after_dependency_change"] }
+obligations = []
+limitations = ["The numerical fit itself is not this operation."]
+empty = { premises = "schema compatibility is the refusal; it is not a separate premise", obligations = "a rebound study carries no new claim obligation" }
+
+[[operations]]
+id = "antecedent::analysis::prepared::PreparedStudy::rebind_series"
+file = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+item = "impl:PreparedStudy#0/fn:rebind_series#0"
+generated = ["implementation", "justification"]
+inputs = ["a prepared series study", "a new series", "an execution context"]
+output = "a study on the new series, or a modality or schema refusal"
+premises = []
+transformation = "A tabular study is refused. A different series clears the checked fit."
+justification = [
+    { record = "prepared.reuse_after_dependency_change", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.PreparedReuse.reuse_ok_iff", "Antecedent.PreparedReuse.reuse_refused_iff", "Antecedent.PreparedReuse.reuse_after_relevant_dependency_change", "Antecedent.PreparedReuse.reuse_after_relevant_dependency_change_any_length", "Antecedent.PreparedReuse.refused_is_error"], model_assumptions = ["the Lean 4 kernel", "the specification's transitions correspond to the production operations named in the scope"] },
+]
+implementation = { public_path = "antecedent::PreparedStudy::rebind_series", facade_paths = ["antecedent::PreparedStudy::rebind_series"], bound_by = ["prepared.reuse_after_dependency_change"] }
+obligations = []
+limitations = ["The numerical fit itself is not this operation."]
+empty = { premises = "modality and schema are the refusals", obligations = "a rebound series carries no new claim obligation" }
+
+[[operations]]
+id = "antecedent::analysis::prepared::PreparedStudy::retarget"
+file = "crates/antecedent/src/analysis/prepared/retarget.rs"
+item = "impl:PreparedStudy#0/fn:retarget#0"
+generated = ["implementation", "justification"]
+inputs = [
+    "a prepared study",
+    "target weights",
+    "the declared parents of the weight",
+    "an execution context",
+]
+output = "a result for the new target, or a refusal that leaves the study"
+premises = []
+transformation = "An illegal dependency is refused. A legal change of target is a new result; the old fit does not answer it."
+justification = [
+    { record = "prepared.reuse_after_dependency_change", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.PreparedReuse.reuse_ok_iff", "Antecedent.PreparedReuse.reuse_refused_iff", "Antecedent.PreparedReuse.reuse_after_relevant_dependency_change", "Antecedent.PreparedReuse.reuse_after_relevant_dependency_change_any_length", "Antecedent.PreparedReuse.refused_is_error"], model_assumptions = ["the Lean 4 kernel", "the specification's transitions correspond to the production operations named in the scope"] },
+]
+implementation = { public_path = "antecedent::PreparedStudy::retarget", facade_paths = ["antecedent::PreparedStudy::retarget"], bound_by = ["prepared.reuse_after_dependency_change"] }
+obligations = []
+limitations = ["Overlap and the numerical weights are not part of the reuse proof."]
+empty = { premises = "the depends_on check is the refusal", obligations = "the retargeted result carries the study's existing obligations" }
+
+[[operations]]
+id = "antecedent::analysis::prepared::operations::CheckedLinearOperation::check_checked_target"
+file = "crates/antecedent/src/analysis/prepared/operations.rs"
+item = "impl:CheckedLinearOperation#0/fn:check_checked_target#0"
+generated = ["implementation", "justification"]
+inputs = ["a checked linear operation"]
+output = "success when the retained fit still matches its source, assumptions and target; otherwise a refusal"
+premises = []
+transformation = "Reuse is accepted only when the source digest, the assumptions and the target are the ones the fit was checked against."
+justification = [
+    { record = "prepared.reuse_after_dependency_change", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.PreparedReuse.reuse_ok_iff", "Antecedent.PreparedReuse.reuse_refused_iff", "Antecedent.PreparedReuse.reuse_after_relevant_dependency_change", "Antecedent.PreparedReuse.reuse_after_relevant_dependency_change_any_length", "Antecedent.PreparedReuse.refused_is_error"], model_assumptions = ["the Lean 4 kernel", "the specification's transitions correspond to the production operations named in the scope"] },
+]
+implementation = { visibility = "crate", bound_by = ["prepared.reuse_after_dependency_change"] }
+obligations = []
+limitations = ["This is the reuse check. It does not refit."]
+empty = { premises = "the mismatch is the refusal", obligations = "the check carries nothing onward" }

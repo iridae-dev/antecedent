@@ -1499,3 +1499,46 @@ scopes = [
     { name = "parents", alphabet = 4, length = 2 },
     { name = "repeated_parent", alphabet = 1, length = 1 },
 ]
+
+[[records]]
+id = "prepared.reuse_after_dependency_change"
+proposition = "For every finite sequence of prepared-study operations, reuse after a relevant dependency change is refused. Branching onto data of another schema is refused and leaves the study. Rebinding a series onto a tabular study is refused. A legal retarget or assumption change that moves the target or the assumptions clears the checked fit, and reuse stays refused until a later prepare. An illegal retarget leaves the study."
+scope = "The specification in assurance/proofs/Antecedent/PreparedReuse.lean. branch is PreparedStudy::rebind_data, rebind is PreparedStudy::rebind_series, retarget is PreparedStudy::retarget, changeAssumption is the assumption clause of CheckedLinearOperation::check_checked_target, and reuse is that check. Identities are small numbers. The theorems are about the specification; the production operations are exercised by analysis::prepared::tests::reuse_rules."
+trusted = [
+    "the Lean 4 kernel",
+    "the specification's transitions correspond to the production operations named in the scope",
+]
+limitations = [
+    "The theorems say nothing about numerical estimates, score tables, or overlap. They say when a checked fit remains executable.",
+    "A proof about the model and a replay of finite traces are different checks.",
+]
+operations = [
+    "antecedent::analysis::prepared::PreparedStudy::rebind_data",
+    "antecedent::analysis::prepared::PreparedStudy::rebind_series",
+    "antecedent::analysis::prepared::PreparedStudy::retarget",
+    "antecedent::analysis::prepared::operations::CheckedLinearOperation::check_checked_target",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["assurance/proofs/Antecedent/PreparedReuse.lean"]
+model_items = [
+    { file = "crates/antecedent/src/analysis/prepared/lifecycle.rs", items = [
+        "impl:PreparedStudy#0/fn:rebind_data#0",
+        "impl:PreparedStudy#0/fn:rebind_series#0",
+    ] },
+    { file = "crates/antecedent/src/analysis/prepared/retarget.rs", items = [
+        "impl:PreparedStudy#0/fn:retarget#0",
+    ] },
+    { file = "crates/antecedent/src/analysis/prepared/operations.rs", items = [
+        "impl:CheckedLinearOperation#0/fn:check_checked_target#0",
+    ] },
+]
+theorems = [
+    "Antecedent.PreparedReuse.reuse_ok_iff",
+    "Antecedent.PreparedReuse.reuse_refused_iff",
+    "Antecedent.PreparedReuse.reuse_after_relevant_dependency_change",
+    "Antecedent.PreparedReuse.reuse_after_relevant_dependency_change_any_length",
+    "Antecedent.PreparedReuse.refused_is_error",
+]

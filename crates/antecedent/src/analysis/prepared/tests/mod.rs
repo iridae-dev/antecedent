@@ -8,5 +8,6 @@ mod helper_predicates;
 mod iv;
 mod prepared_frontdoor;
 mod refresh;
+mod reuse_rules;
 mod response_curve;
 mod static_operation;

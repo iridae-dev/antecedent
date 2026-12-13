@@ -484,7 +484,7 @@ worklist and not re-run are marked "(recorded, not re-run)".
 - Registry sizes at the tip: `identity_sites.toml` 557 sites (996 collections); `standing_sites.toml`
   393 sites; `compiled_path.toml` 1,972 table entries; `reason_details.toml` 3,666 details under 184
   codes; `producer_consumer.toml` 35 producers, 8 consumers, 280 cells, 47 refusals; `limits.toml` 175
-  entries; adversarial campaign 610 cases and 418 mutations; 70 fuzz targets; 16 proof records; 15
+  entries; adversarial campaign 610 cases and 418 mutations; 70 fuzz targets; 17 proof records; 15
   Kani harnesses in 5 files; 5 Aeneas kernels; 771 `support::statement!` invocations.
 
 **Items per mark.** The table is recomputed from the `Status:` lines of the items in section 5.
@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 133 | 1 | 38 | 8 | 9 | 1 | 42 | 4 | 4 |
+| Items | 132 | 1 | 38 | 8 | 9 | 1 | 43 | 4 | 4 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -652,13 +652,14 @@ Status: `[x]` · Depends on: none · Blocks: S-1, S-7
 - Done: the header of `LedgerMachine.lean`, the scope of `ledger.machine_invariants`, and the 3.2 open question each list the disposition. The parent list is checked by `lost_parent_refuses_child` and `withdrawn_parent_refuses_child`, for a child that is not the newest source and for a withdrawal or a supersession, replacement or update. A repeated parent is refused by the machine. A derived source with no parents, and a prior-plus-likelihood whose prior is not a prior, are checked by `a_lineage_names_each_parent_once_and_a_prior_is_a_prior`. Overlap, mass and dependence are checked by the evidence-ledger tests. Digests are checked by the identity-site cases. Kinds stay three in the model; exact kind match is `update_replace_and_supersede_have_distinct_rules`. Text, examination order, shared storage and decoder limits stay out for the reasons in the header. Dependency and authority on this machine are length 2. Identity is the identity-site pair. An artifact that still replays is length 3 on the artifact alphabet. The declaration clause of the open question stays open.
 
 ### S-5 Reuse of a prepared analysis in Lean
-Status: `[ ]` · Depends on: S-1 · Blocks: S-8, S-11
+Status: `[x]` · Depends on: S-1 · Blocks: S-8, S-11
 - What: branching, retargeting, rebinding data and changing an assumption each name what stays valid and what is refused after a changed dependency, stated with the production operations of the prepared study as the operation names, with invariants for sequences of every length.
 - Why: roadmap "Rules for when a prepared analysis may be reused"; done 2.
 - Extends: new module beside `LedgerMachine.lean` reusing its status and refusal types. The ledger model's `evidenceReuse` is reuse of a result, not of a prepared study, so it does not cover this.
 - Where: Rust operations in `crates/antecedent/src/analysis/prepared/`: `lifecycle.rs` (`rebind_data` line 38, `rebind_series`, `rebind_panel`, `rebind_multi_env`), `retarget.rs` (`retarget` line 124), `adjusted_retarget.rs`, `base_reuse.rs`, `seal.rs`, `prepared/mod.rs` (`PreparedStudy` line 181). The branching entry and the assumption-change entry are unverified (find with `git grep -n 'branch' crates/antecedent/src/analysis/prepared`).
 - Done when: Lean states each operation's effect on validity; a property "reuse after a relevant dependency change is refused" is proved for sequences of every length; proof record added.
 - Notes: depends on S-4 for what dependency tracking is modelled.
+- Done: `PreparedReuse.lean` states branch (`rebind_data`), rebind (`rebind_series`), retarget, assumption change, prepare and reuse. `reuse_after_relevant_dependency_change_any_length` is the refusal after a relevant change, for every finite sequence. The record is `prepared.reuse_after_dependency_change`. `branch_rebind_and_retarget_follow_the_reuse_rule` calls the production operations.
 
 ### S-6 Artifact identity, replay and authority in Lean
 Status: `[ ]` · Depends on: S-1 · Blocks: F-9, S-9, S-10, S-13
