@@ -1,7 +1,7 @@
 //! The specification of each operation in the table of ADR 0049.
 //!
 //! One declaration per operation: what it requires, how a missing premise is supplied, and
-//! what it does to the reading, alignment and standing of its output. [`admit`] reads that
+//! what it does to the output law, coordinates, obligations, alignment and standing. [`admit`] reads that
 //! declaration. It does not consult which producer made the law, and it does not keep a
 //! second copy of the requirements.
 //!
@@ -9,7 +9,7 @@
 
 use super::admission::{self, KernelCheck, KernelFacts, KernelOp};
 use super::declared::{DeclaredLaw, OperationOrigin};
-use super::error::Operation;
+use super::error::{LawForm, Operation};
 use super::premise::{Premise, Supply, Unmet};
 use super::reading::{Basis, ReadingKind, Subject};
 use super::standing::StandingEffect;
@@ -137,6 +137,8 @@ pub enum Check {
 pub enum ReadingChange {
     /// The input's reading.
     Unchanged,
+    /// A law of the observed regime.
+    Observational,
     /// Observational when the schedule is empty, interventional when it is not.
     Schedule,
     /// Interventional.
@@ -155,6 +157,7 @@ impl ReadingChange {
     pub const fn name(self) -> &'static str {
         match self {
             Self::Unchanged => "unchanged",
+            Self::Observational => "observational",
             Self::Schedule => "schedule",
             Self::Interventional => "interventional",
             Self::Counterfactual => "counterfactual",
@@ -225,6 +228,92 @@ impl OutputStanding {
     }
 }
 
+/// A single output law's representation, or a family indexed by an initial state.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum OutputForm {
+    /// Keep the input law's form.
+    Input,
+    /// Use the named form.
+    Fixed(LawForm),
+    /// Return a family indexed by the initial state.
+    StateIndexed,
+}
+
+impl OutputForm {
+    /// Stable name in the composition specification.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Input => "input",
+            Self::Fixed(form) => form.name(),
+            Self::StateIndexed => "state_indexed",
+        }
+    }
+}
+
+/// How an output law obtains its declared operations.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum OutputOperations {
+    /// Carry the input model or provider that declares those operations.
+    Retained,
+    /// Use only the operations of the output form.
+    FromForm,
+}
+
+impl OutputOperations {
+    /// Stable name in the composition specification.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Retained => "retained",
+            Self::FromForm => "from_form",
+        }
+    }
+}
+
+/// A law output for one method of an operation. Reports have no law output.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct LawOutput {
+    /// Method identifier, independent of the producer that supplied the input law.
+    pub method: &'static str,
+    /// Output representation.
+    pub form: OutputForm,
+    /// Where the output's declared operations come from.
+    pub operations: OutputOperations,
+}
+
+/// Which parts of the input coordinate an operation changes.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CoordinateChange {
+    /// The population, including restriction to factual units.
+    Population,
+    /// The intervention regime or schedule.
+    Regime,
+    /// The horizon, window set or clock origin.
+    Horizon,
+    /// The estimand's functional.
+    Functional,
+    /// The conditioning events.
+    Conditioning,
+    /// The variables reported and their roles.
+    Columns,
+}
+
+impl CoordinateChange {
+    /// Stable name in the composition specification.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Population => "population",
+            Self::Regime => "regime",
+            Self::Horizon => "horizon",
+            Self::Functional => "functional",
+            Self::Conditioning => "conditioning",
+            Self::Columns => "columns",
+        }
+    }
+}
+
 /// What the operation does to its output.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Effect {
@@ -236,6 +325,22 @@ pub struct Effect {
     pub standing: StandingEffect,
     /// The standing the output carries on its own.
     pub output: OutputStanding,
+    /// The operation's law outputs by method. The first is used by the declaration-only
+    /// matrix; a concrete request selects its method. Empty for a report.
+    pub law_outputs: &'static [LawOutput],
+    /// Coordinates that can change. Unlisted coordinates of a carried law are kept.
+    pub coordinates: &'static [CoordinateChange],
+    /// Premises this operation can add to the obligations carried from all inputs.
+    pub obligations: &'static [&'static str],
+    /// Replacement subject and basis. Without a replacement they carry from the input.
+    pub meaning: Option<(Subject, Basis)>,
+}
+
+impl Effect {
+    const fn with_meaning(mut self, subject: Subject, basis: Basis) -> Self {
+        self.meaning = Some((subject, basis));
+        self
+    }
 }
 
 /// One way an operation can be asked. Interval has two; every other operation has one.
@@ -267,9 +372,33 @@ const fn effect(
     alignment: AlignmentChange,
     standing: StandingEffect,
     output: OutputStanding,
+    law_outputs: &'static [LawOutput],
+    coordinates: &'static [CoordinateChange],
+    obligations: &'static [&'static str],
 ) -> Effect {
-    Effect { reading, alignment, standing, output }
+    Effect {
+        reading,
+        alignment,
+        standing,
+        output,
+        law_outputs,
+        coordinates,
+        obligations,
+        meaning: None,
+    }
 }
+
+const fn law_output(
+    method: &'static str,
+    form: OutputForm,
+    operations: OutputOperations,
+) -> LawOutput {
+    LawOutput { method, form, operations }
+}
+
+use CoordinateChange::{Columns, Conditioning, Functional, Horizon, Population, Regime};
+use OutputForm::{Fixed, Input, StateIndexed};
+use OutputOperations::{FromForm, Retained};
 
 const fn group(name: &'static str, premises: &'static [PremiseSpec], effect: Effect) -> SpecGroup {
     SpecGroup { name, premises, effect }
@@ -291,6 +420,19 @@ const TRANSPORT: OperationSpec = OperationSpec {
             AlignmentChange::Derived,
             StandingEffect::Breaks,
             OutputStanding::NotMeasured,
+            &[
+                law_output("transported_model", Input, Retained),
+                law_output("reweight", Fixed(LawForm::Draws), FromForm),
+                law_output("class_set", Fixed(LawForm::Set), FromForm),
+            ],
+            &[Population],
+            &[
+                "selection_diagram",
+                "invariance",
+                "no_unmodelled_selection",
+                "positivity",
+                "member_prior",
+            ],
         ),
     )],
 };
@@ -316,6 +458,12 @@ const CONDITION: OperationSpec = OperationSpec {
             AlignmentChange::Derived,
             StandingEffect::Preserves,
             OutputStanding::Exact,
+            &[
+                law_output("exact", Input, FromForm),
+                law_output("likelihood_weighted", Fixed(LawForm::Draws), FromForm),
+            ],
+            &[Conditioning, Horizon, Columns],
+            &["measurement_model", "noise_variance", "missing_at_random"],
         ),
     )],
 };
@@ -335,6 +483,13 @@ const ROLL_FORWARD: OperationSpec = OperationSpec {
             AlignmentChange::NewDrawIndex,
             StandingEffect::Preserves,
             OutputStanding::ModelConditional,
+            &[
+                law_output("linear_gaussian", Fixed(LawForm::Gaussian), FromForm),
+                law_output("simulate", Fixed(LawForm::Draws), FromForm),
+                law_output("initial_state_family", StateIndexed, FromForm),
+            ],
+            &[Regime, Horizon, Functional, Columns],
+            &["mechanism_constancy", "initial_state", "parameter_treatment", "model_correctness"],
         ),
     )],
 };
@@ -349,11 +504,20 @@ const NOWCAST: OperationSpec = OperationSpec {
             premise("ragged_edge", Supply::Assume, None),
         ],
         effect(
-            ReadingChange::Unchanged,
+            ReadingChange::Observational,
             AlignmentChange::Derived,
             StandingEffect::Preserves,
             OutputStanding::Exact,
-        ),
+            &[law_output("linear_gaussian", Fixed(LawForm::Gaussian), FromForm)],
+            &[Population, Regime, Horizon, Functional, Columns],
+            &[
+                "missing_at_random",
+                "preliminary_measures_revised",
+                "parameter_treatment",
+                "model_correctness",
+            ],
+        )
+        .with_meaning(Subject::Outcome, Basis::Predictive),
     )],
 };
 
@@ -370,6 +534,9 @@ const AGGREGATE: OperationSpec = OperationSpec {
             AlignmentChange::Kept,
             StandingEffect::Preserves,
             OutputStanding::Exact,
+            &[law_output("linear_map", Input, FromForm)],
+            &[Population, Horizon, Functional, Columns],
+            &["units_mapping", "population_partition", "independence"],
         ),
     )],
 };
@@ -390,6 +557,13 @@ const RECONCILE: OperationSpec = OperationSpec {
             AlignmentChange::Derived,
             StandingEffect::Breaks,
             OutputStanding::Exact,
+            &[
+                law_output("sampled_minimum_trace", Fixed(LawForm::Draws), FromForm),
+                law_output("exact_projection", Input, FromForm),
+                law_output("condition_counts", Fixed(LawForm::Draws), FromForm),
+            ],
+            &[],
+            &["unbiased_base_forecasts", "error_covariance_estimator", "normal_approximation"],
         ),
     )],
 };
@@ -408,6 +582,13 @@ const STACK: OperationSpec = OperationSpec {
             AlignmentChange::Derived,
             StandingEffect::Breaks,
             OutputStanding::ModelConditional,
+            &[
+                law_output("gaussian_mixture", Fixed(LawForm::Mixture), FromForm),
+                law_output("finite_mixture", Fixed(LawForm::Table), FromForm),
+                law_output("sampled_mixture", Fixed(LawForm::Draws), FromForm),
+            ],
+            &[],
+            &["fit_dependence", "weights_across_populations"],
         ),
     )],
 };
@@ -429,6 +610,15 @@ const INTERVENE: OperationSpec = OperationSpec {
             AlignmentChange::Fresh,
             StandingEffect::Preserves,
             OutputStanding::Exact,
+            &[law_output("intervened_model", Input, Retained)],
+            &[Regime],
+            &[
+                "identification",
+                "positivity",
+                "domain",
+                "modularity",
+                "ignorability_given_conditioning",
+            ],
         ),
     )],
 };
@@ -447,6 +637,12 @@ const COUNTERFACTUAL: OperationSpec = OperationSpec {
             AlignmentChange::SharedRows,
             StandingEffect::Preserves,
             OutputStanding::ModelConditional,
+            &[
+                law_output("paired_draws", Fixed(LawForm::Draws), FromForm),
+                law_output("finite_joint", Fixed(LawForm::Table), FromForm),
+            ],
+            &[Population, Regime],
+            &["coupling", "rank_preservation"],
         ),
     )],
 };
@@ -468,10 +664,13 @@ const INTERVAL: OperationSpec = OperationSpec {
                 premise("coverage_record", Supply::None, None),
             ],
             effect(
-                ReadingChange::Unchanged,
+                ReadingChange::NotALaw,
                 AlignmentChange::Derived,
                 StandingEffect::Breaks,
                 OutputStanding::NotMeasured,
+                &[],
+                &[],
+                &["exchangeability", "calibration_regime", "calibration_population", "dependence"],
             ),
         ),
         group(
@@ -482,10 +681,13 @@ const INTERVAL: OperationSpec = OperationSpec {
                 Some(Check::AnyDeclared(&INTERVAL_DISTRIBUTION)),
             )],
             effect(
-                ReadingChange::Unchanged,
+                ReadingChange::NotALaw,
                 AlignmentChange::Kept,
                 StandingEffect::Unmeasurable,
                 OutputStanding::NoCoverage,
+                &[],
+                &[],
+                &[],
             ),
         ),
     ],
@@ -504,6 +706,9 @@ const ASSESS: OperationSpec = OperationSpec {
             AlignmentChange::Kept,
             StandingEffect::Unmeasurable,
             OutputStanding::Attests,
+            &[],
+            &[],
+            &["regime_equivalence", "dependence_design"],
         ),
     )],
 };
@@ -531,6 +736,9 @@ const DECIDE: OperationSpec = OperationSpec {
             AlignmentChange::Kept,
             StandingEffect::Preserves,
             OutputStanding::Terminal,
+            &[],
+            &[],
+            &[],
         ),
     )],
 };
@@ -545,6 +753,9 @@ const ATTRIBUTE: OperationSpec = OperationSpec {
             AlignmentChange::Kept,
             StandingEffect::Unmeasurable,
             OutputStanding::NoCoverage,
+            &[],
+            &[],
+            &[],
         ),
     )],
 };
@@ -687,7 +898,7 @@ mod tests {
     use super::super::premise::{Premise, Supply};
     use super::super::product::{BetaFactor, ProductFactor, ProductLaw};
     use super::super::reading::{Basis, Reading, ReadingKind, Subject};
-    use super::TableOperation;
+    use super::{ReadingChange, TableOperation};
     use crate::result_law::specification::{admit, admit_group};
 
     const ADR: [&str; 13] = [
@@ -762,6 +973,16 @@ mod tests {
             assert!(!spec.groups.is_empty(), "{}", operation.name());
             for group in spec.groups {
                 assert!(!group.premises.is_empty(), "{} {}", operation.name(), group.name);
+                let terminal = matches!(
+                    group.effect.reading,
+                    ReadingChange::NotALaw | ReadingChange::Terminal
+                );
+                assert_eq!(terminal, group.effect.law_outputs.is_empty(), "{}", operation.name());
+                let mut methods = std::collections::BTreeSet::new();
+                for output in group.effect.law_outputs {
+                    assert!(!output.method.is_empty());
+                    assert!(methods.insert(output.method), "repeated {}", output.method);
+                }
                 let mut seen = Vec::new();
                 for premise in group.premises {
                     assert!(!seen.contains(&premise.id), "repeated {}", premise.id);

@@ -2177,6 +2177,18 @@ path = "antecedent_core::inspect::inspect"
 disposition = "not_scientific"
 reason = "runtime, reason-code or identity helper; computes no estimate"
 [[row]]
+path = "antecedent_core::reason_code::class_of"
+disposition = "not_scientific"
+reason = "Looks up the default class in the reason-code registry."
+[[row]]
+path = "antecedent_core::reason_details::class_of"
+disposition = "not_scientific"
+reason = "Looks up the effective class of a registered refusal."
+[[row]]
+path = "antecedent_core::reason_details::class_override"
+disposition = "not_scientific"
+reason = "Looks up the class registered directly on a refusal detail."
+[[row]]
 path = "antecedent_core::reason_code::split_prefix"
 disposition = "not_scientific"
 reason = "runtime, reason-code or identity helper; computes no estimate"
@@ -8784,7 +8796,7 @@ witness = "self.run(ctx, None, &[], None)"
 path = "antecedent::analysis::law_plan::CompiledLawPlan::recalculate"
 source = "crates/antecedent/src/analysis/law_plan.rs"
 disposition = "computed"
-witness = "let mut result = self.run(ctx, None, &reuse, attribution)?;"
+witness = "let mut result = self.run(ctx, None, &reuse, terminal)?;"
 
 [[rust_result]]
 path = "antecedent::analysis::law_plan::consume_law_plan_artifact"

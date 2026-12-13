@@ -1908,11 +1908,17 @@ impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::Prep
 impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::VersionEvidence
 impl core::clone::Clone for antecedent::analysis::law_plan::AttributionDeclaration
 impl core::clone::Clone for antecedent::analysis::law_plan::AttributionLayer
+impl core::clone::Clone for antecedent::analysis::law_plan::DecisionLawBinding
+impl core::clone::Clone for antecedent::analysis::law_plan::LawDecisionDeclaration
 impl core::clone::Clone for antecedent::analysis::law_plan::LawPlan
 impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanAttribution
+impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanDecision
+impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanModelInterval
 impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanNode
 impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanNodeResult
 impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanOperation
+impl core::clone::Clone for antecedent::analysis::law_plan::ModelIntervalBounds
+impl core::clone::Clone for antecedent::analysis::law_plan::ModelIntervalDeclaration
 impl core::clone::Clone for antecedent::analysis::law_plan::RollForwardDeclaration
 impl core::clone::Clone for antecedent::analysis::law_plan::StackDeclaration
 impl core::clone::Clone for antecedent::analysis::law_plan::StackFitDependence
@@ -3191,9 +3197,13 @@ impl core::cmp::PartialEq for antecedent::analysis::latent_soft_intervention::La
 impl core::cmp::PartialEq for antecedent::analysis::latent_soft_intervention::VersionEvidence
 impl core::cmp::PartialEq for antecedent::analysis::law_plan::AttributionDeclaration
 impl core::cmp::PartialEq for antecedent::analysis::law_plan::AttributionLayer
+impl core::cmp::PartialEq for antecedent::analysis::law_plan::DecisionLawBinding
+impl core::cmp::PartialEq for antecedent::analysis::law_plan::LawDecisionDeclaration
 impl core::cmp::PartialEq for antecedent::analysis::law_plan::LawPlan
 impl core::cmp::PartialEq for antecedent::analysis::law_plan::LawPlanNode
 impl core::cmp::PartialEq for antecedent::analysis::law_plan::LawPlanOperation
+impl core::cmp::PartialEq for antecedent::analysis::law_plan::ModelIntervalBounds
+impl core::cmp::PartialEq for antecedent::analysis::law_plan::ModelIntervalDeclaration
 impl core::cmp::PartialEq for antecedent::analysis::law_plan::RollForwardDeclaration
 impl core::cmp::PartialEq for antecedent::analysis::law_plan::StackDeclaration
 impl core::cmp::PartialEq for antecedent::analysis::law_plan::StackFitDependence
@@ -5047,9 +5057,13 @@ impl core::fmt::Debug for antecedent::analysis::latent_soft_intervention::Latent
 impl core::fmt::Debug for antecedent::analysis::latent_soft_intervention::VersionEvidence
 impl core::fmt::Debug for antecedent::analysis::law_plan::AttributionDeclaration
 impl core::fmt::Debug for antecedent::analysis::law_plan::AttributionLayer
+impl core::fmt::Debug for antecedent::analysis::law_plan::DecisionLawBinding
+impl core::fmt::Debug for antecedent::analysis::law_plan::LawDecisionDeclaration
 impl core::fmt::Debug for antecedent::analysis::law_plan::LawPlan
 impl core::fmt::Debug for antecedent::analysis::law_plan::LawPlanNode
 impl core::fmt::Debug for antecedent::analysis::law_plan::LawPlanOperation
+impl core::fmt::Debug for antecedent::analysis::law_plan::ModelIntervalBounds
+impl core::fmt::Debug for antecedent::analysis::law_plan::ModelIntervalDeclaration
 impl core::fmt::Debug for antecedent::analysis::law_plan::RollForwardDeclaration
 impl core::fmt::Debug for antecedent::analysis::law_plan::StackDeclaration
 impl core::fmt::Debug for antecedent::analysis::law_plan::StackFitDependence
@@ -7081,11 +7095,17 @@ impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::Ve
 impl core::marker::Freeze for antecedent::analysis::law_plan::AttributionDeclaration [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::AttributionLayer [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::CompiledLawPlan [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::DecisionLawBinding [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::LawDecisionDeclaration [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlan [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlanAttribution [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlanDecision [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlanModelInterval [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlanNode [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlanOperation [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::ModelIntervalBounds [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::ModelIntervalDeclaration [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::RollForwardDeclaration [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::StackDeclaration [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::StackFitDependence [auto]
@@ -8769,12 +8789,18 @@ impl core::marker::Send for antecedent::analysis::latent_soft_intervention::Vers
 impl core::marker::Send for antecedent::analysis::law_plan::AttributionDeclaration [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::AttributionLayer [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::CompiledLawPlan [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::DecisionLawBinding [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::LawDecisionDeclaration [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::LawPlan [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::LawPlanAttribution [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::LawPlanDecision [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::LawPlanModelInterval [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::LawPlanNode [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::LawPlanOperation [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::LawPlanResult [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::ModelIntervalBounds [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::ModelIntervalDeclaration [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::RollForwardDeclaration [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::StackDeclaration [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::StackFitDependence [auto]
@@ -9799,9 +9825,13 @@ impl core::marker::StructuralPartialEq for antecedent::analysis::latent_soft_int
 impl core::marker::StructuralPartialEq for antecedent::analysis::latent_soft_intervention::VersionEvidence
 impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::AttributionDeclaration
 impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::AttributionLayer
+impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::DecisionLawBinding
+impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::LawDecisionDeclaration
 impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::LawPlan
 impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::LawPlanNode
 impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::LawPlanOperation
+impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::ModelIntervalBounds
+impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::ModelIntervalDeclaration
 impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::RollForwardDeclaration
 impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::StackDeclaration
 impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::StackFitDependence
@@ -11260,12 +11290,18 @@ impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::Vers
 impl core::marker::Sync for antecedent::analysis::law_plan::AttributionDeclaration [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::AttributionLayer [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::CompiledLawPlan [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::DecisionLawBinding [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::LawDecisionDeclaration [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::LawPlan [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanAttribution [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanDecision [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanModelInterval [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanNode [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanOperation [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanResult [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::ModelIntervalBounds [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::ModelIntervalDeclaration [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::RollForwardDeclaration [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::StackDeclaration [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::StackFitDependence [auto]
@@ -12957,12 +12993,18 @@ impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::Ver
 impl core::marker::Unpin for antecedent::analysis::law_plan::AttributionDeclaration [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::AttributionLayer [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::CompiledLawPlan [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::DecisionLawBinding [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::LawDecisionDeclaration [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlan [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanAttribution [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanDecision [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanModelInterval [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanNode [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanOperation [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanResult [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::ModelIntervalBounds [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::ModelIntervalDeclaration [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::RollForwardDeclaration [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::StackDeclaration [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::StackFitDependence [auto]
@@ -14593,12 +14635,18 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_so
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::AttributionDeclaration [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::AttributionLayer [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::CompiledLawPlan [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::DecisionLawBinding [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawDecisionDeclaration [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlan [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanAttribution [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanDecision [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanModelInterval [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanNode [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanOperation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanResult [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::ModelIntervalBounds [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::ModelIntervalDeclaration [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::RollForwardDeclaration [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::StackDeclaration [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::StackFitDependence [auto]
@@ -16194,12 +16242,18 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::AttributionDeclaration [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::AttributionLayer [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::CompiledLawPlan [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::DecisionLawBinding [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawDecisionDeclaration [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlan [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanAttribution [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanDecision [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanModelInterval [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanNode [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanOperation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanResult [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::ModelIntervalBounds [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::ModelIntervalDeclaration [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::RollForwardDeclaration [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::StackDeclaration [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::StackFitDependence [auto]
@@ -16962,9 +17016,12 @@ impl serde_core::ser::Serialize for antecedent::analysis::latent_soft_interventi
 impl serde_core::ser::Serialize for antecedent::analysis::latent_soft_intervention::VersionEvidence
 impl serde_core::ser::Serialize for antecedent::analysis::law_plan::AttributionDeclaration
 impl serde_core::ser::Serialize for antecedent::analysis::law_plan::AttributionLayer
+impl serde_core::ser::Serialize for antecedent::analysis::law_plan::DecisionLawBinding
+impl serde_core::ser::Serialize for antecedent::analysis::law_plan::LawDecisionDeclaration
 impl serde_core::ser::Serialize for antecedent::analysis::law_plan::LawPlan
 impl serde_core::ser::Serialize for antecedent::analysis::law_plan::LawPlanNode
 impl serde_core::ser::Serialize for antecedent::analysis::law_plan::LawPlanOperation
+impl serde_core::ser::Serialize for antecedent::analysis::law_plan::ModelIntervalDeclaration
 impl serde_core::ser::Serialize for antecedent::analysis::law_plan::RollForwardDeclaration
 impl serde_core::ser::Serialize for antecedent::analysis::law_plan::StackDeclaration
 impl serde_core::ser::Serialize for antecedent::analysis::law_plan::StackFitDependence
@@ -17415,9 +17472,12 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::latent_soft
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::latent_soft_intervention::VersionEvidence
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::AttributionDeclaration
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::AttributionLayer
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::DecisionLawBinding
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::LawDecisionDeclaration
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::LawPlan
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::LawPlanNode
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::LawPlanOperation
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::ModelIntervalDeclaration
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::RollForwardDeclaration
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::StackDeclaration
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::StackFitDependence
@@ -21124,10 +21184,20 @@ pub field antecedent::analysis::law_plan::AttributionDeclaration::outcome: alloc
 pub field antecedent::analysis::law_plan::AttributionDeclaration::seed: u64
 pub field antecedent::analysis::law_plan::AttributionLayer::columns: alloc::vec::Vec<alloc::string::String>
 pub field antecedent::analysis::law_plan::AttributionLayer::name: alloc::string::String
+pub field antecedent::analysis::law_plan::DecisionLawBinding::assumed_intervention_regimes: core::option::Option<alloc::vec::Vec<alloc::string::String>>
+pub field antecedent::analysis::law_plan::DecisionLawBinding::quantities: alloc::vec::Vec<antecedent_io_core::quantity_wire::ScientificQuantityWire>
+pub field antecedent::analysis::law_plan::LawDecisionDeclaration::contract: alloc::vec::Vec<u8>
+pub field antecedent::analysis::law_plan::LawDecisionDeclaration::contract_identity: alloc::string::String
+pub field antecedent::analysis::law_plan::LawDecisionDeclaration::draws: usize
+pub field antecedent::analysis::law_plan::LawDecisionDeclaration::laws: alloc::vec::Vec<antecedent::analysis::law_plan::DecisionLawBinding>
+pub field antecedent::analysis::law_plan::LawDecisionDeclaration::seed: u64
 pub field antecedent::analysis::law_plan::LawPlan::nodes: alloc::vec::Vec<antecedent::analysis::law_plan::LawPlanNode>
 pub field antecedent::analysis::law_plan::LawPlan::output: alloc::string::String
 pub field antecedent::analysis::law_plan::LawPlanNode::id: alloc::string::String
 pub field antecedent::analysis::law_plan::LawPlanNode::operation: antecedent::analysis::law_plan::LawPlanOperation
+pub field antecedent::analysis::law_plan::ModelIntervalDeclaration::column: alloc::string::String
+pub field antecedent::analysis::law_plan::ModelIntervalDeclaration::level: f64
+pub field antecedent::analysis::law_plan::ModelIntervalDeclaration::tolerance: f64
 pub field antecedent::analysis::law_plan::RollForwardDeclaration::innovation_covariance: alloc::vec::Vec<f64>
 pub field antecedent::analysis::law_plan::RollForwardDeclaration::schedule: core::option::Option<alloc::vec::Vec<alloc::vec::Vec<f64>>>
 pub field antecedent::analysis::law_plan::RollForwardDeclaration::state_columns: alloc::vec::Vec<alloc::string::String>
@@ -25818,16 +25888,28 @@ pub fn <antecedent::analysis::law_plan::LawPlan>::fn compile(&self, ctx: &antece
 pub fn <antecedent::analysis::law_plan::LawPlanAttribution>::const fn budget(&self) -> &antecedent_attribution::variance_budget::VarianceBudget
 pub fn <antecedent::analysis::law_plan::LawPlanAttribution>::const fn law_identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::law_plan::LawPlanAttribution>::fn id(&self) -> &str
+pub fn <antecedent::analysis::law_plan::LawPlanDecision>::const fn source_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::law_plan::LawPlanDecision>::fn id(&self) -> &str
+pub fn <antecedent::analysis::law_plan::LawPlanDecision>::fn result(&self) -> &antecedent_design::decision_eval::DecisionResult
+pub fn <antecedent::analysis::law_plan::LawPlanModelInterval>::const fn bounds(&self) -> &antecedent::analysis::law_plan::ModelIntervalBounds
+pub fn <antecedent::analysis::law_plan::LawPlanModelInterval>::const fn law_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::law_plan::LawPlanModelInterval>::fn id(&self) -> &str
 pub fn <antecedent::analysis::law_plan::LawPlanNodeResult>::const fn law(&self) -> &antecedent_stats::result_law::declared::DeclaredLaw
 pub fn <antecedent::analysis::law_plan::LawPlanNodeResult>::const fn unit(&self) -> &'static str
 pub fn <antecedent::analysis::law_plan::LawPlanNodeResult>::fn id(&self) -> &str
 pub fn <antecedent::analysis::law_plan::LawPlanNodeResult>::fn names(&self) -> &[alloc::string::String]
 pub fn <antecedent::analysis::law_plan::LawPlanResult>::const fn attribution(&self) -> core::option::Option<&antecedent::analysis::law_plan::LawPlanAttribution>
+pub fn <antecedent::analysis::law_plan::LawPlanResult>::const fn decision(&self) -> core::option::Option<&antecedent::analysis::law_plan::LawPlanDecision>
 pub fn <antecedent::analysis::law_plan::LawPlanResult>::const fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::law_plan::LawPlanResult>::const fn model_interval(&self) -> core::option::Option<&antecedent::analysis::law_plan::LawPlanModelInterval>
 pub fn <antecedent::analysis::law_plan::LawPlanResult>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
 pub fn <antecedent::analysis::law_plan::LawPlanResult>::fn nodes(&self) -> &[antecedent::analysis::law_plan::LawPlanNodeResult]
 pub fn <antecedent::analysis::law_plan::LawPlanResult>::fn output(&self) -> &antecedent::analysis::law_plan::LawPlanNodeResult
 pub fn <antecedent::analysis::law_plan::LawPlanResult>::fn recalculation(&self) -> core::option::Option<&[antecedent_core::recalc::NodeRecalcEntry]>
+pub fn <antecedent::analysis::law_plan::ModelIntervalBounds>::const fn level(&self) -> f64
+pub fn <antecedent::analysis::law_plan::ModelIntervalBounds>::const fn lower(&self) -> antecedent_stats::result_law::mixture::CertifiedQuantile
+pub fn <antecedent::analysis::law_plan::ModelIntervalBounds>::const fn upper(&self) -> antecedent_stats::result_law::mixture::CertifiedQuantile
+pub fn <antecedent::analysis::law_plan::ModelIntervalBounds>::fn column(&self) -> &str
 pub fn <antecedent::analysis::learned_joint_scope::LearnedJointRefusal>::fn text(&self) -> alloc::string::String
 pub fn <antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan>::fn identity(&self) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn <antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact, antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError>
@@ -29845,14 +29927,23 @@ pub struct antecedent::analysis::law_plan::AttributionDeclaration
 pub struct antecedent::analysis::law_plan::AttributionLayer
 pub struct antecedent::analysis::law_plan::CompiledLawPlan
 pub struct antecedent::analysis::law_plan::CompiledLawPlan has private fields
+pub struct antecedent::analysis::law_plan::DecisionLawBinding
+pub struct antecedent::analysis::law_plan::LawDecisionDeclaration
 pub struct antecedent::analysis::law_plan::LawPlan
 pub struct antecedent::analysis::law_plan::LawPlanAttribution
 pub struct antecedent::analysis::law_plan::LawPlanAttribution has private fields
+pub struct antecedent::analysis::law_plan::LawPlanDecision
+pub struct antecedent::analysis::law_plan::LawPlanDecision has private fields
+pub struct antecedent::analysis::law_plan::LawPlanModelInterval
+pub struct antecedent::analysis::law_plan::LawPlanModelInterval has private fields
 pub struct antecedent::analysis::law_plan::LawPlanNode
 pub struct antecedent::analysis::law_plan::LawPlanNodeResult
 pub struct antecedent::analysis::law_plan::LawPlanNodeResult has private fields
 pub struct antecedent::analysis::law_plan::LawPlanResult
 pub struct antecedent::analysis::law_plan::LawPlanResult has private fields
+pub struct antecedent::analysis::law_plan::ModelIntervalBounds
+pub struct antecedent::analysis::law_plan::ModelIntervalBounds has private fields
+pub struct antecedent::analysis::law_plan::ModelIntervalDeclaration
 pub struct antecedent::analysis::law_plan::RollForwardDeclaration
 pub struct antecedent::analysis::law_plan::StackValidationRow
 pub struct antecedent::analysis::learned_joint_scope::LearnedJointRefusal
@@ -36892,10 +36983,13 @@ pub variant antecedent::analysis::kernel_programs::sequential_evaluation::Rollou
 pub variant antecedent::analysis::latent_soft_intervention::VersionEvidence::SplitUnresolved
 pub variant antecedent::analysis::latent_soft_intervention::VersionEvidence::TargetsPreferred
 pub variant antecedent::analysis::latent_soft_intervention::VersionEvidence::TargetsUnresolved
+pub variant antecedent::analysis::law_plan::LawPlanOperation::Aggregate { input: alloc::string::String, rows: alloc::vec::Vec<antecedent_io_core::nowcast_artifact::declaration::StructureRow> }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::Attribute { input: alloc::string::String, declaration: antecedent::analysis::law_plan::AttributionDeclaration }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::Condition { input: alloc::string::String, evidence: alloc::vec::Vec<(alloc::string::String, f64)> }
+pub variant antecedent::analysis::law_plan::LawPlanOperation::Decide { inputs: alloc::vec::Vec<alloc::string::String>, declaration: alloc::boxed::Box<antecedent::analysis::law_plan::LawDecisionDeclaration> }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::FittedGaussian { declaration: alloc::boxed::Box<antecedent_io_core::mechanism_composition_artifact::MechanismCompositionPremisesWire> }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::Intervene { input: alloc::string::String, values: alloc::vec::Vec<(alloc::string::String, f64)> }
+pub variant antecedent::analysis::law_plan::LawPlanOperation::ModelInterval { input: alloc::string::String, declaration: antecedent::analysis::law_plan::ModelIntervalDeclaration }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::Nowcast { declaration: alloc::boxed::Box<antecedent_io_core::nowcast_artifact::declaration::NowcastDeclaration> }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::Reconcile { input: alloc::string::String, declaration: antecedent_io_core::nowcast_artifact::declaration::ReconciliationDeclaration }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::RollForward { input: alloc::string::String, declaration: antecedent::analysis::law_plan::RollForwardDeclaration }
@@ -37461,8 +37555,10 @@ pub variant antecedent::planner::PlanRoute::DecisionReliabilitySelectionCorrecte
 pub variant antecedent::planner::PlanRoute::DecisionRobustVerdicts
 pub variant antecedent::planner::PlanRoute::DecisionScenarioClaims
 pub variant antecedent::planner::PlanRoute::DecisionStructuralPolicy
+pub variant antecedent::planner::PlanRoute::DeclaredLawAggregate
 pub variant antecedent::planner::PlanRoute::DeclaredLawAttribution
 pub variant antecedent::planner::PlanRoute::DeclaredLawDecision
+pub variant antecedent::planner::PlanRoute::DeclaredLawModelInterval
 pub variant antecedent::planner::PlanRoute::DeclaredLawStacking
 pub variant antecedent::planner::PlanRoute::DeclaredObservation
 pub variant antecedent::planner::PlanRoute::DeclaredScenarioCovariance

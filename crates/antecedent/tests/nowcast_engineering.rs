@@ -39,9 +39,10 @@
 
 use antecedent::Study;
 use antecedent::analysis::law_plan::{
-    AttributionDeclaration, AttributionLayer, LawPlan, LawPlanAttribution, LawPlanNode,
-    LawPlanOperation, NodeRecalcStatus, RollForwardDeclaration, StackDeclaration,
-    StackFitDependence, StackValidationRow, consume_law_plan_artifact,
+    AttributionDeclaration, AttributionLayer, DecisionLawBinding, LawDecisionDeclaration, LawPlan,
+    LawPlanNode, LawPlanOperation, ModelIntervalDeclaration, NodeRecalcStatus,
+    RollForwardDeclaration, StackDeclaration, StackFitDependence, StackValidationRow,
+    consume_law_plan_artifact,
 };
 use antecedent::analysis::nowcast::{
     ErrorCovarianceDeclaration, LatentSeries, NowcastArtifactWire, NowcastDeclaration,
@@ -595,13 +596,7 @@ impl CompiledAcceptance {
         self.check_output(operations, fixture, nodes, None);
     }
 
-    fn check_output(
-        &mut self,
-        operations: &[&str],
-        fixture: usize,
-        nodes: &[antecedent::analysis::law_plan::LawPlanNodeResult],
-        attribution: Option<&LawPlanAttribution>,
-    ) {
+    fn steps(&self, operations: &[&str], fixture: usize) -> &[serde_json::Value] {
         let section = if operations.len() == 2 { "pairs" } else { "triples" };
         let row = self.matrix[section]
             .as_array()
@@ -609,7 +604,7 @@ impl CompiledAcceptance {
             .iter()
             .find(|row| row["operations"] == serde_json::json!(operations))
             .unwrap();
-        let steps = row["outcomes"]
+        row["outcomes"]
             .as_array()
             .unwrap()
             .iter()
@@ -618,23 +613,62 @@ impl CompiledAcceptance {
             })
             .unwrap()["steps"]
             .as_array()
-            .unwrap();
-        assert_eq!(steps.len(), nodes.len() + usize::from(attribution.is_some()));
+            .unwrap()
+    }
+
+    fn check_output(
+        &mut self,
+        operations: &[&str],
+        fixture: usize,
+        nodes: &[antecedent::analysis::law_plan::LawPlanNodeResult],
+        terminal: Option<&str>,
+    ) {
+        let steps = self.steps(operations, fixture);
+        assert_eq!(steps.len(), nodes.len() + usize::from(terminal.is_some()));
         for (step, node) in steps.iter().zip(nodes) {
             let prediction = &self.matrix["admissions"][step.as_u64().unwrap() as usize];
             assert_eq!(prediction["status"], "admitted");
             assert_eq!(prediction["carries_law"], true);
             assert_eq!(prediction["reading"], node.law().declaration().reading().kind().name());
+            assert_eq!(prediction["form"], node.law().law().form().name());
+            assert_eq!(
+                prediction["model_backed"],
+                matches!(
+                    node.law().origin(),
+                    antecedent_stats::result_law::OperationOrigin::ModelBacked
+                )
+            );
             assert_eq!(node.law().declaration().basis().name(), "predictive");
         }
-        if let Some(report) = attribution {
+        if let Some(standing) = terminal {
             let prediction =
                 &self.matrix["admissions"][steps[nodes.len()].as_u64().unwrap() as usize];
             assert_eq!(prediction["status"], "admitted");
             assert_eq!(prediction["carries_law"], false);
-            assert_eq!(prediction["standing"], "unmeasurable");
-            assert_eq!(report.law_identity(), nodes.last().unwrap().law().identity());
+            assert_eq!(prediction["standing"], standing);
         }
+        self.record(operations, fixture);
+    }
+
+    fn check_refusal(
+        &mut self,
+        operations: &[&str],
+        fixture: usize,
+        premise: &str,
+        supply: antecedent_stats::result_law::Supply,
+    ) {
+        let steps = self.steps(operations, fixture);
+        let prediction =
+            &self.matrix["admissions"][steps.last().unwrap().as_u64().unwrap() as usize];
+        assert_eq!(prediction["status"], "refused");
+        assert_eq!(
+            prediction["reasons"],
+            serde_json::json!([{"premise": premise, "supply": supply.name()}])
+        );
+        self.record(operations, fixture);
+    }
+
+    fn record(&mut self, operations: &[&str], fixture: usize) {
         let recorded =
             self.checked.entry(operations.iter().map(|name| (*name).into()).collect()).or_default();
         assert!(recorded.insert(fixture));
@@ -680,6 +714,8 @@ fn law_plan_compiled_acceptance_matrix() {
     check_transport_matrix_cases(&mut acceptance);
     check_stacking_and_attribution_matrix_cases(&mut acceptance);
     check_transported_stacking_matrix_cases(&mut acceptance);
+    check_aggregate_and_interval_matrix_cases(&mut acceptance);
+    check_decision_matrix_case(&mut acceptance);
     acceptance.check_coverage();
 }
 
@@ -939,6 +975,36 @@ fn check_transport_matrix_cases(acceptance: &mut CompiledAcceptance) {
         let replay = consume_law_plan_artifact(&bytes, Some(run.identity()), &context).unwrap();
         assert_eq!(replay.export().unwrap(), bytes);
     }
+
+    let mut plan = fitted_transport_plan();
+    plan.nodes.push(LawPlanNode { id: "reconciled".into(), operation: reconcile("target") });
+    plan.nodes.push(LawPlanNode {
+        id: "interval".into(),
+        operation: LawPlanOperation::ModelInterval {
+            input: "reconciled".into(),
+            declaration: ModelIntervalDeclaration {
+                column: "y".into(),
+                level: 0.5,
+                tolerance: 1e-8,
+            },
+        },
+    });
+    plan.output = "interval".into();
+    let refusal = plan.compile(&context).unwrap().execute(&context).err().unwrap();
+    let [external] = refusal.refusals.as_slice() else {
+        panic!("one missing model-interval premise")
+    };
+    assert_eq!(external.detail, reason_details::law_plan::QUANTILE_OR_CDF);
+    assert_eq!(
+        reason_details::class_of(&external.detail, external.code),
+        Some(antecedent_core::reason_code::RefusalClass::Scientific)
+    );
+    acceptance.check_refusal(
+        &["transport", "reconcile", "interval.model_based"],
+        acceptance.observed_predictive_model_fixture(),
+        "quantile_or_cdf",
+        antecedent_stats::result_law::Supply::None,
+    );
 }
 
 #[test]
@@ -1140,8 +1206,9 @@ fn check_stacking_and_attribution_matrix_cases(acceptance: &mut CompiledAcceptan
         &["stack", "reconcile", "attribute"],
         fixture,
         &result.nodes()[2..],
-        Some(report),
+        Some("unmeasurable"),
     );
+    assert_eq!(report.law_identity(), result.output().law().identity());
     assert_eq!(report.id(), "variance");
     assert_eq!(report.budget().layers()[0].name(), "forecast");
     assert!(report.budget().total_variance() > 0.0);
@@ -1221,12 +1288,232 @@ fn check_transported_stacking_matrix_cases(acceptance: &mut CompiledAcceptance) 
     assert!(declaration.transport().is_none());
     assert!(declaration.obligations().iter().any(|o| o.kind() == "selection_diagram"));
 
+    use antecedent_core::reason_code::RefusalClass;
+    use antecedent_stats::result_law::{Operation, Premise, Supply, TableOperation, Unmet, admit};
+    let mut intervened = plan.clone();
+    intervened.nodes.push(LawPlanNode {
+        id: "action".into(),
+        operation: LawPlanOperation::Intervene {
+            input: "stack".into(),
+            values: vec![("x".into(), 1.0)],
+        },
+    });
+    intervened.output = "action".into();
+    let refusal = intervened.compile(&context).unwrap().execute(&context).err().unwrap();
+    let expected = Unmet {
+        premise: Premise::OperationDeclared(Operation::InterventionLaw),
+        supply: Supply::Assume,
+    };
+    assert_eq!(admit(TableOperation::Intervene, fitted.output().law()), Err(vec![expected]));
+    let [external] = refusal.refusals.as_slice() else {
+        panic!("one missing intervention-law premise")
+    };
+    assert_eq!(external.detail, details::OPERATION_UNDECLARED);
+    assert_eq!(external.offending.as_deref(), Some(expected.to_string().as_str()));
+    assert_eq!(
+        reason_details::class_of(&external.detail, external.code),
+        Some(RefusalClass::Scientific)
+    );
+    acceptance.check_refusal(
+        &["transport", "stack", "intervene"],
+        fixture,
+        "intervention_law",
+        Supply::Assume,
+    );
+
     plan.nodes.push(reconcile_stack("stack"));
     plan.output = "coherent_stack".into();
     let fitted = plan.compile(&context).unwrap().execute(&context).unwrap();
     acceptance.check(&["transport", "stack", "reconcile"], fixture, &fitted.nodes()[2..]);
     let bytes = fitted.export().unwrap();
     let replayed = consume_law_plan_artifact(&bytes, Some(fitted.identity()), &context).unwrap();
+    assert_eq!(replayed.export().unwrap(), bytes);
+}
+
+fn check_aggregate_and_interval_matrix_cases(acceptance: &mut CompiledAcceptance) {
+    let context = ctx();
+    let fixture = acceptance.observed_predictive_model_fixture();
+    let mut plan = fitted_transport_plan();
+    plan.nodes.push(LawPlanNode {
+        id: "sum".into(),
+        operation: LawPlanOperation::Aggregate {
+            input: "target".into(),
+            rows: vec![StructureRow::sum_of("x_plus_y", &["x", "y"])],
+        },
+    });
+    plan.output = "sum".into();
+    let result = plan.compile(&context).unwrap().execute(&context).unwrap();
+    acceptance.check(&["transport", "aggregate"], fixture, &result.nodes()[1..]);
+    let output = result.output().law();
+    assert_eq!(output.law().mean().unwrap(), vec![18.0]);
+    near(output.law().covariance().unwrap()[0], 17.0);
+    assert!(output.declaration().transport().is_some());
+    assert_eq!(
+        output.declaration().obligations(),
+        result.nodes()[1].law().declaration().obligations()
+    );
+
+    plan.nodes.push(LawPlanNode {
+        id: "band".into(),
+        operation: LawPlanOperation::ModelInterval {
+            input: "sum".into(),
+            declaration: ModelIntervalDeclaration {
+                column: "x_plus_y".into(),
+                level: 0.5,
+                tolerance: 1e-8,
+            },
+        },
+    });
+    plan.output = "band".into();
+    let compiled = plan.compile(&context).unwrap();
+    let result = compiled.execute(&context).unwrap();
+    acceptance.check_output(
+        &["transport", "aggregate", "interval.model_based"],
+        fixture,
+        &result.nodes()[1..],
+        Some("unmeasurable"),
+    );
+    let report = result.model_interval().unwrap();
+    assert_eq!(report.id(), "band");
+    assert_eq!(report.law_identity(), result.output().law().identity());
+    let bounds = report.bounds();
+    assert_eq!(bounds.column(), "x_plus_y");
+    near(bounds.lower().midpoint() + bounds.upper().midpoint(), 36.0);
+    assert!((bounds.upper().midpoint() - 18.0 - 0.67448975 * 17.0_f64.sqrt()).abs() < 1e-6);
+    let bytes = result.export().unwrap();
+    let replayed = consume_law_plan_artifact(&bytes, Some(result.identity()), &context).unwrap();
+    assert_eq!(replayed.export().unwrap(), bytes);
+    assert_eq!(replayed.model_interval().unwrap().bounds(), bounds);
+    let reused = compiled.recalculate(&result, &context).unwrap();
+    assert!(
+        reused.recalculation().unwrap().iter().all(|node| node.status == NodeRecalcStatus::Reused)
+    );
+    assert_eq!(reused.export().unwrap(), bytes);
+}
+
+fn decision_request() -> LawDecisionDeclaration {
+    use antecedent_contract::{QuantityRole, ScientificQuantity};
+    use antecedent_design::decision_artifact::DecisionContractArtifact;
+    use antecedent_design::decision_contract::{
+        ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy,
+        UtilityExpr,
+    };
+    let quantities = |regime: &str| {
+        ["x", "y"].map(|variable| ScientificQuantity {
+            variable_id: variable.into(),
+            variable_name: variable.into(),
+            role: QuantityRole::Outcome,
+            units: "u".into(),
+            population_id: "source".into(),
+            regime_id: regime.into(),
+            horizon: 0,
+            functional_id: "outcome".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        })
+    };
+    let low = quantities("do(x=1)");
+    let high = quantities("do(x=2)");
+    let action = |id: &str, outcome: &ScientificQuantity| DecisionAction {
+        id: id.into(),
+        kind: ActionKind::Intervention,
+        inputs: vec![outcome.clone()],
+        utility: UtilityExpr::Input(0),
+    };
+    let artifact = DecisionContractArtifact::new(DecisionContract {
+        actions: vec![action("low", &low[1]), action("high", &high[1])],
+        utility_units: "u".into(),
+        criterion: DecisionCriterion::PosteriorExpectedUtility,
+        constraints: Vec::new(),
+        target_population: "source".into(),
+        horizon: 0,
+        structural_policy: StructuralPolicy::ReportOnly,
+    })
+    .unwrap();
+    LawDecisionDeclaration {
+        contract: artifact.to_bytes("law_plan_decision").unwrap(),
+        contract_identity: artifact.identity().into(),
+        laws: [low, high]
+            .iter()
+            .map(|names| DecisionLawBinding {
+                quantities: names.iter().map(Into::into).collect(),
+                assumed_intervention_regimes: None,
+            })
+            .collect(),
+        draws: 256,
+        seed: 39,
+    }
+}
+
+fn check_decision_matrix_case(acceptance: &mut CompiledAcceptance) {
+    use antecedent_design::decision_eval::Verdict;
+    let context = ctx();
+    let mut plan = fitted_transport_plan();
+    plan.nodes.truncate(1);
+    for (id, value) in [("low", 1.0), ("high", 2.0)] {
+        plan.nodes.push(LawPlanNode {
+            id: id.into(),
+            operation: LawPlanOperation::Intervene {
+                input: "source".into(),
+                values: vec![("x".into(), value)],
+            },
+        });
+    }
+    plan.nodes.push(LawPlanNode {
+        id: "decision".into(),
+        operation: LawPlanOperation::Decide {
+            inputs: vec!["low".into(), "high".into()],
+            declaration: Box::new(decision_request()),
+        },
+    });
+    plan.output = "decision".into();
+    let result = plan.compile(&context).unwrap().execute(&context).unwrap();
+    acceptance.check_output(
+        &["intervene", "decide"],
+        acceptance.observed_predictive_model_fixture(),
+        &result.nodes()[1..2],
+        Some("preserves"),
+    );
+    let verdict = &result.decision().unwrap().result().verdict;
+    assert_eq!(*verdict, Verdict::UniquelyOptimal("high".into()));
+    let bytes = result.export().unwrap();
+    let replayed = consume_law_plan_artifact(&bytes, Some(result.identity()), &context).unwrap();
+    assert_eq!(replayed.export().unwrap(), bytes);
+    assert_eq!(&replayed.decision().unwrap().result().verdict, verdict);
+
+    use antecedent_contract::OBSERVATIONAL_REGIME;
+    use antecedent_design::law_demand::{IGNORABILITY_KIND, POSITIVITY_KIND};
+    use antecedent_stats::result_law::{Supply, TableOperation};
+    let LawPlanOperation::Decide { inputs, declaration } =
+        &mut plan.nodes.last_mut().unwrap().operation
+    else {
+        unreachable!()
+    };
+    inputs[0] = "source".into();
+    for quantity in &mut declaration.laws[0].quantities {
+        quantity.regime_id = OBSERVATIONAL_REGIME.into();
+    }
+    let refused = plan.compile(&context).unwrap().execute(&context).err().unwrap();
+    assert_eq!(refused.details(), [reason_details::law_demand::ASSUMPTION_REQUIRED]);
+    let unmet =
+        antecedent_stats::result_law::admit(TableOperation::Decide, result.nodes()[0].law())
+            .unwrap_err();
+    assert_eq!(unmet.len(), 1);
+    assert_eq!(unmet[0].supply, Supply::Assume);
+
+    let LawPlanOperation::Decide { declaration, .. } =
+        &mut plan.nodes.last_mut().unwrap().operation
+    else {
+        unreachable!()
+    };
+    declaration.laws[0].assumed_intervention_regimes = Some(vec!["do(x=1)".into(); 2]);
+    let supplied = plan.compile(&context).unwrap().execute(&context).unwrap();
+    let report = supplied.decision().unwrap();
+    for kind in [IGNORABILITY_KIND, POSITIVITY_KIND] {
+        assert!(report.result().assumptions.iter().any(|note| note.contains(kind)));
+    }
+    let bytes = supplied.export().unwrap();
+    let replayed = consume_law_plan_artifact(&bytes, Some(supplied.identity()), &context).unwrap();
     assert_eq!(replayed.export().unwrap(), bytes);
 }
 

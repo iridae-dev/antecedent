@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Generate the refusal-detail constants from `contract/reason_details.toml`.
+"""Generate refusal-detail constants and classes from the reason registries.
 
 A detail id (`<family>.<name>`) is spelled once, in the registry. This script emits
 
 * `crates/antecedent-core/src/reason_details.rs`: `pub mod <family> { pub const <NAME>: &str }`
-  plus `REASON_DETAILS` (every id) and `codes_of` (the reason codes a detail is refused under);
-* `python/antecedent/_reason_details.py`: the same ids as class attributes, plus `ALL` and `CODES`.
+  plus `REASON_DETAILS`, the allowed codes per detail, and effective refusal classes;
+* `python/antecedent/_reason_details.py`: the same ids, codes, and classes.
 
 Producers and tests name the constant; recoding a detail edits one registry row.
 
 Usage:
     python3 scripts/generate_reason_details.py           # write
     python3 scripts/generate_reason_details.py --check   # exit 1 when the outputs drift
+    python3 scripts/generate_reason_details.py --class-counts
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ import json
 import keyword
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 from _repo import load_toml
@@ -94,13 +96,21 @@ RUST_KEYWORDS = {
 }
 
 
-def load() -> list[dict]:
+REFUSAL_CLASSES = ("scientific", "engineering", "resource", "standing")
+
+
+def load() -> tuple[list[dict], dict[str, str]]:
     rows = load_toml(REGISTRY).get("detail", [])
-    codes = {
-        c["id"]
-        for c in load_toml(REASON_CODES).get("code", [])
-    }
+    codes: dict[str, str] = {}
     problems: list[str] = []
+    for row in load_toml(REASON_CODES).get("code", []):
+        code = row["id"]
+        kind = row.get("class")
+        if code in codes:
+            problems.append(f"{code}: duplicate reason code")
+        if kind not in REFUSAL_CLASSES:
+            problems.append(f"{code}: reason code requires a class from {REFUSAL_CLASSES}")
+        codes[code] = kind
     seen: set[str] = set()
     for row in rows:
         i = row.get("id", "")
@@ -117,12 +127,23 @@ def load() -> list[dict]:
             problems.append(f"{i}: family is a reserved word")
         if not row.get("meaning", "").strip():
             problems.append(f"{i}: empty meaning")
+        kind = row.get("class")
+        reason = row.get("class_reason")
+        if "class" in row:
+            if kind not in REFUSAL_CLASSES:
+                problems.append(f"{i}: detail class must be one of {REFUSAL_CLASSES}")
+            if not isinstance(reason, str) or not reason.strip():
+                problems.append(f"{i}: detail class requires a class_reason")
+        elif "class_reason" in row:
+            problems.append(f"{i}: class_reason requires a detail class")
+        elif not row.get("codes"):
+            problems.append(f"{i}: detail without codes requires its own class")
         for c in row.get("codes", []):
             if c not in codes:
                 problems.append(f"{i}: code {c!r} is not in contract/reason_codes.toml")
     if problems:
-        sys.exit("reason_details.toml:\n  " + "\n  ".join(problems))
-    return sorted(rows, key=lambda r: r["id"])
+        sys.exit("reason registries:\n  " + "\n  ".join(problems))
+    return sorted(rows, key=lambda r: r["id"]), dict(sorted(codes.items()))
 
 
 def const_name(i: str) -> str:
@@ -136,13 +157,15 @@ def families(rows: list[dict]) -> dict[str, list[dict]]:
     return out
 
 
-def render_rust(rows: list[dict]) -> str:
+def render_rust(rows: list[dict], codes: dict[str, str]) -> str:
     out = [
-        "//! Generated from `contract/reason_details.toml`. Do not edit.",
+        "//! Generated from the reason registries. Do not edit.",
         "//!",
         "//! Every refusal detail id is a constant here: `reason_details::<family>::<NAME>`.",
         "",
         "#![cfg_attr(rustfmt, rustfmt::skip)]",
+        "",
+        "use crate::reason_code::RefusalClass;",
         "",
         "/// Every registered detail id, sorted.",
         "pub const REASON_DETAILS: &[&str] = &[",
@@ -169,6 +192,43 @@ def render_rust(rows: list[dict]) -> str:
         "        .map(|at| DETAIL_CODES[at].1)",
         "}",
     ]
+    out += ["", "const CODE_CLASSES: &[(&str, RefusalClass)] = &["]
+    out += [f'    ("{code}", RefusalClass::{kind.title()}),' for code, kind in codes.items()]
+    out += [
+        "];",
+        "",
+        "pub(crate) fn code_class(code: &str) -> Option<RefusalClass> {",
+        "    lookup_class(CODE_CLASSES, code)",
+        "}",
+        "",
+        "const DETAIL_CLASSES: &[(&str, RefusalClass)] = &[",
+    ]
+    out += [
+        f'    ("{row["id"]}", RefusalClass::{row["class"].title()}),'
+        for row in rows
+        if "class" in row
+    ]
+    out += [
+        "];",
+        "",
+        "/// The class explicitly registered on a detail, including details without codes.",
+        "#[must_use]",
+        "pub fn class_override(detail: &str) -> Option<RefusalClass> {",
+        "    lookup_class(DETAIL_CLASSES, detail)",
+        "}",
+        "",
+        "/// The effective class of a registered detail and one of its declared codes.",
+        "/// Returns `None` if the pairing is unregistered.",
+        "#[must_use]",
+        "pub fn class_of(detail: &str, code: &str) -> Option<RefusalClass> {",
+        "    codes_of(detail)?.contains(&code).then_some(())?;",
+        "    class_override(detail).or_else(|| code_class(code))",
+        "}",
+        "",
+        "fn lookup_class(table: &[(&str, RefusalClass)], key: &str) -> Option<RefusalClass> {",
+        "    table.binary_search_by(|(id, _)| (*id).cmp(key)).ok().map(|at| table[at].1)",
+        "}",
+    ]
     for fam, group in families(rows).items():
         out += ["", f"/// Details in the `{fam}` family.", f"pub mod {fam} {{"]
         for r in group:
@@ -178,9 +238,9 @@ def render_rust(rows: list[dict]) -> str:
     return "\n".join(out) + "\n"
 
 
-def render_python(rows: list[dict]) -> str:
+def render_python(rows: list[dict], codes: dict[str, str]) -> str:
     out = [
-        '"""Generated from `contract/reason_details.toml`. Do not edit.',
+        '"""Generated from the reason registries. Do not edit.',
         "",
         "Every refusal detail id is an attribute here: `<family>.<NAME>`.",
         '"""',
@@ -206,7 +266,22 @@ def render_python(rows: list[dict]) -> str:
         if len(line) > 100:
             line = f'    "{r["id"]}": (\n' + "".join(f"        {c},\n" for c in cs) + "    ),"
         out.append(line)
-    out += ["}"]
+    out += ["}", "", "CODE_CLASSES: Final[dict[str, str]] = {"]
+    out += [f'    "{code}": "{kind}",' for code, kind in codes.items()]
+    out += ["}", "", "DETAIL_CLASSES: Final[dict[str, str]] = {"]
+    out += [
+        f'    "{row["id"]}": "{row["class"]}",' for row in rows if "class" in row
+    ]
+    out += [
+        "}",
+        "",
+        "",
+        "def class_of(detail: str, code: str) -> str | None:",
+        '    """The effective class of a registered detail and one of its declared codes."""',
+        "    if code not in CODES.get(detail, ()):",
+        "        return None",
+        "    return DETAIL_CLASSES.get(detail, CODE_CLASSES[code])",
+    ]
     return "\n".join(out) + "\n"
 
 
@@ -235,8 +310,24 @@ def render_text_table(rows: list[dict], family: str, owner_prefix: str | None) -
 
 
 def main() -> int:
-    rows = load()
-    outputs = {RUST_OUT: render_rust(rows), PY_OUT: render_python(rows)}
+    rows, codes = load()
+    if "--class-counts" in sys.argv[1:]:
+        code_counts = Counter(codes.values())
+        detail_counts = Counter(
+            row.get("class", codes.get(code))
+            for row in rows
+            for code in row.get("codes", []) or [None]
+        )
+        for kind in REFUSAL_CLASSES:
+            print(f"{kind}: {code_counts[kind]} codes, {detail_counts[kind]} detail registrations")
+        for code in ("route_not_supported", "not_supported"):
+            counts = Counter(
+                row.get("class", codes[code]) for row in rows if code in row.get("codes", [])
+            )
+            classes = ", ".join(f"{counts[kind]} {kind}" for kind in REFUSAL_CLASSES if counts[kind])
+            print(f"{code}: {sum(counts.values())} detail registrations ({classes})")
+        return 0
+    outputs = {RUST_OUT: render_rust(rows, codes), PY_OUT: render_python(rows, codes)}
     for family, (path, owner_prefix) in TEXT_TABLES.items():
         outputs[path] = render_text_table(rows, family, owner_prefix)
     if "--check" in sys.argv[1:]:
@@ -247,7 +338,7 @@ def main() -> int:
         ]
         for p in stale:
             print(
-                f"{p.relative_to(ROOT)} is stale against contract/reason_details.toml; run scripts/generate_reason_details.py"
+                f"{p.relative_to(ROOT)} is stale against the reason registries; run scripts/generate_reason_details.py"
             )
         return 1 if stale else 0
     for p, t in outputs.items():

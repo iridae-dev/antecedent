@@ -894,6 +894,7 @@ impl core::clone::Clone for antecedent_core::query::OutcomeGuarantee
 impl core::clone::Clone for antecedent_core::query::TheoremReference
 impl core::clone::Clone for antecedent_core::query::TransportDistributionFamily
 impl core::clone::Clone for antecedent_core::query::TransportQueryScope
+impl core::clone::Clone for antecedent_core::reason_code::RefusalClass
 impl core::clone::Clone for antecedent_core::recalc::Boundary
 impl core::clone::Clone for antecedent_core::recalc::Branch
 impl core::clone::Clone for antecedent_core::recalc::CalibrationInput
@@ -1378,6 +1379,7 @@ impl core::cmp::Eq for antecedent_core::query::OutcomeGuarantee
 impl core::cmp::Eq for antecedent_core::query::TheoremReference
 impl core::cmp::Eq for antecedent_core::query::TransportDistributionFamily
 impl core::cmp::Eq for antecedent_core::query::TransportQueryScope
+impl core::cmp::Eq for antecedent_core::reason_code::RefusalClass
 impl core::cmp::Eq for antecedent_core::recalc::Boundary
 impl core::cmp::Eq for antecedent_core::recalc::Branch
 impl core::cmp::Eq for antecedent_core::recalc::CalibrationInput
@@ -1987,6 +1989,7 @@ impl core::cmp::PartialEq for antecedent_core::query::OutcomeGuarantee
 impl core::cmp::PartialEq for antecedent_core::query::TheoremReference
 impl core::cmp::PartialEq for antecedent_core::query::TransportDistributionFamily
 impl core::cmp::PartialEq for antecedent_core::query::TransportQueryScope
+impl core::cmp::PartialEq for antecedent_core::reason_code::RefusalClass
 impl core::cmp::PartialEq for antecedent_core::recalc::Boundary
 impl core::cmp::PartialEq for antecedent_core::recalc::Branch
 impl core::cmp::PartialEq for antecedent_core::recalc::CalibrationInput
@@ -2793,6 +2796,7 @@ impl core::fmt::Debug for antecedent_core::query::OutcomeGuarantee
 impl core::fmt::Debug for antecedent_core::query::TheoremReference
 impl core::fmt::Debug for antecedent_core::query::TransportDistributionFamily
 impl core::fmt::Debug for antecedent_core::query::TransportQueryScope
+impl core::fmt::Debug for antecedent_core::reason_code::RefusalClass
 impl core::fmt::Debug for antecedent_core::recalc::Boundary
 impl core::fmt::Debug for antecedent_core::recalc::Branch
 impl core::fmt::Debug for antecedent_core::recalc::CalibrationInput
@@ -3286,6 +3290,7 @@ impl core::hash::Hash for antecedent_core::query::GraphAssumptionSet
 impl core::hash::Hash for antecedent_core::query::OutcomeGuarantee
 impl core::hash::Hash for antecedent_core::query::TransportDistributionFamily
 impl core::hash::Hash for antecedent_core::query::TransportQueryScope
+impl core::hash::Hash for antecedent_core::reason_code::RefusalClass
 impl core::hash::Hash for antecedent_core::recalc::Branch
 impl core::hash::Hash for antecedent_core::recalc::PlannerRule
 impl core::hash::Hash for antecedent_core::recalc::Revalidation
@@ -3581,6 +3586,7 @@ impl core::marker::Copy for antecedent_core::query::GraphAssumptionSet
 impl core::marker::Copy for antecedent_core::query::OutcomeGuarantee
 impl core::marker::Copy for antecedent_core::query::TransportDistributionFamily
 impl core::marker::Copy for antecedent_core::query::TransportQueryScope
+impl core::marker::Copy for antecedent_core::reason_code::RefusalClass
 impl core::marker::Copy for antecedent_core::recalc::Boundary
 impl core::marker::Copy for antecedent_core::recalc::Branch
 impl core::marker::Copy for antecedent_core::recalc::CalibrationInput
@@ -4162,6 +4168,7 @@ impl core::marker::Freeze for antecedent_core::query::OutcomeGuarantee [auto]
 impl core::marker::Freeze for antecedent_core::query::TheoremReference [auto]
 impl core::marker::Freeze for antecedent_core::query::TransportDistributionFamily [auto]
 impl core::marker::Freeze for antecedent_core::query::TransportQueryScope [auto]
+impl core::marker::Freeze for antecedent_core::reason_code::RefusalClass [auto]
 impl core::marker::Freeze for antecedent_core::recalc::Boundary [auto]
 impl core::marker::Freeze for antecedent_core::recalc::Branch [auto]
 impl core::marker::Freeze for antecedent_core::recalc::CalibrationInput [auto]
@@ -4761,6 +4768,7 @@ impl core::marker::Send for antecedent_core::query::OutcomeGuarantee [auto]
 impl core::marker::Send for antecedent_core::query::TheoremReference [auto]
 impl core::marker::Send for antecedent_core::query::TransportDistributionFamily [auto]
 impl core::marker::Send for antecedent_core::query::TransportQueryScope [auto]
+impl core::marker::Send for antecedent_core::reason_code::RefusalClass [auto]
 impl core::marker::Send for antecedent_core::recalc::Boundary [auto]
 impl core::marker::Send for antecedent_core::recalc::Branch [auto]
 impl core::marker::Send for antecedent_core::recalc::CalibrationInput [auto]
@@ -5328,6 +5336,7 @@ impl core::marker::StructuralPartialEq for antecedent_core::query::OutcomeGuaran
 impl core::marker::StructuralPartialEq for antecedent_core::query::TheoremReference
 impl core::marker::StructuralPartialEq for antecedent_core::query::TransportDistributionFamily
 impl core::marker::StructuralPartialEq for antecedent_core::query::TransportQueryScope
+impl core::marker::StructuralPartialEq for antecedent_core::reason_code::RefusalClass
 impl core::marker::StructuralPartialEq for antecedent_core::recalc::Boundary
 impl core::marker::StructuralPartialEq for antecedent_core::recalc::Branch
 impl core::marker::StructuralPartialEq for antecedent_core::recalc::CalibrationInput
@@ -5925,6 +5934,7 @@ impl core::marker::Sync for antecedent_core::query::OutcomeGuarantee [auto]
 impl core::marker::Sync for antecedent_core::query::TheoremReference [auto]
 impl core::marker::Sync for antecedent_core::query::TransportDistributionFamily [auto]
 impl core::marker::Sync for antecedent_core::query::TransportQueryScope [auto]
+impl core::marker::Sync for antecedent_core::reason_code::RefusalClass [auto]
 impl core::marker::Sync for antecedent_core::recalc::Boundary [auto]
 impl core::marker::Sync for antecedent_core::recalc::Branch [auto]
 impl core::marker::Sync for antecedent_core::recalc::CalibrationInput [auto]
@@ -6524,6 +6534,7 @@ impl core::marker::Unpin for antecedent_core::query::OutcomeGuarantee [auto]
 impl core::marker::Unpin for antecedent_core::query::TheoremReference [auto]
 impl core::marker::Unpin for antecedent_core::query::TransportDistributionFamily [auto]
 impl core::marker::Unpin for antecedent_core::query::TransportQueryScope [auto]
+impl core::marker::Unpin for antecedent_core::reason_code::RefusalClass [auto]
 impl core::marker::Unpin for antecedent_core::recalc::Boundary [auto]
 impl core::marker::Unpin for antecedent_core::recalc::Branch [auto]
 impl core::marker::Unpin for antecedent_core::recalc::CalibrationInput [auto]
@@ -7128,6 +7139,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::query::Outcome
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::query::TheoremReference [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::query::TransportDistributionFamily [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::query::TransportQueryScope [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::reason_code::RefusalClass [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::recalc::Boundary [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::recalc::Branch [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::recalc::CalibrationInput [auto]
@@ -7726,6 +7738,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_core::query::OutcomeGua
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::query::TheoremReference [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::query::TransportDistributionFamily [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::query::TransportQueryScope [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_core::reason_code::RefusalClass [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::recalc::Boundary [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::recalc::Branch [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::recalc::CalibrationInput [auto]
@@ -9515,6 +9528,11 @@ pub const antecedent_core::reason_details::law_demand::OPERATION_UNDECLARED: &st
 pub const antecedent_core::reason_details::law_demand::OUTCOME_INPUT_SUBSTITUTION: &str
 pub const antecedent_core::reason_details::law_demand::OUTCOME_INPUT_UNMET: &str
 pub const antecedent_core::reason_details::law_demand::RESOURCE: &str
+pub const antecedent_core::reason_details::law_plan::COORDINATES_OR_READING: &str
+pub const antecedent_core::reason_details::law_plan::LAYER_ABSENT: &str
+pub const antecedent_core::reason_details::law_plan::MIXED_UNITS_OR_PARTITION: &str
+pub const antecedent_core::reason_details::law_plan::QUANTILE_OR_CDF: &str
+pub const antecedent_core::reason_details::law_plan::WEIGHTS_ACROSS_POPULATIONS: &str
 pub const antecedent_core::reason_details::learned_continuous_posterior::BAND_NOT_CONSTRUCTED: &str
 pub const antecedent_core::reason_details::learned_continuous_posterior::EMPTY_SCORES: &str
 pub const antecedent_core::reason_details::learned_continuous_posterior::EXTERNAL_POWER_PRIOR: &str
@@ -11801,6 +11819,7 @@ pub enum antecedent_core::physical_choice::OperatorCapability
 pub enum antecedent_core::physical_choice::PhysicalAlternative
 pub enum antecedent_core::physical_choice::ResourceCapability
 pub enum antecedent_core::query::OutcomeGuarantee
+pub enum antecedent_core::reason_code::RefusalClass
 pub enum antecedent_core::recalc::Boundary
 pub enum antecedent_core::recalc::ChangeKind
 pub enum antecedent_core::recalc::ChangedDependency
@@ -14313,7 +14332,10 @@ pub fn antecedent_core::mnar_fixed_shift::scope_functional(shift_band: usize, mi
 pub fn antecedent_core::policy_assignment_cost_within_budget(total: f64, budget: f64) -> bool
 pub fn antecedent_core::policy_graphless_coordinate(multi: bool, ipw: bool, uplift: bool, cate: bool, regret: bool, crossfit: bool) -> (&'static str, &'static str, &'static str)
 pub fn antecedent_core::query::randomized_graphless_coordinate(design: &antecedent_core::RandomizationDesign, estimand: antecedent_core::RandomizedEstimand, received_treatment: bool, fixed_cuped: bool, has_ancova: bool) -> (&'static str, &'static str, &'static str, &'static str, &'static str)
+pub fn antecedent_core::reason_code::class_of(code: &str) -> core::option::Option<antecedent_core::reason_code::RefusalClass>
 pub fn antecedent_core::reason_code::split_prefix(message: &str) -> core::option::Option<(&str, &str)>
+pub fn antecedent_core::reason_details::class_of(detail: &str, code: &str) -> core::option::Option<antecedent_core::reason_code::RefusalClass>
+pub fn antecedent_core::reason_details::class_override(detail: &str) -> core::option::Option<antecedent_core::reason_code::RefusalClass>
 pub fn antecedent_core::reason_details::codes_of(detail: &str) -> core::option::Option<&'static [&'static str]>
 pub fn antecedent_core::refusal::changed_identity(detail: &str, field: impl core::fmt::Display) -> antecedent_core::refusal::RefusalParts
 pub fn antecedent_core::refusal::explanation_of(text: &str) -> alloc::string::String
@@ -14516,6 +14538,7 @@ pub mod antecedent_core::reason_details::latent_class
 pub mod antecedent_core::reason_details::latent_class_posterior
 pub mod antecedent_core::reason_details::latent_soft_intervention
 pub mod antecedent_core::reason_details::law_demand
+pub mod antecedent_core::reason_details::law_plan
 pub mod antecedent_core::reason_details::learned_continuous_posterior
 pub mod antecedent_core::reason_details::learned_joint_transport
 pub mod antecedent_core::reason_details::learned_transport
@@ -17159,6 +17182,10 @@ pub variant antecedent_core::query::OutcomeGuarantee::SoundIncomplete
 pub variant antecedent_core::query::TransportDistributionFamily::FiniteExactTables
 pub variant antecedent_core::query::TransportDistributionFamily::PositiveLaws
 pub variant antecedent_core::query::TransportQueryScope::TargetInterventionalResponse
+pub variant antecedent_core::reason_code::RefusalClass::Engineering
+pub variant antecedent_core::reason_code::RefusalClass::Resource
+pub variant antecedent_core::reason_code::RefusalClass::Scientific
+pub variant antecedent_core::reason_code::RefusalClass::Standing
 pub variant antecedent_core::recalc::Boundary::FreshProcess(antecedent_core::recalc::ResumeContext)
 pub variant antecedent_core::recalc::Boundary::InProcess
 pub variant antecedent_core::recalc::CalibrationInput::Held { record: antecedent_core::recalc::StageIdentity, coordinate: antecedent_core::recalc::StageIdentity }

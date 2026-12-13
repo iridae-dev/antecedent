@@ -20,14 +20,23 @@ a law form, model backing, reading, subject, and basis.
 An outcome's `fixtures` and `steps` are zero-based indexes into the fixture and
 admission tables. A refusal names the operation's premise and its declared
 supply. An admission names the reading, whether a law is carried, and the
-standing effect. A triple includes a fixture only when its first two steps admit
-that fixture and each produces a law for the next operation.
+standing effect. It also names the output form and model backing when the
+operation carries a law. The output specification lists the methods, coordinates
+that can change, and obligations the operation can add. The declaration matrix
+uses the first listed method as its reference. A triple includes a fixture only
+when each of its first two steps admits and produces a law for the next operation.
 
 The generator compares each predicted declaration refusal with production
 admission. Premises marked `checked_at_admission: false` require additional
 operation inputs, such as a transport witness or the evidence ledger. A
 declaration admission leaves those checks to the compiled route. This is
 engineering coverage of declaration admission.
+
+The refusal registry assigns a default class to every reason code. A reasoned
+detail override can change that class, and a detail without a code declares
+its own class. The Rust and Python registries expose the effective classification.
+`python3 scripts/generate_reason_details.py --class-counts` reports the number
+of codes and detail registrations in each class.
 
 Use this command to regenerate the matrix.
 
@@ -53,6 +62,16 @@ fixtures exercise population mismatch, early-origin overlap, unknown validation
 rows, and a named weight-transport assumption. The stacking and attribution
 units run in development while release verification is open.
 
+The graph also evaluates named linear aggregates, terminal model-based
+quantile bounds and terminal decisions over explicitly bound action laws.
+The compiled cases check transport → aggregate → model-based interval and
+intervention → decision, including artifact replay. An observational input to
+the decision is refused until the caller declares ignorability and positivity.
+Both interval groups are terminal reports, so those paths end at the interval.
+An intervention after stacking needs a new intervention law. The exact
+model-based interval after sampled reconciliation needs a quantile or CDF.
+Both compiled refusals match the declared output transitions.
+
 To require an execution case for every declaration fixture in the matrix, run:
 
 ```sh
@@ -61,9 +80,10 @@ ANTECEDENT_REQUIRE_FULL_COMPOSITION_EXECUTION=1 cargo test --locked \
   law_plan_compiled_acceptance_matrix -- --nocapture
 ```
 
-This check currently fails on missing coverage. The matrix also needs concrete
-population, assumption, and evidence fixtures to cover ADR 0049's execution
-criterion.
+The reference-method matrix has 24,696 pair cases and 51,660 triple cases.
+Completing the strict check requires concrete requests for the remaining
+methods, law forms, population relationships, evidence relationships and
+assumptions.
 
 ## Program binding
 

@@ -2,12 +2,17 @@
 //!
 //! SPDX-License-Identifier: MIT OR Apache-2.0
 
+mod aggregate;
 mod attribute;
+mod decision;
 mod gaussian;
+mod interval;
 mod roll_forward;
 mod stack;
 
 pub use self::attribute::{AttributionDeclaration, AttributionLayer};
+pub use self::decision::{DecisionLawBinding, LawDecisionDeclaration};
+pub use self::interval::{ModelIntervalBounds, ModelIntervalDeclaration};
 pub use self::roll_forward::RollForwardDeclaration;
 pub use self::stack::{StackDeclaration, StackFitDependence, StackValidationRow};
 
@@ -21,11 +26,13 @@ use antecedent_core::physical_operator::PhysicalEffect;
 pub use antecedent_core::recalc::{NodeRecalcEntry, NodeRecalcStatus};
 use antecedent_core::recalc::{NodeStage, RecalcPlan, StageIdentity};
 use antecedent_core::{ExecutionContext, SemanticDigest};
+use antecedent_design::decision_eval::DecisionResult;
 use antecedent_io::RetainedArtifactIdentity;
 use antecedent_io::nowcast_artifact::{CompiledNowcast, CompiledReconciliation};
 use antecedent_io::propagation_chain_record::GraphSlots;
 use antecedent_io_core::MechanismCompositionPremisesWire;
 use antecedent_io_core::artifact_admission::{admit_artifact_bytes, artifact_byte_ceiling};
+use antecedent_model::aggregate::AggregateOperator;
 use antecedent_model::compose::ComposedModelSpec;
 use antecedent_stats::result_law::{
     Coordinates, DeclaredLaw, Operation, OperationOrigin, TableOperation, admit,
@@ -33,14 +40,19 @@ use antecedent_stats::result_law::{
 use serde::{Deserialize, Serialize};
 
 use self::attribute::CompiledAttribution;
+use self::decision::CompiledDecision;
 use self::gaussian::GaussianModel;
-use super::nowcast::{NowcastDeclaration, NowcastRefusal, ReconciliationDeclaration, details};
+use self::interval::CompiledModelInterval;
+use super::nowcast::{
+    NowcastDeclaration, NowcastRefusal, ReconciliationDeclaration, StructureRow, details,
+};
 use super::supplied_identity::{Declaration, Wire};
 use super::supplied_terminal::{compiled_terminal, family_unit, lower_family_graph, nested_family};
 use crate::planner::lowered::ProgramCell;
 
 const VERSION: u32 = 5;
 const FEATURE: &str = "propagation_chain_declared_law_v5";
+const REPORT_FEATURE: &str = "declared_law_plan_aggregate_interval_v1";
 const MULTI_INPUT_FEATURE: &str = "declared_law_plan_stacking_attribution_v1";
 const GAUSSIAN_FEATURE: &str = "declared_law_plan_fitted_gaussian_v1";
 const TAG: &str = "antecedent.declared_law_plan.v1";
@@ -104,6 +116,27 @@ pub enum LawPlanOperation {
         /// Outcome and layer columns.
         declaration: AttributionDeclaration,
     },
+    /// Compute explicit linear aggregates of columns from one law.
+    Aggregate {
+        /// ID of the input law.
+        input: String,
+        /// Named weighted rows of input columns.
+        rows: Vec<StructureRow>,
+    },
+    /// Report a model-conditional equal-tailed interval without a coverage claim.
+    ModelInterval {
+        /// ID of the input law.
+        input: String,
+        /// Column and level of the terminal interval.
+        declaration: ModelIntervalDeclaration,
+    },
+    /// Score a decision contract against the named input laws.
+    Decide {
+        /// IDs of the law inputs, matching the declared binding order.
+        inputs: Vec<String>,
+        /// The retained contract, bindings and draw plan.
+        declaration: Box<LawDecisionDeclaration>,
+    },
     /// Apply minimum-trace reconciliation under the declared aggregation structure.
     Reconcile {
         /// ID of the input law node.
@@ -117,11 +150,13 @@ impl LawPlanOperation {
     fn inputs(&self) -> &[String] {
         match self {
             Self::Nowcast { .. } | Self::FittedGaussian { .. } => &[],
-            Self::Stack { inputs, .. } => inputs,
+            Self::Stack { inputs, .. } | Self::Decide { inputs, .. } => inputs,
             Self::Reconcile { input, .. }
             | Self::Transport { input, .. }
             | Self::RollForward { input, .. }
             | Self::Attribute { input, .. }
+            | Self::Aggregate { input, .. }
+            | Self::ModelInterval { input, .. }
             | Self::Condition { input, .. }
             | Self::Intervene { input, .. } => std::slice::from_ref(input),
         }
@@ -152,7 +187,7 @@ pub struct LawPlanNode {
 pub struct LawPlan {
     /// Operations in execution order.
     pub nodes: Vec<LawPlanNode>,
-    /// The ID of the output law or terminal attribution node.
+    /// The ID of the output law or terminal report node.
     pub output: String,
 }
 
@@ -163,7 +198,8 @@ enum Step {
     Intervene { parent: usize, values: Vec<(String, f64)>, names: Vec<String> },
     Nowcast(Box<CompiledNowcast>),
     Stack { parents: Vec<usize>, declaration: Box<StackDeclaration>, names: Vec<String> },
-    Attribute { parent: usize, operation: CompiledAttribution },
+    Terminal { parents: Vec<usize>, operation: TerminalOperation },
+    Aggregate { parent: usize, operator: AggregateOperator },
     RollForward { parent: usize, declaration: RollForwardDeclaration },
     Reconcile { parent: usize, operation: CompiledReconciliation },
 }
@@ -179,7 +215,8 @@ impl Step {
             Self::Condition { .. } => ProgramCell::AggregateObservation,
             Self::Intervene { .. } => ProgramCell::FittedMechanismQuery,
             Self::Stack { .. } => ProgramCell::DeclaredLawStacking,
-            Self::Attribute { .. } => ProgramCell::DeclaredLawAttribution,
+            Self::Terminal { operation, .. } => operation.cell(),
+            Self::Aggregate { .. } => ProgramCell::DeclaredLawAggregate,
             Self::Reconcile { .. } => ProgramCell::LawReconciliation,
         }
     }
@@ -195,7 +232,8 @@ impl Step {
                 StackDeclaration::Fit { .. } => PhysicalEffect::Fit,
                 StackDeclaration::Transfer { .. } => PhysicalEffect::Transport,
             },
-            Self::Attribute { .. } => PhysicalEffect::Solve,
+            Self::Terminal { .. } => PhysicalEffect::Solve,
+            Self::Aggregate { .. } => PhysicalEffect::Read,
             Self::Reconcile { .. } => PhysicalEffect::Condition,
         }
     }
@@ -209,7 +247,8 @@ impl Step {
             | Self::Condition { names, .. }
             | Self::Intervene { names, .. }
             | Self::Stack { names, .. } => names,
-            Self::Attribute { .. } => &[],
+            Self::Terminal { .. } => &[],
+            Self::Aggregate { operator, .. } => operator.names(),
             Self::Reconcile { operation, .. } => operation.row_names(),
         }
     }
@@ -263,7 +302,12 @@ impl Step {
                     parents.iter().map(|&parent| results[parent].law()).collect::<Vec<_>>();
                 return Ok((declaration.execute(&inputs, ctx)?, None));
             }
-            Self::Attribute { .. } => return Err(invalid("attribution is a terminal report")),
+            Self::Aggregate { parent, operator } => {
+                return Ok((aggregate::execute(operator, results[*parent].law(), ctx)?, None));
+            }
+            Self::Terminal { .. } => {
+                return Err(invalid("the operation publishes a terminal report"));
+            }
             Self::Reconcile { parent, operation } => {
                 let parent = &results[*parent];
                 let base = parent.law();
@@ -372,6 +416,16 @@ impl LawPlan {
             )
         }) {
             features.push(MULTI_INPUT_FEATURE.to_owned());
+        }
+        if self.nodes.iter().any(|node| {
+            matches!(
+                node.operation,
+                LawPlanOperation::Aggregate { .. }
+                    | LawPlanOperation::ModelInterval { .. }
+                    | LawPlanOperation::Decide { .. }
+            )
+        }) {
+            features.push(REPORT_FEATURE.to_owned());
         }
         features
     }
@@ -490,7 +544,48 @@ impl LawPlan {
                     }
                     let parent = earlier(input)?;
                     let operation = declaration.compile(steps[parent].names())?;
-                    (Step::Attribute { parent, operation }, None)
+                    (
+                        Step::Terminal {
+                            parents: vec![parent],
+                            operation: TerminalOperation::Attribute(operation),
+                        },
+                        None,
+                    )
+                }
+                LawPlanOperation::Aggregate { input, rows } => {
+                    let parent = earlier(input)?;
+                    let operator = aggregate::compile(steps[parent].names(), rows)?;
+                    (Step::Aggregate { parent, operator }, draw_counts[parent])
+                }
+                LawPlanOperation::ModelInterval { input, declaration } => {
+                    if output != index || index + 1 != self.nodes.len() {
+                        return Err(invalid(
+                            "a model interval must be the final node and graph output",
+                        ));
+                    }
+                    let parent = earlier(input)?;
+                    let operation = declaration.compile(steps[parent].names())?;
+                    (
+                        Step::Terminal {
+                            parents: vec![parent],
+                            operation: TerminalOperation::ModelInterval(operation),
+                        },
+                        None,
+                    )
+                }
+                LawPlanOperation::Decide { inputs, declaration } => {
+                    if output != index || index + 1 != self.nodes.len() {
+                        return Err(invalid("a decision must be the final node and graph output"));
+                    }
+                    let parents =
+                        inputs.iter().map(|input| earlier(input)).collect::<Result<Vec<_>, _>>()?;
+                    let names =
+                        parents.iter().map(|&parent| steps[parent].names()).collect::<Vec<_>>();
+                    let operation = declaration.compile(&names, ctx)?;
+                    (
+                        Step::Terminal { parents, operation: TerminalOperation::Decide(operation) },
+                        None,
+                    )
                 }
                 LawPlanOperation::Reconcile { input, declaration } => {
                     let parent = earlier(input)?;
@@ -595,13 +690,159 @@ impl LawPlanAttribution {
     }
 }
 
-/// The declared laws and optional terminal attribution returned by a graph.
+/// A terminal model interval bound to its input law.
+#[derive(Clone)]
+pub struct LawPlanModelInterval {
+    id: String,
+    law_identity: SemanticDigest,
+    input_identity: StageIdentity,
+    bounds: ModelIntervalBounds,
+}
+
+impl LawPlanModelInterval {
+    /// The terminal node ID.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The identity of the law whose quantiles were evaluated.
+    #[must_use]
+    pub const fn law_identity(&self) -> SemanticDigest {
+        self.law_identity
+    }
+
+    /// The two quantile brackets.
+    #[must_use]
+    pub const fn bounds(&self) -> &ModelIntervalBounds {
+        &self.bounds
+    }
+}
+
+/// A terminal decision result and its bound source laws.
+#[derive(Clone)]
+pub struct LawPlanDecision {
+    id: String,
+    source_identity: SemanticDigest,
+    input_identity: StageIdentity,
+    result: Box<DecisionResult>,
+    content: String,
+}
+
+impl LawPlanDecision {
+    /// The terminal node ID.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The ordered input laws' commitment.
+    #[must_use]
+    pub const fn source_identity(&self) -> SemanticDigest {
+        self.source_identity
+    }
+
+    /// The evaluated decision, including its obligations.
+    #[must_use]
+    pub fn result(&self) -> &DecisionResult {
+        &self.result
+    }
+}
+
+enum TerminalOperation {
+    Attribute(CompiledAttribution),
+    ModelInterval(CompiledModelInterval),
+    Decide(CompiledDecision),
+}
+
+impl TerminalOperation {
+    fn cell(&self) -> ProgramCell {
+        match self {
+            Self::Attribute(_) => ProgramCell::DeclaredLawAttribution,
+            Self::ModelInterval(_) => ProgramCell::DeclaredLawModelInterval,
+            Self::Decide(_) => ProgramCell::DeclaredLawDecision,
+        }
+    }
+
+    fn execute(
+        &self,
+        id: &str,
+        input_identity: StageIdentity,
+        parents: &[usize],
+        nodes: &[LawPlanNodeResult],
+        ctx: &ExecutionContext,
+    ) -> Result<TerminalReport, NowcastRefusal> {
+        let law = nodes[parents[0]].law();
+        let law_identity = law.identity();
+        let id = id.to_owned();
+        Ok(match self {
+            Self::Attribute(operation) => TerminalReport::Attribution(LawPlanAttribution {
+                id,
+                law_identity,
+                input_identity,
+                budget: operation.execute(law, ctx)?,
+            }),
+            Self::ModelInterval(operation) => TerminalReport::ModelInterval(LawPlanModelInterval {
+                id,
+                law_identity,
+                input_identity,
+                bounds: operation.execute(law, ctx)?,
+            }),
+            Self::Decide(operation) => {
+                let (result, source_identity, content) = operation.execute(parents, nodes, ctx)?;
+                TerminalReport::Decision(LawPlanDecision {
+                    id,
+                    source_identity,
+                    input_identity,
+                    result: Box::new(result),
+                    content,
+                })
+            }
+        })
+    }
+}
+
+#[derive(Clone)]
+enum TerminalReport {
+    Attribution(LawPlanAttribution),
+    ModelInterval(LawPlanModelInterval),
+    Decision(LawPlanDecision),
+}
+
+impl TerminalReport {
+    fn node(&self) -> (&str, StageIdentity) {
+        match self {
+            Self::Attribution(report) => (report.id(), report.input_identity),
+            Self::ModelInterval(report) => (report.id(), report.input_identity),
+            Self::Decision(report) => (report.id(), report.input_identity),
+        }
+    }
+
+    fn seal(&self) -> NodeSeal {
+        match self {
+            Self::Attribution(report) => NodeSeal {
+                identity: report.law_identity.to_hex(),
+                content: attribute::content(&report.budget).to_hex(),
+            },
+            Self::ModelInterval(report) => NodeSeal {
+                identity: report.law_identity.to_hex(),
+                content: report.bounds.content().to_hex(),
+            },
+            Self::Decision(report) => NodeSeal {
+                identity: report.source_identity.to_hex(),
+                content: report.content.clone(),
+            },
+        }
+    }
+}
+
+/// The declared laws and optional terminal report returned by a graph.
 pub struct LawPlanResult {
     plan: LawPlan,
     identity: SemanticDigest,
     nodes: Vec<LawPlanNodeResult>,
     output: usize,
-    attribution: Option<LawPlanAttribution>,
+    terminal: Option<TerminalReport>,
     recalculation: Option<Vec<NodeRecalcEntry>>,
     _lease: AdmissionLease,
 }
@@ -632,7 +873,7 @@ impl CompiledLawPlan {
         let identities = retained
             .iter()
             .map(|(&id, node)| (id, node.inputs))
-            .chain(previous.attribution.iter().map(|attr| (attr.id.as_str(), attr.input_identity)))
+            .chain(previous.terminal.iter().map(TerminalReport::node))
             .collect();
         let requested = self.plan.nodes.iter().zip(&self.node_inputs).map(|(node, &own)| {
             NodeStage { id: &node.id, own, dependencies: node.operation.inputs() }
@@ -649,12 +890,12 @@ impl CompiledLawPlan {
                 }
             })
             .collect();
-        let attribution = previous.attribution.as_ref().filter(|attr| {
-            receipt
-                .iter()
-                .any(|entry| entry.id == attr.id && entry.status == NodeRecalcStatus::Reused)
+        let terminal = previous.terminal.as_ref().filter(|report| {
+            receipt.iter().any(|entry| {
+                entry.id == report.node().0 && entry.status == NodeRecalcStatus::Reused
+            })
         });
-        let mut result = self.run(ctx, None, &reuse, attribution)?;
+        let mut result = self.run(ctx, None, &reuse, terminal)?;
         result.recalculation = Some(receipt);
         Ok(result)
     }
@@ -664,7 +905,7 @@ impl CompiledLawPlan {
         ctx: &ExecutionContext,
         expected: Option<&[NodeSeal]>,
         reuse: &[Option<&LawPlanNodeResult>],
-        retained_attribution: Option<&LawPlanAttribution>,
+        retained_terminal: Option<&TerminalReport>,
     ) -> Result<LawPlanResult, NowcastRefusal> {
         let scoped = ctx.enter_lowered_dispatch(self.identity());
         let lease =
@@ -696,7 +937,8 @@ impl CompiledLawPlan {
                             | Step::Condition { .. }
                             | Step::Intervene { .. }
                             | Step::Stack { .. }
-                            | Step::Attribute { .. } => error.detail,
+                            | Step::Terminal { .. }
+                            | Step::Aggregate { .. } => error.detail,
                             Step::Reconcile { .. } => {
                                 antecedent_core::reason_details::reconciliation::UNIT_NOT_SUPPORTED
                             }
@@ -708,20 +950,20 @@ impl CompiledLawPlan {
             .collect::<Result<Vec<_>, _>>()?;
         let mut nodes = Vec::<LawPlanNodeResult>::with_capacity(self.steps.len());
         let mut output = self.output;
-        let mut attribution = None;
+        let mut terminal = None;
         for (index, (node, step)) in self.plan.nodes.iter().zip(&self.steps).enumerate() {
-            if let Step::Attribute { parent, operation } = step {
-                output = *parent;
-                attribution = Some(if let Some(retained) = retained_attribution {
+            if let Step::Terminal { parents, operation } = step {
+                output = parents[0];
+                terminal = Some(if let Some(retained) = retained_terminal {
                     retained.clone()
                 } else {
-                    let law = nodes[*parent].law();
-                    LawPlanAttribution {
-                        id: node.id.clone(),
-                        law_identity: law.identity(),
-                        input_identity: self.node_inputs[index],
-                        budget: operation.execute(law, &scoped)?,
-                    }
+                    operation.execute(
+                        &node.id,
+                        self.node_inputs[index],
+                        parents,
+                        &nodes,
+                        &scoped,
+                    )?
                 });
                 continue;
             }
@@ -744,7 +986,7 @@ impl CompiledLawPlan {
             identity: self.identity(),
             nodes,
             output,
-            attribution,
+            terminal,
             recalculation: None,
             _lease: lease,
         };
@@ -754,7 +996,7 @@ impl CompiledLawPlan {
             ));
         }
         for (index, publication) in publications.into_iter().enumerate() {
-            let reused_terminal = index == self.output && retained_attribution.is_some();
+            let reused_terminal = index == self.output && retained_terminal.is_some();
             if !reused_terminal && reuse.get(index).is_none_or(Option::is_none) {
                 publication.finish(Ok::<_, NowcastRefusal>(()))?;
             }
@@ -787,7 +1029,7 @@ impl LawPlanResult {
         self.identity
     }
 
-    /// The output law. For terminal attribution this is the law being attributed.
+    /// The output law. For a terminal report this is the law the report describes.
     #[must_use]
     pub fn output(&self) -> &LawPlanNodeResult {
         &self.nodes[self.output]
@@ -809,7 +1051,28 @@ impl LawPlanResult {
     /// The terminal attribution report, if the graph requested one.
     #[must_use]
     pub const fn attribution(&self) -> Option<&LawPlanAttribution> {
-        self.attribution.as_ref()
+        match &self.terminal {
+            Some(TerminalReport::Attribution(report)) => Some(report),
+            _ => None,
+        }
+    }
+
+    /// The terminal model-based interval, if the graph requested one.
+    #[must_use]
+    pub const fn model_interval(&self) -> Option<&LawPlanModelInterval> {
+        match &self.terminal {
+            Some(TerminalReport::ModelInterval(report)) => Some(report),
+            _ => None,
+        }
+    }
+
+    /// The terminal decision, if the graph requested one.
+    #[must_use]
+    pub const fn decision(&self) -> Option<&LawPlanDecision> {
+        match &self.terminal {
+            Some(TerminalReport::Decision(report)) => Some(report),
+            _ => None,
+        }
     }
 
     fn seals(&self) -> Vec<NodeSeal> {
@@ -819,10 +1082,7 @@ impl LawPlanResult {
                 identity: node.law.identity().to_hex(),
                 content: node.law.content_digest().to_hex(),
             })
-            .chain(self.attribution.iter().map(|report| NodeSeal {
-                identity: report.law_identity.to_hex(),
-                content: attribute::content(&report.budget).to_hex(),
-            }))
+            .chain(self.terminal.iter().map(TerminalReport::seal))
             .collect()
     }
 

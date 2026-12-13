@@ -1142,6 +1142,10 @@ macro_rules! program_families {
             DeclaredLawStacking => PropagationChain;
             /// Conditional-variance Shapley shares of the aligned layer draws of a declared law.
             DeclaredLawAttribution => PropagationChain;
+            /// Weighted linear rows of declared law columns.
+            DeclaredLawAggregate => PropagationChain;
+            /// Equal-tailed quantile brackets conditional on a declared law.
+            DeclaredLawModelInterval => PropagationChain;
         }
     };
 }

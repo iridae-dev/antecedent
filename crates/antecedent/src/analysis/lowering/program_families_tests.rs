@@ -2503,6 +2503,13 @@ const PINNED: &[(C, R, &str, F)] = &[
         "DeclaredLawAttribution",
         F::PropagationChain,
     ),
+    (C::DeclaredLawAggregate, R::DeclaredLawAggregate, "DeclaredLawAggregate", F::PropagationChain),
+    (
+        C::DeclaredLawModelInterval,
+        R::DeclaredLawModelInterval,
+        "DeclaredLawModelInterval",
+        F::PropagationChain,
+    ),
 ];
 
 #[test]

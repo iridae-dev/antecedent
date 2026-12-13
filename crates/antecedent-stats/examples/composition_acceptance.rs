@@ -11,9 +11,10 @@ use antecedent_core::SemanticDigest;
 use antecedent_stats::result_law::{
     AlignmentKey, Basis, BetaFactor, Check, ColumnCoordinate, Coordinates, DeclaredLaw, DrawsLaw,
     GaussianLaw, Independence, LawDeclaration, LawEvidence, LawParts, LocationScaleLaw,
-    MixtureBasis, MixtureLaw, MomentsLaw, NormalityBasis, OperationOrigin, Premise, ProductFactor,
-    ProductLaw, ProviderSource, QuantityCoordinates, Reading, ReadingChange, Regime, ResultLaw,
-    SpecGroup, StandingEffect, Subject, TableLaw, TableOperation, admit, admit_group,
+    MixtureBasis, MixtureLaw, MomentsLaw, NormalityBasis, OperationOrigin, OutputForm,
+    OutputOperations, Premise, ProductFactor, ProductLaw, ProviderSource, QuantityCoordinates,
+    Reading, ReadingChange, Regime, ResultLaw, SpecGroup, StandingEffect, Subject, TableLaw,
+    TableOperation, admit, admit_group,
 };
 use serde::Serialize;
 
@@ -41,6 +42,10 @@ enum Admission {
         carries_law: bool,
         standing: &'static str,
         output: &'static str,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        form: Option<&'static str>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        model_backed: Option<bool>,
     },
     Refused {
         reasons: Vec<Refusal>,
@@ -118,9 +123,9 @@ fn coordinates(reading: Reading) -> Coordinates {
     }))
 }
 
-fn fixtures() -> Vec<(Fixture, DeclaredLaw)> {
+fn fixtures(forms: &[ResultLaw]) -> Vec<(Fixture, DeclaredLaw)> {
     let mut fixtures = Vec::new();
-    for law in forms() {
+    for law in forms {
         for model_backed in [false, true] {
             for reading in [
                 Reading::Observational,
@@ -205,6 +210,7 @@ fn standing_name(effect: StandingEffect) -> &'static str {
 fn next_reading(change: ReadingChange, input: Reading) -> Option<Reading> {
     match change {
         ReadingChange::Unchanged => Some(input),
+        ReadingChange::Observational => Some(Reading::Observational),
         ReadingChange::Schedule if input == Reading::Observational => Some(Reading::Observational),
         ReadingChange::Schedule | ReadingChange::Interventional => Some(Reading::Interventional),
         ReadingChange::Counterfactual => Some(Reading::Counterfactual { coupling: digest(10) }),
@@ -212,7 +218,11 @@ fn next_reading(change: ReadingChange, input: Reading) -> Option<Reading> {
     }
 }
 
-fn step(law: &DeclaredLaw, operation: OperationCase) -> (Admission, Option<DeclaredLaw>) {
+fn step(
+    law: &DeclaredLaw,
+    operation: OperationCase,
+    shapes: &[ResultLaw],
+) -> (Admission, Option<DeclaredLaw>) {
     let missing: Vec<_> = operation
         .group
         .premises
@@ -238,33 +248,55 @@ fn step(law: &DeclaredLaw, operation: OperationCase) -> (Admission, Option<Decla
         (true, Ok(())) => {}
         _ => panic!("{} disagrees with production admission", operation.id()),
     }
-    let input = *law.declaration().reading();
-    let reading = next_reading(operation.group.effect.reading, input);
-    let status = Admission::Admitted {
-        reading: reading.unwrap_or(input).kind().name(),
-        carries_law: reading.is_some(),
-        standing: standing_name(operation.group.effect.standing),
-        output: operation.group.effect.output.name(),
-    };
-    let output = reading.map(|reading| {
-        let declaration = if reading == input {
-            law.declaration().clone()
+    let input = law.declaration();
+    let effect = operation.group.effect;
+    let reading = next_reading(effect.reading, *input.reading());
+    // The declaration fixtures exercise the first listed method. Concrete requests
+    // need the appropriate method and its operation-specific inputs.
+    let output = effect.law_outputs.first().map(|output| {
+        let reading = reading.expect("a carried law has a reading");
+        let (subject, basis) = effect.meaning.unwrap_or((input.subject(), input.basis()));
+        let coordinate = if reading == *input.reading() {
+            input.coordinates().clone()
         } else {
-            // Moving between observed and scheduled regimes requires changing both fields.
-            LawDeclaration::new(LawParts {
-                declaration: *law.declaration().declaration(),
-                coordinates: coordinates(reading),
-                provider: *law.declaration().provider(),
-                source: law.declaration().source().clone(),
-                reading,
-                subject: law.declaration().subject(),
-                basis: law.declaration().basis(),
-                evidence: law.declaration().evidence().clone(),
-            })
-            .unwrap()
+            // Moving between observed and scheduled regimes changes both fields.
+            coordinates(reading)
         };
-        DeclaredLaw::new(law.law().clone(), declaration, law.origin().clone()).unwrap()
+        let declaration = LawDeclaration::new(LawParts {
+            declaration: *input.declaration(),
+            coordinates: coordinate,
+            provider: *input.provider(),
+            source: input.source().clone(),
+            reading,
+            subject,
+            basis,
+            evidence: input.evidence().clone(),
+        })
+        .unwrap();
+        let data = match output.form {
+            OutputForm::Input => law.law(),
+            OutputForm::Fixed(form) => shapes
+                .iter()
+                .find(|candidate| candidate.form() == form)
+                .expect("declaration matrix has a representative of the output form"),
+            OutputForm::StateIndexed => panic!("a state family needs a concrete request"),
+        };
+        let origin = match output.operations {
+            OutputOperations::Retained => law.origin().clone(),
+            OutputOperations::FromForm => OperationOrigin::Form,
+        };
+        DeclaredLaw::new(data.clone(), declaration, origin).unwrap()
     });
+    let status = Admission::Admitted {
+        reading: reading.unwrap_or(*input.reading()).kind().name(),
+        carries_law: output.is_some(),
+        standing: standing_name(effect.standing),
+        output: effect.output.name(),
+        form: output.as_ref().map(|law| law.law().form().name()),
+        model_backed: output
+            .as_ref()
+            .map(|law| matches!(law.origin(), OperationOrigin::ModelBacked)),
+    };
     (status, output)
 }
 
@@ -313,7 +345,8 @@ pub fn generate() -> String {
                 .map(move |group| OperationCase { operation, group })
         })
         .collect();
-    let fixtures = fixtures();
+    let shapes = forms();
+    let fixtures = fixtures(&shapes);
     let mut index = AdmissionIndex::default();
     let mut pairs = Vec::new();
     let mut triples = Vec::new();
@@ -322,10 +355,10 @@ pub fn generate() -> String {
             let mut cases = BTreeMap::<_, Vec<_>>::new();
             let mut prefixes = Vec::new();
             for (index, (_, law)) in fixtures.iter().enumerate() {
-                let (a, first_law) = step(law, first);
+                let (a, first_law) = step(law, first, &shapes);
                 let (b, second_law) = first_law
                     .as_ref()
-                    .map_or((Admission::NoLawInput, None), |law| step(law, second));
+                    .map_or((Admission::NoLawInput, None), |law| step(law, second, &shapes));
                 cases.entry(vec![a.clone(), b.clone()]).or_default().push(index);
                 if let Some(law) = second_law {
                     prefixes.push((index, a, b, law));
@@ -338,7 +371,7 @@ pub fn generate() -> String {
             for &third in &operations {
                 let mut cases = BTreeMap::<_, Vec<_>>::new();
                 for (index, a, b, law) in &prefixes {
-                    let (c, _) = step(law, third);
+                    let (c, _) = step(law, third, &shapes);
                     cases.entry(vec![a.clone(), b.clone(), c]).or_default().push(*index);
                 }
                 triples.push(index.row(&[first, second, third], cases));
@@ -371,6 +404,14 @@ pub fn generate() -> String {
                     "alignment": effect.alignment.name(),
                     "standing": standing_name(effect.standing),
                     "output": effect.output.name(),
+                    "law_outputs": effect.law_outputs.iter().map(|output| serde_json::json!({
+                        "method": output.method,
+                        "form": output.form.name(),
+                        "operations": output.operations.name(),
+                    })).collect::<Vec<_>>(),
+                    "coordinates": effect.coordinates.iter().map(|field| field.name()).collect::<Vec<_>>(),
+                    "obligations": effect.obligations,
+                    "meaning": effect.meaning.map(|(subject, basis)| (subject.name(), basis.name())),
                 },
             })
         })

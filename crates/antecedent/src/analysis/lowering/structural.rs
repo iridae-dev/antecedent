@@ -3009,3 +3009,15 @@ crate::support::statement! {
         layer columns of one declared joint draw law. Reports model-conditional shares and their \
         closure, without a coverage claim.",
 }
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DeclaredLawAggregate,
+    states: "A declared linear operator on compatible columns of one law. The image keeps the \
+        input reading and assumptions. For draws the row index is unchanged.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DeclaredLawModelInterval,
+    states: "An equal-tailed interval for one column conditional on its declared law. Inexact \
+        quantiles are reported as brackets, and the interval carries no calibration or coverage attestation.",
+}

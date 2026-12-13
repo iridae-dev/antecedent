@@ -11,6 +11,25 @@ mod data;
 
 pub use data::{REASON_CODES, RUNTIME_REFUSAL_CODES};
 
+/// The registered class of a refusal under ADR 0049.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+pub enum RefusalClass {
+    /// A scientific premise or requirement is unmet.
+    Scientific,
+    /// An implementation or compilation path is missing or defective.
+    Engineering,
+    /// Execution was cancelled or exceeded an admitted budget.
+    Resource,
+    /// The release or evidence standing does not support the result.
+    Standing,
+}
+
+/// The default class for a registered reason code.
+#[must_use]
+pub fn class_of(code: &str) -> Option<RefusalClass> {
+    crate::reason_details::code_class(code)
+}
+
 const fn str_eq(a: &str, b: &str) -> bool {
     let (a, b) = (a.as_bytes(), b.as_bytes());
     if a.len() != b.len() {
@@ -107,5 +126,37 @@ mod tests {
         for code in RUNTIME_REFUSAL_CODES {
             assert!(is_registered(code), "{code}");
         }
+    }
+    #[test]
+    fn registered_codes_and_details_have_classes() {
+        use crate::reason_details;
+
+        for code in REASON_CODES {
+            assert!(class_of(code).is_some(), "{code}");
+        }
+        for detail in reason_details::REASON_DETAILS {
+            let codes = reason_details::codes_of(detail).unwrap();
+            if codes.is_empty() {
+                assert!(reason_details::class_override(detail).is_some(), "{detail}");
+            }
+            for code in codes {
+                assert!(reason_details::class_of(detail, code).is_some(), "{detail} {code}");
+            }
+        }
+        assert_eq!(class_of("route_not_supported"), Some(RefusalClass::Engineering));
+        assert_eq!(class_of("not_supported"), Some(RefusalClass::Engineering));
+        assert_eq!(class_of("execution_resource_limit"), Some(RefusalClass::Resource));
+        assert_eq!(class_of("development_artifact"), Some(RefusalClass::Standing));
+        assert_eq!(
+            reason_details::class_of(reason_details::nowcast::UNIT_NOT_SUPPORTED, "not_supported"),
+            Some(RefusalClass::Standing)
+        );
+        assert_eq!(class_of("unknown"), None);
+        let detail = reason_details::mechanism_composition::PROVIDER_LAW_REGION_VIOLATED;
+        assert_eq!(
+            reason_details::class_of(detail, "route_not_supported"),
+            Some(RefusalClass::Scientific)
+        );
+        assert_eq!(reason_details::class_of(detail, "invalid_argument"), None);
     }
 }

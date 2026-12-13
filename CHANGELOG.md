@@ -6,6 +6,12 @@ Changes since 3.1.0.
 
 ### Added
 
+- **Refusal classifications.** The reason registry classifies every code as scientific, engineering, resource, or standing. Detail overrides record why the default changes. Rust exposes `reason_code::class_of` and `reason_details::class_of`. Reason codes and artifact encodings keep their existing spellings.
+
+- **Operation output specifications.** The generated composition matrix follows the declared output form and model backing of each reference method. Rust exhaustive matches on `ReadingChange` need an arm for `Observational`. Code constructing `Effect` must supply the output law, coordinate change, obligation and meaning fields.
+
+- **Aggregates, model-based intervals and decisions in the Rust law plan.** Exhaustive Rust matches on `LawPlanOperation` need arms for `Aggregate`, `ModelInterval` and `Decide`. Exhaustive matches on `PlanRoute` or `ProgramCell` need arms for `DeclaredLawAggregate` and `DeclaredLawModelInterval`. New graphs using them require `declared_law_plan_aggregate_interval_v1`. Aggregate rows preserve the input law’s reading, evidence and obligations. Model intervals publish certified quantile bounds. Decisions score a retained contract over explicitly bound action laws.
+
 - **Stacking and attribution in the Rust law plan.** `LawPlanOperation` adds `Stack` and `Attribute`, so exhaustive Rust matches need two new arms. A Gaussian stack uses retained validation evidence or carries source weights under a named population assumption. Attribution publishes a terminal variance budget over aligned factor columns, accessible through `LawPlanResult::attribution`. New graphs require `declared_law_plan_stacking_attribution_v1`. Existing graph artifacts keep their encoding.
 
 - **Native fitted Gaussian laws in the Rust law plan.** `LawPlanOperation` adds `FittedGaussian`, `Transport`, `Condition`, `Intervene`, and `RollForward`. Transport evaluates a target law from fitted mechanisms under a selection diagram, and the same graph can condition on point observations, evaluate hard interventions, or roll a supplied Gaussian state through a declared linear transition and additive schedule. Rust callers that exhaustively match the enum must add the new variants. Artifacts using the new operations require `declared_law_plan_fitted_gaussian_v1`. Existing nowcast and reconciliation graphs retain their artifact encoding.
