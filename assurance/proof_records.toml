@@ -1619,3 +1619,42 @@ theorems = [
     "Antecedent.Contract.passed_on_not_from_quantity",
     "Antecedent.Contract.derived_carries_iff",
 ]
+
+[[records]]
+id = "composition.admission_rule"
+proposition = "Admission is a predicate on a declaration. An admitted operation yields the declared law the specification names: its reading, regime, obligations and standing. No operation raises standing, and every obligation of the input is kept, for a sequence of every length. The operation names and the supply of each admission check are the ones the specification states."
+scope = "The composition rule in assurance/proofs/Antecedent/Composition.lean. Digests and regime identities are numbers. The production hash is not this proof. Assess, decide and attribute yield a result that is not a law."
+trusted = [
+    "the Lean 4 kernel",
+    "the thirteen operation names, the admission checks and their supplies are the ones TableOperation::specification and admit read",
+]
+limitations = [
+    "A regime identity is a successor, not the production hash of an intervention.",
+    "Evidence overlap, selection diagrams and ledger rows are not this proof. Admission here is the declaration check.",
+    "Standing is a rank. A break or an unmeasurable result carries the floor, which is never higher than the input.",
+]
+operations = [
+    "antecedent_stats::result_law::specification::admit",
+    "antecedent_stats::result_law::specification::TableOperation::specification",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["assurance/proofs/Antecedent/Composition.lean"]
+model_items = [
+    { file = "crates/antecedent-stats/src/result_law/specification.rs", items = [
+        "fn:admit#0",
+        "impl:TableOperation#0/fn:specification#0",
+    ] },
+]
+theorems = [
+    "Antecedent.Composition.names_match",
+    "Antecedent.Composition.check_supply",
+    "Antecedent.Composition.admitted_yields",
+    "Antecedent.Composition.apply_standing",
+    "Antecedent.Composition.apply_obligations",
+    "Antecedent.Composition.apply_reading",
+    "Antecedent.Composition.apply_regime",
+    "Antecedent.Composition.sequence_keeps",
+]

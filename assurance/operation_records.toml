@@ -4332,3 +4332,42 @@ implementation = { public_path = "antecedent_stats::result_law::LawDeclaration::
 obligations = []
 limitations = ["Membership of the union is the proof. The stored order is the sorted order."]
 empty = { premises = "the parents' declarations are the premises", obligations = "the union is the carried set" }
+
+[[operations]]
+id = "antecedent_stats::result_law::specification::TableOperation::specification"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "impl:TableOperation#0/fn:specification#0"
+generated = ["implementation", "justification"]
+inputs = ["the table operation"]
+output = "the specification admission reads: its groups, premises, supplies and effect"
+premises = []
+transformation = "Each of the thirteen operations names one specification. An interval names the conformal group and the model-based group."
+justification = [
+    { record = "composition.admission_rule", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Composition.names_match", "Antecedent.Composition.check_supply", "Antecedent.Composition.admitted_yields", "Antecedent.Composition.apply_standing", "Antecedent.Composition.apply_obligations", "Antecedent.Composition.apply_reading", "Antecedent.Composition.apply_regime", "Antecedent.Composition.sequence_keeps"], model_assumptions = ["the Lean 4 kernel", "the thirteen operation names, the admission checks and their supplies are the ones TableOperation::specification and admit read"] },
+]
+implementation = { visibility = "crate", bound_by = ["composition.admission_rule"] }
+obligations = []
+limitations = ["The specification is the declaration. It does not run the operation."]
+empty = { premises = "the specification is data; it states requirements rather than refusing them", obligations = "carrying obligations is the effect of an admitted operation, stated by admit" }
+
+[[operations]]
+id = "antecedent_stats::result_law::specification::admit"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "fn:admit#0"
+generated = ["implementation", "justification"]
+inputs = ["the table operation", "the declared law"]
+output = "the unmet declaration requirements, each with the supply the specification states, or admission"
+premises = [
+    { premise = "a named group belongs to the operation", unchecked = "a missing group is a programming error, not a scientific refusal" },
+]
+transformation = "Each premise of the operation's first group that names a declaration check is evaluated. The supply is the specification's, and a premise with no declaration check is not failed here."
+justification = [
+    { record = "composition.admission_rule", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Composition.names_match", "Antecedent.Composition.check_supply", "Antecedent.Composition.admitted_yields", "Antecedent.Composition.apply_standing", "Antecedent.Composition.apply_obligations", "Antecedent.Composition.apply_reading", "Antecedent.Composition.apply_regime", "Antecedent.Composition.sequence_keeps"], model_assumptions = ["the Lean 4 kernel", "the thirteen operation names, the admission checks and their supplies are the ones TableOperation::specification and admit read"] },
+]
+implementation = { visibility = "crate", bound_by = ["composition.admission_rule"] }
+obligations = []
+limitations = [
+    "Evidence overlap, selection diagrams and ledger rows are not decided here.",
+    "The Lean model uses numeric regime identities.",
+]
+empty = { obligations = "an unmet premise is the result; the operation's carried obligations are on the yielded law" }
