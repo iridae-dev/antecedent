@@ -1931,10 +1931,15 @@ impl LoweredProgram {
 
     /// The program with `operators` appended to its physical layer. The physical layer
     /// stays out of the identity, so the program's identity does not move.
-    pub(crate) fn with_physical_operators(mut self, operators: Vec<PhysicalOperator>) -> Self {
+    pub(crate) fn with_physical_operators(self, operators: Vec<PhysicalOperator>) -> Self {
         let mut all = self.physical.operators.to_vec();
         all.extend(operators);
-        self.physical.operators = Arc::from(all);
+        self.with_physical_schedule(all)
+    }
+
+    /// Set the physical schedule without changing the program's semantic identity.
+    pub(crate) fn with_physical_schedule(mut self, operators: Vec<PhysicalOperator>) -> Self {
+        self.physical.operators = Arc::from(operators);
         self
     }
 

@@ -420,7 +420,7 @@ pub(crate) fn lower_family_graph(
             })
         })
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(Arc::new(Arc::unwrap_or_clone(lower(spec)?).with_physical_operators(operators)))
+    Ok(Arc::new(Arc::unwrap_or_clone(lower(spec)?).with_physical_schedule(operators)))
 }
 
 /// A family's publication inside or outside another compiled program.
