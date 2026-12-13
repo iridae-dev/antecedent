@@ -503,6 +503,9 @@ fn bridge_chain_reading(kind: ValueKind) -> ChainReading {
     }
 }
 
+// The old scalar-chain wire has no slot for the source reading or for empirical
+// and bootstrap bases. This projection supplies its tags and does not license a
+// reading for downstream typed admission.
 fn source_law_meaning(meaning: DistributionMeaningWire) -> LawMeaning {
     match meaning {
         DistributionMeaningWire::ParameterPosterior

@@ -495,6 +495,7 @@ impl core::clone::Clone for antecedent_stats::result_law::GaussianLaw
 impl core::clone::Clone for antecedent_stats::result_law::Independence
 impl core::clone::Clone for antecedent_stats::result_law::LawDeclaration
 impl core::clone::Clone for antecedent_stats::result_law::LawEvidence
+impl core::clone::Clone for antecedent_stats::result_law::LawFacets
 impl core::clone::Clone for antecedent_stats::result_law::LawForm
 impl core::clone::Clone for antecedent_stats::result_law::LawParts
 impl core::clone::Clone for antecedent_stats::result_law::LawSet
@@ -632,6 +633,7 @@ impl core::cmp::Eq for antecedent_stats::result_law::Coordinates
 impl core::cmp::Eq for antecedent_stats::result_law::Independence
 impl core::cmp::Eq for antecedent_stats::result_law::LawDeclaration
 impl core::cmp::Eq for antecedent_stats::result_law::LawEvidence
+impl core::cmp::Eq for antecedent_stats::result_law::LawFacets
 impl core::cmp::Eq for antecedent_stats::result_law::LawForm
 impl core::cmp::Eq for antecedent_stats::result_law::MixtureBasis
 impl core::cmp::Eq for antecedent_stats::result_law::NormalityBasis
@@ -969,6 +971,7 @@ impl core::cmp::PartialEq for antecedent_stats::result_law::GaussianLaw
 impl core::cmp::PartialEq for antecedent_stats::result_law::Independence
 impl core::cmp::PartialEq for antecedent_stats::result_law::LawDeclaration
 impl core::cmp::PartialEq for antecedent_stats::result_law::LawEvidence
+impl core::cmp::PartialEq for antecedent_stats::result_law::LawFacets
 impl core::cmp::PartialEq for antecedent_stats::result_law::LawForm
 impl core::cmp::PartialEq for antecedent_stats::result_law::LawSet
 impl core::cmp::PartialEq for antecedent_stats::result_law::LinearFunctional
@@ -1464,6 +1467,7 @@ impl core::fmt::Debug for antecedent_stats::result_law::GaussianLaw
 impl core::fmt::Debug for antecedent_stats::result_law::Independence
 impl core::fmt::Debug for antecedent_stats::result_law::LawDeclaration
 impl core::fmt::Debug for antecedent_stats::result_law::LawEvidence
+impl core::fmt::Debug for antecedent_stats::result_law::LawFacets
 impl core::fmt::Debug for antecedent_stats::result_law::LawForm
 impl core::fmt::Debug for antecedent_stats::result_law::LawParts
 impl core::fmt::Debug for antecedent_stats::result_law::LawSet
@@ -1777,6 +1781,7 @@ impl core::marker::Copy for antecedent_stats::result_law::EmpiricalMean
 impl core::marker::Copy for antecedent_stats::result_law::EmpiricalSettings
 impl core::marker::Copy for antecedent_stats::result_law::EmpiricalStatement
 impl core::marker::Copy for antecedent_stats::result_law::Independence
+impl core::marker::Copy for antecedent_stats::result_law::LawFacets
 impl core::marker::Copy for antecedent_stats::result_law::LawForm
 impl core::marker::Copy for antecedent_stats::result_law::LocationScaleLaw
 impl core::marker::Copy for antecedent_stats::result_law::MixtureBasis
@@ -2160,6 +2165,7 @@ impl core::marker::Freeze for antecedent_stats::result_law::GaussianLaw [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::Independence [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::LawDeclaration [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::LawEvidence [auto]
+impl core::marker::Freeze for antecedent_stats::result_law::LawFacets [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::LawForm [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::LawParts [auto]
 impl core::marker::Freeze for antecedent_stats::result_law::LawSet [auto]
@@ -2579,6 +2585,7 @@ impl core::marker::Send for antecedent_stats::result_law::GaussianLaw [auto]
 impl core::marker::Send for antecedent_stats::result_law::Independence [auto]
 impl core::marker::Send for antecedent_stats::result_law::LawDeclaration [auto]
 impl core::marker::Send for antecedent_stats::result_law::LawEvidence [auto]
+impl core::marker::Send for antecedent_stats::result_law::LawFacets [auto]
 impl core::marker::Send for antecedent_stats::result_law::LawForm [auto]
 impl core::marker::Send for antecedent_stats::result_law::LawParts [auto]
 impl core::marker::Send for antecedent_stats::result_law::LawSet [auto]
@@ -2949,6 +2956,7 @@ impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Gaussia
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::Independence
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::LawDeclaration
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::LawEvidence
+impl core::marker::StructuralPartialEq for antecedent_stats::result_law::LawFacets
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::LawForm
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::LawSet
 impl core::marker::StructuralPartialEq for antecedent_stats::result_law::LinearFunctional
@@ -3366,6 +3374,7 @@ impl core::marker::Sync for antecedent_stats::result_law::GaussianLaw [auto]
 impl core::marker::Sync for antecedent_stats::result_law::Independence [auto]
 impl core::marker::Sync for antecedent_stats::result_law::LawDeclaration [auto]
 impl core::marker::Sync for antecedent_stats::result_law::LawEvidence [auto]
+impl core::marker::Sync for antecedent_stats::result_law::LawFacets [auto]
 impl core::marker::Sync for antecedent_stats::result_law::LawForm [auto]
 impl core::marker::Sync for antecedent_stats::result_law::LawParts [auto]
 impl core::marker::Sync for antecedent_stats::result_law::LawSet [auto]
@@ -3785,6 +3794,7 @@ impl core::marker::Unpin for antecedent_stats::result_law::GaussianLaw [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::Independence [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::LawDeclaration [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::LawEvidence [auto]
+impl core::marker::Unpin for antecedent_stats::result_law::LawFacets [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::LawForm [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::LawParts [auto]
 impl core::marker::Unpin for antecedent_stats::result_law::LawSet [auto]
@@ -4204,6 +4214,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::G
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::Independence [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::LawDeclaration [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::LawEvidence [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::LawFacets [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::LawForm [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::LawParts [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_stats::result_law::LawSet [auto]
@@ -4622,6 +4633,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Gaus
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::Independence [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::LawDeclaration [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::LawEvidence [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::LawFacets [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::LawForm [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::LawParts [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_stats::result_law::LawSet [auto]
@@ -6157,6 +6169,9 @@ pub field antecedent_stats::power::EquicorrelatedComparisons::comparisons: usize
 pub field antecedent_stats::power::EquicorrelatedComparisons::correlation: f64
 pub field antecedent_stats::power::EquicorrelatedComparisons::df: core::option::Option<f64>
 pub field antecedent_stats::power::EquicorrelatedComparisons::two_sided: bool
+pub field antecedent_stats::result_law::LawFacets::basis: core::option::Option<antecedent_stats::result_law::Basis>
+pub field antecedent_stats::result_law::LawFacets::reading: core::option::Option<antecedent_stats::result_law::Reading>
+pub field antecedent_stats::result_law::LawFacets::subject: core::option::Option<antecedent_stats::result_law::Subject>
 pub field antecedent_stats::result_law::LawParts::basis: antecedent_stats::result_law::Basis
 pub field antecedent_stats::result_law::LawParts::coordinates: antecedent_stats::result_law::Coordinates
 pub field antecedent_stats::result_law::LawParts::declaration: antecedent_core::identity::SemanticDigest
@@ -7700,6 +7715,7 @@ pub struct antecedent_stats::result_law::LawDeclaration
 pub struct antecedent_stats::result_law::LawDeclaration has private fields
 pub struct antecedent_stats::result_law::LawEvidence
 pub struct antecedent_stats::result_law::LawEvidence has private fields
+pub struct antecedent_stats::result_law::LawFacets
 pub struct antecedent_stats::result_law::LawParts
 pub struct antecedent_stats::result_law::LawSet
 pub struct antecedent_stats::result_law::LawSet has private fields

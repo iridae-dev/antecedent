@@ -175,6 +175,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn distribution_meaning_wire_keeps_the_legacy_spellings() {
+        for (meaning, name) in [
+            (DistributionMeaning::ParameterPosterior, "parameter_posterior"),
+            (DistributionMeaning::CausalFunctionalPosterior, "causal_functional_posterior"),
+            (DistributionMeaning::PosteriorPredictive, "posterior_predictive"),
+            (DistributionMeaning::InterventionalPredictive, "interventional_predictive"),
+            (DistributionMeaning::EstimatorSampling, "estimator_sampling"),
+            (DistributionMeaning::Bootstrap, "bootstrap"),
+            (DistributionMeaning::EmpiricalOutcome, "empirical_outcome"),
+        ] {
+            let bytes = crate::to_cbor(&DistributionMeaningWire::from(meaning)).unwrap();
+            assert_eq!(bytes, crate::to_cbor(&name).unwrap());
+            let decoded: DistributionMeaningWire = crate::from_cbor(&bytes).unwrap();
+            assert_eq!(DistributionMeaning::from(decoded), meaning);
+        }
+    }
+
+    #[test]
     fn quantity_wire_preserves_semantics_and_refuses_mutations() {
         let quantity = ScientificQuantity {
             variable_id: "schema:y".into(),

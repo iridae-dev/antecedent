@@ -50,10 +50,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod bounds;
+mod graph;
 mod identity;
 mod wire;
 
 use bounds::check_bounds;
+use graph::ChainGraph;
+pub use graph::{PreparedChainRecord, chain_law_facets};
 pub use identity::{propagation_chain_draft_identity, propagation_chain_identity};
 pub use wire::{
     ChainChangeWire, ChainCoefficientWire, ChainDeclaredBlockWire, ChainDeferredTableWire,
@@ -485,7 +488,7 @@ fn word_of(len: usize) -> u64 {
 // ----------------------------------------------------------------- execution
 
 struct Executed {
-    plan: ChainPlan,
+    label: &'static str,
     results: Vec<ChainStageResultWire>,
     output_draws: Option<Vec<u64>>,
     output_weights: Option<Vec<u64>>,
@@ -882,51 +885,36 @@ impl PropagationChainRecordWire {
             .ok_or_else(|| malformed(format!("a change names `{id}`, which is not a source")))
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one linear pass: build the table, evaluate, summarize each stage"
-    )]
     fn execute(
         &self,
         ctx: &ExecutionContext,
         limits: &PropagationChainLimits,
-    ) -> Result<Executed, Error> {
-        check_bounds(self, limits)?;
-        let plan = self.plan_within(limits)?;
-        let positions: BTreeMap<&str, usize> = self
+    ) -> Result<(ChainPlan, Executed), Error> {
+        let graph = ChainGraph::lower(self, limits)?;
+        let executed = self.execute_graph(&graph, ctx)?;
+        Ok((graph.plan, executed))
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one linear pass: build the table, evaluate, summarize each stage"
+    )]
+    fn execute_graph(&self, graph: &ChainGraph, ctx: &ExecutionContext) -> Result<Executed, Error> {
+        let plan = &graph.plan;
+        let specs = &graph.stages;
+        let n_sources = graph.sources.len();
+        let enclosure_mode = graph.sources.contains(&Representation::Interval);
+        let rows = graph
             .sources
             .iter()
-            .map(|s| s.id.as_str())
-            .chain(self.stages.iter().map(|s| s.id.as_str()))
-            .enumerate()
-            .map(|(index, id)| (id, index))
-            .collect();
-        let n_sources = self.sources.len();
-        let mut specs = Vec::with_capacity(self.stages.len());
-        for stage in &self.stages {
-            let inputs = stage
-                .inputs
-                .iter()
-                .map(|id| {
-                    positions.get(id.as_str()).copied().ok_or_else(|| {
-                        malformed(format!("stage `{}` reads unknown `{id}`", stage.id))
-                    })
-                })
-                .collect::<Result<Vec<_>, _>>()?;
-            specs.push(StageSpec { inputs, op: stage_op(&stage.op)? });
-        }
-        let enclosure_mode =
-            self.sources.iter().any(|s| s.representation == Representation::Interval.as_str());
-        let rows = self
-            .sources
-            .iter()
-            .find(|s| s.representation == Representation::Draws.as_str())
-            .map(|s| s.values.len());
-        for source in &self.sources {
-            let expected = match source.representation.as_str() {
-                "draws" => rows.unwrap_or(0),
-                "point" => 1,
-                _ => 2,
+            .position(|representation| *representation == Representation::Draws)
+            .map(|slot| self.sources[slot].values.len());
+        for (source, representation) in self.sources.iter().zip(&graph.sources) {
+            let expected = match representation {
+                Representation::Draws => rows.unwrap_or(0),
+                Representation::Point => 1,
+                Representation::Interval => 2,
+                _ => return Err(Error::UnsupportedSemantics("source representation")),
             };
             if source.values.len() != expected || expected == 0 {
                 return Err(malformed(format!(
@@ -938,8 +926,7 @@ impl PropagationChainRecordWire {
             }
         }
         let state = self.change_state(rows)?;
-        let stage_status = |stage: &str| -> (&'static str, Vec<String>) {
-            let sources = plan.stage(stage).map(|p| p.sources.as_slice()).unwrap_or_default();
+        let stage_status = |sources: &[String]| -> (&'static str, Vec<String>) {
             let hit: Vec<String> =
                 sources.iter().filter(|s| state.withdrawn.contains(*s)).cloned().collect();
             if !hit.is_empty() {
@@ -950,14 +937,14 @@ impl PropagationChainRecordWire {
             }
             (STATUS_CURRENT, Vec::new())
         };
-        let mut results = Vec::with_capacity(self.stages.len());
+        let mut results = Vec::with_capacity(specs.len());
         if enclosure_mode && rows.is_some() {
             let draw_columns: Vec<Option<Vec<f64>>> = self
                 .sources
                 .iter()
-                .map(|source| {
-                    (source.representation == Representation::Draws.as_str())
-                        .then(|| floats(&source.values))
+                .zip(&graph.sources)
+                .map(|(source, representation)| {
+                    (*representation == Representation::Draws).then(|| floats(&source.values))
                 })
                 .collect();
             let mixed = self
@@ -976,18 +963,16 @@ impl PropagationChainRecordWire {
                     }
                 })
                 .collect::<Result<Vec<_>, Error>>()?;
-            let evaluated = evaluate_mixed_enclosures(&mixed, &specs, &ctx.cancellation)
+            let evaluated = evaluate_mixed_enclosures(&mixed, specs, &ctx.cancellation)
                 .map_err(map_chain_error)?;
             let mut output_lower_bounds = None;
             let mut output_upper_bounds = None;
             let mut output_weights = None;
-            for (position, stage) in self.stages.iter().enumerate() {
-                let (status, invalidated_by) = stage_status(&stage.id);
+            for (position, stage) in plan.stages.iter().enumerate() {
+                let (status, invalidated_by) = stage_status(&stage.sources);
                 let mut values = Vec::new();
                 if status != STATUS_INVALIDATED {
-                    let sources =
-                        plan.stage(&stage.id).map(|p| p.sources.clone()).unwrap_or_default();
-                    let weights = stage_weights(&state, &sources)?;
+                    let weights = stage_weights(&state, &stage.sources)?;
                     let lower: Vec<f64> = evaluated[position].iter().map(|e| e.lower).collect();
                     let upper: Vec<f64> = evaluated[position].iter().map(|e| e.upper).collect();
                     let lower_summary =
@@ -1002,8 +987,7 @@ impl PropagationChainRecordWire {
                         "n_rows",
                         u64::try_from(lower_summary.n).unwrap_or(u64::MAX),
                     );
-                    if let Some(reference_bits) = stage.decision_reference {
-                        let reference = f64::from_bits(reference_bits);
+                    if let Some(reference) = graph.decision_references[position] {
                         let lower_gap = lower_summary.mean - reference;
                         let upper_gap = upper_summary.mean - reference;
                         let verdict = if lower_gap > 0.0 {
@@ -1018,7 +1002,7 @@ impl PropagationChainRecordWire {
                         push_float(&mut values, "robust_gap_upper", upper_gap);
                         push_count(&mut values, "robust_verdict_code", verdict);
                     }
-                    if stage.id == self.output {
+                    if position == graph.output {
                         output_lower_bounds = Some(lower.into_iter().map(f64::to_bits).collect());
                         output_upper_bounds = Some(upper.into_iter().map(f64::to_bits).collect());
                         output_weights = weights.map(|w| w.into_iter().map(f64::to_bits).collect());
@@ -1032,7 +1016,7 @@ impl PropagationChainRecordWire {
                 });
             }
             return Ok(Executed {
-                plan,
+                label: plan.label,
                 results,
                 output_draws: None,
                 output_weights,
@@ -1056,9 +1040,9 @@ impl PropagationChainRecordWire {
                 })
                 .collect::<Result<Vec<_>, _>>()
                 .map_err(map_chain_error)?;
-            let evaluated = evaluate_enclosures(&boxes, &specs).map_err(map_chain_error)?;
-            for (stage, enclosure) in self.stages.iter().zip(&evaluated) {
-                let (status, invalidated_by) = stage_status(&stage.id);
+            let evaluated = evaluate_enclosures(&boxes, specs).map_err(map_chain_error)?;
+            for (stage, enclosure) in plan.stages.iter().zip(&evaluated) {
+                let (status, invalidated_by) = stage_status(&stage.sources);
                 let mut values = Vec::new();
                 if status != STATUS_INVALIDATED {
                     push_float(&mut values, "lower", enclosure.lower);
@@ -1072,7 +1056,7 @@ impl PropagationChainRecordWire {
                 });
             }
             return Ok(Executed {
-                plan,
+                label: plan.label,
                 results,
                 output_draws: None,
                 output_weights: None,
@@ -1083,7 +1067,7 @@ impl PropagationChainRecordWire {
             });
         }
         let table_rows = rows.unwrap_or(1);
-        if table_rows.checked_mul(n_sources.saturating_add(self.stages.len())).is_none() {
+        if table_rows.checked_mul(n_sources.saturating_add(specs.len())).is_none() {
             return Err(map_chain_error(ChainError::Search {
                 stop: antecedent_core::SearchStop::Operations.code(),
                 summary: "receipt: stop search.operations; operations not entered; depth not entered; memory 0 bytes; explored []; unevaluated [chain table cells]".into(),
@@ -1102,25 +1086,25 @@ impl PropagationChainRecordWire {
         let columns: Vec<Vec<f64>> = self
             .sources
             .iter()
-            .map(|source| {
-                if source.representation == Representation::Point.as_str() {
+            .zip(&graph.sources)
+            .map(|(source, representation)| {
+                if *representation == Representation::Point {
                     vec![f64::from_bits(source.values[0]); table_rows]
                 } else {
                     floats(&source.values)
                 }
             })
             .collect();
-        let evaluated = evaluate_columns_in(&columns, &specs, &ctx.cancellation, ctx)
+        let evaluated = evaluate_columns_in(&columns, specs, &ctx.cancellation, ctx)
             .map_err(map_chain_error)?;
-        for (position, stage) in self.stages.iter().enumerate() {
-            let (status, invalidated_by) = stage_status(&stage.id);
+        for (position, stage) in plan.stages.iter().enumerate() {
+            let (status, invalidated_by) = stage_status(&stage.sources);
             let mut values = Vec::new();
             if status != STATUS_INVALIDATED {
-                let sources = plan.stage(&stage.id).map(|p| p.sources.clone()).unwrap_or_default();
-                let weights = stage_weights(&state, &sources)?;
+                let weights = stage_weights(&state, &stage.sources)?;
                 Self::summarize_stage(
                     position,
-                    stage,
+                    graph.decision_references[position],
                     &specs[position],
                     (&columns, &evaluated, n_sources),
                     weights.as_deref(),
@@ -1135,54 +1119,34 @@ impl PropagationChainRecordWire {
                 values,
             });
         }
-        let (output_draws, output_weights) = if matches!(
-            self.version,
-            PROPAGATION_CHAIN_LAW_VERSION | PROPAGATION_CHAIN_JOINT_LAW_VERSION
-        ) && law_record(&self.reading)
-            && stage_status(&self.output).0 != STATUS_INVALIDATED
+        let (output_draws, output_weights) = if graph.retain_draws
+            && stage_status(&plan.stages[graph.output].sources).0 != STATUS_INVALIDATED
         {
-            let position = self
-                .stages
-                .iter()
-                .position(|stage| stage.id == self.output)
-                .ok_or_else(|| malformed("the output stage does not exist"))?;
-            let draws = evaluated.columns[position]
+            let draws = evaluated.columns[graph.output]
                 .as_ref()
                 .ok_or_else(|| malformed("the output stage has no draw column"))?
                 .iter()
                 .map(|value| value.to_bits())
                 .collect();
-            let sources = plan.stage(&self.output).map(|p| p.sources.clone()).unwrap_or_default();
-            let weights = stage_weights(&state, &sources)?
+            let weights = stage_weights(&state, &plan.stages[graph.output].sources)?
                 .map(|values| values.into_iter().map(f64::to_bits).collect());
             (Some(draws), weights)
         } else {
             (None, None)
         };
-        let (joint_output_draws, joint_output_weights) = if self.version
-            == PROPAGATION_CHAIN_JOINT_LAW_VERSION
-            && self
-                .joint_outputs
+        let (joint_output_draws, joint_output_weights) = if let Some(outputs) = &graph.joint_outputs
+            && outputs
                 .iter()
-                .all(|output| stage_status(&output.stage).0 != STATUS_INVALIDATED)
+                .all(|&stage| stage_status(&plan.stages[stage].sources).0 != STATUS_INVALIDATED)
         {
             let mut shared_sources = BTreeSet::new();
-            let mut columns = Vec::with_capacity(self.joint_outputs.len());
-            for output in &self.joint_outputs {
-                let position = self
-                    .stages
-                    .iter()
-                    .position(|stage| stage.id == output.stage)
-                    .ok_or_else(|| malformed("a joint output stage does not exist"))?;
-                let column = evaluated.columns[position]
+            let mut columns = Vec::with_capacity(outputs.len());
+            for &stage in outputs {
+                let column = evaluated.columns[stage]
                     .as_ref()
                     .ok_or_else(|| malformed("a joint output stage has no draw column"))?;
                 columns.push(column.iter().map(|value| value.to_bits()).collect());
-                for source in &plan
-                    .stage(&output.stage)
-                    .ok_or_else(|| malformed("a joint output stage has no plan"))?
-                    .sources
-                {
+                for source in &plan.stages[stage].sources {
                     shared_sources.insert(source.clone());
                 }
             }
@@ -1194,7 +1158,7 @@ impl PropagationChainRecordWire {
             (None, None)
         };
         Ok(Executed {
-            plan,
+            label: plan.label,
             results,
             output_draws,
             output_weights,
@@ -1211,7 +1175,7 @@ impl PropagationChainRecordWire {
     )]
     fn summarize_stage(
         position: usize,
-        stage: &ChainStageWire,
+        decision_reference: Option<f64>,
         spec: &StageSpec,
         table: (&[Vec<f64>], &Evaluated, usize),
         weights: Option<&[f64]>,
@@ -1263,8 +1227,8 @@ impl PropagationChainRecordWire {
             push_float(values, "independent_variance", pool.independent_variance);
             push_float(values, "joint_variance", pool.joint_variance);
         }
-        if let Some(reference) = stage.decision_reference {
-            let decision = decide(&summary, f64::from_bits(reference));
+        if let Some(reference) = decision_reference {
+            let decision = decide(&summary, reference);
             push_float(values, "reference_utility", decision.reference_utility);
             push_float(values, "utility_gap", decision.gap);
             push_float(values, "decision_band", decision.band);
@@ -1304,21 +1268,33 @@ impl PropagationChainRecordWire {
         limits: &PropagationChainLimits,
     ) -> Result<Self, Error> {
         draft.refuse_deferred("sealed")?;
-        let (version, feature) = format_for(&draft.reading, !draft.joint_outputs.is_empty());
-        draft.version = version;
-        draft.required_features = vec![feature.to_owned()];
-        let executed = draft.execute(ctx, limits)?;
-        executed.plan.label.clone_into(&mut draft.label);
-        draft.results = executed.results;
-        draft.output_draws = executed.output_draws;
-        draft.output_weights = executed.output_weights;
-        draft.output_lower_bounds = executed.output_lower_bounds;
-        draft.output_upper_bounds = executed.output_upper_bounds;
-        draft.joint_output_draws = executed.joint_output_draws;
-        draft.joint_output_weights = executed.joint_output_weights;
-        draft.identity = propagation_chain_identity(&draft)?;
-        check_bounds(&draft, limits)?;
-        Ok(draft)
+        draft.set_record_format();
+        let (_, executed) = draft.execute(ctx, limits)?;
+        draft.seal_results(executed, limits)
+    }
+
+    fn set_record_format(&mut self) {
+        let (version, feature) = format_for(&self.reading, !self.joint_outputs.is_empty());
+        self.version = version;
+        self.required_features = vec![feature.to_owned()];
+    }
+
+    fn seal_results(
+        mut self,
+        executed: Executed,
+        limits: &PropagationChainLimits,
+    ) -> Result<Self, Error> {
+        executed.label.clone_into(&mut self.label);
+        self.results = executed.results;
+        self.output_draws = executed.output_draws;
+        self.output_weights = executed.output_weights;
+        self.output_lower_bounds = executed.output_lower_bounds;
+        self.output_upper_bounds = executed.output_upper_bounds;
+        self.joint_output_draws = executed.joint_output_draws;
+        self.joint_output_weights = executed.joint_output_weights;
+        self.identity = propagation_chain_identity(&self)?;
+        check_bounds(&self, limits)?;
+        Ok(self)
     }
 
     /// Append `change` and return the resealed record. This record is not
@@ -1582,8 +1558,8 @@ impl PropagationChainRecordWire {
         // The rule decides again from the stored declaration, and the arithmetic
         // runs again from the stored draws: a resealed edit that changes an
         // operator, a declared factor, a draw or the label no longer matches.
-        let executed = self.execute(ctx, limits)?;
-        if executed.plan.label != self.label {
+        let (plan, executed) = self.execute(ctx, limits)?;
+        if executed.label != self.label {
             return Err(Error::IdentityMismatch);
         }
         if executed.results != self.results {
@@ -1612,7 +1588,7 @@ impl PropagationChainRecordWire {
             joint_outputs: self.joint_outputs.clone(),
             joint_output_draws: executed.joint_output_draws,
             joint_output_weights: executed.joint_output_weights,
-            plan: executed.plan,
+            plan,
         })
     }
 

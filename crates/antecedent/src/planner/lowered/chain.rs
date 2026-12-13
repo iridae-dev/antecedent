@@ -30,13 +30,13 @@ pub struct ChainProgram {
 
 impl ChainProgram {
     pub(crate) fn new(
-        draft: PropagationChainRecordWire,
+        draft: impl Into<Arc<PropagationChainRecordWire>>,
         deferred: Option<ChainDeferredTableWire>,
         plan: ChainPlan,
         declaration_identity: String,
     ) -> Self {
         Self {
-            draft: Arc::new(draft),
+            draft: draft.into(),
             deferred: deferred.map(Arc::new),
             plan,
             declaration_identity: Arc::from(declaration_identity),

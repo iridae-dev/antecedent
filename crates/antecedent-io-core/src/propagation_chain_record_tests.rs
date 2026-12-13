@@ -9,6 +9,20 @@ use antecedent_stats::normal_ppf;
 
 use super::*;
 
+#[test]
+fn legacy_chain_meaning_facets_leave_unstated_facts_open() {
+    use antecedent_stats::result_law::{Basis, LawFacets, Subject};
+
+    for (meaning, subject, basis) in [
+        (LawMeaning::Sampling, None, None),
+        (LawMeaning::Posterior, None, Some(Basis::Posterior)),
+        (LawMeaning::Predictive, None, Some(Basis::Predictive)),
+        (LawMeaning::Innovation, Some(Subject::Disturbance), Some(Basis::Innovation)),
+    ] {
+        assert_eq!(chain_law_facets(meaning), LawFacets { subject, basis, reading: None });
+    }
+}
+
 macro_rules! assert_chain_fixture {
     ($name:literal, $bytes:expr, $identity:expr) => {{
         let bytes =
@@ -1053,6 +1067,11 @@ fn an_expression_edit_is_refused_resealed_or_not_and_its_terms_are_part_of_the_i
     let tight = antecedent_core::ExecutionContext::for_tests(1).with_fit_work_limit(2);
     assert_eq!(
         antecedent_core::numerical_admission::with_context(&tight, || long.plan()),
+        Err(PropagationChainError::LimitsExceeded("expression terms"))
+    );
+    let prepared = PreparedChainRecord::compile(correction_draft(0.5)).expect("compile");
+    assert_eq!(
+        antecedent_core::numerical_admission::with_context(&tight, || prepared.seal(&tight)),
         Err(PropagationChainError::LimitsExceeded("expression terms"))
     );
 }

@@ -61,6 +61,7 @@
 #[doc(hidden)] pub const fn antecedent_io_core::graphless_support::incidence_min_arm(fixed_known_censoring: bool) -> usize
 #[doc(hidden)] pub const fn antecedent_io_core::graphless_support::survival_band_key(delayed_entry: bool, fixed_known_censoring: bool, competing_incidence: bool) -> core::option::Option<antecedent_io_core::graphless_support::GraphlessSupportKey<'static>>
 #[doc(hidden)] pub const fn antecedent_io_core::graphless_support::survival_pointwise_key(delayed_entry: bool, fixed_known_censoring: bool, competing_incidence: bool) -> core::option::Option<antecedent_io_core::graphless_support::GraphlessSupportKey<'static>>
+#[doc(hidden)] pub const fn antecedent_io_core::propagation_chain_record::chain_law_facets(meaning: antecedent_contract::propagation_chain::LawMeaning) -> antecedent_stats::result_law::reading::LawFacets
 #[doc(hidden)] pub enum antecedent_io_core::ReplayBreach
 #[doc(hidden)] pub enum antecedent_io_core::graphless_support::ThresholdValue
 #[doc(hidden)] pub fn <antecedent_io_core::IoError>::fn reason_detail(&self) -> core::option::Option<&str>
@@ -161,6 +162,7 @@
 #[doc(hidden)] pub struct antecedent_io_core::graphless_support::GraphlessRouteRow
 #[doc(hidden)] pub struct antecedent_io_core::graphless_support::GraphlessThresholds
 #[doc(hidden)] pub struct antecedent_io_core::observation_query_artifact::EvidenceReading
+#[doc(hidden)] pub struct antecedent_io_core::propagation_chain_record::PreparedChainRecord
 #[doc(hidden)] pub trait antecedent_io_core::artifact_codec::CanonicalSize
 #[non_exhaustive] pub enum antecedent_io_core::ArtifactCheckError
 #[non_exhaustive] pub enum antecedent_io_core::IoError
@@ -1009,6 +1011,7 @@ impl core::clone::Clone for antecedent_io_core::plan_wire::KernelSelectionWire
 impl core::clone::Clone for antecedent_io_core::propagation_chain_record::ChainDeclaredBlockWire
 impl core::clone::Clone for antecedent_io_core::propagation_chain_record::ChainDeferredTableWire
 impl core::clone::Clone for antecedent_io_core::propagation_chain_record::ChainJointOutputWire
+impl core::clone::Clone for antecedent_io_core::propagation_chain_record::PreparedChainRecord
 impl core::clone::Clone for antecedent_io_core::propagation_chain_record::PropagationChainDraftWire
 impl core::clone::Clone for antecedent_io_core::propagation_chain_record::PropagationChainLimits
 impl core::clone::Clone for antecedent_io_core::provider_envelope::ExternalProviderTrust
@@ -3636,6 +3639,7 @@ impl core::fmt::Debug for antecedent_io_core::plan_wire::KernelSelectionWire
 impl core::fmt::Debug for antecedent_io_core::propagation_chain_record::ChainDeclaredBlockWire
 impl core::fmt::Debug for antecedent_io_core::propagation_chain_record::ChainDeferredTableWire
 impl core::fmt::Debug for antecedent_io_core::propagation_chain_record::ChainJointOutputWire
+impl core::fmt::Debug for antecedent_io_core::propagation_chain_record::PreparedChainRecord
 impl core::fmt::Debug for antecedent_io_core::propagation_chain_record::PropagationChainDraftWire
 impl core::fmt::Debug for antecedent_io_core::propagation_chain_record::PropagationChainLimits
 impl core::fmt::Debug for antecedent_io_core::provider_envelope::ExternalProviderTrust
@@ -18227,6 +18231,10 @@ pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn open_
 pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn open_expecting_in(bytes: &[u8], program: antecedent_core::identity::SemanticDigest, result: antecedent_core::identity::SemanticDigest, retained: &antecedent_io_core::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn open_in(bytes: &[u8], program: antecedent_core::identity::SemanticDigest, result: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn verify(&self, program: antecedent_core::identity::SemanticDigest, result: &antecedent_io_core::patient_surrogate::PatientSurrogateResult) -> core::result::Result<(), antecedent_io_core::patient_surrogate::PatientSurrogateError>
+pub fn <antecedent_io_core::propagation_chain_record::PreparedChainRecord>::const fn draft(&self) -> &alloc::sync::Arc<antecedent_io_core::PropagationChainRecordWire>
+pub fn <antecedent_io_core::propagation_chain_record::PreparedChainRecord>::const fn plan(&self) -> &antecedent_contract::propagation_chain::ChainPlan
+pub fn <antecedent_io_core::propagation_chain_record::PreparedChainRecord>::fn compile(draft: antecedent_io_core::PropagationChainRecordWire) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
+pub fn <antecedent_io_core::propagation_chain_record::PreparedChainRecord>::fn seal(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::PropagationChainRecordWire, antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::propagation_chain_record::PropagationChainDraftWire>::fn plan(&self) -> core::result::Result<antecedent_contract::propagation_chain::ChainPlan, antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::propagation_chain_record::PropagationChainDraftWire>::fn plan_within(&self, limits: &antecedent_io_core::propagation_chain_record::PropagationChainLimits) -> core::result::Result<antecedent_contract::propagation_chain::ChainPlan, antecedent_io_core::PropagationChainError>
 pub fn <antecedent_io_core::provider_envelope::ProviderEnvelopeHeader>::fn artifact_id(&self) -> alloc::string::String
@@ -19752,6 +19760,7 @@ pub struct antecedent_io_core::patient_surrogate::SurrogateThresholdDecision
 pub struct antecedent_io_core::propagation_chain_record::ChainDeclaredBlockWire
 pub struct antecedent_io_core::propagation_chain_record::ChainDeferredTableWire
 pub struct antecedent_io_core::propagation_chain_record::ChainJointOutputWire
+pub struct antecedent_io_core::propagation_chain_record::PreparedChainRecord has private fields
 pub struct antecedent_io_core::propagation_chain_record::PropagationChainDraftWire
 pub struct antecedent_io_core::propagation_chain_record::PropagationChainLimits
 pub struct antecedent_io_core::provider_envelope::ProviderEnvelope

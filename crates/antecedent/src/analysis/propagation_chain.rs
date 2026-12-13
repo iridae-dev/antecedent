@@ -80,7 +80,7 @@ pub use antecedent_io::propagation_chain_record::{
 };
 use antecedent_io::propagation_chain_record::{
     DEFERRED_MOMENT_MATCHED_NORMAL, DEFERRED_SOURCE_UNBOUND, PROPAGATION_CHAIN_DEFERRED_FEATURE,
-    propagation_chain_draft_identity,
+    PreparedChainRecord, propagation_chain_draft_identity,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -151,6 +151,7 @@ fn gate_chain_consume(ctx: &ExecutionContext) -> Result<ProgramPublication, Chai
 pub struct PropagationChainPlan {
     lowered: Arc<LoweredProgram>,
     program: ChainProgram,
+    prepared: Option<Arc<PreparedChainRecord>>,
 }
 
 /// Compile a declared chain.
@@ -271,13 +272,13 @@ fn compile_chain(
     draft.joint_output_weights = None;
     draft.identity.clear();
     draft.label.clear();
-    let (draft, deferred, plan) = if let Some(table) = deferred {
+    let (draft, deferred, plan, prepared) = if let Some(table) = deferred {
         let wire = PropagationChainDraftWire { record: draft, deferred: table };
         let plan = wire.plan().map_err(|error| refusal(&error))?;
-        (wire.record, Some(wire.deferred), plan)
+        (Arc::new(wire.record), Some(wire.deferred), plan, None)
     } else {
-        let plan = draft.plan().map_err(|error| refusal(&error))?;
-        (draft, None, plan)
+        let prepared = Arc::new(PreparedChainRecord::compile(draft).map_err(|e| refusal(&e))?);
+        (Arc::clone(prepared.draft()), None, prepared.plan().clone(), Some(prepared))
     };
     let lowered = lower_chain(draft, deferred, plan)?;
     let program = lowered.propagation_chain().cloned().ok_or_else(|| {
@@ -289,7 +290,7 @@ fn compile_chain(
             antecedent_contract::propagation_chain::FIX_CHAIN_DECLARATION,
         )
     })?;
-    Ok(PropagationChainPlan { lowered: Arc::new(lowered), program })
+    Ok(PropagationChainPlan { lowered: Arc::new(lowered), program, prepared })
 }
 
 impl CompiledProgramHandle for PropagationChainPlan {
@@ -323,7 +324,7 @@ impl PropagationChainPlan {
                 antecedent_contract::propagation_chain::FIX_CHAIN_DECLARATION,
             ));
         }
-        Ok(Self { lowered, program })
+        Ok(Self { lowered, program, prepared: self.prepared.clone() })
     }
 
     /// The lowered program.
@@ -390,7 +391,7 @@ impl PropagationChainPlan {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<PropagationChain, ChainRefusal> {
-        if self.is_deferred() {
+        let Some(prepared) = &self.prepared else {
             return Err(ChainRefusal::new(
                 antecedent_core::reason_code!("invalid_argument"),
                 DEFERRED_SOURCE_UNBOUND,
@@ -398,10 +399,9 @@ impl PropagationChainPlan {
                 None,
                 antecedent_contract::propagation_chain::FIX_CHAIN_DECLARATION,
             ));
-        }
+        };
         let scoped = ctx.enter_lowered_dispatch(self.identity());
-        let record = PropagationChainRecordWire::seal_kernel(self.program.draft().clone(), &scoped)
-            .map_err(|error| refusal(&error))?;
+        let record = prepared.seal(&scoped).map_err(|error| refusal(&error))?;
         if record.identity != self.program.declaration_identity() {
             return Err(ChainRefusal::new(
                 antecedent_core::reason_code!("invalid_argument"),

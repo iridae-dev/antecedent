@@ -87,7 +87,7 @@ pub use mixture::{CertifiedQuantile, MixtureBasis, MixtureLaw};
 pub use obligation::{LawEvidence, ObligationRef};
 pub use premise::{Component, Premise, ReadingRequirement, Supply, Unmet};
 pub use product::{BetaFactor, ProductFactor, ProductLaw};
-pub use reading::{Basis, Reading, ReadingKind, Subject, TransportRecord};
+pub use reading::{Basis, LawFacets, Reading, ReadingKind, Subject, TransportRecord};
 pub use standing::{
     ComposedStanding, NotMeasured, OwnStanding, Responsible, StandingEffect, StandingOrigin,
     StandingTrail, TrailEntry,

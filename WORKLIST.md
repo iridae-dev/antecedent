@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 124 | 0 | 37 | 8 | 8 | 1 | 54 | 4 | 3 |
+| Items | 123 | 0 | 38 | 8 | 8 | 1 | 54 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1274,13 +1274,17 @@ Status: `[b]` · Depends on: C-1 · Blocks: C-4, C-19
 - Notes: `DistributionMeaning` is named in 227 files of `crates` by the identifier count (235 in crates and python); stated with its method.
 
 ### C-4 Mapping the other meaning vocabularies and wire spellings
-Status: `[ ]` · Depends on: C-3 · Blocks: C-17, C-28
+Status: `[b]` · Depends on: C-3 · Blocks: C-17, C-28
 - What: `LawMeaning` (4 variants: Sampling, Posterior, Predictive, Innovation; 51 files), `EventLawMeaning` (7 variants: Fixture, VerifiedExternal, Fixed, PlugIn, RecursiveRefit, WeightedBelief, Intervened; 6 files) map to the one vocabulary; the wire spellings (`DistributionMeaningWire`, the chain record) keep their bytes.
 - Why: three vocabularies mix basis and reading (gap 3): the chain collapses `PosteriorPredictive`, `InterventionalPredictive` and `EmpiricalOutcome` to `LawMeaning::Predictive`.
 - Extends: `law_vocabulary.rs` (C-3); `antecedent-contract/src/propagation_chain.rs:334`; `crates/antecedent/src/analysis/events/mod.rs:513`; `antecedent-io-core/src/quantity_wire.rs:128`; `result_law` `Reading`, `ReadingKind`, `Subject`, `Basis` (a fifth spelling).
 - Where: as listed.
 - Done when: every value of `LawMeaning` and `EventLawMeaning` has a stated subject, basis and reading, with the reading carried separately where the value alone does not say; wire bytes unchanged (golden test).
 - Notes: the chain's outcome guard reading `Predictive` plus the regime label passes an observational predictive law whose coordinate carries the action's regime label (B-4, C-17).
+- Done: the legacy chain and event tags map to common law facets. A predictive chain tag
+  omits the subject and causal reading. The sampling tag does not distinguish an estimator's
+  sampling law from a bootstrap. A legacy event tag with no reading or basis keeps that
+  facet unstated. Existing decision and artifact behavior has no breaking changes.
 
 ### C-5 `ResultLaw` forms and declared operations
 Status: `[b]` · Depends on: none · Blocks: C-6, C-9, C-10, C-31
@@ -1523,6 +1527,12 @@ Status: `[ ]` · Depends on: C-2, C-5, C-7 · Blocks: C-30, C-32, C-35, Y-14
 - Where: as C-2.
 - Done when: golden identities of existing chains reproduce; a graph with two operations of different producers compiles, runs as one study and replays from one artifact; the same plan runs from Python.
 - Notes: use the fixed baseline fixtures from D.4 for any change to lowering, sealing or replay.
+- Progress: the independent-product chain now runs a retained, slot-indexed graph through
+  the normal compile, execute and replay routes. The same lowering serves the existing
+  concrete chains. Deferred chains lower the existing bound record after moments are
+  supplied. Version-specific encoding and identity writers stay at the format boundary.
+  A native plan with declared-law nodes and its Python route remain open.
+
 
 ### C-32 Selective recalculation through plan nodes
 Status: `[ ]` · Depends on: C-31 · Blocks: none
@@ -3189,8 +3199,9 @@ earlier worklist's "1,553 sites" added the two). `standing_sites.toml`: 393 site
 | `DistributionMeaning::EstimatorSampling` | the estimand's subject | sampling | that of the estimand |
 | `DistributionMeaning::Bootstrap` | the estimand's subject | bootstrap | that of the estimand |
 | `DistributionMeaning::EmpiricalOutcome` | outcome | empirical | observational |
-| `LawMeaning::Sampling`, `Posterior` | as stated | sampling, posterior | carried separately |
-| `LawMeaning::Predictive` | outcome | predictive | carried separately (the value alone does not say) |
+| `LawMeaning::Sampling` | unstated | sampling or bootstrap, indistinguishable from the tag | carried separately |
+| `LawMeaning::Posterior` | unstated | posterior | carried separately |
+| `LawMeaning::Predictive` | carried separately | predictive tag | carried separately (the value alone does not say) |
 | `LawMeaning::Innovation` | outcome disturbance | innovation | carried separately |
 | `EventLawMeaning::Fixture` | outcome | enumerated | declared |
 | `EventLawMeaning::VerifiedExternal` | outcome | predictive | provider declaration |

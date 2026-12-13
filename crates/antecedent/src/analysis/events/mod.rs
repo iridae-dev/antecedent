@@ -66,6 +66,7 @@ pub use study::{
 };
 
 use crate::support::UnitId;
+use antecedent_stats::result_law::{Basis, LawFacets, Reading, Subject};
 
 pub(crate) const CAPABILITY: &str =
     crate::support::units_generated::STRUCTURAL_EVENT_PROCESS.as_str();
@@ -529,6 +530,37 @@ pub enum EventLawMeaning {
     Intervened,
 }
 
+impl EventLawMeaning {
+    const fn facets(self) -> LawFacets {
+        let (basis, reading) = match self {
+            Self::Fixture => (Some(Basis::Enumerated), None),
+            Self::VerifiedExternal => (Some(Basis::Predictive), None),
+            Self::Fixed => (Some(Basis::FixedParameter), Some(Reading::Observational)),
+            Self::PlugIn => (Some(Basis::PlugIn), Some(Reading::Observational)),
+            Self::RecursiveRefit => (Some(Basis::Predictive), Some(Reading::Observational)),
+            Self::WeightedBelief => (Some(Basis::WeightedBelief), None),
+            Self::Intervened => (None, Some(Reading::Interventional)),
+        };
+        LawFacets { subject: Some(Subject::Outcome), basis, reading }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn event_law_meaning_facets_preserve_reading_separately_from_basis() {
+    for (meaning, basis, reading) in [
+        (EventLawMeaning::Fixture, Some(Basis::Enumerated), None),
+        (EventLawMeaning::VerifiedExternal, Some(Basis::Predictive), None),
+        (EventLawMeaning::Fixed, Some(Basis::FixedParameter), Some(Reading::Observational)),
+        (EventLawMeaning::PlugIn, Some(Basis::PlugIn), Some(Reading::Observational)),
+        (EventLawMeaning::RecursiveRefit, Some(Basis::Predictive), Some(Reading::Observational)),
+        (EventLawMeaning::WeightedBelief, Some(Basis::WeightedBelief), None),
+        (EventLawMeaning::Intervened, None, Some(Reading::Interventional)),
+    ] {
+        assert_eq!(meaning.facets(), LawFacets { subject: Some(Subject::Outcome), basis, reading });
+    }
+}
+
 /// Immutable forecast compiled by the causal compiler.
 pub struct PreparedEventForecast {
     request: Arc<EventForecastRequest>,
@@ -788,6 +820,14 @@ impl EventLaw {
     #[must_use]
     pub fn meaning(&self) -> EventLawMeaning {
         self.meaning
+    }
+
+    /// Scientific meaning established by the path law. An external receipt alone supplies
+    /// no causal reading. An intervention label alone supplies no parameter basis.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn law_facets(&self) -> LawFacets {
+        self.meaning.facets()
     }
 
     /// Complete retained paths in pairing order.

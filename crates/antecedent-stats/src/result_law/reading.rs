@@ -235,6 +235,20 @@ impl fmt::Display for Basis {
     }
 }
 
+/// Scientific meaning known before a complete law declaration can be constructed.
+///
+/// A legacy tag can omit a facet. An omitted reading supplies no evidence of a particular
+/// world, and an omitted basis supplies no evidence of how the draws were obtained.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct LawFacets {
+    /// What the law is about, if stated.
+    pub subject: Option<Subject>,
+    /// The source of randomness, if stated.
+    pub basis: Option<Basis>,
+    /// The world the law describes, if stated.
+    pub reading: Option<Reading>,
+}
+
 impl CanonicalEncode for Basis {
     fn encode(&self, writer: &mut CanonicalWriter) {
         writer.word(self.tag());

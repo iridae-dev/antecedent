@@ -38,8 +38,10 @@ use antecedent_core::{
 use antecedent_io::propagation_chain_record::{
     ChainDeferredTableWire, PROPAGATION_CHAIN_ASSUMPTION_VERSION,
     PROPAGATION_CHAIN_JOINT_LAW_VERSION, PROPAGATION_CHAIN_LAW_VERSION, PropagationChainDraftWire,
-    PropagationChainRecordWire, propagation_chain_draft_identity, propagation_chain_identity,
+    PropagationChainRecordWire, chain_law_facets, propagation_chain_draft_identity,
+    propagation_chain_identity,
 };
+use antecedent_stats::result_law::Basis;
 
 use crate::planner::lowered::{
     CarrierDemand, ChainLoweredParts, ChainProgram, ClaimDemand, Composition, DecisionProgram,
@@ -93,19 +95,22 @@ pub(crate) fn declaration_identity(
 
 fn uncertainty(plan: &ChainPlan) -> UncertaintyReading {
     match plan.stage(&plan.output) {
-        Some(output) => match (output.representation, output.meaning) {
+        Some(output) => match (
+            output.representation,
+            output.meaning,
+            output.meaning.and_then(|meaning| chain_law_facets(meaning).basis),
+        ) {
             (
                 NodeRepresentation::Enclosure,
                 Some(LawMeaning::Sampling | LawMeaning::Posterior | LawMeaning::Predictive),
+                _,
             ) => UncertaintyReading::AssumptionEnvelope,
-            (NodeRepresentation::Enclosure, _) => UncertaintyReading::Envelope,
-            (NodeRepresentation::Draws, Some(LawMeaning::Posterior)) => {
-                UncertaintyReading::Posterior
-            }
-            (NodeRepresentation::Draws, Some(LawMeaning::Predictive)) => {
+            (NodeRepresentation::Enclosure, _, _) => UncertaintyReading::Envelope,
+            (NodeRepresentation::Draws, _, Some(Basis::Posterior)) => UncertaintyReading::Posterior,
+            (NodeRepresentation::Draws, _, Some(Basis::Predictive)) => {
                 UncertaintyReading::Predictive
             }
-            (NodeRepresentation::Draws, _) => UncertaintyReading::Sampling,
+            (NodeRepresentation::Draws, _, _) => UncertaintyReading::Sampling,
             _ => UncertaintyReading::None,
         },
         None => UncertaintyReading::None,
@@ -269,7 +274,7 @@ fn physical_layer(
 /// A name the format does not know, a model name the statistical vocabulary
 /// refuses, or a physical operator that does not declare its cancellation point.
 pub(crate) fn lower_chain(
-    draft: PropagationChainRecordWire,
+    draft: Arc<PropagationChainRecordWire>,
     deferred: Option<ChainDeferredTableWire>,
     plan: ChainPlan,
 ) -> Result<LoweredProgram, ChainRefusal> {
@@ -280,11 +285,12 @@ pub(crate) fn lower_chain(
 /// The caller checks the decision's quantities and carrier before supplying it.
 #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
 pub(crate) fn lower_chain_with_decision(
-    draft: PropagationChainRecordWire,
+    draft: impl Into<Arc<PropagationChainRecordWire>>,
     deferred: Option<ChainDeferredTableWire>,
     plan: ChainPlan,
     declared_decision: Option<DecisionProgram>,
 ) -> Result<LoweredProgram, ChainRefusal> {
+    let draft = draft.into();
     let identity = declaration_identity(&draft, deferred.as_ref(), &plan)?;
     let query = CanonicalWriter::digest_bytes(QUERY_TAG, identity.as_bytes());
     let uncertainty = uncertainty(&plan);
