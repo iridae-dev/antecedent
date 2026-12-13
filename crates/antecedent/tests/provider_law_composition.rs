@@ -368,6 +368,29 @@ fn an_operation_the_law_did_not_declare_is_a_typed_refusal() {
 }
 
 #[test]
+fn an_intervention_runs_only_the_operations_the_provider_declared() {
+    // An uncoupled law that declares a distribution function and a quantile, and not draws,
+    // still answers the quantile. Drawing it under an intervention on its parent asks for
+    // the sample, which was not declared.
+    let declared = law_declaration(
+        DisturbanceCoupling::None,
+        &[C::Cdf, C::Quantile],
+        SupportDomain::Real,
+        "v1",
+        None,
+    );
+    let composition = prepare(verified(&declared, 17));
+    let at = [("X", 2.0)];
+    let median =
+        composition.conditional_in("Y", ProviderLawOperation::Quantile, &at, &[0.5], &ctx());
+    assert!((median.unwrap()[0] - 4.5).abs() < 1e-9);
+    let refusal = composition.interventional_mean_in("Y", &at, 8, &ctx()).unwrap_err();
+    refused(&refusal, "external_capability_missing", detail::PROVIDER_LAW_OPERATION_UNDECLARED);
+    assert_eq!(refusal.refusals[0].capability, Some(C::Sample));
+    assert!(refusal.to_string().contains('Y'), "the law is named: {refusal}");
+}
+
+#[test]
 fn a_law_not_verified_for_the_exact_request_is_refused() {
     let law = verified(&mean_sample_declaration("v1"), 17);
 

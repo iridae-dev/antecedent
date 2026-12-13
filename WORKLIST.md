@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 118 | 0 | 38 | 8 | 8 | 1 | 59 | 4 | 3 |
+| Items | 116 | 0 | 38 | 8 | 8 | 1 | 61 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1360,13 +1360,14 @@ Status: `[b]` · Depends on: C-9 · Blocks: C-61
 - Notes: none.
 
 ### C-13 One operation vocabulary
-Status: `[ ]` · Depends on: none · Blocks: C-38
+Status: `[x]` · Depends on: none · Blocks: C-38
 - What: `ExternalCapability` (12 variants, `crates/antecedent-contract/src/external.rs:37`) and `result_law::Operation` (15 variants, `crates/antecedent-stats/src/result_law/error.rs:77`) have no map; one vocabulary shared with provider capabilities. (`antecedent_core::execution_attempt::Operation` is an unrelated type of the same name.)
 - Why: roadmap external models done 2: a missing declared operation is a typed refusal.
 - Extends: both enums.
 - Where: as listed.
 - Done when: every provider capability maps to at most one operation and back; a provider runs under an intervention only for operations it declared (tested).
 - Notes: gap 14.
+- Done: `operation_of` and `capability_of` map each provider capability onto at most one result-law operation and back. An intervention evaluates a provider law only for operations in that map that the declaration lists; a missing one is `provider_law_operation_undeclared`.
 
 ### C-14 Fold the facade-local `DeclaredLaw`, `ComposedLaw` and `CaseLaws`
 Status: `[b]` · Depends on: C-7 · Blocks: P-11
@@ -1604,13 +1605,14 @@ Status: `[ ]` · Depends on: C-11 · Blocks: P-3, P-13
 - Notes: none.
 
 ### C-38 Operation specifications declared beside each operation
-Status: `[ ]` · Depends on: C-13 · Blocks: C-39, C-41, C-61, F-1, F-2, F-3, P-1, P-5, P-6, P-7, P-8, P-9, P-12, P-15
+Status: `[x]` · Depends on: C-13 · Blocks: C-39, C-41, C-61, F-1, F-2, F-3, P-1, P-5, P-6, P-7, P-8, P-9, P-12, P-15
 - What: a specification mechanism: what the operation requires of its inputs and what it does to the reading, coordinates, obligations, alignment and standing of its output, each premise with its supply (derive, test, assume, evidence, none), declared once beside the code. The 13 operations: transport, condition, roll forward, nowcast, aggregate, reconcile, stack, intervene, counterfactual, interval (conformal and model-based), assess, decide, attribute. Each operation's own specification item is carried in its P item.
 - Why: roadmap "One table of operations"; done 3; operation records (the eight fields of ADR 0029) for verified operations.
 - Extends: `support::statement!` (ADR 0034; `crates/antecedent/src/support/statements.rs`, 771 invocations), which states what an operation does beside its code and holds no data at run time. New: runtime-readable data, because the admission kernel (F-2) and the generated acceptance matrix (C-41) must read the requirements; the design point is to extend the statement with a declaration the macro also emits as data, not a second table. `assurance/operation_records.toml` holds the eight fields.
 - Where: `statements.rs`, `analysis/lowering/*` beside each operation; the acceptance seeds `DeclaredLaw::requires`, `same_coordinates`, `reading_admits` (`antecedent-stats/src/result_law/{declared,premise}.rs`).
 - Done when: each of the 13 operations has a specification the admission function reads; a test fails when an operation is added without one; the closed list in ADR 0049 matches the data.
 - Notes: keep the admission functions small, pure and separate (D21).
+- Done: `TableOperation::specification` is the declaration `admit` reads. The thirteen names match ADR 0049, and an interval has its conformal and model-based groups. A missing specification does not compile, and the closed-list test fails if the names drift.
 
 ### C-39 Refusal classes in the reason registry
 Status: `[ ]` · Depends on: C-38 · Blocks: C-40

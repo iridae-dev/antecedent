@@ -46,15 +46,17 @@ use std::sync::Arc;
 
 use antecedent_contract::interface_contract::SupportDomain;
 use antecedent_contract::{
-    DistributionMeaning, ExternalCapability, ExternalRefusal, ExternalTrustState,
-    MechanismCompositionDeclaration, MechanismCompositionPlan, MechanismDeclaration,
-    MechanismOriginKind, ProviderObjectIdentity, TransportAdmission, check_mechanism_composition,
+    DistributionMeaning, DisturbanceCoupling, ExternalCapability, ExternalRefusal,
+    ExternalTrustState, MechanismCompositionDeclaration, MechanismCompositionPlan,
+    MechanismDeclaration, MechanismOriginKind, ProviderObjectIdentity, TransportAdmission,
+    capability_from_name, capability_name, check_mechanism_composition,
 };
 use antecedent_core::execution::{AdmissionError, AdmissionLease};
 use antecedent_core::{
     CancellationToken, CanonicalWriter, CausalRng, ExecutionContext, Intervention, StreamDomain,
     Value, VariableId,
 };
+use antecedent_design::operation_vocabulary::{capability_of, operation_of};
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_model::compose::{Domain, MeanContrast, MechanismForm, SampleTable};
 use antecedent_model::provider_law::ProviderLawMechanism;
@@ -65,7 +67,7 @@ use antecedent_model::{
     infer_noise_column_rng, sample_interventional, sample_observational,
 };
 use antecedent_stats::result_law::{
-    AlignmentKey, DrawsLaw, EmpiricalSettings, LinearFunctional, QuantileBracket,
+    AlignmentKey, DrawsLaw, EmpiricalSettings, LinearFunctional, Operation, QuantileBracket,
     QuantileStatement, ResultLawError,
 };
 
@@ -179,12 +181,28 @@ pub enum ProviderLawOperation {
 }
 
 impl ProviderLawOperation {
-    const fn capability(self) -> ExternalCapability {
+    /// The result-law operation this request is.
+    const fn law_operation(self) -> Operation {
         match self {
-            Self::Mean => ExternalCapability::Mean,
-            Self::Cdf => ExternalCapability::Cdf,
-            Self::Quantile => ExternalCapability::Quantile,
-            Self::LogProbability => ExternalCapability::LogProbability,
+            Self::Mean => Operation::Mean,
+            Self::Cdf => Operation::Cdf,
+            Self::Quantile => Operation::Quantile,
+            Self::LogProbability => Operation::Density,
+        }
+    }
+
+    /// The provider capability this request is: the law operation, mapped back.
+    const fn capability(self) -> ExternalCapability {
+        match (self.law_operation(), capability_of(self.law_operation())) {
+            (Operation::Mean, Some(ExternalCapability::Mean)) => ExternalCapability::Mean,
+            (Operation::Cdf, Some(ExternalCapability::Cdf)) => ExternalCapability::Cdf,
+            (Operation::Quantile, Some(ExternalCapability::Quantile)) => {
+                ExternalCapability::Quantile
+            }
+            (Operation::Density, Some(ExternalCapability::LogProbability)) => {
+                ExternalCapability::LogProbability
+            }
+            _ => panic!("a provider-law operation is one provider capability"),
         }
     }
 
@@ -423,14 +441,20 @@ fn interval_law_refusal(error: ResultLawError) -> MechanismCompositionRefusal {
 }
 
 fn capability_named(name: &str) -> Option<ExternalCapability> {
-    match name {
-        "mean" => Some(ExternalCapability::Mean),
-        "sample" => Some(ExternalCapability::Sample),
-        "cdf" => Some(ExternalCapability::Cdf),
-        "quantile" => Some(ExternalCapability::Quantile),
-        "log_probability" => Some(ExternalCapability::LogProbability),
-        _ => None,
-    }
+    let capability = capability_from_name(name)?;
+    let operation = operation_of(capability)?;
+    (capability_of(operation) == Some(capability)).then_some(capability)
+}
+
+/// The capabilities an intervention evaluates on a provider law that the intervention does
+/// not replace. Each is a law operation. An uncoupled law is sampled; a coupling evaluates
+/// the operations it declares.
+fn intervention_capabilities(
+    coupling: DisturbanceCoupling,
+) -> impl Iterator<Item = ExternalCapability> {
+    let sampled =
+        matches!(coupling, DisturbanceCoupling::None).then_some(ExternalCapability::Sample);
+    coupling.required_operations().iter().copied().chain(sampled)
 }
 
 fn region_violated(
@@ -1262,6 +1286,9 @@ impl PreparedProviderComposition {
         ctx: &ExecutionContext,
     ) -> Result<ValueBatch, MechanismCompositionRefusal> {
         check_cancelled(ctx)?;
+        if !interventions.is_empty() {
+            self.require_declared_intervention_operations(interventions)?;
+        }
         let interventions = self.resolve(interventions)?;
         let _lease = self.admit(n_rows, ctx)?;
         let model = self.model_for(ctx)?;
@@ -1275,6 +1302,30 @@ impl PreparedProviderComposition {
         let batch = drawn.map_err(execution_refusal)?;
         check_cancelled(ctx)?;
         Ok(batch)
+    }
+
+    /// An intervention evaluates a provider law only for operations the declaration lists.
+    /// A law the intervention replaces is not evaluated, so it is not asked.
+    fn require_declared_intervention_operations(
+        &self,
+        interventions: &[(&str, f64)],
+    ) -> Result<(), MechanismCompositionRefusal> {
+        for (name, node) in self.variables.iter().zip(&self.nodes) {
+            if interventions.iter().any(|(target, _)| *target == name.as_str()) {
+                continue;
+            }
+            let Node::Provider { law, .. } = node else { continue };
+            let declaration = law.declaration();
+            for capability in intervention_capabilities(declaration.coupling) {
+                let declared = operation_of(capability)
+                    .is_some_and(|operation| capability_of(operation) == Some(capability))
+                    && declaration.declares(capability);
+                if !declared {
+                    return Err(operation_undeclared(name, capability_name(capability)));
+                }
+            }
+        }
+        Ok(())
     }
 
     /// Draw `n_rows` units from the composed model under hard interventions. An empty list is

@@ -12,6 +12,9 @@
 //! compile and one-shot run refuse a context already inside a lowered dispatch
 //! (`public_builder_reentry`).
 //!
+//! The thirteen operations of the predictive-law table are specified once, as
+//! [`antecedent_stats::result_law::TableOperation`]. Admission reads that specification.
+//!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 pub(crate) mod associational;

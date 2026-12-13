@@ -38,7 +38,8 @@
 /// ```
 ///
 /// `when` names the inference values a statement of an estimator is about; no other operation
-/// is qualified. The fields keep this order.
+/// is qualified. `specification` names one operation of the ADR 0049 table; the macro reads
+/// the specification admission reads, and does not copy it. The fields keep this order.
 macro_rules! statement {
     (
         operation: $operation:expr,
@@ -46,6 +47,7 @@ macro_rules! statement {
         states: $states:literal,
         $(closed_question: $closed_question:literal,)?
         $(refuses: [$($refuses:expr),+ $(,)?],)?
+        $(specification: $specification:expr,)?
     ) => {
         const _: () = {
             let _ = $operation;
@@ -53,7 +55,25 @@ macro_rules! statement {
             $($(let _: &str = $refuses;)+)?
             let _: &str = $states;
             $(let _: &str = $closed_question;)?
+            $(
+                let specification: ::antecedent_stats::result_law::TableOperation = $specification;
+                let _ = ::antecedent_stats::result_law::TableOperation::specification(specification);
+            )?
         };
     };
 }
+
+/// The thirteen operations of ADR 0049. Each has one specification, and the statement of a
+/// table operation names it rather than restating it.
+const OPERATION_TABLE: [::antecedent_stats::result_law::TableOperation; 13] =
+    ::antecedent_stats::result_law::TableOperation::ALL;
+
+const _: () = {
+    let mut index = 0usize;
+    while index < OPERATION_TABLE.len() {
+        let _ =
+            ::antecedent_stats::result_law::TableOperation::specification(OPERATION_TABLE[index]);
+        index += 1;
+    }
+};
 pub(crate) use statement;

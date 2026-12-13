@@ -60,6 +60,7 @@ mod obligation;
 mod premise;
 mod product;
 mod reading;
+mod specification;
 mod standing;
 mod state_family;
 mod support;
@@ -88,6 +89,10 @@ pub use obligation::{LawEvidence, ObligationRef};
 pub use premise::{Component, Premise, ReadingRequirement, Supply, Unmet};
 pub use product::{BetaFactor, ProductFactor, ProductLaw};
 pub use reading::{Basis, LawFacets, Reading, ReadingKind, Subject, TransportRecord};
+pub use specification::{
+    AlignmentChange, Check, Effect, OperationSpec, OutputStanding, PremiseSpec, ReadingChange,
+    SpecGroup, TableOperation, admit, admit_group,
+};
 pub use standing::{
     ComposedStanding, NotMeasured, OwnStanding, Responsible, StandingEffect, StandingOrigin,
     StandingTrail, TrailEntry,

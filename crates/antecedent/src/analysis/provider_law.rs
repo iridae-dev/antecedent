@@ -49,6 +49,7 @@ use antecedent_contract::{
     probe_name, verify_conditional_law_run,
 };
 use antecedent_core::{CanonicalWriter, CausalRng, ExecutionContext, derive_stream};
+use antecedent_design::operation_vocabulary::{capability_of, operation_of};
 use antecedent_kernels::special::norm_cdf;
 use antecedent_model::compose::{MechanismForm, TabularRow};
 use antecedent_model::provider_law::{
@@ -57,6 +58,7 @@ use antecedent_model::provider_law::{
 use antecedent_model::{
     DynamicMechanism, LawExecutor, MechanismWorkspace, ModelError, ParentBatch, ProviderFailure,
 };
+use antecedent_stats::result_law::Operation;
 
 use crate::analysis::supplied_identity::Declaration;
 use crate::analysis::supplied_terminal::enter_family;
@@ -272,11 +274,11 @@ pub(crate) fn law_description(
     LawDescription {
         name: declaration.contract.identity.object_id.clone(),
         operations: LawOperations {
-            mean: declaration.declares(ExternalCapability::Mean),
-            sample: declaration.declares(ExternalCapability::Sample),
-            cdf: declaration.declares(ExternalCapability::Cdf),
-            quantile: declaration.declares(ExternalCapability::Quantile),
-            log_probability: declaration.declares(ExternalCapability::LogProbability),
+            mean: declares_operation(declaration, Operation::Mean),
+            sample: declares_operation(declaration, Operation::Sample),
+            cdf: declares_operation(declaration, Operation::Cdf),
+            quantile: declares_operation(declaration, Operation::Quantile),
+            log_probability: declares_operation(declaration, Operation::Density),
         },
         parent_domains: declaration.parent_domains.iter().map(|d| law_domain(d, false)).collect(),
         output: law_domain(&declaration.output_support, declaration.integer_valued),
@@ -289,6 +291,16 @@ pub(crate) fn law_description(
         residual_reference: declaration.residual_reference.clone(),
         round_trip_tolerance,
     }
+}
+
+/// Whether the declaration lists the provider capability that `operation` is.
+///
+/// A law operation with no provider capability is not declared. A capability that does not map
+/// back to the same operation is not declared either.
+fn declares_operation(declaration: &ProviderLawDeclaration, operation: Operation) -> bool {
+    capability_of(operation).is_some_and(|capability| {
+        operation_of(capability) == Some(operation) && declaration.declares(capability)
+    })
 }
 
 // ---------------------------------------------------------------------------

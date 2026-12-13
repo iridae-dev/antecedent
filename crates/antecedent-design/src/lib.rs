@@ -52,6 +52,7 @@ pub mod law_vocabulary;
 pub mod ledger_pool_selection;
 pub mod objective;
 pub mod obligation_adapters;
+pub mod operation_vocabulary;
 mod plan_common;
 pub mod planning;
 mod preference_artifact_error;
