@@ -21,6 +21,7 @@
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::ObservationToken>::fn is_empty(&self) -> bool
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::OperationGuard>::fn begin(operation: antecedent_core::execution_attempt::Operation) -> Self
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::OperationGuard>::fn complete(self)
+#[doc(hidden)] pub fn <antecedent_core::recalc::RecalcPlan>::fn plan_nodes<'a>(previous: &alloc::collections::btree::map::BTreeMap<&str, antecedent_core::recalc::StageIdentity>, requested: impl core::iter::traits::collect::IntoIterator<Item = antecedent_core::recalc::NodeStage<'a>>) -> core::result::Result<alloc::vec::Vec<antecedent_core::recalc::NodeRecalcEntry>, &'a str>
 #[doc(hidden)] pub fn <antecedent_core::recalc::Stage>::fn dependencies_in(self, retarget: antecedent_core::recalc::RetargetSupport, declared: &[&antecedent_core::recalc::StageIdentities]) -> alloc::vec::Vec<Self>
 #[doc(hidden)] pub fn antecedent_core::assignment_probabilities_agree(a: f64, b: f64) -> bool
 #[doc(hidden)] pub fn antecedent_core::assignment_row_totals_one(row: &[f64]) -> bool
@@ -45,6 +46,7 @@
 #[doc(hidden)] pub struct antecedent_core::execution_attempt::ObservedAdmission
 #[doc(hidden)] pub struct antecedent_core::execution_attempt::OperationGuard
 #[doc(hidden)] pub struct antecedent_core::numerical_admission::NumericalAdmissionToken
+#[doc(hidden)] pub struct antecedent_core::recalc::NodeStage<'a>
 #[doc(hidden)] pub variant antecedent_core::CallbackOutput::ReleasedLevels(alloc::sync::Arc<[f64]>)
 #[non_exhaustive] pub enum antecedent_core::ActionFault
 #[non_exhaustive] pub enum antecedent_core::AllocationMethod
@@ -899,6 +901,8 @@ impl core::clone::Clone for antecedent_core::recalc::ChangeKind
 impl core::clone::Clone for antecedent_core::recalc::ChangedDependency
 impl core::clone::Clone for antecedent_core::recalc::CouplingInput
 impl core::clone::Clone for antecedent_core::recalc::MissingDependency
+impl core::clone::Clone for antecedent_core::recalc::NodeRecalcEntry
+impl core::clone::Clone for antecedent_core::recalc::NodeRecalcStatus
 impl core::clone::Clone for antecedent_core::recalc::PlannerRule
 impl core::clone::Clone for antecedent_core::recalc::ProviderStandingInput
 impl core::clone::Clone for antecedent_core::recalc::RecalcCapabilities
@@ -1381,6 +1385,8 @@ impl core::cmp::Eq for antecedent_core::recalc::ChangeKind
 impl core::cmp::Eq for antecedent_core::recalc::ChangedDependency
 impl core::cmp::Eq for antecedent_core::recalc::CouplingInput
 impl core::cmp::Eq for antecedent_core::recalc::MissingDependency
+impl core::cmp::Eq for antecedent_core::recalc::NodeRecalcEntry
+impl core::cmp::Eq for antecedent_core::recalc::NodeRecalcStatus
 impl core::cmp::Eq for antecedent_core::recalc::PlannerRule
 impl core::cmp::Eq for antecedent_core::recalc::ProviderStandingInput
 impl core::cmp::Eq for antecedent_core::recalc::RecalcCapabilities
@@ -1988,6 +1994,8 @@ impl core::cmp::PartialEq for antecedent_core::recalc::ChangeKind
 impl core::cmp::PartialEq for antecedent_core::recalc::ChangedDependency
 impl core::cmp::PartialEq for antecedent_core::recalc::CouplingInput
 impl core::cmp::PartialEq for antecedent_core::recalc::MissingDependency
+impl core::cmp::PartialEq for antecedent_core::recalc::NodeRecalcEntry
+impl core::cmp::PartialEq for antecedent_core::recalc::NodeRecalcStatus
 impl core::cmp::PartialEq for antecedent_core::recalc::PlannerRule
 impl core::cmp::PartialEq for antecedent_core::recalc::ProviderStandingInput
 impl core::cmp::PartialEq for antecedent_core::recalc::RecalcCapabilities
@@ -2792,6 +2800,8 @@ impl core::fmt::Debug for antecedent_core::recalc::ChangeKind
 impl core::fmt::Debug for antecedent_core::recalc::ChangedDependency
 impl core::fmt::Debug for antecedent_core::recalc::CouplingInput
 impl core::fmt::Debug for antecedent_core::recalc::MissingDependency
+impl core::fmt::Debug for antecedent_core::recalc::NodeRecalcEntry
+impl core::fmt::Debug for antecedent_core::recalc::NodeRecalcStatus
 impl core::fmt::Debug for antecedent_core::recalc::PlannerRule
 impl core::fmt::Debug for antecedent_core::recalc::ProviderStandingInput
 impl core::fmt::Debug for antecedent_core::recalc::RecalcCapabilities
@@ -4159,6 +4169,8 @@ impl core::marker::Freeze for antecedent_core::recalc::ChangeKind [auto]
 impl core::marker::Freeze for antecedent_core::recalc::ChangedDependency [auto]
 impl core::marker::Freeze for antecedent_core::recalc::CouplingInput [auto]
 impl core::marker::Freeze for antecedent_core::recalc::MissingDependency [auto]
+impl core::marker::Freeze for antecedent_core::recalc::NodeRecalcEntry [auto]
+impl core::marker::Freeze for antecedent_core::recalc::NodeRecalcStatus [auto]
 impl core::marker::Freeze for antecedent_core::recalc::PlannerRule [auto]
 impl core::marker::Freeze for antecedent_core::recalc::ProviderStandingInput [auto]
 impl core::marker::Freeze for antecedent_core::recalc::RecalcCapabilities [auto]
@@ -4756,6 +4768,8 @@ impl core::marker::Send for antecedent_core::recalc::ChangeKind [auto]
 impl core::marker::Send for antecedent_core::recalc::ChangedDependency [auto]
 impl core::marker::Send for antecedent_core::recalc::CouplingInput [auto]
 impl core::marker::Send for antecedent_core::recalc::MissingDependency [auto]
+impl core::marker::Send for antecedent_core::recalc::NodeRecalcEntry [auto]
+impl core::marker::Send for antecedent_core::recalc::NodeRecalcStatus [auto]
 impl core::marker::Send for antecedent_core::recalc::PlannerRule [auto]
 impl core::marker::Send for antecedent_core::recalc::ProviderStandingInput [auto]
 impl core::marker::Send for antecedent_core::recalc::RecalcCapabilities [auto]
@@ -5321,6 +5335,8 @@ impl core::marker::StructuralPartialEq for antecedent_core::recalc::ChangeKind
 impl core::marker::StructuralPartialEq for antecedent_core::recalc::ChangedDependency
 impl core::marker::StructuralPartialEq for antecedent_core::recalc::CouplingInput
 impl core::marker::StructuralPartialEq for antecedent_core::recalc::MissingDependency
+impl core::marker::StructuralPartialEq for antecedent_core::recalc::NodeRecalcEntry
+impl core::marker::StructuralPartialEq for antecedent_core::recalc::NodeRecalcStatus
 impl core::marker::StructuralPartialEq for antecedent_core::recalc::PlannerRule
 impl core::marker::StructuralPartialEq for antecedent_core::recalc::ProviderStandingInput
 impl core::marker::StructuralPartialEq for antecedent_core::recalc::RecalcCapabilities
@@ -5916,6 +5932,8 @@ impl core::marker::Sync for antecedent_core::recalc::ChangeKind [auto]
 impl core::marker::Sync for antecedent_core::recalc::ChangedDependency [auto]
 impl core::marker::Sync for antecedent_core::recalc::CouplingInput [auto]
 impl core::marker::Sync for antecedent_core::recalc::MissingDependency [auto]
+impl core::marker::Sync for antecedent_core::recalc::NodeRecalcEntry [auto]
+impl core::marker::Sync for antecedent_core::recalc::NodeRecalcStatus [auto]
 impl core::marker::Sync for antecedent_core::recalc::PlannerRule [auto]
 impl core::marker::Sync for antecedent_core::recalc::ProviderStandingInput [auto]
 impl core::marker::Sync for antecedent_core::recalc::RecalcCapabilities [auto]
@@ -6513,6 +6531,8 @@ impl core::marker::Unpin for antecedent_core::recalc::ChangeKind [auto]
 impl core::marker::Unpin for antecedent_core::recalc::ChangedDependency [auto]
 impl core::marker::Unpin for antecedent_core::recalc::CouplingInput [auto]
 impl core::marker::Unpin for antecedent_core::recalc::MissingDependency [auto]
+impl core::marker::Unpin for antecedent_core::recalc::NodeRecalcEntry [auto]
+impl core::marker::Unpin for antecedent_core::recalc::NodeRecalcStatus [auto]
 impl core::marker::Unpin for antecedent_core::recalc::PlannerRule [auto]
 impl core::marker::Unpin for antecedent_core::recalc::ProviderStandingInput [auto]
 impl core::marker::Unpin for antecedent_core::recalc::RecalcCapabilities [auto]
@@ -7115,6 +7135,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::recalc::Change
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::recalc::ChangedDependency [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::recalc::CouplingInput [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::recalc::MissingDependency [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::recalc::NodeRecalcEntry [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::recalc::NodeRecalcStatus [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::recalc::PlannerRule [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::recalc::ProviderStandingInput [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_core::recalc::RecalcCapabilities [auto]
@@ -7711,6 +7733,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_core::recalc::ChangeKin
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::recalc::ChangedDependency [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::recalc::CouplingInput [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::recalc::MissingDependency [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_core::recalc::NodeRecalcEntry [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_core::recalc::NodeRecalcStatus [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::recalc::PlannerRule [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::recalc::ProviderStandingInput [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_core::recalc::RecalcCapabilities [auto]
@@ -11781,6 +11805,7 @@ pub enum antecedent_core::recalc::Boundary
 pub enum antecedent_core::recalc::ChangeKind
 pub enum antecedent_core::recalc::ChangedDependency
 pub enum antecedent_core::recalc::MissingDependency
+pub enum antecedent_core::recalc::NodeRecalcStatus
 pub enum antecedent_core::recalc::RefusalReason
 pub enum antecedent_core::recalc::RequestSupport
 pub enum antecedent_core::recalc::RetargetSupport
@@ -12556,6 +12581,12 @@ pub field antecedent_core::query::ComputationLimits::max_standardizer_candidates
 pub field antecedent_core::query::ComputationLimits::multi_node_c_component_recursion: bool
 pub field antecedent_core::query::TheoremReference::citation: alloc::sync::Arc<str>
 pub field antecedent_core::query::TheoremReference::version: alloc::sync::Arc<str>
+pub field antecedent_core::recalc::NodeRecalcEntry::id: alloc::string::String
+pub field antecedent_core::recalc::NodeRecalcEntry::identity: antecedent_core::recalc::StageIdentity
+pub field antecedent_core::recalc::NodeRecalcEntry::status: antecedent_core::recalc::NodeRecalcStatus
+pub field antecedent_core::recalc::NodeStage::dependencies: &'a [alloc::string::String]
+pub field antecedent_core::recalc::NodeStage::id: &'a str
+pub field antecedent_core::recalc::NodeStage::own: antecedent_core::recalc::StageIdentity
 pub field antecedent_core::recalc::RecalcCapabilities::boundary: antecedent_core::recalc::Boundary
 pub field antecedent_core::recalc::RecalcCapabilities::request: antecedent_core::recalc::RequestSupport
 pub field antecedent_core::recalc::RecalcCapabilities::retarget: antecedent_core::recalc::RetargetSupport
@@ -15164,6 +15195,7 @@ pub struct antecedent_core::query::ComputationLimits
 pub struct antecedent_core::query::TheoremReference
 pub struct antecedent_core::recalc::Branch
 pub struct antecedent_core::recalc::Branch has private fields
+pub struct antecedent_core::recalc::NodeRecalcEntry
 pub struct antecedent_core::recalc::RecalcCapabilities
 pub struct antecedent_core::recalc::RecalcPlan
 pub struct antecedent_core::recalc::RecalcPlan has private fields
@@ -17147,6 +17179,8 @@ pub variant antecedent_core::recalc::CouplingInput::Unknown
 pub variant antecedent_core::recalc::MissingDependency::Data
 pub variant antecedent_core::recalc::MissingDependency::Fit
 pub variant antecedent_core::recalc::MissingDependency::Provider
+pub variant antecedent_core::recalc::NodeRecalcStatus::Recomputed { origin: alloc::string::String, via: core::option::Option<alloc::string::String>, change: antecedent_core::recalc::ChangeKind }
+pub variant antecedent_core::recalc::NodeRecalcStatus::Reused
 pub variant antecedent_core::recalc::PlannerRule::FirstChange
 pub variant antecedent_core::recalc::PlannerRule::RemovalFirst
 pub variant antecedent_core::recalc::ProviderStandingInput::Revoked

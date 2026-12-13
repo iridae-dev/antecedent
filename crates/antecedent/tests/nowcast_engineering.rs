@@ -38,6 +38,9 @@
 //! `Cov(S, x_2 | g) = 6 - 14 * 6 / 15 = 0.4`.
 
 use antecedent::Study;
+use antecedent::analysis::law_plan::{
+    LawPlan, LawPlanNode, LawPlanOperation, NodeRecalcStatus, consume_law_plan_artifact,
+};
 use antecedent::analysis::nowcast::{
     ErrorCovarianceDeclaration, LatentSeries, NowcastArtifactWire, NowcastDeclaration,
     NowcastRefusal, NowcastScope, NowcastTarget, ObservedSeries, ReconciliationDeclaration,
@@ -514,12 +517,7 @@ fn the_compiled_nowcast_publishes_under_its_unit_with_a_stable_program_identity(
     assert_eq!(replayed.to_wire(), result.to_wire());
 }
 
-#[test]
-fn law_plan_runs_two_producers_and_replays_one_artifact() {
-    use antecedent::analysis::law_plan::{
-        LawPlan, LawPlanNode, LawPlanOperation, consume_law_plan_artifact,
-    };
-
+fn law_plan() -> LawPlan {
     let mut forecast = declaration(vec![indicator(vec![Some(1.0), Some(2.0), None])]);
     forecast.targets.push(NowcastTarget::Window {
         name: "first_two_months".into(),
@@ -535,7 +533,7 @@ fn law_plan_runs_two_producers_and_replays_one_artifact() {
         draws: 16,
         seed: 9,
     };
-    let plan = LawPlan {
+    LawPlan {
         nodes: vec![
             LawPlanNode {
                 id: "forecast".into(),
@@ -550,7 +548,12 @@ fn law_plan_runs_two_producers_and_replays_one_artifact() {
             },
         ],
         output: "coherent".into(),
-    };
+    }
+}
+
+#[test]
+fn law_plan_runs_two_producers_and_replays_one_artifact() {
+    let plan = law_plan();
     let context = ctx();
     let prepared = plan.compile(&context).unwrap();
     use antecedent_core::physical_operator::PhysicalEffect;
@@ -603,4 +606,107 @@ fn law_plan_runs_two_producers_and_replays_one_artifact() {
     let mut reversed = plan;
     reversed.nodes.reverse();
     assert!(reversed.compile(&context).is_err());
+}
+
+#[test]
+fn law_plan_recalculates_only_changed_nodes_and_their_dependents() {
+    use antecedent_core::recalc::ChangeKind;
+
+    let context = ctx();
+    let mut plan = law_plan();
+    let LawPlanOperation::Nowcast { declaration } = &mut plan.nodes[0].operation else {
+        unreachable!();
+    };
+    // Make the nowcast expensive enough that the reconciliation-only run can use a work
+    // budget under which a fresh execution would refuse.
+    declaration.clock = 40;
+    declaration.observed[0].values.resize(40, None);
+    let prepared = plan.compile(&context).unwrap();
+    let original = prepared.execute(&context).unwrap();
+    let unchanged =
+        prepared.recalculate(&original, &context.with_composition_work_limit(0)).unwrap();
+    assert!(
+        unchanged
+            .recalculation()
+            .unwrap()
+            .iter()
+            .all(|node| node.status == NodeRecalcStatus::Reused)
+    );
+    assert_eq!(unchanged.export().unwrap(), original.export().unwrap());
+
+    let LawPlanOperation::Reconcile { declaration, .. } = &mut plan.nodes[1].operation else {
+        unreachable!();
+    };
+    declaration.seed += 1;
+    let prepared = plan.compile(&context).unwrap();
+    let small_budget = context.with_composition_work_limit(2_000);
+    assert_eq!(prepared.execute(&small_budget).err().unwrap().details(), [details::RESOURCE_LIMIT]);
+    let recalculated = prepared.recalculate(&original, &small_budget).unwrap();
+    let receipt = recalculated.recalculation().unwrap();
+    assert_eq!(receipt[0].id, "forecast");
+    assert_eq!(receipt[0].status, NodeRecalcStatus::Reused);
+    assert_eq!(receipt[1].id, "coherent");
+    assert_eq!(
+        receipt[1].status,
+        NodeRecalcStatus::Recomputed {
+            origin: "coherent".into(),
+            via: None,
+            change: ChangeKind::Modified,
+        }
+    );
+    assert_eq!(
+        recalculated.nodes()[0].law().content_digest(),
+        original.nodes()[0].law().content_digest()
+    );
+    assert_ne!(
+        recalculated.output().law().content_digest(),
+        original.output().law().content_digest()
+    );
+    assert_eq!(
+        recalculated.export().unwrap(),
+        prepared.execute(&context).unwrap().export().unwrap()
+    );
+
+    // A changed observation reaches the nowcast and its reconciliation, but not a sibling
+    // nowcast. Keep the same declarations for both copies until the change to test name binding.
+    let mut independent = plan.nodes[0].clone();
+    independent.id = "independent".into();
+    plan.nodes.insert(1, independent);
+    let previous = plan.compile(&context).unwrap().execute(&context).unwrap();
+    let LawPlanOperation::Nowcast { declaration } = &mut plan.nodes[0].operation else {
+        unreachable!();
+    };
+    declaration.observed[0].values[0] = Some(3.0);
+    let prepared = plan.compile(&context).unwrap();
+    let recalculated = prepared.recalculate(&previous, &context).unwrap();
+    let receipt = recalculated.recalculation().unwrap();
+    assert_eq!(
+        receipt[0].status,
+        NodeRecalcStatus::Recomputed {
+            origin: "forecast".into(),
+            via: None,
+            change: ChangeKind::Modified,
+        }
+    );
+    assert_eq!(receipt[1].status, NodeRecalcStatus::Reused);
+    assert_eq!(
+        receipt[2].status,
+        NodeRecalcStatus::Recomputed {
+            origin: "forecast".into(),
+            via: Some("forecast".into()),
+            change: ChangeKind::Modified,
+        }
+    );
+    assert_eq!(
+        recalculated.nodes()[1].law().content_digest(),
+        previous.nodes()[1].law().content_digest()
+    );
+    assert_ne!(
+        recalculated.output().law().content_digest(),
+        previous.output().law().content_digest()
+    );
+    assert_eq!(
+        recalculated.export().unwrap(),
+        prepared.execute(&context).unwrap().export().unwrap()
+    );
 }

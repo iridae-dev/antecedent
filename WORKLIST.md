@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 121 | 0 | 38 | 8 | 8 | 1 | 56 | 4 | 3 |
+| Items | 120 | 0 | 38 | 8 | 8 | 1 | 57 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1540,12 +1540,16 @@ Status: `[x]` · Depends on: C-2, C-5, C-7 · Blocks: C-30, C-32, C-35, Y-14
 
 
 ### C-32 Selective recalculation through plan nodes
-Status: `[ ]` · Depends on: C-31 · Blocks: none
+Status: `[x]` · Depends on: C-31 · Blocks: none
 - What: a changed input recalculates the plan nodes that depend on it and no others, through the one planner.
 - Why: roadmap "reuse after a dependency changed"; the plan node whose evidence is withdrawn goes stale by dependency.
-- Extends: `antecedent-core/src/recalc.rs` (`RecalcPlan::plan`, `StageStatus`, `StageIdentity`; `Stage::dependencies` is deprecated in favour of the hidden `dependencies_in`, L-7), `analysis/lowering/chain.rs`.
+- Extends: `antecedent-core/src/recalc.rs` (`RecalcPlan`, `StageIdentity`) and `analysis/law_plan.rs` (`CompiledLawPlan`).
 - Where: as listed.
 - Done when: a test changes one input of a two-node plan and only the dependent node reruns; the receipt records it.
+- Done: the Rust declared-law graph uses the fixed-stage planner's change walk. A
+  reconciliation edit reuses the nowcast, and an observation edit reruns the nowcast and
+  reconciliation while preserving an independent node. The receipt gives the origin and
+  direct edge for each recomputation. Result artifacts keep the same encoding and replay.
 - Notes: sparse observed-history representation is P-24.
 
 ### C-33 Per-origin ledger source for rolling error sets

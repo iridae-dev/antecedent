@@ -8754,13 +8754,19 @@ witness = "let lowered = lower_family_graph("
 path = "antecedent::analysis::law_plan::CompiledLawPlan::execute"
 source = "crates/antecedent/src/analysis/law_plan.rs"
 disposition = "computed"
-witness = "self.run(ctx, None)"
+witness = "self.run(ctx, None, &[])"
+
+[[rust_result]]
+path = "antecedent::analysis::law_plan::CompiledLawPlan::recalculate"
+source = "crates/antecedent/src/analysis/law_plan.rs"
+disposition = "computed"
+witness = "let mut result = self.run(ctx, None, &reuse)?;"
 
 [[rust_result]]
 path = "antecedent::analysis::law_plan::consume_law_plan_artifact"
 source = "crates/antecedent/src/analysis/law_plan.rs"
 disposition = "consumer"
-witness = "prepared.run(ctx, Some(&wire.results))"
+witness = "prepared.run(ctx, Some(&wire.results), &[])"
 
 [[rust_result]]
 path = "antecedent::analysis::law_plan::consume_law_plan_artifact_expecting"

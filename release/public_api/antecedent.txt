@@ -1895,6 +1895,7 @@ impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::Prep
 impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::VersionEvidence
 impl core::clone::Clone for antecedent::analysis::law_plan::LawPlan
 impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanNode
+impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanNodeResult
 impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanOperation
 impl core::clone::Clone for antecedent::analysis::learned_joint_scope::LearnedJointRefusal
 impl core::clone::Clone for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
@@ -25692,6 +25693,7 @@ pub fn <antecedent::analysis::law_plan::CompiledLawPlan>::fn execute(&self, ctx:
 pub fn <antecedent::analysis::law_plan::CompiledLawPlan>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::law_plan::CompiledLawPlan>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::law_plan::CompiledLawPlan>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::law_plan::CompiledLawPlan>::fn recalculate(&self, previous: &antecedent::analysis::law_plan::LawPlanResult, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::law_plan::LawPlanResult, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
 pub fn <antecedent::analysis::law_plan::LawPlan>::fn compile(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::law_plan::CompiledLawPlan, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
 pub fn <antecedent::analysis::law_plan::LawPlanNodeResult>::const fn law(&self) -> &antecedent_stats::result_law::declared::DeclaredLaw
 pub fn <antecedent::analysis::law_plan::LawPlanNodeResult>::const fn unit(&self) -> &'static str
@@ -25701,6 +25703,7 @@ pub fn <antecedent::analysis::law_plan::LawPlanResult>::const fn identity(&self)
 pub fn <antecedent::analysis::law_plan::LawPlanResult>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
 pub fn <antecedent::analysis::law_plan::LawPlanResult>::fn nodes(&self) -> &[antecedent::analysis::law_plan::LawPlanNodeResult]
 pub fn <antecedent::analysis::law_plan::LawPlanResult>::fn output(&self) -> &antecedent::analysis::law_plan::LawPlanNodeResult
+pub fn <antecedent::analysis::law_plan::LawPlanResult>::fn recalculation(&self) -> core::option::Option<&[antecedent_core::recalc::NodeRecalcEntry]>
 pub fn <antecedent::analysis::learned_joint_scope::LearnedJointRefusal>::fn text(&self) -> alloc::string::String
 pub fn <antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan>::fn identity(&self) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn <antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact, antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError>
@@ -32124,6 +32127,8 @@ pub use antecedent::analysis::latent_class_effects::LatentClassResult = antecede
 pub use antecedent::analysis::latent_class_effects::LatentClassWire = antecedent_io::latent_class_artifact::LatentClassWire
 pub use antecedent::analysis::latent_class_effects::PremiseStatus = antecedent_estimate::latent_class_effects::PremiseStatus
 pub use antecedent::analysis::latent_class_effects::ResponsibilitiesSummaryWire = antecedent_io::latent_class_artifact::ResponsibilitiesSummaryWire
+pub use antecedent::analysis::law_plan::NodeRecalcEntry = antecedent_core::recalc::NodeRecalcEntry
+pub use antecedent::analysis::law_plan::NodeRecalcStatus = antecedent_core::recalc::NodeRecalcStatus
 pub use antecedent::analysis::legacy_posterior::LegacyPosteriorBinding = antecedent_io::distribution_artifact::LegacyPosteriorBinding
 pub use antecedent::analysis::load_decision = antecedent::analysis::composition_verification::load_decision
 pub use antecedent::analysis::measurement_model::CategoricalTarget = antecedent::CategoricalTarget

@@ -927,6 +927,44 @@ pub struct StageEntry {
     pub identity: StageIdentity,
 }
 
+/// A named operation in a dependency-ordered recalculation graph.
+#[doc(hidden)]
+pub struct NodeStage<'a> {
+    /// A stable ID for matching the retained operation.
+    pub id: &'a str,
+    /// The identity of its own declared inputs, including any external revision or content.
+    pub own: StageIdentity,
+    /// IDs of the operations it reads, in input order.
+    pub dependencies: &'a [String],
+}
+
+/// The work performed for a named node of a recalculated graph.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum NodeRecalcStatus {
+    /// The retained law was reused.
+    Reused,
+    /// The node was evaluated again.
+    Recomputed {
+        /// The node whose own declaration changed.
+        origin: String,
+        /// The direct input that carried the change, when the origin is upstream.
+        via: Option<String>,
+        /// How the origin changed.
+        change: ChangeKind,
+    },
+}
+
+/// One row of a graph's recalculation receipt.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct NodeRecalcEntry {
+    /// The requested node ID.
+    pub id: String,
+    /// Whether its retained value was used or the operation ran.
+    pub status: NodeRecalcStatus,
+    /// Identity of the requested node's own inputs and all upstream dependencies.
+    pub identity: StageIdentity,
+}
+
 /// Which change decides a stage that rests on several changed inputs.
 ///
 /// Every rule agrees on plans where no input was removed. A recorded plan replays under the
@@ -1005,9 +1043,8 @@ impl RecalcPlan {
             previous,
             requested,
             caps: capabilities,
-            rule,
             statuses: BTreeMap::new(),
-            changed: BTreeMap::new(),
+            walk: ChangeWalk::new(rule),
         };
         let identities = requested.effective(capabilities.retarget);
         let mut entries = Vec::new();
@@ -1018,6 +1055,47 @@ impl RecalcPlan {
             entries.push(StageEntry { stage, status, identity });
         }
         Self { entries }
+    }
+
+    /// Plan a named graph in topological order against node values held by the caller.
+    ///
+    /// # Errors
+    /// The ID of a repeated node or an input that does not precede its consumer.
+    #[doc(hidden)]
+    pub fn plan_nodes<'a>(
+        previous: &BTreeMap<&str, StageIdentity>,
+        requested: impl IntoIterator<Item = NodeStage<'a>>,
+    ) -> Result<Vec<NodeRecalcEntry>, &'a str> {
+        let mut entries = Vec::new();
+        let mut identities: BTreeMap<&str, StageIdentity> = BTreeMap::new();
+        let mut walk = ChangeWalk::new(PlannerRule::RemovalFirst);
+        for node in requested {
+            let mut parts = vec![node.own.as_bytes().as_slice()];
+            for dep in node.dependencies.iter().map(String::as_str) {
+                let identity = identities.get(dep).ok_or(dep)?;
+                parts.push(dep.as_bytes());
+                parts.push(identity.as_bytes());
+            }
+            let identity = StageIdentity::of(node.id, &parts);
+            if identities.insert(node.id, identity).is_some() {
+                return Err(node.id);
+            }
+            let own = own_change(previous.get(node.id).copied(), Some(node.own));
+            let deps = node.dependencies.iter().map(String::as_str);
+            let status = match walk.select(node.id, own, deps, |_| false) {
+                Some(change) => {
+                    walk.record(node.id, change.origin, change.kind);
+                    NodeRecalcStatus::Recomputed {
+                        origin: change.origin.to_owned(),
+                        via: change.via.map(str::to_owned),
+                        change: change.kind,
+                    }
+                }
+                None => NodeRecalcStatus::Reused,
+            };
+            entries.push(NodeRecalcEntry { id: node.id.to_owned(), status, identity });
+        }
+        Ok(entries)
     }
 
     /// Rows in topological order.
@@ -1112,15 +1190,71 @@ impl RecalcPlan {
     }
 }
 
+fn own_change(
+    previous: Option<StageIdentity>,
+    requested: Option<StageIdentity>,
+) -> Option<ChangeKind> {
+    match (previous, requested) {
+        (None, Some(_)) => Some(ChangeKind::Added),
+        (Some(previous), Some(requested)) if previous != requested => Some(ChangeKind::Modified),
+        _ => None,
+    }
+}
+
+struct DependencyChange<K> {
+    origin: K,
+    via: Option<K>,
+    kind: ChangeKind,
+}
+
+/// Propagate the deciding change from each input to its consumers in dependency order.
+struct ChangeWalk<K> {
+    rule: PlannerRule,
+    changed: BTreeMap<K, (K, ChangeKind)>,
+}
+
+impl<K: Copy + Ord> ChangeWalk<K> {
+    fn new(rule: PlannerRule) -> Self {
+        Self { rule, changed: BTreeMap::new() }
+    }
+
+    fn record(&mut self, stage: K, origin: K, kind: ChangeKind) {
+        self.changed.insert(stage, (origin, kind));
+    }
+
+    fn select(
+        &self,
+        stage: K,
+        own: Option<ChangeKind>,
+        deps: impl IntoIterator<Item = K>,
+        removed: impl Fn(K) -> bool,
+    ) -> Option<DependencyChange<K>> {
+        let own = own.map(|kind| DependencyChange { origin: stage, via: None, kind });
+        let upstream = deps.into_iter().filter_map(|dep| {
+            let (origin, kind) = self
+                .changed
+                .get(&dep)
+                .copied()
+                .or_else(|| removed(dep).then_some((dep, ChangeKind::Removed)))?;
+            Some(DependencyChange { origin, via: Some(dep), kind })
+        });
+        let mut first = None;
+        for change in own.into_iter().chain(upstream) {
+            if self.rule == PlannerRule::RemovalFirst && change.kind == ChangeKind::Removed {
+                return Some(change);
+            }
+            first.get_or_insert(change);
+        }
+        first
+    }
+}
+
 struct Planner<'a> {
     previous: &'a StageIdentities,
     requested: &'a StageIdentities,
     caps: &'a RecalcCapabilities,
-    rule: PlannerRule,
     statuses: BTreeMap<Stage, StageStatus>,
-    /// Stage -> (origin stage whose own input changed, how it changed), for stages whose
-    /// identity changed. Recomputations caused only by a fresh process are not recorded.
-    changed: BTreeMap<Stage, (Stage, ChangeKind)>,
+    walk: ChangeWalk<Stage>,
 }
 
 impl Planner<'_> {
@@ -1128,10 +1262,10 @@ impl Planner<'_> {
         if let StageStatus::Recomputed { because } = status {
             match because {
                 ChangedDependency::Own { stage: own, change } => {
-                    self.changed.insert(stage, (own, change));
+                    self.walk.record(stage, own, change);
                 }
                 ChangedDependency::Upstream { origin, change, .. } => {
-                    self.changed.insert(stage, (origin, change));
+                    self.walk.record(stage, origin, change);
                 }
                 ChangedDependency::FreshProcess => {}
             }
@@ -1158,7 +1292,7 @@ impl Planner<'_> {
         }
         if stage == Stage::Law
             && self.caps.retarget == RetargetSupport::Incompatible
-            && self.changed.contains_key(&Stage::TargetPopulation)
+            && self.walk.changed.contains_key(&Stage::TargetPopulation)
         {
             return StageStatus::Refused { reason: RefusalReason::RetargetIncompatible };
         }
@@ -1185,46 +1319,20 @@ impl Planner<'_> {
     }
 
     fn own_change(&self, stage: Stage) -> Option<ChangeKind> {
-        match (self.previous.contains(stage), self.requested.contains(stage)) {
-            (false, true) => Some(ChangeKind::Added),
-            (true, true) if self.previous.own(stage) != self.requested.own(stage) => {
-                Some(ChangeKind::Modified)
-            }
-            _ => None,
-        }
+        own_change(self.previous.own.get(&stage).copied(), self.requested.own.get(&stage).copied())
     }
 
-    /// The change that decides a stage: its own change, else the first changed dependency,
-    /// except that under [`PlannerRule::RemovalFirst`] a removed input anywhere among them is
-    /// named instead. A stage resting on an input that is gone is withdrawn, whatever else
-    /// also changed: reporting the first change alone would read a withdrawal as a
-    /// recomputation ([`PlannerRule::FirstChange`], kept to replay recorded plans).
     fn by_change(&self, stage: Stage, deps: &[Stage]) -> StageStatus {
-        let own = self.own_change(stage).map(|change| ChangedDependency::Own { stage, change });
-        let upstream = deps.iter().filter_map(|&dep| {
-            if let Some(&(origin, change)) = self.changed.get(&dep) {
-                return Some(ChangedDependency::Upstream { via: dep, origin, change });
-            }
-            (self.previous.contains(dep) && !self.requested.contains(dep)).then_some(
-                ChangedDependency::Upstream { via: dep, origin: dep, change: ChangeKind::Removed },
-            )
+        let change = self.walk.select(stage, self.own_change(stage), deps.iter().copied(), |dep| {
+            self.previous.contains(dep) && !self.requested.contains(dep)
         });
-        let mut first = None;
-        let removal_first = self.rule == PlannerRule::RemovalFirst;
-        for because in own.into_iter().chain(upstream) {
-            if removal_first
-                && matches!(
-                    because,
-                    ChangedDependency::Own { change: ChangeKind::Removed, .. }
-                        | ChangedDependency::Upstream { change: ChangeKind::Removed, .. }
-                )
-            {
-                return StageStatus::Recomputed { because };
+        match change {
+            Some(DependencyChange { origin, via: Some(via), kind }) => StageStatus::Recomputed {
+                because: ChangedDependency::Upstream { via, origin, change: kind },
+            },
+            Some(DependencyChange { via: None, kind, .. }) => {
+                StageStatus::Recomputed { because: ChangedDependency::Own { stage, change: kind } }
             }
-            first.get_or_insert(because);
-        }
-        match first {
-            Some(because) => StageStatus::Recomputed { because },
             None => StageStatus::Reused { dependency: deps.first().copied().unwrap_or(stage) },
         }
     }

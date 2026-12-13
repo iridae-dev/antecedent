@@ -2,9 +2,13 @@
 //!
 //! SPDX-License-Identifier: MIT OR Apache-2.0
 
+use std::collections::BTreeMap;
+
 use antecedent_contract::ExternalRefusal;
 use antecedent_core::execution::AdmissionLease;
 use antecedent_core::physical_operator::PhysicalEffect;
+pub use antecedent_core::recalc::{NodeRecalcEntry, NodeRecalcStatus};
+use antecedent_core::recalc::{NodeStage, RecalcPlan, StageIdentity};
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io::RetainedArtifactIdentity;
 use antecedent_io::nowcast_artifact::{CompiledNowcast, CompiledReconciliation};
@@ -39,6 +43,23 @@ pub enum LawPlanOperation {
         /// The structure, error covariance, and sampling parameters.
         declaration: ReconciliationDeclaration,
     },
+}
+
+impl LawPlanOperation {
+    fn inputs(&self) -> &[String] {
+        match self {
+            Self::Nowcast { .. } => &[],
+            Self::Reconcile { input, .. } => std::slice::from_ref(input),
+        }
+    }
+
+    fn input_identity(&self) -> StageIdentity {
+        StageIdentity::from_bytes(
+            Declaration::new("antecedent.law_plan.node_inputs.v1")
+                .field("operation", &Wire(self))
+                .finish(),
+        )
+    }
 }
 
 /// A named operation in a declared-law plan.
@@ -165,6 +186,7 @@ compiled_terminal! {
     CompiledLawPlan {
         plan: LawPlan,
         steps: Vec<Step>,
+        node_inputs: Vec<StageIdentity>,
         output: usize,
         retained_bytes: u64,
     }
@@ -190,6 +212,7 @@ impl LawPlan {
         let output = slots.get(&self.output).ok_or_else(|| invalid("unknown graph output"))?;
         let mut steps: Vec<Step> = Vec::with_capacity(self.nodes.len());
         let mut draw_counts: Vec<Option<u64>> = Vec::with_capacity(self.nodes.len());
+        let mut node_inputs = Vec::with_capacity(self.nodes.len());
         let mut retained_bytes = 0u64;
         for (index, node) in self.nodes.iter().enumerate() {
             if ctx.cancellation.is_cancelled() {
@@ -225,6 +248,7 @@ impl LawPlan {
                 width.saturating_mul(draws.unwrap_or(width).saturating_add(1)).saturating_mul(8),
             );
             draw_counts.push(draws);
+            node_inputs.push(node.operation.input_identity());
             steps.push(step);
         }
         let question = Declaration::new(TAG).field("graph", &Wire(self)).finish();
@@ -235,16 +259,25 @@ impl LawPlan {
             steps.iter().map(Step::effect).collect(),
         )
         .map_err(|error| invalid(error.to_string()))?;
-        Ok(CompiledLawPlan { lowered, plan: self.clone(), steps, output, retained_bytes })
+        Ok(CompiledLawPlan {
+            lowered,
+            plan: self.clone(),
+            steps,
+            node_inputs,
+            output,
+            retained_bytes,
+        })
     }
 }
 
 /// One published node of a declared-law graph.
+#[derive(Clone)]
 pub struct LawPlanNodeResult {
     id: String,
     names: Vec<String>,
     law: DeclaredLaw,
     unit: &'static str,
+    inputs: StageIdentity,
 }
 
 impl LawPlanNodeResult {
@@ -279,6 +312,7 @@ pub struct LawPlanResult {
     identity: SemanticDigest,
     nodes: Vec<LawPlanNodeResult>,
     output: usize,
+    recalculation: Option<Vec<NodeRecalcEntry>>,
     _lease: AdmissionLease,
 }
 
@@ -289,13 +323,48 @@ impl CompiledLawPlan {
     /// # Errors
     /// Any unit's support refusal, a resource limit, or a refusal of an operation.
     pub fn execute(&self, ctx: &ExecutionContext) -> Result<LawPlanResult, NowcastRefusal> {
-        self.run(ctx, None)
+        self.run(ctx, None, &[])
+    }
+
+    /// Run this graph using the node laws still held by `previous`. Only nodes whose inputs or
+    /// upstream operations changed are evaluated. The returned receipt identifies the deciding
+    /// change for each recomputed node. Result artifacts use the same format as a fresh run.
+    ///
+    /// # Errors
+    /// Any unit's support refusal, a resource limit, or a refusal of an operation.
+    pub fn recalculate(
+        &self,
+        previous: &LawPlanResult,
+        ctx: &ExecutionContext,
+    ) -> Result<LawPlanResult, NowcastRefusal> {
+        let retained: BTreeMap<_, _> =
+            previous.nodes.iter().map(|node| (node.id(), node)).collect();
+        let identities = retained.iter().map(|(&id, node)| (id, node.inputs)).collect();
+        let requested = self.plan.nodes.iter().zip(&self.node_inputs).map(|(node, &own)| {
+            NodeStage { id: &node.id, own, dependencies: node.operation.inputs() }
+        });
+        let receipt = RecalcPlan::plan_nodes(&identities, requested)
+            .map_err(|id| invalid(format!("invalid recalculation dependency {id:?}")))?;
+        let reuse: Vec<_> = receipt
+            .iter()
+            .map(|entry| {
+                if entry.status == NodeRecalcStatus::Reused {
+                    Some(retained[entry.id.as_str()])
+                } else {
+                    None
+                }
+            })
+            .collect();
+        let mut result = self.run(ctx, None, &reuse)?;
+        result.recalculation = Some(receipt);
+        Ok(result)
     }
 
     fn run(
         &self,
         ctx: &ExecutionContext,
         expected: Option<&[NodeSeal]>,
+        reuse: &[Option<&LawPlanNodeResult>],
     ) -> Result<LawPlanResult, NowcastRefusal> {
         let scoped = ctx.enter_lowered_dispatch(self.identity());
         let lease =
@@ -332,13 +401,18 @@ impl CompiledLawPlan {
             })
             .collect::<Result<Vec<_>, _>>()?;
         let mut nodes = Vec::with_capacity(self.steps.len());
-        for (node, step) in self.plan.nodes.iter().zip(&self.steps) {
+        for (index, (node, step)) in self.plan.nodes.iter().zip(&self.steps).enumerate() {
+            if let Some(retained) = reuse.get(index).copied().flatten() {
+                nodes.push(retained.clone());
+                continue;
+            }
             let law = step.execute(&nodes, &scoped)?;
             nodes.push(LawPlanNodeResult {
                 id: node.id.clone(),
                 names: step.names().to_vec(),
                 law,
                 unit: family_unit(step.cell()).as_str(),
+                inputs: self.node_inputs[index],
             });
         }
         let result = LawPlanResult {
@@ -346,6 +420,7 @@ impl CompiledLawPlan {
             identity: self.identity(),
             nodes,
             output: self.output,
+            recalculation: None,
             _lease: lease,
         };
         if expected.is_some_and(|seals| result.seals() != seals) {
@@ -353,8 +428,10 @@ impl CompiledLawPlan {
                 "law plan replay differs from the stored node commitments",
             ));
         }
-        for publication in publications {
-            publication.finish(Ok::<_, NowcastRefusal>(()))?;
+        for (index, publication) in publications.into_iter().enumerate() {
+            if reuse.get(index).is_none_or(Option::is_none) {
+                publication.finish(Ok::<_, NowcastRefusal>(()))?;
+            }
         }
         Ok(result)
     }
@@ -394,6 +471,13 @@ impl LawPlanResult {
     #[must_use]
     pub fn nodes(&self) -> &[LawPlanNodeResult] {
         &self.nodes
+    }
+
+    /// The work performed by a selective recalculation, in graph order.
+    /// Fresh runs and artifact replays have no recalculation receipt.
+    #[must_use]
+    pub fn recalculation(&self) -> Option<&[NodeRecalcEntry]> {
+        self.recalculation.as_deref()
     }
 
     fn seals(&self) -> Vec<NodeSeal> {
@@ -451,7 +535,7 @@ pub fn consume_law_plan_artifact(
     {
         return Err(artifact_refusal("law plan identity differs from the expected graph"));
     }
-    prepared.run(ctx, Some(&wire.results))
+    prepared.run(ctx, Some(&wire.results), &[])
 }
 
 /// Replay an artifact whose original bytes were bound independently by the caller.
