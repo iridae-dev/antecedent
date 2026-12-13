@@ -167,6 +167,12 @@ runner = "facade"
 test = "reuse_after_a_dependency_change_is_refused_in_the_scope"
 
 [[cases]]
+id = "composition.sequences_replayed"
+kind = "bound"
+runner = "rust"
+test = "generated_composition_sequences_replay_on_production_admission"
+
+[[cases]]
 id = "claims.relay_weakening_accepted"
 kind = "preserving"
 runner = "rust"

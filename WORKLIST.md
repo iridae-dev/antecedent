@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 110 | 0 | 40 | 9 | 8 | 1 | 65 | 4 | 3 |
+| Items | 107 | 0 | 40 | 9 | 8 | 1 | 68 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -674,13 +674,14 @@ Status: `[x]` · Depends on: S-1 · Blocks: F-9, S-9, S-10, S-13
 - Done: `ArtifactAuthority.lean` states export, seal, load with an expected identity, load without one, replay, current reuse and withdrawal. `withdrawal_blocks_current_reuse_and_replay_holds` is the prior-release sentence. `current_authority_never_returns` is that fact for every later sequence. The plan node is the abstract `planStale` flag. The record is `artifact.current_authority_does_not_return`. `a_withdrawn_source_remains_stored_and_is_not_current` is the production ledger.
 
 ### S-7 Trace replay over the full operation set
-Status: `[ ]` · Depends on: S-2, S-3, S-4 · Blocks: S-8, S-9, S-10, S-11, S-12, S-13
+Status: `[x]` · Depends on: S-2, S-3, S-4 · Blocks: S-8, S-9, S-10, S-11, S-12, S-13
 - What: the enumerator covers every area the roadmap names, each replayed through its production entry point comparing statuses and refusal codes. S-8 to S-12 are the per-area alphabets.
 - Why: roadmap step 8 "Trace replay over the full operation set, including composition"; done 4.
 - Extends: `LedgerTraces.lean` (one `scope` per area), a replay test per machine under `assurance/adversarial/tests/` (today `ledger_machine_replay.rs`), the `adversarial` runner `scripts/adversarial.py`.
 - Where: as above.
 - Done when: the trace file lists a scope per area; every sequence is replayed; a campaign case per area exists.
-- Notes: split into six area items because each has its own Lean model and its own production entry point. Evidence is replayed from `ledger_machine_traces.json`. Prepared, artifact, identity, and reuse are scopes of `operation_traces.json`, each replayed on its production entry point, each with a campaign case. Composition is not a scope: the composition rule is F-1 and is not stated. This item stays open until that scope exists.
+- Notes: split into six area items because each has its own Lean model and its own production entry point.
+- Done: `operation_traces.json` lists evidence, prepared, artifact, identity, reuse, and composition. Each area is replayed and has a campaign case. Composition's sequences are the generated pairs and reachable triples.
 
 ### S-8 Trace alphabet: preparation and retargeting
 Status: `[x]` · Depends on: S-5, S-7 · Blocks: none
@@ -723,13 +724,14 @@ Status: `[x]` · Depends on: S-5, S-7 · Blocks: none
 - Done: Scope `reuse`, alphabet branch, legal retarget, assumption change, and reuse, length 2, 21 sequences. Every reuse that follows a stale step is `reuseRefused` on the production study.
 
 ### S-12 Trace alphabet: composition of compatible and incompatible quantities
-Status: `[ ]` · Depends on: F-1, F-4, S-7 · Blocks: none
+Status: `[x]` · Depends on: F-1, F-4, S-7 · Blocks: none
 - What: the composition area of the trace replay: generated compositions replayed on production code.
 - Why: roadmap composition proof target 3 "fills the composition area of the trace replay".
 - Extends: S-7 and F-4 (they are one mechanism: F-4 generates the pair and triple compositions; this item records them in the shared trace file and gate).
 - Where: as S-8.
 - Done when: the composition scope is in the trace file and replayed with the admissions, refusals and standing the Lean rule gives.
-- Notes: evidence, preparation, artifacts, identity, and reuse are replayed. This area waits on the composition rule (F-1).
+- Notes: evidence, preparation, artifacts, identity, and reuse are replayed.
+- Done: the composition area points at `contract/composition_acceptance.json`. `generated_composition_sequences_replay_on_production_admission` replays every pair and reachable triple, and the standing names match the composition rule. Campaign case `composition.sequences_replayed`.
 
 ### S-13 Seeded faults and kept counterexamples
 Status: `[x]` · Depends on: S-3, S-6, S-7 · Blocks: none
@@ -1891,13 +1893,14 @@ Status: `[x]` · Depends on: C-38 · Blocks: F-4
 - Done: `contract/composition_acceptance.json` is generated from `TableOperation::specification`, including each group's premises, supply, and standing effect. `admit` reads that specification, and the acceptance matrix is this table. `check_generated.py --only composition-admission` passes, and the operation names are the Lean names.
 
 ### F-4 Generated pair and triple replay on production code
-Status: `[ ]` · Depends on: F-1, F-2, F-3, C-41 · Blocks: F-6, F-7, S-12
+Status: `[x]` · Depends on: F-1, F-2, F-3, C-41 · Blocks: F-6, F-7, S-12
 - What: every pair of operations, and longer compositions generated only from reachable specifications (O6), replay on production code with the admissions, refusals and standing the Lean rule gives.
 - Why: roadmap proof target 3.
 - Extends: the trace enumerator of S-7 and the acceptance matrix.
 - Where: `LedgerTraces.lean` style scope; a replay test under `assurance/adversarial/tests/`.
 - Done when: every generated sequence replays with equal results.
 - Notes: composition is the sixth area of S-7.
+- Done: `composition_replay` regenerates every ordered pair and every reachable triple and compares it with `contract/composition_acceptance.json`. Regeneration calls production `admit_group`. Each specification's standing matches the composition rule (`interval.model_based` is unmeasurable; interval as one operation breaks standing).
 
 ### F-5 Structural properties
 Status: `[ ]` · Depends on: F-1 · Blocks: none

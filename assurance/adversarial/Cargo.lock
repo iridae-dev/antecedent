@@ -101,6 +101,7 @@ dependencies = [
  "antecedent-stats",
  "antecedent-validate",
  "proptest",
+ "serde",
  "serde_json",
 ]
 

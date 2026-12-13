@@ -766,9 +766,9 @@ fn the_operation_trace_file_lists_a_scope_per_stated_area() {
         .iter()
         .map(|area| area["area"].as_str().unwrap())
         .collect();
-    assert_eq!(areas, ["evidence", "prepared", "artifact", "identity", "reuse"]);
-    assert!(areas.iter().all(|area| *area != "composition"));
+    assert_eq!(areas, ["evidence", "prepared", "artifact", "identity", "reuse", "composition"]);
     assert_eq!(root["areas"][0]["trace"], "ledger_machine_traces.json");
+    assert_eq!(root["areas"][5]["trace"], "contract/composition_acceptance.json");
     for scope in root["scopes"].as_array().unwrap() {
         assert_listed(scope);
     }
