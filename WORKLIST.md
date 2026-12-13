@@ -484,7 +484,7 @@ worklist and not re-run are marked "(recorded, not re-run)".
 - Registry sizes at the tip: `identity_sites.toml` 557 sites (996 collections); `standing_sites.toml`
   393 sites; `compiled_path.toml` 1,972 table entries; `reason_details.toml` 3,666 details under 184
   codes; `producer_consumer.toml` 35 producers, 8 consumers, 280 cells, 47 refusals; `limits.toml` 175
-  entries; adversarial campaign 615 cases and 418 mutations; 70 fuzz targets; 18 proof records; 15
+  entries; adversarial campaign 615 cases and 418 mutations; 70 fuzz targets; 19 proof records; 15
   Kani harnesses in 5 files; 5 Aeneas kernels; 771 `support::statement!` invocations.
 
 **Items per mark.** The table is recomputed from the `Status:` lines of the items in section 5.
@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 126 | 1 | 38 | 8 | 9 | 1 | 49 | 4 | 4 |
+| Items | 126 | 0 | 38 | 8 | 9 | 1 | 50 | 4 | 4 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -748,13 +748,14 @@ Status: `[b][p]` · Depends on: none · Blocks: S-15, S-17, Y-9
 - Notes: the text writes `horizon:N` for a horizon scope (W-19, Y-7).
 
 ### S-15 Obligation rules in Lean
-Status: `[w]` · Depends on: S-14 · Blocks: F-1, S-16
+Status: `[x]` · Depends on: S-14 · Blocks: F-1, S-16
 - What: the Lean model of the obligation decision rules (`Contract.lean`, never built by Lean) states what the code does now: `Obligation.scope` is the typed coordinate, not a number, so conflict by component, the passed-on binding (`obligation_passed_on`) and the union a `LawDeclaration` carries through an operation are theorems, with the Rust items bound in `assurance/proof_records.toml` and a standing-site row for each.
 - Why: roadmap "rules for keeping, discharging or passing on unresolved premises when operations compose"; done 3.
 - Extends: `assurance/proofs/Antecedent/Contract.lean` (581 lines); `crates/antecedent-stats/src/result_law/obligation.rs` for the union rule (`DeclaredLaw::derived` at `declared.rs:141`, `LawDeclaration::derived` at `declaration.rs:325`).
 - Where: as listed.
 - Done when: `lake build` passes; the theorems exist; `standing_sites.toml` rows point at them; proof record earned.
-- Notes: the Lean model keeps `scope` as a number today (scope check A4).
+- Notes: scope check A4, that the model kept `scope` as a number, is closed by the typed coordinate.
+- Done: `Obligation.scope` is a typed coordinate. `disagreement_nil` is conflict by component. `passed_on_eq` and `passed_on_not_from_quantity` are the passed-on binding. `derived_carries_iff` is the union a derived law carries. The standing sites are `contract.obligation.scope_disagreement`, `contract.obligation.passed_on` and `contract.law.derived_obligations`. The record is `obligation.bound_coordinate`, and it is earned. The hash of the passed-on stream is outside the proof.
 
 ### S-16 Extracted Rust model regenerated; standing sites re-pointed
 Status: `[ ]` · Depends on: S-15 · Blocks: W-7

@@ -13,6 +13,7 @@
   "pass:formal:identity.static_graph_and_law_identities": "f74d5cf51e06cde65b5478b0c43a0849d2809c70dd0fbdf3d6945bfd114c986d",
   "pass:formal:ledger.machine_invariants": "0f02760564ebf8447267b5d21a2ee99ce2759fa7060281072e38802a14e0627e",
   "pass:formal:ledger.machine_traces": "27bb867e53579e407c35392605aca080e0c2605dd70eda38a445fce06db64114",
+  "pass:formal:obligation.bound_coordinate": "3b91fb0b42c2051933db905c53bd716029ccd3ebc47dc635c70f94df854811a9",
   "pass:formal:prepared.reuse_after_dependency_change": "13d511f808177ccd2eea17b8f50d74aa527b32f486ef56f13144b96f924259a3",
   "pass:formal:proposal.arrival_binding_model": "c17e0aff69127a1c85f02fb75daaeb5f4f39c181cd56c1c049d40245ff4f1727",
   "pass:formal:revalidation.raised_only_by_recomputation": "c98da177b79e52a1ef37d8ba7e6007653d2a11a9b0d8d310ec5ab65928511bd1",
