@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 134 | 1 | 38 | 8 | 9 | 1 | 41 | 4 | 4 |
+| Items | 133 | 1 | 38 | 8 | 9 | 1 | 42 | 4 | 4 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -632,13 +632,14 @@ Status: `[x]` · Depends on: S-1 · Blocks: S-3, S-7
 - Done: `lake exe ledger_traces` regenerated the file, including the length-2 `parents` scope. The production ledger follows every sequence, and both campaign cases pass. The previously recorded divergences were the stale file; the regenerated file has none.
 
 ### S-3 A record kind for trace replay
-Status: `[ ]` · Depends on: S-1, S-2 · Blocks: S-7, S-13
+Status: `[x]` · Depends on: S-1, S-2 · Blocks: S-7, S-13
 - What: a proof-record kind for finite trace replay that names the trace file digest, alphabet, length and the Rust test, separate from properties proved on the model and from translated-Rust proofs.
 - Why: done 6: assurance records keep properties proved on the model apart from the finite set of traces run against the implementation.
-- Extends: `assurance/proof_records.toml` (15 records; a proof about a model, about translated Rust, a Kani check and a trace replay are separate kinds) and the `formal-receipts` gate (`scripts/test_formal_receipts.py` is its test).
+- Extends: `assurance/proof_records.toml` (16 records; a proof about a model, about translated Rust, a Kani check and a trace replay are separate kinds) and the `formal-receipts` gate (`scripts/test_formal_receipts.py` is its test).
 - Where: `assurance/proof_records.toml`, `assurance/proofs.py`, `scripts/gate_formal_receipts` readers (unverified: the reader file name; find with `git grep formal_receipts scripts`).
 - Done when: the ledger replay is recorded under the new kind; a record of the kind cannot be read as a proof of the model; the gate fails when the trace file or the replay test changes without a new receipt.
 - Notes: never one label for two kinds of check (`assurance/proofs/README.md`).
+- Done: `ledger.machine_traces` is a `trace_replay`. It names the trace file, the four scopes (alphabets 10, 8, 21 and 3; lengths 4, 5, 3 and 2) and `ledger_machine_replay`. A check of that kind is rejected when it carries model theorems or `model_items`. The receipt test fails when the trace file or the replay test changes and the receipt does not. The receipt is earned.
 
 ### S-4 What the specification abstracts away; length and alphabet
 Status: `[x]` · Depends on: none · Blocks: S-1, S-7
