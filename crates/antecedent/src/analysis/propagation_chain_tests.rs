@@ -241,6 +241,14 @@ fn independent_sources_are_joined_by_their_product_not_by_index() {
         &ctx(),
     )
     .expect("seals");
+    let bytes = chain.export().expect("export");
+    let (baseline, identity, _) = super::super::assert_chain_fixture!(
+        "v1_independent_product",
+        &bytes,
+        chain.identity(),
+        chain.lowered_program_identity()
+    );
+    consume_propagation_chain(baseline, Some(identity), &ctx()).expect("replay baseline");
     // Independent: E[XY] = 1. Paired by index the same marginals would give 2.
     let mean = chain.answer().expect("answer").value("mean").expect("mean");
     assert!((mean - 1.0).abs() < 1e-12);
@@ -475,4 +483,46 @@ fn site_chain_program_writes_the_dependence_status_by_its_fixed_word() {
         ))
     };
     crate::identity_laws::all_distinct(&statuses.map(with_status));
+}
+
+#[test]
+fn the_deferred_chain_keeps_its_draft_and_bound_identities() {
+    let ctx = ctx();
+    let table = deferred_family_table(
+        "deferred",
+        &[FamilyEstimateDecl::new("x", LawMeaning::Posterior)],
+        &[vec![0]],
+        &[],
+        4,
+        7,
+    )
+    .expect("deferred family table");
+    let draft = table.draft(
+        ChainReading::Posterior,
+        "estimate",
+        vec![ChainStageWire::new(
+            "estimate",
+            StageKind::DerivedQuantity,
+            &["x"],
+            ChainOpWire::affine(ChainCoefficientWire::fixed(1.0), ChainCoefficientWire::fixed(0.0)),
+        )],
+    );
+    let plan = compile_deferred_propagation_chain(draft, &ctx).expect("deferred plan");
+    let result = plan
+        .execute_bound(&ChainTableBinding { means: vec![2.0], within: vec![vec![0.0]] }, &ctx)
+        .expect("binds");
+    let bytes = result.export().expect("exports");
+    assert_ne!(plan.program.declaration_identity(), result.identity());
+    let (baseline, identity, _) = super::super::assert_chain_fixture!(
+        "deferred_bound",
+        &bytes,
+        result.identity(),
+        plan.identity()
+    );
+    let draft_identity =
+        include_str!("../../tests/fixtures/chain_compatibility/deferred_bound.draft_identity")
+            .trim_end();
+    assert_eq!(plan.program.declaration_identity(), draft_identity);
+    assert_eq!(result.lowered_program_identity(), plan.identity());
+    consume_propagation_chain(baseline, Some(identity), &ctx).expect("replay baseline");
 }

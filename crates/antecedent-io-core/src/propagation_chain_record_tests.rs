@@ -9,6 +9,25 @@ use antecedent_stats::normal_ppf;
 
 use super::*;
 
+macro_rules! assert_chain_fixture {
+    ($name:literal, $bytes:expr, $identity:expr) => {{
+        let bytes =
+            include_bytes!(concat!("../tests/fixtures/chain_compatibility/", $name, ".bin"));
+        let identity =
+            include_str!(concat!("../tests/fixtures/chain_compatibility/", $name, ".identity"))
+                .trim_end();
+        assert_eq!($identity, identity, "{} retained identity", $name);
+        assert_eq!($bytes, bytes, "{} artifact bytes", $name);
+        (bytes.as_slice(), identity)
+    }};
+}
+
+fn replay_fixture(bytes: &[u8], identity: &str) -> ConsumedPropagationChain {
+    let record = PropagationChainRecordWire::decode(bytes).expect("decode baseline");
+    assert_eq!(record.export().expect("re-export baseline"), bytes);
+    record.consume(Some(identity), &ctx()).expect("replay baseline")
+}
+
 const ROWS: usize = 1597;
 const STRIDE: usize = 987;
 const TABLE: &str = "joint-table";
@@ -138,9 +157,10 @@ fn assumption_envelope_retains_two_axes_and_replays_changes() {
     assert_eq!(record.output_upper_bounds.as_ref(), Some(&upper));
     assert_eq!(value(stage(&record, "answer"), "lower").to_bits(), 2.0_f64.to_bits());
     assert_eq!(value(stage(&record, "answer"), "upper").to_bits(), 3.0_f64.to_bits());
-    let decoded =
-        PropagationChainRecordWire::decode(&record.export().expect("export")).expect("decode");
-    let consumed = decoded.consume(Some(&record.identity), &ctx()).expect("replay");
+    let bytes = record.export().expect("export");
+    let (baseline, identity) =
+        assert_chain_fixture!("v3_assumption_envelope", &bytes, &record.identity);
+    let consumed = replay_fixture(baseline, identity);
     assert_eq!(consumed.output_lower_bounds.as_ref(), Some(&lower));
     let mut tampered = record.clone();
     tampered.output_upper_bounds.as_mut().expect("upper")[0] = 99.0_f64.to_bits();
@@ -227,10 +247,9 @@ fn predictive_mapping_retains_the_replayable_outcome_law() {
     let expected: Vec<u64> = [0.5_f64, 2.5, 2.5, 4.5].iter().map(|v| v.to_bits()).collect();
     assert_eq!(record.output_draws.as_ref(), Some(&expected));
     assert_eq!(record.output_weights, None);
-    let consumed = PropagationChainRecordWire::decode(&record.export().expect("export"))
-        .expect("decode")
-        .consume(Some(&record.identity), &ctx())
-        .expect("replay");
+    let bytes = record.export().expect("export");
+    let (baseline, identity) = assert_chain_fixture!("v2_predictive", &bytes, &record.identity);
+    let consumed = replay_fixture(baseline, identity);
     assert_eq!(consumed.output_draws.as_ref(), Some(&expected));
 
     let mut tampered = record;
@@ -321,13 +340,19 @@ fn posterior_law_reweights_and_withdraws_with_its_source() {
         .expect("reweighted law");
     assert_eq!(changed.output_draws, record.output_draws);
     assert!(changed.output_weights.is_some());
-    changed.consume(None, &ctx()).expect("reweighted replay");
+    let bytes = changed.export().expect("export");
+    let (baseline, identity) =
+        assert_chain_fixture!("v2_posterior_reweighted", &bytes, &changed.identity);
+    assert_eq!(replay_fixture(baseline, identity).results, changed.results);
     let withdrawn = record
         .with_change_kernel(ChainChangeWire::withdraw("theta"), &ctx())
         .expect("withdrawn law");
     assert_eq!(withdrawn.output_draws, None);
     assert_eq!(withdrawn.output_weights, None);
-    withdrawn.consume(None, &ctx()).expect("withdrawn replay");
+    let bytes = withdrawn.export().expect("export");
+    let (baseline, identity) =
+        assert_chain_fixture!("v2_posterior_withdrawn", &bytes, &withdrawn.identity);
+    assert_eq!(replay_fixture(baseline, identity).results, withdrawn.results);
 }
 
 #[test]
@@ -351,8 +376,8 @@ fn version_one_posterior_summary_remains_consumable() {
     old.output_weights = None;
     old.identity = propagation_chain_identity(&old).expect("legacy identity");
     let bytes = old.export().expect("legacy export");
-    let decoded = PropagationChainRecordWire::decode(&bytes).expect("legacy decode");
-    let consumed = decoded.consume(Some(&old.identity), &ctx()).expect("legacy replay");
+    let (baseline, identity) = assert_chain_fixture!("v1_posterior_summary", &bytes, &old.identity);
+    let consumed = replay_fixture(baseline, identity);
     assert_eq!(consumed.output_draws, None);
     assert_eq!(consumed.results, old.results);
 }
@@ -1270,7 +1295,8 @@ fn host_artifact() -> EncodedArtifact {
 #[test]
 fn an_attached_record_round_trips_as_an_optional_section_of_its_host() {
     use crate::posterior::decode_posterior_artifact;
-    let record = release();
+    let record = PropagationChainRecordWire::seal_kernel(pool_draft(true, true), &ctx())
+        .expect("dependent pool seals");
     let mut host = host_artifact();
     assert!(PropagationChainRecordWire::from_artifact(&host).unwrap().is_none());
     let before = decode_posterior_artifact(&host).unwrap();
@@ -1286,9 +1312,12 @@ fn an_attached_record_round_trips_as_an_optional_section_of_its_host() {
 
     let mut bytes = Vec::new();
     host.write_to(&mut bytes).unwrap();
-    let reread = EncodedArtifact::read_from(bytes.as_slice()).unwrap();
+    let (baseline, identity) =
+        assert_chain_fixture!("attached_posterior", &bytes, &record.identity);
+    let reread = EncodedArtifact::read_from(baseline).unwrap();
     let back = PropagationChainRecordWire::from_artifact(&reread).unwrap().expect("the section");
     assert_eq!(back.export().unwrap(), record.export().unwrap());
+    back.consume(Some(identity), &ctx()).expect("replay attached baseline");
     // The host's own reader is unaffected by the extra section.
     assert_eq!(decode_posterior_artifact(&reread).unwrap(), before);
 
@@ -1455,8 +1484,8 @@ fn joint_stream(
 
 #[test]
 fn a_joint_law_record_keeps_its_identity_encoding_and_its_bytes() {
-    let x = normal_grid(1.0, 0.5);
-    let y = independent_grid(2.0, 0.25);
+    let x = [0.0, 2.0, 0.0, 2.0];
+    let y = [0.0, 0.0, 4.0, 4.0];
     let record =
         PropagationChainRecordWire::seal_kernel(joint_draft(&x, &y), &ctx()).expect("seals");
     assert_eq!(record.version, PROPAGATION_CHAIN_JOINT_LAW_VERSION);
@@ -1474,9 +1503,11 @@ fn a_joint_law_record_keeps_its_identity_encoding_and_its_bytes() {
     let decoded: PropagationChainRecordWire = serde_json::from_str(&json).expect("decodes");
     assert_eq!(decoded, record);
     let bytes = record.export().expect("exports");
-    let replayed = PropagationChainRecordWire::decode(&bytes).expect("decodes");
+    let (baseline, identity) =
+        assert_chain_fixture!("v4_joint_posterior", &bytes, &record.identity);
+    let replayed = PropagationChainRecordWire::decode(baseline).expect("decodes");
     assert_eq!(replayed, record);
-    replayed.consume(Some(&record.identity), &ctx()).expect("replays");
+    replayed.consume(Some(identity), &ctx()).expect("replays");
 }
 
 #[test]
@@ -1486,6 +1517,12 @@ fn a_deferred_draft_has_its_own_identity_and_binds_rows_seed_and_layout() {
     let mut labelled = draft.clone();
     plan.label.clone_into(&mut labelled.record.label);
     let identity = propagation_chain_draft_identity(&labelled).expect("identity");
+    let bytes = crate::to_cbor(&labelled).expect("encode draft");
+    let (baseline, baseline_identity) =
+        assert_chain_fixture!("deferred_declaration", &bytes, &identity);
+    let restored: PropagationChainDraftWire = crate::from_cbor(baseline).expect("decode draft");
+    assert_eq!(restored, labelled);
+    assert_eq!(propagation_chain_draft_identity(&restored).unwrap(), baseline_identity);
     let empty: &[f64] = &[];
     let expected = joint_stream(
         PROPAGATION_CHAIN_DEFERRED_TAG,

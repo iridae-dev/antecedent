@@ -47,7 +47,7 @@ attributes.
 |-----------|------|
 | Form and operations | The form (moments, Gaussian, mixture, table, location-scale, product, draws, set) and the set of operations it declares. For a model-backed law the set includes the operations its model declares (conditional law, intervention law). For a provider law it is the provider's declared capabilities, mapped one to one onto the operation set. The set is data on the declared law, not recomputed from a guess at its form |
 | Coordinates | One quantity coordinate per column: variable and role, population, regime, horizon (clock and steps), functional, units, conditioning events and scale or transform. A law has one regime coordinate, whose identity includes the intervention schedule. A joint law over several regimes or populations (cross-world, action worlds) has per-column coordinates. Units never convert implicitly |
-| Reading | Observational, interventional or counterfactual, plus a transport record when the law has been carried to another population |
+| Reading | Observational, interventional or counterfactual, plus a transport record when the law has been carried to another population. A reading can be unstated where the source does not establish one. A requirement for a particular reading needs affirmative provenance. |
 | Subject | What the law is about: an outcome, a functional of outcomes (an effect), or a parameter. Subjects do not substitute for each other |
 | Basis | What the randomness is a law of: sampling distribution, posterior, predictive (outcome with its disturbance), innovation, bootstrap, empirical, fixed-parameter conditional, plug-in, weighted belief, enumerated scenarios |
 | Evidence | The observation identities, from the ledger, that the law was fitted, tuned or conditioned on. A law with undeclared evidence has evidence "undeclared" and every overlap check against it is undecidable |
@@ -94,6 +94,15 @@ action names. The predicate reads no label or string.
 The objects that carry a predictive law are three views of one declared law and convert
 without loss of what the target form can hold.
 
+The computational representation is `DeclaredLaw` in the stats crate, with
+`ResultLaw` for the numerical form and `LawDeclaration` for its scientific meaning. A
+producer can also offer an indexed set of laws or a state-indexed family. An operation that
+needs a single law states how a member is chosen, a prior supplied, or an initial state
+law bound. Model kernels retain their native Gaussian, posterior, temporal and event-path
+representations. Their public law projections bind coordinates and dependence. A temporal
+projection preserves row pairing and disturbance coupling, and an event-path projection
+preserves path weights and names the path functional it evaluates.
+
 | Carriage | Holds | Used for |
 |----------|-------|----------|
 | Computational: a result law with its declaration | the form with its exact parameters, or the draws | operations, intervals, assessment, reconciliation |
@@ -102,14 +111,19 @@ without loss of what the target form can hold.
 
 | Conversion | Rule |
 |------------|------|
-| Draws law to artifact | Lossless. Coordinates, weights, alignment and evidence are written; a missing coordinate list is a refusal naming the missing coordinate |
+| Draws law to artifact | Coordinates, weights, alignment, support and evidence are written to the format that carries the full declaration. A missing coordinate is a typed refusal. An older format can express a projection of that declaration, with any loss stated at export. |
 | Exact form to artifact | The artifact holds draws of the law, with the law identity and a stream and count. The operations the form declared are recorded as "declared by the source law, not by this table". A consumer that needs a CDF takes the law, not the table |
-| Artifact to declared law | Always possible. A joint artifact becomes a draws law whose alignment key is declared from its alignment identity; independent marginals become unaligned; weights are kept. Evidence not present in the artifact is "undeclared", not refused. The calibration label maps to statement standing: exact to a computed statement, point-only to no spread statement, measured and not-measured to the statement standing of the record |
+| Artifact to declared law | A joint artifact becomes a draws law whose alignment key is declared from its alignment identity. Independent marginals become unaligned. Preserve weights and support. If an operation needs supported coordinates only, projection names the selected columns and binds their lineage. Missing evidence is undeclared. The calibration label maps to statement standing at the recorded scope. |
 | Plan node to declared law and back | A node is its law's identity plus the lineage that regenerates it; replay recomputes the law and compares identity and content digest |
 | Moments to artifact | Refused: moments declare no sample. Supplied by assume: a distributional basis (a declared normal law), carried as an obligation, which gives a Gaussian form |
 | Location-scale to artifact | Allowed. A scalar law declaring a quantile samples exactly by the quantile transform of one declared uniform stream; this is derived, not approximated |
 | Set (an envelope) to artifact | Refused: a set of laws is not a law. Supplied by assume: select one member, or declare a prior over members; the result is then a mixture under a declared prior and is labelled so |
 | Per-case forecast law to declared law | Every family with an order or a finite support has a form. An unordered categorical declares a mass and a sample and no CDF; a finite joint law is a joint table. A law known only by its density, mass and CDF at the realised outcome has no form and is refused as a law; it remains scorable on its own path |
+
+Legacy meaning labels are translated at intake using typed provenance for facets the label
+omits. A predictive tag paired with an action's regime label cannot establish the
+interventional reading. A parameter posterior may have an unstated reading. An unknown
+evidence set remains distinct from a declared empty set.
 
 ### Set form: an envelope is not a law
 
@@ -147,6 +161,11 @@ Two draw sets of one law differ in stream or count and agree in law identity. A
 distribution identity that folds the random stream into the identity of the law is not a
 law identity. Sets are order- and repeat-insensitive. Floats enter as their bit patterns
 under a format version.
+
+An imported draw view carries a source-law reference when supplied and verified by its
+binding. The executable view has its own declaration and content digest. Importing draws
+of an exact law does not give the view the source's exact operations. Compare the source,
+draw set or view binding that the statement actually names.
 
 Assessment records, interval records and uncertainty budgets bind to the law identity. A
 record bound to a draw set is evidence about that draw set only.
@@ -524,13 +543,16 @@ plan exports as one node of it, and no node kind is added per operation pair.
 
 - A node is a declared law (any form, vector valued, per-column coordinates), a point or an
   enclosure. A column of draws is the case of a draws law. A stage reads and writes whole
-  laws, so the ancestry table counts nodes, not columns of a joint output.
+  laws, so the ancestry table counts nodes, not columns of a joint output. An operation
+  carries ordered input references, parameters, an RNG derivation where applicable, and
+  an output signature. Reading a column is an explicit projection of one node.
 - There is one stage kind per operation, plus the derived-quantity and decision-utility kinds
   for per-draw scalar maps. Measurement mapping is condition under a measurement model,
   pooling is combine, and predictive mapping is roll forward with a declared innovation.
 - No pairing of stage kind and operator class gates admission. The operator class describes
   the shape of a per-draw map; admission is the requirement check against the operation's
-  specification.
+  specification. Resolve ledger authority and overlap to typed facts before calling the
+  pure admission predicate.
 - The chain reads readings from declarations (reading, subject and basis), not from a
   meaning label.
 - A source is a declared law, a provider law, a data estimate or an imported artifact. Each
@@ -550,9 +572,10 @@ plan exports as one node of it, and no node kind is added per operation pair.
 **Identity, replay, ledger, recalculation.**
 
 - **One identity.** The plan identity is the digest of its nodes' law identities, operation
-  specifications and parameters, and declared obligations. It reads no draws. Support
-  decisions never enter it (ADR 0032). The identities and artifacts of existing chains do not
-  change when the chain is the plan graph.
+  specifications and parameters, ordered input references, and declared obligations. New
+  plan identities read no draw values. Support decisions never enter them (ADR 0032).
+  Existing chains keep their retained-record, deferred-draft and lowered-program identity
+  encodings, including source values where the old encoding binds them.
 - **One artifact.** A composed study replays from one artifact, with every law identity,
   record binding and lineage step in it. A consumer retains the expected identity
   independently and recomputes; a changed obligation, coordinate or evidence set is a changed
@@ -563,8 +586,19 @@ plan exports as one node of it, and no node kind is added per operation pair.
 - **Selective recalculation.** A change to a source, an obligation or an assumption names the
   node it concerns. The nodes that depend on it recompute, in order, and every other node keeps
   its stored value bit for bit. A change to an assumption re-reads the nodes whose obligations
-  include it.
+  include it. Fixed-stage receipts and graph nodes use the same dependency walk. Compare
+  source revisions and source content for reuse even when the scientific law identity is
+  stable. A historical replay can use stored values after their current authority is lost.
 - **Units.** The units of a plan are derived by the rule of ADR 0032.
+
+**Existing records.** Translate a legacy chain into the shared planner at the format
+boundary. Preserve source, stage and input-slot order, the joint row construction, factor
+disclosures, changes and deferred bindings. Use the same kernels and arithmetic and RNG
+order. Project back only for the existing record and program encoders, where the legacy
+format requires its original fields and bytes. For a graph that needs new fields, use a
+versioned payload in the same record family. Historical replay retains the source
+record's contract. A new downstream use has to satisfy the typed requirements on the
+law it reads.
 
 ### Decision as the terminal operation
 

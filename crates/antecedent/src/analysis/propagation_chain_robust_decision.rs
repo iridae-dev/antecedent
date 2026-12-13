@@ -680,9 +680,14 @@ mod tests {
             assert!((action.utility_upper - expected.1).abs() < 1e-12);
         }
         let bytes = plan.export(&result, "robust-wishlists").expect("artifact");
-        let replay =
-            consume_chain_robust_decision(&bytes, Some(result.lowered_program_identity), &ctx)
-                .expect("independent replay");
+        let (baseline, _, program) = super::super::assert_chain_fixture!(
+            "v3_robust_decision",
+            &bytes,
+            result.chain.identity(),
+            result.lowered_program_identity
+        );
+        let replay = consume_chain_robust_decision(baseline, Some(program), &ctx)
+            .expect("independent replay");
         assert_eq!(replay, result);
 
         let scoped = ctx.enter_lowered_dispatch(SemanticDigest::from_bytes([1; 32]));

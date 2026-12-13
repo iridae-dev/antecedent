@@ -817,3 +817,26 @@ mod propagation_chain_decision_tests;
 
 /// Bounded, non-inferential preparation of event histories.
 pub mod temporal_panel;
+
+#[cfg(test)]
+macro_rules! assert_chain_fixture {
+    ($name:literal, $bytes:expr, $record:expr, $program:expr) => {{
+        let bytes =
+            include_bytes!(concat!("../../tests/fixtures/chain_compatibility/", $name, ".cbor"));
+        let (record, program) =
+            include_str!(concat!("../../tests/fixtures/chain_compatibility/", $name, ".identity"))
+                .trim_end()
+                .split_once('\n')
+                .expect("retained and lowered identities");
+        let program = antecedent_core::SemanticDigest::from_bytes(
+            antecedent_core::identity::digest_from_lower_hex(program).expect("lowered digest"),
+        );
+        assert_eq!($record, record, "{} retained identity", $name);
+        assert_eq!($program, program, "{} lowered program identity", $name);
+        assert_eq!($bytes, bytes, "{} artifact bytes", $name);
+        (bytes.as_slice(), record, program)
+    }};
+}
+
+#[cfg(test)]
+use assert_chain_fixture;

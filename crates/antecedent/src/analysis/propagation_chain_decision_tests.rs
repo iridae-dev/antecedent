@@ -169,8 +169,14 @@ fn joint_chain_law_keeps_cross_quantity_rows_for_nonlinear_utility() {
         result.decision.actions[0].expected_utility > result.decision.actions[1].expected_utility
     );
     let bytes = plan.export(&result, "joint-wishlists").expect("export");
-    let replay = consume_chain_decision(&bytes, Some(result.lowered_program_identity), &ctx)
-        .expect("independent joint replay");
+    let (baseline, _, program) = super::assert_chain_fixture!(
+        "v4_joint_decision",
+        &bytes,
+        result.chain.identity(),
+        result.lowered_program_identity
+    );
+    let replay =
+        consume_chain_decision(baseline, Some(program), &ctx).expect("independent joint replay");
     assert_eq!(replay.decision, result.decision);
 }
 
@@ -230,8 +236,14 @@ fn predictive_chain_decision_compiles_and_scores_nonlinear_actions() {
     assert!((result.decision.actions[1].expected_utility - 2.5).abs() < 1e-12);
     assert_eq!(result.lowered_program_identity, result.chain.lowered_program_identity());
     let bytes = plan.export(&result, "wishlists-decision").expect("versioned artifact");
-    let consumed = consume_chain_decision(&bytes, Some(result.lowered_program_identity), &ctx)
-        .expect("independent compiler replay");
+    let (baseline, _, program) = super::assert_chain_fixture!(
+        "v2_predictive_decision",
+        &bytes,
+        result.chain.identity(),
+        result.lowered_program_identity
+    );
+    let consumed =
+        consume_chain_decision(baseline, Some(program), &ctx).expect("independent compiler replay");
     assert_eq!(consumed.decision, result.decision);
     assert!(
         consume_chain_decision(&bytes, Some(SemanticDigest::from_bytes([0; 32])), &ctx,).is_err()

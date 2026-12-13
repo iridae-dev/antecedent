@@ -26,7 +26,7 @@
    - A. Scope check against the roadmap (deliverables, between releases, retroactive reach)
    - B. Roadmap exit conditions and the items that cover them
    - C. Inventories (law-carrying types and distribution producers; operations and implementations; chain-shaped provenance records; refusal codes; measurement accessors; formal artefacts; identity-site registry)
-   - D. Working notes: vocabulary mapping and code gaps
+   - D. Working notes: vocabulary mapping, code gaps, [C-1 law design](#d3-c-1-common-law-representation) and [C-2 plan design](#d4-c-2-plan-graph)
    - E. Glossary
    - F. Map from the earlier worklist's items to item ids
 
@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 126 | 0 | 37 | 8 | 8 | 1 | 51 | 4 | 4 |
+| Items | 125 | 0 | 37 | 8 | 8 | 1 | 53 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -549,6 +549,10 @@ plainly: every part being measured does not make the whole measured, because cov
 compose. The composed statement is measured only by a preserving chain from a measured statement
 or by its own record.
 
+O5 is resolved by C-2. Existing chain identities and artifact bytes are compatibility
+requirements. O7 is resolved by C-1. Unordered categorical and finite joint laws use the
+table form, and point-evaluated values stay on the scoped scoring path.
+
 ### Open
 
 None of the choices below is confirmed by the owner. Each lean is the coordinator's. Items that
@@ -559,10 +563,8 @@ criterion. O1 was never used; O10 was decided as D15.
 |---|----------|------------------------|--------------------|--------|
 | O2 | The assessment scope was added as a public field on `PredictiveAssessmentMeta`, a released struct that is not `non_exhaustive` (`crates/antecedent-io/src/predictive_assessment_artifact.rs:380`) | (a) Move behind an accessor: semver-safe, small change, readers use a method. (b) Keep the field: simpler, a semver break inside 3.x. (c) Make the struct `non_exhaustive`: itself a break | Move behind an accessor | C-18 |
 | O3 | Rewrite the paragraphs under the new project description, which still describe only causal capabilities | (a) Rewrite now with the pages of DOC-1: consistent. (b) Leave for the release cut: less churn, wrong text in the interim | Owner's call | DOC-1 |
-| O4 | Does the chain-record route need a way to mark a law interventional, or is the caller's declaration enough if surfaced as an obligation (B-4) | (a) New chain vocabulary entry: changes chain identities, which O5 forbids unless versioned. (b) Declaration surfaced as an obligation: no identity change, weaker guard. (c) Wait for the plan graph, where the declaration is the guard | Decide with the composition rule; affects the prior release only if judged a defect | B-4, C-17 |
-| O5 | Existing chain identities and artifacts must not move when the chain becomes the plan graph. Confirm as a hard requirement | (a) Hard requirement: constrains the plan graph design (C-2), large compatibility surface. (b) Allow versioned identity moves: simpler graph, forces re-earn and breaks stored artifacts | Yes, hard | C-2, C-31 |
+| O4 | Does the chain-record route need a way to mark a law interventional, or is the caller's declaration enough if surfaced as an obligation (B-4) | (a) New chain vocabulary entry: changes chain identities, which the compatibility requirement forbids in the existing format. (b) Declaration surfaced as an obligation: no identity change, weaker guard. (c) Wait for the plan graph, where the declaration is the guard | Decide with the composition rule; affects the prior release only if judged a defect | B-4, C-17 |
 | O6 | Acceptance matrix scope | (a) All pairs, plus triples generated only from reachable specifications. (b) Pairs only: smaller, misses three-step defects. (c) All triples: grows combinatorially | (a) | C-41, F-4 |
-| O7 | Forecast-law kinds with no result-law form (`ForecastLaw` has 8 per-case shapes) | (a) Unordered categorical and joint finite get forms; point-evaluated stays scorable only. (b) Every shape gets a form: forces forms with no law content. (c) Leave: keeps the parallel structure (C-16) | (a), per ADR 0049 | C-16 |
 | O8 | Removal of obsolete bound keys in `assurance/support/capability_records.toml` by the branch-set and limits work | (a) Remove with the limits work (L group): one pass. (b) Leave: stale keys in evidence-adjacent data | Confirm (a) | L-6 |
 | O9 | Verification of shapes. Decided by the owner: provenance and independent verification belong to the unit (the operation's method); a shape needs no cited provenance, only a demonstration that the operation handles it. Proposed and not confirmed: a shape belongs to a unit when its result is tied to the unit's verified shape by an exact, checkable relation (the exact-form result equals the limit of the draws-form result; a mixture conditions component by component), shown by a cross-shape agreement test in the verification lane bound to the unit. Where no such relation exists it is a different method and its own unit | (a) The proposed relation criterion: cheap, checkable, carries verification across shapes. (b) A verification test per shape: strongest, many tests. (c) Judgment per shape: weakest, no record | Adopt the criterion (a) | C-43 to C-52 |
 | O11 | Roadmap amendments the owner decides: the roadmap names no work for (1) the declared-law and plan-graph machinery as a whole beyond "composes with the others", (2) numerical verification of the predictive kernels (aggregate operator, minimum-trace projection, Gaussian conditioning, conformal quantile rank, mixture stack, Shapley additivity; the later release names "a few critical kernels" only), (3) the checkpoint and cancellation expansion for the long-running 3.2 operations, (4) statement-level standing and the measurement trail as assurance of a new kind, (5) budgets in place of fixed maxima, the prior-release fixes and the assessment scope accessor | (a) Amend the roadmap with each. (b) Leave them as release hygiene recorded here only. (c) Amend only 1 and 4, which are plan-level | (c) | F-5, L group, W group |
@@ -1076,7 +1078,7 @@ Status: `[ ]` · Depends on: C-38 · Blocks: AL-5, P-16
 
 ### P-13 Assess
 Status: `[b]` · Depends on: C-37 · Blocks: P-25
-- What: scoped assessment as an attesting record: names population, horizon, quantities and scoring rule; bound to the law identity; rejected for a law, population or horizon other than the one it names. Done for the code; the bridge hard-codes the regime "none declared" and intervention "none" in every law declaration it builds, so a law assessed under an intervention or in another population is named under the wrong coordinates, and unordered categorical and joint finite forecast laws are refused (O7).
+- What: scoped assessment as an attesting record: names population, horizon, quantities and scoring rule; bound to the law identity; rejected for a law, population or horizon other than the one it names. Done for the code; the bridge hard-codes the regime "none declared" and intervention "none" in every law declaration it builds, so a law assessed under an intervention or in another population is named under the wrong coordinates, and unordered categorical and joint finite forecast laws are refused (C-16).
 - Why: roadmap "Scoped assessment as evidence"; done 3; gap 9.
 - Extends: `antecedent-validate/src/predictive_assessment/` (`scope.rs`: `forecast_law_to_result_law` line 112, `predictor_law_declaration` line 161, `PredictorScope`, `ScopedAssessment`), `crates/antecedent/src/analysis/predictive_assessment.rs`, `antecedent-io/src/predictive_assessment_artifact.rs` (`PredictiveAssessmentMeta` line 380).
 - Where: as listed; Python `predictive_assessment.py`, `python/tests/test_predictive_assessment.py`.
@@ -1243,22 +1245,23 @@ C-54 -> C-55, C-56 -> C-57, C-58 ; C-59 ; C-62 last
 ```
 
 ### C-1 Design review: one representation of a probability law
-Status: `[ ]` · Depends on: none · Blocks: C-3, C-16, C-19
+Status: `[x]` · Depends on: none · Blocks: C-3, C-16, C-19
 - What: a written design, reviewed before any parallel implementation, of how the many representations of a probability law relate without losing scientific meaning. The representations to place: `ResultLaw` (7 forms: Moments, Gaussian, Mixture, Table, LocationScale, Product, Draws) with `LawDeclaration`; `DistributionArtifact` and `DistributionMeaningWire` (7 variants); `LawArtifact`, `SourceLawRecord`, `OfferedLaw`, `DrawPlan` (`law_carriage.rs`); `ForecastLaw` (8 per-case shapes); `JointGaussian`; `TemporalPath`; `EventLaw`; the chain's one-column draws; columnar posterior draws in `antecedent-prob`; `joint_law` in `antecedent-stats`.
 - Why: design risk (D17). A unification that merges a posterior over a parameter with a predictive law, an observational with an interventional reading, or a set form with an average, removes a scientific distinction.
 - Extends: `antecedent-stats/src/result_law/` and ADR 0049 ("A declared law"); the design is written into ADR 0049 in place (no new ADR).
 - Where: the types above; the vocabulary mapping in appendix D.1 is the starting evidence.
 - Done when: for every representation the design states keep, convert (with the conversion and its loss), or fold; which scientific distinctions must survive (subject, basis, reading, coordinates, regime, evidence, obligations, set versus single, exact versus draws); that wire bytes of stored artifacts do not change; and a conversion test list. The owner reviews it before C-3, C-4, C-8, C-16 and the producer items start in parallel.
 - Notes: the larger the surface, the larger the risk; sized by the 7 + 8 + 7 forms and the 41 producer files of appendix C.1.
+- Done: The reviewed design is in [D.3 common law representation](#d3-c-1-common-law-representation) and ADR 0049. It includes a test list for the conversion work.
 
 ### C-2 Design review: the planner as a graph
-Status: `[ ]` · Depends on: none · Blocks: C-31
-- What: a written design, reviewed before implementation, of generalizing the planner to a graph of operations with a declared law per node while every existing identity and artifact stays fixed (O5).
+Status: `[x]` · Depends on: none · Blocks: C-31
+- What: a written design, reviewed before implementation, of generalizing the planner to a graph of operations with a declared law per node while every existing identity and artifact stays fixed.
 - Why: design risk (D17); roadmap "The plan as a graph of operations ... Existing chain identities and artifacts do not change."
 - Extends: the propagation chain (`crates/antecedent-contract/src/propagation_chain.rs`: `check_propagation_chain`, `class_fits` line 754, `LawMeaning` line 334, `MAX_CHAIN_ANCESTRY_CELLS` line 782), its record wire (`crates/antecedent-io-core/src/propagation_chain_record/{bounds,identity,wire}.rs`), the facade decision (`analysis/propagation_chain_decision.rs`: `prepare_chain_decision`, `compile_transported_law_chain_decision`, `ChainLawDemand`) and the recalculation planner (`antecedent-core/src/recalc.rs`: `Stage`, `RecalcPlan::plan`, `StageStatus`, `StageIdentity`; lowered by `analysis/lowering/chain.rs` as `RecalculationSelective`). One planner serves both (the roadmap says no second compiler).
 - Where: those files; the stored identity inputs.
 - Done when: the design states how an existing chain embeds in the graph with the same identity bytes; how node typing uses declared laws (vector valued, one stage kind per operation, `class_fits` removed); how admission consults the specifications; how selective recalculation walks plan nodes; and the golden identities and artifacts from existing chains that the implementation must reproduce.
-- Notes: do not start C-31 before the owner accepts this.
+- Done: The reviewed design is in [D.4 plan graph](#d4-c-2-plan-graph) and ADR 0049. The baseline fixtures pin the pre-refactor artifact bytes and identities.
 
 ### C-3 Meaning mapping for `DistributionMeaning`
 Status: `[b]` · Depends on: C-1 · Blocks: C-4, C-19
@@ -1378,13 +1381,12 @@ Status: `[ ]` · Depends on: none · Blocks: none
 - Notes: none.
 
 ### C-16 Fold `law_carriage` types and `ForecastLaw`
-Status: `[?]` · Depends on: C-1, C-8, O7 · Blocks: none
+Status: `[ ]` · Depends on: C-1, C-8 · Blocks: none
 - What: `LawArtifact`, `SourceLawRecord`, `OfferedLaw` and `DrawPlan` (`law_carriage.rs`) run beside `DistributionArtifact`; `ForecastLaw` (8 per-case shapes: Gaussian, Bernoulli, Categorical, FiniteReal, EmpiricalSample, PointEvaluated, JointFinite, JointSample; `predictive_assessment/law.rs:355`) runs beside `ResultLaw`. Fold each into its owner or state why it stays.
-- Why: D16; O7 decides which shapes get forms (unordered categorical and joint finite get forms; point-evaluated stays scorable only).
+- Why: D16; C-1 decides which shapes get forms (unordered categorical and joint finite get forms; point-evaluated stays scorable only).
 - Extends: `ResultLaw` and `DistributionArtifact`.
 - Where: as listed; `scope.rs` `forecast_law_to_result_law`.
 - Done when: no parallel shape enum remains, or each remaining one is listed with its scientific reason.
-- Notes: blocked on O7.
 
 ### C-17 One outcome guard
 Status: `[ ]` · Depends on: C-4 · Blocks: F-6, P-14
@@ -1513,13 +1515,13 @@ Status: `[ ]` · Depends on: C-31 · Blocks: C-35
 - Notes: none.
 
 ### C-31 Propagation chain extended to the plan graph
-Status: `[ ]` · Depends on: C-2, C-5, C-7, O5 · Blocks: C-30, C-32, C-35, Y-14
-- What: a declared law per node, a stage kind per operation, `class_fits` removed, existing chain identities unchanged (O5).
+Status: `[ ]` · Depends on: C-2, C-5, C-7 · Blocks: C-30, C-32, C-35, Y-14
+- What: a declared law per node, a stage kind per operation, `class_fits` removed, existing chain identities unchanged.
 - Why: roadmap "The plan as a graph of operations"; done 7.
 - Extends: the propagation chain and its record wire; the recalculation planner (one planner).
 - Where: as C-2.
 - Done when: golden identities of existing chains reproduce; a graph with two operations of different producers compiles, runs as one study and replays from one artifact; the same plan runs from Python.
-- Notes: may not start before C-2 is accepted.
+- Notes: use the fixed baseline fixtures from D.4 for any change to lowering, sealing or replay.
 
 ### C-32 Selective recalculation through plan nodes
 Status: `[ ]` · Depends on: C-31 · Blocks: none
@@ -2926,7 +2928,7 @@ Counts are from the committed tip.
 
 | Existing capability | Needs | Items |
 |---------------------|-------|-------|
-| `class_fits`, `LawMeaning`, one-column draws in the chain | declared law per node, vector valued, one stage kind per operation, identities unchanged (O5) | C-2, C-31 |
+| `class_fits`, `LawMeaning`, one-column draws in the chain | declared law per node, vector valued, one stage kind per operation, identities unchanged | C-2, C-31 |
 | Four `DemandSource` implementations with their own outcome guard | one predicate on the declaration | C-17, B-4 |
 | Per-pair entry points, 49 composition-bundle node kinds, `compiled_*transport*` and `bridge_transport_*` modules | deprecated toward the plan with replacements, or derived | C-35 |
 | `contract/producer_consumer.toml` (35 by 8; 280 cells, 47 refusals) and a Rust matrix (33 by 31; 86 cells) | generate or retire | C-36 |
@@ -3057,7 +3059,7 @@ Law-carrying types:
 | `DistributionArtifact` | `antecedent-io-core/src/distribution_artifact.rs:303` | no evidence field |
 | `DistributionMeaningWire` (7 variants) | `antecedent-io-core/src/quantity_wire.rs:128` | wire spelling |
 | `LawArtifact`, `SourceLawRecord`, `OfferedLaw`, `DrawPlan` | `antecedent-design/src/law_carriage.rs` | parallel (C-16) |
-| `ForecastLaw` (8 shapes) | `antecedent-validate/src/predictive_assessment/law.rs:355` | parallel (C-16, O7) |
+| `ForecastLaw` (8 shapes) | `antecedent-validate/src/predictive_assessment/law.rs:355` | parallel (C-16) |
 | `JointGaussian`, `TemporalPath`, `EventLaw` | `antecedent-model/src/compose/gaussian.rs`, `temporal_rollout.rs`, `analysis/events/` | private forms (P-5, P-6, P-7) |
 | chain one-column draws and `LawMeaning` | `antecedent-contract/src/propagation_chain.rs` | C-2 |
 
@@ -3196,10 +3198,11 @@ earlier worklist's "1,553 sites" added the two). `standing_sites.toml`: 393 site
 | `EventLawMeaning::WeightedBelief` | outcome | weighted belief | as above |
 | `EventLawMeaning::Intervened` | outcome | as its source | interventional (scenario, conditional on the accepted bridge) |
 
-The `result_law` vocabularies: `Reading` (Observational, Interventional), `ReadingKind`
-(adds Counterfactual), `Subject` (Outcome, Functional, Parameter, Disturbance), `Basis`
-(Sampling, Posterior, Predictive, Innovation, Bootstrap, Empirical, FixedParameter, PlugIn,
-WeightedBelief, Enumerated). Items C-3, C-4.
+`result_law::Reading` has observational, interventional and counterfactual readings.
+The counterfactual reading binds a disturbance coupling, while `ReadingKind` holds just
+the class. `Subject` covers outcomes, functionals, parameters and disturbances. `Basis`
+covers sampling, posterior, predictive, innovation, bootstrap, empirical, fixed-parameter,
+plug-in, weighted belief and enumerated scenarios. Items C-3, C-4.
 
 #### D.2 Code that violates the composition rule, ordered by what fixing it opens
 
@@ -3215,7 +3218,7 @@ Each violates the principle today. Status is as of this file; the earlier number
 | 6 | Producers give private forms: temporal rollout returns a `TemporalPath` of draws with no declaration; event forecasts return `EventLaw` with counts per call; the transported composed model exposes `JointGaussian`; provider samples enter assessment as one of eight per-case shapes that keep values and drop declared operations | `temporal_rollout.rs`, `events/{mod,assessment}.rs`, `compose/gaussian.rs`, `predictive_assessment/law.rs` | forecast, transport and events into every consumer | P-5, P-6, P-7, X-12 |
 | 7 | Rollout of a fitted temporal graph refuses a supplied history and starts from the last rows of the fitted series | `antecedent/src/analysis/execute/structural_route.rs` | forecast in a population with no fitted series | P-6 |
 | 8 | The nowcast takes values inline and declared parameters, with no study data and no ledger. The state-space kernel has no estimation; the scalar state-space and BVAR families are not routed into it. A forecast scope takes its evidence digests from the caller | `nowcast_artifact/declaration.rs`, `statespace/forecast.rs` (`PredictiveScope`), `lgssm.rs`, `registry/fit/state_space.rs` | fitted models; ledger-decided overlap | P-1, P-2, P-23 |
-| 9 | The assessment bridge writes the regime as "none declared" and the intervention as "none" in every declaration it builds; unordered categorical and joint finite are refused | `predictive_assessment/scope.rs` | assessment of interventional and transported laws | P-13, O7 |
+| 9 | The assessment bridge writes the regime as "none declared" and the intervention as "none" in every declaration it builds; unordered categorical and joint finite are refused | `predictive_assessment/scope.rs` | assessment of interventional and transported laws | P-13, C-16 |
 | 10 | Transport has no operation in the chain. `compile_transported_law_chain_decision` takes a produced transported law as declared evidence; the mechanism route refuses a provider or declared mechanism (`origin_not_fitted`), has no interval, and its variance is the source fit's alone; the class route returns an envelope or an effect from integer-coded tables, not a law, and has no set form | `mechanism_transport.rs`, `transported_mechanism.rs`, `discovered_transport*.rs`, `propagation_chain_decision.rs` | transport-then-X | P-5, X-11, P-16 |
 | 11 | Reconciliation accepts only retained draws (`NotDraws`) though Gaussian, mixture and moments laws declare `linear map`; there is no count route. Conditioning exists only for a Gaussian (`NotGaussian`) though mixtures and finite joints condition exactly; no form declares `conditional law` or `intervention law` | `reconcile.rs`, `compose/gaussian_linear.rs`, `result_law/mod.rs` | reconcile and condition on any form | P-3, P-4 |
 | 12 | The conformal route refuses a law without a declared mean or quantile, and requires calibration and test laws of one identity | `conformal_interval.rs`, `antecedent-validate/src/conformal_interval.rs` | intervals on sample laws, transported intervals | P-11 |
@@ -3224,6 +3227,241 @@ Each violates the principle today. Status is as of this file; the earlier number
 | 15 | Partly closed at `1d31bc48e1`: a declaration carries obligations. Open: obligations attach to claims; reconciliation and the nowcast state premises as text on the result | `obligation.rs`, `reconcile.rs`, `nowcast.rs` | carrying assumptions through a plan | C-37 |
 | 16 | The refusal registry has no class; `route_not_supported` and `not_supported` are engineering by meaning and are raised on composition paths | `contract/reason_codes.toml`, `reason_details.toml` | the acceptance check | C-39, C-40 |
 | 17 | Fixed maxima: event paths, event count, the chain ancestry table | `events/mod.rs` (`MAX_EVENTS`, `MAX_PATHS`), `propagation_chain.rs` | large studies | L-6 |
+
+#### D.3 C-1 Common law representation
+
+ADR 0049 holds the architectural rules. Appendix D.1 supplies the legacy vocabulary
+mapping. The table specifies where each representation belongs and where a conversion
+must disclose loss.
+
+**Computational representation.** Use `antecedent_stats::result_law::DeclaredLaw` for one law,
+with `ResultLaw` as its numerical form and `LawDeclaration` as its scientific meaning. Fold
+the sum currently spelled `OfferedLaw` into that module alongside `LawSet` and
+`StateIndexedLaw`. Carry that sum until an operation requires a specific case. An agreeing set
+collapses through the existing checked rule with the class-membership obligation. A disagreeing
+set supports member-wise operations. Selection or mixing requires an explicit member choice or
+prior. A state-indexed family requires an initial state or a state law for a marginal decision.
+Keep points, enclosures and statement standing on the result surface, with a binding to the
+relevant law and statement coordinate where one exists.
+
+| Current representation | Disposition and conversion boundary |
+|---|---|
+| `ResultLaw` and `LawDeclaration` | Keep all seven forms. Moments supply only the operations they declare. Gaussian, mixture, product, table and location-scale keep their exact parameters and bases. Draws keep joint row layout, weights and alignment. Product asserts independence only under its existing premise. Use `DeclaredLaw::derived` and the declaration's mapping to carry obligations. |
+| `DistributionArtifact`, `DistributionMeaning`, `DistributionMeaningWire` | Keep the old format and both legacy vocabularies at the storage boundary. Import via the checked conversion, preserving bytes of the input artifact. Use the existing artifact family with a versioned richer carriage for new exports requiring the full declaration, support mask, evidence, and source-law lineage (C-8, C-19). Keep legacy writing confined to re-export and existing routes whose byte contract requires it. |
+| `LawArtifact`, `SourceLawRecord`, `DrawPlan`, `OfferedLaw` | Fold the first two into artifact carriage and source-lineage metadata. Keep `DrawPlan` as an execution request for materializing an exact law, including a stream and count. Replace internal uses directly. Where an existing public signature needs compatibility, use a small forwarding adapter or document its removal under the compatibility review in D.4. Move the reusable conversions out of the design crate where possible. Stats depends on core, and io-core already depends on both stats and contract. The conversion can live at that boundary without making stats depend on a wire format or design. |
+| `ForecastLaw::Gaussian`, `Bernoulli`, `FiniteReal`, `EmpiricalSample`, `JointSample` | Use the conversions in `predictive_assessment/scope.rs` as the starting point. Convert to Gaussian, an ordered two-point table, an ordered real table, scalar draws and joint draws respectively. Preserve scoring semantics, case scope, provider evidence and the joint dependence named by the source. |
+| `ForecastLaw::Categorical`, `JointFinite`, `PointEvaluated` | Extend the table form with unordered atoms and joint atoms. Keep the ordered scalar table's existing behavior and identity encoding. An unordered table declares mass and sampling with no ordered CDF or quantile. A joint table preserves atom tuples and their masses. Marginals are projections. Point-evaluated values stay on the scoped scoring path because they specify evaluations at one observed outcome. |
+| `JointGaussian` | Keep as a model kernel result. Convert its mean and covariance to the Gaussian form with the producer's normality basis and the coordinates of the original model columns. Preserve transport lineage where present. Validate covariance support at the conversion seam. |
+| `TemporalPath` | Keep as a rollout kernel result. Declare a projection into a joint draws law with columns for the selected variables and time steps. Preserve common unit/row ordering, horizon, regime schedule and disturbance coupling. Independently generated paths remain unaligned absent a declared joint construction. |
+| `EventLaw`, `EventLawMeaning` | Keep variable-length paths and their lineage as the event execution representation. A declared projection to counts, times or other fixed-width queries yields a draws law with row weights and the mapped subject, basis and reading from D.1. Preserve window, history and intervention/bridge obligations. A complete raw path cannot be recovered from such a projection. Expose path operations through this projection or a declared path operation whose result has a supported form. |
+| Legacy chain columns and `LawMeaning` | Convert one draw column to a scalar view of the existing row block. A joint output becomes a vector view of the same block, in declared output order. Keep the original weight, factor and alignment bindings. A point or enclosure stays a point or enclosure. Use the source quantity and typed provenance to recover facets that the legacy tag omits. |
+| `antecedent_prob::PosteriorDraws` and helpers in `antecedent-stats::joint_law` | Keep upstream storage and numerical kernels. Convert the column-major values under the execution budget, preserving sample order and parameter coordinates. Carry weights when supplied by the owning posterior result. A predictive law requires a declared predictive operation on the posterior. Reuse paired projection and moment kernels behind the declared operation, preserving their dependence premises. |
+
+**Meaning and identity.** Map subject, basis and reading independently. Carry per-column
+coordinates, including population, regime schedule, horizon clock, units, conditions and
+transform, and carry the counterfactual coupling or transport record when supplied.
+`LawMeaning::Predictive` and a matching action regime label convey insufficient information
+for an interventional decision. When a legacy format omits a facet, use typed source
+provenance if available. Otherwise allow only requirements that can be justified by the
+known facets. The existing `Reading` has no absent state and the current artifact importer
+falls back to observational. Introduce an explicit unstated reading for the common
+adapter, encoded only for new declarations. Reading-sensitive predicates require a
+stated reading. Retain the old import behavior at its compatibility entry point. A parameter
+posterior needs no causal reading. Carry missing evidence as undeclared, distinct from a
+declared empty set, and retain known ledger dependencies for invalidation. An unknown
+overlap remains undecidable. Keep provider capabilities from the verified declaration and
+receipt as operation origin. A stored sample offers its own empirical operations. Its lineage
+can name operations of the source law without granting that sample the source's exact CDF,
+conditional kernel or intervention operation.
+
+Keep the existing law identity, content digest and draw-set identity distinct. The current
+`DeclaredLaw::identity` includes the form tag and binds a declared operation set that
+differs from the form's default. The current `law_of_artifact` builds a declaration from
+artifact provenance, so sampling an exact
+form and importing the table cannot reproduce the source law identity by hashing the table.
+Retain the source-law identity as an attested reference on the draw carriage, verify that
+reference against the source binding where supplied, and give the executable draw view its
+own declaration and content digest. Use source-law and draw-set bindings explicitly when
+checking an assessment or interval. Preserve existing digest algorithms and providers'
+serialized spellings for legacy carriers. New forms and metadata receive new encoding
+variants or a new format where required.
+
+**Artifact conversion.** The current `law_of_artifact` refuses a masked column, and
+`artifact_of_law` emits `supported: None` with undeclared evidence on import. The common
+adapter must carry the mask or expose an explicit supported-column projection that returns
+the selected coordinates. A projection updates the declaration and lineage. A legacy
+export of a declaration the format cannot express must either be an explicit, described
+projection or return a typed refusal. An exact law can export reproducible draws when
+sampling is declared or derived. Moments need the named distributional premise. The
+artifact's coverage label binds the published statement at its recorded scope. It cannot
+grant coverage to a different shape, scope or composition.
+
+**Conversion checks for implementation.**
+
+1. Import all seven legacy meanings with both known and omitted facets. Keep parameter and
+   functional posteriors distinct. Refuse an empirical or observational action input even
+   if the label matches. Carry counterfactual coupling and transport without changing the
+   source reading.
+2. Exercise weighted joint draws, independent marginals, reused row keys, mask-preserving
+   import or explicit projection, and different regimes/horizons per column. Compare row
+   bits, column order, weights, alignment and the appropriate legacy identities. Verify
+   exact byte equality on legacy writer fixtures and old decode/replay.
+3. Export an exact Gaussian and a location-scale law with fixed stream and count. Check
+   source-law binding, draw-set identity and loss of exact operations on the imported draw
+   view. Vary stream, count, declaration, obligations and content independently. Check
+   moments refusal and premise, unknown versus empty evidence, and conflicting obligation
+   bindings. Carry provider capabilities without promoting empirical draws.
+4. Exercise all eight forecast shapes, checking unchanged scores for existing callers and
+   explicitly restricted categorical, joint and point-evaluated operations. Check
+   agreeing and disagreeing sets, a mixture under a declared prior, and a state-indexed
+   family with and without a state law. Compare native Gaussian, temporal/event projection
+   and posterior conversion fixtures against their existing kernels.
+
+#### D.4 C-2 Plan graph
+
+ADR 0049 holds the graph and compatibility rules. Identity preservation applies to every
+existing chain format and lowered chain program.
+
+**Current paths.** `antecedent-contract::propagation_chain::check_propagation_chain` already
+checks a dependency-ordered graph of sources and stages. It checks structure, bounds, scalar
+representations, `class_fits`, and factor ancestry before deriving a `ChainPlan`.
+`PropagationChainRecordWire` converts the wire declaration, executes scalar kernels and
+seals or replays their results. `analysis/lowering/chain.rs` lowers the checked plan into
+the compiler's existing layers. `ChainProgram::write` also binds stage order, representation,
+source IDs, dependence status words and shared factors into the lowered program.
+`antecedent_core::recalc::RecalcPlan` already evaluates dependencies in order with own and
+effective identities, change origins and fresh-process availability. Its dependencies
+come from the fixed `Stage` vocabulary. Chain change replay currently recompiles and seals
+the modified declaration. Neither path currently provides selective replay of arbitrary
+law-valued nodes.
+
+**One lowered graph.** Extend the existing chain planner and lowered payload to hold one
+typed value per node. A source node binds a declared law, data estimate, provider or
+imported artifact. An operation has one kind from the operation vocabulary, an ordered
+vector of input references, canonical parameters and RNG derivation, and a declared
+output signature. The inputs may refer to a particular projected coordinate through an
+explicit map. A value is a declared law offer from D.3, a point or an enclosure.
+Assessment, interval, decision and attribution statements carry their result bindings.
+The same graph drives support lookup, execution, demand, replay and recalculation. Plan
+nodes refer to whole vector laws. Column count enters memory and work quotes, while
+dependency storage counts nodes and input edges.
+
+Admission reads the specifications declared beside the operations (C-38) and the typed
+input/output contracts. Compute ledger overlap and evidence authority separately and pass
+those facts to the pure predicate alongside form, operation capabilities, coordinates,
+reading, alignment and obligations. Bind each executable operation to its existing
+compiled unit and give the enclosing study one publication decision. Operations whose
+premises can only be checked at runtime produce the specified incomplete obligation or
+refusal. Body dispatch follows the admitted operation and input shape. The legacy
+operator class still describes a scalar map and is checked when decoding what a legacy
+stage can express. The graph's admission rule replaces `class_fits` as a producer/consumer
+gate. The decision node reads a law through the existing demand seam and the typed
+action-outcome predicate.
+
+**Embedding and compatibility.** Keep legacy handling at format intake and export.
+Translate at intake, execute through the shared planner and kernels, and project back
+only where an existing artifact contract requires it. New operations use the native
+graph declaration and format. Keep version-specific checks only where they preserve an
+old record's meaning or decoding rules.
+
+1. Decode and validate the existing wire and deferred-draft contract first. Embed each
+   source and stage in its original order, with stable node IDs derived from the existing
+   source and stage slots. Keep legacy input-slot and joint-output order. Preserve the
+   joint/independent table construction, row selection, factor disclosures, changes and
+   deferred binding as typed execution parameters. Map measurement mapping to condition
+   under its measurement model, pooling to combine, predictive mapping to roll-forward
+   with innovation, and transport to transport. Preserve derived-quantity and utility maps.
+   Keep preposterior update as the existing method with its future-study/reference inputs.
+   Its derived output signature must account for those inputs.
+2. Execute embedded nodes with the existing scalar, enclosure, pooling, preposterior and
+   decision kernels and the same RNG and floating-point evaluation order. Keep a
+   projection onto the original legacy declaration, checked stage descriptors and sealed
+   result fields. Legacy record versions 1 to 4 keep their tags, required features, CBOR
+   fields and ordering, float bit patterns, sealed-result encoding and attachment section.
+   Preserve the separate deferred-draft identity and the bound record's sealed identity.
+3. Feed that projection into the existing canonical writers. The record writer hashes
+   concrete source values, canonically sorted factors and changes under the old domains.
+   `lowering/chain.rs` also builds a query digest and evidence/source hashes, and
+   `ChainProgram::write` contributes the checked stage projection. Keep those inputs
+   and the legacy decision/robust-decision wrappers, version branches, receipts and
+   program identities. A native node or graph identity must never replace a legacy
+   digest at any of these sites. Fresh execution of a legacy declaration through the
+   shared planner must reproduce the bytes independently of re-exporting an imported
+   payload. A retained public entry point forwards to that shared path.
+4. Use a new format discriminator in the existing retained-record family for graphs
+   using new vocabulary or metadata. Hash their ordered input references, source law
+   identities, operation specifications and parameters, and bound obligations. Treat
+   numerical content, imported draw sets and RNG results as separate replay bindings.
+   The record includes source bindings and only imported retained draws, plus operation
+   declarations, seeds, result digests and lineage. A loader that is given an
+   independently retained expected identity recomputes and compares it before accepting
+   the replay. Replaying a provider operation requires the same resolved request and
+   execution binding. A response that cannot be reproduced requires an explicitly
+   imported retained source. Keep the same composition bundle boundary with one plan payload.
+
+An unambiguous legacy record can expose its typed node outputs to new consumers. Where
+the legacy vocabulary only says predictive or lacks a coordinate, keep the historical
+record replayable under its original contract and use D.3's typed admission for a new
+downstream use. O4/B-4 remains open for current decision authority. Any policy change there needs its own
+review and must preserve historical identity and bytes.
+
+**Changes to existing behavior.** Preserve accepted artifact bytes and identity encodings.
+Keep old entry points where a thin adapter is sufficient. If keeping an entry point
+would require a separate execution path, identify it for review with its replacement
+and the supported scope of historical read, replay and re-export. If implementation
+changes an existing Rust or Python call, accepted input, refusal, numerical result or
+published claim, record the affected route, before and after behavior, reason and
+migration path in the change and the 3.2 release notes. Bind a regression test to the old
+and new expectations where applicable. Review any intended compatibility exception
+before landing it. In particular, if O4/B-4 changes the outcome guard on a legacy
+entry point, document which formerly accepted decisions now refuse and what evidence
+or declaration can restore an eligible decision, if any. A mismatch in a required
+byte or identity fixture is an implementation failure to resolve before merging.
+
+**Selective recalculation and authority.** Extract the dependency walk from `RecalcPlan`
+so both fixed `Stage` receipts and graph nodes use one invalidation algorithm. The fixed-stage
+adapter keeps the existing order, receipt labels, identity writer and versioned
+`FirstChange`/`RemovalFirst` policies. The graph adapter supplies ordered predecessors and
+inputs keyed by source, ledger evidence and typed obligation binding. For each node,
+derive an own identity from its declared inputs and parameters and an effective identity
+from its own identity and ordered dependency identities. Bind source revisions and source
+content separately for reuse so re-estimation under the same law identity still invalidates
+consumers when values change. Check retained values against their content bindings and
+current evidence authority before reuse. A change to a source,
+schedule, assumption or obligation seeds the affected nodes. Visit downstream nodes in
+topological order for recomputation or refusal. Keep unaffected stored values and bit
+patterns. Report dispositions and change origins in the existing recalculation receipt
+model, versioning its wire only where dynamic node keys require it.
+
+Withdrawal, supersession and replacement invalidate current authority for the nodes that
+used the source and their dependents. Stored values can still be used for historical replay.
+Retained dependencies and per-origin ledger bindings give the planner the affected set even
+when other evidence is undeclared. New graph execution quotes node, edge and byte work
+through the execution context and keeps existing cancellation and resource refusals.
+
+**Compatibility fixtures and implementation checks.**
+
+1. Keep the [baseline fixtures](crates/antecedent/tests/fixtures/chain_compatibility/README.md)
+   from `39c48c65ca76` fixed. They cover versions 1 to 4, a deferred draft and its bound
+   result, dependent pooling in an attached record, withdrawal, reweighting, and decision
+   and robust-decision exports. Tests pin retained and lowered identities separately.
+   The independent v4 identity stream and the facade test
+   `site_chain_program_writes_the_dependence_status_by_its_fixed_word` also check the
+   canonical writer.
+2. Decode and replay those fixed bytes through expected-identity loaders, compare output
+   and receipt bits, and compile and re-execute the old inputs through the embedded graph
+   to reproduce the same bytes. Compare a mismatched identity and an unsupported
+   version/feature against the existing typed refusals. Pin the fixed-stage recalculation
+   identities and receipt bytes using the existing planner and receipt tests.
+3. Compile a native graph with a shared input, a vector output and two branches. Change
+   one branch's source, then change an obligation, and check exact invocation counts,
+   unaffected retained bits, receipt origins and downstream invalidation. Withdraw a
+   source and check both current refusal and historical replay. Check rejection of cycles
+   and evidence overlap, validation of a mismatched content digest, and parity of
+   admission for the same declaration from two different producers.
+4. Run a graph with operations from different producers as one compiled study, replay
+   from one artifact, and exercise the same operations through Python. Use those checks
+   for C-31/C-32, then the full nowcast example in P-27.
 
 ### Appendix E. Glossary
 
