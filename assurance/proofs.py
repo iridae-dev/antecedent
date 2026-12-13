@@ -510,7 +510,7 @@ def _lean_phase(source: Path, kind: str, relative: str, module: str, selected: l
 
 def _replay_phase(source: Path) -> str:
     """Run the ledger trace replay. The version is the cargo that ran it."""
-    version = _invoke(["cargo", "test", "--version"], source).strip()
+    version = _invoke(["cargo", "--version"], source).strip()
     _invoke(
         ["cargo", "test", "--locked", "--test", "ledger_machine_replay", "--",
          *TRACE_REPLAY_TESTS],
