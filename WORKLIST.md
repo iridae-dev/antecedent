@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 126 | 0 | 38 | 8 | 9 | 1 | 50 | 4 | 4 |
+| Items | 126 | 0 | 37 | 8 | 8 | 1 | 51 | 4 | 4 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -739,13 +739,14 @@ Status: `[ ]` · Depends on: S-3, S-6, S-7 · Blocks: none
 - Notes: mutation runs use disposable worktrees; never casual (section 2.4).
 
 ### S-14 Obligations in code
-Status: `[b][p]` · Depends on: none · Blocks: S-15, S-17, Y-9
+Status: `[x]` · Depends on: none · Blocks: S-15, S-17, Y-9
 - What: bound scope, composition rule, conflict refusal, typed coordinate and conflict by component; carried through checked claim composition; bridge producers bind what they raise; the coordinate is readable from Python.
 - Why: roadmap "Machine-readable obligations"; D3.
 - Extends: `crates/antecedent-contract/src/obligation.rs` (`obligation_scope_text` line 508), `evidence_obligation.rs`; Python `python/tests/test_obligation_scope.py`, `repair.py`.
 - Where: as listed; `ObligationScope` is used at 115 sites in 22 files (grep count of the identifier; other counting methods give 176 lines in 37 files).
 - Done when: done for the code. The Lean statement is S-15.
 - Notes: the text writes `horizon:N` for a horizon scope (W-19, Y-7).
+- Done: The code has the bound scope, the composition rule, conflict by component, the passed-on binding, and the coordinate on a checked claim and on a bridge. Python reads the coordinate. `obligation` tests in `antecedent-contract` pass, including `two_coordinates_report_exactly_the_components_in_which_they_differ` and `a_passed_on_scope_binds_the_previous_binding_the_origin_and_the_operation`. `test_obligation_scope.py` passes.
 
 ### S-15 Obligation rules in Lean
 Status: `[x]` · Depends on: S-14 · Blocks: F-1, S-16
