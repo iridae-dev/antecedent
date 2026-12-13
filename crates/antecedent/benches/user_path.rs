@@ -157,6 +157,35 @@ fn report(name: &str, ctx: &ExecutionContext, result: &antecedent::StudyResult) 
     );
 }
 
+fn report_mixture(result: &antecedent::StudyResult) {
+    use antecedent_core::ResponseValue;
+
+    let mixture = result.structural_response.as_ref().expect("graph mixture retains its atoms");
+    assert!(!mixture.atoms.is_empty());
+    let mut digest = antecedent_core::CanonicalWriter::new("antecedent.bench.graph_mixture");
+    digest.reals(&[
+        mixture.identified_mass,
+        mixture.unidentified_mass,
+        mixture.unevaluable_mass,
+        mixture.subsampled_out_mass,
+    ]);
+    // This ATE fixture may have no scalar summary. Check the actual per-graph values as well.
+    for atom in &mixture.atoms {
+        digest.word(atom.graph_key).real(atom.weight).presence(atom.value.is_some());
+        if let Some(value) = &atom.value {
+            let ResponseValue::Scalar(value) = value else {
+                panic!("unexpected graph-mixture response shape: {value:?}");
+            };
+            digest.real(*value);
+        }
+    }
+    digest.text(&format!("{mixture:?}"));
+    eprintln!(
+        "USER_PATH_STRUCTURE_BITS graph_posterior_mixture digest={}",
+        antecedent_core::SemanticDigest::from_bytes(digest.finish())
+    );
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "registers every measured user-path group against one shared fixture"
@@ -277,7 +306,9 @@ fn bench_user_path(c: &mut Criterion) {
             black_box(mixture.clone().run(&ctx).unwrap().estimate().as_effect().unwrap().ate)
         });
     });
-    report("graph_posterior_mixture", &ctx, &mixture.run(&ctx).unwrap());
+    let mixture_result = mixture.run(&ctx).unwrap();
+    report("graph_posterior_mixture", &ctx, &mixture_result);
+    report_mixture(&mixture_result);
 
     let temporal = temporal_study(n, bootstrap());
     c.bench_function(&format!("user_path_temporal_pulse/n_{n}/threads_{threads}"), |b| {
