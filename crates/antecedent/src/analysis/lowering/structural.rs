@@ -2995,3 +2995,17 @@ crate::support::statement! {
 #[cfg(test)]
 #[path = "structural_tests.rs"]
 mod tests;
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DeclaredLawStacking,
+    states: "A model-conditional mixture of declared Gaussian predictive laws on the same coordinates. \
+        Fit weights by the log score on identified validation rows the evidence ledger shows disjoint \
+        from the candidate fits, or carry a source stack's weights under a named population assumption.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DeclaredLawAttribution,
+    states: "Conditional-variance Shapley attribution of a scalar output column to named, aligned \
+        layer columns of one declared joint draw law. Reports model-conditional shares and their \
+        closure, without a coverage claim.",
+}

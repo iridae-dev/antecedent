@@ -1906,11 +1906,17 @@ impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::Late
 impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention
 impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl core::clone::Clone for antecedent::analysis::law_plan::AttributionDeclaration
+impl core::clone::Clone for antecedent::analysis::law_plan::AttributionLayer
 impl core::clone::Clone for antecedent::analysis::law_plan::LawPlan
+impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanAttribution
 impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanNode
 impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanNodeResult
 impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanOperation
 impl core::clone::Clone for antecedent::analysis::law_plan::RollForwardDeclaration
+impl core::clone::Clone for antecedent::analysis::law_plan::StackDeclaration
+impl core::clone::Clone for antecedent::analysis::law_plan::StackFitDependence
+impl core::clone::Clone for antecedent::analysis::law_plan::StackValidationRow
 impl core::clone::Clone for antecedent::analysis::learned_joint_scope::LearnedJointRefusal
 impl core::clone::Clone for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
 impl core::clone::Clone for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity
@@ -2575,6 +2581,9 @@ impl core::cmp::Eq for antecedent::analysis::joint_participant_inference::Source
 impl core::cmp::Eq for antecedent::analysis::kernel_programs::exposure_measurement::RepeatCodings
 impl core::cmp::Eq for antecedent::analysis::kernel_programs::unit_checkpoint::PendingUnits
 impl core::cmp::Eq for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl core::cmp::Eq for antecedent::analysis::law_plan::AttributionDeclaration
+impl core::cmp::Eq for antecedent::analysis::law_plan::AttributionLayer
+impl core::cmp::Eq for antecedent::analysis::law_plan::StackFitDependence
 impl core::cmp::Eq for antecedent::analysis::learned_joint_scope::LearnedJointRefusal
 impl core::cmp::Eq for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 impl core::cmp::Eq for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCoverageDesign
@@ -3180,10 +3189,15 @@ impl core::cmp::PartialEq for antecedent::analysis::latent_soft_intervention::La
 impl core::cmp::PartialEq for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionRefits
 impl core::cmp::PartialEq for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl core::cmp::PartialEq for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl core::cmp::PartialEq for antecedent::analysis::law_plan::AttributionDeclaration
+impl core::cmp::PartialEq for antecedent::analysis::law_plan::AttributionLayer
 impl core::cmp::PartialEq for antecedent::analysis::law_plan::LawPlan
 impl core::cmp::PartialEq for antecedent::analysis::law_plan::LawPlanNode
 impl core::cmp::PartialEq for antecedent::analysis::law_plan::LawPlanOperation
 impl core::cmp::PartialEq for antecedent::analysis::law_plan::RollForwardDeclaration
+impl core::cmp::PartialEq for antecedent::analysis::law_plan::StackDeclaration
+impl core::cmp::PartialEq for antecedent::analysis::law_plan::StackFitDependence
+impl core::cmp::PartialEq for antecedent::analysis::law_plan::StackValidationRow
 impl core::cmp::PartialEq for antecedent::analysis::learned_joint_scope::LearnedJointRefusal
 impl core::cmp::PartialEq for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 impl core::cmp::PartialEq for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCorner
@@ -5031,10 +5045,15 @@ impl core::fmt::Debug for antecedent::analysis::latent_soft_intervention::Latent
 impl core::fmt::Debug for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionRequest
 impl core::fmt::Debug for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl core::fmt::Debug for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl core::fmt::Debug for antecedent::analysis::law_plan::AttributionDeclaration
+impl core::fmt::Debug for antecedent::analysis::law_plan::AttributionLayer
 impl core::fmt::Debug for antecedent::analysis::law_plan::LawPlan
 impl core::fmt::Debug for antecedent::analysis::law_plan::LawPlanNode
 impl core::fmt::Debug for antecedent::analysis::law_plan::LawPlanOperation
 impl core::fmt::Debug for antecedent::analysis::law_plan::RollForwardDeclaration
+impl core::fmt::Debug for antecedent::analysis::law_plan::StackDeclaration
+impl core::fmt::Debug for antecedent::analysis::law_plan::StackFitDependence
+impl core::fmt::Debug for antecedent::analysis::law_plan::StackValidationRow
 impl core::fmt::Debug for antecedent::analysis::learned_joint_scope::LearnedJointRefusal
 impl core::fmt::Debug for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
 impl core::fmt::Debug for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity
@@ -5867,6 +5886,7 @@ impl core::marker::Copy for antecedent::analysis::joint_panel::ReferenceArtifact
 impl core::marker::Copy for antecedent::analysis::joint_panel::ReferenceObligation
 impl core::marker::Copy for antecedent::analysis::joint_participant_inference::Observed
 impl core::marker::Copy for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl core::marker::Copy for antecedent::analysis::law_plan::StackFitDependence
 impl core::marker::Copy for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 impl core::marker::Copy for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCorner
 impl core::marker::Copy for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCoverageDesign
@@ -7058,12 +7078,18 @@ impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::La
 impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention [auto]
 impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::AttributionDeclaration [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::AttributionLayer [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::CompiledLawPlan [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlan [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlanAttribution [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlanNode [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlanOperation [auto]
 impl core::marker::Freeze for antecedent::analysis::law_plan::RollForwardDeclaration [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::StackDeclaration [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::StackFitDependence [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::StackValidationRow [auto]
 impl core::marker::Freeze for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
 impl core::marker::Freeze for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::marker::Freeze for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
@@ -8740,13 +8766,19 @@ impl core::marker::Send for antecedent::analysis::latent_soft_intervention::Late
 impl core::marker::Send for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention [auto]
 impl core::marker::Send for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::marker::Send for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::AttributionDeclaration [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::AttributionLayer [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::CompiledLawPlan [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::LawPlan [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::LawPlanAttribution [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::LawPlanNode [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::LawPlanOperation [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::LawPlanResult [auto]
 impl core::marker::Send for antecedent::analysis::law_plan::RollForwardDeclaration [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::StackDeclaration [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::StackFitDependence [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::StackValidationRow [auto]
 impl core::marker::Send for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
 impl core::marker::Send for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::marker::Send for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
@@ -9765,10 +9797,15 @@ impl core::marker::StructuralPartialEq for antecedent::analysis::latent_soft_int
 impl core::marker::StructuralPartialEq for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionRefits
 impl core::marker::StructuralPartialEq for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl core::marker::StructuralPartialEq for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::AttributionDeclaration
+impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::AttributionLayer
 impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::LawPlan
 impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::LawPlanNode
 impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::LawPlanOperation
 impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::RollForwardDeclaration
+impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::StackDeclaration
+impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::StackFitDependence
+impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::StackValidationRow
 impl core::marker::StructuralPartialEq for antecedent::analysis::learned_joint_scope::LearnedJointRefusal
 impl core::marker::StructuralPartialEq for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 impl core::marker::StructuralPartialEq for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCorner
@@ -11220,13 +11257,19 @@ impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::Late
 impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention [auto]
 impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::AttributionDeclaration [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::AttributionLayer [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::CompiledLawPlan [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::LawPlan [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanAttribution [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanNode [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanOperation [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanResult [auto]
 impl core::marker::Sync for antecedent::analysis::law_plan::RollForwardDeclaration [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::StackDeclaration [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::StackFitDependence [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::StackValidationRow [auto]
 impl core::marker::Sync for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
 impl core::marker::Sync for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::marker::Sync for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
@@ -12911,13 +12954,19 @@ impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::Lat
 impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention [auto]
 impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::AttributionDeclaration [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::AttributionLayer [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::CompiledLawPlan [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlan [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanAttribution [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanNode [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanOperation [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanResult [auto]
 impl core::marker::Unpin for antecedent::analysis::law_plan::RollForwardDeclaration [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::StackDeclaration [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::StackFitDependence [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::StackValidationRow [auto]
 impl core::marker::Unpin for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
 impl core::marker::Unpin for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::marker::Unpin for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
@@ -14541,13 +14590,19 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_so
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::AttributionDeclaration [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::AttributionLayer [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::CompiledLawPlan [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlan [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanAttribution [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanNode [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanOperation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanResult [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::RollForwardDeclaration [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::StackDeclaration [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::StackFitDependence [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::StackValidationRow [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
@@ -16136,13 +16191,19 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::AttributionDeclaration [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::AttributionLayer [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::CompiledLawPlan [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlan [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanAttribution [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanNode [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanOperation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanResult [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::RollForwardDeclaration [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::StackDeclaration [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::StackFitDependence [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::StackValidationRow [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
@@ -16899,10 +16960,15 @@ impl serde_core::ser::Serialize for antecedent::analysis::latent_soft_interventi
 impl serde_core::ser::Serialize for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl serde_core::ser::Serialize for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention
 impl serde_core::ser::Serialize for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl serde_core::ser::Serialize for antecedent::analysis::law_plan::AttributionDeclaration
+impl serde_core::ser::Serialize for antecedent::analysis::law_plan::AttributionLayer
 impl serde_core::ser::Serialize for antecedent::analysis::law_plan::LawPlan
 impl serde_core::ser::Serialize for antecedent::analysis::law_plan::LawPlanNode
 impl serde_core::ser::Serialize for antecedent::analysis::law_plan::LawPlanOperation
 impl serde_core::ser::Serialize for antecedent::analysis::law_plan::RollForwardDeclaration
+impl serde_core::ser::Serialize for antecedent::analysis::law_plan::StackDeclaration
+impl serde_core::ser::Serialize for antecedent::analysis::law_plan::StackFitDependence
+impl serde_core::ser::Serialize for antecedent::analysis::law_plan::StackValidationRow
 impl serde_core::ser::Serialize for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
 impl serde_core::ser::Serialize for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 impl serde_core::ser::Serialize for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCorner
@@ -17347,10 +17413,15 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::latent_soft
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionRequest
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::AttributionDeclaration
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::AttributionLayer
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::LawPlan
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::LawPlanNode
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::LawPlanOperation
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::RollForwardDeclaration
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::StackDeclaration
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::StackFitDependence
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::StackValidationRow
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCorner
@@ -17816,6 +17887,8 @@ pub enum antecedent::analysis::kernel_programs::patient_surrogate::PatientSurrog
 pub enum antecedent::analysis::kernel_programs::sampling_bridge::SamplingBridgeError
 pub enum antecedent::analysis::latent_soft_intervention::VersionEvidence
 pub enum antecedent::analysis::law_plan::LawPlanOperation
+pub enum antecedent::analysis::law_plan::StackDeclaration
+pub enum antecedent::analysis::law_plan::StackFitDependence
 pub enum antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 pub enum antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCoverageDesign
 pub enum antecedent::analysis::matching_posterior_refusal::MatchingSetting
@@ -21045,6 +21118,12 @@ pub field antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 pub field antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis::training_gap: f64
 pub field antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention::discovery: antecedent::analysis::latent_soft_intervention::LatentSoftInterventionDiscovery
 pub field antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention::forecast: antecedent::analysis::latent_soft_intervention::LatentSoftInterventionForecast
+pub field antecedent::analysis::law_plan::AttributionDeclaration::layers: alloc::vec::Vec<antecedent::analysis::law_plan::AttributionLayer>
+pub field antecedent::analysis::law_plan::AttributionDeclaration::neighbours: core::option::Option<usize>
+pub field antecedent::analysis::law_plan::AttributionDeclaration::outcome: alloc::string::String
+pub field antecedent::analysis::law_plan::AttributionDeclaration::seed: u64
+pub field antecedent::analysis::law_plan::AttributionLayer::columns: alloc::vec::Vec<alloc::string::String>
+pub field antecedent::analysis::law_plan::AttributionLayer::name: alloc::string::String
 pub field antecedent::analysis::law_plan::LawPlan::nodes: alloc::vec::Vec<antecedent::analysis::law_plan::LawPlanNode>
 pub field antecedent::analysis::law_plan::LawPlan::output: alloc::string::String
 pub field antecedent::analysis::law_plan::LawPlanNode::id: alloc::string::String
@@ -21054,6 +21133,8 @@ pub field antecedent::analysis::law_plan::RollForwardDeclaration::schedule: core
 pub field antecedent::analysis::law_plan::RollForwardDeclaration::state_columns: alloc::vec::Vec<alloc::string::String>
 pub field antecedent::analysis::law_plan::RollForwardDeclaration::steps: usize
 pub field antecedent::analysis::law_plan::RollForwardDeclaration::transition: alloc::vec::Vec<f64>
+pub field antecedent::analysis::law_plan::StackValidationRow::observation: alloc::string::String
+pub field antecedent::analysis::law_plan::StackValidationRow::values: alloc::vec::Vec<f64>
 pub field antecedent::analysis::learned_joint_scope::LearnedJointRefusal::code: &'static str
 pub field antecedent::analysis::learned_joint_scope::LearnedJointRefusal::detail: &'static str
 pub field antecedent::analysis::learned_joint_scope::LearnedJointRefusal::message: alloc::string::String
@@ -25734,10 +25815,14 @@ pub fn <antecedent::analysis::law_plan::CompiledLawPlan>::fn lowered(&self) -> &
 pub fn <antecedent::analysis::law_plan::CompiledLawPlan>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::law_plan::CompiledLawPlan>::fn recalculate(&self, previous: &antecedent::analysis::law_plan::LawPlanResult, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::law_plan::LawPlanResult, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
 pub fn <antecedent::analysis::law_plan::LawPlan>::fn compile(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::law_plan::CompiledLawPlan, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
+pub fn <antecedent::analysis::law_plan::LawPlanAttribution>::const fn budget(&self) -> &antecedent_attribution::variance_budget::VarianceBudget
+pub fn <antecedent::analysis::law_plan::LawPlanAttribution>::const fn law_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::law_plan::LawPlanAttribution>::fn id(&self) -> &str
 pub fn <antecedent::analysis::law_plan::LawPlanNodeResult>::const fn law(&self) -> &antecedent_stats::result_law::declared::DeclaredLaw
 pub fn <antecedent::analysis::law_plan::LawPlanNodeResult>::const fn unit(&self) -> &'static str
 pub fn <antecedent::analysis::law_plan::LawPlanNodeResult>::fn id(&self) -> &str
 pub fn <antecedent::analysis::law_plan::LawPlanNodeResult>::fn names(&self) -> &[alloc::string::String]
+pub fn <antecedent::analysis::law_plan::LawPlanResult>::const fn attribution(&self) -> core::option::Option<&antecedent::analysis::law_plan::LawPlanAttribution>
 pub fn <antecedent::analysis::law_plan::LawPlanResult>::const fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::law_plan::LawPlanResult>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
 pub fn <antecedent::analysis::law_plan::LawPlanResult>::fn nodes(&self) -> &[antecedent::analysis::law_plan::LawPlanNodeResult]
@@ -29756,15 +29841,20 @@ pub struct antecedent::analysis::latent_soft_intervention::LatentTargetHypothesi
 pub struct antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention
 pub struct antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention has private fields
 pub struct antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention
+pub struct antecedent::analysis::law_plan::AttributionDeclaration
+pub struct antecedent::analysis::law_plan::AttributionLayer
 pub struct antecedent::analysis::law_plan::CompiledLawPlan
 pub struct antecedent::analysis::law_plan::CompiledLawPlan has private fields
 pub struct antecedent::analysis::law_plan::LawPlan
+pub struct antecedent::analysis::law_plan::LawPlanAttribution
+pub struct antecedent::analysis::law_plan::LawPlanAttribution has private fields
 pub struct antecedent::analysis::law_plan::LawPlanNode
 pub struct antecedent::analysis::law_plan::LawPlanNodeResult
 pub struct antecedent::analysis::law_plan::LawPlanNodeResult has private fields
 pub struct antecedent::analysis::law_plan::LawPlanResult
 pub struct antecedent::analysis::law_plan::LawPlanResult has private fields
 pub struct antecedent::analysis::law_plan::RollForwardDeclaration
+pub struct antecedent::analysis::law_plan::StackValidationRow
 pub struct antecedent::analysis::learned_joint_scope::LearnedJointRefusal
 pub struct antecedent::analysis::learned_joint_scope::LearnedJointRequest<'a>
 pub struct antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
@@ -36802,13 +36892,19 @@ pub variant antecedent::analysis::kernel_programs::sequential_evaluation::Rollou
 pub variant antecedent::analysis::latent_soft_intervention::VersionEvidence::SplitUnresolved
 pub variant antecedent::analysis::latent_soft_intervention::VersionEvidence::TargetsPreferred
 pub variant antecedent::analysis::latent_soft_intervention::VersionEvidence::TargetsUnresolved
+pub variant antecedent::analysis::law_plan::LawPlanOperation::Attribute { input: alloc::string::String, declaration: antecedent::analysis::law_plan::AttributionDeclaration }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::Condition { input: alloc::string::String, evidence: alloc::vec::Vec<(alloc::string::String, f64)> }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::FittedGaussian { declaration: alloc::boxed::Box<antecedent_io_core::mechanism_composition_artifact::MechanismCompositionPremisesWire> }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::Intervene { input: alloc::string::String, values: alloc::vec::Vec<(alloc::string::String, f64)> }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::Nowcast { declaration: alloc::boxed::Box<antecedent_io_core::nowcast_artifact::declaration::NowcastDeclaration> }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::Reconcile { input: alloc::string::String, declaration: antecedent_io_core::nowcast_artifact::declaration::ReconciliationDeclaration }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::RollForward { input: alloc::string::String, declaration: antecedent::analysis::law_plan::RollForwardDeclaration }
+pub variant antecedent::analysis::law_plan::LawPlanOperation::Stack { inputs: alloc::vec::Vec<alloc::string::String>, declaration: alloc::boxed::Box<antecedent::analysis::law_plan::StackDeclaration> }
 pub variant antecedent::analysis::law_plan::LawPlanOperation::Transport { input: alloc::string::String, declaration: alloc::boxed::Box<antecedent_io_core::mechanism_composition_artifact::MechanismCompositionPremisesWire> }
+pub variant antecedent::analysis::law_plan::StackDeclaration::Fit { validation_population: alloc::string::String, validation_source: alloc::string::String, ledger: alloc::vec::Vec<u8>, rows: alloc::vec::Vec<antecedent::analysis::law_plan::StackValidationRow>, dependence: antecedent::analysis::law_plan::StackFitDependence }
+pub variant antecedent::analysis::law_plan::StackDeclaration::Transfer { assumption: alloc::string::String }
+pub variant antecedent::analysis::law_plan::StackFitDependence::Independent
+pub variant antecedent::analysis::law_plan::StackFitDependence::SharedFitAllowed
 pub variant antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError::Cancelled
 pub variant antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError::Compile(antecedent::CausalError)
 pub variant antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError::Identity
@@ -37365,7 +37461,9 @@ pub variant antecedent::planner::PlanRoute::DecisionReliabilitySelectionCorrecte
 pub variant antecedent::planner::PlanRoute::DecisionRobustVerdicts
 pub variant antecedent::planner::PlanRoute::DecisionScenarioClaims
 pub variant antecedent::planner::PlanRoute::DecisionStructuralPolicy
+pub variant antecedent::planner::PlanRoute::DeclaredLawAttribution
 pub variant antecedent::planner::PlanRoute::DeclaredLawDecision
+pub variant antecedent::planner::PlanRoute::DeclaredLawStacking
 pub variant antecedent::planner::PlanRoute::DeclaredObservation
 pub variant antecedent::planner::PlanRoute::DeclaredScenarioCovariance
 pub variant antecedent::planner::PlanRoute::DependentMeasuredObservation

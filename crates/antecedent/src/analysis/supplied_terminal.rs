@@ -1031,7 +1031,9 @@ const fn family_reading(cell: ProgramCell) -> Reading {
         | ProgramCell::ConformalRollingInterval
         | ProgramCell::ConformalWeightedInterval
         | ProgramCell::ConformalAdaptiveInterval
-        | ProgramCell::ConformalizedQuantileInterval => Reading::Exact,
+        | ProgramCell::ConformalizedQuantileInterval
+        | ProgramCell::DeclaredLawStacking
+        | ProgramCell::DeclaredLawAttribution => Reading::Exact,
     }
 }
 

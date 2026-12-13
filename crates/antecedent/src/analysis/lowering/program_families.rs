@@ -1138,6 +1138,10 @@ macro_rules! program_families {
             ProviderCompositionInterval => Structural;
             /// The verification of a provider's conditional law by running its executor at probe points over its declared parent domains and checking it against its own declaration and, where presented, its closed form.
             ProviderLawVerification => Structural;
+            /// A predictive mixture fitted to held-out rows or carried under an explicit weight-invariance obligation.
+            DeclaredLawStacking => PropagationChain;
+            /// Conditional-variance Shapley shares of the aligned layer draws of a declared law.
+            DeclaredLawAttribution => PropagationChain;
         }
     };
 }

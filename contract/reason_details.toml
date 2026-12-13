@@ -19548,6 +19548,24 @@ codes = ["route_not_supported"]
 meaning = "The outcome has no parents in the compiled model, so there is no input to allocate a unit's change to."
 
 [[detail]]
+id = "law_plan.coordinates_or_reading"
+family = "law_plan"
+codes = ["quantity_semantics_mismatch"]
+meaning = "The candidates of a declared-law stack differ on the quantity coordinates, subject, basis or reading."
+
+[[detail]]
+id = "law_plan.layer_absent"
+family = "law_plan"
+codes = ["uncertainty_representation_insufficient"]
+meaning = "The graph does not retain aligned draws for one or more requested attribution layers."
+
+[[detail]]
+id = "law_plan.weights_across_populations"
+family = "law_plan"
+codes = ["quantity_semantics_mismatch"]
+meaning = "Weights require validation in the target population or a declared assumption that transports a source stack's weights."
+
+[[detail]]
 id = "mechanism_revision.lineage_cycle"
 family = "mechanism_revision"
 codes = ["graph_invalid"]

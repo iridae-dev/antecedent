@@ -2071,6 +2071,12 @@ class law_demand:  # noqa: N801
     RESOURCE: Final = "law_demand.resource"
 
 
+class law_plan:  # noqa: N801
+    COORDINATES_OR_READING: Final = "law_plan.coordinates_or_reading"
+    LAYER_ABSENT: Final = "law_plan.layer_absent"
+    WEIGHTS_ACROSS_POPULATIONS: Final = "law_plan.weights_across_populations"
+
+
 class learned_continuous_posterior:  # noqa: N801
     BAND_NOT_CONSTRUCTED: Final = "learned_continuous_posterior.band_not_constructed"
     EMPTY_SCORES: Final = "learned_continuous_posterior.empty_scores"
@@ -6428,6 +6434,9 @@ ALL: Final[tuple[str, ...]] = (
     "law_demand.outcome_input_substitution",
     "law_demand.outcome_input_unmet",
     "law_demand.resource",
+    "law_plan.coordinates_or_reading",
+    "law_plan.layer_absent",
+    "law_plan.weights_across_populations",
     "learned_continuous_posterior.band_not_constructed",
     "learned_continuous_posterior.empty_scores",
     "learned_continuous_posterior.external_power_prior",
@@ -10118,6 +10127,9 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "law_demand.outcome_input_substitution": ("bridge_substitution_refused",),
     "law_demand.outcome_input_unmet": ("distribution_meaning_mismatch",),
     "law_demand.resource": ("execution_resource_limit",),
+    "law_plan.coordinates_or_reading": ("quantity_semantics_mismatch",),
+    "law_plan.layer_absent": ("uncertainty_representation_insufficient",),
+    "law_plan.weights_across_populations": ("quantity_semantics_mismatch",),
     "learned_continuous_posterior.band_not_constructed": ("route_not_supported",),
     "learned_continuous_posterior.empty_scores": ("invalid_argument",),
     "learned_continuous_posterior.external_power_prior": ("route_not_supported",),

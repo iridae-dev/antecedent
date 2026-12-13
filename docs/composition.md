@@ -45,6 +45,14 @@ graph from one artifact. The transport regression refuses a selected mechanism
 without a target refit. The rolling reconciliation regression checks the ledger
 when an early calibration error shares training observations.
 
+The same compiled test also fits a Gaussian predictive stack using ledger-bound
+validation, reconciles the mixture, and attributes the resulting aligned draws
+with a terminal variance budget. The weight fit is a model-conditional point fit.
+The budget reports shares and closure of the output variance. Separate request
+fixtures exercise population mismatch, early-origin overlap, unknown validation
+rows, and a named weight-transport assumption. The stacking and attribution
+units run in development while release verification is open.
+
 To require an execution case for every declaration fixture in the matrix, run:
 
 ```sh

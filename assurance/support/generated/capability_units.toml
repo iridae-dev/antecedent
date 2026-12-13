@@ -318,7 +318,9 @@ units = [
   "propagation_chain.decision_robust_verdicts",
   "propagation_chain.decision_scenario_claims",
   "propagation_chain.decision_structural_policy",
+  "propagation_chain.declared_law_attribution",
   "propagation_chain.declared_law_decision",
+  "propagation_chain.declared_law_stacking",
   "propagation_chain.evidence_ledger_dependence_range",
   "propagation_chain.evidence_ledger_equal_study_gaussian",
   "propagation_chain.evidence_ledger_hierarchical_borrowing",
@@ -715,7 +717,9 @@ DecisionReliabilitySelectionCorrectedInterval = "propagation_chain.decision_reli
 DecisionRobustVerdicts = "propagation_chain.decision_robust_verdicts"
 DecisionScenarioClaims = "propagation_chain.decision_scenario_claims"
 DecisionStructuralPolicy = "propagation_chain.decision_structural_policy"
+DeclaredLawAttribution = "propagation_chain.declared_law_attribution"
 DeclaredLawDecision = "propagation_chain.declared_law_decision"
+DeclaredLawStacking = "propagation_chain.declared_law_stacking"
 DeclaredObservation = "structural.declared_observation"
 DeclaredScenarioCovariance = "structural.declared_scenario_covariance"
 DependentMeasuredObservation = "structural.dependent_measured_observation"

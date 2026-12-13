@@ -2,14 +2,19 @@
 //!
 //! SPDX-License-Identifier: MIT OR Apache-2.0
 
+mod attribute;
 mod gaussian;
 mod roll_forward;
+mod stack;
 
+pub use self::attribute::{AttributionDeclaration, AttributionLayer};
 pub use self::roll_forward::RollForwardDeclaration;
+pub use self::stack::{StackDeclaration, StackFitDependence, StackValidationRow};
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use antecedent_attribution::variance_budget::VarianceBudget;
 use antecedent_contract::ExternalRefusal;
 use antecedent_core::execution::AdmissionLease;
 use antecedent_core::physical_operator::PhysicalEffect;
@@ -27,6 +32,7 @@ use antecedent_stats::result_law::{
 };
 use serde::{Deserialize, Serialize};
 
+use self::attribute::CompiledAttribution;
 use self::gaussian::GaussianModel;
 use super::nowcast::{NowcastDeclaration, NowcastRefusal, ReconciliationDeclaration, details};
 use super::supplied_identity::{Declaration, Wire};
@@ -35,6 +41,7 @@ use crate::planner::lowered::ProgramCell;
 
 const VERSION: u32 = 5;
 const FEATURE: &str = "propagation_chain_declared_law_v5";
+const MULTI_INPUT_FEATURE: &str = "declared_law_plan_stacking_attribution_v1";
 const GAUSSIAN_FEATURE: &str = "declared_law_plan_fitted_gaussian_v1";
 const TAG: &str = "antecedent.declared_law_plan.v1";
 const EVALUATOR: &str = "law_plan::execute";
@@ -82,6 +89,21 @@ pub enum LawPlanOperation {
         /// Transition and horizon.
         declaration: RollForwardDeclaration,
     },
+    /// Fit a predictive mixture or carry the weights of a retained source mixture.
+    Stack {
+        /// Candidate laws in their declared order. For weight transfer the source
+        /// stack is first, followed by its corresponding target candidates.
+        inputs: Vec<String>,
+        /// Evidence or assumption for the weight calculation.
+        declaration: Box<StackDeclaration>,
+    },
+    /// Report a terminal variance budget over selected columns of aligned draws.
+    Attribute {
+        /// ID of the joint draw law.
+        input: String,
+        /// Outcome and layer columns.
+        declaration: AttributionDeclaration,
+    },
     /// Apply minimum-trace reconciliation under the declared aggregation structure.
     Reconcile {
         /// ID of the input law node.
@@ -95,9 +117,11 @@ impl LawPlanOperation {
     fn inputs(&self) -> &[String] {
         match self {
             Self::Nowcast { .. } | Self::FittedGaussian { .. } => &[],
+            Self::Stack { inputs, .. } => inputs,
             Self::Reconcile { input, .. }
             | Self::Transport { input, .. }
             | Self::RollForward { input, .. }
+            | Self::Attribute { input, .. }
             | Self::Condition { input, .. }
             | Self::Intervene { input, .. } => std::slice::from_ref(input),
         }
@@ -128,7 +152,7 @@ pub struct LawPlanNode {
 pub struct LawPlan {
     /// Operations in execution order.
     pub nodes: Vec<LawPlanNode>,
-    /// The ID of the output law node.
+    /// The ID of the output law or terminal attribution node.
     pub output: String,
 }
 
@@ -138,6 +162,8 @@ enum Step {
     Condition { parent: usize, evidence: Vec<(String, f64)>, names: Vec<String> },
     Intervene { parent: usize, values: Vec<(String, f64)>, names: Vec<String> },
     Nowcast(Box<CompiledNowcast>),
+    Stack { parents: Vec<usize>, declaration: Box<StackDeclaration>, names: Vec<String> },
+    Attribute { parent: usize, operation: CompiledAttribution },
     RollForward { parent: usize, declaration: RollForwardDeclaration },
     Reconcile { parent: usize, operation: CompiledReconciliation },
 }
@@ -152,6 +178,8 @@ impl Step {
             Self::Transport { .. } => ProgramCell::FittedMechanismTransport,
             Self::Condition { .. } => ProgramCell::AggregateObservation,
             Self::Intervene { .. } => ProgramCell::FittedMechanismQuery,
+            Self::Stack { .. } => ProgramCell::DeclaredLawStacking,
+            Self::Attribute { .. } => ProgramCell::DeclaredLawAttribution,
             Self::Reconcile { .. } => ProgramCell::LawReconciliation,
         }
     }
@@ -163,6 +191,11 @@ impl Step {
             Self::Transport { .. } => PhysicalEffect::Transport,
             Self::Condition { .. } => PhysicalEffect::Condition,
             Self::Intervene { .. } => PhysicalEffect::Intervene,
+            Self::Stack { declaration, .. } => match declaration.as_ref() {
+                StackDeclaration::Fit { .. } => PhysicalEffect::Fit,
+                StackDeclaration::Transfer { .. } => PhysicalEffect::Transport,
+            },
+            Self::Attribute { .. } => PhysicalEffect::Solve,
             Self::Reconcile { .. } => PhysicalEffect::Condition,
         }
     }
@@ -174,7 +207,9 @@ impl Step {
             Self::FittedGaussian { names, .. }
             | Self::Transport { names, .. }
             | Self::Condition { names, .. }
-            | Self::Intervene { names, .. } => names,
+            | Self::Intervene { names, .. }
+            | Self::Stack { names, .. } => names,
+            Self::Attribute { .. } => &[],
             Self::Reconcile { operation, .. } => operation.row_names(),
         }
     }
@@ -223,6 +258,12 @@ impl Step {
             Self::RollForward { parent, declaration } => {
                 return Ok((declaration.execute(results[*parent].law(), ctx)?, None));
             }
+            Self::Stack { parents, declaration, .. } => {
+                let inputs =
+                    parents.iter().map(|&parent| results[parent].law()).collect::<Vec<_>>();
+                return Ok((declaration.execute(&inputs, ctx)?, None));
+            }
+            Self::Attribute { .. } => return Err(invalid("attribution is a terminal report")),
             Self::Reconcile { parent, operation } => {
                 let parent = &results[*parent];
                 let base = parent.law();
@@ -324,6 +365,14 @@ impl LawPlan {
         }) {
             features.push(GAUSSIAN_FEATURE.to_owned());
         }
+        if self.nodes.iter().any(|node| {
+            matches!(
+                node.operation,
+                LawPlanOperation::Stack { .. } | LawPlanOperation::Attribute { .. }
+            )
+        }) {
+            features.push(MULTI_INPUT_FEATURE.to_owned());
+        }
         features
     }
 
@@ -406,6 +455,43 @@ impl LawPlan {
                     declaration.check(steps[parent].names())?;
                     (Step::RollForward { parent, declaration: declaration.clone() }, None)
                 }
+                LawPlanOperation::Stack { inputs, declaration } => {
+                    let parents =
+                        inputs.iter().map(|input| earlier(input)).collect::<Result<Vec<_>, _>>()?;
+                    let candidates = declaration.candidates(&parents);
+                    if candidates.len() < 2
+                        || parents.iter().collect::<std::collections::BTreeSet<_>>().len()
+                            != parents.len()
+                    {
+                        return Err(invalid(
+                            "stack requires at least two distinct candidate nodes",
+                        ));
+                    }
+                    let names = steps[candidates[0]].names().to_vec();
+                    if parents.iter().any(|&parent| steps[parent].names() != names) {
+                        return Err(refusal(
+                            antecedent_core::reason_code!("quantity_semantics_mismatch"),
+                            antecedent_core::reason_details::law_plan::COORDINATES_OR_READING,
+                            "stack requires identical candidate column names and order",
+                        ));
+                    }
+                    let width = names.len() as u64;
+                    retained_bytes = retained_bytes.saturating_add(
+                        width
+                            .saturating_mul(width.saturating_add(1))
+                            .saturating_mul(candidates.len() as u64)
+                            .saturating_mul(8),
+                    );
+                    (Step::Stack { parents, declaration: declaration.clone(), names }, None)
+                }
+                LawPlanOperation::Attribute { input, declaration } => {
+                    if output != index || index + 1 != self.nodes.len() {
+                        return Err(invalid("attribution must be the final node and graph output"));
+                    }
+                    let parent = earlier(input)?;
+                    let operation = declaration.compile(steps[parent].names())?;
+                    (Step::Attribute { parent, operation }, None)
+                }
                 LawPlanOperation::Reconcile { input, declaration } => {
                     let parent = earlier(input)?;
                     let compiled =
@@ -480,12 +566,42 @@ impl LawPlanNodeResult {
     }
 }
 
-/// The declared laws returned by a single graph execution.
+/// A published terminal variance budget bound to the law it attributes.
+#[derive(Clone)]
+pub struct LawPlanAttribution {
+    id: String,
+    law_identity: SemanticDigest,
+    input_identity: StageIdentity,
+    budget: VarianceBudget,
+}
+
+impl LawPlanAttribution {
+    /// The terminal node ID.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The input law whose variance is attributed.
+    #[must_use]
+    pub const fn law_identity(&self) -> SemanticDigest {
+        self.law_identity
+    }
+
+    /// Variance shares and closure of the budget.
+    #[must_use]
+    pub const fn budget(&self) -> &VarianceBudget {
+        &self.budget
+    }
+}
+
+/// The declared laws and optional terminal attribution returned by a graph.
 pub struct LawPlanResult {
     plan: LawPlan,
     identity: SemanticDigest,
     nodes: Vec<LawPlanNodeResult>,
     output: usize,
+    attribution: Option<LawPlanAttribution>,
     recalculation: Option<Vec<NodeRecalcEntry>>,
     _lease: AdmissionLease,
 }
@@ -497,7 +613,7 @@ impl CompiledLawPlan {
     /// # Errors
     /// Any unit's support refusal, a resource limit, or a refusal of an operation.
     pub fn execute(&self, ctx: &ExecutionContext) -> Result<LawPlanResult, NowcastRefusal> {
-        self.run(ctx, None, &[])
+        self.run(ctx, None, &[], None)
     }
 
     /// Run this graph using the node laws still held by `previous`. Only nodes whose inputs or
@@ -513,7 +629,11 @@ impl CompiledLawPlan {
     ) -> Result<LawPlanResult, NowcastRefusal> {
         let retained: BTreeMap<_, _> =
             previous.nodes.iter().map(|node| (node.id(), node)).collect();
-        let identities = retained.iter().map(|(&id, node)| (id, node.inputs)).collect();
+        let identities = retained
+            .iter()
+            .map(|(&id, node)| (id, node.inputs))
+            .chain(previous.attribution.iter().map(|attr| (attr.id.as_str(), attr.input_identity)))
+            .collect();
         let requested = self.plan.nodes.iter().zip(&self.node_inputs).map(|(node, &own)| {
             NodeStage { id: &node.id, own, dependencies: node.operation.inputs() }
         });
@@ -523,13 +643,18 @@ impl CompiledLawPlan {
             .iter()
             .map(|entry| {
                 if entry.status == NodeRecalcStatus::Reused {
-                    Some(retained[entry.id.as_str()])
+                    retained.get(entry.id.as_str()).copied()
                 } else {
                     None
                 }
             })
             .collect();
-        let mut result = self.run(ctx, None, &reuse)?;
+        let attribution = previous.attribution.as_ref().filter(|attr| {
+            receipt
+                .iter()
+                .any(|entry| entry.id == attr.id && entry.status == NodeRecalcStatus::Reused)
+        });
+        let mut result = self.run(ctx, None, &reuse, attribution)?;
         result.recalculation = Some(receipt);
         Ok(result)
     }
@@ -539,6 +664,7 @@ impl CompiledLawPlan {
         ctx: &ExecutionContext,
         expected: Option<&[NodeSeal]>,
         reuse: &[Option<&LawPlanNodeResult>],
+        retained_attribution: Option<&LawPlanAttribution>,
     ) -> Result<LawPlanResult, NowcastRefusal> {
         let scoped = ctx.enter_lowered_dispatch(self.identity());
         let lease =
@@ -568,7 +694,9 @@ impl CompiledLawPlan {
                             Step::FittedGaussian { .. }
                             | Step::Transport { .. }
                             | Step::Condition { .. }
-                            | Step::Intervene { .. } => error.detail,
+                            | Step::Intervene { .. }
+                            | Step::Stack { .. }
+                            | Step::Attribute { .. } => error.detail,
                             Step::Reconcile { .. } => {
                                 antecedent_core::reason_details::reconciliation::UNIT_NOT_SUPPORTED
                             }
@@ -578,8 +706,25 @@ impl CompiledLawPlan {
                 })
             })
             .collect::<Result<Vec<_>, _>>()?;
-        let mut nodes = Vec::with_capacity(self.steps.len());
+        let mut nodes = Vec::<LawPlanNodeResult>::with_capacity(self.steps.len());
+        let mut output = self.output;
+        let mut attribution = None;
         for (index, (node, step)) in self.plan.nodes.iter().zip(&self.steps).enumerate() {
+            if let Step::Attribute { parent, operation } = step {
+                output = *parent;
+                attribution = Some(if let Some(retained) = retained_attribution {
+                    retained.clone()
+                } else {
+                    let law = nodes[*parent].law();
+                    LawPlanAttribution {
+                        id: node.id.clone(),
+                        law_identity: law.identity(),
+                        input_identity: self.node_inputs[index],
+                        budget: operation.execute(law, &scoped)?,
+                    }
+                });
+                continue;
+            }
             if let Some(retained) = reuse.get(index).copied().flatten() {
                 nodes.push(retained.clone());
                 continue;
@@ -598,7 +743,8 @@ impl CompiledLawPlan {
             plan: self.plan.clone(),
             identity: self.identity(),
             nodes,
-            output: self.output,
+            output,
+            attribution,
             recalculation: None,
             _lease: lease,
         };
@@ -608,7 +754,8 @@ impl CompiledLawPlan {
             ));
         }
         for (index, publication) in publications.into_iter().enumerate() {
-            if reuse.get(index).is_none_or(Option::is_none) {
+            let reused_terminal = index == self.output && retained_attribution.is_some();
+            if !reused_terminal && reuse.get(index).is_none_or(Option::is_none) {
                 publication.finish(Ok::<_, NowcastRefusal>(()))?;
             }
         }
@@ -640,7 +787,7 @@ impl LawPlanResult {
         self.identity
     }
 
-    /// The declared output node.
+    /// The output law. For terminal attribution this is the law being attributed.
     #[must_use]
     pub fn output(&self) -> &LawPlanNodeResult {
         &self.nodes[self.output]
@@ -659,6 +806,12 @@ impl LawPlanResult {
         self.recalculation.as_deref()
     }
 
+    /// The terminal attribution report, if the graph requested one.
+    #[must_use]
+    pub const fn attribution(&self) -> Option<&LawPlanAttribution> {
+        self.attribution.as_ref()
+    }
+
     fn seals(&self) -> Vec<NodeSeal> {
         self.nodes
             .iter()
@@ -666,6 +819,10 @@ impl LawPlanResult {
                 identity: node.law.identity().to_hex(),
                 content: node.law.content_digest().to_hex(),
             })
+            .chain(self.attribution.iter().map(|report| NodeSeal {
+                identity: report.law_identity.to_hex(),
+                content: attribute::content(&report.budget).to_hex(),
+            }))
             .collect()
     }
 
@@ -714,7 +871,7 @@ pub fn consume_law_plan_artifact(
     {
         return Err(artifact_refusal("law plan identity differs from the expected graph"));
     }
-    prepared.run(ctx, Some(&wire.results), &[])
+    prepared.run(ctx, Some(&wire.results), &[], None)
 }
 
 /// Replay an artifact whose original bytes were bound independently by the caller.

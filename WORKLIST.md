@@ -1043,6 +1043,7 @@ Status: `[ ]` · Depends on: C-38 · Blocks: P-18, P-27
 - Extends: `antecedent-model/src/compose/stacked.rs`, `compose/{pooling,joint_pooling,uncertainty}.rs`.
 - Where: as listed.
 - Done when: a stack of linear-Gaussian, finite and provider laws on retained validation evidence runs and emits a declared law; specification declared.
+- Progress: the law plan fits a Gaussian predictive mixture on ledger-bound validation rows and can carry source weights to matching target candidates under an explicit assumption. The result carries the fit and validation evidence and the open weight-transport obligation. Mixed finite and provider candidates, weight-selection uncertainty, and release verification are still open.
 - Notes: selection-aware uncertainty is P-18.
 
 ### P-9 Intervene
@@ -1107,6 +1108,7 @@ Status: `[ ]` · Depends on: P-3, C-38 · Blocks: P-27
 - Extends: `antecedent-attribution/src/shapley.rs`, `variance_budget.rs`; change attribution exists.
 - Where: those files; D2.
 - Done when: the budget's parts reproduce the total on a composed result; a budget is never offered in place of a coverage measurement.
+- Progress: a terminal law-plan node runs the Shapley variance budget over named columns of one aligned draw law. The same artifact replays the output law and its budget. Native producers still need to retain their layer factors, and the algorithm reference and release verification are open.
 - Notes: Shapley reference availability is not checked (unverified).
 
 ### P-16 Intervals where a route returns a point
@@ -1649,7 +1651,8 @@ Status: `[b]` · Depends on: C-38, O6 · Blocks: C-36, F-4
 - Done when: every pair is admitted or refused with a scientific reason; an engineering refusal is a failure.
 - Progress: `contract/composition_acceptance.json` supplies F-4 with the typed declaration cases for all 196 ordered pairs and 1,694 triples with reachable prefixes. It is generated from the 14 specification groups and seven law forms and checked against production declaration admission. Numerical execution and premises that need populations, evidence, assumptions, or other operation inputs still need the compiled routes and replay coverage.
 - Progress: compiled tests compare nowcast → reconciliation, nowcast → reconciliation → reconciliation, transport → condition, transport → intervene, transport → roll forward, transport → reconcile, transport → intervene → condition, transport → intervene → roll forward, and transport → roll forward → reconcile with the matrix for the observed model-backed Gaussian predictive fixture. Tests check numerical results and one-artifact replay. Transport refuses a selection arrow whose mechanism was never refitted in the target, and rolling reconciliation refuses shared training and error observations.
-- Open: the compiled coverage check reports uncovered declaration fixtures and fails in full mode. The ADR also needs operation request fixtures that cross population, evidence and assumption supplies. Stacking and attribution still need native graph routes, and Gaussian roll forward covers only a supplied initial state and additive schedules. The matrix generator currently preserves the input form and backing after an admission, so it cannot predict form changes such as reconciliation returning draws or conditioning producing a law without an executable intervention model.
+- Progress: transport → stack, transport → stack → reconciliation, stack → reconciliation, and stack → reconciliation → attribution now run through the compiled graph and match declaration predictions for the Gaussian fixture. Request fixtures exercise same and different validation populations, disjoint, shared and unknown rolling validation evidence, weight transfer with and without its declared assumption, and an absent attribution layer.
+- Open: the full compiled-coverage check fails on missing operation and law-form fixtures. The remaining matrix includes aggregate, counterfactual, conformal and model-based interval, assessment, and decision routes in the common graph. The generator still preserves input form and backing after an admission, so it cannot predict form changes such as reconciliation returning draws or stacking returning a mixture.
 - Notes: the matrix is engineering, not verification (engineering tests never count as verification).
 
 ### C-42 Closure of carriage

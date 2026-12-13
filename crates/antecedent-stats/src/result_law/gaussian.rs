@@ -239,6 +239,15 @@ impl GaussianLaw {
     /// [`ResultLawError::Undefined`] for a singular covariance; [`ResultLawError::Shape`] for a
     /// point of the wrong length.
     pub fn joint_density(&self, x: &[f64]) -> Result<f64, ResultLawError> {
+        self.joint_log_density(x).map(f64::exp)
+    }
+
+    /// The joint log density, without underflowing through the ordinary density first.
+    ///
+    /// # Errors
+    /// As [`Self::joint_density`].
+    #[doc(hidden)]
+    pub fn joint_log_density(&self, x: &[f64]) -> Result<f64, ResultLawError> {
         let k = self.dimension();
         if x.len() != k || x.iter().any(|v| v.is_nan()) {
             return Err(shape("the point must have one number per coordinate"));
@@ -252,11 +261,10 @@ impl GaussianLaw {
         }
         let d: Vec<f64> = x.iter().zip(&self.mean).map(|(a, b)| a - b).collect();
         let quad = self.spectrum.mahalanobis_squared(&d);
-        let log_density = -0.5
+        Ok(-0.5
             * (k as f64 * (2.0 * std::f64::consts::PI).ln()
                 + self.spectrum.log_determinant()
-                + quad);
-        Ok(log_density.exp())
+                + quad))
     }
 
     /// One draw into `out` (`k` entries); `scratch` holds `k` standard normals.

@@ -2496,6 +2496,13 @@ const PINNED: &[(C, R, &str, F)] = &[
         "ProviderLawVerification",
         F::Structural,
     ),
+    (C::DeclaredLawStacking, R::DeclaredLawStacking, "DeclaredLawStacking", F::PropagationChain),
+    (
+        C::DeclaredLawAttribution,
+        R::DeclaredLawAttribution,
+        "DeclaredLawAttribution",
+        F::PropagationChain,
+    ),
 ];
 
 #[test]

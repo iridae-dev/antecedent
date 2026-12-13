@@ -39,8 +39,9 @@
 
 use antecedent::Study;
 use antecedent::analysis::law_plan::{
-    LawPlan, LawPlanNode, LawPlanOperation, NodeRecalcStatus, RollForwardDeclaration,
-    consume_law_plan_artifact,
+    AttributionDeclaration, AttributionLayer, LawPlan, LawPlanAttribution, LawPlanNode,
+    LawPlanOperation, NodeRecalcStatus, RollForwardDeclaration, StackDeclaration,
+    StackFitDependence, StackValidationRow, consume_law_plan_artifact,
 };
 use antecedent::analysis::nowcast::{
     ErrorCovarianceDeclaration, LatentSeries, NowcastArtifactWire, NowcastDeclaration,
@@ -48,8 +49,13 @@ use antecedent::analysis::nowcast::{
     StateSpaceDeclaration, StructureRow, WindowKind, consume_expecting_in, consume_in,
     consume_with_identity_in, details, reconcile_law,
 };
-use antecedent_core::ExecutionContext;
+use antecedent_contract::evidence_ledger::{
+    EvidenceLedger, ObservationId, RollingErrorOrigin, SourceDeclaration, SourceId, SourceKind,
+};
+use antecedent_core::{ExecutionContext, SemanticDigest, reason_details};
 use antecedent_io::RetainedArtifactIdentity;
+use antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact;
+use antecedent_io_core::mechanism_composition_artifact::MechanismFormWire;
 use antecedent_stats::result_law::{LawDeclaration, MomentsLaw, ResultLaw};
 
 const TOL: f64 = 1e-12;
@@ -586,6 +592,16 @@ impl CompiledAcceptance {
         fixture: usize,
         nodes: &[antecedent::analysis::law_plan::LawPlanNodeResult],
     ) {
+        self.check_output(operations, fixture, nodes, None);
+    }
+
+    fn check_output(
+        &mut self,
+        operations: &[&str],
+        fixture: usize,
+        nodes: &[antecedent::analysis::law_plan::LawPlanNodeResult],
+        attribution: Option<&LawPlanAttribution>,
+    ) {
         let section = if operations.len() == 2 { "pairs" } else { "triples" };
         let row = self.matrix[section]
             .as_array()
@@ -603,13 +619,21 @@ impl CompiledAcceptance {
             .unwrap()["steps"]
             .as_array()
             .unwrap();
-        assert_eq!(steps.len(), nodes.len());
+        assert_eq!(steps.len(), nodes.len() + usize::from(attribution.is_some()));
         for (step, node) in steps.iter().zip(nodes) {
             let prediction = &self.matrix["admissions"][step.as_u64().unwrap() as usize];
             assert_eq!(prediction["status"], "admitted");
             assert_eq!(prediction["carries_law"], true);
             assert_eq!(prediction["reading"], node.law().declaration().reading().kind().name());
             assert_eq!(node.law().declaration().basis().name(), "predictive");
+        }
+        if let Some(report) = attribution {
+            let prediction =
+                &self.matrix["admissions"][steps[nodes.len()].as_u64().unwrap() as usize];
+            assert_eq!(prediction["status"], "admitted");
+            assert_eq!(prediction["carries_law"], false);
+            assert_eq!(prediction["standing"], "unmeasurable");
+            assert_eq!(report.law_identity(), nodes.last().unwrap().law().identity());
         }
         let recorded =
             self.checked.entry(operations.iter().map(|name| (*name).into()).collect()).or_default();
@@ -654,6 +678,8 @@ fn law_plan_compiled_acceptance_matrix() {
     let mut acceptance = CompiledAcceptance::new();
     check_nowcast_matrix_cases(&mut acceptance);
     check_transport_matrix_cases(&mut acceptance);
+    check_stacking_and_attribution_matrix_cases(&mut acceptance);
+    check_transported_stacking_matrix_cases(&mut acceptance);
     acceptance.check_coverage();
 }
 
@@ -945,6 +971,373 @@ fn law_plan_rolls_transported_state_over_an_additive_schedule() {
     let bytes = run.export().unwrap();
     let replay = consume_law_plan_artifact(&bytes, Some(run.identity()), &context).unwrap();
     assert_eq!(replay.export().unwrap(), bytes);
+}
+
+fn fit_candidate(id: &str, population: &str, evidence: SourceId, shift: f64) -> LawPlanNode {
+    let source = fitted_transport_plan().nodes.remove(0);
+    let LawPlanOperation::FittedGaussian { mut declaration } = source.operation else {
+        unreachable!();
+    };
+    declaration.target_population = population.into();
+    for mechanism in &mut declaration.mechanisms {
+        mechanism.population = population.into();
+        mechanism.evidence_id = evidence.to_hex();
+        if mechanism.variable == "x" {
+            let MechanismFormWire::LinearGaussian {
+                slot: antecedent_io_core::MechanismSlotWire::LinearGaussian { intercept, .. },
+            } = &mut mechanism.form
+            else {
+                unreachable!()
+            };
+            *intercept += shift;
+        }
+    }
+    LawPlanNode { id: id.into(), operation: LawPlanOperation::FittedGaussian { declaration } }
+}
+
+#[derive(Clone, Copy)]
+enum ValidationRelation {
+    Disjoint,
+    OwnTraining,
+    OtherCandidateTraining,
+    UnknownRows,
+}
+
+fn stacking_plan(
+    ctx: &ExecutionContext,
+    same_population: bool,
+    relation: ValidationRelation,
+) -> LawPlan {
+    let mut ledger = EvidenceLedger::new();
+    let obs = |id| ObservationId::from_key("stack fixture", &[id]);
+    let mut source = |label, rows: &[u8]| {
+        ledger
+            .add_source(
+                SourceDeclaration::new(label, SourceKind::ObservationSet)
+                    .with_observations(rows.iter().copied().map(obs)),
+            )
+            .unwrap()
+    };
+    let a = source("first fit", &[0]);
+    let b = source("second fit", &[1]);
+    let first = match relation {
+        ValidationRelation::OwnTraining => 0,
+        ValidationRelation::OtherCandidateTraining => 1,
+        ValidationRelation::Disjoint | ValidationRelation::UnknownRows => 2,
+    };
+    let early = source("early validation", &[first]);
+    let later = source("later validation", &[3]);
+    let early = if matches!(relation, ValidationRelation::UnknownRows) {
+        ledger
+            .add_source(SourceDeclaration::new("undeclared validation", SourceKind::ObservationSet))
+            .unwrap()
+    } else {
+        early
+    };
+    let rows = [first, 3]
+        .into_iter()
+        .map(|id| StackValidationRow { observation: obs(id).to_hex(), values: vec![1.0, 5.0] })
+        .collect();
+    let validation_source = ledger
+        .add_source(SourceDeclaration::rolling_errors(
+            "ordered validation",
+            vec![
+                RollingErrorOrigin { training: a, test: early },
+                RollingErrorOrigin { training: b, test: later },
+            ],
+            SemanticDigest::of_reals("stack fixture validation", &[1.0, 5.0, 1.0, 5.0]),
+        ))
+        .unwrap();
+    let mut plan = LawPlan {
+        nodes: vec![fit_candidate("a", "source", a, 0.0), fit_candidate("b", "source", b, 5.0)],
+        output: "a".into(),
+    };
+    let result = plan.compile(ctx).unwrap().execute(ctx).unwrap();
+    let validation_scope = if same_population {
+        result
+    } else {
+        fitted_transport_plan().compile(ctx).unwrap().execute(ctx).unwrap()
+    };
+    let population = validation_scope
+        .output()
+        .law()
+        .declaration()
+        .coordinates()
+        .column(0)
+        .unwrap()
+        .quantity()
+        .population;
+    plan.nodes.push(LawPlanNode {
+        id: "stack".into(),
+        operation: LawPlanOperation::Stack {
+            inputs: vec!["a".into(), "b".into()],
+            declaration: Box::new(StackDeclaration::Fit {
+                validation_population: population.to_hex(),
+                validation_source: validation_source.to_hex(),
+                ledger: EvidenceLedgerArtifact::to_bytes(&ledger, &[], "stack validation").unwrap(),
+                rows,
+                dependence: StackFitDependence::Independent,
+            }),
+        },
+    });
+    plan.output = "stack".into();
+    plan
+}
+
+fn reconcile_stack(input: &str) -> LawPlanNode {
+    LawPlanNode {
+        id: "coherent_stack".into(),
+        operation: LawPlanOperation::Reconcile {
+            input: input.into(),
+            declaration: ReconciliationDeclaration {
+                bottom: vec!["x".into()],
+                aggregates: vec![StructureRow::sum_of("y", &["x"])],
+                covariance: ErrorCovarianceDeclaration::Identity,
+                draws: 32,
+                seed: 1,
+            },
+        },
+    }
+}
+
+fn attribute_stack(input: &str, factor: &str) -> LawPlanNode {
+    LawPlanNode {
+        id: "variance".into(),
+        operation: LawPlanOperation::Attribute {
+            input: input.into(),
+            declaration: AttributionDeclaration {
+                outcome: "y".into(),
+                layers: vec![AttributionLayer {
+                    name: "forecast".into(),
+                    columns: vec![factor.into()],
+                }],
+                seed: 0,
+                neighbours: Some(2),
+            },
+        },
+    }
+}
+
+fn check_stacking_and_attribution_matrix_cases(acceptance: &mut CompiledAcceptance) {
+    let context = ctx();
+    let mut plan = stacking_plan(&context, true, ValidationRelation::Disjoint);
+    plan.nodes.push(reconcile_stack("stack"));
+    plan.output = "coherent_stack".into();
+    let result = plan.compile(&context).unwrap().execute(&context).unwrap();
+    let fixture = acceptance.observed_predictive_model_fixture();
+    acceptance.check(&["stack", "reconcile"], fixture, &result.nodes()[2..]);
+    let ResultLaw::Mixture(law) = result.nodes()[2].law().law() else {
+        panic!("missing stacked law")
+    };
+    assert!(law.weights()[0] > 0.999);
+
+    plan.nodes.push(attribute_stack("coherent_stack", "x"));
+    plan.output = "variance".into();
+    let prepared = plan.compile(&context).unwrap();
+    let result = prepared.execute(&context).unwrap();
+    let report = result.attribution().unwrap();
+    acceptance.check_output(
+        &["stack", "reconcile", "attribute"],
+        fixture,
+        &result.nodes()[2..],
+        Some(report),
+    );
+    assert_eq!(report.id(), "variance");
+    assert_eq!(report.budget().layers()[0].name(), "forecast");
+    assert!(report.budget().total_variance() > 0.0);
+    near(report.budget().layers()[0].share(), report.budget().total_variance());
+    near(report.budget().closure_residual(), 0.0);
+    let bytes = result.export().unwrap();
+    let replayed = consume_law_plan_artifact(&bytes, Some(result.identity()), &context).unwrap();
+    assert_eq!(replayed.export().unwrap(), bytes);
+    assert_eq!(replayed.attribution().unwrap().budget(), report.budget());
+    let recalculated = prepared.recalculate(&result, &context).unwrap();
+    assert!(
+        recalculated
+            .recalculation()
+            .unwrap()
+            .iter()
+            .all(|entry| entry.status == NodeRecalcStatus::Reused)
+    );
+    assert_eq!(recalculated.export().unwrap(), bytes);
+
+    plan.nodes.pop();
+    plan.nodes.push(attribute_stack("coherent_stack", "missing"));
+    let refusal = plan.compile(&context).err().unwrap();
+    use antecedent_stats::result_law::{Supply, TableOperation};
+    assert_deferred_premise(TableOperation::Attribute, "layer_absent", Supply::None);
+    assert_eq!(refusal.details(), [reason_details::law_plan::LAYER_ABSENT]);
+}
+
+fn check_transported_stacking_matrix_cases(acceptance: &mut CompiledAcceptance) {
+    let context = ctx();
+    let mut plan = stacking_plan(&context, true, ValidationRelation::Disjoint);
+    let mut stack = plan.nodes.pop().unwrap();
+    let LawPlanOperation::FittedGaussian { declaration: other } = &mut plan.nodes[1].operation
+    else {
+        unreachable!();
+    };
+    other.target_population = "target".into();
+    for mechanism in &mut other.mechanisms {
+        mechanism.population = "target".into();
+    }
+    let LawPlanOperation::Transport { mut declaration, .. } =
+        fitted_transport_plan().nodes.remove(1).operation
+    else {
+        unreachable!()
+    };
+    declaration.mechanisms.clear();
+    declaration.selection_diagrams[0].selection_nodes.clear();
+    plan.nodes.push(LawPlanNode {
+        id: "transport".into(),
+        operation: LawPlanOperation::Transport { input: "a".into(), declaration },
+    });
+    plan.output = "transport".into();
+    let transported = plan.compile(&context).unwrap().execute(&context).unwrap();
+    let population = transported
+        .output()
+        .law()
+        .declaration()
+        .coordinates()
+        .column(0)
+        .unwrap()
+        .quantity()
+        .population;
+
+    let LawPlanOperation::Stack { inputs, declaration } = &mut stack.operation else {
+        unreachable!()
+    };
+    inputs[0] = "transport".into();
+    let StackDeclaration::Fit { validation_population, .. } = declaration.as_mut() else {
+        unreachable!()
+    };
+    *validation_population = population.to_hex();
+    plan.output.clone_from(&stack.id);
+    plan.nodes.push(stack);
+    let fitted = plan.compile(&context).unwrap().execute(&context).unwrap();
+    let fixture = acceptance.observed_predictive_model_fixture();
+    acceptance.check(&["transport", "stack"], fixture, &fitted.nodes()[2..]);
+    let declaration = fitted.output().law().declaration();
+    assert!(declaration.transport().is_none());
+    assert!(declaration.obligations().iter().any(|o| o.kind() == "selection_diagram"));
+
+    plan.nodes.push(reconcile_stack("stack"));
+    plan.output = "coherent_stack".into();
+    let fitted = plan.compile(&context).unwrap().execute(&context).unwrap();
+    acceptance.check(&["transport", "stack", "reconcile"], fixture, &fitted.nodes()[2..]);
+    let bytes = fitted.export().unwrap();
+    let replayed = consume_law_plan_artifact(&bytes, Some(fitted.identity()), &context).unwrap();
+    assert_eq!(replayed.export().unwrap(), bytes);
+}
+
+fn assert_deferred_premise(
+    operation: antecedent_stats::result_law::TableOperation,
+    premise: &str,
+    supply: antecedent_stats::result_law::Supply,
+) {
+    let matrix: serde_json::Value =
+        serde_json::from_str(include_str!("../../../contract/composition_acceptance.json"))
+            .unwrap();
+    let spec = matrix["specifications"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|spec| spec["operation"] == operation.name())
+        .unwrap();
+    let prediction = spec["premises"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|candidate| candidate["id"] == premise)
+        .unwrap();
+    assert_eq!(prediction["supply"], supply.name());
+    assert_eq!(prediction["checked_at_admission"], false);
+}
+
+#[test]
+fn law_plan_stacking_checks_population_and_each_validation_origin() {
+    use antecedent_stats::result_law::{Supply, TableOperation};
+    assert_deferred_premise(TableOperation::Stack, "validation_overlaps_fit", Supply::Evidence);
+    assert_deferred_premise(TableOperation::Stack, "weights_across_populations", Supply::Assume);
+    let context = ctx();
+    for same_population in [true, false] {
+        for relation in [
+            ValidationRelation::Disjoint,
+            ValidationRelation::OwnTraining,
+            ValidationRelation::OtherCandidateTraining,
+            ValidationRelation::UnknownRows,
+        ] {
+            let plan = stacking_plan(&context, same_population, relation);
+            let result = plan.compile(&context).unwrap().execute(&context);
+            let expected = if same_population {
+                match relation {
+                    ValidationRelation::Disjoint => None,
+                    ValidationRelation::OwnTraining
+                    | ValidationRelation::OtherCandidateTraining => {
+                        Some(reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAPS_FIT)
+                    }
+                    ValidationRelation::UnknownRows => Some(
+                        reason_details::mechanism_revision::MEMBERSHIP_VALIDATION_OVERLAP_UNKNOWN,
+                    ),
+                }
+            } else {
+                Some(reason_details::law_plan::WEIGHTS_ACROSS_POPULATIONS)
+            };
+            if let Some(expected) = expected {
+                assert!(result.err().unwrap().details().contains(&expected));
+            } else {
+                assert!(result.is_ok());
+            }
+        }
+    }
+}
+
+#[test]
+fn law_plan_stacking_requires_and_carries_weight_transfer_assumption() {
+    let context = ctx();
+    let mut plan = stacking_plan(&context, true, ValidationRelation::Disjoint);
+    let evidence = SourceId::from_digest(SemanticDigest::from_bytes([45; 32]));
+    plan.nodes.push(fit_candidate("target_a", "target", evidence, 3.0));
+    plan.nodes.push(fit_candidate("target_b", "target", evidence, 7.0));
+    for assumption in ["", "the predictive weights carry to the target"] {
+        let mut candidate = plan.clone();
+        candidate.nodes.push(LawPlanNode {
+            id: "carried".into(),
+            operation: LawPlanOperation::Stack {
+                inputs: vec!["stack".into(), "target_a".into(), "target_b".into()],
+                declaration: Box::new(StackDeclaration::Transfer { assumption: assumption.into() }),
+            },
+        });
+        candidate.output = "carried".into();
+        let result = candidate.compile(&context).unwrap().execute(&context);
+        if assumption.is_empty() {
+            assert_eq!(
+                result.err().unwrap().details(),
+                [reason_details::law_plan::WEIGHTS_ACROSS_POPULATIONS]
+            );
+        } else {
+            let result = result.unwrap();
+            let output = result.output().law();
+            let ResultLaw::Mixture(target) = output.law() else { panic!("missing target mixture") };
+            let ResultLaw::Mixture(source) = result.nodes()[2].law().law() else {
+                panic!("missing source mixture")
+            };
+            for (&target, &source) in target.weights().iter().zip(source.weights()) {
+                near(target, source);
+            }
+            assert!(
+                output
+                    .declaration()
+                    .obligations()
+                    .iter()
+                    .any(|entry| entry.kind() == "weights_across_populations")
+            );
+            let bytes = result.export().unwrap();
+            let replayed =
+                consume_law_plan_artifact(&bytes, Some(result.identity()), &context).unwrap();
+            assert_eq!(replayed.export().unwrap(), bytes);
+        }
+    }
 }
 
 #[test]

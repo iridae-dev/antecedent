@@ -1542,6 +1542,9 @@ pub const REASON_DETAILS: &[&str] = &[
     "law_demand.outcome_input_substitution",
     "law_demand.outcome_input_unmet",
     "law_demand.resource",
+    "law_plan.coordinates_or_reading",
+    "law_plan.layer_absent",
+    "law_plan.weights_across_populations",
     "learned_continuous_posterior.band_not_constructed",
     "learned_continuous_posterior.empty_scores",
     "learned_continuous_posterior.external_power_prior",
@@ -5217,6 +5220,9 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("law_demand.outcome_input_substitution", &["bridge_substitution_refused"]),
     ("law_demand.outcome_input_unmet", &["distribution_meaning_mismatch"]),
     ("law_demand.resource", &["execution_resource_limit"]),
+    ("law_plan.coordinates_or_reading", &["quantity_semantics_mismatch"]),
+    ("law_plan.layer_absent", &["uncertainty_representation_insufficient"]),
+    ("law_plan.weights_across_populations", &["quantity_semantics_mismatch"]),
     ("learned_continuous_posterior.band_not_constructed", &["route_not_supported"]),
     ("learned_continuous_posterior.empty_scores", &["invalid_argument"]),
     ("learned_continuous_posterior.external_power_prior", &["route_not_supported"]),
@@ -11053,6 +11059,16 @@ pub mod law_demand {
     pub const OUTCOME_INPUT_UNMET: &str = "law_demand.outcome_input_unmet";
     /// Detail `law_demand.resource`.
     pub const RESOURCE: &str = "law_demand.resource";
+}
+
+/// Details in the `law_plan` family.
+pub mod law_plan {
+    /// Detail `law_plan.coordinates_or_reading`.
+    pub const COORDINATES_OR_READING: &str = "law_plan.coordinates_or_reading";
+    /// Detail `law_plan.layer_absent`.
+    pub const LAYER_ABSENT: &str = "law_plan.layer_absent";
+    /// Detail `law_plan.weights_across_populations`.
+    pub const WEIGHTS_ACROSS_POPULATIONS: &str = "law_plan.weights_across_populations";
 }
 
 /// Details in the `learned_continuous_posterior` family.
