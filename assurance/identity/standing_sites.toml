@@ -324,6 +324,36 @@ status = "checked"
 checks = ["assurance:contract.transformations_keep_obligations", "adversarial:contract.chain_keeps_unresolved_obligations", "adversarial:contract.chain_keeps_layer_effects", "adversarial:contract.refused_step_refuses_chain"]
 
 [[sites]]
+id = "contract.obligation.scope_disagreement"
+file = "crates/antecedent-contract/src/obligation.rs"
+item = "fn:obligation_scope_disagreement#0"
+facets = ["obligations"]
+action = "check"
+released = true
+status = "checked"
+checks = ["assurance:obligation.bound_coordinate"]
+
+[[sites]]
+id = "contract.obligation.passed_on"
+file = "crates/antecedent-contract/src/obligation.rs"
+item = "fn:obligation_passed_on#0"
+facets = ["obligations"]
+action = "carry"
+released = true
+status = "checked"
+checks = ["assurance:obligation.bound_coordinate"]
+
+[[sites]]
+id = "contract.law.derived_obligations"
+file = "crates/antecedent-stats/src/result_law/declaration.rs"
+item = "impl:LawDeclaration#0/fn:derived#0"
+facets = ["obligations"]
+action = "carry"
+released = true
+status = "checked"
+checks = ["assurance:obligation.bound_coordinate"]
+
+[[sites]]
 id = "contract.transform.obligation_merge"
 file = "crates/antecedent-contract/src/transform.rs"
 item = "fn:obligation_decision#0"

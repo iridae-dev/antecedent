@@ -1579,3 +1579,43 @@ theorems = [
     "Antecedent.ArtifactAuthority.withdrawn_stays",
     "Antecedent.ArtifactAuthority.current_authority_never_returns",
 ]
+
+[[records]]
+id = "obligation.bound_coordinate"
+proposition = "An obligation scope is a typed coordinate. Two scopes disagree in exactly the components that differ, and in none when they are equal. Passing an obligation on binds the previous scope, the origin and the operation, and that binding is not a coordinate built from a quantity. A law derived from parents carries an obligation exactly when a parent or the operation itself carries it."
+scope = "The coordinate, disagreement, passed-on binding and derived-law union in assurance/proofs/Antecedent/Contract.lean. Digests are numbers. The production hash is applied to the passed-on stream and is not reimplemented."
+trusted = [
+    "the Lean 4 kernel",
+    "the coordinate, the disagreement and the passed-on stream are the production ones",
+]
+limitations = [
+    "The hash of the passed-on stream is not this proof. A collision is outside the model.",
+    "The derived-law theorem is membership of the union, not the sorted order of the stored list.",
+]
+operations = [
+    "antecedent_contract::obligation::obligation_scope_disagreement",
+    "antecedent_contract::obligation::obligation_passed_on",
+    "antecedent_stats::result_law::declaration::LawDeclaration::derived",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["assurance/proofs/Antecedent/Contract.lean"]
+model_items = [
+    { file = "crates/antecedent-contract/src/obligation.rs", items = [
+        "fn:obligation_scope_disagreement#0",
+        "fn:obligation_passed_on#0",
+    ] },
+    { file = "crates/antecedent-stats/src/result_law/declaration.rs", items = [
+        "impl:LawDeclaration#0/fn:derived#0",
+    ] },
+]
+theorems = [
+    "Antecedent.Contract.componentsDiffer_nil",
+    "Antecedent.Contract.disagreement_nil",
+    "Antecedent.Contract.passed_on_eq",
+    "Antecedent.Contract.encode_injective",
+    "Antecedent.Contract.passed_on_not_from_quantity",
+    "Antecedent.Contract.derived_carries_iff",
+]

@@ -4276,3 +4276,59 @@ implementation = { public_path = "antecedent_contract::evidence_ledger::Evidence
 obligations = []
 limitations = ["The plan node in the specification is an abstract dependency."]
 empty = { premises = "a second withdrawal is the refusal", obligations = "withdrawal carries the reason and no claim" }
+
+[[operations]]
+id = "antecedent_contract::obligation::obligation_scope_disagreement"
+file = "crates/antecedent-contract/src/obligation.rs"
+item = "fn:obligation_scope_disagreement#0"
+generated = ["implementation", "justification"]
+inputs = ["two obligation scopes"]
+output = "the components in which the scopes disagree, empty when they are equal"
+premises = []
+transformation = "Bound coordinates disagree component by component. A passed-on coordinate disagrees in the binding. Different scope kinds disagree in the scope."
+justification = [
+    { record = "obligation.bound_coordinate", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Contract.componentsDiffer_nil", "Antecedent.Contract.disagreement_nil", "Antecedent.Contract.passed_on_eq", "Antecedent.Contract.encode_injective", "Antecedent.Contract.passed_on_not_from_quantity", "Antecedent.Contract.derived_carries_iff"], model_assumptions = ["the Lean 4 kernel", "the coordinate, the disagreement and the passed-on stream are the production ones"] },
+]
+implementation = { public_path = "antecedent_contract::obligation::obligation_scope_disagreement", bound_by = ["obligation.bound_coordinate"] }
+obligations = []
+limitations = ["The hash is not this proof."]
+empty = { premises = "disagreement is the comparison", obligations = "the comparison carries no claim" }
+
+[[operations]]
+id = "antecedent_contract::obligation::obligation_passed_on"
+file = "crates/antecedent-contract/src/obligation.rs"
+item = "fn:obligation_passed_on#0"
+generated = ["implementation", "justification"]
+inputs = ["the scope being passed on", "the origin claim", "the operation"]
+output = "a bound scope whose coordinate binds those three and is not a quantity coordinate"
+premises = []
+transformation = "The same inputs give the same scope. A change to any one gives another. The result is not a coordinate built from a quantity."
+justification = [
+    { record = "obligation.bound_coordinate", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Contract.componentsDiffer_nil", "Antecedent.Contract.disagreement_nil", "Antecedent.Contract.passed_on_eq", "Antecedent.Contract.encode_injective", "Antecedent.Contract.passed_on_not_from_quantity", "Antecedent.Contract.derived_carries_iff"], model_assumptions = ["the Lean 4 kernel", "the coordinate, the disagreement and the passed-on stream are the production ones"] },
+]
+implementation = { public_path = "antecedent_contract::obligation::obligation_passed_on", bound_by = ["obligation.bound_coordinate"] }
+obligations = []
+limitations = ["The production hash of the stream is outside the proof."]
+empty = { premises = "the binding is the operation", obligations = "the passed-on scope is the obligation's new binding" }
+
+[[operations]]
+id = "antecedent_stats::result_law::declaration::LawDeclaration::derived"
+file = "crates/antecedent-stats/src/result_law/declaration.rs"
+item = "impl:LawDeclaration#0/fn:derived#0"
+generated = ["implementation", "justification"]
+inputs = [
+    "the primary parent declaration",
+    "the other parents",
+    "the operation lineage",
+    "obligations the operation adds",
+]
+output = "a declaration whose obligations are the union of the parents' and the added ones"
+premises = []
+transformation = "An obligation is carried exactly when a parent carries it or the operation adds it."
+justification = [
+    { record = "obligation.bound_coordinate", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Contract.componentsDiffer_nil", "Antecedent.Contract.disagreement_nil", "Antecedent.Contract.passed_on_eq", "Antecedent.Contract.encode_injective", "Antecedent.Contract.passed_on_not_from_quantity", "Antecedent.Contract.derived_carries_iff"], model_assumptions = ["the Lean 4 kernel", "the coordinate, the disagreement and the passed-on stream are the production ones"] },
+]
+implementation = { public_path = "antecedent_stats::result_law::LawDeclaration::derived", bound_by = ["obligation.bound_coordinate"] }
+obligations = []
+limitations = ["Membership of the union is the proof. The stored order is the sorted order."]
+empty = { premises = "the parents' declarations are the premises", obligations = "the union is the carried set" }

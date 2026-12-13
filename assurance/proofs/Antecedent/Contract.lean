@@ -79,13 +79,45 @@ def ObligationKind.unresolved : ObligationKind → Bool
   | .checkNotRun | .failedCheck => true
   | _ => false
 
+/-- One part of a binding in which two scopes can disagree. The order is the order the
+production disagreement reports. -/
+inductive Component where
+  | population | regime | quantity | units | horizon | step | binding | scope
+  deriving DecidableEq, Repr
+
+/-- The components of a coordinate built from a quantity. Digests are numbers: the model
+compares them, and does not reimplement the hash. -/
+structure Components where
+  population : Nat
+  regime : Nat
+  quantity : Nat
+  units : Nat
+  horizon : Nat
+  step : Nat
+  deriving DecidableEq, Repr
+
+/-- A bound coordinate. `fromQuantity` carries its components. `passedOn` carries the canonical
+stream of the scope it was passed on from, the claim it came from and the operation: the
+production hash is applied to that stream, and a collision is outside this model. -/
+inductive Coordinate where
+  | fromQuantity (components : Components)
+  | passedOn (previous : List Nat) (origin : Nat) (operation : Nat)
+  deriving DecidableEq, Repr
+
+/-- The scope of an obligation. A bound scope is a coordinate, not a bare number. -/
+inductive Scope where
+  | program | factor | atom
+  | horizon (step : Nat)
+  | bound (coordinate : Coordinate)
+  deriving DecidableEq, Repr
+
 /-- One obligation a contract or claim carries. Its key is its id and scope (the binding);
 `hasEvidence` says whether it carries non-empty evidence; `rest` stands for the fields that
 are neither named here nor the description (source, required check, evidence text,
 assumption). -/
 structure Obligation where
   id : String
-  scope : Nat
+  scope : Scope
   kind : ObligationKind
   status : AssumptionStatus
   hasEvidence : Bool
@@ -579,5 +611,168 @@ theorem chain_keeps_effects (first : Report) (rest : List Report) (l : Layer) (x
     · rcases List.mem_cons.1 hr' with rfl | hmem
       · exact Or.inl ((compose_effects _ _ _ _).2 (Or.inr h'))
       · exact Or.inr ⟨r', hmem, h'⟩
+
+/-! ## The typed coordinate -/
+
+def flag (differs : Bool) (component : Component) : List Component :=
+  if differs then [component] else []
+
+/-- The components in which two quantity coordinates differ, in the production order. -/
+def componentsDiffer (a b : Components) : List Component :=
+  flag (a.population != b.population) .population ++
+  flag (a.regime != b.regime) .regime ++
+  flag (a.quantity != b.quantity) .quantity ++
+  flag (a.units != b.units) .units ++
+  flag (a.horizon != b.horizon) .horizon ++
+  flag (a.step != b.step) .step
+
+theorem append_nil {α : Type} (xs ys : List α) : xs ++ ys = [] ↔ xs = [] ∧ ys = [] := by
+  cases xs <;> simp
+
+theorem flag_nil (differs : Bool) (component : Component) :
+    flag differs component = [] ↔ differs = false := by
+  cases differs <;> simp [flag]
+
+theorem nat_bne_false {a b : Nat} : (a != b) = false ↔ a = b := by
+  simp
+
+theorem componentsDiffer_nil (a b : Components) :
+    componentsDiffer a b = [] ↔ a = b := by
+  simp only [componentsDiffer, append_nil, flag_nil, nat_bne_false]
+  constructor
+  · intro h
+    cases a
+    cases b
+    simp_all
+  · intro h
+    subst h
+    simp
+
+/-- Where two scopes disagree. Empty exactly when they are the same scope. -/
+def disagreement (a b : Scope) : List Component :=
+  match a, b with
+  | .bound (.fromQuantity x), .bound (.fromQuantity y) => componentsDiffer x y
+  | .bound x, .bound y => if x == y then [] else [.binding]
+  | .horizon x, .horizon y => if x == y then [] else [.horizon]
+  | _, _ => if a == b then [] else [.scope]
+
+theorem disagreement_nil (a b : Scope) : disagreement a b = [] ↔ a = b := by
+  cases a <;> cases b <;> try simp [disagreement]
+  case bound.bound c1 c2 =>
+    cases c1 <;> cases c2 <;> simp [componentsDiffer_nil]
+
+/-- The canonical stream a passed-on coordinate is hashed from. -/
+def encode : Scope → List Nat
+  | .program => [0]
+  | .factor => [1]
+  | .atom => [2]
+  | .horizon n => [3, n]
+  | .bound (.fromQuantity c) => [4, c.population, c.regime, c.quantity, c.units, c.horizon, c.step]
+  | .bound (.passedOn previous origin operation) => [5, origin, operation] ++ previous
+
+/-- The scope `obligation_passed_on` returns: a bound coordinate with no components, whose
+stream is the previous scope, the origin and the operation. -/
+def passedOn (previous : Scope) (origin operation : Nat) : Scope :=
+  .bound (.passedOn (encode previous) origin operation)
+
+def decode : List Nat → Option Scope
+  | [0] => some .program
+  | [1] => some .factor
+  | [2] => some .atom
+  | [3, n] => some (.horizon n)
+  | [4, population, regime, quantity, units, horizon, step] =>
+    some (.bound (.fromQuantity ⟨population, regime, quantity, units, horizon, step⟩))
+  | 5 :: origin :: operation :: previous => some (.bound (.passedOn previous origin operation))
+  | _ => none
+
+theorem decode_encode (a : Scope) : decode (encode a) = some a := by
+  cases a with
+  | program => rfl
+  | factor => rfl
+  | atom => rfl
+  | horizon _ => rfl
+  | bound coordinate =>
+    cases coordinate with
+    | fromQuantity components => cases components; rfl
+    | passedOn _ _ _ => rfl
+
+theorem encode_injective (a b : Scope) (h : encode a = encode b) : a = b := by
+  have hdecode := congrArg decode h
+  simpa [decode_encode] using hdecode
+
+theorem passed_on_eq (p1 p2 : Scope) (o1 o2 op1 op2 : Nat) :
+    passedOn p1 o1 op1 = passedOn p2 o2 op2 ↔ p1 = p2 ∧ o1 = o2 ∧ op1 = op2 := by
+  constructor
+  · intro h
+    simp [passedOn] at h
+    rcases h with ⟨hcode, rfl, rfl⟩
+    exact ⟨encode_injective _ _ hcode, rfl, rfl⟩
+  · intro ⟨hp, ho, hop⟩
+    simp [passedOn, hp, ho, hop]
+
+theorem passed_on_not_from_quantity (previous : Scope) (origin operation : Nat)
+    (components : Components) :
+    passedOn previous origin operation ≠ .bound (.fromQuantity components) := by
+  simp [passedOn]
+
+/-! ## The union a derived law carries -/
+
+/-- An obligation a law declaration carries: the identity of the record and its kind tag. -/
+structure ObligationRef where
+  digest : Nat
+  kind : Nat
+  deriving DecidableEq, Repr
+
+def appears : List (List ObligationRef) → ObligationRef → Bool
+  | [], _ => false
+  | head :: tail, item => decide (item ∈ head) || appears tail item
+
+/-- `LawDeclaration::derived` keeps the union of the primary parent's obligations, the other
+parents' obligations and the obligations the operation adds. -/
+def derivedCarries (primary : List ObligationRef) (others : List (List ObligationRef))
+    (added : List ObligationRef) (item : ObligationRef) : Bool :=
+  appears ([primary] ++ others ++ [added]) item
+
+theorem appears_iff (lists : List (List ObligationRef)) (item : ObligationRef) :
+    appears lists item = true ↔ ∃ list ∈ lists, item ∈ list := by
+  induction lists with
+  | nil => simp [appears]
+  | cons head tail ih =>
+    simp only [appears, Bool.or_eq_true, decide_eq_true_eq, List.mem_cons]
+    constructor
+    · intro h
+      rcases h with hhead | htail
+      · exact ⟨head, Or.inl rfl, hhead⟩
+      · rcases ih.mp htail with ⟨list, hmem, hitem⟩
+        exact ⟨list, Or.inr hmem, hitem⟩
+    · intro ⟨list, hmem, hitem⟩
+      rcases hmem with rfl | htail
+      · exact Or.inl hitem
+      · exact Or.inr (ih.mpr ⟨list, htail, hitem⟩)
+
+theorem mem_sources (primary : List ObligationRef) (others : List (List ObligationRef))
+    (added : List ObligationRef) (list : List ObligationRef) :
+    list ∈ [primary] ++ others ++ [added] ↔ list = primary ∨ list ∈ others ∨ list = added := by
+  simp [List.mem_append]
+
+theorem derived_carries_iff (primary : List ObligationRef) (others : List (List ObligationRef))
+    (added : List ObligationRef) (item : ObligationRef) :
+    derivedCarries primary others added item = true ↔
+      item ∈ primary ∨ (∃ list ∈ others, item ∈ list) ∨ item ∈ added := by
+  unfold derivedCarries
+  simp only [appears_iff, mem_sources]
+  constructor
+  · intro ⟨list, hmem, hitem⟩
+    rcases hmem with rfl | hrest
+    · exact Or.inl hitem
+    · rcases hrest with hother | rfl
+      · exact Or.inr (Or.inl ⟨list, hother, hitem⟩)
+      · exact Or.inr (Or.inr hitem)
+  · intro h
+    rcases h with hprimary | hrest
+    · exact ⟨primary, Or.inl rfl, hprimary⟩
+    · rcases hrest with ⟨list, hmem, hitem⟩ | hadded
+      · exact ⟨list, Or.inr (Or.inl hmem), hitem⟩
+      · exact ⟨added, Or.inr (Or.inr rfl), hadded⟩
 
 end Antecedent.Contract
