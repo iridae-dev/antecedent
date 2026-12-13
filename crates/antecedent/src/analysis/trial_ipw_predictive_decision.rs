@@ -41,8 +41,7 @@ use serde::{Deserialize, Serialize};
 
 use super::program_handle::{CompiledProgramHandle, ProgramPublication, gate_program};
 use super::propagation_chain_decision::{
-    ChainDecisionError, ChainDecisionPlan, ChainDecisionResult,
-    compile_action_world_chain_decision, consume_chain_decision,
+    ChainDecisionError, ChainDecisionPlan, ChainDecisionResult, consume_chain_decision,
 };
 use crate::planner::PlanView;
 use crate::planner::lowered::{
@@ -616,7 +615,7 @@ impl CompiledTrialIpwPredictiveDecision {
         if scoped.cancellation.is_cancelled() {
             return Err(Error::Invalid("trial IPW cancelled"));
         }
-        let chain = compile_action_world_chain_decision(
+        let chain = ChainDecisionPlan::compile_action_worlds(
             predictive_chain(&draws, self.lowered.identity(), &self.request.worlds),
             self.request.decision.clone(),
             ctx,
@@ -729,7 +728,7 @@ impl CompiledTrialIpwPredictiveDecision {
             return Err(Error::Invalid("trial IPW result changed on replay"));
         }
         let contract = DecisionContractArtifact::new(self.request.decision.clone())?;
-        let chain = compile_action_world_chain_decision(
+        let chain = ChainDecisionPlan::compile_action_worlds(
             predictive_chain(&live.predictive_draws, self.lowered.identity(), &self.request.worlds),
             self.request.decision.clone(),
             ctx,

@@ -377,8 +377,16 @@ impl PropagationChainPlan {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<PropagationChain, ChainRefusal> {
+        self.execute_terminal_for_composition(ctx, |chain, _| Ok(chain))
+    }
+
+    pub(super) fn execute_terminal_for_composition<T, E: From<ChainRefusal>>(
+        &self,
+        ctx: &ExecutionContext,
+        terminal: impl FnOnce(PropagationChain, &ExecutionContext) -> Result<T, E>,
+    ) -> Result<T, E> {
         let _admission = gate_chain(ctx, self)?;
-        self.execute_within_program(ctx)
+        self.execute_terminal(ctx, terminal)
     }
 
     /// Execute the retained program as a part of an enclosing program's execution. The
@@ -391,6 +399,20 @@ impl PropagationChainPlan {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<PropagationChain, ChainRefusal> {
+        self.execute_terminal(ctx, |chain, _| Ok(chain))
+    }
+
+    /// Run a terminal operation on this graph's retained output under the same lowered dispatch.
+    pub(super) fn execute_terminal<T, E: From<ChainRefusal>>(
+        &self,
+        ctx: &ExecutionContext,
+        terminal: impl FnOnce(PropagationChain, &ExecutionContext) -> Result<T, E>,
+    ) -> Result<T, E> {
+        let scoped = ctx.enter_lowered_dispatch(self.identity());
+        terminal(self.execute_graph(&scoped)?, &scoped)
+    }
+
+    fn execute_graph(&self, scoped: &ExecutionContext) -> Result<PropagationChain, ChainRefusal> {
         let Some(prepared) = &self.prepared else {
             return Err(ChainRefusal::new(
                 antecedent_core::reason_code!("invalid_argument"),
@@ -400,8 +422,7 @@ impl PropagationChainPlan {
                 antecedent_contract::propagation_chain::FIX_CHAIN_DECLARATION,
             ));
         };
-        let scoped = ctx.enter_lowered_dispatch(self.identity());
-        let record = prepared.seal(&scoped).map_err(|error| refusal(&error))?;
+        let record = prepared.seal(scoped).map_err(|error| refusal(&error))?;
         if record.identity != self.program.declaration_identity() {
             return Err(ChainRefusal::new(
                 antecedent_core::reason_code!("invalid_argument"),

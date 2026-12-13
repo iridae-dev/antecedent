@@ -18,6 +18,8 @@ executed one.
 
 from __future__ import annotations
 
+import hashlib
+
 import numpy as np
 import pytest
 from antecedent import Execution, decision
@@ -197,6 +199,15 @@ def test_action_worlds_read_only_the_declared_joint_coupling() -> None:
     regret = {action.id: action.expected_regret for action in result.actions}
     assert regret == pytest.approx({"promote": 0.25, "hold": 0.75})
     assert result.selected == ("promote",)
+    # Pin a paired decision made before the terminal moved onto the retained graph.
+    assert (
+        result.program_identity
+        == "58ab7e77d4935bd3999967bc13e77f714ed5eae24300ef5193ecb89a7e446155"
+    )
+    legacy_bytes = bytes(result.export(artifact_id="paired-world-compatibility"))
+    assert hashlib.sha256(legacy_bytes).hexdigest() == (
+        "5288be0a54b7fa02f33ae963274731c8d5b0892008c7df7fccd1899f7d2f7b54"
+    )
     _exported_and_consumed(result)
     with pytest.raises(pc.ChainDecisionRefusal) as unshared:
         require_success(

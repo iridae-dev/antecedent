@@ -40,6 +40,8 @@ Changes since 3.1.0.
 
 ### Deprecated
 
+- Rust callers should migrate from `analysis::compile_action_world_chain_decision` to `analysis::ChainDecisionPlan::compile_action_worlds`. The old function remains available until 4.0. Python keeps its existing entry point, and existing chain decision artifacts retain their identities and bytes.
+
 - **Python `TemporalResponseSpec.max_horizons` and `max_cells`.** They are no longer limits (a `DeprecationWarning` on read): the horizon and cell counts are bounded by the execution context; removed in 4.0.
 - **Fixed external-branch limit.** `recalc::MAX_EXTERNAL_BRANCHES` (Rust) and `antecedent.recalc.MAX_EXTERNAL_BRANCHES` (Python, a `DeprecationWarning` on read, still 8) are no longer limits: the number of branches is bounded by the execution context. `Branch::index`, which saturates at 255, is replaced by `Branch::ordinal`; `Stage::all`, which lists eight branches, by `Stage::universe(branches)`; `Stage::dependencies`, which omits the decision's edges to branches beyond the eighth, by the planner's own edges (the hidden `Stage::dependencies_in`); removed in 4.0.
 - **Fixed receipt and frozen-score stage counts.** `MAX_RECALC_RECEIPT_STAGES` and `MAX_FROZEN_SCORE_STAGES` are no longer enforced by default: the stage count is bounded by the byte ceiling of the reading context; removed in 4.0.

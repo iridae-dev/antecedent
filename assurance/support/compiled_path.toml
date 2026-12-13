@@ -6685,6 +6685,12 @@ witness = "AdaptiveInferenceResultArtifact::from_bytes(bytes, retained_identity,
 path = "antecedent::analysis::compile_action_world_chain_decision"
 source = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
 disposition = "prepared"
+witness = "ChainDecisionPlan::compile_action_worlds(draft, contract, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::ChainDecisionPlan::compile_action_worlds"
+source = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
+disposition = "prepared"
 witness = "compile_chain_decision_with_worlds(draft, contract, ctx, true)"
 
 [[rust_result]]

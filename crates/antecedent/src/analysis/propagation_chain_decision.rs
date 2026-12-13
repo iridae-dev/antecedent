@@ -87,11 +87,17 @@ pub struct ChainDecisionResult {
 #[derive(Clone, Debug)]
 pub struct ChainDecisionPlan {
     chain: PropagationChainPlan,
-    contract: DecisionContract,
-    coordinates: Vec<ScientificQuantity>,
+    decision: ChainDecisionNode,
     lowered: Arc<LoweredProgram>,
     action_worlds: bool,
     input_methods: Option<MethodProvenanceWire>,
+}
+
+/// Terminal scoring operation, bound at compilation to the graph's output columns.
+#[derive(Clone, Debug)]
+struct ChainDecisionNode {
+    contract: DecisionContract,
+    coordinates: Vec<ScientificQuantity>,
 }
 
 /// Maximum encoded chain-decision artifact bytes accepted before decoding.
@@ -237,28 +243,30 @@ fn prepare_chain_decision(
     let chain = chain.within_lowered(Arc::clone(&lowered))?;
     Ok(ChainDecisionPlan {
         chain,
-        contract,
-        coordinates,
+        decision: ChainDecisionNode { contract, coordinates },
         lowered,
         action_worlds,
         input_methods: None,
     })
 }
 
-/// Compile an action-world decision only when the caller supplies one
-/// explicitly paired joint draw table and a shared latent factor. Each action
-/// must read a quantity from its own distinct intervention regime. This
-/// declares a cross-world coupling for regret and nonlinear utility; it does
-/// not identify that coupling from marginal laws or earn calibration.
-///
-/// # Errors
-/// Unpaired sources, undisclosed or absent common factors, repeated action
-/// regimes, or any chain and decision refusal.
+/// Compile declared action worlds and their decision as one retained graph.
+#[deprecated(
+    since = "3.2.0",
+    note = "Use ChainDecisionPlan::compile_action_worlds. Scheduled for removal in 4.0."
+)]
 pub fn compile_action_world_chain_decision(
     draft: PropagationChainRecordWire,
     contract: DecisionContract,
     ctx: &ExecutionContext,
 ) -> Result<ChainDecisionPlan, ChainDecisionError> {
+    ChainDecisionPlan::compile_action_worlds(draft, contract, ctx)
+}
+
+fn check_action_worlds(
+    draft: &PropagationChainRecordWire,
+    contract: &DecisionContract,
+) -> Result<(), ChainDecisionError> {
     if draft.construction != "joint_draws"
         || draft.joint_outputs.len() < 2
         || draft.sources.len() < 2
@@ -322,7 +330,7 @@ pub fn compile_action_world_chain_decision(
             "an action-world comparison needs at least two regimes",
         ));
     }
-    compile_chain_decision_with_worlds(draft, contract, ctx, true)
+    Ok(())
 }
 
 /// Compile a checked transported law and a multi-action decision through the
@@ -517,6 +525,24 @@ impl CompiledProgramHandle for ChainDecisionPlan {
 }
 
 impl ChainDecisionPlan {
+    /// Compile the graph for an action-world decision from one
+    /// explicitly paired joint draw table and a shared latent factor. Each action
+    /// must read a quantity from its own distinct intervention regime. This
+    /// declares a cross-world coupling for regret and nonlinear utility; it does
+    /// not identify that coupling from marginal laws or earn calibration.
+    ///
+    /// # Errors
+    /// Unpaired sources, undisclosed or absent common factors, repeated action
+    /// regimes, or any chain and decision refusal.
+    pub fn compile_action_worlds(
+        draft: PropagationChainRecordWire,
+        contract: DecisionContract,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, ChainDecisionError> {
+        check_action_worlds(&draft, &contract)?;
+        compile_chain_decision_with_worlds(draft, contract, ctx, true)
+    }
+
     /// The six-layer program binding chain inputs and the decision contract.
     #[must_use]
     pub fn lowered(&self) -> &LoweredProgram {
@@ -548,35 +574,24 @@ impl ChainDecisionPlan {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ChainDecisionResult, ChainDecisionError> {
-        self.score_chain(self.chain.execute_for_composition(ctx)?, ctx)
+        self.chain.execute_terminal_for_composition(ctx, |chain, scoped| {
+            self.finish_decision(chain, scoped)
+        })
     }
 
     pub(super) fn execute_within_program(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ChainDecisionResult, ChainDecisionError> {
-        self.score_chain(self.chain.execute_within_program(ctx)?, ctx)
+        self.chain.execute_terminal(ctx, |chain, scoped| self.finish_decision(chain, scoped))
     }
 
-    fn score_chain(
+    fn finish_decision(
         &self,
         chain: PropagationChain,
-        ctx: &ExecutionContext,
+        scoped: &ExecutionContext,
     ) -> Result<ChainDecisionResult, ChainDecisionError> {
-        let mut source = ChainLawDemand::new(&chain, self.coordinates.clone())?;
-        let row_bytes = (self.coordinates.len() as u64).saturating_mul(8).max(8);
-        let draws = source.draw_count() as u64;
-        let scratch = row_bytes.saturating_mul(draws).clamp(row_bytes, (1 << 20).max(row_bytes));
-        let retained =
-            (self.contract.actions.len() as u64 + 1).saturating_mul(draws).saturating_mul(8);
-        let budget = DemandBudget {
-            scratch_bytes: scratch,
-            retained_bytes: retained,
-            retention: OutputRetention::SummaryOnly,
-        };
-        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        let mut decision =
-            execute_demand_admitted(&self.contract, &mut source, budget, &scoped)?.decision;
+        let mut decision = self.decision.evaluate(&chain, scoped)?;
         decision.assumptions.push("model-conditional chain law; no measured coverage".into());
         decision.assumptions.push(
             "each action's outcome effect must already be represented by its declared input coordinates and aligned worlds".into(),
@@ -611,13 +626,13 @@ impl ChainDecisionPlan {
     ) -> Result<Vec<u8>, ChainDecisionError> {
         if result.lowered_program_identity != self.lowered.identity()
             || result.chain.lowered_program_identity() != self.chain.identity()
-            || result.decision.contract_identity != self.contract.identity()?
+            || result.decision.contract_identity != self.decision.contract.identity()?
         {
             return Err(ChainDecisionError::Coordinate(
                 "the result was not produced by this compiled chain decision",
             ));
         }
-        let contract = DecisionContractArtifact::new(self.contract.clone())?;
+        let contract = DecisionContractArtifact::new(self.decision.contract.clone())?;
         let wire = ChainDecisionArtifactWire {
             version: 1,
             required_feature: if self.action_worlds {
@@ -670,7 +685,7 @@ pub fn consume_chain_decision(
     admit_chain_dependency(ctx)?;
     replay_chain_decision(bytes, expected_program, ctx, |recorded, contract, action_worlds, ctx| {
         if action_worlds {
-            compile_action_world_chain_decision(recorded, contract, ctx)
+            ChainDecisionPlan::compile_action_worlds(recorded, contract, ctx)
         } else {
             compile_chain_decision(recorded, contract, ctx)
         }
@@ -760,6 +775,27 @@ fn replay_chain_decision(
         result.decision.set_method_provenance(methods);
     }
     Ok(result)
+}
+
+impl ChainDecisionNode {
+    fn evaluate(
+        &self,
+        chain: &PropagationChain,
+        scoped: &ExecutionContext,
+    ) -> Result<DecisionResult, ChainDecisionError> {
+        let mut source = ChainLawDemand::new(chain, self.coordinates.clone())?;
+        let row_bytes = (self.coordinates.len() as u64).saturating_mul(8).max(8);
+        let draws = source.draw_count() as u64;
+        let scratch = row_bytes.saturating_mul(draws).clamp(row_bytes, (1 << 20).max(row_bytes));
+        let retained =
+            (self.contract.actions.len() as u64 + 1).saturating_mul(draws).saturating_mul(8);
+        let budget = DemandBudget {
+            scratch_bytes: scratch,
+            retained_bytes: retained,
+            retention: OutputRetention::SummaryOnly,
+        };
+        Ok(execute_demand_admitted(&self.contract, &mut source, budget, scoped)?.decision)
+    }
 }
 
 struct ChainLawDemand<'a> {

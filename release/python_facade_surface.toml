@@ -4159,6 +4159,12 @@ python = "antecedent.bridge_transport_decision.consume_premise_assessment"
 [[entry]]
 rust = "antecedent::analysis::compile_action_world_chain_decision"
 kind = "fn"
+status = "internal"
+reason = "Deprecated Rust wrapper for ChainDecisionPlan::compile_action_worlds."
+
+[[entry]]
+rust = "antecedent::analysis::ChainDecisionPlan::compile_action_worlds"
+kind = "method"
 status = "bound"
 python = "antecedent.propagation_chain.compile_chain_decision"
 

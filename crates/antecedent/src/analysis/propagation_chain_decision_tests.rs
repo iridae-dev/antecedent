@@ -26,8 +26,8 @@ use antecedent_io::quantity_wire::ScientificQuantityWire;
 
 use super::propagation_chain::PropagationChain;
 use super::propagation_chain_decision::{
-    compile_action_world_chain_decision, compile_chain_decision,
-    compile_transported_law_chain_decision, consume_chain_decision,
+    ChainDecisionPlan, compile_chain_decision, compile_transported_law_chain_decision,
+    consume_chain_decision,
 };
 
 fn outcome() -> ScientificQuantity {
@@ -201,7 +201,7 @@ fn action_specific_worlds_use_only_the_declared_joint_coupling() {
     contract.actions[1].inputs = vec![alternative];
     contract.criterion = DecisionCriterion::ExpectedRegret;
     let ctx = ExecutionContext::for_tests(13);
-    let plan = compile_action_world_chain_decision(draft.clone(), contract.clone(), &ctx)
+    let plan = ChainDecisionPlan::compile_action_worlds(draft.clone(), contract.clone(), &ctx)
         .expect("declared joint world rows");
     let result = plan.execute(&ctx).expect("paired regret evaluation");
     assert_eq!(result.decision.n_draws, 4);
@@ -213,7 +213,7 @@ fn action_specific_worlds_use_only_the_declared_joint_coupling() {
         result.decision
     );
     draft.sources[1].factors.clear();
-    assert!(compile_action_world_chain_decision(draft, contract, &ctx).is_err());
+    assert!(ChainDecisionPlan::compile_action_worlds(draft, contract, &ctx).is_err());
 }
 
 #[test]

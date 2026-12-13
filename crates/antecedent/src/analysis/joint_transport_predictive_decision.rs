@@ -46,8 +46,7 @@ use serde::{Deserialize, Serialize};
 
 use super::program_handle::{CompiledProgramHandle, ProgramPublication, gate_program};
 use super::propagation_chain_decision::{
-    ChainDecisionError, ChainDecisionPlan, ChainDecisionResult,
-    compile_action_world_chain_decision, consume_chain_decision,
+    ChainDecisionError, ChainDecisionPlan, ChainDecisionResult, consume_chain_decision,
 };
 use crate::planner::PlanView;
 use crate::planner::lowered::{
@@ -648,7 +647,7 @@ impl CompiledJointTransportPredictiveDecision {
             self.request.target_noise_correlation,
             &scoped,
         )?;
-        let chain = compile_action_world_chain_decision(
+        let chain = ChainDecisionPlan::compile_action_worlds(
             predictive_chain(&outcomes, &self.request.worlds, &self.lowered.identity()),
             self.request.decision.clone(),
             ctx,
@@ -769,7 +768,7 @@ impl CompiledJointTransportPredictiveDecision {
             ));
         }
         let contract = DecisionContractArtifact::new(self.request.decision.clone())?;
-        let chain = compile_action_world_chain_decision(
+        let chain = ChainDecisionPlan::compile_action_worlds(
             replay.decision.chain.record().clone(),
             self.request.decision.clone(),
             ctx,

@@ -2108,7 +2108,7 @@ impl CompiledBoundedComponentPosteriorDecision {
         )
         .with_output_quantity(outputs[0].quantity.clone())
         .with_joint_outputs(outputs);
-        super::propagation_chain_decision::compile_action_world_chain_decision(
+        super::propagation_chain_decision::ChainDecisionPlan::compile_action_worlds(
             draft,
             self.contract.clone(),
             ctx,

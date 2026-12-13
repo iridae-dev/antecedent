@@ -4201,7 +4201,7 @@ fn compile_predictive_fit_decision_bundle(
             ctx,
         )
     } else {
-        super::propagation_chain_decision::compile_action_world_chain_decision(
+        super::propagation_chain_decision::ChainDecisionPlan::compile_action_worlds(
             record,
             contract.contract().clone(),
             ctx,

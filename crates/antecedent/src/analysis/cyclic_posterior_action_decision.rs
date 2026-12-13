@@ -42,8 +42,7 @@ use serde::{Deserialize, Serialize};
 
 use super::cyclic_action_world_decision::CyclicDecisionOutput;
 use super::propagation_chain_decision::{
-    ChainDecisionError, ChainDecisionResult, compile_action_world_chain_decision,
-    consume_chain_decision,
+    ChainDecisionError, ChainDecisionPlan, ChainDecisionResult, consume_chain_decision,
 };
 use crate::analysis::program_handle::{CompiledProgramHandle, gate_program};
 use crate::planner::PlanView;
@@ -579,7 +578,7 @@ impl CompiledCyclicPosteriorDecision {
                 )?);
             }
         }
-        let mut decision = compile_action_world_chain_decision(
+        let mut decision = ChainDecisionPlan::compile_action_worlds(
             self.joint_chain(&outcomes)?,
             self.contract.clone(),
             ctx,
@@ -754,7 +753,7 @@ impl CompiledCyclicPosteriorDecision {
             ));
         }
         let contract = DecisionContractArtifact::new(self.contract.clone())?;
-        let inner = compile_action_world_chain_decision(
+        let inner = ChainDecisionPlan::compile_action_worlds(
             live.decision.chain.record().clone(),
             self.contract.clone(),
             ctx,

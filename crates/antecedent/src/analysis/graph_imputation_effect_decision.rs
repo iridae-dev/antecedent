@@ -44,8 +44,8 @@ use super::graph_imputation_transport_decision::{
     order_statistic_interval_95, source_child_df, transported_child_df,
 };
 use super::propagation_chain_decision::{
-    ChainDecisionError, ChainDecisionResult, compile_action_world_chain_decision,
-    compile_chain_decision, consume_chain_decision,
+    ChainDecisionError, ChainDecisionPlan, ChainDecisionResult, compile_chain_decision,
+    consume_chain_decision,
 };
 use crate::analysis::program_handle::CompiledProgramHandle;
 use crate::planner::PlanView;
@@ -1280,7 +1280,7 @@ impl CompiledGraphImputationWorldDecision {
         } else {
             replay_paired_worlds(self.producer.source_bytes(), ctx)?
         };
-        let chain = compile_action_world_chain_decision(
+        let chain = ChainDecisionPlan::compile_action_worlds(
             paired_world_chain(&reading, &self.quantities, self.predictive),
             self.decision.clone(),
             ctx,
@@ -1650,7 +1650,7 @@ impl CompiledGraphImputationWorldDecision {
             ));
         }
         let contract = DecisionContractArtifact::new(self.decision.clone())?;
-        let chain = compile_action_world_chain_decision(
+        let chain = ChainDecisionPlan::compile_action_worlds(
             paired_world_chain(&live.producer, &self.quantities, self.predictive),
             self.decision.clone(),
             ctx,
@@ -1854,7 +1854,7 @@ pub fn consume_graph_imputation_world_decision(
     }
     let publication =
         super::graph_imputation::require_decision_route_support(ctx, lowered.route())?;
-    let decision = compile_action_world_chain_decision(
+    let decision = ChainDecisionPlan::compile_action_worlds(
         paired_world_chain(&reading, &quantities, wire.predictive),
         contract.contract().clone(),
         ctx,

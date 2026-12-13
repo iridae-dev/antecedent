@@ -32,8 +32,7 @@ use antecedent_io::quantity_wire::ScientificQuantityWire;
 use serde::{Deserialize, Serialize};
 
 use super::propagation_chain_decision::{
-    ChainDecisionError, ChainDecisionPlan, ChainDecisionResult,
-    compile_action_world_chain_decision, consume_chain_decision,
+    ChainDecisionError, ChainDecisionPlan, ChainDecisionResult, consume_chain_decision,
 };
 use super::{PreparedStudy, Study};
 use crate::analysis::cyclic::{CyclicPreparedState, ExecutedCyclicSystem};
@@ -440,7 +439,7 @@ impl CompiledCyclicActionDecision {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
         let source = self.source.execute_retained_for_composition(&scoped)?;
         let draft = self.joint_chain(source.report())?;
-        let chain = compile_action_world_chain_decision(draft, self.contract.clone(), ctx)?;
+        let chain = ChainDecisionPlan::compile_action_worlds(draft, self.contract.clone(), ctx)?;
         let mut decision = chain.execute_for_composition(ctx)?;
         crate::analysis::program_handle::CompiledProgramHandle::stamp_decision_unit(
             self,

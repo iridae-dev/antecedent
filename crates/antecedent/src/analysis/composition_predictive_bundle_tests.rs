@@ -3,9 +3,7 @@ use super::*;
 use crate::analysis::joint_transport_predictive_decision::{
     JointTransportPredictiveDecisionRequest, compile_joint_transport_predictive_decision,
 };
-use crate::analysis::propagation_chain_decision::{
-    ChainDecisionResult, compile_action_world_chain_decision,
-};
+use crate::analysis::propagation_chain_decision::{ChainDecisionPlan, ChainDecisionResult};
 use crate::analysis::trial_ipw_predictive_decision::{
     TrialIpwPredictiveDecisionRequest, TrialIpwRows, compile_trial_ipw_predictive_decision,
 };
@@ -85,9 +83,12 @@ fn check(
     decision: &DecisionContract,
     ctx: &ExecutionContext,
 ) {
-    let terminal =
-        compile_action_world_chain_decision(result.chain.record().clone(), decision.clone(), ctx)
-            .unwrap();
+    let terminal = ChainDecisionPlan::compile_action_worlds(
+        result.chain.record().clone(),
+        decision.clone(),
+        ctx,
+    )
+    .unwrap();
     let terminal_bytes = terminal.export(result, "decision").unwrap();
     let mut builder = BundleBuilder::new();
     match kind {
@@ -224,9 +225,12 @@ fn trial_predictive_fit_chain_and_decision_replay() {
     let foreign = compile_trial_ipw_predictive_decision(changed).unwrap();
     let foreign_result = foreign.execute(&ctx).unwrap();
     let foreign_artifact = foreign.export(&foreign_result, "foreign", &ctx).unwrap();
-    let terminal =
-        compile_action_world_chain_decision(result.decision.chain.record().clone(), decision, &ctx)
-            .unwrap();
+    let terminal = ChainDecisionPlan::compile_action_worlds(
+        result.decision.chain.record().clone(),
+        decision,
+        &ctx,
+    )
+    .unwrap();
     let mut builder = BundleBuilder::new();
     builder
         .add_trial_ipw_predictive_fit("fit", &foreign_artifact, foreign.lowered().identity(), &ctx)
@@ -527,9 +531,12 @@ fn site_composition_predictive_fit_decision_question_binds_node_names_and_graph(
     let plan = compile_trial_ipw_predictive_decision(request).unwrap();
     let result = plan.execute(&ctx).unwrap();
     let artifact = plan.export(&result, "trial", &ctx).unwrap();
-    let terminal =
-        compile_action_world_chain_decision(result.decision.chain.record().clone(), decision, &ctx)
-            .unwrap();
+    let terminal = ChainDecisionPlan::compile_action_worlds(
+        result.decision.chain.record().clone(),
+        decision,
+        &ctx,
+    )
+    .unwrap();
     let mut builder = BundleBuilder::new();
     builder
         .add_trial_ipw_predictive_fit("fit", &artifact, plan.lowered().identity(), &ctx)

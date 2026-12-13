@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 115 | 0 | 38 | 8 | 8 | 1 | 62 | 4 | 3 |
+| Items | 114 | 0 | 39 | 9 | 8 | 1 | 62 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1578,12 +1578,13 @@ Status: `[x]` · Depends on: C-33 · Blocks: none
 - Done: Assessment and conformal calibration bind their ordered cases to a registered rolling source. Stacking and revision use it in the validation role. Each consumer accepts later reuse in a training set and rejects overlap at the first origin. Existing artifact formats and the 13 frozen chain fixtures are unchanged.
 
 ### C-35 Per-pair surfaces under the plan
-Status: `[ ]` · Depends on: C-30, C-31 · Blocks: C-36
+Status: `[b][r]` · Depends on: C-30, C-31 · Blocks: C-36
 - What: `compile_action_world_chain_decision`, `compile_transported_law_chain_decision`, the composition-bundle node kinds (`antecedent-design/src/composition_bundle/vocabulary.rs`, `NodeKind` has 49 variants), `compiled_*transport*` and `bridge_transport_*` are each derived from the operation specifications or deprecated with the replacement named and removed in 4.0; stored identities do not move.
 - Why: the pair space itself is the problem (gap 4): `class_fits` gates operator class by stage kind and these entry points accept one carrier each.
 - Extends: the plan graph.
 - Where: `analysis/propagation_chain_decision.rs`, `composition_bundle/vocabulary.rs`, `analysis/compiled_*transport*.rs`, `analysis/bridge_transport_*.rs`.
 - Done when: each surface is a deprecated wrapper over the plan with its replacement named (semver policy) or is generated from the specification.
+- Progress: action-world decisions run as the terminal node of the retained chain graph. `ChainDecisionPlan::compile_action_worlds` is the Rust entry point. The old Rust function delegates and is deprecated for removal in 4.0. Python uses the graph compiler through the same public call. Existing action-world artifact identities and bytes are preserved.
 - Notes: the 17 `*_bundle_recomputation` provenance records bind per-producer bundles (C-44).
 
 ### C-36 Retire the hand-maintained producer and consumer tables

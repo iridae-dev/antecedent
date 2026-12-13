@@ -30,7 +30,7 @@ use super::cyclic_posterior_action_decision::{
     compile_cyclic_posterior_action_decision,
 };
 use super::propagation_chain_decision::{
-    ChainDecisionResult, compile_action_world_chain_decision, consume_chain_decision,
+    ChainDecisionPlan, ChainDecisionResult, consume_chain_decision,
 };
 use crate::analysis::program_handle::{CompiledProgramHandle, gate_program};
 use crate::planner::PlanView;
@@ -468,10 +468,11 @@ impl CompiledCyclicTargetFeedbackDecision {
         }
         let chain =
             self.child.joint_chain_with_alignment(&outcomes, &self.lowered.identity().to_hex())?;
-        let mut decision = compile_action_world_chain_decision(chain, self.contract.clone(), ctx)
-            .map_err(CyclicPosteriorDecisionError::Chain)?
-            .execute(ctx)
-            .map_err(CyclicPosteriorDecisionError::Chain)?;
+        let mut decision =
+            ChainDecisionPlan::compile_action_worlds(chain, self.contract.clone(), ctx)
+                .map_err(CyclicPosteriorDecisionError::Chain)?
+                .execute(ctx)
+                .map_err(CyclicPosteriorDecisionError::Chain)?;
         self.stamp_decision_unit(&mut decision.decision);
         publication.finish(Ok(CyclicTargetFeedbackResult {
             posterior,
@@ -548,7 +549,7 @@ impl CompiledCyclicTargetFeedbackDecision {
             ));
         }
         let contract = DecisionContractArtifact::new(self.contract.clone())?;
-        let chain = compile_action_world_chain_decision(
+        let chain = ChainDecisionPlan::compile_action_worlds(
             live.decision.chain.record().clone(),
             self.contract.clone(),
             ctx,
@@ -619,7 +620,7 @@ pub fn consume_cyclic_target_feedback_decision(
     {
         return Err(CyclicTargetFeedbackError::Invalid("posterior differs on replay"));
     }
-    let chain = compile_action_world_chain_decision(
+    let chain = ChainDecisionPlan::compile_action_worlds(
         live.decision.chain.record().clone(),
         plan.contract.clone(),
         ctx,

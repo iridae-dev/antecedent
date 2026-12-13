@@ -10,9 +10,8 @@
 use antecedent::analysis::propagation_chain::{ChainRefusal, PropagationChainRecordWire};
 use antecedent::analysis::{
     ChainDecisionError, ChainDecisionPlan, ChainDecisionResult, ChainRobustDecisionPlan,
-    ChainRobustDecisionResult, compile_action_world_chain_decision, compile_chain_decision,
-    compile_chain_robust_decision, compile_transported_law_chain_decision, consume_chain_decision,
-    consume_chain_robust_decision,
+    ChainRobustDecisionResult, compile_chain_decision, compile_chain_robust_decision,
+    compile_transported_law_chain_decision, consume_chain_decision, consume_chain_robust_decision,
 };
 use antecedent::design::decision_artifact::contract_from_json_refusal_within;
 use antecedent::design::decision_eval::{DecisionResult, Verdict};
@@ -318,7 +317,7 @@ fn chain_decision_compile(
         };
         let ctx = context(0, Some(1), cancel, None);
         let compiled = if action_worlds {
-            compile_action_world_chain_decision(draft, contract, &ctx)
+            ChainDecisionPlan::compile_action_worlds(draft, contract, &ctx)
         } else {
             compile_chain_decision(draft, contract, &ctx)
         };
