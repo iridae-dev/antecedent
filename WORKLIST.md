@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 125 | 0 | 37 | 8 | 8 | 1 | 53 | 4 | 3 |
+| Items | 124 | 0 | 37 | 8 | 8 | 1 | 54 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -761,13 +761,14 @@ Status: `[x]` · Depends on: S-14 · Blocks: F-1, S-16
 - Done: `Obligation.scope` is a typed coordinate. `disagreement_nil` is conflict by component. `passed_on_eq` and `passed_on_not_from_quantity` are the passed-on binding. `derived_carries_iff` is the union a derived law carries. The standing sites are `contract.obligation.scope_disagreement`, `contract.obligation.passed_on` and `contract.law.derived_obligations`. The record is `obligation.bound_coordinate`, and it is earned. The hash of the passed-on stream is outside the proof.
 
 ### S-16 Extracted Rust model regenerated; standing sites re-pointed
-Status: `[ ]` · Depends on: S-15 · Blocks: W-7
+Status: `[x]` · Depends on: S-15 · Blocks: W-7
 - What: regenerate the Aeneas extraction (the `Transform` kernel among the five) and point two standing sites back at theorems.
 - Why: the extraction is stale against the Lean contract model; two campaign mutations detect nothing until it is regenerated (W-7).
 - Extends: `assurance/proofs/rust/extract.sh` (kernels Standing, Transform, Revalidation, Support, Framing); `assurance/identity/standing_sites.toml` (393 sites).
 - Where: as listed; `AENEAS_DIR=~/.cache/antecedent-verifiers/aeneas`.
 - Done when: `python3 assurance/proofs.py run` regenerates and checks the equality proofs; the two standing sites cite theorems.
 - Notes: Charon 0.1.322 and Aeneas `nightly-2026.11.23-2e3d448` are pinned in `assurance/proofs/toolchain.toml`.
+- Done: `extract.sh` regenerated the Transform kernel. `obligation_conflict`, `discharge_valid` and `obligation_decision` are the translated functions, and `addObligationRust_eq` reduces their bind. `proofs.py run contract.transformations_keep_obligations` earned the equality proof. `contract.transform.obligation_merge` cites `obligation_decision_spec`, `obligation_conflict_spec` and `discharge_valid_spec`. `contract.transform.obligation_kept_on_replace` cites `rust_compose_keeps_unresolved`.
 
 ### S-17 Host schema carries the coordinate
 Status: `[x]` · Depends on: S-14 · Blocks: none
