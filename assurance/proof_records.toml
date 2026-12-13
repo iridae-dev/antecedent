@@ -1423,8 +1423,8 @@ model_items = [
 
 [[records]]
 id = "ledger.machine_invariants"
-proposition = "In the specification of the evidence ledger as a transition system, for operation sequences of every length: a refused operation leaves the ledger as it is and an applied one only extends its log; a source that is not active never becomes active again and a result that is not valid never becomes valid again; a combination is accepted only over sources that are in the ledger and none of whose lineage is retired; a reuse of a result is accepted only when the cited result is stored valid and its effective class, after any pending reclassification, is still valid, so a result whose standing is not valid cannot be reused; a result that a reader sees as still valid, including while a reclassification is pending, rests only on stored-valid results whose sources are active."
-scope = "The specification in assurance/proofs/Antecedent/LedgerMachine.lean: sources, results and the log as small natural numbers with the operation and refusal names of LedgerOperation and the production refusal details, the five combination forms, retirement, the reclassification walk, the pending reclassification and the effective class. It abstracts away canonical digests and every encoding, shared storage, observations, overlap and mass accounting, claim classes, text, lineage forms other than an exact copy, and the size limits of decoders. The theorems are about the specification only; the Rust ledger is exercised against it by the trace replay of the adversarial campaign (ledger.machine_trace_file_lists_every_sequence and ledger.machine_traces_replayed), which is a separate and finite check."
+proposition = "In the specification of the evidence ledger as a transition system, for operation sequences of every length: a refused operation leaves the ledger as it is and an applied one only extends its log; a source that is not active never becomes active again and a result that is not valid never becomes valid again; a combination is accepted only over sources that are in the ledger and none of whose lineage is retired; the loss of a source joins the loss of every parent it names, so a child of a permanently lost parent is permanently lost and a combination that names the child is refused; a reuse of a result is accepted only when the cited result is stored valid and its effective class, after any pending reclassification, is still valid, so a result whose standing is not valid cannot be reused; a result that a reader sees as still valid, including while a reclassification is pending, rests only on stored-valid results whose sources are active."
+scope = "The specification in assurance/proofs/Antecedent/LedgerMachine.lean: sources, results and the log as small natural numbers with the operation and refusal names of LedgerOperation and the production refusal details, the five combination forms, retirement, the reclassification walk, the pending reclassification, the effective class, and the parent list a declaration names. Its header lists what is checked and what is not: digests and encodings, shared storage, observations, overlap, mass and dependence, lineage beyond the parent list, text, examination order and decoder size limits. The theorems are about the specification only; the Rust ledger is exercised against it by the trace replay of the adversarial campaign (ledger.machine_trace_file_lists_every_sequence and ledger.machine_traces_replayed), which is a separate and finite check."
 trusted = [
     "the Lean 4 kernel",
     "the specification's transitions and refusals correspond to EvidenceLedger::apply and the checks it calls (reviewed, and replayed on a finite set of sequences, not machine-checked)",
@@ -1432,7 +1432,7 @@ trusted = [
 ]
 limitations = [
     "The theorems say nothing about the Rust ledger: a proof about the model and a replay of finite traces are different kinds of check and neither stands for the other.",
-    "Operation sequences are of every length, but the model has no observations, overlap, mass or digests, so none of the double-counting refusals can arise in it.",
+    "Operation sequences are of every length. The parent list is in the model. Observations, overlap, mass, dependence and digests are not, so none of the double-counting refusals can arise in it.",
 ]
 operations = ["antecedent_contract::evidence_ledger::ledger::EvidenceLedger::apply"]
 
@@ -1457,6 +1457,7 @@ theorems = [
     "Antecedent.LedgerMachine.reuse_of_not_current_refused",
     "Antecedent.LedgerMachine.reuse_of_not_valid_refused",
     "Antecedent.LedgerMachine.pending_reuse_example",
+    "Antecedent.LedgerMachine.withdrawn_parent_refuses_child",
 ]
 model_items = [
     { file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs", items = [

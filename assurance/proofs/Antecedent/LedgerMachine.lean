@@ -13,8 +13,9 @@ classes and the status step are the ones `Antecedent.Revalidation` already state
 
 ## What the specification keeps
 
-* Sources with a content identity, a kind, a lineage parent (an exact copy of one earlier
-  source) and a flag saying whether they carry a transport identity.
+* Sources with a content identity, a kind, the parent list the declaration names
+  (`Lineage::parents`) and a flag saying whether they carry a transport identity. The loss
+  of a source joins the loss of every parent.
 * The five combination forms (pooling, borrowing, transport, reuse, repeated use), the
   combination-time refusals that depend on the standing of sources and results, and the
   loss classes that classify a result when a source is retired.
@@ -24,37 +25,61 @@ classes and the status step are the ones `Antecedent.Revalidation` already state
   (`standings_stale`), and the effective class a reader sees while it is pending.
 * The applied-operation log.
 
-## What it abstracts away
+## What is checked, and what is not
 
-* Identities. A source, a result and an operation are small natural numbers. A source's
-  identity is its declared number; the ledger derives it from the canonical digest of the
-  declaration, so the specification assumes (and the trace enumeration guarantees) that one
-  number always stands for one declaration. A result's identity is likewise its declared
-  number, standing for a label, a combination and the result it replaces. An operation's
-  identity is its position in the log, so a payload that names an operation names that
-  position.
-* Canonical digests and every encoding, including the head hash chain, and
-  `state_digest`. Shared storage (`Arc`) of observation rows.
-* Observations, overlap and mass accounting. Every source is taken to have a known,
-  disjoint set of observations, so none of `overlap_unknown`, the `reentry_*` and
-  `shared_observations` double-counting refusals, `diagonal_covariance_shared_rows`,
-  `update_drops_rows`, `duplicate_row` and `lineage_rows_mismatch` can arise here. Pooling
-  dependence is `Independent` throughout. Mass, observation digests, transport identity
-  contents, claim classes and the data-reuse flag are not modelled.
-* Lineage forms other than an exact copy of one parent (`PriorPlusLikelihood`,
-  `DerivedFromUsedData`, `Subset`, `Transform`) and the kinds `Experiment` and
-  `ExternalClaim`, which behave as `ObservationSet` and `FittedModel` respectively in every
-  rule modelled here.
-* Text. A label, a stage and a withdrawal reason are only "stated or not". A result whose
-  label is empty, and the human message and source list of a refusal, are not modelled.
-* The order in which the ledger examines several listed sources is the order of their
-  digests. The specification examines them in increasing identity order (`sortIds`), so the
-  replay must give sources digests that sort the way their numbers do.
-* The size limits that decoders apply to untrusted records, which the ledger itself does not
-  have.
+* The parent list. Checked by `withdrawn_parent_refuses_child`: once any declared parent is
+  permanently lost on the older entries, the child is permanently lost, it is not usable,
+  and a combination that names it is refused. The walk reads older entries because a parent
+  was registered before the child.
+* Identities. A source, a result and an operation are small natural numbers. Not checked
+  here. Checked by `identity.relevant_change_breaks_digest` and
+  `identity.lists_cannot_trade_elements`: a relevant change changes the digest and an
+  irrelevant reorder does not. One number stands for one declaration because the trace
+  enumeration gives each number one declaration.
+* Canonical digests and every encoding, including the head hash chain, and `state_digest`.
+  Not checked here, because the theorems quantify over identities and the digest rule is
+  the identity-site check above.
+* Shared storage (`Arc`) of observation rows. Not checked as its own rule, because the
+  scientific object is whether two sources share observations.
+* Observations, overlap, mass and pooling dependence. Not in this machine, because they
+  decide one combination's admission and do not return a result to valid. Checked by
+  `mass_accounting_counts_each_observation_once`, `independent_disjoint_sources_pool`,
+  `unknown_overlap_is_never_promoted_to_independent`, `lineage_must_agree_with_declared_rows`
+  and the re-entry tests in `crates/antecedent-contract/tests/evidence_ledger.rs`.
+* Lineage beyond the parent list: a transform's identity, a subset's rows, and the rule
+  that a prior-plus-likelihood names a prior. Not in this machine. The row checks are the
+  overlap tests above.
+* Kinds. The model keeps an observation set, a prior and a model-or-claim. `Experiment`
+  is data, as an observation set is, and `ExternalClaim` may be superseded, as a fitted
+  model may. Exact kind match is not that collapse: a claim does not supersede a model.
+  Checked by `update_replace_and_supersede_have_distinct_rules`.
+* Text. A label, a stage and a withdrawal reason are only "stated or not". Not a theorem
+  of authority, because the words are not what the transition reads.
+* Examination order. Listed sources are examined in increasing identity order (`sortIds`).
+  Not a theorem. The replay's precondition is that the digests it builds sort as the
+  numbers do.
+* Decoder size limits. Not checked here, because the ledger does not apply them.
 
-State lists are most recent first. A source's lineage parent and a result's cited result
-were registered before it, so they sit further down the list; the lineage walk and the
+## Bounds
+
+A seeded fault is caught by the shortest pattern that exhibits it, on an alphabet that
+contains the operation the fault is in. Confirmation that a planted fault is caught is a
+separate check from stating the bound.
+
+* Dependency on this machine: length 2. The alphabet is a two-parent source, the withdrawal
+  of either parent, and a use of the child. A change of a parent's standing followed by a
+  use is that pattern.
+* Authority on this machine: length 2, a withdrawal or a supersession followed by a use.
+  The scopes over the seven operations stay at lengths 4, 5 and 3, which already include a
+  combination that leaves reclassification pending.
+* Identity: the identity-site pair, a relevant change beside an irrelevant reorder. Not a
+  longer trace of this machine.
+* Authority of a stored artifact that still replays after withdrawal: length 3, withdrawal,
+  then a historical replay, then a current use that must be refused, on the artifact
+  alphabet. Not this machine.
+
+State lists are most recent first. A source's parents and a result's cited result were
+registered before it, so they sit further down the list; the lineage walk and the
 reclassification walk are structural recursions on that order.
 -/
 
@@ -76,12 +101,12 @@ def Kind.isModelOrClaim : Kind → Bool
   | .fittedModel => true
   | _ => false
 
-/-- A source declaration: its number, kind, lineage parent (`Lineage::Duplicate`; none is
-`Lineage::Original`) and whether it carries a transport identity. -/
+/-- A source declaration: its number, kind, the parents `Lineage::parents` returns
+(`Original` is the empty list) and whether it carries a transport identity. -/
 structure Decl where
   id : Nat
   kind : Kind
-  parent : Option Nat
+  parents : List Nat
   transported : Bool
   deriving DecidableEq, Repr
 
@@ -255,16 +280,24 @@ def SourceStatus.loss : SourceStatus → Option Loss
   | .withdrawn _ => some .permanent
   | _ => some .replaceable
 
+/-- The loss of each named parent, joined. `lossAt` is the loss walk on the older entries. -/
+def parentLoss (lossAt : Nat → Option Loss) : List Nat → Option Loss
+  | [] => none
+  | p :: ps => Loss.join (lossAt p) (parentLoss lossAt ps)
+
 /-- `EvidenceLedger::loss_of`: the loss of a source and of everything it was derived from.
-The walk goes to the parent among the older entries. -/
+The walk goes to each parent among the older entries. -/
 def lossOf : List SourceEntry → Nat → Option Loss
   | [], _ => none
   | e :: rest, i =>
     if e.decl.id = i then
-      Loss.join e.status.loss (match e.decl.parent with
-        | some p => lossOf rest p
-        | none => none)
+      Loss.join e.status.loss (parentLoss (lossOf rest) e.decl.parents)
     else lossOf rest i
+
+/-- The ancestors named by a parent list, from the walk `membersAt` on the older entries. -/
+def parentMembers (membersAt : Nat → List Nat) : List Nat → List Nat
+  | [] => []
+  | p :: ps => membersAt p ++ parentMembers membersAt ps
 
 /-- The source numbers of a lineage closure (`lineage_closure`): the source and its
 ancestors. -/
@@ -272,9 +305,7 @@ def members : List SourceEntry → Nat → List Nat
   | [], _ => []
   | e :: rest, i =>
     if e.decl.id = i then
-      i :: (match e.decl.parent with
-        | some p => members rest p
-        | none => [])
+      i :: parentMembers (members rest) e.decl.parents
     else members rest i
 
 /-- A source is usable by a new declaration or combination when it is in the ledger and
@@ -403,13 +434,20 @@ canonical order, names the refusal. -/
 def checkListed (ss : List SourceEntry) (ids : List Nat) : Option Refusal :=
   if hasDup ids then some .repeatedSource else (sortIds ids).findSome? (requireUsable ss)
 
-/-- The refusals of `canonical_source` for a declaration: its parent must be usable, and a
+/-- Every named parent is usable, or the first that is not. -/
+def parentsUsable : List SourceEntry → List Nat → Option Refusal
+  | _, [] => none
+  | ss, p :: ps => (requireUsable ss p).or (parentsUsable ss ps)
+
+/-- The refusals of `canonical_source` for a declaration: each parent must be usable, and a
 transport identity is not carried by raw observations. -/
 def checkDecl (ss : List SourceEntry) (d : Decl) : Option Refusal :=
-  (match d.parent with
-    | some p => requireUsable ss p
-    | none => none).or
+  (parentsUsable ss d.parents).or
     (if d.transported && d.kind == Kind.observationSet then some .invalidDeclaration else none)
+
+/-- Whether any named parent is the retired source, or is derived from it. -/
+def derivesFromTarget (ss : List SourceEntry) (target : Nat) (parents : List Nat) : Bool :=
+  parents.any fun p => p == target || decide (target ∈ members ss p)
 
 /-- The four ways a source is retired. -/
 inductive Retire where
@@ -433,7 +471,7 @@ is `kind`: it is a well-formed declaration, it does not derive from `target`, it
 def checkReplacement (ss : List SourceEntry) (r : Retire) (target : Nat) (kind : Kind)
     (d : Decl) : Option Refusal :=
   (checkDecl ss d).or <|
-  if (match d.parent with | some p => decide (target ∈ members ss p) | none => false) then
+  if derivesFromTarget ss target d.parents then
     some .invalidDeclaration
   else if r == .supersede && !kind.isModelOrClaim then some .supersedeKindMismatch
   else if d.kind != kind then
@@ -866,7 +904,7 @@ theorem checkCombination_none {s : State} {req : CombinationRequest}
       by_cases hv : pe.status = .valid ∧
           effClass s.sources s.stale s.results p = some Revalidation.stillValid
       · exact hv.1
-      · rw [if_neg hv] at hbody
+      · rw [ite_eq_right hv] at hbody
         cases hbody
 
 /-- An accepted reuse cites a result whose effective class, after any pending
@@ -886,7 +924,7 @@ theorem checkCombination_reuse_current {s : State} {req : CombinationRequest}
     by_cases hv : pe.status = .valid ∧
         effClass s.sources s.stale s.results p = some Revalidation.stillValid
     · exact hv.2
-    · rw [if_neg hv] at hbody
+    · rw [ite_eq_right hv] at hbody
       cases hbody
 
 
@@ -1141,14 +1179,14 @@ theorem findResult_setResultStatus {f : ResultStatus → ResultStatus} (hf : ∀
     rw [findResult_cons] at h
     unfold setResultStatus
     by_cases ht : x.id = t
-    · rw [if_pos ht, findResult_cons]
+    · rw [ite_eq_left ht, findResult_cons]
       by_cases hx : x.id = i
       · simp only [hx, ↓reduceIte, Option.some.injEq] at h
         subst h
         exact ⟨{ x with status := f x.status }, by simp [hx], fun hv => absurd hv (hf _)⟩
       · simp only [hx, ↓reduceIte] at h
         exact ⟨e, by simp [hx, h], id⟩
-    · rw [if_neg ht, findResult_cons]
+    · rw [ite_eq_right ht, findResult_cons]
       by_cases hx : x.id = i
       · simp only [hx, ↓reduceIte, Option.some.injEq] at h
         subst h
@@ -1833,14 +1871,57 @@ a reclassification is pending: result 2 is stored valid and a reader sees it as 
 recomputation. -/
 def pendingExample : State :=
   exec State.empty
-    [ .add { id := 1, kind := .observationSet, parent := none, transported := false },
-      .add { id := 2, kind := .observationSet, parent := none, transported := false },
+    [ .add { id := 1, kind := .observationSet, parents := [], transported := false },
+      .add { id := 2, kind := .observationSet, parents := [], transported := false },
       .combine { result := 1, operation := .statisticalPooling [1, 2], replaces := none },
       .combine { result := 2, operation := .evidenceReuse 1, replaces := none },
       .combine { result := 3, operation := .statisticalPooling [1, 2], replaces := some 1 } ]
 
 /-- In that ledger result 2 is stored valid and a reader sees it as needing recomputation, and
 a reuse of result 2 is refused as `resultNotValid`. -/
+theorem parentLoss_permanent {lossAt : Nat → Option Loss} {p : Nat} {ps : List Nat}
+    (hp : p ∈ ps) (hw : lossAt p = some .permanent) : parentLoss lossAt ps = some .permanent := by
+  induction ps with
+  | nil => cases hp
+  | cons q qs ih =>
+    rw [parentLoss]
+    cases List.mem_cons.mp hp with
+    | inl h =>
+      subst h
+      simp [hw, Loss.join]
+    | inr h =>
+      rw [ih h]
+      cases lossAt q with
+      | none => rfl
+      | some l => cases l <;> rfl
+
+theorem join_permanent (a : Option Loss) : Loss.join a (some .permanent) = some .permanent := by
+  cases a with
+  | none => rfl
+  | some l => cases l <;> rfl
+
+/-- A child is permanently lost, and not usable, once any parent it names is permanently
+lost on the older entries. A combination that names the child is refused. Either parent is
+this parent. -/
+theorem withdrawn_parent_refuses_child (older : List SourceEntry) (child : SourceEntry)
+    (parent : Nat) (hp : parent ∈ child.decl.parents)
+    (hw : lossOf older parent = some .permanent) (s : State) (req : CombinationRequest)
+    (hs : s.sources = child :: older) (hc : child.decl.id ∈ req.operation.directSources) :
+    lossOf s.sources child.decl.id = some .permanent ∧
+      requireUsable s.sources child.decl.id = some .sourceWithdrawn ∧
+      ∃ r, step s (.combine req) = .error r := by
+  have hloss : lossOf (child :: older) child.decl.id = some .permanent := by
+    rw [lossOf]
+    simp
+    rw [parentLoss_permanent hp hw]
+    exact join_permanent _
+  have hlook : lookup (child :: older) child.decl.id = some child := by simp [lookup]
+  refine ⟨?_, ?_, combine_refuses_retired_source s req hc ?_⟩
+  · simpa [hs] using hloss
+  · rw [hs, requireUsable, hlook, hloss]
+  · rw [hs, hloss]
+    simp
+
 theorem pending_reuse_example :
     pendingExample.stale = true ∧
     (findResult pendingExample.results 2).map (·.status) = some .valid ∧

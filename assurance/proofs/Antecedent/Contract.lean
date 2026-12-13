@@ -365,7 +365,8 @@ theorem discharge_requires {acc : List Obligation} {o : Obligation}
   obtain ⟨_, _, _, hr, hku, hev⟩ := decision_discharge_requires _ _ _ _ _ _ _ h
   have hres : o.unresolved = false := by simpa using hr
   obtain ⟨x, hx, hxd⟩ := List.any_eq_true.1 hku
-  have hx' := Bool.and_eq_true.1 hxd
+  have hx' : x.sameKey o = true ∧ x.unresolved = true := by
+    simpa [Bool.and_eq_true] using hxd
   exact ⟨hres, hev, x, hx, hx'.1, hx'.2⟩
 
 /-- A resolved record that carries evidence discharges an unresolved record with its key: the
@@ -422,8 +423,9 @@ theorem add_conflict (acc : List Obligation) (o r : Obligation) (hr : r ∈ acc)
       ⟨r, hr, r', hr', by rw [hid, hk'.1], by rw [hk'.2]; exact hscope⟩
     exact hacc.mono (fun e he => addObligation_keeps acc o e he)
   · have hsk : (acc.any fun x => x.sameKey o) = false := by
-      by_contra hne
-      exact hk (List.any_eq_true.1 (by simpa using hne))
+      cases hany : (acc.any fun x => x.sameKey o) with
+      | false => rfl
+      | true => exact absurd (List.any_eq_true.1 hany) hk
     have hsid : (acc.any fun x => x.id == o.id) = true :=
       List.any_eq_true.2 ⟨r, hr, by simp [hid]⟩
     have hd : decisionFor acc o = .conflict := by

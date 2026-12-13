@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 136 | 2 | 37 | 8 | 9 | 1 | 39 | 4 | 4 |
+| Items | 135 | 1 | 38 | 8 | 9 | 1 | 40 | 4 | 4 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -613,13 +613,13 @@ S-13 <- S-7
 ```
 
 ### S-1 Evidence ledger specification in Lean
-Status: `[w]` · Depends on: S-4 · Blocks: C-33, S-2, S-3, S-5, S-6, V-6
+Status: `[b]` · Depends on: S-4 · Blocks: C-33, S-2, S-3, S-5, S-6, V-6
 - What: the Lean model of the evidence ledger, with the corrected reuse rule and the refusal rule stated as proved, and its proof record. Lean has not been run on it.
 - Why: roadmap "Transition rules ... verified against the Rust ledger"; done 1 and 4.
 - Extends: `assurance/proofs/Antecedent/LedgerMachine.lean` (1,855 lines), `Framing.lean`, `Revalidation.lean` and the existing proof record `ledger.machine_invariants` in `assurance/proof_records.toml`. Not new.
 - Where: `LedgerMachine.lean` (`LedgerOperation` at line 116: add, update, replace, withdraw, supersede, revalidateDownstream, combine; `Synthesis.evidenceReuse` at line 103; `step` at line 529; `Reaches` at line 1298). Rust side: `crates/antecedent-contract/src/evidence_ledger/{ids,ledger,operation,overlap,refusal,source}.rs` (`LedgerOperation` at `operation.rs:316`).
 - Done when: `cd assurance/proofs && lake build` passes with no `sorry`; `python3 assurance/proofs.py run` earns the `ledger.machine_invariants` receipt and `python3 assurance/proofs.py check` passes; the formal-receipts gate (`python3 scripts/gates.py run --section records`) is green for it.
-- Notes: the specification abstracts away identities (small naturals), canonical digests and encodings, observations and overlap and mass accounting, shared storage, and pooling dependence (always independent); its header lists them (`LedgerMachine.lean`, "What it abstracts away"). S-4 decides which of those get their own check.
+- Notes: the header records the disposition of each abstraction. The loss walk joins every parent a declaration names (`withdrawn_parent_refuses_child`). The package builds; the receipt is not yet earned.
 
 ### S-2 Trace file regenerated
 Status: `[ ]` · Depends on: S-1 · Blocks: S-3, S-7
@@ -640,13 +640,14 @@ Status: `[ ]` · Depends on: S-1, S-2 · Blocks: S-7, S-13
 - Notes: never one label for two kinds of check (`assurance/proofs/README.md`).
 
 ### S-4 What the specification abstracts away; length and alphabet
-Status: `[ ]` · Depends on: none · Blocks: S-1, S-7
+Status: `[x]` · Depends on: none · Blocks: S-1, S-7
 - What: decide which abstractions (observations, overlap and mass accounting, canonical digests, lineage forms other than an exact copy) get their own check against the Rust ledger, and the sequence length and alphabet at which a seeded fault in identity checking, dependency tracking or authority transitions is always caught. Close or restate narrower the 3.2 open question.
 - Why: roadmap order of work step 1 exit: the open questions for 3.2 are closed or restated.
 - Extends: the abstraction list in the header of `LedgerMachine.lean`; the open-questions section of `ROADMAP.md`. Edit the record that owns the subject in place; write no new ADR.
 - Where: the header of `LedgerMachine.lean`; `ROADMAP.md` "Open questions".
-- Done when: each abstraction is listed with "checked by <test or proof>" or "not checked, because <reason>"; the length and alphabet are stated with the argument that the three named seeded faults are caught at them (confirmed by S-13).
-- Notes: sequence length drives enumeration size; the current scopes are 4, 5 and 3 steps.
+- Done when: each abstraction is listed with "checked by <test or proof>" or "not checked, because <reason>"; the length and alphabet of each of identity checking, dependency tracking and authority transitions are stated with the argument for that bound.
+- Notes: the previous done-when required this list and also the confirmation that the three seeded faults are caught. S-13 depends on S-7, which depends on this item, so that confirmation cannot be this item's own exit. The corrected criterion is the list and the stated bounds. S-13's criterion is unchanged and is the confirmation. Sequence length drives enumeration size; the scopes on the seven ledger operations stay at 4, 5 and 3 steps. Dependency on this machine is a separate scope of length 2.
+- Done: the header of `LedgerMachine.lean`, the scope of `ledger.machine_invariants`, and the 3.2 open question each list the disposition. The parent list is checked by `withdrawn_parent_refuses_child`. Overlap, mass and dependence are checked by the evidence-ledger tests. Digests are checked by the identity-site cases. Kinds stay three in the model; exact kind match is `update_replace_and_supersede_have_distinct_rules`. Text, examination order, shared storage and decoder limits stay out for the reasons in the header. Dependency and authority on this machine are length 2. Identity is the identity-site pair. An artifact that still replays is length 3 on the artifact alphabet. The declaration clause of the open question stays open.
 
 ### S-5 Reuse of a prepared analysis in Lean
 Status: `[ ]` · Depends on: S-1 · Blocks: S-8, S-11

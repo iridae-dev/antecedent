@@ -111,7 +111,7 @@ opaque (`--opaque`) and modelled by hand in `Extracted/<Kernel>/FunsExternal.lea
 
 `Antecedent/LedgerMachine.lean` specifies the evidence ledger as a transition system: a state,
 the seven operations named after `LedgerOperation`, the refusals named after the production
-refusal details, and a step function. Its header says what it abstracts away. The theorems
+refusal details, and a step function. Its header says what is checked and what is not. The theorems
 hold for operation sequences of every length (induction over the accepted steps) and are about
 the specification only.
 

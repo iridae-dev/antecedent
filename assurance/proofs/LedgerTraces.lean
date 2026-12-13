@@ -25,16 +25,18 @@ open Antecedent.LedgerMachine
 /-- The declaration behind each source number. A number always stands for one declaration; a
 parent has a smaller number than its child. -/
 def catalogue : List Decl :=
-  [ { id := 0, kind := .fittedModel, parent := none, transported := false }
-  , { id := 1, kind := .fittedModel, parent := none, transported := false }
-  , { id := 2, kind := .fittedModel, parent := some 0, transported := false }
-  , { id := 3, kind := .fittedModel, parent := none, transported := false }
-  , { id := 4, kind := .prior, parent := none, transported := false }
-  , { id := 5, kind := .fittedModel, parent := none, transported := true }
-  , { id := 6, kind := .fittedModel, parent := none, transported := true } ]
+  [ { id := 0, kind := .fittedModel, parents := [], transported := false }
+  , { id := 1, kind := .fittedModel, parents := [], transported := false }
+  , { id := 2, kind := .fittedModel, parents := [0], transported := false }
+  , { id := 3, kind := .fittedModel, parents := [], transported := false }
+  , { id := 4, kind := .prior, parents := [], transported := false }
+  , { id := 5, kind := .fittedModel, parents := [], transported := true }
+  , { id := 6, kind := .fittedModel, parents := [], transported := true }
+  , { id := 7, kind := .fittedModel, parents := [4, 1], transported := false } ]
 
 def decl (i : Nat) : Decl :=
-  (catalogue.find? (fun d => d.id == i)).getD { id := i, kind := .fittedModel, parent := none, transported := false }
+  (catalogue.find? (fun d => d.id == i)).getD
+    { id := i, kind := .fittedModel, parents := [], transported := false }
 
 /-! ## Operations -/
 
@@ -98,7 +100,14 @@ def scopes : List Scope :=
         , supersede 4 3
         , replaceOp 4 3
         , .revalidateDownstream ]
-      length := 3 } ]
+      length := 3 }
+  , { name := "parents"
+      prefixOps := [add 4, add 1, add 7]
+      alphabet :=
+        [ withdraw 4
+        , withdraw 1
+        , combine 0 (.statisticalPooling [7, 1]) ]
+      length := 2 } ]
 
 /-! ## Checks on the scopes -/
 
@@ -114,7 +123,7 @@ def combinesOf : List LedgerOperation → List CombinationRequest
 /-- Every declaration is the catalogue's, a parent has a smaller number than its child, and
 within a scope every result number names one combination. -/
 def scopesConsistent : Bool :=
-  catalogue.all (fun d => match d.parent with | some p => p < d.id | none => true) &&
+  catalogue.all (fun d => d.parents.all fun p => p < d.id) &&
   scopes.all fun sc =>
     let ops := sc.prefixOps ++ sc.alphabet
     (ops.flatMap declsOf).all (fun d => catalogue.contains d) &&
@@ -139,7 +148,7 @@ def kindName : Kind → String
   | .fittedModel => "fitted_model"
 
 def declJson (d : Decl) : String :=
-  obj [("id", toString d.id), ("kind", str (kindName d.kind)), ("parent", optNat d.parent),
+  obj [("id", toString d.id), ("kind", str (kindName d.kind)), ("parents", natList d.parents),
        ("transported", toString d.transported)]
 
 def synthJson : Synthesis → String
