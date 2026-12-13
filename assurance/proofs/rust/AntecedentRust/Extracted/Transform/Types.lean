@@ -44,12 +44,13 @@ inductive obligation.ObligationKind where
 | Uncheckable : obligation.ObligationKind
 | CheckNotRun : obligation.ObligationKind
 
-/-- [antecedent_contract::transform::ObligationMerge]
+/-- [antecedent_contract::transform::ObligationDecision]
     Source: 'crates/antecedent-contract/src/transform.rs' -/
 @[discriminant isize]
-inductive transform.ObligationMerge where
-| Skip : transform.ObligationMerge
-| ReplaceResolved : transform.ObligationMerge
-| Append : transform.ObligationMerge
+inductive transform.ObligationDecision where
+| Skip : transform.ObligationDecision
+| Append : transform.ObligationDecision
+| AppendAsDischarge : transform.ObligationDecision
+| Conflict : transform.ObligationDecision
 
 end AntecedentRust.Extracted.Transform

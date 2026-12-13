@@ -89,7 +89,7 @@ theorem addObligationRust_eq (acc : List Obligation) (o : Obligation) :
   obtain ⟨d, hd, hspec⟩ := obligation_decision_spec (acc.contains o) (textOnlyDuplicateIn acc o)
     (acc.any fun r => r.id == o.id) (acc.any fun r => r.sameKey o)
     (!o.unresolved) (acc.any fun r => r.sameKey o && r.unresolved) o.hasEvidence
-  simp only [addObligationRust, hd, addObligation, decisionFor, ← hspec]
+  simp only [addObligationRust, hd, bind_ok, hspec, addObligation, decisionFor]
 
 /--
 With the production decision, adding an obligation deletes no record present, and an

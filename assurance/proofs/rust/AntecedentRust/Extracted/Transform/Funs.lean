@@ -51,34 +51,53 @@ def obligation.obligation_unresolved
     | antecedent_core.assumption.AssumptionStatus.Contradicted => ok true
     | antecedent_core.assumption.AssumptionStatus.Untestable => ok false
 
-/-- [antecedent_contract::transform::obligation_merge]:
+/-- [antecedent_contract::transform::obligation_conflict]:
     Source: 'crates/antecedent-contract/src/transform.rs' -/
-def transform.obligation_merge
-  (identical : Bool) (same_id : Bool) (unresolved : Bool) :
-  Result transform.ObligationMerge
-  := do
-  if identical
-  then ok transform.ObligationMerge.Skip
-  else
-    if unresolved
-    then
-      if unresolved
-      then ok transform.ObligationMerge.ReplaceResolved
-      else ok transform.ObligationMerge.Append
-    else
-      if same_id
-      then ok transform.ObligationMerge.Skip
-      else
-        if unresolved
-        then ok transform.ObligationMerge.ReplaceResolved
-        else ok transform.ObligationMerge.Append
-
-/-- [antecedent_contract::transform::obligation_kept_on_replace]:
-    Source: 'crates/antecedent-contract/src/transform.rs' -/
-def transform.obligation_kept_on_replace
-  (same_id : Bool) (unresolved : Bool) : Result Bool := do
+def transform.obligation_conflict
+  (same_id : Bool) (same_key : Bool) : Result Bool := do
   if same_id
-  then ok unresolved
-  else ok true
+  then ok (¬ same_key)
+  else ok false
+
+/-- [antecedent_contract::transform::discharge_valid]:
+    Source: 'crates/antecedent-contract/src/transform.rs' -/
+def transform.discharge_valid
+  (existing_unresolved : Bool) (incoming_resolved : Bool)
+  (evidence_present : Bool) (same_key : Bool) :
+  Result Bool
+  := do
+  if existing_unresolved
+  then
+    if incoming_resolved
+    then if evidence_present
+         then ok same_key
+         else ok false
+    else ok false
+  else ok false
+
+/-- [antecedent_contract::transform::obligation_decision]:
+    Source: 'crates/antecedent-contract/src/transform.rs' -/
+def transform.obligation_decision
+  (identical : Bool) (text_only_duplicate : Bool) (same_id : Bool)
+  (same_key : Bool) (incoming_resolved : Bool) (key_has_unresolved : Bool)
+  (evidence_present : Bool) :
+  Result transform.ObligationDecision
+  := do
+  let b ← transform.obligation_conflict same_id same_key
+  if b
+  then ok transform.ObligationDecision.Conflict
+  else
+    if identical
+    then ok transform.ObligationDecision.Skip
+    else
+      if text_only_duplicate
+      then ok transform.ObligationDecision.Skip
+      else
+        let b1 ←
+          transform.discharge_valid key_has_unresolved incoming_resolved
+            evidence_present same_key
+        if b1
+        then ok transform.ObligationDecision.AppendAsDischarge
+        else ok transform.ObligationDecision.Append
 
 end AntecedentRust.Extracted.Transform
