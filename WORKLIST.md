@@ -619,7 +619,7 @@ Status: `[b]` · Depends on: S-4 · Blocks: C-33, S-2, S-3, S-5, S-6, V-6
 - Extends: `assurance/proofs/Antecedent/LedgerMachine.lean` (1,855 lines), `Framing.lean`, `Revalidation.lean` and the existing proof record `ledger.machine_invariants` in `assurance/proof_records.toml`. Not new.
 - Where: `LedgerMachine.lean` (`LedgerOperation` at line 116: add, update, replace, withdraw, supersede, revalidateDownstream, combine; `Synthesis.evidenceReuse` at line 103; `step` at line 529; `Reaches` at line 1298). Rust side: `crates/antecedent-contract/src/evidence_ledger/{ids,ledger,operation,overlap,refusal,source}.rs` (`LedgerOperation` at `operation.rs:316`).
 - Done when: `cd assurance/proofs && lake build` passes with no `sorry`; `python3 assurance/proofs.py run` earns the `ledger.machine_invariants` receipt and `python3 assurance/proofs.py check` passes; the formal-receipts gate (`python3 scripts/gates.py run --section records`) is green for it.
-- Notes: the header records the disposition of each abstraction. The loss walk joins every parent a declaration names (`withdrawn_parent_refuses_child`). The package builds; the receipt is not yet earned.
+- Notes: the header records the disposition of each abstraction. The loss walk joins every parent a declaration names (`withdrawn_parent_refuses_child`). The package builds and the `ledger.machine_invariants` receipt is earned. `proofs.py check` is not green: the other proof records that bind this proof tree still owe receipts, so this item stays open.
 
 ### S-2 Trace file regenerated
 Status: `[ ]` · Depends on: S-1 · Blocks: S-3, S-7
