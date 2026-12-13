@@ -1,0 +1,151 @@
+"""Compile, run and replay a graph of declared-law operations."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from . import _native, _retained
+from ._artifact_protocol import ExportedArtifact, artifact_consumer, container_bytes
+from ._scientific import ScientificResult
+from ._validate import name
+from .errors import CausalTypeError
+from .execution import Execution
+from .nowcast import NowcastDeclaration, ReconciliationPlan, _dumps, _run
+
+__all__ = [
+    "LawPlan",
+    "LawPlanNodeResult",
+    "LawPlanResult",
+    "NowcastNode",
+    "ReconcileNode",
+    "consume_law_plan_artifact",
+]
+
+
+@dataclass(frozen=True, slots=True)
+class NowcastNode:
+    """Produce the joint predictive law of the declared nowcast targets."""
+
+    id: str
+    declaration: NowcastDeclaration
+
+
+@dataclass(frozen=True, slots=True)
+class ReconcileNode:
+    """Reconcile a previous node's law with a declared aggregation structure."""
+
+    id: str
+    input: str
+    declaration: ReconciliationPlan
+
+
+@dataclass(frozen=True, slots=True)
+class LawPlan:
+    """An ordered graph with node IDs for the inputs and the final output."""
+
+    nodes: Sequence[NowcastNode | ReconcileNode]
+    output: str
+
+    def run(self, *, execution: Execution | None = None) -> LawPlanResult:
+        """Compile and execute all nodes as one study."""
+        nodes = []
+        for node in self.nodes:
+            if isinstance(node, NowcastNode) and isinstance(node.declaration, NowcastDeclaration):
+                operation = {"operation": "nowcast"}
+            elif isinstance(node, ReconcileNode) and isinstance(
+                node.declaration, ReconciliationPlan
+            ):
+                operation = {"operation": "reconcile", "input": name(node.input, "input node")}
+            else:
+                raise CausalTypeError("each node must have a supported operation and declaration")
+            nodes.append(
+                {
+                    **operation,
+                    "id": name(node.id, "node ID"),
+                    "declaration": node.declaration.to_wire(),
+                }
+            )
+        payload, artifact = _run(
+            execution,
+            _native.law_plan_run,
+            _dumps({"nodes": nodes, "output": name(self.output, "output node")}),
+        )
+        return _result(payload, bytes(artifact))
+
+
+@dataclass(repr=False, frozen=True, slots=True, eq=False)
+class LawPlanNodeResult(ScientificResult):
+    """A named law and its values in column order."""
+
+    id: str
+    unit: str
+    names: tuple[str, ...]
+    identity: str
+    content_digest: str
+    mean: np.ndarray | None
+    covariance: np.ndarray | None
+    draws: np.ndarray | None
+
+
+@dataclass(repr=False, frozen=True, slots=True, eq=False)
+class LawPlanResult(ScientificResult):
+    """The node laws and the compiled graph identity."""
+
+    identity: str
+    nodes: tuple[LawPlanNodeResult, ...]
+    output_id: str
+    _artifact_bytes: bytes = field(repr=False, compare=False)
+
+    @property
+    def output(self) -> LawPlanNodeResult:
+        """The result of the declared output node."""
+        return next(node for node in self.nodes if node.id == self.output_id)
+
+    def export(self) -> bytes:
+        """Return the artifact that replays the entire graph."""
+        return self._artifact_bytes
+
+
+def _result(payload: str, artifact: bytes) -> LawPlanResult:
+    wire = json.loads(payload)
+    nodes = tuple(
+        LawPlanNodeResult(
+            id=node["id"],
+            unit=node["unit"],
+            names=tuple(node["names"]),
+            identity=node["identity"],
+            content_digest=node["content_digest"],
+            mean=np.asarray(node["mean"]) if "mean" in node else None,
+            covariance=np.asarray(node["covariance"]) if "covariance" in node else None,
+            draws=np.asarray(node["draws"]) if "draws" in node else None,
+        )
+        for node in wire["nodes"]
+    )
+    return LawPlanResult(wire["identity"], nodes, wire["output"], artifact)
+
+
+@artifact_consumer(
+    proof="law_plan.consume_law_plan_artifact: recompiles the graph and verifies every replayed node identity and content digest",
+    replayable=True,
+)
+def consume_law_plan_artifact(
+    artifact: bytes | ExportedArtifact[LawPlanResult],
+    expected_identity: str | None = None,
+    *,
+    execution: Execution | None = None,
+    retained_identity: str | None = None,
+) -> LawPlanResult:
+    """Replay the graph and verify its node commitments and any independently retained identity."""
+    _retained.admit(
+        artifact,
+        retained_identity,
+        "antecedent.law_plan.consume_law_plan_artifact",
+        "consume_law_plan_artifact(..., retained_identity=antecedent.artifacts.artifact_identity(retained_bytes))",
+        bound=expected_identity is not None,
+    )
+    data = container_bytes(artifact)
+    return _result(_run(execution, _native.law_plan_consume, data, expected_identity), data)

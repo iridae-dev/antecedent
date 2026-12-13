@@ -11484,6 +11484,19 @@ def observation_query_conditional_cdf(
     *,
     cancel: CancellationToken | None = None,
 ) -> tuple[float | None, str | None]: ...
+def law_plan_run(
+    declaration_json: str,
+    *,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[tuple[str, bytes] | None, str | None]: ...
+def law_plan_consume(
+    artifact: bytes,
+    expected_identity: str | None = None,
+    *,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[str | None, str | None]: ...
 def nowcast_run(
     declaration_json: str,
     *,

@@ -374,3 +374,46 @@ def test_reconciliation_refusals_are_typed():
         nc.nowcast(pair_declaration(zero))
     assert not_pd.value.details == (reason_details.reconciliation.COVARIANCE_NOT_PSD,)
     assert_registered_refusal(not_pd.value)
+
+
+def test_law_plan_runs_two_producers_and_replays_one_artifact():
+    from antecedent.law_plan import LawPlan, NowcastNode, ReconcileNode, consume_law_plan_artifact
+
+    forecast = declaration(
+        [indicator([1.0, 2.0, NAN])],
+        targets=[
+            nc.WindowTarget("q_sum", "x", "sum", start=0, length=3),
+            nc.WindowTarget("last_month", "x", "end_of_window", start=2, length=1),
+            nc.WindowTarget("first_two_months", "x", "sum", start=0, length=2),
+        ],
+    )
+    bottom = ["first_two_months", "last_month"]
+    reconciliation = nc.ReconciliationPlan(
+        bottom, [nc.StructureRow.sum_of("q_sum", bottom)], draws=16, seed=9
+    )
+    plan = LawPlan(
+        [NowcastNode("forecast", forecast), ReconcileNode("coherent", "forecast", reconciliation)],
+        output="coherent",
+    )
+    result = plan.run()
+    assert tuple(node.id for node in result.nodes) == ("forecast", "coherent")
+    assert result.nodes[0].unit == "temporal.nowcast"
+    assert result.output.unit == "propagation_chain.law_reconciliation"
+    assert result.nodes[0].mean[0] == pytest.approx(3.6)
+    columns = dict(zip(result.output.names, result.output.draws.T, strict=True))
+    np.testing.assert_allclose(
+        columns["q_sum"], columns["first_two_months"] + columns["last_month"], atol=TOL
+    )
+
+    artifact = result.export()
+    replay = consume_law_plan_artifact(
+        artifact, result.identity, retained_identity=artifact_identity(artifact)
+    )
+    assert replay.export() == artifact
+    assert replay.identity == result.identity
+    assert tuple(node.content_digest for node in replay.nodes) == tuple(
+        node.content_digest for node in result.nodes
+    )
+    np.testing.assert_array_equal(replay.output.draws, result.output.draws)
+    with pytest.raises(NowcastRefusal):
+        consume_law_plan_artifact(artifact, result.output.identity)

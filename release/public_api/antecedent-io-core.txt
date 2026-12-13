@@ -161,7 +161,9 @@
 #[doc(hidden)] pub mod antecedent_io_core::unit_support
 #[doc(hidden)] pub struct antecedent_io_core::graphless_support::GraphlessRouteRow
 #[doc(hidden)] pub struct antecedent_io_core::graphless_support::GraphlessThresholds
+#[doc(hidden)] pub struct antecedent_io_core::nowcast_artifact::CompiledReconciliation
 #[doc(hidden)] pub struct antecedent_io_core::observation_query_artifact::EvidenceReading
+#[doc(hidden)] pub struct antecedent_io_core::propagation_chain_record::GraphSlots<'a>
 #[doc(hidden)] pub struct antecedent_io_core::propagation_chain_record::PreparedChainRecord
 #[doc(hidden)] pub trait antecedent_io_core::artifact_codec::CanonicalSize
 #[non_exhaustive] pub enum antecedent_io_core::ArtifactCheckError
@@ -965,6 +967,7 @@ impl core::clone::Clone for antecedent_io_core::native_execution_wire::NativeExe
 impl core::clone::Clone for antecedent_io_core::native_execution_wire::NativeExecutionWire
 impl core::clone::Clone for antecedent_io_core::native_execution_wire::NativeOutputRetention
 impl core::clone::Clone for antecedent_io_core::nowcast_artifact::CompiledNowcast
+impl core::clone::Clone for antecedent_io_core::nowcast_artifact::CompiledReconciliation
 impl core::clone::Clone for antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration
 impl core::clone::Clone for antecedent_io_core::nowcast_artifact::InconsistentScalar
 impl core::clone::Clone for antecedent_io_core::nowcast_artifact::InconsistentScalarWire
@@ -3591,6 +3594,7 @@ impl core::fmt::Debug for antecedent_io_core::native_execution_wire::NativeExecu
 impl core::fmt::Debug for antecedent_io_core::native_execution_wire::NativeExecutionWire
 impl core::fmt::Debug for antecedent_io_core::native_execution_wire::NativeOutputRetention
 impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::CompiledNowcast
+impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::CompiledReconciliation
 impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration
 impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::InconsistentScalar
 impl core::fmt::Debug for antecedent_io_core::nowcast_artifact::InconsistentScalarWire
@@ -18149,6 +18153,9 @@ pub fn <antecedent_io_core::nowcast_artifact::CompiledNowcast>::const fn declara
 pub fn <antecedent_io_core::nowcast_artifact::CompiledNowcast>::const fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent_io_core::nowcast_artifact::CompiledNowcast>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 pub fn <antecedent_io_core::nowcast_artifact::CompiledNowcast>::fn target_names(&self) -> &[alloc::string::String]
+pub fn <antecedent_io_core::nowcast_artifact::CompiledReconciliation>::fn execute_law(&self, law: &antecedent_stats::result_law::ResultLaw, declaration: &antecedent_stats::result_law::declaration::LawDeclaration, names: &[alloc::string::String], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::Reconciliation, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+pub fn <antecedent_io_core::nowcast_artifact::CompiledReconciliation>::fn for_law(plan: &antecedent_io_core::nowcast_artifact::ReconciliationDeclaration, names: &[alloc::string::String]) -> core::result::Result<Self, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+pub fn <antecedent_io_core::nowcast_artifact::CompiledReconciliation>::fn row_names(&self) -> &[alloc::string::String]
 pub fn <antecedent_io_core::nowcast_artifact::LatentSeries>::fn selecting(name: impl core::convert::Into<alloc::string::String>, n_states: usize, state: usize) -> Self
 pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn decode_expecting_in(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn decode_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::nowcast_artifact::NowcastRefusal>
@@ -18231,6 +18238,8 @@ pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn open_
 pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn open_expecting_in(bytes: &[u8], program: antecedent_core::identity::SemanticDigest, result: antecedent_core::identity::SemanticDigest, retained: &antecedent_io_core::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn open_in(bytes: &[u8], program: antecedent_core::identity::SemanticDigest, result: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::patient_surrogate::PatientSurrogateError>
 pub fn <antecedent_io_core::patient_surrogate::StoredPatientSurrogate>::fn verify(&self, program: antecedent_core::identity::SemanticDigest, result: &antecedent_io_core::patient_surrogate::PatientSurrogateResult) -> core::result::Result<(), antecedent_io_core::patient_surrogate::PatientSurrogateError>
+pub fn <antecedent_io_core::propagation_chain_record::GraphSlots<'a>>::fn get(&self, name: &str) -> core::option::Option<usize>
+pub fn <antecedent_io_core::propagation_chain_record::GraphSlots<'a>>::fn new(names: impl core::iter::traits::collect::IntoIterator<Item = &'a str>) -> core::result::Result<Self, &'a str>
 pub fn <antecedent_io_core::propagation_chain_record::PreparedChainRecord>::const fn draft(&self) -> &alloc::sync::Arc<antecedent_io_core::PropagationChainRecordWire>
 pub fn <antecedent_io_core::propagation_chain_record::PreparedChainRecord>::const fn plan(&self) -> &antecedent_contract::propagation_chain::ChainPlan
 pub fn <antecedent_io_core::propagation_chain_record::PreparedChainRecord>::fn compile(draft: antecedent_io_core::PropagationChainRecordWire) -> core::result::Result<Self, antecedent_io_core::PropagationChainError>
@@ -19723,6 +19732,7 @@ pub struct antecedent_io_core::mechanism_wire::ParentBasisWire
 pub struct antecedent_io_core::native_execution_wire::NativeExecutionWire
 pub struct antecedent_io_core::nowcast_artifact::CompiledNowcast
 pub struct antecedent_io_core::nowcast_artifact::CompiledNowcast has private fields
+pub struct antecedent_io_core::nowcast_artifact::CompiledReconciliation has private fields
 pub struct antecedent_io_core::nowcast_artifact::InconsistentScalar
 pub struct antecedent_io_core::nowcast_artifact::InconsistentScalarWire
 pub struct antecedent_io_core::nowcast_artifact::LatentSeries
@@ -19760,6 +19770,7 @@ pub struct antecedent_io_core::patient_surrogate::SurrogateThresholdDecision
 pub struct antecedent_io_core::propagation_chain_record::ChainDeclaredBlockWire
 pub struct antecedent_io_core::propagation_chain_record::ChainDeferredTableWire
 pub struct antecedent_io_core::propagation_chain_record::ChainJointOutputWire
+pub struct antecedent_io_core::propagation_chain_record::GraphSlots has private fields
 pub struct antecedent_io_core::propagation_chain_record::PreparedChainRecord has private fields
 pub struct antecedent_io_core::propagation_chain_record::PropagationChainDraftWire
 pub struct antecedent_io_core::propagation_chain_record::PropagationChainLimits

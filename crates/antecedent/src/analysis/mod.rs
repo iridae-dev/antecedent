@@ -279,6 +279,7 @@ pub mod fitted_dependent_measurement;
 pub mod joint_participant_inference;
 pub mod latent_class_effects;
 pub mod latent_soft_intervention;
+pub mod law_plan;
 mod learned_continuous;
 pub mod learned_joint_scope;
 mod learned_trial;

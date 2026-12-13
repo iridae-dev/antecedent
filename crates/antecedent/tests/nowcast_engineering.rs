@@ -513,3 +513,94 @@ fn the_compiled_nowcast_publishes_under_its_unit_with_a_stable_program_identity(
     // The stamp is not part of the stored result: the replay equals the run bit for bit.
     assert_eq!(replayed.to_wire(), result.to_wire());
 }
+
+#[test]
+fn law_plan_runs_two_producers_and_replays_one_artifact() {
+    use antecedent::analysis::law_plan::{
+        LawPlan, LawPlanNode, LawPlanOperation, consume_law_plan_artifact,
+    };
+
+    let mut forecast = declaration(vec![indicator(vec![Some(1.0), Some(2.0), None])]);
+    forecast.targets.push(NowcastTarget::Window {
+        name: "first_two_months".into(),
+        latent: "x".into(),
+        kind: WindowKind::Sum,
+        start: 0,
+        length: 2,
+    });
+    let reconciliation = ReconciliationDeclaration {
+        bottom: vec!["first_two_months".into(), "last_month".into()],
+        aggregates: vec![StructureRow::sum_of("q_sum", &["first_two_months", "last_month"])],
+        covariance: ErrorCovarianceDeclaration::Identity,
+        draws: 16,
+        seed: 9,
+    };
+    let plan = LawPlan {
+        nodes: vec![
+            LawPlanNode {
+                id: "forecast".into(),
+                operation: LawPlanOperation::Nowcast { declaration: Box::new(forecast) },
+            },
+            LawPlanNode {
+                id: "coherent".into(),
+                operation: LawPlanOperation::Reconcile {
+                    input: "forecast".into(),
+                    declaration: reconciliation,
+                },
+            },
+        ],
+        output: "coherent".into(),
+    };
+    let context = ctx();
+    let prepared = plan.compile(&context).unwrap();
+    use antecedent_core::physical_operator::PhysicalEffect;
+    let operators = prepared.lowered().physical().operators();
+    assert_eq!(operators.len(), 2);
+    assert_eq!(operators[0].effect(), PhysicalEffect::Scan);
+    assert_eq!(operators[1].effect(), PhysicalEffect::Condition);
+    let result = prepared.execute(&context).unwrap();
+    assert_eq!(result.identity(), prepared.identity());
+    assert_eq!(result.nodes()[0].names(), ["q_sum", "last_month", "first_two_months"]);
+    assert_eq!(result.nodes()[0].unit(), "temporal.nowcast");
+    let output = result.output();
+    assert_eq!(output.id(), "coherent");
+    assert_eq!(output.unit(), "propagation_chain.law_reconciliation");
+    let total = output.names().iter().position(|name| name == "q_sum").unwrap();
+    let first = output.names().iter().position(|name| name == "first_two_months").unwrap();
+    let last = output.names().iter().position(|name| name == "last_month").unwrap();
+    assert_ne!(output.names(), result.nodes()[0].names());
+    for (index, name) in output.names().iter().enumerate() {
+        let parent = &result.nodes()[0];
+        let parent_index = parent.names().iter().position(|candidate| candidate == name).unwrap();
+        assert_eq!(
+            output.law().declaration().coordinates().column(index),
+            parent.law().declaration().coordinates().column(parent_index)
+        );
+    }
+    let values = output.law().law().as_draws().unwrap().values();
+    assert_eq!(values.len(), 16 * 3);
+    for row in values.chunks_exact(3) {
+        near(row[total], row[first] + row[last]);
+    }
+
+    let bytes = result.export().unwrap();
+    let replayed = consume_law_plan_artifact(&bytes, Some(result.identity()), &context).unwrap();
+    assert_eq!(replayed.export().unwrap(), bytes);
+    for (produced, replayed) in result.nodes().iter().zip(replayed.nodes()) {
+        assert_eq!(produced.law(), replayed.law());
+    }
+    assert!(consume_law_plan_artifact(&bytes, Some(output.law().identity()), &context).is_err());
+    let content = output.law().content_digest().to_hex();
+    let offset =
+        bytes.windows(content.len()).position(|window| window == content.as_bytes()).unwrap();
+    let mut edited = bytes;
+    edited[offset] = if edited[offset] == b'0' { b'1' } else { b'0' };
+    assert_eq!(
+        consume_law_plan_artifact(&edited, None, &context).err().unwrap().details(),
+        [details::ARTIFACT_REFUSED]
+    );
+
+    let mut reversed = plan;
+    reversed.nodes.reverse();
+    assert!(reversed.compile(&context).is_err());
+}

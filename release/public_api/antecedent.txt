@@ -659,6 +659,7 @@ impl !core::marker::Freeze for antecedent::analysis::graph_imputation_transport_
 impl !core::marker::Freeze for antecedent::analysis::graph_imputation_transport_decision::GraphImputationTransportCalibrationCandidate [auto]
 impl !core::marker::Freeze for antecedent::analysis::graph_imputation_transport_decision::GraphImputationTransportDecisionResult [auto]
 impl !core::marker::Freeze for antecedent::analysis::latent_soft_intervention::FittedLatentSoftIntervention [auto]
+impl !core::marker::Freeze for antecedent::analysis::law_plan::LawPlanResult [auto]
 impl !core::marker::Freeze for antecedent::analysis::nowcast::PreparedNowcast [auto]
 impl !core::marker::Freeze for antecedent::analysis::preference_decision::CompiledStructure [auto]
 impl !core::marker::Freeze for antecedent::analysis::sample_split_analysis::SplitDiscovery [auto]
@@ -1892,6 +1893,9 @@ impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::Late
 impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention
 impl core::clone::Clone for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl core::clone::Clone for antecedent::analysis::law_plan::LawPlan
+impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanNode
+impl core::clone::Clone for antecedent::analysis::law_plan::LawPlanOperation
 impl core::clone::Clone for antecedent::analysis::learned_joint_scope::LearnedJointRefusal
 impl core::clone::Clone for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
 impl core::clone::Clone for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity
@@ -3161,6 +3165,9 @@ impl core::cmp::PartialEq for antecedent::analysis::latent_soft_intervention::La
 impl core::cmp::PartialEq for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionRefits
 impl core::cmp::PartialEq for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl core::cmp::PartialEq for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl core::cmp::PartialEq for antecedent::analysis::law_plan::LawPlan
+impl core::cmp::PartialEq for antecedent::analysis::law_plan::LawPlanNode
+impl core::cmp::PartialEq for antecedent::analysis::law_plan::LawPlanOperation
 impl core::cmp::PartialEq for antecedent::analysis::learned_joint_scope::LearnedJointRefusal
 impl core::cmp::PartialEq for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 impl core::cmp::PartialEq for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCorner
@@ -5008,6 +5015,9 @@ impl core::fmt::Debug for antecedent::analysis::latent_soft_intervention::Latent
 impl core::fmt::Debug for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionRequest
 impl core::fmt::Debug for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl core::fmt::Debug for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl core::fmt::Debug for antecedent::analysis::law_plan::LawPlan
+impl core::fmt::Debug for antecedent::analysis::law_plan::LawPlanNode
+impl core::fmt::Debug for antecedent::analysis::law_plan::LawPlanOperation
 impl core::fmt::Debug for antecedent::analysis::learned_joint_scope::LearnedJointRefusal
 impl core::fmt::Debug for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
 impl core::fmt::Debug for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity
@@ -7031,6 +7041,11 @@ impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::La
 impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention [auto]
 impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::CompiledLawPlan [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlan [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlanNode [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
+impl core::marker::Freeze for antecedent::analysis::law_plan::LawPlanOperation [auto]
 impl core::marker::Freeze for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
 impl core::marker::Freeze for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::marker::Freeze for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
@@ -8707,6 +8722,12 @@ impl core::marker::Send for antecedent::analysis::latent_soft_intervention::Late
 impl core::marker::Send for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention [auto]
 impl core::marker::Send for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::marker::Send for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::CompiledLawPlan [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::LawPlan [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::LawPlanNode [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::LawPlanOperation [auto]
+impl core::marker::Send for antecedent::analysis::law_plan::LawPlanResult [auto]
 impl core::marker::Send for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
 impl core::marker::Send for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::marker::Send for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
@@ -9725,6 +9746,9 @@ impl core::marker::StructuralPartialEq for antecedent::analysis::latent_soft_int
 impl core::marker::StructuralPartialEq for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionRefits
 impl core::marker::StructuralPartialEq for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl core::marker::StructuralPartialEq for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::LawPlan
+impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::LawPlanNode
+impl core::marker::StructuralPartialEq for antecedent::analysis::law_plan::LawPlanOperation
 impl core::marker::StructuralPartialEq for antecedent::analysis::learned_joint_scope::LearnedJointRefusal
 impl core::marker::StructuralPartialEq for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 impl core::marker::StructuralPartialEq for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCorner
@@ -11176,6 +11200,12 @@ impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::Late
 impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention [auto]
 impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::CompiledLawPlan [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::LawPlan [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanNode [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanOperation [auto]
+impl core::marker::Sync for antecedent::analysis::law_plan::LawPlanResult [auto]
 impl core::marker::Sync for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
 impl core::marker::Sync for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::marker::Sync for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
@@ -12860,6 +12890,12 @@ impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::Lat
 impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention [auto]
 impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::CompiledLawPlan [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlan [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanNode [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanOperation [auto]
+impl core::marker::Unpin for antecedent::analysis::law_plan::LawPlanResult [auto]
 impl core::marker::Unpin for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
 impl core::marker::Unpin for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::marker::Unpin for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
@@ -14483,6 +14519,12 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_so
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::CompiledLawPlan [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlan [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanNode [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanOperation [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::law_plan::LawPlanResult [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
@@ -16071,6 +16113,12 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_intervention::VersionEvidence [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::CompiledLawPlan [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlan [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanNode [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanNodeResult [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanOperation [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::law_plan::LawPlanResult [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::learned_joint_scope::LearnedJointRefusal [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity [auto]
@@ -16827,6 +16875,9 @@ impl serde_core::ser::Serialize for antecedent::analysis::latent_soft_interventi
 impl serde_core::ser::Serialize for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl serde_core::ser::Serialize for antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention
 impl serde_core::ser::Serialize for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl serde_core::ser::Serialize for antecedent::analysis::law_plan::LawPlan
+impl serde_core::ser::Serialize for antecedent::analysis::law_plan::LawPlanNode
+impl serde_core::ser::Serialize for antecedent::analysis::law_plan::LawPlanOperation
 impl serde_core::ser::Serialize for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
 impl serde_core::ser::Serialize for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 impl serde_core::ser::Serialize for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCorner
@@ -17271,6 +17322,9 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::latent_soft
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionRequest
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::latent_soft_intervention::VersionEvidence
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::LawPlan
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::LawPlanNode
+impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::law_plan::LawPlanOperation
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 impl<'de> serde_core::de::Deserialize<'de> for antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCorner
@@ -17735,6 +17789,7 @@ pub enum antecedent::analysis::kernel_programs::bridge_images::ExactImageError
 pub enum antecedent::analysis::kernel_programs::patient_surrogate::PatientSurrogateProgramError
 pub enum antecedent::analysis::kernel_programs::sampling_bridge::SamplingBridgeError
 pub enum antecedent::analysis::latent_soft_intervention::VersionEvidence
+pub enum antecedent::analysis::law_plan::LawPlanOperation
 pub enum antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityChoice
 pub enum antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityCoverageDesign
 pub enum antecedent::analysis::matching_posterior_refusal::MatchingSetting
@@ -20964,6 +21019,10 @@ pub field antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis
 pub field antecedent::analysis::latent_soft_intervention::LatentTargetHypothesis::training_gap: f64
 pub field antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention::discovery: antecedent::analysis::latent_soft_intervention::LatentSoftInterventionDiscovery
 pub field antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention::forecast: antecedent::analysis::latent_soft_intervention::LatentSoftInterventionForecast
+pub field antecedent::analysis::law_plan::LawPlan::nodes: alloc::vec::Vec<antecedent::analysis::law_plan::LawPlanNode>
+pub field antecedent::analysis::law_plan::LawPlan::output: alloc::string::String
+pub field antecedent::analysis::law_plan::LawPlanNode::id: alloc::string::String
+pub field antecedent::analysis::law_plan::LawPlanNode::operation: antecedent::analysis::law_plan::LawPlanOperation
 pub field antecedent::analysis::learned_joint_scope::LearnedJointRefusal::code: &'static str
 pub field antecedent::analysis::learned_joint_scope::LearnedJointRefusal::detail: &'static str
 pub field antecedent::analysis::learned_joint_scope::LearnedJointRefusal::message: alloc::string::String
@@ -25629,6 +25688,19 @@ pub fn <antecedent::analysis::latent_soft_intervention::LatentSoftInterventionFo
 pub fn <antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::latent_soft_intervention::FittedLatentSoftIntervention, antecedent::CausalError>
 pub fn <antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention>::fn program_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::law_plan::CompiledLawPlan>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::law_plan::LawPlanResult, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
+pub fn <antecedent::analysis::law_plan::CompiledLawPlan>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::law_plan::CompiledLawPlan>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::law_plan::CompiledLawPlan>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::law_plan::LawPlan>::fn compile(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::law_plan::CompiledLawPlan, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
+pub fn <antecedent::analysis::law_plan::LawPlanNodeResult>::const fn law(&self) -> &antecedent_stats::result_law::declared::DeclaredLaw
+pub fn <antecedent::analysis::law_plan::LawPlanNodeResult>::const fn unit(&self) -> &'static str
+pub fn <antecedent::analysis::law_plan::LawPlanNodeResult>::fn id(&self) -> &str
+pub fn <antecedent::analysis::law_plan::LawPlanNodeResult>::fn names(&self) -> &[alloc::string::String]
+pub fn <antecedent::analysis::law_plan::LawPlanResult>::const fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::law_plan::LawPlanResult>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
+pub fn <antecedent::analysis::law_plan::LawPlanResult>::fn nodes(&self) -> &[antecedent::analysis::law_plan::LawPlanNodeResult]
+pub fn <antecedent::analysis::law_plan::LawPlanResult>::fn output(&self) -> &antecedent::analysis::law_plan::LawPlanNodeResult
 pub fn <antecedent::analysis::learned_joint_scope::LearnedJointRefusal>::fn text(&self) -> alloc::string::String
 pub fn <antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan>::fn identity(&self) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn <antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact, antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError>
@@ -27428,6 +27500,8 @@ pub fn antecedent::analysis::joint_transport_predictive_decision::consume_joint_
 pub fn antecedent::analysis::kernel_programs::bridge_images::consume_bridge_image(bytes: &[u8], program: antecedent_core::identity::SemanticDigest, result: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::bridge_image_artifact::BridgeImageResult, antecedent::analysis::kernel_programs::bridge_images::ExactImageError>
 pub fn antecedent::analysis::kernel_programs::patient_surrogate::consume_patient_surrogate(bytes: &[u8], program: antecedent_core::identity::SemanticDigest, result: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::patient_surrogate::PatientSurrogateResult, antecedent::analysis::kernel_programs::patient_surrogate::PatientSurrogateProgramError>
 pub fn antecedent::analysis::latent_soft_intervention::replay_forecast(bytes: &[u8], expected: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention, antecedent::CausalError>
+pub fn antecedent::analysis::law_plan::consume_law_plan_artifact(bytes: &[u8], expected_identity: core::option::Option<antecedent_core::identity::SemanticDigest>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::law_plan::LawPlanResult, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
+pub fn antecedent::analysis::law_plan::consume_law_plan_artifact_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_identity: core::option::Option<antecedent_core::identity::SemanticDigest>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::law_plan::LawPlanResult, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
 pub fn antecedent::analysis::learned_joint_scope::learned_joint_transport_scope_refusal(request: &antecedent::analysis::learned_joint_scope::LearnedJointRequest<'_>) -> core::option::Option<antecedent::analysis::learned_joint_scope::LearnedJointRefusal>
 pub fn antecedent::analysis::legacy_posterior::convert_legacy_posterior(legacy: &antecedent_io_core::container::EncodedArtifact, expected: antecedent_io_core::distribution_artifact::DistributionIdentity, bindings: &[antecedent_io_core::distribution_artifact::LegacyPosteriorBinding]) -> core::result::Result<antecedent_io_core::distribution_artifact::DistributionArtifact, antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::legacy_posterior::convert_legacy_posterior_in(legacy: &antecedent_io_core::container::EncodedArtifact, expected: antecedent_io_core::distribution_artifact::DistributionIdentity, bindings: &[antecedent_io_core::distribution_artifact::LegacyPosteriorBinding], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::distribution_artifact::DistributionArtifact, antecedent_io_core::error::IoError>
@@ -27998,6 +28072,7 @@ pub mod antecedent::analysis::kernel_programs::unit_checkpoint
 pub mod antecedent::analysis::kernel_programs::z_transport
 pub mod antecedent::analysis::latent_class_effects
 pub mod antecedent::analysis::latent_soft_intervention
+pub mod antecedent::analysis::law_plan
 pub mod antecedent::analysis::learned_joint_scope
 pub mod antecedent::analysis::legacy_posterior
 pub mod antecedent::analysis::longitudinal_arrival_adapter
@@ -29645,6 +29720,14 @@ pub struct antecedent::analysis::latent_soft_intervention::LatentTargetHypothesi
 pub struct antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention
 pub struct antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention has private fields
 pub struct antecedent::analysis::latent_soft_intervention::ReplayedLatentSoftIntervention
+pub struct antecedent::analysis::law_plan::CompiledLawPlan
+pub struct antecedent::analysis::law_plan::CompiledLawPlan has private fields
+pub struct antecedent::analysis::law_plan::LawPlan
+pub struct antecedent::analysis::law_plan::LawPlanNode
+pub struct antecedent::analysis::law_plan::LawPlanNodeResult
+pub struct antecedent::analysis::law_plan::LawPlanNodeResult has private fields
+pub struct antecedent::analysis::law_plan::LawPlanResult
+pub struct antecedent::analysis::law_plan::LawPlanResult has private fields
 pub struct antecedent::analysis::learned_joint_scope::LearnedJointRefusal
 pub struct antecedent::analysis::learned_joint_scope::LearnedJointRequest<'a>
 pub struct antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan
@@ -36679,6 +36762,8 @@ pub variant antecedent::analysis::kernel_programs::sequential_evaluation::Rollou
 pub variant antecedent::analysis::latent_soft_intervention::VersionEvidence::SplitUnresolved
 pub variant antecedent::analysis::latent_soft_intervention::VersionEvidence::TargetsPreferred
 pub variant antecedent::analysis::latent_soft_intervention::VersionEvidence::TargetsUnresolved
+pub variant antecedent::analysis::law_plan::LawPlanOperation::Nowcast { declaration: alloc::boxed::Box<antecedent_io_core::nowcast_artifact::declaration::NowcastDeclaration> }
+pub variant antecedent::analysis::law_plan::LawPlanOperation::Reconcile { input: alloc::string::String, declaration: antecedent_io_core::nowcast_artifact::declaration::ReconciliationDeclaration }
 pub variant antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError::Cancelled
 pub variant antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError::Compile(antecedent::CausalError)
 pub variant antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError::Identity

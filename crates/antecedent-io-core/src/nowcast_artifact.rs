@@ -40,7 +40,7 @@ use crate::IoError;
 use crate::artifact_admission::{admit_artifact, artifact_byte_ceiling};
 use crate::retained_artifact::{RetainedArtifactIdentity, bind_retained_artifact};
 
-pub use compile::{CompiledNowcast, compile};
+pub use compile::{CompiledNowcast, CompiledReconciliation, compile};
 pub use declaration::{
     ErrorCovarianceDeclaration, LatentSeries, NowcastDeclaration, NowcastScope, NowcastTarget,
     ObservedSeries, ReconciliationDeclaration, StateSpaceDeclaration, StructureRow, StructureTerm,

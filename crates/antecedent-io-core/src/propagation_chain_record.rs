@@ -56,7 +56,7 @@ mod wire;
 
 use bounds::check_bounds;
 use graph::ChainGraph;
-pub use graph::{PreparedChainRecord, chain_law_facets};
+pub use graph::{GraphSlots, PreparedChainRecord, chain_law_facets};
 pub use identity::{propagation_chain_draft_identity, propagation_chain_identity};
 pub use wire::{
     ChainChangeWire, ChainCoefficientWire, ChainDeclaredBlockWire, ChainDeferredTableWire,

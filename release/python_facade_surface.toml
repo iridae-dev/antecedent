@@ -535,6 +535,31 @@ status = "missing"
 reason = "No Python entry calls it: only Rust tests do."
 
 [[entry]]
+rust = "antecedent::analysis::law_plan::LawPlan::compile"
+kind = "method"
+status = "bound"
+python = "antecedent.law_plan.LawPlan.run"
+
+[[entry]]
+rust = "antecedent::analysis::law_plan::CompiledLawPlan::execute"
+kind = "method"
+status = "bound"
+python = "antecedent.law_plan.LawPlan.run"
+
+[[entry]]
+rust = "antecedent::analysis::law_plan::consume_law_plan_artifact"
+kind = "fn"
+status = "bound"
+python = "antecedent.law_plan.consume_law_plan_artifact"
+
+[[entry]]
+rust = "antecedent::analysis::law_plan::consume_law_plan_artifact_expecting"
+kind = "fn"
+status = "bound"
+python = "antecedent.law_plan.consume_law_plan_artifact"
+reason = "The Python consumer binds the retained byte identity through _retained.admit before native replay."
+
+[[entry]]
 rust = "antecedent::analysis::nowcast::PreparedNowcast"
 kind = "type"
 status = "internal"

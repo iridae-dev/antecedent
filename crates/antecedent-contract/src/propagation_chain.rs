@@ -751,7 +751,8 @@ fn implicit_factor(source: &str) -> (SharedFactorKind, String) {
     (SharedFactorKind::Row, format!("chain_source:{source}"))
 }
 
-fn class_fits(kind: StageKind, class: OperatorClass) -> bool {
+// The old record vocabulary assigns operator classes to scalar stage kinds.
+fn legacy_operator_fits(kind: StageKind, class: OperatorClass) -> bool {
     match kind {
         StageKind::Pooling => class.is_pool(),
         StageKind::PreposteriorUpdate => class == OperatorClass::Update,
@@ -1077,7 +1078,7 @@ fn check_stage_shape(stage: &ChainStageDecl, state: &ChainState<'_>) -> Result<(
     if stage.inputs.is_empty() {
         return Err(malformed("a stage reads at least one input", Some(&stage.id)));
     }
-    if !class_fits(stage.kind, stage.class) {
+    if !legacy_operator_fits(stage.kind, stage.class) {
         return Err(refuse(
             NOT_SUPPORTED_CODE,
             antecedent_core::reason_details::propagation_chain::OPERATOR_NOT_SUPPORTED_FOR_STAGE,

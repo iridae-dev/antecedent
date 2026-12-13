@@ -8745,6 +8745,30 @@ disposition = "computed"
 witness = "publication.finish("
 
 [[rust_result]]
+path = "antecedent::analysis::law_plan::LawPlan::compile"
+source = "crates/antecedent/src/analysis/law_plan.rs"
+disposition = "prepared"
+witness = "let lowered = lower_family_graph("
+
+[[rust_result]]
+path = "antecedent::analysis::law_plan::CompiledLawPlan::execute"
+source = "crates/antecedent/src/analysis/law_plan.rs"
+disposition = "computed"
+witness = "self.run(ctx, None)"
+
+[[rust_result]]
+path = "antecedent::analysis::law_plan::consume_law_plan_artifact"
+source = "crates/antecedent/src/analysis/law_plan.rs"
+disposition = "consumer"
+witness = "prepared.run(ctx, Some(&wire.results))"
+
+[[rust_result]]
+path = "antecedent::analysis::law_plan::consume_law_plan_artifact_expecting"
+source = "crates/antecedent/src/analysis/law_plan.rs"
+disposition = "consumer"
+witness = "consume_law_plan_artifact(bytes, expected_identity, ctx)"
+
+[[rust_result]]
 path = "antecedent::analysis::nowcast::PreparedNowcast::execute"
 source = "crates/antecedent/src/analysis/nowcast.rs"
 disposition = "computed"

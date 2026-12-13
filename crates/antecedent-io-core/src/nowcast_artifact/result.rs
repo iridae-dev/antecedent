@@ -559,35 +559,68 @@ pub fn reconcile_law(
             "name every coordinate of the law",
         ));
     }
-    let compiled = compile_reconciliation(plan, names)?;
-    let source_identity = law.law_identity(declaration);
-    let sampled;
-    let base: &ResultLaw = if law.as_draws().is_some() {
-        law
-    } else {
-        if !law.declares(Operation::Sample) {
-            return Err(operation_undeclared(format!(
-                "the {} law does not declare {}",
-                law.form(),
-                Operation::Sample
-            )));
-        }
-        check_draw_cells(plan.draws, law.dimension())?;
-        let cells = (plan.draws as u128).saturating_mul(law.dimension() as u128);
-        quote(ctx, cells.saturating_mul(law.dimension() as u128), cells.saturating_mul(24))?;
-        let mut rng = CausalRng::from_seed(plan.seed);
-        let drawn = law.sample(plan.draws, &mut rng, ctx).map_err(|error| from_law(&error))?;
-        let mut run = CanonicalWriter::new(TAG_RUN);
-        run.bytes(source_identity.as_bytes()).word(plan.seed);
-        let layout = CanonicalWriter::new(TAG_LAYOUT).finish();
-        let alignment = AlignmentKey::DrawIndex {
-            run: SemanticDigest::from_bytes(run.finish()),
-            chain_layout: SemanticDigest::from_bytes(layout),
+    CompiledReconciliation::for_law(plan, names)?.execute_law(law, declaration, names, ctx)
+}
+
+impl CompiledReconciliation {
+    /// Compile the structure against the input's column names.
+    ///
+    /// # Errors
+    /// A malformed structure or unmatched names.
+    pub fn for_law(
+        plan: &ReconciliationDeclaration,
+        names: &[String],
+    ) -> Result<Self, NowcastRefusal> {
+        compile_reconciliation(plan, names)
+    }
+
+    /// Names in the result's column order.
+    #[must_use]
+    pub fn row_names(&self) -> &[String] {
+        self.structure.row_names()
+    }
+
+    /// Reconcile a law with the compiled structure.
+    ///
+    /// # Errors
+    /// As [`reconcile_law`] after the structure has been compiled.
+    pub fn execute_law(
+        &self,
+        law: &ResultLaw,
+        declaration: &LawDeclaration,
+        names: &[String],
+        ctx: &ExecutionContext,
+    ) -> Result<Reconciliation, NowcastRefusal> {
+        poll(ctx)?;
+        let source_identity = law.law_identity(declaration);
+        let sampled;
+        let base: &ResultLaw = if law.as_draws().is_some() {
+            law
+        } else {
+            if !law.declares(Operation::Sample) {
+                return Err(operation_undeclared(format!(
+                    "the {} law does not declare {}",
+                    law.form(),
+                    Operation::Sample
+                )));
+            }
+            check_draw_cells(self.draws, law.dimension())?;
+            let cells = (self.draws as u128).saturating_mul(law.dimension() as u128);
+            quote(ctx, cells.saturating_mul(law.dimension() as u128), cells.saturating_mul(24))?;
+            let mut rng = CausalRng::from_seed(self.seed);
+            let drawn = law.sample(self.draws, &mut rng, ctx).map_err(|error| from_law(&error))?;
+            let mut run = CanonicalWriter::new(TAG_RUN);
+            run.bytes(source_identity.as_bytes()).word(self.seed);
+            let layout = CanonicalWriter::new(TAG_LAYOUT).finish();
+            let alignment = AlignmentKey::DrawIndex {
+                run: SemanticDigest::from_bytes(run.finish()),
+                chain_layout: SemanticDigest::from_bytes(layout),
+            };
+            sampled = ResultLaw::Draws(drawn.with_alignment(alignment));
+            &sampled
         };
-        sampled = ResultLaw::Draws(drawn.with_alignment(alignment));
-        &sampled
-    };
-    run_reconciliation(&compiled, base, declaration, names, source_identity, ctx)
+        run_reconciliation(self, base, declaration, names, source_identity, ctx)
+    }
 }
 
 impl CompiledNowcast {

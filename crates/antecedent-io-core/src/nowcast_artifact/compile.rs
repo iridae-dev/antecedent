@@ -36,7 +36,8 @@ const NO_INTERVENTION: &str = "none";
 
 /// A reconciliation declaration compiled against the target names.
 #[derive(Clone, Debug)]
-pub(super) struct CompiledReconciliation {
+#[doc(hidden)]
+pub struct CompiledReconciliation {
     pub(super) structure: SummingStructure,
     pub(super) covariance: ErrorCovariance,
     pub(super) draws: usize,

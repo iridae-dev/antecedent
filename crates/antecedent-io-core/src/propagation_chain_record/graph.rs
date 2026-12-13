@@ -27,6 +27,32 @@ pub const fn chain_law_facets(meaning: LawMeaning) -> LawFacets {
     LawFacets { subject, basis, reading: None }
 }
 
+/// A graph's node names and their slots in declaration order.
+#[doc(hidden)]
+pub struct GraphSlots<'a>(BTreeMap<&'a str, usize>);
+
+impl<'a> GraphSlots<'a> {
+    /// Index the names once.
+    ///
+    /// # Errors
+    /// The empty or repeated name.
+    pub fn new(names: impl IntoIterator<Item = &'a str>) -> Result<Self, &'a str> {
+        let mut slots = BTreeMap::new();
+        for (index, name) in names.into_iter().enumerate() {
+            if name.trim().is_empty() || slots.insert(name, index).is_some() {
+                return Err(name);
+            }
+        }
+        Ok(Self(slots))
+    }
+
+    /// The position of a node in the declaration.
+    #[must_use]
+    pub fn get(&self, name: &str) -> Option<usize> {
+        self.0.get(name).copied()
+    }
+}
+
 /// A checked program in source and topological stage order. Inputs in each stage
 /// refer to slots in that order. The format decoder is the only code that interprets
 /// wire operator spellings, source carriers, output names and reference bits.
@@ -47,14 +73,14 @@ impl ChainGraph {
         limits: &PropagationChainLimits,
     ) -> Result<Self, Error> {
         let plan = record.plan_within(limits)?;
-        let positions: BTreeMap<_, _> = record
-            .sources
-            .iter()
-            .map(|source| source.id.as_str())
-            .chain(plan.stages.iter().map(|stage| stage.id.as_str()))
-            .enumerate()
-            .map(|(slot, id)| (id, slot))
-            .collect();
+        let positions = GraphSlots::new(
+            record
+                .sources
+                .iter()
+                .map(|source| source.id.as_str())
+                .chain(plan.stages.iter().map(|stage| stage.id.as_str())),
+        )
+        .map_err(|id| malformed(format!("invalid graph node {id}")))?;
         let sources = record
             .sources
             .iter()
@@ -74,7 +100,7 @@ impl ChainGraph {
                     .inputs
                     .iter()
                     .map(|id| {
-                        positions.get(id.as_str()).copied().ok_or_else(|| {
+                        positions.get(id).ok_or_else(|| {
                             malformed(format!("stage `{}` reads unknown `{id}`", stage.id))
                         })
                     })

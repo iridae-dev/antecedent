@@ -387,6 +387,42 @@ pub(crate) fn lower_family(
     )
 }
 
+/// Lower a declared graph with one physical operator per node, in dependency order.
+pub(crate) fn lower_family_graph(
+    output: ProgramCell,
+    evaluator: &'static str,
+    question: [u8; 32],
+    effects: Vec<PhysicalEffect>,
+) -> Result<Arc<LoweredProgram>, CausalError> {
+    let plan_id = output.plan_route().as_str();
+    let spec = TerminalSpec {
+        cell: output,
+        plan_id,
+        functional: FunctionalKind::PropagatedChain,
+        graph_class: "declared_law_graph",
+        question,
+        evaluator,
+        reading: family_reading(output),
+        role: EvidenceRole::ChainSource,
+        composition: Composition::Chained { stages: effects.len() },
+        decision: None,
+        claim: Some(ClaimKind::Point),
+    };
+    let operators = effects
+        .into_iter()
+        .map(|effect| {
+            let mut operator = PhysicalOperator::declare(effect);
+            if let Some(point) = effect.required_cancellation_point() {
+                operator = operator.cancellation_point(point);
+            }
+            operator.build().map_err(|_| CausalError::Compile {
+                message: format!("{plan_id}: the graph operator cannot be declared"),
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Arc::new(Arc::unwrap_or_clone(lower(spec)?).with_physical_operators(operators)))
+}
+
 /// A family's publication inside or outside another compiled program.
 pub(crate) struct FamilyPublication(
     ProgramPublication,

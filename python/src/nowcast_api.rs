@@ -10,6 +10,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::Study;
+use antecedent::analysis::law_plan::{
+    LawPlan, LawPlanNode, LawPlanOperation, LawPlanResult, consume_law_plan_artifact,
+};
 use antecedent::analysis::nowcast::{
     ErrorCovarianceDeclaration, LatentSeries, NowcastDeclaration, NowcastRefusal, NowcastResult,
     NowcastScope, NowcastTarget, ObservedSeries, Reconciliation, ReconciliationDeclaration,
@@ -403,7 +406,107 @@ fn nowcast_reconcile(
     })
 }
 
+fn parse_law_plan(value: &Json) -> PyResult<LawPlan> {
+    let graph = object(value, "law plan")?;
+    let nodes = list(graph, "nodes")?
+        .iter()
+        .map(|value| {
+            let node = object(value, "law plan node")?;
+            let declaration = member(node, "declaration")?;
+            let operation = match text(node, "operation")?.as_str() {
+                "nowcast" => LawPlanOperation::Nowcast {
+                    declaration: Box::new(parse_declaration(declaration)?),
+                },
+                "reconcile" => LawPlanOperation::Reconcile {
+                    input: text(node, "input")?,
+                    declaration: parse_reconciliation(declaration)?,
+                },
+                other => {
+                    return Err(crate::value_err(format!("unknown law plan operation `{other}`")));
+                }
+            };
+            Ok(LawPlanNode { id: text(node, "id")?, operation })
+        })
+        .collect::<PyResult<_>>()?;
+    Ok(LawPlan { nodes, output: text(graph, "output")? })
+}
+
+fn law_plan_json(result: &LawPlanResult) -> String {
+    let nodes: Vec<_> = result
+        .nodes()
+        .iter()
+        .map(|node| {
+            let declared = node.law();
+            let law = declared.law();
+            let mut wire = json!({
+                "id": node.id(),
+                "names": node.names(),
+                "unit": node.unit(),
+                "identity": declared.identity().to_hex(),
+                "content_digest": declared.content_digest().to_hex(),
+            });
+            if let Some(draws) = law.as_draws() {
+                wire["draws"] = json!(rows(draws.values(), node.names().len()));
+            } else {
+                wire["mean"] = json!(law.mean().ok());
+                wire["covariance"] =
+                    json!(law.covariance().ok().map(|value| rows(&value, node.names().len())));
+            }
+            wire
+        })
+        .collect();
+    json!({"identity": result.identity().to_hex(), "output": result.output().id(), "nodes": nodes})
+        .to_string()
+}
+
+/// Compile and execute one declared-law graph, returning one replay artifact.
+#[pyfunction]
+#[pyo3(signature = (declaration_json, *, cancel=None, memory_limit_bytes=None))]
+fn law_plan_run(
+    py: Python<'_>,
+    declaration_json: &str,
+    cancel: Option<crate::PyCancellationToken>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+) -> PyResult<Refused<Produced>> {
+    let plan = parse_law_plan(&parse(declaration_json, "law plan")?)?;
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
+    let outcome = crate::detach_catch(py, move || {
+        let ctx = execution_context(0, memory_limit_bytes, cancel);
+        Ok(plan.compile(&ctx).and_then(|prepared| prepared.execute(&ctx)).and_then(|result| {
+            let artifact = result.export()?;
+            Ok((law_plan_json(&result), artifact))
+        }))
+    })?;
+    Ok(produce(py, outcome))
+}
+
+/// Recompile and replay the declared-law graph, checking each stored node commitment.
+#[pyfunction]
+#[pyo3(signature = (artifact, expected_identity=None, *, cancel=None, memory_limit_bytes=None))]
+fn law_plan_consume(
+    py: Python<'_>,
+    artifact: &[u8],
+    expected_identity: Option<&str>,
+    cancel: Option<crate::PyCancellationToken>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+) -> PyResult<Refused<String>> {
+    let expected =
+        expected_identity.map(|hex| crate::digest::digest(hex, "expected_identity")).transpose()?;
+    let bytes = artifact.to_vec();
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
+    let outcome = crate::detach_catch(py, move || {
+        let ctx = execution_context(0, memory_limit_bytes, cancel);
+        Ok(consume_law_plan_artifact(&bytes, expected, &ctx).map(|result| law_plan_json(&result)))
+    })?;
+    Ok(match outcome {
+        Ok(value) => (Some(value), None),
+        Err(refusal) => refused(&refusal),
+    })
+}
+
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(law_plan_run, module)?)?;
+    module.add_function(wrap_pyfunction!(law_plan_consume, module)?)?;
     module.add_function(wrap_pyfunction!(nowcast_run, module)?)?;
     module.add_function(wrap_pyfunction!(nowcast_consume, module)?)?;
     module.add_function(wrap_pyfunction!(nowcast_draws, module)?)?;

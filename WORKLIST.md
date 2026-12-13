@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 123 | 0 | 38 | 8 | 8 | 1 | 54 | 4 | 3 |
+| Items | 122 | 0 | 38 | 8 | 8 | 1 | 55 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1259,7 +1259,7 @@ Status: `[x]` · Depends on: none · Blocks: C-3, C-16, C-19
 Status: `[x]` · Depends on: none · Blocks: C-31
 - What: a written design, reviewed before implementation, of generalizing the planner to a graph of operations with a declared law per node while every existing identity and artifact stays fixed.
 - Why: design risk (D17); roadmap "The plan as a graph of operations ... Existing chain identities and artifacts do not change."
-- Extends: the propagation chain (`crates/antecedent-contract/src/propagation_chain.rs`: `check_propagation_chain`, `class_fits` line 754, `LawMeaning` line 334, `MAX_CHAIN_ANCESTRY_CELLS` line 782), its record wire (`crates/antecedent-io-core/src/propagation_chain_record/{bounds,identity,wire}.rs`), the facade decision (`analysis/propagation_chain_decision.rs`: `prepare_chain_decision`, `compile_transported_law_chain_decision`, `ChainLawDemand`) and the recalculation planner (`antecedent-core/src/recalc.rs`: `Stage`, `RecalcPlan::plan`, `StageStatus`, `StageIdentity`; lowered by `analysis/lowering/chain.rs` as `RecalculationSelective`). One planner serves both (the roadmap says no second compiler).
+- Extends: the propagation chain (`crates/antecedent-contract/src/propagation_chain.rs`: `check_propagation_chain`, `legacy_operator_fits`, `LawMeaning` line 334, `MAX_CHAIN_ANCESTRY_CELLS` line 782), its record wire (`crates/antecedent-io-core/src/propagation_chain_record/{bounds,identity,wire}.rs`), the facade decision (`analysis/propagation_chain_decision.rs`: `prepare_chain_decision`, `compile_transported_law_chain_decision`, `ChainLawDemand`) and the recalculation planner (`antecedent-core/src/recalc.rs`: `Stage`, `RecalcPlan::plan`, `StageStatus`, `StageIdentity`; lowered by `analysis/lowering/chain.rs` as `RecalculationSelective`). One planner serves both (the roadmap says no second compiler).
 - Where: those files; the stored identity inputs.
 - Done when: the design states how an existing chain embeds in the graph with the same identity bytes; how node typing uses declared laws (vector valued, one stage kind per operation, `class_fits` removed); how admission consults the specifications; how selective recalculation walks plan nodes; and the golden identities and artifacts from existing chains that the implementation must reproduce.
 - Done: The reviewed design is in [D.4 plan graph](#d4-c-2-plan-graph) and ADR 0049. The baseline fixtures pin the pre-refactor artifact bytes and identities.
@@ -1520,7 +1520,7 @@ Status: `[ ]` · Depends on: C-31 · Blocks: C-35
 - Notes: none.
 
 ### C-31 Propagation chain extended to the plan graph
-Status: `[ ]` · Depends on: C-2, C-5, C-7 · Blocks: C-30, C-32, C-35, Y-14
+Status: `[x]` · Depends on: C-2, C-5, C-7 · Blocks: C-30, C-32, C-35, Y-14
 - What: a declared law per node, a stage kind per operation, `class_fits` removed, existing chain identities unchanged.
 - Why: roadmap "The plan as a graph of operations"; done 7.
 - Extends: the propagation chain and its record wire; the recalculation planner (one planner).
@@ -1531,7 +1531,11 @@ Status: `[ ]` · Depends on: C-2, C-5, C-7 · Blocks: C-30, C-32, C-35, Y-14
   the normal compile, execute and replay routes. The same lowering serves the existing
   concrete chains. Deferred chains lower the existing bound record after moments are
   supplied. Version-specific encoding and identity writers stay at the format boundary.
-  A native plan with declared-law nodes and its Python route remain open.
+  The native graph compiles a nowcast and minimum-trace reconciliation under one
+  program identity, with one physical stage and declared law per node. Rust and Python
+  replay the graph from one artifact and verify each law's identity and content digest.
+- Compatibility: the native declared-law payload uses version 5. Existing chain entry
+  points, encodings and identities are unchanged. No breaking changes were introduced.
 
 
 ### C-32 Selective recalculation through plan nodes
@@ -2404,6 +2408,8 @@ Status: `[ ]` · Depends on: C-31, Y-8 · Blocks: none
 - Extends: `python/antecedent/propagation_chain.py`, `joint_law_propagation.py`, `python/src/*_api.rs`, `_native.pyi`.
 - Where: as listed.
 - Done when: a Python test runs the P-27 study end to end and replays it from its artifact.
+- Progress: `antecedent.law_plan` builds, runs and replays the two-producer C-31 graph.
+  The full P-27 study is still needed for Y-14.
 - Notes: no Rust route without a Python route (Y-11).
 
 ### Y-15 Python facade rows for the nowcast replay, reconciliation and declared-law decision
@@ -3336,7 +3342,7 @@ existing chain format and lowered chain program.
 
 **Current paths.** `antecedent-contract::propagation_chain::check_propagation_chain` already
 checks a dependency-ordered graph of sources and stages. It checks structure, bounds, scalar
-representations, `class_fits`, and factor ancestry before deriving a `ChainPlan`.
+representations, legacy operator compatibility and factor ancestry before deriving a `ChainPlan`.
 `PropagationChainRecordWire` converts the wire declaration, executes scalar kernels and
 seals or replays their results. `analysis/lowering/chain.rs` lowers the checked plan into
 the compiler's existing layers. `ChainProgram::write` also binds stage order, representation,
