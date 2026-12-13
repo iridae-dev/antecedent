@@ -13,7 +13,7 @@ use std::sync::Arc;
 use antecedent_contract::DataClassification;
 use antecedent_core::{ByteEstimates, CanonicalWriter, PhysicalEffect, PhysicalOperator};
 use antecedent_io::transported_counterfactual_artifact::{
-    TransportedCounterfactualIdentity, TransportedCounterfactualRequestWire,
+    TransportedCounterfactualInputIdentity, TransportedCounterfactualRequestWire,
 };
 
 use crate::error::CausalError;
@@ -48,7 +48,7 @@ fn digest(component: &str, value: &str) -> [u8; 32] {
 /// A request whose size overflows the read quote.
 pub(crate) fn lower(
     request: &TransportedCounterfactualRequestWire,
-    identity: &TransportedCounterfactualIdentity,
+    identity: &TransportedCounterfactualInputIdentity,
 ) -> Result<LoweredProgram, CausalError> {
     let query = digest("spec", &identity.spec_id);
     let scientific = ScientificProblem {

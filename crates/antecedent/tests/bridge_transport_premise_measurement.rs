@@ -5,9 +5,7 @@
 
 mod common;
 
-use antecedent::analysis::bridge_transport_premise_assessment::{
-    BridgeTransportPremiseAssessmentRequest, compile_bridge_transport_premise_assessment,
-};
+use antecedent::analysis::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentRequest;
 use antecedent_contract::bridge::{
     BridgeScope, TransportabilityPremise, TrialEffectPair, TrialLevelValidation,
 };
@@ -56,7 +54,7 @@ fn replicate(seed: u64, n: usize) -> Option<(bool, CalibrationBasis)> {
         equivalence_margin: 0.2,
     };
     let ctx = ExecutionContext::for_tests(grid_seed(seed));
-    let plan = compile_bridge_transport_premise_assessment(request).ok()?;
+    let plan = antecedent::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(request).ok()?;
     let candidate = plan.calibration_candidate(&ctx).ok()?;
     assert_eq!(candidate.result.calibration, "not_measured");
     assert_eq!(candidate.basis.interval_method.as_ref(), INTERVAL);

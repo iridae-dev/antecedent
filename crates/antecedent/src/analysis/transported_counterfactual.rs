@@ -78,7 +78,7 @@ pub fn evaluate_transported_path_specific(
 /// A sealed or consumed transported path-specific counterfactual.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TransportedCounterfactual {
-    artifact: TransportedCounterfactualArtifact,
+    pub(super) artifact: TransportedCounterfactualArtifact,
 }
 
 impl TransportedCounterfactual {

@@ -1,6 +1,6 @@
 //! Compiled transport across the temporal class a compiled structure search returns.
 //!
-//! [`Study::compile_discovered_temporal_class_transport`] builds the study that searches the
+//! [`crate::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport::compile`] builds the study that searches the
 //! declared series with the declared temporal selective contract
 //! (`DiscoverySpec::selective_temporal`) and compiles it: that search is the `DiscoverTemporal`
 //! program of its algorithm, PCMCI or PCMCI+. The transport request over the temporal class it
@@ -374,6 +374,23 @@ fn lower(
 }
 
 impl Study {
+    /// Compile this transport operation for callers using the original study entry point.
+    ///
+    /// # Errors
+    /// As [`CompiledDiscoveredTemporalClassTransport::compile`].
+    #[deprecated(
+        since = "3.2.0",
+        note = "Use CompiledDiscoveredTemporalClassTransport::compile. Scheduled for removal in 4.0."
+    )]
+    pub fn compile_discovered_temporal_class_transport(
+        request: DiscoveredTemporalClassTransportRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<CompiledDiscoveredTemporalClassTransport, CausalError> {
+        CompiledDiscoveredTemporalClassTransport::compile(request, ctx)
+    }
+}
+
+impl CompiledDiscoveredTemporalClassTransport {
     /// Compile the temporal structure search of `request` and bind the transport request over
     /// its class at the declared horizon.
     ///
@@ -383,7 +400,7 @@ impl Study {
     /// selective contract (`DiscoverySpec::selective_temporal`), of the study build and of
     /// [`Study::compile`] for the search; a physical operator that cannot be declared. The
     /// transport request and its evidence are checked by their kernels when the program runs.
-    pub fn compile_discovered_temporal_class_transport(
+    pub fn compile(
         request: DiscoveredTemporalClassTransportRequest,
         ctx: &ExecutionContext,
     ) -> Result<CompiledDiscoveredTemporalClassTransport, CausalError> {

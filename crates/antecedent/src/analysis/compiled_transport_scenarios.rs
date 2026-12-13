@@ -2,7 +2,7 @@
 //!
 //! [`crate::StudyBuilder::transport_scenarios`] (and its conditional and empirical forms)
 //! decides every scenario of a finite graph/selection scenario set once and compiles each
-//! identified one against supplied or fitted laws. [`Study::compile_transport_scenarios`]
+//! identified one against supplied or fitted laws. [`crate::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile`]
 //! binds that decided set into a lowered program: the decisions, the shared question and the
 //! retained plans are the program's question, the law identities its source.
 //! [`CompiledTransportScenarios::execute`] evaluates the retained plans through
@@ -228,12 +228,28 @@ fn lower(prepared: &PreparedTransportScenarios) -> Result<Arc<LoweredProgram>, C
 }
 
 impl Study {
+    /// Compile this transport operation for callers using the original study entry point.
+    ///
+    /// # Errors
+    /// As [`CompiledTransportScenarios::compile`].
+    #[deprecated(
+        since = "3.2.0",
+        note = "Use CompiledTransportScenarios::compile. Scheduled for removal in 4.0."
+    )]
+    pub fn compile_transport_scenarios(
+        prepared: PreparedTransportScenarios,
+    ) -> Result<CompiledTransportScenarios, CausalError> {
+        CompiledTransportScenarios::compile(prepared)
+    }
+}
+
+impl CompiledTransportScenarios {
     /// Bind a decided scenario set into a compiled program.
     ///
     /// # Errors
     ///
     /// A physical operator that cannot be declared.
-    pub fn compile_transport_scenarios(
+    pub fn compile(
         prepared: PreparedTransportScenarios,
     ) -> Result<CompiledTransportScenarios, CausalError> {
         let lowered = lower(&prepared)?;
@@ -314,7 +330,9 @@ impl CompiledTransportScenarios {
         data: ExactTransportData,
         ctx: &ExecutionContext,
     ) -> Result<Self, CausalError> {
-        Study::compile_transport_scenarios(self.prepared.refresh(data, ctx)?)
+        crate::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile(
+            self.prepared.refresh(data, ctx)?,
+        )
     }
 
     /// Refit the empirical plug-in from new samples and recompile; the decisions are kept and
@@ -329,11 +347,9 @@ impl CompiledTransportScenarios {
         max_joint_cells: usize,
         ctx: &ExecutionContext,
     ) -> Result<Self, CausalError> {
-        Study::compile_transport_scenarios(self.prepared.refresh_empirical(
-            input,
-            max_joint_cells,
-            ctx,
-        )?)
+        crate::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile(
+            self.prepared.refresh_empirical(input, max_joint_cells, ctx)?,
+        )
     }
 
     /// Export a report with every premise needed for independent replay

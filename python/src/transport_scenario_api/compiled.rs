@@ -1,14 +1,13 @@
 //! The compiled finite transport scenario set.
 //!
 //! [`compile_transport_scenarios_stage`] binds the decided set of a prepared scenario stage into
-//! the `TransportScenarioSet` program family (`Study::compile_transport_scenarios`).
+//! the `TransportScenarioSet` program family (`antecedent::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile`).
 //! [`NativeCompiledTransportScenarios::execute`] evaluates the retained plans through the program,
 //! which runs the kernel the stage's `estimate` runs, and reports them in the stage's report
 //! shape; refreshing with new laws or samples keeps the decisions and compiles the program again
 //! over the new source. The export and the refusal of an aggregate interval are the stage's.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::Study;
 use antecedent::analysis::compiled_transport_scenarios::{
     CompiledTransportScenarios, TransportScenariosRun,
 };
@@ -87,7 +86,7 @@ impl NativeCompiledTransportScenarios {
             .map_err(scenario_error)
         })?;
         Ok(Self {
-            inner: Study::compile_transport_scenarios(refreshed).map_err(error)?,
+            inner: antecedent::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile(refreshed).map_err(error)?,
             graph: self.graph.clone(),
             catalog: self.catalog.clone(),
             max_support_rows: self.max_support_rows,
@@ -132,7 +131,11 @@ impl NativeCompiledTransportScenarios {
 pub(super) fn compile_transport_scenarios_stage(
     stage: PyRef<'_, PreparedTransportScenariosStage>,
 ) -> PyResult<NativeCompiledTransportScenarios> {
-    let inner = Study::compile_transport_scenarios(stage.inner.clone()).map_err(error)?;
+    let inner =
+        antecedent::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile(
+            stage.inner.clone(),
+        )
+        .map_err(error)?;
     Ok(NativeCompiledTransportScenarios {
         inner,
         graph: stage.graph.clone(),

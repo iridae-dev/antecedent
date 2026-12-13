@@ -299,7 +299,6 @@ fn two_population_pool(first: (f64, f64), second: (f64, f64)) -> (f64, f64, f64)
 /// of the retained draws on each side.
 #[test]
 fn pooled_differential_rates_equal_the_two_population_paule_mandel_closed_form() {
-    use antecedent::Study;
     use antecedent::analysis::compiled_measurement_transport::PooledDifferentialTransportRequest;
     use antecedent::analysis::transported_measurement::PopulationValidation;
     let validation = |population: &str, counts: [u64; 4]| PopulationValidation {
@@ -315,7 +314,7 @@ fn pooled_differential_rates_equal_the_two_population_paule_mandel_closed_form()
     let request =
         PooledDifferentialTransportRequest::new(sources.to_vec(), "east", 400, 1000, 4000)
             .with_target_validation(target);
-    let out = Study::compile_pooled_differential_transport(request)
+    let out = antecedent::analysis::compiled_measurement_transport::CompiledPooledDifferentialTransport::compile(request)
         .unwrap()
         .execute(&ctx())
         .unwrap()

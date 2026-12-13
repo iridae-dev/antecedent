@@ -11,7 +11,7 @@ use antecedent::analysis::propagation_chain::{ChainRefusal, PropagationChainReco
 use antecedent::analysis::{
     ChainDecisionError, ChainDecisionPlan, ChainDecisionResult, ChainRobustDecisionPlan,
     ChainRobustDecisionResult, compile_chain_decision, compile_chain_robust_decision,
-    compile_transported_law_chain_decision, consume_chain_decision, consume_chain_robust_decision,
+    consume_chain_decision, consume_chain_robust_decision,
 };
 use antecedent::design::decision_artifact::contract_from_json_refusal_within;
 use antecedent::design::decision_eval::{DecisionResult, Verdict};
@@ -350,7 +350,7 @@ fn chain_decision_compile_transported(
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
         let ctx = context(0, Some(1), cancel, None);
-        match compile_transported_law_chain_decision(&response.inner, contract, &policy, &ctx) {
+        match ChainDecisionPlan::compile_transported_law(&response.inner, contract, &policy, &ctx) {
             Ok(plan) => Ok((Some(PyChainDecisionPlan { plan }), None)),
             Err(_) if ctx.cancellation.is_cancelled() => Err(cancelled()),
             Err(error) => Ok((None, Some(error_json(&error, false)))),

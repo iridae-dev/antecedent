@@ -1632,7 +1632,7 @@ fn the_published_invariance_factors_rebuild_the_target_interventional_truth() {
         )
         .unwrap();
         let compiled =
-            Study::compile_transport_scenarios(prepared.clone()).expect("transport scenario set");
+            antecedent::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile(prepared.clone()).expect("transport scenario set");
         assert_unit(&compiled.plan_view(), "structural.transport_scenario_set");
         let Some(scenario_run) =
             published("structural.transport_scenario_set", compiled.execute(&ctx()))
@@ -2608,7 +2608,7 @@ fn the_published_transport_reports_overlap_mass_and_ranges_by_hand() {
 }
 
 /// `structural.transported_cohort_effect`: the compiled `TransportedCohortEffect` program
-/// (`Study::compile_transported_cohort`) on the DR-learner fit of the planted contrast
+/// (`antecedent::analysis::compiled_transported_cohort::CompiledTransportedCohort::compile`) on the DR-learner fit of the planted contrast
 /// `tau(z) = 2 + 0.5 z` publishes the hand standardization over a target cohort with a
 /// covariate law of its own. The cohort `z = (-1, 0, 0.5, 1)` carries the raw weights
 /// `(1, 2, 1, 4)`, normalized by hand to `(1/8, 1/4, 1/8, 1/2)`; each row's contrast is the
@@ -2638,13 +2638,11 @@ fn the_compiled_cohort_transport_is_the_hand_standardization_of_the_planted_cont
     )
     .unwrap();
     let declaration = SelectionShiftDeclaration::new("clinic_a", "clinic_b", "S", &["z"], &["z"]);
-    let compiled = Study::compile_transported_cohort(TransportedCohortRequest::new(
-        dr_learner_fit(),
-        "clinic_a",
-        cohort,
-        Some(declaration),
-    ))
-    .unwrap();
+    let compiled =
+        antecedent::analysis::compiled_transported_cohort::CompiledTransportedCohort::compile(
+            TransportedCohortRequest::new(dr_learner_fit(), "clinic_a", cohort, Some(declaration)),
+        )
+        .unwrap();
     assert_unit(&compiled.plan_view(), UNIT);
     let Some(transported) = published(UNIT, compiled.execute(&ctx())) else {
         return;
@@ -2669,7 +2667,7 @@ fn the_compiled_cohort_transport_is_the_hand_standardization_of_the_planted_cont
 /// `structural.measurement_model_transport`: a misclassification model established in
 /// `clinic_a` (sensitivity `0.85`, specificity `0.95`), carried to `clinic_b` under a declared
 /// invariance of both rates by the compiled `MeasurementModelTransport` program
-/// (`Study::compile_measurement_transport`), corrects `300` positives in `1000` to the true
+/// (`antecedent::analysis::compiled_measurement_transport::CompiledMeasurementTransport::compile`), corrects `300` positives in `1000` to the true
 /// prevalence the inverse misclassification matrix gives by hand. The observed law is
 /// `(q, 1 - q) = M (pi, 1 - pi)` with `M = [[se, 1 - sp], [1 - se, sp]]`; inverting `M`
 /// (determinant `se + sp - 1 = 0.8`) gives `pi = (sp q - (1 - sp)(1 - q)) / 0.8 =
@@ -2735,7 +2733,7 @@ fn the_compiled_measurement_transport_is_the_hand_inverse_of_the_misclassificati
         representation_mapping: None,
         assumed_structure: ErrorStructure::NonDifferential,
     };
-    let compiled = Study::compile_measurement_transport(
+    let compiled = antecedent::analysis::compiled_measurement_transport::CompiledMeasurementTransport::compile(
         MeasurementTransportRequest::new(
             vec![screen],
             Some(premise),
@@ -2941,7 +2939,7 @@ mod discovered_envelope {
 
     /// `structural.discovered_transport_envelope`: the envelope
     /// `transport_discovered_structure_with_context` publishes over the class that the
-    /// compiled static search (`Study::compile_discovered_class_transport`, PC with a
+    /// compiled static search (`antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile`, PC with a
     /// d-separation oracle of the planted chain `v0 -> v1 -> v2`) returns, for `E[v2 | do(v0)]`
     /// with a selection node on `v1`. Its members are exactly the brute-force Markov
     /// equivalence class of the chain (three orientations, no v-structure; the enumeration is
@@ -2973,7 +2971,7 @@ mod discovered_envelope {
             DiscoveredClassStage::Envelope,
         )
         .with_member_bound(64);
-        let compiled = Study::compile_discovered_class_transport(request, &ctx).unwrap();
+        let compiled = antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile(request, &ctx).unwrap();
         let Some(run) =
             published("design_based.discovered_class_transport", compiled.execute(&ctx))
         else {

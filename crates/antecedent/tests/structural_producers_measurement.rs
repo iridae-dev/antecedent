@@ -40,13 +40,7 @@ mod common;
 use std::sync::Arc;
 
 use admg_conditional_scm::{Scm, query as scenario_query, request as scenario_request};
-use antecedent::analysis::bridge_transport_decision::{
-    compile_assessed_bridge_robust_decision, compile_assessed_bridge_transport_decision,
-    compile_bridge_transport_decision,
-};
-use antecedent::analysis::bridge_transport_premise_assessment::{
-    BridgeTransportPremiseAssessmentRequest, compile_bridge_transport_premise_assessment,
-};
+use antecedent::analysis::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentRequest;
 use antecedent::analysis::cohort_decision::{CohortDecisionSource, CohortExpectation};
 use antecedent::analysis::model_operation::ModelOperationAnswer;
 use antecedent::analysis::observation_query::{
@@ -404,7 +398,7 @@ fn assessed_robust_bounds_follow_the_hand_discrepancy_band() {
     let source = trial_validation(&source_pairs);
     let target = trial_validation(&target_pairs);
     let assessment =
-        compile_bridge_transport_premise_assessment(BridgeTransportPremiseAssessmentRequest {
+        antecedent::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(BridgeTransportPremiseAssessmentRequest {
             premise: premise.clone(),
             source: source.clone(),
             target,
@@ -445,42 +439,44 @@ fn assessed_robust_bounds_follow_the_hand_discrepancy_band() {
         criterion: DecisionCriterion::MaximinOverStructures,
         ..decision.clone()
     };
-    let bridge = compile_bridge_transport_decision(
-        BridgeContract {
-            kind: BridgeKind::SurrogateTerminalOutcome,
-            source: BridgeEndpoint {
-                quantity: surrogate.clone(),
-                class: QuantityClass::SurrogateEndpoint,
+    let bridge =
+        antecedent::analysis::bridge_transport_decision::CompiledBridgeTransportDecision::compile(
+            BridgeContract {
+                kind: BridgeKind::SurrogateTerminalOutcome,
+                source: BridgeEndpoint {
+                    quantity: surrogate.clone(),
+                    class: QuantityClass::SurrogateEndpoint,
+                },
+                target: BridgeEndpoint {
+                    quantity: terminal.clone(),
+                    class: QuantityClass::TerminalOutcome,
+                },
+                source_value: ValueKind::PredictiveLaw,
+                target_value: ValueKind::PredictiveLaw,
+                evidence_scope: premise.established_in.clone(),
+                mapping: BridgeMapping::TrialLevelLinear(source),
+                assumptions: vec![BridgeAssumption {
+                    id: "source-trial-relation".into(),
+                    kind: AssumptionKind::SurrogateValidation,
+                    statement:
+                        "the surrogate and terminal effects share a trial-level linear relation"
+                            .into(),
+                    evidence: Some("source-trial-validation".into()),
+                }],
+                transport: Some(premise),
+                mapping_uncertainty: None,
+                source_dependence: Some(SourceMappingDependence::Independent {
+                    evidence: "the predictive schedule and validation pairs are independent".into(),
+                }),
+                estimand_bridge: None,
             },
-            target: BridgeEndpoint {
-                quantity: terminal.clone(),
-                class: QuantityClass::TerminalOutcome,
-            },
-            source_value: ValueKind::PredictiveLaw,
-            target_value: ValueKind::PredictiveLaw,
-            evidence_scope: premise.established_in.clone(),
-            mapping: BridgeMapping::TrialLevelLinear(source),
-            assumptions: vec![BridgeAssumption {
-                id: "source-trial-relation".into(),
-                kind: AssumptionKind::SurrogateValidation,
-                statement: "the surrogate and terminal effects share a trial-level linear relation"
-                    .into(),
-                evidence: Some("source-trial-validation".into()),
-            }],
-            transport: Some(premise),
-            mapping_uncertainty: None,
-            source_dependence: Some(SourceMappingDependence::Independent {
-                evidence: "the predictive schedule and validation pairs are independent".into(),
-            }),
-            estimand_bridge: None,
-        },
-        source_law(&surrogate),
-        7182,
-        decision,
-    )
-    .unwrap();
-    let assessed = compile_assessed_bridge_transport_decision(assessment, bridge).unwrap();
-    let robust = compile_assessed_bridge_robust_decision(assessed, robust_contract).unwrap();
+            source_law(&surrogate),
+            7182,
+            decision,
+        )
+        .unwrap();
+    let assessed = antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgeTransportDecision::compile(assessment, bridge).unwrap();
+    let robust = antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgeRobustDecision::compile(assessed, robust_contract).unwrap();
     let ctx = ExecutionContext::for_tests(570);
     let bounds = robust.execute(&ctx).unwrap();
 

@@ -2,14 +2,13 @@
 //!
 //! [`transport_cohort_effect_compiled`] takes what `transport_cohort_effect` takes, binds the
 //! retained result, its population, the cohort and the selection-shift declaration into the
-//! `TransportedCohortEffect` program family (`Study::compile_transported_cohort`) and executes
+//! `TransportedCohortEffect` program family (`antecedent::analysis::compiled_transported_cohort::CompiledTransportedCohort::compile`) and executes
 //! it: the program verifies the result, checks every premise in the route's order and issues the
 //! transported cohort mean through the same route the direct entry calls. The summary, the
 //! decision source for the same cohort, its artifact and every refusal are the direct entry's;
 //! the summary adds a `program` section with the plan route and the lowered program identity.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::Study;
 use antecedent::analysis::compiled_transported_cohort::TransportedCohortRequest;
 use pyo3::prelude::*;
 
@@ -58,7 +57,7 @@ pub(super) fn transport_cohort_effect_compiled(
     // are the caller's; they do not enter the transported value.
     let ctx = crate::chain_decision_api::context(0, threads, cancel, memory_bytes);
     detach_catch(py, move || {
-        let compiled = match Study::compile_transported_cohort(request) {
+        let compiled = match antecedent::analysis::compiled_transported_cohort::CompiledTransportedCohort::compile(request) {
             Ok(compiled) => compiled,
             Err(error) => {
                 return Ok((None, None, None, Some(transport_refusal_json(&error, "transport"))));

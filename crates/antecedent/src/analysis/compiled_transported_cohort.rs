@@ -1,6 +1,6 @@
 //! Compiled transport of a retained fitted effect to a cohort of another population.
 //!
-//! [`Study::compile_transported_cohort`] binds the exported analysis result of a native
+//! [`crate::analysis::compiled_transported_cohort::CompiledTransportedCohort::compile`] binds the exported analysis result of a native
 //! DR-learner or causal-forest fit, the population it was fitted for, the target cohort and the
 //! selection-shift declaration into a lowered program.
 //! [`CompiledTransportedCohort::execute`] runs the route of
@@ -127,6 +127,22 @@ fn source_digest(artifact: &[u8], cohort: &CohortBinding) -> Result<[u8; 32], Tr
 }
 
 impl Study {
+    /// Compile this transport operation for callers using the original study entry point.
+    ///
+    /// # Errors
+    /// As [`CompiledTransportedCohort::compile`].
+    #[deprecated(
+        since = "3.2.0",
+        note = "Use CompiledTransportedCohort::compile. Scheduled for removal in 4.0."
+    )]
+    pub fn compile_transported_cohort(
+        request: TransportedCohortRequest,
+    ) -> Result<CompiledTransportedCohort, TransportRefusal> {
+        CompiledTransportedCohort::compile(request)
+    }
+}
+
+impl CompiledTransportedCohort {
     /// Bind a cohort transport of a retained fitted effect into a compiled program.
     ///
     /// The premises are checked when the program executes, in the route's order of refusal.
@@ -134,7 +150,7 @@ impl Study {
     /// # Errors
     ///
     /// A program that cannot be lowered (`transported_effect.invalid_request`).
-    pub fn compile_transported_cohort(
+    pub fn compile(
         request: TransportedCohortRequest,
     ) -> Result<CompiledTransportedCohort, TransportRefusal> {
         let question = question_digest(

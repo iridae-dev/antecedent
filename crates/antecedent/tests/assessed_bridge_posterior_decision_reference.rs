@@ -10,12 +10,8 @@
 use antecedent::analysis::bridge_transport_decision::{
     BridgeTargetPosteriorPremises, CompiledAssessedBridgePosteriorDecision,
     CompiledAssessedBridgeTransportDecision, CompiledBridgeTransportDecision,
-    compile_assessed_bridge_posterior_decision, compile_assessed_bridge_transport_decision,
-    compile_bridge_transport_decision,
 };
-use antecedent::analysis::bridge_transport_premise_assessment::{
-    BridgeTransportPremiseAssessmentRequest, compile_bridge_transport_premise_assessment,
-};
+use antecedent::analysis::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentRequest;
 use antecedent_contract::bridge::{
     AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
     BridgeScope, QuantityClass, SourceMappingDependence, TransportabilityPremise, TrialEffectPair,
@@ -138,7 +134,7 @@ fn assessed(
     });
     let target_len = target.trials.len();
     let assessment =
-        compile_bridge_transport_premise_assessment(BridgeTransportPremiseAssessmentRequest {
+        antecedent::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(BridgeTransportPremiseAssessmentRequest {
             premise: premise(),
             source: source.clone(),
             target,
@@ -156,7 +152,7 @@ fn assessed(
         bridge_seed,
         criterion,
     );
-    compile_assessed_bridge_transport_decision(assessment, bridge).unwrap()
+    antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgeTransportDecision::compile(assessment, bridge).unwrap()
 }
 
 fn premise() -> TransportabilityPremise {
@@ -210,7 +206,7 @@ fn bridge(
         structural_policy: StructuralPolicy::RequireInvariantBestAction,
     };
     let law = source_law(&surrogate);
-    compile_bridge_transport_decision(
+    antecedent::analysis::bridge_transport_decision::CompiledBridgeTransportDecision::compile(
         BridgeContract {
             kind: BridgeKind::SurrogateTerminalOutcome,
             source: BridgeEndpoint { quantity: surrogate, class: QuantityClass::SurrogateEndpoint },
@@ -243,7 +239,7 @@ fn posterior(
     bridge_seed: u64,
     ctx: &ExecutionContext,
 ) -> CompiledAssessedBridgePosteriorDecision {
-    compile_assessed_bridge_posterior_decision(
+    antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgePosteriorDecision::compile(
         assessed(target, bridge_seed, DecisionCriterion::ExpectedRegret),
         BridgeTargetPosteriorPremises {
             validation_design: VALIDATION_DESIGN.into(),

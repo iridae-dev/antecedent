@@ -552,6 +552,81 @@ fn law_plan() -> LawPlan {
 }
 
 #[test]
+fn the_compiled_nowcast_and_reconciliation_paths_match_the_matrix_readings() {
+    let matrix: serde_json::Value =
+        serde_json::from_str(include_str!("../../../contract/composition_acceptance.json"))
+            .unwrap();
+    let fixture = matrix["fixtures"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|fixture| {
+            fixture["form"] == "gaussian"
+                && fixture["model_backed"] == true
+                && fixture["reading"] == "observational"
+                && fixture["subject"] == "outcome"
+                && fixture["basis"] == "predictive"
+        })
+        .unwrap();
+    let mut plan = law_plan();
+    let context = ctx();
+    for (section, operations) in [
+        ("pairs", &["nowcast", "reconcile"][..]),
+        ("triples", &["nowcast", "reconcile", "reconcile"][..]),
+    ] {
+        if operations.len() == 3 {
+            let LawPlanOperation::Reconcile { declaration, .. } = &plan.nodes[1].operation else {
+                unreachable!("the fixture's second node is reconciliation");
+            };
+            plan.nodes.push(LawPlanNode {
+                id: "coherent_again".into(),
+                operation: LawPlanOperation::Reconcile {
+                    input: plan.output.clone(),
+                    declaration: declaration.clone(),
+                },
+            });
+            plan.output = "coherent_again".into();
+        }
+        let row = matrix[section]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["operations"] == serde_json::json!(operations))
+            .unwrap();
+        let outcomes = row["outcomes"].as_array().unwrap();
+        let outcome = outcomes
+            .iter()
+            .find(|outcome| {
+                outcome["fixtures"].as_array().unwrap().contains(&serde_json::json!(fixture))
+            })
+            .unwrap();
+        let steps = outcome["steps"].as_array().unwrap();
+        let compiled = plan.compile(&context).unwrap();
+        let result = compiled.execute(&context).unwrap();
+        assert_eq!(steps.len(), result.nodes().len());
+        for (step, node) in steps.iter().zip(result.nodes()) {
+            let expected = &matrix["admissions"][step.as_u64().unwrap() as usize];
+            assert_eq!(expected["status"], "admitted");
+            assert_eq!(expected["carries_law"], true);
+            assert_eq!(expected["reading"], node.law().declaration().reading().kind().name());
+            assert_eq!(node.law().declaration().basis().name(), "predictive");
+        }
+        let output = result.output();
+        let vectors = output.law().law().as_draws().unwrap();
+        assert_eq!(vectors.dimension(), 3);
+        assert!(!vectors.values().is_empty());
+        let index = |name| output.names().iter().position(|candidate| candidate == name).unwrap();
+        for row in vectors.values().chunks_exact(3) {
+            near(row[index("q_sum")], row[index("first_two_months")] + row[index("last_month")]);
+        }
+        let bytes = result.export().unwrap();
+        let replay =
+            consume_law_plan_artifact(&bytes, Some(compiled.identity()), &context).unwrap();
+        assert_eq!(replay.export().unwrap(), bytes);
+    }
+}
+
+#[test]
 fn law_plan_runs_two_producers_and_replays_one_artifact() {
     let plan = law_plan();
     let context = ctx();

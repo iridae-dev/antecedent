@@ -311,6 +311,16 @@ fn rolling_reconciliation_checks_each_error_row_against_its_training_origin() {
     assert_eq!(recorded, &origins);
     assert_eq!(ledger.shared_observations(early_test, last_training).unwrap(), [row(1)]);
 
+    // The matrix defers the overlap premise to execution because it needs the actual ledger.
+    use antecedent_stats::result_law::{Supply, TableOperation};
+    let premise = TableOperation::Reconcile.specification().groups[0]
+        .premises
+        .iter()
+        .find(|premise| premise.id == "error_rows_overlap")
+        .unwrap();
+    assert_eq!(premise.supply, Supply::Evidence);
+    assert_eq!(premise.check, None);
+
     let nowcast = run(&declaration(None));
     let accepted =
         reconcile_rolling_nowcast(&nowcast, &plan, &ledger, admissible, &context).unwrap();

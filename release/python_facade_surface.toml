@@ -4099,24 +4099,48 @@ python = "antecedent.cyclic_decisions.PreparedComponentFeedback"
 [[entry]]
 rust = "antecedent::analysis::bridge_transport_decision::compile_assessed_bridge_posterior_decision"
 kind = "fn"
+status = "internal"
+reason = "Deprecated Rust wrapper for CompiledAssessedBridgePosteriorDecision::compile."
+
+[[entry]]
+rust = "antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgePosteriorDecision::compile"
+kind = "method"
 status = "bound"
 python = "antecedent.bridge_transport_decision.compile_bridge_transport_decision"
 
 [[entry]]
 rust = "antecedent::analysis::bridge_transport_decision::compile_assessed_bridge_robust_decision"
 kind = "fn"
+status = "internal"
+reason = "Deprecated Rust wrapper for CompiledAssessedBridgeRobustDecision::compile."
+
+[[entry]]
+rust = "antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgeRobustDecision::compile"
+kind = "method"
 status = "bound"
 python = "antecedent.bridge_transport_decision.compile_bridge_transport_decision"
 
 [[entry]]
 rust = "antecedent::analysis::bridge_transport_decision::compile_assessed_bridge_transport_decision"
 kind = "fn"
+status = "internal"
+reason = "Deprecated Rust wrapper for CompiledAssessedBridgeTransportDecision::compile."
+
+[[entry]]
+rust = "antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgeTransportDecision::compile"
+kind = "method"
 status = "bound"
 python = "antecedent.bridge_transport_decision.compile_bridge_transport_decision"
 
 [[entry]]
 rust = "antecedent::analysis::bridge_transport_decision::compile_bridge_transport_decision"
 kind = "fn"
+status = "internal"
+reason = "Deprecated Rust wrapper for CompiledBridgeTransportDecision::compile."
+
+[[entry]]
+rust = "antecedent::analysis::bridge_transport_decision::CompiledBridgeTransportDecision::compile"
+kind = "method"
 status = "bound"
 python = "antecedent.bridge_transport_decision.compile_bridge_transport_decision"
 
@@ -4147,6 +4171,12 @@ python = "antecedent.bridge_transport_decision.consume_bridge_transport_decision
 [[entry]]
 rust = "antecedent::analysis::bridge_transport_premise_assessment::compile_bridge_transport_premise_assessment"
 kind = "fn"
+status = "internal"
+reason = "Deprecated Rust wrapper for CompiledBridgeTransportPremiseAssessment::compile."
+
+[[entry]]
+rust = "antecedent::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile"
+kind = "method"
 status = "bound"
 python = "antecedent.bridge_transport_decision.compile_premise_assessment"
 
@@ -4183,6 +4213,12 @@ python = "antecedent.propagation_chain.compile_chain_robust_decision"
 [[entry]]
 rust = "antecedent::analysis::compile_transported_law_chain_decision"
 kind = "fn"
+status = "internal"
+reason = "Deprecated Rust wrapper for ChainDecisionPlan::compile_transported_law."
+
+[[entry]]
+rust = "antecedent::analysis::ChainDecisionPlan::compile_transported_law"
+kind = "method"
 status = "bound"
 python = "antecedent.propagation_chain.compile_chain_decision"
 

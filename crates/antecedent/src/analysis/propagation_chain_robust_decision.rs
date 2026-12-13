@@ -283,21 +283,22 @@ impl ChainRobustDecisionPlan {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
-        self.score_chain(self.chain.execute_for_composition(ctx)?, ctx)
+        self.chain
+            .execute_terminal_for_composition(ctx, |chain, scoped| self.score_chain(chain, scoped))
     }
 
     pub(super) fn execute_within_program(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
-        self.score_chain(self.chain.execute_within_program(ctx)?, ctx)
+        self.chain.execute_terminal(ctx, |chain, scoped| self.score_chain(chain, scoped))
     }
 
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     fn score_chain(
         &self,
         chain: PropagationChain,
-        ctx: &ExecutionContext,
+        scoped: &ExecutionContext,
     ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
         let (lower, upper, stored_weights) =
             chain.output_envelope().ok_or(ChainDecisionError::Coordinate(
@@ -326,7 +327,6 @@ impl ChainRobustDecisionPlan {
             return Err(ChainDecisionError::Coordinate("invalid assumption-envelope weights"));
         }
         let mut actions = Vec::with_capacity(self.contract.actions.len());
-        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
         for action in &self.contract.actions {
             let mut utility_lower = 0.0;
             let mut utility_upper = 0.0;

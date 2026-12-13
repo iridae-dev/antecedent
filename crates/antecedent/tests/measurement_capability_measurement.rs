@@ -124,7 +124,7 @@ fn pooled_differential_prevalence_matches_the_closed_form() {
             false_positive: 30,
         })
         .collect();
-    let run = Study::compile_pooled_differential_transport(
+    let run = antecedent::analysis::compiled_measurement_transport::CompiledPooledDifferentialTransport::compile(
         PooledDifferentialTransportRequest::new(sources, "target", 375, 1000, 4000),
     )
     .unwrap_or_else(|error| panic!("{test}: {error}"))

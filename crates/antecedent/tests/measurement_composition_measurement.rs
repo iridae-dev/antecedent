@@ -943,7 +943,7 @@ fn pooled_replicate(seed: u64, tau: f64, target_validated: bool) -> Option<Readi
         request = request.with_target_validation(validation);
     }
     let run =
-        Study::compile_pooled_differential_transport(request).ok()?.execute(&ctx(seed)).ok()?;
+        antecedent::analysis::compiled_measurement_transport::CompiledPooledDifferentialTransport::compile(request).ok()?.execute(&ctx(seed)).ok()?;
     let correction = run.correction;
     Some(Reading {
         interval: correction.interval,

@@ -279,7 +279,7 @@ fn compile_pooled_differential_transport(
         request = request.with_target_validation(validation(target_population, counts));
     }
     let compiled =
-        antecedent::Study::compile_pooled_differential_transport(request).map_err(crate::py_err)?;
+        antecedent::analysis::compiled_measurement_transport::CompiledPooledDifferentialTransport::compile(request).map_err(crate::py_err)?;
     Ok(NativeCompiledPooledDifferentialTransport { inner: Arc::new(compiled) })
 }
 

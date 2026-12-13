@@ -166,6 +166,8 @@
 #[doc(hidden)] pub struct antecedent_io_core::observation_query_artifact::EvidenceReading
 #[doc(hidden)] pub struct antecedent_io_core::propagation_chain_record::GraphSlots<'a>
 #[doc(hidden)] pub struct antecedent_io_core::propagation_chain_record::PreparedChainRecord
+#[doc(hidden)] pub struct antecedent_io_core::transported_counterfactual_artifact::PreparedTransportedCounterfactual
+#[doc(hidden)] pub struct antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualInputIdentity
 #[doc(hidden)] pub trait antecedent_io_core::artifact_codec::CanonicalSize
 #[non_exhaustive] pub enum antecedent_io_core::ArtifactCheckError
 #[non_exhaustive] pub enum antecedent_io_core::IoError
@@ -17317,6 +17319,14 @@ pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCo
 pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualIdentity::source_law_digest: alloc::string::String
 pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualIdentity::spec_id: alloc::string::String
 pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualIdentity::target_law_digest: alloc::string::String
+pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualInputIdentity::assignment_digest: alloc::string::String
+pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualInputIdentity::evidence_digest: alloc::string::String
+pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualInputIdentity::model_digest: alloc::string::String
+pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualInputIdentity::premises_digest: alloc::string::String
+pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualInputIdentity::selection_digest: alloc::string::String
+pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualInputIdentity::source_law_digest: alloc::string::String
+pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualInputIdentity::spec_id: alloc::string::String
+pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualInputIdentity::target_law_digest: alloc::string::String
 pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualLimits::max_bytes: usize
 pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualLimits::max_declarations: usize
 pub field antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualLimits::max_mechanisms: usize
@@ -18487,6 +18497,10 @@ pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidati
 pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifact>::fn seal(previous: core::option::Option<&antecedent_contract::transport_revalidation::TransportScene>, current: &antecedent_contract::transport_revalidation::TransportScene, effects: &alloc::collections::btree::map::BTreeMap<alloc::string::String, antecedent_contract::composition_verification::revalidate::ObservedEffect>) -> core::result::Result<(Self, antecedent_io_core::transport_revalidation_artifact::TransportRevalidationMeta), antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError>
 pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifact>::fn to_bytes(previous: core::option::Option<&antecedent_contract::transport_revalidation::TransportScene>, current: &antecedent_contract::transport_revalidation::TransportScene, effects: &alloc::collections::btree::map::BTreeMap<alloc::string::String, antecedent_contract::composition_verification::revalidate::ObservedEffect>, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError>
 pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError>::fn refusal(&self) -> core::option::Option<(&'static str, alloc::string::String, alloc::string::String)>
+pub fn <antecedent_io_core::transported_counterfactual_artifact::PreparedTransportedCounterfactual>::const fn identity(&self) -> &antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualInputIdentity
+pub fn <antecedent_io_core::transported_counterfactual_artifact::PreparedTransportedCounterfactual>::const fn request(&self) -> &antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualRequestWire
+pub fn <antecedent_io_core::transported_counterfactual_artifact::PreparedTransportedCounterfactual>::fn execute(self, limits: &antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualLimits) -> core::result::Result<antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifact, antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError>
+pub fn <antecedent_io_core::transported_counterfactual_artifact::PreparedTransportedCounterfactual>::fn prepare(request: &antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualRequestWire, limits: &antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualLimits) -> core::result::Result<Self, antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError>
 pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifact>::const fn identity(&self) -> &antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualIdentity
 pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifact>::const fn meta(&self) -> &antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualMeta
 pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifact>::const fn request(&self) -> &antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualRequestWire
@@ -19964,6 +19978,7 @@ pub struct antecedent_io_core::transported_counterfactual_artifact::LawWire
 pub struct antecedent_io_core::transported_counterfactual_artifact::ModelWire
 pub struct antecedent_io_core::transported_counterfactual_artifact::NonRecoverableWitnessWire
 pub struct antecedent_io_core::transported_counterfactual_artifact::PremisesWire
+pub struct antecedent_io_core::transported_counterfactual_artifact::PreparedTransportedCounterfactual has private fields
 pub struct antecedent_io_core::transported_counterfactual_artifact::SelectionWire
 pub struct antecedent_io_core::transported_counterfactual_artifact::SupportPointWire
 pub struct antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifact

@@ -1,17 +1,17 @@
 //! The compiled transport families reproduce the direct calls they replace, and recover the
 //! known truths of the existing fixtures.
 //!
-//! * `Study::compile_transport_scenarios`: the report equals the one
+//! * `antecedent::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile`: the report equals the one
 //!   `PreparedScenarioSet::evaluate` returns on the same prepared set, before and after a
 //!   refresh; the identified scenarios read the standardized and direct transport formulas
 //!   worked by hand from the laws. `CompiledTransportScenarios::estimate`, what the prepared
 //!   stage's `estimate()` runs, is the prepared set's estimate with its refusals.
-//! * `Study::compile_measurement_transport`: the receipt and re-bound model are the ones
+//! * `antecedent::analysis::compiled_measurement_transport::CompiledMeasurementTransport::compile`: the receipt and re-bound model are the ones
 //!   `transport_measurement_model` issues, and the corrected point and standard error equal the
 //!   direct correction and the inverted misclassification algebra at the carried rates.
-//! * `Study::compile_pooled_differential_transport`: the correction, interval and draws equal
+//! * `antecedent::analysis::compiled_measurement_transport::CompiledPooledDifferentialTransport::compile`: the correction, interval and draws equal
 //!   `transport_pooled_differential_prevalence` under the same seed, bit for bit.
-//! * `Study::compile_transported_cohort`: the transported cohort equals the direct route over
+//! * `antecedent::analysis::compiled_transported_cohort::CompiledTransportedCohort::compile`: the transported cohort equals the direct route over
 //!   `transport_cohort_effect`, and its mean is the hand-calculated `2.225`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -22,7 +22,7 @@
 )]
 use std::sync::Arc;
 
-use antecedent::{Study, StudyBuilder};
+use antecedent::StudyBuilder;
 use antecedent_core::{
     DistributionAvailability, EvidenceCatalog, EvidenceKind, EvidenceRegime, ExecutionContext,
     RegimeId, RegimeKind, SearchLimits, Value, VariableDomain, VariableId,
@@ -159,7 +159,11 @@ fn prepared_scenarios(ctx: &ExecutionContext) -> antecedent::PreparedTransportSc
 fn compiled_scenarios_report_what_the_prepared_set_evaluates() {
     let ctx = ExecutionContext::for_tests(1);
     let prepared = prepared_scenarios(&ctx);
-    let compiled = Study::compile_transport_scenarios(prepared.clone()).unwrap();
+    let compiled =
+        antecedent::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile(
+            prepared.clone(),
+        )
+        .unwrap();
     assert_eq!(compiled.plan_view().route().as_str(), "TransportScenarioSet");
     // The program binds the set the prepared study decided, and a changed source is a new program.
     let moved = [0.1, 0.3, 0.3, 0.3];
@@ -167,7 +171,12 @@ fn compiled_scenarios_report_what_the_prepared_set_evaluates() {
     assert_ne!(refreshed.lowered().identity(), compiled.lowered().identity(), "new source");
     assert_eq!(
         compiled.lowered().identity(),
-        Study::compile_transport_scenarios(prepared).unwrap().lowered().identity(),
+        antecedent::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile(
+            prepared
+        )
+        .unwrap()
+        .lowered()
+        .identity(),
         "the same decided set is the same program"
     );
 }

@@ -26,8 +26,7 @@ use antecedent_io::quantity_wire::ScientificQuantityWire;
 
 use super::propagation_chain::PropagationChain;
 use super::propagation_chain_decision::{
-    ChainDecisionPlan, compile_chain_decision, compile_transported_law_chain_decision,
-    consume_chain_decision,
+    ChainDecisionPlan, compile_chain_decision, consume_chain_decision,
 };
 
 fn outcome() -> ScientificQuantity {
@@ -324,7 +323,7 @@ fn transported_law_decision_requires_accepted_support_and_replays() {
     let response = transported_response(None);
     let ctx = ExecutionContext::for_tests(17);
     assert!(
-        compile_transported_law_chain_decision(
+        ChainDecisionPlan::compile_transported_law(
             &response,
             decision(),
             &SupportPolicy::require_all(),
@@ -336,7 +335,7 @@ fn transported_law_decision_requires_accepted_support_and_replays() {
         unsupported: UnsupportedActionPolicy::RequireAllActions,
         weakest_support: SupportStatus::Extrapolative,
     };
-    let plan = compile_transported_law_chain_decision(&response, decision(), &accepting, &ctx)
+    let plan = ChainDecisionPlan::compile_transported_law(&response, decision(), &accepting, &ctx)
         .expect("accepted transported law compiler");
     let result = plan.execute(&ctx).expect("decision execution");
     assert!(
@@ -360,7 +359,7 @@ fn transported_observational_laws_do_not_answer_an_outcome_input() {
     {
         let response = transported_response_of(meaning, outcome(), None);
         let refused =
-            compile_transported_law_chain_decision(&response, decision(), &accepting, &ctx)
+            ChainDecisionPlan::compile_transported_law(&response, decision(), &accepting, &ctx)
                 .expect_err("an observational law is not the outcome under the action");
         assert!(refused.to_string().contains("outcome risk requires an interventional predictive"));
     }
@@ -381,7 +380,7 @@ fn transported_posterior_predictive_law_answers_a_non_outcome_input() {
     }
     let response =
         transported_response_of(DistributionMeaningWire::PosteriorPredictive, mean, None);
-    compile_transported_law_chain_decision(&response, contract, &accepting, &ctx)
+    ChainDecisionPlan::compile_transported_law(&response, contract, &accepting, &ctx)
         .expect("a non-outcome input keeps accepting a posterior predictive law");
 }
 
@@ -393,7 +392,7 @@ fn zero_mass_transport_rows_keep_exact_joint_weights_through_the_compiler() {
         unsupported: UnsupportedActionPolicy::RequireAllActions,
         weakest_support: SupportStatus::Extrapolative,
     };
-    let plan = compile_transported_law_chain_decision(&response, decision(), &accepting, &ctx)
+    let plan = ChainDecisionPlan::compile_transported_law(&response, decision(), &accepting, &ctx)
         .expect("weighted transported law compiler");
     let result = plan.execute(&ctx).expect("weighted decision execution");
     let (draws, weights) = result.chain.output_law().expect("retained aligned law");
@@ -473,7 +472,7 @@ fn weighted_transport_rows_are_shared_across_two_decision_coordinates() {
         weakest_support: SupportStatus::Extrapolative,
     };
     let plan =
-        compile_transported_law_chain_decision(&response, contract, &accepting, &ctx).unwrap();
+        ChainDecisionPlan::compile_transported_law(&response, contract, &accepting, &ctx).unwrap();
     let result = plan.execute(&ctx).unwrap();
     let (columns, weights) = result.chain.joint_output_law().unwrap();
     assert_eq!(columns.len(), 2);
@@ -552,7 +551,7 @@ fn site_propagation_chain_decision_positive_rows_bind_the_retained_row_set() {
     };
     let identity = |weights: Option<Vec<f64>>| {
         let response = site_transported_response(vec![2.0, 2.0, 3.0, 3.0], weights);
-        compile_transported_law_chain_decision(&response, decision(), &accepting, &ctx)
+        ChainDecisionPlan::compile_transported_law(&response, decision(), &accepting, &ctx)
             .expect("transported law compiler")
             .lowered()
             .identity()

@@ -24,13 +24,10 @@ use antecedent_stats::normal_ppf;
 
 use super::*;
 use crate::analysis::bridge_transport_decision::{
-    compile_assessed_bridge_robust_decision, compile_assessed_bridge_transport_decision,
-    compile_bridge_transport_decision, consume_assessed_bridge_robust_decision,
-    consume_assessed_bridge_transport_decision, consume_bridge_transport_decision,
+    consume_assessed_bridge_robust_decision, consume_assessed_bridge_transport_decision,
+    consume_bridge_transport_decision,
 };
-use crate::analysis::bridge_transport_premise_assessment::{
-    BridgeTransportPremiseAssessmentRequest, compile_bridge_transport_premise_assessment,
-};
+use crate::analysis::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentRequest;
 use crate::analysis::composition::{
     BundleBuilder, NodeKind, compile_bridge_bundle_recomputation,
     consume_portable_bridge_bundle_recomputation,
@@ -184,13 +181,14 @@ fn predictive_transport_bridge_and_nonlinear_utility_compile_together() {
         structural_policy: StructuralPolicy::RequireInvariantBestAction,
     };
     let ctx = ExecutionContext::for_tests(31);
-    let plan = compile_bridge_transport_decision(
-        declaration,
-        draws_table(64, 1.0, 0.3, DistributionMeaningWire::PosteriorPredictive),
-        9,
-        decision,
-    )
-    .expect("bridge, transport and utility compiler");
+    let plan =
+        crate::analysis::bridge_transport_decision::CompiledBridgeTransportDecision::compile(
+            declaration,
+            draws_table(64, 1.0, 0.3, DistributionMeaningWire::PosteriorPredictive),
+            9,
+            decision,
+        )
+        .expect("bridge, transport and utility compiler");
     assert_eq!(plan.plan_view().route().as_str(), "BridgeTransportDecision");
     let result = plan.execute(&ctx).expect("transported bridge utility");
     assert!(result.bridge.inspect().transported);
@@ -284,7 +282,7 @@ fn matched_trial_validation_and_bridge_decision_replay_together() {
     };
     let ctx = ExecutionContext::for_tests(43);
     let assessment =
-        compile_bridge_transport_premise_assessment(BridgeTransportPremiseAssessmentRequest {
+        crate::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(BridgeTransportPremiseAssessmentRequest {
             premise,
             source,
             target: trials(0.05),
@@ -294,27 +292,29 @@ fn matched_trial_validation_and_bridge_decision_replay_together() {
             equivalence_margin: 0.2,
         })
         .unwrap();
-    let robust_bridge = compile_bridge_transport_decision(
-        declaration.clone(),
-        draws_table(64, 0.0, 0.1, DistributionMeaningWire::PosteriorPredictive),
-        11,
-        decision.clone(),
-    )
-    .unwrap();
+    let robust_bridge =
+        crate::analysis::bridge_transport_decision::CompiledBridgeTransportDecision::compile(
+            declaration.clone(),
+            draws_table(64, 0.0, 0.1, DistributionMeaningWire::PosteriorPredictive),
+            11,
+            decision.clone(),
+        )
+        .unwrap();
     let robust_assessed =
-        compile_assessed_bridge_transport_decision(assessment.clone(), robust_bridge).unwrap();
+        crate::analysis::bridge_transport_decision::CompiledAssessedBridgeTransportDecision::compile(assessment.clone(), robust_bridge).unwrap();
     let robust_contract = DecisionContract {
         criterion: DecisionCriterion::MaximinOverStructures,
         ..decision.clone()
     };
-    let bridge = compile_bridge_transport_decision(
-        declaration,
-        draws_table(64, 0.4, 0.2, DistributionMeaningWire::PosteriorPredictive),
-        11,
-        decision,
-    )
-    .unwrap();
-    let plan = compile_assessed_bridge_transport_decision(assessment, bridge).unwrap();
+    let bridge =
+        crate::analysis::bridge_transport_decision::CompiledBridgeTransportDecision::compile(
+            declaration,
+            draws_table(64, 0.4, 0.2, DistributionMeaningWire::PosteriorPredictive),
+            11,
+            decision,
+        )
+        .unwrap();
+    let plan = crate::analysis::bridge_transport_decision::CompiledAssessedBridgeTransportDecision::compile(assessment, bridge).unwrap();
     assert_eq!(plan.plan_view().route().as_str(), "AssessedBridgeTransportDecision");
     let result = plan.execute(&ctx).unwrap();
     assert!(result.assessment.equivalence_screen_passed);
@@ -331,7 +331,12 @@ fn matched_trial_validation_and_bridge_decision_replay_together() {
             .unwrap();
     assert_eq!(replay.assessment, result.assessment);
     assert_eq!(replay.bridge.decision.decision, result.bridge.decision.decision);
-    let robust = compile_assessed_bridge_robust_decision(robust_assessed, robust_contract).unwrap();
+    let robust =
+        crate::analysis::bridge_transport_decision::CompiledAssessedBridgeRobustDecision::compile(
+            robust_assessed,
+            robust_contract,
+        )
+        .unwrap();
     let bounds = robust.execute(&ctx).unwrap();
     assert_eq!(bounds.calibration, "not_measured");
     assert_eq!(bounds.robust.actions.len(), 2);
@@ -757,8 +762,7 @@ fn a_predictive_bridge_handoff_compiles_as_a_predictive_law() {
 #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
 fn independent_target_posterior_and_source_innovation_replay_together() {
     use crate::analysis::bridge_transport_decision::{
-        BridgeTargetPosteriorPremises, compile_assessed_bridge_posterior_decision,
-        consume_assessed_bridge_posterior_decision,
+        BridgeTargetPosteriorPremises, consume_assessed_bridge_posterior_decision,
     };
     use crate::analysis::composition::{
         BundleBuilder, NodeKind, compile_assessed_bridge_posterior_node_decision_bundle,
@@ -831,7 +835,7 @@ fn independent_target_posterior_and_source_innovation_replay_together() {
     };
     let ctx = ExecutionContext::for_tests(43);
     let assessment =
-        compile_bridge_transport_premise_assessment(BridgeTransportPremiseAssessmentRequest {
+        crate::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(BridgeTransportPremiseAssessmentRequest {
             premise,
             source,
             target: trials(0.05),
@@ -847,10 +851,15 @@ fn independent_target_posterior_and_source_innovation_replay_together() {
     let weighted_source =
         DistributionArtifact::new(metadata, source_draws.draws().to_vec()).unwrap();
     let bridge =
-        compile_bridge_transport_decision(declaration, weighted_source, 11, decision.clone())
-            .unwrap();
-    let assessed = compile_assessed_bridge_transport_decision(assessment, bridge).unwrap();
-    let plan = compile_assessed_bridge_posterior_decision(
+        crate::analysis::bridge_transport_decision::CompiledBridgeTransportDecision::compile(
+            declaration,
+            weighted_source,
+            11,
+            decision.clone(),
+        )
+        .unwrap();
+    let assessed = crate::analysis::bridge_transport_decision::CompiledAssessedBridgeTransportDecision::compile(assessment, bridge).unwrap();
+    let plan = crate::analysis::bridge_transport_decision::CompiledAssessedBridgePosteriorDecision::compile(
         assessed,
         BridgeTargetPosteriorPremises {
             validation_design: "independent-target-trials".into(),

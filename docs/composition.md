@@ -36,7 +36,11 @@ cargo run --locked -p antecedent-stats --example composition_acceptance -- \
   --write contract/composition_acceptance.json
 ```
 
-The `composition_acceptance_matrix` Rust test checks the committed bytes.
+The `composition_acceptance_matrix` Rust test checks the committed bytes. The compiled
+nowcast tests use its pair and triple predictions while running the production
+plan, checking coherent draws and replaying the graph artifact. The rolling
+reconciliation regression checks the actual ledger inputs when an early
+calibration error shares training observations.
 
 ## Program binding
 

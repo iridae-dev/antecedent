@@ -835,10 +835,30 @@ fn result_digest(result: &TransportedCounterfactualResultWire) -> String {
     c.finish_hex()
 }
 
-fn identity_of(
+/// Digests of the canonical inputs to a transported counterfactual program.
+#[doc(hidden)]
+pub struct TransportedCounterfactualInputIdentity {
+    /// Structural equations: treatment, covariates and every coefficient.
+    pub model_digest: String,
+    /// Source covariate law.
+    pub source_law_digest: String,
+    /// Target covariate law.
+    pub target_law_digest: String,
+    /// Selection diagram.
+    pub selection_digest: String,
+    /// Edge assignment, outcome and treatment values.
+    pub assignment_digest: String,
+    /// Declared premises.
+    pub premises_digest: String,
+    /// Supplied regime evidence.
+    pub evidence_digest: String,
+    /// The whole canonical request.
+    pub spec_id: String,
+}
+
+fn input_identity(
     request: &TransportedCounterfactualRequestWire,
-    result: &TransportedCounterfactualResultWire,
-) -> TransportedCounterfactualIdentity {
+) -> TransportedCounterfactualInputIdentity {
     let mut model = CanonicalWriter::new("transported_counterfactual_v1.model");
     model.model(&request.model);
     let mut source = CanonicalWriter::new("transported_counterfactual_v1.source_law");
@@ -861,7 +881,7 @@ fn identity_of(
     spec.assignment(&request.assignment);
     spec.premises(request.premises);
     spec.evidence(&request.evidence);
-    TransportedCounterfactualIdentity {
+    TransportedCounterfactualInputIdentity {
         model_digest: model.finish_hex(),
         source_law_digest: source.finish_hex(),
         target_law_digest: target.finish_hex(),
@@ -870,8 +890,33 @@ fn identity_of(
         premises_digest: premises.finish_hex(),
         evidence_digest: evidence.finish_hex(),
         spec_id: spec.finish_hex(),
-        result_digest: result_digest(result),
     }
+}
+
+impl TransportedCounterfactualInputIdentity {
+    fn seal(
+        self,
+        result: &TransportedCounterfactualResultWire,
+    ) -> TransportedCounterfactualIdentity {
+        TransportedCounterfactualIdentity {
+            model_digest: self.model_digest,
+            source_law_digest: self.source_law_digest,
+            target_law_digest: self.target_law_digest,
+            selection_digest: self.selection_digest,
+            assignment_digest: self.assignment_digest,
+            premises_digest: self.premises_digest,
+            evidence_digest: self.evidence_digest,
+            spec_id: self.spec_id,
+            result_digest: result_digest(result),
+        }
+    }
+}
+
+fn identity_of(
+    request: &TransportedCounterfactualRequestWire,
+    result: &TransportedCounterfactualResultWire,
+) -> TransportedCounterfactualIdentity {
+    input_identity(request).seal(result)
 }
 
 /// The first identity field that differs, in the order the contract names them.
@@ -992,6 +1037,63 @@ fn decode_parts_impl(
     .map(|(meta, _)| meta)
 }
 
+/// Canonical inputs retained by the compiler before evaluating a transported counterfactual.
+#[doc(hidden)]
+pub struct PreparedTransportedCounterfactual {
+    request: TransportedCounterfactualRequestWire,
+    identity: TransportedCounterfactualInputIdentity,
+}
+
+impl PreparedTransportedCounterfactual {
+    /// Canonicalize and bind the request under the artifact limits.
+    ///
+    /// # Errors
+    /// The request exceeds its size bounds.
+    pub fn prepare(
+        request: &TransportedCounterfactualRequestWire,
+        limits: &TransportedCounterfactualLimits,
+    ) -> Result<Self, TransportedCounterfactualArtifactError> {
+        let request = canonical(request);
+        check_bounds(&request, limits)?;
+        let identity = input_identity(&request);
+        Ok(Self { request, identity })
+    }
+
+    /// The retained request.
+    #[must_use]
+    pub const fn request(&self) -> &TransportedCounterfactualRequestWire {
+        &self.request
+    }
+
+    /// The identities known before the evaluator runs.
+    #[must_use]
+    pub const fn identity(&self) -> &TransportedCounterfactualInputIdentity {
+        &self.identity
+    }
+
+    /// Execute the retained request and seal the original artifact format.
+    ///
+    /// # Errors
+    /// A typed scientific refusal or an artifact limit.
+    pub fn execute(
+        self,
+        limits: &TransportedCounterfactualLimits,
+    ) -> Result<TransportedCounterfactualArtifact, TransportedCounterfactualArtifactError> {
+        let result = evaluate(&self.request, limits)?;
+        let identity = self.identity.seal(&result);
+        Ok(TransportedCounterfactualArtifact {
+            meta: TransportedCounterfactualMeta {
+                version: TRANSPORTED_COUNTERFACTUAL_ARTIFACT_VERSION,
+                feature: TRANSPORTED_COUNTERFACTUAL_ARTIFACT_FEATURE.to_owned(),
+                inference_claim: TRANSPORTED_COUNTERFACTUAL_INFERENCE_CLAIM.to_owned(),
+                request: self.request,
+                result,
+                identity,
+            },
+        })
+    }
+}
+
 /// A produced or consumed transported counterfactual artifact.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TransportedCounterfactualArtifact {
@@ -1024,19 +1126,7 @@ impl TransportedCounterfactualArtifact {
         request: &TransportedCounterfactualRequestWire,
         limits: &TransportedCounterfactualLimits,
     ) -> Result<Self, TransportedCounterfactualArtifactError> {
-        let request = canonical(request);
-        let result = evaluate(&request, limits)?;
-        let identity = identity_of(&request, &result);
-        Ok(Self {
-            meta: TransportedCounterfactualMeta {
-                version: TRANSPORTED_COUNTERFACTUAL_ARTIFACT_VERSION,
-                feature: TRANSPORTED_COUNTERFACTUAL_ARTIFACT_FEATURE.to_owned(),
-                inference_claim: TRANSPORTED_COUNTERFACTUAL_INFERENCE_CLAIM.to_owned(),
-                request,
-                result,
-                identity,
-            },
-        })
+        PreparedTransportedCounterfactual::prepare(request, limits)?.execute(limits)
     }
 
     /// The metadata section.

@@ -40,6 +40,12 @@ Changes since 3.1.0.
 
 ### Deprecated
 
+- Rust transport compilers for cohorts, discovered classes, scenarios, and measurement now use `CompiledTransportedCohort::compile`, `CompiledDiscoveredClassTransport::compile`, `CompiledDiscoveredTemporalClassTransport::compile`, `CompiledTransportScenarios::compile`, `CompiledMeasurementTransport::compile`, and `CompiledPooledDifferentialTransport::compile`. The corresponding `Study::compile_*` wrappers are scheduled for removal in 4.0.
+
+- Rust bridge-transport compilers now use the corresponding `CompiledBridgeTransportDecision::compile`, `CompiledBridgeTransportPremiseAssessment::compile`, or `CompiledAssessedBridge*Decision::compile` constructor. The original functions delegate to those constructors until their scheduled removal in 4.0. Python retains its existing entry points.
+
+- Rust callers should migrate from `analysis::compile_transported_law_chain_decision` to `analysis::ChainDecisionPlan::compile_transported_law`. The old function remains available until 4.0. Python retains its existing call.
+
 - Rust callers should migrate from `analysis::compile_action_world_chain_decision` to `analysis::ChainDecisionPlan::compile_action_worlds`. The old function remains available until 4.0. Python keeps its existing entry point, and existing chain decision artifacts retain their identities and bytes.
 
 - **Python `TemporalResponseSpec.max_horizons` and `max_cells`.** They are no longer limits (a `DeprecationWarning` on read): the horizon and cell counts are bounded by the execution context; removed in 4.0.

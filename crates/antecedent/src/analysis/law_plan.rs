@@ -14,7 +14,9 @@ use antecedent_io::RetainedArtifactIdentity;
 use antecedent_io::nowcast_artifact::{CompiledNowcast, CompiledReconciliation};
 use antecedent_io::propagation_chain_record::GraphSlots;
 use antecedent_io_core::artifact_admission::{admit_artifact_bytes, artifact_byte_ceiling};
-use antecedent_stats::result_law::{Coordinates, DeclaredLaw, Operation, OperationOrigin};
+use antecedent_stats::result_law::{
+    Coordinates, DeclaredLaw, Operation, OperationOrigin, TableOperation, admit,
+};
 use serde::{Deserialize, Serialize};
 
 use super::nowcast::{NowcastDeclaration, NowcastRefusal, ReconciliationDeclaration, details};
@@ -122,6 +124,14 @@ impl Step {
             Self::Reconcile { parent, operation } => {
                 let parent = &results[*parent];
                 let base = parent.law();
+                admit(TableOperation::Reconcile, base).map_err(|unmet| {
+                    let reasons = unmet.iter().map(ToString::to_string).collect::<Vec<_>>();
+                    refusal(
+                        antecedent_core::reason_code!("uncertainty_representation_insufficient"),
+                        details::OPERATION_UNDECLARED,
+                        reasons.join(", "),
+                    )
+                })?;
                 if base.law().as_draws().is_none() {
                     base.requires(Operation::Sample).map_err(|error| {
                         refusal(

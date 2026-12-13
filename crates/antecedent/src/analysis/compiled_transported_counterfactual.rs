@@ -14,6 +14,10 @@ use std::sync::Arc;
 
 use antecedent_core::ExecutionContext;
 
+use antecedent_io::transported_counterfactual_artifact::{
+    PreparedTransportedCounterfactual, TransportedCounterfactualLimits,
+};
+
 use crate::analysis::program_handle::{CompiledProgramHandle, gate_named_program};
 use crate::analysis::transported_counterfactual::{
     TransportedCounterfactual, TransportedCounterfactualArtifactError,
@@ -124,13 +128,22 @@ impl TransportedCounterfactual {
         }
         let publication = gate_named_program(ctx, ProgramCell::TransportedPathSpecific.as_str())
             .map_err(|refusal| TransportedCompileError::Program(CausalError::from(refusal)))?;
-        let counterfactual =
-            Self::evaluate(request).map_err(TransportedCompileError::Evaluation)?;
+        let limits = TransportedCounterfactualLimits::default();
+        let prepared = PreparedTransportedCounterfactual::prepare(request, &limits)
+            .map_err(TransportedCompileError::Evaluation)?;
         let lowered = crate::analysis::lowering::transported_path_specific::lower(
-            counterfactual.request(),
-            counterfactual.identity(),
+            prepared.request(),
+            prepared.identity(),
         )
         .map_err(TransportedCompileError::Program)?;
+        let scoped = ctx.enter_lowered_dispatch(lowered.identity());
+        if scoped.cancellation.is_cancelled() {
+            return Err(TransportedCompileError::Program(CausalError::Cancelled {
+                stage: "transported counterfactual",
+            }));
+        }
+        let artifact = prepared.execute(&limits).map_err(TransportedCompileError::Evaluation)?;
+        let counterfactual = Self { artifact };
         let compiled =
             CompiledTransportedCounterfactual { counterfactual, lowered: Arc::new(lowered) };
         publication.finish(Ok(compiled))

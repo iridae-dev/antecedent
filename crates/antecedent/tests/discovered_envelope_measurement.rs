@@ -19,7 +19,6 @@ mod common;
 
 use std::sync::Arc;
 
-use antecedent::Study;
 use antecedent::analysis::compiled_discovered_transport::{
     DiscoveredClassStage, DiscoveredClassTransportRequest,
 };
@@ -231,7 +230,7 @@ fn read_both(
             DiscoveredClassStage::Envelope,
         )
         .with_member_bound(64);
-        Study::compile_discovered_class_transport(request, &ctx()).unwrap().execute(&ctx()).unwrap()
+        antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile(request, &ctx()).unwrap().execute(&ctx()).unwrap()
     };
     let chain = outcome(contract("dsep:chain3", vec![vec![], vec![0], vec![1]]));
     let collider = outcome(contract("dsep:collider3", vec![vec![], vec![], vec![0, 1]]));
@@ -294,7 +293,7 @@ fn compiled_class_route_envelope_is_the_enumerated_markov_class() {
                     DiscoveredClassStage::Envelope,
                 )
                 .with_member_bound(64);
-                Study::compile_discovered_class_transport(request, &ctx())
+                antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile(request, &ctx())
                     .unwrap()
                     .execute(&ctx())
                     .unwrap()

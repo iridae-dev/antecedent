@@ -1,6 +1,6 @@
 //! Compiled transport across the class a compiled structure search returns.
 //!
-//! [`Study::compile_discovered_class_transport`] builds the study that searches the declared
+//! [`crate::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile`] builds the study that searches the declared
 //! table with the declared static selective contract (`DiscoverySpec::selective_static`) and
 //! compiles it: that search is the `DiscoverStatic` program of its algorithm, PC or FCI. The
 //! transport request over the class it returns (the declared selection targets, the transport
@@ -689,6 +689,23 @@ fn lower(
 }
 
 impl Study {
+    /// Compile this transport operation for callers using the original study entry point.
+    ///
+    /// # Errors
+    /// As [`CompiledDiscoveredClassTransport::compile`].
+    #[deprecated(
+        since = "3.2.0",
+        note = "Use CompiledDiscoveredClassTransport::compile. Scheduled for removal in 4.0."
+    )]
+    pub fn compile_discovered_class_transport(
+        request: DiscoveredClassTransportRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<CompiledDiscoveredClassTransport, CausalError> {
+        CompiledDiscoveredClassTransport::compile(request, ctx)
+    }
+}
+
+impl CompiledDiscoveredClassTransport {
     /// Compile the structure search of `request` and bind the transport request over its class.
     ///
     /// # Errors
@@ -697,7 +714,7 @@ impl Study {
     /// selective contract (`DiscoverySpec::selective_static`), of the study build and of
     /// [`Study::compile`] for the search; a physical operator that cannot be declared. The
     /// transport request and its evidence are checked by their kernels when the program runs.
-    pub fn compile_discovered_class_transport(
+    pub fn compile(
         request: DiscoveredClassTransportRequest,
         ctx: &ExecutionContext,
     ) -> Result<CompiledDiscoveredClassTransport, CausalError> {

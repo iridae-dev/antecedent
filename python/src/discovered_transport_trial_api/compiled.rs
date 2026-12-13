@@ -10,7 +10,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::Study;
 use antecedent::analysis::compiled_discovered_temporal_transport::{
     DiscoveredTemporalClassStage, DiscoveredTemporalClassTransportRequest,
 };
@@ -209,7 +208,7 @@ fn discovered_class_transport_compiled(
         };
         let request = DiscoveredClassTransportRequest::new(contract, data, ids, query, stage)
             .with_member_bound(bound);
-        let compiled = Study::compile_discovered_class_transport(request, &ctx).map_err(py_err)?;
+        let compiled = antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile(request, &ctx).map_err(py_err)?;
         let program = compiled.lowered().identity().to_hex();
         let run = compiled.execute(&ctx).map_err(program_error)?;
         Ok((run, program))
@@ -309,7 +308,7 @@ fn discovered_temporal_class_transport_compiled(
         )
         .with_member_bound(bound);
         let compiled =
-            Study::compile_discovered_temporal_class_transport(request, &ctx).map_err(py_err)?;
+            antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport::compile(request, &ctx).map_err(py_err)?;
         let program = compiled.lowered().identity().to_hex();
         let run = compiled.execute(&ctx).map_err(program_error)?;
         Ok((run, program))

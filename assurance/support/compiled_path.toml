@@ -5448,6 +5448,12 @@ reason = "the identity digest of a predictor's laws under its declaration; compu
 path = "antecedent::Study::compile_discovered_temporal_class_transport"
 source = "crates/antecedent/src/analysis/compiled_discovered_temporal_transport.rs"
 disposition = "prepared"
+witness = "CompiledDiscoveredTemporalClassTransport::compile(request, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport::compile"
+source = "crates/antecedent/src/analysis/compiled_discovered_temporal_transport.rs"
+disposition = "prepared"
 witness = "let search = Study::series(request.data.clone())"
 
 [[rust_result]]
@@ -6707,6 +6713,12 @@ witness = "prepare_robust_decision(&compile_propagation_chain(draft, ctx)?, cont
 
 [[rust_result]]
 path = "antecedent::analysis::compile_transported_law_chain_decision"
+source = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
+disposition = "prepared"
+witness = "ChainDecisionPlan::compile_transported_law(response, contract, policy, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::ChainDecisionPlan::compile_transported_law"
 source = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
 disposition = "prepared"
 witness = "let mut plan = compile_chain_decision(draft, contract, ctx)?;"
@@ -8887,3 +8899,63 @@ path = "antecedent::analysis::conformal_interval::PreparedConformalInterval::cal
 source = "crates/antecedent/src/analysis/conformal_interval.rs"
 disposition = "forwarded"
 witness = "Self::calibrate(&spec, annotations, ctx)"
+
+[[rust_result]]
+path = "antecedent::Study::compile_discovered_class_transport"
+source = "crates/antecedent/src/analysis/compiled_discovered_transport.rs"
+disposition = "prepared"
+witness = "CompiledDiscoveredClassTransport::compile(request, ctx)"
+
+[[rust_result]]
+path = "antecedent::Study::compile_measurement_transport"
+source = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
+disposition = "prepared"
+witness = "CompiledMeasurementTransport::compile(request, ctx)"
+
+[[rust_result]]
+path = "antecedent::Study::compile_pooled_differential_transport"
+source = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
+disposition = "prepared"
+witness = "CompiledPooledDifferentialTransport::compile(request)"
+
+[[rust_result]]
+path = "antecedent::Study::compile_transported_cohort"
+source = "crates/antecedent/src/analysis/compiled_transported_cohort.rs"
+disposition = "prepared"
+witness = "CompiledTransportedCohort::compile(request)"
+
+[[rust_result]]
+path = "antecedent::analysis::bridge_transport_decision::compile_assessed_bridge_posterior_decision"
+source = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
+disposition = "prepared"
+witness = "CompiledAssessedBridgePosteriorDecision::compile(assessed, premises, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::bridge_transport_decision::compile_assessed_bridge_robust_decision"
+source = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
+disposition = "prepared"
+witness = "CompiledAssessedBridgeRobustDecision::compile(assessed, contract)"
+
+[[rust_result]]
+path = "antecedent::analysis::bridge_transport_decision::compile_assessed_bridge_transport_decision"
+source = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
+disposition = "prepared"
+witness = "CompiledAssessedBridgeTransportDecision::compile(assessment, bridge)"
+
+[[rust_result]]
+path = "antecedent::analysis::bridge_transport_premise_assessment::compile_bridge_transport_premise_assessment"
+source = "crates/antecedent/src/analysis/bridge_transport_premise_assessment.rs"
+disposition = "prepared"
+witness = "CompiledBridgeTransportPremiseAssessment::compile(request)"
+
+[[rust_result]]
+path = "antecedent::analysis::compiled_measurement_transport::CompiledMeasurementTransport::compile"
+source = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
+disposition = "prepared"
+witness = "Ok(CompiledMeasurementTransport {"
+
+[[rust_result]]
+path = "antecedent::analysis::transported_counterfactual::TransportedCounterfactual::compile"
+source = "crates/antecedent/src/analysis/compiled_transported_counterfactual.rs"
+disposition = "computed"
+witness = "publication.finish(Ok(compiled))"

@@ -1,6 +1,6 @@
 //! Facade truth of the measurement-error capabilities: each test runs the public route a user
 //! reaches (`StudyBuilder::measurement_model`, the compiled exposure-measurement programs and
-//! `Study::compile_pooled_differential_transport`) on the fixture of the unit's kernel check and
+//! `antecedent::analysis::compiled_measurement_transport::CompiledPooledDifferentialTransport::compile`) on the fixture of the unit's kernel check and
 //! asserts the published value against the same independent truth.
 //!
 //! The truths are the kernels' own: the misclassification algebra
@@ -439,7 +439,7 @@ fn published_pooled_transport_of_invariant_sources_inverts_the_misclassification
         false_positive: 200,
     };
     let sources = vec![source("north"), source("south"), source("west")];
-    let compiled = Study::compile_pooled_differential_transport(
+    let compiled = antecedent::analysis::compiled_measurement_transport::CompiledPooledDifferentialTransport::compile(
         PooledDifferentialTransportRequest::new(sources, "target", 4_100, 10_000, 4_000),
     )
     .unwrap();

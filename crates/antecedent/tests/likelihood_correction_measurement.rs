@@ -223,7 +223,7 @@ fn measurement_transport_matches_the_rogan_gladen() {
     let ctx = ExecutionContext::for_tests(3);
     let representation =
         RepresentationVersion { coordinate_system_id: "scalar".into(), version: 1 };
-    let run = Study::compile_measurement_transport(
+    let run = antecedent::analysis::compiled_measurement_transport::CompiledMeasurementTransport::compile(
         MeasurementTransportRequest::new(
             vec![screen()],
             Some(PopulationErrorStructure::Invariant(InvarianceDeclaration::new(
@@ -314,15 +314,13 @@ fn cohort_fixture(ctx: &ExecutionContext) -> (Vec<u8>, CohortBinding, SelectionS
 fn cohort_transport_matches_the_weighted_contrasts() {
     let ctx = ExecutionContext::for_tests(97);
     let (bytes, cohort, shift) = cohort_fixture(&ctx);
-    let run = Study::compile_transported_cohort(TransportedCohortRequest::new(
-        bytes,
-        "clinic_a",
-        cohort,
-        Some(shift),
-    ))
-    .unwrap()
-    .execute(&ctx)
-    .unwrap();
+    let run =
+        antecedent::analysis::compiled_transported_cohort::CompiledTransportedCohort::compile(
+            TransportedCohortRequest::new(bytes, "clinic_a", cohort, Some(shift)),
+        )
+        .unwrap()
+        .execute(&ctx)
+        .unwrap();
     let contrasts = [1.5, 2.25, 2.5];
     let weights = [0.2, 0.3, 0.5];
     let want =

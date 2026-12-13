@@ -315,102 +315,121 @@ fn validate(
     Ok(())
 }
 
-/// Compile the entire comparison before computing an equivalence screen.
-/// This is a diagnostic about a declared bridge relation, not an automatic
-/// discharge of the transportability premise in a downstream decision.
+/// Compile this bridge operation for callers using the original function.
 ///
 /// # Errors
-/// Invalid independent trials, fit, support overlap, margin or lowering.
+/// As [`CompiledBridgeTransportPremiseAssessment::compile`].
+#[deprecated(
+    since = "3.2.0",
+    note = "Use CompiledBridgeTransportPremiseAssessment::compile. Scheduled for removal in 4.0."
+)]
 pub fn compile_bridge_transport_premise_assessment(
     request: BridgeTransportPremiseAssessmentRequest,
 ) -> Result<CompiledBridgeTransportPremiseAssessment, BridgeTransportPremiseAssessmentError> {
-    validate(&request)?;
-    let input = AssessmentInputWire::from_domain(&request);
-    let input_bytes = antecedent_io::to_cbor(&input)?;
-    if input_bytes.len() > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient() {
-        return Err(invalid("bridge premise input exceeds its byte bound"));
-    }
-    let source_digest = CanonicalWriter::digest_bytes(
-        "antecedent.bridge_transport_premise_assessment.source.v1",
-        &input_bytes,
-    );
-    let mut writer =
-        CanonicalWriter::new("antecedent.bridge_transport_premise_assessment.question.v1");
-    writer.bytes(&source_digest);
-    let question = writer.finish();
-    let design = DesignShape::quoted(
-        (request.source.trials.len() + request.target.trials.len()) as u64,
-        2,
-        true,
-    );
-    let scientific = ScientificProblem {
-        runtime_query: None,
-        identity_scope: ProgramIdentityScope::Semantic,
-        target: ProblemTarget::QueryFunctional {
-            kind: FunctionalKind::MechanismChange,
-            outcome: None,
-            query: question,
-        },
-        plan_id: Arc::from("bridge_transport_premise_assessment.v1"),
-        data: DataClassification::Tabular,
-        graph_class: "source_target_trial_mapping",
-        query_variables: Arc::from([]),
-        source_digest: Some(source_digest),
-        support_coordinate: None,
-        supported: false,
-        support_status: None,
-    };
-    let identification = IdentificationLayer::NonGraphical(Arc::new(
-        NonGraphicalIdentification::SharedEvidenceContract { contract: question },
-    ));
-    let score = ScoreModel::new("independent_trial_mapping_difference")
-        .map_err(|_| invalid("invalid mapping difference score identity"))?;
-    let statistical = StatisticalProgram {
-        identifier: None,
-        estimator: None,
-        realization: Realization::Frequentist(ScoreFrequentist::new(score)),
-        models: Arc::from([]),
-        folds: None,
-        resampling: None,
-        posterior: None,
-        design,
-        operators: Arc::from([]),
-    };
-    let evidence = EvidenceDecisionProgram {
-        sources: Arc::from([
-            EvidenceSourceRef { role: EvidenceRole::Observations, digest: Some(source_digest) },
-            EvidenceSourceRef { role: EvidenceRole::TransportSource, digest: Some(question) },
-        ]),
-        composition: Composition::Chained { stages: 2 },
-        decision: None,
-        planning: None,
-        chain: None,
-    };
-    let physical = PhysicalLayer {
-        operators: Arc::from([
-            PhysicalOperator::declare(PhysicalEffect::Read)
-                .estimates(ByteEstimates::absent().with_output(input_bytes.len() as u64))
-                .build()
-                .map_err(|_| invalid("invalid bridge validation read operator"))?,
-            PhysicalOperator::declare(PhysicalEffect::Fit)
-                .build()
-                .map_err(|_| invalid("invalid bridge validation fit operator"))?,
-        ]),
-        design,
-    };
-    let lowered = Arc::new(
-        StandaloneCompositionLoweredParts {
-            cell: ProgramCell::BridgeTransportPremiseAssessment,
-            scientific,
-            identification,
-            statistical,
-            evidence,
-            physical,
-            claim: ClaimDemand { uncertainty: UncertaintyReading::Sampling, kind: None },
+    CompiledBridgeTransportPremiseAssessment::compile(request)
+}
+
+impl CompiledBridgeTransportPremiseAssessment {
+    /// Compile the entire comparison before computing an equivalence screen.
+    /// This is a diagnostic about a declared bridge relation, not an automatic
+    /// discharge of the transportability premise in a downstream decision.
+    ///
+    /// # Errors
+    /// Invalid independent trials, fit, support overlap, margin or lowering.
+    pub fn compile(
+        request: BridgeTransportPremiseAssessmentRequest,
+    ) -> Result<CompiledBridgeTransportPremiseAssessment, BridgeTransportPremiseAssessmentError>
+    {
+        validate(&request)?;
+        let input = AssessmentInputWire::from_domain(&request);
+        let input_bytes = antecedent_io::to_cbor(&input)?;
+        if input_bytes.len()
+            > antecedent_io_core::artifact_admission::artifact_byte_ceiling_ambient()
+        {
+            return Err(invalid("bridge premise input exceeds its byte bound"));
         }
-        .finish(),
-    );
-    Ok(CompiledBridgeTransportPremiseAssessment { request, input, lowered })
+        let source_digest = CanonicalWriter::digest_bytes(
+            "antecedent.bridge_transport_premise_assessment.source.v1",
+            &input_bytes,
+        );
+        let mut writer =
+            CanonicalWriter::new("antecedent.bridge_transport_premise_assessment.question.v1");
+        writer.bytes(&source_digest);
+        let question = writer.finish();
+        let design = DesignShape::quoted(
+            (request.source.trials.len() + request.target.trials.len()) as u64,
+            2,
+            true,
+        );
+        let scientific = ScientificProblem {
+            runtime_query: None,
+            identity_scope: ProgramIdentityScope::Semantic,
+            target: ProblemTarget::QueryFunctional {
+                kind: FunctionalKind::MechanismChange,
+                outcome: None,
+                query: question,
+            },
+            plan_id: Arc::from("bridge_transport_premise_assessment.v1"),
+            data: DataClassification::Tabular,
+            graph_class: "source_target_trial_mapping",
+            query_variables: Arc::from([]),
+            source_digest: Some(source_digest),
+            support_coordinate: None,
+            supported: false,
+            support_status: None,
+        };
+        let identification = IdentificationLayer::NonGraphical(Arc::new(
+            NonGraphicalIdentification::SharedEvidenceContract { contract: question },
+        ));
+        let score = ScoreModel::new("independent_trial_mapping_difference")
+            .map_err(|_| invalid("invalid mapping difference score identity"))?;
+        let statistical = StatisticalProgram {
+            identifier: None,
+            estimator: None,
+            realization: Realization::Frequentist(ScoreFrequentist::new(score)),
+            models: Arc::from([]),
+            folds: None,
+            resampling: None,
+            posterior: None,
+            design,
+            operators: Arc::from([]),
+        };
+        let evidence = EvidenceDecisionProgram {
+            sources: Arc::from([
+                EvidenceSourceRef { role: EvidenceRole::Observations, digest: Some(source_digest) },
+                EvidenceSourceRef { role: EvidenceRole::TransportSource, digest: Some(question) },
+            ]),
+            composition: Composition::Chained { stages: 2 },
+            decision: None,
+            planning: None,
+            chain: None,
+        };
+        let physical = PhysicalLayer {
+            operators: Arc::from([
+                PhysicalOperator::declare(PhysicalEffect::Read)
+                    .estimates(ByteEstimates::absent().with_output(input_bytes.len() as u64))
+                    .build()
+                    .map_err(|_| invalid("invalid bridge validation read operator"))?,
+                PhysicalOperator::declare(PhysicalEffect::Fit)
+                    .build()
+                    .map_err(|_| invalid("invalid bridge validation fit operator"))?,
+            ]),
+            design,
+        };
+        let lowered = Arc::new(
+            StandaloneCompositionLoweredParts {
+                cell: ProgramCell::BridgeTransportPremiseAssessment,
+                scientific,
+                identification,
+                statistical,
+                evidence,
+                physical,
+                claim: ClaimDemand { uncertainty: UncertaintyReading::Sampling, kind: None },
+            }
+            .finish(),
+        );
+        Ok(CompiledBridgeTransportPremiseAssessment { request, input, lowered })
+    }
 }
 
 fn predicted_variance(
@@ -718,7 +737,7 @@ pub(crate) fn recompile_bridge_transport_premise_assessment(
     {
         return Err(invalid("bridge premise feature or program identity differs"));
     }
-    let plan = compile_bridge_transport_premise_assessment(wire.input.to_domain())?;
+    let plan = CompiledBridgeTransportPremiseAssessment::compile(wire.input.to_domain())?;
     if plan.lowered.identity() != expected_program {
         return Err(invalid("recompiled bridge premise program differs"));
     }
@@ -784,7 +803,7 @@ mod tests {
             equivalence_margin: 0.2,
         };
         let ctx = ExecutionContext::for_tests(73);
-        let plan = compile_bridge_transport_premise_assessment(request).unwrap();
+        let plan = CompiledBridgeTransportPremiseAssessment::compile(request).unwrap();
         assert_eq!(plan.plan_view().route().as_str(), "BridgeTransportPremiseAssessment");
         let result = plan.execute(&ctx).unwrap();
         // Both lines share the same alternating residuals, so the target-minus-source line is
@@ -809,7 +828,7 @@ mod tests {
     #[test]
     fn v1_assessment_replays_historical_labels_without_current_standing() {
         let ctx = ExecutionContext::for_tests(73);
-        let plan = compile_bridge_transport_premise_assessment(assessment_of(
+        let plan = CompiledBridgeTransportPremiseAssessment::compile(assessment_of(
             &trial_rows("source", 0.0),
             &trial_rows("target", 0.05),
             &[-0.8, 0.0, 0.8],
@@ -885,7 +904,7 @@ mod tests {
     }
 
     fn question_of(request: BridgeTransportPremiseAssessmentRequest) -> Option<[u8; 32]> {
-        let plan = compile_bridge_transport_premise_assessment(request).ok()?;
+        let plan = CompiledBridgeTransportPremiseAssessment::compile(request).ok()?;
         match plan.lowered().scientific().target() {
             ProblemTarget::QueryFunctional { query, .. } => Some(*query),
             _ => None,
@@ -923,7 +942,7 @@ mod tests {
 
     #[test]
     fn site_bridge_transport_premise_assessment_result_fingerprint_reads_every_field() {
-        let plan = compile_bridge_transport_premise_assessment(assessment_of(
+        let plan = CompiledBridgeTransportPremiseAssessment::compile(assessment_of(
             &trial_rows("source", 0.0),
             &trial_rows("target", 0.05),
             &[-0.8, 0.0, 0.8],

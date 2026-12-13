@@ -373,13 +373,6 @@ impl PropagationChainPlan {
         publication.finish(self.execute_within_program(ctx))
     }
 
-    pub(super) fn execute_for_composition(
-        &self,
-        ctx: &ExecutionContext,
-    ) -> Result<PropagationChain, ChainRefusal> {
-        self.execute_terminal_for_composition(ctx, |chain, _| Ok(chain))
-    }
-
     pub(super) fn execute_terminal_for_composition<T, E: From<ChainRefusal>>(
         &self,
         ctx: &ExecutionContext,

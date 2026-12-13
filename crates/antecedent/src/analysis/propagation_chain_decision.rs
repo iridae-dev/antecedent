@@ -333,26 +333,27 @@ fn check_action_worlds(
     Ok(())
 }
 
-/// Compile a checked transported law and a multi-action decision through the
-/// chain compiler. The response's receipt identity is bound to every source
-/// column and remains visible in the decision source receipt. The transported
-/// law must be jointly aligned and accepted by `policy`. Any nonnegative row
-/// weights are normalized by the chain's retained reweighting schedule; zero
-/// weight rows are omitted before compilation. Other transport laws
-/// remain with their existing direct decision evaluator. This route treats the
-/// already produced transport as declared evidence, without refitting its
-/// source model or upgrading its extrapolative support or calibration.
-///
-/// # Errors
-/// A point response, marginal or malformed weighted law, unsupported law meaning,
-/// missing coordinates, or any chain/decision compiler refusal.
-#[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
+/// Compile a decision over a checked transported law.
+#[deprecated(
+    since = "3.2.0",
+    note = "Use ChainDecisionPlan::compile_transported_law. Scheduled for removal in 4.0."
+)]
 pub fn compile_transported_law_chain_decision(
     response: &TransportedResponse,
     contract: DecisionContract,
     policy: &SupportPolicy,
     ctx: &ExecutionContext,
 ) -> Result<ChainDecisionPlan, ChainDecisionError> {
+    ChainDecisionPlan::compile_transported_law(response, contract, policy, ctx)
+}
+
+// Project the transported input into the chain record format used by existing artifacts.
+#[allow(clippy::too_many_lines, reason = "the compatibility projection reads in format order")]
+fn transported_law_input(
+    response: &TransportedResponse,
+    contract: &DecisionContract,
+    policy: &SupportPolicy,
+) -> Result<(PropagationChainRecordWire, Option<MethodProvenanceWire>), ChainDecisionError> {
     let support = response.receipt().support_status().ok_or(ChainDecisionError::Coordinate(
         "transport receipt has no recognized support label",
     ))?;
@@ -500,9 +501,7 @@ pub fn compile_transported_law_chain_decision(
         let log_weights: Vec<f64> = retained_rows.iter().map(|&row| weights[row].ln()).collect();
         draft.changes.push(ChainChangeWire::reweight(carrier_id, &log_weights));
     }
-    let mut plan = compile_chain_decision(draft, contract, ctx)?;
-    plan.input_methods = law.method_provenance().cloned();
-    Ok(plan)
+    Ok((draft, law.method_provenance().cloned()))
 }
 
 fn declared_transport_receipt(chain: &PropagationChain) -> Option<&str> {
@@ -541,6 +540,25 @@ impl ChainDecisionPlan {
     ) -> Result<Self, ChainDecisionError> {
         check_action_worlds(&draft, &contract)?;
         compile_chain_decision_with_worlds(draft, contract, ctx, true)
+    }
+
+    /// Compile the decision as a terminal operation on the transported law's graph.
+    ///
+    /// The carried law must be jointly aligned and admitted by the support policy. The
+    /// compiler keeps the original transport receipt and row weights.
+    ///
+    /// # Errors
+    /// Insufficient transport support, an invalid or unsuitable law, or a graph refusal.
+    pub fn compile_transported_law(
+        response: &TransportedResponse,
+        contract: DecisionContract,
+        policy: &SupportPolicy,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, ChainDecisionError> {
+        let (draft, input_methods) = transported_law_input(response, &contract, policy)?;
+        let mut plan = compile_chain_decision(draft, contract, ctx)?;
+        plan.input_methods = input_methods;
+        Ok(plan)
     }
 
     /// The six-layer program binding chain inputs and the decision contract.

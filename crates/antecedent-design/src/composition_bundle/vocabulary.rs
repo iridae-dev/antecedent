@@ -3,6 +3,7 @@
 use super::BundleStage;
 use antecedent_contract::CompositionStage;
 use antecedent_core::named_variants;
+use antecedent_stats::result_law::{ReadingChange, TableOperation};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -10,247 +11,144 @@ use std::collections::BTreeMap;
 // Vocabulary
 // ---------------------------------------------------------------------------
 
-/// What a node stands for.
-#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub enum NodeKind {
+// This is the compatibility catalog for stored bundles. Keep the tag, Merkle stage, and
+// mismatch classification together so a new artifact kind has one format declaration.
+macro_rules! bundle_node_kinds {
+    ($($(#[$attr:meta])* $kind:ident => $tag:literal, $stage:expr, $mismatch:ident,)+) => {
+        /// The stored artifact or declaration a bundle node carries.
+        #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+        pub enum NodeKind {
+            $($(#[$attr])* $kind,)+
+        }
+
+        named_variants! { NodeKind { $($kind => $tag,)+ } }
+
+        impl NodeKind {
+            /// The lineage stage the kind occupies in the bundle's Merkle chain.
+            #[must_use]
+            pub const fn stage(self) -> CompositionStage {
+                match self { $(Self::$kind => $stage,)+ }
+            }
+
+            /// Classify the mismatch of a replayed identity with the declared identity.
+            pub(super) const fn identity_mismatch_stage(self) -> BundleStage {
+                match self { $(Self::$kind => BundleStage::$mismatch,)+ }
+            }
+        }
+    };
+}
+
+// A decision's terminal role comes from its operation. The other catalog stages describe the
+// stored artifact's provenance role, including artifacts that have no corresponding operation.
+const fn terminal_stage(operation: TableOperation) -> CompositionStage {
+    match operation.specification().groups[0].effect.reading {
+        ReadingChange::Terminal => CompositionStage::Claim,
+        _ => panic!("a terminal bundle result needs a terminal operation"),
+    }
+}
+
+bundle_node_kinds! {
     /// A causal contract or identified program.
-    CausalContract,
+    CausalContract => "causal_contract", CompositionStage::CausalContract, SwappedEvidence,
     /// A native execution or a portable fit.
-    ExecutionOrFit,
+    ExecutionOrFit => "execution_or_fit", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// A host-replayed cyclic posterior fit and action producer.
-    CyclicPosteriorFit,
+    CyclicPosteriorFit => "cyclic_posterior_fit", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// A host-replayed trial IPW transport fit and decision producer.
-    TrialIpwTransportFit,
+    TrialIpwTransportFit => "trial_ipw_transport_fit", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// A host-replayed graph-imputation transport fit and decision.
-    GraphImputationTransportFit,
+    GraphImputationTransportFit => "graph_imputation_transport_fit", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// A host-replayed joint source-target effect fit and decision.
-    JointTransportEffectFit,
+    JointTransportEffectFit => "joint_transport_effect_fit", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// A host-replayed joint transport predictive fit.
-    JointTransportPredictiveFit,
+    JointTransportPredictiveFit => "joint_transport_predictive_fit", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// A host-replayed trial IPW predictive fit.
-    TrialIpwPredictiveFit,
+    TrialIpwPredictiveFit => "trial_ipw_predictive_fit", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// A host-replayed target feedback fit.
-    CyclicTargetFeedbackFit,
+    CyclicTargetFeedbackFit => "cyclic_target_feedback_fit", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// A host-replayed graph-imputation predictive fit.
-    GraphImputationPredictiveFit,
+    GraphImputationPredictiveFit => "graph_imputation_predictive_fit", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// A host-replayed assessed bridge target-posterior predictive fit.
-    AssessedBridgePosteriorFit,
+    AssessedBridgePosteriorFit => "assessed_bridge_posterior_fit", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// A host-replayed sequential policy reliability producer.
-    SequentialPolicyReliabilityFit,
+    SequentialPolicyReliabilityFit => "sequential_policy_reliability_fit", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// A retained aligned sequential decision-draw carrier.
-    SequentialDecisionDraws,
+    SequentialDecisionDraws => "sequential_decision_draws", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// A live sequential decision reliability diagnostic.
-    SequentialReliabilityDiagnostic,
+    SequentialReliabilityDiagnostic => "sequential_reliability_diagnostic", CompositionStage::Claim, SwappedEvidence,
     /// A host-replayed decision over a retained predictive chain.
-    PredictiveChainDecision,
+    PredictiveChainDecision => "predictive_chain_decision", terminal_stage(TableOperation::Decide), SwappedEvidence,
     /// An external claim.
-    ExternalClaim,
+    ExternalClaim => "external_claim", CompositionStage::ExternalProvider, SwappedEvidence,
     /// An attestation of an external claim.
-    Attestation,
+    Attestation => "attestation", CompositionStage::ExternalProvider, SwappedEvidence,
     /// An evidence-relationship declaration ([`EvidenceRelationship`]).
-    EvidenceRelationship,
+    EvidenceRelationship => "evidence_relationship", CompositionStage::Evidence, SwappedEvidence,
     /// Quantity coordinates.
-    QuantityCoordinates,
+    QuantityCoordinates => "quantity_coordinates", CompositionStage::Evidence, TamperedQuantity,
     /// Support, trust and calibration statements.
-    SupportTrustCalibration,
+    SupportTrustCalibration => "support_trust_calibration", CompositionStage::Evidence, SwappedEvidence,
     /// A portable distribution artifact.
-    Distribution,
+    Distribution => "distribution", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// A delayed-entry target-cause incidence interval replayed on its subject table.
-    DelayedEntryIncidenceResult,
+    DelayedEntryIncidenceResult => "delayed_entry_incidence_result", CompositionStage::DistributionArtifact, TamperedQuantity,
     /// A simultaneous delayed-entry difference band replayed on its subject table.
-    DelayedEntrySurvivalBandResult,
+    DelayedEntrySurvivalBandResult => "delayed_entry_survival_band_result", CompositionStage::DistributionArtifact, TamperedQuantity,
     /// Sharp patient-level surrogate identification or its empirical plug-in readout.
-    PatientSurrogateIdentification,
+    PatientSurrogateIdentification => "patient_surrogate_identification", CompositionStage::DistributionArtifact, TamperedQuantity,
     /// An exact finite-law or sampled plug-in counterfactual transport point.
-    CounterfactualTransportResult,
+    CounterfactualTransportResult => "counterfactual_transport_result", CompositionStage::DistributionArtifact, TamperedQuantity,
     /// A verified compact model that evaluates its retained prediction basis.
-    CompactFittedEffectModel,
+    CompactFittedEffectModel => "compact_fitted_effect_model", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// A retained fitted model and weighted cohort replayed as one contrast mean.
-    CohortDecisionSource,
+    CohortDecisionSource => "cohort_decision_source", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// Whole-study input to the integrated optimal schedule procedure.
-    IntegratedScheduleEvidence,
+    IntegratedScheduleEvidence => "integrated_schedule_evidence", CompositionStage::Evidence, SwappedEvidence,
     /// Terminal optimal schedule set computed over joint evidence.
-    IntegratedScheduleDecision,
+    IntegratedScheduleDecision => "integrated_schedule_decision", terminal_stage(TableOperation::Decide), TamperedQuantity,
     /// A replayed evidence ledger with its current source and result standings.
-    EvidenceLedger,
+    EvidenceLedger => "evidence_ledger", CompositionStage::Evidence, SwappedEvidence,
     /// A declared point quantity selected from a still-valid ledger pool.
-    LedgerPooledResult,
+    LedgerPooledResult => "ledger_pooled_result", CompositionStage::DistributionArtifact, TamperedQuantity,
     /// A four-decision regime value replayed from its source table.
-    LongitudinalRegimeResult,
+    LongitudinalRegimeResult => "longitudinal_regime_result", CompositionStage::DistributionArtifact, TamperedQuantity,
     /// A directly identified PAG functional or graphical nonidentification witness.
-    PagIdentification,
+    PagIdentification => "pag_identification", CompositionStage::Evidence, SwappedEvidence,
     /// Replayed learned RPCMCI regimes and stability diagnostics.
-    LearnedRpcmci,
+    LearnedRpcmci => "learned_rpcmci", CompositionStage::Evidence, SwappedEvidence,
     /// Replayable image of a declared scientific bridge.
-    ScientificBridgeImage,
+    ScientificBridgeImage => "scientific_bridge_image", CompositionStage::Claim, TamperedQuantity,
     /// Joint longitudinal treatment, MNAR and sampling sensitivity.
-    LongitudinalJointSensitivity,
+    LongitudinalJointSensitivity => "longitudinal_joint_sensitivity", CompositionStage::SensitivityInput, TamperedQuantity,
     /// A named transformation.
-    Transformation,
+    Transformation => "transformation", CompositionStage::Transformation, SwappedEvidence,
     /// A decision contract.
-    DecisionContract,
+    DecisionContract => "decision_contract", CompositionStage::DecisionContract, SwappedEvidence,
     /// A decision result.
-    DecisionResult,
+    DecisionResult => "decision_result", terminal_stage(TableOperation::Decide), TamperedQuantity,
     /// A sensitivity artifact.
-    Sensitivity,
+    Sensitivity => "sensitivity", CompositionStage::SensitivityInput, TamperedQuantity,
     /// A study ranking.
-    StudyRanking,
+    StudyRanking => "study_ranking", CompositionStage::StudyRankingProvider, TamperedQuantity,
     /// A source-law binding to terminal decision state and study ranking.
-    Rollout,
+    Rollout => "rollout", CompositionStage::Transformation, TamperedQuantity,
     /// An inverse functional query with its forward evidence and result table.
-    InverseQuery,
+    InverseQuery => "inverse_query", CompositionStage::Claim, TamperedQuantity,
     /// An identification-repair search report.
-    RepairReport,
+    RepairReport => "repair_report", CompositionStage::Evidence, SwappedEvidence,
     /// Independently checked historical selective execution receipt; no live state.
-    RecalculationReceipt,
+    RecalculationReceipt => "recalculation_receipt", CompositionStage::Evidence, SwappedEvidence,
     /// Independently checked frozen same-row scores for their supported retarget operation.
-    FrozenScores,
+    FrozenScores => "frozen_scores", CompositionStage::DistributionArtifact, SwappedEvidence,
     /// An observation query: a conditional or interventional law, a posterior, a
     /// required-observation count, or aligned draws of parameter redraw.
-    ObservationQuery,
+    ObservationQuery => "observation_query", CompositionStage::Claim, TamperedQuantity,
     /// A scientific bridge: a mean, or aligned draws, carried to another
     /// quantity under declared assumptions.
-    ScientificBridge,
+    ScientificBridge => "scientific_bridge", CompositionStage::Claim, TamperedQuantity,
     /// A propagation chain: uncertain quantities carried through several
     /// transformations, with the summary of every stage.
-    PropagationChain,
-}
-
-named_variants! {
-    NodeKind {
-        CausalContract => "causal_contract",
-        ExecutionOrFit => "execution_or_fit",
-        CyclicPosteriorFit => "cyclic_posterior_fit",
-        TrialIpwTransportFit => "trial_ipw_transport_fit",
-        GraphImputationTransportFit => "graph_imputation_transport_fit",
-        JointTransportEffectFit => "joint_transport_effect_fit",
-        JointTransportPredictiveFit => "joint_transport_predictive_fit",
-        TrialIpwPredictiveFit => "trial_ipw_predictive_fit",
-        CyclicTargetFeedbackFit => "cyclic_target_feedback_fit",
-        GraphImputationPredictiveFit => "graph_imputation_predictive_fit",
-        AssessedBridgePosteriorFit => "assessed_bridge_posterior_fit",
-        SequentialPolicyReliabilityFit => "sequential_policy_reliability_fit",
-        SequentialDecisionDraws => "sequential_decision_draws",
-        SequentialReliabilityDiagnostic => "sequential_reliability_diagnostic",
-        PredictiveChainDecision => "predictive_chain_decision",
-        ExternalClaim => "external_claim",
-        Attestation => "attestation",
-        EvidenceRelationship => "evidence_relationship",
-        QuantityCoordinates => "quantity_coordinates",
-        SupportTrustCalibration => "support_trust_calibration",
-        Distribution => "distribution",
-        DelayedEntryIncidenceResult => "delayed_entry_incidence_result",
-        DelayedEntrySurvivalBandResult => "delayed_entry_survival_band_result",
-        PatientSurrogateIdentification => "patient_surrogate_identification",
-        CounterfactualTransportResult => "counterfactual_transport_result",
-        CompactFittedEffectModel => "compact_fitted_effect_model",
-        CohortDecisionSource => "cohort_decision_source",
-        IntegratedScheduleEvidence => "integrated_schedule_evidence",
-        IntegratedScheduleDecision => "integrated_schedule_decision",
-        EvidenceLedger => "evidence_ledger",
-        LedgerPooledResult => "ledger_pooled_result",
-        LongitudinalRegimeResult => "longitudinal_regime_result",
-        PagIdentification => "pag_identification",
-        LearnedRpcmci => "learned_rpcmci",
-        ScientificBridgeImage => "scientific_bridge_image",
-        LongitudinalJointSensitivity => "longitudinal_joint_sensitivity",
-        Transformation => "transformation",
-        DecisionContract => "decision_contract",
-        DecisionResult => "decision_result",
-        Sensitivity => "sensitivity",
-        StudyRanking => "study_ranking",
-        Rollout => "rollout",
-        InverseQuery => "inverse_query",
-        RepairReport => "repair_report",
-        RecalculationReceipt => "recalculation_receipt",
-        FrozenScores => "frozen_scores",
-        ObservationQuery => "observation_query",
-        ScientificBridge => "scientific_bridge",
-        PropagationChain => "propagation_chain",
-    }
-}
-
-impl NodeKind {
-    /// The lineage stage the kind occupies in the bundle's Merkle chain.
-    #[must_use]
-    pub const fn stage(self) -> CompositionStage {
-        match self {
-            Self::CausalContract => CompositionStage::CausalContract,
-            Self::ExecutionOrFit
-            | Self::CyclicPosteriorFit
-            | Self::TrialIpwTransportFit
-            | Self::GraphImputationTransportFit
-            | Self::JointTransportEffectFit
-            | Self::JointTransportPredictiveFit
-            | Self::TrialIpwPredictiveFit
-            | Self::CyclicTargetFeedbackFit
-            | Self::GraphImputationPredictiveFit
-            | Self::AssessedBridgePosteriorFit
-            | Self::SequentialPolicyReliabilityFit
-            | Self::SequentialDecisionDraws
-            | Self::Distribution
-            | Self::DelayedEntryIncidenceResult
-            | Self::DelayedEntrySurvivalBandResult
-            | Self::PatientSurrogateIdentification
-            | Self::CounterfactualTransportResult
-            | Self::CompactFittedEffectModel
-            | Self::CohortDecisionSource
-            | Self::LedgerPooledResult
-            | Self::LongitudinalRegimeResult
-            | Self::FrozenScores => CompositionStage::DistributionArtifact,
-            Self::ExternalClaim | Self::Attestation => CompositionStage::ExternalProvider,
-            Self::EvidenceRelationship
-            | Self::EvidenceLedger
-            | Self::PagIdentification
-            | Self::QuantityCoordinates
-            | Self::LearnedRpcmci
-            | Self::SupportTrustCalibration
-            | Self::IntegratedScheduleEvidence
-            | Self::RepairReport
-            | Self::RecalculationReceipt => CompositionStage::Evidence,
-            Self::Transformation | Self::Rollout => CompositionStage::Transformation,
-            Self::DecisionContract => CompositionStage::DecisionContract,
-            Self::SequentialReliabilityDiagnostic
-            | Self::PredictiveChainDecision
-            | Self::IntegratedScheduleDecision
-            | Self::DecisionResult
-            | Self::InverseQuery
-            | Self::ObservationQuery
-            | Self::ScientificBridge
-            | Self::ScientificBridgeImage
-            | Self::PropagationChain => CompositionStage::Claim,
-            Self::Sensitivity | Self::LongitudinalJointSensitivity => {
-                CompositionStage::SensitivityInput
-            }
-            Self::StudyRanking => CompositionStage::StudyRankingProvider,
-        }
-    }
-
-    /// Stage a recomputed identity that differs from the declared one fails at:
-    /// a value-bearing artifact was altered, any other was swapped.
-    pub(super) const fn identity_mismatch_stage(self) -> BundleStage {
-        match self {
-            Self::QuantityCoordinates
-            | Self::IntegratedScheduleDecision
-            | Self::DelayedEntryIncidenceResult
-            | Self::DelayedEntrySurvivalBandResult
-            | Self::PatientSurrogateIdentification
-            | Self::CounterfactualTransportResult
-            | Self::LedgerPooledResult
-            | Self::LongitudinalRegimeResult
-            | Self::DecisionResult
-            | Self::Sensitivity
-            | Self::LongitudinalJointSensitivity
-            | Self::StudyRanking
-            | Self::Rollout
-            | Self::InverseQuery
-            | Self::ObservationQuery
-            | Self::ScientificBridge
-            | Self::ScientificBridgeImage
-            | Self::PropagationChain => BundleStage::TamperedQuantity,
-            _ => BundleStage::SwappedEvidence,
-        }
-    }
+    PropagationChain => "propagation_chain", CompositionStage::Claim, TamperedQuantity,
 }
 
 /// How two pieces of evidence depend on each other (the C1 vocabulary, declared

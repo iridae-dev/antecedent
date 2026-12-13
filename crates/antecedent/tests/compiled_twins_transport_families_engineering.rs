@@ -170,7 +170,11 @@ fn mean_of(
 fn the_compiled_scenario_program_executes_what_the_prepared_set_evaluates() {
     let ctx = ExecutionContext::for_tests(1);
     let prepared = prepared_scenarios(&ctx);
-    let compiled = Study::compile_transport_scenarios(prepared.clone()).unwrap();
+    let compiled =
+        antecedent::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile(
+            prepared.clone(),
+        )
+        .unwrap();
     let run = compiled.execute(&ctx).unwrap();
     let direct = prepared.prepared().evaluate(&ctx).unwrap();
     assert_eq!(format!("{:?}", run.report), format!("{direct:?}"));
@@ -191,7 +195,11 @@ fn the_compiled_scenario_program_executes_what_the_prepared_set_evaluates() {
 fn the_prepared_stage_estimate_through_the_program_is_the_prepared_estimate() {
     let ctx = ExecutionContext::for_tests(1);
     let prepared = prepared_scenarios(&ctx);
-    let compiled = Study::compile_transport_scenarios(prepared.clone()).unwrap();
+    let compiled =
+        antecedent::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile(
+            prepared.clone(),
+        )
+        .unwrap();
     let run = compiled.estimate(&ctx).unwrap();
     let direct = prepared.estimate(&ctx).unwrap();
     assert_eq!(format!("{:?}", run.report), format!("{direct:?}"));
@@ -281,7 +289,7 @@ fn compiled_measurement_transport_carries_the_kernel_receipt_and_correction() {
     let ctx = ExecutionContext::for_tests(3);
     let models = vec![model("clinic_a", 0.9, 0.8)];
     let input = MeasurementInput::BinaryPrevalence { events: 520, total: 1000 };
-    let compiled = Study::compile_measurement_transport(
+    let compiled = antecedent::analysis::compiled_measurement_transport::CompiledMeasurementTransport::compile(
         MeasurementTransportRequest::new(
             models.clone(),
             Some(premise()),
@@ -311,7 +319,7 @@ fn compiled_measurement_transport_executes_to_the_kernel_estimate_bit_for_bit() 
     let ctx = ExecutionContext::for_tests(3);
     let models = vec![model("clinic_a", 0.9, 0.8)];
     let input = MeasurementInput::BinaryPrevalence { events: 520, total: 1000 };
-    let compiled = Study::compile_measurement_transport(
+    let compiled = antecedent::analysis::compiled_measurement_transport::CompiledMeasurementTransport::compile(
         MeasurementTransportRequest::new(
             models.clone(),
             Some(premise()),
@@ -341,7 +349,7 @@ fn compiled_measurement_transport_executes_to_the_kernel_estimate_bit_for_bit() 
 #[test]
 fn compiled_measurement_transport_refuses_without_the_premise() {
     let ctx = ExecutionContext::for_tests(3);
-    let refusal = Study::compile_measurement_transport(
+    let refusal = antecedent::analysis::compiled_measurement_transport::CompiledMeasurementTransport::compile(
         MeasurementTransportRequest::new(
             vec![model("clinic_a", 0.9, 0.8)],
             None,
@@ -374,7 +382,7 @@ fn compiled_pooled_differential_transport_equals_the_kernel_under_the_same_seed(
     let target = validation("east", [172, 28, 171, 29]);
     for seed in [3_u64, 4] {
         let ctx = ExecutionContext::for_tests(seed);
-        let compiled = Study::compile_pooled_differential_transport(
+        let compiled = antecedent::analysis::compiled_measurement_transport::CompiledPooledDifferentialTransport::compile(
             PooledDifferentialTransportRequest::new(sources.clone(), "east", 400, 1000, 4000)
                 .with_target_validation(target.clone()),
         )
@@ -479,13 +487,16 @@ mod cohort {
     fn compiled_cohort_transport_equals_the_direct_route_and_the_hand_mean() {
         antecedent::evidence_unit!("capability", "structural.transported_cohort_effect");
         let bytes = fit();
-        let compiled = Study::compile_transported_cohort(TransportedCohortRequest::new(
-            bytes.clone(),
-            "clinic_a",
-            cohort(),
-            Some(declaration()),
-        ))
-        .unwrap();
+        let compiled =
+            antecedent::analysis::compiled_transported_cohort::CompiledTransportedCohort::compile(
+                TransportedCohortRequest::new(
+                    bytes.clone(),
+                    "clinic_a",
+                    cohort(),
+                    Some(declaration()),
+                ),
+            )
+            .unwrap();
         assert_eq!(compiled.plan_view().route().as_str(), "TransportedCohortEffect");
         let run = compiled.execute(&ctx()).unwrap();
         let direct = transport_cohort_effect_from_result(
@@ -505,13 +516,11 @@ mod cohort {
 
     #[test]
     fn compiled_cohort_transport_refuses_without_a_declaration() {
-        let compiled = Study::compile_transported_cohort(TransportedCohortRequest::new(
-            fit(),
-            "clinic_a",
-            cohort(),
-            None,
-        ))
-        .unwrap();
+        let compiled =
+            antecedent::analysis::compiled_transported_cohort::CompiledTransportedCohort::compile(
+                TransportedCohortRequest::new(fit(), "clinic_a", cohort(), None),
+            )
+            .unwrap();
         let refusal = compiled.execute(&ctx()).expect_err("no declaration");
         assert_eq!(
             refusal.detail,

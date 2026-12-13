@@ -11055,6 +11055,8 @@ pub const fn antecedent_design::joint_coupling::joint_sensitive_decision(source:
 pub const fn antecedent_design::law_vocabulary::facets_of(meaning: antecedent_contract::quantity::DistributionMeaning) -> antecedent_design::law_vocabulary::MeaningFacets
 pub const fn antecedent_design::law_vocabulary::meaning_of(subject: antecedent_stats::result_law::reading::Subject, basis: antecedent_stats::result_law::reading::Basis, reading: antecedent_stats::result_law::reading::ReadingKind) -> core::result::Result<antecedent_contract::quantity::DistributionMeaning, antecedent_design::law_vocabulary::NoArtifactMeaning>
 pub const fn antecedent_design::law_vocabulary::role_of(role: antecedent_contract::quantity::QuantityRole) -> core::result::Result<antecedent_stats::result_law::coordinates::VariableRole, antecedent_design::law_vocabulary::CoordinateRefusal>
+pub const fn antecedent_design::operation_vocabulary::capability_of(operation: antecedent_stats::result_law::error::Operation) -> core::option::Option<antecedent_contract::external::ExternalCapability>
+pub const fn antecedent_design::operation_vocabulary::operation_of(capability: antecedent_contract::external::ExternalCapability) -> core::option::Option<antecedent_stats::result_law::error::Operation>
 pub enum antecedent_design::ActionKind
 pub enum antecedent_design::CandidateDesign
 pub enum antecedent_design::DecisionContractError
@@ -15572,6 +15574,7 @@ pub mod antecedent_design::law_vocabulary
 pub mod antecedent_design::ledger_pool_selection
 pub mod antecedent_design::objective
 pub mod antecedent_design::obligation_adapters
+pub mod antecedent_design::operation_vocabulary
 pub mod antecedent_design::planning
 pub mod antecedent_design::preference_artifact
 pub mod antecedent_design::preference_certified

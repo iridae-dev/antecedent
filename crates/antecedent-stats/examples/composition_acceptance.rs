@@ -13,7 +13,7 @@ use antecedent_stats::result_law::{
     GaussianLaw, Independence, LawDeclaration, LawEvidence, LawParts, LocationScaleLaw,
     MixtureBasis, MixtureLaw, MomentsLaw, NormalityBasis, OperationOrigin, Premise, ProductFactor,
     ProductLaw, ProviderSource, QuantityCoordinates, Reading, ReadingChange, Regime, ResultLaw,
-    SpecGroup, StandingEffect, Subject, TableLaw, TableOperation, admit_group,
+    SpecGroup, StandingEffect, Subject, TableLaw, TableOperation, admit, admit_group,
 };
 use serde::Serialize;
 
@@ -220,6 +220,9 @@ fn step(law: &DeclaredLaw, operation: OperationCase) -> (Admission, Option<Decla
         .filter_map(|premise| Some((premise, predicted_refusal(law, premise.check?)?)))
         .collect();
     let actual = admit_group(operation.operation, operation.group.name, law);
+    if operation.group.name == operation.operation.specification().groups[0].name {
+        assert_eq!(admit(operation.operation, law), actual, "{}", operation.id());
+    }
     match (missing.is_empty(), actual) {
         (false, Err(unmet)) => {
             let expected: Vec<_> =

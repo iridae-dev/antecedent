@@ -19,15 +19,13 @@ use antecedent::analysis::bridge_transport_decision::{
     BridgeTransportDecisionError, BridgeTransportDecisionResult,
     CompiledAssessedBridgePosteriorDecision, CompiledAssessedBridgeRobustDecision,
     CompiledAssessedBridgeTransportDecision, CompiledBridgeTransportDecision,
-    compile_assessed_bridge_posterior_decision, compile_assessed_bridge_robust_decision,
-    compile_assessed_bridge_transport_decision, compile_bridge_transport_decision,
     consume_assessed_bridge_posterior_decision, consume_assessed_bridge_robust_decision,
     consume_assessed_bridge_transport_decision, consume_bridge_transport_decision,
 };
 use antecedent::analysis::bridge_transport_premise_assessment::{
     BridgeTransportPremiseAssessmentError, BridgeTransportPremiseAssessmentRequest,
     BridgeTransportPremiseAssessmentResult, CompiledBridgeTransportPremiseAssessment,
-    compile_bridge_transport_premise_assessment, consume_bridge_transport_premise_assessment,
+    consume_bridge_transport_premise_assessment,
 };
 use antecedent::analysis::composition::{
     BridgeBundleRecomputationReceipt, BridgeBundleRecomputeError, BundleLimits,
@@ -622,7 +620,7 @@ fn bridge_premise_assessment_compile(
 ) -> PyResult<Refused<BridgePremiseAssessmentHandle>> {
     crate::catch_ffi(|| {
         let request = assessment_request(request_json)?;
-        Ok(match compile_bridge_transport_premise_assessment(request) {
+        Ok(match antecedent::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(request) {
             Ok(inner) => (Some(BridgePremiseAssessmentHandle { inner: Arc::new(inner) }), None),
             Err(error) => (
                 None,
@@ -961,19 +959,22 @@ fn compile_route(
     premises: Option<BridgeTargetPosteriorPremises>,
     ctx: &ExecutionContext,
 ) -> Result<CompiledRoute, Failure> {
-    let bridge = compile_bridge_transport_decision(contract, source, stream, decision)
+    let bridge =
+        antecedent::analysis::bridge_transport_decision::CompiledBridgeTransportDecision::compile(
+            contract, source, stream, decision,
+        )
         .map_err(Failure::Bridge)?;
     let Some(assessment) = assessment else {
         return Ok(CompiledRoute::Conditional(bridge));
     };
-    let assessed = compile_assessed_bridge_transport_decision(assessment, bridge)
+    let assessed = antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgeTransportDecision::compile(assessment, bridge)
         .map_err(Failure::Assessed)?;
     Ok(match (robust, premises) {
         (Some(contract), _) => CompiledRoute::Robust(
-            compile_assessed_bridge_robust_decision(assessed, contract).map_err(Failure::Robust)?,
+            antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgeRobustDecision::compile(assessed, contract).map_err(Failure::Robust)?,
         ),
         (None, Some(premises)) => CompiledRoute::TargetPosterior(
-            compile_assessed_bridge_posterior_decision(assessed, premises, ctx)
+            antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgePosteriorDecision::compile(assessed, premises, ctx)
                 .map_err(Failure::Robust)?,
         ),
         (None, None) => CompiledRoute::Assessed(assessed),

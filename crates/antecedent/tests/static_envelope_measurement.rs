@@ -1231,7 +1231,7 @@ fn finite_scenario_envelope() -> ((f64, f64), f64) {
 }
 
 /// The conditional chain-scenario envelope and its truth, evaluated by the prepared set, or by
-/// its compiled program (`Study::compile_transport_scenarios`) when `compiled`.
+/// its compiled program (`antecedent::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile`) when `compiled`.
 #[cfg(feature = "development")]
 fn finite_scenario_envelope_through(compiled: bool) -> ((f64, f64), f64) {
     use std::sync::Arc;
@@ -1296,11 +1296,13 @@ fn finite_scenario_envelope_through(compiled: bool) -> ((f64, f64), f64) {
     )
     .unwrap();
     let report = if compiled {
-        antecedent::Study::compile_transport_scenarios(prepared)
-            .unwrap()
-            .estimate(&ExecutionContext::for_tests(1))
-            .unwrap()
-            .report
+        antecedent::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile(
+            prepared,
+        )
+        .unwrap()
+        .estimate(&ExecutionContext::for_tests(1))
+        .unwrap()
+        .report
     } else {
         prepared.estimate(&ExecutionContext::for_tests(1)).unwrap()
     };

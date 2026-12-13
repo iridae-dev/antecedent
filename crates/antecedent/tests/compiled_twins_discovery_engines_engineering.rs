@@ -213,7 +213,7 @@ fn query(outcome: u32) -> TransportQuery {
 }
 
 fn compiled_run(request: DiscoveredClassTransportRequest) -> DiscoveredClassTransportRun {
-    let compiled = Study::compile_discovered_class_transport(request, &ctx()).unwrap();
+    let compiled = antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile(request, &ctx()).unwrap();
     compiled.execute(&ctx()).unwrap()
 }
 
@@ -401,7 +401,7 @@ mod trial {
         let request =
             DiscoveredClassTransportRequest::new(contract, source, Vec::new(), query, stage)
                 .with_member_bound(32);
-        Study::compile_discovered_class_transport(request, &trial_ctx())
+        antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile(request, &trial_ctx())
             .unwrap()
             .execute(&trial_ctx())
             .unwrap()
@@ -524,7 +524,7 @@ mod identity {
     use super::*;
 
     fn identity_of(request: DiscoveredClassTransportRequest) -> String {
-        Study::compile_discovered_class_transport(request, &ctx())
+        antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile(request, &ctx())
             .unwrap()
             .lowered()
             .identity()
@@ -864,7 +864,7 @@ mod temporal {
             stage,
         )
         .with_member_bound(64);
-        Study::compile_discovered_temporal_class_transport(request, &temporal_ctx())
+        antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport::compile(request, &temporal_ctx())
             .unwrap()
             .execute(&temporal_ctx())
             .unwrap()
@@ -954,7 +954,7 @@ mod temporal {
                 DiscoveredTemporalClassStage::Envelope,
             )
             .with_member_bound(0);
-            let run = Study::compile_discovered_temporal_class_transport(request, &temporal_ctx())
+            let run = antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport::compile(request, &temporal_ctx())
                 .unwrap()
                 .execute(&temporal_ctx())
                 .unwrap();
@@ -984,7 +984,7 @@ mod temporal {
                     temporal_query(),
                     stage,
                 );
-                Study::compile_discovered_temporal_class_transport(request, &temporal_ctx())
+                antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport::compile(request, &temporal_ctx())
                     .unwrap()
                     .lowered()
                     .identity()

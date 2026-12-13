@@ -2,7 +2,7 @@
 //!
 //! Two routes, one per way the error is related across populations:
 //!
-//! * [`Study::compile_measurement_transport`] decides, once, whether a model established in a
+//! * [`crate::analysis::compiled_measurement_transport::CompiledMeasurementTransport::compile`] decides, once, whether a model established in a
 //!   source population may correct an indicator observed in the analysis population, by the
 //!   library's transport decision (`antecedent_estimate::measurement_transport::
 //!   transport_measurement_model`): a model established for the target is used as is, a
@@ -13,7 +13,7 @@
 //!   functional on the re-bound model through
 //!   [`super::transported_measurement::transport_measurement_estimate`], so every prepare check
 //!   of the measurement route still runs.
-//! * [`Study::compile_pooled_differential_transport`] binds the validation counts of two or
+//! * [`crate::analysis::compiled_measurement_transport::CompiledPooledDifferentialTransport::compile`] binds the validation counts of two or
 //!   more source populations, the target's optional own validation and its recorded positives;
 //!   [`CompiledPooledDifferentialTransport::execute`] pools the sensitivity and specificity
 //!   logits by random effects and propagates the between-population variance into the
@@ -353,6 +353,23 @@ fn input_digest(input: &MeasurementInput) -> [u8; 32] {
 }
 
 impl Study {
+    /// Compile this transport operation for callers using the original study entry point.
+    ///
+    /// # Errors
+    /// As [`CompiledMeasurementTransport::compile`].
+    #[deprecated(
+        since = "3.2.0",
+        note = "Use CompiledMeasurementTransport::compile. Scheduled for removal in 4.0."
+    )]
+    pub fn compile_measurement_transport(
+        request: MeasurementTransportRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<CompiledMeasurementTransport, MeasurementModelRefusal> {
+        CompiledMeasurementTransport::compile(request, ctx)
+    }
+}
+
+impl CompiledMeasurementTransport {
     /// Decide whether a measurement model may correct the analysis population's indicator and
     /// bind the decision, the re-bound model and the data into a compiled program.
     ///
@@ -361,7 +378,7 @@ impl Study {
     /// The refusal of the transport decision naming the unmet premise
     /// (`measurement_model.invariance_premise_required`, `.invariance_not_declared`, ...), or
     /// cancellation.
-    pub fn compile_measurement_transport(
+    pub fn compile(
         request: MeasurementTransportRequest,
         ctx: &ExecutionContext,
     ) -> Result<CompiledMeasurementTransport, MeasurementModelRefusal> {
@@ -589,6 +606,22 @@ fn pooled_source_digest(request: &PooledDifferentialTransportRequest) -> [u8; 32
 }
 
 impl Study {
+    /// Compile this transport operation for callers using the original study entry point.
+    ///
+    /// # Errors
+    /// As [`CompiledPooledDifferentialTransport::compile`].
+    #[deprecated(
+        since = "3.2.0",
+        note = "Use CompiledPooledDifferentialTransport::compile. Scheduled for removal in 4.0."
+    )]
+    pub fn compile_pooled_differential_transport(
+        request: PooledDifferentialTransportRequest,
+    ) -> Result<CompiledPooledDifferentialTransport, CausalError> {
+        CompiledPooledDifferentialTransport::compile(request)
+    }
+}
+
+impl CompiledPooledDifferentialTransport {
     /// Bind a pooled-differential measurement transport into a compiled program.
     ///
     /// The request is checked by the kernel when the program executes; binding it refuses
@@ -597,7 +630,7 @@ impl Study {
     /// # Errors
     ///
     /// A physical operator that cannot be declared.
-    pub fn compile_pooled_differential_transport(
+    pub fn compile(
         request: PooledDifferentialTransportRequest,
     ) -> Result<CompiledPooledDifferentialTransport, CausalError> {
         let (question, source) = (pooled_question_digest(&request), pooled_source_digest(&request));

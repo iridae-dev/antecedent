@@ -22,7 +22,6 @@ mod common;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use antecedent::Study;
 use antecedent::analysis::compiled_discovered_temporal_transport::{
     DiscoveredTemporalClassStage, DiscoveredTemporalClassTransportRequest,
 };
@@ -90,7 +89,7 @@ fn discovery_label(error: &impl std::fmt::Debug) -> String {
 }
 
 /// The compiled transport program over the class a static search of `data` returns, with
-/// `stage` asked of it: the route `Study::compile_discovered_class_transport` compiles.
+/// `stage` asked of it: the route `antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile` compiles.
 fn class_run(
     contract: &StaticDiscoveryContract,
     data: &TabularData,
@@ -107,10 +106,12 @@ fn class_run(
         stage,
     )
     .with_member_bound(member_bound);
-    Study::compile_discovered_class_transport(request, ctx)
-        .map_err(|error| discovery_label(&error))?
-        .execute(ctx)
-        .map_err(|error| discovery_label(&error))
+    antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile(
+        request, ctx,
+    )
+    .map_err(|error| discovery_label(&error))?
+    .execute(ctx)
+    .map_err(|error| discovery_label(&error))
 }
 
 /// The bounded-outcome confidence set a compiled run's stage returned, or why it returned none.
@@ -472,7 +473,7 @@ struct TemporalReplicate {
 }
 
 /// The whole temporal procedure on one replicate through its compiled route
-/// (`Study::compile_discovered_temporal_class_transport`): the class the compiled PCMCI+ search
+/// (`antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport::compile`): the class the compiled PCMCI+ search
 /// returns on the source series, the temporal class at `horizon` read inside the transport
 /// program (which publishes the class envelope's unit), identification in every member, the
 /// windowed estimate and its block-bootstrap interval; or why the replicate reported none.
@@ -497,7 +498,7 @@ fn temporal_interval(
         DiscoveredTemporalClassStage::Estimate { evidence },
     )
     .with_member_bound(256);
-    let run = match Study::compile_discovered_temporal_class_transport(request, ctx)
+    let run = match antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport::compile(request, ctx)
         .map_err(|error| discovery_label(&error))
         .and_then(|compiled| compiled.execute(ctx).map_err(|error| discovery_label(&error)))
     {
@@ -755,7 +756,7 @@ fn sufficient_truth(a: f64) -> f64 {
     total
 }
 
-/// One replicate of the whole static procedure through `Study::compile_discovered_class_transport`:
+/// One replicate of the whole static procedure through `antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile`:
 /// PC with the analytic G-squared test on the source rows, the class it returns, identification
 /// in every member, the estimate over the source and target rows and its percentile interval.
 /// Returns the interval or why the replicate reported none, and whether the run published.

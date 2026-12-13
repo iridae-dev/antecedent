@@ -145,163 +145,186 @@ struct BridgeTransportDecisionWire {
     chain_artifact: Vec<u8>,
 }
 
-/// Compile a validated predictive source law, scientific bridge with an
-/// explicit transport premise, and a nonlinear decision as one program.
-/// The actions must read precisely the bridge's terminal-outcome quantity.
-/// The bridge mapping is executed later, under this retained program.
+/// Compile this bridge operation for callers using the original function.
 ///
 /// # Errors
-/// An unsupported law kind, absent transport premise, mismatched coordinate,
-/// invalid contract or physical lowering refusal.
-#[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
+/// As [`CompiledBridgeTransportDecision::compile`].
+#[deprecated(
+    since = "3.2.0",
+    note = "Use CompiledBridgeTransportDecision::compile. Scheduled for removal in 4.0."
+)]
 pub fn compile_bridge_transport_decision(
     contract: BridgeContract,
     source: DistributionArtifact,
     seed: u64,
     decision: DecisionContract,
 ) -> Result<CompiledBridgeTransportDecision, BridgeTransportDecisionError> {
-    decision.validate()?;
-    if contract.transport.is_none()
-        || contract.source_value != ValueKind::PredictiveLaw
-        || contract.target_value != ValueKind::PredictiveLaw
-        || !matches!(
-            source.semantic(),
-            DistributionMeaningWire::PosteriorPredictive
-                | DistributionMeaningWire::InterventionalPredictive
-                | DistributionMeaningWire::EmpiricalOutcome
-        )
-        || !source.quantities().contains(&ScientificQuantityWire::from(&contract.source.quantity))
-        || source.n_draws() < 2
-        || contract.target.quantity.population_id != decision.target_population
-        || contract.target.quantity.horizon != decision.horizon
-        || decision.actions.is_empty()
-        || decision.actions.iter().any(|action| {
-            action.inputs.len() != 1
-                || action.inputs[0].require_same_coordinate(&contract.target.quantity).is_err()
-        })
-    {
-        return Err(BridgeTransportDecisionError::Invalid(
-            "a predictive terminal bridge, transport premise and exact decision coordinate are required",
-        ));
-    }
-    if !DistributionMeaning::from(source.semantic()).answers_interventional_outcome_threshold()
-        && decision
-            .actions
-            .iter()
-            .any(|action| action.inputs.iter().any(|input| input.functional_id == "outcome"))
-    {
-        return Err(BridgeTransportDecisionError::Invalid(
-            "outcome risk requires an interventional predictive law; a source law of another meaning is insufficient",
-        ));
-    }
-    let bridge = PreparedScientificBridgeDistribution::prepare(contract)?;
-    let decision_identity = decision.identity()?;
-    let source_bytes = source.to_bytes("bridge-transport-source")?;
-    let source_digest = CanonicalWriter::digest_bytes(
-        "antecedent.bridge_transport_decision.source.v1",
-        &source_bytes,
-    );
-    let mut writer = CanonicalWriter::new("antecedent.bridge_transport_decision.question.v1");
-    writer
-        .bytes(&source_digest)
-        .bytes(bridge.contract_identity().as_bytes())
-        .text(&decision_identity)
-        .word(seed);
-    let query = writer.finish();
-    let design = crate::planner::lowered::DesignShape::quoted(source.n_draws() as u64, 1, true);
-    let scientific = ScientificProblem {
-        runtime_query: None,
-        identity_scope: ProgramIdentityScope::Semantic,
-        target: ProblemTarget::QueryFunctional {
-            kind: FunctionalKind::PolicyValue,
-            outcome: None,
-            query,
-        },
-        plan_id: Arc::from("bridge_transport_decision.v1"),
-        data: DataClassification::Tabular,
-        graph_class: "declared_transportable_bridge",
-        query_variables: Arc::from(Vec::new()),
-        source_digest: Some(source_digest),
-        support_coordinate: None,
-        supported: false,
-        support_status: None,
-    };
-    let identification = IdentificationLayer::NonGraphical(Arc::new(
-        NonGraphicalIdentification::SharedEvidenceContract { contract: query },
-    ));
-    let statistical = StatisticalProgram {
-        identifier: None,
-        estimator: None,
-        realization: Realization::DeclaredPredictive {
-            evaluator: Arc::from("declared_bridge.predictive_transport"),
-        },
-        models: Arc::from([]),
-        folds: None,
-        resampling: None,
-        posterior: None,
-        design,
-        operators: Arc::from([]),
-    };
-    let evidence = EvidenceDecisionProgram {
-        sources: Arc::from([EvidenceSourceRef {
-            role: EvidenceRole::TransportSource,
-            digest: Some(source_digest),
-        }]),
-        composition: Composition::Chained { stages: 3 },
-        decision: Some(DecisionProgram {
-            carrier: CarrierDemand::PredictiveLaw,
-            utility: DecisionProgram::utility_form(None),
-            actions: decision.actions.len(),
-            constraints: decision.constraints.len(),
-            chance_threshold: decision
-                .constraints
-                .iter()
-                .map(|constraint| constraint.min_probability)
-                .fold(0.0_f64, f64::max),
-            utility_unit: Some(Arc::from(decision.utility_units.as_str())),
-            contract_identity: Some(Arc::from(decision_identity.as_str())),
-            information_value: None,
-            scenario_source: Some(Arc::from("transported_bridge_joint_draws_v1")),
-        }),
-        planning: None,
-        chain: None,
-    };
-    let physical = PhysicalLayer {
-        operators: Arc::from([
-            PhysicalOperator::declare(PhysicalEffect::Read)
-                .estimates(ByteEstimates::absent().with_output(source_bytes.len() as u64))
-                .build()
-                .map_err(|_| {
-                    BridgeTransportDecisionError::Invalid("bridge source intake cannot be lowered")
-                })?,
-            PhysicalOperator::declare(PhysicalEffect::Transport)
-                .estimates(
-                    ByteEstimates::absent()
-                        .with_output((source.n_draws() as u64).saturating_mul(8)),
-                )
-                .build()
-                .map_err(|_| {
-                    BridgeTransportDecisionError::Invalid("bridge transport cannot be lowered")
-                })?,
-        ]),
-        design,
-    };
-    let lowered = Arc::new(
-        StandaloneCompositionLoweredParts {
-            cell: ProgramCell::BridgeTransportDecision,
-            scientific,
-            identification,
-            statistical,
-            evidence,
-            physical,
-            claim: ClaimDemand {
-                uncertainty: UncertaintyReading::Predictive,
-                kind: Some(ClaimKind::PolicyValue),
-            },
+    CompiledBridgeTransportDecision::compile(contract, source, seed, decision)
+}
+
+impl CompiledBridgeTransportDecision {
+    /// Compile a validated predictive source law, scientific bridge with an
+    /// explicit transport premise, and a nonlinear decision as one program.
+    /// The actions must read precisely the bridge's terminal-outcome quantity.
+    /// The bridge mapping is executed later, under this retained program.
+    ///
+    /// # Errors
+    /// An unsupported law kind, absent transport premise, mismatched coordinate,
+    /// invalid contract or physical lowering refusal.
+    #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
+    pub fn compile(
+        contract: BridgeContract,
+        source: DistributionArtifact,
+        seed: u64,
+        decision: DecisionContract,
+    ) -> Result<CompiledBridgeTransportDecision, BridgeTransportDecisionError> {
+        decision.validate()?;
+        if contract.transport.is_none()
+            || contract.source_value != ValueKind::PredictiveLaw
+            || contract.target_value != ValueKind::PredictiveLaw
+            || !matches!(
+                source.semantic(),
+                DistributionMeaningWire::PosteriorPredictive
+                    | DistributionMeaningWire::InterventionalPredictive
+                    | DistributionMeaningWire::EmpiricalOutcome
+            )
+            || !source
+                .quantities()
+                .contains(&ScientificQuantityWire::from(&contract.source.quantity))
+            || source.n_draws() < 2
+            || contract.target.quantity.population_id != decision.target_population
+            || contract.target.quantity.horizon != decision.horizon
+            || decision.actions.is_empty()
+            || decision.actions.iter().any(|action| {
+                action.inputs.len() != 1
+                    || action.inputs[0].require_same_coordinate(&contract.target.quantity).is_err()
+            })
+        {
+            return Err(BridgeTransportDecisionError::Invalid(
+                "a predictive terminal bridge, transport premise and exact decision coordinate are required",
+            ));
         }
-        .finish(),
-    );
-    Ok(CompiledBridgeTransportDecision { bridge, source, seed, decision, lowered })
+        if !DistributionMeaning::from(source.semantic()).answers_interventional_outcome_threshold()
+            && decision
+                .actions
+                .iter()
+                .any(|action| action.inputs.iter().any(|input| input.functional_id == "outcome"))
+        {
+            return Err(BridgeTransportDecisionError::Invalid(
+                "outcome risk requires an interventional predictive law; a source law of another meaning is insufficient",
+            ));
+        }
+        let bridge = PreparedScientificBridgeDistribution::prepare(contract)?;
+        let decision_identity = decision.identity()?;
+        let source_bytes = source.to_bytes("bridge-transport-source")?;
+        let source_digest = CanonicalWriter::digest_bytes(
+            "antecedent.bridge_transport_decision.source.v1",
+            &source_bytes,
+        );
+        let mut writer = CanonicalWriter::new("antecedent.bridge_transport_decision.question.v1");
+        writer
+            .bytes(&source_digest)
+            .bytes(bridge.contract_identity().as_bytes())
+            .text(&decision_identity)
+            .word(seed);
+        let query = writer.finish();
+        let design = crate::planner::lowered::DesignShape::quoted(source.n_draws() as u64, 1, true);
+        let scientific = ScientificProblem {
+            runtime_query: None,
+            identity_scope: ProgramIdentityScope::Semantic,
+            target: ProblemTarget::QueryFunctional {
+                kind: FunctionalKind::PolicyValue,
+                outcome: None,
+                query,
+            },
+            plan_id: Arc::from("bridge_transport_decision.v1"),
+            data: DataClassification::Tabular,
+            graph_class: "declared_transportable_bridge",
+            query_variables: Arc::from(Vec::new()),
+            source_digest: Some(source_digest),
+            support_coordinate: None,
+            supported: false,
+            support_status: None,
+        };
+        let identification = IdentificationLayer::NonGraphical(Arc::new(
+            NonGraphicalIdentification::SharedEvidenceContract { contract: query },
+        ));
+        let statistical = StatisticalProgram {
+            identifier: None,
+            estimator: None,
+            realization: Realization::DeclaredPredictive {
+                evaluator: Arc::from("declared_bridge.predictive_transport"),
+            },
+            models: Arc::from([]),
+            folds: None,
+            resampling: None,
+            posterior: None,
+            design,
+            operators: Arc::from([]),
+        };
+        let evidence = EvidenceDecisionProgram {
+            sources: Arc::from([EvidenceSourceRef {
+                role: EvidenceRole::TransportSource,
+                digest: Some(source_digest),
+            }]),
+            composition: Composition::Chained { stages: 3 },
+            decision: Some(DecisionProgram {
+                carrier: CarrierDemand::PredictiveLaw,
+                utility: DecisionProgram::utility_form(None),
+                actions: decision.actions.len(),
+                constraints: decision.constraints.len(),
+                chance_threshold: decision
+                    .constraints
+                    .iter()
+                    .map(|constraint| constraint.min_probability)
+                    .fold(0.0_f64, f64::max),
+                utility_unit: Some(Arc::from(decision.utility_units.as_str())),
+                contract_identity: Some(Arc::from(decision_identity.as_str())),
+                information_value: None,
+                scenario_source: Some(Arc::from("transported_bridge_joint_draws_v1")),
+            }),
+            planning: None,
+            chain: None,
+        };
+        let physical = PhysicalLayer {
+            operators: Arc::from([
+                PhysicalOperator::declare(PhysicalEffect::Read)
+                    .estimates(ByteEstimates::absent().with_output(source_bytes.len() as u64))
+                    .build()
+                    .map_err(|_| {
+                        BridgeTransportDecisionError::Invalid(
+                            "bridge source intake cannot be lowered",
+                        )
+                    })?,
+                PhysicalOperator::declare(PhysicalEffect::Transport)
+                    .estimates(
+                        ByteEstimates::absent()
+                            .with_output((source.n_draws() as u64).saturating_mul(8)),
+                    )
+                    .build()
+                    .map_err(|_| {
+                        BridgeTransportDecisionError::Invalid("bridge transport cannot be lowered")
+                    })?,
+            ]),
+            design,
+        };
+        let lowered = Arc::new(
+            StandaloneCompositionLoweredParts {
+                cell: ProgramCell::BridgeTransportDecision,
+                scientific,
+                identification,
+                statistical,
+                evidence,
+                physical,
+                claim: ClaimDemand {
+                    uncertainty: UncertaintyReading::Predictive,
+                    kind: Some(ClaimKind::PolicyValue),
+                },
+            }
+            .finish(),
+        );
+        Ok(CompiledBridgeTransportDecision { bridge, source, seed, decision, lowered })
+    }
 }
 
 impl CompiledProgramHandle for CompiledBridgeTransportDecision {
@@ -480,7 +503,7 @@ fn recompile_bridge_transport_decision(
     )?;
     let contract =
         DecisionContractArtifact::from_bytes(&wire.decision_artifact, &wire.decision_identity)?;
-    let plan = compile_bridge_transport_decision(
+    let plan = CompiledBridgeTransportDecision::compile(
         bridge.bridged.claim().contract.clone(),
         bridge.bridged.source().clone(),
         bridge.bridged.claim().stream,
@@ -571,128 +594,147 @@ struct AssessedBridgeDecisionWire {
     bridge_artifact: Vec<u8>,
 }
 
-/// Bind source and target validation evidence to precisely the bridge premise,
-/// source trial mapping and predictive utility under a new six-layer program.
+/// Compile this bridge operation for callers using the original function.
 ///
 /// # Errors
-/// The assessment does not match the bridge or physical lowering refuses.
-#[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
+/// As [`CompiledAssessedBridgeTransportDecision::compile`].
+#[deprecated(
+    since = "3.2.0",
+    note = "Use CompiledAssessedBridgeTransportDecision::compile. Scheduled for removal in 4.0."
+)]
 pub fn compile_assessed_bridge_transport_decision(
     assessment: CompiledBridgeTransportPremiseAssessment,
     bridge: CompiledBridgeTransportDecision,
 ) -> Result<CompiledAssessedBridgeTransportDecision, AssessedBridgeTransportDecisionError> {
-    if !assessment.matches_bridge(bridge.bridge.contract()) {
-        return Err(AssessedBridgeTransportDecisionError::Invalid(
-            "assessment must match the exact source mapping and transport premise",
+    CompiledAssessedBridgeTransportDecision::compile(assessment, bridge)
+}
+
+impl CompiledAssessedBridgeTransportDecision {
+    /// Bind source and target validation evidence to precisely the bridge premise,
+    /// source trial mapping and predictive utility under a new six-layer program.
+    ///
+    /// # Errors
+    /// The assessment does not match the bridge or physical lowering refuses.
+    #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
+    pub fn compile(
+        assessment: CompiledBridgeTransportPremiseAssessment,
+        bridge: CompiledBridgeTransportDecision,
+    ) -> Result<CompiledAssessedBridgeTransportDecision, AssessedBridgeTransportDecisionError> {
+        if !assessment.matches_bridge(bridge.bridge.contract()) {
+            return Err(AssessedBridgeTransportDecisionError::Invalid(
+                "assessment must match the exact source mapping and transport premise",
+            ));
+        }
+        let assessment_id = assessment.lowered().identity();
+        let bridge_id = bridge.lowered().identity();
+        let mut writer =
+            CanonicalWriter::new("antecedent.assessed_bridge_transport_decision.question.v1");
+        writer.bytes(assessment_id.as_bytes()).bytes(bridge_id.as_bytes());
+        let query = writer.finish();
+        let design =
+            crate::planner::lowered::DesignShape::quoted(bridge.source.n_draws() as u64, 2, true);
+        let scientific = ScientificProblem {
+            runtime_query: None,
+            identity_scope: ProgramIdentityScope::Semantic,
+            target: ProblemTarget::QueryFunctional {
+                kind: FunctionalKind::PolicyValue,
+                outcome: None,
+                query,
+            },
+            plan_id: Arc::from("assessed_bridge_transport_decision.v1"),
+            data: DataClassification::Tabular,
+            graph_class: "assessed_declared_transportable_bridge",
+            query_variables: Arc::from(Vec::new()),
+            source_digest: Some(*assessment_id.as_bytes()),
+            support_coordinate: None,
+            supported: false,
+            support_status: None,
+        };
+        let identification = IdentificationLayer::NonGraphical(Arc::new(
+            NonGraphicalIdentification::SharedEvidenceContract { contract: query },
         ));
-    }
-    let assessment_id = assessment.lowered().identity();
-    let bridge_id = bridge.lowered().identity();
-    let mut writer =
-        CanonicalWriter::new("antecedent.assessed_bridge_transport_decision.question.v1");
-    writer.bytes(assessment_id.as_bytes()).bytes(bridge_id.as_bytes());
-    let query = writer.finish();
-    let design =
-        crate::planner::lowered::DesignShape::quoted(bridge.source.n_draws() as u64, 2, true);
-    let scientific = ScientificProblem {
-        runtime_query: None,
-        identity_scope: ProgramIdentityScope::Semantic,
-        target: ProblemTarget::QueryFunctional {
-            kind: FunctionalKind::PolicyValue,
-            outcome: None,
-            query,
-        },
-        plan_id: Arc::from("assessed_bridge_transport_decision.v1"),
-        data: DataClassification::Tabular,
-        graph_class: "assessed_declared_transportable_bridge",
-        query_variables: Arc::from(Vec::new()),
-        source_digest: Some(*assessment_id.as_bytes()),
-        support_coordinate: None,
-        supported: false,
-        support_status: None,
-    };
-    let identification = IdentificationLayer::NonGraphical(Arc::new(
-        NonGraphicalIdentification::SharedEvidenceContract { contract: query },
-    ));
-    let statistical = StatisticalProgram {
-        identifier: None,
-        estimator: None,
-        realization: Realization::DeclaredPredictive {
-            evaluator: Arc::from("assessed_bridge.predictive_transport"),
-        },
-        models: Arc::from([]),
-        folds: None,
-        resampling: None,
-        posterior: None,
-        design,
-        operators: Arc::from([]),
-    };
-    let evidence = EvidenceDecisionProgram {
-        sources: Arc::from([
-            EvidenceSourceRef {
-                role: EvidenceRole::Observations,
-                digest: Some(*assessment_id.as_bytes()),
+        let statistical = StatisticalProgram {
+            identifier: None,
+            estimator: None,
+            realization: Realization::DeclaredPredictive {
+                evaluator: Arc::from("assessed_bridge.predictive_transport"),
             },
-            EvidenceSourceRef {
-                role: EvidenceRole::TransportSource,
-                digest: Some(*bridge_id.as_bytes()),
-            },
-        ]),
-        composition: Composition::Chained { stages: 2 },
-        decision: Some(DecisionProgram {
-            carrier: CarrierDemand::PredictiveLaw,
-            utility: DecisionProgram::utility_form(None),
-            actions: bridge.decision.actions.len(),
-            constraints: bridge.decision.constraints.len(),
-            chance_threshold: bridge
-                .decision
-                .constraints
-                .iter()
-                .map(|constraint| constraint.min_probability)
-                .fold(0.0_f64, f64::max),
-            utility_unit: Some(Arc::from(bridge.decision.utility_units.as_str())),
-            contract_identity: Some(Arc::from(bridge.decision.identity()?.as_str())),
-            information_value: None,
-            scenario_source: Some(Arc::from("assessed_bridge_joint_draws_v1")),
-        }),
-        planning: None,
-        chain: None,
-    };
-    let physical = PhysicalLayer {
-        operators: Arc::from([
-            PhysicalOperator::declare(PhysicalEffect::Read).build().map_err(|_| {
-                AssessedBridgeTransportDecisionError::Invalid("assessment intake cannot be lowered")
-            })?,
-            PhysicalOperator::declare(PhysicalEffect::Transport)
-                .estimates(
-                    ByteEstimates::absent()
-                        .with_output((bridge.source.n_draws() as u64).saturating_mul(8)),
-                )
-                .build()
-                .map_err(|_| {
+            models: Arc::from([]),
+            folds: None,
+            resampling: None,
+            posterior: None,
+            design,
+            operators: Arc::from([]),
+        };
+        let evidence = EvidenceDecisionProgram {
+            sources: Arc::from([
+                EvidenceSourceRef {
+                    role: EvidenceRole::Observations,
+                    digest: Some(*assessment_id.as_bytes()),
+                },
+                EvidenceSourceRef {
+                    role: EvidenceRole::TransportSource,
+                    digest: Some(*bridge_id.as_bytes()),
+                },
+            ]),
+            composition: Composition::Chained { stages: 2 },
+            decision: Some(DecisionProgram {
+                carrier: CarrierDemand::PredictiveLaw,
+                utility: DecisionProgram::utility_form(None),
+                actions: bridge.decision.actions.len(),
+                constraints: bridge.decision.constraints.len(),
+                chance_threshold: bridge
+                    .decision
+                    .constraints
+                    .iter()
+                    .map(|constraint| constraint.min_probability)
+                    .fold(0.0_f64, f64::max),
+                utility_unit: Some(Arc::from(bridge.decision.utility_units.as_str())),
+                contract_identity: Some(Arc::from(bridge.decision.identity()?.as_str())),
+                information_value: None,
+                scenario_source: Some(Arc::from("assessed_bridge_joint_draws_v1")),
+            }),
+            planning: None,
+            chain: None,
+        };
+        let physical = PhysicalLayer {
+            operators: Arc::from([
+                PhysicalOperator::declare(PhysicalEffect::Read).build().map_err(|_| {
                     AssessedBridgeTransportDecisionError::Invalid(
-                        "assessed bridge transport cannot be lowered",
+                        "assessment intake cannot be lowered",
                     )
                 })?,
-        ]),
-        design,
-    };
-    let lowered = Arc::new(
-        StandaloneCompositionLoweredParts {
-            cell: ProgramCell::AssessedBridgeTransportDecision,
-            scientific,
-            identification,
-            statistical,
-            evidence,
-            physical,
-            claim: ClaimDemand {
-                uncertainty: UncertaintyReading::Predictive,
-                kind: Some(ClaimKind::PolicyValue),
-            },
-        }
-        .finish(),
-    );
-    Ok(CompiledAssessedBridgeTransportDecision { assessment, bridge, lowered })
+                PhysicalOperator::declare(PhysicalEffect::Transport)
+                    .estimates(
+                        ByteEstimates::absent()
+                            .with_output((bridge.source.n_draws() as u64).saturating_mul(8)),
+                    )
+                    .build()
+                    .map_err(|_| {
+                        AssessedBridgeTransportDecisionError::Invalid(
+                            "assessed bridge transport cannot be lowered",
+                        )
+                    })?,
+            ]),
+            design,
+        };
+        let lowered = Arc::new(
+            StandaloneCompositionLoweredParts {
+                cell: ProgramCell::AssessedBridgeTransportDecision,
+                scientific,
+                identification,
+                statistical,
+                evidence,
+                physical,
+                claim: ClaimDemand {
+                    uncertainty: UncertaintyReading::Predictive,
+                    kind: Some(ClaimKind::PolicyValue),
+                },
+            }
+            .finish(),
+        );
+        Ok(CompiledAssessedBridgeTransportDecision { assessment, bridge, lowered })
+    }
 }
 
 impl CompiledProgramHandle for CompiledAssessedBridgeTransportDecision {
@@ -864,7 +906,7 @@ fn recompile_assessed_bridge_transport_decision(
         SemanticDigest::from_bytes(wire.bridge_identity),
         ctx,
     )?;
-    let plan = compile_assessed_bridge_transport_decision(assessment, bridge)?;
+    let plan = CompiledAssessedBridgeTransportDecision::compile(assessment, bridge)?;
     if plan.lowered.identity() != expected_program {
         return Err(AssessedBridgeTransportDecisionError::Invalid(
             "recompiled combined program differs",
@@ -956,135 +998,152 @@ struct AssessedBridgeRobustWire {
     robust_artifact: Vec<u8>,
 }
 
-/// Compile a matched assessment and predictive bridge with a separate
-/// maximin contract over the bridge's exact target outcome coordinate.
+/// Compile this bridge operation for callers using the original function.
 ///
 /// # Errors
-/// A nonmatching coordinate, nonrobust criterion or lowering refusal.
-#[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
+/// As [`CompiledAssessedBridgeRobustDecision::compile`].
+#[deprecated(
+    since = "3.2.0",
+    note = "Use CompiledAssessedBridgeRobustDecision::compile. Scheduled for removal in 4.0."
+)]
 pub fn compile_assessed_bridge_robust_decision(
     assessed: CompiledAssessedBridgeTransportDecision,
     contract: DecisionContract,
 ) -> Result<CompiledAssessedBridgeRobustDecision, AssessedBridgeRobustDecisionError> {
-    contract.validate()?;
-    let target = &assessed.bridge.bridge.contract().target.quantity;
-    if !matches!(contract.criterion, DecisionCriterion::MaximinOverStructures)
-        || contract.target_population != target.population_id
-        || contract.horizon != target.horizon
-        || contract.actions.iter().any(|action| {
-            action.inputs.iter().any(|input| input.require_same_coordinate(target).is_err())
-        })
-    {
-        return Err(AssessedBridgeRobustDecisionError::Invalid(
-            "robust actions must read the assessed bridge target and use maximin",
-        ));
-    }
-    let contract_id = contract.identity()?;
-    let child_id = assessed.lowered.identity();
-    let mut writer = CanonicalWriter::new("antecedent.assessed_bridge_robust.question.v1");
-    writer
-        .bytes(child_id.as_bytes())
-        .text(&contract_id)
-        .text("global_overlap_grid_discrepancy_envelope_v1");
-    let query = writer.finish();
-    let design = crate::planner::lowered::DesignShape::quoted(
-        assessed.bridge.source.n_draws() as u64,
-        2,
-        true,
-    );
-    let scientific = ScientificProblem {
-        runtime_query: None,
-        identity_scope: ProgramIdentityScope::Semantic,
-        target: ProblemTarget::QueryFunctional {
-            kind: FunctionalKind::PolicyValue,
-            outcome: None,
-            query,
-        },
-        plan_id: Arc::from("assessed_bridge_discrepancy_robust.v1"),
-        data: DataClassification::Tabular,
-        graph_class: "assessed_bridge_discrepancy_envelope",
-        query_variables: Arc::from(Vec::new()),
-        source_digest: Some(*child_id.as_bytes()),
-        support_coordinate: None,
-        supported: false,
-        support_status: None,
-    };
-    let evidence = EvidenceDecisionProgram {
-        sources: Arc::from([EvidenceSourceRef {
-            role: EvidenceRole::TransportSource,
-            digest: Some(*child_id.as_bytes()),
-        }]),
-        composition: Composition::Chained { stages: 3 },
-        decision: Some(DecisionProgram {
-            carrier: CarrierDemand::IdentifiedSet,
-            utility: DecisionProgram::utility_form(None),
-            actions: contract.actions.len(),
-            constraints: contract.constraints.len(),
-            chance_threshold: contract
-                .constraints
-                .iter()
-                .map(|constraint| constraint.min_probability)
-                .fold(0.0_f64, f64::max),
-            utility_unit: Some(Arc::from(contract.utility_units.as_str())),
-            contract_identity: Some(Arc::from(contract_id.as_str())),
-            information_value: None,
-            scenario_source: Some(Arc::from("unmeasured_global_discrepancy_envelope_v1")),
-        }),
-        planning: None,
-        chain: None,
-    };
-    let physical = PhysicalLayer {
-        operators: Arc::from([
-            PhysicalOperator::declare(PhysicalEffect::Read).build().map_err(|_| {
-                AssessedBridgeRobustDecisionError::Invalid(
-                    "robust bridge assessment read cannot be lowered",
-                )
-            })?,
-            PhysicalOperator::declare(PhysicalEffect::Transport)
-                .estimates(
-                    ByteEstimates::absent()
-                        .with_output((assessed.bridge.source.n_draws() as u64).saturating_mul(16)),
-                )
-                .build()
-                .map_err(|_| {
-                    AssessedBridgeRobustDecisionError::Invalid(
-                        "robust bridge shift cannot be lowered",
-                    )
-                })?,
-        ]),
-        design,
-    };
-    let lowered = Arc::new(
-        StandaloneCompositionLoweredParts {
-            cell: ProgramCell::AssessedBridgeRobustDecision,
-            scientific,
-            identification: IdentificationLayer::NonGraphical(Arc::new(
-                NonGraphicalIdentification::SharedEvidenceContract { contract: query },
-            )),
-            statistical: StatisticalProgram {
-                identifier: None,
-                estimator: None,
-                realization: Realization::DeclaredAssumptionEnvelope {
-                    evaluator: Arc::from("assessed_bridge.global_discrepancy_envelope"),
-                    draw_meaning: LawMeaning::Predictive,
-                },
-                models: Arc::from([]),
-                folds: None,
-                resampling: None,
-                posterior: None,
-                design,
-                operators: Arc::from([]),
-            },
-            evidence,
-            physical,
-            claim: ClaimDemand {
-                uncertainty: UncertaintyReading::AssumptionEnvelope,
-                kind: Some(ClaimKind::PolicyValue),
-            },
+    CompiledAssessedBridgeRobustDecision::compile(assessed, contract)
+}
+
+impl CompiledAssessedBridgeRobustDecision {
+    /// Compile a matched assessment and predictive bridge with a separate
+    /// maximin contract over the bridge's exact target outcome coordinate.
+    ///
+    /// # Errors
+    /// A nonmatching coordinate, nonrobust criterion or lowering refusal.
+    #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
+    pub fn compile(
+        assessed: CompiledAssessedBridgeTransportDecision,
+        contract: DecisionContract,
+    ) -> Result<CompiledAssessedBridgeRobustDecision, AssessedBridgeRobustDecisionError> {
+        contract.validate()?;
+        let target = &assessed.bridge.bridge.contract().target.quantity;
+        if !matches!(contract.criterion, DecisionCriterion::MaximinOverStructures)
+            || contract.target_population != target.population_id
+            || contract.horizon != target.horizon
+            || contract.actions.iter().any(|action| {
+                action.inputs.iter().any(|input| input.require_same_coordinate(target).is_err())
+            })
+        {
+            return Err(AssessedBridgeRobustDecisionError::Invalid(
+                "robust actions must read the assessed bridge target and use maximin",
+            ));
         }
-        .finish(),
-    );
-    Ok(CompiledAssessedBridgeRobustDecision { assessed, contract, lowered })
+        let contract_id = contract.identity()?;
+        let child_id = assessed.lowered.identity();
+        let mut writer = CanonicalWriter::new("antecedent.assessed_bridge_robust.question.v1");
+        writer
+            .bytes(child_id.as_bytes())
+            .text(&contract_id)
+            .text("global_overlap_grid_discrepancy_envelope_v1");
+        let query = writer.finish();
+        let design = crate::planner::lowered::DesignShape::quoted(
+            assessed.bridge.source.n_draws() as u64,
+            2,
+            true,
+        );
+        let scientific = ScientificProblem {
+            runtime_query: None,
+            identity_scope: ProgramIdentityScope::Semantic,
+            target: ProblemTarget::QueryFunctional {
+                kind: FunctionalKind::PolicyValue,
+                outcome: None,
+                query,
+            },
+            plan_id: Arc::from("assessed_bridge_discrepancy_robust.v1"),
+            data: DataClassification::Tabular,
+            graph_class: "assessed_bridge_discrepancy_envelope",
+            query_variables: Arc::from(Vec::new()),
+            source_digest: Some(*child_id.as_bytes()),
+            support_coordinate: None,
+            supported: false,
+            support_status: None,
+        };
+        let evidence = EvidenceDecisionProgram {
+            sources: Arc::from([EvidenceSourceRef {
+                role: EvidenceRole::TransportSource,
+                digest: Some(*child_id.as_bytes()),
+            }]),
+            composition: Composition::Chained { stages: 3 },
+            decision: Some(DecisionProgram {
+                carrier: CarrierDemand::IdentifiedSet,
+                utility: DecisionProgram::utility_form(None),
+                actions: contract.actions.len(),
+                constraints: contract.constraints.len(),
+                chance_threshold: contract
+                    .constraints
+                    .iter()
+                    .map(|constraint| constraint.min_probability)
+                    .fold(0.0_f64, f64::max),
+                utility_unit: Some(Arc::from(contract.utility_units.as_str())),
+                contract_identity: Some(Arc::from(contract_id.as_str())),
+                information_value: None,
+                scenario_source: Some(Arc::from("unmeasured_global_discrepancy_envelope_v1")),
+            }),
+            planning: None,
+            chain: None,
+        };
+        let physical =
+            PhysicalLayer {
+                operators: Arc::from([
+                    PhysicalOperator::declare(PhysicalEffect::Read).build().map_err(|_| {
+                        AssessedBridgeRobustDecisionError::Invalid(
+                            "robust bridge assessment read cannot be lowered",
+                        )
+                    })?,
+                    PhysicalOperator::declare(PhysicalEffect::Transport)
+                        .estimates(ByteEstimates::absent().with_output(
+                            (assessed.bridge.source.n_draws() as u64).saturating_mul(16),
+                        ))
+                        .build()
+                        .map_err(|_| {
+                            AssessedBridgeRobustDecisionError::Invalid(
+                                "robust bridge shift cannot be lowered",
+                            )
+                        })?,
+                ]),
+                design,
+            };
+        let lowered = Arc::new(
+            StandaloneCompositionLoweredParts {
+                cell: ProgramCell::AssessedBridgeRobustDecision,
+                scientific,
+                identification: IdentificationLayer::NonGraphical(Arc::new(
+                    NonGraphicalIdentification::SharedEvidenceContract { contract: query },
+                )),
+                statistical: StatisticalProgram {
+                    identifier: None,
+                    estimator: None,
+                    realization: Realization::DeclaredAssumptionEnvelope {
+                        evaluator: Arc::from("assessed_bridge.global_discrepancy_envelope"),
+                        draw_meaning: LawMeaning::Predictive,
+                    },
+                    models: Arc::from([]),
+                    folds: None,
+                    resampling: None,
+                    posterior: None,
+                    design,
+                    operators: Arc::from([]),
+                },
+                evidence,
+                physical,
+                claim: ClaimDemand {
+                    uncertainty: UncertaintyReading::AssumptionEnvelope,
+                    kind: Some(ClaimKind::PolicyValue),
+                },
+            }
+            .finish(),
+        );
+        Ok(CompiledAssessedBridgeRobustDecision { assessed, contract, lowered })
+    }
 }
 
 fn discrepancy_robust_plan(
@@ -1321,9 +1380,9 @@ pub fn consume_assessed_bridge_robust_decision(
         &wire.robust_contract_artifact,
         &wire.robust_contract_identity,
     )?;
-    let child = compile_assessed_bridge_transport_decision(assessment, bridge)?;
+    let child = CompiledAssessedBridgeTransportDecision::compile(assessment, bridge)?;
     let assessed = child.assemble(assessed, bridged);
-    let plan = compile_assessed_bridge_robust_decision(child, contract.contract().clone())?;
+    let plan = CompiledAssessedBridgeRobustDecision::compile(child, contract.contract().clone())?;
     if plan.lowered().identity() != expected_program {
         return Err(AssessedBridgeRobustDecisionError::Invalid("assessed robust compiler changed"));
     }
@@ -1411,113 +1470,136 @@ struct AssessedBridgePosteriorWire {
     chain_artifact: Vec<u8>,
 }
 
-/// Compile a matched bridge with an independent normal target-line posterior.
-/// Expected regret is evaluated under the posterior predictive distribution;
-/// no sampling distribution is promoted to a posterior or outcome law.
+/// Compile this bridge operation for callers using the original function.
 ///
 /// # Errors
-/// Missing premises, incompatible criterion, or lowering refusal.
+/// As [`CompiledAssessedBridgePosteriorDecision::compile`].
+#[deprecated(
+    since = "3.2.0",
+    note = "Use CompiledAssessedBridgePosteriorDecision::compile. Scheduled for removal in 4.0."
+)]
 pub fn compile_assessed_bridge_posterior_decision(
     assessed: CompiledAssessedBridgeTransportDecision,
     premises: BridgeTargetPosteriorPremises,
     ctx: &ExecutionContext,
 ) -> Result<CompiledAssessedBridgePosteriorDecision, AssessedBridgeRobustDecisionError> {
-    if premises.validation_design.trim().is_empty()
-        || !premises.target_validation_independent
-        || !premises.source_innovation_transfers
-        || !matches!(assessed.bridge.decision.criterion, DecisionCriterion::ExpectedRegret)
-    {
-        return Err(AssessedBridgeRobustDecisionError::Invalid(
-            "independent target validation, transferred innovation and expected-regret criterion are required",
-        ));
-    }
-    let seed = ctx.rng.master_seed();
-    let child = assessed.lowered.identity();
-    let mut writer =
-        CanonicalWriter::new("antecedent.assessed_bridge.target_posterior.question.v1");
-    writer
-        .bytes(child.as_bytes())
-        .bytes(&antecedent_io::to_cbor(&premises)?)
-        .word(seed)
-        .text("normal_line_reference_prior_variance_inverse_v1");
-    let query = writer.finish();
-    let mut scientific = assessed.lowered.scientific().clone();
-    scientific.target =
-        ProblemTarget::QueryFunctional { kind: FunctionalKind::PolicyValue, outcome: None, query };
-    scientific.plan_id = Arc::from("assessed_bridge_target_posterior_decision.v1");
-    scientific.graph_class = "independent_target_normal_trial_posterior";
-    let identification = IdentificationLayer::NonGraphical(Arc::new(
-        NonGraphicalIdentification::SharedEvidenceContract { contract: query },
-    ));
-    let mut evidence = assessed.lowered.evidence().clone();
-    let mut sources = evidence.sources.to_vec();
-    sources.push(EvidenceSourceRef {
-        role: EvidenceRole::ChainSource,
-        digest: Some(*child.as_bytes()),
-    });
-    evidence.sources = Arc::from(sources);
-    let mut operators = assessed.lowered.physical().operators().to_vec();
-    operators.push(PhysicalOperator::declare(PhysicalEffect::Fit).build().map_err(|_| {
-        AssessedBridgeRobustDecisionError::Invalid("target posterior cannot be lowered")
-    })?);
-    let mut statistical = assessed.lowered.statistical().clone();
-    statistical.realization = Realization::NestedFit {
-        producer_program: child,
-        method: Arc::from(
-            "independent_target_normal_reference_posterior_retained_source_innovation_v1",
-        ),
-        law: NestedFitLaw::Predictive,
-    };
-    let mut models = statistical.models.to_vec();
-    models.push(ModelSlot {
-        role: ModelRole::Outcome,
-        family: Arc::from("target_normal_linear_fixed_design_reference_variance_inverse"),
-        inputs: Arc::from([]),
-        output: None,
-    });
-    statistical.models = Arc::from(models);
-    let prior = antecedent_core::Prior::new("target_line_reference_prior_inverse_variance")
-        .map_err(|_| {
-            AssessedBridgeRobustDecisionError::Invalid("target posterior prior identity is invalid")
-        })?;
-    let active_draws = assessed
-        .bridge
-        .source
-        .metadata()
-        .weights
-        .as_ref()
-        .map_or(assessed.bridge.source.n_draws(), |weights| {
-            weights.iter().filter(|weight| **weight > 0.0).count()
-        });
-    if active_draws < 2 {
-        return Err(AssessedBridgeRobustDecisionError::Invalid(
-            "target posterior needs at least two positive-mass source rows",
-        ));
-    }
-    statistical.posterior = Some(PosteriorPlan {
-        algorithm: PosteriorAlgorithm::Conjugate,
-        draws: active_draws,
-        prior,
-    });
-    let lowered = Arc::new(
-        StandaloneCompositionLoweredParts {
-            cell: ProgramCell::AssessedBridgePosteriorDecision,
-            scientific,
-            identification,
-            statistical,
-            evidence,
-            physical: PhysicalLayer {
-                operators: Arc::from(operators),
-                design: assessed.lowered.physical().design(),
-            },
-            claim: ClaimDemand {
-                uncertainty: UncertaintyReading::Posterior,
-                kind: Some(ClaimKind::PolicyValue),
-            },
+    CompiledAssessedBridgePosteriorDecision::compile(assessed, premises, ctx)
+}
+
+impl CompiledAssessedBridgePosteriorDecision {
+    /// Compile a matched bridge with an independent normal target-line posterior.
+    /// Expected regret is evaluated under the posterior predictive distribution;
+    /// no sampling distribution is promoted to a posterior or outcome law.
+    ///
+    /// # Errors
+    /// Missing premises, incompatible criterion, or lowering refusal.
+    pub fn compile(
+        assessed: CompiledAssessedBridgeTransportDecision,
+        premises: BridgeTargetPosteriorPremises,
+        ctx: &ExecutionContext,
+    ) -> Result<CompiledAssessedBridgePosteriorDecision, AssessedBridgeRobustDecisionError> {
+        if premises.validation_design.trim().is_empty()
+            || !premises.target_validation_independent
+            || !premises.source_innovation_transfers
+            || !matches!(assessed.bridge.decision.criterion, DecisionCriterion::ExpectedRegret)
+        {
+            return Err(AssessedBridgeRobustDecisionError::Invalid(
+                "independent target validation, transferred innovation and expected-regret criterion are required",
+            ));
         }
-        .finish(),
-    );
-    Ok(CompiledAssessedBridgePosteriorDecision { assessed, premises, seed, lowered })
+        let seed = ctx.rng.master_seed();
+        let child = assessed.lowered.identity();
+        let mut writer =
+            CanonicalWriter::new("antecedent.assessed_bridge.target_posterior.question.v1");
+        writer
+            .bytes(child.as_bytes())
+            .bytes(&antecedent_io::to_cbor(&premises)?)
+            .word(seed)
+            .text("normal_line_reference_prior_variance_inverse_v1");
+        let query = writer.finish();
+        let mut scientific = assessed.lowered.scientific().clone();
+        scientific.target = ProblemTarget::QueryFunctional {
+            kind: FunctionalKind::PolicyValue,
+            outcome: None,
+            query,
+        };
+        scientific.plan_id = Arc::from("assessed_bridge_target_posterior_decision.v1");
+        scientific.graph_class = "independent_target_normal_trial_posterior";
+        let identification = IdentificationLayer::NonGraphical(Arc::new(
+            NonGraphicalIdentification::SharedEvidenceContract { contract: query },
+        ));
+        let mut evidence = assessed.lowered.evidence().clone();
+        let mut sources = evidence.sources.to_vec();
+        sources.push(EvidenceSourceRef {
+            role: EvidenceRole::ChainSource,
+            digest: Some(*child.as_bytes()),
+        });
+        evidence.sources = Arc::from(sources);
+        let mut operators = assessed.lowered.physical().operators().to_vec();
+        operators.push(PhysicalOperator::declare(PhysicalEffect::Fit).build().map_err(|_| {
+            AssessedBridgeRobustDecisionError::Invalid("target posterior cannot be lowered")
+        })?);
+        let mut statistical = assessed.lowered.statistical().clone();
+        statistical.realization = Realization::NestedFit {
+            producer_program: child,
+            method: Arc::from(
+                "independent_target_normal_reference_posterior_retained_source_innovation_v1",
+            ),
+            law: NestedFitLaw::Predictive,
+        };
+        let mut models = statistical.models.to_vec();
+        models.push(ModelSlot {
+            role: ModelRole::Outcome,
+            family: Arc::from("target_normal_linear_fixed_design_reference_variance_inverse"),
+            inputs: Arc::from([]),
+            output: None,
+        });
+        statistical.models = Arc::from(models);
+        let prior = antecedent_core::Prior::new("target_line_reference_prior_inverse_variance")
+            .map_err(|_| {
+                AssessedBridgeRobustDecisionError::Invalid(
+                    "target posterior prior identity is invalid",
+                )
+            })?;
+        let active_draws = assessed
+            .bridge
+            .source
+            .metadata()
+            .weights
+            .as_ref()
+            .map_or(assessed.bridge.source.n_draws(), |weights| {
+                weights.iter().filter(|weight| **weight > 0.0).count()
+            });
+        if active_draws < 2 {
+            return Err(AssessedBridgeRobustDecisionError::Invalid(
+                "target posterior needs at least two positive-mass source rows",
+            ));
+        }
+        statistical.posterior = Some(PosteriorPlan {
+            algorithm: PosteriorAlgorithm::Conjugate,
+            draws: active_draws,
+            prior,
+        });
+        let lowered = Arc::new(
+            StandaloneCompositionLoweredParts {
+                cell: ProgramCell::AssessedBridgePosteriorDecision,
+                scientific,
+                identification,
+                statistical,
+                evidence,
+                physical: PhysicalLayer {
+                    operators: Arc::from(operators),
+                    design: assessed.lowered.physical().design(),
+                },
+                claim: ClaimDemand {
+                    uncertainty: UncertaintyReading::Posterior,
+                    kind: Some(ClaimKind::PolicyValue),
+                },
+            }
+            .finish(),
+        );
+        Ok(CompiledAssessedBridgePosteriorDecision { assessed, premises, seed, lowered })
+    }
 }
 
 impl CompiledProgramHandle for CompiledAssessedBridgePosteriorDecision {
@@ -1811,7 +1893,7 @@ pub fn consume_assessed_bridge_posterior_decision(
         SemanticDigest::from_bytes(wire.assessed_identity),
         ctx,
     )?;
-    let plan = compile_assessed_bridge_posterior_decision(assessed, wire.premises, ctx)?;
+    let plan = CompiledAssessedBridgePosteriorDecision::compile(assessed, wire.premises, ctx)?;
     if plan.lowered.identity() != expected {
         return Err(AssessedBridgeRobustDecisionError::Invalid(
             "target posterior compiler differs",
@@ -1923,9 +2005,7 @@ mod reference_tests {
     };
     use antecedent_stats::normal_ppf;
 
-    use super::super::bridge_transport_premise_assessment::{
-        BridgeTransportPremiseAssessmentRequest, compile_bridge_transport_premise_assessment,
-    };
+    use super::super::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentRequest;
 
     const ROWS: usize = 64;
 
@@ -2172,7 +2252,7 @@ mod reference_tests {
         let declaration =
             bridge(BridgeMapping::Affine { intercept: 0.5, slope: 2.0 }, None, Some(premise()));
         let ctx = ExecutionContext::for_tests(31);
-        let plan = compile_bridge_transport_decision(
+        let plan = CompiledBridgeTransportDecision::compile(
             declaration,
             source,
             9,
@@ -2234,7 +2314,7 @@ mod reference_tests {
         for action in &mut contract.actions {
             action.inputs[0].functional_id = "outcome".into();
         }
-        match compile_bridge_transport_decision(declaration, source, 9, contract) {
+        match CompiledBridgeTransportDecision::compile(declaration, source, 9, contract) {
             Err(refused) => assert!(
                 refused.to_string().contains("outcome risk requires an interventional predictive")
             ),
@@ -2247,7 +2327,7 @@ mod reference_tests {
         let (source, _) = draws(1.0, 0.3);
         let declaration = bridge(BridgeMapping::Affine { intercept: 0.5, slope: 2.0 }, None, None);
         assert!(
-            compile_bridge_transport_decision(
+            CompiledBridgeTransportDecision::compile(
                 declaration,
                 source,
                 9,
@@ -2268,7 +2348,7 @@ mod reference_tests {
             Some(independent),
             Some(premise()),
         );
-        let decision = compile_bridge_transport_decision(
+        let decision = CompiledBridgeTransportDecision::compile(
             declaration,
             source,
             11,
@@ -2276,8 +2356,8 @@ mod reference_tests {
         )
         .unwrap();
         let other =
-            compile_bridge_transport_premise_assessment(assessment_request(0.3, 0.35)).unwrap();
-        assert!(compile_assessed_bridge_transport_decision(other, decision).is_err());
+            crate::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(assessment_request(0.3, 0.35)).unwrap();
+        assert!(CompiledAssessedBridgeTransportDecision::compile(other, decision).is_err());
     }
 
     /// The source and target lines, standard errors, Bonferroni Wald bounds and equivalence screen
@@ -2286,7 +2366,7 @@ mod reference_tests {
     fn the_premise_assessment_bands_equal_the_hand_written_wald_construction() {
         let ctx = ExecutionContext::for_tests(73);
         for shift in [0.05, 0.5] {
-            let plan = compile_bridge_transport_premise_assessment(assessment_request(0.0, shift))
+            let plan = crate::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(assessment_request(0.0, shift))
                 .unwrap();
             let result = plan.execute(&ctx).unwrap();
             let (intercept, slope, ..) = ols(&trial_pairs(0.0));
@@ -2353,7 +2433,7 @@ mod reference_tests {
             Some(independent),
             Some(premise()),
         );
-        let bridge_plan = compile_bridge_transport_decision(
+        let bridge_plan = CompiledBridgeTransportDecision::compile(
             declaration,
             source,
             11,
@@ -2361,9 +2441,10 @@ mod reference_tests {
         )
         .unwrap();
         let assessment =
-            compile_bridge_transport_premise_assessment(assessment_request(0.0, 0.05)).unwrap();
-        let assessed = compile_assessed_bridge_transport_decision(assessment, bridge_plan).unwrap();
-        let robust = compile_assessed_bridge_robust_decision(
+            crate::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(assessment_request(0.0, 0.05)).unwrap();
+        let assessed =
+            CompiledAssessedBridgeTransportDecision::compile(assessment, bridge_plan).unwrap();
+        let robust = CompiledAssessedBridgeRobustDecision::compile(
             assessed,
             choice(DecisionCriterion::MaximinOverStructures),
         )
@@ -2412,7 +2493,7 @@ mod reference_tests {
     #[test]
     fn the_routes_report_and_consult_the_support_unit_of_their_records() {
         let (source, _) = draws(1.0, 0.3);
-        let plan = compile_bridge_transport_decision(
+        let plan = CompiledBridgeTransportDecision::compile(
             bridge(BridgeMapping::Affine { intercept: 0.5, slope: 2.0 }, None, Some(premise())),
             source,
             9,
@@ -2446,7 +2527,7 @@ mod reference_tests {
         }
 
         let assessment =
-            compile_bridge_transport_premise_assessment(assessment_request(0.0, 0.05)).unwrap();
+            crate::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(assessment_request(0.0, 0.05)).unwrap();
         let ctx = ExecutionContext::for_tests(73);
         assessment.execute(&ctx).unwrap();
         let view = assessment.plan_view().unit_support().expect("bound to its capability record");
@@ -2480,7 +2561,7 @@ mod reference_tests {
             evidence: "study-1 is not among the source validation trials".into(),
         };
         let (source, _) = draws(0.0, 0.1);
-        compile_bridge_transport_decision(
+        CompiledBridgeTransportDecision::compile(
             bridge(
                 BridgeMapping::TrialLevelLinear(validation(0.0)),
                 Some(independent),
@@ -2499,9 +2580,9 @@ mod reference_tests {
         criterion: DecisionCriterion,
     ) -> CompiledAssessedBridgeTransportDecision {
         let assessment =
-            compile_bridge_transport_premise_assessment(assessment_request(0.0, target_shift))
+            crate::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(assessment_request(0.0, target_shift))
                 .expect("a matching premise assessment");
-        compile_assessed_bridge_transport_decision(
+        CompiledAssessedBridgeTransportDecision::compile(
             assessment,
             trial_bridge(seed, choice(criterion)),
         )
@@ -2512,7 +2593,7 @@ mod reference_tests {
     fn site_bridge_transport_decision_question_binds_source_bridge_decision_and_seed() {
         let compile = |mean: f64, slope: f64, seed: u64, decision: DecisionContract| {
             let (source, _) = draws(mean, 0.3);
-            compile_bridge_transport_decision(
+            CompiledBridgeTransportDecision::compile(
                 bridge(BridgeMapping::Affine { intercept: 0.5, slope }, None, Some(premise())),
                 source,
                 seed,
@@ -2547,7 +2628,7 @@ mod reference_tests {
     fn site_assessed_bridge_robust_decision_question_binds_child_and_contract() {
         let robust = |target_shift: f64, contract: DecisionContract| {
             let child = assessed(target_shift, 11, DecisionCriterion::PosteriorExpectedUtility);
-            let plan = compile_assessed_bridge_robust_decision(child, contract)
+            let plan = CompiledAssessedBridgeRobustDecision::compile(child, contract)
                 .expect("a maximin contract on the bridge target");
             query_of(plan.lowered())
         };
@@ -2570,7 +2651,7 @@ mod reference_tests {
                 target_validation_independent: true,
                 source_innovation_transfers: true,
             };
-            let plan = compile_assessed_bridge_posterior_decision(
+            let plan = CompiledAssessedBridgePosteriorDecision::compile(
                 child,
                 premises,
                 &ExecutionContext::for_tests(seed),

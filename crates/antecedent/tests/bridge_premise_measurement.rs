@@ -13,9 +13,7 @@
 
 mod common;
 
-use antecedent::analysis::bridge_transport_premise_assessment::{
-    BridgeTransportPremiseAssessmentRequest, compile_bridge_transport_premise_assessment,
-};
+use antecedent::analysis::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentRequest;
 use antecedent_contract::bridge::{
     BridgeScope, TransportabilityPremise, TrialEffectPair, TrialLevelValidation,
 };
@@ -91,7 +89,7 @@ fn the_premise_band_is_the_hand_least_squares_difference_and_wald_error() {
     };
     let ctx = ExecutionContext::for_tests(73);
     let result =
-        compile_bridge_transport_premise_assessment(request).unwrap().execute(&ctx).unwrap();
+        antecedent::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(request).unwrap().execute(&ctx).unwrap();
     let source = ols(&pairs(0.0));
     let target = ols(&pairs(SHIFT));
     assert_eq!(result.grid.len(), GRID.len());
@@ -139,7 +137,7 @@ fn premise_band_matches_the_wald_shift() {
     };
     let ctx = ExecutionContext::for_tests(73);
     let result =
-        compile_bridge_transport_premise_assessment(request).unwrap().execute(&ctx).unwrap();
+        antecedent::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(request).unwrap().execute(&ctx).unwrap();
     let source = ols(&pairs(0.0));
     let target = ols(&pairs(SHIFT));
     let want: Vec<f64> = GRID

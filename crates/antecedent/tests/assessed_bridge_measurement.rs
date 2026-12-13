@@ -14,12 +14,7 @@
 
 mod common;
 
-use antecedent::analysis::bridge_transport_decision::{
-    compile_assessed_bridge_transport_decision, compile_bridge_transport_decision,
-};
-use antecedent::analysis::bridge_transport_premise_assessment::{
-    BridgeTransportPremiseAssessmentRequest, compile_bridge_transport_premise_assessment,
-};
+use antecedent::analysis::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentRequest;
 use antecedent_contract::bridge::{
     AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
     BridgeScope, QuantityClass, SourceMappingDependence, TransportabilityPremise, TrialEffectPair,
@@ -137,7 +132,7 @@ fn assessed_shift_matches_the_planted_intercept() {
     let source = validation(SOURCE_TRIALS, SOURCE_INTERCEPT, SOURCE_NOISE);
     let target = validation(TARGET_TRIALS, SOURCE_INTERCEPT + SHIFT, TARGET_NOISE);
     let assessment =
-        compile_bridge_transport_premise_assessment(BridgeTransportPremiseAssessmentRequest {
+        antecedent::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(BridgeTransportPremiseAssessmentRequest {
             premise: premise.clone(),
             source: source.clone(),
             target,
@@ -177,63 +172,68 @@ fn assessed_shift_matches_the_planted_intercept() {
         (0..ROWS).map(|i| equally_spaced(i, ROWS, 0.55)).collect(),
     )
     .unwrap();
-    let bridge = compile_bridge_transport_decision(
-        BridgeContract {
-            kind: BridgeKind::SurrogateTerminalOutcome,
-            source: BridgeEndpoint { quantity: surrogate, class: QuantityClass::SurrogateEndpoint },
-            target: BridgeEndpoint {
-                quantity: terminal.clone(),
-                class: QuantityClass::TerminalOutcome,
+    let bridge =
+        antecedent::analysis::bridge_transport_decision::CompiledBridgeTransportDecision::compile(
+            BridgeContract {
+                kind: BridgeKind::SurrogateTerminalOutcome,
+                source: BridgeEndpoint {
+                    quantity: surrogate,
+                    class: QuantityClass::SurrogateEndpoint,
+                },
+                target: BridgeEndpoint {
+                    quantity: terminal.clone(),
+                    class: QuantityClass::TerminalOutcome,
+                },
+                source_value: ValueKind::PredictiveLaw,
+                target_value: ValueKind::PredictiveLaw,
+                evidence_scope: premise.established_in.clone(),
+                mapping: BridgeMapping::TrialLevelLinear(source),
+                assumptions: vec![BridgeAssumption {
+                    id: "source-trial-relation".into(),
+                    kind: AssumptionKind::SurrogateValidation,
+                    statement:
+                        "the surrogate and terminal effects share a trial-level linear relation"
+                            .into(),
+                    evidence: Some("source-trial-validation".into()),
+                }],
+                transport: Some(premise),
+                mapping_uncertainty: None,
+                source_dependence: Some(SourceMappingDependence::Independent {
+                    evidence: "the predictive schedule and validation pairs are independent".into(),
+                }),
+                estimand_bridge: None,
             },
-            source_value: ValueKind::PredictiveLaw,
-            target_value: ValueKind::PredictiveLaw,
-            evidence_scope: premise.established_in.clone(),
-            mapping: BridgeMapping::TrialLevelLinear(source),
-            assumptions: vec![BridgeAssumption {
-                id: "source-trial-relation".into(),
-                kind: AssumptionKind::SurrogateValidation,
-                statement: "the surrogate and terminal effects share a trial-level linear relation"
-                    .into(),
-                evidence: Some("source-trial-validation".into()),
-            }],
-            transport: Some(premise),
-            mapping_uncertainty: None,
-            source_dependence: Some(SourceMappingDependence::Independent {
-                evidence: "the predictive schedule and validation pairs are independent".into(),
-            }),
-            estimand_bridge: None,
-        },
-        law,
-        7182,
-        DecisionContract {
-            actions: vec![
-                DecisionAction {
-                    id: "terminal-square".into(),
-                    kind: ActionKind::External,
-                    inputs: vec![terminal.clone()],
-                    utility: UtilityExpr::product(UtilityExpr::Input(0), UtilityExpr::Input(0)),
-                },
-                DecisionAction {
-                    id: "fixed".into(),
-                    kind: ActionKind::External,
-                    inputs: vec![terminal],
-                    utility: UtilityExpr::sum(
-                        UtilityExpr::Const(FIXED_UTILITY),
-                        UtilityExpr::product(UtilityExpr::Const(0.0), UtilityExpr::Input(0)),
-                    ),
-                },
-            ],
-            utility_units: "score".into(),
-            criterion: DecisionCriterion::PosteriorExpectedUtility,
-            constraints: Vec::new(),
-            target_population: "target-adults".into(),
-            horizon: 0,
-            structural_policy: StructuralPolicy::RequireInvariantBestAction,
-        },
-    )
-    .unwrap();
+            law,
+            7182,
+            DecisionContract {
+                actions: vec![
+                    DecisionAction {
+                        id: "terminal-square".into(),
+                        kind: ActionKind::External,
+                        inputs: vec![terminal.clone()],
+                        utility: UtilityExpr::product(UtilityExpr::Input(0), UtilityExpr::Input(0)),
+                    },
+                    DecisionAction {
+                        id: "fixed".into(),
+                        kind: ActionKind::External,
+                        inputs: vec![terminal],
+                        utility: UtilityExpr::sum(
+                            UtilityExpr::Const(FIXED_UTILITY),
+                            UtilityExpr::product(UtilityExpr::Const(0.0), UtilityExpr::Input(0)),
+                        ),
+                    },
+                ],
+                utility_units: "score".into(),
+                criterion: DecisionCriterion::PosteriorExpectedUtility,
+                constraints: Vec::new(),
+                target_population: "target-adults".into(),
+                horizon: 0,
+                structural_policy: StructuralPolicy::RequireInvariantBestAction,
+            },
+        )
+        .unwrap();
     let ctx = ExecutionContext::for_tests(570);
-    let result = compile_assessed_bridge_transport_decision(assessment, bridge)
+    let result = antecedent::analysis::bridge_transport_decision::CompiledAssessedBridgeTransportDecision::compile(assessment, bridge)
         .unwrap()
         .execute(&ctx)
         .unwrap();

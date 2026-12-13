@@ -263,6 +263,14 @@ def test_a_transported_law_decides_through_the_chain_compiler_under_its_support_
     result = require_success(compiled.execute(execution=Execution(seed=17)))
     assert _utilities(result) == pytest.approx({"promote": 7.5, "hold": 2.5})
     assert any("transport receipt" in line for line in result.assumptions)
+    # This identity and encoding predate the retained transport-plan constructor.
+    assert result.program_identity == (
+        "4c20706c0361e513e819299866cd06673c0e0afd89a8562c1df3f6575b1669e2"
+    )
+    sealed = bytes(result.export(artifact_id="transport-compatibility"))
+    assert hashlib.sha256(sealed).hexdigest() == (
+        "9e4dbe8e980a9da1982564fc6cb911787fb273d8e2ee87e675046ac5bd2cb009"
+    )
     _exported_and_consumed(result)
 
 

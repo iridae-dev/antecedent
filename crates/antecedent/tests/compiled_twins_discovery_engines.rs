@@ -216,7 +216,7 @@ fn query(outcome: u32) -> TransportQuery {
 }
 
 fn compiled_run(request: DiscoveredClassTransportRequest) -> DiscoveredClassTransportRun {
-    let compiled = Study::compile_discovered_class_transport(request, &ctx()).unwrap();
+    let compiled = antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile(request, &ctx()).unwrap();
     compiled.execute(&ctx()).unwrap()
 }
 

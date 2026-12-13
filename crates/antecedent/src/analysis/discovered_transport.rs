@@ -376,7 +376,7 @@ pub struct DiscoveredTransportRun {
 /// search and the same transport request over its class.
 #[deprecated(
     since = "3.1.0",
-    note = "use Study::compile_discovered_class_transport(DiscoveredClassTransportRequest::new(..), ctx)?.execute(ctx) with DiscoveredClassStage::Envelope (route DiscoveredClassTransport), which runs the compiled search and transport_discovered_structure_with_context with the same inputs; Python: antecedent.transport.discovered.analyze_discovered_transport"
+    note = "use crate::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile(DiscoveredClassTransportRequest::new(..), ctx)?.execute(ctx) with DiscoveredClassStage::Envelope (route DiscoveredClassTransport), which runs the compiled search and transport_discovered_structure_with_context with the same inputs; Python: antecedent.transport.discovered.analyze_discovered_transport"
 )]
 pub fn discover_and_transport(
     contract: &StaticDiscoveryContract,

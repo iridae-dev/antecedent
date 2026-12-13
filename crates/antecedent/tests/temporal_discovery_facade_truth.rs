@@ -1,5 +1,5 @@
 //! Facade truth for the discovered temporal class envelope: the compiled
-//! `Study::compile_discovered_temporal_class_transport` route searches a planted lagged process,
+//! `antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport::compile` route searches a planted lagged process,
 //! reads the class at a declared horizon and estimates over it.
 //!
 //! Planted process (three binary series, one step per row): `x_t` is a fair coin;
@@ -20,7 +20,6 @@
 
 use std::sync::Arc;
 
-use antecedent::Study;
 use antecedent::analysis::compiled_discovered_temporal_transport::{
     DiscoveredTemporalClassStage, DiscoveredTemporalClassTransportRequest,
 };
@@ -128,7 +127,7 @@ fn compiled_temporal_class_envelope_certifies_the_planted_structure_and_transpor
             DiscoveredTemporalClassStage::Estimate { evidence },
         )
         .with_member_bound(64);
-        let run = Study::compile_discovered_temporal_class_transport(request, &ctx())
+        let run = antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport::compile(request, &ctx())
             .unwrap()
             .execute(&ctx())
             .unwrap();
