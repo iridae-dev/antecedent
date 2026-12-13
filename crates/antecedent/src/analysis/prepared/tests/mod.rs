@@ -9,5 +9,6 @@ mod iv;
 mod prepared_frontdoor;
 mod refresh;
 mod reuse_rules;
+mod trace_replay;
 mod response_curve;
 mod static_operation;

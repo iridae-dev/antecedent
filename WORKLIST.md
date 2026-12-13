@@ -245,13 +245,13 @@ registry rows; the generators; engineering tests; Python.
   records for a unit; results return it from `measurement()` (81 accessors, appendix C.5).
 - **Fuzz and adversarial.** Fuzz targets (`assurance/fuzz/fuzz_targets`, 70) cover parsers, graph
   and artifact surfaces. The adversarial campaign (`assurance/adversarial/adversarial_campaign.toml`:
-  610 cases, 418 mutations) runs cases against production code and applies deliberately introduced
+  615 cases, 418 mutations) runs cases against production code and applies deliberately introduced
   faults; each mutation names the cases that must catch it (`caught_by`). Surface records are
   earned per surface with `scripts/surfaces.py`.
 - **Formal.** `assurance/proofs/`: Lean specifications (`Antecedent/*.lean`), Rust kernels
   translated by Charon and Aeneas (`rust/`, extracted from `extract.sh`: Standing, Transform,
   Revalidation, Support, Framing) with equality proofs, Kani harnesses (`kani/`, 15 in 5 files)
-  and the ledger trace enumerator (`LedgerTraces.lean`). `assurance/proof_records.toml` (15
+  and the trace enumerators (`LedgerTraces.lean`, `AreaTraces.lean`). `assurance/proof_records.toml` (15
   records) states each proposition, its scope, its trusted base and its checks; a proof about a
   model, a proof about translated Rust, a Kani check and a trace replay are separate kinds of
   check and never one label. `assurance/identity/identity_sites.toml` (557 sites) and
@@ -484,7 +484,7 @@ worklist and not re-run are marked "(recorded, not re-run)".
 - Registry sizes at the tip: `identity_sites.toml` 557 sites (996 collections); `standing_sites.toml`
   393 sites; `compiled_path.toml` 1,972 table entries; `reason_details.toml` 3,666 details under 184
   codes; `producer_consumer.toml` 35 producers, 8 consumers, 280 cells, 47 refusals; `limits.toml` 175
-  entries; adversarial campaign 610 cases and 418 mutations; 70 fuzz targets; 18 proof records; 15
+  entries; adversarial campaign 615 cases and 418 mutations; 70 fuzz targets; 18 proof records; 15
   Kani harnesses in 5 files; 5 Aeneas kernels; 771 `support::statement!` invocations.
 
 **Items per mark.** The table is recomputed from the `Status:` lines of the items in section 5.
@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 131 | 1 | 38 | 8 | 9 | 1 | 44 | 4 | 4 |
+| Items | 127 | 1 | 38 | 8 | 9 | 1 | 48 | 4 | 4 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -678,43 +678,47 @@ Status: `[ ]` · Depends on: S-2, S-3, S-4 · Blocks: S-8, S-9, S-10, S-11, S-12
 - Extends: `LedgerTraces.lean` (one `scope` per area), a replay test per machine under `assurance/adversarial/tests/` (today `ledger_machine_replay.rs`), the `adversarial` runner `scripts/adversarial.py`.
 - Where: as above.
 - Done when: the trace file lists a scope per area; every sequence is replayed; a campaign case per area exists.
-- Notes: split into six area items because each has its own Lean model and its own production entry point.
+- Notes: split into six area items because each has its own Lean model and its own production entry point. Evidence is replayed from `ledger_machine_traces.json`. Prepared, artifact, identity, and reuse are scopes of `operation_traces.json`, each replayed on its production entry point, each with a campaign case. Composition is not a scope: the composition rule is F-1 and is not stated. This item stays open until that scope exists.
 
 ### S-8 Trace alphabet: preparation and retargeting
-Status: `[ ]` · Depends on: S-5, S-7 · Blocks: none
+Status: `[x]` · Depends on: S-5, S-7 · Blocks: none
 - What: Lean alphabet and Rust replay for prepare, retarget, rebind and assumption change.
 - Why: roadmap area "preparation and retargeting".
 - Extends: S-7 enumerator; `analysis/prepared/` operations.
 - Where: `LedgerTraces.lean` scope `prepared`; replay test beside `ledger_machine_replay.rs`.
 - Done when: the scope enumerates and every sequence replays with equal statuses and refusal codes.
 - Notes: counts: four operations (branch, retarget, rebind, assumption change; entries per S-5).
+- Done: Scope `prepared` is in `AreaTraces.lean`, not `LedgerTraces.lean`, because these are not ledger operations. Alphabet 8, length 2, 73 sequences. `prepared_sequences_replay_on_the_production_study` replays each one on `rebind_data`, `rebind_series`, `retarget`, and `CheckedLinearOperation::admits_assumptions`. Statuses match. A successful branch does not carry the prepare-time score table, so a later legal retarget is `retargetRefused`.
 
 ### S-9 Trace alphabet: artifact export and acceptance
-Status: `[ ]` · Depends on: S-6, S-7 · Blocks: none
+Status: `[x]` · Depends on: S-6, S-7 · Blocks: none
 - What: alphabet for export, seal, load, accept with and without an expected identity, and replay.
 - Why: roadmap area "artifact export and acceptance".
 - Extends: S-7; the loaders listed for `retained_loader_compatibility.json`.
 - Where: as S-8.
 - Done when: as S-8; an artifact loaded without an expected identity is distinguished from one loaded with it in the replayed statuses.
 - Notes: W-11 supplies the expecting forms for the three new loaders.
+- Done: Scope `artifact`, prefix export and seal, alphabet 8, length 2, 74 sequences. `loadExpecting` replays as `bound` through `load_expecting`. `loadOpen` of the same bytes replays as `openAdmission` and does not bind a retained identity. Withdrawal leaves replay `ok` and current reuse `currentRefused`.
 
 ### S-10 Trace alphabet: identity changes
-Status: `[ ]` · Depends on: S-6, S-7 · Blocks: none
+Status: `[x]` · Depends on: S-6, S-7 · Blocks: none
 - What: alphabet for reordering (irrelevant by definition) versus relevant changes of declarations, and which change an identity.
 - Why: roadmap area "identity changes"; the proof target that a relevant change changes identity and an irrelevant reorder does not.
 - Extends: `Identity.lean`, `assurance/identity/identity_sites.toml` (557 sites).
 - Where: as S-8.
 - Done when: as S-8.
 - Notes: the six deferred identity tags (W-3) belong here.
+- Done: Scope `identity`, alphabet swap, replace, and relabel, length 2, 20 sequences. Reordering `DerivedFromUsedData` parents keeps the `SourceId`. Replacing a parent or the label changes it. The six deferred tags stay on W-3; this item's criterion is the enumerated replay.
 
 ### S-11 Trace alphabet: reuse after a dependency changed
-Status: `[ ]` · Depends on: S-5, S-7 · Blocks: none
+Status: `[x]` · Depends on: S-5, S-7 · Blocks: none
 - What: alphabet for a dependency change followed by a reuse attempt; reuse is refused within the verified scope.
 - Why: roadmap area "reuse after a dependency changed"; done 2.
 - Extends: S-7; `Revalidation.lean`.
 - Where: as S-8.
 - Done when: as S-8.
 - Notes: none.
+- Done: Scope `reuse`, alphabet branch, legal retarget, assumption change, and reuse, length 2, 21 sequences. Every reuse that follows a stale step is `reuseRefused` on the production study.
 
 ### S-12 Trace alphabet: composition of compatible and incompatible quantities
 Status: `[ ]` · Depends on: F-1, F-4, S-7 · Blocks: none
@@ -723,7 +727,7 @@ Status: `[ ]` · Depends on: F-1, F-4, S-7 · Blocks: none
 - Extends: S-7 and F-4 (they are one mechanism: F-4 generates the pair and triple compositions; this item records them in the shared trace file and gate).
 - Where: as S-8.
 - Done when: the composition scope is in the trace file and replayed with the admissions, refusals and standing the Lean rule gives.
-- Notes: only the first of the six areas (evidence changes) is specified today.
+- Notes: evidence, preparation, artifacts, identity, and reuse are replayed. This area waits on the composition rule (F-1).
 
 ### S-13 Seeded faults and kept counterexamples
 Status: `[ ]` · Depends on: S-3, S-6, S-7 · Blocks: none
@@ -1869,7 +1873,7 @@ Status: `[ ]` · Depends on: F-1 · Blocks: none
 Status: `[ ]` · Depends on: F-4, C-17 · Blocks: F-7
 - What: cases generated for the new operations: meaning-preserving (a permitted reordering, an equivalent regime spelling), meaning-changing (another population, regime, horizon, evidence set or dependence model carries the obligation or refuses) and invalid (an observational law at an interventional input, overlapping calibration rows, a withdrawn source restored through an artifact). Adversarial properties: an inadmissible composition is refused however good the parts' records are; an observational law offered as an action's outcome is refused or carries the named assumption; overlap between parts is detected; a composition never reports better standing than its parts; a law the declaration does not admit is refused through an existing route exactly as through a new one.
 - Why: roadmap adversarial properties.
-- Extends: `assurance/adversarial/adversarial_campaign.toml` (610 cases: 22 bound, 176 changing, 329 invalid, 83 preserving).
+- Extends: `assurance/adversarial/adversarial_campaign.toml` (615 cases: 27 bound, 176 changing, 329 invalid, 83 preserving).
 - Where: that file and the runner `scripts/adversarial.py`.
 - Done when: the cases run in the campaign and pass against production code.
 - Notes: none.
@@ -3152,11 +3156,12 @@ none. Items C-55 and C-56.
 |----------|---------|
 | Lean 4 `v4.36.0`, Plausible, Aeneas `nightly-2026.11.23-2e3d448`, Charon 0.1.322, Kani 0.68.0 | pinned in `assurance/proofs/toolchain.toml` |
 | `assurance/proofs/Antecedent/*.lean` | Acceptance 155 lines, Contract 581, Framing 395, Generated 88, Identity 141, LedgerMachine 1,855, OrderedCheckpoint 33, ProposalBinding 77, ProspectiveValues 60, Revalidation 365, Standing 630; `LedgerTraces.lean` 271 |
-| `assurance/proofs/traces/ledger_machine_traces.json` | three scopes: sources (alphabet 10, length 4), results (8, 5), refusals (21, 3) |
+| `assurance/proofs/traces/ledger_machine_traces.json` | sources (alphabet 10, length 4), results (8, 5), refusals (21, 3), parents (4, 2), repeated_parent (1, 1) |
+| `assurance/proofs/traces/operation_traces.json` | prepared (alphabet 8, length 2), artifact (8, 2), identity (4, 2), reuse (4, 2). Evidence points at the ledger file. Composition is not a scope |
 | Aeneas kernels (`assurance/proofs/rust/extract.sh`) | Standing, Transform, Revalidation, Support, Framing |
 | Kani (`assurance/proofs/kani/src/`) | 15 harnesses in 5 files: bound_identity 4, graph_identity 4, support_labels 3, retained_artifact 2, revalidation 2 |
 | `assurance/proof_records.toml` | 15 records, including `ledger.machine_invariants` |
-| Adversarial campaign | 610 cases (22 bound, 176 changing, 329 invalid, 83 preserving) and 418 mutations; replay `assurance/adversarial/tests/ledger_machine_replay.rs` |
+| Adversarial campaign | 615 cases (27 bound, 176 changing, 329 invalid, 83 preserving) and 418 mutations; replay `assurance/adversarial/tests/ledger_machine_replay.rs` and `crates/antecedent/src/analysis/prepared/tests/trace_replay.rs` |
 | Fuzz | 70 targets in `assurance/fuzz/fuzz_targets` |
 | Commands | `python3 assurance/proofs.py check` reads receipts; `python3 assurance/proofs.py run` earns them |
 

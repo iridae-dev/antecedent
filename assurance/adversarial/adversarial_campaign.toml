@@ -122,6 +122,38 @@ kind = "bound"
 runner = "rust"
 test = "the_production_ledger_follows_every_enumerated_sequence"
 
+# The other machines are not ledger operations, so their sequences are
+# operation_traces.json, replayed from the crate that can call the prepared study.
+[[cases]]
+id = "operation.trace_file_lists_every_stated_area"
+kind = "bound"
+runner = "facade"
+test = "the_operation_trace_file_lists_a_scope_per_stated_area"
+
+[[cases]]
+id = "prepared.sequences_replayed"
+kind = "bound"
+runner = "facade"
+test = "prepared_sequences_replay_on_the_production_study"
+
+[[cases]]
+id = "artifact.sequences_replayed"
+kind = "bound"
+runner = "facade"
+test = "artifact_sequences_distinguish_load_with_and_without_an_expected_identity"
+
+[[cases]]
+id = "identity.sequences_replayed"
+kind = "bound"
+runner = "facade"
+test = "identity_sequences_replay_reorder_against_a_relevant_change"
+
+[[cases]]
+id = "reuse.sequences_replayed"
+kind = "bound"
+runner = "facade"
+test = "reuse_after_a_dependency_change_is_refused_in_the_scope"
+
 [[cases]]
 id = "claims.relay_weakening_accepted"
 kind = "preserving"

@@ -1240,9 +1240,20 @@ impl CheckedLinearOperation {
 
     /// Refuses execution when the retained fit no longer matches the checked target.
     fn check_checked_target(&self) -> Result<(), CausalError> {
+        self.admits_assumptions(self.preparation.required_assumptions())
+    }
+
+    /// The assumption clause of [`Self::check_checked_target`], against `assumptions`.
+    ///
+    /// The retained fit is the compiled identification. A different assumption set is not
+    /// that fit, and neither is a disagreement of source, target, functional, adjustment,
+    /// treatment, outcome, or population.
+    pub(crate) fn admits_assumptions(
+        &self,
+        assumptions: &antecedent_core::AssumptionSet,
+    ) -> Result<(), CausalError> {
         if self.compiled.source_digest() != self.source.storage().content_digest()
-            || self.compiled.identification().assumptions()
-                != self.preparation.required_assumptions()
+            || self.compiled.identification().assumptions() != assumptions
             || self.compiled.target()
                 != &crate::planner::linear_gaussian_scientific_problem(
                     &self.query,
