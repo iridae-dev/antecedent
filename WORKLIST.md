@@ -484,7 +484,7 @@ worklist and not re-run are marked "(recorded, not re-run)".
 - Registry sizes at the tip: `identity_sites.toml` 557 sites (996 collections); `standing_sites.toml`
   393 sites; `compiled_path.toml` 1,972 table entries; `reason_details.toml` 3,666 details under 184
   codes; `producer_consumer.toml` 35 producers, 8 consumers, 280 cells, 47 refusals; `limits.toml` 175
-  entries; adversarial campaign 610 cases and 418 mutations; 70 fuzz targets; 17 proof records; 15
+  entries; adversarial campaign 610 cases and 418 mutations; 70 fuzz targets; 18 proof records; 15
   Kani harnesses in 5 files; 5 Aeneas kernels; 771 `support::statement!` invocations.
 
 **Items per mark.** The table is recomputed from the `Status:` lines of the items in section 5.
@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 132 | 1 | 38 | 8 | 9 | 1 | 43 | 4 | 4 |
+| Items | 131 | 1 | 38 | 8 | 9 | 1 | 44 | 4 | 4 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -662,13 +662,14 @@ Status: `[x]` · Depends on: S-1 · Blocks: S-8, S-11
 - Done: `PreparedReuse.lean` states branch (`rebind_data`), rebind (`rebind_series`), retarget, assumption change, prepare and reuse. `reuse_after_relevant_dependency_change_any_length` is the refusal after a relevant change, for every finite sequence. The record is `prepared.reuse_after_dependency_change`. `branch_rebind_and_retarget_follow_the_reuse_rule` calls the production operations.
 
 ### S-6 Artifact identity, replay and authority in Lean
-Status: `[ ]` · Depends on: S-1 · Blocks: F-9, S-9, S-10, S-13
+Status: `[x]` · Depends on: S-1 · Blocks: F-9, S-9, S-10, S-13
 - What: export, seal, load, acceptance with an independently held expected identity, replay after withdrawal (historical authority kept, current authority lost), and the plan node whose evidence is withdrawn goes stale by dependency; invariants proved for every length.
 - Why: roadmap "Rules for artifact identity, replay, and current versus historical authority"; done 1 (no artifact path regains authority).
 - Extends: `Acceptance.lean` (155 lines), `Identity.lean` (141), `ProposalBinding.lean` and the ledger model; Rust: `crates/antecedent/src/analysis/surface/io.rs` (`load_retained_artifact` line 68), `scripts/check_retained_artifact_loaders.py`, `assurance/proofs/retained_loader_compatibility.json`.
 - Where: new or extended Lean module; Rust consumers `consume_*` in the artifact modules of `antecedent-io-core`.
 - Done when: the three authority statements are theorems; withdrawal prevents current reuse even when the stored artifact still replays (a statement the prior release made and the model does not yet contain); proof record added.
 - Notes: the plan-node clause depends on the plan graph (C-31); state it over an abstract dependency until then.
+- Done: `ArtifactAuthority.lean` states export, seal, load with an expected identity, load without one, replay, current reuse and withdrawal. `withdrawal_blocks_current_reuse_and_replay_holds` is the prior-release sentence. `current_authority_never_returns` is that fact for every later sequence. The plan node is the abstract `planStale` flag. The record is `artifact.current_authority_does_not_return`. `a_withdrawn_source_remains_stored_and_is_not_current` is the production ledger.
 
 ### S-7 Trace replay over the full operation set
 Status: `[ ]` · Depends on: S-2, S-3, S-4 · Blocks: S-8, S-9, S-10, S-11, S-12, S-13

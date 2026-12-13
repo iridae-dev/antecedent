@@ -1522,3 +1522,24 @@ fn no_interval_or_posterior_is_supported_from_pooled_evidence() {
     // the ledger supports a point-only statement
     assert_eq!(record.claim_class, ClaimClass::PointOnly);
 }
+
+#[test]
+fn a_withdrawn_source_remains_stored_and_is_not_current() {
+    let mut ledger = EvidenceLedger::new();
+    let a = add(&mut ledger, data("a", 0..10));
+    let b = add(&mut ledger, data("b", 10..20));
+    ledger.withdraw_source(a, "consent withdrawn").expect("withdraw");
+    let stored = ledger.source(a).expect("the stored source remains");
+    assert!(matches!(
+        stored.status,
+        antecedent_contract::evidence_ledger::SourceStatus::Withdrawn { .. }
+    ));
+    let error = ledger
+        .combine(pooling("again", &[a, b], PoolingDependence::Independent))
+        .expect_err("withdrawn source is not current");
+    expect_refusal(
+        &error,
+        "evidence_source_withdrawn",
+        antecedent_core::reason_details::evidence_ledger::SOURCE_WITHDRAWN,
+    );
+}

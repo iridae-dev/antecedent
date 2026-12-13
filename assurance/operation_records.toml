@@ -4242,3 +4242,37 @@ implementation = { visibility = "crate", bound_by = ["prepared.reuse_after_depen
 obligations = []
 limitations = ["This is the reuse check. It does not refit."]
 empty = { premises = "the mismatch is the refusal", obligations = "the check carries nothing onward" }
+
+[[operations]]
+id = "antecedent::analysis::surface::io::load_retained_artifact"
+file = "crates/antecedent/src/analysis/surface/io.rs"
+item = "fn:load_retained_artifact#0"
+generated = ["implementation", "justification"]
+inputs = ["artifact bytes", "the identity the consumer retained", "the loader"]
+output = "the loaded value, or an identity refusal before the loader runs"
+premises = []
+transformation = "The bytes are admitted only when they are the retained identity. The loader then sees those same bytes."
+justification = [
+    { record = "artifact.current_authority_does_not_return", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.ArtifactAuthority.withdrawal_sets_stale", "Antecedent.ArtifactAuthority.current_reuse_refused_when_withdrawn", "Antecedent.ArtifactAuthority.replay_keeps_stored_bytes", "Antecedent.ArtifactAuthority.withdrawal_blocks_current_reuse_and_replay_holds", "Antecedent.ArtifactAuthority.withdrawn_plan_node_is_stale", "Antecedent.ArtifactAuthority.withdrawn_stays", "Antecedent.ArtifactAuthority.current_authority_never_returns"], model_assumptions = ["the Lean 4 kernel", "export, seal, load and replay correspond to the retained-artifact loaders, and withdrawal corresponds to EvidenceLedger::withdraw_source"] },
+]
+implementation = { visibility = "crate", bound_by = ["artifact.current_authority_does_not_return"] }
+obligations = []
+limitations = ["The byte encoding and the hash are not this proof."]
+empty = { premises = "identity mismatch is the refusal", obligations = "admission carries no new claim obligation" }
+
+[[operations]]
+id = "antecedent_contract::evidence_ledger::EvidenceLedger::withdraw_source"
+file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
+item = "impl:EvidenceLedger#0/fn:withdraw_source#0"
+generated = ["implementation", "justification"]
+inputs = ["an evidence ledger", "a source", "a withdrawal reason"]
+output = "the source withdrawn, still stored, and no longer current"
+premises = []
+transformation = "The stored source remains. A later use of it is refused. A dependent plan node is stale."
+justification = [
+    { record = "artifact.current_authority_does_not_return", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.ArtifactAuthority.withdrawal_sets_stale", "Antecedent.ArtifactAuthority.current_reuse_refused_when_withdrawn", "Antecedent.ArtifactAuthority.replay_keeps_stored_bytes", "Antecedent.ArtifactAuthority.withdrawal_blocks_current_reuse_and_replay_holds", "Antecedent.ArtifactAuthority.withdrawn_plan_node_is_stale", "Antecedent.ArtifactAuthority.withdrawn_stays", "Antecedent.ArtifactAuthority.current_authority_never_returns"], model_assumptions = ["the Lean 4 kernel", "export, seal, load and replay correspond to the retained-artifact loaders, and withdrawal corresponds to EvidenceLedger::withdraw_source"] },
+]
+implementation = { public_path = "antecedent_contract::evidence_ledger::EvidenceLedger::withdraw_source", bound_by = ["artifact.current_authority_does_not_return"] }
+obligations = []
+limitations = ["The plan node in the specification is an abstract dependency."]
+empty = { premises = "a second withdrawal is the refusal", obligations = "withdrawal carries the reason and no claim" }

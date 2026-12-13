@@ -1542,3 +1542,40 @@ theorems = [
     "Antecedent.PreparedReuse.reuse_after_relevant_dependency_change_any_length",
     "Antecedent.PreparedReuse.refused_is_error",
 ]
+
+[[records]]
+id = "artifact.current_authority_does_not_return"
+proposition = "Withdrawal prevents current reuse even when the stored artifact still replays. A plan node that depends on the withdrawn evidence is stale. No later operation returns current authority."
+scope = "The specification in assurance/proofs/Antecedent/ArtifactAuthority.lean: export, seal, load with an expected identity, load with none, replay, current reuse and withdrawal. Load with an expected identity binds only the stored bytes. Load without one is a different admission. Replay reads the stored bytes after withdrawal. Current reuse does not."
+trusted = [
+    "the Lean 4 kernel",
+    "export, seal, load and replay correspond to the retained-artifact loaders, and withdrawal corresponds to EvidenceLedger::withdraw_source",
+]
+limitations = [
+    "Identities are small numbers. The hash and the byte encoding are not this proof.",
+    "The plan node is an abstract dependency, not the plan graph.",
+]
+operations = [
+    "antecedent::analysis::surface::io::load_retained_artifact",
+    "antecedent_contract::evidence_ledger::EvidenceLedger::withdraw_source",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["assurance/proofs/Antecedent/ArtifactAuthority.lean"]
+model_items = [
+    { file = "crates/antecedent/src/analysis/surface/io.rs", items = ["fn:load_retained_artifact#0"] },
+    { file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs", items = [
+        "impl:EvidenceLedger#0/fn:withdraw_source#0",
+    ] },
+]
+theorems = [
+    "Antecedent.ArtifactAuthority.withdrawal_sets_stale",
+    "Antecedent.ArtifactAuthority.current_reuse_refused_when_withdrawn",
+    "Antecedent.ArtifactAuthority.replay_keeps_stored_bytes",
+    "Antecedent.ArtifactAuthority.withdrawal_blocks_current_reuse_and_replay_holds",
+    "Antecedent.ArtifactAuthority.withdrawn_plan_node_is_stale",
+    "Antecedent.ArtifactAuthority.withdrawn_stays",
+    "Antecedent.ArtifactAuthority.current_authority_never_returns",
+]
