@@ -27,10 +27,14 @@ classes and the status step are the ones `Antecedent.Revalidation` already state
 
 ## What is checked, and what is not
 
-* The parent list. Checked by `withdrawn_parent_refuses_child`: once any declared parent is
-  permanently lost on the older entries, the child is permanently lost, it is not usable,
-  and a combination that names it is refused. The walk reads older entries because a parent
-  was registered before the child.
+* The parent list. Checked by `lost_parent_refuses_child` and
+  `withdrawn_parent_refuses_child`: a child anywhere in the ledger is lost once any parent
+  it names is lost on the older entries, whether or not a newer source sits in front of
+  it, and a combination that names the child is refused. A permanent loss (withdrawal) is
+  refused as `sourceWithdrawn`; any other loss (update, replace, supersede) is a loss too.
+  A parent named twice is refused as `repeatedSource`, as a derived source and a
+  prior-plus-likelihood with the same source twice are. The walk reads older entries
+  because a parent was registered before the child.
 * Identities. A source, a result and an operation are small natural numbers. Not checked
   here. Checked by `identity.relevant_change_breaks_digest` and
   `identity.lists_cannot_trade_elements`: a relevant change changes the digest and an
@@ -46,9 +50,11 @@ classes and the status step are the ones `Antecedent.Revalidation` already state
   `mass_accounting_counts_each_observation_once`, `independent_disjoint_sources_pool`,
   `unknown_overlap_is_never_promoted_to_independent`, `lineage_must_agree_with_declared_rows`
   and the re-entry tests in `crates/antecedent-contract/tests/evidence_ledger.rs`.
-* Lineage beyond the parent list: a transform's identity, a subset's rows, and the rule
-  that a prior-plus-likelihood names a prior. Not in this machine. The row checks are the
-  overlap tests above.
+* Lineage beyond the parent list: a transform's identity, a subset's rows, a derived
+  source that names no parents, and a prior-plus-likelihood whose prior is not a prior.
+  Not in this machine. The row checks are the overlap tests above. The declaration
+  rules are checked by `a_lineage_names_each_parent_once_and_a_prior_is_a_prior`. A
+  repeated parent is also refused by this machine (`repeatedSource`).
 * Kinds. The model keeps an observation set, a prior and a model-or-claim. `Experiment`
   is data, as an observation set is, and `ExternalClaim` may be superseded, as a fitted
   model may. Exact kind match is not that collapse: a claim does not supersede a model.
@@ -66,9 +72,11 @@ A seeded fault is caught by the shortest pattern that exhibits it, on an alphabe
 contains the operation the fault is in. Confirmation that a planted fault is caught is a
 separate check from stating the bound.
 
-* Dependency on this machine: length 2. The alphabet is a two-parent source, the withdrawal
-  of either parent, and a use of the child. A change of a parent's standing followed by a
-  use is that pattern.
+* Dependency on this machine: length 2. The alphabet withdraws one parent of a
+  prior-plus-likelihood and one parent of a source derived from three parents, including a
+  parent that is not the first, and then uses the child. A newer source is already
+  registered, so the child is not the newest entry. A change of a parent's standing
+  followed by a use is that pattern.
 * Authority on this machine: length 2, a withdrawal or a supersession followed by a use.
   The scopes over the seven operations stay at lengths 4, 5 and 3, which already include a
   combination that leaves reclassification pending.
@@ -439,10 +447,10 @@ def parentsUsable : List SourceEntry → List Nat → Option Refusal
   | _, [] => none
   | ss, p :: ps => (requireUsable ss p).or (parentsUsable ss ps)
 
-/-- The refusals of `canonical_source` for a declaration: each parent must be usable, and a
-transport identity is not carried by raw observations. -/
+/-- The refusals of `canonical_source` for a declaration: a parent is not named twice, each
+parent must be usable, and a transport identity is not carried by raw observations. -/
 def checkDecl (ss : List SourceEntry) (d : Decl) : Option Refusal :=
-  (parentsUsable ss d.parents).or
+  (if hasDup d.parents then some .repeatedSource else parentsUsable ss d.parents).or
     (if d.transported && d.kind == Kind.observationSet then some .invalidDeclaration else none)
 
 /-- Whether any named parent is the retired source, or is derived from it. -/
@@ -1877,8 +1885,6 @@ def pendingExample : State :=
       .combine { result := 2, operation := .evidenceReuse 1, replaces := none },
       .combine { result := 3, operation := .statisticalPooling [1, 2], replaces := some 1 } ]
 
-/-- In that ledger result 2 is stored valid and a reader sees it as needing recomputation, and
-a reuse of result 2 is refused as `resultNotValid`. -/
 theorem parentLoss_permanent {lossAt : Nat → Option Loss} {p : Nat} {ps : List Nat}
     (hp : p ∈ ps) (hw : lossAt p = some .permanent) : parentLoss lossAt ps = some .permanent := by
   induction ps with
@@ -1900,28 +1906,138 @@ theorem join_permanent (a : Option Loss) : Loss.join a (some .permanent) = some 
   | none => rfl
   | some l => cases l <;> rfl
 
-/-- A child is permanently lost, and not usable, once any parent it names is permanently
-lost on the older entries. A combination that names the child is refused. Either parent is
-this parent. -/
-theorem withdrawn_parent_refuses_child (older : List SourceEntry) (child : SourceEntry)
-    (parent : Nat) (hp : parent ∈ child.decl.parents)
-    (hw : lossOf older parent = some .permanent) (s : State) (req : CombinationRequest)
-    (hs : s.sources = child :: older) (hc : child.decl.id ∈ req.operation.directSources) :
+theorem join_right_ne {a : Option Loss} {b : Loss} : Loss.join a (some b) ≠ none := by
+  cases a with
+  | none => cases b <;> simp [Loss.join]
+  | some l => cases l <;> cases b <;> simp [Loss.join]
+
+theorem join_left_ne {a : Loss} {b : Option Loss} : Loss.join (some a) b ≠ none := by
+  cases a <;> cases b with
+  | none => simp [Loss.join]
+  | some l => cases l <;> simp [Loss.join]
+
+theorem join_ne_of_right {a b : Option Loss} (hb : b ≠ none) : Loss.join a b ≠ none := by
+  cases b with
+  | none => exact False.elim (hb rfl)
+  | some l => exact join_right_ne
+
+theorem parentLoss_ne_none {lossAt : Nat → Option Loss} {p : Nat} {ps : List Nat}
+    (hp : p ∈ ps) (hw : lossAt p ≠ none) : parentLoss lossAt ps ≠ none := by
+  induction ps with
+  | nil => cases hp
+  | cons q qs ih =>
+    rw [parentLoss]
+    cases List.mem_cons.mp hp with
+    | inl h =>
+      subst h
+      cases hv : lossAt p with
+      | none => exact False.elim (hw hv)
+      | some _ => exact join_left_ne
+    | inr h =>
+      exact join_ne_of_right (ih h)
+
+theorem lossOf_ne {e : SourceEntry} {rest : List SourceEntry} {i : Nat}
+    (h : e.decl.id ≠ i) : lossOf (e :: rest) i = lossOf rest i := by
+  simp [lossOf, h]
+
+theorem lossOf_eq (e : SourceEntry) (rest : List SourceEntry) :
+    lossOf (e :: rest) e.decl.id =
+      Loss.join e.status.loss (parentLoss (lossOf rest) e.decl.parents) := by
+  simp [lossOf]
+
+theorem lossOf_after {front rest : List SourceEntry} {i : Nat}
+    (h : ∀ e ∈ front, e.decl.id ≠ i) : lossOf (front ++ rest) i = lossOf rest i := by
+  induction front with
+  | nil => simp
+  | cons e es ih =>
+    rw [List.cons_append, lossOf_ne (h e (by simp))]
+    exact ih fun e' he' => h e' (List.mem_cons_of_mem _ he')
+
+theorem lookup_cons_ne {x : SourceEntry} {ss : List SourceEntry} {i : Nat}
+    (h : x.decl.id ≠ i) : lookup (x :: ss) i = lookup ss i := by
+  have hx : (x.decl.id == i) = false := beq_eq_false_iff_ne.mpr h
+  simp [lookup, List.find?, hx]
+
+theorem lookup_after {front rest : List SourceEntry} {e : SourceEntry}
+    (h : ∀ x ∈ front, x.decl.id ≠ e.decl.id) :
+    lookup (front ++ e :: rest) e.decl.id = some e := by
+  induction front with
+  | nil => simp [lookup]
+  | cons x xs ih =>
+    rw [List.cons_append, lookup_cons_ne (h x (by simp))]
+    exact ih fun y hy => h y (List.mem_cons_of_mem _ hy)
+
+theorem requireUsable_of_loss {ss : List SourceEntry} {i : Nat}
+    (hl : (lookup ss i).isSome = true) (h : lossOf ss i ≠ none) : requireUsable ss i ≠ none := by
+  unfold requireUsable
+  cases hlook : lookup ss i with
+  | none => simp [hlook] at hl
+  | some _ =>
+    cases hloss : lossOf ss i with
+    | none => exact False.elim (h hloss)
+    | some l => cases l <;> simp
+
+/-- A child is lost, wherever it sits, once any parent it names is lost on the older
+entries. Newer sources may sit in front of it. A combination that names the child is
+refused. The loss may be a withdrawal or a supersession, replacement or update. -/
+theorem lost_parent_refuses_child (newer : List SourceEntry) (child : SourceEntry)
+    (older : List SourceEntry) (parent : Nat)
+    (hnew : ∀ e ∈ newer, e.decl.id ≠ child.decl.id)
+    (hpar : ∀ e ∈ newer, e.decl.id ≠ parent) (hself : child.decl.id ≠ parent)
+    (hp : parent ∈ child.decl.parents) (hw : lossOf older parent ≠ none)
+    (s : State) (req : CombinationRequest)
+    (hs : s.sources = newer ++ child :: older)
+    (hc : child.decl.id ∈ req.operation.directSources) :
+    lossOf s.sources child.decl.id ≠ none ∧ requireUsable s.sources child.decl.id ≠ none ∧
+      ∃ r, step s (.combine req) = .error r := by
+  have hfront : ∀ e ∈ newer ++ [child], e.decl.id ≠ parent := by
+    intro e he
+    rcases List.mem_append.mp he with hn | hc
+    · exact hpar e hn
+    · rcases List.mem_singleton.mp hc with rfl
+      exact hself
+  have hparent : lossOf (newer ++ child :: older) parent = lossOf older parent := by
+    have hskip := lossOf_after (front := newer ++ [child]) (rest := older) (i := parent) hfront
+    simpa [List.append_assoc, List.singleton_append] using hskip
+  have hloss : lossOf (newer ++ child :: older) child.decl.id ≠ none := by
+    rw [lossOf_after hnew, lossOf_eq]
+    exact join_ne_of_right (parentLoss_ne_none hp hw)
+  have hlook : lookup (newer ++ child :: older) child.decl.id = some child :=
+    lookup_after hnew
+  refine ⟨?_, ?_, combine_refuses_retired_source s req hc ?_⟩
+  · simpa [hs] using hloss
+  · apply requireUsable_of_loss
+    · simp [hs, hlook]
+    · simpa [hs] using hloss
+  · simpa [hs] using hloss
+
+/-- Withdrawal of any parent is a permanent loss of the child, so the use is refused as
+`sourceWithdrawn`. -/
+theorem withdrawn_parent_refuses_child (newer : List SourceEntry) (child : SourceEntry)
+    (older : List SourceEntry) (parent : Nat)
+    (hnew : ∀ e ∈ newer, e.decl.id ≠ child.decl.id)
+    (hpar : ∀ e ∈ newer, e.decl.id ≠ parent) (hself : child.decl.id ≠ parent)
+    (hp : parent ∈ child.decl.parents) (hw : lossOf older parent = some .permanent)
+    (s : State) (req : CombinationRequest)
+    (hs : s.sources = newer ++ child :: older)
+    (hc : child.decl.id ∈ req.operation.directSources) :
     lossOf s.sources child.decl.id = some .permanent ∧
       requireUsable s.sources child.decl.id = some .sourceWithdrawn ∧
       ∃ r, step s (.combine req) = .error r := by
-  have hloss : lossOf (child :: older) child.decl.id = some .permanent := by
-    rw [lossOf]
-    simp
-    rw [parentLoss_permanent hp hw]
+  have hloss : lossOf (newer ++ child :: older) child.decl.id = some .permanent := by
+    rw [lossOf_after hnew, lossOf_eq, parentLoss_permanent hp hw]
     exact join_permanent _
-  have hlook : lookup (child :: older) child.decl.id = some child := by simp [lookup]
-  refine ⟨?_, ?_, combine_refuses_retired_source s req hc ?_⟩
+  have hlook : lookup (newer ++ child :: older) child.decl.id = some child :=
+    lookup_after hnew
+  have hrefusal :=
+    lost_parent_refuses_child newer child older parent hnew hpar hself hp (by rw [hw]; simp) s req
+      hs hc
+  refine ⟨?_, ?_, hrefusal.2.2⟩
   · simpa [hs] using hloss
   · rw [hs, requireUsable, hlook, hloss]
-  · rw [hs, hloss]
-    simp
 
+/-- In that ledger result 2 is stored valid and a reader sees it as needing recomputation, and
+a reuse of result 2 is refused as `resultNotValid`. -/
 theorem pending_reuse_example :
     pendingExample.stale = true ∧
     (findResult pendingExample.results 2).map (·.status) = some .valid ∧

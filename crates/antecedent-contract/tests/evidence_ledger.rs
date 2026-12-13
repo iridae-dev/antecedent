@@ -286,6 +286,61 @@ fn undeclared_lineage_with_shared_rows_and_repeated_sources_are_refused() {
 }
 
 #[test]
+fn a_lineage_names_each_parent_once_and_a_prior_is_a_prior() {
+    let mut ledger = EvidenceLedger::new();
+    let prior = add(
+        &mut ledger,
+        SourceDeclaration::new("elicited", SourceKind::Prior).with_observations(Vec::new()),
+    );
+    let trial = add(&mut ledger, data("trial", 0..10));
+    let not_prior = add(&mut ledger, data("not_prior", 10..20));
+    let error = ledger
+        .add_source(
+            SourceDeclaration::new("from_nothing", SourceKind::FittedModel)
+                .with_lineage(Lineage::DerivedFromUsedData { inputs: vec![] }),
+        )
+        .expect_err("a derived source names the sources it was built from");
+    expect_refusal(
+        &error,
+        "invalid_argument",
+        antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
+    );
+    let error = ledger
+        .add_source(
+            SourceDeclaration::new("named_twice", SourceKind::FittedModel)
+                .with_lineage(Lineage::DerivedFromUsedData { inputs: vec![trial, trial] }),
+        )
+        .expect_err("a parent is named twice");
+    expect_refusal(
+        &error,
+        "evidence_double_counted",
+        antecedent_core::reason_details::evidence_ledger::REPEATED_SOURCE,
+    );
+    let error = ledger
+        .add_source(
+            SourceDeclaration::new("same_source", SourceKind::FittedModel)
+                .with_lineage(Lineage::PriorPlusLikelihood { prior, likelihood: prior }),
+        )
+        .expect_err("the prior and the likelihood are the same source");
+    expect_refusal(
+        &error,
+        "evidence_double_counted",
+        antecedent_core::reason_details::evidence_ledger::REPEATED_SOURCE,
+    );
+    let error = ledger
+        .add_source(
+            SourceDeclaration::new("not_a_prior", SourceKind::FittedModel)
+                .with_lineage(Lineage::PriorPlusLikelihood { prior: not_prior, likelihood: trial }),
+        )
+        .expect_err("the prior of a prior-plus-likelihood is a prior");
+    expect_refusal(
+        &error,
+        "invalid_argument",
+        antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
+    );
+}
+
+#[test]
 fn the_same_evidence_is_not_added_twice_and_rows_are_not_repeated_in_a_source() {
     let mut ledger = EvidenceLedger::new();
     add(&mut ledger, data("a", 0..10));

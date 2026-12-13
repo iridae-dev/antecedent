@@ -32,7 +32,9 @@ def catalogue : List Decl :=
   , { id := 4, kind := .prior, parents := [], transported := false }
   , { id := 5, kind := .fittedModel, parents := [], transported := true }
   , { id := 6, kind := .fittedModel, parents := [], transported := true }
-  , { id := 7, kind := .fittedModel, parents := [4, 1], transported := false } ]
+  , { id := 7, kind := .fittedModel, parents := [4, 1], transported := false }
+  , { id := 8, kind := .fittedModel, parents := [0, 1, 4], transported := false }
+  , { id := 9, kind := .fittedModel, parents := [0, 0], transported := false } ]
 
 def decl (i : Nat) : Decl :=
   (catalogue.find? (fun d => d.id == i)).getD
@@ -102,12 +104,17 @@ def scopes : List Scope :=
         , .revalidateDownstream ]
       length := 3 }
   , { name := "parents"
-      prefixOps := [add 4, add 1, add 7]
+      prefixOps := [add 4, add 1, add 0, add 7, add 8, add 3]
       alphabet :=
-        [ withdraw 4
-        , withdraw 1
-        , combine 0 (.statisticalPooling [7, 1]) ]
-      length := 2 } ]
+        [ withdraw 1
+        , withdraw 0
+        , combine 0 (.statisticalPooling [8, 3])
+        , combine 1 (.statisticalPooling [7, 3]) ]
+      length := 2 }
+  , { name := "repeated_parent"
+      prefixOps := [add 0]
+      alphabet := [add 9]
+      length := 1 } ]
 
 /-! ## Checks on the scopes -/
 

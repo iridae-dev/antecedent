@@ -614,12 +614,12 @@ S-13 <- S-7
 
 ### S-1 Evidence ledger specification in Lean
 Status: `[b]` · Depends on: S-4 · Blocks: C-33, S-2, S-3, S-5, S-6, V-6
-- What: the Lean model of the evidence ledger, with the corrected reuse rule and the refusal rule stated as proved, and its proof record. Lean has not been run on it.
+- What: the Lean model of the evidence ledger, with the corrected reuse rule and the refusal rule stated as proved, and its proof record. The loss of a source joins every parent it names, wherever the child sits.
 - Why: roadmap "Transition rules ... verified against the Rust ledger"; done 1 and 4.
 - Extends: `assurance/proofs/Antecedent/LedgerMachine.lean` (1,855 lines), `Framing.lean`, `Revalidation.lean` and the existing proof record `ledger.machine_invariants` in `assurance/proof_records.toml`. Not new.
 - Where: `LedgerMachine.lean` (`LedgerOperation` at line 116: add, update, replace, withdraw, supersede, revalidateDownstream, combine; `Synthesis.evidenceReuse` at line 103; `step` at line 529; `Reaches` at line 1298). Rust side: `crates/antecedent-contract/src/evidence_ledger/{ids,ledger,operation,overlap,refusal,source}.rs` (`LedgerOperation` at `operation.rs:316`).
 - Done when: `cd assurance/proofs && lake build` passes with no `sorry`; `python3 assurance/proofs.py run` earns the `ledger.machine_invariants` receipt and `python3 assurance/proofs.py check` passes; the formal-receipts gate (`python3 scripts/gates.py run --section records`) is green for it.
-- Notes: the header records the disposition of each abstraction. The loss walk joins every parent a declaration names (`withdrawn_parent_refuses_child`). The package builds and the `ledger.machine_invariants` receipt is earned. `proofs.py check` is not green: the other proof records that bind this proof tree still owe receipts, so this item stays open.
+- Notes: the header records the disposition of each abstraction. `lost_parent_refuses_child` and `withdrawn_parent_refuses_child` cover a child that is not the newest source, and a loss that is a withdrawal or a supersession, replacement or update. A parent named twice is refused. The package builds and the receipt is earned again when this proof changes. `proofs.py check` is not green: other proof records still owe receipts, so this item stays open.
 
 ### S-2 Trace file regenerated
 Status: `[x]` · Depends on: S-1 · Blocks: S-3, S-7
@@ -629,7 +629,7 @@ Status: `[x]` · Depends on: S-1 · Blocks: S-3, S-7
 - Where: `cd assurance/proofs && lake exe ledger_traces`; campaign cases `ledger.machine_trace_file_lists_every_sequence` and `ledger.machine_traces_replayed` in `assurance/adversarial/adversarial_campaign.toml`.
 - Done when: the replay test passes against the regenerated file; the two campaign cases pass; each diverging sequence is explained as a Lean or Rust defect and fixed (fix forward).
 - Notes: a divergence is a real finding. Keep each shortest diverging sequence as a regression test (S-13).
-- Done: `lake exe ledger_traces` regenerated the file, including the length-2 `parents` scope. The production ledger follows every sequence, and both campaign cases pass. The previously recorded divergences were the stale file; the regenerated file has none.
+- Done: `lake exe ledger_traces` regenerated the file. The `parents` scope withdraws one parent of a prior-plus-likelihood and one parent of a source derived from three parents, with a newer source already registered, then uses the child. `repeated_parent` refuses a parent named twice. The production ledger follows every sequence, and both campaign cases pass. The previously recorded divergences were the stale file; the regenerated file has none.
 
 ### S-3 A record kind for trace replay
 Status: `[x]` · Depends on: S-1, S-2 · Blocks: S-7, S-13
@@ -639,7 +639,7 @@ Status: `[x]` · Depends on: S-1, S-2 · Blocks: S-7, S-13
 - Where: `assurance/proof_records.toml`, `assurance/proofs.py`, `scripts/gate_formal_receipts` readers (unverified: the reader file name; find with `git grep formal_receipts scripts`).
 - Done when: the ledger replay is recorded under the new kind; a record of the kind cannot be read as a proof of the model; the gate fails when the trace file or the replay test changes without a new receipt.
 - Notes: never one label for two kinds of check (`assurance/proofs/README.md`).
-- Done: `ledger.machine_traces` is a `trace_replay`. It names the trace file, the four scopes (alphabets 10, 8, 21 and 3; lengths 4, 5, 3 and 2) and `ledger_machine_replay`. A check of that kind is rejected when it carries model theorems or `model_items`. The receipt test fails when the trace file or the replay test changes and the receipt does not. The receipt is earned.
+- Done: `ledger.machine_traces` is a `trace_replay`. It names the trace file, the five scopes (alphabets 10, 8, 21, 4 and 1; lengths 4, 5, 3, 2 and 1) and `ledger_machine_replay`. A check of that kind is rejected when it carries model theorems or `model_items`. The receipt test fails when the trace file or the replay test changes and the receipt does not. The receipt is earned.
 
 ### S-4 What the specification abstracts away; length and alphabet
 Status: `[x]` · Depends on: none · Blocks: S-1, S-7
@@ -649,7 +649,7 @@ Status: `[x]` · Depends on: none · Blocks: S-1, S-7
 - Where: the header of `LedgerMachine.lean`; `ROADMAP.md` "Open questions".
 - Done when: each abstraction is listed with "checked by <test or proof>" or "not checked, because <reason>"; the length and alphabet of each of identity checking, dependency tracking and authority transitions are stated with the argument for that bound.
 - Notes: the previous done-when required this list and also the confirmation that the three seeded faults are caught. S-13 depends on S-7, which depends on this item, so that confirmation cannot be this item's own exit. The corrected criterion is the list and the stated bounds. S-13's criterion is unchanged and is the confirmation. Sequence length drives enumeration size; the scopes on the seven ledger operations stay at 4, 5 and 3 steps. Dependency on this machine is a separate scope of length 2.
-- Done: the header of `LedgerMachine.lean`, the scope of `ledger.machine_invariants`, and the 3.2 open question each list the disposition. The parent list is checked by `withdrawn_parent_refuses_child`. Overlap, mass and dependence are checked by the evidence-ledger tests. Digests are checked by the identity-site cases. Kinds stay three in the model; exact kind match is `update_replace_and_supersede_have_distinct_rules`. Text, examination order, shared storage and decoder limits stay out for the reasons in the header. Dependency and authority on this machine are length 2. Identity is the identity-site pair. An artifact that still replays is length 3 on the artifact alphabet. The declaration clause of the open question stays open.
+- Done: the header of `LedgerMachine.lean`, the scope of `ledger.machine_invariants`, and the 3.2 open question each list the disposition. The parent list is checked by `lost_parent_refuses_child` and `withdrawn_parent_refuses_child`, for a child that is not the newest source and for a withdrawal or a supersession, replacement or update. A repeated parent is refused by the machine. A derived source with no parents, and a prior-plus-likelihood whose prior is not a prior, are checked by `a_lineage_names_each_parent_once_and_a_prior_is_a_prior`. Overlap, mass and dependence are checked by the evidence-ledger tests. Digests are checked by the identity-site cases. Kinds stay three in the model; exact kind match is `update_replace_and_supersede_have_distinct_rules`. Text, examination order, shared storage and decoder limits stay out for the reasons in the header. Dependency and authority on this machine are length 2. Identity is the identity-site pair. An artifact that still replays is length 3 on the artifact alphabet. The declaration clause of the open question stays open.
 
 ### S-5 Reuse of a prepared analysis in Lean
 Status: `[ ]` · Depends on: S-1 · Blocks: S-8, S-11

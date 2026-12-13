@@ -323,16 +323,24 @@ impl World {
             let mut salt = 0_u32;
             loop {
                 let mut candidate = base.clone();
-                let id = candidate
-                    .add_source(declaration(&catalogue, entry, number, salt, &ids))
-                    .expect("a catalogue source is accepted by a ledger holding the earlier ones");
-                if ids.last().is_none_or(|last| id > *last) {
-                    base = candidate;
-                    ids.push(id);
-                    salts.push(salt);
-                    break;
+                match candidate.add_source(declaration(&catalogue, entry, number, salt, &ids)) {
+                    Ok(id) if ids.last().is_none_or(|last| id > *last) => {
+                        base = candidate;
+                        ids.push(id);
+                        salts.push(salt);
+                        break;
+                    }
+                    Ok(_) => salt += 1,
+                    // A declaration production refuses (a parent named twice) never enters
+                    // the ledger, so its identity is not ordered against the others.
+                    Err(_) => {
+                        ids.push(SourceId::from_digest(SemanticDigest::from_bytes(absent_bytes(
+                            0xA5, number,
+                        ))));
+                        salts.push(salt);
+                        break;
+                    }
                 }
-                salt += 1;
             }
         }
         Self { catalogue, salts, ids }
