@@ -1,6 +1,7 @@
 {
   "pass:formal:acceptance.retained_artifact": "fa01bca2fc6a9e82f4bf76a30c60053527a803f4ed84c4c8361c186516525441",
   "pass:formal:acceptance.retained_expected_identity": "84e8c596f3ae5e0415016733774c9d01d687a53d6dcdc4e6270f3a569f7e0c33",
+  "pass:formal:artifact.current_authority_does_not_return": "796cec6edc2d56fbbcad101aa97ef5138b1ef3fc516bbeaa8d7bbec16ff1681b",
   "pass:formal:claim_standing.derivations_never_raised": "feb53c676dbc6b48f0afaab70b23ddff142e742a6091bde9ab07530bd58a32b6",
   "pass:formal:claim_standing.handoff_chain_keeps_losses": "d9602d10203ed0d1ac00042c6a07c8a775f92509d157fbe528c30925bbe67f8d",
   "pass:formal:claim_standing.never_raised": "2d1c19b1800e90e6cf4ee8d0c4cd975171bf7eed356cdb9ffd98fbb7284028db",
