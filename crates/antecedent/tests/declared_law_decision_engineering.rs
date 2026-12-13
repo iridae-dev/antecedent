@@ -344,6 +344,7 @@ fn two_action_problem() -> (NamedLaw, DecisionContract) {
 }
 
 #[test]
+#[allow(clippy::float_cmp, reason = "the compiled program and the direct call run one kernel")]
 fn the_compiled_twin_publishes_under_its_unit_and_its_program_identity_is_stable() {
     let (law, problem) = two_action_problem();
     let ctx = ExecutionContext::for_tests(31);

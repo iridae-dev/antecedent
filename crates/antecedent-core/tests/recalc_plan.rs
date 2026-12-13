@@ -879,7 +879,8 @@ fn recalc_effective_identities_up_to_eight_branches_equal_the_legacy_rule() {
     // A sparse set that skips ordinals below eight is also the legacy rule.
     let mut ids = identities(&native_versions());
     for i in [1_u32, 4, 7] {
-        ids.set(Stage::Prior(Branch::at(i)), StageIdentity::of("prior", &[&[i as u8]]));
+        let ordinal = u8::try_from(i).expect("the ordinals in this fixture are below eight");
+        ids.set(Stage::Prior(Branch::at(i)), StageIdentity::of("prior", &[&[ordinal]]));
     }
     assert_eq!(
         ids.effective(RetargetSupport::Supported),

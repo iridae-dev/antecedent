@@ -497,7 +497,8 @@ fn every_observation_missing_returns_the_prior_moments() {
     let out = smooth(&model, &design, &obs, &SmootherOptions::default(), &ctx()).unwrap();
     let mut variance = 1.0;
     for t in 0..5 {
-        assert_close("mean", out.state_means()[t], 2.0 * 0.5_f64.powi(t as i32), 1e-14);
+        let power = i32::try_from(t).expect("the horizon fits in i32");
+        assert_close("mean", out.state_means()[t], 2.0 * 0.5_f64.powi(power), 1e-14);
         assert_close("variance", out.state_covs()[t], variance, 1e-14);
         variance = 0.25 * variance + 1.0;
     }
@@ -542,7 +543,10 @@ fn the_multivariate_kernel_with_one_state_matches_a_scalar_recursion_written_by_
         let (f, v) = (p + h, y - m);
         loglik -= 0.5 * (std::f64::consts::TAU.ln() + f.ln() + v * v / f);
         let (mf, pf) = (m + p * v / f, p - p * p / f);
-        (pm.push(m), pp.push(p), fm.push(mf), fp.push(pf));
+        pm.push(m);
+        pp.push(p);
+        fm.push(mf);
+        fp.push(pf);
         (m, p) = (phi * mf, phi * phi * pf + q);
     }
     assert_all_close("predicted mean", out.predicted_means(), &pm, 1e-13);
@@ -1316,6 +1320,7 @@ fn doubly_observed(
 }
 
 #[test]
+#[allow(clippy::float_cmp, reason = "the predictive law and the filter share one forward pass")]
 fn the_predictive_law_reports_what_its_forward_pass_met_in_the_data() {
     // Row a observes 0.7 exactly, so row b is determined: 0.9 contradicts it by 0.2 and 0.7
     // agrees with it. The counts are those of the filter on the same inputs.

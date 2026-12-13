@@ -250,15 +250,12 @@ fn consume_recalc_receipt(
         // The decode holds the encoded bytes and their declared uncompressed size against the
         // context's memory limit; a context that cannot admit them is the registered
         // `execution_resource_limit` refusal.
-        let _lease = match antecedent::io::artifact_admission::admit_artifact(&ctx, artifact) {
-            Ok(lease) => lease,
-            Err(_) => {
-                let limit = RecalcReceiptArtifactError::LimitsExceeded("receipt bytes");
-                return match consume_refusal(&limit) {
-                    Some(json) => Ok((None, Some(json))),
-                    None => Err(crate::serialization_err(limit.to_string())),
-                };
-            }
+        let Ok(_lease) = antecedent::io::artifact_admission::admit_artifact(&ctx, artifact) else {
+            let limit = RecalcReceiptArtifactError::LimitsExceeded("receipt bytes");
+            return match consume_refusal(&limit) {
+                Some(json) => Ok((None, Some(json))),
+                None => Err(crate::serialization_err(limit.to_string())),
+            };
         };
         match RecalcReceiptArtifact::from_bytes_within(
             artifact,

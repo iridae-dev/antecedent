@@ -47,7 +47,7 @@ fn rows(from: u32, to: u32) -> Vec<ObservationId> {
 }
 
 struct Ledger {
-    ledger: EvidenceLedger,
+    evidence: EvidenceLedger,
     train: SourceId,
     calibration: SourceId,
     assessed: SourceId,
@@ -66,7 +66,7 @@ fn ledger() -> Ledger {
     let train = add("train", 0, 50);
     let calibration = add("calibration", 100, 109);
     let assessed = add("assessed", 200, 204);
-    Ledger { ledger, train, calibration, assessed }
+    Ledger { evidence: ledger, train, calibration, assessed }
 }
 
 fn target(horizon: Horizon, population: &str) -> PredictiveTarget {
@@ -110,7 +110,7 @@ fn spec_with(
             law_target.clone(),
         ))
         .unwrap(),
-        calibration_keys: observation_keys_from_ledger(&l.ledger, l.calibration).unwrap(),
+        calibration_keys: observation_keys_from_ledger(&l.evidence, l.calibration).unwrap(),
         outcomes: SPLIT_OUTCOMES.to_vec(),
         fit: fit.clone(),
         test: declared_laws_of_predictor(&predictor(
@@ -126,7 +126,7 @@ fn spec_with(
 }
 
 fn split_spec(l: &Ledger) -> ConformalIntervalSpec {
-    let fit = fit_declaration_from_ledger(&l.ledger, &[l.train]).unwrap();
+    let fit = fit_declaration_from_ledger(&l.evidence, &[l.train]).unwrap();
     spec_with(l, "m", fit, target(Horizon::Contemporaneous, "cohort"), ConformalMethod::Split, 0.2)
 }
 
@@ -173,12 +173,12 @@ fn calibration_observations_that_overlap_the_fit_are_refused() {
     // nine calibration observations is in the fit set.
     let mut l = ledger();
     let model =
-        l.ledger
+        l.evidence
             .add_source(SourceDeclaration::new("model", SourceKind::FittedModel).with_lineage(
                 Lineage::DerivedFromUsedData { inputs: vec![l.train, l.calibration] },
             ))
             .unwrap();
-    let fit = fit_declaration_from_ledger(&l.ledger, &[model]).unwrap();
+    let fit = fit_declaration_from_ledger(&l.evidence, &[model]).unwrap();
     let spec = spec_with(
         &l,
         "m",
@@ -195,10 +195,10 @@ fn calibration_observations_that_overlap_the_fit_are_refused() {
 
     // A fit the ledger cannot decide is not read as held out.
     let undeclared = l
-        .ledger
+        .evidence
         .add_source(SourceDeclaration::new("provider_model", SourceKind::ExternalClaim))
         .unwrap();
-    let fit = fit_declaration_from_ledger(&l.ledger, &[undeclared]).unwrap();
+    let fit = fit_declaration_from_ledger(&l.evidence, &[undeclared]).unwrap();
     let spec = spec_with(
         &l,
         "m",
@@ -222,7 +222,7 @@ fn assessed_predictor(l: &Ledger, model: &str) -> (PredictiveAssessmentSpec, Pre
         FitDeclaration::NotFitted,
         t.clone(),
     );
-    let keys = observation_keys_from_ledger(&l.ledger, l.assessed).unwrap();
+    let keys = observation_keys_from_ledger(&l.evidence, l.assessed).unwrap();
     let outcomes = (0..4).map(|i| Outcome::Real(f64::from(i) * 0.25)).collect();
     let mut spec = PredictiveAssessmentSpec::new(
         RealizedObservations { target: t, ids: keys, outcomes },
@@ -378,7 +378,7 @@ fn composed_spec(
     ConformalIntervalSpec {
         target: target(Horizon::Contemporaneous, "cohort"),
         calibration: calibration.to_vec(),
-        calibration_keys: observation_keys_from_ledger(&l.ledger, l.calibration)
+        calibration_keys: observation_keys_from_ledger(&l.evidence, l.calibration)
             .unwrap()
             .into_iter()
             .take(outcomes.len())

@@ -258,7 +258,7 @@ impl LayerDraws {
         if columns == 0 {
             return Err(BudgetError::NoColumns { layer: name });
         }
-        if values.len() % columns != 0 {
+        if !values.len().is_multiple_of(columns) {
             return Err(BudgetError::RaggedBlock { layer: name, columns, len: values.len() });
         }
         if let Some(at) = values.iter().position(|v| !v.is_finite()) {
@@ -1268,6 +1268,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::float_cmp, reason = "an exact mode has a Monte Carlo error of zero")]
     fn additive_independent_layers_get_their_own_variances() {
         // Population variances: Var(A) = (1 + 0 + 1) / 3 = 2/3, Var(B) = (9 + 0 + 9) / 3 = 6,
         // so Var(Y) = 20/3 (A and B are exactly uncorrelated on the grid).
@@ -1372,6 +1373,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::float_cmp, reason = "the remainder of an exact budget is zero")]
     fn a_declared_variance_layer_adds_exactly_its_variance() {
         let (a, b, y) = additive_grid();
         let ext = VarianceLayer::new("ext", 5.0, VarianceDeclaration::IndependentAdditive).unwrap();
@@ -1387,6 +1389,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::float_cmp, reason = "an undeclared layer contributes a share of exactly zero")]
     fn an_undeclared_variance_layer_is_an_unattributed_remainder() {
         let (a, b, y) = additive_grid();
         let ext = VarianceLayer::new("ext", 5.0, VarianceDeclaration::Undeclared).unwrap();
@@ -1402,6 +1405,10 @@ mod tests {
     }
 
     #[test]
+    #[allow(
+        clippy::float_cmp,
+        reason = "a constant output has variance and shares of exactly zero"
+    )]
     fn a_constant_output_is_the_degenerate_state() {
         let (a, b, _) = additive_grid();
         let inputs =

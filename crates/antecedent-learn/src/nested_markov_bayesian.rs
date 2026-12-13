@@ -543,7 +543,7 @@ pub fn check_request(
     validate(counts, prior, options)
 }
 fn validate(counts: &[u64; 16], prior: &Prior, o: &Options) -> Result<(), BayesianRefusal> {
-    if counts.iter().any(|n| *n == 0)
+    if counts.contains(&0)
         || counts.iter().map(|n| u128::from(*n)).sum::<u128>() > EXACT_COUNT_TOTAL
     {
         return Err(BayesianRefusal::Invalid(

@@ -75,7 +75,7 @@ impl LawSet {
         if members.is_empty() {
             return Err(DeclarationError::EmptySet);
         }
-        members.sort_by(|a, b| a.0.cmp(&b.0));
+        members.sort_by_key(|a| a.0);
         if members.windows(2).any(|pair| pair[0].0 == pair[1].0) {
             return Err(DeclarationError::DuplicateMember);
         }
@@ -285,15 +285,12 @@ impl LawSet {
             };
             dimension = draws.dimension();
             values.extend_from_slice(draws.values());
-            match draws.weights() {
-                Some(own) => {
-                    let sum: f64 = own.iter().sum();
-                    weights.extend(own.iter().map(|weight| share * weight / sum));
-                }
-                None => {
-                    let each = share / draws.len() as f64;
-                    weights.extend(std::iter::repeat_n(each, draws.len()));
-                }
+            if let Some(own) = draws.weights() {
+                let sum: f64 = own.iter().sum();
+                weights.extend(own.iter().map(|weight| share * weight / sum));
+            } else {
+                let each = share / draws.len() as f64;
+                weights.extend(std::iter::repeat_n(each, draws.len()));
             }
         }
         Ok(ResultLaw::Draws(DrawsLaw::new(

@@ -194,7 +194,7 @@ pub(super) fn run_forward(
     let mut scalar_scratch = ScalarScratch::new(n);
     for t in range {
         check_cancelled(ctx)?;
-        if out.interval > 0 && (t - out.ckpt_first) % out.interval == 0 {
+        if out.interval > 0 && (t - out.ckpt_first).is_multiple_of(out.interval) {
             out.ckpt_a.extend_from_slice(a);
             out.ckpt_p.extend_from_slice(p);
         }

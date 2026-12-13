@@ -650,9 +650,12 @@ mod tests {
             OperationOrigin::Form,
         )
         .unwrap();
-        let refusal =
-            admit(ConformalVariant::ConformalizedQuantile, &[moments.clone()], &[moments])
-                .unwrap_err();
+        let refusal = admit(
+            ConformalVariant::ConformalizedQuantile,
+            std::slice::from_ref(&moments),
+            std::slice::from_ref(&moments),
+        )
+        .unwrap_err();
         assert!(matches!(refusal, AdmissionRefusal::OperationUndeclared { .. }));
     }
 

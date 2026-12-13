@@ -338,6 +338,7 @@ fn mixture_validation_and_componentwise_maps() {
 }
 
 #[test]
+#[allow(clippy::float_cmp, reason = "the atoms, masses and their cdf values are the exact table")]
 fn table_generalised_inverse_at_the_jump_points() {
     // Atoms 0, 1, 3 with mass 0.25, 0.25, 0.5: F = 0.25, 0.5, 1 at the atoms.
     let t = table(&[0.0, 1.0, 3.0], &[0.25, 0.25, 0.5]);
@@ -511,6 +512,7 @@ fn order_statistic_ranks_match_the_binomial_sums() {
 }
 
 #[test]
+#[allow(clippy::float_cmp, reason = "the lattice quantiles are the exact draw values")]
 fn quantile_statement_on_a_lattice_of_draws() {
     let draws = lattice(100);
     let f = coord(1, 0);
@@ -1359,6 +1361,7 @@ fn distinct_column_coordinates_must_match_the_law_dimension() {
 // the Cauchy law (one degree of freedom) with location 1 and scale 2 the quantile function is
 // Q(u) = 1 + 2 tan(pi (u - 1/2)), so Q(3/4) = 1 + 2 tan(pi/4) = 3.
 #[test]
+#[allow(clippy::float_cmp, reason = "the transform of this stream is the exact declared value")]
 fn location_scale_samples_by_the_quantile_transform_of_one_uniform_stream() {
     let student = LocationScaleLaw::new(1.0, 2.0, 1.0).expect("cauchy");
     close(student.quantile(0.75).expect("quantile"), 3.0, 1e-7);

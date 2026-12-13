@@ -2286,25 +2286,24 @@ fn replay(
     };
     let lowered =
         lowered_observation(wire.premises.as_ref(), &wire.query, basis).map_err(invalid)?;
-    let entered = match lowered {
-        Some((cell, lowered)) => enter_lowered_program(ctx, cell, &lowered),
-        None => {
-            let cell = match &wire.query {
-                ObservationQueryWire::JointMeasuredOutcome { .. } => {
-                    ProgramCell::JointMeasuredObservation
-                }
-                ObservationQueryWire::DependentMeasuredOutcome { .. } => {
-                    ProgramCell::DependentMeasuredObservation
-                }
-                _ => {
-                    let what = "query differs from its declared observation family";
-                    return Err(invalid(what.into()));
-                }
-            };
-            let mut question = Declaration::new(REPLAY_QUESTION_TAG);
-            question.field("artifact", wire.identity.as_str());
-            enter_family(ctx, cell, wire.query.operation(), question.finish())
-        }
+    let entered = if let Some((cell, lowered)) = lowered {
+        enter_lowered_program(ctx, cell, &lowered)
+    } else {
+        let cell = match &wire.query {
+            ObservationQueryWire::JointMeasuredOutcome { .. } => {
+                ProgramCell::JointMeasuredObservation
+            }
+            ObservationQueryWire::DependentMeasuredOutcome { .. } => {
+                ProgramCell::DependentMeasuredObservation
+            }
+            _ => {
+                let what = "query differs from its declared observation family";
+                return Err(invalid(what.into()));
+            }
+        };
+        let mut question = Declaration::new(REPLAY_QUESTION_TAG);
+        question.field("artifact", wire.identity.as_str());
+        enter_family(ctx, cell, wire.query.operation(), question.finish())
     };
     let (scoped, publication) = entered.map_err(|refusal| unsupported_refusal(&refusal))?;
     publication.finish(wire.consume(expected_identity, &scoped).map_err(artifact_refusal))

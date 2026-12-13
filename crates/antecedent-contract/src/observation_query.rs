@@ -1317,6 +1317,7 @@ mod tests {
 
     #[test]
     fn inconsistent_duplicated_or_unknown_aggregate_evidence_is_refused() {
+        use antecedent_core::reason_details::observation_query as details;
         let variables = period_names();
         let periods = ["x1", "x2"];
         let value = |name: &str, terms: &[&str], noise: Option<f64>| AggregateEvidence::Value {
@@ -1329,7 +1330,6 @@ mod tests {
                 .unwrap_err()
                 .detail
         };
-        use antecedent_core::reason_details::observation_query as details;
         // A name used twice, and the same functional stated twice under two names.
         assert_eq!(
             detail(&[value("a", &periods, None), value("a", &["x3"], None)], &[]),

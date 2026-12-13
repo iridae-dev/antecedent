@@ -311,14 +311,11 @@ impl TransformationReport {
             Self::new(next.intent, self.input_identities.clone(), layers, book.into_records());
         // A refusal anywhere in the chain refuses the chain.
         let refusal = self.refusal.clone().or_else(|| next.refusal.clone());
-        match conflict {
-            Some(message) => {
-                composed.refused_on_handle(refusal.unwrap_or_else(|| Arc::from(message)))
-            }
-            None => {
-                composed.refusal = refusal;
-                composed
-            }
+        if let Some(message) = conflict {
+            composed.refused_on_handle(refusal.unwrap_or_else(|| Arc::from(message)))
+        } else {
+            composed.refusal = refusal;
+            composed
         }
     }
 }
@@ -513,6 +510,7 @@ const fn obligation_conflict(same_id: bool, same_key: bool) -> bool {
 /// Whether an incoming resolved record discharges an existing unresolved one:
 /// the existing record is unresolved, the incoming record is resolved and
 /// carries evidence, and both have the same key.
+#[allow(clippy::fn_params_excessive_bools, reason = "each flag is one fact about the two records")]
 const fn discharge_valid(
     existing_unresolved: bool,
     incoming_resolved: bool,
@@ -528,6 +526,10 @@ const fn discharge_valid(
 /// whether any record with its id is present, whether any with its key is
 /// present, whether it is resolved, whether the records with its key include an
 /// unresolved one, and whether it carries evidence.
+#[allow(
+    clippy::fn_params_excessive_bools,
+    reason = "each flag is one fact about the incoming record"
+)]
 const fn obligation_decision(
     identical: bool,
     text_only_duplicate: bool,

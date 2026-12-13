@@ -788,6 +788,10 @@ impl OdeSystem {
     /// Integrate forward sensitivities for fixed initial conditions and
     /// parameter-independent scheduled clamp values. Clamping also sets that
     /// state's parameter sensitivities to zero from the action time onward.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the sensitivity integration reads in order in one place"
+    )]
     pub fn sensitivities(
         &self,
         initial: &[f64],

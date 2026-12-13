@@ -246,7 +246,7 @@ fn redeclare(
         declaration: *derived.declaration(),
         coordinates,
         provider: *old.provider(),
-        source: old.source().clone(),
+        source: *old.source(),
         reading,
         subject: old.subject(),
         basis: old.basis(),

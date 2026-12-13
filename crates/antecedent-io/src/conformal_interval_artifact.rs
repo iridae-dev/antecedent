@@ -958,11 +958,8 @@ mod from_bytes_expecting_tests {
         let same = antecedent_io_core::RetainedArtifactIdentity::of_bytes(bytes);
         let decoded =
             ConformalIntervalArtifact::from_bytes_expecting(bytes, None, &ctx, &same).unwrap_err();
-        match decoded {
-            IoError::Refused { code, .. } if code == "external_binding_mismatch" => {
-                panic!("matching bytes were refused as a binding mismatch")
-            }
-            _ => {}
+        if let IoError::Refused { code: "external_binding_mismatch", .. } = decoded {
+            panic!("matching bytes were refused as a binding mismatch");
         }
     }
 }

@@ -1025,6 +1025,10 @@ mod tests {
         assert!((right - 0.7).abs() < 0.08, "share in the right mode {right}");
     }
 
+    #[allow(
+        clippy::unnecessary_wraps,
+        reason = "the sampler callback reports a failed density as None"
+    )]
     fn unit_normal(x: &[f64]) -> Option<(f64, Vec<f64>)> {
         Some((-0.5 * x.iter().map(|v| v * v).sum::<f64>(), x.iter().map(|v| -v).collect()))
     }

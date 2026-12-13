@@ -257,6 +257,10 @@ fn mean(values: &[f64]) -> f64 {
 }
 
 #[test]
+#[allow(
+    clippy::float_cmp,
+    reason = "the intervention and the declared mean are the exact values 2 and 4.5"
+)]
 fn a_verified_law_runs_under_observation_and_intervention_and_matches_the_hand_values() {
     let law = verified(&mean_sample_declaration("v1"), 17);
     let composition = prepare(law.clone());
@@ -348,7 +352,7 @@ fn an_operation_the_law_did_not_declare_is_a_typed_refusal() {
         let refusal =
             composition.conditional_in("Y", operation, &at, &arguments, &ctx()).unwrap_err();
         refused(&refusal, missing, detail::PROVIDER_LAW_OPERATION_UNDECLARED);
-        assert!(refusal.to_string().contains("Y"), "the law is named: {refusal}");
+        assert!(refusal.to_string().contains('Y'), "the law is named: {refusal}");
         assert!(refusal.refusals[0].capability.is_some(), "{refusal:?}");
     }
 

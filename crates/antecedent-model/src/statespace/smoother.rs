@@ -371,6 +371,7 @@ pub fn smooth(
 }
 
 /// The backward step of period `t`; `src` holds `(a_t, P_t)` and the scalar tape of `t`.
+#[allow(clippy::too_many_lines, reason = "one period of the backward pass reads in order")]
 fn process_period(
     sys: &System<'_>,
     src: &Forward,

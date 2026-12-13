@@ -143,6 +143,10 @@ mod tests {
     use super::*;
 
     #[test]
+    #[allow(
+        clippy::float_cmp,
+        reason = "the products are the exact integers of the 2 by 2 fixture"
+    )]
     fn matmul_and_transposed_products_agree_with_hand_values() {
         // [[1,2],[3,4]] * [[5,6],[7,8]] = [[19,22],[43,50]]
         let a = [1.0, 2.0, 3.0, 4.0];

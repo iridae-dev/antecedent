@@ -41,14 +41,14 @@ fn check_limits(ctx: &ExecutionContext, work: u128, bytes: u128) -> Result<u64, 
         });
     }
     let required = to_u64(bytes);
-    if let Some(limit) = ctx.memory_limit_bytes() {
-        if bytes > u128::from(limit) {
-            return Err(ModelError::ResourceLimit {
-                message: MEMORY_MESSAGE,
-                required_bytes: required,
-                limit_bytes: limit,
-            });
-        }
+    if let Some(limit) = ctx.memory_limit_bytes()
+        && bytes > u128::from(limit)
+    {
+        return Err(ModelError::ResourceLimit {
+            message: MEMORY_MESSAGE,
+            required_bytes: required,
+            limit_bytes: limit,
+        });
     }
     Ok(required)
 }

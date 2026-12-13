@@ -157,6 +157,7 @@ pub(crate) fn draw_row(draws: &DrawsLaw, i: usize) -> &[f64] {
 }
 
 /// The model-layer refusal for a refusal of a stats-crate law operation.
+#[allow(clippy::needless_pass_by_value, reason = "map_err passes the law refusal by value")]
 pub(crate) fn law_error(error: ResultLawError) -> ModelError {
     match &error {
         ResultLawError::Cancelled => ModelError::Cancelled,
@@ -609,6 +610,7 @@ impl LinearConditioned {
 /// [`LinearConditioningError::ImpossibleEvidence`] when the values are not reproducible from
 /// the independent functionals; [`LinearConditioningError::Admission`] when the work or
 /// bytes are not admitted or the context is cancelled.
+#[allow(clippy::too_many_lines, reason = "the conditioning steps read in order in one place")]
 pub fn condition_gaussian_linear(
     base: &ResultLaw,
     declaration: &LawDeclaration,
@@ -927,7 +929,7 @@ impl WeightedDraws {
 /// the input key and `step`, the digest of the evidence.
 fn summarise(
     law: &DrawsLaw,
-    weights: Vec<f64>,
+    weights: &[f64],
     targets: &AggregateOperator,
     evidence: EvidenceEstimate,
     step: &SemanticDigest,
@@ -1084,7 +1086,7 @@ pub fn condition_draws_on_intervals(
     };
     let flat_bounds: Vec<f64> = bounds.iter().flat_map(|&(lo, hi)| [lo, hi]).collect();
     let step = evidence_step(TAG_INTERVAL_STEP, evidence, &flat_bounds, &[]);
-    summarise(law, weights, targets, evidence_estimate, &step, ctx)
+    summarise(law, &weights, targets, evidence_estimate, &step, ctx)
 }
 
 /// Condition draws on value evidence `y = A x + e`, `e ~ N(0, diag(noise_variance))` with
@@ -1157,7 +1159,7 @@ pub fn condition_draws_on_values(
     let step = evidence_step(TAG_VALUE_STEP, evidence, values, noise_variance);
     summarise(
         law,
-        weights,
+        &weights,
         targets,
         EvidenceEstimate::LogMarginalLikelihood { estimate },
         &step,
@@ -1265,6 +1267,7 @@ impl LinearUpdate {
 /// [`LinearConditioningError::WeightedDraws`]; shape and admission refusals;
 /// [`LinearConditioningError::InvalidNoise`]; [`LinearConditioningError::ImpossibleEvidence`]
 /// for values outside the range of the sample covariance; fewer than two draws.
+#[allow(clippy::too_many_lines, reason = "the draw update reads in order in one place")]
 pub fn gaussian_linear_update(
     law: &DrawsLaw,
     evidence: &AggregateOperator,
@@ -1430,6 +1433,16 @@ pub fn gaussian_linear_update(
 
     // Batch means of the targets over contiguous batches of the updated draws.
     let t = targets.n_rows();
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "sqrt(N) floored is a non-negative batch count no larger than N"
+    )]
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "sqrt(N) floored is a non-negative batch count no larger than N"
+    )]
     let n_batches = ((big_n as f64).sqrt().floor() as usize).clamp(2, big_n);
     let mut counts = vec![0usize; n_batches];
     let mut sums = vec![0.0_f64; n_batches * t];

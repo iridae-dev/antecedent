@@ -687,8 +687,16 @@ fn declared_record(
         calibration_keys: spec.calibration_keys.clone(),
         fit: spec.fit.clone(),
         test: LawValues::Means(Vec::new()),
-        calibration_law_digests: spec.calibration.iter().map(|law| law.content_digest()).collect(),
-        test_law_digests: spec.test.iter().map(|law| law.content_digest()).collect(),
+        calibration_law_digests: spec
+            .calibration
+            .iter()
+            .map(antecedent_stats::result_law::DeclaredLaw::content_digest)
+            .collect(),
+        test_law_digests: spec
+            .test
+            .iter()
+            .map(antecedent_stats::result_law::DeclaredLaw::content_digest)
+            .collect(),
         coverage_record: coverage_record.cloned(),
     }
 }
@@ -717,7 +725,7 @@ fn replay(
         .map_err(|error| unit_gate(&error.to_string()))?;
     let replayed = ConformalIntervalArtifact::from_bytes(bytes, expected, &scoped)
         .map_err(|error| ConformalIntervalRefusal::from_io(&error))
-        .and_then(|artifact| report_of(artifact));
+        .and_then(report_of);
     publication.finish(replayed)
 }
 

@@ -1002,6 +1002,7 @@ pub(super) fn fit_dependency_identity(request: &R) -> Result<String, CyclicArtif
     Ok(antecedent_core::to_hex(&digest))
 }
 
+#[allow(clippy::too_many_arguments, reason = "the recovered law is one argument list")]
 fn recovered_plans(
     nodes: &[u32],
     draws: &[super::RecoveredDrawWire],
@@ -1045,6 +1046,7 @@ fn recovered_plans(
 ///
 /// Preparation has already retained that law. This does not fit. Specified
 /// models remain model-conditional; compilation grants no scientific support.
+#[allow(clippy::too_many_arguments, reason = "the recovered law is one argument list")]
 pub(super) fn execute_recovered_linear(
     nodes: &[u32],
     draws: &[super::RecoveredDrawWire],

@@ -26,6 +26,7 @@ use crate::provider_law_api::PyVerifiedProviderLaw;
 use crate::transport_common::execution_context;
 
 type Refused<T> = (Option<T>, Option<String>);
+type SampleTable = (Vec<String>, Vec<Vec<f64>>, String);
 
 fn refused<T>(refusal: &MechanismCompositionRefusal) -> Refused<T> {
     (None, Some(refusal_json(refusal)))
@@ -173,7 +174,7 @@ impl PreparedProviderCompositionHandle {
         seed: u64,
         cancel: Option<crate::PyCancellationToken>,
         memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
-    ) -> PyResult<Refused<(Vec<String>, Vec<Vec<f64>>, String)>> {
+    ) -> PyResult<Refused<SampleTable>> {
         let interventions = parse_interventions(&parse(interventions_json, "interventions")?)?;
         let ctx =
             execution_context(seed, memory_limit_bytes.map(crate::bridge::Limit::get), cancel);

@@ -255,6 +255,7 @@ fn functional_terms(
 /// `n_series * horizon`, an incomplete row (a window that runs past the clock is not a
 /// quantity; extend the clock so the window is complete) or a term outside the states; the
 /// resource, cancellation and numerical errors of [`super::filter::filter`].
+#[allow(clippy::too_many_lines, reason = "the predictive law is assembled in one pass")]
 pub fn predictive_law(
     model: &StateSpaceModel,
     design: &ObservationDesign,
@@ -418,6 +419,7 @@ fn declare(
     })
 }
 
+#[allow(clippy::needless_pass_by_value, reason = "map_err passes the declaration refusal by value")]
 fn declaration_error(error: DeclarationError) -> ModelError {
     ModelError::Shape { message: error.to_string() }
 }

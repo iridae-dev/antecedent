@@ -780,7 +780,7 @@ mod tests {
         dense.chunks(op.n_inputs()).map(<[f64]>::to_vec).collect()
     }
 
-    fn text(error: ModelError) -> String {
+    fn text(error: &ModelError) -> String {
         error.to_string()
     }
 
@@ -863,7 +863,7 @@ mod tests {
     #[test]
     fn a_window_past_the_clock_refuses_naming_its_row() {
         let message = text(
-            AggregateOperator::from_windows(
+            &AggregateOperator::from_windows(
                 "q",
                 RowKind::Flow,
                 spec(3, 3, 0),
@@ -921,7 +921,7 @@ mod tests {
         .expect("weighted");
         assert_eq!(rows_of(&op), vec![vec![0.25, 0.75, 0.0, 0.0], vec![0.0, 0.0, 0.25, 0.75]]);
         let message = text(
-            AggregateOperator::from_weighted_windows(
+            &AggregateOperator::from_weighted_windows(
                 "w",
                 spec(2, 2, 0),
                 &[1.0],
@@ -951,6 +951,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::float_cmp, reason = "the fixture entries are the exact weights written above")]
     fn apply_and_transpose_agree_with_the_dense_matrix() {
         let op = AggregateOperator::from_rows(
             3,
@@ -981,7 +982,7 @@ mod tests {
         assert_eq!(s.names(), ["total".to_string(), "a".to_string(), "b".to_string()]);
         assert_eq!(rows_of(&s), vec![vec![1.0, 1.0], vec![1.0, 0.0], vec![0.0, 1.0]]);
         assert!(total_of_two().with_identity(&["a"]).is_err());
-        let message = text(total_of_two().with_identity(&["total", "b"]).expect_err("collision"));
+        let message = text(&total_of_two().with_identity(&["total", "b"]).expect_err("collision"));
         assert!(message.contains("total"), "{message}");
     }
 
@@ -1070,33 +1071,33 @@ mod tests {
     fn each_validation_refusal_fires_and_names_the_offender() {
         let one = |row: RowSpec| AggregateOperator::from_rows(2, vec![row]);
         assert!(
-            text(AggregateOperator::from_rows(2, Vec::new()).expect_err("no rows"))
+            text(&AggregateOperator::from_rows(2, Vec::new()).expect_err("no rows"))
                 .contains("no rows")
         );
-        assert!(AggregateOperator::empty(2).expect("explicit empty").n_rows() == 0);
-        assert!(text(WindowSpec::new(0, 1, 0).expect_err("length")).contains("length"));
-        assert!(text(WindowSpec::new(1, 0, 0).expect_err("stride")).contains("stride"));
+        assert_eq!(AggregateOperator::empty(2).expect("explicit empty").n_rows(), 0);
+        assert!(text(&WindowSpec::new(0, 1, 0).expect_err("length")).contains("length"));
+        assert!(text(&WindowSpec::new(1, 0, 0).expect_err("stride")).contains("stride"));
         let message = text(
-            one(RowSpec::new("bad", RowKind::Weighted, vec![(0, f64::NAN)])).expect_err("nan"),
+            &one(RowSpec::new("bad", RowKind::Weighted, vec![(0, f64::NAN)])).expect_err("nan"),
         );
         assert!(message.contains("bad") && message.contains("finite"), "{message}");
         let message =
-            text(one(RowSpec::new("bad", RowKind::Weighted, vec![(0, 0.0)])).expect_err("zero"));
+            text(&one(RowSpec::new("bad", RowKind::Weighted, vec![(0, 0.0)])).expect_err("zero"));
         assert!(message.contains("bad") && message.contains("zero"), "{message}");
         let message = text(
-            one(RowSpec::new("bad", RowKind::Flow, vec![(0, 1.0), (1, 2.0)])).expect_err("flow"),
+            &one(RowSpec::new("bad", RowKind::Flow, vec![(0, 1.0), (1, 2.0)])).expect_err("flow"),
         );
         assert!(message.contains("bad") && message.contains("Flow"), "{message}");
         let message = text(
-            one(RowSpec::new("bad", RowKind::Mean, vec![(0, 0.5), (1, 0.6)])).expect_err("mean"),
+            &one(RowSpec::new("bad", RowKind::Mean, vec![(0, 0.5), (1, 0.6)])).expect_err("mean"),
         );
         assert!(message.contains("bad") && message.contains("Mean"), "{message}");
         let message = text(
-            one(RowSpec::new("bad", RowKind::Stock, vec![(0, 1.0), (1, 1.0)])).expect_err("stock"),
+            &one(RowSpec::new("bad", RowKind::Stock, vec![(0, 1.0), (1, 1.0)])).expect_err("stock"),
         );
         assert!(message.contains("bad") && message.contains("Stock"), "{message}");
         let message = text(
-            AggregateOperator::from_rows(
+            &AggregateOperator::from_rows(
                 2,
                 vec![
                     RowSpec::new("dup", RowKind::Weighted, vec![(0, 1.0)]),
@@ -1107,15 +1108,15 @@ mod tests {
         );
         assert!(message.contains("dup"), "{message}");
         let message =
-            text(one(RowSpec::new("far", RowKind::Weighted, vec![(2, 1.0)])).expect_err("range"));
+            text(&one(RowSpec::new("far", RowKind::Weighted, vec![(2, 1.0)])).expect_err("range"));
         assert!(message.contains("far") && message.contains("column 2"), "{message}");
         let message = text(
-            one(RowSpec::new("twice", RowKind::Weighted, vec![(1, 1.0), (1, 2.0)]))
+            &one(RowSpec::new("twice", RowKind::Weighted, vec![(1, 1.0), (1, 2.0)]))
                 .expect_err("duplicate column"),
         );
         assert!(message.contains("twice") && message.contains("column 1"), "{message}");
         let message =
-            text(one(RowSpec::new("hollow", RowKind::Weighted, Vec::new())).expect_err("terms"));
+            text(&one(RowSpec::new("hollow", RowKind::Weighted, Vec::new())).expect_err("terms"));
         assert!(message.contains("hollow"), "{message}");
         assert!(one(RowSpec::new("", RowKind::Weighted, vec![(0, 1.0)])).is_err());
         assert!(
@@ -1157,6 +1158,7 @@ mod tests {
     // The row "total" of `total_of_two` is x0 + x1: dense weights (1, 1) and no shift. A mean
     // row over a window of 2 of 3 inputs has weights (0.5, 0.5, 0).
     #[test]
+    #[allow(clippy::float_cmp, reason = "the row weights are the exact coefficients written above")]
     fn a_row_converts_to_the_stats_linear_functional() {
         let functional = total_of_two().row_functional(0).expect("row");
         assert_eq!(functional.weights(), [1.0, 1.0]);
@@ -1183,7 +1185,7 @@ mod tests {
         assert!(!operator.all_complete());
         assert_eq!(operator.first_incomplete(), Some("q[1]"));
         assert!(operator.row_functional(0).is_ok());
-        assert!(text(operator.row_functional(1).expect_err("incomplete")).contains("q[1]"));
+        assert!(text(&operator.row_functional(1).expect_err("incomplete")).contains("q[1]"));
         assert!(operator.row_functional(2).is_err());
         assert!(total_of_two().all_complete());
         assert_eq!(total_of_two().first_incomplete(), None);

@@ -859,6 +859,7 @@ mod header_and_replay_regression {
         request_digest: &'a str,
     }
     #[test]
+    #[allow(clippy::too_many_lines, reason = "one historical record and its replay read in order")]
     fn exact_historical_record_encoding_and_one_independent_replay() {
         let mut x = vec![1.0; 200];
         x.extend((0..200).map(|i| if i >= 100 { 1.0 } else { 0.0 }));

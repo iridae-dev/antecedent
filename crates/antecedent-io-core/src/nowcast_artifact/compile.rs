@@ -207,7 +207,7 @@ fn build_model(declaration: &StateSpaceDeclaration) -> Result<StateSpaceModel, N
     if declaration.state_input.is_empty() {
         return Ok(model);
     }
-    if n == 0 || declaration.state_input.len() % n != 0 {
+    if n == 0 || !declaration.state_input.len().is_multiple_of(n) {
         return Err(parameter(format!(
             "state input of {} entries is not a whole number of rows of {n} states",
             declaration.state_input.len()
@@ -239,6 +239,9 @@ fn build_loading(declaration: &NowcastDeclaration) -> Result<LatentLoading, Nowc
     }
     LatentLoading::new(declaration.latent.len(), n_states, flat).map_err(|error| from_model(&error))
 }
+
+/// The observation operator, the values it sees, and one variance per row.
+type ObservedOperator = (AggregateOperator, Vec<Option<f64>>, Vec<f64>);
 
 /// The rows, values and observation variances of every observed series, in declared order.
 struct ObservedRows {
@@ -324,7 +327,7 @@ fn observed_series_rows(
 fn build_observation_operator(
     declaration: &NowcastDeclaration,
     n_inputs: usize,
-) -> Result<(AggregateOperator, Vec<Option<f64>>, Vec<f64>), NowcastRefusal> {
+) -> Result<ObservedOperator, NowcastRefusal> {
     let mut out = ObservedRows { rows: Vec::new(), values: Vec::new(), variances: Vec::new() };
     for (index, series) in declaration.observed.iter().enumerate() {
         if declaration.observed[..index].iter().any(|earlier| earlier.name == series.name) {
@@ -454,6 +457,7 @@ fn covariance_digest(covariance: &ErrorCovarianceDeclaration) -> [u8; 32] {
 }
 
 /// Compile a reconciliation declaration against the names of the base law's coordinates.
+#[allow(clippy::too_many_lines, reason = "the reconciliation is checked and compiled in one pass")]
 pub(super) fn compile_reconciliation(
     declaration: &ReconciliationDeclaration,
     target_names: &[String],

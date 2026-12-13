@@ -259,7 +259,7 @@ pub(super) fn validate_covariance(
     covariance: &[f64],
     k: usize,
 ) -> Result<(Vec<f64>, Spectrum), ResultLawError> {
-    if k == 0 || covariance.len() != k.checked_mul(k).unwrap_or(usize::MAX) {
+    if k == 0 || covariance.len() != k.saturating_mul(k) {
         return Err(invalid(form, "the covariance must be k x k with k at least one"));
     }
     if covariance.iter().any(|v| !v.is_finite()) {

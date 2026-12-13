@@ -39,7 +39,7 @@ impl DrawsLaw {
         weights: Option<Vec<f64>>,
         alignment: AlignmentKey,
     ) -> Result<Self, ResultLawError> {
-        if dimension == 0 || values.is_empty() || values.len() % dimension != 0 {
+        if dimension == 0 || values.is_empty() || !values.len().is_multiple_of(dimension) {
             return Err(invalid(
                 LawForm::Draws,
                 "the draws must be a non-empty multiple of the dimension",

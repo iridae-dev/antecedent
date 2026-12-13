@@ -14,6 +14,10 @@ pub(super) mod bits {
     pub(in crate::nowcast_artifact) mod scalar {
         use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+        #[allow(
+            clippy::trivially_copy_pass_by_ref,
+            reason = "serde serialize_with takes the field by reference"
+        )]
         pub(in crate::nowcast_artifact) fn serialize<S: Serializer>(
             value: &f64,
             serializer: S,

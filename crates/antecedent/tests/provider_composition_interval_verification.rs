@@ -272,6 +272,7 @@ fn empirical_quantile(sorted: &[f64], p: f64) -> f64 {
 /// declared quantile pair, exact, with no simulation error and no parameter uncertainty.
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
+#[allow(clippy::float_cmp, reason = "the declared quantile and the requested level are exact")]
 fn the_interval_of_a_law_with_a_declared_quantile_is_its_exact_quantile_pair() {
     antecedent::evidence_unit!("capability", "structural.provider_composition_interval");
     let oracle = oracle();
@@ -305,6 +306,7 @@ fn the_interval_of_a_law_with_a_declared_quantile_is_its_exact_quantile_pair() {
 /// binomial ranks and lie near the law's quantiles at those ranks.
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
+#[allow(clippy::float_cmp, reason = "the interval is the order statistic of the same draws")]
 fn the_interval_from_draws_is_within_the_standard_error_of_a_sample_quantile_and_bracketed() {
     antecedent::evidence_unit!("capability", "structural.provider_composition_interval");
     let oracle = oracle();
@@ -379,6 +381,7 @@ fn the_interval_from_draws_is_within_the_standard_error_of_a_sample_quantile_and
 /// each pair is the binomial probability stored with it.
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
+#[allow(clippy::float_cmp, reason = "the interval is the order statistic of the same draws")]
 fn the_bracket_ranks_are_the_binomial_ranks_at_one_hundred_draws() {
     antecedent::evidence_unit!("capability", "structural.provider_composition_interval");
     let oracle = oracle();

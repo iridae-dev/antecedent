@@ -287,7 +287,7 @@ pub fn law_values(
     let bytes = (laws.len() as u64).saturating_mul(width);
     let _lease = ctx.acquire_admission(0, bytes).map_err(admission)?;
     let poll = |index: usize| {
-        if index % 1024 == 0 && ctx.cancellation.is_cancelled() {
+        if index.is_multiple_of(1024) && ctx.cancellation.is_cancelled() {
             Err(ConformalIntervalError::cancelled())
         } else {
             Ok(())
@@ -296,55 +296,52 @@ pub fn law_values(
     let law_error = |index: usize, error: &antecedent_stats::result_law::ResultLawError| {
         ConformalIntervalError::invalid(format!("law {index}: {error}"))
     };
-    match method {
-        ConformalMethod::ConformalizedQuantile { lower_level, upper_level, tolerance } => {
-            let levels_ok = lower_level.is_finite()
-                && upper_level.is_finite()
-                && 0.0 < *lower_level
-                && lower_level < upper_level
-                && *upper_level < 1.0;
-            if !levels_ok {
-                return Err(ConformalIntervalError::invalid(format!(
-                    "quantile levels {lower_level} and {upper_level} are not 0 < lower < upper < 1"
-                )));
-            }
-            let functional = LinearFunctional::coordinate(1, 0)
-                .map_err(|error| ConformalIntervalError::invalid(error.to_string()))?;
-            let mut lower = Vec::with_capacity(laws.len());
-            let mut upper = Vec::with_capacity(laws.len());
-            for (index, declared) in laws.iter().enumerate() {
-                poll(index)?;
-                if declared.declares(Operation::Quantile) {
-                    let law = declared.law();
-                    let lo = law
-                        .quantile(&functional, *lower_level, *tolerance, ctx)
-                        .map_err(|error| law_error(index, &error))?;
-                    let hi = law
-                        .quantile(&functional, *upper_level, *tolerance, ctx)
-                        .map_err(|error| law_error(index, &error))?;
-                    lower.push(lo.midpoint());
-                    upper.push(hi.midpoint());
-                } else if let Some(draws) = declared.law().as_draws() {
-                    let sorted = sorted_draws(draws, ctx)?;
-                    lower.push(sorted.quantile(*lower_level));
-                    upper.push(sorted.quantile(*upper_level));
-                }
-            }
-            Ok(LawValues::Quantiles { lower, upper })
+    if let ConformalMethod::ConformalizedQuantile { lower_level, upper_level, tolerance } = method {
+        let levels_ok = lower_level.is_finite()
+            && upper_level.is_finite()
+            && 0.0 < *lower_level
+            && lower_level < upper_level
+            && *upper_level < 1.0;
+        if !levels_ok {
+            return Err(ConformalIntervalError::invalid(format!(
+                "quantile levels {lower_level} and {upper_level} are not 0 < lower < upper < 1"
+            )));
         }
-        _ => {
-            let mut means = Vec::with_capacity(laws.len());
-            for (index, declared) in laws.iter().enumerate() {
-                poll(index)?;
-                if declared.declares(Operation::Mean) {
-                    let mean = declared.law().mean().map_err(|error| law_error(index, &error))?;
-                    means.push(mean[0]);
-                } else if let Some(draws) = declared.law().as_draws() {
-                    means.push(draws_mean(draws));
-                }
+        let functional = LinearFunctional::coordinate(1, 0)
+            .map_err(|error| ConformalIntervalError::invalid(error.to_string()))?;
+        let mut lower = Vec::with_capacity(laws.len());
+        let mut upper = Vec::with_capacity(laws.len());
+        for (index, declared) in laws.iter().enumerate() {
+            poll(index)?;
+            if declared.declares(Operation::Quantile) {
+                let law = declared.law();
+                let lo = law
+                    .quantile(&functional, *lower_level, *tolerance, ctx)
+                    .map_err(|error| law_error(index, &error))?;
+                let hi = law
+                    .quantile(&functional, *upper_level, *tolerance, ctx)
+                    .map_err(|error| law_error(index, &error))?;
+                lower.push(lo.midpoint());
+                upper.push(hi.midpoint());
+            } else if let Some(draws) = declared.law().as_draws() {
+                let sorted = sorted_draws(draws, ctx)?;
+                lower.push(sorted.quantile(*lower_level));
+                upper.push(sorted.quantile(*upper_level));
             }
-            Ok(LawValues::Means(means))
         }
+        Ok(LawValues::Quantiles { lower, upper })
+    } else {
+        let mut means = Vec::with_capacity(laws.len());
+        for (index, declared) in laws.iter().enumerate() {
+            poll(index)?;
+            if declared.declares(Operation::Mean) {
+                let mean = declared.law().mean().map_err(|error| law_error(index, &error))?;
+                means.push(mean[0]);
+            } else if let Some(draws) = declared.law().as_draws() {
+                means.push(draws_mean(draws));
+            }
+        }
+        Ok(LawValues::Means(means))
     }
 }
 
@@ -724,6 +721,7 @@ pub fn calibrate(
     }
 }
 
+#[allow(clippy::too_many_lines, reason = "the mean calibration reads in order in one place")]
 fn calibrate_means(
     method: &ConformalMethod,
     alpha: f64,

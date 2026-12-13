@@ -529,7 +529,12 @@ mod tests {
 
     fn spec_of(predictors: Vec<PredictorLaws>) -> PredictiveAssessmentSpec {
         let n = predictors[0].laws.len();
-        let ids = (0..n).map(|i| ObservationKey::from_key("scope", &[i as u8])).collect();
+        let ids = (0..n)
+            .map(|i| {
+                let ordinal = u8::try_from(i).expect("a scope fixture fits in one byte");
+                ObservationKey::from_key("scope", &[ordinal])
+            })
+            .collect();
         let outcomes = (0..n).map(|i| Outcome::Real(i as f64 * 0.25)).collect();
         let observations =
             RealizedObservations { target: predictors[0].target.clone(), ids, outcomes };

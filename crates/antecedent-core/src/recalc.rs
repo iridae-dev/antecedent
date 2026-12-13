@@ -540,7 +540,6 @@ impl StageIdentities {
     }
 
     /// The declared stages, in canonical (topological) order.
-    #[must_use]
     pub fn stages(&self) -> impl Iterator<Item = Stage> + '_ {
         self.own.keys().copied()
     }

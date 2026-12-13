@@ -551,6 +551,9 @@ struct Sizing {
     basis: BoundBasis,
 }
 
+/// Sorted functional values, each with its running weight, the total weight, and the lease.
+type CumulativeWeights = (Vec<(f64, f64)>, f64, AdmissionLease);
+
 impl DrawsLaw {
     fn sizing(&self, settings: &EmpiricalSettings) -> Sizing {
         let observed = self.kish_effective_sample_size();
@@ -651,7 +654,7 @@ impl DrawsLaw {
         &self,
         functional: &LinearFunctional,
         ctx: &ExecutionContext,
-    ) -> Result<(Vec<(f64, f64)>, f64, AdmissionLease), ResultLawError> {
+    ) -> Result<CumulativeWeights, ResultLawError> {
         let (mut pairs, lease) = self.functional_pairs(functional, ctx)?;
         pairs.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
         let mut running = 0.0;

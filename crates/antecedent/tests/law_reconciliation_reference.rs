@@ -13,7 +13,7 @@
 //! The claims checked here are:
 //!
 //! * the reconciled draws and their bottom block equal the projection computed by Nixtla's
-//!   `hierarchicalforecast` 1.5.3 `MinTrace` (and by the formula in NumPy) for the identity
+//!   `hierarchicalforecast` 1.5.3 `MinTrace` (and by the formula in `NumPy`) for the identity
 //!   (`ols`), a declared diagonal (`wls_struct`, `wls_var`) and the shrinkage estimator
 //!   (`mint_shrink`), on two hierarchies, one with a weighted aggregate row;
 //! * every reconciled draw is coherent: each aggregate equals its weighted sum of the bottom
@@ -269,8 +269,8 @@ fn law_reconciliation_agrees_with_pinned_hierarchicalforecast() {
 
             // The estimator that was used is recorded, with its intensity when shrunk.
             match (estimator.as_str(), reconciled.estimator()) {
-                ("identity", ErrorEstimator::Identity) => {}
-                (
+                ("identity", ErrorEstimator::Identity)
+                | (
                     "variance_scaling_structural" | "variance_scaling_residual",
                     ErrorEstimator::VarianceScaling,
                 ) => {}

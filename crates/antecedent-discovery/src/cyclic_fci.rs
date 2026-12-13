@@ -59,6 +59,7 @@ pub struct CyclicPagConclusion {
 /// # Errors
 /// Cancellation, conflicting marks, or an interpretation whose reachability work or tables the
 /// execution context does not fund (`execution_resource_limit`).
+#[allow(clippy::too_many_lines, reason = "the path conclusions read in order in one place")]
 pub fn cyclic_pag_conclusions(
     pag: &antecedent_graph::Pag,
     ctx: &ExecutionContext,

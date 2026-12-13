@@ -235,6 +235,10 @@ const TAIL_SE: f64 = 0.0134;
 const MEDIAN_SE: f64 = 0.0063;
 
 #[test]
+#[allow(
+    clippy::float_cmp,
+    reason = "the requested level is exactly 0.95 and no parameter uncertainty is represented"
+)]
 fn the_interval_of_a_gaussian_provider_law_is_the_central_interval_of_that_law() {
     let composition = sampling_law();
     let (interval, simulation) = composition

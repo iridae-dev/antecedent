@@ -244,8 +244,9 @@ impl DeclaredLaw {
             }
             Operation::Variance if has(Operation::Covariance) => Supply::Derive,
             Operation::Marginalise if has(Operation::LinearMap) => Supply::Derive,
-            Operation::ConditionalLaw | Operation::InterventionLaw => Supply::Assume,
-            Operation::Sample
+            Operation::ConditionalLaw
+            | Operation::InterventionLaw
+            | Operation::Sample
             | Operation::Cdf
             | Operation::Quantile
             | Operation::Density

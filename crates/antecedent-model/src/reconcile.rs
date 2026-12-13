@@ -731,6 +731,7 @@ impl Projector<'_> {
 /// [`ReconcileError::Shape`] for a mismatch of names; [`ReconcileError::RankDeficient`];
 /// [`ReconcileError::InvalidVariance`]; [`ReconcileError::ErrorCovarianceSingular`];
 /// [`ReconcileError::NotAProjection`]; [`ReconcileError::Incoherent`]; admission refusals.
+#[allow(clippy::too_many_lines, reason = "the reconciliation steps read in order in one place")]
 pub fn reconcile(
     structure: &SummingStructure,
     base: &ResultLaw,
@@ -946,6 +947,9 @@ fn projection_tolerance(n: usize, gram_factor: &[f64], m: usize) -> f64 {
     16.0 * (n + m) as f64 * f64::EPSILON * kappa.max(1.0)
 }
 
+/// One column of the summing map, applied the same way the draws are.
+type ColumnProject<'a> = dyn FnMut(&[f64], &mut [f64]) -> Result<(), ReconcileError> + 'a;
+
 /// `G S = I`: pushes each column of the dense `S` through `project` (the map that is applied to
 /// the draws) and compares the `m` results with the identity columns. Returns the largest
 /// absolute entry of `G S - I`.
@@ -957,7 +961,7 @@ fn check_projection(
     structure: &SummingStructure,
     tolerance: f64,
     ctx: &ExecutionContext,
-    project: &mut dyn FnMut(&[f64], &mut [f64]) -> Result<(), ReconcileError>,
+    project: &mut ColumnProject<'_>,
 ) -> Result<f64, ReconcileError> {
     let (n, m) = (structure.n_rows(), structure.n_bottom());
     let dense = structure.operator().dense();

@@ -664,7 +664,7 @@ impl DynamicMechanism for PlacedLaw {
 #[derive(Clone)]
 enum Node {
     Linear { intercept: f64, sigma: f64, coefficients: Vec<(String, f64)> },
-    Provider { law: VerifiedProviderLaw, order: Vec<usize> },
+    Provider { law: Box<VerifiedProviderLaw>, order: Vec<usize> },
 }
 
 /// A composition with provider-supplied laws that compiled: one executable model and the plan
@@ -980,7 +980,7 @@ fn build(
                     shared.latent_id
                 )));
             }
-            nodes[position] = Some(Node::Provider { law: input.law.clone(), order });
+            nodes[position] = Some(Node::Provider { law: Box::new(input.law.clone()), order });
         }
     }
     let nodes: Vec<Node> = nodes
@@ -1163,7 +1163,7 @@ impl PreparedProviderComposition {
             .binary_search_by(|v| v.as_str().cmp(variable))
             .map_err(|_| unknown_variable(variable))?;
         match &self.nodes[position] {
-            Node::Provider { law, .. } => Ok(law),
+            Node::Provider { law, .. } => Ok(law.as_ref()),
             Node::Linear { .. } => Err(unsupported(
                 "execute",
                 format!("`{variable}` is a linear-Gaussian mechanism, not a provider law"),
@@ -1451,22 +1451,19 @@ impl PreparedProviderComposition {
             }
             stated.push(*value);
         }
-        let rows = match operation {
-            ProviderLawOperation::Mean => {
-                if !arguments.is_empty() {
-                    return Err(unsupported("execute", "the mean takes no arguments"));
-                }
-                1
+        let rows = if operation == ProviderLawOperation::Mean {
+            if !arguments.is_empty() {
+                return Err(unsupported("execute", "the mean takes no arguments"));
             }
-            _ => {
-                if arguments.is_empty() {
-                    return Err(unsupported(
-                        "execute",
-                        format!("`{}` needs at least one argument", operation.name()),
-                    ));
-                }
-                arguments.len()
+            1
+        } else {
+            if arguments.is_empty() {
+                return Err(unsupported(
+                    "execute",
+                    format!("`{}` needs at least one argument", operation.name()),
+                ));
             }
+            arguments.len()
         };
         let tolerance = law.description().round_trip_tolerance;
         for &argument in arguments {
@@ -1840,6 +1837,7 @@ impl PreparedProviderComposition {
     /// contrast is the outcome of a single arm of weight one, the law that produces the outcome
     /// declares its quantile operation and the arm sets every parent of that law. `None` when
     /// any of those fails: the draws then answer.
+    #[allow(clippy::float_cmp, reason = "one arm of the contrast has weight exactly one")]
     fn declared_quantiles(
         &self,
         contrast: &MeanContrast,

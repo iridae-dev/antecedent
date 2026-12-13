@@ -206,7 +206,7 @@ fn spec_of_units(n: usize) -> TemporalCounterfactualSpec {
         })
         .collect();
     let units: Vec<UnitId> = (0..n).map(unit).collect();
-    base.plus.units = units.clone();
+    base.plus.units.clone_from(&units);
     base.minus.units = units;
     base
 }

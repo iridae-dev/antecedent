@@ -163,10 +163,17 @@ fn assert_interval(published: IntervalBounds, expected: &Value, tolerance: f64, 
     }
 }
 
+fn whole_line(width: f64) -> bool {
+    #[allow(clippy::float_cmp, reason = "a whole-line interval has width exactly +infinity")]
+    {
+        width == f64::INFINITY
+    }
+}
+
 /// The half-width of an oracle case: `null` is the whole line.
 fn assert_width(published: f64, expected: &Value, what: &str) {
     if expected.is_null() {
-        assert_eq!(published, f64::INFINITY, "{what}: whole line");
+        assert!(whole_line(published), "{what}: whole line");
     } else {
         close(published, number(expected), EXACT, &format!("{what}: width"));
     }
@@ -206,7 +213,7 @@ fn split_conformal_intervals_equal_the_mapie_split_regressor() {
         );
         assert_eq!(report.outcome.calibration_count, predictions.len(), "{name}");
         if case["whole_line"].as_bool().unwrap() {
-            assert_eq!(report.outcome.width, f64::INFINITY, "{name}");
+            assert!(whole_line(report.outcome.width), "{name}");
             assert!(case["mapie_refuses_the_whole_line"].as_bool().unwrap(), "{name}");
         } else {
             assert_width(report.outcome.width, &case["width"], name);
@@ -264,7 +271,7 @@ fn rolling_conformal_intervals_equal_mapie_on_the_window() {
             "{name}: rows in the window"
         );
         if case["whole_line"].as_bool().unwrap() {
-            assert_eq!(report.outcome.width, f64::INFINITY, "{name}");
+            assert!(whole_line(report.outcome.width), "{name}");
         } else {
             assert_width(report.outcome.width, &case["width"], name);
             for width in cases_of(&case["mapie_window_widths"]) {
@@ -312,7 +319,7 @@ fn weighted_conformal_intervals_equal_the_puncc_declared_weight_rule() {
         let report = prepared.report();
         assert_eq!(report.outcome.variant, ConformalVariant::Weighted, "{name}");
         if case["whole_line"].as_bool() == Some(true) {
-            assert_eq!(report.outcome.width, f64::INFINITY, "{name}");
+            assert!(whole_line(report.outcome.width), "{name}");
         } else {
             assert_width(report.outcome.width, &case["width"], name);
         }
@@ -497,7 +504,7 @@ fn conformalized_quantile_intervals_equal_the_mapie_quantile_regressor() {
             "{name}: rank"
         );
         if case["whole_line"].as_bool().unwrap() {
-            assert_eq!(report.outcome.width, f64::INFINITY, "{name}");
+            assert!(whole_line(report.outcome.width), "{name}");
             assert!(case["mapie_refuses_the_whole_line"].as_bool().unwrap(), "{name}");
         } else {
             close(report.outcome.width, number(&case["correction"]), QUANTILE, name);

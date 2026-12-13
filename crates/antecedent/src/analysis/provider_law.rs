@@ -33,6 +33,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![allow(
+    clippy::result_large_err,
+    reason = "provider-law refusals return the shared ExternalRefusal on the cold path"
+)]
+
 use std::collections::VecDeque;
 use std::sync::Arc;
 
@@ -80,7 +85,7 @@ const KRONROD_NODES: [f64; 8] = [
     0.864_864_423_359_769_1,
     0.741_531_185_599_394_4,
     0.586_087_235_467_691_1,
-    0.405_845_151_377_397_17,
+    0.405_845_151_377_397_2,
     0.207_784_955_007_898_47,
     0.0,
 ];
@@ -2300,6 +2305,7 @@ fn verify_published(
 }
 
 /// The refusal of a release build that does not support the verification unit.
+#[allow(clippy::needless_pass_by_value, reason = "map_err passes the support refusal by value")]
 fn unit_not_supported(refusal: antecedent_core::NotSupported) -> ExternalRefusal {
     ExternalRefusal::new(
         antecedent_core::reason_code!("not_supported"),
@@ -2310,6 +2316,7 @@ fn unit_not_supported(refusal: antecedent_core::NotSupported) -> ExternalRefusal
     .with_supplied(refusal.to_string())
 }
 
+#[allow(clippy::too_many_lines, reason = "the closed-form check reads in order in one place")]
 fn verify_with_closed_form(
     declaration: &ProviderLawDeclaration,
     executor: Arc<dyn LawExecutor>,
@@ -2429,6 +2436,19 @@ fn verify_with_closed_form(
     reason = "test counts, indices and the top 53 bits of a seed convert exactly"
 )]
 mod tests {
+    type DeclarationEdit = Box<dyn Fn(&mut ProviderLawDeclaration)>;
+
+    fn integer_count(k: f64) -> u64 {
+        #[allow(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "these doubles pass a non-negative integer count as an f64"
+        )]
+        {
+            k as u64
+        }
+    }
+
     use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
     use antecedent_contract::{
@@ -2610,7 +2630,7 @@ mod tests {
                 return 0.0;
             }
             let (mut term, mut total) = ((-lambda).exp(), 0.0);
-            for i in 0..=(k as u64) {
+            for i in 0..=integer_count(k) {
                 total += term;
                 term *= lambda / (i + 1) as f64;
             }
@@ -2670,7 +2690,7 @@ mod tests {
         ) -> Result<(), ProviderFailure> {
             fill(parents, output, |x, row| {
                 let (lambda, k) = (1.0 + x, values[row]);
-                let log_factorial: f64 = (2..=(k as u64)).map(|i| (i as f64).ln()).sum();
+                let log_factorial: f64 = (2..=integer_count(k)).map(|i| (i as f64).ln()).sum();
                 k * lambda.ln() - lambda - log_factorial
             });
             Ok(())
@@ -2686,7 +2706,7 @@ mod tests {
 
     impl LawExecutor for Bounded {
         fn mean(&self, parents: &[&[f64]], output: &mut [f64]) -> Result<(), ProviderFailure> {
-            fill(parents, output, |x, _| (1.0 + x) / 2.0);
+            fill(parents, output, |x, _| f64::midpoint(1.0, x));
             Ok(())
         }
 
@@ -3120,7 +3140,7 @@ mod tests {
             .expect("the same declaration verifies again");
         assert_eq!(again.declaration_digest(), law.declaration_digest());
 
-        let edits: Vec<(&str, Box<dyn Fn(&mut ProviderLawDeclaration)>)> = vec![
+        let edits: Vec<(&str, DeclarationEdit)> = vec![
             ("provider", Box::new(|d| d.contract.identity.provider_id = "other".into())),
             ("request", Box::new(|d| d.contract.identity.request_id = "other".into())),
             ("parent", Box::new(|d| d.parents = vec!["Z".into()])),
@@ -3209,11 +3229,6 @@ mod tests {
         // An executor that implements nothing fails every operation it is asked.
         struct Silent;
         impl LawExecutor for Silent {}
-        let refusal = refusal_of(&declaration_only(&[C::Sample]), Silent);
-        assert_eq!(refusal.code, antecedent_core::reason_code!("callback_provider_unavailable"));
-        assert_eq!(refusal.offending.as_deref(), Some("sample"));
-        assert!(refusal.supplied.unwrap().contains("does not implement"));
-
         // An output that is not finite is refused as an unusable output, not a failed probe.
         struct Nan;
         impl LawExecutor for Nan {
@@ -3227,6 +3242,10 @@ mod tests {
                 Ok(())
             }
         }
+        let refusal = refusal_of(&declaration_only(&[C::Sample]), Silent);
+        assert_eq!(refusal.code, antecedent_core::reason_code!("callback_provider_unavailable"));
+        assert_eq!(refusal.offending.as_deref(), Some("sample"));
+        assert!(refusal.supplied.unwrap().contains("does not implement"));
         let unusable = refusal_of(&declaration_only(&[C::Sample]), Nan);
         assert!(unusable.offending.unwrap().starts_with("shape at X="));
     }
@@ -3273,6 +3292,10 @@ mod tests {
     }
 
     #[test]
+    #[allow(
+        clippy::float_cmp,
+        reason = "the tolerance is the exact value passed to the description"
+    )]
     fn the_declaration_converts_to_the_models_description_on_every_domain_form() {
         let base = declaration(
             &ALL,
@@ -3437,7 +3460,7 @@ mod tests {
 
     fn poisson_log(x: f64, k: f64) -> f64 {
         let lambda = 1.0 + x;
-        let log_factorial: f64 = (2..=(k as u64)).map(|i| (i as f64).ln()).sum();
+        let log_factorial: f64 = (2..=integer_count(k)).map(|i| (i as f64).ln()).sum();
         k * lambda.ln() - lambda - log_factorial
     }
 

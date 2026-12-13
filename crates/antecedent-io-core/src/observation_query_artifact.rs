@@ -666,12 +666,10 @@ fn aggregate_error(error: AggregateConditioningError) -> ObservationQueryArtifac
         | AggregateConditioningError::Conditioning(LinearConditioningError::Admission(
             AdmissionRefusal::Cancelled,
         )) => ObservationQueryArtifactError::Cancelled,
-        AggregateConditioningError::Conditioning(LinearConditioningError::ImpossibleEvidence {
-            ..
-        }) => refused(zero_probability_evidence_refusal()),
-        AggregateConditioningError::Conditioning(LinearConditioningError::NoAcceptedDraws {
-            ..
-        }) => refused(zero_probability_evidence_refusal()),
+        AggregateConditioningError::Conditioning(
+            LinearConditioningError::ImpossibleEvidence { .. }
+            | LinearConditioningError::NoAcceptedDraws { .. },
+        ) => refused(zero_probability_evidence_refusal()),
         AggregateConditioningError::Conditioning(
             LinearConditioningError::ZeroNoiseLikelihood { functional },
         ) => refused(registry_refusal(

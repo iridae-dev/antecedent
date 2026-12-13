@@ -166,6 +166,9 @@ pub(super) struct Accumulator {
     pub(super) drive: Vec<Vec<(usize, f64)>>,
 }
 
+/// One extra accumulator: keep-weights over the horizon, and the drives into it.
+type AccumulatorExtra = (Vec<f64>, Vec<Vec<(usize, f64)>>);
+
 /// The observation rows of a state-space model with the augmentation they need.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ObservationDesign {
@@ -391,13 +394,13 @@ impl ObservationDesign {
                 row_variance.len()
             )));
         }
-        if let Some(offsets) = row_offset {
-            if offsets.len() != n_rows {
-                return Err(shape(format!(
-                    "{} observation offsets for {n_rows} aggregate rows",
-                    offsets.len()
-                )));
-            }
+        if let Some(offsets) = row_offset
+            && offsets.len() != n_rows
+        {
+            return Err(shape(format!(
+                "{} observation offsets for {n_rows} aggregate rows",
+                offsets.len()
+            )));
         }
 
         // The terms of every complete row are held at once while the rows are routed.
@@ -619,10 +622,7 @@ impl ObservationDesign {
 
     /// A copy with extra accumulator states appended. Each entry is `(keep, drive)` over the
     /// horizon; the new states' indices are returned in order.
-    pub(super) fn with_accumulators(
-        &self,
-        extra: Vec<(Vec<f64>, Vec<Vec<(usize, f64)>>)>,
-    ) -> (Self, Vec<usize>) {
+    pub(super) fn with_accumulators(&self, extra: Vec<AccumulatorExtra>) -> (Self, Vec<usize>) {
         let mut design = self.clone();
         let mut states = Vec::with_capacity(extra.len());
         for (keep, drive) in extra {

@@ -40,7 +40,7 @@ pub(super) fn sampler_error(
         MetropolisError::Resource(message) => PanelError::Resource(
             MetropolisError::coded_resource_text(SAMPLER_RESOURCE_DETAIL, &message),
         ),
-        other => PanelError::Numerical(other.to_string()),
+        other @ MetropolisError::Invalid(_) => PanelError::Numerical(other.to_string()),
     }
 }
 /// Standard deviation, in whitened units, of the offset each chain of a second run starts from.

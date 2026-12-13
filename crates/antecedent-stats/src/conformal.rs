@@ -323,7 +323,7 @@ fn rank_for(n: usize, alpha: f64) -> ConformalRank {
 // ---------------------------------------------------------------------------------------------
 
 fn poll(ctx: &ExecutionContext, index: usize) -> Result<(), ConformalError> {
-    if index % CANCEL_STRIDE == 0 && ctx.cancellation.is_cancelled() {
+    if index.is_multiple_of(CANCEL_STRIDE) && ctx.cancellation.is_cancelled() {
         Err(ConformalError::Cancelled)
     } else {
         Ok(())
@@ -830,14 +830,14 @@ pub fn weighted_conformal(
             found: weights.len(),
         });
     }
-    if let Some(distances) = distances {
-        if distances.len() != n {
-            return Err(ConformalError::LengthMismatch {
-                what: "distances",
-                expected: n,
-                found: distances.len(),
-            });
-        }
+    if let Some(distances) = distances
+        && distances.len() != n
+    {
+        return Err(ConformalError::LengthMismatch {
+            what: "distances",
+            expected: n,
+            found: distances.len(),
+        });
     }
     if n == 0 {
         return Err(ConformalError::EmptyCalibration { what: "calibration scores" });
@@ -1169,12 +1169,11 @@ pub fn adaptive_conformal_run(
         widths.push(width);
         covered.push(hit);
         state.update(hit);
-        if arrival.len() == window {
-            if let Some(oldest) = arrival.pop_front() {
-                if let Ok(position) = sorted.binary_search_by(|value| value.total_cmp(&oldest)) {
-                    sorted.remove(position);
-                }
-            }
+        if arrival.len() == window
+            && let Some(oldest) = arrival.pop_front()
+            && let Ok(position) = sorted.binary_search_by(|value| value.total_cmp(&oldest))
+        {
+            sorted.remove(position);
         }
         let position = sorted.partition_point(|value| value.total_cmp(&residual).is_lt());
         sorted.insert(position, residual);

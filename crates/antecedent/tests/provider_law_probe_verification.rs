@@ -403,6 +403,10 @@ fn an_executor_is_held_to_its_declared_closed_form_at_the_probe_points() {
         ProviderClosedForm::finite_table(&levels, &[(Vec::new(), vec![1.0 - p, p])])
             .expect("a table")
     };
+    #[allow(
+        clippy::result_large_err,
+        reason = "the verification returns the shared ExternalRefusal"
+    )]
     let run = |form: &ProviderClosedForm| {
         let named = declaration(
             &[C::Cdf, C::Quantile],
