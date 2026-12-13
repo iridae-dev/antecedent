@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 113 | 0 | 40 | 9 | 8 | 1 | 62 | 4 | 3 |
+| Items | 112 | 0 | 40 | 9 | 8 | 1 | 63 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1867,16 +1867,17 @@ Status: `[x]` · Depends on: S-15, C-38 · Blocks: F-2, F-4, F-5, F-8, S-12
 - Where: new module under `assurance/proofs/Antecedent/`; proof record in `assurance/proof_records.toml`.
 - Done when: `lake build` passes; the theorems exist; a proof record is earned.
 - Notes: if the owner decides 3.2 states the rule only through the generated matrix, the roadmap says so (O11); the roadmap currently requires Lean.
-- Done: `Antecedent/Composition.lean` states admission, the yielded law, and that every sequence keeps standing and obligations. `lake build` passes. `composition.admission_rule` is earned at `a5c3fc6cdd13`.
+- Done: `Antecedent/Composition.lean` states admission, the yielded law, and that every sequence keeps standing and obligations. `lake build` passes. `composition.admission_rule` is earned at `88355ccbe212`.
 
 ### F-2 The admission kernel, machine-checked
-Status: `[ ]` · Depends on: F-1, C-38, D21 · Blocks: F-4
+Status: `[x]` · Depends on: F-1, C-38, D21 · Blocks: F-4
 - What: the admission kernel, small pure Rust functions deciding admission, extracted by Charon and Aeneas (the primary route) and proved equal to the Lean statement.
 - Why: roadmap proof target 2.
 - Extends: `assurance/proofs/rust/extract.sh` (5 kernels: Standing, Transform, Revalidation, Support, Framing) and the existing equality proofs; the kernel crate is the one holding `DeclaredLaw::requires` and relatives.
 - Where: add a sixth kernel; place the admission functions in a module that depends only on declarations and requirements.
 - Done when: the extraction builds under the pinned Charon 0.1.322 and Aeneas `nightly-2026.11.23-2e3d448`; an equality theorem to F-1 is proved; the production admission path calls the same functions.
 - Notes: the specification needs runtime-readable data (C-38), so the kernel reads data produced by the same macro that the Lean statement mirrors.
+- Done: `admission::check_fails` and `admission::admits` decide the declaration checks. `admit` calls both. Charon 0.1.322 and Aeneas `nightly-2026.11.23-2e3d448` translate them, and `check_fails_spec` and `admits_spec` prove them equal to the composition rule. `composition.admission_kernel` is earned at `88355ccbe212`.
 
 ### F-3 Specification data read by the kernel and the matrix
 Status: `[ ]` · Depends on: C-38 · Blocks: F-4
