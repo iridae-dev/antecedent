@@ -59,6 +59,15 @@ pub enum ObservationBasis {
     Undeclared,
 }
 
+/// The ledger sources behind one rolling-origin error row.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct RollingErrorOrigin {
+    /// Evidence used to fit the forecast at this origin.
+    pub training: SourceId,
+    /// Observations scored by the forecast at this origin.
+    pub test: SourceId,
+}
+
 /// How a source was derived from earlier sources.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Lineage {
@@ -98,6 +107,13 @@ pub enum Lineage {
         /// duplicate-free list and its identity is that of a set.
         inputs: Vec<SourceId>,
     },
+    /// Rolling forecast errors, with each test source paired with its own training source.
+    RollingErrors {
+        /// The paired sources in error-row order.
+        origins: Vec<RollingErrorOrigin>,
+        /// The identity of the ordered error sample, including its values and series.
+        content: SemanticDigest,
+    },
 }
 
 impl Lineage {
@@ -109,6 +125,14 @@ impl Lineage {
             Self::Duplicate { of } | Self::Transform { of, .. } | Self::Subset { of } => vec![*of],
             Self::PriorPlusLikelihood { prior, likelihood } => vec![*prior, *likelihood],
             Self::DerivedFromUsedData { inputs } => inputs.clone(),
+            Self::RollingErrors { origins, .. } => {
+                let mut parents: Vec<_> =
+                    origins.iter().flat_map(|o| [o.training, o.test]).collect();
+                // A source can recur across origins, especially with expanding training windows.
+                let mut seen = std::collections::BTreeSet::new();
+                parents.retain(|id| seen.insert(*id));
+                parents
+            }
         }
     }
 
@@ -122,6 +146,7 @@ impl Lineage {
             Self::Subset { .. } => "subset",
             Self::PriorPlusLikelihood { .. } => "prior_plus_likelihood",
             Self::DerivedFromUsedData { .. } => "derived_from_used_data",
+            Self::RollingErrors { .. } => "rolling_errors",
         }
     }
 
@@ -144,6 +169,14 @@ impl Lineage {
                 writer.word(sorted.len() as u64);
                 for digest in sorted {
                     digest_word(writer, digest);
+                }
+            }
+            Self::RollingErrors { origins, content } => {
+                digest_word(writer, *content);
+                writer.word(origins.len() as u64);
+                for origin in origins {
+                    digest_word(writer, origin.training.digest());
+                    digest_word(writer, origin.test.digest());
                 }
             }
         }
@@ -239,6 +272,17 @@ impl SourceDeclaration {
             lineage: Lineage::Original,
             transport: None,
         }
+    }
+
+    /// Declare a rolling error set whose observations are resolved from its paired sources.
+    #[must_use]
+    pub fn rolling_errors(
+        label: impl Into<String>,
+        origins: Vec<RollingErrorOrigin>,
+        content: SemanticDigest,
+    ) -> Self {
+        Self::new(label, SourceKind::ObservationSet)
+            .with_lineage(Lineage::RollingErrors { origins, content })
     }
 
     /// Declare the row-level observations behind the source.

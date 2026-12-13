@@ -11524,9 +11524,14 @@ def nowcast_reconciled_draws(
     cancel: CancellationToken | None = None,
     memory_limit_bytes: int | None = None,
 ) -> tuple[tuple[list[float], int] | None, str | None]: ...
+def nowcast_rolling_error_source(
+    plan_json: str, label: str, origins: list[tuple[str, str]]
+) -> tuple[str | None, str | None]: ...
 def nowcast_reconcile(
     artifact: bytes,
     plan_json: str,
+    ledger: EvidenceLedgerHandle | None = None,
+    rolling_errors: str | None = None,
     *,
     cancel: CancellationToken | None = None,
     memory_limit_bytes: int | None = None,

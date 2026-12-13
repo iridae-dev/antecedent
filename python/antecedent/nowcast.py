@@ -75,6 +75,7 @@ from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
 from ._validate import name as _name
 from .errors import CausalTypeError, CausalValueError
+from .evidence_ledger import EvidenceLedger, Lineage, SourceDeclaration
 from .execution import Execution, native_controls, resolve_execution
 
 __all__ = [
@@ -446,6 +447,20 @@ class ReconciliationPlan:
             "seed": _count(self.seed, "seed"),
         }
 
+    def rolling_error_source(
+        self, label: str, origins: Sequence[tuple[str, str]]
+    ) -> SourceDeclaration:
+        """Declare one pair of training and test source IDs for every shrinkage error row."""
+        payload, refusal = _native.nowcast_rolling_error_source(
+            _dumps(self.to_wire()),
+            _name(label, "error source label"),
+            list(origins),
+        )
+        raise_refusal(refusal, NowcastRefusal)
+        assert payload is not None
+        wire = json.loads(payload)
+        return SourceDeclaration(wire["label"], wire["kind"], lineage=Lineage(wire["lineage"]))
+
 
 @dataclass(frozen=True, slots=True, eq=False)
 class NowcastDeclaration:
@@ -530,6 +545,7 @@ class Reconciliation:
     max_tolerance_ratio: float
     _draws: np.ndarray | None = field(repr=False, default=None)
     _artifact_bytes: bytes = field(repr=False, default=b"")
+    rolling_error_source: str | None = None
 
     @property
     def draws(self) -> np.ndarray:
@@ -579,6 +595,7 @@ def _reconciliation(
         max_tolerance_ratio=float(wire["max_tolerance_ratio"]),
         _draws=draws,
         _artifact_bytes=artifact,
+        rolling_error_source=wire.get("rolling_error_source"),
     )
 
 
@@ -638,19 +655,32 @@ class NowcastResult(ScientificResult):
         return np.asarray(flat, dtype=np.float64).reshape(-1, width)
 
     def reconcile(
-        self, plan: ReconciliationPlan, *, execution: Execution | None = None
+        self,
+        plan: ReconciliationPlan,
+        *,
+        ledger: EvidenceLedger | None = None,
+        rolling_errors: str | None = None,
+        execution: Execution | None = None,
     ) -> Reconciliation:
         """Reconcile the predictive law over ``plan`` after the fact.
 
         The base draws are the ones a declared reconciliation of the same plan would use, so the
         result equals the one a declaration carrying ``plan`` returns. The outcome is not part of
         this result's artifact; declare the reconciliation in the plan for one study that replays
-        from one artifact.
+        from one artifact. Supply ``ledger`` and a registered ``rolling_errors`` source
+        together to check each error row against its own training origin.
         """
         if not isinstance(plan, ReconciliationPlan):
             raise CausalTypeError("plan must be a ReconciliationPlan")
+        if ledger is not None and not isinstance(ledger, EvidenceLedger):
+            raise CausalTypeError("ledger must be an EvidenceLedger")
         payload, flat, width = _run(
-            execution, _native.nowcast_reconcile, self._artifact_bytes, _dumps(plan.to_wire())
+            execution,
+            _native.nowcast_reconcile,
+            self._artifact_bytes,
+            _dumps(plan.to_wire()),
+            None if ledger is None else ledger._handle,
+            None if rolling_errors is None else _name(rolling_errors, "rolling error source"),
         )
         return _reconciliation(
             json.loads(payload), draws=np.asarray(flat, dtype=np.float64).reshape(-1, width)

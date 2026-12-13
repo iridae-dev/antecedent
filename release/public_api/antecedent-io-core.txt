@@ -105,6 +105,7 @@
 #[doc(hidden)] pub fn <antecedent_io_core::interface_contract_artifact::InterfaceContractArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::interface_contract_artifact::InterfaceContractMeta)
 #[doc(hidden)] pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn replay_in(&self, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::NowcastResult, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 #[doc(hidden)] pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn reconcile(&self, plan: &antecedent_io_core::nowcast_artifact::ReconciliationDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::Reconciliation, antecedent_io_core::nowcast_artifact::NowcastRefusal>
+#[doc(hidden)] pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn reconcile_rolling(&self, plan: &antecedent_io_core::nowcast_artifact::ReconciliationDeclaration, ledger: &antecedent_contract::evidence_ledger::ledger::EvidenceLedger, source: antecedent_contract::evidence_ledger::ids::SourceId, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::Reconciliation, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 #[doc(hidden)] pub fn <antecedent_io_core::nowcast_artifact::NowcastResult>::fn set_measurement_unit(&mut self, unit: core::option::Option<(&str, &str)>)
 #[doc(hidden)] pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::fn set_measurement_unit(&mut self, unit: core::option::Option<(&str, &str)>)
 #[doc(hidden)] pub fn <antecedent_io_core::pag_identification::PagIdentificationArtifact>::fn execute_kernel(problem: antecedent_io_core::pag_identification::PagIdentificationProblem, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::pag_identification::PagReplayError>
@@ -861,6 +862,7 @@ impl core::clone::Clone for antecedent_io_core::evidence_ledger_artifact::Lineag
 impl core::clone::Clone for antecedent_io_core::evidence_ledger_artifact::OperationWire
 impl core::clone::Clone for antecedent_io_core::evidence_ledger_artifact::OverlapWire
 impl core::clone::Clone for antecedent_io_core::evidence_ledger_artifact::RevalidationWire
+impl core::clone::Clone for antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire
 impl core::clone::Clone for antecedent_io_core::evidence_ledger_artifact::SourceWire
 impl core::clone::Clone for antecedent_io_core::evidence_ledger_artifact::SynthesisMethod
 impl core::clone::Clone for antecedent_io_core::evidence_ledger_artifact::SynthesisRecord
@@ -1581,6 +1583,7 @@ impl core::cmp::Eq for antecedent_io_core::evidence_ledger_artifact::LineageWire
 impl core::cmp::Eq for antecedent_io_core::evidence_ledger_artifact::OperationWire
 impl core::cmp::Eq for antecedent_io_core::evidence_ledger_artifact::OverlapWire
 impl core::cmp::Eq for antecedent_io_core::evidence_ledger_artifact::RevalidationWire
+impl core::cmp::Eq for antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire
 impl core::cmp::Eq for antecedent_io_core::evidence_ledger_artifact::SourceWire
 impl core::cmp::Eq for antecedent_io_core::evidence_ledger_artifact::SynthesisWire
 impl core::cmp::Eq for antecedent_io_core::evidence_ledger_artifact::TransportWire
@@ -2330,6 +2333,7 @@ impl core::cmp::PartialEq for antecedent_io_core::evidence_ledger_artifact::Line
 impl core::cmp::PartialEq for antecedent_io_core::evidence_ledger_artifact::OperationWire
 impl core::cmp::PartialEq for antecedent_io_core::evidence_ledger_artifact::OverlapWire
 impl core::cmp::PartialEq for antecedent_io_core::evidence_ledger_artifact::RevalidationWire
+impl core::cmp::PartialEq for antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire
 impl core::cmp::PartialEq for antecedent_io_core::evidence_ledger_artifact::SourceWire
 impl core::cmp::PartialEq for antecedent_io_core::evidence_ledger_artifact::SynthesisMethod
 impl core::cmp::PartialEq for antecedent_io_core::evidence_ledger_artifact::SynthesisRecord
@@ -3488,6 +3492,7 @@ impl core::fmt::Debug for antecedent_io_core::evidence_ledger_artifact::LineageW
 impl core::fmt::Debug for antecedent_io_core::evidence_ledger_artifact::OperationWire
 impl core::fmt::Debug for antecedent_io_core::evidence_ledger_artifact::OverlapWire
 impl core::fmt::Debug for antecedent_io_core::evidence_ledger_artifact::RevalidationWire
+impl core::fmt::Debug for antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire
 impl core::fmt::Debug for antecedent_io_core::evidence_ledger_artifact::SourceWire
 impl core::fmt::Debug for antecedent_io_core::evidence_ledger_artifact::SynthesisMethod
 impl core::fmt::Debug for antecedent_io_core::evidence_ledger_artifact::SynthesisRecord
@@ -4707,6 +4712,7 @@ impl core::marker::Freeze for antecedent_io_core::evidence_ledger_artifact::Line
 impl core::marker::Freeze for antecedent_io_core::evidence_ledger_artifact::OperationWire [auto]
 impl core::marker::Freeze for antecedent_io_core::evidence_ledger_artifact::OverlapWire [auto]
 impl core::marker::Freeze for antecedent_io_core::evidence_ledger_artifact::RevalidationWire [auto]
+impl core::marker::Freeze for antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire [auto]
 impl core::marker::Freeze for antecedent_io_core::evidence_ledger_artifact::SourceWire [auto]
 impl core::marker::Freeze for antecedent_io_core::evidence_ledger_artifact::SynthesisMethod [auto]
 impl core::marker::Freeze for antecedent_io_core::evidence_ledger_artifact::SynthesisRecord [auto]
@@ -5697,6 +5703,7 @@ impl core::marker::Send for antecedent_io_core::evidence_ledger_artifact::Lineag
 impl core::marker::Send for antecedent_io_core::evidence_ledger_artifact::OperationWire [auto]
 impl core::marker::Send for antecedent_io_core::evidence_ledger_artifact::OverlapWire [auto]
 impl core::marker::Send for antecedent_io_core::evidence_ledger_artifact::RevalidationWire [auto]
+impl core::marker::Send for antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire [auto]
 impl core::marker::Send for antecedent_io_core::evidence_ledger_artifact::SourceWire [auto]
 impl core::marker::Send for antecedent_io_core::evidence_ledger_artifact::SynthesisMethod [auto]
 impl core::marker::Send for antecedent_io_core::evidence_ledger_artifact::SynthesisRecord [auto]
@@ -6632,6 +6639,7 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::evidence_ledger_a
 impl core::marker::StructuralPartialEq for antecedent_io_core::evidence_ledger_artifact::OperationWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::evidence_ledger_artifact::OverlapWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::evidence_ledger_artifact::RevalidationWire
+impl core::marker::StructuralPartialEq for antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::evidence_ledger_artifact::SourceWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::evidence_ledger_artifact::SynthesisMethod
 impl core::marker::StructuralPartialEq for antecedent_io_core::evidence_ledger_artifact::SynthesisRecord
@@ -7597,6 +7605,7 @@ impl core::marker::Sync for antecedent_io_core::evidence_ledger_artifact::Lineag
 impl core::marker::Sync for antecedent_io_core::evidence_ledger_artifact::OperationWire [auto]
 impl core::marker::Sync for antecedent_io_core::evidence_ledger_artifact::OverlapWire [auto]
 impl core::marker::Sync for antecedent_io_core::evidence_ledger_artifact::RevalidationWire [auto]
+impl core::marker::Sync for antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire [auto]
 impl core::marker::Sync for antecedent_io_core::evidence_ledger_artifact::SourceWire [auto]
 impl core::marker::Sync for antecedent_io_core::evidence_ledger_artifact::SynthesisMethod [auto]
 impl core::marker::Sync for antecedent_io_core::evidence_ledger_artifact::SynthesisRecord [auto]
@@ -8588,6 +8597,7 @@ impl core::marker::Unpin for antecedent_io_core::evidence_ledger_artifact::Linea
 impl core::marker::Unpin for antecedent_io_core::evidence_ledger_artifact::OperationWire [auto]
 impl core::marker::Unpin for antecedent_io_core::evidence_ledger_artifact::OverlapWire [auto]
 impl core::marker::Unpin for antecedent_io_core::evidence_ledger_artifact::RevalidationWire [auto]
+impl core::marker::Unpin for antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire [auto]
 impl core::marker::Unpin for antecedent_io_core::evidence_ledger_artifact::SourceWire [auto]
 impl core::marker::Unpin for antecedent_io_core::evidence_ledger_artifact::SynthesisMethod [auto]
 impl core::marker::Unpin for antecedent_io_core::evidence_ledger_artifact::SynthesisRecord [auto]
@@ -9579,6 +9589,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::evidence_le
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::evidence_ledger_artifact::OperationWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::evidence_ledger_artifact::OverlapWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::evidence_ledger_artifact::RevalidationWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::evidence_ledger_artifact::SourceWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::evidence_ledger_artifact::SynthesisMethod [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::evidence_ledger_artifact::SynthesisRecord [auto]
@@ -10569,6 +10580,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::evidence_ledge
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::evidence_ledger_artifact::OperationWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::evidence_ledger_artifact::OverlapWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::evidence_ledger_artifact::RevalidationWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::evidence_ledger_artifact::SourceWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::evidence_ledger_artifact::SynthesisMethod [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::evidence_ledger_artifact::SynthesisRecord [auto]
@@ -11396,6 +11408,7 @@ impl serde_core::ser::Serialize for antecedent_io_core::evidence_ledger_artifact
 impl serde_core::ser::Serialize for antecedent_io_core::evidence_ledger_artifact::OperationWire
 impl serde_core::ser::Serialize for antecedent_io_core::evidence_ledger_artifact::OverlapWire
 impl serde_core::ser::Serialize for antecedent_io_core::evidence_ledger_artifact::RevalidationWire
+impl serde_core::ser::Serialize for antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire
 impl serde_core::ser::Serialize for antecedent_io_core::evidence_ledger_artifact::SourceWire
 impl serde_core::ser::Serialize for antecedent_io_core::evidence_ledger_artifact::SynthesisWire
 impl serde_core::ser::Serialize for antecedent_io_core::evidence_ledger_artifact::TransportWire
@@ -12264,6 +12277,7 @@ impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::evidence_ledg
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::evidence_ledger_artifact::OperationWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::evidence_ledger_artifact::OverlapWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::evidence_ledger_artifact::RevalidationWire
+impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::evidence_ledger_artifact::SourceWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::evidence_ledger_artifact::SynthesisWire
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_io_core::evidence_ledger_artifact::TransportWire
@@ -15803,6 +15817,7 @@ pub field antecedent_io_core::evidence_ledger_artifact::LineageWire::kind: alloc
 pub field antecedent_io_core::evidence_ledger_artifact::LineageWire::likelihood: core::option::Option<alloc::string::String>
 pub field antecedent_io_core::evidence_ledger_artifact::LineageWire::of: core::option::Option<alloc::string::String>
 pub field antecedent_io_core::evidence_ledger_artifact::LineageWire::prior: core::option::Option<alloc::string::String>
+pub field antecedent_io_core::evidence_ledger_artifact::LineageWire::rolling_errors: core::option::Option<antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire>
 pub field antecedent_io_core::evidence_ledger_artifact::LineageWire::transform: core::option::Option<alloc::string::String>
 pub field antecedent_io_core::evidence_ledger_artifact::OperationWire::effect: antecedent_io_core::evidence_ledger_artifact::EffectWire
 pub field antecedent_io_core::evidence_ledger_artifact::OperationWire::id: alloc::string::String
@@ -15815,6 +15830,8 @@ pub field antecedent_io_core::evidence_ledger_artifact::OverlapWire::existing: a
 pub field antecedent_io_core::evidence_ledger_artifact::OverlapWire::shared: u64
 pub field antecedent_io_core::evidence_ledger_artifact::RevalidationWire::class: alloc::string::String
 pub field antecedent_io_core::evidence_ledger_artifact::RevalidationWire::result: alloc::string::String
+pub field antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire::content: alloc::string::String
+pub field antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire::origins: alloc::vec::Vec<[alloc::string::String; 2]>
 pub field antecedent_io_core::evidence_ledger_artifact::SourceWire::kind: alloc::string::String
 pub field antecedent_io_core::evidence_ledger_artifact::SourceWire::label: alloc::string::String
 pub field antecedent_io_core::evidence_ledger_artifact::SourceWire::lineage: antecedent_io_core::evidence_ledger_artifact::LineageWire
@@ -18156,6 +18173,7 @@ pub fn <antecedent_io_core::nowcast_artifact::CompiledNowcast>::fn target_names(
 pub fn <antecedent_io_core::nowcast_artifact::CompiledReconciliation>::fn execute_law(&self, law: &antecedent_stats::result_law::ResultLaw, declaration: &antecedent_stats::result_law::declaration::LawDeclaration, names: &[alloc::string::String], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::Reconciliation, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 pub fn <antecedent_io_core::nowcast_artifact::CompiledReconciliation>::fn for_law(plan: &antecedent_io_core::nowcast_artifact::ReconciliationDeclaration, names: &[alloc::string::String]) -> core::result::Result<Self, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 pub fn <antecedent_io_core::nowcast_artifact::CompiledReconciliation>::fn row_names(&self) -> &[alloc::string::String]
+pub fn <antecedent_io_core::nowcast_artifact::ErrorCovarianceDeclaration>::fn rolling_error_source(&self, label: impl core::convert::Into<alloc::string::String>, origins: alloc::vec::Vec<antecedent_contract::evidence_ledger::source::RollingErrorOrigin>) -> core::result::Result<antecedent_contract::evidence_ledger::source::SourceDeclaration, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 pub fn <antecedent_io_core::nowcast_artifact::LatentSeries>::fn selecting(name: impl core::convert::Into<alloc::string::String>, n_states: usize, state: usize) -> Self
 pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn decode_expecting_in(bytes: &[u8], retained: &antecedent_io_core::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::nowcast_artifact::NowcastRefusal>
 pub fn <antecedent_io_core::nowcast_artifact::NowcastArtifactWire>::fn decode_in(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::nowcast_artifact::NowcastRefusal>
@@ -18195,6 +18213,7 @@ pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn declarat
 pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn draws(&self) -> &antecedent_stats::result_law::draws::DrawsLaw
 pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn estimator(&self) -> &antecedent_model::reconcile::ErrorEstimator
 pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn law_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn rolling_error_source(&self) -> core::option::Option<antecedent_contract::evidence_ledger::ids::SourceId>
 pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn seed(&self) -> u64
 pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn source_law_identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent_io_core::nowcast_artifact::Reconciliation>::const fn structure_identity(&self) -> antecedent_core::identity::SemanticDigest
@@ -19642,6 +19661,7 @@ pub struct antecedent_io_core::evidence_ledger_artifact::LineageWire
 pub struct antecedent_io_core::evidence_ledger_artifact::OperationWire
 pub struct antecedent_io_core::evidence_ledger_artifact::OverlapWire
 pub struct antecedent_io_core::evidence_ledger_artifact::RevalidationWire
+pub struct antecedent_io_core::evidence_ledger_artifact::RollingErrorsWire
 pub struct antecedent_io_core::evidence_ledger_artifact::SourceWire
 pub struct antecedent_io_core::evidence_ledger_artifact::SynthesisRecord
 pub struct antecedent_io_core::evidence_ledger_artifact::SynthesisWire

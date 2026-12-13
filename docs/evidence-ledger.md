@@ -74,6 +74,29 @@ accounted and is listed as unknown.
 A prior elicited without data is declared with an empty observation set; it
 overlaps nothing, including undeclared evidence.
 
+## Rolling reconciliation errors
+
+For shrinkage reconciliation, register a source for the ordered error matrix. Give
+one pair of ledger source IDs per error row. Each pair names the training evidence
+and test observations for the forecast that produced that row.
+
+```python
+errors = ledger.add_source(plan.rolling_error_source("rolling errors", origin_pairs))
+reconciled = forecast.reconcile(plan, ledger=ledger, rolling_errors=errors)
+```
+
+Reconciliation checks the exact registered sample. At every origin, the training
+and test observations must be known and disjoint. A test observation may enter
+training at a later origin. Withdrawing or replacing a source used by an origin
+makes the error set unusable for a new reconciliation.
+
+In Rust, `ErrorCovarianceDeclaration::rolling_error_source` creates the source
+declaration and `reconcile_rolling_nowcast` checks it before projecting the draws.
+Update exhaustive Rust matches to handle `Lineage::RollingErrors` and initialize
+`rolling_errors` in direct `LineageWire` literals. Ledger artifacts containing this
+lineage require a reader that supports `evidence_ledger_rolling_errors_v1`.
+Existing ledger artifact identities and bytes are preserved.
+
 ## Revision
 
 Each operation is atomic: a refused request leaves the ledger unchanged. The

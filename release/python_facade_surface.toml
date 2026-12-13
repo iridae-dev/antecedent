@@ -602,6 +602,12 @@ status = "bound"
 python = "native:python/src/nowcast_api.rs"
 
 [[entry]]
+rust = "antecedent::analysis::nowcast::reconcile_rolling_nowcast"
+kind = "fn"
+status = "bound"
+python = "antecedent.nowcast.NowcastResult.reconcile"
+
+[[entry]]
 rust = "antecedent::analysis::posterior_point::categorical_treatment"
 kind = "fn"
 status = "missing"

@@ -10,6 +10,7 @@
 //! Nothing here estimates anything about dependence: it is declared, or it
 //! stays unknown, and no interval, posterior or coverage statement is made.
 
+use antecedent::analysis::evidence_ledger::RollingErrorOrigin;
 use antecedent::analysis::evidence_ledger::{
     EvidenceSource, Lineage, MassAccount, ObservationBasis, ObservationId, Overlap, ResultId,
     ResultRecord, ResultRevalidation, ResultStatus, SourceDeclaration, SourceId, SourceKind,
@@ -65,7 +66,7 @@ fn refused<T>(refusal: &EvidenceLedgerRefusal) -> Refused<T> {
 // Declarations.
 // ---------------------------------------------------------------------------
 
-fn source_id(value: &str) -> PyResult<SourceId> {
+pub(crate) fn source_id(value: &str) -> PyResult<SourceId> {
     SourceId::from_hex(value)
         .ok_or_else(|| crate::value_err(format!("`{value}` is not a source identity")))
 }
@@ -104,10 +105,14 @@ fn parse_lineage(value: &Json) -> PyResult<Lineage> {
     let map = object(value, "lineage")?;
     reject_unknown_keys(
         map,
-        &["kind", "of", "transform", "prior", "likelihood", "inputs"],
+        &["kind", "of", "transform", "prior", "likelihood", "inputs", "origins", "content"],
         "a lineage",
     )?;
-    Ok(match text(map, "kind")?.as_str() {
+    let kind = text(map, "kind")?;
+    if kind != "rolling_errors" && (map.contains_key("origins") || map.contains_key("content")) {
+        return Err(crate::value_err("rolling error metadata requires rolling error lineage"));
+    }
+    Ok(match kind.as_str() {
         "original" => Lineage::Original,
         "duplicate" => Lineage::Duplicate { of: source_id(&text(map, "of")?)? },
         "transform" => Lineage::Transform {
@@ -121,6 +126,23 @@ fn parse_lineage(value: &Json) -> PyResult<Lineage> {
         },
         "derived_from_used_data" => {
             Lineage::DerivedFromUsedData { inputs: source_ids(map, "inputs")? }
+        }
+        "rolling_errors" => {
+            let origins = list(map, "origins")?
+                .iter()
+                .map(|value| {
+                    let origin = object(value, "rolling origin")?;
+                    reject_unknown_keys(origin, &["training", "test"], "a rolling origin")?;
+                    Ok(RollingErrorOrigin {
+                        training: source_id(&text(origin, "training")?)?,
+                        test: source_id(&text(origin, "test")?)?,
+                    })
+                })
+                .collect::<PyResult<_>>()?;
+            Lineage::RollingErrors {
+                origins,
+                content: digest(&text(map, "content")?, "the error sample identity")?,
+            }
         }
         other => return Err(crate::value_err(format!("unknown lineage `{other}`"))),
     })
@@ -484,6 +506,13 @@ fn lineage_json(lineage: &Lineage) -> Json {
         Lineage::DerivedFromUsedData { inputs } => json!({
             "kind": "derived_from_used_data",
             "inputs": inputs.iter().map(SourceId::to_hex).collect::<Vec<_>>(),
+        }),
+        Lineage::RollingErrors { origins, content } => json!({
+            "kind": "rolling_errors",
+            "content": content.to_hex(),
+            "origins": origins.iter().map(|origin| json!({
+                "training": origin.training.to_hex(), "test": origin.test.to_hex(),
+            })).collect::<Vec<_>>(),
         }),
     }
 }

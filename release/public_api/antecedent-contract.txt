@@ -507,6 +507,7 @@ impl core::clone::Clone for antecedent_contract::evidence_ledger::ResultId
 impl core::clone::Clone for antecedent_contract::evidence_ledger::ResultRecord
 impl core::clone::Clone for antecedent_contract::evidence_ledger::ResultRevalidation
 impl core::clone::Clone for antecedent_contract::evidence_ledger::ResultStatus
+impl core::clone::Clone for antecedent_contract::evidence_ledger::RollingErrorOrigin
 impl core::clone::Clone for antecedent_contract::evidence_ledger::SourceDeclaration
 impl core::clone::Clone for antecedent_contract::evidence_ledger::SourceId
 impl core::clone::Clone for antecedent_contract::evidence_ledger::SourceKind
@@ -894,6 +895,7 @@ impl core::cmp::Eq for antecedent_contract::evidence_ledger::RelationKind
 impl core::cmp::Eq for antecedent_contract::evidence_ledger::ResultId
 impl core::cmp::Eq for antecedent_contract::evidence_ledger::ResultRevalidation
 impl core::cmp::Eq for antecedent_contract::evidence_ledger::ResultStatus
+impl core::cmp::Eq for antecedent_contract::evidence_ledger::RollingErrorOrigin
 impl core::cmp::Eq for antecedent_contract::evidence_ledger::SourceDeclaration
 impl core::cmp::Eq for antecedent_contract::evidence_ledger::SourceId
 impl core::cmp::Eq for antecedent_contract::evidence_ledger::SourceKind
@@ -1455,6 +1457,7 @@ impl core::cmp::PartialEq for antecedent_contract::evidence_ledger::ResultId
 impl core::cmp::PartialEq for antecedent_contract::evidence_ledger::ResultRecord
 impl core::cmp::PartialEq for antecedent_contract::evidence_ledger::ResultRevalidation
 impl core::cmp::PartialEq for antecedent_contract::evidence_ledger::ResultStatus
+impl core::cmp::PartialEq for antecedent_contract::evidence_ledger::RollingErrorOrigin
 impl core::cmp::PartialEq for antecedent_contract::evidence_ledger::SourceDeclaration
 impl core::cmp::PartialEq for antecedent_contract::evidence_ledger::SourceId
 impl core::cmp::PartialEq for antecedent_contract::evidence_ledger::SourceKind
@@ -2072,6 +2075,7 @@ impl core::fmt::Debug for antecedent_contract::evidence_ledger::ResultId
 impl core::fmt::Debug for antecedent_contract::evidence_ledger::ResultRecord
 impl core::fmt::Debug for antecedent_contract::evidence_ledger::ResultRevalidation
 impl core::fmt::Debug for antecedent_contract::evidence_ledger::ResultStatus
+impl core::fmt::Debug for antecedent_contract::evidence_ledger::RollingErrorOrigin
 impl core::fmt::Debug for antecedent_contract::evidence_ledger::SourceDeclaration
 impl core::fmt::Debug for antecedent_contract::evidence_ledger::SourceId
 impl core::fmt::Debug for antecedent_contract::evidence_ledger::SourceKind
@@ -2546,6 +2550,7 @@ impl core::marker::Copy for antecedent_contract::evidence_ledger::RefusalKind
 impl core::marker::Copy for antecedent_contract::evidence_ledger::RelationKind
 impl core::marker::Copy for antecedent_contract::evidence_ledger::ResultId
 impl core::marker::Copy for antecedent_contract::evidence_ledger::ResultRevalidation
+impl core::marker::Copy for antecedent_contract::evidence_ledger::RollingErrorOrigin
 impl core::marker::Copy for antecedent_contract::evidence_ledger::SourceId
 impl core::marker::Copy for antecedent_contract::evidence_ledger::SourceKind
 impl core::marker::Copy for antecedent_contract::evidence_ledger::SynthesisKind
@@ -2947,6 +2952,7 @@ impl core::marker::Freeze for antecedent_contract::evidence_ledger::ResultId [au
 impl core::marker::Freeze for antecedent_contract::evidence_ledger::ResultRecord [auto]
 impl core::marker::Freeze for antecedent_contract::evidence_ledger::ResultRevalidation [auto]
 impl core::marker::Freeze for antecedent_contract::evidence_ledger::ResultStatus [auto]
+impl core::marker::Freeze for antecedent_contract::evidence_ledger::RollingErrorOrigin [auto]
 impl core::marker::Freeze for antecedent_contract::evidence_ledger::SourceDeclaration [auto]
 impl core::marker::Freeze for antecedent_contract::evidence_ledger::SourceId [auto]
 impl core::marker::Freeze for antecedent_contract::evidence_ledger::SourceKind [auto]
@@ -3442,6 +3448,7 @@ impl core::marker::Send for antecedent_contract::evidence_ledger::ResultId [auto
 impl core::marker::Send for antecedent_contract::evidence_ledger::ResultRecord [auto]
 impl core::marker::Send for antecedent_contract::evidence_ledger::ResultRevalidation [auto]
 impl core::marker::Send for antecedent_contract::evidence_ledger::ResultStatus [auto]
+impl core::marker::Send for antecedent_contract::evidence_ledger::RollingErrorOrigin [auto]
 impl core::marker::Send for antecedent_contract::evidence_ledger::SourceDeclaration [auto]
 impl core::marker::Send for antecedent_contract::evidence_ledger::SourceId [auto]
 impl core::marker::Send for antecedent_contract::evidence_ledger::SourceKind [auto]
@@ -3931,6 +3938,7 @@ impl core::marker::StructuralPartialEq for antecedent_contract::evidence_ledger:
 impl core::marker::StructuralPartialEq for antecedent_contract::evidence_ledger::ResultRecord
 impl core::marker::StructuralPartialEq for antecedent_contract::evidence_ledger::ResultRevalidation
 impl core::marker::StructuralPartialEq for antecedent_contract::evidence_ledger::ResultStatus
+impl core::marker::StructuralPartialEq for antecedent_contract::evidence_ledger::RollingErrorOrigin
 impl core::marker::StructuralPartialEq for antecedent_contract::evidence_ledger::SourceDeclaration
 impl core::marker::StructuralPartialEq for antecedent_contract::evidence_ledger::SourceId
 impl core::marker::StructuralPartialEq for antecedent_contract::evidence_ledger::SourceKind
@@ -4425,6 +4433,7 @@ impl core::marker::Sync for antecedent_contract::evidence_ledger::ResultId [auto
 impl core::marker::Sync for antecedent_contract::evidence_ledger::ResultRecord [auto]
 impl core::marker::Sync for antecedent_contract::evidence_ledger::ResultRevalidation [auto]
 impl core::marker::Sync for antecedent_contract::evidence_ledger::ResultStatus [auto]
+impl core::marker::Sync for antecedent_contract::evidence_ledger::RollingErrorOrigin [auto]
 impl core::marker::Sync for antecedent_contract::evidence_ledger::SourceDeclaration [auto]
 impl core::marker::Sync for antecedent_contract::evidence_ledger::SourceId [auto]
 impl core::marker::Sync for antecedent_contract::evidence_ledger::SourceKind [auto]
@@ -4920,6 +4929,7 @@ impl core::marker::Unpin for antecedent_contract::evidence_ledger::ResultId [aut
 impl core::marker::Unpin for antecedent_contract::evidence_ledger::ResultRecord [auto]
 impl core::marker::Unpin for antecedent_contract::evidence_ledger::ResultRevalidation [auto]
 impl core::marker::Unpin for antecedent_contract::evidence_ledger::ResultStatus [auto]
+impl core::marker::Unpin for antecedent_contract::evidence_ledger::RollingErrorOrigin [auto]
 impl core::marker::Unpin for antecedent_contract::evidence_ledger::SourceDeclaration [auto]
 impl core::marker::Unpin for antecedent_contract::evidence_ledger::SourceId [auto]
 impl core::marker::Unpin for antecedent_contract::evidence_ledger::SourceKind [auto]
@@ -5415,6 +5425,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::evidence_l
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::evidence_ledger::ResultRecord [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::evidence_ledger::ResultRevalidation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::evidence_ledger::ResultStatus [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::evidence_ledger::RollingErrorOrigin [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::evidence_ledger::SourceDeclaration [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::evidence_ledger::SourceId [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::evidence_ledger::SourceKind [auto]
@@ -5910,6 +5921,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::evidence_ledg
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::evidence_ledger::ResultRecord [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::evidence_ledger::ResultRevalidation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::evidence_ledger::ResultStatus [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::evidence_ledger::RollingErrorOrigin [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::evidence_ledger::SourceDeclaration [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::evidence_ledger::SourceId [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::evidence_ledger::SourceKind [auto]
@@ -7390,6 +7402,8 @@ pub field antecedent_contract::evidence_ledger::ResultRecord::status: antecedent
 pub field antecedent_contract::evidence_ledger::ResultRecord::transport_identities: alloc::vec::Vec<antecedent_core::identity::SemanticDigest>
 pub field antecedent_contract::evidence_ledger::ResultRevalidation::class: antecedent_core::recalc::Revalidation
 pub field antecedent_contract::evidence_ledger::ResultRevalidation::result: antecedent_contract::evidence_ledger::ResultId
+pub field antecedent_contract::evidence_ledger::RollingErrorOrigin::test: antecedent_contract::evidence_ledger::SourceId
+pub field antecedent_contract::evidence_ledger::RollingErrorOrigin::training: antecedent_contract::evidence_ledger::SourceId
 pub field antecedent_contract::evidence_ledger::SourceDeclaration::kind: antecedent_contract::evidence_ledger::SourceKind
 pub field antecedent_contract::evidence_ledger::SourceDeclaration::label: alloc::string::String
 pub field antecedent_contract::evidence_ledger::SourceDeclaration::lineage: antecedent_contract::evidence_ledger::Lineage
@@ -8288,6 +8302,7 @@ pub fn <antecedent_contract::evidence_ledger::EvidenceLedger>::fn operations(&se
 pub fn <antecedent_contract::evidence_ledger::EvidenceLedger>::fn overlap(&self, a: antecedent_contract::evidence_ledger::SourceId, b: antecedent_contract::evidence_ledger::SourceId) -> core::result::Result<antecedent_contract::evidence_ledger::Overlap, antecedent_contract::evidence_ledger::LedgerError>
 pub fn <antecedent_contract::evidence_ledger::EvidenceLedger>::fn relation(&self, a: antecedent_contract::evidence_ledger::SourceId, b: antecedent_contract::evidence_ledger::SourceId) -> core::result::Result<antecedent_contract::evidence_ledger::RelationKind, antecedent_contract::evidence_ledger::LedgerError>
 pub fn <antecedent_contract::evidence_ledger::EvidenceLedger>::fn replace_source(&mut self, target: antecedent_contract::evidence_ledger::SourceId, replacement: antecedent_contract::evidence_ledger::SourceDeclaration) -> core::result::Result<&antecedent_contract::evidence_ledger::AppliedOperation, antecedent_contract::evidence_ledger::LedgerError>
+pub fn <antecedent_contract::evidence_ledger::EvidenceLedger>::fn require_held_out_errors(&self, id: antecedent_contract::evidence_ledger::SourceId, rows: usize, content: antecedent_core::identity::SemanticDigest) -> core::result::Result<(), antecedent_contract::evidence_ledger::LedgerError>
 pub fn <antecedent_contract::evidence_ledger::EvidenceLedger>::fn require_valid(&self, id: antecedent_contract::evidence_ledger::ResultId) -> core::result::Result<&antecedent_contract::evidence_ledger::ResultRecord, antecedent_contract::evidence_ledger::LedgerError>
 pub fn <antecedent_contract::evidence_ledger::EvidenceLedger>::fn result(&self, id: antecedent_contract::evidence_ledger::ResultId) -> core::option::Option<&antecedent_contract::evidence_ledger::ResultRecord>
 pub fn <antecedent_contract::evidence_ledger::EvidenceLedger>::fn result_sources(&self, id: antecedent_contract::evidence_ledger::ResultId) -> alloc::vec::Vec<antecedent_contract::evidence_ledger::SourceId>
@@ -8325,6 +8340,7 @@ pub fn <antecedent_contract::evidence_ledger::ResultId>::fn from_hex(text: &str)
 pub fn <antecedent_contract::evidence_ledger::ResultId>::fn to_hex(&self) -> alloc::string::String
 pub fn <antecedent_contract::evidence_ledger::ResultStatus>::const fn revalidation(&self) -> antecedent_core::recalc::Revalidation
 pub fn <antecedent_contract::evidence_ledger::SourceDeclaration>::fn new(label: impl core::convert::Into<alloc::string::String>, kind: antecedent_contract::evidence_ledger::SourceKind) -> Self
+pub fn <antecedent_contract::evidence_ledger::SourceDeclaration>::fn rolling_errors(label: impl core::convert::Into<alloc::string::String>, origins: alloc::vec::Vec<antecedent_contract::evidence_ledger::RollingErrorOrigin>, content: antecedent_core::identity::SemanticDigest) -> Self
 pub fn <antecedent_contract::evidence_ledger::SourceDeclaration>::fn with_lineage(self, lineage: antecedent_contract::evidence_ledger::Lineage) -> Self
 pub fn <antecedent_contract::evidence_ledger::SourceDeclaration>::fn with_observations(self, rows: impl core::iter::traits::collect::IntoIterator<Item = antecedent_contract::evidence_ledger::ObservationId>) -> Self
 pub fn <antecedent_contract::evidence_ledger::SourceDeclaration>::fn with_transport(self, transport: antecedent_contract::evidence_ledger::TransportIdentity) -> Self
@@ -9144,6 +9160,7 @@ pub struct antecedent_contract::evidence_ledger::ResultId
 pub struct antecedent_contract::evidence_ledger::ResultId has private fields
 pub struct antecedent_contract::evidence_ledger::ResultRecord
 pub struct antecedent_contract::evidence_ledger::ResultRevalidation
+pub struct antecedent_contract::evidence_ledger::RollingErrorOrigin
 pub struct antecedent_contract::evidence_ledger::SourceDeclaration
 pub struct antecedent_contract::evidence_ledger::SourceId
 pub struct antecedent_contract::evidence_ledger::SourceId has private fields
@@ -10235,6 +10252,7 @@ pub variant antecedent_contract::evidence_ledger::Lineage::DerivedFromUsedData {
 pub variant antecedent_contract::evidence_ledger::Lineage::Duplicate { of: antecedent_contract::evidence_ledger::SourceId }
 pub variant antecedent_contract::evidence_ledger::Lineage::Original
 pub variant antecedent_contract::evidence_ledger::Lineage::PriorPlusLikelihood { prior: antecedent_contract::evidence_ledger::SourceId, likelihood: antecedent_contract::evidence_ledger::SourceId }
+pub variant antecedent_contract::evidence_ledger::Lineage::RollingErrors { origins: alloc::vec::Vec<antecedent_contract::evidence_ledger::RollingErrorOrigin>, content: antecedent_core::identity::SemanticDigest }
 pub variant antecedent_contract::evidence_ledger::Lineage::Subset { of: antecedent_contract::evidence_ledger::SourceId }
 pub variant antecedent_contract::evidence_ledger::Lineage::Transform { of: antecedent_contract::evidence_ledger::SourceId, transform: antecedent_core::identity::SemanticDigest }
 pub variant antecedent_contract::evidence_ledger::ObservationBasis::Declared(alloc::vec::Vec<antecedent_contract::evidence_ledger::ObservationId>)

@@ -417,3 +417,42 @@ def test_law_plan_runs_two_producers_and_replays_one_artifact():
     np.testing.assert_array_equal(replay.output.draws, result.output.draws)
     with pytest.raises(NowcastRefusal):
         consume_law_plan_artifact(artifact, result.output.identity)
+
+
+def test_rolling_reconciliation_refuses_overlap_at_the_training_origin():
+    from antecedent.evidence_ledger import EvidenceLedger, SourceDeclaration
+
+    ledger = EvidenceLedger()
+
+    def source(label, *observations):
+        rows = [("rolling forecast", bytes([index])) for index in observations]
+        return ledger.add_source(SourceDeclaration(label, "observation_set", observations=rows))
+
+    first_train = source("first train", 0)
+    first_test = source("first test", 1)
+    second_train = source("second train", 0, 1)
+    second_test = source("second test", 2)
+    third_train = source("third train", 0, 1, 2)
+    third_test = source("third test", 3)
+    leaked_test = source("first test with leaked row", 0, 4)
+    tail = [(second_train, second_test), (third_train, third_test)]
+    declared = plan(
+        nc.ErrorCovariance.shrinkage(
+            ["total", "a", "b"], [[1.0, 2.0, -1.0], [-2.0, -4.0, 3.0], [3.0, 1.0, 2.0]]
+        )
+    )
+    clean = ledger.add_source(
+        declared.rolling_error_source("clean", [(first_train, first_test), *tail])
+    )
+    leaked = ledger.add_source(
+        declared.rolling_error_source("leaked", [(first_train, leaked_test), *tail])
+    )
+    forecast = nc.nowcast(pair_declaration())
+    accepted = forecast.reconcile(declared, ledger=ledger, rolling_errors=clean)
+    unchecked = forecast.reconcile(declared)
+    np.testing.assert_array_equal(accepted.draws, unchecked.draws)
+    assert accepted.rolling_error_source == clean
+    assert accepted.law_identity != unchecked.law_identity
+    with pytest.raises(NowcastRefusal) as refusal:
+        forecast.reconcile(declared, ledger=ledger, rolling_errors=leaked)
+    assert refusal.value.details == ("evidence_ledger.shared_observations",)

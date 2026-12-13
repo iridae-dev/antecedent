@@ -46,8 +46,8 @@ pub use operation::{
 pub use overlap::{MassAccount, Overlap, ReentryKind, RelationKind};
 pub use refusal::{LedgerError, RefusalKind};
 pub use source::{
-    EffectiveObservations, EvidenceSource, Lineage, ObservationBasis, SourceDeclaration,
-    SourceKind, SourceStatus, TransportIdentity,
+    EffectiveObservations, EvidenceSource, Lineage, ObservationBasis, RollingErrorOrigin,
+    SourceDeclaration, SourceKind, SourceStatus, TransportIdentity,
 };
 
 /// Borrowed comparison key for evidence labels; serialized spelling stays unchanged.

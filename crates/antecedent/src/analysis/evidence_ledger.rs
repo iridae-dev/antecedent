@@ -91,8 +91,8 @@ use antecedent_stats::synthesis::{
 pub use antecedent_contract::evidence_ledger::{
     AppliedOperation, ClaimClass, DetectedOverlap, EvidenceSource, Lineage, MassAccount,
     ObservationBasis, ObservationId, Overlap, RelationKind, ResultId, ResultRecord,
-    ResultRevalidation, ResultStatus, Revalidation, SourceDeclaration, SourceId, SourceKind,
-    SourceStatus, SynthesisKind, TransportIdentity,
+    ResultRevalidation, ResultStatus, Revalidation, RollingErrorOrigin, SourceDeclaration,
+    SourceId, SourceKind, SourceStatus, SynthesisKind, TransportIdentity,
 };
 
 use super::StudyBuilder;

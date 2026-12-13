@@ -437,7 +437,7 @@ fn build_scope(scope: &NowcastScope) -> Result<PredictiveScope, NowcastRefusal> 
     })
 }
 
-fn covariance_digest(covariance: &ErrorCovarianceDeclaration) -> [u8; 32] {
+pub(super) fn covariance_digest(covariance: &ErrorCovarianceDeclaration) -> [u8; 32] {
     let mut writer = CanonicalWriter::new(TAG_COVARIANCE);
     match covariance {
         ErrorCovarianceDeclaration::Identity => {

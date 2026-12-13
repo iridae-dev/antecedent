@@ -10,6 +10,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::Study;
+use antecedent::analysis::evidence_ledger::RollingErrorOrigin;
 use antecedent::analysis::law_plan::{
     LawPlan, LawPlanNode, LawPlanOperation, LawPlanResult, consume_law_plan_artifact,
 };
@@ -17,12 +18,13 @@ use antecedent::analysis::nowcast::{
     ErrorCovarianceDeclaration, LatentSeries, NowcastDeclaration, NowcastRefusal, NowcastResult,
     NowcastScope, NowcastTarget, ObservedSeries, Reconciliation, ReconciliationDeclaration,
     StateSpaceDeclaration, StructureRow, StructureTerm, TargetTerm, WindowKind, consume_in,
-    consume_with_identity_in, reconcile_nowcast,
+    consume_with_identity_in, reconcile_nowcast, reconcile_rolling_nowcast,
 };
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use serde_json::{Map, Value as Json, json};
 
+use crate::evidence_ledger_api::{EvidenceLedgerHandle, declaration_json, source_id};
 use crate::measurement_model_api::{
     flag, index, list, member, object, real, reals, text, texts, unsigned,
 };
@@ -212,7 +214,7 @@ fn rows(flat: &[f64], width: usize) -> Vec<Vec<f64>> {
 
 fn reconciliation_json(reconciliation: &Reconciliation) -> Json {
     let wire = reconciliation.to_wire();
-    json!({
+    let mut value = json!({
         "row_names": wire.row_names,
         "bottom_names": wire.bottom_names,
         "estimator": wire.estimator,
@@ -230,7 +232,11 @@ fn reconciliation_json(reconciliation: &Reconciliation) -> Json {
         "projection_tolerance": f64::from_bits(wire.projection_tolerance_bits),
         "max_violation": f64::from_bits(wire.max_violation_bits),
         "max_tolerance_ratio": f64::from_bits(wire.max_tolerance_ratio_bits),
-    })
+    });
+    if let Some(source) = reconciliation.rolling_error_source() {
+        value["rolling_error_source"] = json!(source.to_hex());
+    }
+    value
 }
 
 fn result_json(result: &NowcastResult) -> Json {
@@ -373,24 +379,56 @@ fn nowcast_reconciled_draws(
     }
 }
 
+/// Declare a source backed by one training and test pair for each error row.
+#[pyfunction]
+fn nowcast_rolling_error_source(
+    plan_json: &str,
+    label: &str,
+    origins: Vec<(String, String)>,
+) -> PyResult<Refused<String>> {
+    let plan = parse_reconciliation(&parse(plan_json, "reconciliation")?)?;
+    let origins = origins
+        .into_iter()
+        .map(|(training, test)| {
+            Ok(RollingErrorOrigin { training: source_id(&training)?, test: source_id(&test)? })
+        })
+        .collect::<PyResult<_>>()?;
+    Ok(match plan.covariance.rolling_error_source(label, origins) {
+        Ok(source) => (Some(declaration_json(&source).to_string()), None),
+        Err(refusal) => refused(&refusal),
+    })
+}
+
 /// Reconcile the predictive law of an artifact's result over a declared structure after the
 /// fact: `((reconciliation json, flat draws, width), refusal json)`.
 #[pyfunction]
-#[pyo3(signature = (artifact, plan_json, *, cancel=None, memory_limit_bytes=None))]
+#[pyo3(signature = (artifact, plan_json, ledger=None, rolling_errors=None, *, cancel=None, memory_limit_bytes=None))]
 fn nowcast_reconcile(
     py: Python<'_>,
     artifact: &[u8],
     plan_json: &str,
+    ledger: Option<PyRef<'_, EvidenceLedgerHandle>>,
+    rolling_errors: Option<&str>,
     cancel: Option<crate::PyCancellationToken>,
     memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
 ) -> PyResult<Refused<(String, Vec<f64>, usize)>> {
     let plan = parse_reconciliation(&parse(plan_json, "reconciliation")?)?;
+    let rolling = match (ledger.as_deref(), rolling_errors) {
+        (None, None) => None,
+        (Some(ledger), Some(errors)) => Some((ledger.ledger(), source_id(errors)?)),
+        _ => return Err(crate::value_err("supply the ledger and rolling error source together")),
+    };
     let bytes = artifact.to_vec();
     let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, memory_limit_bytes, cancel);
         let reconciled = consume_in(&bytes, &ctx)
-            .and_then(|result| reconcile_nowcast(&result, &plan, &ctx))
+            .and_then(|result| match rolling {
+                Some((ledger, errors)) => {
+                    reconcile_rolling_nowcast(&result, &plan, ledger, errors, &ctx)
+                }
+                None => reconcile_nowcast(&result, &plan, &ctx),
+            })
             .map(|r| {
                 (
                     reconciliation_json(&r).to_string(),
@@ -512,5 +550,6 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(nowcast_draws, module)?)?;
     module.add_function(wrap_pyfunction!(nowcast_reconciled_draws, module)?)?;
     module.add_function(wrap_pyfunction!(nowcast_reconcile, module)?)?;
+    module.add_function(wrap_pyfunction!(nowcast_rolling_error_source, module)?)?;
     Ok(())
 }

@@ -7,6 +7,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_contract::evidence_ledger::{EvidenceLedger, SourceId};
 use antecedent_core::{CanonicalWriter, CausalRng, ExecutionContext, SemanticDigest};
 use antecedent_model::reconcile::{CoherenceCheck, ErrorEstimator, ReconciledDraws, reconcile};
 use antecedent_model::statespace::{
@@ -52,6 +53,7 @@ pub struct Reconciliation {
     reconciled: ReconciledDraws,
     source_law_identity: SemanticDigest,
     seed: u64,
+    rolling_error_source: Option<SourceId>,
     measurement_unit: Option<(String, String)>,
 }
 
@@ -115,6 +117,18 @@ impl Reconciliation {
     #[must_use]
     pub const fn law_identity(&self) -> SemanticDigest {
         self.reconciled.law_identity()
+    }
+
+    /// The ledger source whose per-origin error sample was admitted, when supplied.
+    #[must_use]
+    pub const fn rolling_error_source(&self) -> Option<SourceId> {
+        self.rolling_error_source
+    }
+
+    fn with_rolling_error_source(mut self, source: SourceId) -> Self {
+        self.reconciled = self.reconciled.with_error_evidence(source.digest());
+        self.rolling_error_source = Some(source);
+        self
     }
 
     /// The identity of the retained-draws law that was reconciled.
@@ -485,6 +499,23 @@ impl NowcastResult {
         )
     }
 
+    /// Reconcile after admitting the rolling error sample against the current ledger.
+    ///
+    /// # Errors
+    /// As [`Self::reconcile`], or a mismatch, unknown overlap, or training/test overlap.
+    #[doc(hidden)]
+    pub fn reconcile_rolling(
+        &self,
+        plan: &ReconciliationDeclaration,
+        ledger: &EvidenceLedger,
+        source: SourceId,
+        ctx: &ExecutionContext,
+    ) -> Result<Reconciliation, NowcastRefusal> {
+        poll(ctx)?;
+        plan.covariance.admit_rolling_errors(ledger, source)?;
+        self.reconcile(plan, ctx).map(|result| result.with_rolling_error_source(source))
+    }
+
     /// The result as stored in an artifact.
     #[must_use]
     pub fn to_wire(&self) -> NowcastResultWire {
@@ -528,7 +559,13 @@ fn run_reconciliation(
 ) -> Result<Reconciliation, NowcastRefusal> {
     let reconciled = reconcile(&plan.structure, base, declaration, names, &plan.covariance, ctx)
         .map_err(|error| from_reconcile(&error))?;
-    Ok(Reconciliation { reconciled, source_law_identity, seed: plan.seed, measurement_unit: None })
+    Ok(Reconciliation {
+        reconciled,
+        source_law_identity,
+        seed: plan.seed,
+        rolling_error_source: None,
+        measurement_unit: None,
+    })
 }
 
 /// Reconcile any law with named coordinates over a declared aggregation structure.

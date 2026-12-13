@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 120 | 0 | 38 | 8 | 8 | 1 | 57 | 4 | 3 |
+| Items | 119 | 0 | 38 | 8 | 8 | 1 | 58 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1553,13 +1553,19 @@ Status: `[x]` · Depends on: C-31 · Blocks: none
 - Notes: sparse observed-history representation is P-24.
 
 ### C-33 Per-origin ledger source for rolling error sets
-Status: `[ ]` · Depends on: S-1 · Blocks: C-34, P-18
+Status: `[x]` · Depends on: S-1 · Blocks: C-34, P-18
 - What: rolling-origin error rows are a derived ledger source with per-origin lineage; overlap is decided per origin (D12).
 - Why: roadmap conformal rolling variant; an error set shares rows with the fits it scores.
 - Extends: the evidence ledger sources (`crates/antecedent-contract/src/evidence_ledger/source.rs`, `overlap.rs`) and its lineage.
 - Where: as listed; reconciliation is the first consumer.
 - Done when: an error set is a ledger source with per-origin lineage; an overlap with a training origin is detected.
-- Notes: none.
+- Done: the ledger binds the ordered shrinkage sample to a training and test source for each
+  row. Reconciliation checks those pairs against the current ledger and binds the accepted
+  source to the reconciled law. Existing raw shrinkage declarations continue to replay.
+- Compatibility: the new `Lineage::RollingErrors` variant requires a new arm in exhaustive
+  Rust matches, and direct `LineageWire` struct literals must initialize `rolling_errors`.
+  Existing ledger artifacts keep their identities and bytes. Artifacts with rolling lineage
+  use the `evidence_ledger_rolling_errors_v1` feature marker.
 
 ### C-34 Per-origin ledger sources serve every overlap consumer
 Status: `[ ]` · Depends on: C-33 · Blocks: none

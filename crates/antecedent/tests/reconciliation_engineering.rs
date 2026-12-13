@@ -250,3 +250,105 @@ fn a_reconciliation_after_the_fact_publishes_under_its_own_unit() {
     let composed = run(&declaration(Some(plan(ErrorCovarianceDeclaration::Identity))));
     assert_eq!(composed.measurement().unit(), Some("capability:temporal.nowcast"));
 }
+
+#[test]
+fn rolling_reconciliation_checks_each_error_row_against_its_training_origin() {
+    use antecedent::analysis::nowcast::reconcile_rolling_nowcast;
+    use antecedent_contract::evidence_ledger::{
+        EvidenceLedger, Lineage, ObservationId, RollingErrorOrigin, SourceDeclaration, SourceKind,
+    };
+    use antecedent_io::evidence_ledger_artifact::EvidenceLedgerArtifact;
+
+    let context = ctx();
+    let mut ledger = EvidenceLedger::new();
+    let row = |index: u8| ObservationId::from_key("forecasts", &[index]);
+    let mut observations = |label, indices: &[u8]| {
+        ledger
+            .add_source(
+                SourceDeclaration::new(label, SourceKind::ObservationSet)
+                    .with_observations(indices.iter().copied().map(row)),
+            )
+            .unwrap()
+    };
+    let early_training = observations("first fit", &[0]);
+    let early_test = observations("first error", &[1]);
+    let later_training = observations("second fit", &[0, 1]);
+    let later_test = observations("second error", &[2]);
+    let last_training = observations("last fit", &[0, 1, 2]);
+    let last_test = observations("last error", &[3]);
+    let overlapping_test = observations("leaked first error", &[0, 4]);
+    let unknown_test = ledger
+        .add_source(SourceDeclaration::new("unknown test", SourceKind::ObservationSet))
+        .unwrap();
+    let origins = vec![
+        RollingErrorOrigin { training: early_training, test: early_test },
+        RollingErrorOrigin { training: later_training, test: later_test },
+        RollingErrorOrigin { training: last_training, test: last_test },
+    ];
+    let plan = plan(ErrorCovarianceDeclaration::Shrinkage {
+        names: ["total", "a", "b"].map(str::to_owned).to_vec(),
+        rows: 3,
+        data: vec![1.0, 2.0, -1.0, -2.0, -4.0, 3.0, 3.0, 1.0, 2.0],
+    });
+    let error_declaration =
+        |origins| plan.covariance.rolling_error_source("rolling errors", origins).unwrap();
+    let admissible = ledger.add_source(error_declaration(origins.clone())).unwrap();
+    let mut leaked = origins.clone();
+    leaked[0].test = overlapping_test;
+    let leaked = ledger.add_source(error_declaration(leaked)).unwrap();
+    let mut unknown = origins.clone();
+    unknown[0].test = unknown_test;
+    let unknown = ledger.add_source(error_declaration(unknown)).unwrap();
+
+    let bytes = EvidenceLedgerArtifact::to_bytes(&ledger, &[], "rolling errors").unwrap();
+    let replayed = EvidenceLedgerArtifact::from_bytes(&bytes, None).unwrap();
+    let mut ledger = replayed.ledger().clone();
+    let Lineage::RollingErrors { origins: recorded, .. } =
+        &ledger.source(admissible).unwrap().declaration.lineage
+    else {
+        panic!("lost the per-origin lineage");
+    };
+    assert_eq!(recorded, &origins);
+    assert_eq!(ledger.shared_observations(early_test, last_training).unwrap(), [row(1)]);
+
+    let nowcast = run(&declaration(None));
+    let accepted =
+        reconcile_rolling_nowcast(&nowcast, &plan, &ledger, admissible, &context).unwrap();
+    let unchecked = reconcile_nowcast(&nowcast, &plan, &context).unwrap();
+    assert_eq!(accepted.rolling_error_source(), Some(admissible));
+    assert_eq!(accepted.source_law_identity(), nowcast.law_identity());
+    assert_eq!(accepted.draws().values(), unchecked.draws().values());
+    assert_ne!(accepted.law_identity(), unchecked.law_identity());
+    assert_eq!(accepted.to_wire().n_error_rows, Some(3));
+    assert_eq!(
+        reconcile_rolling_nowcast(&nowcast, &plan, &ledger, leaked, &context)
+            .unwrap_err()
+            .details(),
+        ["evidence_ledger.shared_observations"],
+    );
+    assert_eq!(
+        reconcile_rolling_nowcast(&nowcast, &plan, &ledger, unknown, &context)
+            .unwrap_err()
+            .details(),
+        ["evidence_ledger.overlap_unknown"],
+    );
+
+    let mut edited = plan.clone();
+    let ErrorCovarianceDeclaration::Shrinkage { data, .. } = &mut edited.covariance else {
+        unreachable!();
+    };
+    data[0] += 1.0;
+    assert_eq!(
+        reconcile_rolling_nowcast(&nowcast, &edited, &ledger, admissible, &context)
+            .unwrap_err()
+            .details(),
+        ["evidence_ledger.lineage_rows_mismatch"],
+    );
+    ledger.withdraw_source(early_training, "retired early fit").unwrap();
+    assert_eq!(
+        reconcile_rolling_nowcast(&nowcast, &plan, &ledger, admissible, &context)
+            .unwrap_err()
+            .details(),
+        ["evidence_ledger.source_withdrawn"],
+    );
+}

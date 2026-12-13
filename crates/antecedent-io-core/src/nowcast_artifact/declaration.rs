@@ -6,6 +6,13 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_contract::evidence_ledger::{
+    EvidenceLedger, RollingErrorOrigin, SourceDeclaration, SourceId,
+};
+use antecedent_core::SemanticDigest;
+
+use super::compile::covariance_digest;
+use super::refusal::{NowcastRefusal, parameter};
 use serde::{Deserialize, Serialize};
 
 /// Serde adapters that store reals as `u64` bit patterns.
@@ -267,6 +274,64 @@ pub enum ErrorCovarianceDeclaration {
         #[serde(with = "bits::vector")]
         data: Vec<f64>,
     },
+}
+
+impl ErrorCovarianceDeclaration {
+    /// A ledger declaration binding the ordered shrinkage error rows to their training and
+    /// test sources. Add it to the ledger before requesting ledger-checked reconciliation.
+    ///
+    /// # Errors
+    /// The estimator does not use a valid error matrix or there is not one origin per row.
+    pub fn rolling_error_source(
+        &self,
+        label: impl Into<String>,
+        origins: Vec<RollingErrorOrigin>,
+    ) -> Result<SourceDeclaration, NowcastRefusal> {
+        let (rows, content) = self.rolling_sample()?;
+        if origins.len() != rows {
+            return Err(parameter(format!(
+                "expected one training and test pair for each of the {rows} error rows"
+            )));
+        }
+        Ok(SourceDeclaration::rolling_errors(label, origins, content))
+    }
+
+    /// Bind the exact shrinkage error sample to active and held-out ledger sources.
+    ///
+    /// # Errors
+    /// Invalid or mismatched error rows, unknown or retired sources, or overlap at an origin.
+    pub(super) fn admit_rolling_errors(
+        &self,
+        ledger: &EvidenceLedger,
+        source: SourceId,
+    ) -> Result<(), NowcastRefusal> {
+        let (rows, content) = self.rolling_sample()?;
+        ledger.require_held_out_errors(source, rows, content).map_err(|error| {
+            NowcastRefusal::of(
+                error.code,
+                "reconcile",
+                error.detail,
+                error.message,
+                "supply the registered error sample with known, held-out test observations at each origin",
+            )
+        })
+    }
+
+    fn rolling_sample(&self) -> Result<(usize, SemanticDigest), NowcastRefusal> {
+        let Self::Shrinkage { names, rows, data } = self else {
+            return Err(parameter("rolling error sources require shrinkage with an error sample"));
+        };
+        if *rows < 2
+            || names.is_empty()
+            || rows.checked_mul(names.len()) != Some(data.len())
+            || data.iter().any(|value| !value.is_finite())
+        {
+            return Err(parameter(
+                "rolling errors need a finite matrix with at least two rows and one series",
+            ));
+        }
+        Ok((*rows, SemanticDigest::from_bytes(covariance_digest(self))))
+    }
 }
 
 /// One term of an aggregate row of a summing structure.

@@ -422,6 +422,66 @@ impl EvidenceLedger {
         Ok(Self::overlap_of(self.require_known(a)?, self.require_known(b)?))
     }
 
+    /// Admit the exact error sample registered at `id`, checking held-out observations at each
+    /// origin against the training source paired with that row. The sources must still be usable.
+    ///
+    /// # Errors
+    /// An unusable or mismatched source, an origin with shared or undetermined observations, or
+    /// a test source containing no observations.
+    pub fn require_held_out_errors(
+        &self,
+        id: SourceId,
+        rows: usize,
+        content: SemanticDigest,
+    ) -> Result<(), LedgerError> {
+        let source = self.require_usable(id)?;
+        let Lineage::RollingErrors { origins, content: expected } = &source.declaration.lineage
+        else {
+            return Err(invalid!(
+                "evidence_ledger.invalid_declaration",
+                "source {id} does not declare rolling error origins"
+            )
+            .with_sources([id]));
+        };
+        if *expected != content || origins.len() != rows {
+            return Err(invalid!(
+                "evidence_ledger.lineage_rows_mismatch",
+                "the error rows do not match the sample registered by source {id}"
+            )
+            .with_sources([id]));
+        }
+        for (index, origin) in origins.iter().enumerate() {
+            let (training, test) =
+                (self.require_known(origin.training)?, self.require_known(origin.test)?);
+            let sources = [id, origin.training, origin.test];
+            match (training.effective.known(), test.effective.known()) {
+                (_, Some([])) => {
+                    return Err(invalid!(
+                        "evidence_ledger.invalid_declaration",
+                        "rolling error row {index} has an empty test source"
+                    )
+                    .with_sources(sources));
+                }
+                (Some(training), Some(test)) => {
+                    let shared = intersection_count(training, test);
+                    if shared > 0 {
+                        return Err(double_counted!(
+                            "evidence_ledger.shared_observations",
+                            "rolling error row {index} shares {shared} observation(s) with its training source"
+                        ).with_sources(sources));
+                    }
+                }
+                _ => {
+                    return Err(overlap_unknown!(
+                        "evidence_ledger.overlap_unknown",
+                        "training and test observations must be declared for rolling error row {index}"
+                    ).with_sources(sources));
+                }
+            }
+        }
+        Ok(())
+    }
+
     /// The claim contract's coarse dependence label for two sources.
     ///
     /// # Errors
@@ -501,7 +561,9 @@ impl EvidenceLedger {
                 Lineage::Duplicate { .. } => ReentryKind::Duplicate,
                 Lineage::Transform { .. } => ReentryKind::Transform,
                 Lineage::PriorPlusLikelihood { .. } => ReentryKind::PriorPlusLikelihood,
-                Lineage::DerivedFromUsedData { .. } => ReentryKind::DerivedFromUsedData,
+                Lineage::DerivedFromUsedData { .. } | Lineage::RollingErrors { .. } => {
+                    ReentryKind::DerivedFromUsedData
+                }
                 Lineage::Subset { .. } | Lineage::Original => ReentryKind::SharedObservations,
             })
         };
@@ -640,6 +702,18 @@ impl EvidenceLedger {
                     ));
                 }
             }
+            Lineage::RollingErrors { origins, .. } => {
+                if origins.is_empty()
+                    || declaration.kind != SourceKind::ObservationSet
+                    || declaration.observations != ObservationBasis::Undeclared
+                    || declaration.transport.is_some()
+                {
+                    return Err(invalid!(
+                        "evidence_ledger.invalid_declaration",
+                        "a rolling error set declares at least one pair of training and test sources, with observations resolved from its lineage"
+                    ));
+                }
+            }
             Lineage::PriorPlusLikelihood { prior, likelihood } => {
                 if prior == likelihood {
                     return Err(double_counted!(
@@ -757,7 +831,9 @@ impl EvidenceLedger {
                     Ok(EffectiveObservations::Unknown("the rows of a subset were not declared"))
                 }
             },
-            Lineage::PriorPlusLikelihood { .. } | Lineage::DerivedFromUsedData { .. } => {
+            Lineage::PriorPlusLikelihood { .. }
+            | Lineage::DerivedFromUsedData { .. }
+            | Lineage::RollingErrors { .. } => {
                 let parents = declaration.lineage.parents();
                 let rows: Vec<Option<Arc<Vec<ObservationId>>>> =
                     parents.iter().map(|p| parent_rows(*p)).collect();

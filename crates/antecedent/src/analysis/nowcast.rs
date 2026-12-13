@@ -52,6 +52,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::ExternalRefusal;
+use antecedent_contract::evidence_ledger::{EvidenceLedger, SourceId};
 use antecedent_core::execution::{AdmissionError, AdmissionLease};
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_io::RetainedArtifactIdentity;
@@ -376,13 +377,45 @@ pub fn reconcile_nowcast(
     plan: &ReconciliationDeclaration,
     ctx: &ExecutionContext,
 ) -> Result<Reconciliation, NowcastRefusal> {
+    reconcile_nowcast_with_source(result, plan, None, ctx)
+}
+
+/// Reconcile a nowcast using the registered rolling error rows. The ledger compares each test
+/// source against its own origin's training source and binds the admitted source to the law.
+///
+/// # Errors
+/// As [`reconcile_nowcast`], or an unusable source, a mismatched sample, or shared or unknown
+/// observations at an origin.
+pub fn reconcile_rolling_nowcast(
+    result: &NowcastResult,
+    plan: &ReconciliationDeclaration,
+    ledger: &EvidenceLedger,
+    errors: SourceId,
+    ctx: &ExecutionContext,
+) -> Result<Reconciliation, NowcastRefusal> {
+    reconcile_nowcast_with_source(result, plan, Some((ledger, errors)), ctx)
+}
+
+fn reconcile_nowcast_with_source(
+    result: &NowcastResult,
+    plan: &ReconciliationDeclaration,
+    errors: Option<(&EvidenceLedger, SourceId)>,
+    ctx: &ExecutionContext,
+) -> Result<Reconciliation, NowcastRefusal> {
     let mut question = Declaration::new(RECONCILIATION_QUESTION_TAG);
     question
         .field("source", "nowcast")
         .field("plan_identity", &result.plan_identity())
         .field("law", &result.law_identity())
         .field("plan", &Wire(plan));
+    if let Some((_, source)) = errors {
+        question.field("rolling_error_source", &source.digest());
+    }
     let (scoped, publication) =
         enter_reconciliation(RESULT_RECONCILIATION_EVALUATOR, question.finish(), ctx)?;
-    publication.finish(result.reconcile(plan, &scoped).map(stamp_reconciliation))
+    let reconciled = match errors {
+        Some((ledger, source)) => result.reconcile_rolling(plan, ledger, source, &scoped),
+        None => result.reconcile(plan, &scoped),
+    };
+    publication.finish(reconciled.map(stamp_reconciliation))
 }

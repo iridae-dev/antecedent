@@ -29,8 +29,9 @@
 use antecedent_contract::evidence_ledger::{
     AppliedOperation, ClaimClass, CombinationRequest, DetectedOverlap, EvidenceLedger, LedgerError,
     LedgerOperation, Lineage, ObservationBasis, ObservationId, OperationEffect, OperationId,
-    PoolingDependence, ResultId, ResultRevalidation, Revalidation, SourceDeclaration, SourceId,
-    SourceKind, SynthesisKind, SynthesisOperation, TransportIdentity, parse_digest_hex,
+    PoolingDependence, ResultId, ResultRevalidation, Revalidation, RollingErrorOrigin,
+    SourceDeclaration, SourceId, SourceKind, SynthesisKind, SynthesisOperation, TransportIdentity,
+    parse_digest_hex,
 };
 use antecedent_core::{CanonicalWriter, SemanticDigest};
 use antecedent_stats::synthesis::{
@@ -44,8 +45,21 @@ use crate::replay_tolerance::{ReplayNonFinite, ReplayScale, ReplayTolerance};
 
 /// The artifact major version this reader writes and accepts.
 pub const EVIDENCE_LEDGER_ARTIFACT_VERSION: u16 = 1;
-/// The feature marker of the accepted format.
+/// The feature marker of a ledger with the original lineage vocabulary.
 pub const EVIDENCE_LEDGER_ARTIFACT_FEATURE: &str = "evidence_ledger_v1";
+const ROLLING_ERRORS_FEATURE: &str = "evidence_ledger_rolling_errors_v1";
+
+fn ledger_feature(ledger: &EvidenceLedger) -> &'static str {
+    if ledger
+        .sources()
+        .iter()
+        .any(|source| matches!(source.declaration.lineage, Lineage::RollingErrors { .. }))
+    {
+        ROLLING_ERRORS_FEATURE
+    } else {
+        EVIDENCE_LEDGER_ARTIFACT_FEATURE
+    }
+}
 /// Default ceiling on the bytes of an evidence ledger artifact read without an execution context.
 /// A caller with a context reads through [`EvidenceLedgerArtifact::from_bytes_in`], where the
 /// context's memory limit is the ceiling.
@@ -187,12 +201,22 @@ pub struct TransportWire {
     pub assumptions: Vec<String>,
 }
 
+/// Ordered rolling-error provenance on the wire.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RollingErrorsWire {
+    /// A pair of training and test source IDs, as hex, for each error row.
+    pub origins: Vec<[String; 2]>,
+    /// The sample identity, as hex.
+    pub content: String,
+}
+
 /// Lineage on the wire.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LineageWire {
     /// `original`, `duplicate`, `transform`, `subset`, `prior_plus_likelihood`
-    /// or `derived_from_used_data`.
+    /// `derived_from_used_data` or `rolling_errors`.
     pub kind: String,
     /// Parent source (hex) for duplicate, transform and subset.
     pub of: Option<String>,
@@ -204,6 +228,9 @@ pub struct LineageWire {
     pub likelihood: Option<String>,
     /// Input sources (hex) for derived-from-used-data.
     pub inputs: Vec<String>,
+    /// Populated only for rolling errors.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rolling_errors: Option<RollingErrorsWire>,
 }
 
 /// One source declaration on the wire.
@@ -507,6 +534,7 @@ fn lineage_to_wire(lineage: &Lineage) -> LineageWire {
         prior: None,
         likelihood: None,
         inputs: Vec::new(),
+        rolling_errors: None,
     };
     match lineage {
         Lineage::Original => empty(),
@@ -524,6 +552,16 @@ fn lineage_to_wire(lineage: &Lineage) -> LineageWire {
         Lineage::DerivedFromUsedData { inputs } => {
             LineageWire { inputs: inputs.iter().map(SourceId::to_hex).collect(), ..empty() }
         }
+        Lineage::RollingErrors { origins, content } => LineageWire {
+            rolling_errors: Some(RollingErrorsWire {
+                origins: origins
+                    .iter()
+                    .map(|origin| [origin.training.to_hex(), origin.test.to_hex()])
+                    .collect(),
+                content: content.to_hex(),
+            }),
+            ..empty()
+        },
     }
 }
 
@@ -671,6 +709,9 @@ fn need<'a>(
 }
 
 fn lineage_from_wire(wire: &LineageWire) -> Result<Lineage, EvidenceLedgerArtifactError> {
+    if wire.rolling_errors.is_some() && wire.kind != "rolling_errors" {
+        return Err(malformed("rolling error metadata requires rolling error lineage"));
+    }
     Ok(match wire.kind.as_str() {
         "original" => Lineage::Original,
         "duplicate" => Lineage::Duplicate { of: source_id(need(wire.of.as_ref(), "parent")?)? },
@@ -688,6 +729,34 @@ fn lineage_from_wire(wire: &LineageWire) -> Result<Lineage, EvidenceLedgerArtifa
         },
         "derived_from_used_data" => {
             Lineage::DerivedFromUsedData { inputs: source_ids(&wire.inputs)? }
+        }
+        "rolling_errors" => {
+            let errors = wire
+                .rolling_errors
+                .as_ref()
+                .ok_or_else(|| malformed("missing rolling error provenance"))?;
+            if wire.of.is_some()
+                || wire.transform.is_some()
+                || wire.prior.is_some()
+                || wire.likelihood.is_some()
+                || !wire.inputs.is_empty()
+            {
+                return Err(malformed("rolling errors carry ordered origin pairs"));
+            }
+            let origins = errors
+                .origins
+                .iter()
+                .map(|[training, test]| {
+                    Ok(RollingErrorOrigin {
+                        training: source_id(training)?,
+                        test: source_id(test)?,
+                    })
+                })
+                .collect::<Result<_, EvidenceLedgerArtifactError>>()?;
+            Lineage::RollingErrors {
+                origins,
+                content: digest_of(&errors.content, "error sample identity")?,
+            }
         }
         _ => return Err(EvidenceLedgerArtifactError::UnsupportedSemantics("lineage kind")),
     })
@@ -1182,7 +1251,7 @@ fn check(
         return Err(EvidenceLedgerArtifactError::UnsupportedVersion { version: meta.version });
     }
     crate::artifact_codec::require_semantics::<EvidenceLedgerArtifactError>(
-        meta.feature == EVIDENCE_LEDGER_ARTIFACT_FEATURE,
+        matches!(meta.feature.as_str(), EVIDENCE_LEDGER_ARTIFACT_FEATURE | ROLLING_ERRORS_FEATURE),
         "feature marker",
     )?;
     if meta.operations.len() > limits.max_operations {
@@ -1205,6 +1274,10 @@ fn check(
             return Err(EvidenceLedgerArtifactError::ReplayMismatch("operation effect"));
         }
     }
+    crate::artifact_codec::require_semantics::<EvidenceLedgerArtifactError>(
+        meta.feature == ledger_feature(&ledger),
+        "feature marker for ledger lineage",
+    )?;
     if ledger.head().to_hex() != meta.head {
         return Err(EvidenceLedgerArtifactError::ReplayMismatch("head identity"));
     }
@@ -1310,7 +1383,7 @@ impl EvidenceLedgerArtifact {
     ) -> Result<(Self, EvidenceLedgerMeta), EvidenceLedgerArtifactError> {
         let mut meta = EvidenceLedgerMeta {
             version: EVIDENCE_LEDGER_ARTIFACT_VERSION,
-            feature: EVIDENCE_LEDGER_ARTIFACT_FEATURE.to_owned(),
+            feature: ledger_feature(ledger).to_owned(),
             operations: ledger.operations().iter().map(operation_to_wire).collect(),
             syntheses: syntheses.iter().map(synthesis_to_wire).collect::<Result<Vec<_>, _>>()?,
             head: ledger.head().to_hex(),

@@ -613,6 +613,15 @@ impl ReconciledDraws {
         &self.declaration
     }
 
+    /// Bind an admitted error source to the reconciled law's evidence.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_error_evidence(mut self, evidence: SemanticDigest) -> Self {
+        self.declaration = self.declaration.with_evidence(evidence);
+        self.law_identity = self.all.law_identity(&self.declaration);
+        self
+    }
+
     /// The identity of the base law the draws were reconciled from.
     #[must_use]
     pub const fn base_identity(&self) -> SemanticDigest {

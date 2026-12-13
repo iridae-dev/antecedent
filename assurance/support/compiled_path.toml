@@ -8814,7 +8814,13 @@ witness = "enter_reconciliation(RECONCILIATION_EVALUATOR, question.finish(), ctx
 path = "antecedent::analysis::nowcast::reconcile_nowcast"
 source = "crates/antecedent/src/analysis/nowcast.rs"
 disposition = "computed"
-witness = "enter_reconciliation(RESULT_RECONCILIATION_EVALUATOR, question.finish(), ctx)?;"
+witness = "reconcile_nowcast_with_source(result, plan, None, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::nowcast::reconcile_rolling_nowcast"
+source = "crates/antecedent/src/analysis/nowcast.rs"
+disposition = "computed"
+witness = "reconcile_nowcast_with_source(result, plan, Some((ledger, errors)), ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::PreparedProviderComposition::interval_in"
