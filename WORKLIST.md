@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 135 | 1 | 38 | 8 | 9 | 1 | 40 | 4 | 4 |
+| Items | 134 | 1 | 38 | 8 | 9 | 1 | 41 | 4 | 4 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -622,13 +622,14 @@ Status: `[b]` · Depends on: S-4 · Blocks: C-33, S-2, S-3, S-5, S-6, V-6
 - Notes: the header records the disposition of each abstraction. The loss walk joins every parent a declaration names (`withdrawn_parent_refuses_child`). The package builds and the `ledger.machine_invariants` receipt is earned. `proofs.py check` is not green: the other proof records that bind this proof tree still owe receipts, so this item stays open.
 
 ### S-2 Trace file regenerated
-Status: `[ ]` · Depends on: S-1 · Blocks: S-3, S-7
+Status: `[x]` · Depends on: S-1 · Blocks: S-3, S-7
 - What: regenerate `assurance/proofs/traces/ledger_machine_traces.json` from the Lean enumerator and make the Rust replay pass on it. The recorded state is that the file is stale and at least 22 sequences diverge (recorded, not re-run).
 - Why: done 4: every sequence up to a stated length and alphabet is replayed with the same statuses and refusal codes.
 - Extends: `assurance/proofs/LedgerTraces.lean` (271 lines) and the replay test `assurance/adversarial/tests/ledger_machine_replay.rs`; the file today has three scopes: `sources` (alphabet 10, length 4), `results` (alphabet 8, length 5) and `refusals` (alphabet 21, length 3).
 - Where: `cd assurance/proofs && lake exe ledger_traces`; campaign cases `ledger.machine_trace_file_lists_every_sequence` and `ledger.machine_traces_replayed` in `assurance/adversarial/adversarial_campaign.toml`.
 - Done when: the replay test passes against the regenerated file; the two campaign cases pass; each diverging sequence is explained as a Lean or Rust defect and fixed (fix forward).
 - Notes: a divergence is a real finding. Keep each shortest diverging sequence as a regression test (S-13).
+- Done: `lake exe ledger_traces` regenerated the file, including the length-2 `parents` scope. The production ledger follows every sequence, and both campaign cases pass. The previously recorded divergences were the stale file; the regenerated file has none.
 
 ### S-3 A record kind for trace replay
 Status: `[ ]` · Depends on: S-1, S-2 · Blocks: S-7, S-13

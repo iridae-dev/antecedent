@@ -12,7 +12,7 @@
 //!
 //! The specification names sources and results by small numbers. Here a source number names
 //! one declaration of the file's catalogue, built into a `SourceDeclaration` whose label
-//! carries the number and whose lineage parent is the catalogue's. The ledger orders the
+//! carries the number and whose lineage parents are the catalogue's. The ledger orders the
 //! sources a combination lists by their identity digests, and the specification orders them by
 //! number, so each declaration's label also carries a salt chosen so that the digests sort as
 //! the numbers do. A result number names the combination that the file's alphabet gives it,
@@ -149,7 +149,7 @@ fn read_step(json: &Json) -> Step {
 
 struct CatalogueEntry {
     kind: SourceKind,
-    parent: Option<usize>,
+    parents: Vec<usize>,
     transported: bool,
 }
 
@@ -226,7 +226,7 @@ fn load() -> Traces {
             );
             CatalogueEntry {
                 kind: read_kind(entry.field("kind").text()),
-                parent: entry.field("parent").optional_index(),
+                parents: entry.field("parents").indices(),
                 transported: entry.field("transported").flag(),
             }
         })
@@ -273,17 +273,30 @@ struct World {
     ids: Vec<SourceId>,
 }
 
+fn lineage(catalogue: &[CatalogueEntry], entry: &CatalogueEntry, ids: &[SourceId]) -> Lineage {
+    let id_of = |parent: usize| ids[parent];
+    match entry.parents.as_slice() {
+        [] => Lineage::Original,
+        [of] => Lineage::Duplicate { of: id_of(*of) },
+        [prior, likelihood] if catalogue[*prior].kind == SourceKind::Prior => {
+            Lineage::PriorPlusLikelihood { prior: id_of(*prior), likelihood: id_of(*likelihood) }
+        }
+        parents => {
+            Lineage::DerivedFromUsedData { inputs: parents.iter().copied().map(id_of).collect() }
+        }
+    }
+}
+
 fn declaration(
+    catalogue: &[CatalogueEntry],
     entry: &CatalogueEntry,
     number: usize,
     salt: u32,
-    parent: Option<SourceId>,
+    ids: &[SourceId],
 ) -> SourceDeclaration {
     let mut declaration = SourceDeclaration::new(format!("s{number}x{salt}"), entry.kind)
-        .with_observations(Vec::new());
-    if let Some(of) = parent {
-        declaration = declaration.with_lineage(Lineage::Duplicate { of });
-    }
+        .with_observations(Vec::new())
+        .with_lineage(lineage(catalogue, entry, ids));
     if entry.transported {
         declaration = declaration.with_transport(TransportIdentity {
             source_populations: vec!["trial".to_owned()],
@@ -297,18 +310,21 @@ fn declaration(
 
 impl World {
     /// Choose each source's salt so that the identities, taken in the order of the numbers,
-    /// increase. A source's identity depends on its parent's, so the choice goes in order.
+    /// increase. A source's identity depends on its parents', so the choice goes in order.
     fn new(catalogue: Vec<CatalogueEntry>) -> Self {
         let mut base = EvidenceLedger::new();
         let mut ids: Vec<SourceId> = Vec::new();
         let mut salts = Vec::new();
         for (number, entry) in catalogue.iter().enumerate() {
-            let parent = entry.parent.map(|p| ids[p]);
+            assert!(
+                entry.parents.iter().all(|parent| *parent < number),
+                "catalogue source {number} names a parent that does not precede it"
+            );
             let mut salt = 0_u32;
             loop {
                 let mut candidate = base.clone();
                 let id = candidate
-                    .add_source(declaration(entry, number, salt, parent))
+                    .add_source(declaration(&catalogue, entry, number, salt, &ids))
                     .expect("a catalogue source is accepted by a ledger holding the earlier ones");
                 if ids.last().is_none_or(|last| id > *last) {
                     base = candidate;
@@ -363,12 +379,7 @@ impl<'w> Replay<'w> {
 
     fn declaration(&self, number: usize) -> SourceDeclaration {
         let entry = &self.world.catalogue[number];
-        declaration(
-            entry,
-            number,
-            self.world.salts[number],
-            entry.parent.map(|p| self.source_id(p)),
-        )
+        declaration(&self.world.catalogue, entry, number, self.world.salts[number], &self.world.ids)
     }
 
     fn synthesis(&self, combination: &Combination) -> SynthesisOperation {
