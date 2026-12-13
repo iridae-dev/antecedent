@@ -26,7 +26,7 @@
     reason = "test scaffolding indexes small matrices by node"
 )]
 
-use antecedent_core::{CausalRng, ExecutionContext, VariableId};
+use antecedent_core::{CanonicalWriter, CausalRng, ExecutionContext, SemanticDigest, VariableId};
 use antecedent_data::TabularData;
 use antecedent_discovery::adjacency_mask::{mask_is_dag, parents_of};
 use antecedent_discovery::{
@@ -160,6 +160,48 @@ fn assert_matches_exact(label: &str, post: &GraphPosterior, exact: &[f64]) {
     }
 }
 
+fn report_posterior_perf(
+    n: usize,
+    sampler: &str,
+    post: &GraphPosterior,
+    elapsed: std::time::Duration,
+) {
+    let mut digest = CanonicalWriter::new("antecedent.bench.wide_structure_posterior");
+    digest.word(n as u64).word(post.n_graphs() as u64).reals(post.weights());
+    for atom in post.atoms().iter() {
+        for &word in atom.words() {
+            digest.word(word);
+        }
+    }
+    digest.reals(post.edge_marginals()).real(post.ess()).word(post.rejected_invalid());
+    for scores in [post.edge_mcse(), post.edge_rhat(), post.edge_ess()] {
+        digest.presence(scores.is_some());
+        if let Some(scores) = scores {
+            digest.reals(scores);
+        }
+    }
+    let diagnostics = post.diagnostics();
+    digest.text(&format!("{diagnostics:?}"));
+    for stat in [
+        diagnostics.ess_bulk_min,
+        diagnostics.ess_tail_min,
+        diagnostics.rhat_max,
+        diagnostics.mean_accept_prob,
+        diagnostics.max_abs_delta_h,
+    ] {
+        digest.presence(stat.is_some());
+        if let Some(value) = stat {
+            digest.real(value);
+        }
+    }
+    let digest = SemanticDigest::from_bytes(digest.finish());
+    println!(
+        "GRAPH_POSTERIOR_BITS n={n} sampler={sampler} atoms={} digest={digest}",
+        post.n_graphs()
+    );
+    println!("GRAPH_POSTERIOR_TIME n={n} sampler={sampler} elapsed_ns={}", elapsed.as_nanos());
+}
+
 fn run_case(n: usize, cols: Vec<Vec<f64>>, edges: &[(usize, usize)]) {
     let names: Vec<String> = (0..n).map(|i| format!("v{i}")).collect();
     let storage = common::continuous_storage(&names, cols);
@@ -168,6 +210,7 @@ fn run_case(n: usize, cols: Vec<Vec<f64>>, edges: &[(usize, usize)]) {
     let prior = prior();
     let ws = || DiscoveryWorkspace::default();
 
+    let structure_start = std::time::Instant::now();
     let structure = structure_engine()
         .run_kernel(
             &data,
@@ -178,6 +221,8 @@ fn run_case(n: usize, cols: Vec<Vec<f64>>, edges: &[(usize, usize)]) {
             &ExecutionContext::for_tests(5),
         )
         .expect("structure MCMC publishes under the published conditions");
+    let structure_elapsed = structure_start.elapsed();
+    let order_start = std::time::Instant::now();
     let order = order_engine()
         .run_kernel(
             &data,
@@ -188,7 +233,13 @@ fn run_case(n: usize, cols: Vec<Vec<f64>>, edges: &[(usize, usize)]) {
             &ExecutionContext::for_tests(5),
         )
         .expect("order MCMC publishes under the published conditions");
-    for (label, post) in [("structure", &structure), ("order", &order)] {
+    let order_elapsed = order_start.elapsed();
+    for (label, post, elapsed) in
+        [("structure", &structure, structure_elapsed), ("order", &order, order_elapsed)]
+    {
+        if std::env::var_os("ANTECEDENT_BENCH_WIDE_POSTERIOR").is_some() {
+            report_posterior_perf(n, label, post, elapsed);
+        }
         let label = format!("n={n} {label}");
         assert_valid(&label, post, n);
         assert_gate_diagnostics(&label, post, n);

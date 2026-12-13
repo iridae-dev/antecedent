@@ -1,6 +1,7 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[doc(hidden)] pub fn antecedent_learn_burn::policy::fit_with_policy_unmeasured(request: &antecedent_learn_burn::policy::FitRequest, x_colmajor: &[f64], nrows: usize, ncols: usize, y: &[f64], spec: &antecedent_learn_burn::MlpSpec, context: &antecedent_learn_burn::policy::PolicyContext<'_>) -> core::result::Result<antecedent_learn_burn::policy::PolicyFit, antecedent_learn_burn::policy::PolicyError>
 #[non_exhaustive] pub enum antecedent_learn_burn::admission::AdmissionRefusal
 #[non_exhaustive] pub enum antecedent_learn_burn::policy::AdapterError
 #[non_exhaustive] pub enum antecedent_learn_burn::policy::FallbackReason

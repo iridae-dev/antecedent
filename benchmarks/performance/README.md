@@ -5,6 +5,10 @@ hardware, row-capacity or exact-capacity grid. Generated measurements, timing
 dumps and local reports belong under `benchmarks/performance/investigations/`,
 which is ignored by Git; retain the reusable harness and tests in the repository.
 
+The [bit-identical performance comparisons](bit-identical-optimizations.md)
+record before/after runs for optimization work and reruns of affected controls
+from the [hot-path baseline registry](../../benches/baselines/baselines.toml).
+
 First check that the intended Python environment imports the checkout:
 
 ```sh
@@ -25,7 +29,9 @@ The Python probe includes complete bootstrap or Gaussian posterior uncertainty.
 It fails on import errors, cancellation, early stopping, incomplete replicate/draw
 counts or failed known-truth checks. One declared warmup precedes each cell;
 every measured repeat, native stage time, effort count and extension hash is
-retained. A `prepared_estimate` is the existing public operation, with its actual
+retained. A portable posterior fingerprint is computed after the timed repeats.
+Use the same `development` feature setting for both builds and check reported
+`would_refuse` entries when running with it. A `prepared_estimate` is the existing public operation, with its actual
 work measured; it is not assumed to be a zero-refit lookup. Unavailable native
 counters are listed explicitly rather than supplied as invented zeros.
 

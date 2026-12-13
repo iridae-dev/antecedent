@@ -201,3 +201,48 @@ reason = "A generator: it rewrites the committed matrix recipe files, so it runs
 path = "crates/antecedent-io-core/src/transport_certificate.rs"
 name = "write_not_certified_fixture"
 reason = "A generator: it rewrites python/tests/fixtures/transport/not_certified_v2.cbor, so it runs only when that fixture is regenerated, never in a test lane."
+
+[[other]]
+path = "crates/antecedent-data/src/column.rs"
+name = "measure_packed_validity_copy"
+reason = "Comparative packed-mask throughput on the original and candidate paths."
+
+[[other]]
+path = "crates/antecedent-estimate/src/linalg.rs"
+name = "measure_paired_information_qr"
+reason = "Comparative wall time for the original and paired information QR kernels."
+
+[[other]]
+path = "crates/antecedent-learn-burn/src/lib.rs"
+name = "measure_blocked_prediction"
+reason = "Comparative wall time for scalar and blocked host prediction."
+
+[[other]]
+path = "crates/antecedent-learn-burn/src/staged.rs"
+name = "measure_wgpu_build_cpu_cold_start"
+reason = "Measures CPU startup in a fresh process with WGPU linked."
+
+[[other]]
+path = "crates/antecedent-learn-burn/src/staged.rs"
+name = "measure_wgpu_uninstrumented_fit"
+reason = "Comparative WGPU fit timings require a hardware adapter."
+
+[[other]]
+path = "crates/antecedent-model/src/statespace/tests.rs"
+name = "measure_terminal_rollout_without_moment_history"
+reason = "Comparative wall time and moment-history allocation for terminal rollouts."
+
+[[other]]
+path = "crates/antecedent-model/tests/mechanism_composition.rs"
+name = "measure_gaussian_mean_contrast"
+reason = "Comparative wall time for Gaussian contrasts with and without covariance propagation."
+
+[[other]]
+path = "crates/antecedent-model/tests/mechanism_composition.rs"
+name = "measure_retained_gaussian_conditioning"
+reason = "Comparative wall time for refitted and retained Gaussian conditioning."
+
+[[other]]
+path = "crates/antecedent-stats/src/twosls.rs"
+name = "measure_shared_iv_factors"
+reason = "Comparative wall time for separate and shared IV factorizations."

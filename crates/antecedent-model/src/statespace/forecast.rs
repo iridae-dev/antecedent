@@ -25,12 +25,12 @@ use antecedent_stats::result_law::{
     Reading, Regime, ResultLaw, Subject,
 };
 
-use super::budget::{admit, f64_bytes, forward_work, quote, tape_bytes};
-use super::dense::{numerical, psd_factor, shape};
+use super::budget::{admit, check_cancelled, f64_bytes, forward_work, quote, tape_bytes};
+use super::dense::{numerical, psd_factor, shape, symmetrize};
 use super::design::{LatentLoading, ObservationDesign, Observations};
 use super::filter::{FilterOptions, Forward, ScalarConflict, run_forward};
 use super::model::StateSpaceModel;
-use super::system::System;
+use super::system::{Scratch, System};
 use crate::aggregate::AggregateOperator;
 use crate::compose::gaussian_linear::law_error;
 use crate::error::ModelError;
@@ -62,7 +62,7 @@ pub struct PredictiveScope {
 }
 
 /// What the forward pass behind a predictive law met in the data.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq)]
 struct PassSummary {
     log_likelihood: f64,
     n_used: usize,
@@ -286,6 +286,22 @@ pub fn predictive_law(
             "predictive law: functional {name} is incomplete (its window runs past the clock)"
         )));
     }
+    if !options.stores_moments()
+        && is_terminal_state_selection(design, loading, functionals)
+        && let Some((mean, cov)) = terminal_state(model, design, ctx)?
+    {
+        return finish_predictive_law(
+            model,
+            design,
+            obs,
+            loading,
+            functionals,
+            scope,
+            mean,
+            &cov,
+            PassSummary::default(),
+        );
+    }
     let nb = design.base_dim();
     // The per-functional drive tables (`keep` over the horizon, a `drive` list per period and
     // the terms of the row) are quoted before any is allocated.
@@ -364,10 +380,6 @@ pub fn predictive_law(
             cov[j * m + i] = mean_value;
         }
     }
-    let law = GaussianLaw::new(mean, &cov, NormalityBasis::DeclaredModelLaw).map_err(law_error)?;
-    let declaration = declare(model, design, obs, loading, functionals, horizon, scope)
-        .map_err(declaration_error)?;
-    let law_identity = ResultLaw::Gaussian(law.clone()).law_identity(&declaration);
     let pass = PassSummary {
         log_likelihood: forward.loglik,
         n_used: forward.n_used,
@@ -376,6 +388,90 @@ pub fn predictive_law(
         conflicts: std::mem::take(&mut forward.conflicts),
         filtered_means: forward.moments.take().map(|moments| moments.filt_mean).unwrap_or_default(),
     };
+    finish_predictive_law(model, design, obs, loading, functionals, scope, mean, &cov, pass)
+}
+
+/// An all-missing forecast of the terminal base state needs no running accumulators.
+fn is_terminal_state_selection(
+    design: &ObservationDesign,
+    loading: &LatentLoading,
+    functionals: &AggregateOperator,
+) -> bool {
+    let n = design.base_dim();
+    let horizon = design.horizon();
+    design.n_rows() == 0
+        && design.augmented_dim() == n
+        && loading.n_series() == n
+        && loading.n_states() == n
+        && functionals.n_rows() == n
+        && (0..n).all(|i| {
+            loading
+                .row(i)
+                .iter()
+                .enumerate()
+                .all(|(j, &weight)| weight.to_bits() == f64::from(i == j).to_bits())
+                && functionals
+                    .row(i)
+                    .map(|(column, value)| (column, value.to_bits()))
+                    .eq(std::iter::once((i * horizon + horizon - 1, 1.0_f64.to_bits())))
+        })
+}
+
+fn terminal_state(
+    model: &StateSpaceModel,
+    design: &ObservationDesign,
+    ctx: &ExecutionContext,
+) -> Result<Option<(Vec<f64>, Vec<f64>)>, ModelError> {
+    let sys = System::new(model, design, ctx)?;
+    let n = sys.n as u128;
+    let bytes = f64_bytes(4 * n * n + 4 * n);
+    let work = forward_work(sys.n, sys.r, sys.horizon, 0, 0);
+    let _lease = admit(ctx, work, bytes)?;
+    let mut scratch = Scratch::new(sys.n);
+    let mut mean = sys.a0.clone();
+    let mut cov = sys.p0.clone();
+    if sys.rqr.iter().any(|value| !value.is_finite()) {
+        return Ok(None);
+    }
+    for t in 0..sys.horizon {
+        check_cancelled(ctx)?;
+        if t + 1 == sys.horizon {
+            break;
+        }
+        sys.time_update(t, &mut mean, &mut cov, &mut scratch);
+        if mean.iter().chain(&cov).any(|value| !value.is_finite()) {
+            // The augmented calculation can propagate non-finite arithmetic through
+            // zero coefficients. Let it produce its original result or refusal.
+            return Ok(None);
+        }
+        for value in &mut mean {
+            *value += 0.0;
+        }
+    }
+    // Preserve the projection from the last read by adding its zero accumulator
+    // and symmetrizing the extracted covariance before Gaussian validation.
+    for value in mean.iter_mut().chain(&mut cov) {
+        *value += 0.0;
+    }
+    symmetrize(&mut cov, sys.n);
+    Ok(Some((mean, cov)))
+}
+
+fn finish_predictive_law(
+    model: &StateSpaceModel,
+    design: &ObservationDesign,
+    obs: &Observations,
+    loading: &LatentLoading,
+    functionals: &AggregateOperator,
+    scope: &PredictiveScope,
+    mean: Vec<f64>,
+    cov: &[f64],
+    pass: PassSummary,
+) -> Result<PredictiveLaw, ModelError> {
+    let law = GaussianLaw::new(mean, cov, NormalityBasis::DeclaredModelLaw).map_err(law_error)?;
+    let declaration = declare(model, design, obs, loading, functionals, design.horizon(), scope)
+        .map_err(declaration_error)?;
+    let law_identity = ResultLaw::Gaussian(law.clone()).law_identity(&declaration);
     Ok(PredictiveLaw { law, names: functionals.names().to_vec(), declaration, law_identity, pass })
 }
 

@@ -30,3 +30,5 @@ cargo bench -p antecedent-prob --bench mcmc_stats
 Record the Criterion mean and update this file with the run date and machine class.
 
 Gate: mean ≤ **189.91 µs** (20% over 158.26 µs).
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).

@@ -261,17 +261,25 @@ pub fn fit_joint_2sls(
     let mut projected = Vec::with_capacity(n * endogenous_columns);
     let mut first_stages = Vec::with_capacity(endogenous_columns);
     let mut diagnostics = Vec::with_capacity(endogenous_columns);
+    let mut full = backend.shared_least_squares_fit(&instruments, n, q);
+    let mut restricted = (blocks.x_ncols != 0)
+        .then(|| backend.shared_least_squares_fit(blocks.exogenous_colmajor, n, blocks.x_ncols));
     for feature in endogenous_colmajor.chunks_exact(n) {
-        let fit = backend.least_squares(&instruments, n, q, feature, workspace)?;
+        let fit = full(feature, workspace)?;
         if fit.rank != q {
             return Err(StatsError::RankDeficient { rank: fit.rank, ncols: q });
         }
-        diagnostics.push(first_stage_f_test(blocks, feature, fit.rss, backend, workspace)?);
+        let restricted_rss = match &mut restricted {
+            Some(fit) => fit(feature, workspace)?.rss,
+            None => feature.iter().map(|v| v * v).sum(),
+        };
+        diagnostics.push(first_stage_diagnostics(blocks, fit.rss, restricted_rss));
         for row in 0..n {
             projected.push((0..q).map(|c| instruments[c * n + row] * fit.coefficients[c]).sum());
         }
         first_stages.push(fit);
     }
+    drop((full, restricted));
     let mut structural_projection = projected.clone();
     structural_projection.extend_from_slice(blocks.exogenous_colmajor);
     let second_stage = backend.least_squares(&structural_projection, n, p, y, workspace)?;
@@ -301,6 +309,134 @@ pub fn fit_joint_2sls(
 mod joint_iv_tests {
     use super::*;
     use crate::FaerBackend;
+    struct FreshFaer;
+
+    impl DenseLinearAlgebra for FreshFaer {
+        fn least_squares(
+            &self,
+            x: &[f64],
+            rows: usize,
+            cols: usize,
+            y: &[f64],
+            workspace: &mut LeastSquaresWorkspace,
+        ) -> Result<LeastSquaresFit, StatsError> {
+            FaerBackend.least_squares(x, rows, cols, y, workspace)
+        }
+    }
+
+    fn assert_same_joint_fit(reference: &JointTwoSlsFit, candidate: &JointTwoSlsFit) {
+        let bits = |values: &[f64]| values.iter().map(|value| value.to_bits()).collect::<Vec<_>>();
+        let source = reference.first_stages.iter().chain([&reference.second_stage]);
+        let target = candidate.first_stages.iter().chain([&candidate.second_stage]);
+        for (old, new) in source.zip(target) {
+            assert_eq!(bits(&old.coefficients), bits(&new.coefficients));
+            assert_eq!(bits(&old.residuals), bits(&new.residuals));
+            assert_eq!(old.rss.to_bits(), new.rss.to_bits());
+            assert_eq!(old.rank, new.rank);
+            assert_eq!(old.diagnostics, new.diagnostics);
+        }
+        assert_eq!(bits(&reference.fitted_endogenous), bits(&candidate.fitted_endogenous));
+        assert_eq!(bits(&reference.structural_residuals), bits(&candidate.structural_residuals));
+        assert_eq!(reference.structural_rss.to_bits(), candidate.structural_rss.to_bits());
+        for (old, new) in
+            reference.first_stage_diagnostics.iter().zip(&candidate.first_stage_diagnostics)
+        {
+            assert_eq!(old.f_statistic.to_bits(), new.f_statistic.to_bits());
+            assert_eq!(old.partial_r2.to_bits(), new.partial_r2.to_bits());
+            assert_eq!((old.df1, old.df2), (new.df1, new.df2));
+            assert_eq!(old.uncertainty_withheld, new.uncertainty_withheld);
+            assert_eq!(old.anderson_rubin, new.anderson_rubin);
+        }
+    }
+
+    #[test]
+    #[ignore = "comparative release performance probe"]
+    fn measure_shared_iv_factors() {
+        use std::{hint::black_box, time::Instant};
+
+        for (nrows, features, controls) in [(256, 2, 2), (4_096, 8, 8), (16_384, 12, 12)] {
+            let mut rng = antecedent_core::CausalRng::from_seed(23);
+            let mut draw = || antecedent_kernels::standard_normal(&mut rng);
+            let instruments: Vec<_> = (0..nrows * features).map(|_| draw()).collect();
+            let exogenous: Vec<_> = (0..nrows * controls).map(|_| draw()).collect();
+            let endogenous: Vec<_> = (0..nrows * features)
+                .map(|i| 0.8 * instruments[i] + 0.3 * exogenous[i % exogenous.len()] + draw())
+                .collect();
+            let outcomes: Vec<_> = (0..nrows).map(|i| 1.3 * endogenous[i] + draw()).collect();
+            let blocks = IvBlocks {
+                nrows,
+                instruments_colmajor: &instruments,
+                z_ncols: features,
+                exogenous_colmajor: &exogenous,
+                x_ncols: controls,
+            };
+            let run = |reuse| {
+                let mut ws = LeastSquaresWorkspace::default();
+                if reuse {
+                    let joint = fit_joint_2sls(
+                        &blocks,
+                        &endogenous,
+                        features,
+                        &outcomes,
+                        &FaerBackend,
+                        &mut ws,
+                    )
+                    .unwrap();
+                    let ar = anderson_rubin_confidence_set(
+                        &blocks,
+                        &outcomes,
+                        &endogenous[..nrows],
+                        0.95,
+                        &FaerBackend,
+                        &mut ws,
+                    )
+                    .unwrap();
+                    (joint, ar)
+                } else {
+                    let joint = fit_joint_2sls(
+                        &blocks,
+                        &endogenous,
+                        features,
+                        &outcomes,
+                        &FreshFaer,
+                        &mut ws,
+                    )
+                    .unwrap();
+                    let ar = anderson_rubin_confidence_set(
+                        &blocks,
+                        &outcomes,
+                        &endogenous[..nrows],
+                        0.95,
+                        &FreshFaer,
+                        &mut ws,
+                    )
+                    .unwrap();
+                    (joint, ar)
+                }
+            };
+            let (reference, (ref_interval, ref_reason)) = run(false);
+            let (candidate, (new_interval, new_reason)) = run(true);
+            assert_same_joint_fit(&reference, &candidate);
+            assert_eq!(ref_reason, new_reason);
+            let interval_bits = |interval: Option<(f64, f64, f64)>| {
+                interval.map(|(lo, hi, level)| [lo.to_bits(), hi.to_bits(), level.to_bits()])
+            };
+            assert_eq!(interval_bits(ref_interval), interval_bits(new_interval));
+
+            let mut samples = [Vec::new(), Vec::new()];
+            for trial in 0..10 {
+                for j in [trial % 2, 1 - trial % 2] {
+                    let start = Instant::now();
+                    black_box(run(j == 1));
+                    samples[j].push(start.elapsed().as_nanos());
+                }
+            }
+            println!(
+                "SHARED_IV rows={nrows} features={features} controls={controls} samples_ns={samples:?}"
+            );
+        }
+    }
+
     #[test]
     fn endogenous_joint_features_require_their_own_instrument_rank() {
         let mut features = vec![Vec::new(); 3];
@@ -360,7 +496,7 @@ fn first_stage_f_test(
     backend: &impl DenseLinearAlgebra,
     workspace: &mut LeastSquaresWorkspace,
 ) -> Result<FirstStageDiagnostics, StatsError> {
-    let IvBlocks { nrows, z_ncols, x_ncols, exogenous_colmajor, .. } = *blocks;
+    let IvBlocks { nrows, x_ncols, exogenous_colmajor, .. } = *blocks;
     let restricted_rss = if x_ncols == 0 {
         endogenous.iter().map(|v| v * v).sum::<f64>()
     } else {
@@ -368,8 +504,16 @@ fn first_stage_f_test(
             backend.least_squares(exogenous_colmajor, nrows, x_ncols, endogenous, workspace)?;
         restricted.rss
     };
-    let df1 = z_ncols;
-    let df2 = nrows.saturating_sub(z_ncols + x_ncols);
+    Ok(first_stage_diagnostics(blocks, full_rss, restricted_rss))
+}
+
+fn first_stage_diagnostics(
+    blocks: &IvBlocks<'_>,
+    full_rss: f64,
+    restricted_rss: f64,
+) -> FirstStageDiagnostics {
+    let df1 = blocks.z_ncols;
+    let df2 = blocks.nrows.saturating_sub(blocks.z_ncols + blocks.x_ncols);
     let f_statistic = if df1 == 0 || df2 == 0 {
         f64::NAN
     } else if full_rss > 0.0 {
@@ -382,14 +526,14 @@ fn first_stage_f_test(
     } else {
         0.0
     };
-    Ok(FirstStageDiagnostics {
+    FirstStageDiagnostics {
         f_statistic,
         df1,
         df2,
         partial_r2,
         anderson_rubin: None,
         uncertainty_withheld: None,
-    })
+    }
 }
 
 /// Upper `level` critical value of `F(d1, d2)`: `P(F ≤ f) = level`.
@@ -496,21 +640,6 @@ pub fn anderson_rubin_statistic(
     }
     let f = ((restricted_rss - full.rss) / k as f64) / (full.rss / df as f64);
     Ok(k as f64 * f.max(0.0))
-}
-
-fn residualize_on_exogenous(
-    v: &[f64],
-    exogenous_colmajor: &[f64],
-    nrows: usize,
-    x_ncols: usize,
-    backend: &impl DenseLinearAlgebra,
-    workspace: &mut LeastSquaresWorkspace,
-) -> Result<Vec<f64>, StatsError> {
-    if x_ncols == 0 {
-        return Ok(v.to_vec());
-    }
-    let fit = backend.least_squares(exogenous_colmajor, nrows, x_ncols, v, workspace)?;
-    Ok(fit.residuals)
 }
 
 /// The magnitudes of the terms that make up each coefficient of the Anderson–Rubin quadratic
@@ -648,26 +777,26 @@ pub fn anderson_rubin_confidence_set(
     // Compare k·F to k·F_crit ⇔ df·N ≤ (k·F_crit)·D.
     let c = z_ncols as f64 * f_crit;
 
-    let y_star =
-        residualize_on_exogenous(y, exogenous_colmajor, z_nrows, x_ncols, backend, workspace)?;
-    let t_star =
-        residualize_on_exogenous(t, exogenous_colmajor, z_nrows, x_ncols, backend, workspace)?;
+    let mut residualized = (x_ncols != 0)
+        .then(|| backend.shared_least_squares_fit(exogenous_colmajor, z_nrows, x_ncols));
+    let mut residualize = |column: &[f64]| match &mut residualized {
+        Some(fit) => fit(column, workspace).map(|fit| fit.residuals),
+        None => Ok(column.to_vec()),
+    };
+    let y_star = residualize(y)?;
+    let t_star = residualize(t)?;
     let mut z_star = vec![0.0; z_nrows * z_ncols];
-    for j in 0..z_ncols {
-        let col = &instruments_colmajor[j * z_nrows..(j + 1) * z_nrows];
-        let resid = residualize_on_exogenous(
-            col,
-            exogenous_colmajor,
-            z_nrows,
-            x_ncols,
-            backend,
-            workspace,
-        )?;
-        z_star[j * z_nrows..(j + 1) * z_nrows].copy_from_slice(&resid);
+    for (col, out) in
+        instruments_colmajor.chunks_exact(z_nrows).zip(z_star.chunks_exact_mut(z_nrows))
+    {
+        out.copy_from_slice(&residualize(col)?);
     }
+    drop(residualized);
 
-    let fit_y = backend.least_squares(&z_star, z_nrows, z_ncols, &y_star, workspace)?;
-    let fit_t = backend.least_squares(&z_star, z_nrows, z_ncols, &t_star, workspace)?;
+    let mut project = backend.shared_least_squares_fit(&z_star, z_nrows, z_ncols);
+    let fit_y = project(&y_star, workspace)?;
+    let fit_t = project(&t_star, workspace)?;
+    drop(project);
     let yy: f64 = y_star.iter().map(|v| v * v).sum();
     let tt: f64 = t_star.iter().map(|v| v * v).sum();
     let yt: f64 = y_star.iter().zip(t_star.iter()).map(|(a, b)| a * b).sum();

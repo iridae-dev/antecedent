@@ -47,3 +47,5 @@ P4 hunts only what those profiles name. Known leftovers after this cut:
 - `PY_DEFAULT_CACHE_MAX_BYTES` (4 MB) is on; `CacheBudget` refuses (`StateError::CacheBudget`) rather than growing into OOM.
 - No architecture-specific kernel is compiled in. No `simd-runtime` unless a profiled path matches scalar tests bit-for-bit.
 - Arrow CDI borrow is the ingest win; pandas/dict `as_columns` stays the explicit copy.
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).

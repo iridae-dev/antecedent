@@ -152,6 +152,43 @@ impl ValidityBitmap {
         self.mask.iter_set()
     }
 
+    /// Copy rows selected by this bitmap in ascending order.
+    ///
+    /// The caller supplies one input value per bit and one output slot per set bit.
+    #[doc(hidden)]
+    pub fn copy_valid_f64(&self, source: &[f64], target: &mut [f64]) {
+        debug_assert_eq!(source.len(), self.len());
+        let mut written = 0;
+        let mut blocks =
+            self.raw_bytes()[..self.len().div_ceil(8)].iter().copied().enumerate().peekable();
+        while let Some((block, mut bits)) = blocks.next() {
+            let start = 8 * block;
+            if bits == u8::MAX && start + 8 <= self.len() {
+                let mut end = start + 8;
+                while blocks.peek().is_some_and(|&(_, byte)| byte == u8::MAX)
+                    && end + 8 <= self.len()
+                {
+                    blocks.next();
+                    end += 8;
+                }
+                let len = end - start;
+                target[written..written + len].copy_from_slice(&source[start..end]);
+                written += len;
+            } else {
+                while bits != 0 {
+                    let row = start + bits.trailing_zeros() as usize;
+                    if row >= self.len() {
+                        break;
+                    }
+                    target[written] = source[row];
+                    written += 1;
+                    bits &= bits - 1;
+                }
+            }
+        }
+        debug_assert_eq!(written, target.len());
+    }
+
     /// Invalid rows in ascending order.
     pub fn iter_invalid(&self) -> impl Iterator<Item = usize> + '_ {
         self.mask.iter_unset()
@@ -836,6 +873,99 @@ impl OwnedColumn {
 #[allow(clippy::cast_precision_loss, reason = "fixture row indices are small")]
 mod tests {
     use super::*;
+
+    #[test]
+    fn packed_copy_preserves_float_bits_across_byte_boundaries() {
+        for n in 0..73 {
+            let source: Vec<_> = (0..n)
+                .map(|i| match i % 4 {
+                    0 => -0.0,
+                    1 => f64::from_bits(0x7ff8_0000_0000_0001),
+                    2 => f64::INFINITY,
+                    _ => f64::from(i),
+                })
+                .collect();
+            for pattern in 0..4 {
+                let keep: Vec<_> = (0..n)
+                    .map(|i| match pattern {
+                        0 => true,
+                        1 => i % 3 != 1,
+                        2 => i / 19 % 2 == 0,
+                        _ => false,
+                    })
+                    .collect();
+                let expected: Vec<_> = source
+                    .iter()
+                    .zip(&keep)
+                    .filter_map(|(value, &keep)| keep.then_some(value.to_bits()))
+                    .collect();
+                let bitmap = ValidityBitmap::from_bools(&keep);
+                let mut actual = vec![0.0; expected.len()];
+                bitmap.copy_valid_f64(&source, &mut actual);
+                assert!(expected.into_iter().zip(actual).all(|(a, b)| a == b.to_bits()));
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "comparative release performance probe"]
+    fn measure_packed_validity_copy() {
+        use std::{hint::black_box, time::Instant};
+
+        let n = 30_003;
+        let columns: Vec<Vec<f64>> = (0..5)
+            .map(|column| (0..n).map(|row| f64::from(column * n + row) / 31.0).collect())
+            .collect();
+        for (miss, clustered) in [(1, false), (10, false), (50, false), (10, true), (50, true)] {
+            let keep: Vec<_> = (0..n)
+                .map(|row| {
+                    let index = if clustered { row / 61 } else { (row * 73 + 19) % 97 };
+                    index % 100 >= miss
+                })
+                .collect();
+            let mask = ValidityBitmap::from_bools(&keep);
+            let mut reference = vec![0.0; mask.count_valid() * columns.len()];
+            let mut actual = reference.clone();
+            let reference_copy = |target: &mut [f64]| {
+                let n_keep = keep.iter().filter(|&&valid| valid).count();
+                for (column, dest) in columns.iter().zip(target.chunks_exact_mut(n_keep)) {
+                    let mut j = 0;
+                    for (i, &valid) in keep.iter().enumerate() {
+                        if valid {
+                            dest[j] = column[i];
+                            j += 1;
+                        }
+                    }
+                }
+            };
+            let packed_copy = |target: &mut [f64]| {
+                let n_keep = mask.count_valid();
+                for (column, dest) in columns.iter().zip(target.chunks_exact_mut(n_keep)) {
+                    mask.copy_valid_f64(column, dest);
+                }
+            };
+            reference_copy(&mut reference);
+            packed_copy(&mut actual);
+            assert!(reference.iter().zip(&actual).all(|(a, b)| a.to_bits() == b.to_bits()));
+            let mut samples = [Vec::new(), Vec::new()];
+            for trial in 0..10 {
+                for j in [trial % 2, 1 - trial % 2] {
+                    let start = Instant::now();
+                    for _ in 0..100 {
+                        if j == 0 {
+                            reference_copy(black_box(&mut reference));
+                        } else {
+                            packed_copy(black_box(&mut actual));
+                        }
+                    }
+                    samples[j].push(start.elapsed().as_nanos() / 100);
+                }
+            }
+            println!(
+                "MASK_COPY rows={n} missing={miss} clustered={clustered} samples_ns={samples:?}"
+            );
+        }
+    }
 
     #[test]
     fn dense_f64_buffer_refuses_overflow_before_allocation() {

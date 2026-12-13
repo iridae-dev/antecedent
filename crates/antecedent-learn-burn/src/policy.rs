@@ -655,7 +655,7 @@ pub struct PolicyFit {
     pub model: TrainedMlp,
     /// Route that ran.
     pub provenance: Provenance,
-    /// Stage clocks when a device fit ran. `None` on the CPU route, which reads no clock.
+    /// Stage clocks for an instrumented device fit.
     pub timings: Option<StageTimings>,
 }
 
@@ -666,6 +666,34 @@ pub struct PolicyFit {
 /// [`PolicyError::Refused`] for a refused `gpu` request or a `gpu` device failure,
 /// [`PolicyError::Fit`] for input errors and cancellation. Cancellation never falls back.
 pub fn fit_with_policy(
+    request: &FitRequest,
+    x_colmajor: &[f64],
+    nrows: usize,
+    ncols: usize,
+    y: &[f64],
+    spec: &MlpSpec,
+    context: &PolicyContext<'_>,
+) -> Result<PolicyFit, PolicyError> {
+    fit_by_policy::<true>(request, x_colmajor, nrows, ncols, y, spec, context)
+}
+
+/// Fit under the same policy with stage instrumentation disabled.
+/// # Errors
+/// As for [`fit_with_policy`].
+#[doc(hidden)]
+pub fn fit_with_policy_unmeasured(
+    request: &FitRequest,
+    x_colmajor: &[f64],
+    nrows: usize,
+    ncols: usize,
+    y: &[f64],
+    spec: &MlpSpec,
+    context: &PolicyContext<'_>,
+) -> Result<PolicyFit, PolicyError> {
+    fit_by_policy::<false>(request, x_colmajor, nrows, ncols, y, spec, context)
+}
+
+fn fit_by_policy<const TIMED: bool>(
     request: &FitRequest,
     x_colmajor: &[f64],
     nrows: usize,
@@ -695,12 +723,14 @@ pub fn fit_with_policy(
             }
             None => None,
         };
-        let outcome = run_device(x_colmajor, nrows, ncols, y, spec, context.stop);
+        let outcome = run_device::<TIMED>(x_colmajor, nrows, ncols, y, spec, context.stop);
         drop(lease);
         return match outcome {
-            Ok((model, timings)) => {
-                Ok(PolicyFit { model, provenance: plan.provenance, timings: Some(timings) })
-            }
+            Ok((model, timings)) => Ok(PolicyFit {
+                model,
+                provenance: plan.provenance,
+                timings: TIMED.then_some(timings),
+            }),
             Err(LearnBurnError::Device(detail)) => fall_back_or_refuse(
                 request,
                 FallbackReason::DeviceFailure(detail),
@@ -746,7 +776,7 @@ fn fall_back_or_refuse(
 }
 
 #[cfg(feature = "wgpu")]
-fn run_device(
+fn run_device<const TIMED: bool>(
     x_colmajor: &[f64],
     nrows: usize,
     ncols: usize,
@@ -754,17 +784,12 @@ fn run_device(
     spec: &MlpSpec,
     stop: &dyn Fn() -> bool,
 ) -> Result<(TrainedMlp, StageTimings), LearnBurnError> {
-    let fit =
-        super::device::fit_portable_wgpu_cancellable(x_colmajor, nrows, ncols, y, spec, stop)?;
-    let timings = match fit.measurement {
-        super::device::Measurement::Staged(timings) => timings,
-        super::device::Measurement::NotMeasured => StageTimings::default(),
-    };
-    Ok((fit.model, timings))
+    let fit = super::device::fit_wgpu::<TIMED>(x_colmajor, nrows, ncols, y, spec, stop)?;
+    Ok((fit.model, fit.timings))
 }
 
 #[cfg(not(feature = "wgpu"))]
-fn run_device(
+fn run_device<const TIMED: bool>(
     _x_colmajor: &[f64],
     _nrows: usize,
     _ncols: usize,

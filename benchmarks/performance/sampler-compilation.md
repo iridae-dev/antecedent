@@ -58,6 +58,8 @@ estimator tests. The estimator suite had 55 ignored tests. The benchmark
 probes ran separately, and the planned Jacobian has a direct bit comparison
 against the ordinary likelihood for compositional mechanisms.
 
+The December 13 follow-up reran all five fixtures against the performance branch and its base revision. It reproduced every posterior fingerprint in the table. The timing samples and their build conditions are described in the [bit-identical performance comparisons](bit-identical-optimizations.md).
+
 ## Reproduce
 
 Apply the two benchmark-only diffs in `cyclic_likelihood.rs` and

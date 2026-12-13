@@ -154,8 +154,20 @@ pub(crate) fn validate_fit(
 ///
 /// The input and divergence failures of [`super::train`], or cancellation.
 #[must_use = "an error means no complete set of stage clocks"]
-#[allow(clippy::too_many_lines, reason = "one linear pass over the timed stages")]
 pub fn fit_staged<B: AutodiffBackend>(
+    device: &B::Device,
+    x_colmajor: &[f64],
+    nrows: usize,
+    ncols: usize,
+    y: &[f64],
+    spec: &MlpSpec,
+    stop: &dyn Fn() -> bool,
+) -> Result<StagedFit, LearnBurnError> {
+    fit_device::<B, true>(device, x_colmajor, nrows, ncols, y, spec, stop)
+}
+
+#[allow(clippy::too_many_lines, reason = "one linear pass over the training stages")]
+pub(crate) fn fit_device<B: AutodiffBackend, const TIMED: bool>(
     device: &B::Device,
     x_colmajor: &[f64],
     nrows: usize,
@@ -167,7 +179,7 @@ pub fn fit_staged<B: AutodiffBackend>(
     let MlpSpec { binary, hidden, epochs, learning_rate, seed } = *spec;
     stopped(stop)?;
 
-    let start = Instant::now();
+    let start = TIMED.then(Instant::now);
     validate_fit(x_colmajor, nrows, ncols, y, spec)?;
     let (x_center, x_scale) = column_standardization(x_colmajor, nrows, ncols);
     let (y_center, y_scale) = if binary { (0.0, 1.0) } else { target_standardization(y) };
@@ -177,33 +189,39 @@ pub fn fit_staged<B: AutodiffBackend>(
         reason = "the network trains in f32, so narrowing the standardized target is the intended precision"
     )]
     let y_f: Vec<f32> = y.iter().map(|&v| ((v - y_center) / y_scale) as f32).collect();
-    let prepare = start.elapsed();
+    let prepare = start.map_or(Duration::ZERO, |clock| clock.elapsed());
 
-    let start = Instant::now();
+    let start = TIMED.then(Instant::now);
     let x_t = tensor2::<B, 2>(x_rm, [nrows, ncols], device);
     let y_t = tensor2::<B, 2>(y_f, [nrows, 1], device);
-    B::sync(device);
-    let upload = start.elapsed();
+    if TIMED {
+        B::sync(device);
+    }
+    let upload = start.map_or(Duration::ZERO, |clock| clock.elapsed());
 
     let mut fit = Duration::ZERO;
     let mut synchronize = Duration::ZERO;
     let mut losses = Vec::with_capacity(epochs);
 
-    let start = Instant::now();
+    let start = TIMED.then(Instant::now);
     let mut model = Mlp::<B>::seeded(device, ncols, hidden, seed);
     let mut optim = AdamConfig::new().init::<B, Mlp<B>>();
-    B::sync(device);
-    fit += start.elapsed();
+    if TIMED {
+        B::sync(device);
+    }
+    fit += start.map_or(Duration::ZERO, |clock| clock.elapsed());
 
     for epoch in 0..epochs {
         stopped(stop)?;
-        let start = Instant::now();
+        let start = TIMED.then(Instant::now);
         let pred = black_box(model.forward(x_t.clone()));
         let loss = epoch_loss(pred, y_t.clone(), binary);
-        B::sync(device);
-        fit += start.elapsed();
+        if TIMED {
+            B::sync(device);
+        }
+        fit += start.map_or(Duration::ZERO, |clock| clock.elapsed());
 
-        let start = Instant::now();
+        let start = TIMED.then(Instant::now);
         let loss_value = black_box(
             loss.clone()
                 .into_data()
@@ -213,18 +231,20 @@ pub fn fit_staged<B: AutodiffBackend>(
                 .copied()
                 .unwrap_or(f32::NAN),
         );
-        synchronize += start.elapsed();
+        synchronize += start.map_or(Duration::ZERO, |clock| clock.elapsed());
         losses.push(record_host_loss(epoch, loss_value)?);
 
-        let start = Instant::now();
+        let start = TIMED.then(Instant::now);
         let grads = loss.backward();
         let grads = GradientsParams::from_grads(grads, &model);
         model = optim.step(learning_rate, model, grads);
-        B::sync(device);
-        fit += start.elapsed();
+        if TIMED {
+            B::sync(device);
+        }
+        fit += start.map_or(Duration::ZERO, |clock| clock.elapsed());
     }
 
-    let start = Instant::now();
+    let start = TIMED.then(Instant::now);
     let inner = model.valid();
     let trained = TrainedMlp {
         l1: extract_layer(&inner.l1)?,
@@ -243,7 +263,7 @@ pub fn fit_staged<B: AutodiffBackend>(
     if !finite {
         return Err(LearnBurnError::NonFiniteWeights);
     }
-    let download = start.elapsed();
+    let download = start.map_or(Duration::ZERO, |clock| clock.elapsed());
 
     Ok(StagedFit {
         model: trained,
@@ -509,6 +529,102 @@ mod tests {
 
     fn cpu_device() -> <NdArray<f32> as Backend>::Device {
         <NdArray<f32> as Backend>::Device::default()
+    }
+
+    #[cfg(feature = "wgpu")]
+    fn fit_bits(fit: &StagedFit) -> blake3::Hash {
+        let mut digest = blake3::Hasher::new();
+        hash_model_bits(&fit.model, &mut digest);
+        for outcome in &fit.losses {
+            digest.update(&outcome.loss.to_bits().to_le_bytes());
+        }
+        digest.finalize()
+    }
+
+    #[cfg(feature = "wgpu")]
+    fn hash_model_bits(model: &TrainedMlp, digest: &mut blake3::Hasher) {
+        for layer in [&model.l1, &model.l2, &model.out] {
+            for value in layer.weight.iter().chain(&layer.bias) {
+                digest.update(&value.to_bits().to_le_bytes());
+            }
+        }
+        for value in
+            model.x_center.iter().chain(&model.x_scale).chain([&model.y_center, &model.y_scale])
+        {
+            digest.update(&value.to_bits().to_le_bytes());
+        }
+    }
+
+    #[cfg(feature = "wgpu")]
+    #[test]
+    #[ignore = "fresh-process comparison on a host with WGPU linked"]
+    fn measure_wgpu_build_cpu_cold_start() {
+        use crate::policy::{
+            AutoPolicy, ComputePolicy, FitRequest, PolicyContext, SystemProbe,
+            fit_with_policy_unmeasured, system_device_pool,
+        };
+        let nrows = 256;
+        let ncols = 4;
+        let mut rng = antecedent_core::CausalRng::from_seed(23);
+        let x: Vec<_> =
+            (0..nrows * ncols).map(|_| rng.next_u64() as f64 / u64::MAX as f64 - 0.5).collect();
+        let y: Vec<_> = x[..nrows].iter().map(|&v| v * 3.2 - 0.6).collect();
+        let spec = MlpSpec { binary: false, hidden: 8, epochs: 8, learning_rate: 0.005, seed: 98 };
+        let request = FitRequest::neural(ComputePolicy::Cpu, &spec, nrows, ncols);
+        let eager = std::env::var_os("ANTECEDENT_BENCH_EAGER_DEVICE").is_some();
+        let start = Instant::now();
+        let context = PolicyContext {
+            probe: &SystemProbe,
+            device_pool: if eager { system_device_pool() } else { None },
+            auto: AutoPolicy::default(),
+            stop: &|| false,
+        };
+        let fit =
+            fit_with_policy_unmeasured(&request, &x, nrows, ncols, &y, &spec, &context).unwrap();
+        let time = start.elapsed().as_nanos();
+        let mut digest = blake3::Hasher::new();
+        hash_model_bits(&fit.model, &mut digest);
+        digest.update(fit.provenance.implementation_label().as_bytes());
+        println!("COLD_CPU eager={eager} digest={} elapsed_ns={time}", digest.finalize());
+    }
+
+    #[cfg(feature = "wgpu")]
+    #[test]
+    #[ignore = "requires a hardware WGPU adapter"]
+    fn measure_wgpu_uninstrumented_fit() {
+        use crate::device::fit_wgpu;
+        use crate::policy::{DeviceProbe, SystemProbe};
+
+        let adapter = SystemProbe.adapter().expect("a WGPU adapter to run the test");
+        assert_ne!(adapter.device_type, "Cpu");
+        for (nrows, ncols, hidden, epochs, binary) in
+            [(256, 4, 8, 8, true), (2_000, 8, 16, 20, false), (8_000, 32, 64, 20, true)]
+        {
+            let mut rng = antecedent_core::CausalRng::from_seed(23);
+            let x: Vec<_> =
+                (0..nrows * ncols).map(|_| rng.next_u64() as f64 / u64::MAX as f64 - 0.5).collect();
+            let y: Vec<_> = x[..nrows]
+                .iter()
+                .map(|&v| if binary { f64::from(v > 0.0) } else { v * 3.2 - 0.6 })
+                .collect();
+            let spec = MlpSpec { binary, hidden, epochs, learning_rate: 0.005, seed: 98 };
+            let reference = || fit_wgpu::<true>(&x, nrows, ncols, &y, &spec, &|| false).unwrap();
+            let fast = || fit_wgpu::<false>(&x, nrows, ncols, &y, &spec, &|| false).unwrap();
+            let digest = fit_bits(&reference());
+            assert_eq!(fit_bits(&fast()), digest);
+            let mut samples = [Vec::new(), Vec::new()];
+            for trial in 0..6 {
+                for j in [trial % 2, 1 - trial % 2] {
+                    let start = Instant::now();
+                    let fit = if j == 0 { reference() } else { fast() };
+                    samples[j].push(start.elapsed().as_nanos());
+                    assert_eq!(fit_bits(&fit), digest);
+                }
+            }
+            println!(
+                "WGPU_FIT rows={nrows} cols={ncols} hidden={hidden} binary={binary} digest={digest} samples_ns={samples:?}"
+            );
+        }
     }
 
     #[test]

@@ -51,6 +51,11 @@ pub struct LeastSquaresFit {
     pub diagnostics: FitDiagnostics,
 }
 
+/// Repeated solves of one borrowed design, using the caller's ordinary fit workspace.
+#[doc(hidden)]
+pub type SharedLeastSquaresFit<'a> =
+    Box<dyn FnMut(&[f64], &mut LeastSquaresWorkspace) -> Result<LeastSquaresFit, StatsError> + 'a>;
+
 /// Operation-level dense LA interface. Public causal APIs do not expose backend types.
 pub trait DenseLinearAlgebra: Send + Sync {
     /// Solve `min ||X β − y||_2` for column-major `x` with `nrows` × `ncols`.
@@ -70,6 +75,19 @@ pub trait DenseLinearAlgebra: Send + Sync {
         y: &[f64],
         workspace: &mut LeastSquaresWorkspace,
     ) -> Result<LeastSquaresFit, StatsError>;
+
+    /// Create a least-squares session for repeated outcomes on the same design.
+    ///
+    /// The default makes the same separate calls to [`Self::least_squares`].
+    #[doc(hidden)]
+    fn shared_least_squares_fit<'a>(
+        &'a self,
+        design: &'a [f64],
+        nrows: usize,
+        ncols: usize,
+    ) -> SharedLeastSquaresFit<'a> {
+        Box::new(move |y, workspace| self.least_squares(design, nrows, ncols, y, workspace))
+    }
 
     /// Solve `min ||diag(row_scale) X β − y||_2`, where `y` is already scaled by `row_scale`.
     ///

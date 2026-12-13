@@ -757,11 +757,7 @@ pub fn fit_portable_wgpu_cancellable(
     spec: &MlpSpec,
     stop: &dyn Fn() -> bool,
 ) -> Result<PortableFit, LearnBurnError> {
-    let device = burn::backend::wgpu::WgpuDevice::default();
-    let staged = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        super::staged::fit_staged::<WgpuTrain>(&device, x_colmajor, nrows, ncols, y, spec, stop)
-    }))
-    .map_err(|payload| LearnBurnError::Device(panic_text(payload.as_ref())))??;
+    let staged = fit_wgpu::<true>(x_colmajor, nrows, ncols, y, spec, stop)?;
     Ok(PortableFit {
         model: staged.model,
         backend: LearnerBackend::Wgpu,
@@ -777,6 +773,24 @@ pub fn fit_portable_wgpu_cancellable(
         measurement: Measurement::Staged(staged.timings),
         epochs_synced: staged.losses.len(),
     })
+}
+
+#[cfg(feature = "wgpu")]
+pub(crate) fn fit_wgpu<const TIMED: bool>(
+    x_colmajor: &[f64],
+    nrows: usize,
+    ncols: usize,
+    y: &[f64],
+    spec: &MlpSpec,
+    stop: &dyn Fn() -> bool,
+) -> Result<super::staged::StagedFit, LearnBurnError> {
+    let device = burn::backend::wgpu::WgpuDevice::default();
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        super::staged::fit_device::<WgpuTrain, TIMED>(
+            &device, x_colmajor, nrows, ncols, y, spec, stop,
+        )
+    }))
+    .map_err(|payload| LearnBurnError::Device(panic_text(payload.as_ref())))?
 }
 
 /// Text of a caught panic payload.

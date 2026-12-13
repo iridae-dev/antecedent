@@ -205,8 +205,24 @@ pub struct DiscoveryWorkspace {
     /// against the next in [`crate::rpcmci::Rpcmci::run`]), and a mask cached for a larger frame
     /// would otherwise be replayed against a smaller one and read past its rows.
     pub keep_cache: HashMap<(usize, Vec<usize>), Arc<[bool]>>,
+    /// Packed view of the last mask, with its cardinality. The weak source tag
+    /// keeps it honest across frame resets and replacements of the public mask.
+    packed_keep: Option<PackedKeep>,
     /// Allocation of the per-frame column pointer table, reused across unmasked CI tests.
     column_views: ColumnViewScratch,
+}
+
+#[derive(Clone, Debug)]
+struct PackedKeep {
+    source: std::sync::Weak<[bool]>,
+    mask: antecedent_data::ValidityBitmap,
+    count: usize,
+}
+
+impl PackedKeep {
+    fn new(source: &Arc<[bool]>, mask: antecedent_data::ValidityBitmap) -> Self {
+        Self { source: Arc::downgrade(source), count: mask.count_valid(), mask }
+    }
 }
 
 /// Recycled allocation for the `&[f64]` table of a frame's columns.
@@ -1183,21 +1199,33 @@ impl PcmciEngine {
 
         let frame_n = if frame.ncols() == 0 { 0 } else { frame.column(0).len() };
         let keep = if workspace.involved_cols.is_empty() {
-            Arc::from(vec![true; frame_n])
+            None
         } else {
             let key = (frame_n, workspace.involved_cols.clone());
-            if let Some(cached) = workspace.keep_cache.get(&key) {
-                Arc::clone(cached)
-            } else {
-                let mask = frame
-                    .keep_mask_for_columns(&workspace.involved_cols)
-                    .map_err(DiscoveryError::from)?;
-                let arc: Arc<[bool]> = Arc::from(mask.to_bools());
-                workspace.keep_cache.insert(key, Arc::clone(&arc));
-                arc
-            }
+            let cached = match workspace.keep_cache.entry(key) {
+                std::collections::hash_map::Entry::Occupied(entry) => {
+                    let source = entry.get();
+                    if !workspace.packed_keep.as_ref().is_some_and(|keep| {
+                        std::ptr::addr_eq(keep.source.as_ptr(), Arc::as_ptr(source))
+                    }) {
+                        workspace.packed_keep = Some(PackedKeep::new(
+                            source,
+                            antecedent_data::ValidityBitmap::from_bools(source),
+                        ));
+                    }
+                    workspace.packed_keep.as_ref().expect("packed cache entry installed")
+                }
+                std::collections::hash_map::Entry::Vacant(entry) => {
+                    let mask = frame
+                        .keep_mask_for_columns(&workspace.involved_cols)
+                        .map_err(DiscoveryError::from)?;
+                    let source = entry.insert(Arc::from(mask.to_bools()));
+                    workspace.packed_keep.insert(PackedKeep::new(source, mask))
+                }
+            };
+            Some(cached)
         };
-        let n_keep = keep.iter().filter(|&&k| k).count();
+        let n_keep = keep.map_or(frame_n, |keep| keep.count);
         if n_keep < 3 {
             return Err(DiscoveryError::stats_msg(
                 "insufficient complete-case samples after mask/missingness",
@@ -1218,22 +1246,19 @@ impl PcmciEngine {
         // and the Z columns, so the selected sub-matrix yields bit-identical
         // statistics (the prepared plan records only n/ncols/plan).
         let z_len = workspace.z_flat.len();
-        let selected: Vec<usize> =
-            [xi, yi].into_iter().chain(workspace.z_flat.iter().copied()).collect();
-        let n_sel = selected.len();
+        let selected = [xi, yi].into_iter().chain(workspace.z_flat.iter().copied());
+        let n_sel = z_len + 2;
         let need = n_sel.saturating_mul(n_keep);
         if workspace.compact_values.len() < need {
             workspace.compact_values.resize(need, 0.0);
         }
-        for (c, &src_col) in selected.iter().enumerate() {
+        for (c, src_col) in selected.enumerate() {
             let src = frame.column(src_col);
             let dst = &mut workspace.compact_values[c * n_keep..(c + 1) * n_keep];
-            let mut j = 0usize;
-            for (i, &k) in keep.iter().enumerate() {
-                if k {
-                    dst[j] = src[i];
-                    j += 1;
-                }
+            if let Some(keep) = keep {
+                keep.mask.copy_valid_f64(src, dst);
+            } else {
+                dst.copy_from_slice(src);
             }
         }
         let cols: Vec<&[f64]> =

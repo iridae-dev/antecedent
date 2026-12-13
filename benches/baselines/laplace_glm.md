@@ -32,3 +32,5 @@ cargo bench -p antecedent-prob --bench laplace_glm
 Record the Criterion mean and update this file with the run date and machine class. The
 bench aborts (assert) if the workspace grows across fits — a refresh that trips the
 assert is a reuse regression, not a new baseline.
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).

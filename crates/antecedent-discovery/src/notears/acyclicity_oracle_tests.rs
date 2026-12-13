@@ -46,3 +46,32 @@ fn constraint_and_gradient_match_the_multiprecision_exponential() {
         }
     }
 }
+
+#[test]
+fn paired_rows_preserve_product_bits() {
+    for d in [0usize, 1, 2, 3, 8, 9, 24, 33, 64] {
+        let a: Vec<_> = (0..d * d)
+            .map(|i| (f64::from(u32::try_from((i * 13 + 19) % 97).unwrap()) - 46.0) / 11.0)
+            .collect();
+        let b: Vec<_> = (0..d * d)
+            .map(|i| {
+                if i % 17 == 0 {
+                    -0.0
+                } else {
+                    (f64::from(u32::try_from((i * 97 + 31) % 103).unwrap()) - 48.0) / 7.0
+                }
+            })
+            .collect();
+        let mut actual = vec![f64::NAN; d * d];
+        super::matmul(&a, &b, &mut actual, d);
+        for i in 0..d {
+            for j in 0..d {
+                let mut expected = 0.0;
+                for k in 0..d {
+                    expected += a[i * d + k] * b[k * d + j];
+                }
+                assert_eq!(actual[i * d + j].to_bits(), expected.to_bits(), "d={d} i={i} j={j}");
+            }
+        }
+    }
+}

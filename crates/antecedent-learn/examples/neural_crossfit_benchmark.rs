@@ -107,6 +107,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let effect_ms = start.elapsed().as_secs_f64() * 1_000.0;
     assert!(std_error.is_finite() && std_error > 0.0, "effect standard error {std_error}");
     assert!(lower < effect && effect < upper);
+    let mut digest = antecedent_core::CanonicalWriter::new("antecedent.bench.neural_crossfit");
+    digest.reals(&p.predictions).reals(&y.predictions).reals(&[
+        effect,
+        std_error,
+        lower,
+        upper,
+        min_propensity,
+        max_propensity,
+        outcome_sse,
+    ]);
+    println!("NEURAL_BITS {}", antecedent_core::SemanticDigest::from_bytes(digest.finish()));
     println!(
         "effect={effect:.4} se={std_error:.4} ci95=[{lower:.4}, {upper:.4}] true_effect=1.5 \
          covers_true_effect={} propensity_min={min_propensity:.4} \

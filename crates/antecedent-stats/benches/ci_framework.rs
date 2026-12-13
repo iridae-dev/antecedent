@@ -14,8 +14,9 @@
 
 use antecedent_core::ExecutionContext;
 use antecedent_stats::{
-    CiBatchRequest, CiQuery, CiWorkspace, ConditionalIndependence, ConfidenceMethod, GSquared,
-    KnnDependence, PartialCorrelation, RobustPartialCorrelation, SignificanceMethod,
+    BlockTest, CiBatchRequest, CiQuery, CiWorkspace, ConditionalIndependence, ConfidenceMethod,
+    GSquared, KnnDependence, MultivariatePartialCorrelation, PartialCorrelation,
+    RobustPartialCorrelation, SignificanceMethod,
 };
 use criterion::{Criterion, black_box, criterion_group, criterion_main};
 
@@ -176,5 +177,47 @@ fn bench_knn_reuse(c: &mut Criterion) {
     });
 }
 
-criterion_group!(benches, bench_ci_batches, bench_knn_reuse);
+fn bench_block_shuffle(c: &mut Criterion) {
+    let ctx = ExecutionContext::for_tests(43);
+    let scalar = PartialCorrelation::new();
+    let multivariate = MultivariatePartialCorrelation::new();
+    let blocks = BlockTest { x_cols: &[0, 1], y_cols: &[2, 3], z_flat: &[4] };
+    let mut group = c.benchmark_group("ci_block_shuffle");
+    for (n, block_size, width) in [(1_003, 1, 1), (10_003, 8, 1), (10_003, 64, 1), (1_003, 16, 2)] {
+        let raw: Vec<Vec<f64>> = (0..5)
+            .map(|column| {
+                let mut rng = ctx.rng.stream(column + 1);
+                (0..n)
+                    .map(|row| {
+                        rng.next_u64() as f64 / u64::MAX as f64 + 0.045 * (row as f64 * 0.02).sin()
+                    })
+                    .collect()
+            })
+            .collect();
+        let cols: Vec<_> = raw.iter().map(Vec::as_slice).collect();
+        let significance = SignificanceMethod::BlockShuffle { replicates: 99, block_size };
+        let name = format!("n{n}_b{block_size}_w{width}");
+        let mut ws = CiWorkspace::default();
+        let mut run = || {
+            if width == 1 {
+                scalar.test_one(black_box(&cols), &[4], significance, &mut ws, &ctx)
+            } else {
+                multivariate.test_blocks(black_box(&cols), &blocks, significance, &mut ws, &ctx)
+            }
+            .unwrap()
+        };
+        let out = run();
+        println!(
+            "CI_BITS {name} {:016x} {:016x} {:016x} {:?}",
+            out.statistic.to_bits(),
+            out.p_value.to_bits(),
+            out.df.to_bits(),
+            out.ci.map(|(lower, upper)| (lower.to_bits(), upper.to_bits())),
+        );
+        group.bench_function(name, |b| b.iter(|| black_box(run())));
+    }
+    group.finish();
+}
+
+criterion_group!(benches, bench_ci_batches, bench_knn_reuse, bench_block_shuffle);
 criterion_main!(benches);

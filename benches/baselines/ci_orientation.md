@@ -71,3 +71,5 @@ cargo +1.85 bench -p antecedent-discovery --bench orientation
 
 Unit gate: `calibrate_parcorr_like` Type I < 0.20 and power > 0.50 at α=0.05
 (`antecedent-stats` `ci::calibration` tests).
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).

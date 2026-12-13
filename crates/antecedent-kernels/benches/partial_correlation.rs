@@ -89,5 +89,46 @@ fn bench_parcorr(c: &mut Criterion) {
     });
 }
 
-criterion_group!(benches, bench_parcorr, bench_parcorr_shared);
+fn bench_conditioned_parcorr(c: &mut Criterion) {
+    let n = 10_003usize;
+    let columns: Vec<Vec<_>> = (0..8)
+        .map(|column| {
+            (0..n)
+                .map(|row| {
+                    (row as f64 * (0.03 + column as f64 * 0.02)).sin()
+                        + (((row + 13) * (column + 37)) % 113) as f64 / 227.0
+                })
+                .collect()
+        })
+        .collect();
+    let cols: Vec<_> = columns.iter().map(Vec::as_slice).collect();
+    let z_flat = [2, 3, 4, 5, 6, 7];
+    let mut group = c.benchmark_group("parcorr_conditioned_n10k");
+    for (count, z_len) in [(1, 1), (1, 3), (64, 3), (64, 6)] {
+        let queries = vec![ParCorrQuery { x: 0, y: 1, z_start: 0, z_len }; count];
+        let name = format!("q{count}_z{z_len}");
+        let mut ws = ParCorrWorkspace::default();
+        let mut out = vec![None; count];
+        let mut run = || {
+            partial_correlation_batch(
+                black_box(&cols),
+                &queries,
+                &z_flat,
+                &mut out,
+                &mut ws,
+                ParCorrMode::Portable,
+            )
+            .unwrap();
+        };
+        run();
+        group.bench_function(&name, |b| b.iter(&mut run));
+        println!(
+            "PARCORR_BITS {name} {:?}",
+            out.iter().map(|score| score.map(f64::to_bits)).collect::<Vec<_>>()
+        );
+    }
+    group.finish();
+}
+
+criterion_group!(benches, bench_parcorr, bench_parcorr_shared, bench_conditioned_parcorr);
 criterion_main!(benches);

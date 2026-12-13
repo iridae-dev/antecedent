@@ -34,6 +34,7 @@
 #[doc(hidden)] pub mod antecedent_stats::result_law
 #[doc(hidden)] pub struct antecedent_stats::faer_backend::SharedDesignLeastSquares<'a>
 #[doc(hidden)] pub struct antecedent_stats::gam::PreparedFixedWeightedGam<'a>
+#[doc(hidden)] pub type antecedent_stats::linalg::SharedLeastSquaresFit<'a> = alloc::boxed::Box<dyn core::ops::function::FnMut(&[f64], &mut antecedent_stats::LeastSquaresWorkspace) -> core::result::Result<antecedent_stats::LeastSquaresFit, antecedent_stats::StatsError> + 'a>
 #[non_exhaustive] pub enum antecedent_stats::BasisKind
 #[non_exhaustive] pub enum antecedent_stats::ChainError
 #[non_exhaustive] pub enum antecedent_stats::IdentifiedSetIntervalMethod
@@ -8004,6 +8005,7 @@ pub trait fn fn antecedent_stats::ConditionalIndependence::test_batch_adhoc(&sel
 pub trait fn fn antecedent_stats::DenseLinearAlgebra::least_squares(&self, x_colmajor: &[f64], nrows: usize, ncols: usize, y: &[f64], workspace: &mut antecedent_stats::LeastSquaresWorkspace) -> core::result::Result<antecedent_stats::LeastSquaresFit, antecedent_stats::StatsError>
 pub trait fn fn antecedent_stats::DenseLinearAlgebra::row_scaled_coefficients(&self, x_colmajor: &[f64], nrows: usize, ncols: usize, row_scale: &[f64], y: &[f64], workspace: &mut antecedent_stats::LeastSquaresWorkspace) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_stats::StatsError> {default}
 pub trait fn fn antecedent_stats::DenseLinearAlgebra::row_scaled_least_squares(&self, x_colmajor: &[f64], nrows: usize, ncols: usize, row_scale: &[f64], y: &[f64], workspace: &mut antecedent_stats::LeastSquaresWorkspace) -> core::result::Result<antecedent_stats::LeastSquaresFit, antecedent_stats::StatsError> {default}
+pub trait fn fn antecedent_stats::DenseLinearAlgebra::shared_least_squares_fit<'a>(self: &'a Self, design: &'a [f64], nrows: usize, ncols: usize) -> antecedent_stats::linalg::SharedLeastSquaresFit<'a> {default}
 pub use antecedent_stats::ConditionalIndependenceTest = antecedent_stats::ConditionalIndependence
 pub use antecedent_stats::NORMAL_Q975 = special::NORMAL_Q975
 pub use antecedent_stats::STRUCTURAL_ENVELOPE_LABEL = joint_law::STRUCTURAL_ENVELOPE_LABEL

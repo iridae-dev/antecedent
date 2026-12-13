@@ -1457,3 +1457,141 @@ fn the_run_quote_of_a_design_is_the_kernels() {
     );
     assert!(design.quote_run(&model, 1, &ctx()).is_ok());
 }
+
+#[test]
+fn terminal_state_selection_matches_augmented_rollout_bits() {
+    for steps in [0, 1, 4, 17] {
+        let n = 2;
+        let horizon = steps + 1;
+        let model = StateSpaceModel::new(
+            n,
+            n,
+            vec![0.4, -0.3, 0.0, -0.0],
+            vec![1.0, 0.0, 0.0, 1.0],
+            vec![0.4, -0.0, -0.0, 0.0],
+            vec![-0.0, 1.5],
+            vec![1.5, 0.3, 0.3, 0.3],
+        )
+        .unwrap()
+        .with_state_input(vec![vec![0.1, -0.0]; steps])
+        .unwrap();
+        let design = ObservationDesign::from_rows(&model, horizon, Vec::new()).unwrap();
+        let obs = Observations::all_missing(&design);
+        let loading = LatentLoading::selection(n, &[0, 1]).unwrap();
+        let output = AggregateOperator::from_rows(
+            horizon * n,
+            vec![
+                RowSpec::new("x", RowKind::Stock, vec![(steps, 1.0)]),
+                RowSpec::new("y", RowKind::Stock, vec![(horizon + steps, 1.0)]),
+            ],
+        )
+        .unwrap();
+        let run = |options| {
+            predictive_law(&model, &design, &obs, &loading, &output, &scope(1), &options, &ctx())
+                .unwrap()
+        };
+        let augmented = run(FilterOptions::default());
+        let direct = run(FilterOptions::default().with_moments(false));
+        assert_eq!(augmented.declaration(), direct.declaration());
+        assert_eq!(augmented.law_identity(), direct.law_identity());
+        assert!(
+            augmented.mean().iter().zip(direct.mean()).all(|(a, b)| a.to_bits() == b.to_bits())
+        );
+        assert!(
+            augmented
+                .covariance()
+                .iter()
+                .zip(direct.covariance())
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+        );
+    }
+}
+
+#[test]
+#[ignore = "comparative release performance probe"]
+fn measure_terminal_rollout_without_moment_history() {
+    use std::{hint::black_box, time::Instant};
+
+    for (n, steps) in [(8usize, 128), (16, 512), (32, 256)] {
+        let horizon = steps + 1;
+        let mut transition = vec![0.0; n * n];
+        let mut identity = vec![0.0; n * n];
+        for i in 0..n {
+            identity[i * n + i] = 1.0;
+            for j in 0..n {
+                transition[i * n + j] =
+                    if i == j { 0.7 } else { 0.05 / (1 + i.abs_diff(j)) as f64 };
+            }
+        }
+        let model = StateSpaceModel::new(
+            n,
+            n,
+            transition,
+            identity.clone(),
+            identity.clone(),
+            vec![1.0; n],
+            identity,
+        )
+        .unwrap()
+        .with_state_input(vec![vec![0.125; n]; steps])
+        .unwrap();
+        let design = ObservationDesign::from_rows(&model, horizon, Vec::new()).unwrap();
+        let obs = Observations::all_missing(&design);
+        let loading = LatentLoading::selection(n, &(0..n).collect::<Vec<_>>()).unwrap();
+        let targets = AggregateOperator::from_rows(
+            n * horizon,
+            (0..n)
+                .map(|i| {
+                    RowSpec::new(
+                        format!("state{i}"),
+                        RowKind::Stock,
+                        vec![(i * horizon + steps, 1.0)],
+                    )
+                })
+                .collect(),
+        )
+        .unwrap();
+        let execution = ctx();
+        let scope = scope(1);
+        let run = |store_moments| {
+            predictive_law(
+                &model,
+                &design,
+                &obs,
+                &loading,
+                &targets,
+                &scope,
+                &FilterOptions::default().with_moments(store_moments),
+                &execution,
+            )
+            .unwrap()
+        };
+        let reference = run(true);
+        let terminal = run(false);
+        assert!(
+            reference.mean().iter().zip(terminal.mean()).all(|(a, b)| a.to_bits() == b.to_bits())
+        );
+        assert!(
+            reference
+                .covariance()
+                .iter()
+                .zip(terminal.covariance())
+                .all(|(a, b)| a.to_bits() == b.to_bits())
+        );
+        assert_eq!(reference.declaration(), terminal.declaration());
+        assert_eq!(reference.law_identity(), terminal.law_identity());
+
+        let mut samples = [Vec::new(), Vec::new()];
+        for trial in 0..10 {
+            for j in [trial % 2, 1 - trial % 2] {
+                let start = Instant::now();
+                black_box(run(j == 0));
+                samples[j].push(start.elapsed().as_nanos());
+            }
+        }
+        let history_bytes = horizon * 2 * n * (n + 1) * size_of::<f64>();
+        println!(
+            "TERMINAL_ROLLOUT state={n} steps={steps} history_bytes={history_bytes} samples_ns={samples:?}"
+        );
+    }
+}

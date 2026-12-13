@@ -72,7 +72,12 @@ impl SolveScratch {
     /// and the correction `G d = Z'r` is solved against the same factorized matrix. That
     /// removes the squared-conditioning error of the Gram solve while the Gram stays shared
     /// across a batch. `false` when the Gram is singular under the pivot policy.
-    fn solve(&mut self, cols: &[&[f64]], x: &[f64], y: &[f64]) -> bool {
+    fn solve<'a>(
+        &mut self,
+        cols: impl ExactSizeIterator<Item = &'a [f64]> + Clone,
+        targets: [(&[f64], f64); 2],
+    ) -> bool {
+        let [(x, mx), (y, my)] = targets;
         let n = x.len();
         let ncols = cols.len();
         let nn = ncols * ncols;
@@ -81,12 +86,12 @@ impl SolveScratch {
         else {
             return false;
         };
-        residual_from_cols(x, cols, &self.beta[..ncols], &mut self.rx[..n]);
-        residual_from_cols(y, cols, &self.beta[ncols..2 * ncols], &mut self.ry[..n]);
+        residual_from_cols(x, mx, cols.clone(), &self.beta[..ncols], &mut self.rx[..n]);
+        residual_from_cols(y, my, cols.clone(), &self.beta[ncols..2 * ncols], &mut self.ry[..n]);
         if pivot >= REFINE_PIVOT {
             return true;
         }
-        for (c, col) in cols.iter().enumerate() {
+        for (c, col) in cols.clone().enumerate() {
             self.correction[c] = dot(col, &self.rx[..n]);
             self.correction[ncols + c] = dot(col, &self.ry[..n]);
         }
@@ -97,8 +102,8 @@ impl SolveScratch {
         for (b, d) in self.beta[..2 * ncols].iter_mut().zip(&self.correction[..2 * ncols]) {
             *b += d;
         }
-        residual_from_cols(x, cols, &self.beta[..ncols], &mut self.rx[..n]);
-        residual_from_cols(y, cols, &self.beta[ncols..2 * ncols], &mut self.ry[..n]);
+        residual_from_cols(x, mx, cols.clone(), &self.beta[..ncols], &mut self.rx[..n]);
+        residual_from_cols(y, my, cols.clone(), &self.beta[ncols..2 * ncols], &mut self.ry[..n]);
         true
     }
 }
@@ -115,6 +120,7 @@ pub struct ParCorrWorkspace {
     /// not a ridge.
     pub design: Vec<f64>,
     scratch: SolveScratch,
+    column_offsets: Vec<usize>,
     capacity_n: usize,
     capacity_p: usize,
 }
@@ -211,9 +217,8 @@ fn raw_floor(mean: f64, nf: f64) -> f64 {
 /// column's centered sum of squares, because the residual's own mean is ~0 and says
 /// nothing about the scale the rounding noise lives at. A raw column that is itself
 /// constant or non-finite has no variation to explain: any residual is noise.
-fn residual_floor(raw: &[f64]) -> f64 {
+fn residual_floor(raw: &[f64], mean: f64) -> f64 {
     let nf = raw.len() as f64;
-    let mean = column_mean(raw);
     let css = CompensatedSum::of(raw.iter().map(|v| (v - mean) * (v - mean)));
     if constant_column(css, raw_floor(mean, nf)) {
         f64::INFINITY
@@ -316,8 +321,8 @@ fn form_gram(design: &[f64], n: usize, ncols: usize, gram: &mut [f64]) {
     }
 }
 
-fn form_xty(design: &[f64], y: &[f64], n: usize, ncols: usize, out: &mut [f64]) {
-    let y_mean = column_mean(&y[..n]);
+fn form_xty(design: &[f64], y: &[f64], y_mean: f64, ncols: usize, out: &mut [f64]) {
+    let n = y.len();
     for c in 0..ncols {
         let col = &design[c * n..(c + 1) * n];
         out[c] = centered_dot(col, y, y_mean);
@@ -347,15 +352,28 @@ fn solve_inplace(gram: &mut [f64], rhs: &mut [f64], ncols: usize) -> Option<f64>
     crate::gram::gauss_jordan_solve_with_pivot(gram, rhs, ncols, 2)
 }
 
-fn residual_from_cols(y: &[f64], cols: &[&[f64]], beta: &[f64], out: &mut [f64]) {
-    let n = y.len();
-    let y_mean = column_mean(y);
-    for r in 0..n {
-        let mut pred = 0.0;
-        for (col, b) in cols.iter().zip(beta) {
-            pred += col[r] * b;
+fn residual_from_cols<'a>(
+    y: &[f64],
+    y_mean: f64,
+    cols: impl Iterator<Item = &'a [f64]> + Clone,
+    beta: &[f64],
+    out: &mut [f64],
+) {
+    // Update independent rows together, preserving each row's original order of
+    // products in the prediction. Keep the active prediction block cache resident.
+    const ROWS: usize = 256;
+    for (block, (prediction, target)) in out.chunks_mut(ROWS).zip(y.chunks(ROWS)).enumerate() {
+        let start = block * ROWS;
+        let end = start + prediction.len();
+        prediction.fill(0.0);
+        for (column, &coefficient) in cols.clone().zip(beta) {
+            for (slot, &value) in prediction.iter_mut().zip(&column[start..end]) {
+                *slot += value * coefficient;
+            }
         }
-        out[r] = (y[r] - y_mean) - pred;
+        for (slot, &value) in prediction.iter_mut().zip(target) {
+            *slot = (value - y_mean) - *slot;
+        }
     }
 }
 
@@ -392,16 +410,17 @@ fn partial_correlation_impl(
     }
     let scratch = &mut workspace.scratch;
     form_gram(design, n, ncols, &mut scratch.gram[..ncols * ncols]);
-    form_xty(design, x, n, ncols, &mut scratch.beta[..ncols]);
-    form_xty(design, y, n, ncols, &mut scratch.beta[ncols..2 * ncols]);
-    let cols: Vec<&[f64]> = design.chunks_exact(n).collect();
-    if !scratch.solve(&cols, x, y) {
+    let (mx, my) = (column_mean(x), column_mean(y));
+    form_xty(design, x, mx, ncols, &mut scratch.beta[..ncols]);
+    form_xty(design, y, my, ncols, &mut scratch.beta[ncols..2 * ncols]);
+    if !scratch.solve(design.chunks_exact(n), [(x, mx), (y, my)]) {
         return None;
     }
     // Finite zero-variance residuals ⇒ trivial conditional independence (r = 0).
     // Non-finite residuals must stay None: `constant_column` also fires on NaN css,
     // so pearson alone cannot distinguish them from a real constant residual.
-    pearson_after_residualize(&scratch.rx[..n], &scratch.ry[..n], x, y, corr)
+    let floors = (residual_floor(x, mx), residual_floor(y, my));
+    pearson_after_residualize(&scratch.rx[..n], &scratch.ry[..n], floors, corr)
 }
 
 /// A Pearson kernel taking optional per-column constant-column floors.
@@ -415,16 +434,14 @@ type FlooredPearson = fn(&[f64], &[f64], Option<(f64, f64)>) -> Option<f64>;
 fn pearson_after_residualize(
     rx: &[f64],
     ry: &[f64],
-    x: &[f64],
-    y: &[f64],
+    floors: (f64, f64),
     corr: FlooredPearson,
 ) -> Option<f64> {
-    let (floor_x, floor_y) = (residual_floor(x), residual_floor(y));
-    match corr(rx, ry, Some((floor_x, floor_y))) {
+    match corr(rx, ry, Some(floors)) {
         Some(r) => Some(r),
         // A raw column with no variation has no correlation with anything: undefined, not
         // independent. Only a residual that Z explains away is trivially independent.
-        None if !(floor_x.is_finite() && floor_y.is_finite()) => None,
+        None if !(floors.0.is_finite() && floors.1.is_finite()) => None,
         None if rx.iter().chain(ry.iter()).all(|v| v.is_finite()) => Some(0.0),
         None => None,
     }
@@ -516,6 +533,7 @@ struct SharedDesign {
     gram_pair: PairCache,
     target_dot: PairCache,
     target_mean: Vec<Option<f64>>,
+    target_floor: Vec<Option<f64>>,
 }
 
 impl SharedDesign {
@@ -527,6 +545,7 @@ impl SharedDesign {
             gram_pair: PairCache::new(columns, columns),
             target_dot: PairCache::new(columns, columns),
             target_mean: vec![None; columns],
+            target_floor: vec![None; columns],
         }
     }
 
@@ -569,12 +588,10 @@ impl SharedDesign {
         acc
     }
 
-    fn target_entry(&mut self, columns: &[&[f64]], idx: usize, target: usize, off: usize) -> f64 {
+    fn target_entry(&mut self, y: &[f64], mean: f64, idx: usize, target: usize, off: usize) -> f64 {
         if let Some(v) = self.target_dot.get((idx, target)) {
             return v;
         }
-        let y = columns[target];
-        let mean = *self.target_mean[target].get_or_insert_with(|| column_mean(&y[..self.n]));
         let acc = centered_dot(self.scaled(off), y, mean);
         self.target_dot.insert((idx, target), acc);
         acc
@@ -597,7 +614,8 @@ impl SharedDesign {
         if x.len() != n || y.len() != n || z_idx.iter().any(|&zi| columns[zi].len() != n) {
             return Served::Lone;
         }
-        let mut offs = Vec::with_capacity(ncols);
+        let offs = &mut workspace.column_offsets;
+        offs.clear();
         for &zi in z_idx {
             match self.column(columns, zi) {
                 Ok(off) => offs.push(off),
@@ -615,15 +633,23 @@ impl SharedDesign {
                 scratch.gram[c2 * ncols + c1] = v;
             }
         }
+        let mx = *self.target_mean[q.x].get_or_insert_with(|| column_mean(x));
+        let my = *self.target_mean[q.y].get_or_insert_with(|| column_mean(y));
         for c in 0..ncols {
-            scratch.beta[c] = self.target_entry(columns, z_idx[c], q.x, offs[c]);
-            scratch.beta[ncols + c] = self.target_entry(columns, z_idx[c], q.y, offs[c]);
+            scratch.beta[c] = self.target_entry(x, mx, z_idx[c], q.x, offs[c]);
+            scratch.beta[ncols + c] = self.target_entry(y, my, z_idx[c], q.y, offs[c]);
         }
-        let cols: Vec<&[f64]> = offs.iter().map(|&o| self.scaled(o)).collect();
-        if !scratch.solve(&cols, x, y) {
+        if !scratch.solve(offs.iter().map(|&o| self.scaled(o)), [(x, mx), (y, my)]) {
             return Served::Answer(None);
         }
-        Served::Answer(pearson_after_residualize(&scratch.rx[..n], &scratch.ry[..n], x, y, corr))
+        let floor_x = *self.target_floor[q.x].get_or_insert_with(|| residual_floor(x, mx));
+        let floor_y = *self.target_floor[q.y].get_or_insert_with(|| residual_floor(y, my));
+        Served::Answer(pearson_after_residualize(
+            &scratch.rx[..n],
+            &scratch.ry[..n],
+            (floor_x, floor_y),
+            corr,
+        ))
     }
 }
 
@@ -803,6 +829,17 @@ mod tests {
         );
     }
 
+    fn reference_residual(y: &[f64], cols: &[&[f64]], beta: &[f64], out: &mut [f64]) {
+        let y_mean = column_mean(y);
+        for (r, slot) in out.iter_mut().enumerate() {
+            let mut prediction = 0.0;
+            for (column, coefficient) in cols.iter().zip(beta) {
+                prediction += column[r] * coefficient;
+            }
+            *slot = (y[r] - y_mean) - prediction;
+        }
+    }
+
     /// The solve with each target eliminated by itself: Gram formed and eliminated once
     /// for X and again for Y, each with its own refinement decision. The joint
     /// elimination and the shared-batch cache must reproduce it bit for bit.
@@ -824,11 +861,11 @@ mod tests {
             let mut gram = vec![0.0; ncols * ncols];
             let mut beta = vec![0.0; ncols];
             form_gram(&design, n, ncols, &mut gram);
-            form_xty(&design, target, n, ncols, &mut beta);
+            form_xty(&design, target, column_mean(target), ncols, &mut beta);
             let formed = gram.clone();
             let pivot = crate::gram::gauss_jordan_solve_with_pivot(&mut gram, &mut beta, ncols, 1)?;
             let mut out = vec![0.0; n];
-            residual_from_cols(target, &cols, &beta, &mut out);
+            reference_residual(target, &cols, &beta, &mut out);
             if pivot < REFINE_PIVOT {
                 let mut correction: Vec<f64> = cols.iter().map(|c| dot(c, &out)).collect();
                 let mut again = formed;
@@ -836,11 +873,12 @@ mod tests {
                 for (b, d) in beta.iter_mut().zip(&correction) {
                     *b += d;
                 }
-                residual_from_cols(target, &cols, &beta, &mut out);
+                reference_residual(target, &cols, &beta, &mut out);
             }
             residuals.push(out);
         }
-        pearson_after_residualize(&residuals[0], &residuals[1], x, y, corr)
+        let floors = (residual_floor(x, column_mean(x)), residual_floor(y, column_mean(y)));
+        pearson_after_residualize(&residuals[0], &residuals[1], floors, corr)
     }
 
     #[test]
@@ -882,17 +920,19 @@ mod tests {
         let mut scratch = SolveScratch::default();
         scratch.prepare(nn, 2);
         form_gram(&design, nn, 2, &mut scratch.gram[..4]);
-        form_xty(&design, &x, nn, 2, &mut scratch.beta[..2]);
-        form_xty(&design, &y, nn, 2, &mut scratch.beta[2..4]);
+        form_xty(&design, &x, column_mean(&x), 2, &mut scratch.beta[..2]);
+        form_xty(&design, &y, column_mean(&y), 2, &mut scratch.beta[2..4]);
         // Unrefined normal-equation solution, for comparison.
         let mut gram = scratch.gram[..4].to_vec();
         let mut beta = scratch.beta[..4].to_vec();
         let pivot = solve_inplace(&mut gram, &mut beta, 2).expect("regular");
         assert!(pivot < REFINE_PIVOT, "the design must exercise refinement: {pivot}");
         let mut plain = vec![0.0; nn];
-        residual_from_cols(&x, &cols, &beta[..2], &mut plain);
+        reference_residual(&x, &cols, &beta[..2], &mut plain);
         let skew = |r: &[f64]| cols.iter().map(|c| dot(c, r).abs()).fold(0.0, f64::max);
-        assert!(scratch.solve(&cols, &x, &y));
+        assert!(
+            scratch.solve(cols.iter().copied(), [(&x, column_mean(&x)), (&y, column_mean(&y))])
+        );
         assert!(skew(&scratch.rx[..nn]) <= skew(&plain));
         assert!(skew(&scratch.rx[..nn]) <= 1e-12, "{}", skew(&scratch.rx[..nn]));
         assert!(skew(&scratch.ry[..nn]) <= 1e-12, "{}", skew(&scratch.ry[..nn]));

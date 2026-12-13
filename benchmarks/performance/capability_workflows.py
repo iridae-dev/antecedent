@@ -130,6 +130,7 @@ def build_cases(name: str, args: argparse.Namespace, scratch: Path) -> list[Case
                     "effect": result.effect,
                     "folds": 4,
                     "learner_provenance": list(result.estimate.learner_provenance or ()),
+                    "would_refuse": [dict(entry) for entry in result.would_refuse],
                 }
             require(
                 result.posterior is not None and result.posterior.n_draws >= args.draws,
@@ -139,6 +140,7 @@ def build_cases(name: str, args: argparse.Namespace, scratch: Path) -> list[Case
                 "effect": result.effect,
                 "draws": result.posterior.n_draws,
                 "backend": result.posterior.backend,
+                "would_refuse": [dict(entry) for entry in result.would_refuse],
             }
 
         cases.extend(

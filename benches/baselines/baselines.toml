@@ -158,6 +158,8 @@ cargo +1.85 bench -p antecedent-discovery --bench orientation
 
 Unit gate: `calibrate_parcorr_like` Type I < 0.20 and power > 0.50 at α=0.05
 (`antecedent-stats` `ci::calibration` tests).
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).
 '''
 
 [[baseline.timings]]
@@ -658,6 +660,8 @@ bench aborts (assert) if the workspace grows across fits — a refresh that trip
 assert is a reuse regression, not a new baseline.
 
 Gate: mean ≤ **121.49 µs** (20% over 101.24 µs).
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).
 '''
 
 [[baseline.gates]]
@@ -917,6 +921,8 @@ cargo bench -p antecedent-prob --bench laplace_glm
 Record the Criterion mean and update this file with the run date and machine class. The
 bench aborts (assert) if the workspace grows across fits — a refresh that trips the
 assert is a reuse regression, not a new baseline.
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).
 '''
 
 [[baseline.timings]]
@@ -1013,6 +1019,8 @@ cargo bench -p antecedent-prob --bench mcmc_stats
 Record the Criterion mean and update this file with the run date and machine class.
 
 Gate: mean ≤ **189.91 µs** (20% over 158.26 µs).
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).
 '''
 
 [[baseline.gates]]
@@ -1085,6 +1093,8 @@ host-to-device transfer in this build, so the benchmark does not establish an
 accelerator speedup. A future opt-in backend must beat this full workload,
 including fold scheduling and transfer, before its distribution and replay
 gates can be considered. This is a timing baseline, not a causal coverage test.
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).
 '''
 
 [[baseline.timings]]
@@ -1167,6 +1177,8 @@ the same machine class require an approved explanation and replacement baseline
 ```bash
 cargo +1.85 bench -p antecedent-kernels --bench partial_correlation
 ```
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).
 '''
 
 [[baseline.gates]]
@@ -1286,6 +1298,8 @@ cargo +1.85 bench -p antecedent-discovery --bench pcmci -- pcmci_target_parallel
 ```bash
 cargo +1.85 bench -p antecedent-discovery --bench pcmci
 ```
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).
 '''
 
 [[baseline.gates]]
@@ -2582,6 +2596,8 @@ P4 hunts only what those profiles name. Known leftovers after this cut:
 - `PY_DEFAULT_CACHE_MAX_BYTES` (4 MB) is on; `CacheBudget` refuses (`StateError::CacheBudget`) rather than growing into OOM.
 - No architecture-specific kernel is compiled in. No `simd-runtime` unless a profiled path matches scalar tests bit-for-bit.
 - Arrow CDI borrow is the ingest win; pandas/dict `as_columns` stays the explicit copy.
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).
 '''
 
 [[baseline]]

@@ -32,3 +32,5 @@ bench aborts (assert) if the workspace grows across fits — a refresh that trip
 assert is a reuse regression, not a new baseline.
 
 Gate: mean ≤ **121.49 µs** (20% over 101.24 µs).
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).

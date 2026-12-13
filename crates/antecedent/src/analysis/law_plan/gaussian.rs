@@ -124,7 +124,12 @@ pub(super) fn condition(
         }
     }
     let values: Vec<_> = evidence.iter().map(|(name, value)| (name.as_str(), *value)).collect();
-    let conditional = model.joint()?.condition(&values).map_err(|error| {
+    let ResultLaw::Gaussian(retained) = base.law() else {
+        return Err(invalid("conditional model is missing its Gaussian law"));
+    };
+    // These are the same moments used to publish the parent node. The
+    // covariance is constructed symmetric before that publication.
+    let conditional = model.model.condition_retained_law(retained, &values).map_err(|error| {
         refusal(
             antecedent_core::reason_code!("quantity_semantics_mismatch"),
             antecedent_core::reason_details::mechanism_composition::REQUEST_UNSUPPORTED,

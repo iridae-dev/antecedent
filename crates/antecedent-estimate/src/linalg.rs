@@ -133,11 +133,19 @@ pub(crate) fn solve_spd_with(a: &[f64], b: &[f64], n: usize, jitter: Jitter) -> 
 /// `None` when the design is empty, has fewer rows than columns, has a non-finite entry, a zero
 /// column, or is rank deficient.
 #[must_use]
+pub(crate) fn xtx_inverse_qr(x_colmajor: &[f64], nrows: usize, ncols: usize) -> Option<Vec<f64>> {
+    xtx_inverse_qr_ordered::<true>(x_colmajor, nrows, ncols)
+}
+
 #[allow(
     clippy::neg_cmp_op_on_partial_ord,
     reason = "the comparison deliberately refuses unordered values"
 )]
-pub(crate) fn xtx_inverse_qr(x_colmajor: &[f64], nrows: usize, ncols: usize) -> Option<Vec<f64>> {
+fn xtx_inverse_qr_ordered<const PAIRED: bool>(
+    x_colmajor: &[f64],
+    nrows: usize,
+    ncols: usize,
+) -> Option<Vec<f64>> {
     let cells = nrows.checked_mul(ncols)?;
     if ncols == 0 || nrows < ncols || x_colmajor.len() < cells {
         return None;
@@ -170,7 +178,37 @@ pub(crate) fn xtx_inverse_qr(x_colmajor: &[f64], nrows: usize, ncols: usize) -> 
         a[k * nrows + k] -= alpha;
         let v_norm_sq: f64 = a[k * nrows + k..(k + 1) * nrows].iter().map(|v| v * v).sum();
         r_diag[k] = alpha;
-        if v_norm_sq > 0.0 {
+        if v_norm_sq > 0.0 && PAIRED {
+            let (head, trailing) = a.split_at_mut((k + 1) * nrows);
+            let reflection = &head[k * nrows + k..(k + 1) * nrows];
+            for group in trailing.chunks_mut(2 * nrows) {
+                let (left, right) = group.split_at_mut(nrows);
+                let left = &mut left[k..];
+                if right.is_empty() {
+                    let projection = 2.0
+                        * reflection.iter().zip(left.iter()).map(|(x, y)| x * y).sum::<f64>()
+                        / v_norm_sq;
+                    for (dst, x) in left.iter_mut().zip(reflection) {
+                        *dst -= projection * x;
+                    }
+                    continue;
+                }
+                let right = &mut right[k..];
+                // f64 iterator sums start at -0.0. Preserve that identity and
+                // the row order of each dot while sharing the reflector loads.
+                let (mut left_dot, mut right_dot) = (-0.0, -0.0);
+                for ((&v, &x), &y) in reflection.iter().zip(left.iter()).zip(right.iter()) {
+                    left_dot += v * x;
+                    right_dot += v * y;
+                }
+                let left_projection = 2.0 * left_dot / v_norm_sq;
+                let right_projection = 2.0 * right_dot / v_norm_sq;
+                for ((&v, x), y) in reflection.iter().zip(left).zip(right) {
+                    *x -= left_projection * v;
+                    *y -= right_projection * v;
+                }
+            }
+        } else if v_norm_sq > 0.0 {
             for c in (k + 1)..ncols {
                 let (head, tail) = a.split_at_mut(c * nrows);
                 let v = &head[k * nrows + k..(k + 1) * nrows];
@@ -228,6 +266,50 @@ pub(crate) fn xtx_inverse_qr(x_colmajor: &[f64], nrows: usize, ncols: usize) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn paired_information_qr_matches_single_column_updates() {
+        for (nrows, ncols) in [(12, 4), (47, 8), (95, 9), (200, 17)] {
+            let x: Vec<_> = (0..nrows * ncols)
+                .map(|i| {
+                    let col = i / nrows;
+                    (i as f64 * (0.23 + col as f64 * 0.003)).sin()
+                        + (((i + 19) * 23 % 131) as f64 - 63.0) / 131.0
+                })
+                .collect();
+            let reference = xtx_inverse_qr_ordered::<false>(&x, nrows, ncols).unwrap();
+            let candidate = xtx_inverse_qr(&x, nrows, ncols).unwrap();
+            assert!(reference.iter().zip(candidate).all(|(a, b)| a.to_bits() == b.to_bits()));
+        }
+    }
+
+    #[test]
+    #[ignore = "comparative release performance probe"]
+    fn measure_paired_information_qr() {
+        use std::{hint::black_box, time::Instant};
+
+        for (nrows, ncols) in [(400, 4), (10_000, 8), (10_000, 32), (100_000, 32), (10_000, 64)] {
+            let x: Vec<_> = (0..nrows * ncols)
+                .map(|i| {
+                    (i as f64 * (0.23 + (i / nrows) as f64 * 0.001)).sin()
+                        + 0.8 * ((i * 17 + 37) % 133) as f64 / 133.0
+                })
+                .collect();
+            let reference =
+                || xtx_inverse_qr_ordered::<false>(black_box(&x), nrows, ncols).unwrap();
+            let optimized = || xtx_inverse_qr(black_box(&x), nrows, ncols).unwrap();
+            assert!(reference().iter().zip(optimized()).all(|(a, b)| a.to_bits() == b.to_bits()));
+            let mut samples = [Vec::new(), Vec::new()];
+            for trial in 0..10 {
+                for j in [trial % 2, 1 - trial % 2] {
+                    let start = Instant::now();
+                    black_box(if j == 0 { reference() } else { optimized() });
+                    samples[j].push(start.elapsed().as_nanos());
+                }
+            }
+            println!("OLS_BREAD rows={nrows} cols={ncols} samples_ns={samples:?}");
+        }
+    }
 
     #[test]
     fn solves_inverts_and_takes_log_determinant() {

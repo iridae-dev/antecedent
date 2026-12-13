@@ -19,7 +19,7 @@ use antecedent_data::{
     TimeSeriesData, ValidityBitmap,
 };
 use antecedent_discovery::{
-    DiscoveryConstraints, DiscoveryWorkspace, Lpcmci, Pc, PcmciPlus, TemporalConstraints,
+    DiscoveryConstraints, DiscoveryWorkspace, Lpcmci, Notears, Pc, PcmciPlus, TemporalConstraints,
 };
 
 struct Noise(u64);
@@ -164,7 +164,42 @@ fn measure<T>(name: &str, threads: u32, mut run: impl FnMut() -> T) -> (std::tim
     samples.remove(RUNS / 2)
 }
 
+fn measure_notears() {
+    let ctx = context(1);
+    for (width, constrained) in
+        [(4, false), (8, false), (9, false), (16, false), (32, true), (64, true)]
+    {
+        let (table, vars) = static_data(width, 384, 73, 2.0);
+        let mut algo = Notears::new();
+        if constrained {
+            let tiers: Vec<_> = vars.iter().map(|&var| Arc::from([var])).collect();
+            algo = algo.with_constraints(DiscoveryConstraints {
+                tiers: Arc::from(tiers),
+                ..DiscoveryConstraints::default()
+            });
+        }
+        let name = format!("notears_n384_p{width}_tiers{constrained}");
+        let mut ws = DiscoveryWorkspace::default();
+        let mut run = || algo.run_kernel(&table, &vars, &mut ws, &ctx).unwrap();
+        let _ = run();
+        let (elapsed, result) = measure(&name, 1, run);
+        println!("{name} median_ns={}", elapsed.as_nanos());
+        println!(
+            "NOTEARS_BITS {name} {:?} {:?} {} {:?} {:?}",
+            result.weights.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+            result.discovery.evidence.graph.edges().collect::<Vec<_>>(),
+            links(&result.discovery.evidence.links),
+            result.discovery.review,
+            result.row_accounting,
+        );
+    }
+}
+
 fn main() {
+    if std::env::var_os("CI_SEARCH_NOTEARS").is_some() {
+        measure_notears();
+        return;
+    }
     println!("ci_search reference={}", std::env::var_os("CI_SEARCH_REFERENCE").is_some());
     let (tab, tab_vars) = static_data(30, 1500, 7, 8.0);
     let pc = Pc::new().with_fdr(false).with_constraints(DiscoveryConstraints {

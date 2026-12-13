@@ -119,6 +119,28 @@ fn prepare_workspace(workspace: &mut LeastSquaresWorkspace, nrows: usize, ncols:
     }
 }
 
+#[allow(clippy::too_many_arguments, reason = "use the caller's full solve diagnostics")]
+fn full_fit(
+    design: &[f64],
+    nrows: usize,
+    ncols: usize,
+    y: &[f64],
+    coefficients: Vec<f64>,
+    rank: usize,
+    rcond: Option<f64>,
+    workspace: &mut LeastSquaresWorkspace,
+) -> LeastSquaresFit {
+    prepare_workspace(workspace, nrows, ncols);
+    let rss = write_residuals(design, nrows, ncols, y, &coefficients, &mut workspace.residuals);
+    LeastSquaresFit {
+        coefficients,
+        residuals: workspace.residuals[..nrows].to_vec(),
+        rank,
+        rss,
+        diagnostics: FitDiagnostics::new(rank, rcond, "faer", workspace.grow_count),
+    }
+}
+
 /// Default `faer` backend.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FaerBackend;
@@ -136,26 +158,37 @@ impl DenseLinearAlgebra for FaerBackend {
             antecedent_core::execution_attempt::Operation::LeastSquaresSolve,
             || {
                 let (coefficients, rank, rcond) = solve_full_rank(x_colmajor, nrows, ncols, y)?;
-                prepare_workspace(workspace, nrows, ncols);
-                let rss = write_residuals(
-                    x_colmajor,
-                    nrows,
-                    ncols,
-                    y,
-                    &coefficients,
-                    &mut workspace.residuals,
-                );
-
+                let fit =
+                    full_fit(x_colmajor, nrows, ncols, y, coefficients, rank, rcond, workspace);
                 crate::fit_counts::completed_solve();
-                Ok(LeastSquaresFit {
-                    coefficients,
-                    residuals: workspace.residuals[..nrows].to_vec(),
-                    rank,
-                    rss,
-                    diagnostics: FitDiagnostics::new(rank, rcond, "faer", workspace.grow_count),
-                })
+                Ok(fit)
             },
         )
+    }
+
+    fn shared_least_squares_fit<'a>(
+        &'a self,
+        design: &'a [f64],
+        nrows: usize,
+        ncols: usize,
+    ) -> crate::linalg::SharedLeastSquaresFit<'a> {
+        let mut shared = self.shared_design_least_squares(design, nrows, ncols);
+        Box::new(move |y, workspace| {
+            antecedent_core::execution_attempt::run_operation(
+                antecedent_core::execution_attempt::Operation::LeastSquaresSolve,
+                || {
+                    let solved = shared.solve(y);
+                    // The IV callers interleave separate design sessions. Reuse
+                    // each factor without holding its scratch lease across solves.
+                    shared.scratch = FactorScratch::new();
+                    let (coefficients, rank, rcond) = solved?;
+                    let fit =
+                        full_fit(design, nrows, ncols, y, coefficients, rank, rcond, workspace);
+                    crate::fit_counts::completed_solve();
+                    Ok(fit)
+                },
+            )
+        })
     }
 
     fn row_scaled_least_squares(
@@ -659,49 +692,44 @@ impl SharedDesignLeastSquares<'_> {
         antecedent_core::execution_attempt::run_operation(
             antecedent_core::execution_attempt::Operation::LeastSquaresSolve,
             || {
-                let scope = serial_scope();
-                let (nrows, ncols) = (self.nrows, self.ncols);
-                if let Some((scales, factored)) = &self.factor {
-                    // The design passed every check when it was factored, so only the
-                    // outcome's checks remain, in the order a fresh solve makes them.
-                    if y.len() != nrows {
-                        return Err(StatsError::Shape { message: "y length != nrows" });
-                    }
-                    if y.iter().any(|value| !value.is_finite()) {
-                        return Err(StatsError::Unsupported {
-                            message: "least squares requires finite design and outcome values",
-                        });
-                    }
-                    let coefficients =
-                        solve_equilibrated(factored, y, scales, scope, &mut self.scratch)?;
-                    crate::fit_counts::completed_solve();
-                    return Ok(coefficients);
-                }
-                checked_design_cells(self.design, nrows, ncols, y)?;
-                if nrows < ncols {
-                    return Err(StatsError::RankDeficient { rank: nrows, ncols });
-                }
-                let mut scales = Vec::new();
-                write_column_scales(self.design, nrows, ncols, &mut scales);
-                let factored = factor_equilibrated(
-                    self.design,
-                    nrows,
-                    ncols,
-                    &scales,
-                    scope,
-                    &mut self.scratch,
-                )?;
-                let (rank, _) = factored.rank_and_rcond(nrows);
-                if rank < ncols {
-                    return Err(StatsError::RankDeficient { rank, ncols });
-                }
-                let coefficients =
-                    solve_equilibrated(&factored, y, &scales, scope, &mut self.scratch)?;
-                self.factor = Some((scales, factored));
+                let (coefficients, _, _) = self.solve(y)?;
                 crate::fit_counts::completed_solve();
                 Ok(coefficients)
             },
         )
+    }
+
+    fn solve(&mut self, y: &[f64]) -> Result<(Vec<f64>, usize, Option<f64>), StatsError> {
+        let scope = serial_scope();
+        let (nrows, ncols) = (self.nrows, self.ncols);
+        if let Some((scales, factored)) = &self.factor {
+            if y.len() != nrows {
+                return Err(StatsError::Shape { message: "y length != nrows" });
+            }
+            if y.iter().any(|value| !value.is_finite()) {
+                return Err(StatsError::Unsupported {
+                    message: "least squares requires finite design and outcome values",
+                });
+            }
+            let coefficients = solve_equilibrated(factored, y, scales, scope, &mut self.scratch)?;
+            let (rank, rcond) = factored.rank_and_rcond(nrows);
+            return Ok((coefficients, rank, rcond));
+        }
+        checked_design_cells(self.design, nrows, ncols, y)?;
+        if nrows < ncols {
+            return Err(StatsError::RankDeficient { rank: nrows, ncols });
+        }
+        let mut scales = Vec::new();
+        write_column_scales(self.design, nrows, ncols, &mut scales);
+        let factored =
+            factor_equilibrated(self.design, nrows, ncols, &scales, scope, &mut self.scratch)?;
+        let (rank, rcond) = factored.rank_and_rcond(nrows);
+        if rank < ncols {
+            return Err(StatsError::RankDeficient { rank, ncols });
+        }
+        let coefficients = solve_equilibrated(&factored, y, &scales, scope, &mut self.scratch)?;
+        self.factor = Some((scales, factored));
+        Ok((coefficients, rank, rcond))
     }
 }
 
