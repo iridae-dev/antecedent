@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 112 | 0 | 40 | 9 | 8 | 1 | 63 | 4 | 3 |
+| Items | 110 | 0 | 40 | 9 | 8 | 1 | 65 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1881,13 +1881,14 @@ Status: `[x]` · Depends on: F-1, C-38, D21 · Blocks: F-4
 - Done: `admission::check_fails` and `admission::admits` decide the declaration checks. `admit` calls both. Charon 0.1.322 and Aeneas `nightly-2026.11.23-2e3d448` translate them, and `check_fails_spec` and `admits_spec` prove them equal to the composition rule. `composition.admission_kernel` is earned at `88355ccbe212`.
 
 ### F-3 Specification data read by the kernel and the matrix
-Status: `[ ]` · Depends on: C-38 · Blocks: F-4
+Status: `[x]` · Depends on: C-38 · Blocks: F-4
 - What: the data form of the specifications is generated into one table that the admission kernel, the acceptance matrix and the replay all read.
 - Why: one source of truth; the replay must use the same names as the Lean module.
 - Extends: the generator pipeline (`scripts/generate_compiled_units.py` style); `check_generated.py`.
 - Where: new generator.
 - Done when: the table is generated; `check_generated.py` passes.
 - Notes: none.
+- Done: `contract/composition_acceptance.json` is generated from `TableOperation::specification`, including each group's premises, supply, and standing effect. `admit` reads that specification, and the acceptance matrix is this table. `check_generated.py --only composition-admission` passes, and the operation names are the Lean names.
 
 ### F-4 Generated pair and triple replay on production code
 Status: `[ ]` · Depends on: F-1, F-2, F-3, C-41 · Blocks: F-6, F-7, S-12

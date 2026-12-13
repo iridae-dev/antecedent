@@ -65,6 +65,7 @@ GENERATED: dict[str, Check] = {
     "engineering-filter": ["scripts/evidence_audit.py", "rust-engineering-filter", "--check"],
     "python-api-pages": ["scripts/generate_python_api_pages.py", "--check"],
     "verification-coverage": ["scripts/producer_closure.py", "verification-coverage"],
+    "composition-admission": ["scripts/check_composition_acceptance.py"],
 }
 
 

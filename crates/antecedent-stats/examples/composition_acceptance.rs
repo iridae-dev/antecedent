@@ -13,7 +13,7 @@ use antecedent_stats::result_law::{
     GaussianLaw, Independence, LawDeclaration, LawEvidence, LawParts, LocationScaleLaw,
     MixtureBasis, MixtureLaw, MomentsLaw, NormalityBasis, OperationOrigin, Premise, ProductFactor,
     ProductLaw, ProviderSource, QuantityCoordinates, Reading, ReadingChange, Regime, ResultLaw,
-    SpecGroup, Subject, TableLaw, TableOperation, admit_group,
+    SpecGroup, StandingEffect, Subject, TableLaw, TableOperation, admit_group,
 };
 use serde::Serialize;
 
@@ -36,8 +36,15 @@ impl OperationCase {
 #[derive(Clone, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
 enum Admission {
-    Admitted { reading: &'static str, carries_law: bool },
-    Refused { reasons: Vec<Refusal> },
+    Admitted {
+        reading: &'static str,
+        carries_law: bool,
+        standing: &'static str,
+        output: &'static str,
+    },
+    Refused {
+        reasons: Vec<Refusal>,
+    },
     NoLawInput,
 }
 
@@ -186,6 +193,15 @@ fn predicted_refusal(law: &DeclaredLaw, check: Check) -> Option<Premise> {
     }
 }
 
+fn standing_name(effect: StandingEffect) -> &'static str {
+    match effect {
+        StandingEffect::Preserves => "preserves",
+        StandingEffect::Breaks => "breaks",
+        StandingEffect::Unmeasurable => "unmeasurable",
+        _ => panic!("a standing effect needs a table name"),
+    }
+}
+
 fn next_reading(change: ReadingChange, input: Reading) -> Option<Reading> {
     match change {
         ReadingChange::Unchanged => Some(input),
@@ -224,6 +240,8 @@ fn step(law: &DeclaredLaw, operation: OperationCase) -> (Admission, Option<Decla
     let status = Admission::Admitted {
         reading: reading.unwrap_or(input).kind().name(),
         carries_law: reading.is_some(),
+        standing: standing_name(operation.group.effect.standing),
+        output: operation.group.effect.output.name(),
     };
     let output = reading.map(|reading| {
         let declaration = if reading == input {
@@ -339,11 +357,18 @@ pub fn generate() -> String {
                     })
                 })
                 .collect();
+            let effect = operation.group.effect;
             serde_json::json!({
                 "id": operation.id(),
                 "operation": operation.operation.name(),
                 "group": operation.group.name,
                 "premises": premises,
+                "effect": {
+                    "reading": effect.reading.name(),
+                    "alignment": effect.alignment.name(),
+                    "standing": standing_name(effect.standing),
+                    "output": effect.output.name(),
+                },
             })
         })
         .collect();

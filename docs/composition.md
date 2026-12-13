@@ -19,8 +19,9 @@ a law form, model backing, reading, subject, and basis.
 
 An outcome's `fixtures` and `steps` are zero-based indexes into the fixture and
 admission tables. A refusal names the operation's premise and its declared
-supply. A triple includes a fixture only when its first two steps admit that
-fixture and each produces a law for the next operation.
+supply. An admission names the reading, whether a law is carried, and the
+standing effect. A triple includes a fixture only when its first two steps admit
+that fixture and each produces a law for the next operation.
 
 The generator compares each predicted declaration refusal with production
 admission. Premises marked `checked_at_admission: false` require additional

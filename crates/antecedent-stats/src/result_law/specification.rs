@@ -149,6 +149,21 @@ pub enum ReadingChange {
     Terminal,
 }
 
+impl ReadingChange {
+    /// Stable name of the reading effect.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Unchanged => "unchanged",
+            Self::Schedule => "schedule",
+            Self::Interventional => "interventional",
+            Self::Counterfactual => "counterfactual",
+            Self::NotALaw => "not_a_law",
+            Self::Terminal => "terminal",
+        }
+    }
+}
+
 /// What the operation does to alignment.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub enum AlignmentChange {
@@ -162,6 +177,20 @@ pub enum AlignmentChange {
     NewDrawIndex,
     /// The factual and the alternate world share rows.
     SharedRows,
+}
+
+impl AlignmentChange {
+    /// Stable name of the alignment effect.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Kept => "kept",
+            Self::Derived => "derived",
+            Self::Fresh => "fresh",
+            Self::NewDrawIndex => "new_draw_index",
+            Self::SharedRows => "shared_rows",
+        }
+    }
 }
 
 /// The standing the output carries on its own, apart from what happens to the input's.
@@ -179,6 +208,21 @@ pub enum OutputStanding {
     Attests,
     /// A terminal result.
     Terminal,
+}
+
+impl OutputStanding {
+    /// Stable name of the output standing.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Exact => "exact",
+            Self::ModelConditional => "model_conditional",
+            Self::NotMeasured => "not_measured",
+            Self::NoCoverage => "no_coverage",
+            Self::Attests => "attests",
+            Self::Terminal => "terminal",
+        }
+    }
 }
 
 /// What the operation does to its output.
@@ -625,7 +669,7 @@ fn missed(check: Check, law: &DeclaredLaw) -> Premise {
         Check::Subject(required) => {
             Premise::Subject { required, found: law.declaration().subject() }
         }
-        Check::Basis(required) => Premise::Basis { found: law.declaration().basis() },
+        Check::Basis(_required) => Premise::Basis { found: law.declaration().basis() },
     }
 }
 
