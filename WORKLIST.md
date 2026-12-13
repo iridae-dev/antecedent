@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 116 | 0 | 38 | 8 | 8 | 1 | 61 | 4 | 3 |
+| Items | 115 | 0 | 38 | 8 | 8 | 1 | 62 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1858,13 +1858,14 @@ F-4 -> F-6, F-7
 ```
 
 ### F-1 The composition rule in Lean
-Status: `[ ]` · Depends on: S-15, C-38 · Blocks: F-2, F-4, F-5, F-8, S-12
+Status: `[x]` · Depends on: S-15, C-38 · Blocks: F-2, F-4, F-5, F-8, S-12
 - What: one Lean module states the admission check (operations, reading and coordinates, evidence, premises), the effect of each operation on standing, and the supply of each premise, with the operation names of the operation specifications, proved for sequences of every length: admission is a predicate on declarations, an admitted operation yields a declared law, no operation raises standing, and reading, regime and obligations propagate as specified.
 - Why: roadmap proof target 1. Today the composition rule is established by an engineering matrix that earns no record.
 - Extends: `assurance/proofs/Antecedent/Contract.lean` (obligations), `Standing.lean` (claim standing), `Framing.lean`, `Support.lean` analogues; the Lean statement mirrors `DeclaredLaw::requires`, `same_coordinates`, `reading_admits` and `LawDeclaration::derived`.
 - Where: new module under `assurance/proofs/Antecedent/`; proof record in `assurance/proof_records.toml`.
 - Done when: `lake build` passes; the theorems exist; a proof record is earned.
 - Notes: if the owner decides 3.2 states the rule only through the generated matrix, the roadmap says so (O11); the roadmap currently requires Lean.
+- Done: `Antecedent/Composition.lean` states admission, the yielded law, and that every sequence keeps standing and obligations. `lake build` passes. `composition.admission_rule` is earned at `a5c3fc6cdd13`.
 
 ### F-2 The admission kernel, machine-checked
 Status: `[ ]` · Depends on: F-1, C-38, D21 · Blocks: F-4

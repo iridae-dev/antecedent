@@ -5,6 +5,7 @@
   "pass:formal:claim_standing.derivations_never_raised": "feb53c676dbc6b48f0afaab70b23ddff142e742a6091bde9ab07530bd58a32b6",
   "pass:formal:claim_standing.handoff_chain_keeps_losses": "d9602d10203ed0d1ac00042c6a07c8a775f92509d157fbe528c30925bbe67f8d",
   "pass:formal:claim_standing.never_raised": "2d1c19b1800e90e6cf4ee8d0c4cd975171bf7eed356cdb9ffd98fbb7284028db",
+  "pass:formal:composition.admission_rule": "e4134a39ba73d2588c7f924743f1619b22e0fbee2ca15d4a3443139dc5dcc229",
   "pass:formal:contract.transformations_keep_obligations": "b26b2c13552789716bc2d45bab4379308c1407a39ff94e22dbe9e577b9f81ebf",
   "pass:formal:design.external_values_affine_constraints": "6e51d721beb5a82fffff899efed02938743af053757e9d0c5dae72c506f65e6b",
   "pass:formal:execution.ordered_checkpoint_prefix": "f9a3873afa8caa71471ad78dced4824fc5ce4a712a7d8bd4201446a611b98a6c",
