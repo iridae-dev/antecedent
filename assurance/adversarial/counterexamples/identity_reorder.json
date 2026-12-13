@@ -1,0 +1,7 @@
+{
+  "id": "identity.derived_parents_keep_declaration_order",
+  "scope": "identity",
+  "record": 0,
+  "length": 1,
+  "note": "One adjacent reorder of a derived source's parents. The shortest sequence the unsorted-parent fault breaks."
+}

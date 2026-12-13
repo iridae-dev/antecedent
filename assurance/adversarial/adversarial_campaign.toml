@@ -122,6 +122,18 @@ kind = "bound"
 runner = "rust"
 test = "the_production_ledger_follows_every_enumerated_sequence"
 
+[[cases]]
+id = "ledger.shortest_fault_sequences_replayed"
+kind = "bound"
+runner = "rust"
+test = "the_shortest_seeded_fault_sequences_match_the_specification"
+
+[[cases]]
+id = "identity.shortest_fault_sequence_replayed"
+kind = "bound"
+runner = "facade"
+test = "the_shortest_identity_fault_sequence_matches"
+
 # The other machines are not ledger operations, so their sequences are
 # operation_traces.json, replayed from the crate that can call the prepared study.
 [[cases]]
@@ -1978,6 +1990,37 @@ id = "surface.s9_a_stacked_composition_refuses_a_sample_of_no_rows"
 kind = "invalid"
 runner = "rust"
 test = "s9_a_stacked_composition_refuses_a_sample_of_no_rows"
+
+[[mutations]]
+id = "identity.derived_parents_keep_declaration_order"
+file = "crates/antecedent-contract/src/evidence_ledger/source.rs"
+old = """            Self::DerivedFromUsedData { inputs } => {
+                let mut sorted: Vec<_> = inputs.iter().map(SourceId::digest).collect();
+                sorted.sort_unstable();
+"""
+new = """            Self::DerivedFromUsedData { inputs } => {
+                let sorted: Vec<_> = inputs.iter().map(SourceId::digest).collect();
+"""
+caught_by = ["identity.shortest_fault_sequence_replayed", "identity.sequences_replayed"]
+
+[[mutations]]
+id = "ledger.withdrawn_parent_is_still_usable"
+file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
+old = "                SourceStatus::Withdrawn { .. } => return Some((member, Loss::Permanent)),"
+new = "                SourceStatus::Withdrawn { .. } => {}"
+caught_by = ["ledger.shortest_fault_sequences_replayed", "ledger.machine_traces_replayed"]
+
+[[mutations]]
+id = "ledger.withdraw_leaves_the_source_active"
+file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
+old = """                    (Retire::Withdraw, _) | (_, None) => {
+                        SourceStatus::Withdrawn { reason: reason.unwrap_or_default(), by: id }
+                    }"""
+new = """                    (Retire::Withdraw, _) => SourceStatus::Active,
+                    (_, None) => {
+                        SourceStatus::Withdrawn { reason: reason.unwrap_or_default(), by: id }
+                    }"""
+caught_by = ["ledger.shortest_fault_sequences_replayed", "ledger.machine_traces_replayed"]
 
 [[mutations]]
 id = "relay_accepts_any_change_from_a_positive_status"

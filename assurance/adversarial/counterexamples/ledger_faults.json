@@ -1,0 +1,16 @@
+[
+  {
+    "id": "ledger.withdraw_leaves_the_source_active",
+    "scope": "sources",
+    "record": 16,
+    "length": 2,
+    "note": "The shortest sequence a withdrawal that leaves the source active breaks."
+  },
+  {
+    "id": "ledger.withdrawn_parent_is_still_usable",
+    "scope": "sources",
+    "record": 172,
+    "length": 3,
+    "note": "The shortest sequence a withdrawn parent that is still treated as usable breaks."
+  }
+]

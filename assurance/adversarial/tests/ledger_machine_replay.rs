@@ -147,6 +147,7 @@ fn read_step(json: &Json) -> Step {
     }
 }
 
+#[derive(Clone)]
 struct CatalogueEntry {
     kind: SourceKind,
     parents: Vec<usize>,
@@ -604,6 +605,33 @@ fn the_trace_file_lists_every_sequence_of_its_scopes() {
                     scope.name
                 );
             }
+        }
+    }
+}
+
+#[test]
+fn the_shortest_seeded_fault_sequences_match_the_specification() {
+    let traces = load();
+    let world = World::new(traces.catalogue.clone());
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("counterexamples/ledger_faults.json");
+    let faults: Vec<serde_json::Value> = serde_json::from_str(
+        &std::fs::read_to_string(&path).unwrap_or_else(|err| panic!("{}: {err}", path.display())),
+    )
+    .unwrap();
+    for fault in faults {
+        let name = fault["scope"].as_str().unwrap();
+        let scope = traces.scopes.iter().find(|scope| scope.name == name).expect(name);
+        let record = usize::try_from(fault["record"].as_u64().unwrap()).unwrap();
+        let mut replay = Replay::new(&world);
+        for at in chain(scope, record) {
+            let refusal = replay.apply(scope.step_of(at));
+            let actual = replay.outcome(refusal);
+            assert_eq!(
+                actual,
+                scope.records[at].outcome,
+                "{} record {at}",
+                fault["id"].as_str().unwrap_or(name)
+            );
         }
     }
 }

@@ -619,6 +619,10 @@ impl EvidenceLedger {
                 ));
             }
         }
+        // Identity is the declaration as written. Its encoding sorts parent lists, so a
+        // reorder does not change it. The stored list is sorted afterwards for the
+        // repeated-input check.
+        let as_written = declaration.clone();
         // Lineage: parents exist, are usable and are not repeated.
         match &mut declaration.lineage {
             Lineage::DerivedFromUsedData { inputs } => {
@@ -696,7 +700,7 @@ impl EvidenceLedger {
             }
         }
         let effective = self.resolve_effective(&declaration)?;
-        let id = declaration.identity();
+        let id = as_written.identity();
         Ok(CanonicalSource { declaration, id, effective })
     }
 

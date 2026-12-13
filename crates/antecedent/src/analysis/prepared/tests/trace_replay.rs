@@ -792,6 +792,30 @@ fn identity_sequences_replay_reorder_against_a_relevant_change() {
 }
 
 #[test]
+fn the_shortest_identity_fault_sequence_matches() {
+    let root = traces();
+    let scope = scope(&root, "identity");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../assurance/adversarial/counterexamples/identity_reorder.json");
+    let fault: Value = serde_json::from_str(
+        &std::fs::read_to_string(&path).unwrap_or_else(|err| panic!("{}: {err}", path.display())),
+    )
+    .unwrap();
+    let record = usize::try_from(fault["record"].as_u64().unwrap()).unwrap();
+    let listed = records(scope);
+    let mut live = Decl::origin();
+    let mut chain = vec![record];
+    while let Some(parent) = listed[*chain.last().unwrap()].parent {
+        chain.push(parent);
+    }
+    chain.reverse();
+    for at in chain {
+        let outcome = live.apply(step(scope, &listed[at]));
+        assert_eq!(outcome, listed[at].outcome, "identity record {at}");
+    }
+}
+
+#[test]
 fn reuse_after_a_dependency_change_is_refused_in_the_scope() {
     let root = traces();
     let fx = Fixtures::new();

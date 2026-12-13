@@ -245,7 +245,7 @@ registry rows; the generators; engineering tests; Python.
   records for a unit; results return it from `measurement()` (81 accessors, appendix C.5).
 - **Fuzz and adversarial.** Fuzz targets (`assurance/fuzz/fuzz_targets`, 70) cover parsers, graph
   and artifact surfaces. The adversarial campaign (`assurance/adversarial/adversarial_campaign.toml`:
-  615 cases, 418 mutations) runs cases against production code and applies deliberately introduced
+  617 cases, 421 mutations) runs cases against production code and applies deliberately introduced
   faults; each mutation names the cases that must catch it (`caught_by`). Surface records are
   earned per surface with `scripts/surfaces.py`.
 - **Formal.** `assurance/proofs/`: Lean specifications (`Antecedent/*.lean`), Rust kernels
@@ -484,7 +484,7 @@ worklist and not re-run are marked "(recorded, not re-run)".
 - Registry sizes at the tip: `identity_sites.toml` 557 sites (996 collections); `standing_sites.toml`
   393 sites; `compiled_path.toml` 1,972 table entries; `reason_details.toml` 3,666 details under 184
   codes; `producer_consumer.toml` 35 producers, 8 consumers, 280 cells, 47 refusals; `limits.toml` 175
-  entries; adversarial campaign 615 cases and 418 mutations; 70 fuzz targets; 19 proof records; 15
+  entries; adversarial campaign 617 cases and 421 mutations; 70 fuzz targets; 19 proof records; 15
   Kani harnesses in 5 files; 5 Aeneas kernels; 771 `support::statement!` invocations.
 
 **Items per mark.** The table is recomputed from the `Status:` lines of the items in section 5.
@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 122 | 0 | 38 | 8 | 8 | 1 | 55 | 4 | 3 |
+| Items | 121 | 0 | 38 | 8 | 8 | 1 | 56 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -732,13 +732,14 @@ Status: `[ ]` · Depends on: F-1, F-4, S-7 · Blocks: none
 - Notes: evidence, preparation, artifacts, identity, and reuse are replayed. This area waits on the composition rule (F-1).
 
 ### S-13 Seeded faults and kept counterexamples
-Status: `[ ]` · Depends on: S-3, S-6, S-7 · Blocks: none
+Status: `[x]` · Depends on: S-3, S-6, S-7 · Blocks: none
 - What: a deliberately introduced fault in identity checking, in dependency tracking and in authority transitions, each a reviewed mutation of the campaign that lists the trace replay in `caught_by`; the replay fails on it and the shortest failing sequence is kept as a regression test with the file that records it.
 - Why: done 5; roadmap "Minimized counterexamples kept as permanent regression tests".
-- Extends: `assurance/adversarial/adversarial_campaign.toml` (418 mutations). No mutation lists `ledger.machine_traces_replayed` in `caught_by` today.
+- Extends: `assurance/adversarial/adversarial_campaign.toml` (421 mutations). `ledger.machine_traces_replayed` and `identity.sequences_replayed` are in `caught_by` for the seeded faults.
 - Where: the mutation table; the minimizer is new (new: no minimizer exists, and a failing sequence is otherwise not kept).
 - Done when: three mutations exist and are caught by the replay; each shortest failing sequence is a committed test.
 - Notes: mutation runs use disposable worktrees; never casual (section 2.4).
+- Done: Three mutations, applied in the disposable worktree `antecedent-s13`. `identity.derived_parents_keep_declaration_order` breaks identity record 0, one reorder. `ledger.withdraw_leaves_the_source_active` breaks sources record 16, length 2. `ledger.withdrawn_parent_is_still_usable` breaks sources record 172, length 3. Each is the first sequence the replay rejects, and that sequence is committed in `assurance/adversarial/counterexamples/` and replayed by `the_shortest_identity_fault_sequence_matches` and `the_shortest_seeded_fault_sequences_match_the_specification`. Unmutated, those tests pass.
 
 ### S-14 Obligations in code
 Status: `[x]` · Depends on: none · Blocks: S-15, S-17, Y-9
@@ -1893,7 +1894,7 @@ Status: `[ ]` · Depends on: F-1 · Blocks: none
 Status: `[ ]` · Depends on: F-4, C-17 · Blocks: F-7
 - What: cases generated for the new operations: meaning-preserving (a permitted reordering, an equivalent regime spelling), meaning-changing (another population, regime, horizon, evidence set or dependence model carries the obligation or refuses) and invalid (an observational law at an interventional input, overlapping calibration rows, a withdrawn source restored through an artifact). Adversarial properties: an inadmissible composition is refused however good the parts' records are; an observational law offered as an action's outcome is refused or carries the named assumption; overlap between parts is detected; a composition never reports better standing than its parts; a law the declaration does not admit is refused through an existing route exactly as through a new one.
 - Why: roadmap adversarial properties.
-- Extends: `assurance/adversarial/adversarial_campaign.toml` (615 cases: 27 bound, 176 changing, 329 invalid, 83 preserving).
+- Extends: `assurance/adversarial/adversarial_campaign.toml` (617 cases: 29 bound, 176 changing, 329 invalid, 83 preserving).
 - Where: that file and the runner `scripts/adversarial.py`.
 - Done when: the cases run in the campaign and pass against production code.
 - Notes: none.
@@ -1902,7 +1903,7 @@ Status: `[ ]` · Depends on: F-4, C-17 · Blocks: F-7
 Status: `[ ]` · Depends on: F-4, F-6 · Blocks: none
 - What: mutations for accepting mismatched evidence, restoring withdrawn authority, dropping a dependence obligation and dropping a declared operation; one in admission, one in standing, one in obligation propagation, each caught, with its minimized counterexample kept as a regression test.
 - Why: composition done 5.
-- Extends: the 418 mutations of the campaign; S-13 for the ledger.
+- Extends: the 421 mutations of the campaign; S-13 for the ledger.
 - Where: as listed.
 - Done when: each is caught and its counterexample is committed.
 - Notes: mutation runs use disposable worktrees.
@@ -3183,7 +3184,7 @@ none. Items C-55 and C-56.
 | Aeneas kernels (`assurance/proofs/rust/extract.sh`) | Standing, Transform, Revalidation, Support, Framing |
 | Kani (`assurance/proofs/kani/src/`) | 15 harnesses in 5 files: bound_identity 4, graph_identity 4, support_labels 3, retained_artifact 2, revalidation 2 |
 | `assurance/proof_records.toml` | 15 records, including `ledger.machine_invariants` |
-| Adversarial campaign | 615 cases (27 bound, 176 changing, 329 invalid, 83 preserving) and 418 mutations; replay `assurance/adversarial/tests/ledger_machine_replay.rs` and `crates/antecedent/src/analysis/prepared/tests/trace_replay.rs` |
+| Adversarial campaign | 617 cases (29 bound, 176 changing, 329 invalid, 83 preserving) and 421 mutations; replay `assurance/adversarial/tests/ledger_machine_replay.rs` and `crates/antecedent/src/analysis/prepared/tests/trace_replay.rs` |
 | Fuzz | 70 targets in `assurance/fuzz/fuzz_targets` |
 | Commands | `python3 assurance/proofs.py check` reads receipts; `python3 assurance/proofs.py run` earns them |
 
