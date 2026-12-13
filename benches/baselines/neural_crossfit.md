@@ -28,3 +28,5 @@ host-to-device transfer in this build, so the benchmark does not establish an
 accelerator speedup. A future opt-in backend must beat this full workload,
 including fold scheduling and transfer, before its distribution and replay
 gates can be considered. This is a timing baseline, not a causal coverage test.
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).

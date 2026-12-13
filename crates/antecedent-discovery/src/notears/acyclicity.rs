@@ -148,16 +148,28 @@ fn matrix_exp_inplace(d: usize, ws: &mut AcyclicityWorkspace) -> Result<(), &'st
 }
 
 fn matmul(a: &[f64], b: &[f64], out: &mut [f64], d: usize) {
-    // i-k-j: each `out[i, j]` is still summed in `k` order, so `h(W)` matches the
-    // previous i-j-k product bit for bit, while `b`'s row stays hot in `j`.
-    out[..d * d].fill(0.0);
-    for i in 0..d {
-        for k in 0..d {
-            let aik = a[i * d + k];
-            let brow = &b[k * d..(k + 1) * d];
-            let orow = &mut out[i * d..(i + 1) * d];
-            for j in 0..d {
-                orow[j] += aik * brow[j];
+    if d == 0 {
+        return;
+    }
+    let out = &mut out[..d * d];
+    out.fill(0.0);
+    // Reuse each row of B for two outputs. Each element still has the original
+    // sum in ascending k order with separate multiplication and addition.
+    for (a_rows, out_rows) in a[..d * d].chunks(2 * d).zip(out.chunks_mut(2 * d)) {
+        let (top, bottom) = out_rows.split_at_mut(d);
+        if bottom.is_empty() {
+            for (&x, b_row) in a_rows.iter().zip(b.chunks_exact(d)) {
+                for (o, &v) in top.iter_mut().zip(b_row) {
+                    *o += x * v;
+                }
+            }
+        } else {
+            let (left, right) = a_rows.split_at(d);
+            for ((&x, &y), b_row) in left.iter().zip(right).zip(b.chunks_exact(d)) {
+                for ((t, b), &v) in top.iter_mut().zip(bottom.iter_mut()).zip(b_row) {
+                    *t += x * v;
+                    *b += y * v;
+                }
             }
         }
     }

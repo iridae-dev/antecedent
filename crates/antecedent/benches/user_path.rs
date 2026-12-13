@@ -117,6 +117,24 @@ fn ate_query() -> CausalQuery {
 }
 
 fn report(name: &str, ctx: &ExecutionContext, result: &antecedent::StudyResult) {
+    let effect = result.estimate().as_effect().unwrap();
+    let mut digest = antecedent_core::CanonicalWriter::new("antecedent.bench.user_path");
+    digest.real(effect.ate).real(effect.se_analytic()).presence(effect.se_bootstrap().is_some());
+    if let Some(se) = effect.se_bootstrap() {
+        digest.real(se);
+    }
+    digest.presence(effect.scores.influence.is_some());
+    if let Some(values) = &effect.scores.influence {
+        digest.reals(values);
+    }
+    digest.text(&format!("{:?}", effect.uncertainty.bootstrap));
+    eprintln!(
+        "USER_PATH_BITS {name} rows={} threads={} digest={}",
+        job_n(),
+        ctx.parallelism.max_threads.get(),
+        antecedent_core::SemanticDigest::from_bytes(digest.finish())
+    );
+    eprintln!("USER_PATH_ASSURANCE {name} would_refuse={:?}", result.would_refuse());
     let identify_hits =
         result.diagnostics.iter().filter(|d| d.code.as_ref() == "exec.identify.cached").count();
     eprintln!(

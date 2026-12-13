@@ -144,15 +144,24 @@ def main() -> None:
                         ),
                         "cancelled": perf.cancelled,
                         "early_stopped": perf.early_stopped,
+                        "would_refuse": [dict(entry) for entry in result.would_refuse],
                     }
                 )
             times = [r["elapsed_ns"] for r in samples]
+            # Export after the measured repeats so the portable draw check does not
+            # add serialization to the established end-to-end timing cells.
+            posterior_sha256 = (
+                hashlib.sha256(bytes(result.export(quantity="posterior"))).hexdigest()
+                if family == "gaussian_bayes"
+                else None
+            )
             cells.append(
                 {
                     "family": family,
                     "mode": mode,
                     "samples": samples,
                     "median_ns": statistics.median(times),
+                    "posterior_sha256": posterior_sha256,
                 }
             )
     # Separate replay after every timed cell: profiler overhead is never included

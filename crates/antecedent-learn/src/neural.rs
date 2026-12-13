@@ -8,7 +8,7 @@ use antecedent_core::execution::{AdmissionError, MapExecutionError};
 use antecedent_learn_burn::TrainedMlp;
 use antecedent_learn_burn::policy::{
     AutoPolicy, ComputePolicy, FitRequest, PolicyContext, PolicyError, SystemProbe,
-    fit_with_policy, system_device_pool,
+    fit_with_policy_unmeasured, system_device_pool,
 };
 
 use crate::dense::{gather_physical, materialize_dense_colmajor};
@@ -144,30 +144,39 @@ impl NeuralNetLearner {
         };
         let request = FitRequest::neural(policy, &mlp, nrows, ncols);
         let stop = || ctx.cancellation.is_cancelled();
+        let cpu_only = ctx.device_access() == antecedent_core::DeviceAccess::CpuOnly;
         let probe: &dyn antecedent_learn_burn::policy::DeviceProbe =
-            if ctx.device_access() == antecedent_core::DeviceAccess::CpuOnly {
-                &antecedent_learn_burn::policy::DisabledProbe
-            } else {
-                &SystemProbe
-            };
+            if cpu_only { &antecedent_learn_burn::policy::DisabledProbe } else { &SystemProbe };
         let context = PolicyContext {
             probe,
-            device_pool: system_device_pool(),
+            device_pool: if cpu_only || policy == ComputePolicy::Cpu {
+                None
+            } else {
+                system_device_pool()
+            },
             auto: AutoPolicy::default(),
             stop: &stop,
         };
-        let fit = fit_with_policy(&request, &design, nrows, ncols, &gathered_y, &mlp, &context)
-            .map_err(|error| match error {
-                PolicyError::Refused(reason) => LearnError::Backend(format!(
-                    "neural_net device={}: {reason} [{}]",
-                    self.spec.device_name(),
-                    reason.code()
-                )),
-                PolicyError::Fit(antecedent_learn_burn::LearnBurnError::Cancelled) => {
-                    LearnError::Cancelled
-                }
-                other => LearnError::Backend(other.to_string()),
-            })?;
+        let fit = fit_with_policy_unmeasured(
+            &request,
+            &design,
+            nrows,
+            ncols,
+            &gathered_y,
+            &mlp,
+            &context,
+        )
+        .map_err(|error| match error {
+            PolicyError::Refused(reason) => LearnError::Backend(format!(
+                "neural_net device={}: {reason} [{}]",
+                self.spec.device_name(),
+                reason.code()
+            )),
+            PolicyError::Fit(antecedent_learn_burn::LearnBurnError::Cancelled) => {
+                LearnError::Cancelled
+            }
+            other => LearnError::Backend(other.to_string()),
+        })?;
         Ok(Box::new(NeuralNetPredictor {
             model: fit.model,
             implementation: fit.provenance.implementation_label(),

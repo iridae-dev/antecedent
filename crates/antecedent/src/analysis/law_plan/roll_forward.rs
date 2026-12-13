@@ -152,7 +152,8 @@ impl RollForwardDeclaration {
                 mechanism_version: model.identity(),
                 evidence: initial.evidence().identities().to_vec(),
             },
-            &FilterOptions::default(),
+            // Only the terminal law is published by a rollout.
+            &FilterOptions::default().with_moments(false),
             ctx,
         )
         .map_err(model_error)?;

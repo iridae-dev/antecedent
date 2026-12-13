@@ -242,11 +242,46 @@ fn diagnostics_one(
         return fail;
     }
 
-    let z_rank = rank_normalize(&raw);
+    let zeroes = raw.iter().try_fold(0usize, |count, value| match value.to_bits() {
+        0 => Some(count + 1),
+        bits if bits == 1.0_f64.to_bits() => Some(count),
+        _ => None,
+    });
+    let mut sorted = match zeroes {
+        Some(zeroes) => {
+            let mut sorted = vec![1.0; s];
+            sorted[..zeroes].fill(0.0);
+            sorted
+        }
+        None => {
+            let mut sorted = raw.clone();
+            sorted.sort_by(f64::total_cmp);
+            sorted
+        }
+    };
+    let med = median_sorted(&sorted);
+    let q05 = quantile_type7_sorted(&sorted, 0.05);
+    let q95 = quantile_type7_sorted(&sorted, 0.95);
+    let z_rank =
+        zeroes.map_or_else(|| rank_normalize(&raw), |zeroes| binary_ranks(&raw, zeroes, false));
     let rhat_rank = split_rhat_on_segments(&z_rank, m, half);
-    let folded = fold_about_median(&raw);
-    let z_fold = rank_normalize(&folded);
-    let rhat_folded = split_rhat_on_segments(&z_fold, m, half);
+    let z_fold = match zeroes {
+        // With a zero median the folded draws are the original binary draws.
+        Some(_) if med.to_bits() == 0 => None,
+        // With a one median the zero and one groups switch places.
+        Some(zeroes) if med.to_bits() == 1.0_f64.to_bits() => {
+            Some(binary_ranks(&raw, s - zeroes, true))
+        }
+        // A balanced binary trace folds into one tie group.
+        Some(_) => Some(vec![rank_score((s + 1) as f64 / 2.0, s as f64 + 0.25); s]),
+        None => {
+            for (dst, &value) in sorted.iter_mut().zip(&raw) {
+                *dst = (value - med).abs();
+            }
+            Some(rank_normalize(&sorted))
+        }
+    };
+    let rhat_folded = z_fold.as_deref().map_or(rhat_rank, |z| split_rhat_on_segments(z, m, half));
     let rhat = if rhat_rank.is_finite() && rhat_folded.is_finite() {
         rhat_rank.max(rhat_folded)
     } else {
@@ -254,8 +289,7 @@ fn diagnostics_one(
     };
 
     let ess_bulk = geyer_ess_split(&z_rank, m, half);
-    let (q05, q95) = empirical_quantiles(&raw, 0.05, 0.95);
-    let mut ind_lo = vec![0.0; s];
+    let mut ind_lo = sorted;
     let mut ind_hi = vec![0.0; s];
     for i in 0..s {
         ind_lo[i] = if raw[i] <= q05 { 1.0 } else { 0.0 };
@@ -265,7 +299,13 @@ fn diagnostics_one(
         ind_hi[i] = if raw[i] <= q95 { 1.0 } else { 0.0 };
     }
     let ess_lo = if has_variation(&ind_lo) { geyer_ess_split(&ind_lo, m, half) } else { 0.0 };
-    let ess_hi = if has_variation(&ind_hi) { geyer_ess_split(&ind_hi, m, half) } else { 0.0 };
+    let ess_hi = if zeroes.is_some() && (q05 < 1.0) == (q95 < 1.0) {
+        ess_lo
+    } else if has_variation(&ind_hi) {
+        geyer_ess_split(&ind_hi, m, half)
+    } else {
+        0.0
+    };
     let ess_tail = ess_lo.min(ess_hi);
 
     ParameterMcmcDiagnostics { rhat_rank, rhat_folded, rhat, ess_bulk, ess_tail }
@@ -287,17 +327,18 @@ fn has_variation(x: &[f64]) -> bool {
     hi > lo
 }
 
-fn fold_about_median(x: &[f64]) -> Vec<f64> {
-    let mut sorted = x.to_vec();
-    sorted.sort_by(f64::total_cmp);
-    let med = median_sorted(&sorted);
-    x.iter().map(|&v| (v - med).abs()).collect()
+/// Rank scores of the binary low and high tie groups, scattered in original draw order.
+fn binary_ranks(x: &[f64], low_count: usize, flip: bool) -> Vec<f64> {
+    let n = x.len();
+    let denom = n as f64 + 0.25;
+    let low = rank_score((1 + low_count) as f64 / 2.0, denom);
+    let high = rank_score((low_count + 1 + n) as f64 / 2.0, denom);
+    x.iter().map(|value| if (value.to_bits() == 0) ^ flip { low } else { high }).collect()
 }
 
-fn empirical_quantiles(x: &[f64], q_lo: f64, q_hi: f64) -> (f64, f64) {
-    let mut sorted = x.to_vec();
-    sorted.sort_by(f64::total_cmp);
-    (quantile_type7_sorted(&sorted, q_lo), quantile_type7_sorted(&sorted, q_hi))
+fn rank_score(rank: f64, denom: f64) -> f64 {
+    let p = (rank - 0.375) / denom;
+    norm_inv(p.clamp(1e-12, 1.0 - 1e-12))
 }
 
 /// Average ranks for ties, then Φ⁻¹((r − 3/8) / (S + 1/4)).
@@ -306,13 +347,8 @@ fn rank_normalize(x: &[f64]) -> Vec<f64> {
     let mut ranks = vec![0.0; s];
     midranks_into(x, &mut ranks).expect("rank buffer is allocated to the sample length");
     let denom = s as f64 + 0.25;
+    ranks.iter_mut().for_each(|rank| *rank = rank_score(*rank, denom));
     ranks
-        .into_iter()
-        .map(|r| {
-            let p = (r - 0.375) / denom;
-            norm_inv(p.clamp(1e-12, 1.0 - 1e-12))
-        })
-        .collect()
 }
 
 #[allow(
@@ -510,6 +546,22 @@ fn sample_at(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn binary_rank_scores_match_generic_ties_and_reversed_groups() {
+        for n in [8, 24, 128, 1_024] {
+            for zeroes in [1, n / 2, n - 1] {
+                let x: Vec<_> = (0..n).rev().map(|i| f64::from(i >= zeroes)).collect();
+                for (low_count, flip) in [(zeroes, false), (n - zeroes, true)] {
+                    let reference: Vec<_> =
+                        x.iter().map(|&v| if flip { 1.0 - v } else { v }).collect();
+                    let expected = rank_normalize(&reference);
+                    let actual = binary_ranks(&x, low_count, flip);
+                    assert!(actual.iter().zip(expected).all(|(a, b)| a.to_bits() == b.to_bits()));
+                }
+            }
+        }
+    }
 
     #[test]
     fn lag_covariance_uses_the_biased_sample_divisor_from_the_ess_definition() {

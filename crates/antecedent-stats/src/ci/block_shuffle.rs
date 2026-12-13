@@ -40,58 +40,67 @@ pub(crate) fn query_stream_salt(x: &[usize], y: &[usize], z: &[usize]) -> u64 {
     h.finish()
 }
 
-/// Row permutation `perm[dst] = src` that reorders `n` rows by contiguous blocks of
-/// `block_size` (the last block possibly short): the blocks are Fisher–Yates shuffled with an
-/// unbiased index sampler and laid out in the shuffled order. Rows never move relative to
-/// their neighbours inside a block, so serial dependence within a block survives.
-/// `block_size <= 1` is an ordinary element-wise permutation.
-pub(crate) fn block_row_permutation(
+/// Shuffle the indices of contiguous blocks and return their effective width.
+pub(crate) fn shuffled_block_order(
     n: usize,
     block_size: usize,
     rng: &mut CausalRng,
-    perm: &mut Vec<usize>,
+    order: &mut Vec<usize>,
+) -> usize {
+    let width = block_size.max(1).min(n.max(1));
+    order.clear();
+    order.extend(0..n.div_ceil(width));
+    shuffle(rng, order);
+    width
+}
+
+/// Copy full runs in shuffled order. The final source block may be shorter.
+pub(crate) fn copy_shuffled_blocks<T: Copy>(
+    source: &[T],
+    target: &mut [T],
+    width: usize,
+    order: &[usize],
 ) {
-    let bs = block_size.max(1).min(n.max(1));
-    let n_blocks = n.div_ceil(bs);
-    let mut order: Vec<usize> = (0..n_blocks).collect();
-    shuffle(rng, &mut order);
-    perm.clear();
-    for b in order {
-        let start = b * bs;
-        perm.extend(start..(start + bs).min(n));
+    if width == 1 {
+        for (dst, &src) in target.iter_mut().zip(order) {
+            *dst = source[src];
+        }
+        return;
+    }
+    let mut remaining = target;
+    for &block in order {
+        let start = block * width;
+        let len = width.min(source.len() - start);
+        let (run, rest) = remaining.split_at_mut(len);
+        run.copy_from_slice(&source[start..start + len]);
+        remaining = rest;
     }
 }
 
-/// Reusable buffers for permuting a column replicate after replicate without allocating.
+/// Reusable buffers for permuting a column replicate after replicate.
 #[derive(Debug)]
 pub(crate) struct PermutationScratch<T> {
-    perm: Vec<usize>,
+    order: Vec<usize>,
     snapshot: Vec<T>,
 }
 
 impl<T> Default for PermutationScratch<T> {
     fn default() -> Self {
-        Self { perm: Vec::new(), snapshot: Vec::new() }
+        Self { order: Vec::new(), snapshot: Vec::new() }
     }
 }
 
-/// Permute `y` in place by contiguous blocks; see [`block_row_permutation`].
-///
-/// This is the block-preserving primitive behind
-/// [`SignificanceMethod::BlockShuffle`](super::types::SignificanceMethod). The index and value
-/// buffers live in `scratch` and are reused across calls.
+/// Permute `y` in place by contiguous blocks, retaining row order within each block.
 pub(crate) fn block_permute_contiguous<T: Copy>(
     y: &mut [T],
     block_size: usize,
     rng: &mut CausalRng,
     scratch: &mut PermutationScratch<T>,
 ) {
-    block_row_permutation(y.len(), block_size, rng, &mut scratch.perm);
+    let width = shuffled_block_order(y.len(), block_size, rng, &mut scratch.order);
     scratch.snapshot.clear();
     scratch.snapshot.extend_from_slice(y);
-    for (dst, &src) in scratch.perm.iter().enumerate() {
-        y[dst] = scratch.snapshot[src];
-    }
+    copy_shuffled_blocks(&scratch.snapshot, y, width, &scratch.order);
 }
 
 /// Whether a permuted discrete-table statistic reaches the observed one.
@@ -197,14 +206,12 @@ pub(crate) fn residual_null_pvalue(
     let observed = weighted_pearson_against_fixed(policy, rx, ry, w, fixed)?
         .ok_or_else(|| degenerate.clone())?
         .abs();
-    let mut perm = Vec::with_capacity(n);
+    let mut order = Vec::new();
     let mut shuffled = vec![0.0; n];
     let mut extreme = 0u32;
     for _ in 0..replicates {
-        block_row_permutation(n, block_size, rng, &mut perm);
-        for (dst, &src) in perm.iter().enumerate() {
-            shuffled[dst] = rx[src];
-        }
+        let width = shuffled_block_order(n, block_size, rng, &mut order);
+        copy_shuffled_blocks(rx, &mut shuffled, width, &order);
         let r = weighted_pearson_against_fixed(policy, &shuffled, ry, w, fixed)?
             .ok_or_else(|| degenerate.clone())?;
         if r.abs() >= observed * (1.0 - TIE_REL_TOL) {
@@ -220,25 +227,41 @@ mod tests {
     use antecedent_core::ExecutionContext;
 
     #[test]
-    fn block_row_permutation_keeps_blocks_contiguous_and_covers_every_row() {
+    fn copied_blocks_match_expanded_row_permutation_and_rng() {
         let ctx = ExecutionContext::for_tests(5);
+        let mut reference_rng = ctx.rng.stream(1);
         let mut rng = ctx.rng.stream(1);
-        let mut perm = Vec::new();
-        for (n, bs) in [(10usize, 3usize), (12, 4), (7, 1), (5, 9)] {
-            block_row_permutation(n, bs, &mut rng, &mut perm);
-            let mut seen = perm.clone();
-            seen.sort_unstable();
-            assert_eq!(seen, (0..n).collect::<Vec<_>>(), "n={n} bs={bs}");
-            let bs_eff = bs.max(1).min(n);
-            // Every block-aligned source window appears as one consecutive run.
-            for b in 0..n.div_ceil(bs_eff) {
-                let start = b * bs_eff;
-                let end = (start + bs_eff).min(n);
-                let at = perm.iter().position(|&s| s == start).unwrap();
-                let run: Vec<usize> = perm[at..at + (end - start)].to_vec();
-                assert_eq!(run, (start..end).collect::<Vec<_>>(), "n={n} bs={bs} block {b}");
+        let mut order = Vec::new();
+        let mut scratch = PermutationScratch::default();
+        for (n, block_size) in [(0usize, 1usize), (10, 3), (12, 4), (7, 1), (5, 9), (4, 0)] {
+            let source: Vec<_> = (0..n).collect();
+            for _ in 0..5 {
+                let width = block_size.max(1).min(n.max(1));
+                let mut blocks: Vec<_> = (0..n.div_ceil(width)).collect();
+                shuffle(&mut reference_rng, &mut blocks);
+                let reference: Vec<_> =
+                    blocks.into_iter().flat_map(|b| b * width..((b + 1) * width).min(n)).collect();
+                let mut copied = vec![usize::MAX; n];
+                let width = shuffled_block_order(n, block_size, &mut rng, &mut order);
+                copy_shuffled_blocks(&source, &mut copied, width, &order);
+                assert_eq!(copied, reference, "n={n} block_size={block_size}");
             }
+            let mut reference_rng = ctx.rng.stream(2);
+            let mut rng = ctx.rng.stream(2);
+            let mut in_place = source.clone();
+            for _ in 0..5 {
+                let width = shuffled_block_order(n, block_size, &mut reference_rng, &mut order);
+                let previous = in_place.clone();
+                let expected: Vec<_> = order
+                    .iter()
+                    .flat_map(|&b| previous[b * width..((b + 1) * width).min(n)].iter().copied())
+                    .collect();
+                block_permute_contiguous(&mut in_place, block_size, &mut rng, &mut scratch);
+                assert_eq!(in_place, expected);
+            }
+            assert_eq!(rng.next_u64(), reference_rng.next_u64());
         }
+        assert_eq!(rng.next_u64(), reference_rng.next_u64());
     }
 
     #[test]

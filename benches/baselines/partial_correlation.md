@@ -30,3 +30,5 @@ the same machine class require an approved explanation and replacement baseline
 ```bash
 cargo +1.85 bench -p antecedent-kernels --bench partial_correlation
 ```
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).

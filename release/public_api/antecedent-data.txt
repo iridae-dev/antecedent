@@ -13,6 +13,7 @@
 #[deprecated(since = "3.1.0")] pub fn <antecedent_data::file_source::TableChunkReader>::const fn is_exhausted(&self) -> bool
 #[deprecated(since = "3.1.0")] pub fn <antecedent_data::materialize::PreparationBudget>::fn from_lease(lease: &antecedent_core::execution::admission::AdmissionLease) -> Self
 #[deprecated(since = "3.1.0")] pub mod antecedent_data::aligned_buffer
+#[doc(hidden)] pub fn <antecedent_data::ValidityBitmap>::fn copy_valid_f64(&self, source: &[f64], target: &mut [f64])
 #[doc(hidden)] pub fn <antecedent_data::file_source::TableFile>::fn open_stamps(&self) -> alloc::vec::Vec<(u64, core::option::Option<u128>, core::option::Option<u64>)>
 #[non_exhaustive] pub enum antecedent_data::DataError
 #[non_exhaustive] pub enum antecedent_data::ImputationModel

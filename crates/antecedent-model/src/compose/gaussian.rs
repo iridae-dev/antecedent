@@ -100,11 +100,27 @@ impl JointGaussian {
         &self,
         observed: &[(&str, f64)],
     ) -> Result<ConditionedGaussian, GaussianConditioningError> {
+        GaussianView { variables: &self.variables, mean: &self.mean, covariance: &self.covariance }
+            .condition(observed)
+    }
+}
+
+struct GaussianView<'a> {
+    variables: &'a [String],
+    mean: &'a [f64],
+    covariance: &'a [f64],
+}
+
+impl GaussianView<'_> {
+    fn condition(
+        &self,
+        observed: &[(&str, f64)],
+    ) -> Result<ConditionedGaussian, GaussianConditioningError> {
         let n = self.variables.len();
         let mut seen = vec![false; n];
         let mut evidence: Vec<(usize, f64)> = Vec::with_capacity(observed.len());
         for &(name, value) in observed {
-            let Some(i) = self.position(name) else {
+            let Some(i) = self.variables.iter().position(|v| v == name) else {
                 return Err(GaussianConditioningError::UnknownVariable(name.to_owned()));
             };
             if !value.is_finite() {
@@ -123,14 +139,14 @@ impl JointGaussian {
         let remaining: Vec<String> = rest.iter().map(|&i| self.variables[i].clone()).collect();
         let named: Vec<(String, f64)> =
             evidence.iter().map(|&(i, x)| (self.variables[i].clone(), x)).collect();
-        if self.mean.iter().chain(&self.covariance).any(|value| !value.is_finite()) {
+        if self.mean.iter().chain(self.covariance).any(|value| !value.is_finite()) {
             return Err(GaussianConditioningError::Unrepresentable);
         }
         if k == 0 {
             return Ok(ConditionedGaussian {
                 variables: remaining,
-                mean: self.mean.clone(),
-                covariance: self.covariance.clone(),
+                mean: self.mean.to_vec(),
+                covariance: self.covariance.to_vec(),
                 evidence_log_density: 0.0,
                 observed: named,
             });
@@ -661,6 +677,19 @@ impl ComposedLinearGaussian {
         Ok(fixed)
     }
 
+    fn means_with(&self, fixed: &[Option<f64>], means: &mut [f64]) {
+        for &v in &self.order {
+            means[v] = fixed[v].unwrap_or_else(|| {
+                let node = &self.nodes[v];
+                let mut mean = node.intercept;
+                for &(parent, beta) in &node.parents {
+                    mean += beta * means[parent];
+                }
+                mean
+            });
+        }
+    }
+
     fn law_with(&self, fixed: &[Option<f64>]) -> JointGaussian {
         let n = self.variables.len();
         let dim = n + self.latents.len();
@@ -711,22 +740,42 @@ impl ComposedLinearGaussian {
         Ok(self.law_with(&fixed))
     }
 
+    /// Condition the already retained law of this model in canonical variable order.
+    /// The caller binds the retained law and model to the same evaluation.
+    /// # Errors
+    /// Shape mismatch, or the same evidence errors as [`JointGaussian::condition`].
+    #[doc(hidden)]
+    pub fn condition_retained_law(
+        &self,
+        law: &antecedent_stats::result_law::GaussianLaw,
+        observed: &[(&str, f64)],
+    ) -> Result<ConditionedGaussian, GaussianConditioningError> {
+        if law.dimension() != self.variables.len() {
+            return Err(GaussianConditioningError::Unrepresentable);
+        }
+        GaussianView { variables: &self.variables, mean: law.mean(), covariance: law.covariance() }
+            .condition(observed)
+    }
+
     /// `E[outcome | do(arm)]` for every arm, weighted and summed.
     ///
     /// # Errors
     /// As [`Self::law`], or an unknown outcome.
     pub fn mean_contrast(&self, contrast: &MeanContrast) -> Result<f64, CompositionError> {
         let mut total = 0.0;
+        let mut means = vec![0.0; self.variables.len()];
+        let outcome = self.variables.iter().position(|v| *v == contrast.outcome);
         for arm in &contrast.arms {
             let pairs: Vec<(&str, f64)> =
                 arm.interventions.iter().map(|(v, x)| (v.as_str(), *x)).collect();
-            let law = self.law(&pairs)?;
-            let Some(mean) = law.mean_of(&contrast.outcome) else {
+            let fixed = self.resolve(&pairs)?;
+            let Some(outcome) = outcome else {
                 return Err(CompositionError::Unsupported {
                     message: format!("unknown outcome `{}`", contrast.outcome),
                 });
             };
-            total += arm.weight * mean;
+            self.means_with(&fixed, &mut means);
+            total += arm.weight * means[outcome];
         }
         Ok(total)
     }
@@ -758,13 +807,14 @@ impl ComposedLinearGaussian {
             });
         };
         let mut point = 0.0;
+        let mut means = vec![0.0; n];
         let mut gradient: BTreeMap<ParameterId, f64> = BTreeMap::new();
         for arm in &contrast.arms {
             let pairs: Vec<(&str, f64)> =
                 arm.interventions.iter().map(|(v, x)| (v.as_str(), *x)).collect();
             let fixed = self.resolve(&pairs)?;
-            let law = self.law_with(&fixed);
-            point += arm.weight * law.mean[outcome];
+            self.means_with(&fixed, &mut means);
+            point += arm.weight * means[outcome];
             // sens[v * n + j] = d mean_v / d intercept_j under the surgery.
             let mut sens = vec![0.0_f64; n * n];
             for &v in &self.order {
@@ -793,7 +843,7 @@ impl ComposedLinearGaussian {
                             mechanism: mechanism.variable.clone(),
                             term: ParameterTerm::Coefficient(self.variables[p].clone()),
                         })
-                        .or_insert(0.0) += arm.weight * s * law.mean[p];
+                        .or_insert(0.0) += arm.weight * s * means[p];
                 }
             }
         }

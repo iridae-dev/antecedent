@@ -5,7 +5,9 @@
 use antecedent_core::{ExecutionContext, StreamDomain};
 use antecedent_kernels::sanitize_weight;
 
-use super::block_shuffle::{block_row_permutation, query_stream_salt, residual_null_pvalue};
+use super::block_shuffle::{
+    copy_shuffled_blocks, query_stream_salt, residual_null_pvalue, shuffled_block_order,
+};
 use super::parcorr::PartialCorrelation;
 use super::residualize::{ZDesign, residual_is_uninformative, weighted_pearson};
 use super::types::{
@@ -406,15 +408,13 @@ impl MultivariatePartialCorrelation {
                     StreamDomain::StatsCi,
                     0x77C2_u64 ^ query_stream_salt(x_cols, y_cols, z_flat),
                 );
-                let mut perm = Vec::with_capacity(n);
+                let mut order = Vec::new();
                 let mut permuted = vec![0.0; n * px];
                 let mut at_least_as_extreme = 0u32;
                 for _ in 0..replicates {
-                    block_row_permutation(n, block_size, &mut rng, &mut perm);
-                    for (dst, &src) in perm.iter().enumerate() {
-                        for j in 0..px {
-                            permuted[j * n + dst] = rx[j * n + src];
-                        }
+                    let width = shuffled_block_order(n, block_size, &mut rng, &mut order);
+                    for (source, target) in rx.chunks_exact(n).zip(permuted.chunks_exact_mut(n)) {
+                        copy_shuffled_blocks(source, target, width, &order);
                     }
                     // Smaller Lambda means stronger dependence, so "at least as
                     // extreme" is <=.

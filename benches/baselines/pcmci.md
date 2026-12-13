@@ -69,3 +69,5 @@ cargo +1.85 bench -p antecedent-discovery --bench pcmci -- pcmci_target_parallel
 ```bash
 cargo +1.85 bench -p antecedent-discovery --bench pcmci
 ```
+
+For the December 2026 rerun and exact-output comparisons, see the [bit-identical performance comparisons](../../benchmarks/performance/bit-identical-optimizations.md).

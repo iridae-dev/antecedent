@@ -244,11 +244,66 @@ impl TrainedMlp {
         rows: Option<&[usize]>,
         out: &mut [f64],
     ) {
-        let ncols = self.ncols;
+        const LANES: usize = 16;
+        if out.len() < 2 * LANES {
+            self.predict_scalar(x_colmajor, stride, rows, out);
+            return;
+        }
+        let mut x = vec![[0.0; LANES]; self.ncols];
+        let mut h1 = vec![[0.0; LANES]; self.l1.dout];
+        let mut h2 = vec![[0.0; LANES]; self.l2.dout];
+        let mut y = [[0.0; LANES]; 1];
+        for (block, target) in out.chunks_mut(LANES).enumerate() {
+            let start = block * LANES;
+            let selected = rows.map(|rows| &rows[start..start + target.len()]);
+            for (column, lanes) in x.iter_mut().enumerate() {
+                let values = &x_colmajor[column * stride..(column + 1) * stride];
+                for (lane, slot) in lanes[..target.len()].iter_mut().enumerate() {
+                    let row = selected.map_or(start + lane, |rows| rows[lane]);
+                    *slot =
+                        standardize_value(values[row], self.x_center[column], self.x_scale[column]);
+                }
+            }
+            self.l1.forward_block(&x, &mut h1);
+            relu_inplace(h1.as_flattened_mut());
+            self.l2.forward_block(&h1, &mut h2);
+            relu_inplace(h2.as_flattened_mut());
+            self.out.forward_block(&h2, &mut y);
+            let prediction = &y[0][..target.len()];
+            if prediction.iter().any(|value| !value.is_finite()) {
+                // In the exceptional lane use the scalar route, including its NaN payload.
+                for (lane, (slot, &value)) in target.iter_mut().zip(prediction).enumerate() {
+                    if value.is_finite() {
+                        *slot = self.finish_prediction(value);
+                    } else {
+                        let row = [selected.map_or(start + lane, |rows| rows[lane])];
+                        self.predict_scalar(
+                            x_colmajor,
+                            stride,
+                            Some(&row),
+                            std::slice::from_mut(slot),
+                        );
+                    }
+                }
+            } else {
+                for (slot, &value) in target.iter_mut().zip(prediction) {
+                    *slot = self.finish_prediction(value);
+                }
+            }
+        }
+    }
+
+    fn predict_scalar(
+        &self,
+        x_colmajor: &[f64],
+        stride: usize,
+        rows: Option<&[usize]>,
+        out: &mut [f64],
+    ) {
         if out.is_empty() {
             return;
         }
-        let mut row = vec![0.0f32; ncols];
+        let mut row = vec![0.0f32; self.ncols];
         let mut h1 = vec![0.0f32; self.l1.dout];
         let mut h2 = vec![0.0f32; self.l2.dout];
         let mut ybuf = vec![0.0f32; self.out.dout];
@@ -260,15 +315,16 @@ impl TrainedMlp {
             self.l2.forward_into(&h1, &mut h2);
             relu_inplace(&mut h2);
             self.out.forward_into(&h2, &mut ybuf);
-            let mut yhat = ybuf[0];
-            if self.binary {
-                // Deliberately an f32 logistic: this optional provider has no antecedent
-                // dependency, and its clip (1e-6) is the f32 resolution of the network.
-                yhat = (1.0 / (1.0 + (-yhat).exp())).clamp(1e-6, 1.0 - 1e-6);
-                *slot = f64::from(yhat);
-            } else {
-                *slot = f64::from(yhat) * self.y_scale + self.y_center;
-            }
+            *slot = self.finish_prediction(ybuf[0]);
+        }
+    }
+
+    fn finish_prediction(&self, yhat: f32) -> f64 {
+        if self.binary {
+            // Deliberately an f32 logistic: the clip is the f32 resolution of the network.
+            f64::from((1.0 / (1.0 + (-yhat).exp())).clamp(1e-6, 1.0 - 1e-6))
+        } else {
+            f64::from(yhat) * self.y_scale + self.y_center
         }
     }
 }
@@ -352,6 +408,21 @@ impl DenseLayer {
             }
         }
     }
+
+    /// Independent predictions share each weight. Within each lane the bias and
+    /// products are accumulated in precisely the order used by `forward_into`.
+    fn forward_block<const LANES: usize>(&self, x: &[[f32; LANES]], out: &mut [[f32; LANES]]) {
+        for (out, &bias) in out.iter_mut().zip(&self.bias) {
+            *out = [bias; LANES];
+        }
+        for (x, weights) in x.iter().zip(self.weight.chunks_exact(self.dout)) {
+            for (out, &weight) in out.iter_mut().zip(weights) {
+                for (out, &x) in out.iter_mut().zip(x) {
+                    *out += x * weight;
+                }
+            }
+        }
+    }
 }
 
 fn relu_inplace(values: &mut [f32]) {
@@ -399,7 +470,6 @@ fn standardized_rowmajor(
     out
 }
 
-#[allow(clippy::cast_possible_truncation, reason = "the network consumes standardized f32 inputs")]
 fn standardize_row(
     x_colmajor: &[f64],
     nrows: usize,
@@ -409,8 +479,15 @@ fn standardize_row(
     row: &mut [f32],
 ) {
     for (column, slot) in row.iter_mut().enumerate() {
-        *slot = ((x_colmajor[column * nrows + index] - centers[column]) / scales[column]) as f32;
+        *slot =
+            standardize_value(x_colmajor[column * nrows + index], centers[column], scales[column]);
     }
+}
+
+#[inline]
+#[allow(clippy::cast_possible_truncation, reason = "the network consumes standardized f32 inputs")]
+fn standardize_value(value: f64, center: f64, scale: f64) -> f32 {
+    ((value - center) / scale) as f32
 }
 
 fn tensor2<B: Backend, const D: usize>(
@@ -434,6 +511,96 @@ mod tests {
             y[i] = offset + slope * (i as f64);
         }
         (x, y)
+    }
+
+    fn prediction_fixture(nrows: usize, ncols: usize) -> Vec<f64> {
+        (0..ncols * nrows)
+            .map(|i| {
+                f64::from(u32::try_from((i * 197 + i / nrows * 37 + 13) % 991).unwrap()) / 991.0
+                    - 0.5
+            })
+            .collect()
+    }
+
+    fn prediction_fit(ncols: usize, hidden: usize, binary: bool) -> TrainedMlp {
+        let nrows = 256;
+        let x = prediction_fixture(nrows, ncols);
+        let y: Vec<_> = x[..nrows]
+            .iter()
+            .map(|&v| if binary { f64::from(v > 0.0) } else { v * 3.2 - 0.6 })
+            .collect();
+        let spec = MlpSpec { binary, hidden, epochs: 4, learning_rate: 0.005, seed: 94 };
+        train(&x, nrows, ncols, &y, &spec).unwrap()
+    }
+
+    #[test]
+    fn blocked_predictions_match_scalar_for_strided_and_selected_rows() {
+        let nrows = 67;
+        let ncols = 9;
+        let mut x = prediction_fixture(nrows, ncols);
+        x[0] = f64::NAN;
+        x[nrows + 31] = f64::INFINITY;
+        x[nrows * 2 + 47] = -0.0;
+        let selected: Vec<_> = (0..51).map(|pos| (pos * 23) % 31).collect();
+        for binary in [false, true] {
+            let model = prediction_fit(ncols, 17, binary);
+            for (rows, len) in [(None, nrows), (Some(selected.as_slice()), selected.len())] {
+                let mut reference = vec![0.0; len];
+                let mut actual = vec![0.0; len];
+                model.predict_scalar(&x, nrows, rows, &mut reference);
+                if let Some(rows) = rows {
+                    model.predict_rows(&x, nrows, ncols, rows, &mut actual).unwrap();
+                } else {
+                    model.predict(&x, nrows, ncols, &mut actual).unwrap();
+                }
+                assert!(reference.iter().zip(actual).all(|(a, b)| a.to_bits() == b.to_bits()));
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "comparative release performance probe"]
+    fn measure_blocked_prediction() {
+        use std::{hint::black_box, time::Instant};
+
+        for (nrows, ncols, hidden, binary, iterations) in [
+            (128, 4, 8, false, 1_000),
+            (1_333, 8, 16, true, 150),
+            (20_000, 32, 128, false, 4),
+            (20_003, 32, 128, true, 4),
+        ] {
+            let model = prediction_fit(ncols, hidden, binary);
+            let x = prediction_fixture(nrows, ncols);
+            let mut reference = vec![0.0; nrows];
+            let mut actual = vec![0.0; nrows];
+            model.predict_scalar(&x, nrows, None, &mut reference);
+            model.predict(&x, nrows, ncols, &mut actual).unwrap();
+            assert!(reference.iter().zip(&actual).all(|(a, b)| a.to_bits() == b.to_bits()));
+            let mut samples = [Vec::new(), Vec::new()];
+            for trial in 0..10 {
+                for j in [trial % 2, 1 - trial % 2] {
+                    let start = Instant::now();
+                    for _ in 0..iterations {
+                        if j == 0 {
+                            model.predict_scalar(
+                                black_box(&x),
+                                nrows,
+                                None,
+                                black_box(&mut reference),
+                            );
+                        } else {
+                            model
+                                .predict(black_box(&x), nrows, ncols, black_box(&mut actual))
+                                .unwrap();
+                        }
+                    }
+                    samples[j].push(start.elapsed().as_nanos() / iterations);
+                }
+            }
+            println!(
+                "BURN_PREDICT rows={nrows} cols={ncols} hidden={hidden} binary={binary} samples_ns={samples:?}"
+            );
+        }
     }
 
     /// Fits share no state: the same request trained concurrently and sequentially, on the

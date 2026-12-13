@@ -92,6 +92,24 @@ fn main() {
     );
     samples.sort_by_key(|(time, _)| *time);
     let (elapsed, fit) = samples.remove(RUNS / 2);
+    let mut digest = antecedent_core::CanonicalWriter::new("antecedent.bench.hmc_logistic");
+    digest.word(fit.draws.n_draws as u64).reals(&fit.draws.values).reals(&fit.map);
+    let diagnostics = &fit.diagnostics;
+    digest.text(&format!("{diagnostics:?}"));
+    for stat in [
+        diagnostics.ess_bulk_min,
+        diagnostics.ess_tail_min,
+        diagnostics.rhat_max,
+        diagnostics.mean_accept_prob,
+        diagnostics.max_abs_delta_h,
+    ] {
+        digest.presence(stat.is_some());
+        if let Some(value) = stat {
+            digest.real(value);
+        }
+    }
+    let digest = antecedent_core::SemanticDigest::from_bytes(digest.finish());
+    println!("HMC_BITS rows={ROWS} draws={} digest={digest}", fit.draws.n_draws);
     let d = &fit.diagnostics;
     println!(
         "hmc_logistic median {elapsed:>9.1?} map={:?} ess_bulk_min={:?} ess_tail_min={:?} \
