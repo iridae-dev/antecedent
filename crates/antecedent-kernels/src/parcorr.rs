@@ -196,11 +196,29 @@ fn pearson_floored(x: &[f64], y: &[f64], floors: Option<(f64, f64)>) -> Option<f
         cxy.add(dx * dy);
     }
     let (cxx, cyy, cxy) = (cxx.total(), cyy.total(), cxy.total());
+    if floors.is_none() && (!cxx.is_normal() || !cyy.is_normal()) {
+        let x_scaled = rescale_extreme_column(x);
+        let y_scaled = rescale_extreme_column(y);
+        if x_scaled.is_some() || y_scaled.is_some() {
+            return pearson(x_scaled.as_deref().unwrap_or(x), y_scaled.as_deref().unwrap_or(y));
+        }
+    }
     let (floor_x, floor_y) = floors.unwrap_or((raw_floor(mx, nf), raw_floor(my, nf)));
     if constant_column(cxx, floor_x) || constant_column(cyy, floor_y) {
         return None;
     }
-    Some(cxy / (cxx * cyy).sqrt())
+    let product = cxx * cyy;
+    let r = if product.is_normal() { cxy / product.sqrt() } else { cxy / cxx.sqrt() / cyy.sqrt() };
+    r.is_finite().then_some(r)
+}
+
+fn rescale_extreme_column(values: &[f64]) -> Option<Vec<f64>> {
+    if values.iter().any(|value| !value.is_finite()) {
+        return None;
+    }
+    let magnitude = values.iter().map(|value| value.abs()).fold(0.0, f64::max);
+    (magnitude > 0.0 && !(1e-130..=1e130).contains(&magnitude))
+        .then(|| values.iter().map(|value| value / magnitude).collect())
 }
 
 /// Centered sum of squares below which a residual is rounding noise, as a fraction of
@@ -262,6 +280,11 @@ fn scale_column(z: &[f64], n: usize, out: &mut [f64]) -> bool {
         css.add(d * d);
     }
     let css = css.total();
+    if !css.is_normal()
+        && let Some(scaled) = rescale_extreme_column(&z[..n])
+    {
+        return scale_column(&scaled, n, out);
+    }
     if constant_column(css, raw_floor(mean, nf)) {
         return false;
     }
@@ -412,16 +435,23 @@ fn partial_correlation_impl(
     let scratch = &mut workspace.scratch;
     form_gram(design, n, ncols, &mut scratch.gram[..ncols * ncols]);
     let (mx, my) = (column_mean(x), column_mean(y));
+    let floors = (residual_floor(x, mx), residual_floor(y, my));
+    let x_scaled = (!floors.0.is_normal()).then(|| rescale_extreme_column(x)).flatten();
+    let y_scaled = (!floors.1.is_normal()).then(|| rescale_extreme_column(y)).flatten();
+    let (x, mx, floor_x) = x_scaled.as_deref().map_or((x, mx, floors.0), |scaled| {
+        let mean = column_mean(scaled);
+        (scaled, mean, residual_floor(scaled, mean))
+    });
+    let (y, my, floor_y) = y_scaled.as_deref().map_or((y, my, floors.1), |scaled| {
+        let mean = column_mean(scaled);
+        (scaled, mean, residual_floor(scaled, mean))
+    });
     form_xty(design, x, mx, ncols, &mut scratch.beta[..ncols]);
     form_xty(design, y, my, ncols, &mut scratch.beta[ncols..2 * ncols]);
     if !scratch.solve(design.chunks_exact(n), [(x, mx), (y, my)]) {
         return None;
     }
-    // Finite zero-variance residuals ⇒ trivial conditional independence (r = 0).
-    // Non-finite residuals must stay None: `constant_column` also fires on NaN css,
-    // so pearson alone cannot distinguish them from a real constant residual.
-    let floors = (residual_floor(x, mx), residual_floor(y, my));
-    pearson_after_residualize(&scratch.rx[..n], &scratch.ry[..n], floors, corr)
+    pearson_after_residualize(&scratch.rx[..n], &scratch.ry[..n], (floor_x, floor_y), corr)
 }
 
 /// A Pearson kernel taking optional per-column constant-column floors.
@@ -754,13 +784,6 @@ impl<'a> SharedDesign<'a> {
                 None => *self.target_mean[idx].get_or_insert_with(mean),
             }
         });
-        for c in 0..ncols {
-            scratch.beta[c] = self.target_entry(x, mx, z_idx[c], q.x, offs[c]);
-            scratch.beta[ncols + c] = self.target_entry(y, my, z_idx[c], q.y, offs[c]);
-        }
-        if !scratch.solve(offs.iter().map(|&o| self.scaled(o)), [(x, mx), (y, my)]) {
-            return Served::Answer(None);
-        }
         let floors = [(q.x, mx), (q.y, my)].map(|(idx, mean)| {
             let floor = || residual_floor(columns[idx], mean);
             match self.frame {
@@ -768,6 +791,20 @@ impl<'a> SharedDesign<'a> {
                 None => *self.target_floor[idx].get_or_insert_with(floor),
             }
         });
+        if (!floors[0].is_normal() && rescale_extreme_column(x).is_some())
+            || (!floors[1].is_normal() && rescale_extreme_column(y).is_some())
+        {
+            // Targets at the range limit need a scale before forming products.
+            // Use the ordinary conditioning solve with those scaled targets.
+            return Served::Lone;
+        }
+        for c in 0..ncols {
+            scratch.beta[c] = self.target_entry(x, mx, z_idx[c], q.x, offs[c]);
+            scratch.beta[ncols + c] = self.target_entry(y, my, z_idx[c], q.y, offs[c]);
+        }
+        if !scratch.solve(offs.iter().map(|&o| self.scaled(o)), [(x, mx), (y, my)]) {
+            return Served::Answer(None);
+        }
         Served::Answer(pearson_after_residualize(
             &scratch.rx[..n],
             &scratch.ry[..n],
@@ -924,6 +961,24 @@ mod tests {
     use antecedent_core::ToleranceClass;
 
     use super::*;
+
+    #[test]
+    fn extreme_scales_keep_pearson_and_partial_correlation_defined() {
+        for scale in [1e-200, 1e-100, 1e100, 1e200] {
+            let x = [-scale, 0.0, scale, 0.0];
+            let z = [0.0, -scale, 0.0, scale];
+            let y = [-1.0, 0.0, 1.0, 0.0];
+            assert!((pearson(&x, &y).unwrap() - 1.0).abs() < 1e-14);
+            let mut workspace = ParCorrWorkspace::default();
+            let r = partial_correlation_scalar(&x, &y, &[&z], &mut workspace).unwrap();
+            assert!((r - 1.0).abs() < 1e-14);
+            let frame = FrameParCorr::new(vec![&x, &y, &z]).unwrap();
+            let mut out = [None];
+            let q = ParCorrQuery { x: 0, y: 1, z_start: 0, z_len: 1 };
+            frame.batch(&[q], &[2], &mut out, &mut workspace, ParCorrMode::Native).unwrap();
+            assert_eq!(out.map(|r| r.map(f64::to_bits)), [Some(r.to_bits())]);
+        }
+    }
 
     #[test]
     fn frame_cache_reuses_products_with_identical_batch_bits() {
