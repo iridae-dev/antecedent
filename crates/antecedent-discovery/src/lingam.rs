@@ -132,8 +132,24 @@ impl DirectLingam {
             });
         }
 
-        let raw = collect_float_columns(data, variables)?;
-        let (mut cols, sd) = prepare_columns(&raw, variables)?;
+        let mut working = collect_float_columns(data, variables)?;
+        let units: Vec<_> = working
+            .iter_mut()
+            .map(|column| {
+                let magnitude = column.iter().map(|value| value.abs()).fold(0.0, f64::max);
+                // Bound the squared regression residuals and fourth moments, then
+                // restore the published coefficients to the input units.
+                if magnitude > 0.0 && !(1e-70..=1e70).contains(&magnitude) {
+                    for value in column.to_mut() {
+                        *value /= magnitude;
+                    }
+                    magnitude
+                } else {
+                    1.0
+                }
+            })
+            .collect();
+        let (mut cols, sd) = prepare_columns(&working, variables)?;
         let p = variables.len();
 
         // Required contemporaneous edges as index pairs `(parent, child)`.
@@ -153,8 +169,8 @@ impl DirectLingam {
 
         let order = causal_order(&mut cols, &required_pairs, ctx)?;
         // The ordering search overwrites its columns. Refill the same buffers for the
-        // coefficient and residual fits, in the original units.
-        for (col, original) in cols.iter_mut().zip(&raw) {
+        // coefficient and residual fits, in the retained working units.
+        for (col, original) in cols.iter_mut().zip(&working) {
             col.copy_from_slice(original);
             center_inplace(col);
         }
@@ -166,7 +182,20 @@ impl DirectLingam {
             dag.add_node(NodeRef::Static(v))?;
         }
 
-        let edge_coefs = self.fit_edges(&cols, &sd, &order, &required_pairs, variables)?;
+        let mut edge_coefs = self.fit_edges(&cols, &sd, &order, &required_pairs, variables)?;
+        for (parent, child, beta) in &mut edge_coefs {
+            let ratio = units[*child] / units[*parent];
+            *beta = if ratio.is_normal() {
+                *beta * ratio
+            } else {
+                (*beta * units[*child]) / units[*parent]
+            };
+            if !beta.is_finite() {
+                return Err(DiscoveryError::stats_msg(
+                    "DirectLiNGAM coefficient exceeds the numeric range",
+                ));
+            }
+        }
 
         // Every coefficient edge runs from a predecessor in the causal order (the regressors of
         // `child` are `order[..pos]`), so each is a forward edge.
@@ -749,6 +778,29 @@ mod tests {
     }
 
     /// Non-Gaussian SEM: X0 → X1 → X2 with Laplace-like noise.
+    #[test]
+    fn direct_lingam_keeps_edges_across_extreme_common_units() {
+        let ctx = ExecutionContext::for_tests(1);
+        let run = |scale| {
+            let (data, vars) = lingam_chain_scaled(500, [scale; 3]);
+            DirectLingam::new()
+                .run_kernel(&data, &vars, &mut DiscoveryWorkspace::default(), &ctx)
+                .unwrap()
+        };
+        let baseline = run(1.0);
+        for scale in [1e-200, 1e200] {
+            let scaled = run(scale);
+            assert_eq!(baseline.evidence.edge_evidence.len(), scaled.evidence.edge_evidence.len());
+            assert!(baseline.evidence.edge_evidence.len() >= 2);
+            for (base, observed) in
+                baseline.evidence.edge_evidence.iter().zip(scaled.evidence.edge_evidence.iter())
+            {
+                assert_eq!(base.link, observed.link);
+                assert!((base.statistic.unwrap() - observed.statistic.unwrap()).abs() < 1e-11);
+            }
+        }
+    }
+
     fn lingam_chain(n: usize) -> (TabularData, Vec<VariableId>) {
         lingam_chain_scaled(n, [1.0, 1.0, 1.0])
     }
