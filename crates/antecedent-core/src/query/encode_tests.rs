@@ -604,6 +604,8 @@ fn every_mediation_distribution_and_path_field_reaches_the_encoding() {
             &|q| q.treatment = v(5),
             &|q| q.outcome = v(6),
             &|q| q.path_nodes = Arc::from([v(2)]),
+            // Temporal execution requires each consecutive pair in this order.
+            &|q| q.path_nodes = Arc::from([v(3), v(2)]),
             &|q| q.control = set(0, 0.5),
             &|q| q.active = set(0, 2.0),
             &|q| q.target_population = TargetPopulation::Treated,
@@ -1349,7 +1351,6 @@ fn reordering_an_unordered_collection_keeps_the_encoding() {
         q
     });
     same(CausalQuery::Distribution, distribution(), distribution().with_conditioning([v(3), v(2)]));
-    same(CausalQuery::PathSpecific, path_specific(), path_specific().with_path_nodes([v(3), v(2)]));
     let assumptions = |first: [VariableId; 2], reversed: bool| {
         let given = ObservationAssumption::IndependentGiven(Arc::from(first));
         let claim = ObservationAssumption::Structural(Arc::from("mar"));

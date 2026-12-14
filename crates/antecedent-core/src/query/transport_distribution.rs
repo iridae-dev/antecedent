@@ -274,6 +274,7 @@ impl EvidenceCatalog {
 fn sorted(variables: &[VariableId]) -> String {
     let mut raw = variables.iter().map(|v| v.raw()).collect::<Vec<_>>();
     raw.sort_unstable();
+    raw.dedup();
     raw.iter().map(u32::to_string).collect::<Vec<_>>().join(",")
 }
 
@@ -446,6 +447,12 @@ mod tests {
         assert_eq!(&*projected.conditioned_on, ids(&[2]).as_slice());
         assert_eq!(projected.projections.len(), 2);
         assert_ne!(projected.canonical_identity(), original.canonical_identity());
+        let once =
+            original.project(EvidenceProjection::Marginalize { drop: ids(&[3]).into() }).unwrap();
+        let repeated = original
+            .project(EvidenceProjection::Marginalize { drop: ids(&[3, 3]).into() })
+            .unwrap();
+        assert_eq!(once.canonical_identity(), repeated.canonical_identity());
         // The regime-level and descriptor-level projections agree.
         let via_regime = catalog.regimes[0]
             .project(EvidenceProjection::Marginalize { drop: ids(&[3]).into() })

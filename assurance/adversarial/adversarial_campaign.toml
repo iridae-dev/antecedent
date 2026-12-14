@@ -2229,7 +2229,14 @@ id = "variable_set_keeps_listed_order"
 file = "crates/antecedent-core/src/canonical_encode.rs"
 old = "    writer.u32_multiset(variables.iter().map(|variable| variable.raw()).collect());"
 new = "    writer.u32s(&variables.iter().map(|variable| variable.raw()).collect::<Vec<_>>());"
-caught_by = ["identity_sites.core.average_effect_modifiers", "identity_sites.core.path_nodes"]
+caught_by = ["identity_sites.core.average_effect_modifiers"]
+
+[[mutations]]
+id = "temporal_path_loses_chain_order"
+file = "crates/antecedent-core/src/query/distribution.rs"
+old = "        encode_variables(writer, &self.path_nodes);"
+new = "        encode_variable_set(writer, &self.path_nodes);"
+caught_by = ["identity_sites.core.path_nodes"]
 
 [[mutations]]
 id = "policy_reads_keep_repeats"

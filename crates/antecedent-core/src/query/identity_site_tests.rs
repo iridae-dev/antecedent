@@ -58,7 +58,7 @@ fn site_distribution_conditioning_and_outcomes() {
 
 #[test]
 fn site_path_specific_path_nodes() {
-    multiset_law(&trio(), |items| Some(digest(&path_specific().with_path_nodes(items.to_vec()))));
+    ordered_law(&trio(), |items| Some(digest(&path_specific().with_path_nodes(items.to_vec()))));
 }
 
 fn assumptions() -> [ObservationAssumption; 3] {
@@ -242,7 +242,7 @@ fn site_evidence_catalog_canonicalized() {
 fn site_catalog_distribution_identity() {
     let base = catalog(false).distributions()[0].clone();
     for field in 0..3 {
-        multiset_law(&trio(), |items| {
+        set_law(&trio(), |items| {
             let mut distribution = base.clone();
             match field {
                 0 => distribution.interventions = ids(items),
@@ -305,7 +305,7 @@ fn site_attribute_target_sources_and_through() {
         through: ids(through),
     };
     ordered_law(&trio(), |items| Some(digest(&paths(items, &[]))));
-    ordered_law(&trio(), |items| Some(digest(&paths(&[v(0)], items))));
+    set_law(&trio(), |items| Some(digest(&paths(&[v(0)], items))));
 }
 
 #[test]
@@ -343,7 +343,7 @@ fn site_discover_variables() {
 
 #[test]
 fn site_discovery_method_focus() {
-    ordered_law(&trio(), |items| {
+    multiset_law(&trio(), |items| {
         Some(digest(&DiscoveryMethod::ScreenedExactMarginals {
             focus: ids(items),
             max_variables: 8,
@@ -380,7 +380,13 @@ fn site_structure_prior_edges() {
         spec.soft_tier_log_penalty = Some(1.0);
         Some(digest(&spec))
     };
-    ordered_law(&trio(), tiers);
+    set_law(&trio(), tiers);
+    let mut first = prior(&[]);
+    first.soft_tiers = Arc::from([ids(&[v(0)]), ids(&[v(1)])]);
+    first.soft_tier_log_penalty = Some(1.0);
+    let mut same = first.clone();
+    same.soft_tiers = Arc::from([ids(&[v(0)]), ids(&[]), ids(&[v(0), v(1)])]);
+    assert_eq!(digest(&first), digest(&same));
 }
 
 #[test]
@@ -429,7 +435,7 @@ fn site_nested_counterfactual_target_lists() {
             outcome: v(1),
         }
     };
-    ordered_law(&trio(), |items| Some(digest(&target(&[set(0, 1.0)], &[set(0, 0.0)], items))));
+    set_law(&trio(), |items| Some(digest(&target(&[set(0, 1.0)], &[set(0, 0.0)], items))));
     ordered_law(&interventions(), |items| Some(digest(&target(items, &[set(0, 0.0)], &[]))));
     ordered_law(&interventions(), |items| Some(digest(&target(&[set(0, 1.0)], items, &[]))));
 }

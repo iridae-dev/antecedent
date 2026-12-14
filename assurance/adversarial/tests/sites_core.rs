@@ -41,10 +41,10 @@ proptest! {
         })?;
     }
 
-    /// Path nodes: the same multiset law.
+    /// Path nodes retain temporal chain order.
     #[test]
-    fn site_core_path_nodes((items, shuffled) in common::permuted(variable(), 0..6)) {
-        common::multiset_laws(&items, &shuffled, |list| {
+    fn site_core_path_nodes(items in prop::collection::vec(variable(), 0..6), i in 0..6usize, j in 0..6usize) {
+        common::ordered_laws(&items, i, j, |list| {
             Some(digest(
                 &PathSpecificEffectQuery::binary(VariableId::from_raw(0), VariableId::from_raw(1))
                     .with_path_nodes(list.to_vec()),
