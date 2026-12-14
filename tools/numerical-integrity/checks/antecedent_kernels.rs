@@ -1,3 +1,8 @@
+#![allow(
+    non_snake_case,
+    reason = "The double underscore separates the regime from the case name."
+)]
+
 use antecedent_kernels::numeric::{mean, sigmoid};
 use antecedent_kernels::welford::Welford;
 
