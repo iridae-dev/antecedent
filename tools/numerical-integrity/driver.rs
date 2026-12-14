@@ -6,7 +6,7 @@ extern crate rustc_interface;
 extern crate rustc_middle;
 extern crate rustc_span;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 use rustc_driver::{Callbacks, Compilation, run_compiler};
@@ -29,6 +29,7 @@ struct Scan<'tcx> {
     tcx: TyCtxt<'tcx>,
     types: &'tcx TypeckResults<'tcx>,
     sites: BTreeSet<(u32, u32, &'static str)>,
+    references: Option<HashSet<DefId>>,
 }
 
 impl<'tcx> Scan<'tcx> {
@@ -146,6 +147,21 @@ impl<'tcx> Scan<'tcx> {
 
 impl<'tcx> Visitor<'tcx> for Scan<'tcx> {
     fn visit_expr(&mut self, expr: &'tcx Expr<'tcx>) {
+        if let Some(references) = &mut self.references {
+            let called = match expr.kind {
+                ExprKind::MethodCall(..) => self.types.type_dependent_def_id(expr.hir_id),
+                ExprKind::Call(callee, _) => match self.types.expr_ty(callee).kind() {
+                    TyKind::FnDef(def, _) => Some(*def),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if let Some(def) = called
+                && (def.is_local() || tcx_workspace_library(self.tcx, def))
+            {
+                references.insert(def);
+            }
+        }
         if let Some(kind) = self.classify(expr) {
             let span = expr.span.source_callsite();
             self.sites.insert((span.lo().0, span.hi().0, kind));
@@ -171,9 +187,18 @@ fn location(tcx: TyCtxt<'_>, root: &Path, span: Span) -> Option<(String, usize, 
     ))
 }
 
+fn tcx_workspace_library(tcx: TyCtxt<'_>, def: DefId) -> bool {
+    !def.is_local()
+        && tcx
+            .crate_name(def.krate)
+            .as_str()
+            .starts_with("antecedent_")
+}
+
 struct Inventory {
     root: PathBuf,
     output: PathBuf,
+    collect_references: bool,
 }
 
 impl Callbacks for Inventory {
@@ -196,9 +221,25 @@ impl Callbacks for Inventory {
                 tcx,
                 types: tcx.typeck(owner),
                 sites: BTreeSet::new(),
+                references: self.collect_references.then(HashSet::new),
             };
             scan.visit_body(tcx.hir_body_owned_by(owner));
             let qualified = tcx.def_path_str(owner.to_def_id());
+            if let Some(references) = scan.references {
+                for def in references {
+                    use std::fmt::Write as _;
+                    if def.is_local() {
+                        writeln!(output, "helper\t{qualified}\t{}", tcx.def_path_str(def)).unwrap();
+                        continue;
+                    }
+                    let Some((file, line, byte)) =
+                        location(tcx, &self.root, tcx.def_span(def).source_callsite())
+                    else {
+                        continue;
+                    };
+                    writeln!(output, "reference\t{qualified}\t{file}\t{line}\t{byte}").unwrap();
+                }
+            }
             for (lo, hi, kind) in scan.sites {
                 let source = tcx.sess.source_map();
                 let start = source.lookup_char_pos(rustc_span::BytePos(lo));
@@ -251,6 +292,7 @@ fn main() {
         &mut Inventory {
             root: root.into(),
             output: output.into(),
+            collect_references: std::env::var_os("ANTECEDENT_NUMERIC_REFERENCES").is_some(),
         },
     );
 }

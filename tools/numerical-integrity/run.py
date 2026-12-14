@@ -122,8 +122,10 @@ def collect(args, work):
         "sites": sites,
     }
     if not args.inventory_only:
-        outcome, coverage = run_checks(TOOL, ROOT, work, build.stdout, args.target)
+        outcome, bindings, coverage = run_checks(TOOL, ROOT, work, build.stdout, args.target, driver)
         result["checks"] = outcome
+        result["oracle_references"] = bindings
+        result["unbound_checks"] = sorted(test for test, calls in bindings.items() if not calls)
         result["gaps"] = gaps(sites, coverage)
         result["branch_gaps"] = branch_gaps(sites, coverage)
     return result
@@ -137,7 +139,9 @@ def main():
     parser.add_argument("--target", help="explicit Rust compilation target")
     parser.add_argument("--offline", action="store_true", help="resolve dependencies from Cargo's cache")
     parser.add_argument("--inventory-only", action="store_true", help="discover arithmetic without running checks")
-    parser.add_argument("--json", action="store_true", help="write the complete inventory to stdout")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="write the complete report to stdout")
+    output.add_argument("--details", action="store_true", help="print the location of every gap")
     args = parser.parse_args()
     try:
         with tempfile.TemporaryDirectory(prefix="antecedent-binary64-") as work:
@@ -148,6 +152,7 @@ def main():
     sites = result["sites"]
     missing = [(site, regimes) for site, regimes in result.get("gaps", ()) if regimes]
     branches = result.get("branch_gaps", [])
+    unbound = result.get("unbound_checks", [])
     failed = [name for name, status in result.get("checks", {}).items() if status != "passed"]
     if args.json:
         if "gaps" in result:
@@ -162,18 +167,24 @@ def main():
         for kind, count in sorted(counts.items()):
             print(f"{count:7} {kind}")
         if not args.inventory_only:
-            for site, regimes in missing:
-                print(f"{site.file}:{site.line}:{site.column} {site.routine} "
-                      f"[{site.kind}] missing {', '.join(regimes)}")
-            for branch in branches:
-                print(f"{branch['file']}:{branch['line']}:{branch['column']} "
-                      f"unreached comparison outcome: {', '.join(branch['missing'])}")
+            gap_counts = collections.Counter(site.crate for site, _ in missing)
+            for crate, count in sorted(gap_counts.items()):
+                print(f"{count:7} potential regime gaps in {crate}")
+            if args.details:
+                for site, regimes in missing:
+                    print(f"{site.file}:{site.line}:{site.column} {site.routine} "
+                          f"[{site.kind}] missing {', '.join(regimes)}")
+                for branch in branches:
+                    print(f"{branch['file']}:{branch['line']}:{branch['column']} "
+                          f"unreached comparison outcome: {', '.join(branch['missing'])}")
+            for name in unbound:
+                print(f"check has no resolved call into a workspace library: {name}")
             for name in failed:
                 print(f"failed check: {name}")
             print(f"{len(result['checks']) - len(failed)} passing checks, "
                   f"{len(failed)} failures, {len(missing)} sites with coverage gaps, "
                   f"{len(branches)} comparisons with unreached outcomes")
-    return int(bool(missing or branches or failed))
+    return int(bool(missing or branches or unbound or failed))
 
 
 if __name__ == "__main__":

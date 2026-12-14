@@ -73,24 +73,67 @@ def library_artifacts(stdout, root):
     return libraries, sorted(search_dirs)
 
 
-def run_checks(tool, root, work, artifacts, target):
+def check_references(directory):
+    """Resolve each oracle's workspace calls through private test helpers."""
+    references = defaultdict(set)
+    helpers = defaultdict(set)
+    for path in directory.glob("*.tsv"):
+        for row in path.read_text().splitlines():
+            kind, *fields = row.split("\t")
+            if kind == "reference":
+                test, file, line, byte = fields
+                references[test.split("::{closure#", 1)[0]].add((file, int(line), int(byte)))
+            elif kind == "helper":
+                test, helper = fields
+                helpers[test.split("::{closure#", 1)[0]].add(helper)
+    return {
+        name: reachable_calls(name, references, helpers)
+        for name in references.keys() | helpers.keys()
+    }
+
+
+def reachable_calls(name, references, helpers):
+    pending = [name]
+    visited = set()
+    calls = set()
+    while pending:
+        helper = pending.pop()
+        if helper in visited:
+            continue
+        visited.add(helper)
+        calls.update(references.get(helper, ()))
+        pending.extend(helpers.get(helper, ()))
+    return sorted(calls)
+
+
+def run_checks(tool, root, work, artifacts, target, driver):
     host, (profdata, cov) = llvm_tools(root)
     if target and target != host:
         raise ValueError(f"cannot run checks for {target} on {host}; use --inventory-only")
     libraries, search_dirs = library_artifacts(artifacts, root)
     coverage = defaultdict(list)
     outcomes = {}
+    bindings = {}
     for source in sorted((tool / "checks").glob("*.rs")):
         if source.stem not in libraries:
             continue
         binary = work / source.stem
-        command = ["rustc", "--edition", "2024", "--test", str(source),
+        reference_dir = work / f"{source.stem}-references"
+        reference_dir.mkdir()
+        rustc = run(["rustup", "which", "rustc"], root, capture=True).stdout.strip()
+        command = [driver, rustc, "--edition", "2024", "--test", str(source),
                    "-C", "instrument-coverage", "-o", str(binary)]
         for directory in search_dirs:
             command.extend(["-L", f"dependency={directory}"])
         for crate, library in sorted(libraries.items()):
             command.extend(["--extern", f"{crate}={library}"])
-        run(command, root)
+        run(command, root, env={
+            **os.environ,
+            "ANTECEDENT_NUMERIC_ROOT": str(root),
+            "ANTECEDENT_NUMERIC_INVENTORY": str(reference_dir),
+            "ANTECEDENT_NUMERIC_REFERENCES": "1",
+        })
+        references = check_references(reference_dir)
         env = {**os.environ, "LLVM_PROFILE_FILE": str(work / "list-%p.profraw")}
         listed = run([binary, "--list", "--format", "terse"], root, env=env, capture=True)
         for line in listed.stdout.splitlines():
@@ -110,12 +153,13 @@ def run_checks(tool, root, work, artifacts, target):
                 print(completed.stdout, file=sys.stderr, end="")
                 continue
             outcomes[key] = "passed"
+            bindings[key] = sorted(references.get(name, ()))
             indexed = profile.with_suffix(".profdata")
             run([profdata, "merge", "-sparse", profile, "-o", indexed], root)
             exported = run([cov, "export", binary, f"-instr-profile={indexed}"],
                            root, capture=True)
             coverage[regime].append(SourceCoverage(json.loads(exported.stdout), root))
-    return outcomes, coverage
+    return outcomes, bindings, coverage
 
 
 # These broad probes identify where a more specific numerical contract is needed.
