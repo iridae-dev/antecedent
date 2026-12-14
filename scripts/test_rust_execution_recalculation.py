@@ -66,8 +66,8 @@ class RecalculationExecutionTests(unittest.TestCase):
             path = root / _ANALYSIS / source
             path.parent.mkdir(parents=True)
             path.write_text((ROOT / _ANALYSIS / source).read_text(encoding="utf-8").replace(
-                "Ok(PropagationChainPlan { lowered: Arc::new(lowered), program })",
-                "let _ = run_now(ctx)?; Ok(PropagationChainPlan { lowered: Arc::new(lowered), program })",
+                "Ok(PropagationChainPlan { lowered: Arc::new(lowered), program, prepared })",
+                "let _ = run_now(ctx)?; Ok(PropagationChainPlan { lowered: Arc::new(lowered), program, prepared })",
             ), encoding="utf-8")
             self.assertIsNone(classify(root, source, name))
 

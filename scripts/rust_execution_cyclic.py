@@ -399,12 +399,14 @@ def _decision_preparation(root, source: str, fn, body: str, raw: str) -> bool:
 
 
 def _action_execution(root) -> bool:
+    from rust_execution_bridge_children import _action_world_compiler, _replay_numeric_stage
+
     return (
         _normalize(_module_body(root, _ACTION, "CompiledCyclicActionDecision::execute_once")) == (
             "letscoped=ctx.enter_lowered_dispatch(self.lowered.identity());"
             "letsource=self.source.execute_retained_for_composition(&scoped)?;"
             "letdraft=self.joint_chain(source.report())?;"
-            "letchain=compile_action_world_chain_decision(draft,self.contract.clone(),ctx)?;"
+            "letchain=ChainDecisionPlan::compile_action_worlds(draft,self.contract.clone(),ctx)?;"
             "letmutdecision=chain.execute_for_composition(ctx)?;"
             "crate::analysis::program_handle::CompiledProgramHandle::stamp_decision_unit("
             "self,&mutdecision.decision);Ok((source,chain,decision))"
@@ -415,9 +417,11 @@ def _action_execution(root) -> bool:
         )
         and _system_solve(root) and _retains_system_report(root)
         and _normalize(_module_body(root, _CHAIN_DECISION, "ChainDecisionPlan::execute_for_composition"))
-        == "self.score_chain(self.chain.execute_for_composition(ctx)?,ctx)"
-        and _normalize(_module_body(root, _CHAIN, "PropagationChainPlan::execute_for_composition"))
-        == "let_admission=gate_chain(ctx,self)?;self.execute_within_program(ctx)"
+        == ("self.chain.execute_terminal_for_composition(ctx,|chain,scoped|"
+            "{self.finish_decision(chain,scoped)})")
+        and _normalize(_module_body(root, _CHAIN, "PropagationChainPlan::execute_terminal_for_composition"))
+        == "let_admission=gate_chain(ctx,self)?;self.execute_terminal(ctx,terminal)"
+        and _action_world_compiler(root) and _replay_numeric_stage(root, _CHAIN_DECISION)
     )
 
 

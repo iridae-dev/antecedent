@@ -15,6 +15,8 @@ _SOURCE = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
 # the same retained compiler plans. Check the concrete delegates as well as the
 # public body so a change inside a helper reopens the affected execution audit.
 _STAGE_0 = {
+    "CompiledBridgeTransportDecision::compile":
+        pin("bridge_transport.CompiledBridgeTransportDecision::compile"),
     "CompiledBridgeTransportDecision::export":
         pin("bridge_transport.CompiledBridgeTransportDecision::export"),
     "consume_bridge_transport_decision":
@@ -35,6 +37,8 @@ _STAGE_0 = {
         pin("bridge_transport.recompile_bridge_transport_decision"),
 }
 _STAGE_1 = {
+    "CompiledAssessedBridgeTransportDecision::compile":
+        pin("bridge_transport.CompiledAssessedBridgeTransportDecision::compile"),
     "CompiledAssessedBridgeTransportDecision::export":
         pin("bridge_transport.CompiledAssessedBridgeTransportDecision::export"),
     "consume_assessed_bridge_transport_decision":
@@ -59,6 +63,8 @@ _STAGE_1 = {
         pin("bridge_transport.recompile_assessed_bridge_transport_decision"),
 }
 _STAGE_2 = {
+    "CompiledAssessedBridgeRobustDecision::compile":
+        pin("bridge_transport.CompiledAssessedBridgeRobustDecision::compile"),
     "CompiledAssessedBridgeRobustDecision::export":
         pin("bridge_transport.CompiledAssessedBridgeRobustDecision::export"),
     "consume_assessed_bridge_robust_decision":
@@ -73,6 +79,8 @@ _STAGE_2 = {
         pin("bridge_transport.discrepancy_robust_plan"),
 }
 _STAGE_3 = {
+    "CompiledAssessedBridgePosteriorDecision::compile":
+        pin("bridge_transport.CompiledAssessedBridgePosteriorDecision::compile"),
     "CompiledAssessedBridgePosteriorDecision::export":
         pin("bridge_transport.CompiledAssessedBridgePosteriorDecision::export"),
     "consume_assessed_bridge_posterior_decision":
@@ -119,7 +127,7 @@ def classify_bridge_transport(root, fn, definition, body):
     if not owner and (stage := _STANDALONE.get(name)) is not None:
         key = name
     elif (stage := _OWNERS.get(owner)) is not None and (
-        name == "export" or stage == 3 and name == "calibration_candidate"
+        name in {"compile", "export"} or stage == 3 and name == "calibration_candidate"
     ):
         key = f"{owner}::{name}"
     else:
@@ -143,9 +151,9 @@ def classify_bridge_transport(root, fn, definition, body):
     if any(_fingerprint(_body(methods, method)) != digest
            for checks in prerequisites for method, digest in checks.items()):
         return None
-    if name.startswith("compile_"):
+    if name == "compile" or name.startswith("compile_"):
         disposition = "prepared"
-        witness = "Retains a separately typed posterior decision and its assessed source"
+        witness = "Lowers the matching bridge and decision contract before evaluating either"
     elif name == "calibration_candidate":
         disposition = "computed"
         witness = "Publishes the exact posterior decision after constructing its calibration coordinate"

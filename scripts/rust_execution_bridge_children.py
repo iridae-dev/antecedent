@@ -110,14 +110,14 @@ def _assessment_consume(root, body: str) -> bool:
             "letwire:AssessmentArtifactWire=antecedent_io::from_cbor(bytes)?;",
             "ifwire.version!=1||wire.required_feature!=FEATURE"
             "||wire.program_identity!=*expected_program.as_bytes()",
-            "letplan=compile_bridge_transport_premise_assessment(wire.input.to_domain())?;",
+            "letplan=CompiledBridgeTransportPremiseAssessment::compile(wire.input.to_domain())?;",
             'ifplan.lowered.identity()!=expected_program{returnErr(invalid(""));}',
             "letreplay=plan.evaluate_within_program(ctx)?;",
             'letvalid=[LEGACY_WIRE_STATUS,""].into_iter().any(|status|'
             "fingerprint(&replay,status)==wire.result_fingerprint);",
             'if!valid{returnErr(invalid(""));}Ok((plan,replay))',
         ), """
-            .any .into_iter Err Ok antecedent_io::from_cbor bytes.len compile_bridge_transport_premise_assessment
+            .any .into_iter Err Ok antecedent_io::from_cbor bytes.len CompiledBridgeTransportPremiseAssessment::compile
             antecedent_io_core::artifact_admission::artifact_byte_ceiling
             expected_program.as_bytes fingerprint invalid plan.evaluate_within_program plan.lowered.identity
             wire.input.to_domain
@@ -135,14 +135,15 @@ def _chain_lowering(root) -> bool:
             "ifctx.cancellation.is_cancelled(){returnErr(",
             "draft.results.clear();",
             "draft.identity.clear();",
+            "letprepared=Arc::new(PreparedChainRecord::compile(draft).map_err(|e|refusal(&e))?);",
             "letlowered=lower_chain(draft,deferred,plan)?;",
-            "Ok(PropagationChainPlan{lowered:Arc::new(lowered),program})",
+            "Ok(PropagationChainPlan{lowered:Arc::new(lowered),program,prepared})",
         ), """
-            .cloned .map_err .ok_or_else Arc::new ChainRefusal::new Err Ok
+            .clone .cloned .map_err .ok_or_else Arc::clone Arc::new ChainRefusal::new Err Ok
             PROPAGATION_CHAIN_DEFERRED_FEATURE.to_owned Some ctx.cancellation.is_cancelled
             deferred.is_some draft.identity.clear draft.joint_outputs.is_empty draft.label.clear draft.plan
             draft.reading.as_str draft.required_features.push draft.results.clear feature.to_owned lower_chain
-            lowered.propagation_chain refusal wire.plan
+            lowered.propagation_chain prepared.draft prepared.plan PreparedChainRecord::compile refusal wire.plan
         """, {"antecedent_core::reason_code", "matches", "vec"})
         and _ordered(lower,
                      "letidentity=declaration_identity(&draft,deferred.as_ref(),&plan)?;",
@@ -191,7 +192,8 @@ def _prepare_chain(root, robust: bool) -> bool:
             "letlowered=lower_chain_with_decision(retained.draft().clone(),retained.deferred().cloned(),"
             "chain.plan().clone(),Some(program))?;",
             "letchain=chain.within_lowered(Arc::clone(&lowered))?;"
-            "Ok(ChainDecisionPlan{chain,contract,coordinates,lowered,action_worlds,input_methods:None})",
+            "Ok(ChainDecisionPlan{chain,decision:ChainDecisionNode{contract,coordinates},"
+            "lowered,action_worlds,input_methods:None})",
         )
         if _normalize(_local(root, _DECISION, "compile_chain_decision_with_worlds")) != (
             "prepare_chain_decision(&compile_propagation_chain(draft,ctx)?,contract,action_worlds)"
@@ -203,16 +205,18 @@ def _prepare_chain(root, robust: bool) -> bool:
 def _action_worlds(body: str) -> bool:
     return _entry(body, (
         'ifdraft.construction!=""||draft.joint_outputs.len()<2||draft.sources.len()<2',
+        "!source.complete_disclosure",
         "source.alignment.is_none()",
         "letalignment=draft.sources[0].alignment.as_ref();",
         "source.alignment.as_ref()!=alignment",
         "if!common{",
-        "if!regimes.insert(regime.as_str())",
+        "if!regimes.insert(regime.as_str())||action.inputs.iter().any(|input|input.regime_id!=regime.as_str())",
+        "output.quantity.regime_id==regime.as_str()",
         "ifregimes.len()<2{",
-        "compile_chain_decision_with_worlds(draft,contract,ctx,true)",
+        "Ok(())",
     ), """
         .alignment.as_ref .all .any .factors.iter .iter ChainDecisionError::Coordinate Err
-        SharedFactorKind::from_name Some action.inputs.is_empty action.inputs.iter compile_chain_decision_with_worlds
+        Ok SharedFactorKind::from_name Some action.inputs.is_empty action.inputs.iter
         draft.joint_outputs.iter draft.joint_outputs.len draft.sources.iter draft.sources.len regime.as_str
         regimes.insert regimes.len source.alignment.as_ref source.alignment.is_none source.factors.contains
         std::collections::BTreeSet::new
@@ -223,13 +227,13 @@ def _transported_law(body: str) -> bool:
     return _entry(body, (
         "letsupport=response.receipt().support_status().ok_or(",
         "ifsupport.severity()>policy.weakest_support.severity()",
+        "ifcontract.target_population!=response.receipt().target_population",
         "letTransportedValue::Law(law)=response.value()else",
         "letalignment=law.alignment_identity()?;",
         "let(reading,meaning)=matchlaw.semantic(){",
         "ifretained_rows.len()<2{",
         "letmutdraft=PropagationChainRecordWire::draft(TableConstruction::JointDraws,reading,",
-        "letmutplan=compile_chain_decision(draft,contract,ctx)?;",
-        "plan.input_methods=law.method_provenance().cloned();Ok(plan)",
+        "Ok((draft,law.method_provenance().cloned()))",
     ), """
         .any .answers_interventional_outcome_threshold .canonical_identity .clone .cloned .collect .enumerate
         .filter .is_some_and .law.n_draws .ln .map
@@ -238,7 +242,7 @@ def _transported_law(body: str) -> bool:
         ChainCoefficientWire::input ChainDecisionError::Coordinate ChainOpWire::affine ChainSourceWire::draws
         ChainStageWire::new DistributionMeaning::from Err Ok PropagationChainRecordWire::draft
         SemanticDigest::from_bytes Some
-        TransportedValue::Law Vec::with_capacity compile_chain_decision contract.actions.iter action.inputs.iter
+        TransportedValue::Law Vec::with_capacity contract.actions.iter action.inputs.iter
         draft.changes.push draft.with_joint_outputs
         law.alignment_identity law.draws law.metadata law.method_provenance law.n_draws law.quantities law.semantic
         mask.iter outputs.len outputs.push policy.weakest_support.severity quantities.is_empty quantities.iter
@@ -249,24 +253,29 @@ def _transported_law(body: str) -> bool:
 
 
 def _replay_numeric_stage(root, source: str) -> bool:
-    score = _local(root, source, "score_chain")
     if source == _DECISION:
-        score_checked = _entry(score, (
-            "letmutsource=ChainLawDemand::new(&chain,self.coordinates.clone())?;",
-            "letscoped=ctx.enter_lowered_dispatch(self.lowered.identity());",
-            "execute_demand_admitted(&self.contract,&mutsource,budget,&scoped)?.decision;",
+        name = "finish_decision"
+        scoring = _entry(_local(root, source, "evaluate"), (
+            "letmutsource=ChainLawDemand::new(chain,self.coordinates.clone())?;",
+            "retention:OutputRetention::SummaryOnly",
+            "Ok(execute_demand_admitted(&self.contract,&mutsource,budget,scoped)?.decision)",
+        ), """
+            .clamp .max .saturating_mul ChainLawDemand::new Ok execute_demand_admitted
+            row_bytes.saturating_mul self.contract.actions.len self.coordinates.clone self.coordinates.len source.draw_count
+        """) and _entry(_local(root, source, name), (
+            "letmutdecision=self.decision.evaluate(&chain,scoped)?;",
+            "self.stamp_decision_unit(&mutdecision);",
             "Ok(ChainDecisionResult{chain,decision,lowered_program_identity:self.lowered.identity()})",
         ), """
-            .clamp .into .is_some .max .saturating_mul ChainLawDemand::new Ok ctx.enter_lowered_dispatch
-            decision.assumptions.push decision.set_method_provenance declared_transport_receipt
-            execute_demand_admitted methods.note_unlinked_source row_bytes.saturating_mul
-            self.contract.actions.len self.coordinates.clone self.coordinates.len self.input_methods.as_ref
-            self.input_methods.is_none self.lowered.identity self.result_method_provenance self.stamp_decision_unit source.draw_count
+            .into .is_some Ok decision.assumptions.push decision.set_method_provenance declared_transport_receipt
+            methods.note_unlinked_source self.decision.evaluate self.input_methods.as_ref self.input_methods.is_none
+            self.lowered.identity self.result_method_provenance self.stamp_decision_unit
         """)
     else:
-        score_checked = _entry(score, (
+        name = "score_chain"
+        scoring = _entry(_local(root, source, name), (
             "chain.output_envelope().ok_or(",
-            "letscoped=ctx.enter_lowered_dispatch(self.lowered.identity());",
+            "scoped.cancellation.is_cancelled()",
             "Range::eval(",
             "Ok(ChainRobustDecisionResult{chain,contract_identity:self.contract.identity()?,"
             "actions,dominant_action,lowered_program_identity:self.lowered.identity()})",
@@ -275,27 +284,52 @@ def _replay_numeric_stage(root, source: str) -> bool:
             ChainDecisionError::Coordinate Err Ok Range::eval Range::new Some Vec::with_capacity
             action.id.clone action.inputs.len actions.iter actions.push applicable.iter applicable.len
             bits.iter bits.len candidate.id.clone chain.output_envelope constraint.applies_to.contains
-            constraint.applies_to.is_empty constraint.id.clone constraints.iter ctx.enter_lowered_dispatch
+            constraint.applies_to.is_empty constraint.id.clone constraints.iter
             bound.required.to_bits f64::from_bits inputs.fill lower.is_empty lower.len scoped.cancellation.is_cancelled
             self.contract.actions.len self.contract.constraints.iter self.contract.identity self.lowered.identity
             stored_weights.map_or to_bits total_weight.is_finite upper.len weight.is_finite
         """, {"vec"})
     return (
-        score_checked
+        scoring
         and _normalize(_local(root, source, "execute_within_program")) ==
-        "self.score_chain(self.chain.execute_within_program(ctx)?,ctx)"
-        and _entry(_local(root, _CHAIN, "execute_within_program"), (
-            "letscoped=ctx.enter_lowered_dispatch(self.identity());",
-            "letrecord=PropagationChainRecordWire::seal_kernel(self.program.draft().clone(),&scoped).map_err(",
+        f"self.chain.execute_terminal(ctx,|chain,scoped|self.{name}(chain,scoped))"
+        and _normalize(_local(root, _CHAIN, "execute_terminal")) ==
+        "letscoped=ctx.enter_lowered_dispatch(self.identity());terminal(self.execute_graph(&scoped)?,&scoped)"
+        and _entry(_local(root, _CHAIN, "execute_graph"), (
+            "letSome(prepared)=&self.preparedelse{returnErr(",
+            "letrecord=prepared.seal(scoped).map_err(",
             "ifrecord.identity!=self.program.declaration_identity(){returnErr(",
             "Ok(PropagationChain{record,program_identity:self.identity()})",
         ), """
-            .clone .map_err ChainRefusal::new Err Ok PropagationChainRecordWire::seal_kernel
-            ctx.enter_lowered_dispatch refusal self.identity self.is_deferred self.program.declaration_identity
-            self.program.draft
+            .map_err ChainRefusal::new Err Ok Some prepared.seal refusal self.identity self.program.declaration_identity
         """, {"antecedent_core::reason_code"})
     )
 
+def _action_world_compiler(root) -> bool:
+    return (
+        _normalize(_item_contents(root, _DECISION, "ChainDecisionPlan", "compile_action_worlds")) ==
+        "check_action_worlds(&draft,&contract)?;compile_chain_decision_with_worlds(draft,contract,ctx,true)"
+        and _action_worlds(_local(root, _DECISION, "check_action_worlds"))
+    )
+
+
+def _transported_law_compiler(root) -> bool:
+    return (
+        _normalize(_item_contents(root, _DECISION, "ChainDecisionPlan", "compile_transported_law")) ==
+        "let(draft,input_methods)=transported_law_input(response,&contract,*policy)?;"
+        "letmutplan=compile_chain_decision_with_worlds(draft,contract,ctx,false)?;"
+        "plan.input_methods=input_methods;Ok(plan)"
+        and _transported_law(_local(root, _DECISION, "transported_law_input"))
+    )
+
+
+def _reject_unbound_action_outcome(root) -> bool:
+    return _entry(_local(root, _DECISION, "require_bound_action_outcomes"), (
+        "matches!(action.kind,ActionKind::Intervention|ActionKind::Regime|ActionKind::Policy)",
+        'action.inputs.iter().any(|input|input.functional_id=="")',
+        "returnErr(ChainDecisionError::Coordinate(",
+        "Ok(())",
+    ), ".any ChainDecisionError::Coordinate Err Ok action.inputs.iter contract.actions.iter", {"matches"})
 
 def _chain_replay(root, body: str, robust: bool) -> bool:
     source = _ROBUST if robust else _DECISION
@@ -312,7 +346,7 @@ def _chain_replay(root, body: str, robust: bool) -> bool:
         if robust else pin("bridge_children.2")
     )
     if robust:
-        wrapper = "replay_chain_robust_decision(bytes,expected_program,ctx,compile_chain_robust_decision)"
+        wrapper = "replay_chain_robust_decision(bytes,expected_program,ctx,compile_retained_robust_decision)"
         parts = (
             "ifbytes.len()>antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx){returnErr(",
             "letwire:RobustArtifactWire=antecedent_io::from_cbor(bytes)?;",
@@ -331,8 +365,8 @@ def _chain_replay(root, body: str, robust: bool) -> bool:
     else:
         wrapper = (
             "replay_chain_decision(bytes,expected_program,ctx,|recorded,contract,action_worlds,ctx|{"
-            "ifaction_worlds{compile_action_world_chain_decision(recorded,contract,ctx)}"
-            "else{compile_chain_decision(recorded,contract,ctx)}})"
+            "ifaction_worlds{ChainDecisionPlan::compile_action_worlds(recorded,contract,ctx)}"
+            "else{compile_chain_decision_with_worlds(recorded,contract,ctx,false)}})"
         )
         parts = (
             "ifbytes.len()>antecedent_io_core::artifact_admission::artifact_byte_ceiling(ctx){returnErr(",
@@ -358,6 +392,7 @@ def _chain_replay(root, body: str, robust: bool) -> bool:
         and _digest(_item_contents(root, _DECISION, None, "admit_chain_dependency"))
         == pin("bridge_children.3")
         and _prepare_chain(root, robust) and _replay_numeric_stage(root, source)
+        and (_robust_compile_helper(root) if robust else _action_world_compiler(root))
         and _entry(_local(root, source, name), parts, """
             .as_bytes .clone .identity .map_err ChainDecisionError::Chain ChainDecisionError::Coordinate
             DecisionContractArtifact::from_bytes Err Ok PropagationChainRecordWire::decode_in Some
@@ -366,6 +401,12 @@ def _chain_replay(root, body: str, robust: bool) -> bool:
             expected_program.is_some_and identity.as_bytes plan.execute_within_program plan.lowered recorded.consume
             result.chain.identity result.decision.set_method_provenance result_fingerprint wire.required_feature.as_str
         """, {"matches"})
+    )
+
+
+def _robust_compile_helper(root) -> bool:
+    return _normalize(_local(root, _ROBUST, "compile_retained_robust_decision")) == (
+        "prepare_robust_decision(&compile_propagation_chain(draft,ctx)?,contract)"
     )
 
 
@@ -387,22 +428,37 @@ def classify_bridge_children(root, fn, definition, body):
                         witness="Replays the externally identified assessment and checks its v1 fingerprint")
         return None
 
+    if source == _DECISION and owner == "antecedent::analysis::ChainDecisionPlan":
+        checked = {"compile_action_worlds": _action_world_compiler,
+                   "compile_transported_law": _transported_law_compiler}.get(name)
+        if checked and checked(root) and _prepare_chain(root, robust=False):
+            return dict(disposition="prepared", source=source,
+                        witness="Checks the law input before lowering a retained decision terminal")
+        return None
     if owner is not None:
         return None
     if source == _ROBUST and name == "compile_chain_robust_decision":
         prepared = (
-            _normalize(body) == "prepare_robust_decision(&compile_propagation_chain(draft,ctx)?,contract)"
+            _normalize(body) == "require_bound_action_outcomes(&contract)?;"
+            "compile_retained_robust_decision(draft,contract,ctx)"
+            and _reject_unbound_action_outcome(root) and _robust_compile_helper(root)
             and _prepare_chain(root, robust=True)
         )
     elif source == _DECISION and name in {
         "compile_chain_decision", "compile_action_world_chain_decision", "compile_transported_law_chain_decision",
     }:
         if name == "compile_chain_decision":
-            declaration = _normalize(body) == "compile_chain_decision_with_worlds(draft,contract,ctx,false)"
+            declaration = (
+                _normalize(body) == "require_bound_action_outcomes(&contract)?;"
+                "compile_chain_decision_with_worlds(draft,contract,ctx,false)"
+                and _reject_unbound_action_outcome(root)
+            )
         elif name == "compile_action_world_chain_decision":
-            declaration = _action_worlds(body)
+            declaration = (_normalize(body) == "ChainDecisionPlan::compile_action_worlds(draft,contract,ctx)"
+                           and _action_world_compiler(root))
         else:
-            declaration = _transported_law(body)
+            declaration = (_normalize(body) == "ChainDecisionPlan::compile_transported_law(response,contract,policy,ctx)"
+                           and _transported_law_compiler(root))
         prepared = declaration and _prepare_chain(root, robust=False)
     elif (source, name) in {
         (_DECISION, "consume_chain_decision"), (_ROBUST, "consume_chain_robust_decision"),

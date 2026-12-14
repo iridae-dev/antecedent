@@ -45,6 +45,18 @@ _HELPERS = {
         'crates/antecedent/src/support/unit.rs', None, 'begin_publication',
         pin("composition_families.unit.rs.begin_publication"),
     ),
+    'nested_family': (
+        _ANALYSIS + 'supplied_terminal.rs', None, 'nested_family',
+        pin("composition_families.supplied_terminal.rs.nested_family"),
+    ),
+    'chain.execute_terminal': (
+        _ANALYSIS + 'propagation_chain.rs', 'PropagationChainPlan', 'execute_terminal',
+        pin("composition_families.PropagationChainPlan.execute_terminal"),
+    ),
+    'chain.execute_graph': (
+        _ANALYSIS + 'propagation_chain.rs', 'PropagationChainPlan', 'execute_graph',
+        pin("composition_families.PropagationChainPlan.execute_graph"),
+    ),
     'finish': (
         'crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish',
         pin("composition_families.unit.rs.UnitPublication.finish"),
@@ -73,9 +85,13 @@ _HELPERS = {
         _ANALYSIS + 'propagation_chain_decision.rs', 'ChainDecisionPlan', 'execute_within_program',
         pin("composition_families.ChainDecisionPlan.execute_within_program"),
     ),
-    'ChainDecisionPlan.score_chain': (
-        _ANALYSIS + 'propagation_chain_decision.rs', 'ChainDecisionPlan', 'score_chain',
-        pin("composition_families.ChainDecisionPlan.score_chain"),
+    'ChainDecisionPlan.finish_decision': (
+        _ANALYSIS + 'propagation_chain_decision.rs', 'ChainDecisionPlan', 'finish_decision',
+        pin("composition_families.ChainDecisionPlan.finish_decision"),
+    ),
+    'ChainDecisionNode.evaluate': (
+        _ANALYSIS + 'propagation_chain_decision.rs', 'ChainDecisionNode', 'evaluate',
+        pin("composition_families.ChainDecisionNode.evaluate"),
     ),
     'ChainRobustDecisionPlan.execute_within_program': (
         _ANALYSIS + 'propagation_chain_robust_decision.rs', 'ChainRobustDecisionPlan', 'execute_within_program',
@@ -254,16 +270,18 @@ _ENTRIES = {
     ),
     (_ANALYSIS + 'propagation_chain_decision.rs', 'antecedent::analysis::ChainDecisionPlan', 'execute'): (
         pin("composition_families.52"),
-        ('begin_publication', 'finish', 'admit_chain_dependency',
-         'ChainDecisionPlan.execute_within_program', 'ChainDecisionPlan.score_chain'),
+        ('nested_family', 'begin_publication', 'FamilyPublication.finish', 'admit_chain_dependency',
+         'ChainDecisionPlan.execute_within_program', 'chain.execute_terminal', 'chain.execute_graph',
+         'ChainDecisionPlan.finish_decision', 'ChainDecisionNode.evaluate'),
         'computed',
         'The retained chain is an admitted prerequisite and publishes no child receipt. The '
         'distinct decision publisher returns only after its own scoring succeeds.',
     ),
     (_ANALYSIS + 'propagation_chain_robust_decision.rs', 'antecedent::analysis::ChainRobustDecisionPlan', 'execute'): (
         pin("composition_families.53"),
-        ('begin_publication', 'finish', 'admit_chain_dependency',
-         'ChainRobustDecisionPlan.execute_within_program', 'ChainRobustDecisionPlan.score_chain'),
+        ('enter_family', 'begin_publication', 'FamilyPublication.finish', 'admit_chain_dependency',
+         'ChainRobustDecisionPlan.execute_within_program', 'chain.execute_terminal', 'chain.execute_graph',
+         'ChainRobustDecisionPlan.score_chain'),
         'computed',
         'The retained chain is an admitted prerequisite and publishes no child receipt. The '
         'distinct decision publisher returns only after its own scoring succeeds.',

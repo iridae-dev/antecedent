@@ -357,9 +357,11 @@ _SCENARIO_ENTRY = {
     ),
 }
 _COMPILED_ENTRY = {
-    "refresh": "Study::compile_transport_scenarios(self.prepared.refresh(data,ctx)?)",
+    "refresh": ("crate::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile("
+                "self.prepared.refresh(data,ctx)?)"),
     "refresh_empirical": (
-        "Study::compile_transport_scenarios(self.prepared.refresh_empirical(input,max_joint_cells,ctx)?)"
+        "crate::analysis::compiled_transport_scenarios::CompiledTransportScenarios::compile("
+        "self.prepared.refresh_empirical(input,max_joint_cells,ctx)?)"
     ),
 }
 
@@ -412,9 +414,11 @@ def _scenario_refresh(root, name: str) -> bool:
 
 
 def _scenario_lowering(root) -> bool:
+    from rust_execution_shared_publishers import _item_contents
+
     lower = _local(root, _COMPILED, "lower")
     return (
-        _normalize(_local(root, _COMPILED, "compile_transport_scenarios")) ==
+        _normalize(_item_contents(root, _COMPILED, "CompiledTransportScenarios", "compile")) ==
         "letlowered=lower(&prepared)?;Ok(CompiledTransportScenarios{prepared,lowered})"
         and _safe(lower, """
             .len .lower .saturating_mul Arc::from Vec::new data.laws encoded prepared.prepared

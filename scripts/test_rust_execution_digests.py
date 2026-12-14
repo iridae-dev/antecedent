@@ -39,6 +39,19 @@ class PinnedDigestTests(unittest.TestCase):
         self.assertEqual(_rust_digest.digest("a  b\n c"), _rust_digest.digest("abc"))
         self.assertNotEqual(_rust_digest.digest("ab"), _rust_digest.digest("ac"))
 
+    def test_new_pin_can_only_adopt_an_existing_source_body(self):
+        with patch.object(_rust_digest, "_TABLE", {}):
+            with self.assertRaises(KeyError):
+                _rust_digest.pin("audit.new")
+            try:
+                _rust_digest.adopting(("audit.",))
+                pinned = _rust_digest.pin("audit.new")
+                self.assertNotEqual(pinned, _rust_digest.sha_hex(""))
+                self.assertEqual(pinned, _rust_digest.sha_hex("some source"))
+                self.assertEqual(_rust_digest.adopted(), {"audit.new": _rust_digest.sha_hex("some source")})
+            finally:
+                _rust_digest.adopting(None)
+
 
 class WriteAuditTests(unittest.TestCase):
     """`--write --audit NAME` against a table of its own."""

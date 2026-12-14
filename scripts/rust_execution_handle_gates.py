@@ -136,11 +136,11 @@ def _observation_replay(root) -> bool:
     return _ordered(
         body,
         "lowered_observation(wire.premises.as_ref(),&wire.query,basis)",
-        "Some((cell,lowered))=>enter_lowered_program(ctx,cell,&lowered)",
+        "letentered=ifletSome((cell,lowered))=lowered{enter_lowered_program(ctx,cell,&lowered)}else{",
         "ProgramCell::JointMeasuredObservation",
         "ProgramCell::DependentMeasuredObservation",
         "enter_family(ctx,cell,wire.query.operation(),question.finish())",
-        "unsupported_refusal(&refusal)",
+        "let(scoped,publication)=entered.map_err(|refusal|unsupported_refusal(&refusal))?;",
         "publication.finish(wire.consume(expected_identity,&scoped).map_err(artifact_refusal))",
     ) and body.endswith("map_err(artifact_refusal))")
 

@@ -51,7 +51,7 @@ def _matching_items(path, data, owner, name):
                 re.sub(r"\s+", "", scope[1]) == owner
                 and _top_level_semicolons(prefix[:scope.start()]) is not None
                 and _top_level_semicolons(prefix[scope.end():]) is not None
-                for scope in re.finditer(r"\bimpl\s+([^{}]+)\{", prefix)
+                for scope in re.finditer(r"\bimpl(?=\s|<)\s*([^{}]+)\{", prefix)
             )
         if matches:
             found.append(resolved[item.start:item.body[1]])
@@ -79,13 +79,25 @@ def _verify_helpers(root, helpers):
 # lowerers are checked once per family, independently of which wrapper called.
 
 
+_STUDY_LOWERING = (
+    ('execute/compile.rs', 'super::Study', 'compile_for_goal',
+     pin("shared_preparations.compile.rs.super::Study.compile_for_goal")),
+    ('execute/compile.rs', "<'study>CheckedPanelBinding<'study>", 'new',
+     pin("shared_preparations.compile.rs.CheckedPanelBinding.new")),
+    ('execute/compile.rs', "<'study>CheckedPanelBinding<'study>", 'compile',
+     pin("shared_preparations.compile.rs.CheckedPanelBinding.compile")),
+    ('execute/compile.rs', 'super::Study', 'compile_with_checked_panel',
+     pin("shared_preparations.compile.rs.super::Study.compile_with_checked_panel")),
+    ('execute/compile.rs', 'super::Study', 'compile_with_route',
+     pin("shared_preparations.compile.rs.super::Study.compile_with_route")),
+)
+
+
 _FAMILIES = (
     (
         'Compiles the routed study, and returns its physical plan before running it', 'prepared',
         (
-            ('execute/compile.rs', 'super::Study', 'compile_for_goal', pin("shared_preparations.compile.rs.super::Study.compile_for_goal")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', pin("shared_preparations.compile.rs.super::Study.compile_with_retained_identification")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_route', pin("shared_preparations.compile.rs.super::Study.compile_with_route")),
+            *_STUDY_LOWERING,
         ),
         {
             'antecedent::Study::compile': ('execute/compile.rs', pin("shared_preparations.compile.rs")),
@@ -107,9 +119,7 @@ _FAMILIES = (
             ('execute/compile_preference.rs', None, 'compile_entries', pin("shared_preparations.compile_preference.rs.compile_entries")),
             ('execute/compile_preference/structures.rs', None, 'compile_structure', pin("shared_preparations.structures.rs.compile_structure")),
             ('execute/compile_preference/atoms.rs', None, 'compile_posterior', pin("shared_preparations.atoms.rs.compile_posterior")),
-            ('execute/compile.rs', 'super::Study', 'compile_for_goal', pin("shared_preparations.compile.rs.super::Study.compile_for_goal#2")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', pin("shared_preparations.compile.rs.super::Study.compile_with_retained_identification#2")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_route', pin("shared_preparations.compile.rs.super::Study.compile_with_route#2")),
+            *_STUDY_LOWERING,
         ),
         {
             'antecedent::PreparedStudy::compile_for_contract_decision': ('execute/compile_preference.rs', pin("shared_preparations.compile_preference.rs")),
@@ -127,9 +137,7 @@ _FAMILIES = (
         'Binds the exact joint scenario and decision contracts to the anchor and lowers their execution', 'prepared',
         (
             ('execute/compile_robust.rs', None, 'compile', pin("shared_preparations.compile_robust.rs.compile")),
-            ('execute/compile.rs', 'super::Study', 'compile_for_goal', pin("shared_preparations.compile.rs.super::Study.compile_for_goal#3")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', pin("shared_preparations.compile.rs.super::Study.compile_with_retained_identification#3")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_route', pin("shared_preparations.compile.rs.super::Study.compile_with_route#3")),
+            *_STUDY_LOWERING,
         ),
         {
             'antecedent::PreparedStudy::compile_for_robust_decision': ('execute/compile_robust.rs', pin("shared_preparations.compile_robust.rs")),
@@ -142,9 +150,7 @@ _FAMILIES = (
             ('execute/compile_decision_program.rs', None, 'parent_over', pin("shared_preparations.compile_decision_program.rs.parent_over")),
             ('execute/compile_decision.rs', 'Study', 'decision_plan', pin("shared_preparations.compile_decision.rs.Study.decision_plan")),
             ('execute/compile_decision.rs', 'Study', 'evsi_plan', pin("shared_preparations.compile_decision.rs.Study.evsi_plan")),
-            ('execute/compile.rs', 'super::Study', 'compile_for_goal', pin("shared_preparations.compile.rs.super::Study.compile_for_goal#4")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', pin("shared_preparations.compile.rs.super::Study.compile_with_retained_identification#4")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_route', pin("shared_preparations.compile.rs.super::Study.compile_with_route#4")),
+            *_STUDY_LOWERING,
         ),
         {
             'antecedent::Study::compile_decision_program': ('execute/compile_decision_program.rs', pin("shared_preparations.compile_decision_program.rs")),
@@ -158,9 +164,7 @@ _FAMILIES = (
             ('execute/compile_planning.rs', None, 'compile_planning', pin("shared_preparations.compile_planning.rs.compile_planning")),
             ('execute/compile_planning.rs', None, 'planning_program', pin("shared_preparations.compile_planning.rs.planning_program")),
             ('execute/compile_planning.rs', None, 'lower_planning', pin("shared_preparations.compile_planning.rs.lower_planning")),
-            ('execute/compile.rs', 'super::Study', 'compile_for_goal', pin("shared_preparations.compile.rs.super::Study.compile_for_goal#5")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', pin("shared_preparations.compile.rs.super::Study.compile_with_retained_identification#5")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_route', pin("shared_preparations.compile.rs.super::Study.compile_with_route#5")),
+            *_STUDY_LOWERING,
         ),
         {
             'antecedent::Study::compile_for_planning': ('execute/compile_planning.rs', pin("shared_preparations.compile_planning.rs")),
@@ -185,9 +189,7 @@ _FAMILIES = (
         'Binds the primary search and transport stage without running either', 'prepared',
         (
             ('compiled_discovered_transport.rs', None, 'lower', pin("shared_preparations.compiled_discovered_transport.rs.lower")),
-            ('execute/compile.rs', 'super::Study', 'compile_for_goal', pin("shared_preparations.compile.rs.super::Study.compile_for_goal#6")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', pin("shared_preparations.compile.rs.super::Study.compile_with_retained_identification#6")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_route', pin("shared_preparations.compile.rs.super::Study.compile_with_route#6")),
+            *_STUDY_LOWERING,
         ),
         {
             'antecedent::Study::compile_discovered_class_transport': ('compiled_discovered_transport.rs', pin("shared_preparations.compiled_discovered_transport.rs")),
@@ -449,9 +451,7 @@ _FAMILIES = (
         (
             ('execute/compile.rs', 'super::Study', 'compile', pin("shared_preparations.compile.rs.super::Study.compile")),
             ('crates/antecedent/src/planner/plan_view.rs', 'PlanView', 'of_plan', pin("shared_preparations.plan_view.rs.PlanView.of_plan")),
-            ('execute/compile.rs', 'super::Study', 'compile_for_goal', pin("shared_preparations.compile.rs.super::Study.compile_for_goal#7")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', pin("shared_preparations.compile.rs.super::Study.compile_with_retained_identification#7")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_route', pin("shared_preparations.compile.rs.super::Study.compile_with_route#7")),
+            *_STUDY_LOWERING,
         ),
         {
             'antecedent::Study::plan': ('execute/dispatch.rs', pin("shared_preparations.dispatch.rs")),
@@ -558,9 +558,7 @@ _FAMILIES = (
             ('fallback.rs', None, 'failure_capability_parts', pin("shared_preparations.fallback.rs.failure_capability_parts")),
             ('crates/antecedent-design/src/failure_routes.rs', None, 'failure_routes', pin("shared_preparations.failure_routes.rs.failure_routes")),
             ('crates/antecedent-design/src/candidate_generation.rs', None, 'generate_candidates', pin("shared_preparations.candidate_generation.rs.generate_candidates")),
-            ('execute/compile.rs', 'super::Study', 'compile_for_goal', pin("shared_preparations.compile.rs.super::Study.compile_for_goal#8")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', pin("shared_preparations.compile.rs.super::Study.compile_with_retained_identification#8")),
-            ('execute/compile.rs', 'super::Study', 'compile_with_route', pin("shared_preparations.compile.rs.super::Study.compile_with_route#8")),
+            *_STUDY_LOWERING,
         ),
         {
             'antecedent::Study::candidate_templates': ('evidence_plan.rs', pin("shared_preparations.evidence_plan.rs")),

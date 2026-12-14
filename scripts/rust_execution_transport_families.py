@@ -116,6 +116,8 @@ _ENTRIES = {
     ),
     ('compiled_measurement_transport.rs', 'antecedent::Study', 'compile_measurement_transport'): (
         pin("transport_families.39"), (
+            ('compiled_measurement_transport.rs', 'CompiledMeasurementTransport', 'compile',
+             pin("transport_families.CompiledMeasurementTransport.compile")),
             ('transported_measurement.rs', None, 'transport_measurement_within', pin("transport_families.transported_measurement.rs.transport_measurement_within")),
         ), (), 'prepared',
         'Checks the population binding and lowers the question without correcting the retained data.',
