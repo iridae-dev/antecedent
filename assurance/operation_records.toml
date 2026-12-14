@@ -4345,7 +4345,7 @@ transformation = "Each of the thirteen operations names one specification. An in
 justification = [
     { record = "composition.admission_rule", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Composition.names_match", "Antecedent.Composition.check_supply", "Antecedent.Composition.admitted_yields", "Antecedent.Composition.apply_standing", "Antecedent.Composition.apply_obligations", "Antecedent.Composition.apply_reading", "Antecedent.Composition.apply_regime", "Antecedent.Composition.sequence_keeps"], model_assumptions = ["the Lean 4 kernel", "the thirteen operation names, the admission checks and their supplies are the ones TableOperation::specification and admit read"] },
 ]
-implementation = { visibility = "crate", bound_by = ["composition.admission_rule"] }
+implementation = { public_path = "antecedent_stats::result_law::TableOperation::specification", bound_by = ["composition.admission_rule"] }
 obligations = []
 limitations = ["The specification is the declaration. It does not run the operation."]
 empty = { premises = "the specification is data; it states requirements rather than refusing them", obligations = "carrying obligations is the effect of an admitted operation, stated by admit" }
@@ -4364,7 +4364,7 @@ transformation = "Each premise of the operation's first group that names a decla
 justification = [
     { record = "composition.admission_rule", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Composition.names_match", "Antecedent.Composition.check_supply", "Antecedent.Composition.admitted_yields", "Antecedent.Composition.apply_standing", "Antecedent.Composition.apply_obligations", "Antecedent.Composition.apply_reading", "Antecedent.Composition.apply_regime", "Antecedent.Composition.sequence_keeps"], model_assumptions = ["the Lean 4 kernel", "the thirteen operation names, the admission checks and their supplies are the ones TableOperation::specification and admit read"] },
 ]
-implementation = { visibility = "crate", bound_by = ["composition.admission_rule"] }
+implementation = { public_path = "antecedent_stats::result_law::admit", bound_by = ["composition.admission_rule"] }
 obligations = []
 limitations = [
     "Evidence overlap, selection diagrams and ledger rows are not decided here.",
