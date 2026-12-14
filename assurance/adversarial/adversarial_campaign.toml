@@ -104,6 +104,18 @@ kind = "changing"
 runner = "python"
 test = "test_a_relevant_transport_change_changes_the_source_identity"
 
+[[cases]]
+id = "chain.withdrawal_refuses_current_decision"
+kind = "invalid"
+runner = "facade"
+test = "withdrawing_the_source_refuses_the_current_decision_and_preserves_historical_verification"
+
+[[cases]]
+id = "chain.robust_dominance_replays"
+kind = "preserving"
+runner = "facade"
+test = "robust_multi_action_dominance_compiles_and_replays"
+
 # Trace replay of the evidence ledger against its Lean specification
 # (assurance/proofs/Antecedent/LedgerMachine.lean). The scope is the finite set of operation
 # sequences in assurance/proofs/traces/ledger_machine_traces.json, over the alphabets and up to

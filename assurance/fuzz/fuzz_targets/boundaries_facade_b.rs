@@ -29,6 +29,10 @@ use antecedent::analysis::observational_policy::{
 use antecedent::analysis::propagation_chain::{
     compile_deferred_propagation_chain, compile_propagation_chain, consume_propagation_chain,
 };
+use antecedent::analysis::propagation_chain_decision::{ChainDecisionPlan, compile_chain_decision};
+use antecedent::analysis::propagation_chain_robust_decision::{
+    ChainRobustDecisionPlan, compile_chain_robust_decision,
+};
 use antecedent::analysis::sampling_assumption_union::{
     ClusterSamplingAssumptionUnionRequest, IidSamplingAssumptionUnionRequest,
     MovingBlockSamplingAssumptionUnionRequest, PanelBlockSamplingAssumptionUnionRequest,
@@ -241,6 +245,18 @@ fuzz_target!(|data: &[u8]| {
             }
             if let Ok(draft) = serde_json::from_slice::<PropagationChainDraftWire>(body) {
                 let _ = compile_deferred_propagation_chain(draft, &ctx);
+            }
+            if let Ok((record, contract)) =
+                serde_json::from_slice::<(PropagationChainRecordWire, String)>(body)
+                && let Ok(contract) =
+                    antecedent_design::decision_artifact::contract_from_json_within(&contract, &ctx)
+            {
+                if let Ok(plan) = compile_chain_decision(record.clone(), contract.clone(), &ctx) {
+                    let _ = ChainDecisionPlan::execute(&plan, &ctx);
+                }
+                if let Ok(plan) = compile_chain_robust_decision(record, contract, &ctx) {
+                    let _ = ChainRobustDecisionPlan::execute(&plan, &ctx);
+                }
             }
             let _ = consume_propagation_chain(body, None, &ctx);
         }

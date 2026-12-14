@@ -244,6 +244,8 @@ fn independent_sources_are_joined_by_their_product_not_by_index() {
     let bytes = chain.export().expect("export");
     let (baseline, identity, _) = super::super::assert_chain_fixture!(
         "v1_independent_product",
+        include_bytes!("../../tests/fixtures/chain_compatibility/v1_independent_product.cbor"),
+        include_str!("../../tests/fixtures/chain_compatibility/v1_independent_product.identity"),
         &bytes,
         chain.identity(),
         chain.lowered_program_identity()
@@ -515,6 +517,8 @@ fn the_deferred_chain_keeps_its_draft_and_bound_identities() {
     assert_ne!(plan.program.declaration_identity(), result.identity());
     let (baseline, identity, _) = super::super::assert_chain_fixture!(
         "deferred_bound",
+        include_bytes!("../../tests/fixtures/chain_compatibility/deferred_bound.cbor"),
+        include_str!("../../tests/fixtures/chain_compatibility/deferred_bound.identity"),
         &bytes,
         result.identity(),
         plan.identity()

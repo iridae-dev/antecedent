@@ -71,7 +71,7 @@ def append(destination: Path, rel: str, text: str) -> None:
 
 
 DISPATCH_GUARD = (
-    "        let program = self.require_plan_for_study(physical, execution.is_none())?;\n"
+    "        let program = self.require_plan_for_study(physical, execution.is_none(), ctx)?;\n"
     "        let ctx = &ctx.enter_lowered_dispatch(program.identity());\n"
 )
 

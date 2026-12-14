@@ -681,7 +681,7 @@ mod tests {
             plan.lowered().evidence().decision().expect("decision").carrier(),
             CarrierDemand::IdentifiedSet
         );
-        let result = plan.execute(&ctx).expect("robust decision");
+        let result = ChainRobustDecisionPlan::execute(&plan, &ctx).expect("robust decision");
         assert_eq!(result.dominant_action.as_deref(), Some("publish"));
         assert!(result.actions.iter().all(|action| action.certainly_admissible));
         // The three traffic rows average to 2. The common shift is in [0,1],
@@ -693,6 +693,8 @@ mod tests {
         let bytes = plan.export(&result, "robust-wishlists").expect("artifact");
         let (baseline, _, program) = super::super::assert_chain_fixture!(
             "v3_robust_decision",
+            include_bytes!("../../tests/fixtures/chain_compatibility/v3_robust_decision.cbor"),
+            include_str!("../../tests/fixtures/chain_compatibility/v3_robust_decision.identity"),
             &bytes,
             result.chain.identity(),
             result.lowered_program_identity

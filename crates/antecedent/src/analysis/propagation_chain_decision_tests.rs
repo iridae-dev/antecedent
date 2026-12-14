@@ -171,6 +171,8 @@ fn joint_chain_law_keeps_cross_quantity_rows_for_nonlinear_utility() {
     let bytes = plan.export(&result, "joint-wishlists").expect("export");
     let (baseline, _, program) = super::assert_chain_fixture!(
         "v4_joint_decision",
+        include_bytes!("../../tests/fixtures/chain_compatibility/v4_joint_decision.cbor"),
+        include_str!("../../tests/fixtures/chain_compatibility/v4_joint_decision.identity"),
         &bytes,
         result.chain.identity(),
         result.lowered_program_identity
@@ -238,6 +240,8 @@ fn predictive_chain_decision_compiles_and_scores_nonlinear_actions() {
     let bytes = plan.export(&result, "wishlists-decision").expect("versioned artifact");
     let (baseline, _, program) = super::assert_chain_fixture!(
         "v2_predictive_decision",
+        include_bytes!("../../tests/fixtures/chain_compatibility/v2_predictive_decision.cbor"),
+        include_str!("../../tests/fixtures/chain_compatibility/v2_predictive_decision.identity"),
         &bytes,
         result.chain.identity(),
         result.lowered_program_identity
@@ -274,7 +278,7 @@ fn withdrawing_the_source_refuses_the_current_decision_and_preserves_historical_
     let ctx = ExecutionContext::for_tests(13);
     let mut current = draft(LawMeaning::Predictive, ChainReading::Predictive);
     let historic = compile_chain_decision(current.clone(), decision(), &ctx).unwrap();
-    let result = historic.execute(&ctx).unwrap();
+    let result = ChainDecisionPlan::execute(&historic, &ctx).unwrap();
     let bytes = historic.export(&result, "prior-decision").unwrap();
 
     current.changes.push(ChainChangeWire::withdraw("incoming"));
