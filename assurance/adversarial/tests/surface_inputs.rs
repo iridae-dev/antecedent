@@ -36,9 +36,9 @@ use antecedent_io::measured_inference::split_parent_set_effect::{
 use antecedent_stats::result_law::{
     GaussianLaw, LawForm, MomentsLaw, NormalityBasis, Operation, ResultLaw, ResultLawError,
 };
-use antecedent_validate::attrition_bounds::randomized_attrition_bounds;
+use antecedent_validate::attrition_bounds;
 use antecedent_validate::msm_sensitivity::{MsmOutcomeLaw, MsmStratum, msm_ate_bounds_at};
-use antecedent_validate::omitted_variable_bias::{LinearAdjustmentSummary, ovb_contour};
+use antecedent_validate::omitted_variable_bias::{self, LinearAdjustmentSummary};
 use antecedent_validate::rosenbaum::{MatchedSet, MatchedSetScore, matched_sets_upper_p};
 
 fn ctx() -> ExecutionContext {
@@ -69,13 +69,15 @@ fn close(a: f64, b: f64) -> bool {
 fn randomized_attrition_retains_assignment_denominators() {
     let assignment = [0, 0, 1, 1];
     let outcomes = [Some(0.0), None, Some(1.0), None];
-    let bounds = randomized_attrition_bounds(&assignment, &outcomes, [0.0, 1.0], None).unwrap();
+    let bounds =
+        attrition_bounds::randomized_attrition_bounds(&assignment, &outcomes, [0.0, 1.0], None)
+            .unwrap();
     assert_eq!(bounds.arm_sizes, [2, 2]);
     assert_eq!(bounds.arm_observed, [1, 1]);
     assert_eq!(bounds.identified_set.lower.to_bits(), 0.0_f64.to_bits());
     assert_eq!(bounds.identified_set.upper.to_bits(), 1.0_f64.to_bits());
     assert!(refused_with(
-        randomized_attrition_bounds(&assignment, &outcomes, [0.0, 0.75], None),
+        attrition_bounds::randomized_attrition_bounds(&assignment, &outcomes, [0.0, 0.75], None),
         "inside the declared support"
     ));
 }
@@ -83,12 +85,13 @@ fn randomized_attrition_retains_assignment_denominators() {
 #[test]
 fn ovb_contour_checks_partial_r_squared_grid() {
     let summary = LinearAdjustmentSummary::new(1.0, 0.25, 16.0).unwrap();
-    let contour = ovb_contour(&summary, &[0.0, 0.25], &[0.0, 0.5], 0.05).unwrap();
+    let contour =
+        omitted_variable_bias::ovb_contour(&summary, &[0.0, 0.25], &[0.0, 0.5], 0.05).unwrap();
     assert_eq!(contour.points.len(), 4);
     assert_eq!(contour.points[0].adjusted_estimate.to_bits(), summary.estimate.to_bits());
     assert_eq!(contour.points[1].r2yz.to_bits(), 0.5_f64.to_bits());
     assert_eq!(contour.points[2].r2dz.to_bits(), 0.25_f64.to_bits());
-    assert!(ovb_contour(&summary, &[0.0, 1.0], &[0.0, 0.5], 0.05).is_err());
+    assert!(omitted_variable_bias::ovb_contour(&summary, &[0.0, 1.0], &[0.0, 0.5], 0.05).is_err());
 }
 
 #[test]

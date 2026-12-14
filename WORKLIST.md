@@ -2820,6 +2820,41 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Done when: done.
 - Notes: none.
 
+### V-10 Stabilize the 3.2.0 engineering baseline
+
+Status: `[ ]` · Depends on: none · Blocks: V-11
+
+- **Current.** The compiled-path gate, retained-route tests, evidence-receipt tests, test registry,
+  ignored-test classification and regenerated unit-identity test have passed during stabilization.
+  A rebuild of the Python extension passed 128 focused contract, compiler and composition tests.
+  The facade execution index now uses current rustdoc spans, and the source audits follow the
+  checked panel, retained chain and typed bridge compilation boundaries. All 188 execution-audit
+  script tests and 40 focused Python stub, typing and selective-discovery tests pass. Workspace
+  formatting passes.
+- **Remaining.** Complete the workspace build, strict Clippy, rustfmt, the Rust engineering
+  suites and the feature-complete Python run. Track failures against the same committed source
+  and recheck fixes in the normal engineering lane.
+- **Extends.** `scripts/test.sh engineering`, `scripts/gate_compiled_path.py`, and the test
+  registry and generated support indexes they use.
+
+### V-11 Re-earn identity, fuzz and adversarial evidence
+
+Status: `[ ]` · Depends on: V-10 · Blocks: none
+
+- **Current.** The identity and standing inventories resolve, and 327 facade identity tests
+  passed in a focused run. A repeated transport declaration exposed a source identity defect.
+  The rebuilt Python property passes, and a Rust regression exercises the same registration rule.
+  The campaign includes direct cases for retained decisions and standalone native computations.
+- **Remaining.** Re-run the checked identity cases and use `scripts/surfaces.py earn` for the
+  owed fuzz and adversarial records on the stable commit. Use `scripts/producer_closure.py` to
+  identify entries that still need direct producers. Regenerate surface standing from the
+  earned records.
+- **Producer gaps.** Add direct coverage for the measured-observation and aggregate law-plan
+  executors, the bounded component posterior and three cyclic decision executors, provider-law
+  reverification and provider-composition intervals, and composite, static and temporal
+  recalculation. The observational-policy executor also needs a fuzz input.
+- **Scope.** Verification and measurement record runs belong to a later pass.
+
 ### 5.13 After the prior release locks (AL)
 
 Evidence stays owed here until the prior release is fully earned and locked; then one carry is
