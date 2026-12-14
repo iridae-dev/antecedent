@@ -366,7 +366,13 @@ fn standardize_inplace(col: &mut [f64]) -> Result<(), StatsError> {
         var += d * d;
     }
     var /= nf; // sample variance with /n (matches unit-variance standardization)
-    if var.partial_cmp(&0.0) != Some(std::cmp::Ordering::Greater) {
+    if !var.is_normal()
+        && let std::borrow::Cow::Owned(scaled) = bayes_column_in_working_units(col)?
+    {
+        col.copy_from_slice(&scaled);
+        return standardize_inplace(col);
+    }
+    if !(var.is_finite() && var > 0.0) {
         return Err(StatsError::Shape { message: "zero-variance column in Bayesian CI" });
     }
     let s = var.sqrt();
@@ -392,6 +398,20 @@ fn log_bf10_from_partial_corr(r: f64, n: usize, nz: usize) -> f64 {
     -0.5 * (1.0 + g).ln() - 0.5 * d * (1.0 - g / (1.0 + g) * r2).ln()
 }
 
+fn bayes_column_in_working_units(
+    column: &[f64],
+) -> Result<std::borrow::Cow<'_, [f64]>, StatsError> {
+    let magnitude = column
+        .iter()
+        .try_fold(0.0_f64, |largest, value| value.is_finite().then(|| largest.max(value.abs())))
+        .ok_or(StatsError::Shape { message: "Bayesian CI requires finite observations" })?;
+    if magnitude > 0.0 && !(1e-70..=1e70).contains(&magnitude) {
+        Ok(std::borrow::Cow::Owned(column.iter().map(|value| value / magnitude).collect()))
+    } else {
+        Ok(std::borrow::Cow::Borrowed(column))
+    }
+}
+
 fn log_bf10_partial_corr(request: &CiBatchRequest<'_>, q: CiQuery) -> Result<f64, StatsError> {
     let n = request.nrows()?;
     if q.x >= request.columns.len() || q.y >= request.columns.len() {
@@ -405,15 +425,27 @@ fn log_bf10_partial_corr(request: &CiBatchRequest<'_>, q: CiQuery) -> Result<f64
         return Err(StatsError::Shape { message: "need n > |Z| + 2 for the g-prior Bayes factor" });
     }
     let z = &request.z_flat[q.z_start..z_end];
-    let design = ZDesign::fit(request.columns, z, None, n)?;
-    let rx = design.residuals(request.columns[q.x])?;
-    let ry = design.residuals(request.columns[q.y])?;
+    let x = bayes_column_in_working_units(request.columns[q.x])?;
+    let y = bayes_column_in_working_units(request.columns[q.y])?;
+    let conditioning: Vec<_> = z
+        .iter()
+        .map(|&index| {
+            request
+                .columns
+                .get(index)
+                .ok_or(StatsError::Shape { message: "conditioning column out of range" })
+                .and_then(|column| bayes_column_in_working_units(column))
+        })
+        .collect::<Result<_, _>>()?;
+    let columns: Vec<_> = conditioning.iter().map(std::borrow::Cow::as_ref).collect();
+    let indices: Vec<_> = (0..columns.len()).collect();
+    let design = ZDesign::fit(&columns, &indices, None, n)?;
+    let rx = design.residuals(&x)?;
+    let ry = design.residuals(&y)?;
     // A variable that is constant or determined by `Z` has a zero true residual (what remains
     // is rounding), so it is exactly independent of the other given `Z`: `r = 0`, the most
     // the g-prior factor can favour independence at this `n`.
-    let r = if residual_is_uninformative(request.columns[q.x], &rx)
-        || residual_is_uninformative(request.columns[q.y], &ry)
-    {
+    let r = if residual_is_uninformative(&x, &rx) || residual_is_uninformative(&y, &ry) {
         0.0
     } else {
         pearson_abs(&rx, &ry)
@@ -556,16 +588,49 @@ fn pearson_abs(x: &[f64], y: &[f64]) -> Option<f64> {
     if !(cxx > 0.0 && cyy > 0.0) {
         return None;
     }
-    let denom = (cxx * cyy).sqrt();
-    if !denom.is_finite() || denom == 0.0 {
-        return None;
-    }
-    Some((cxy / denom).abs().min(1.0))
+    let product = cxx * cyy;
+    let r = if product.is_normal() { cxy / product.sqrt() } else { cxy / cxx.sqrt() / cyy.sqrt() };
+    r.is_finite().then(|| r.abs().min(1.0))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extreme_finite_columns_keep_bayesian_dependence_evidence() {
+        for method in [
+            &BayesFactorCi::new() as &dyn ConditionalIndependenceTest,
+            &PosteriorDependenceCi::new(),
+            &PosteriorPredictiveCi::new(99),
+        ] {
+            let run = |scale: f64| {
+                let x: Vec<_> = (0..40).map(|i| (f64::from(i) - 19.5) * scale).collect();
+                let request = CiBatchRequest {
+                    columns: &[&x, &x],
+                    queries: &[CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }],
+                    z_flat: &[],
+                    significance: SignificanceMethod::Analytic,
+                    confidence: ConfidenceMethod::None,
+                };
+                method
+                    .test_batch_adhoc(
+                        &request,
+                        &mut CiWorkspace::default(),
+                        &ExecutionContext::for_tests(1),
+                    )
+                    .unwrap()
+                    .results[0]
+            };
+            let base = run(1.0);
+            for scale in [1e-200, 1e200] {
+                let result = run(scale);
+                assert!((result.statistic - base.statistic).abs() < 1e-10);
+                assert!((result.p_value - base.p_value).abs() < 1e-12);
+            }
+        }
+    }
+
     use crate::ci::types::{CiPreparationPlan, ConfidenceMethod, SignificanceMethod};
     use crate::gram::chol_log_det;
 
