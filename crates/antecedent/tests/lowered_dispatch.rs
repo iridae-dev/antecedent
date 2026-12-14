@@ -366,6 +366,56 @@ fn a_plan_compiled_for_another_study_of_the_same_cell_is_refused() {
     assert_eq!(result.lowered_program_identity(), own_plan.lowered_program_identity());
 }
 
+#[test]
+fn compiled_dispatch_checks_each_scientific_binding_before_execution() {
+    let (data, dag, query) = confounded_scm(128, 41);
+    let static_study = |query| {
+        Study::tabular(data.clone())
+            .graph(dag.clone())
+            .query(query)
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap()
+    };
+    let (ctx, sink) = recording_ctx(17);
+    let plan = static_study(query.clone()).compile(&ctx).unwrap();
+    let controls = sink.0.lock().unwrap().clone();
+    let mut reversed = query.clone();
+    std::mem::swap(&mut reversed.active, &mut reversed.control);
+    let mut other_outcome = query.clone();
+    other_outcome.outcome = VariableId::from_raw(2);
+    for changed in [
+        reversed,
+        other_outcome,
+        query.with_target_population(antecedent_core::TargetPopulation::Treated),
+    ] {
+        assert_eq!(
+            refusal_code(static_study(changed).execute(&plan, &ctx)).as_deref(),
+            Some("route_not_lowered")
+        );
+    }
+    assert_eq!(*sink.0.lock().unwrap(), controls);
+
+    let (series, graph, query) = lagged_series();
+    let temporal_study = |query| {
+        Study::series(series.clone())
+            .graph(graph.clone())
+            .temporal_query(query)
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap()
+    };
+    let plan = temporal_study(query.clone()).compile(&ctx).unwrap();
+    let controls = sink.0.lock().unwrap().clone();
+    assert_eq!(
+        refusal_code(temporal_study(query.with_horizon_steps(2)).execute(&plan, &ctx)).as_deref(),
+        Some("route_not_lowered")
+    );
+    assert_eq!(*sink.0.lock().unwrap(), controls);
+}
+
 /// A validated attribution on the outlier fixture, with `samples` Monte Carlo draws.
 fn validated_structural_study(samples: usize) -> Study {
     let x: Vec<f64> = (0..20).map(f64::from).collect();

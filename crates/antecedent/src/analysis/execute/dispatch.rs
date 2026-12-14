@@ -100,6 +100,9 @@ impl super::Study {
         bound: bool,
     ) -> Result<&'p crate::planner::lowered::LoweredProgram, CausalError> {
         let program = physical.require_lowered(crate::analysis::lowering::expected_cell(self))?;
+        if let Some(linear) = physical.compiled_linear_program() {
+            program.require_consumed_identification(linear.identification())?;
+        }
         if !program.accepts_live_query(&self.query) {
             return Err(crate::compile_reason!(
                 "route_not_lowered",

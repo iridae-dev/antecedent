@@ -239,6 +239,15 @@ fn site_lowered_non_graphical_identification_tags_and_counts() {
 
 /// The static identification compile retains for `t -> y`.
 fn static_cache() -> IdentificationCache {
+    let plan = compile_static_plan();
+    let retained = plan
+        .lowered()
+        .and_then(LoweredProgram::retained_identification)
+        .expect("compile retains the static identification");
+    retained.caches()[0].clone()
+}
+
+fn compile_static_plan() -> crate::planner::plan::PhysicalExecutionPlan {
     let schema = CausalSchemaBuilder::new()
         .continuous("t")
         .treatment()
@@ -260,12 +269,49 @@ fn static_cache() -> IdentificationCache {
         .bootstrap_replicates(0)
         .build()
         .unwrap();
-    let plan = study.compile(&ExecutionContext::for_tests(1)).unwrap();
-    let retained = plan
-        .lowered()
-        .and_then(LoweredProgram::retained_identification)
-        .expect("compile retains the static identification");
-    retained.caches()[0].clone()
+    study.compile(&ExecutionContext::for_tests(1)).unwrap()
+}
+
+#[test]
+fn target_bound_identification_refuses_another_scientific_question() {
+    let plan = compile_static_plan();
+    let mut program = plan.lowered().unwrap().clone();
+    assert!(
+        program
+            .retained_identification()
+            .and_then(|retained| retained.product.as_ref())
+            .and_then(antecedent_identify::CompiledIdentificationProduct::target_identity)
+            .is_some()
+    );
+    program.validate_identification_target().unwrap();
+    program.scientific.target = ProblemTarget::Target(world_target(0.5));
+    let error = program.validate_identification_target().unwrap_err();
+    assert_eq!(error.reason_code(), Some("quantity_semantics_mismatch"));
+}
+
+#[test]
+fn target_match_does_not_authorize_an_identification_without_the_consumed_factors() {
+    let plan = compile_static_plan();
+    let linear = plan.linear.as_ref().unwrap();
+    let proof = linear.program.identification();
+    let mut parts =
+        antecedent_identify::CompiledProductParts::new(proof.outcome(), proof.claim_class());
+    parts.world_obligations = proof.world_obligations().to_vec();
+    parts.assembled = proof.assembled_obligation().cloned();
+    assert!(!proof.required_factors().is_empty());
+    let incompatible = antecedent_identify::CompiledIdentificationProduct::retain_for_target(
+        &linear.identification.identification,
+        parts,
+        linear.program.target(),
+    )
+    .unwrap();
+    let program = plan.lowered().unwrap();
+    incompatible.validate_target(linear.program.target()).unwrap();
+    assert_eq!(
+        program.require_consumed_identification(&incompatible).unwrap_err().reason_code(),
+        Some("quantity_semantics_mismatch"),
+    );
+    program.require_consumed_identification(proof).unwrap();
 }
 
 fn layer_digest(layer: &IdentificationLayer) -> [u8; 32] {

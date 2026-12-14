@@ -316,6 +316,11 @@ fn install(
     ctx: &ExecutionContext,
 ) -> Result<PhysicalExecutionPlan, CausalError> {
     let study = identity.study;
+    if let Some(linear) = plan.compiled_linear_program() {
+        lowered.require_consumed_identification(linear.identification())?;
+    } else {
+        lowered.validate_identification_target()?;
+    }
     let design = lowered.physical().design();
     if design.source() == WidthSource::Quoted && plan.linear.is_none() && !plan.streams_design() {
         match plan.requote(design, ctx) {

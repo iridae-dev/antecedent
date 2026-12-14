@@ -1900,6 +1900,43 @@ impl LoweredProgram {
         &self.identification
     }
 
+    /// Validate a target-bound product before installing the program for execution.
+    pub(crate) fn validate_identification_target(&self) -> Result<(), crate::error::CausalError> {
+        let Some(product) = self
+            .retained_identification()
+            .and_then(|retained| retained.product.as_ref())
+            .filter(|product| product.target_identity().is_some())
+        else {
+            return Ok(());
+        };
+        let ProblemTarget::Target(target) = self.scientific.target() else {
+            return Err(crate::compile_reason!(
+                "quantity_semantics_mismatch",
+                "a target-bound identification product requires a single scientific target"
+            ));
+        };
+        product
+            .validate_target(target)
+            .map_err(|error| crate::compile_reason!("quantity_semantics_mismatch", "{error}"))
+    }
+
+    /// Validate the complete product a sealed consumer was built from.
+    pub(crate) fn require_consumed_identification(
+        &self,
+        consumed: &CompiledIdentificationProduct,
+    ) -> Result<(), crate::error::CausalError> {
+        self.validate_identification_target()?;
+        if self.retained_identification().and_then(|retained| retained.product.as_ref())
+            != Some(consumed)
+        {
+            return Err(crate::compile_reason!(
+                "quantity_semantics_mismatch",
+                "the retained identification differs from the estimator's checked functional, factors or premises"
+            ));
+        }
+        Ok(())
+    }
+
     /// Identification of a feedback program, when layer two carries one.
     pub(crate) fn non_graphical_identification(&self) -> Option<&NonGraphicalIdentification> {
         match &self.identification {
