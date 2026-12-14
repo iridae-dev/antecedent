@@ -195,3 +195,29 @@ fn underflow__weighted_mean_is_invariant_to_a_shared_weight_scale() {
         );
     }
 }
+
+#[test]
+fn overflow__gaussian_log_density_scales_the_residual() {
+    use antecedent_kernels::special::gaussian_log_density_common_mean;
+    let scale = 2.0_f64.powi(1023);
+    let mut actual = [0.0; 2];
+    gaussian_log_density_common_mean(&[scale, -scale], -scale, scale, &mut actual).unwrap();
+    // The points are two and zero standard deviations from the mean.
+    let expected = [-712.008_504_246_028_7, -710.008_504_246_028_7];
+    for (got, expected) in actual.into_iter().zip(expected) {
+        assert!((got - expected).abs() <= 2e-13, "{got} vs {expected}");
+    }
+}
+
+#[test]
+fn underflow__gaussian_log_density_accepts_subnormal_scale() {
+    use antecedent_kernels::special::gaussian_log_density;
+    let scale = f64::from_bits(1);
+    let mut actual = [0.0; 2];
+    gaussian_log_density(&[scale, 0.0], &[0.0; 2], scale, &mut actual).unwrap();
+    // The points are one and zero standard deviations from the mean.
+    let expected = [743.021_133_388_176_6, 743.521_133_388_176_6];
+    for (got, expected) in actual.into_iter().zip(expected) {
+        assert!((got - expected).abs() <= 2e-13, "{got} vs {expected}");
+    }
+}

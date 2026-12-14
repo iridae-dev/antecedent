@@ -1,6 +1,6 @@
 # Prioritized numerical findings
 
-This queue covers every independently confirmed failure from the current on-demand discovery runs. It contains 18 fix items from 24 failing checks. The remaining 34 checks passed, as did 22 faer boundary checks. No production arithmetic was changed in this pass.
+This queue covers every independently confirmed failure from the current on-demand discovery runs. It contains 19 fix items from 26 failing checks. The remaining 34 checks passed, as did 22 faer boundary checks. No production arithmetic was changed in this pass.
 
 ## Fix queue
 
@@ -24,6 +24,7 @@ This queue covers every independently confirmed failure from the current on-dema
 | 16 | Beta moment matching in [conjugate_moment_match.rs](../../crates/antecedent-prob/src/conjugate_moment_match.rs) | A mean `1/2` and variance `2^-1026` are rejected although both shapes round to `2^1023`. |
 | 17 | Log beta normalization in [special.rs](../../crates/antecedent-stats/src/special.rs) | `ln_beta(2^1023, 2^1023)` returns `NaN` for approximately `-1.246065927941784e308`. |
 | 18 | Poisson log mass in [special.rs](../../crates/antecedent-stats/src/special.rs) | At count `2^1023` and rate `2^1020`, the intermediate count times log ratio overflows. The log mass and the resulting [Poisson log score](../../crates/antecedent/src/analysis/association.rs) lose the finite magnitude `1.0826081454104125e308`. |
+| 19 | Gaussian log density in [special.rs](../../crates/antecedent-kernels/src/special.rs) | Scale `2^-1074` produces `-∞` one standard deviation from the mean and `NaN` at the mean. Opposite observations and means at `±2^1023` also give `-∞` for a finite density at two standard deviations. |
 
 The order favors widely reused kernels and loss of valid probabilities. The Gamma posterior recovery guard, sample standard deviation recovery guards, adjacent-value Welford case, and faer outputs retained passing independent checks for their original diagnostic cases. Repeated shadow warnings are leads for additional probes. They do not determine the queue by themselves.
 
@@ -51,5 +52,6 @@ Use `python3 tools/numerical-integrity/run.py -p <package> --case '<glob>'` for 
 | 16 | `antecedent-prob` | `*beta_from_moments*` |
 | 17 | `antecedent-stats` | `*ln_beta*` |
 | 18 | `antecedent-stats` | `*poisson_log_mass*` |
+| 19 | `antecedent-kernels` | `*gaussian_log_density*` |
 
 The exact arithmetic checks are portable. The Linux shadow run measures the current oracle build and reports unvisited workspace sites and instrumentation gaps separately. Untested features, branches, and input regimes remain open coverage.
