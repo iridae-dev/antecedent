@@ -896,9 +896,11 @@ pub fn max_abs_cusum(series: &[f64]) -> f64 {
     let cumulant = |scale: f64, mean: f64| {
         let mut sum = 0.0;
         let mut largest: f64 = 0.0;
-        for &value in series.iter().take(series.len().saturating_sub(1)) {
+        for (index, &value) in series.iter().take(series.len().saturating_sub(1)).enumerate() {
             sum += value / scale - mean;
-            largest = largest.max(sum.abs());
+            if index > 0 {
+                largest = largest.max(sum.abs());
+            }
         }
         largest
     };
@@ -916,6 +918,8 @@ mod tests {
 
     #[test]
     fn drift_moments_preserve_constant_and_widely_separated_segments() {
+        // Boundary prefixes are excluded even when the first is largest.
+        assert_eq!(max_abs_cusum(&[2.0, -1.0, -1.0]).to_bits(), 1.0_f64.to_bits());
         assert_eq!(max_abs_cusum(&[1e308; 4]).to_bits(), 0.0_f64.to_bits());
         let left = [-1e-200, 1e-200].repeat(30);
         let right = [-1.0, 1.0].repeat(30);
