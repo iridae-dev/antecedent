@@ -84,6 +84,14 @@ sealing copy inconclusive on this fixture. The measured allocation peak was
 effectively flat and reflects concurrent builder and decoding allocations.
 The updated implementation also passed all ten regular `direct_arrow_workloads` tests.
 
+A temporary release-mode probe isolated sealing an exactly sized 4,000,003-value
+builder. Every value matched bit for bit. Sealing took a median of **0.775 ms**
+when copying into a shared slice and **0.812 µs** when retaining the existing
+allocation, across eight calls per route. The production implementation retains
+exactly sized allocations and compacts builders with spare capacity at the
+resident-storage boundary. The temporary dual-route probe was removed after
+measurement.
+
 ## PAG m-separation
 
 The five `PAG_BITS` records match, including witnesses, conditioning sets and

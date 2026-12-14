@@ -24,12 +24,23 @@ pub struct F64Buffer {
     admission: Option<Arc<antecedent_core::execution::AdmissionLease>>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone)]
 enum F64BufferInner {
     Owned(Arc<[f64]>),
     #[cfg(any(feature = "ipc", feature = "parquet"))]
     OwnedVec(Arc<Vec<f64>>),
     Foreign(ForeignF64Buffer),
+}
+
+impl std::fmt::Debug for F64BufferInner {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Owned(values) => formatter.debug_tuple("Owned").field(values).finish(),
+            #[cfg(any(feature = "ipc", feature = "parquet"))]
+            Self::OwnedVec(values) => formatter.debug_tuple("Owned").field(values).finish(),
+            Self::Foreign(buffer) => formatter.debug_tuple("Foreign").field(buffer).finish(),
+        }
+    }
 }
 
 /// Foreign-backed f64 slice kept alive by an opaque owner.
@@ -96,10 +107,19 @@ impl F64Buffer {
         Self { inner: F64BufferInner::Owned(values.into()), nan_free: false, admission: None }
     }
 
-    /// Take ownership of an assembled column without copying its values.
+    /// Reuse an exactly sized allocation. A growing builder can have spare capacity
+    /// beyond the bytes admitted for its resident rows; compact it when sealing.
     #[cfg(any(feature = "ipc", feature = "parquet"))]
     pub(crate) fn from_owned_vec(values: Vec<f64>) -> Self {
-        Self { inner: F64BufferInner::OwnedVec(Arc::new(values)), nan_free: false, admission: None }
+        if values.capacity() == values.len() {
+            Self {
+                inner: F64BufferInner::OwnedVec(Arc::new(values)),
+                nan_free: false,
+                admission: None,
+            }
+        } else {
+            Self::owned(values)
+        }
     }
 
     /// Foreign-backed buffer.
@@ -254,5 +274,26 @@ mod admission_tests {
         assert_eq!(retained.as_slice(), &[1.0, 2.0, 3.0, 4.0]);
         drop(retained);
         assert_eq!(context.admission().available().bytes(), 64);
+    }
+}
+
+#[cfg(all(test, any(feature = "ipc", feature = "parquet")))]
+mod sealing_tests {
+    use super::*;
+
+    #[test]
+    fn sealing_reuses_only_exactly_sized_float_allocations() {
+        let exact = vec![1.0, -0.0, 3.0].into_boxed_slice().into_vec();
+        let pointer = exact.as_ptr();
+        let sealed = F64Buffer::from_owned_vec(exact);
+        assert_eq!(sealed.as_slice().as_ptr(), pointer);
+        assert_eq!(sealed.clone().as_slice().as_ptr(), pointer);
+
+        let mut larger = Vec::with_capacity(16);
+        larger.extend_from_slice(sealed.as_slice());
+        let compacted = F64Buffer::from_owned_vec(larger);
+        assert!(matches!(compacted.inner, F64BufferInner::Owned(_)));
+        assert_eq!(compacted.as_slice()[1].to_bits(), (-0.0_f64).to_bits());
+        assert_eq!(format!("{sealed:?}"), format!("{compacted:?}"));
     }
 }
