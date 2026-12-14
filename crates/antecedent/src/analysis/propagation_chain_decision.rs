@@ -268,6 +268,9 @@ fn prepare_chain_decision(
 }
 
 /// Compile declared action worlds and their decision as one retained graph.
+///
+/// # Errors
+/// The declared worlds or contract are incompatible, or compilation refuses the chain.
 #[deprecated(
     since = "3.2.0",
     note = "Use ChainDecisionPlan::compile_action_worlds. Scheduled for removal in 4.0."
@@ -351,6 +354,9 @@ fn check_action_worlds(
 }
 
 /// Compile a decision over a checked transported law.
+///
+/// # Errors
+/// The transported law lacks the required support or does not bind the contract.
 #[deprecated(
     since = "3.2.0",
     note = "Use ChainDecisionPlan::compile_transported_law. Scheduled for removal in 4.0."
@@ -369,7 +375,7 @@ pub fn compile_transported_law_chain_decision(
 fn transported_law_input(
     response: &TransportedResponse,
     contract: &DecisionContract,
-    policy: &SupportPolicy,
+    policy: SupportPolicy,
 ) -> Result<(PropagationChainRecordWire, Option<MethodProvenanceWire>), ChainDecisionError> {
     let support = response.receipt().support_status().ok_or(ChainDecisionError::Coordinate(
         "transport receipt has no recognized support label",
@@ -572,7 +578,7 @@ impl ChainDecisionPlan {
         policy: &SupportPolicy,
         ctx: &ExecutionContext,
     ) -> Result<Self, ChainDecisionError> {
-        let (draft, input_methods) = transported_law_input(response, &contract, policy)?;
+        let (draft, input_methods) = transported_law_input(response, &contract, *policy)?;
         let mut plan = compile_chain_decision_with_worlds(draft, contract, ctx, false)?;
         plan.input_methods = input_methods;
         Ok(plan)

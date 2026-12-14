@@ -252,12 +252,17 @@ fn a_reconciliation_after_the_fact_publishes_under_its_own_unit() {
 }
 
 #[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "the test compares the compiled report with the ledger origins on one fixture"
+)]
 fn rolling_reconciliation_checks_each_error_row_against_its_training_origin() {
     use antecedent::analysis::nowcast::reconcile_rolling_nowcast;
     use antecedent_contract::evidence_ledger::{
         EvidenceLedger, Lineage, ObservationId, RollingErrorOrigin, SourceDeclaration, SourceKind,
     };
     use antecedent_io::evidence_ledger_artifact::EvidenceLedgerArtifact;
+    use antecedent_stats::result_law::{Supply, TableOperation};
 
     let context = ctx();
     let mut ledger = EvidenceLedger::new();
@@ -312,7 +317,6 @@ fn rolling_reconciliation_checks_each_error_row_against_its_training_origin() {
     assert_eq!(ledger.shared_observations(early_test, last_training).unwrap(), [row(1)]);
 
     // The matrix defers the overlap premise to execution because it needs the actual ledger.
-    use antecedent_stats::result_law::{Supply, TableOperation};
     let premise = TableOperation::Reconcile.specification().groups[0]
         .premises
         .iter()
@@ -334,13 +338,13 @@ fn rolling_reconciliation_checks_each_error_row_against_its_training_origin() {
         reconcile_rolling_nowcast(&nowcast, &plan, &ledger, leaked, &context)
             .unwrap_err()
             .details(),
-        ["evidence_ledger.shared_observations"],
+        [antecedent_core::reason_details::evidence_ledger::SHARED_OBSERVATIONS],
     );
     assert_eq!(
         reconcile_rolling_nowcast(&nowcast, &plan, &ledger, unknown, &context)
             .unwrap_err()
             .details(),
-        ["evidence_ledger.overlap_unknown"],
+        [antecedent_core::reason_details::evidence_ledger::OVERLAP_UNKNOWN],
     );
 
     let mut edited = plan.clone();
@@ -352,13 +356,13 @@ fn rolling_reconciliation_checks_each_error_row_against_its_training_origin() {
         reconcile_rolling_nowcast(&nowcast, &edited, &ledger, admissible, &context)
             .unwrap_err()
             .details(),
-        ["evidence_ledger.lineage_rows_mismatch"],
+        [antecedent_core::reason_details::evidence_ledger::LINEAGE_ROWS_MISMATCH],
     );
     ledger.withdraw_source(early_training, "retired early fit").unwrap();
     assert_eq!(
         reconcile_rolling_nowcast(&nowcast, &plan, &ledger, admissible, &context)
             .unwrap_err()
             .details(),
-        ["evidence_ledger.source_withdrawn"],
+        [antecedent_core::reason_details::evidence_ledger::SOURCE_WITHDRAWN],
     );
 }

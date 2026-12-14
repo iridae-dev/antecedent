@@ -289,8 +289,13 @@ fn temporal_rollout_keeps_live_callback_bound_to_its_compiled_owner() {
 }
 
 #[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "the test compares three rollout inputs against the same fitted model"
+)]
 fn temporal_rollout_uses_a_supplied_history_instead_of_the_fitted_tail() {
     use antecedent::analysis::structure_route::SimulationOutcome;
+    use antecedent_core::{Intervention, SequencedIntervention, TemporalPolicy, Value};
     use antecedent_core::{InterventionSequence, SimulateQuery, SimulationTarget};
 
     antecedent::support::caller_thread()
@@ -354,7 +359,6 @@ fn temporal_rollout_uses_a_supplied_history_instead_of_the_fitted_tail() {
             );
             assert_eq!(law.declaration().reading().kind().name(), "observational");
 
-            use antecedent_core::{Intervention, SequencedIntervention, TemporalPolicy, Value};
             let schedule =
                 antecedent_core::InterventionSequence::new([SequencedIntervention::new(
                     Intervention::set(VariableId::from_raw(0), Value::f64(1.0)),

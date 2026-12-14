@@ -255,7 +255,8 @@ pub const DEFAULT_ATTEMPT_LIMIT: usize = 256;
 
 /// Detail of an external recalculation whose request or response metadata text exceeds the
 /// artifact byte ceiling of the execution context.
-const METADATA_RESOURCE_DETAIL: &str = "external_recalc.metadata_resource_limit";
+const METADATA_RESOURCE_DETAIL: &str =
+    antecedent_core::reason_details::external_recalc::METADATA_RESOURCE_LIMIT;
 
 /// Declared tightenings of the identifier and metadata text an attested program, contract and
 /// provider response carry. The default declares none: the total text of a request or of a

@@ -18,7 +18,7 @@ use antecedent::analysis::transported_measurement::{
     PopulationValidation, transport_measurement_estimate, transport_measurement_model,
     transport_pooled_differential_prevalence,
 };
-use antecedent::{MeasurementAnalysisBinding, MeasurementInput, Study, StudyBuilder};
+use antecedent::{MeasurementAnalysisBinding, MeasurementInput, StudyBuilder};
 use antecedent_core::measurement_model::{
     ArmBinding, BinaryArmRates, ErrorStructure, MeasurementBinding, MeasurementKind,
     MeasurementModel, MeasurementParameters, MeasurementRoute, MeasurementVariable,

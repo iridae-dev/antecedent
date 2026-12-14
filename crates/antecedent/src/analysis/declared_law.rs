@@ -95,7 +95,7 @@ fn summary(law: &DeclaredLaw) -> Value {
         "subject": declaration.subject().name(),
         "basis": declaration.basis().name(),
         "dimension": law.law().dimension(),
-        "operations": law.operations().iter().map(|operation| operation.name()).collect::<Vec<_>>(),
+        "operations": law.operations().iter().map(antecedent_stats::result_law::Operation::name).collect::<Vec<_>>(),
         "obligations": declaration.obligations().len(),
         "evidence_declared": declaration.evidence().is_declared(),
         "identity": law.identity().to_hex(),
@@ -103,12 +103,18 @@ fn summary(law: &DeclaredLaw) -> Value {
 }
 
 /// The declaration of a Gaussian law on the given quantities.
+///
+/// # Errors
+/// The wire declaration is malformed or its quantities and Gaussian parameters are incompatible.
 pub fn describe_gaussian(wire_json: &str) -> Result<Value, String> {
     let wire: GaussianWire = serde_json::from_str(wire_json).map_err(|error| error.to_string())?;
     Ok(summary(&build(&wire)?))
 }
 
 /// Sample the law into a distribution artifact. The identity is what a consumer retains.
+///
+/// # Errors
+/// An invalid law, an inadmissible draw plan, or an artifact encoding failure.
 pub fn store_gaussian(
     wire_json: &str,
     draws: usize,
@@ -132,6 +138,9 @@ pub fn store_gaussian(
 }
 
 /// The declared law of a stored distribution.
+///
+/// # Errors
+/// Invalid artifact bytes, a mismatched identity, or a law the artifact cannot reconstruct.
 pub fn load_distribution(
     bytes: &[u8],
     identity: &DistributionIdentity,
@@ -144,6 +153,9 @@ pub fn load_distribution(
 }
 
 /// Reconcile the law over a declared aggregation structure.
+///
+/// # Errors
+/// An invalid law or reconciliation declaration, or a refusal from the reconciliation program.
 pub fn reconcile_gaussian(
     wire_json: &str,
     plan: &ReconciliationDeclaration,
@@ -158,6 +170,9 @@ pub fn reconcile_gaussian(
 }
 
 /// Decide a contract on the law.
+///
+/// # Errors
+/// An invalid law or decision contract, or a refusal from the decision program.
 pub fn decide_gaussian(
     wire_json: &str,
     contract: &[u8],
@@ -197,6 +212,9 @@ pub fn decide_gaussian(
 }
 
 /// A split conformal interval of the law, calibrated on `outcomes`.
+///
+/// # Errors
+/// Invalid inputs or a refusal from the conformal interval procedure.
 pub fn conformal_gaussian(
     wire_json: &str,
     outcomes: &[f64],
@@ -244,6 +262,9 @@ pub fn conformal_gaussian(
 }
 
 /// Score the law on `outcomes` through the assessment program.
+///
+/// # Errors
+/// Invalid law or observations, an unavailable score, or an assessment refusal.
 pub fn assess_gaussian(
     wire_json: &str,
     outcomes: &[f64],
@@ -297,6 +318,9 @@ pub fn assess_gaussian(
 }
 
 /// A set of two copies of the law, the set form as a result.
+///
+/// # Errors
+/// An invalid law declaration or a refusal constructing the set.
 pub fn gaussian_set(wire_json: &str) -> Result<Value, String> {
     let wire: GaussianWire = serde_json::from_str(wire_json).map_err(|error| error.to_string())?;
     let law = build(&wire)?;
@@ -322,6 +346,9 @@ pub fn gaussian_set(wire_json: &str) -> Result<Value, String> {
 }
 
 /// The state-indexed family of a one-step linear rollout with no initial state.
+///
+/// # Errors
+/// An invalid law declaration or a refusal constructing the rollout family.
 pub fn gaussian_state_family(wire_json: &str, ctx: &ExecutionContext) -> Result<Value, String> {
     let wire: GaussianWire = serde_json::from_str(wire_json).map_err(|error| error.to_string())?;
     let law = build(&wire)?;
@@ -350,6 +377,9 @@ pub fn gaussian_state_family(wire_json: &str, ctx: &ExecutionContext) -> Result<
 }
 
 /// Canonical encoding helper so the wire type is named for callers that already hold one.
+///
+/// # Errors
+/// The distribution identity cannot be serialized as JSON.
 pub fn identity_json(identity: &DistributionIdentity) -> Result<String, String> {
     serde_json::to_string(identity).map_err(|error| error.to_string())
 }

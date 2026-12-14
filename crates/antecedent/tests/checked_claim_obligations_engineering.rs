@@ -301,7 +301,9 @@ fn an_id_held_under_different_bindings_is_refused() {
         let error = compose(&f, &a, &b, swapped).unwrap_err();
         assert_eq!(error, CheckedWorldPointError::ObligationConflict);
         assert!(
-            error.to_string().starts_with("checked_claim_composition.obligation_conflict"),
+            error.to_string().starts_with(
+                antecedent_core::reason_details::checked_claim_composition::OBLIGATION_CONFLICT
+            ),
             "{error}"
         );
         assert_eq!(conflicts(&f, &a, &b, swapped), vec![Arc::<str>::from("premise")]);

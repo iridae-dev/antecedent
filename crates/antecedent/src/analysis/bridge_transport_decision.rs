@@ -1493,6 +1493,10 @@ impl CompiledAssessedBridgePosteriorDecision {
     ///
     /// # Errors
     /// Missing premises, incompatible criterion, or lowering refusal.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "keeps the identifying premises with the posterior program they authorize"
+    )]
     pub fn compile(
         assessed: CompiledAssessedBridgeTransportDecision,
         premises: BridgeTargetPosteriorPremises,

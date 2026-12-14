@@ -553,7 +553,7 @@ fn evaluate_posterior_atoms(
                     analytic_se: None,
                     influence: None,
                     uncertainty: None,
-                })
+                });
             }
             AtomRun::Fit(result) => {
                 let eval = atom_eval(kind, record.key, result, rows, frequentist);

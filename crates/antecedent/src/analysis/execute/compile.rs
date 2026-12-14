@@ -897,7 +897,11 @@ impl super::Study {
         goal: &crate::analysis::lowering::CompileGoal,
         ctx: &ExecutionContext,
     ) -> Result<PhysicalExecutionPlan, CausalError> {
-        CheckedPanelBinding::new(self)?.compile(goal, ctx, Default::default())
+        CheckedPanelBinding::new(self)?.compile(
+            goal,
+            ctx,
+            crate::analysis::lowering::CompileReuse::default(),
+        )
     }
 
     /// Requote every physical input while offering a compatible causal proof to lowering.
@@ -963,48 +967,46 @@ impl super::Study {
                 },
                 None => None,
             };
-            plan.linear = match rebound {
-                Some(rebound) => Some(std::sync::Arc::new(rebound?)),
-                None => {
-                    let checked = match &proof {
-                        CompileProof::Static(cache) => Some(std::sync::Arc::clone(cache)),
-                        _ => retained.map(|linear| std::sync::Arc::clone(&linear.identification)),
-                    }
-                    .or_else(|| {
-                        swapped.and_then(|proof| {
-                            proof
-                                .caches()
-                                .iter()
-                                .find_map(crate::analysis::IdentificationCache::static_cache)
-                                .cloned()
-                        })
-                    });
-                    let checked = match checked {
-                        Some(checked) => checked,
-                        None => {
-                            let checked = self
-                                .prepare_static_identification_in(&plan, Some(ctx))?
-                                .ok_or_else(|| CausalError::Compile {
-                                    message: "linear compilation omitted identification".into(),
-                                })?;
-                            super::report_identify_compute(ctx);
-                            std::sync::Arc::new(checked)
-                        }
-                    };
-                    let operation =
-                        crate::analysis::compiled_linear::CompiledLinearExecution::compile(
-                            self,
-                            data,
-                            query,
-                            &mut plan,
-                            std::sync::Arc::clone(&checked),
-                            ctx,
-                        )?;
-                    if swapped.is_none() {
-                        proof = CompileProof::Static(checked);
-                    }
-                    operation.map(std::sync::Arc::new)
+            plan.linear = if let Some(rebound) = rebound {
+                Some(std::sync::Arc::new(rebound?))
+            } else {
+                let checked = match &proof {
+                    CompileProof::Static(cache) => Some(std::sync::Arc::clone(cache)),
+                    _ => retained.map(|linear| std::sync::Arc::clone(&linear.identification)),
                 }
+                .or_else(|| {
+                    swapped.and_then(|proof| {
+                        proof
+                            .caches()
+                            .iter()
+                            .find_map(crate::analysis::IdentificationCache::static_cache)
+                            .cloned()
+                    })
+                });
+                let checked = match checked {
+                    Some(checked) => checked,
+                    None => {
+                        let checked = self
+                            .prepare_static_identification_in(&plan, Some(ctx))?
+                            .ok_or_else(|| CausalError::Compile {
+                                message: "linear compilation omitted identification".into(),
+                            })?;
+                        super::report_identify_compute(ctx);
+                        std::sync::Arc::new(checked)
+                    }
+                };
+                let operation = crate::analysis::compiled_linear::CompiledLinearExecution::compile(
+                    self,
+                    data,
+                    query,
+                    &mut plan,
+                    std::sync::Arc::clone(&checked),
+                    ctx,
+                )?;
+                if swapped.is_none() {
+                    proof = CompileProof::Static(checked);
+                }
+                operation.map(std::sync::Arc::new)
             };
         }
         crate::analysis::lowering::attach(&identity, input, plan, goal, proof, ctx)

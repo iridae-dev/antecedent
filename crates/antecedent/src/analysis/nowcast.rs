@@ -94,29 +94,46 @@ impl From<NowcastRefusal> for crate::CausalError {
 
 /// The refusal of the compiler itself: the support gate of the route's unit, before the kernel
 /// runs.
-fn compiler_refusal(stage: &'static str, detail: &'static str, what: &str) -> NowcastRefusal {
+fn compiler_refusal(
+    code: &'static str,
+    stage: &'static str,
+    detail: &'static str,
+    what: &impl std::fmt::Display,
+) -> NowcastRefusal {
     NowcastRefusal {
         refusals: vec![
-            ExternalRefusal::new(antecedent_core::reason_code!("not_supported"), stage, detail)
-                .with_offending(what.to_owned())
+            ExternalRefusal::new(code, stage, detail)
+                .with_offending(what.to_string())
                 .with_remedy("run with a build whose unit for this route is supported"),
         ],
     }
 }
 
-fn nowcast_gate(refusal: &impl std::fmt::Display) -> NowcastRefusal {
+fn nowcast_compile_error(error: &crate::CausalError) -> NowcastRefusal {
+    let (code, detail) = match error {
+        crate::CausalError::Support { id, .. } => {
+            (id.as_str(), antecedent_core::reason_details::nowcast::UNIT_NOT_SUPPORTED)
+        }
+        _ => (antecedent_core::reason_code!("invalid_argument"), details::PARAMETER_INVALID),
+    };
+    compiler_refusal(code, "execute", detail, error)
+}
+
+fn nowcast_gate(refusal: &antecedent_core::NotSupported) -> NowcastRefusal {
     compiler_refusal(
+        refusal.code(),
         "execute",
         antecedent_core::reason_details::nowcast::UNIT_NOT_SUPPORTED,
-        &refusal.to_string(),
+        refusal,
     )
 }
 
-fn reconciliation_gate(refusal: &impl std::fmt::Display) -> NowcastRefusal {
+fn reconciliation_gate(refusal: &antecedent_core::NotSupported) -> NowcastRefusal {
     compiler_refusal(
+        refusal.code(),
         "reconcile",
         antecedent_core::reason_details::reconciliation::UNIT_NOT_SUPPORTED,
-        &refusal.to_string(),
+        refusal,
     )
 }
 
@@ -195,7 +212,7 @@ impl Study {
             ctx.acquire_admission(0, retained).map_err(|error| admission_refusal(&error))?;
         let question = nowcast_question(&compiled.identity().to_hex());
         let lowered = lower_family(ProgramCell::Nowcast, NOWCAST_EVALUATOR, question)
-            .map_err(|error| nowcast_gate(&error))?;
+            .map_err(|error| nowcast_compile_error(&error))?;
         Ok(PreparedNowcast { lowered, compiled, _lease: lease })
     }
 }
@@ -244,7 +261,8 @@ impl PreparedNowcast {
     /// failure or an incoherent reconciliation, and, in a release build, the support gate of
     /// the family's unit.
     pub fn execute(&self, ctx: &ExecutionContext) -> Result<NowcastResult, NowcastRefusal> {
-        let (scoped, publication) = self.enter(ctx).map_err(|error| nowcast_gate(&error))?;
+        let (scoped, publication) =
+            self.enter(ctx).map_err(|error| nowcast_compile_error(&error))?;
         publication.finish(self.compiled.execute(&scoped).map(stamp_nowcast))
     }
 }

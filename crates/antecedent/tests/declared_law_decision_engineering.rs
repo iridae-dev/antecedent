@@ -177,7 +177,7 @@ fn an_observational_law_is_refused_with_its_assumption_and_accepted_once_declare
     ));
     let structured = LawDemandRefusal::OutcomeInput(refusal).to_refusal();
     assert_eq!(structured.code, "bridge_assumption_missing");
-    assert_eq!(structured.detail, "law_demand.assumption_required");
+    assert_eq!(structured.detail, antecedent_core::reason_details::law_demand::ASSUMPTION_REQUIRED);
 
     let declared = declare_ignorability(&law, &["do(a=0)", "do(a=1)"]).unwrap();
     let result = evaluate_declared_law_decision(&problem, vec![declared], plan, &ctx).unwrap();
@@ -213,7 +213,7 @@ fn a_parameter_posterior_is_refused_with_the_supply_that_derives_an_outcome_law(
     assert_eq!(refusal.unmet.supply, Supply::Derive);
     assert_eq!(
         LawDemandRefusal::OutcomeInput(refusal).to_refusal().detail,
-        "law_demand.outcome_input_substitution"
+        antecedent_core::reason_details::law_demand::OUTCOME_INPUT_SUBSTITUTION
     );
 }
 

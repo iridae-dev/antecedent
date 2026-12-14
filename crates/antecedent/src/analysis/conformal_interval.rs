@@ -515,7 +515,7 @@ impl PreparedConformalInterval {
         let mut record = declared_record(spec, &admission, annotations.coverage_record);
         let question = program_question(&record)?;
         let (scoped, publication) = enter_family(ctx, cell_of(variant), EVALUATOR, question)
-            .map_err(|error| unit_gate(&error.to_string()))?;
+            .map_err(|error| unit_gate(&error))?;
         let computed = (|| {
             record.calibration = law_values(&spec.calibration, &spec.method, &scoped)?;
             record.test = law_values(&spec.test, &spec.method, &scoped)?;
@@ -665,11 +665,11 @@ const REPLAY_EVALUATOR: &str = "conformal_interval::consume_conformal_interval_a
 /// The domain tag of the question of an interval program.
 const QUESTION_TAG: &str = "antecedent.conformal_interval.program.v1";
 
-fn unit_gate(message: &str) -> ConformalIntervalRefusal {
+fn unit_gate(error: &antecedent_core::NotSupported) -> ConformalIntervalRefusal {
     ConformalIntervalRefusal {
-        code: antecedent_core::reason_code!("not_supported"),
+        code: error.code(),
         detail: detail::UNIT_NOT_SUPPORTED.to_owned(),
-        message: message.to_owned(),
+        message: error.to_string(),
     }
 }
 
@@ -763,7 +763,7 @@ fn replay(
     let variant = decoded.outcome().variant;
     let question = program_question(decoded.record())?;
     let (scoped, publication) = enter_family(ctx, cell_of(variant), REPLAY_EVALUATOR, question)
-        .map_err(|error| unit_gate(&error.to_string()))?;
+        .map_err(|error| unit_gate(&error))?;
     let replayed = ConformalIntervalArtifact::from_bytes(bytes, expected, &scoped)
         .map_err(|error| ConformalIntervalRefusal::from_io(&error))
         .and_then(report_of);

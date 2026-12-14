@@ -330,7 +330,9 @@ fn pure_invalid_planning_and_cooperative_budget_and_cancel_refusals() {
     let refused = session.execute(&request, Some(&mut provider), &tiny).unwrap_err();
     assert!(matches!(
         refused,
-        ExternalCallbackError::Request("external_recalc.metadata_resource_limit")
+        ExternalCallbackError::Request(
+            antecedent_core::reason_details::external_recalc::METADATA_RESOURCE_LIMIT
+        )
     ));
     assert_eq!(refused.refusal_code(), antecedent_core::reason_code!("execution_resource_limit"));
     assert_eq!(provider.calls, 0);

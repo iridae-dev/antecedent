@@ -1266,6 +1266,7 @@ pub struct SimulationPayload {
 /// Rows of the step are the draws and nodes are the coordinates. An empty schedule is the
 /// observed regime. A schedule is part of the regime. `None` when the terminal step is empty
 /// or not finite.
+#[must_use]
 pub fn declared_temporal_law(
     path: &crate::gcm::TemporalPath,
     schedule: Option<&antecedent_core::InterventionSequence>,

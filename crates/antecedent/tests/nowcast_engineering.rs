@@ -569,7 +569,7 @@ impl CompiledAcceptance {
         let matrix: serde_json::Value =
             serde_json::from_str(include_str!("../../../contract/composition_acceptance.json"))
                 .unwrap();
-        Self { matrix, checked: Default::default() }
+        Self { matrix, checked: std::collections::BTreeMap::new() }
     }
 
     fn observed_predictive_model_fixture(&self) -> usize {
@@ -626,7 +626,8 @@ impl CompiledAcceptance {
         let steps = self.steps(operations, fixture);
         assert_eq!(steps.len(), nodes.len() + usize::from(terminal.is_some()));
         for (step, node) in steps.iter().zip(nodes) {
-            let prediction = &self.matrix["admissions"][step.as_u64().unwrap() as usize];
+            let prediction =
+                &self.matrix["admissions"][usize::try_from(step.as_u64().unwrap()).unwrap()];
             assert_eq!(prediction["status"], "admitted");
             assert_eq!(prediction["carries_law"], true);
             assert_eq!(prediction["reading"], node.law().declaration().reading().kind().name());
@@ -641,8 +642,8 @@ impl CompiledAcceptance {
             assert_eq!(node.law().declaration().basis().name(), "predictive");
         }
         if let Some(standing) = terminal {
-            let prediction =
-                &self.matrix["admissions"][steps[nodes.len()].as_u64().unwrap() as usize];
+            let prediction = &self.matrix["admissions"]
+                [usize::try_from(steps[nodes.len()].as_u64().unwrap()).unwrap()];
             assert_eq!(prediction["status"], "admitted");
             assert_eq!(prediction["carries_law"], false);
             assert_eq!(prediction["standing"], standing);
@@ -658,8 +659,8 @@ impl CompiledAcceptance {
         supply: antecedent_stats::result_law::Supply,
     ) {
         let steps = self.steps(operations, fixture);
-        let prediction =
-            &self.matrix["admissions"][steps.last().unwrap().as_u64().unwrap() as usize];
+        let prediction = &self.matrix["admissions"]
+            [usize::try_from(steps.last().unwrap().as_u64().unwrap()).unwrap()];
         assert_eq!(prediction["status"], "refused");
         assert_eq!(
             prediction["reasons"],
@@ -688,9 +689,9 @@ impl CompiledAcceptance {
                 let checked = self.checked.get(&operations);
                 for fixture in fixtures {
                     *total += 1;
-                    if checked
-                        .is_some_and(|ids| ids.contains(&(fixture.as_u64().unwrap() as usize)))
-                    {
+                    if checked.is_some_and(|ids| {
+                        ids.contains(&(usize::try_from(fixture.as_u64().unwrap()).unwrap()))
+                    }) {
                         *executed += 1;
                     }
                 }
@@ -892,6 +893,10 @@ fn law_plan_transports_fitted_mechanisms_and_replays_the_target_law() {
     assert!(refused.details().contains(&antecedent_core::reason_details::mechanism_composition::POPULATION_SELECTION_ARROW_INTO_MECHANISM));
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "the table checks each transport refusal and its matching accepted case"
+)]
 fn check_transport_matrix_cases(acceptance: &mut CompiledAcceptance) {
     let context = ctx();
     let condition = |input: &str, observed: &str| LawPlanOperation::Condition {
@@ -1222,6 +1227,7 @@ fn attribute_stack(input: &str, factor: &str) -> LawPlanNode {
 }
 
 fn check_stacking_and_attribution_matrix_cases(acceptance: &mut CompiledAcceptance) {
+    use antecedent_stats::result_law::{Supply, TableOperation};
     let context = ctx();
     let mut plan = stacking_plan(&context, true, ValidationRelation::Disjoint);
     plan.nodes.push(reconcile_stack("stack"));
@@ -1268,12 +1274,13 @@ fn check_stacking_and_attribution_matrix_cases(acceptance: &mut CompiledAcceptan
     plan.nodes.pop();
     plan.nodes.push(attribute_stack("coherent_stack", "missing"));
     let refusal = plan.compile(&context).err().unwrap();
-    use antecedent_stats::result_law::{Supply, TableOperation};
     assert_deferred_premise(TableOperation::Attribute, "layer_absent", Supply::None);
     assert_eq!(refusal.details(), [reason_details::law_plan::LAYER_ABSENT]);
 }
 
 fn check_transported_stacking_matrix_cases(acceptance: &mut CompiledAcceptance) {
+    use antecedent_core::reason_code::RefusalClass;
+    use antecedent_stats::result_law::{Operation, Premise, Supply, TableOperation, Unmet, admit};
     let context = ctx();
     let mut plan = stacking_plan(&context, true, ValidationRelation::Disjoint);
     let mut stack = plan.nodes.pop().unwrap();
@@ -1325,8 +1332,6 @@ fn check_transported_stacking_matrix_cases(acceptance: &mut CompiledAcceptance) 
     assert!(declaration.transport().is_none());
     assert!(declaration.obligations().iter().any(|o| o.kind() == "selection_diagram"));
 
-    use antecedent_core::reason_code::RefusalClass;
-    use antecedent_stats::result_law::{Operation, Premise, Supply, TableOperation, Unmet, admit};
     let mut intervened = plan.clone();
     intervened.nodes.push(LawPlanNode {
         id: "action".into(),
@@ -1416,7 +1421,7 @@ fn check_aggregate_and_interval_matrix_cases(acceptance: &mut CompiledAcceptance
     let bounds = report.bounds();
     assert_eq!(bounds.column(), "x_plus_y");
     near(bounds.lower().midpoint() + bounds.upper().midpoint(), 36.0);
-    assert!((bounds.upper().midpoint() - 18.0 - 0.67448975 * 17.0_f64.sqrt()).abs() < 1e-6);
+    assert!((bounds.upper().midpoint() - 18.0 - 0.674_489_75 * 17.0_f64.sqrt()).abs() < 1e-6);
     let bytes = result.export().unwrap();
     let replayed = consume_law_plan_artifact(&bytes, Some(result.identity()), &context).unwrap();
     assert_eq!(replayed.export().unwrap(), bytes);
@@ -1483,7 +1488,10 @@ fn decision_request() -> LawDecisionDeclaration {
 }
 
 fn check_decision_matrix_case(acceptance: &mut CompiledAcceptance) {
+    use antecedent_contract::OBSERVATIONAL_REGIME;
     use antecedent_design::decision_eval::Verdict;
+    use antecedent_design::law_demand::{IGNORABILITY_KIND, POSITIVITY_KIND};
+    use antecedent_stats::result_law::{Supply, TableOperation};
     let context = ctx();
     let mut plan = fitted_transport_plan();
     plan.nodes.truncate(1);
@@ -1533,9 +1541,6 @@ fn check_decision_matrix_case(acceptance: &mut CompiledAcceptance) {
     assert_eq!(replayed.export().unwrap(), bytes);
     assert_eq!(&replayed.decision().unwrap().result().verdict, verdict);
 
-    use antecedent_contract::OBSERVATIONAL_REGIME;
-    use antecedent_design::law_demand::{IGNORABILITY_KIND, POSITIVITY_KIND};
-    use antecedent_stats::result_law::{Supply, TableOperation};
     let LawPlanOperation::Decide { inputs, declaration } =
         &mut plan.nodes.last_mut().unwrap().operation
     else {
@@ -1681,10 +1686,10 @@ fn law_plan_stacking_requires_and_carries_weight_transfer_assumption() {
 
 #[test]
 fn law_plan_runs_two_producers_and_replays_one_artifact() {
+    use antecedent_core::physical_operator::PhysicalEffect;
     let plan = law_plan();
     let context = ctx();
     let prepared = plan.compile(&context).unwrap();
-    use antecedent_core::physical_operator::PhysicalEffect;
     let operators = prepared.lowered().physical().operators();
     assert_eq!(operators.len(), 2);
     assert_eq!(operators[0].effect(), PhysicalEffect::Scan);

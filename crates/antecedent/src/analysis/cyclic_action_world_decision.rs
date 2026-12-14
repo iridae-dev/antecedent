@@ -862,11 +862,17 @@ mod tests {
             ),
         ] {
             assert_eq!(code, Some(resource));
-            assert_eq!(detail, Some("cyclic_decision.artifact_resource_limit"));
+            assert_eq!(
+                detail,
+                Some(antecedent_core::reason_details::cyclic_decision::ARTIFACT_RESOURCE_LIMIT)
+            );
         }
         let component = JointComponentPosteriorError::Invalid(ceiling);
         assert_eq!(component.reason_code(), Some(resource));
-        assert_eq!(component.detail(), Some("cyclic_component.artifact_resource_limit"));
+        assert_eq!(
+            component.detail(),
+            Some(antecedent_core::reason_details::cyclic_component::ARTIFACT_RESOURCE_LIMIT)
+        );
     }
 
     fn query_of(lowered: &LoweredProgram) -> [u8; 32] {

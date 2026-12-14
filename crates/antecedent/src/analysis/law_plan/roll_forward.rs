@@ -56,6 +56,10 @@ impl RollForwardDeclaration {
         Ok(())
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "keeps the rollout state admission and law construction in evaluation order"
+    )]
     pub(super) fn execute(
         &self,
         base: &DeclaredLaw,
@@ -112,10 +116,11 @@ impl RollForwardDeclaration {
             gaussian.mean().to_vec(),
             gaussian.covariance().to_vec(),
         )
-        .map_err(model_error)?;
+        .map_err(|error| model_error(&error))?;
         let mut regime = quantity.regime;
         if let Some(schedule) = &self.schedule {
-            model = model.with_state_input(schedule.clone()).map_err(model_error)?;
+            model =
+                model.with_state_input(schedule.clone()).map_err(|error| model_error(&error))?;
             let digest = Declaration::new("antecedent.law_plan.roll_forward.schedule.v1")
                 .field("prior_regime", &regime.identity())
                 .field("offsets", &Wire(schedule))
@@ -123,11 +128,11 @@ impl RollForwardDeclaration {
             let next = Regime::with_schedule(SemanticDigest::from_bytes(digest));
             regime = regime.label().map_or(next, |label| next.labelled(*label));
         }
-        let design =
-            ObservationDesign::from_rows(&model, horizon, Vec::new()).map_err(model_error)?;
+        let design = ObservationDesign::from_rows(&model, horizon, Vec::new())
+            .map_err(|error| model_error(&error))?;
         let obs = Observations::all_missing(&design);
-        let loading =
-            LatentLoading::selection(n, &(0..n).collect::<Vec<_>>()).map_err(model_error)?;
+        let loading = LatentLoading::selection(n, &(0..n).collect::<Vec<_>>())
+            .map_err(|error| model_error(&error))?;
         let output = AggregateOperator::from_rows(
             width,
             self.state_columns
@@ -138,7 +143,7 @@ impl RollForwardDeclaration {
                 })
                 .collect(),
         )
-        .map_err(model_error)?;
+        .map_err(|error| model_error(&error))?;
         let result = predictive_law(
             &model,
             &design,
@@ -156,7 +161,7 @@ impl RollForwardDeclaration {
             &FilterOptions::default().with_moments(false),
             ctx,
         )
-        .map_err(model_error)?;
+        .map_err(|error| model_error(&error))?;
         let mut clock = CanonicalWriter::new("antecedent.law_plan.roll_forward.horizon.v1");
         clock.bytes(quantity.horizon.as_bytes()).word(self.steps as u64);
         let new_horizon = SemanticDigest::from_bytes(clock.finish());
@@ -245,13 +250,13 @@ impl RollForwardDeclaration {
         let ResultLaw::Gaussian(residual) = residual_law.law().clone() else {
             return Err(invalid("a linear rollout without an initial state is Gaussian"));
         };
-        let loading = matrix_power(&self.transition, n, self.steps)?;
+        let loading = matrix_power(&self.transition, n, self.steps);
         StateIndexedLaw::new(residual_law.declaration().clone(), residual, loading, n)
             .map_err(|error| invalid(error.to_string()))
     }
 }
 
-fn matrix_power(matrix: &[f64], n: usize, steps: usize) -> Result<Vec<f64>, NowcastRefusal> {
+fn matrix_power(matrix: &[f64], n: usize, steps: usize) -> Vec<f64> {
     let mut power = vec![0.0; n * n];
     for index in 0..n {
         power[index * n + index] = 1.0;
@@ -269,10 +274,10 @@ fn matrix_power(matrix: &[f64], n: usize, steps: usize) -> Result<Vec<f64>, Nowc
         }
         power = next;
     }
-    Ok(power)
+    power
 }
 
-fn model_error(error: ModelError) -> NowcastRefusal {
+fn model_error(error: &ModelError) -> NowcastRefusal {
     match error {
         ModelError::Cancelled => refusal(
             antecedent_core::reason_code!("cancelled_no_claim"),

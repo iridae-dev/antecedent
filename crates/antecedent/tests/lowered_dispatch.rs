@@ -557,7 +557,8 @@ fn admitted_streaming_windows_preserve_the_linear_result_bit_for_bit() {
         .build()
         .unwrap();
     let resident = study.compile(&ExecutionContext::production(17, 1)).unwrap();
-    let width = resident.lowered().unwrap().physical().design().columns().unwrap() as usize;
+    let width = usize::try_from(resident.lowered().unwrap().physical().design().columns().unwrap())
+        .unwrap();
     let resident_bytes = resident.record.estimated_peak_memory_bytes.unwrap();
     let at_resident_limit =
         ExecutionContext::production(17, 1).with_memory_limit(Some(resident_bytes));

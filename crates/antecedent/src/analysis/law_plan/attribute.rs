@@ -122,7 +122,7 @@ impl CompiledAttribution {
                 values,
                 columns.len(),
                 joint.weights().map(<[f64]>::to_vec),
-                joint.alignment().clone(),
+                *joint.alignment(),
             )
             .map_err(|error| invalid(error.to_string()))
         };
@@ -132,9 +132,9 @@ impl CompiledAttribution {
             .iter()
             .map(|(name, columns)| Ok(AlignedLayer::new(name, select(columns)?)))
             .collect::<Result<Vec<_>, NowcastRefusal>>()?;
-        let inputs =
-            BudgetInputs::from_aligned(&output, &layers, Vec::new()).map_err(budget_error)?;
-        variance_budget(&inputs, &self.options, ctx).map_err(budget_error)
+        let inputs = BudgetInputs::from_aligned(&output, &layers, Vec::new())
+            .map_err(|error| budget_error(&error))?;
+        variance_budget(&inputs, &self.options, ctx).map_err(|error| budget_error(&error))
     }
 }
 
@@ -187,7 +187,7 @@ fn absent_layer(message: impl Into<String>) -> NowcastRefusal {
     )
 }
 
-fn budget_error(error: BudgetError) -> NowcastRefusal {
+fn budget_error(error: &BudgetError) -> NowcastRefusal {
     match error {
         BudgetError::Attribution(AttributionError::Cancelled) => refusal(
             antecedent_core::reason_code!("cancelled_no_claim"),

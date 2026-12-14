@@ -16,6 +16,7 @@ use antecedent_core::physical_choice::{
 use antecedent_core::route_memory::{
     RouteBudget, RouteMemoryDeclaration, RouteMemoryError, RouteMemoryEstimate, RouteMemoryProfile,
 };
+use antecedent_io_core::capacity_account::quote_borrowed_weighted_capacity;
 
 use std::sync::Arc;
 
@@ -490,8 +491,6 @@ impl PhysicalExecutionPlan {
                 message: format!("estimator {estimator} has no streamed reduction"),
             });
         }
-        use antecedent_io_core::capacity_account::quote_borrowed_weighted_capacity;
-
         let overflow = || memory_refusal(RouteMemoryError::Unrepresentable);
         let columns_usize = usize::try_from(columns).map_err(|_| overflow())?;
         let ownership = rows

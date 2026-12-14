@@ -2320,7 +2320,7 @@ fn verify_published(
 #[allow(clippy::needless_pass_by_value, reason = "map_err passes the support refusal by value")]
 fn unit_not_supported(refusal: antecedent_core::NotSupported) -> ExternalRefusal {
     ExternalRefusal::new(
-        antecedent_core::reason_code!("not_supported"),
+        refusal.code(),
         "verify",
         antecedent_core::reason_details::provider_transport::UNIT_NOT_SUPPORTED,
     )

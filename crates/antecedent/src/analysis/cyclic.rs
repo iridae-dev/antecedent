@@ -70,10 +70,12 @@ pub(crate) const ARTIFACT_CEILING_MESSAGE: &str =
     "artifact exceeds the byte ceiling of the execution context";
 
 /// Detail of a cyclic decision artifact above the byte ceiling of the execution context.
-const DECISION_ARTIFACT_RESOURCE_DETAIL: &str = "cyclic_decision.artifact_resource_limit";
+const DECISION_ARTIFACT_RESOURCE_DETAIL: &str =
+    antecedent_core::reason_details::cyclic_decision::ARTIFACT_RESOURCE_LIMIT;
 
 /// Detail of a cyclic component artifact above the byte ceiling of the execution context.
-const COMPONENT_ARTIFACT_RESOURCE_DETAIL: &str = "cyclic_component.artifact_resource_limit";
+const COMPONENT_ARTIFACT_RESOURCE_DETAIL: &str =
+    antecedent_core::reason_details::cyclic_component::ARTIFACT_RESOURCE_LIMIT;
 
 /// The registered detail of the `Invalid` payload of an action-world, posterior or target
 /// feedback decision error.

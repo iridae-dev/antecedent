@@ -83,7 +83,7 @@ impl Continuation {
     fn prepare(
         &self,
         invariant: &StudyInvariant,
-        storage: OwnedColumnarStorage,
+        storage: &OwnedColumnarStorage,
         ctx: &ExecutionContext,
     ) -> Result<PreparedStudy, IoError> {
         if self.version != CONTINUATION_VERSION {
@@ -258,7 +258,7 @@ impl PreparedStudy {
             summary_only: false,
             names: names.clone(),
         })?;
-        continuation.prepare(&invariant, storage, &replay_context)?;
+        continuation.prepare(&invariant, &storage, &replay_context)?;
         let unit = result.unit().map(|unit| (unit.kind(), unit.record_id()));
         let claim = antecedent_io_core::encode_analysis_result_artifact_with_unit(
             &body,
@@ -375,7 +375,7 @@ fn replay(
     }
     let Some(storage) = storage else { return Ok(opened) };
     let ctx = recipe.context()?;
-    let prepared = recipe.prepare(&invariant, storage, &ctx)?;
+    let prepared = recipe.prepare(&invariant, &storage, &ctx)?;
     let result = prepared.estimate_retained(&ctx).map_err(|error| map_causal(&error))?;
     let estimate = result.estimate.as_effect().map(|estimate| estimate.ate);
     if estimate.map(f64::to_bits) != Some(recipe.estimate_bits) {
@@ -460,9 +460,13 @@ mod tests {
         let mut recipe: Continuation = from_cbor(&invariant.continuation).unwrap();
         recipe.preparation.as_mut().unwrap().declaration = Some(r#"{"window":[0,4]}"#.into());
         let witness: SourceWitnessWire = from_cbor(&opened.bodies[SOURCE_ROWS]).unwrap();
-        let storage =
-            witness.to_storage(&recipe.schema.variable_names(), &Default::default()).unwrap();
-        let result = recipe.prepare(&invariant, storage, &ctx);
+        let storage = witness
+            .to_storage(
+                &recipe.schema.variable_names(),
+                &antecedent_io_core::source_witness::SourceWitnessLimits::default(),
+            )
+            .unwrap();
+        let result = recipe.prepare(&invariant, &storage, &ctx);
         assert!(result.is_err_and(|error| error.to_string().contains("reconstructed contract")));
     }
 

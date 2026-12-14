@@ -724,7 +724,7 @@ impl BatchStudy {
             plans.push(
                 nuisances
                     .scope(|| {
-                        member.prepare(&shared, ctx, materialized, || {
+                        member.prepare(shared.as_ref(), ctx, materialized, || {
                             self.study_for_data(&data, query)
                         })
                     })
@@ -809,7 +809,7 @@ impl BatchStudy {
         let (shared, members) = self.compile_shared_cells(&data, queries, ctx)?;
         let mut plans = Vec::with_capacity(queries.len());
         for (member, query) in members.into_iter().zip(queries) {
-            plans.push(member.prepare(&shared, ctx, materialized, || {
+            plans.push(member.prepare(shared.as_ref(), ctx, materialized, || {
                 self.study_for_response_on(&data, query)
             })?);
         }
@@ -1015,13 +1015,13 @@ struct BatchMember {
 impl BatchMember {
     fn prepare(
         self,
-        shared: &Option<Arc<SharedBatchDesign>>,
+        shared: Option<&Arc<SharedBatchDesign>>,
         ctx: &ExecutionContext,
         materialized: bool,
         build: impl FnOnce() -> Result<Study, CausalError>,
     ) -> Result<PreparedStudy, CausalError> {
         let mut study = self.study.map_or_else(build, Ok)?;
-        study.shared_batch_design.clone_from(shared);
+        study.shared_batch_design = shared.cloned();
         study.prepare_batch_member(ctx, materialized, self.identification.as_ref())
     }
 }

@@ -76,7 +76,7 @@ impl Study {
         self.require_declared_capabilities(ctx)?;
         antecedent_estimate::prepare::with_preparation_budget(
             crate::planner::PhysicalExecutionPlan::preparation_budget(ctx),
-            || self.prepare_metered(ctx, true, Default::default()),
+            || self.prepare_metered(ctx, true, crate::analysis::lowering::CompileReuse::default()),
         )
     }
 
@@ -87,7 +87,7 @@ impl Study {
     pub fn prepare_deferred(&self, ctx: &ExecutionContext) -> Result<PreparedStudy, CausalError> {
         antecedent_estimate::prepare::with_preparation_budget(
             PhysicalExecutionPlan::preparation_budget(ctx),
-            || self.prepare_metered(ctx, false, Default::default()),
+            || self.prepare_metered(ctx, false, crate::analysis::lowering::CompileReuse::default()),
         )
     }
 

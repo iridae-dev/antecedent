@@ -551,7 +551,8 @@ fn add_receipt(recorder: &mut ReceiptRecorder, receipt: &RecalcReceipt) {
 
 /// Detail of a combined request whose decision-contract text exceeds the artifact byte ceiling
 /// of the execution context.
-const DECISION_RESOURCE_DETAIL: &str = "composite_recalc.decision_resource_limit";
+const DECISION_RESOURCE_DETAIL: &str =
+    antecedent_core::reason_details::composite_recalc::DECISION_RESOURCE_LIMIT;
 
 /// Bytes of identifier and unit text the decision contract carries.
 fn decision_text_bytes(contract: &DecisionContract) -> usize {

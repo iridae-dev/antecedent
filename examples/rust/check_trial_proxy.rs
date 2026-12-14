@@ -4,7 +4,7 @@
 //! Two independent sets of synthetic trial effects make the target relation checkable.
 
 use antecedent::analysis::bridge_transport_premise_assessment::{
-    BridgeTransportPremiseAssessmentRequest, compile_bridge_transport_premise_assessment,
+    BridgeTransportPremiseAssessmentRequest, CompiledBridgeTransportPremiseAssessment,
     consume_bridge_transport_premise_assessment,
 };
 use antecedent_contract::bridge::{
@@ -49,7 +49,7 @@ fn main() {
         equivalence_margin: 0.2,
     };
     let ctx = ExecutionContext::for_tests(73);
-    let plan = compile_bridge_transport_premise_assessment(request.clone()).unwrap();
+    let plan = CompiledBridgeTransportPremiseAssessment::compile(request.clone()).unwrap();
     assert_eq!(plan.plan_view().route().as_str(), "BridgeTransportPremiseAssessment");
     let result = plan.execute(&ctx).unwrap();
     assert!(result.equivalence_screen_passed);
@@ -65,8 +65,10 @@ fn main() {
     for trial in &mut larger_shift.target.trials {
         trial.terminal_effect += 0.4;
     }
-    let changed =
-        compile_bridge_transport_premise_assessment(larger_shift).unwrap().execute(&ctx).unwrap();
+    let changed = CompiledBridgeTransportPremiseAssessment::compile(larger_shift)
+        .unwrap()
+        .execute(&ctx)
+        .unwrap();
     assert!(!changed.equivalence_screen_passed);
     println!("Screen with a larger target shift: {}", changed.equivalence_screen_passed);
 }

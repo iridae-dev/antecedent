@@ -210,10 +210,11 @@ impl Step {
     fn cell(&self) -> ProgramCell {
         match self {
             Self::Nowcast(_) | Self::RollForward { .. } => ProgramCell::Nowcast,
-            Self::FittedGaussian { .. } => ProgramCell::FittedMechanismQuery,
+            Self::FittedGaussian { .. } | Self::Intervene { .. } => {
+                ProgramCell::FittedMechanismQuery
+            }
             Self::Transport { .. } => ProgramCell::FittedMechanismTransport,
             Self::Condition { .. } => ProgramCell::AggregateObservation,
-            Self::Intervene { .. } => ProgramCell::FittedMechanismQuery,
             Self::Stack { .. } => ProgramCell::DeclaredLawStacking,
             Self::Terminal { operation, .. } => operation.cell(),
             Self::Aggregate { .. } => ProgramCell::DeclaredLawAggregate,
@@ -226,7 +227,7 @@ impl Step {
             Self::Nowcast(_) | Self::RollForward { .. } => PhysicalEffect::Scan,
             Self::FittedGaussian { .. } => PhysicalEffect::ReuseFrozenFit,
             Self::Transport { .. } => PhysicalEffect::Transport,
-            Self::Condition { .. } => PhysicalEffect::Condition,
+            Self::Condition { .. } | Self::Reconcile { .. } => PhysicalEffect::Condition,
             Self::Intervene { .. } => PhysicalEffect::Intervene,
             Self::Stack { declaration, .. } => match declaration.as_ref() {
                 StackDeclaration::Fit { .. } => PhysicalEffect::Fit,
@@ -234,7 +235,6 @@ impl Step {
             },
             Self::Terminal { .. } => PhysicalEffect::Solve,
             Self::Aggregate { .. } => PhysicalEffect::Read,
-            Self::Reconcile { .. } => PhysicalEffect::Condition,
         }
     }
 
@@ -435,6 +435,10 @@ impl LawPlan {
     /// # Errors
     /// Invalid nodes, unknown or forward references, nested nowcast reconciliation, or a
     /// refusal from a node's compiler.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "dispatches the law-plan declarations and binds their dependencies in node order"
+    )]
     pub fn compile(&self, ctx: &ExecutionContext) -> Result<CompiledLawPlan, NowcastRefusal> {
         super::lowering::refuse_reentry(ctx).map_err(|error| invalid(error.to_string()))?;
         if self.nodes.len() as u64 > ctx.composition_work_limit() {
@@ -932,7 +936,7 @@ impl CompiledLawPlan {
             .map(|step| {
                 nested_family(Some(&scoped), step.cell()).map_err(|error| {
                     refusal(
-                        antecedent_core::reason_code!("not_supported"),
+                        error.code(),
                         match step {
                             Step::Nowcast(_) | Step::RollForward { .. } => {
                                 antecedent_core::reason_details::nowcast::UNIT_NOT_SUPPORTED

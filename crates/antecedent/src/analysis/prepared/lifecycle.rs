@@ -336,7 +336,7 @@ impl PreparedStudy {
         if crate::analysis::functional_validation::requested(&self.analysis) {
             let mut refreshed = self.analysis.clone();
             refreshed.data = DataInput::Tabular(data);
-            self.install_requoted_refresh(refreshed, ctx)?;
+            self.install_requoted_refresh(&refreshed, ctx)?;
             let mut result = crate::analysis::functional_validation::run_validated_from(
                 &self.analysis,
                 &self.plan,
@@ -440,7 +440,7 @@ impl PreparedStudy {
             )?);
             return Ok(result);
         }
-        self.install_requoted_refresh(refreshed, ctx)?;
+        self.install_requoted_refresh(&refreshed, ctx)?;
         let data = self.analysis.data.clone();
         let mut result = self.analysis.execute_shared(&self.plan, Some(&self.execution), ctx)?;
         overlay_prepared_score_functional(
@@ -455,7 +455,7 @@ impl PreparedStudy {
     /// The caller owns a refresh candidate, so a failed execution drops this state.
     fn install_requoted_refresh(
         &mut self,
-        refreshed: Study,
+        refreshed: &Study,
         ctx: &ExecutionContext,
     ) -> Result<(), CausalError> {
         let mut next = refreshed.prepare_deferred_retaining(&self.plan, ctx)?;
@@ -463,7 +463,7 @@ impl PreparedStudy {
         if self.materialized {
             next = next.materialize(ctx)?;
         }
-        next.state.temporal_namespace = self.state.temporal_namespace.clone();
+        next.state.temporal_namespace.clone_from(&self.state.temporal_namespace);
         next.temporal_log.clone_from(&self.temporal_log);
         next.base_fits = Arc::clone(&self.base_fits);
         self.state = next.state;
@@ -1302,7 +1302,7 @@ impl PreparedStudy {
         self.ensure_panel_compatible(&data)?;
         let mut refreshed = self.analysis.clone();
         refreshed.data = DataInput::Panel(data);
-        self.install_requoted_refresh(refreshed, ctx)?;
+        self.install_requoted_refresh(&refreshed, ctx)?;
         if crate::analysis::functional_validation::requested(&self.analysis) {
             return crate::analysis::functional_validation::run_validated_from(
                 &self.analysis,
@@ -1381,7 +1381,7 @@ impl PreparedStudy {
         self.ensure_multi_env_compatible(&data)?;
         let mut refreshed = self.analysis.clone();
         refreshed.data = DataInput::MultiEnv(data);
-        self.install_requoted_refresh(refreshed, ctx)?;
+        self.install_requoted_refresh(&refreshed, ctx)?;
         if crate::analysis::functional_validation::requested(&self.analysis) {
             return crate::analysis::functional_validation::run_validated_from(
                 &self.analysis,
@@ -1479,7 +1479,7 @@ impl PreparedStudy {
         refreshed.data = series_input(&self.analysis.data, data);
         let snapshot_before =
             self.contract().ok().map(|contract| contract.identities.data_snapshot);
-        self.install_requoted_refresh(refreshed, ctx)?;
+        self.install_requoted_refresh(&refreshed, ctx)?;
         if crate::analysis::functional_validation::requested(&self.analysis) {
             return crate::analysis::functional_validation::run_validated_from(
                 &self.analysis,

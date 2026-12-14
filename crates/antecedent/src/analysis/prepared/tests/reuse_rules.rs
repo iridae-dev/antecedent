@@ -143,8 +143,7 @@ fn branch_rebind_and_retarget_follow_the_reuse_rule() {
     );
 
     let treatment = data.schema().id_of("t").unwrap();
-    let rows =
-        prepared.state.score_table.as_ref().map(|table| table.n_rows).unwrap_or(data.row_count());
+    let rows = prepared.state.score_table.as_ref().map_or(data.row_count(), |table| table.n_rows);
     let illegal = prepared
         .retarget(&vec![1.0; rows], &[treatment], &ctx)
         .expect_err("depends_on names the treatment");

@@ -87,9 +87,11 @@ impl ModelIntervalDeclaration {
             .position(|name| *name == self.column)
             .ok_or_else(|| invalid("unknown interval column"))?;
         let tail = (1.0 - self.level) * 0.5;
-        if !(0.0 < self.level && self.level < 1.0 && 1.0 - tail < 1.0)
-            || !self.tolerance.is_finite()
-            || self.tolerance <= 0.0
+        if !(0.0 < self.level
+            && self.level < 1.0
+            && 1.0 - tail < 1.0
+            && self.tolerance.is_finite()
+            && self.tolerance > 0.0)
         {
             return Err(invalid(
                 "model interval requires two representable interior quantiles and a positive finite tolerance",

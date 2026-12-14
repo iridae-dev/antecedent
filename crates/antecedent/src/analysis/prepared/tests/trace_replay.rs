@@ -301,12 +301,12 @@ impl Live {
     }
 
     fn weights(&self, fx: &Fixtures) -> Vec<f64> {
-        let rows =
-            self.study().state.score_table.as_ref().map(|table| table.n_rows).unwrap_or(fx.rows);
+        let rows = self.study().state.score_table.as_ref().map_or(fx.rows, |table| table.n_rows);
         vec![1.0; rows]
     }
 }
 
+#[derive(Clone, Copy)]
 enum PrepOp {
     Prepare,
     Branch { source: u8, schema: u8 },
@@ -336,6 +336,10 @@ fn prep_op(value: &Value) -> PrepOp {
 }
 
 impl Live {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the trace interpreter matches all recorded operations in one place"
+    )]
     fn apply(&mut self, op: PrepOp, fx: &Fixtures) -> String {
         match op {
             PrepOp::Prepare => {
@@ -395,32 +399,29 @@ impl Live {
                 let depends: &[antecedent_core::VariableId] =
                     if legal { &[] } else { &[fx.treatment] };
                 let before = self.study().is_materialized();
-                match self.study().retarget(&weights, depends, &fx.ctx) {
-                    Err(err) => {
-                        let text = err.to_string();
-                        if legal {
-                            assert!(
-                                text.contains("score_table_unavailable"),
-                                "a legal retarget refuses only when the branch kept no score table: {err}"
-                            );
-                        } else {
-                            assert!(!text.is_empty(), "{err}");
-                        }
-                        "retargetRefused".to_owned()
-                    }
-                    Ok(_) => {
-                        assert!(legal, "an illegal depends_on was accepted");
-                        assert_eq!(
-                            self.study().is_materialized(),
-                            before,
-                            "retarget returns a new result and does not replace the stored fit"
+                if let Err(err) = self.study().retarget(&weights, depends, &fx.ctx) {
+                    let text = err.to_string();
+                    if legal {
+                        assert!(
+                            text.contains("score_table_unavailable"),
+                            "a legal retarget refuses only when the branch kept no score table: {err}"
                         );
-                        if target != self.target {
-                            self.fit = None;
-                            self.target = target;
-                        }
-                        self.word()
+                    } else {
+                        assert!(!text.is_empty(), "{err}");
                     }
+                    "retargetRefused".to_owned()
+                } else {
+                    assert!(legal, "an illegal depends_on was accepted");
+                    assert_eq!(
+                        self.study().is_materialized(),
+                        before,
+                        "retarget returns a new result and does not replace the stored fit"
+                    );
+                    if target != self.target {
+                        self.fit = None;
+                        self.target = target;
+                    }
+                    self.word()
                 }
             }
             PrepOp::ChangeAssumption { assumptions } => {

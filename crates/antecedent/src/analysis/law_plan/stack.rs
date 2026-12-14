@@ -75,6 +75,10 @@ impl StackDeclaration {
         }
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "binds the stacking inputs, weights and authority before constructing the mixture"
+    )]
     pub(crate) fn execute(
         &self,
         inputs: &[&DeclaredLaw],
@@ -511,16 +515,17 @@ fn fit_weights(
             scores.push(log_score(law.law(), &row.values)?);
         }
     }
-    let input = StackingInput::new(scores, rows.len(), laws.len()).map_err(stacking_error)?;
-    let result =
-        stacking_weights(&input, &StackingOptions::default(), ctx).map_err(stacking_error)?;
+    let input = StackingInput::new(scores, rows.len(), laws.len())
+        .map_err(|error| stacking_error(&error))?;
+    let result = stacking_weights(&input, &StackingOptions::default(), ctx)
+        .map_err(|error| stacking_error(&error))?;
     if !result.converged() {
         return Err(invalid("the log-score weight fit did not converge"));
     }
     Ok(result.weights().to_vec())
 }
 
-fn stacking_error(error: StackingError) -> NowcastRefusal {
+fn stacking_error(error: &StackingError) -> NowcastRefusal {
     match error {
         StackingError::Cancelled => refusal(
             antecedent_core::reason_code!("cancelled_no_claim"),
