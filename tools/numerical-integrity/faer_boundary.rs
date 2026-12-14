@@ -1,9 +1,10 @@
 //! Binary128 residuals for the opt-in faer boundary checks.
 
-use std::{fs::OpenOptions, io::Write as _};
+use std::{fs::OpenOptions, io::Write as _, panic::Location};
 
 use faer::MatRef;
 
+#[track_caller]
 pub(super) fn admit(operation: &str, rows: usize, columns: usize, terms: usize) -> bool {
     if std::env::var_os("ANTECEDENT_FAER_REPORT").is_none() {
         return false;
@@ -17,9 +18,16 @@ pub(super) fn admit(operation: &str, rows: usize, columns: usize, terms: usize) 
     true
 }
 
+#[track_caller]
 fn emit(operation: &str, rows: usize, columns: usize, status: &str, detail: &str) {
     if let Some(path) = std::env::var_os("ANTECEDENT_FAER_REPORT") {
-        let line = format!("{operation}\t{rows}\t{columns}\t{status}\t{detail}\n");
+        let caller = Location::caller();
+        let line = format!(
+            "{operation}\t{rows}\t{columns}\t{status}\t{}\t{}\t{}\t{detail}\n",
+            caller.file(),
+            caller.line(),
+            caller.column(),
+        );
         OpenOptions::new()
             .create(true)
             .append(true)
@@ -30,8 +38,14 @@ fn emit(operation: &str, rows: usize, columns: usize, status: &str, detail: &str
     }
 }
 
+#[track_caller]
 fn report(operation: &str, rows: usize, columns: usize, error: f128) {
-    let tolerance = 64.0_f128 * f64::EPSILON as f128 * rows.max(columns).max(1) as f128;
+    report_with_terms(operation, rows, columns, rows.max(columns), error);
+}
+
+#[track_caller]
+fn report_with_terms(operation: &str, rows: usize, columns: usize, terms: usize, error: f128) {
+    let tolerance = 64.0_f128 * f64::EPSILON as f128 * terms.max(1) as f128;
     let status = if error.is_finite() && error <= tolerance { "passed" } else { "failed" };
     emit(
         operation,
@@ -49,26 +63,30 @@ fn normalized(error: f128, scale: f128) -> f128 {
     if scale == 0.0 { if error == 0.0 { 0.0 } else { f128::INFINITY } } else { error.abs() / scale }
 }
 
-/// Full residuals are computed in binary128. Test the normal equations
-/// componentwise so that naturally large least-squares residuals are allowed.
+/// Capture the original right-hand side before the in-place solve.
+pub(super) fn least_squares_input(rhs: MatRef<'_, f64>, columns: usize) -> Option<Vec<f64>> {
+    admit("pivoted_qr_least_squares", rhs.nrows(), columns, 2)
+        .then(|| (0..rhs.nrows()).map(|row| rhs[(row, 0)]).collect())
+}
+
+/// Test the normal equations componentwise with binary128 residuals, allowing
+/// for fits with naturally large least-squares residuals.
+#[track_caller]
 pub(super) fn least_squares(
     design: impl Fn(usize, usize) -> f64,
-    rhs: impl Fn(usize) -> f64,
-    solution: impl Fn(usize) -> f64,
-    rows: usize,
+    rhs: &[f64],
+    fitted: MatRef<'_, f64>,
     columns: usize,
 ) {
+    let rows = rhs.len();
     let operation = "pivoted_qr_least_squares";
-    if !admit(operation, rows, columns, 2) {
-        return;
-    }
     let residual: Vec<_> = (0..rows)
         .map(|row| {
             let mut predicted = 0.0_f128;
-            let y = rhs(row) as f128;
+            let y = rhs[row] as f128;
             let mut magnitude = y.abs();
             for col in 0..columns {
-                let term = design(row, col) as f128 * solution(col) as f128;
+                let term = design(row, col) as f128 * fitted[(col, 0)] as f128;
                 predicted += term;
                 magnitude += term.abs();
             }
@@ -102,17 +120,19 @@ fn orthogonality(matrix: MatRef<'_, f64>) -> f128 {
     worst
 }
 
-pub(super) fn pivoted_qr(
+#[track_caller]
+pub(super) fn qr_factor(
+    operation: &str,
     input: MatRef<'_, f64>,
     packed: MatRef<'_, f64>,
     q: MatRef<'_, f64>,
-    permutation: &[usize],
+    source_column: impl Fn(usize) -> usize,
 ) {
     let (rows, cols) = input.shape();
     let size = rows.min(cols);
     let mut worst = orthogonality(q);
     for column in 0..cols {
-        let source_col = permutation[column];
+        let source_col = source_column(column);
         let scale = (0..rows)
             .fold(0.0_f128, |largest, row| largest.max((input[(row, source_col)] as f128).abs()));
         for row in 0..rows {
@@ -121,9 +141,10 @@ pub(super) fn pivoted_qr(
             worst = worst.max(normalized(rebuilt - input[(row, source_col)] as f128, scale));
         }
     }
-    report("pivoted_qr", rows, cols, worst);
+    report(operation, rows, cols, worst);
 }
 
+#[track_caller]
 pub(super) fn triangular_inverse(factor: MatRef<'_, f64>, inverse: MatRef<'_, f64>) {
     let n = inverse.nrows();
     let operation = "qr_triangular_inverse";
@@ -147,6 +168,7 @@ pub(super) fn triangular_inverse(factor: MatRef<'_, f64>, inverse: MatRef<'_, f6
     report(operation, n, n, worst);
 }
 
+#[track_caller]
 pub(super) fn thin_svd(
     input: MatRef<'_, f64>,
     u: MatRef<'_, f64>,
@@ -177,6 +199,7 @@ pub(super) fn thin_svd(
     report(operation, rows, cols, worst);
 }
 
+#[track_caller]
 pub(super) fn symmetric_eigen(
     input: MatRef<'_, f64>,
     vectors: MatRef<'_, f64>,
@@ -204,4 +227,78 @@ pub(super) fn symmetric_eigen(
         }
     }
     report(operation, n, n, worst);
+}
+
+#[track_caller]
+pub(super) fn qr_projection(q: MatRef<'_, f64>, y: &[f64], projected: MatRef<'_, f64>) {
+    let (rows, cols) = q.shape();
+    let mut worst = 0.0_f128;
+    for col in 0..cols {
+        let mut expected = 0.0_f128;
+        let mut magnitude = 0.0_f128;
+        for (row, &value) in y.iter().enumerate() {
+            let term = q[(row, col)] as f128 * value as f128;
+            expected += term;
+            magnitude += term.abs();
+        }
+        worst = worst.max(normalized(projected[(col, 0)] as f128 - expected, magnitude));
+    }
+    report("unpivoted_qr_projection", rows, cols, worst);
+}
+
+fn rounded_error(actual: f64, expected: f128, magnitude: f128) -> f128 {
+    let rounded = expected as f64;
+    // At a binary64 range limit the exact result can incur a large
+    // relative change just by rounding. Credit the expected endpoint.
+    let at_range_limit =
+        rounded.is_infinite() || rounded.is_subnormal() || (rounded == 0.0 && expected != 0.0);
+    if at_range_limit && actual == rounded {
+        0.0
+    } else {
+        normalized(actual as f128 - expected, magnitude)
+    }
+}
+
+#[track_caller]
+pub(crate) fn product(
+    operation: &str,
+    left: MatRef<'_, f64>,
+    right: MatRef<'_, f64>,
+    actual: MatRef<'_, f64>,
+    upper_only: bool,
+) {
+    let (rows, cols) = actual.shape();
+    let terms = left.ncols();
+    if !admit(operation, rows, cols, terms) {
+        return;
+    }
+    let mut worst = 0.0_f128;
+    for col in 0..cols {
+        for row in 0..if upper_only { rows.min(col + 1) } else { rows } {
+            let mut expected = 0.0_f128;
+            let mut magnitude = 0.0_f128;
+            for k in 0..terms {
+                let term = left[(row, k)] as f128 * right[(k, col)] as f128;
+                expected += term;
+                magnitude += term.abs();
+            }
+            worst = worst.max(rounded_error(actual[(row, col)], expected, magnitude));
+        }
+    }
+    report_with_terms(operation, rows, cols, rows.max(cols).max(terms), worst);
+}
+
+#[track_caller]
+pub(super) fn dot(operation: &str, left: &[f64], right: &[f64], actual: f64) {
+    if !admit(operation, left.len(), 1, 1) {
+        return;
+    }
+    let mut expected = 0.0_f128;
+    let mut magnitude = 0.0_f128;
+    for (&a, &b) in left.iter().zip(right) {
+        let term = a as f128 * b as f128;
+        expected += term;
+        magnitude += term.abs();
+    }
+    report(operation, left.len(), 1, rounded_error(actual, expected, magnitude));
 }

@@ -192,11 +192,12 @@ def run_checks(tool, root, work, artifacts, target, driver, patterns, check_faer
 def read_faer_report(path):
     events = []
     for line in path.read_text().splitlines():
-        operation, rows, columns, status, detail = line.split("\t", 4)
+        operation, rows, columns, status, file, line_number, column, detail = line.split("\t", 7)
         if status not in {"passed", "failed", "unchecked"}:
             raise ValueError(f"{path}: invalid faer boundary status {status!r}")
         events.append({"operation": operation, "rows": int(rows), "columns": int(columns),
-                       "status": status, "detail": detail})
+                       "status": status, "location": [file, int(line_number), int(column)],
+                       "detail": detail})
     return events
 
 
@@ -208,10 +209,11 @@ def profile_coverage(profdata, cov, binary, profile, root):
     return SourceCoverage(json.loads(exported.stdout), root)
 
 
-def unit_coverage(artifacts, root, work, sites):
+def unit_coverage(artifacts, root, work, sites, check_faer=False):
     """Measure library unit-test reach without counting it as binary64 verification."""
     _, (profdata, cov) = llvm_tools(root)
     results = {}
+    boundaries = {}
     covered = []
     for line in artifacts.splitlines():
         try:
@@ -230,9 +232,14 @@ def unit_coverage(artifacts, root, work, sites):
         binary = Path(event["executable"])
         profile = work / f"unit-{name}.profraw"
         env = {**os.environ, "LLVM_PROFILE_FILE": str(profile)}
+        report = profile.with_suffix(".faer.tsv")
+        if check_faer:
+            env["ANTECEDENT_FAER_REPORT"] = str(report)
         test = run([binary, "--format", "terse"], manifest.parent,
                    env=env, capture=True, required=False)
         results[name] = "passed" if test.returncode == 0 else "failed"
+        if report.is_file():
+            boundaries[f"unit::{name}"] = read_faer_report(report)
         if test.returncode:
             print(test.stdout, file=sys.stderr, end="")
         if profile.is_file():
@@ -245,7 +252,7 @@ def unit_coverage(artifacts, root, work, sites):
         if any(coverage.reached(site) for coverage in covered):
             totals[site.crate]["source_sites_reached"] += 1
     return {"unit_tests": dict(sorted(results.items())),
-            "source_coverage_by_crate": dict(sorted(totals.items()))}
+            "source_coverage_by_crate": dict(sorted(totals.items()))}, boundaries
 
 
 # These broad probes identify where a more specific numerical contract is needed.

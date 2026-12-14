@@ -175,7 +175,10 @@ def collect(args, work):
                 capture=True,
                 env={**build_env, "ANTECEDENT_NUMERIC_INVENTORY": str(unit_inventory)},
             )
-            result["unit_test_baseline"] = unit_coverage(unit.stdout, ROOT, work, sites)
+            baseline, unit_boundaries = unit_coverage(unit.stdout, ROOT, work, sites, args.check_faer)
+            result["unit_test_baseline"] = baseline
+            if args.check_faer:
+                result["faer_boundaries"].update(unit_boundaries)
     return result
 
 

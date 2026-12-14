@@ -6,7 +6,7 @@ import subprocess
 import tempfile
 import unittest
 
-from checks import SourceCoverage, branch_gaps, check_references, gaps
+from checks import SourceCoverage, branch_gaps, check_references, gaps, read_faer_report
 from run import Site, read_inventory
 from shadow import PASS_FLAGS, diagnostics, preflight
 
@@ -83,6 +83,18 @@ class NumericalIntegrityTests(unittest.TestCase):
         self.assertIn("stack", diagnostics(stderr)[0])
         with self.assertRaisesRegex(ValueError, "requires an x86_64 Linux GNU host"):
             preflight("clang", Path.cwd(), Path.cwd(), "host: aarch64-apple-darwin", None)
+
+    def test_faer_report_preserves_failed_and_unchecked_status(self):
+        with tempfile.TemporaryDirectory() as work:
+            path = Path(work) / "faer.tsv"
+            path.write_text(
+                "pivoted_qr\t7\t3\tfailed\tfaer_backend.rs\t10\t1\tscaled error=0.1\n"
+                "thin_svd\t2000\t2000\tunchecked\tfaer_backend.rs\t20\t2\twork limit\n"
+            )
+            events = read_faer_report(path)
+            self.assertEqual([event["status"] for event in events], ["failed", "unchecked"])
+            self.assertEqual(events[0]["columns"], 3)
+            self.assertEqual(events[1]["location"], ["faer_backend.rs", 20, 2])
 
     def test_inventory_removes_duplicate_compiler_rows(self):
         with tempfile.TemporaryDirectory() as work:

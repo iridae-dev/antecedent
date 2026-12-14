@@ -81,7 +81,8 @@ python3 tools/numerical-integrity/run.py -p antecedent-stats --shadow-clang /pat
 
 `--check-faer` enables hooks at the shared adapter in the diagnostic build.
 They recompute QR reconstruction and orthogonality, least-squares optimality,
-triangular inversion, thin SVD, and self-adjoint eigen residuals in binary128.
+QR right-hand-side projection, triangular inversion, inverse information, thin
+SVD, and self-adjoint eigen residuals in binary128.
 The report ties each check to the test that triggered the operation. Expensive
 calls exceeding two million estimated matrix terms are reported as unchecked.
 The checks take the actual binary64 inputs and outputs, so they can be used

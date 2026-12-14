@@ -144,7 +144,7 @@ fn full_fit(
 
 #[cfg(antecedent_numerical_integrity)]
 #[path = "../../../tools/numerical-integrity/faer_boundary.rs"]
-mod numerical_integrity;
+pub(crate) mod numerical_integrity;
 
 /// Default `faer` backend.
 #[derive(Clone, Copy, Debug, Default)]
@@ -416,6 +416,14 @@ impl FaerBackend {
             root.transpose(),
             1.0,
             scope.parallelism(),
+        );
+        #[cfg(antecedent_numerical_integrity)]
+        numerical_integrity::product(
+            "inverse_information_product",
+            root,
+            root.transpose(),
+            MatRef::from_row_major_slice(&inverse, ncols, ncols),
+            false,
         );
         if inverse.iter().any(|value| !value.is_finite()) {
             return Err(StatsError::Backend(
@@ -1212,6 +1220,12 @@ fn qr_reduce(
         rhs[(row, 0)] = *value;
     }
     apply_transpose(qr.rb(), coeff.rb(), Conj::No, rhs.rb_mut(), par, stack);
+    #[cfg(antecedent_numerical_integrity)]
+    if numerical_integrity::admit("unpivoted_qr", nrows, ncols, ncols.saturating_mul(2)) {
+        let q = numerical_audit_q(qr.rb(), coeff.rb(), par);
+        numerical_integrity::qr_factor("unpivoted_qr", design, qr.rb(), q.as_ref(), |col| col);
+        numerical_integrity::qr_projection(q.as_ref(), y, rhs.rb());
+    }
     let triangular =
         Mat::<f64>::from_fn(
             ncols,
@@ -1265,16 +1279,34 @@ fn pivoted_qr_in_place(
     );
     #[cfg(antecedent_numerical_integrity)]
     if let Some(input) = input {
-        use faer::linalg::householder::{
-            apply_block_householder_sequence_on_the_left_in_place_scratch as apply_scratch,
-            apply_block_householder_sequence_on_the_left_in_place_with_conj as apply,
-        };
-        let mut q = Mat::<f64>::identity(nrows, size);
-        let mut temporary = MemBuffer::new(apply_scratch::<f64>(nrows, block_size, size));
-        apply(qr.rb(), q_coeff.as_ref(), Conj::No, q.as_mut(), par, MemStack::new(&mut temporary));
-        numerical_integrity::pivoted_qr(input.as_ref(), qr.rb(), q.as_ref(), &perm_forward);
+        let q = numerical_audit_q(qr.rb(), q_coeff.as_ref(), par);
+        numerical_integrity::qr_factor(
+            "pivoted_qr",
+            input.as_ref(),
+            qr.rb(),
+            q.as_ref(),
+            |column| perm_forward[column],
+        );
     }
     Ok((q_coeff, perm_forward, perm_inverse))
+}
+
+#[cfg(antecedent_numerical_integrity)]
+fn numerical_audit_q(
+    qr: MatRef<'_, f64>,
+    coefficients: MatRef<'_, f64>,
+    par: faer::Par,
+) -> Mat<f64> {
+    use faer::linalg::householder::{
+        apply_block_householder_sequence_on_the_left_in_place_scratch as apply_scratch,
+        apply_block_householder_sequence_on_the_left_in_place_with_conj as apply,
+    };
+    let (rows, cols) = qr.shape();
+    let size = rows.min(cols);
+    let mut q = Mat::<f64>::identity(rows, size);
+    let mut temporary = MemBuffer::new(apply_scratch::<f64>(rows, coefficients.nrows(), size));
+    apply(qr, coefficients, Conj::No, q.as_mut(), par, MemStack::new(&mut temporary));
+    q
 }
 
 /// Solve from the original in-place factor. faer reads the implicit-unit
@@ -1307,27 +1339,25 @@ fn solve_pivoted(
     let buffer = scratch.buffer_mut()?;
     let (forward, inverse) = permutation;
     let perm = faer::perm::PermRef::new_checked(forward, inverse, ncols);
-    let mut solve = |rhs: MatMut<'_, f64>| {
+    let mut solve = |mut rhs: MatMut<'_, f64>| {
+        #[cfg(antecedent_numerical_integrity)]
+        let audit_input = numerical_integrity::least_squares_input(rhs.rb(), ncols);
         solve_lstsq_in_place_with_conj(
             qr,
             q_coeff,
             qr,
             perm,
             Conj::No,
-            rhs,
+            rhs.rb_mut(),
             par,
             MemStack::new(&mut *buffer),
         );
+        #[cfg(antecedent_numerical_integrity)]
+        if let Some(input) = audit_input {
+            numerical_integrity::least_squares(&equilibrated_entry, &input, rhs.rb(), ncols);
+        }
     };
     solve(rhs.as_mut());
-    #[cfg(antecedent_numerical_integrity)]
-    numerical_integrity::least_squares(
-        &equilibrated_entry,
-        |row| y[row] / scale,
-        |column| rhs[(column, 0)],
-        nrows,
-        ncols,
-    );
     if scale != 1.0 {
         // On very large exact fits a rounding-sized coefficient error can lead
         // to an unrepresentable raw RSS. Refine in the same scaled system.

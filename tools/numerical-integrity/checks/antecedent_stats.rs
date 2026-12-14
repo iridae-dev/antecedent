@@ -251,3 +251,48 @@ fn boundary__faer_min_norm_resolves_exact_rank_deficiency() {
         assert!((coefficient - 1.0).abs() <= 16.0 * f64::EPSILON);
     }
 }
+
+#[test]
+fn ordinary__faer_symmetric_eigen_matches_exact_roots() {
+    // Characteristic polynomial (lambda - 1)(lambda - 3).
+    let (values, _) =
+        antecedent_stats::covariance::symmetric_eigen(&[2.0, 1.0, 1.0, 2.0], 2).unwrap();
+    for (got, expected) in values.iter().zip([1.0, 3.0]) {
+        assert!((got - expected).abs() <= 16.0 * f64::EPSILON);
+    }
+}
+
+#[test]
+fn overflow__faer_inverse_information_refuses_unrepresentable_result() {
+    // The true inverse information is 1e400. The normalized triangular solve
+    // itself is finite, and the final product must take the range refusal.
+    let result = antecedent_stats::FaerBackend.least_squares_inverse_information(&[1e-200], 1, 1);
+    assert!(matches!(result, Err(antecedent_stats::StatsError::Backend(_))));
+}
+
+#[test]
+fn underflow__faer_inverse_information_preserves_binary64_rounding() {
+    // The reciprocals of these dyadic inputs are exact in binary64.
+    // 2^-1030 is subnormal, and 2^-1100 rounds to zero.
+    for (power, expected) in [(515, 1_u64 << 44), (550, 0)] {
+        let design = [power_of_two(power)];
+        let inverse =
+            antecedent_stats::FaerBackend.least_squares_inverse_information(&design, 1, 1).unwrap();
+        assert_eq!(inverse[0].to_bits(), expected);
+    }
+}
+
+#[test]
+fn ordinary__faer_gram_matches_integer_column_products() {
+    use antecedent_stats::gram::form_xtx;
+    let (rows, cols) = (2048, 16);
+    let design: Vec<_> =
+        (0..rows * cols).map(|k| if k / rows == k % rows { 2.0 } else { 0.0 }).collect();
+    let mut gram = vec![0.0; cols * cols];
+    form_xtx(&design, rows, cols, &mut gram);
+    for row in 0..cols {
+        for col in 0..cols {
+            assert_eq!(gram[row * cols + col], if row == col { 4.0 } else { 0.0 });
+        }
+    }
+}
