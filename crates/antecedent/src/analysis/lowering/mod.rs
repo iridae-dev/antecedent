@@ -111,6 +111,26 @@ const RD_IDENTIFIES_PER_EXECUTION: &str =
 const IDENTIFICATION_REFUSED_AT_COMPILE: &str = "identification refused at compile; preparation \
                                                   identifies and reports the same refusal";
 
+/// An identification source available before physical planning.
+#[derive(Clone, Copy, Default)]
+pub(crate) enum CompileReuse<'a> {
+    #[default]
+    Fresh,
+    Previous(&'a PhysicalExecutionPlan),
+    Swapped(&'a RetainedIdentification),
+    Batch(&'a super::batch::BatchIdentification),
+}
+
+/// Checked identification supplied by a caller in the same compile attempt.
+pub(crate) enum CompileProof<'a> {
+    /// Identify for the current route or reuse an offered compatible plan.
+    Route,
+    /// Reuse a proof authorized by estimator-swap admission.
+    Swapped(&'a RetainedIdentification),
+    /// The checked static claim already selected before physical design compilation.
+    Static(Arc<CachedStaticIdentification>),
+}
+
 /// Everything a route lowering reads.
 pub(crate) struct LoweringContext<'a> {
     /// The study being compiled.
@@ -124,8 +144,7 @@ pub(crate) struct LoweringContext<'a> {
     pub(crate) plan: &'a PhysicalExecutionPlan,
     /// What compile was asked to produce.
     pub(crate) goal: &'a CompileGoal,
-    /// Existing proof authorized by estimator-swap admission.
-    swapped: Option<&'a RetainedIdentification>,
+    proof: CompileProof<'a>,
     /// Compile context.
     pub(crate) ctx: &'a ExecutionContext,
 }
@@ -141,7 +160,7 @@ pub(crate) fn attach(
     input: RouteInput<'_>,
     plan: &mut PhysicalExecutionPlan,
     goal: &CompileGoal,
-    swapped: Option<&RetainedIdentification>,
+    proof: CompileProof<'_>,
     ctx: &ExecutionContext,
 ) -> Result<(), CausalError> {
     let study = identity.study;
@@ -152,7 +171,7 @@ pub(crate) fn attach(
         input: Some(input),
         plan: &*plan,
         goal,
-        swapped,
+        proof,
         ctx,
     })?;
     install(identity, plan, lowered, ctx)
@@ -212,7 +231,7 @@ pub(crate) fn reconfigure_retained(
     let input = study.route_input_classified().ok_or(CausalError::Unsupported {
         message: "configured refresh requires a retained static route",
     })?;
-    attach(&identity, input, plan, &CompileGoal::Estimate, None, ctx)
+    attach(&identity, input, plan, &CompileGoal::Estimate, CompileProof::Route, ctx)
 }
 
 /// Lower a graph-posterior study for `goal` and attach the program to `plan`. The program
@@ -241,7 +260,7 @@ pub(crate) fn attach_graph_posterior(
         input: None,
         plan: &*plan,
         goal,
-        swapped: None,
+        proof: CompileProof::Route,
         ctx,
     })?;
     let lowered = match study.one_shot_route_input() {
@@ -393,7 +412,7 @@ pub(crate) fn retain_identification(
     if cx.ctx.cancellation.is_cancelled() {
         return Err(CausalError::Cancelled { stage: crate::analysis::stage::STAGE_IDENTIFY });
     }
-    if let Some(swapped) = cx.swapped {
+    if let CompileProof::Swapped(swapped) = cx.proof {
         let mut rebound = swapped.clone();
         rebound.key = cx.identity.retention_key();
         rebound.product = product;
@@ -407,7 +426,10 @@ pub(crate) fn retain_identification(
     {
         return Ok(IdentificationLayer::Retained(Arc::new(retained.clone())));
     }
-    let caches = cx.study.identify_caches(cx.plan, cx.ctx)?;
+    let caches = match &cx.proof {
+        CompileProof::Static(cache) => vec![IdentificationCache::Static(Arc::clone(cache))],
+        _ => cx.study.identify_caches(cx.plan, cx.ctx)?,
+    };
     Ok(IdentificationLayer::Retained(Arc::new(RetainedIdentification::new(
         product,
         caches,

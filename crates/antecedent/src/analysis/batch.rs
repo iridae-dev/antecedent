@@ -56,10 +56,11 @@ use super::batch_retarget::{
     retarget_family,
 };
 use super::builder::{DataInput, RefuteSuite, StudyBuilder};
-use super::execute::Study;
+use super::execute::{RouteInput, Study};
 use super::latency::LatencyMode;
-use super::prepared::PreparedStudy;
+use super::prepared::{CachedStaticIdentification, PreparedStudy};
 use crate::estimator_spec::EstimatorSpec;
+use crate::planner::{PhysicalExecutionPlan, RouteDefaults};
 use crate::strategy_table::{EstimatorId, IdentifierId};
 
 /// How a batch family picked its surfaced candidate.
@@ -632,7 +633,16 @@ impl BatchStudy {
         }
         let fingerprint = self.estimator_fingerprint()?;
         let data = subset_estimate_rows(&self.data, self.screen.as_ref())?;
-        let shared = self.compile_shared_ate(&data, queries, ctx)?;
+        let (shared, members) = self.compile_shared_ate(&data, queries, ctx)?;
+        let studies: Vec<_> = members
+            .into_iter()
+            .map(|member| {
+                member.study.map(|mut study| {
+                    study.shared_batch_design.clone_from(&shared);
+                    study
+                })
+            })
+            .collect();
         let nuisances = batch_nuisance_cache(ctx, self.retention);
         let completed = ctx
             .try_map_indexed(queries.len(), |index, inner| {
@@ -641,8 +651,14 @@ impl BatchStudy {
                         stage: crate::analysis::stage::STAGE_ESTIMATE_POINT,
                     });
                 }
-                let (result, used) = nuisances
-                    .scope(|| self.run_one_on(&data, &queries[index], inner, shared.as_ref()));
+                let (result, used) = nuisances.scope(|| {
+                    if let Some(study) = &studies[index] {
+                        return study.run(inner);
+                    }
+                    let mut study = self.study_for_data(&data, &queries[index])?;
+                    study.shared_batch_design.clone_from(&shared);
+                    study.run(inner)
+                });
                 result.map(|result| (result, used))
             })
             .map_err(batch_map_error)?;
@@ -701,16 +717,16 @@ impl BatchStudy {
         }
         let fingerprint = self.estimator_fingerprint()?;
         let data = subset_estimate_rows(&self.data, self.screen.as_ref())?;
-        let shared = self.compile_shared_ate(&data, queries, ctx)?;
+        let (shared, members) = self.compile_shared_ate(&data, queries, ctx)?;
         let nuisances = batch_nuisance_cache(ctx, self.retention);
         let mut plans = Vec::with_capacity(queries.len());
-        for query in queries {
-            let mut study = self.study_for_data(&data, query)?;
-            study.shared_batch_design.clone_from(&shared);
+        for (member, query) in members.into_iter().zip(queries) {
             plans.push(
                 nuisances
                     .scope(|| {
-                        if materialized { study.prepare(ctx) } else { study.prepare_deferred(ctx) }
+                        member.prepare(&shared, ctx, materialized, || {
+                            self.study_for_data(&data, query)
+                        })
                     })
                     .0?,
             );
@@ -790,19 +806,14 @@ impl BatchStudy {
         }
         let fingerprint = self.estimator_fingerprint()?;
         let data = subset_estimate_rows(&self.data, self.screen.as_ref())?;
-        let shared = self.compile_shared_cells(&data, queries, ctx)?;
+        let (shared, members) = self.compile_shared_cells(&data, queries, ctx)?;
         let mut plans = Vec::with_capacity(queries.len());
-        let mut frozen = Vec::with_capacity(queries.len());
-        for query in queries {
-            let mut study = self.study_for_response_on(&data, query)?;
-            study.shared_batch_design.clone_from(&shared);
-            plans.push(if materialized {
-                study.prepare(ctx)?
-            } else {
-                study.prepare_deferred(ctx)?
-            });
-            frozen.push(BatchQuery::Response(query.clone()));
+        for (member, query) in members.into_iter().zip(queries) {
+            plans.push(member.prepare(&shared, ctx, materialized, || {
+                self.study_for_response_on(&data, query)
+            })?);
         }
+        let frozen = queries.iter().cloned().map(BatchQuery::Response).collect();
         Ok(PreparedBatch {
             retention: self.retention,
             plans,
@@ -858,8 +869,8 @@ impl BatchStudy {
         data: &TabularData,
         queries: &[AverageEffectQuery],
         ctx: &ExecutionContext,
-    ) -> Result<Option<Arc<SharedBatchDesign>>, CausalError> {
-        self.compile_shared(data, queries, ctx, Self::ate_adjustment_set)
+    ) -> Result<(Option<Arc<SharedBatchDesign>>, Vec<BatchMember>), CausalError> {
+        self.compile_shared(data, queries, ctx, Self::ate_member)
     }
 
     fn compile_shared_cells(
@@ -867,11 +878,11 @@ impl BatchStudy {
         data: &TabularData,
         queries: &[ResponseQuery],
         ctx: &ExecutionContext,
-    ) -> Result<Option<Arc<SharedBatchDesign>>, CausalError> {
-        self.compile_shared(data, queries, ctx, Self::cell_adjustment_set)
+    ) -> Result<(Option<Arc<SharedBatchDesign>>, Vec<BatchMember>), CausalError> {
+        self.compile_shared(data, queries, ctx, Self::cell_member)
     }
 
-    /// The shared cross-fit design over the adjustment sets `adjustment_set` selects for each
+    /// The shared cross-fit design over the adjustment sets `member` selects for each
     /// of `queries`. Each set is read from the compiled identification of that query's study
     /// under the caller's context, so the shared work is admitted by, and cancelled with, the
     /// call that asked for it; the fold seed is the context's master seed.
@@ -884,40 +895,25 @@ impl BatchStudy {
         data: &TabularData,
         queries: &[Q],
         ctx: &ExecutionContext,
-        adjustment_set: fn(
-            &Self,
-            &TabularData,
-            &Q,
-            &ExecutionContext,
-        ) -> Result<Arc<[VariableId]>, CausalError>,
-    ) -> Result<Option<Arc<SharedBatchDesign>>, CausalError> {
-        let mut sets = Vec::with_capacity(queries.len());
+        member: fn(&Self, &TabularData, &Q, &ExecutionContext) -> Result<BatchMember, CausalError>,
+    ) -> Result<(Option<Arc<SharedBatchDesign>>, Vec<BatchMember>), CausalError> {
+        let mut members = Vec::with_capacity(queries.len());
         for query in queries {
             if ctx.cancellation.is_cancelled() {
                 return Err(CausalError::Cancelled {
                     stage: crate::analysis::stage::STAGE_IDENTIFY,
                 });
             }
-            sets.push(adjustment_set(self, data, query, ctx)?);
+            members.push(member(self, data, query, ctx)?);
         }
-        Ok(Some(Arc::new(SharedBatchDesign::compile(
+        let sets: Vec<_> = members.iter().map(|member| Arc::clone(&member.adjustment)).collect();
+        let shared = SharedBatchDesign::compile(
             data,
             &sets,
             u32::try_from(DEFAULT_AIPW_FOLDS).unwrap_or(5),
             ctx.rng.master_seed(),
-        )?)))
-    }
-
-    fn run_one_on(
-        &self,
-        data: &TabularData,
-        query: &AverageEffectQuery,
-        ctx: &ExecutionContext,
-        shared: Option<&Arc<SharedBatchDesign>>,
-    ) -> Result<StudyResult, CausalError> {
-        let mut study = self.study_for_data(data, query)?;
-        study.shared_batch_design = shared.cloned();
-        study.run(ctx)
+        )?;
+        Ok((Some(Arc::new(shared)), members))
     }
 
     fn study_for_data(
@@ -936,61 +932,147 @@ impl BatchStudy {
         }
     }
 
-    /// The adjustment set of the study this batch would build for `query`, read from that
-    /// study's compiled identification under the caller's context.
-    fn ate_adjustment_set(
+    /// Identify this member under the caller's context and choose its shared-design columns.
+    fn ate_member(
         &self,
         data: &TabularData,
         query: &AverageEffectQuery,
         ctx: &ExecutionContext,
-    ) -> Result<Arc<[VariableId]>, CausalError> {
+    ) -> Result<BatchMember, CausalError> {
         if let BatchGraph::Tiered(background) = &self.graph
             && background.within_tier == antecedent_graph::WithinTier::Unknown
         {
-            return Ok(Arc::from([]));
+            return Ok(BatchMember {
+                study: None,
+                adjustment: Arc::from([]),
+                identification: None,
+            });
         }
-        let identification = self.study_for_data(data, query)?.identify_structure_within(ctx)?;
-        let crate::Identification::Point { result, .. } = &identification else {
+        let study = self.study_for_data(data, query)?;
+        let identification = study.identify_structure_within(ctx)?;
+        let crate::Identification::Point { result, strategy, .. } = identification else {
             return Err(CausalError::Compile {
                 message: "batch identification is not a single-graph product".into(),
             });
         };
-        match &self.graph {
+        let adjustment = match &self.graph {
             BatchGraph::Dag(_) => {
                 let estimator = self.estimator.unwrap_or(EstimatorId::Aipw);
-                Ok(crate::strategy_table::select_estimand(result, estimator)?.adjustment_set)
+                crate::strategy_table::select_estimand(&result, estimator)?.adjustment_set
             }
             BatchGraph::Tiered(_) => {
-                result.estimands.first().map(|e| Arc::clone(&e.adjustment_set)).ok_or_else(|| {
-                    CausalError::Compile {
+                result.estimands.first().map(|e| Arc::clone(&e.adjustment_set)).ok_or_else(
+                    || CausalError::Compile {
                         message: "tiered batch identifier returned no estimand".into(),
-                    }
-                })
+                    },
+                )?
             }
-        }
+        };
+        Ok(BatchMember {
+            study: Some(study),
+            adjustment,
+            identification: Some(BatchIdentification { result, strategy }),
+        })
     }
 
-    fn cell_adjustment_set(
+    fn cell_member(
         &self,
         data: &TabularData,
         query: &ResponseQuery,
         ctx: &ExecutionContext,
-    ) -> Result<Arc<[VariableId]>, CausalError> {
-        let identification =
-            self.study_for_response_on(data, query)?.identify_structure_within(ctx)?;
-        let crate::Identification::Point { result, .. } = &identification else {
+    ) -> Result<BatchMember, CausalError> {
+        let study = self.study_for_response_on(data, query)?;
+        let identification = study.identify_structure_within(ctx)?;
+        let crate::Identification::Point { result, strategy, .. } = identification else {
             return Err(CausalError::Compile {
                 message: "batch prepare_cells identification is not a single-graph product".into(),
             });
         };
         let first = result.estimands.first().map(|e| Arc::clone(&e.adjustment_set));
-        match &self.graph {
+        let adjustment = match &self.graph {
             BatchGraph::Dag(_) => first.ok_or_else(|| CausalError::Compile {
                 message: "batch prepare_cells identifier returned no estimand".into(),
             }),
             BatchGraph::Tiered(_) => first.ok_or(CausalError::Unsupported {
                 message: antecedent_identify::TIERED_JOINT_ADJUSTMENT_REFUSE,
             }),
+        }?;
+        Ok(BatchMember {
+            study: Some(study),
+            adjustment,
+            identification: Some(BatchIdentification { result, strategy }),
+        })
+    }
+}
+
+struct BatchMember {
+    // Unknown-tier ATEs are built at the member stage, after the shared folds are compiled.
+    study: Option<Study>,
+    adjustment: Arc<[VariableId]>,
+    identification: Option<BatchIdentification>,
+}
+
+impl BatchMember {
+    fn prepare(
+        self,
+        shared: &Option<Arc<SharedBatchDesign>>,
+        ctx: &ExecutionContext,
+        materialized: bool,
+        build: impl FnOnce() -> Result<Study, CausalError>,
+    ) -> Result<PreparedStudy, CausalError> {
+        let mut study = self.study.map_or_else(build, Ok)?;
+        study.shared_batch_design.clone_from(shared);
+        study.prepare_batch_member(ctx, materialized, self.identification.as_ref())
+    }
+}
+
+/// A member's unselected point result from sizing the shared design.
+pub(crate) struct BatchIdentification {
+    result: antecedent_identify::IdentificationResult,
+    strategy: IdentifierId,
+}
+
+impl BatchIdentification {
+    /// Select against the physical route, which may choose a different estimator from sizing.
+    /// The caller carries this result alongside the exact member study that produced it.
+    pub(crate) fn select(
+        &self,
+        study: &Study,
+        input: &RouteInput<'_>,
+        plan: &PhysicalExecutionPlan,
+    ) -> Option<Arc<CachedStaticIdentification>> {
+        let (identifier, estimator) = plan.binding().resolve(RouteDefaults::STATIC_ATE).ok()?;
+        if study.rd.is_some()
+            || matches!(estimator, EstimatorId::RdSharp | EstimatorId::BayesianRdLocalLinear)
+        {
+            return None;
+        }
+        if matches!(input, RouteInput::StaticAteDag { .. }) && identifier == self.strategy {
+            // On these routes the same raw theorem result feeds two potentially different estimands.
+            // Let the original lowering report a refused claim at its normal stage.
+            return crate::strategy_table::select_claim(self.result.clone(), estimator).ok().map(
+                |(identification, estimand)| {
+                    Arc::new(CachedStaticIdentification { identification, estimand })
+                },
+            );
+        }
+        let declares_tiers = study.declared.tiered.is_some();
+        let first = match input {
+            RouteInput::StaticResponseDag { .. } => identifier == self.strategy,
+            RouteInput::StaticAteMixed { .. } | RouteInput::CodeterminedJoint { .. } => {
+                declares_tiers
+            }
+            _ => false,
+        };
+        if first {
+            self.result.estimands.first().cloned().map(|estimand| {
+                Arc::new(CachedStaticIdentification {
+                    identification: self.result.clone(),
+                    estimand,
+                })
+            })
+        } else {
+            None
         }
     }
 }

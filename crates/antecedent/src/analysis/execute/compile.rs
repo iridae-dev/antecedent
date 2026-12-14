@@ -869,7 +869,7 @@ impl super::Study {
         goal: &crate::analysis::lowering::CompileGoal,
         ctx: &ExecutionContext,
     ) -> Result<PhysicalExecutionPlan, CausalError> {
-        self.compile_with_retained_identification(goal, ctx, None, None)
+        self.compile_with_retained_identification(goal, ctx, Default::default())
     }
 
     /// Requote every physical input while offering a compatible causal proof to lowering.
@@ -877,9 +877,17 @@ impl super::Study {
         &self,
         goal: &crate::analysis::lowering::CompileGoal,
         ctx: &ExecutionContext,
-        previous: Option<&PhysicalExecutionPlan>,
-        swapped: Option<&crate::planner::lowered::RetainedIdentification>,
+        reuse: crate::analysis::lowering::CompileReuse<'_>,
     ) -> Result<PhysicalExecutionPlan, CausalError> {
+        use crate::analysis::lowering::{CompileProof, CompileReuse};
+        let previous = match reuse {
+            CompileReuse::Previous(plan) => Some(plan),
+            _ => None,
+        };
+        let swapped = match reuse {
+            CompileReuse::Swapped(proof) => Some(proof),
+            _ => None,
+        };
         if let DataInput::Tabular(data) = &self.data {
             crate::analysis::contract::verify_temporal_panel_binding(self, data)?;
         }
@@ -902,10 +910,17 @@ impl super::Study {
         let mut plan = self.compile_with_route(&input, &physical_context)?;
         let identity = crate::analysis::lowering::CompileIdentity::new(self);
         crate::analysis::lowering::offer_retained_identification(&identity, previous, &mut plan);
-        if let RouteInput::StaticAteDag { data, query, .. } = input
-            && crate::analysis::compiled_linear::can_retain(self, query)
-            && self.resolve_static_ids().1 == EstimatorId::LinearAdjustmentAte
-        {
+        let mut proof = match reuse {
+            CompileReuse::Swapped(proof) => CompileProof::Swapped(proof),
+            CompileReuse::Batch(batch) => {
+                batch.select(self, &input, &plan).map_or(CompileProof::Route, |cache| {
+                    super::report_identify_compute(ctx);
+                    CompileProof::Static(cache)
+                })
+            }
+            _ => CompileProof::Route,
+        };
+        if checked_linear && let RouteInput::StaticAteDag { data, query, .. } = input {
             // A branch on new rows whose retained identification was accepted rebinds the
             // retained checked operation to them; it does not identify the claim again.
             let retained = previous.and_then(|previous| previous.linear.as_ref()).filter(|_| {
@@ -923,24 +938,49 @@ impl super::Study {
             };
             plan.linear = match rebound {
                 Some(rebound) => Some(std::sync::Arc::new(rebound?)),
-                None => crate::analysis::compiled_linear::CompiledLinearExecution::compile(
-                    self,
-                    data,
-                    query,
-                    &mut plan,
-                    swapped.and_then(|proof| {
-                        proof
-                            .caches()
-                            .iter()
-                            .find_map(crate::analysis::IdentificationCache::static_cache)
-                            .cloned()
-                    }),
-                    ctx,
-                )?
-                .map(std::sync::Arc::new),
+                None => {
+                    let checked = match &proof {
+                        CompileProof::Static(cache) => Some(std::sync::Arc::clone(cache)),
+                        _ => retained.map(|linear| std::sync::Arc::clone(&linear.identification)),
+                    }
+                    .or_else(|| {
+                        swapped.and_then(|proof| {
+                            proof
+                                .caches()
+                                .iter()
+                                .find_map(crate::analysis::IdentificationCache::static_cache)
+                                .cloned()
+                        })
+                    });
+                    let checked = match checked {
+                        Some(checked) => checked,
+                        None => {
+                            let checked = self
+                                .prepare_static_identification_in(&plan, Some(ctx))?
+                                .ok_or_else(|| CausalError::Compile {
+                                    message: "linear compilation omitted identification".into(),
+                                })?;
+                            super::report_identify_compute(ctx);
+                            std::sync::Arc::new(checked)
+                        }
+                    };
+                    let operation =
+                        crate::analysis::compiled_linear::CompiledLinearExecution::compile(
+                            self,
+                            data,
+                            query,
+                            &mut plan,
+                            std::sync::Arc::clone(&checked),
+                            ctx,
+                        )?;
+                    if swapped.is_none() {
+                        proof = CompileProof::Static(checked);
+                    }
+                    operation.map(std::sync::Arc::new)
+                }
             };
         }
-        crate::analysis::lowering::attach(&identity, input, &mut plan, goal, swapped, ctx)?;
+        crate::analysis::lowering::attach(&identity, input, &mut plan, goal, proof, ctx)?;
         Ok(plan)
     }
 

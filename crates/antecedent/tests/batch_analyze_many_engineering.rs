@@ -183,6 +183,30 @@ fn prepared_batch_estimate_shares_nuisances_and_matches_per_query_fits() {
     }
 }
 
+#[test]
+fn batch_sizing_keeps_the_default_linear_claim_identical_to_solo_compilation() {
+    let (data, graph) = two_by_two(500, 48);
+    let query = ate(T1, Y1);
+    let ctx = ExecutionContext::for_tests(48);
+    let batch = BatchStudy::new(data.clone(), graph.clone())
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .prepare_deferred(std::slice::from_ref(&query), &ctx)
+        .unwrap();
+    let solo = Study::tabular(data)
+        .graph(graph)
+        .query(query)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+        .compile(&ctx)
+        .unwrap();
+    let member = batch.plans()[0].plan();
+    assert!(member.compiled_linear_program().is_some());
+    assert_eq!(member.lowered_program_identity(), solo.lowered_program_identity());
+}
+
 fn cells(interventions: Vec<Intervention>) -> ResponseQuery {
     ResponseQuery::new(ResponseFunctional::InterventionResponse {
         outcome: VariableId::from_raw(Y1),
