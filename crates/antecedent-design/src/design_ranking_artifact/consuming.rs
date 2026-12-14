@@ -524,6 +524,7 @@ fn verify_order(wire: &DesignRankingArtifactWire) -> Result<()> {
 fn verify_search(wire: &DesignRankingArtifactWire) -> Result<()> {
     let search = &wire.search;
     let ids: BTreeSet<&str> = wire.candidates.iter().map(|c| c.semantic_id.as_str()).collect();
+    let unevaluated: BTreeSet<&str> = search.unevaluated_ids.iter().map(String::as_str).collect();
     if ids.len() != wire.candidates.len() {
         return Err(DesignRankingArtifactError::InvalidWire("duplicate candidate id"));
     }
@@ -531,6 +532,8 @@ fn verify_search(wire: &DesignRankingArtifactWire) -> Result<()> {
         || search.truncated == search.unevaluated_ids.is_empty()
         || search.supplied != search.evaluated + search.unevaluated_ids.len() as u64
         || search.evaluated > wire.max_candidates
+        || unevaluated.len() != search.unevaluated_ids.len()
+        || search.unevaluated_ids.iter().any(|id| is_blank(id))
         || search.unevaluated_ids.iter().any(|id| ids.contains(id.as_str()))
     {
         return Err(DesignRankingArtifactError::RankMismatch("search_receipt"));
