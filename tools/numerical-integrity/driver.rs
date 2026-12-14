@@ -258,26 +258,31 @@ fn main() {
     {
         args.extend(["--cfg".into(), "antecedent_numerical_integrity".into()]);
     }
-    if let Some(clang) = std::env::var_os("ANTECEDENT_NUMERIC_SHADOW_CLANG") {
-        let clang = clang.into_string().expect("UTF-8 Clang path");
+    let test = args.iter().any(|arg| arg == "--test");
+    if let Ok(clang) = std::env::var("ANTECEDENT_NUMERIC_SHADOW_CLANG") {
+        let shadow_linker = std::env::var("ANTECEDENT_NUMERIC_SHADOW_LINKER").ok();
+        let test_linker = shadow_linker.as_deref().filter(|_| test);
+        let linker = test_linker.unwrap_or(&clang);
         args.extend([
             "-C".into(),
-            format!("linker={clang}"),
+            format!("linker={linker}"),
             "-C".into(),
             "link-arg=-fsanitize=numerical".into(),
             "-C".into(),
             "debuginfo=1".into(),
         ]);
-        if library {
+        if shadow_linker.is_some() && (test || library) {
+            args.extend(["-C".into(), "codegen-units=8".into()]);
+        }
+        if test_linker.is_some()
+            || (library && std::env::var_os("ANTECEDENT_NUMERIC_SHADOW_IR").is_some())
+        {
             args.extend([
-                "-C".into(),
-                "passes=forceattrs,nsan".into(),
-                "-C".into(),
-                "llvm-args=-force-attribute=sanitize_numerical_stability".into(),
+                "--emit=llvm-ir".into(), "-C".into(), "split-debuginfo=off".into(),
             ]);
         }
     }
-    let enabled = (library || args.iter().any(|arg| arg == "--test"))
+    let enabled = (library || test)
         && std::env::var_os("ANTECEDENT_NUMERIC_COVERAGE").is_some();
     if enabled {
         args.extend([

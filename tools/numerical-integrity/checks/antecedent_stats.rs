@@ -296,3 +296,78 @@ fn ordinary__faer_gram_matches_integer_column_products() {
         }
     }
 }
+
+#[test]
+fn overflow__ln_beta_preserves_representable_large_balanced_value() {
+    use antecedent_stats::special::ln_beta;
+    let shape = 2.0_f64.powi(1023);
+    // Stirling leaves the leading -2a ln(2). The correction is hundreds,
+    // far below one ulp of this binary64 result.
+    let expected = -shape * (2.0 * std::f64::consts::LN_2);
+    let actual = ln_beta(shape, shape);
+    assert!(
+        (actual / expected - 1.0).abs() <= 2e-15,
+        "{actual:e} vs {expected:e}"
+    );
+}
+
+#[test]
+fn underflow__beta_quantile_resolves_small_representable_medians() {
+    use antecedent_stats::special::beta_quantile;
+    for exponent in [32, 128, 256, 512] {
+        let shape = 2.0_f64.powi(exponent);
+        // I_x(1,b) = 1 - (1-x)^b, inverted with expm1 to preserve small x.
+        let expected = -(-std::f64::consts::LN_2 / shape).exp_m1();
+        let actual = beta_quantile(0.5, 1.0, shape);
+        assert!(
+            (actual / expected - 1.0).abs() <= 2e-12,
+            "2^{exponent}: {actual:e} vs {expected:e}"
+        );
+    }
+}
+
+#[test]
+fn cancellation__upper_gamma_preserves_small_shape_tail() {
+    use antecedent_stats::special::gamma_q;
+    for exponent in [-32, -64, -128, -256, -512] {
+        let shape = 2.0_f64.powi(exponent);
+        // For 0<a<=1, Gamma(1+a) <= 1 by log convexity and >= 1/e
+        // by integrating t^a e^-t for t>=1. Bound the numerator below
+        // on [1,2] and above on [1/2,1] and [1,infinity).
+        let actual = gamma_q(shape, 0.5);
+        assert!(
+            actual >= shape / 16.0 && actual <= 4.0 * shape,
+            "2^{exponent}: {actual:e}"
+        );
+    }
+}
+
+#[test]
+fn overflow__poisson_log_mass_preserves_finite_deviance() {
+    use antecedent_stats::special::poisson_log_mass;
+    let count = power_of_two(1023);
+    // Rounded from k*ln(rate) - rate - ln(k!) using 380 decimal digits.
+    // Stirling beyond the 1/(12*k) term contributes less than 1e-900.
+    for (ratio, expected) in [(8.0, -1.082_608_145_410_412_5e308), (16.0, -1.649_463_198_916_857e308)] {
+        let actual = poisson_log_mass(count / ratio, count);
+        assert!(
+            (actual / expected - 1.0).abs() <= 2e-15, "ratio {ratio}: {actual:e} vs {expected:e}"
+        );
+    }
+}
+
+#[test]
+fn overflow__population_moments_of_a_finite_constant_are_finite() {
+    use antecedent_stats::divergence::mean_var;
+    let value = power_of_two(1023);
+    assert_eq!(mean_var(&[value; 2]), (value, 0.0));
+}
+
+#[test]
+fn cancellation__population_moments_preserve_adjacent_variance() {
+    use antecedent_stats::divergence::mean_var;
+    let base = power_of_two(52);
+    let (_, shifted) = mean_var(&[base, base.next_up()]);
+    // The two observations are exactly a unit apart. Variance equals 1/4.
+    assert_eq!(shifted.to_bits(), 0.25_f64.to_bits());
+}

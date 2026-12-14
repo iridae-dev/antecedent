@@ -2,6 +2,7 @@
 
 from bisect import bisect_right
 from collections import defaultdict
+from dataclasses import asdict
 from fnmatch import fnmatchcase
 import json
 import os
@@ -9,7 +10,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from shadow import diagnostics, runtime_options
+from shadow import WARNING, diagnostics, group_diagnostics, runtime_options, streamed_diagnostics
 
 
 def run(command, root, *, env=None, capture=False, capture_stderr=False, required=True):
@@ -171,7 +172,7 @@ def run_checks(tool, root, work, artifacts, target, driver, patterns, check_faer
                 captured = diagnostics(completed.stderr)
                 if captured:
                     shadow_findings[key] = captured
-                print(completed.stderr, file=sys.stderr, end="")
+                print(completed.stderr.partition(WARNING)[0], file=sys.stderr, end="")
             bindings[key] = sorted(references.get(name, ()))
             if boundary_report.is_file():
                 boundaries[key] = read_faer_report(boundary_report)
@@ -209,10 +210,13 @@ def profile_coverage(profdata, cov, binary, profile, root):
     return SourceCoverage(json.loads(exported.stdout), root)
 
 
-def unit_coverage(artifacts, root, work, sites, check_faer=False):
+def unit_coverage(artifacts, root, work, sites, check_faer=False, shadow=False,
+                  selected_tests=(), shadow_timeout=None):
     """Measure library unit-test reach without counting it as binary64 verification."""
     _, (profdata, cov) = llvm_tools(root)
     results = {}
+    groups = {}
+    unavailable_profiles = {}
     boundaries = {}
     covered = []
     for line in artifacts.splitlines():
@@ -235,24 +239,79 @@ def unit_coverage(artifacts, root, work, sites, check_faer=False):
         report = profile.with_suffix(".faer.tsv")
         if check_faer:
             env["ANTECEDENT_FAER_REPORT"] = str(report)
-        test = run([binary, "--format", "terse"], manifest.parent,
-                   env=env, capture=True, required=False)
-        results[name] = "passed" if test.returncode == 0 else "failed"
+        command = [binary, "--format", "terse"]
+        if shadow:
+            command = [binary, "--format", "pretty", "--nocapture", "--test-threads=1"]
+            if selected_tests:
+                command.extend(["--exact", *selected_tests])
+            log = profile.with_suffix(".shadow.log")
+            print(f"Running shadow unit tests in {name}", file=sys.stderr, flush=True)
+            with log.open("w") as stream:
+                try:
+                    test = subprocess.run(command, cwd=manifest.parent, env=runtime_options(env),
+                                          text=True, stdout=stream, stderr=subprocess.STDOUT, check=False,
+                                          timeout=shadow_timeout)
+                    status = "passed" if test.returncode == 0 else "failed"
+                except subprocess.TimeoutExpired:
+                    status = "timed_out"
+                    print(f"Shadow unit tests in {name} reached the {shadow_timeout:g}s limit",
+                          file=sys.stderr, flush=True)
+            with log.open(errors="replace") as stream:
+                leads = group_diagnostics(streamed_diagnostics(stream, unit_tests=True), root, keep_example=True)
+            with log.open("rb") as stream:
+                stream.seek(max(0, log.stat().st_size - 4000))
+                tail = stream.read().decode(errors="replace")
+            log.unlink()
+            if status == "passed" and selected_tests and "test result: ok. 0 passed; 0 failed; 0 ignored" in tail:
+                continue
+            if status == "failed":
+                print(tail, file=sys.stderr, end="")
+            for lead in leads:
+                key = lead["location"], lead["kind"]
+                previous = groups.setdefault(key, {**lead, "count": 0, "cases": [], "tests": []})
+                previous["count"] += lead["count"]
+                previous["cases"].append(name)
+                previous["tests"].extend({"library": name, "test": case} for case in lead["cases"])
+                if previous.get("replay_library") is None or lead["rank"] < previous["rank"]:
+                    previous.update(example=lead["example"], test=lead["test"], rank=lead["rank"],
+                                    replay_library=name)
+        else:
+            test = run(command, manifest.parent, env=env, capture=True, required=False)
+            status = "passed" if test.returncode == 0 else "failed"
+            if test.returncode:
+                print(test.stdout, file=sys.stderr, end="")
+        results[name] = status
         if report.is_file():
             boundaries[f"unit::{name}"] = read_faer_report(report)
-        if test.returncode:
-            print(test.stdout, file=sys.stderr, end="")
-        if profile.is_file():
+        if not profile.is_file():
+            unavailable_profiles[name] = "test binary emitted no coverage profile"
+            continue
+        try:
             covered.append(profile_coverage(profdata, cov, binary, profile, root))
+        except subprocess.CalledProcessError as error:
+            unavailable_profiles[name] = f"{Path(error.cmd[0]).name} exited with {error.returncode}"
     if not results:
+        if selected_tests:
+            raise ValueError(f"no unit tests matched: {', '.join(selected_tests)}")
         raise ValueError("the baseline build emitted no workspace library unit tests")
     totals = defaultdict(lambda: {"sites": 0, "source_sites_reached": 0})
+    unreached = []
     for site in sites:
         totals[site.crate]["sites"] += 1
         if any(coverage.reached(site) for coverage in covered):
             totals[site.crate]["source_sites_reached"] += 1
-    return {"unit_tests": dict(sorted(results.items())),
-            "source_coverage_by_crate": dict(sorted(totals.items()))}, boundaries
+        elif shadow:
+            unreached.append(asdict(site))
+    report = {"unit_tests": dict(sorted(results.items())),
+              "unavailable_profiles": dict(sorted(unavailable_profiles.items())),
+              "source_coverage_by_crate": dict(sorted(totals.items()))}
+    if shadow:
+        report["shadow_review_leads"] = sorted(
+            groups.values(), key=lambda lead: (lead["location"] or "", lead["kind"]),
+        )
+        report["unreached_sites"] = unreached
+        report["branch_gaps"] = branch_gaps(sites, {"ordinary": covered})
+    return report, boundaries
 
 
 # These broad probes identify where a more specific numerical contract is needed.

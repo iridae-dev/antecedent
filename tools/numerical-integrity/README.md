@@ -70,9 +70,11 @@ production correction is handled independently.
 
 Use `--baseline-unit-coverage` to also run the existing library unit tests and
 compare their source reach with the binary64 oracles. Cargo discovers the unit
-test binaries. Their results are reported separately and never fill an oracle
-coverage gap. This mode is useful for triage where an existing test executes
-the code but has no assertions about binary64 range or precision.
+test binaries across the selected workspace packages. In a workspace-wide NSan
+run this includes packages outside the standalone oracle build. Their results
+are reported separately and never fill an oracle coverage gap. This mode
+shows where an existing test executes the code without assertions about
+binary64 range or precision.
 
 ## Precision diagnostics and the faer boundary
 
@@ -99,9 +101,47 @@ will report results. Shadow warnings include the sanitizer's original stack
 and remain distinct from failed deterministic or faer checks.
 
 LLVM 22 can crash while instrumenting the complete statistics crate. The
-standalone oracles, source coverage, and `--check-faer` can still be run
-without the shadow flag. Automatic LLVM partitioning was validated in a
-separate Linux harness and is pending integration into this command.
+runner bisects crashing batches of automatically discovered LLVM definitions and
+records the isolated rejections in the JSON report. It also reports definitions
+without detectable shadow operations and modules that could not be instrumented.
+Install the Clang/LLVM tools and matching development package, including
+`opt`, `llc`, `llvm-as`, `llvm-ar`, `llvm-config`, and `clang++`. Before
+NSan runs, a small LLVM pass materializes floating-point constant expressions
+that depend on relocated addresses, which would otherwise crash LLVM 22.
+The original operand bits and arithmetic are preserved.
+
+With no package selection, the split run discovers every standalone case, builds
+its workspace dependency closure, and inventories the full workspace separately.
+Sites outside the oracle build remain visible even if no standalone case can
+execute them. Use `--json` for raw diagnostics and the per-module instrumentation
+manifest. Console output groups repeated warnings by their workspace stack location
+and diagnostic kind. Review a warning alongside an independent output check before
+adding it to the prioritized findings.
+
+Use `--shadow-unit-tests` to run the library unit tests Cargo discovers for the
+selected packages under NSan in place of the standalone checks. With no `-p`, it uses
+all workspace library packages. The linker instruments a copy of each linked
+workspace archive and the test executable's own LLVM code. The resulting
+report includes source reach, grouped warnings by test binary, and missed
+instrumentation. The tests keep their original inputs and assertions. Use `--unit-timeout`
+with a per-binary limit in seconds when a runner has a fixed time budget.
+Warnings already emitted by a timed-out binary remain in the report. Its
+coverage is collected if a valid LLVM profile is available.
+
+```sh
+python3 tools/numerical-integrity/run.py --shadow-clang clang --shadow-unit-tests --json > unit-shadow.json
+python3 tools/numerical-integrity/triage.py unit-shadow.json
+python3 tools/numerical-integrity/triage.py unit-shadow.json --replays 25
+```
+
+The triage command ranks finite values lost, rounded-to-zero results, and
+branch changes ahead of other warnings. It retains a representative stack
+and the exact existing test name when available. `--replays` batches the
+selected tests by Cargo package so one build can replay several related
+warnings. Pass several JSON reports from the same commit to combine their
+warnings into one queue. A ranked warning is a lead to check against an independent
+mathematical expectation, and the fix queue records confirmed failures.
+
 
 faer and the other dependency crates are compiled normally. A faer residual
 check certifies the boundary result against its stated tolerance. It provides
