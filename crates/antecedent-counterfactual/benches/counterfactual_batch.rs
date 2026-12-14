@@ -221,6 +221,57 @@ fn bench_cf_policy(c: &mut Criterion) {
     });
     group.finish();
 
+    let worlds = [plain.clone(), policy.clone()];
+    let predict_full = |worlds: &[CounterfactualWorld], ws: &mut MechanismWorkspace| {
+        eng.predict_kernel(&exo, worlds, &[outcome], false, ws, &ctx).unwrap()
+    };
+    c.bench_function("counterfactual_full_two_worlds_n1000000", |b| {
+        b.iter(|| black_box(predict_full(&worlds, &mut ws)));
+    });
+
+    // A cross-build comparison of every value and the public result metadata.
+    if let Some(path) = std::env::var_os("ANTECEDENT_CF_EXACT_OUTPUT") {
+        use std::io::{BufWriter, Write};
+
+        let filtered = CounterfactualWorld {
+            unit_rows: Some(Arc::from([0, POLICY_ROWS / 2, POLICY_ROWS - 1])),
+            ..policy.clone()
+        };
+        let verification_worlds = [plain.clone(), filtered, policy.clone()];
+        let full = predict_full(&verification_worlds, &mut ws);
+        let outcomes_only = eng
+            .predict_retaining_outcomes_kernel(
+                &exo,
+                &verification_worlds,
+                &[outcome],
+                false,
+                &mut ws,
+                &ctx,
+            )
+            .unwrap();
+        let mut output = BufWriter::new(std::fs::File::create(path).unwrap());
+        for result in [full, outcomes_only] {
+            writeln!(
+                output,
+                "{:?}",
+                (
+                    result.n_worlds,
+                    result.n_units(),
+                    result.n_nodes(),
+                    result.retained_nodes(),
+                    &result.outcomes,
+                    result.noise_kind,
+                    &result.notes,
+                )
+            )
+            .unwrap();
+            for value in result.values() {
+                output.write_all(&value.to_bits().to_le_bytes()).unwrap();
+            }
+        }
+        output.flush().unwrap();
+    }
+
     // Streaming and retained results are the same bits.
     let node = DenseNodeId::from_raw(2);
     let retained = eng

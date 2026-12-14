@@ -577,13 +577,24 @@ impl CounterfactualEngine {
             .zip(n_units.checked_mul(n_nodes))
             .and_then(|(all, values)| all.checked_add(values));
         let _lease = crate::error::admit_cells(ctx, "counterfactual world values", cells)?;
-        let mut all = vec![0.0; n_worlds * stored_width * n_units];
+        let mut all: Arc<[f64]> =
+            std::iter::repeat_n(0.0, n_worlds * stored_width * n_units).collect();
+        let output = Arc::get_mut(&mut all)
+            .ok_or_else(|| CounterfactualError::model_msg("world output is unexpectedly shared"))?;
+        let world_width = stored_width * n_units;
         let mut notes = Vec::new();
         notes.push(Arc::from(format!("noise_inference={:?}", exo.kind)));
         if exo.kind == NoiseInferenceKind::PosteriorNoise {
             notes.push(Arc::from(RANK_PRESERVING_ASSUMPTION));
         }
-        let mut values_buf = vec![0.0; n_units * n_nodes];
+        // A projected or filtered result still needs a complete world during evaluation.
+        // Keep the existing admission quote for both forms of prediction.
+        let mut values_buf =
+            if outcomes_only || worlds.iter().any(|world| world.unit_rows.is_some()) {
+                vec![0.0; n_units * n_nodes]
+            } else {
+                Vec::new()
+            };
         let mut parent_buf = Vec::new();
 
         for (wi, world) in worlds.iter().enumerate() {
@@ -604,8 +615,16 @@ impl CounterfactualEngine {
                 InterventionOverlay::from_interventions(&self.model, &world.interventions)?;
             let unit_filter: Option<&[usize]> = world.unit_rows.as_ref().map(AsRef::as_ref);
 
-            values_buf.fill(0.0);
-            let mut values = ValueBatchMut::new(n_units, n_nodes, &mut values_buf)?;
+            let base = wi * world_width;
+            let world_output = &mut output[base..base + world_width];
+            let direct = stored.is_none() && unit_filter.is_none();
+            let world_values = if direct {
+                &mut *world_output
+            } else {
+                values_buf.fill(0.0);
+                &mut values_buf
+            };
+            let mut values = ValueBatchMut::new(n_units, n_nodes, world_values)?;
             // Each world opens its own stream. World 0 stays on `0xCF_01`.
             let mut rng =
                 ctx.rng.stream_for(StreamDomain::Counterfactual, predict_world_stream(wi));
@@ -617,25 +636,26 @@ impl CounterfactualEngine {
                 ws,
             )?;
 
-            let base = wi * stored_width * n_units;
+            if direct {
+                continue;
+            }
             for slot in 0..stored_width {
                 let node = stored.as_ref().map_or(slot, |r| r[slot].as_usize());
                 let src = &values_buf[node * n_units..(node + 1) * n_units];
-                let dest = base + slot * n_units;
+                let column = &mut world_output[slot * n_units..(slot + 1) * n_units];
                 if let Some(rows) = unit_filter {
-                    let column = &mut all[dest..dest + n_units];
                     column.fill(f64::NAN);
                     for &r in rows {
                         column[r] = src[r];
                     }
                 } else {
-                    all[dest..dest + n_units].copy_from_slice(src);
+                    column.copy_from_slice(src);
                 }
             }
         }
 
         CounterfactualResult::new(
-            Arc::from(all),
+            all,
             n_worlds,
             n_units,
             n_nodes,
