@@ -243,24 +243,15 @@ impl Lanes {
         }
     }
 
-    /// Add a row from its numeric ids with a fast, non-cryptographic mixer.
+    /// Add a framed numeric row under two domain-separated BLAKE3 outputs.
     fn add_mixed(&mut self, tag: u64, first: u64, second: u64) {
-        const SALT: [u64; 8] = [
-            0x243F_6A88_85A3_08D3,
-            0x1319_8A2E_0370_7344,
-            0xA409_3822_299F_31D0,
-            0x082E_FA98_EC4E_6C89,
-            0x4528_21E6_38D0_1377,
-            0xBE54_66CF_34E9_0C6C,
-            0xC0AC_29B7_C97C_50DD,
-            0x3F84_D5B5_B547_0917,
-        ];
-        let mut hash = mix64(tag);
-        hash = mix64(hash ^ first);
-        hash = mix64(hash ^ second.rotate_left(29) ^ 0xC2B2_AE3D_27D4_EB4F);
-        for (lane, salt) in self.0.iter_mut().zip(SALT) {
-            *lane = lane.wrapping_add(mix64(hash ^ salt));
-        }
+        let mut writer = CanonicalWriter::new("rewrite_legality.numeric_row.v1");
+        writer.word(tag).word(first).word(second);
+        let mut digest = [0; 64];
+        digest[..32].copy_from_slice(&writer.finish());
+        writer.word(1);
+        digest[32..].copy_from_slice(&writer.finish());
+        self.add(digest);
     }
 
     fn digest(&self, tag: &str, rows: u64, tail: Option<&str>) -> SemanticDigest {
@@ -285,7 +276,7 @@ const fn mix64(value: u64) -> u64 {
 
 /// One id for a tuple of numeric ids, for [`FrameLedger::record_numeric`].
 ///
-/// Order matters and a different tuple gives a different id.
+/// Order matters. This is a 64-bit projection, so different tuples can collide.
 #[must_use]
 pub fn combine_ids(parts: &[u64]) -> u64 {
     let mut hash = mix64(parts.len() as u64);
@@ -386,7 +377,7 @@ impl FrameLedger {
 
     /// Record one executed row whose ids are numbers.
     ///
-    /// This is the fast path for streaming hot loops. Its fingerprints are
+    /// Numeric fingerprints are
     /// comparable with other [`Self::record_numeric`] ledgers, not with
     /// [`Self::record`] ledgers or [`FrameContents::fingerprint`].
     pub fn record_numeric(&mut self, row: u64, fold: u64, dependence: u64, uncertainty: u64) {
@@ -424,8 +415,8 @@ impl FrameLedger {
 /// Fingerprint of one frame's selected rows, folds, population, history,
 /// dependence, and uncertainty.
 ///
-/// Each part is a digest of the contents. Two frames with the same identity
-/// strings and different contents do not share a fingerprint.
+/// Each part is a digest of the contents. Equality is a bounded-hash comparison,
+/// not a proof that two frames have identical contents.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct FrameFingerprint {
     selected_rows: SemanticDigest,
@@ -483,5 +474,22 @@ impl FrameFingerprint {
             PreservationAxis::Dependence => self.dependence,
             PreservationAxis::Uncertainty => self.uncertainty,
         }
+    }
+}
+
+#[cfg(test)]
+mod numeric_identity_tests {
+    use super::*;
+
+    #[test]
+    fn numeric_fold_pairs_do_not_share_the_old_mixer_collision() {
+        // The former mixer compressed (row, fold) to one word before expanding
+        // it to eight lanes. These two pairs had exactly the same compressed word.
+        let folded = (mix64(mix64(2)) ^ mix64(mix64(2) ^ 1)).rotate_right(29);
+        let mut first = FrameLedger::try_new("population", "history", "law").unwrap();
+        let mut second = FrameLedger::try_new("population", "history", "law").unwrap();
+        first.record_numeric(0, 0, 0, 0);
+        second.record_numeric(1, folded, 0, 0);
+        assert_ne!(first.fingerprint().folds(), second.fingerprint().folds());
     }
 }
