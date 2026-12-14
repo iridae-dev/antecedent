@@ -207,10 +207,14 @@ fn invalid(detail: &str, message: &str) -> EstimationError {
     refused(reason_code!("invalid_argument"), detail, message)
 }
 
+#[derive(Default)]
 struct ArmData {
     rows: usize,
     sum: f64,
     squares: f64,
+    anchor: f64,
+    offset_mean: f64,
+    offset_scatter: f64,
 }
 
 /// One arm's law of the quantity the contrast weights act on.
@@ -252,8 +256,7 @@ fn validate_rows(
              each propensity stratum separately, or use the Horvitz-Thompson route",
         ));
     }
-    let mut data: Vec<ArmData> =
-        (0..arms).map(|_| ArmData { rows: 0, sum: 0.0, squares: 0.0 }).collect();
+    let mut data: Vec<ArmData> = (0..arms).map(|_| ArmData::default()).collect();
     for (value, arm) in request.outcome.iter().zip(request.assignment) {
         let slot = data.get_mut(*arm).ok_or_else(|| {
             invalid("randomized_posterior.shape", "an assigned arm is outside the arm set")
@@ -270,7 +273,19 @@ fn validate_rows(
                  outcomes or the Horvitz-Thompson route",
             ));
         }
+        if slot.rows == 0 {
+            slot.anchor = *value;
+        }
+        let offset = value - slot.anchor;
+        let delta = offset - slot.offset_mean;
+        if slot.rows > 0 {
+            // Merge a singleton in coordinates centered at the first observation.
+            // Using the previous count avoids a rounded-mean error on adjacent values.
+            let fraction = slot.rows as f64 / (slot.rows as f64 + 1.0);
+            slot.offset_scatter += (fraction * delta) * delta;
+        }
         slot.rows += 1;
+        slot.offset_mean += delta / slot.rows as f64;
         slot.sum += value;
         slot.squares += value * value;
     }
@@ -384,18 +399,43 @@ fn gaussian_arm(
         ));
     }
     let rows = arm.rows as f64;
-    let mean = arm.sum / rows;
-    let deviations = (arm.squares - rows * mean * mean).max(0.0);
+    let raw_mean = arm.sum / rows;
+    let raw_scatter = arm.squares - rows * raw_mean * raw_mean;
+    let (mean, deviations) = if !raw_scatter.is_finite() || raw_scatter < 1e-8 * arm.squares {
+        (arm.anchor + arm.offset_mean, arm.offset_scatter)
+    } else {
+        (raw_mean, raw_scatter)
+    };
     let kappa = prior.pseudo_units + rows;
-    let posterior_mean = (prior.pseudo_units * prior.mean + rows * mean) / kappa;
+    let mut posterior_mean = (prior.pseudo_units * prior.mean + rows * mean) / kappa;
+    if !posterior_mean.is_finite() {
+        posterior_mean = (prior.pseudo_units / kappa) * prior.mean + (rows / kappa) * mean;
+    }
     let shape = prior.variance_shape + rows / 2.0;
-    let scale = prior.variance_scale
-        + 0.5 * deviations
-        + 0.5 * prior.pseudo_units * rows * (mean - prior.mean).powi(2) / kappa;
+    let prior_gap = mean - prior.mean;
+    let mut between = 0.5 * prior.pseudo_units * rows * prior_gap.powi(2) / kappa;
+    if !between.is_finite() && prior_gap.is_finite() {
+        let factor = (0.5 * rows * (prior.pseudo_units / kappa)).sqrt();
+        let delta = factor * prior_gap;
+        between = delta * delta;
+    }
+    let scale = prior.variance_scale + 0.5 * deviations + between;
+    let scale_denom = shape * kappa;
+    let posterior_scale = if scale_denom.is_finite() {
+        (scale / scale_denom).sqrt()
+    } else {
+        scale.sqrt() / shape.sqrt() / kappa.sqrt()
+    };
+    if !posterior_mean.is_finite() || !(posterior_scale.is_finite() && posterior_scale > 0.0) {
+        return Err(invalid(
+            "randomized_posterior.invalid_outcome",
+            "Gaussian arm posterior moments exceed the representable range",
+        ));
+    }
     let df = 2.0 * shape;
     let marginal = StudentPosterior {
         location: posterior_mean,
-        scale: (scale / (shape * kappa)).sqrt(),
+        scale: posterior_scale,
         degrees_of_freedom: df,
     };
     let summary = ArmPosteriorSummary {
@@ -623,4 +663,38 @@ pub fn posterior_factorial_2x2(
         estimand: spec.estimand,
         credible_level: spec.credible_level,
     })
+}
+
+#[cfg(test)]
+mod gaussian_arm_tests {
+    use super::*;
+
+    #[test]
+    fn large_common_location_shift_preserves_arm_uncertainty() {
+        let fit = |centre| {
+            let spec = ArmPosteriorSpec {
+                model: ArmOutcomeModel::Gaussian(ArmNormalPrior {
+                    mean: centre,
+                    pseudo_units: 1.0,
+                    variance_shape: 3.0,
+                    variance_scale: 1.0,
+                }),
+                estimand: RandomizedEstimand::Superpopulation,
+                credible_level: 0.95,
+            };
+            posterior_two_arm(
+                &[centre - 1.0, centre + 1.0, centre - 1.0, centre + 1.0],
+                &[false, false, true, true],
+                &[0.5; 4],
+                &spec,
+            )
+            .unwrap()
+        };
+        let base = fit(0.0);
+        let shifted = fit(1e8);
+        assert_eq!(
+            base.arms[0].standard_deviation.to_bits(),
+            shifted.arms[0].standard_deviation.to_bits(),
+        );
+    }
 }
