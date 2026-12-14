@@ -59,3 +59,30 @@ fn overflow__gamma_posterior_retains_moments_after_rate_sum_overflows() {
     assert_eq!(posterior.mean().to_bits(), 0.5_f64.to_bits());
     assert_eq!(posterior.variance().to_bits(), variance_bits);
 }
+
+#[test]
+fn boundary__gamma_prior_variance_is_representable_when_rate_square_is_not() {
+    for exponent in [-600, 600] {
+        let scale = 2.0_f64.powi(exponent);
+        let prior = GammaHyperparameters {
+            shape: scale,
+            rate: scale,
+        };
+        assert_eq!(prior.variance(), 2.0_f64.powi(-exponent), "2^{exponent}");
+    }
+}
+
+#[test]
+fn overflow__gamma_from_moments_recovers_representable_shape() {
+    let scale = 2.0_f64.powi(600);
+    let prior = GammaHyperparameters::from_moments(scale, scale).unwrap();
+    assert_eq!((prior.shape, prior.rate), (scale, 1.0));
+}
+
+#[test]
+fn overflow__beta_from_moments_recovers_representable_shapes() {
+    let variance = f64::from_bits(1 << 48); // 2^-1026
+    let shape = 2.0_f64.powi(1023);
+    let prior = BetaHyperparameters::from_moments(0.5, variance).unwrap();
+    assert_eq!((prior.alpha, prior.beta), (shape, shape));
+}

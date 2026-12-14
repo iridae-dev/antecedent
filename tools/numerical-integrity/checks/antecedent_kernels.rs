@@ -133,3 +133,65 @@ fn boundary__cholesky_detects_exact_singularity() {
         Err(CholeskyError::NotPositiveDefinite { index: 1 })
     ));
 }
+
+#[test]
+fn cancellation__masked_mean_retains_small_terms() {
+    use antecedent_kernels::{scalar::masked_mean, view::F64VectorView};
+    let scale = 2.0_f64.powi(53);
+    let data = [scale, 1.0, -scale, 1.0];
+    assert_eq!(
+        masked_mean(F64VectorView::contiguous(&data), None).unwrap(),
+        Some(0.5)
+    );
+}
+
+#[test]
+fn cancellation__masked_second_moments_are_translation_invariant() {
+    use antecedent_kernels::{
+        scalar::{masked_covariance, masked_variance},
+        view::F64VectorView,
+    };
+    let origin = 2.0_f64.powi(52);
+    let shifted = [origin, origin + 1.0];
+    let view = F64VectorView::contiguous(&shifted);
+    assert_eq!(
+        (
+            masked_variance(view, None).unwrap(),
+            masked_covariance(view, view, None).unwrap()
+        ),
+        (Some(0.25), Some(0.25)),
+    );
+}
+
+#[test]
+fn overflow__masked_covariance_with_a_constant_is_zero() {
+    use antecedent_kernels::{scalar::masked_covariance, view::F64VectorView};
+    let x = [2.0_f64.powi(1023); 2];
+    let y = [-1.0, 1.0];
+    assert_eq!(
+        masked_covariance(
+            F64VectorView::contiguous(&x),
+            F64VectorView::contiguous(&y),
+            None
+        )
+        .unwrap(),
+        Some(0.0),
+    );
+}
+
+#[test]
+fn underflow__weighted_mean_is_invariant_to_a_shared_weight_scale() {
+    use antecedent_kernels::scalar::weighted_mean;
+    for exponent in [-1, -512, -1022, -1023, -1073, -1074] {
+        let scale = if exponent < -1022 {
+            f64::from_bits(1 << (exponent + 1074))
+        } else {
+            2.0_f64.powi(exponent)
+        };
+        assert_eq!(
+            weighted_mean(&[0.5], &[scale]).unwrap(),
+            Some(0.5),
+            "2^{exponent}"
+        );
+    }
+}
