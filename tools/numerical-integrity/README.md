@@ -70,9 +70,11 @@ production correction is handled independently.
 
 Use `--baseline-unit-coverage` to also run the existing library unit tests and
 compare their source reach with the binary64 oracles. Cargo discovers the unit
-test binaries. Their results are reported separately and never fill an oracle
-coverage gap. This mode is useful for triage where an existing test executes
-the code but has no assertions about binary64 range or precision.
+test binaries across the selected workspace packages. In a workspace-wide NSan
+run this includes packages outside the standalone oracle build. Their results
+are reported separately and never fill an oracle coverage gap. This mode
+shows where an existing test executes the code without assertions about
+binary64 range or precision.
 
 ## Precision diagnostics and the faer boundary
 

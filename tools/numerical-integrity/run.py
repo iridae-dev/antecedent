@@ -173,6 +173,7 @@ def collect(args, work):
         },
         "sites": sites,
     }
+    workspace_sites = sites
     if workspace_shadow:
         workspace_inventory = work / "workspace-inventory"
         workspace_inventory.mkdir()
@@ -223,11 +224,14 @@ def collect(args, work):
                 unit_env.pop("ANTECEDENT_NUMERIC_SHADOW_IR")
                 unit_env["CARGO_TARGET_DIR"] = str(work / "unit-target")
             unit = execute(
-                ["cargo", "test", "--no-run", *command[2:]],
+                ["cargo", "test", "--no-run", "--locked", "--lib",
+                 "--message-format=json-render-diagnostics", *package_options(libraries), *options],
                 capture=True,
                 env=unit_env,
             )
-            baseline, unit_boundaries = unit_coverage(unit.stdout, ROOT, work, sites, args.check_faer)
+            baseline, unit_boundaries = unit_coverage(
+                unit.stdout, ROOT, work, workspace_sites, args.check_faer,
+            )
             result["unit_test_baseline"] = baseline
             if args.check_faer:
                 result["faer_boundaries"].update(unit_boundaries)
