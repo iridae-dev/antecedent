@@ -10,6 +10,8 @@ By hand: both edges are present in both populations and both are marked differen
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
@@ -94,7 +96,7 @@ def test_a_changed_population_recomputes_itself_and_the_other_is_served_from_its
         ),
         (
             {"north": chain(1), "south": collider(2)},
-            sd.replace(CONTRACT, additional_populations=("south",)),
+            replace(CONTRACT, additional_populations=("south",)),
             "route_not_supported",
             reason_details.selective_discovery.POOLED_POPULATION_SEARCH,
         ),

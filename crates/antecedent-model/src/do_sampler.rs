@@ -1075,7 +1075,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "interventional Metropolis timing and exact replay"]
+    #[ignore = "timing harness: interventional Metropolis timing and exact replay"]
     fn interventional_mcmc_benchmark() {
         use antecedent_core::{CanonicalWriter, SemanticDigest};
         use std::time::Instant;

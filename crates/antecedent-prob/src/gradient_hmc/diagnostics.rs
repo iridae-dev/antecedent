@@ -250,7 +250,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "sampler timing and replay benchmark"]
+    #[ignore = "timing harness: sampler timing and replay benchmark"]
     fn nuts_tree_benchmark() {
         use crate::gradient_hmc::sample_tempered_nuts_dispersed_parallel;
         use antecedent_core::{CanonicalWriter, SemanticDigest};

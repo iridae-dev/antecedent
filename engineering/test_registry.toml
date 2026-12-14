@@ -19,6 +19,139 @@ complete = true
 # the registry does not grant verification or measurement supports.
 
 [[test]]
+id = "audit-crates-antecedent-contract-src-bridge-surrogate-index-rs"
+crate = "antecedent-contract"
+cargo_target = "lib"
+path = "crates/antecedent-contract/src/bridge/surrogate_index.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-data-src-resample-indexes-rs"
+crate = "antecedent-data"
+cargo_target = "lib"
+path = "crates/antecedent-data/src/resample/indexes.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-design-src-operation-vocabulary-rs"
+crate = "antecedent-design"
+cargo_target = "lib"
+path = "crates/antecedent-design/src/operation_vocabulary.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-estimate-src-mechanism-discrepancy-rs"
+crate = "antecedent-estimate"
+cargo_target = "lib"
+path = "crates/antecedent-estimate/src/mechanism_discrepancy.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-estimate-src-synthetic-rollout-rs"
+crate = "antecedent-estimate"
+cargo_target = "lib"
+path = "crates/antecedent-estimate/src/synthetic_rollout.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-estimate-src-transport-weighted-target-rs"
+crate = "antecedent-estimate"
+cargo_target = "lib"
+path = "crates/antecedent-estimate/src/transport_weighted_target.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-io-core-src-identity-snapshot-rs"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/identity/snapshot.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-io-core-src-nowcast-artifact-rs"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/nowcast_artifact.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-io-src-conformal-interval-artifact-rs"
+crate = "antecedent-io"
+cargo_target = "lib"
+path = "crates/antecedent-io/src/conformal_interval_artifact.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-prob-src-hmc-output-rs"
+crate = "antecedent-prob"
+cargo_target = "lib"
+path = "crates/antecedent-prob/src/hmc/output.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "audit-crates-antecedent-stats-src-glm-multinomial-rs"
+crate = "antecedent-stats"
+cargo_target = "lib"
+path = "crates/antecedent-stats/src/glm/multinomial.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-stats-src-result-law-specification-rs"
+crate = "antecedent-stats"
+cargo_target = "lib"
+path = "crates/antecedent-stats/src/result_law/specification.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-validate-src-predictive-assessment-score-rs"
+crate = "antecedent-validate"
+cargo_target = "lib"
+path = "crates/antecedent-validate/src/predictive_assessment/score.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-validate-src-sensitivity-smoother-rs"
+crate = "antecedent-validate"
+cargo_target = "lib"
+path = "crates/antecedent-validate/src/sensitivity_smoother.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-src-analysis-law-plan-stack-rs"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/law_plan/stack.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-src-analysis-prepared-tests-reuse-rules-rs"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/prepared/tests/reuse_rules.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-src-analysis-prepared-tests-trace-replay-rs"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/prepared/tests/trace_replay.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-crates-antecedent-src-analysis-sensitivity-range-reference-information-rs"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/sensitivity_range/reference_information.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "audit-python-tests-test-declared-law-py"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_declared_law.py"
+gates = ["inventory"]
+
+[[test]]
 id = "antecedent-chain-attached-decision-measurement-calibration"
 crate = "antecedent"
 cargo_target = "chain_attached_decision_measurement"

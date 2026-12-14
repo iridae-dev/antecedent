@@ -817,7 +817,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "release timing and cross-build portable forest replay"]
+    #[ignore = "timing harness: release timing and cross-build portable forest replay"]
     fn cache_bandwidth_native_forest() {
         use std::time::Instant;
 

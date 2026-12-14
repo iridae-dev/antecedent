@@ -333,7 +333,7 @@ fn wide_adjusted_table_has_one_identity_across_arrow_parquet_and_ipc_routes() {
 }
 
 #[test]
-#[ignore = "focused release measurement of complete cases and file materialization"]
+#[ignore = "timing harness: focused release measurement of complete cases and file materialization"]
 fn cache_bandwidth_wide_nullable_table() {
     let nrows = 200_003;
     let ncols = 32;

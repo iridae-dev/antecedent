@@ -3208,6 +3208,41 @@ since = "3.1.0"
 removed_in = "4.0"
 
 [[deprecation]]
+file = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
+kind = "fn"
+item = "compile_assessed_bridge_posterior_decision"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
+kind = "fn"
+item = "compile_assessed_bridge_robust_decision"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
+kind = "fn"
+item = "compile_assessed_bridge_transport_decision"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
+kind = "fn"
+item = "compile_bridge_transport_decision"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/bridge_transport_premise_assessment.rs"
+kind = "fn"
+item = "compile_bridge_transport_premise_assessment"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
 file = "crates/antecedent/src/analysis/categorical_treatment.rs"
 kind = "fn"
 item = "evaluate"
@@ -3254,6 +3289,48 @@ file = "crates/antecedent/src/analysis/cohort_decision.rs"
 kind = "fn"
 item = "measured_cohort_interval"
 since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/compiled_discovered_temporal_transport.rs"
+kind = "fn"
+item = "compile_discovered_temporal_class_transport"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/compiled_discovered_transport.rs"
+kind = "fn"
+item = "compile_discovered_class_transport"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
+kind = "fn"
+item = "compile_measurement_transport"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
+kind = "fn"
+item = "compile_pooled_differential_transport"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/compiled_transport_scenarios.rs"
+kind = "fn"
+item = "compile_transport_scenarios"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/compiled_transported_cohort.rs"
+kind = "fn"
+item = "compile_transported_cohort"
+since = "3.2.0"
 removed_in = "4.0"
 
 [[deprecation]]
@@ -3779,6 +3856,20 @@ file = "crates/antecedent/src/analysis/prepared/joint_response.rs"
 kind = "fn"
 item = "calibration"
 since = "3.1.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
+kind = "fn"
+item = "compile_action_world_chain_decision"
+since = "3.2.0"
+removed_in = "4.0"
+
+[[deprecation]]
+file = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
+kind = "fn"
+item = "compile_transported_law_chain_decision"
+since = "3.2.0"
 removed_in = "4.0"
 
 [[deprecation]]

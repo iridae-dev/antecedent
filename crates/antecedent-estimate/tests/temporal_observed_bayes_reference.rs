@@ -277,7 +277,7 @@ fn assert_matches_quadrature(kind: Kind, scale: f64, n_draws: usize, seeds: &[u6
 const SEEDS: [u64; 4] = [11, 202, 3003, 40_004];
 
 #[test]
-#[ignore = "observed-data Gibbs timing and exact replay"]
+#[ignore = "timing harness: observed-data Gibbs timing and exact replay"]
 fn observed_gibbs_benchmark() {
     use antecedent_core::{CanonicalWriter, SemanticDigest};
     use std::time::Instant;

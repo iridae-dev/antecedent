@@ -1528,7 +1528,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "PAG sampler timing and exact replay"]
+    #[ignore = "timing harness: PAG sampler timing and exact replay"]
     fn pag_sampler_benchmark() {
         use antecedent_core::{CanonicalWriter, SemanticDigest};
         use std::time::Instant;

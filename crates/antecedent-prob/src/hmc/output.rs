@@ -146,7 +146,7 @@ mod tests {
     use std::time::Instant;
 
     #[test]
-    #[ignore = "release timing and cross-build publication replay"]
+    #[ignore = "timing harness: release timing and cross-build publication replay"]
     fn cache_bandwidth_hmc_publication() {
         for (n_keep, include_sigma2) in [(1024, false), (1025, true)] {
             let hmc = HmcOptions { n_chains: 4, ..HmcOptions::default() };

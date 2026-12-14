@@ -736,7 +736,7 @@ mod tests {
     use crate::graph_posterior::GraphPrior;
 
     #[test]
-    #[ignore = "timing and exact replay of order-count cache misses"]
+    #[ignore = "timing harness: timing and exact replay of order-count cache misses"]
     fn order_count_benchmark() {
         use antecedent_core::{CanonicalWriter, SemanticDigest};
         use std::{hint::black_box, time::Instant};

@@ -659,7 +659,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "paired terminal logistic likelihood timing"]
+    #[ignore = "timing harness: paired terminal logistic likelihood timing"]
     fn binary_logit_terminal_benchmark() {
         use super::{binary_logit_log_value, logit_terms};
         use std::{hint::black_box, time::Instant};
