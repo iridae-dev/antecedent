@@ -176,11 +176,7 @@ pub fn row_fold_ids_u16(strata: &[u32], folds: usize, seed: u64) -> Vec<u16> {
 /// between `strata` and `units`, or fewer distinct units than folds.
 #[allow(
     clippy::cast_possible_truncation,
-    reason = "the product is a uniform draw in [0, 1) times i + 1, so it is at most i; the index is additionally clamped to i; dealt % folds is below the fold count, which was checked to fit u32 on entry"
-)]
-#[allow(
-    clippy::cast_sign_loss,
-    reason = "the product is a non-negative uniform draw in [0, 1) scaled by i + 1"
+    reason = "dealt % folds is below the fold count, which was checked to fit u32 on entry"
 )]
 pub fn crossfit_fold_plan<U>(
     strata: &[u32],
@@ -216,19 +212,71 @@ where
     let mut fold_of_unit = std::collections::HashMap::with_capacity(stratum_of.len());
     let mut dealt = 0usize;
     for (&stratum, members) in &mut groups {
-        let mut rng = CausalRng::from_seed(
-            seed ^ u64::from(stratum).wrapping_add(1).wrapping_mul(INDEX_GAMMA),
-        );
-        for i in (1..members.len()).rev() {
-            let j = (rng.next_f64() * (i as f64 + 1.0)) as usize;
-            members.swap(i, j.min(i));
-        }
+        shuffle_stratum(members, stratum, seed);
         for &u in members.iter() {
             fold_of_unit.insert(u, (dealt % folds) as u32);
             dealt += 1;
         }
     }
     Ok(units.iter().map(|u| fold_of_unit[u]).collect())
+}
+
+/// Plan folds for distinct rows already ordered by unit within two arm strata.
+///
+/// The workspace is the member index per row and the output fold ID per row.
+/// The shuffle and the cross-stratum deal are the same as the unit planner.
+///
+/// # Errors
+///
+/// The fold count is outside `2..=min(rows, u32::MAX)` or a stratum is outside `0..=1`.
+#[doc(hidden)]
+pub fn crossfit_fold_plan_distinct_binary_rows(
+    strata: &[u32],
+    folds: usize,
+    seed: u64,
+) -> Result<Vec<u32>, LearnError> {
+    let folds = u32::try_from(folds).ok().filter(|&value| value >= 2).ok_or(
+        LearnError::Unsupported { message: "cross-fitting requires at least two folds" },
+    )?;
+    if strata.len() < folds as usize {
+        return Err(LearnError::Shape { message: "cross-fitting folds cannot exceed distinct units" });
+    }
+    let mut counts = [0; 2];
+    for &stratum in strata {
+        let count = counts.get_mut(stratum as usize).ok_or(LearnError::Shape {
+            message: "the distinct-row fold plan requires two arm strata",
+        })?;
+        *count += 1;
+    }
+    let mut members = counts.map(Vec::with_capacity);
+    for (row, &stratum) in strata.iter().enumerate() {
+        members[stratum as usize].push(row);
+    }
+    let mut result = vec![0; strata.len()];
+    let mut fold = 0;
+    for (stratum, members) in [0_u32, 1].into_iter().zip(&mut members) {
+        shuffle_stratum(members, stratum, seed);
+        for &row in members.iter() {
+            result[row] = fold;
+            fold = (fold + 1) % folds;
+        }
+    }
+    Ok(result)
+}
+
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_precision_loss,
+    clippy::cast_sign_loss,
+    reason = "a finite uniform draw selects a shuffle index and the index is clamped to its prefix"
+)]
+fn shuffle_stratum<T>(members: &mut [T], stratum: u32, seed: u64) {
+    let mut rng =
+        CausalRng::from_seed(seed ^ u64::from(stratum).wrapping_add(1).wrapping_mul(INDEX_GAMMA));
+    for i in (1..members.len()).rev() {
+        let j = (rng.next_f64() * (i as f64 + 1.0)) as usize;
+        members.swap(i, j.min(i));
+    }
 }
 
 #[cfg(test)]
@@ -240,6 +288,24 @@ where
 )]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bounded_binary_folds_keep_the_unit_plan_order_and_streams() {
+        let units: Vec<_> = (0_u64..71).map(|row| row * 7).collect();
+        for strata in [
+            units.iter().map(|unit| (unit % 5 == 0) as u32).collect::<Vec<_>>(),
+            vec![1; units.len()],
+        ] {
+            for folds in [2, 5, 17] {
+                for seed in [0, 1, 481, u64::MAX] {
+                    assert_eq!(
+                        crossfit_fold_plan_distinct_binary_rows(&strata, folds, seed).unwrap(),
+                        crossfit_fold_plan(&strata, &units, folds, seed).unwrap(),
+                    );
+                }
+            }
+        }
+    }
 
     /// An independent restatement of the documented algorithm, written without the production
     /// maps: distinct units keep the stratum of their first row, each stratum's units are

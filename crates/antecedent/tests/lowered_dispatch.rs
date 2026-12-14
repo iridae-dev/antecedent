@@ -593,6 +593,34 @@ fn admitted_streaming_windows_preserve_the_linear_result_bit_for_bit() {
     assert_eq!(first.se_analytic().to_bits(), second.se_analytic().to_bits());
 }
 
+#[test]
+fn streamed_crossfit_admission_includes_the_fold_assignment_workspace() {
+    let rows = 4_096;
+    let (data, dag, query) = confounded_scm(rows, 41);
+    let study = Study::tabular(data)
+        .graph(dag)
+        .query(query)
+        .estimator(antecedent_estimate::AipwAte::new().with_bootstrap_replicates(0))
+        .refute(RefuteSuite::None)
+        .build()
+        .unwrap();
+    let fold_bytes = antecedent_estimate::AipwAte::streamed_fold_workspace_bytes(rows as u64)
+        .unwrap();
+    let with_limit = |bytes| ExecutionContext::production(17, 1).with_memory_limit(Some(bytes));
+    assert!(matches!(
+        study.compile(&with_limit(fold_bytes - 1)),
+        Err(antecedent::CausalError::Resource { .. })
+    ));
+    let ctx = with_limit(fold_bytes);
+    let plan = study.compile(&ctx).unwrap();
+    assert_eq!(
+        plan.choice.selected(),
+        antecedent_core::physical_choice::PhysicalAlternative::StreamedReduction,
+    );
+    assert_eq!(plan.record.estimated_peak_memory_bytes, Some(fold_bytes));
+    assert!(study.execute(&plan, &ctx).unwrap().estimate().as_effect().unwrap().ate.is_finite());
+}
+
 /// A validated attribution on the outlier fixture, with `samples` Monte Carlo draws.
 fn validated_structural_study(samples: usize) -> Study {
     let x: Vec<f64> = (0..20).map(f64::from).collect();

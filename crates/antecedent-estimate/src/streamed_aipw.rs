@@ -1,8 +1,8 @@
 //! Streamed reduction for cross-fitted augmented inverse-probability weighting.
 //!
 //! The design `[1 | Z…]` is never built. The fold plan is the resident one
-//! ([`crate::crossfit_plan::crossfit_fold_plan`] over the arm strata and the row identities,
-//! under the fit's seed), held as one `u32` per kept row. For each of the
+//! (the same stratified unit shuffle under the fit's seed), held as one `u32` per kept row.
+//! For each of the
 //! [`crate::crossfit_aipw::DEFAULT_AIPW_FOLDS`] folds the nuisances are fit on the training
 //! rows by passes of the weighted-Gaussian capacity engine, each pass reading rows straight from
 //! the source columns through the complete-case mask and a fold filter: the logistic propensity
@@ -17,8 +17,8 @@
 //! with the materialized fit to a relative tolerance set by that condition number, not bit for
 //! bit. Only the closed-form route is streamed: the untrimmed all-observed mean effect, the
 //! default unpenalized logistic propensity, the iid standard error, no sampling weights,
-//! clustering or bootstrap, and a treatment that sits at the two declared levels. The fold
-//! assignment is the only `O(n)` structure and holds four bytes per kept row. Per-row scores,
+//! clustering or bootstrap, and a treatment that sits at the two declared levels. The mask
+//! and four-byte fold assignment remain live during fitting. Per-row scores,
 //! influence values and the retargetable score table are not retained.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -29,14 +29,13 @@ use antecedent_core::execution_facts::OutputRetention;
 use antecedent_core::physical_choice::PhysicalChoice;
 use antecedent_core::{AssumptionSet, AverageEffectQuery, OutcomeFunctional, TargetPopulation};
 use antecedent_data::materialize::{PreparationControls, PreparationProduct, prepare_table};
-use antecedent_data::{ColumnView, GlobalId, MissingPolicy, TableView, TabularData};
+use antecedent_data::{ColumnView, MissingPolicy, TableView, TabularData};
 use antecedent_expr::IdentifiedEstimand;
-use antecedent_io_core::capacity_account::CapacityOptions;
+use antecedent_io_core::capacity_account::{CapacityOptions, CeilingCharges, WeightedCapacityError};
 
 use crate::adjustment::EffectEstimate;
 use crate::aipw::AipwAte;
 use crate::crossfit_aipw::DEFAULT_AIPW_FOLDS;
-use crate::crossfit_plan::crossfit_fold_plan;
 use crate::error::EstimationError;
 use crate::joint_if::JointCovariance;
 use crate::overlap::{IpwTarget, OverlapPolicy, OverlapReport, clip_propensity};
@@ -130,6 +129,7 @@ struct AipwInputs<'a> {
     at_control: u64,
     /// Fold id of each kept row, in the order the mask keeps them.
     fold_ids: Vec<u32>,
+    fold_workspace_bytes: u64,
     clip: Option<f64>,
     /// A declared overlap clip or trim governs rows at the boundary, so they are admitted.
     admit_saturation: bool,
@@ -213,6 +213,14 @@ impl ScoreAccumulator {
 }
 
 impl AipwAte {
+    /// Peak row workspace when building the streamed cross-fit assignment.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn streamed_fold_workspace_bytes(rows: u64) -> Option<u64> {
+        // Complete-case mask, arm IDs, shuffled member indices, and output fold IDs.
+        rows.checked_mul((size_of::<bool>() + 2 * size_of::<u32>() + size_of::<usize>()) as u64)
+    }
+
     /// Whether this estimator's result follows in closed form from streamed row passes: the
     /// default unpenalized logistic propensity, untrimmed weights, the iid standard error, and
     /// no sampling weights, clustering, cluster-DML, bootstrap or rows at undeclared levels.
@@ -276,7 +284,7 @@ impl AipwAte {
         batch_rows: usize,
         ceiling_bytes: u64,
     ) -> Result<StreamedAipwEstimate, EstimationError> {
-        let inputs = self.streamed_inputs(data, estimand, query, fold_seed)?;
+        let inputs = self.streamed_inputs(data, estimand, query, fold_seed, ceiling_bytes)?;
         let folds = DEFAULT_AIPW_FOLDS;
         let options = CapacityOptions::new(batch_rows, ceiling_bytes, OutputRetention::SummaryOnly);
         let mut facts = EngineFacts::default();
@@ -304,7 +312,7 @@ impl AipwAte {
             folds,
             fold_seed,
             propensity_iterations: iterations,
-            reserved_bytes: facts.reserved,
+            reserved_bytes: facts.reserved.max(inputs.fold_workspace_bytes),
             // The engine's passes, the count pass, and a boundary and a scoring pass per fold.
             source_passes: facts.passes + 2,
             batches: facts.batches,
@@ -324,6 +332,7 @@ impl AipwAte {
         estimand: &IdentifiedEstimand,
         query: &AverageEffectQuery,
         fold_seed: u64,
+        ceiling_bytes: u64,
     ) -> Result<AipwInputs<'a>, EstimationError> {
         if !self.supports_streamed_reduction() {
             return Err(EstimationError::unsupported_coded(
@@ -362,6 +371,26 @@ impl AipwAte {
         let clip = clip_of(self.overlap);
         let folds = DEFAULT_AIPW_FOLDS;
 
+        let rows = u64::try_from(data.row_count()).map_err(|_| WeightedCapacityError::Overflow)?;
+        let fold_workspace_bytes =
+            Self::streamed_fold_workspace_bytes(rows).ok_or(WeightedCapacityError::Overflow)?;
+        if fold_workspace_bytes > ceiling_bytes {
+            return Err(WeightedCapacityError::OverCeiling {
+                ceiling: ceiling_bytes,
+                total: fold_workspace_bytes,
+                over_by: fold_workspace_bytes - ceiling_bytes,
+                charges: CeilingCharges {
+                    input_ownership_bytes: rows,
+                    content_identity_bytes: 0,
+                    decoder_bytes: fold_workspace_bytes - rows,
+                    spill_bytes: 0,
+                    output_bytes: 0,
+                    total_bytes: fold_workspace_bytes,
+                },
+            }
+            .into());
+        }
+
         let mut ids = Vec::with_capacity(2 + estimand.adjustment_set.len());
         ids.push(query.treatment);
         ids.push(query.outcome);
@@ -389,11 +418,10 @@ impl AipwAte {
         let treatment = column(query.treatment)?;
         let outcome = column(query.outcome)?;
 
-        // The kept rows: the level each sits at, its arm stratum and its identity.
+        // Source order is unit order for these distinct physical rows.
         let active_is_higher = active > control;
         let (mut at_active, mut at_control, mut elsewhere) = (0_u64, 0_u64, 0_u64);
-        let mut strata: Vec<u32> = Vec::new();
-        let mut units: Vec<GlobalId> = Vec::new();
+        let mut strata = Vec::with_capacity(row_mask.len());
         for (row, &kept) in row_mask.iter().enumerate() {
             if !kept {
                 continue;
@@ -407,9 +435,7 @@ impl AipwAte {
                 strata.push(u32::from(!active_is_higher));
             } else {
                 elsewhere += 1;
-                continue;
             }
-            units.push(GlobalId::new(u64::try_from(row).unwrap_or(u64::MAX)));
         }
         if at_active + at_control == 0 {
             return Err(EstimationError::data_msg("no complete-case rows for propensity design"));
@@ -427,8 +453,8 @@ impl AipwAte {
                 "cross-fitting folds cannot exceed complete rows",
             ));
         }
-        let fold_ids = crossfit_fold_plan(&strata, &units, folds, fold_seed)?;
-        drop((strata, units));
+        let fold_ids =
+            crate::crossfit_plan::distinct_binary_row_fold_ids(&strata, folds, fold_seed)?;
         let inputs = AipwInputs {
             row_mask,
             covariates,
@@ -439,6 +465,7 @@ impl AipwAte {
             at_active,
             at_control,
             fold_ids,
+            fold_workspace_bytes,
             clip,
             admit_saturation: crate::streamed_propensity::admits_saturation(self.overlap),
         };
@@ -623,6 +650,27 @@ mod tests {
 
     fn close(left: f64, right: f64, tolerance: f64) -> bool {
         (left - right).abs() <= tolerance * left.abs().max(right.abs()).max(1.0)
+    }
+
+    #[test]
+    fn fold_workspace_is_admitted_before_streaming() {
+        let (data, estimand, query) = fixture(3_000, false);
+        let estimator = AipwAte::new().with_bootstrap_replicates(0);
+        let bytes = AipwAte::streamed_fold_workspace_bytes(3_000).unwrap();
+        let below = estimator
+            .estimate_streamed_kernel(&data, &estimand, &query, 7, 1, bytes - 1)
+            .unwrap_err();
+        assert!(matches!(
+            below,
+            EstimationError::Capacity(crate::error::CapacityFault {
+                kind: crate::error::CapacityFaultKind::OverCeiling { total, over_by: 1, .. },
+                ..
+            }) if total == bytes
+        ));
+        let fitted = estimator
+            .estimate_streamed_kernel(&data, &estimand, &query, 7, 1, bytes)
+            .unwrap();
+        assert_eq!(fitted.reserved_bytes, bytes);
     }
 
     #[test]

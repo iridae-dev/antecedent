@@ -510,9 +510,19 @@ impl PhysicalExecutionPlan {
             .unwrap_or(usize::MAX)
             .min(crate::analysis::lowering::scan::STREAMED_BATCH_ROWS);
         let charges = quote(batch_size)?;
+        let fold_workspace = if estimator == EstimatorId::Aipw {
+            antecedent_estimate::AipwAte::streamed_fold_workspace_bytes(rows)
+                .ok_or_else(overflow)?
+        } else {
+            0
+        };
+        // Fold planning ends before the solver opens its batch window.
         let scratch = charges
             .content_identity_bytes
             .checked_add(charges.decoder_bytes)
+            .and_then(|scratch| {
+                scratch.checked_add(fold_workspace.saturating_sub(charges.total_bytes))
+            })
             .ok_or_else(overflow)?;
         let memory = RouteMemoryDeclaration::new()
             .rows(0)
