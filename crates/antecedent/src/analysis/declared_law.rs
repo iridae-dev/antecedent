@@ -137,6 +137,21 @@ pub fn store_gaussian(
     Ok((bytes, identity))
 }
 
+/// Load a distribution under both its retained bytes and its scientific identity.
+///
+/// # Errors
+/// Refuses a different artifact before the checks in [`load_distribution`].
+pub fn load_distribution_expecting(
+    bytes: &[u8],
+    identity: &DistributionIdentity,
+    ctx: &ExecutionContext,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+) -> Result<Value, String> {
+    antecedent_io_core::bind_retained_artifact(bytes, retained)
+        .map_err(|error| error.to_string())?;
+    load_distribution(bytes, identity, ctx)
+}
+
 /// The declared law of a stored distribution.
 ///
 /// # Errors
@@ -382,4 +397,33 @@ pub fn gaussian_state_family(wire_json: &str, ctx: &ExecutionContext) -> Result<
 /// The distribution identity cannot be serialized as JSON.
 pub fn identity_json(identity: &DistributionIdentity) -> Result<String, String> {
     serde_json::to_string(identity).map_err(|error| error.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use antecedent_io_core::RetainedArtifactIdentity;
+
+    #[test]
+    fn retained_distribution_requires_both_bytes_and_meaning() {
+        let ctx = ExecutionContext::for_tests(1);
+        let wire = json!({
+            "mean":[0.0], "covariance":[1.0], "reading":"observational",
+            "subject":"outcome", "basis":"predictive",
+            "quantities":[{"version":1,"variable_id":"schema:y","variable_name":"y",
+                "role":"outcome","units":"units","population_id":"target",
+                "regime_id":"observational","horizon":0,"functional_id":"outcome",
+                "conditioning":[],"transform_id":"identity"}]
+        })
+        .to_string();
+        let (bytes, mut identity) = store_gaussian(&wire, 32, 7, &ctx).unwrap();
+        let (other, other_identity) = store_gaussian(&wire, 32, 8, &ctx).unwrap();
+        let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+        load_distribution_expecting(&bytes, &identity, &ctx, &retained).unwrap();
+        let error =
+            load_distribution_expecting(&other, &other_identity, &ctx, &retained).unwrap_err();
+        assert!(error.contains(antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL));
+        identity.snapshot_id.push_str("-other");
+        assert!(load_distribution_expecting(&bytes, &identity, &ctx, &retained).is_err());
+    }
 }

@@ -124,9 +124,26 @@ class RetainedLoaderScanTest(unittest.TestCase):
         )
         self.assertEqual(scan.bound_candidates("consume_expecting"), ["consume_expecting_retained"])
 
+    def test_retained_forwarding_mutations(self):
+        for rel, loader, destination, before, after in [
+            ("antecedent-io-core/src/compiled_study.rs", "open", "open_expecting", "bytes, retained", "bytes, other"),
+            ("antecedent-io-core/src/compiled_study.rs", "open", "open_expecting_with_source", "invariant, retained", "bytes, retained"),
+            ("antecedent/src/analysis/declared_law.rs", "load_distribution", "load_distribution_expecting", "bytes, retained", "bytes, other"),
+            ("antecedent/src/analysis/predictive_assessment.rs", "bind_scope_record", "bind_scope_record_expecting", "bytes, retained", "bytes, other"),
+            ("antecedent-io/src/predictive_assessment_artifact.rs", "bind_scope_record", "bind_scope_record_expecting", "bytes, retained", "bytes, other"),
+        ]:
+            with self.subTest(destination=destination, rel=rel):
+                rel = "crates/" + rel
+                forms = scan.bound_forms((scan.ROOT / rel).read_text())
+                main = forms[loader + "_expecting"]
+                self.assertIsNone(scan.form_problem(loader, main, forms, rel))
+                self.assertIn(before, forms[destination][0])
+                forms[destination][0] = forms[destination][0].replace(before, after)
+                self.assertIsNotNone(scan.form_problem(loader, main, forms, rel))
+
     def test_the_repository_scan_runs(self):
         errors, listed = scan.problems()
-        self.assertIsInstance(errors, list)
+        self.assertEqual(errors, [])
         self.assertTrue(listed)
 
 

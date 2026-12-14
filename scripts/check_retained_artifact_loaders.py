@@ -300,6 +300,24 @@ def form_problem(
     if loader in visiting:
         return "contains a cycle of delegated bindings"
     for body in bodies:
+        expression = " ".join(body.split())
+        if (rel, loader) in SECTION_BOUND_PREFIX:
+            # Only the post-validation projection may discard the source.
+            if expression == "open_expecting_with_source(bytes, retained, resolve, caller_supplied).map(|(opened, _)| opened)":
+                destination = forms.get("open_expecting_with_source")
+                if not destination:
+                    return "has no invariant-binding destination"
+                for target in destination:
+                    if not " ".join(target.split()).startswith(
+                        "let artifact = EncodedArtifact::read_from(bytes)?; "
+                        "let invariant = invariant_section(&artifact)?; "
+                        "bind_retained_artifact(invariant, retained).map_err(invariant_identity_refusal)?;"
+                    ):
+                        return "does not bind the retained invariant before validation"
+                continue
+        if loader in {"load_distribution", "bind_scope_record"} and not re.match(
+                r"(?:\w+::)*(?:load_expecting|bind_retained_artifact)\(bytes, retained[,)]", expression):
+            return "does not forward bytes and retained identity"
         if DIRECT_WRAPPER.match(body):
             continue
         bind = BIND_CALL.search(body)
@@ -323,7 +341,6 @@ def form_problem(
             if call and call.start() < bind.start():
                 return "reads the bytes before binding them"
             continue
-        expression = " ".join(body.split())
         preparation = READER_PREPARATION.get((rel, loader), "")
         if preparation and expression.startswith(preparation):
             expression = expression.removeprefix(preparation)
