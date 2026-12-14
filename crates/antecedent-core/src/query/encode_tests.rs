@@ -2040,6 +2040,36 @@ fn a_transport_weighted_target_enters_the_identity_only_when_declared() {
 }
 
 #[test]
+fn weighted_kernel_identity_preserves_covariate_coordinate_alignment() {
+    let mut target = weighted_target(1);
+    target.covariates = Arc::from([v(2), v(3)]);
+    target.kernel = Some(crate::TransportTargetKernel {
+        family: Arc::from("gaussian"),
+        bandwidth_bits: 1.0_f64.to_bits(),
+        center_bits: Arc::from([1.0_f64.to_bits(), 2.0_f64.to_bits()]),
+        scale_bits: Arc::from([3.0_f64.to_bits(), 4.0_f64.to_bits()]),
+    });
+    let legacy = {
+        let mut writer = CanonicalWriter::new("t");
+        writer.bytes(&target.identity);
+        crate::canonical_encode::encode_variable_set(&mut writer, &target.covariates);
+        writer.word(target.min_ess_fraction_bits);
+        let kernel = target.kernel.as_ref().unwrap();
+        writer.word(1).text(&kernel.family).word(kernel.bandwidth_bits);
+        writer.words(&kernel.center_bits).words(&kernel.scale_bits);
+        writer.finish()
+    };
+    assert_ne!(digest(&target), legacy);
+    let mut swapped = target.clone();
+    swapped.covariates = Arc::from([v(3), v(2)]);
+    assert_ne!(digest(&target), digest(&swapped));
+    let kernel = swapped.kernel.as_mut().unwrap();
+    kernel.center_bits = Arc::from([2.0_f64.to_bits(), 1.0_f64.to_bits()]);
+    kernel.scale_bits = Arc::from([4.0_f64.to_bits(), 3.0_f64.to_bits()]);
+    assert_eq!(digest(&target), digest(&swapped));
+}
+
+#[test]
 fn a_weighted_target_without_covariates_or_with_a_bad_floor_is_refused() {
     let mut none = weighted_target(1);
     none.covariates = Arc::from([]);

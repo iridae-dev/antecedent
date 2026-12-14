@@ -50,8 +50,21 @@ impl ComposedCoordinate {
     /// without horizons keeps the identity it always had.
     #[must_use]
     pub fn id(&self) -> String {
-        let base =
-            format!("{}|{}|{}", self.operation.as_str(), self.route.as_str(), self.roles.join(","));
+        // `of` uses the fixed InputRole names. Public fields also permit arbitrary
+        // strings; frame those separately so delimiters or an empty role cannot
+        // impersonate another role list while the ordinary form stays stable.
+        let standard =
+            self.roles.iter().all(|role| InputRole::ALL.iter().any(|r| r.as_str() == *role));
+        let roles = if standard {
+            self.roles.join(",")
+        } else {
+            let mut framed = String::from("!");
+            for role in &self.roles {
+                framed.push_str(&format!("{}:{role}", role.len()));
+            }
+            framed
+        };
+        let base = format!("{}|{}|{}", self.operation.as_str(), self.route.as_str(), roles);
         if self.horizons.is_empty() {
             return base;
         }

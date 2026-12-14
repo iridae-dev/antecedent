@@ -461,8 +461,15 @@ fn account(d: &ChoiceDesignDeclaration) -> Result<ChoiceEvidence, ExternalRefusa
         .map_err(|_| limit("choice_inference.ledger_limit"))?;
     let mut sources = Vec::with_capacity(d.retained_sources.len());
     for s in &d.retained_sources {
-        let mut ids: Vec<ObservationId> =
-            s.observation_ids.iter().filter_map(|r| source_row(r)).map(|r| row_id(&r)).collect();
+        let mut ids: Vec<ObservationId> = s
+            .observation_ids
+            .iter()
+            .map(|r| {
+                source_row(r).map(|row| row_id(&row)).ok_or_else(|| {
+                    invalid("choice_inference.source_invalid", "declare a valid respondent row")
+                })
+            })
+            .collect::<Result<_, _>>()?;
         ids.sort_unstable();
         ids.dedup();
         sources.push(
@@ -475,6 +482,44 @@ fn account(d: &ChoiceDesignDeclaration) -> Result<ChoiceEvidence, ExternalRefusa
         );
     }
     Ok(ChoiceEvidence { ledger, respondents, sources })
+}
+
+#[cfg(test)]
+mod account_tests {
+    use super::super::matrix::AssignmentFamily;
+    use super::*;
+
+    #[test]
+    fn account_refuses_invalid_rows_even_without_prior_validation() {
+        let declaration = ChoiceDesignDeclaration {
+            label: String::new(),
+            cell: ProcedureCell {
+                assignment: AssignmentFamily::FixedRandomization,
+                outcome: OutcomeStructure::CategoricalChoice,
+                monitoring: MonitoringStrategy::FinalAnalysisOnly,
+                stopping: StoppingRuleKind::NoStopping,
+            },
+            option_labels: vec![],
+            meaning: String::new(),
+            population: String::new(),
+            respondents: vec![],
+            initial_prior: vec![],
+            looks: None,
+            stopping_rule: None,
+            retained_sources: vec![RetainedChoiceSource {
+                label: "source".into(),
+                option_labels: vec![],
+                meaning: String::new(),
+                population: String::new(),
+                counts: vec![],
+                observation_ids: vec!["invalid#1".into()],
+                discount: 1.0,
+                transfer_rationale: None,
+                posterior_proof: None,
+            }],
+        };
+        assert_eq!(account(&declaration).unwrap_err().detail, "choice_inference.source_invalid");
+    }
 }
 
 fn check_overlap(evidence: &ChoiceEvidence, refusals: &mut Vec<ExternalRefusal>) {
