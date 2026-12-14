@@ -7,7 +7,7 @@ namespace Antecedent.Compiler
     The Rust test builds the actual products, with their arena and world obligations. -/
 def handoffCases : String := Id.run do
   let t : Target := ⟨0, 1, 0, 1, 2, 0⟩
-  let i : Product := ⟨t, ⟨0, [1], []⟩, .identified, .identifiedClaim, .nonparametric⟩
+  let i : Product := ⟨t, true, [0, 1], true, ⟨0, [1], []⟩, .identified, .identifiedClaim, .nonparametric⟩
   let mut rows := ""
   for missing in [false, true] do
     for changed in [false, true] do
@@ -16,6 +16,22 @@ def handoffCases : String := Id.run do
         let c := if dropped then { i with functional := { i.functional with factors := [] } } else i
         let accepted := handoff question (if missing then none else some i) c
         rows := rows ++ s!"{missing} {changed} {dropped} {accepted}\n"
+  -- Each mutation below is shared by the retained and consumed product.
+  let f : Functional := ⟨0, [1, 2], [1]⟩
+  let a := { i with functional := f }
+  let m : Method := ⟨1, 1, 0⟩
+  let study : Study := ⟨t, 0, m, [], f, .nonparametric⟩
+  for (name, product, method) in [
+      ("adjusted", a, m),
+      ("unbound", { a with bound := false }, m),
+      ("control", { a with worlds := [1] }, m),
+      ("active", { a with worlds := [0] }, m),
+      ("contrast", { a with assembled := false }, m),
+      ("restricted", { a with standing := .parametricRestrictions, claim := .modelConditional }, m),
+      ("markov", { a with functional := { f with premises := [] } }, m),
+      ("factors", { a with functional := { f with factors := [] } }, m),
+      ("estimator", a, { m with estimator := 2 })] do
+    rows := rows ++ s!"{name} {admission study product product method}\n"
   return rows
 
 end Antecedent.Compiler

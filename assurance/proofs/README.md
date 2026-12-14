@@ -136,7 +136,13 @@ implementation records name exactly which production decisions have translations
 
 The native tests compile a binary effect on a supplied DAG. One checks the five layers
 against the requested worlds and the sealed operation. The other replays every combination
-of three changes to the handoff. Lean checks the fixture against its decision function.
+of three changes to the handoff and nine adjusted cases. The latter include a fit
+with a common cause, the causal Markov premise, and faults shared by both copies
+of the product. World and contrast omissions fail at target binding. The adapter
+checks the bound product, status, assumptions, factors, functional and method
+against the identifier, estimator and logical plan at installation and dispatch.
+A refusal is distinct from an unidentified scientific result. Lean checks the
+fixture against its decision function.
 Run the native tests separately from the proof build.
 
 ```bash

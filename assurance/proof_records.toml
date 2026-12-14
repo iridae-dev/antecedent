@@ -1729,8 +1729,8 @@ rust_items = [
 
 [[records]]
 id = "compiler.static_linear_semantics"
-proposition = "For complete static linear lowering in the model, the five local relations imply that the observed call uses the requested target, source, resolved method and licensed functional. It carries every premise and never raises identification standing. Only graph identification licenses an observational identification claim. Every resolved input with an identified point functional has a model witness."
-scope = "One supplied graph, one observation source and a retained linear effect. Opaque field identities, exact product comparison and membership of scoped premise identifiers. The observation ends at the physical call before numerical evaluation. The fixture theorem checks eight Lean handoff cases. The native site tests run separately."
+proposition = "For complete static linear lowering in the model, the five local relations imply that the observed call uses the requested target, source, resolved method and licensed functional. It carries every premise and never raises identification standing. Only graph identification licenses an observational identification claim. The back-door route requires nonparametric status. Admission checks both worlds, assembled support and licensed requirements. The observed product retains that status and claim."
+scope = "One supplied graph, one observation source and a retained linear effect. Opaque field identities, exact product comparison and membership of scoped premise identifiers. The observation ends at the physical call before numerical evaluation. The fixture theorem checks 17 Lean handoff cases. The native site tests run separately."
 trusted = [
     "the Lean 4 kernel",
     "the resolved request and licensed functional supplied by identification are scientifically valid",
@@ -1738,7 +1738,7 @@ trusted = [
 ]
 limitations = [
     "No proof of the Rust adapters, graph search, digest construction, execution, numerical correctness, or refusal completeness.",
-    "The finite handoff replay changes target, product presence and factors on one compiled plan. It does not cover every Rust product.",
+    "The finite handoff replay covers a simple and an adjusted DAG, including matching but defective products. It does not cover every Rust product.",
 ]
 operations = [
     "antecedent::analysis::lowering::static_effect::lower",
@@ -1756,14 +1756,18 @@ files = [
 ]
 model_items = [
     { file = "crates/antecedent/src/analysis/lowering/mod.rs", items = ["fn:install#0"] },
+    { file = "crates/antecedent/src/analysis/execute/dispatch.rs", items = ["impl:super::Study#0/fn:require_plan_for_study#0"] },
     { file = "crates/antecedent/src/planner/lowered/linear_gaussian.rs", items = ["fn:linear_gaussian_scientific_problem_in_units#0"] },
     { file = "crates/antecedent/src/analysis/lowering/static_effect.rs", items = ["fn:lower#0", "fn:identification_layer#0", "fn:physical_operators#0"] },
     { file = "crates/antecedent/src/analysis/lowering/decision.rs", items = ["fn:evidence_program#0"] },
     { file = "crates/antecedent/src/analysis/compiled_linear.rs", items = ["fn:retain_linear_gaussian#0", "fn:required_factors#0", "fn:world_obligations#0"] },
-    { file = "crates/antecedent/src/planner/lowered.rs", items = ["impl:LoweredProgram#0/fn:validate_identification_target#0", "impl:LoweredProgram#0/fn:require_consumed_identification#0"] },
+    { file = "crates/antecedent/src/planner/lowered.rs", items = ["impl:LoweredProgram#0/fn:validate_identification_target#0", "impl:LoweredProgram#0/fn:require_consumed_identification#0", "impl:LoweredProgram#0/fn:require_linear_admission#0"] },
     { file = "crates/antecedent-identify/src/compiled_product/product.rs", items = ["impl:CompiledIdentificationProduct#0/fn:validate_target#0", "impl:PartialEq for CompiledIdentificationProduct#0/fn:eq#0"] },
 ]
 theorems = [
+    "Antecedent.Compiler.observed_claim",
+    "Antecedent.Compiler.admission_sound",
+    "Antecedent.Compiler.admission_relations",
     "Antecedent.Compiler.graph_only",
     "Antecedent.Compiler.handoff_iff",
     "Antecedent.Compiler.preservation",
@@ -1918,12 +1922,12 @@ replay_test = "assurance/adversarial/tests/composition_replay.rs"
 [[records]]
 id = "compiler.handoff_traces"
 proposition = "The static linear handoff on the facade agrees with each enumerated Lean case and the sealed operation agrees with the consumed layers."
-scope = "Every row emitted by CompilerCases.lean for the complete static linear fixture, plus the layer comparison on the development facade."
+scope = "Every row emitted by CompilerCases.lean for the complete static linear fixture, including nine adjusted cases, plus the layer comparison on the development facade."
 trusted = [
     "The Rust adapter builds the corresponding identification products and consumer for each row.",
 ]
 limitations = [
-    "The cases exercise one route and fixture. They do not prove all planner choices or numerical execution.",
+    "The cases exercise the supplied DAG route with and without adjustment. They do not prove all planner choices or numerical execution.",
 ]
 operations = ["antecedent::planner::lowered::LoweredProgram::require_consumed_identification"]
 

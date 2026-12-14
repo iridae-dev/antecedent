@@ -6,3 +6,12 @@ true false false false
 true false true false
 true true false false
 true true true false
+adjusted accepted
+unbound binding
+control world
+active world
+contrast assembled
+restricted status
+markov premise
+factors factor
+estimator method
