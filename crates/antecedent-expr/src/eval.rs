@@ -1321,7 +1321,10 @@ mod tests {
         for root in [sum, lowered] {
             let executable = arena.compile(root).unwrap();
             assert_eq!(executable.evaluate_batch(&arena, &p), Ok(vec![1.0]));
-            assert_eq!(executable.evaluate_batch(&arena, &positive), Err(EvalError::MissingTableEntry));
+            assert_eq!(
+                executable.evaluate_batch(&arena, &positive),
+                Err(EvalError::MissingTableEntry)
+            );
         }
     }
 
@@ -1371,28 +1374,33 @@ mod tests {
         let xy = arena.intern_var_set([x, y]);
         let empty = arena.empty_var_set();
         let empty_intervention = arena.empty_intervention_set();
-        let joint = arena.intern_distribution(xy, empty, empty_intervention, DomainRef::Observational);
+        let joint =
+            arena.intern_distribution(xy, empty, empty_intervention, DomainRef::Observational);
         let mut backing = EmpiricalTableProvider::new();
         backing.set_domain(x, [f(1.0)]);
         backing.set_domain(y, [f(2.0)]);
-        backing.insert_probability(
-            &FactorSpec {
-                variables: &[x, y],
-                conditioned_on: &[],
-                intervention: &[],
-                domain: DomainRef::Observational,
-                population: "",
-                regime: None,
-            },
-            &Assignment::from_pairs([(x, f(1.0)), (y, f(2.0))]),
-            0.75,
-        ).unwrap();
+        backing
+            .insert_probability(
+                &FactorSpec {
+                    variables: &[x, y],
+                    conditioned_on: &[],
+                    intervention: &[],
+                    domain: DomainRef::Observational,
+                    population: "",
+                    regime: None,
+                },
+                &Assignment::from_pairs([(x, f(1.0)), (y, f(2.0))]),
+                0.75,
+            )
+            .unwrap();
         let provider = SeparateDomains(backing);
         for integral in [false, true] {
-            let bind = |variables, expr| if integral {
-                ExprNode::IntegralOut { variables, expr }
-            } else {
-                ExprNode::SumOut { variables, expr }
+            let bind = |variables, expr| {
+                if integral {
+                    ExprNode::IntegralOut { variables, expr }
+                } else {
+                    ExprNode::SumOut { variables, expr }
+                }
             };
             let inner = arena.intern(bind(ys, joint));
             let original = arena.intern(bind(xs, inner));

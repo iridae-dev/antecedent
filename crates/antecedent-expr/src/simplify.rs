@@ -137,7 +137,9 @@ fn rebuild_children(
             op,
         }),
     };
-    if rebuilt != id && let Some(origin) = arena.derivation(id).cloned() {
+    if rebuilt != id
+        && let Some(origin) = arena.derivation(id).cloned()
+    {
         arena.set_derivation_if_absent(rebuilt, origin);
     }
     Ok(rebuilt)
@@ -181,7 +183,6 @@ impl BinderKind {
             BinderKind::Integral => SimplifyError::DeadIntegralOut { variables },
         }
     }
-
 }
 
 fn rewrite_binder(

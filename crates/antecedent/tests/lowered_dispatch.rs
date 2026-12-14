@@ -453,7 +453,10 @@ fn explicit_and_implicit_linear_choices_agree_in_fresh_and_prepared_execution() 
     for study in [implicit, explicit] {
         let plan = study.compile(&ctx).unwrap();
         assert_eq!(estimate(study.execute(&plan, &ctx).unwrap()), reference);
-        assert_eq!(estimate(study.prepare(&ctx).unwrap().estimate(&data, &ctx).unwrap()), reference);
+        assert_eq!(
+            estimate(study.prepare(&ctx).unwrap().estimate(&data, &ctx).unwrap()),
+            reference
+        );
     }
 }
 
@@ -526,13 +529,19 @@ fn inspection_reports_deferred_materialization_without_running_work() {
     let deferred = study.prepare_deferred(&ctx).unwrap();
     let before = events.0.lock().unwrap().clone();
     let view = deferred.plan_view().unwrap().to_json();
-    assert_eq!(view.pointer("/reuse/preparation_materialized").and_then(serde_json::Value::as_bool), Some(false));
+    assert_eq!(
+        view.pointer("/reuse/preparation_materialized").and_then(serde_json::Value::as_bool),
+        Some(false)
+    );
     assert_eq!(*events.0.lock().unwrap(), before);
 
     let ready = deferred.materialize(&ctx).unwrap();
     let before = events.0.lock().unwrap().clone();
     let view = ready.plan_view().unwrap().to_json();
-    assert_eq!(view.pointer("/reuse/preparation_materialized").and_then(serde_json::Value::as_bool), Some(true));
+    assert_eq!(
+        view.pointer("/reuse/preparation_materialized").and_then(serde_json::Value::as_bool),
+        Some(true)
+    );
     assert_eq!(*events.0.lock().unwrap(), before);
 }
 
@@ -550,10 +559,14 @@ fn admitted_streaming_windows_preserve_the_linear_result_bit_for_bit() {
     let resident = study.compile(&ExecutionContext::production(17, 1)).unwrap();
     let width = resident.lowered().unwrap().physical().design().columns().unwrap() as usize;
     let resident_bytes = resident.record.estimated_peak_memory_bytes.unwrap();
-    let at_resident_limit = ExecutionContext::production(17, 1).with_memory_limit(Some(resident_bytes));
-    let below_resident_limit = ExecutionContext::production(17, 1)
-        .with_memory_limit(Some(resident_bytes - 1));
-    assert_eq!(study.compile(&at_resident_limit).unwrap().choice.selected(), resident.choice.selected());
+    let at_resident_limit =
+        ExecutionContext::production(17, 1).with_memory_limit(Some(resident_bytes));
+    let below_resident_limit =
+        ExecutionContext::production(17, 1).with_memory_limit(Some(resident_bytes - 1));
+    assert_eq!(
+        study.compile(&at_resident_limit).unwrap().choice.selected(),
+        resident.choice.selected()
+    );
     assert_eq!(
         study.compile(&below_resident_limit).unwrap().choice.selected(),
         antecedent_core::physical_choice::PhysicalAlternative::StreamedReduction,
@@ -604,8 +617,8 @@ fn streamed_crossfit_admission_includes_the_fold_assignment_workspace() {
         .refute(RefuteSuite::None)
         .build()
         .unwrap();
-    let fold_bytes = antecedent_estimate::AipwAte::streamed_fold_workspace_bytes(rows as u64)
-        .unwrap();
+    let fold_bytes =
+        antecedent_estimate::AipwAte::streamed_fold_workspace_bytes(rows as u64).unwrap();
     let with_limit = |bytes| ExecutionContext::production(17, 1).with_memory_limit(Some(bytes));
     assert!(matches!(
         study.compile(&with_limit(fold_bytes - 1)),

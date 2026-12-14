@@ -31,7 +31,9 @@ use antecedent_core::{AssumptionSet, AverageEffectQuery, OutcomeFunctional, Targ
 use antecedent_data::materialize::{PreparationControls, PreparationProduct, prepare_table};
 use antecedent_data::{ColumnView, MissingPolicy, TableView, TabularData};
 use antecedent_expr::IdentifiedEstimand;
-use antecedent_io_core::capacity_account::{CapacityOptions, CeilingCharges, WeightedCapacityError};
+use antecedent_io_core::capacity_account::{
+    CapacityOptions, CeilingCharges, WeightedCapacityError,
+};
 
 use crate::adjustment::EffectEstimate;
 use crate::aipw::AipwAte;
@@ -667,9 +669,8 @@ mod tests {
                 ..
             }) if total == bytes
         ));
-        let fitted = estimator
-            .estimate_streamed_kernel(&data, &estimand, &query, 7, 1, bytes)
-            .unwrap();
+        let fitted =
+            estimator.estimate_streamed_kernel(&data, &estimand, &query, 7, 1, bytes).unwrap();
         assert_eq!(fitted.reserved_bytes, bytes);
     }
 

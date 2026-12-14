@@ -235,11 +235,14 @@ pub fn crossfit_fold_plan_distinct_binary_rows(
     folds: usize,
     seed: u64,
 ) -> Result<Vec<u32>, LearnError> {
-    let folds = u32::try_from(folds).ok().filter(|&value| value >= 2).ok_or(
-        LearnError::Unsupported { message: "cross-fitting requires at least two folds" },
-    )?;
+    let folds = u32::try_from(folds)
+        .ok()
+        .filter(|&value| value >= 2)
+        .ok_or(LearnError::Unsupported { message: "cross-fitting requires at least two folds" })?;
     if strata.len() < folds as usize {
-        return Err(LearnError::Shape { message: "cross-fitting folds cannot exceed distinct units" });
+        return Err(LearnError::Shape {
+            message: "cross-fitting folds cannot exceed distinct units",
+        });
     }
     let mut counts = [0; 2];
     for &stratum in strata {
