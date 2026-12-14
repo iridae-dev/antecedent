@@ -275,8 +275,8 @@ pub fn sanitize_weight(w: f64) -> f64 {
 /// * any non-finite weight (`NaN`, `±∞`) yields `NaN`: impossible weights
 ///   must never be mistaken for a uniform, healthy sample;
 /// * an empty slice or an all-zero vector carries no mass and yields `0.0`;
-/// * finite weights whose squares overflow are rescaled by their largest
-///   magnitude, so the result stays finite and exact to rounding.
+/// * when the sum of weights, its square, or the sum of squares overflows,
+///   the ratio uses weights rescaled by their largest magnitude.
 ///
 /// A caller that gates on `ess.is_finite() && ess >= floor` therefore refuses
 /// both the `NaN` and the zero-mass cases.
@@ -293,11 +293,18 @@ pub fn kish_ess(weights: &[f64]) -> f64 {
     if !all_finite {
         return f64::NAN;
     }
-    if sum.is_finite() && sum_sq.is_finite() && sum_sq > 0.0 {
-        return (sum * sum) / sum_sq;
+    let squared_sum = sum * sum;
+    if squared_sum.is_finite() && sum_sq.is_finite() && sum_sq > 0.0 {
+        if squared_sum == 0.0 && sum != 0.0 {
+            // A nonzero sum of signed weights can square to zero while the ratio
+            // still fits. Keep the sum's original cancellation before scaling it.
+            let standardized_sum = sum / sum_sq.sqrt();
+            return standardized_sum * standardized_sum;
+        }
+        return squared_sum / sum_sq;
     }
-    // Zero mass, or finite weights whose sum or squares overflow: rescale by
-    // the largest magnitude (the ratio is scale-free).
+    // The ratio is scale-free. Rescaling also handles a sum of squares that
+    // rounded to zero, unless the weights carry no mass at all.
     let scale = weights.iter().fold(0.0_f64, |m, w| m.max(w.abs()));
     if scale == 0.0 {
         return 0.0;
@@ -380,6 +387,27 @@ mod tests {
         let w = [0.1, 0.4, 0.2, 0.3];
         let scaled: Vec<f64> = w.iter().map(|x| x * 1e6).collect();
         assert!((kish_ess(&w) - kish_ess(&scaled)).abs() < 1e-10);
+    }
+
+    #[test]
+    fn kish_ess_rescales_when_only_the_squared_sum_overflows() {
+        let w = 8e153_f64;
+        let sum_sq = w * w + w * w;
+        assert!(sum_sq.is_normal());
+        assert!(((w + w) * (w + w)).is_infinite());
+        assert_eq!(kish_ess(&[w, w]).to_bits(), 2.0_f64.to_bits());
+    }
+
+    #[test]
+    fn kish_ess_preserves_a_representable_ratio_when_the_squared_sum_underflows() {
+        let weights = [1e-155_f64, -1e-155, 1e-163];
+        let sum = weights.iter().sum::<f64>();
+        let sum_sq = weights.iter().map(|w| w * w).sum::<f64>();
+        assert!(sum_sq.is_subnormal());
+        assert_eq!((sum * sum).to_bits(), 0.0_f64.to_bits());
+        let expected = 5e-17;
+        assert!((kish_ess(&weights) / expected - 1.0).abs() < 1e-12);
+        assert_eq!(kish_ess(&weights[..2]).to_bits(), 0.0_f64.to_bits());
     }
 
     #[test]
