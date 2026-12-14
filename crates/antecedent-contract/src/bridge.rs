@@ -92,5 +92,6 @@ pub use refusal::{
     interval_not_supported, propagation_cancelled, propagation_work_limit, wrong_value_kind,
 };
 pub use surrogate_index::{
-    SurrogateIndex, SurrogateIndexError, SurrogateIndexStanding, fit_surrogate_index,
+    SurrogateIndex, SurrogateIndexDecision, SurrogateIndexError, SurrogateIndexStanding,
+    fit_surrogate_index,
 };

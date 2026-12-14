@@ -428,6 +428,7 @@ impl core::clone::Clone for antecedent_contract::bridge::SourceMappingDependence
 impl core::clone::Clone for antecedent_contract::bridge::Support
 impl core::clone::Clone for antecedent_contract::bridge::SupportMap
 impl core::clone::Clone for antecedent_contract::bridge::SurrogateIndex
+impl core::clone::Clone for antecedent_contract::bridge::SurrogateIndexDecision
 impl core::clone::Clone for antecedent_contract::bridge::SurrogateIndexError
 impl core::clone::Clone for antecedent_contract::bridge::SurrogateIndexStanding
 impl core::clone::Clone for antecedent_contract::bridge::TransportabilityPremise
@@ -1383,6 +1384,7 @@ impl core::cmp::PartialEq for antecedent_contract::bridge::SourceMappingDependen
 impl core::cmp::PartialEq for antecedent_contract::bridge::Support
 impl core::cmp::PartialEq for antecedent_contract::bridge::SupportMap
 impl core::cmp::PartialEq for antecedent_contract::bridge::SurrogateIndex
+impl core::cmp::PartialEq for antecedent_contract::bridge::SurrogateIndexDecision
 impl core::cmp::PartialEq for antecedent_contract::bridge::SurrogateIndexError
 impl core::cmp::PartialEq for antecedent_contract::bridge::SurrogateIndexStanding
 impl core::cmp::PartialEq for antecedent_contract::bridge::TransportabilityPremise
@@ -2003,6 +2005,7 @@ impl core::fmt::Debug for antecedent_contract::bridge::SourceMappingDependence
 impl core::fmt::Debug for antecedent_contract::bridge::Support
 impl core::fmt::Debug for antecedent_contract::bridge::SupportMap
 impl core::fmt::Debug for antecedent_contract::bridge::SurrogateIndex
+impl core::fmt::Debug for antecedent_contract::bridge::SurrogateIndexDecision
 impl core::fmt::Debug for antecedent_contract::bridge::SurrogateIndexError
 impl core::fmt::Debug for antecedent_contract::bridge::SurrogateIndexStanding
 impl core::fmt::Debug for antecedent_contract::bridge::TransportabilityPremise
@@ -2884,6 +2887,7 @@ impl core::marker::Freeze for antecedent_contract::bridge::SourceMappingDependen
 impl core::marker::Freeze for antecedent_contract::bridge::Support [auto]
 impl core::marker::Freeze for antecedent_contract::bridge::SupportMap [auto]
 impl core::marker::Freeze for antecedent_contract::bridge::SurrogateIndex [auto]
+impl core::marker::Freeze for antecedent_contract::bridge::SurrogateIndexDecision [auto]
 impl core::marker::Freeze for antecedent_contract::bridge::SurrogateIndexError [auto]
 impl core::marker::Freeze for antecedent_contract::bridge::SurrogateIndexStanding [auto]
 impl core::marker::Freeze for antecedent_contract::bridge::TransportabilityPremise [auto]
@@ -3383,6 +3387,7 @@ impl core::marker::Send for antecedent_contract::bridge::SourceMappingDependence
 impl core::marker::Send for antecedent_contract::bridge::Support [auto]
 impl core::marker::Send for antecedent_contract::bridge::SupportMap [auto]
 impl core::marker::Send for antecedent_contract::bridge::SurrogateIndex [auto]
+impl core::marker::Send for antecedent_contract::bridge::SurrogateIndexDecision [auto]
 impl core::marker::Send for antecedent_contract::bridge::SurrogateIndexError [auto]
 impl core::marker::Send for antecedent_contract::bridge::SurrogateIndexStanding [auto]
 impl core::marker::Send for antecedent_contract::bridge::TransportabilityPremise [auto]
@@ -3877,6 +3882,7 @@ impl core::marker::StructuralPartialEq for antecedent_contract::bridge::SourceMa
 impl core::marker::StructuralPartialEq for antecedent_contract::bridge::Support
 impl core::marker::StructuralPartialEq for antecedent_contract::bridge::SupportMap
 impl core::marker::StructuralPartialEq for antecedent_contract::bridge::SurrogateIndex
+impl core::marker::StructuralPartialEq for antecedent_contract::bridge::SurrogateIndexDecision
 impl core::marker::StructuralPartialEq for antecedent_contract::bridge::SurrogateIndexError
 impl core::marker::StructuralPartialEq for antecedent_contract::bridge::SurrogateIndexStanding
 impl core::marker::StructuralPartialEq for antecedent_contract::bridge::TransportabilityPremise
@@ -4374,6 +4380,7 @@ impl core::marker::Sync for antecedent_contract::bridge::SourceMappingDependence
 impl core::marker::Sync for antecedent_contract::bridge::Support [auto]
 impl core::marker::Sync for antecedent_contract::bridge::SupportMap [auto]
 impl core::marker::Sync for antecedent_contract::bridge::SurrogateIndex [auto]
+impl core::marker::Sync for antecedent_contract::bridge::SurrogateIndexDecision [auto]
 impl core::marker::Sync for antecedent_contract::bridge::SurrogateIndexError [auto]
 impl core::marker::Sync for antecedent_contract::bridge::SurrogateIndexStanding [auto]
 impl core::marker::Sync for antecedent_contract::bridge::TransportabilityPremise [auto]
@@ -4873,6 +4880,7 @@ impl core::marker::Unpin for antecedent_contract::bridge::SourceMappingDependenc
 impl core::marker::Unpin for antecedent_contract::bridge::Support [auto]
 impl core::marker::Unpin for antecedent_contract::bridge::SupportMap [auto]
 impl core::marker::Unpin for antecedent_contract::bridge::SurrogateIndex [auto]
+impl core::marker::Unpin for antecedent_contract::bridge::SurrogateIndexDecision [auto]
 impl core::marker::Unpin for antecedent_contract::bridge::SurrogateIndexError [auto]
 impl core::marker::Unpin for antecedent_contract::bridge::SurrogateIndexStanding [auto]
 impl core::marker::Unpin for antecedent_contract::bridge::TransportabilityPremise [auto]
@@ -5372,6 +5380,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::bridge::So
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::bridge::Support [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::bridge::SupportMap [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::bridge::SurrogateIndex [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::bridge::SurrogateIndexDecision [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::bridge::SurrogateIndexError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::bridge::SurrogateIndexStanding [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::bridge::TransportabilityPremise [auto]
@@ -5871,6 +5880,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::bridge::Sourc
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::bridge::Support [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::bridge::SupportMap [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::bridge::SurrogateIndex [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::bridge::SurrogateIndexDecision [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::bridge::SurrogateIndexError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::bridge::SurrogateIndexStanding [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::bridge::TransportabilityPremise [auto]
@@ -7279,6 +7289,15 @@ pub field antecedent_contract::bridge::SurrogateIndex::standing: antecedent_cont
 pub field antecedent_contract::bridge::SurrogateIndex::surrogate_max: alloc::vec::Vec<f64>
 pub field antecedent_contract::bridge::SurrogateIndex::surrogate_min: alloc::vec::Vec<f64>
 pub field antecedent_contract::bridge::SurrogateIndex::validation_rows: u32
+pub field antecedent_contract::bridge::SurrogateIndexDecision::action: alloc::string::String
+pub field antecedent_contract::bridge::SurrogateIndexDecision::clears_threshold: bool
+pub field antecedent_contract::bridge::SurrogateIndexDecision::fit: alloc::string::String
+pub field antecedent_contract::bridge::SurrogateIndexDecision::identity: alloc::string::String
+pub field antecedent_contract::bridge::SurrogateIndexDecision::index_identity: alloc::string::String
+pub field antecedent_contract::bridge::SurrogateIndexDecision::prediction: f64
+pub field antecedent_contract::bridge::SurrogateIndexDecision::threshold: f64
+pub field antecedent_contract::bridge::SurrogateIndexDecision::validated: bool
+pub field antecedent_contract::bridge::SurrogateIndexDecision::validation: alloc::string::String
 pub field antecedent_contract::bridge::TransportabilityPremise::applies_to: antecedent_contract::bridge::BridgeScope
 pub field antecedent_contract::bridge::TransportabilityPremise::established_in: antecedent_contract::bridge::BridgeScope
 pub field antecedent_contract::bridge::TransportabilityPremise::evidence: core::option::Option<alloc::string::String>
@@ -8227,7 +8246,11 @@ pub fn <antecedent_contract::bridge::PointPropagation>::fn standard_deviation(&s
 pub fn <antecedent_contract::bridge::PropagationMethod>::const fn as_str(self) -> &'static str
 pub fn <antecedent_contract::bridge::QuantityClass>::const fn as_str(self) -> &'static str
 pub fn <antecedent_contract::bridge::QuantityClass>::fn from_name(name: &str) -> core::option::Option<Self>
+pub fn <antecedent_contract::bridge::SurrogateIndex>::fn decide(&self, fit: antecedent_contract::evidence_ledger::SourceId, validation: antecedent_contract::evidence_ledger::SourceId, action: &str, threshold: f64, surrogates: &[f64]) -> core::result::Result<antecedent_contract::bridge::SurrogateIndexDecision, antecedent_contract::bridge::SurrogateIndexError>
+pub fn <antecedent_contract::bridge::SurrogateIndex>::fn identity(&self, fit: antecedent_contract::evidence_ledger::SourceId, validation: antecedent_contract::evidence_ledger::SourceId) -> alloc::string::String
 pub fn <antecedent_contract::bridge::SurrogateIndex>::fn predict(&self, surrogates: &[f64]) -> core::result::Result<f64, antecedent_contract::bridge::SurrogateIndexError>
+pub fn <antecedent_contract::bridge::SurrogateIndexDecision>::fn consume(bytes: &[u8]) -> core::result::Result<Self, antecedent_contract::bridge::SurrogateIndexError>
+pub fn <antecedent_contract::bridge::SurrogateIndexDecision>::fn store(&self) -> alloc::vec::Vec<u8>
 pub fn <antecedent_contract::bridge::ValueKind>::const fn as_str(self) -> &'static str
 pub fn <antecedent_contract::bridge::ValueKind>::const fn is_sampling(self) -> bool
 pub fn <antecedent_contract::bridge::ValueKind>::fn from_name(name: &str) -> core::option::Option<Self>
@@ -9155,6 +9178,7 @@ pub struct antecedent_contract::bridge::PreservedSupport
 pub struct antecedent_contract::bridge::PropagatedUncertainty
 pub struct antecedent_contract::bridge::Support
 pub struct antecedent_contract::bridge::SurrogateIndex
+pub struct antecedent_contract::bridge::SurrogateIndexDecision
 pub struct antecedent_contract::bridge::TransportabilityPremise
 pub struct antecedent_contract::bridge::TrialEffectPair
 pub struct antecedent_contract::bridge::TrialLevelFit
@@ -10154,6 +10178,7 @@ pub variant antecedent_contract::bridge::SupportMap::Identity
 pub variant antecedent_contract::bridge::SupportMap::Square
 pub variant antecedent_contract::bridge::SurrogateIndexError::Ledger(antecedent_contract::evidence_ledger::LedgerError)
 pub variant antecedent_contract::bridge::SurrogateIndexError::OutsideValidationRange
+pub variant antecedent_contract::bridge::SurrogateIndexError::Record
 pub variant antecedent_contract::bridge::SurrogateIndexError::Shape
 pub variant antecedent_contract::bridge::SurrogateIndexError::Singular
 pub variant antecedent_contract::bridge::SurrogateIndexStanding::DisjointValidation

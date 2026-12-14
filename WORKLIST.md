@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 102 | 0 | 40 | 9 | 8 | 1 | 73 | 4 | 3 |
+| Items | 101 | 0 | 40 | 9 | 8 | 1 | 74 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1158,12 +1158,13 @@ Status: `[x]` · Depends on: none · Blocks: P-21
 - Notes: independent of the rest. The phase-randomization helpers in `antecedent-data/src/surrogate.rs` are a different surrogate.
 
 ### P-21 Surrogate-index decision record home
-Status: `[ ]` · Depends on: P-20 · Blocks: none
+Status: `[x]` · Depends on: P-20 · Blocks: none
 - What: a home for the decision record of a surrogate-index result.
 - Why: not started before; named by the earlier list.
 - Extends: the decision record machinery in `antecedent-contract` (home unverified).
 - Where: unverified.
 - Done when: the decision record is stored and consumed.
+- Done: `SurrogateIndex::decide` records the action, threshold, prediction and whether the index stood on disjoint validation. `SurrogateIndexDecision::store` and `consume` round-trip that record and refuse a changed byte. The home is the surrogate index, not the proposal `DecisionReceipt`.
 - Notes: needs a design look first.
 
 ### P-22 Wider measured scope for joint Bayesian transport

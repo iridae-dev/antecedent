@@ -7,6 +7,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::CanonicalWriter;
+
 use crate::evidence_ledger::{EvidenceLedger, LedgerError, Overlap, SourceId};
 
 /// Whether the index may stand as validated.
@@ -62,7 +64,159 @@ impl SurrogateIndex {
         }
         Ok(value)
     }
+
+    /// Identity of this index together with the fit and validation sources it was stood on.
+    #[must_use]
+    pub fn identity(&self, fit: SourceId, validation: SourceId) -> String {
+        let mut writer = CanonicalWriter::new(INDEX_TAG);
+        writer
+            .real(self.intercept)
+            .reals(&self.slopes)
+            .reals(&self.surrogate_min)
+            .reals(&self.surrogate_max)
+            .word(u64::from(self.validation_rows))
+            .text(&fit.to_hex())
+            .text(&validation.to_hex());
+        match self.standing {
+            SurrogateIndexStanding::DisjointValidation => {
+                writer.text("disjoint");
+            }
+            SurrogateIndexStanding::Withheld { overlap: Overlap::Independent } => {
+                writer.text("withheld-independent");
+            }
+            SurrogateIndexStanding::Withheld {
+                overlap: Overlap::SharedObservations { shared },
+            } => {
+                writer.text("shared").word(shared);
+            }
+            SurrogateIndexStanding::Withheld { overlap: Overlap::Unknown { reason } } => {
+                writer.text("unknown").text(reason);
+            }
+        }
+        writer.finish_hex()
+    }
+
+    /// Record the decision to take `action` when the index at `surrogates` reaches `threshold`.
+    ///
+    /// A withheld index still produces a record. `validated` is true only when the index
+    /// stood on disjoint validation.
+    ///
+    /// # Errors
+    /// The prediction is refused, the action name is empty, or the threshold is not finite.
+    pub fn decide(
+        &self,
+        fit: SourceId,
+        validation: SourceId,
+        action: &str,
+        threshold: f64,
+        surrogates: &[f64],
+    ) -> Result<SurrogateIndexDecision, SurrogateIndexError> {
+        if action.is_empty() || !threshold.is_finite() {
+            return Err(SurrogateIndexError::Shape);
+        }
+        let prediction = self.predict(surrogates)?;
+        let mut record = SurrogateIndexDecision {
+            index_identity: self.identity(fit, validation),
+            fit: fit.to_hex(),
+            validation: validation.to_hex(),
+            action: action.to_owned(),
+            threshold,
+            prediction,
+            clears_threshold: prediction >= threshold,
+            validated: self.standing == SurrogateIndexStanding::DisjointValidation,
+            identity: String::new(),
+        };
+        record.identity = record.computed_identity();
+        Ok(record)
+    }
 }
+
+/// A decision taken from a surrogate index: the prediction, the threshold, and whether the
+/// index stood on disjoint validation.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SurrogateIndexDecision {
+    /// Identity of the index, the fit source and the validation source.
+    pub index_identity: String,
+    /// Fit source, hex.
+    pub fit: String,
+    /// Validation source, hex.
+    pub validation: String,
+    /// Name of the action this record decides.
+    pub action: String,
+    /// Predicted long-term outcome the action must reach.
+    pub threshold: f64,
+    /// Index prediction at the surrogates the decision was taken on.
+    pub prediction: f64,
+    /// Whether `prediction` is at least `threshold`.
+    pub clears_threshold: bool,
+    /// Whether the index stood on validation disjoint from the fit.
+    pub validated: bool,
+    /// Identity of this record.
+    pub identity: String,
+}
+
+impl SurrogateIndexDecision {
+    /// Bytes a consumer can read back with [`Self::consume`].
+    #[must_use]
+    pub fn store(&self) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        push_str(&mut bytes, STORE_MAGIC);
+        push_str(&mut bytes, &self.index_identity);
+        push_str(&mut bytes, &self.fit);
+        push_str(&mut bytes, &self.validation);
+        push_str(&mut bytes, &self.action);
+        push_f64(&mut bytes, self.threshold);
+        push_f64(&mut bytes, self.prediction);
+        bytes.push(u8::from(self.clears_threshold));
+        bytes.push(u8::from(self.validated));
+        push_str(&mut bytes, &self.identity);
+        bytes
+    }
+
+    /// Read a record written by [`Self::store`].
+    ///
+    /// # Errors
+    /// Truncated or foreign bytes, or bytes whose identity is not the record they carry.
+    pub fn consume(bytes: &[u8]) -> Result<Self, SurrogateIndexError> {
+        let mut cursor = Cursor::new(bytes);
+        if cursor.string()? != STORE_MAGIC {
+            return Err(SurrogateIndexError::Record);
+        }
+        let record = Self {
+            index_identity: cursor.string()?,
+            fit: cursor.string()?,
+            validation: cursor.string()?,
+            action: cursor.string()?,
+            threshold: cursor.real()?,
+            prediction: cursor.real()?,
+            clears_threshold: cursor.flag()?,
+            validated: cursor.flag()?,
+            identity: cursor.string()?,
+        };
+        if cursor.remaining() != 0 || record.identity != record.computed_identity() {
+            return Err(SurrogateIndexError::Record);
+        }
+        Ok(record)
+    }
+
+    fn computed_identity(&self) -> String {
+        let mut writer = CanonicalWriter::new(DECISION_TAG);
+        writer
+            .text(&self.index_identity)
+            .text(&self.fit)
+            .text(&self.validation)
+            .text(&self.action)
+            .real(self.threshold)
+            .real(self.prediction)
+            .presence(self.clears_threshold)
+            .presence(self.validated);
+        writer.finish_hex()
+    }
+}
+
+const INDEX_TAG: &str = "antecedent.surrogate_index.v1";
+const DECISION_TAG: &str = "antecedent.surrogate_index.decision.v1";
+const STORE_MAGIC: &str = "antecedent.surrogate_index.decision.v1";
 
 /// Why an index was not fitted or could not be read.
 #[derive(Clone, Debug, PartialEq)]
@@ -75,6 +229,8 @@ pub enum SurrogateIndexError {
     OutsideValidationRange,
     /// The ledger refused a source.
     Ledger(LedgerError),
+    /// The decision record is not the one that was stored.
+    Record,
 }
 
 /// Fit the index and take its standing from the ledger overlap of `fit` and `validation`.
@@ -142,6 +298,57 @@ pub fn fit_surrogate_index(
         surrogate_max,
         standing,
     })
+}
+
+fn push_str(bytes: &mut Vec<u8>, text: &str) {
+    let raw = text.as_bytes();
+    bytes.extend_from_slice(&u32::try_from(raw.len()).unwrap_or(u32::MAX).to_le_bytes());
+    bytes.extend_from_slice(raw);
+}
+
+fn push_f64(bytes: &mut Vec<u8>, value: f64) {
+    bytes.extend_from_slice(&value.to_bits().to_le_bytes());
+}
+
+struct Cursor<'a> {
+    bytes: &'a [u8],
+    at: usize,
+}
+
+impl<'a> Cursor<'a> {
+    fn new(bytes: &'a [u8]) -> Self {
+        Self { bytes, at: 0 }
+    }
+
+    fn remaining(&self) -> usize {
+        self.bytes.len().saturating_sub(self.at)
+    }
+
+    fn take(&mut self, len: usize) -> Result<&'a [u8], SurrogateIndexError> {
+        let end = self.at.checked_add(len).ok_or(SurrogateIndexError::Record)?;
+        let slice = self.bytes.get(self.at..end).ok_or(SurrogateIndexError::Record)?;
+        self.at = end;
+        Ok(slice)
+    }
+
+    fn string(&mut self) -> Result<String, SurrogateIndexError> {
+        let len = u32::from_le_bytes(self.take(4)?.try_into().unwrap()) as usize;
+        let bytes = self.take(len)?;
+        String::from_utf8(bytes.to_vec()).map_err(|_| SurrogateIndexError::Record)
+    }
+
+    fn real(&mut self) -> Result<f64, SurrogateIndexError> {
+        let bits = u64::from_le_bytes(self.take(8)?.try_into().unwrap());
+        Ok(f64::from_bits(bits))
+    }
+
+    fn flag(&mut self) -> Result<bool, SurrogateIndexError> {
+        match self.take(1)?[0] {
+            0 => Ok(false),
+            1 => Ok(true),
+            _ => Err(SurrogateIndexError::Record),
+        }
+    }
 }
 
 fn solve(
@@ -243,5 +450,29 @@ mod tests {
         assert!((index.slopes[1] - 3.0).abs() < 1e-9);
         assert_eq!(index.standing, SurrogateIndexStanding::DisjointValidation);
         assert!(index.predict(&[2.0, 2.0]).is_err());
+    }
+
+    #[test]
+    fn a_decision_record_is_stored_and_consumed() {
+        let surrogate = [0.0, 1.0, 2.0, 3.0];
+        let outcome = [1.0, 3.0, 5.0, 7.0];
+        let mut ledger = EvidenceLedger::new();
+        let fit = source(&mut ledger, "fit", 0..4);
+        let validation = source(&mut ledger, "validation", 4..8);
+        let index = fit_surrogate_index(&[&surrogate], &outcome, &ledger, fit, validation).unwrap();
+        let decision = index.decide(fit, validation, "continue", 4.0, &[1.5]).unwrap();
+        assert!(decision.clears_threshold && decision.validated);
+        let stored = decision.store();
+        assert_eq!(SurrogateIndexDecision::consume(&stored).unwrap(), decision);
+        let mut tampered = stored.clone();
+        let last = tampered.len() - 1;
+        tampered[last] ^= 0x01;
+        assert!(SurrogateIndexDecision::consume(&tampered).is_err());
+
+        let shared = source(&mut ledger, "shared validation", 2..6);
+        let withheld = fit_surrogate_index(&[&surrogate], &outcome, &ledger, fit, shared).unwrap();
+        let open = withheld.decide(fit, shared, "continue", 4.0, &[1.5]).unwrap();
+        assert!(!open.validated);
+        assert_eq!(SurrogateIndexDecision::consume(&open.store()).unwrap(), open);
     }
 }
