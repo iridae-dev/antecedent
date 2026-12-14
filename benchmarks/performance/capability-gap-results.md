@@ -11,7 +11,7 @@ This report records **77 public stages and 35 native operations** across 11 capa
 | Binary IV bounds | Prepared point bounds take **5.17 ms**. The 200-replicate bootstrap takes **555 ms** and 400 Bayesian endpoint draws take **1 s**. The native aggregation and point solve takes **2.31 ms**, the bootstrap **494 ms**, and Bayesian endpoint draws **1.01 s**. |
 | Longitudinal IPW | The full two-period route takes **39 ms**. The separate preparation call takes **28.9 ms**, and the isolated cumulative-weight kernel takes **7.78 µs**. |
 | Fuzzy discontinuity | The checked full route takes **4.11 ms** and the robust-bias-corrected native fit takes **24.8 µs**. |
-| Observation recovery | Exact prepared evaluation takes **284 µs**. Sampled BCa takes **668 ms**. Native BCa takes **286 ms** and requests **151 MB** through 1.63 million allocations, with **568 KB** peak additional live memory. |
+| Observation recovery | The complete native sampled BCa route takes **218.0 ms** for 2,000 rows and 2,000 whole-row replicates. The paired results include separate timings for exact factor evaluation and for BCa on a verified derivation. |
 | Adaptive monitoring | The complete three-look route takes **1.76 ms**, boundary integration takes **1.02 ms**, and exporting the monitored result takes **5.71 ms**. |
 | Decision reliability | Complete ranking with reliability takes **10.5 ms**. Native ranking takes **34.5 µs** and reliability assessment takes **926 µs**. |
 
@@ -159,6 +159,20 @@ A 20,000-row reconstruction of the checked-in Balke–Pearl table. The point int
 ## Observation recovery
 
 A binary treatment/covariate/outcome factorization with separate observation indicators. The exact route identifies and evaluates supported recovery, returns a witness on a self-censoring graph, and verifies a retained artifact. A separate 2,000-row observation-pattern table checks the recovered effect against direct empirical probabilities and publishes a 2,000-replicate whole-row BCa result.
+
+The native BCa kernel starts from verified derivation and resident rows. The complete route includes compiling that study and executing it. The paired Rust measurements compare `662e8c865c` with `e117f8c971` on one execution thread. Both builds use Rust 1.97.1, release optimization, development features, and LTO disabled. Each row has eight timing observations and eight independent allocation observations per build.
+
+| Operation | Before, ms (min–max) | Updated, ms (min–max) | Allocation calls, before → updated | Cumulative allocated bytes, before → updated | Peak additional live bytes, before → updated |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Exact recovery of the observed law | 0.035 (0.035–0.036) | 0.035 (0.025–0.049) | 216 → 193 | 20,574 → 17,225 | 5,745 → 5,812 |
+| Whole-row BCa kernel, 2,000 replicates | 263.713 (262.320–266.739) | 217.641 (215.982–221.358) | 1,631,348 → 1,473,913 | 150,988,384 → 132,841,581 | 568,064 → 569,252 |
+| Complete sampled recovery, 2,000 replicates | 263.185 (261.377–266.997) | 217.973 (215.356–221.849) | 1,631,439 → 1,474,001 | 151,029,708 → 132,882,726 | 608,456 → 609,644 |
+
+The paired runs produced matching recovered probabilities, effect, covariance, diagnostic values, standard errors and BCa receipts. Receipt replay reproduced the original result, and a zero complete-case cell produced the same refusal on both builds. [Paired timing and allocation samples and scientific fingerprints](recovery-hawkes-samples-e117f8c971.json)
+
+#### Public stages and native controls on the earlier reference build
+
+The `ddc24cabb2` reference includes public stage timings, worker RSS, and verified artifact replay.
 
 | Public stage | Latency (min–max) | Peak worker RSS, median |
 | --- | ---: | ---: |
