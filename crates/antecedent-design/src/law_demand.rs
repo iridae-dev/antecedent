@@ -128,12 +128,21 @@ pub fn meaning_answers_outcome_input(meaning: DistributionMeaning) -> bool {
     })
 }
 
-fn world_of(action: &DecisionAction) -> OutcomeWorld {
-    let mut regimes: Vec<&str> =
-        action.inputs.iter().map(|input| input.regime_id.as_str()).collect();
-    regimes.sort_unstable();
-    regimes.dedup();
-    if regimes.len() > 1 && action.utility.inputs_used().len() > 1 {
+fn world_of(
+    action: &DecisionAction,
+    constraints: &[crate::decision_contract::HardConstraint],
+) -> OutcomeWorld {
+    let spans_regimes = |expr: &crate::decision_contract::UtilityExpr| {
+        let used = expr.inputs_used();
+        let mut regimes =
+            used.iter().filter_map(|&index| action.inputs.get(index)).map(|input| &input.regime_id);
+        regimes.next().is_some_and(|first| regimes.any(|regime| regime != first))
+    };
+    let cross_world_constraint = |constraint: &crate::decision_contract::HardConstraint| {
+        (constraint.applies_to.is_empty() || constraint.applies_to.contains(&action.id))
+            && spans_regimes(&constraint.expr)
+    };
+    if spans_regimes(&action.utility) || constraints.iter().any(cross_world_constraint) {
         OutcomeWorld::Counterfactual
     } else {
         OutcomeWorld::Interventional(None)
@@ -802,9 +811,8 @@ impl<'a> LawDemand<'a> {
         };
         let declaration = member.law.declaration();
         outcome_input_admission(declaration, world)?;
-        if matches!(world, OutcomeWorld::Interventional(_))
-            && declaration.coordinates().column(local).map(ColumnCoordinate::regime)
-                != Some(&regime_of(&wanted.regime_id))
+        if declaration.coordinates().column(local).map(ColumnCoordinate::regime)
+            != Some(&regime_of(&wanted.regime_id))
         {
             return Err(Unmet { premise: Premise::Regime, supply: Supply::Assume });
         }
@@ -839,7 +847,8 @@ impl<'a> LawDemand<'a> {
             .validate()
             .map_err(|error| LawDemandRefusal::Evaluation(EvaluationError::Contract(error)))?;
         for action in &contract.actions {
-            let world = world_of(action);
+            let world = world_of(action, &contract.constraints);
+            let mut action_coupling = None;
             for (input, wanted) in action.inputs.iter().enumerate() {
                 let missing =
                     || LawDemandRefusal::NoCoordinate { action: action.id.clone(), input };
@@ -852,7 +861,25 @@ impl<'a> LawDemand<'a> {
                 if !outcome {
                     continue;
                 }
-                self.guard_column(column, world, wanted).map_err(|unmet| {
+                let admission = self.guard_column(column, world, wanted).and_then(|()| {
+                    if world == OutcomeWorld::Counterfactual
+                        && let Some((member, _)) = self.locate(column)
+                        && let Reading::Counterfactual { coupling } =
+                            member.law.declaration().reading()
+                    {
+                        if let Some(expected) = action_coupling
+                            && expected != *coupling
+                        {
+                            return Err(Unmet {
+                                premise: Premise::Coupling,
+                                supply: Supply::Assume,
+                            });
+                        }
+                        action_coupling = Some(*coupling);
+                    }
+                    Ok(())
+                });
+                admission.map_err(|unmet| {
                     let assumption = self.locate(column).and_then(|(member, _)| {
                         required_assumption(member.law.declaration(), &unmet)
                     });
@@ -956,7 +983,7 @@ impl DemandSource for LawDemand<'_> {
         action
             .inputs
             .get(input)
-            .is_some_and(|wanted| self.guard_column(column, world_of(action), wanted).is_ok())
+            .is_some_and(|wanted| self.guard_column(column, world_of(action, &[]), wanted).is_ok())
     }
 
     fn weights(&self) -> Option<&[f64]> {
@@ -1440,6 +1467,73 @@ mod tests {
         assert_eq!(refusal.action, "effect");
         assert_eq!(refusal.unmet.supply, Supply::Assume);
         assert_eq!(refusal.assumption, Some(RequiredAssumption::DisturbanceCoupling));
+    }
+
+    #[test]
+    fn a_constraint_reading_two_worlds_needs_a_declared_coupling() {
+        let names = [
+            quantity("schema:y", "do(a=0)", "outcome"),
+            quantity("schema:y", "do(a=1)", "outcome"),
+        ];
+        let law = declared(
+            gaussian(vec![0.0, 1.0], &[1.0, 0.0, 0.0, 1.0]),
+            &names,
+            Reading::Interventional,
+            Subject::Outcome,
+            Basis::Predictive,
+        );
+        let mut problem = contract(vec![
+            action("effect", names.to_vec(), UtilityExpr::Input(0)),
+            action("none", vec![names[0].clone()], UtilityExpr::Input(0)),
+        ]);
+        let ctx = ctx();
+        let source = LawDemand::new(&ctx, vec![law], DrawPlan { draws: 10, seed: 1 }).unwrap();
+        source.check_inputs(&problem).unwrap();
+        problem.constraints.push(crate::decision_contract::HardConstraint {
+            id: "limit".into(),
+            expr: UtilityExpr::difference(UtilityExpr::Input(1), UtilityExpr::Input(0)),
+            bound: 1.0,
+            min_probability: 0.9,
+            units: "mmHg".into(),
+            applies_to: vec!["effect".into()],
+        });
+        let Err(LawDemandRefusal::OutcomeInput(refusal)) = source.check_inputs(&problem) else {
+            panic!("a cross-world constraint needs a declared coupling");
+        };
+        assert_eq!(refusal.assumption, Some(RequiredAssumption::DisturbanceCoupling));
+    }
+
+    #[test]
+    fn a_cross_world_action_refuses_different_coupling_identities() {
+        let names = [
+            quantity("schema:y", "do(a=0)", "outcome"),
+            quantity("schema:y", "do(a=1)", "outcome"),
+        ];
+        let laws = names
+            .iter()
+            .zip([1, 2])
+            .map(|(name, tag)| {
+                declared(
+                    gaussian(vec![0.0], &[1.0]),
+                    std::slice::from_ref(name),
+                    Reading::Counterfactual { coupling: SemanticDigest::from_bytes([tag; 32]) },
+                    Subject::Outcome,
+                    Basis::Predictive,
+                )
+            })
+            .collect();
+        let benefit = UtilityExpr::difference(UtilityExpr::Input(1), UtilityExpr::Input(0));
+        let problem = contract(vec![
+            action("effect", names.to_vec(), benefit),
+            action("none", vec![names[0].clone()], UtilityExpr::Input(0)),
+        ]);
+        let ctx = ctx();
+        let source = LawDemand::new(&ctx, laws, DrawPlan { draws: 10, seed: 1 }).unwrap();
+        let Err(LawDemandRefusal::OutcomeInput(refusal)) = source.check_inputs(&problem) else {
+            panic!("cross-world inputs need the same disturbance coupling");
+        };
+        assert_eq!(refusal.input, 1);
+        assert_eq!(refusal.unmet.premise, Premise::Coupling);
     }
 
     #[test]

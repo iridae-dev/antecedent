@@ -19,14 +19,15 @@ use antecedent_io::distribution_artifact::{
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io::propagation_chain_record::{
-    ChainCoefficientWire, ChainJointOutputWire, ChainOpWire, ChainSourceWire, ChainStageWire,
+    ChainChangeWire, ChainCoefficientWire, ChainJointOutputWire, ChainOpWire, ChainSourceWire,
+    ChainStageWire,
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
 use antecedent_io::quantity_wire::ScientificQuantityWire;
 
 use super::propagation_chain::PropagationChain;
 use super::propagation_chain_decision::{
-    ChainDecisionPlan, compile_chain_decision, consume_chain_decision,
+    ChainDecisionError, ChainDecisionPlan, compile_chain_decision, consume_chain_decision,
 };
 
 fn outcome() -> ScientificQuantity {
@@ -247,6 +248,44 @@ fn predictive_chain_decision_compiles_and_scores_nonlinear_actions() {
     assert!(
         consume_chain_decision(&bytes, Some(SemanticDigest::from_bytes([0; 32])), &ctx,).is_err()
     );
+}
+
+#[test]
+fn a_predictive_chain_label_does_not_authorize_an_intervention() {
+    let ctx = ExecutionContext::for_tests(13);
+    let mut contract = decision();
+    contract.actions[0].kind = ActionKind::Intervention;
+    let refused = compile_chain_decision(
+        draft(LawMeaning::Predictive, ChainReading::Predictive),
+        contract,
+        &ctx,
+    )
+    .expect_err("a predictive label does not bind an action outcome");
+    assert!(matches!(
+        refused,
+        ChainDecisionError::Coordinate(
+            "an action outcome requires a law bound to its intervention world"
+        )
+    ));
+}
+
+#[test]
+fn withdrawing_the_source_refuses_the_current_decision_and_preserves_historical_verification() {
+    let ctx = ExecutionContext::for_tests(13);
+    let mut current = draft(LawMeaning::Predictive, ChainReading::Predictive);
+    let historic = compile_chain_decision(current.clone(), decision(), &ctx).unwrap();
+    let result = historic.execute(&ctx).unwrap();
+    let bytes = historic.export(&result, "prior-decision").unwrap();
+
+    current.changes.push(ChainChangeWire::withdraw("incoming"));
+    let refusal = compile_chain_decision(current, decision(), &ctx)
+        .and_then(|plan| plan.execute(&ctx))
+        .unwrap_err();
+    assert!(refusal.to_string().contains("withdrawn"), "{refusal}");
+
+    let verified =
+        consume_chain_decision(&bytes, Some(result.lowered_program_identity), &ctx).unwrap();
+    assert_eq!(verified.decision, result.decision);
 }
 
 #[test]
