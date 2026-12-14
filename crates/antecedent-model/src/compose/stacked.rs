@@ -32,7 +32,12 @@
 //! The queries mirror those of one composition. The *point* answer is the
 //! stacked mixture: for a mean contrast `sum_k w_k c_k`, for an outcome law the
 //! mixture of the candidates' laws, for sampling a draw from candidate `k` with
-//! probability `w_k`.
+//! probability `w_k`. Those values are the numerical law. They are not a
+//! declared law: a candidate is a composed mechanism, not a declared law, so
+//! there is no parent declaration to derive and no coordinates to invent. The
+//! evidence the mixture rests on is [`StackedLinearGaussian::evidence`] or
+//! [`StackedFinite::evidence`]: the union of the candidates' mechanism evidence
+//! and the evidence of the weights. It is undeclared when either is.
 //!
 //! The uncertainty of a stacked contrast has two sources that are combined by
 //! the law of total variance over the Bayesian-bootstrap replicates `b` of the
@@ -56,15 +61,16 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_core::ExecutionContext;
+use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_kernels::{categorical_from_u, norm_cdf};
+use antecedent_stats::result_law::LawEvidence;
 use antecedent_stats::stacking::{
     StackingBootstrap, StackingError, StackingFit, StackingInput, StackingOptions,
     admit_density_matrix, bootstrap_stacking_weights, stacking_weights,
 };
 use thiserror::Error;
 
-use super::descriptor::{MechanismContext, MechanismForm};
+use super::descriptor::{MechanismContext, MechanismDescriptor, MechanismForm, MechanismOrigin};
 use super::gaussian::{ComposedLinearGaussian, MeanContrast, SampleTable, cholesky_lower};
 use super::tabular::ComposedFinite;
 use super::{COMPOSITION_STREAM_DOMAIN, CompositionError, noise_stream_index};
@@ -947,12 +953,54 @@ fn check_linear_gaussian_compatible(
     Ok(())
 }
 
+/// The evidence the mechanisms of one composition declare.
+///
+/// A mechanism written down, not estimated, rests on no observations. A fitted
+/// or externally bound mechanism contributes the provenance identity when that
+/// text is a ledger digest. A provenance label does not name observations, so
+/// that mechanism's evidence is undeclared, and so is the union.
+#[must_use]
+pub fn mechanisms_law_evidence(mechanisms: &[MechanismDescriptor]) -> LawEvidence {
+    let mut evidence = LawEvidence::none();
+    for mechanism in mechanisms {
+        let part = match mechanism.provenance.origin {
+            MechanismOrigin::Declared => LawEvidence::none(),
+            MechanismOrigin::Fitted | MechanismOrigin::ExternalBinding => {
+                match antecedent_core::digest_from_hex(mechanism.provenance.evidence_id.trim()) {
+                    Some(bytes) => LawEvidence::declared(vec![SemanticDigest::from_bytes(bytes)]),
+                    None => LawEvidence::undeclared(),
+                }
+            }
+        };
+        evidence = evidence.union(&part);
+    }
+    evidence
+}
+
+fn parent_evidence<M>(
+    candidates: &[Candidate<M>],
+    mechanisms: impl Fn(&M) -> &[MechanismDescriptor],
+) -> LawEvidence {
+    let mut evidence = LawEvidence::none();
+    for candidate in candidates {
+        evidence = evidence.union(&mechanisms_law_evidence(mechanisms(candidate.model())));
+    }
+    evidence
+}
+
 /// A stack of alternative composed linear-Gaussian models with stacking
 /// weights.
 #[derive(Clone, Debug)]
 pub struct StackedLinearGaussian {
     candidates: Vec<Candidate<ComposedLinearGaussian>>,
     weights: StackedWeights,
+    /// Fit evidence of the candidates' mechanisms.
+    parents: LawEvidence,
+    /// Evidence of the weights. Absent until the caller states it: the rows a
+    /// fit scored, or the fact that supplied weights rest on no further
+    /// observations. Until then [`Self::evidence`] is undeclared, because the
+    /// parent identities alone do not say what else the weights rest on.
+    weights_evidence: Option<LawEvidence>,
 }
 
 impl StackedLinearGaussian {
@@ -970,7 +1018,34 @@ impl StackedLinearGaussian {
         if weights.weights.len() != candidates.len() {
             return Err(StackedError::InvalidWeights("one weight per candidate is required"));
         }
-        Ok(Self { candidates, weights })
+        let parents = parent_evidence(&candidates, |model| &model.spec().mechanisms);
+        Ok(Self { candidates, weights, parents, weights_evidence: None })
+    }
+
+    /// State the evidence the weights rest on.
+    ///
+    /// The stack's evidence is the union of this set and the candidates'
+    /// mechanism evidence, and is undeclared when either is. `None` from
+    /// [`Self::new`] is the unstated case, including a fit whose validation
+    /// rows were not ledger identities; pass [`LawEvidence::none`] when the
+    /// weights rest on no further observations.
+    #[must_use]
+    pub fn and_evidence(mut self, evidence: LawEvidence) -> Self {
+        self.weights_evidence = Some(evidence);
+        self
+    }
+
+    /// The evidence of the stacked law.
+    ///
+    /// Undeclared when the weight evidence was not stated, or when any
+    /// candidate mechanism names a provenance label rather than a ledger
+    /// identity.
+    #[must_use]
+    pub fn evidence(&self) -> LawEvidence {
+        match &self.weights_evidence {
+            Some(evidence) => self.parents.union(evidence),
+            None => LawEvidence::undeclared(),
+        }
     }
 
     /// Score the candidates on independently retained validation rows, fit the
@@ -1489,6 +1564,10 @@ impl StackedProbability {
 pub struct StackedFinite {
     candidates: Vec<Candidate<ComposedFinite>>,
     weights: StackedWeights,
+    /// Fit evidence of the candidates' mechanisms.
+    parents: LawEvidence,
+    /// Evidence of the weights. See [`StackedLinearGaussian::and_evidence`].
+    weights_evidence: Option<LawEvidence>,
 }
 
 impl StackedFinite {
@@ -1506,7 +1585,24 @@ impl StackedFinite {
         if weights.weights.len() != candidates.len() {
             return Err(StackedError::InvalidWeights("one weight per candidate is required"));
         }
-        Ok(Self { candidates, weights })
+        let parents = parent_evidence(&candidates, |model| &model.spec().mechanisms);
+        Ok(Self { candidates, weights, parents, weights_evidence: None })
+    }
+
+    /// As [`StackedLinearGaussian::and_evidence`].
+    #[must_use]
+    pub fn and_evidence(mut self, evidence: LawEvidence) -> Self {
+        self.weights_evidence = Some(evidence);
+        self
+    }
+
+    /// As [`StackedLinearGaussian::evidence`].
+    #[must_use]
+    pub fn evidence(&self) -> LawEvidence {
+        match &self.weights_evidence {
+            Some(evidence) => self.parents.union(evidence),
+            None => LawEvidence::undeclared(),
+        }
     }
 
     /// Score the candidates on validation rows, fit the weights and bootstrap
@@ -1638,6 +1734,9 @@ mod tests {
         ParameterTerm, ParentBinding, PosteriorDependence, TabularRow, UncertaintyMeaning,
     };
     use super::super::gaussian::ContrastArm;
+    use antecedent_core::SemanticDigest;
+    use antecedent_stats::result_law::LawEvidence;
+
     use super::*;
 
     fn provenance(var: &str) -> MechanismProvenance {
@@ -1715,6 +1814,12 @@ mod tests {
             .unwrap()
     }
 
+    fn x_with(evidence: &str) -> ComposedLinearGaussian {
+        let mut descriptor = lg("X", 0.0, 1.0, &[], None);
+        descriptor.provenance.evidence_id = evidence.to_owned();
+        ComposedLinearGaussian::compile(&spec_of(vec![descriptor])).unwrap()
+    }
+
     fn x_contrast() -> MeanContrast {
         MeanContrast {
             outcome: "X".into(),
@@ -1789,6 +1894,25 @@ mod tests {
         assert!(stack.weights().weights()[0] > 1.0 - 1e-6);
         assert_eq!(stack.weights().bootstrap().unwrap().replicates(), 8);
         assert!(stack.weights().fit().unwrap().converged());
+        // The candidates name evidence as `data:{var}` and the fit was not given
+        // ledger identities for the validation rows, so the observations the
+        // stack rests on are unnamed.
+        assert_eq!(stack.evidence(), LawEvidence::undeclared());
+        let (fit_a, fit_b, validation) = (
+            SemanticDigest::from_bytes([1; 32]),
+            SemanticDigest::from_bytes([2; 32]),
+            SemanticDigest::from_bytes([3; 32]),
+        );
+        let declared = StackedLinearGaussian::new(
+            vec![
+                Candidate::new("a", x_with(&fit_a.to_hex())),
+                Candidate::new("b", x_with(&fit_b.to_hex())),
+            ],
+            StackedWeights::from_weights(vec![0.5, 0.5], None).unwrap(),
+        )
+        .unwrap()
+        .and_evidence(LawEvidence::declared(vec![validation]));
+        assert_eq!(declared.evidence(), LawEvidence::declared(vec![fit_a, fit_b, validation]));
     }
 
     #[test]

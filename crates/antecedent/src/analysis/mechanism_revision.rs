@@ -114,11 +114,13 @@ use antecedent_model::compose::stacked::{
     StackedFunctionalUncertainty, StackedLinearGaussian, StackedProbability, StackedWeights,
     finite_log_probability_matrix, finite_log_probability_matrix_under,
     linear_gaussian_log_density_matrix, linear_gaussian_log_density_matrix_under,
+    mechanisms_law_evidence,
 };
 pub use antecedent_model::compose::stacked::{CandidateDependence, FiniteValidationRows};
 use antecedent_model::compose::{
     ComposedFinite, ComposedLinearGaussian, CompositionError, MeanContrast, MechanismForm,
 };
+use antecedent_stats::result_law::LawEvidence;
 use antecedent_stats::stacking::{StackingError, StackingInput, StackingOptions};
 
 pub(super) mod identity;
@@ -1529,7 +1531,8 @@ impl MechanismRevisionSession {
                     let stack = StackedLinearGaussian::fit_from_log_densities(
                         models, &density, &options, ctx,
                     )
-                    .map_err(stacked_refusal)?;
+                    .map_err(stacked_refusal)?
+                    .and_evidence(weight_evidence(&memberships));
                     (Stack::Gaussian(stack), density)
                 }
                 StackValidation::Finite(rows) => {
@@ -1543,7 +1546,8 @@ impl MechanismRevisionSession {
                         .map_err(stacked_refusal)?;
                     let stack =
                         StackedFinite::fit_from_log_densities(models, &density, &options, ctx)
-                            .map_err(stacked_refusal)?;
+                            .map_err(stacked_refusal)?
+                            .and_evidence(weight_evidence(&memberships));
                     (Stack::Finite(stack), density)
                 }
                 StackValidation::GaussianInterventional { table, regimes } => {
@@ -1559,7 +1563,8 @@ impl MechanismRevisionSession {
                     let stack = StackedLinearGaussian::fit_from_log_densities(
                         models, &density, &options, ctx,
                     )
-                    .map_err(stacked_refusal)?;
+                    .map_err(stacked_refusal)?
+                    .and_evidence(weight_evidence(&memberships));
                     (Stack::Gaussian(stack), density)
                 }
                 StackValidation::FiniteInterventional { rows, regimes } => {
@@ -1573,7 +1578,8 @@ impl MechanismRevisionSession {
                         .map_err(stacked_refusal)?;
                     let stack =
                         StackedFinite::fit_from_log_densities(models, &density, &options, ctx)
-                            .map_err(stacked_refusal)?;
+                            .map_err(stacked_refusal)?
+                            .and_evidence(weight_evidence(&memberships));
                     (Stack::Finite(stack), density)
                 }
             };
@@ -1936,6 +1942,23 @@ impl StackedMechanismComposition {
     #[must_use]
     pub fn weights(&self) -> &StackedWeights {
         self.weights_of()
+    }
+
+    /// The evidence of the stacked law: the union of the candidates' mechanism
+    /// evidence and the fit and validation sources this revision declared. A
+    /// provenance label does not name observations, so a candidate that carries
+    /// one leaves the union undeclared. The named sources would otherwise be
+    /// only part of what the law rests on.
+    ///
+    /// The numerical answers ([`Self::outcome_mixture`], [`Self::outcome_distribution`],
+    /// [`Self::sample`], [`Self::event_probability`]) are not declared laws and do
+    /// not carry this themselves.
+    #[must_use]
+    pub fn evidence(&self) -> LawEvidence {
+        match &self.stack {
+            Stack::Gaussian(stack) => stack.evidence(),
+            Stack::Finite(stack) => stack.evidence(),
+        }
     }
 
     /// What the membership check found: declared reuse and retired sources.
@@ -2309,6 +2332,11 @@ impl StackedMechanismComposition {
                         provenance,
                     )
                     .map_err(|e| invalid(e.to_string()))?;
+                    // Draws from this candidate's composition. They rest on that
+                    // composition's mechanisms. A provenance label does not name
+                    // observations, so the artifact's evidence is undeclared.
+                    let evidence =
+                        mechanisms_law_evidence(&candidate.composition.spec().mechanisms);
                     let artifact = DistributionArtifact::new(
                         DistributionMetadata {
                             version: 1,
@@ -2324,6 +2352,7 @@ impl StackedMechanismComposition {
                         },
                         rows,
                     )
+                    .map(|artifact| artifact.with_evidence(evidence))
                     .map_err(|e| invalid(e.to_string()))?;
                     all.push(AtomEvidence::Evaluated(Box::new(artifact)));
                 }
@@ -2588,6 +2617,25 @@ fn pooled_input(
     input.declaration.artifact_id =
         format!("mechanism_partial_pooling:{}", admission.identity().to_hex());
     input
+}
+
+/// Fit and validation sources the revision declared for the stack. A role that
+/// was not declared contributes nothing: the mechanisms carry their own fit
+/// identities, and validation is required before a stack is returned.
+fn weight_evidence(memberships: &[EvidenceMembership]) -> LawEvidence {
+    let mut evidence = LawEvidence::none();
+    for role in [EvidenceRole::Fit, EvidenceRole::Validation] {
+        if !memberships.iter().any(|membership| membership.role == role) {
+            continue;
+        }
+        let sources = memberships
+            .iter()
+            .filter(|membership| membership.role == role)
+            .flat_map(|membership| membership.sources.iter().map(SourceId::digest))
+            .collect();
+        evidence = evidence.union(&LawEvidence::declared(sources));
+    }
+    evidence
 }
 
 /// Every source of the members of a pooling, once.

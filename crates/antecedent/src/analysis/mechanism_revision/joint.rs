@@ -37,6 +37,7 @@ use antecedent_model::compose::{
     CrossCovarianceBlock, MechanismForm, MechanismUncertainty, ParameterId, ParameterTerm,
     UncertaintyMeaning,
 };
+use antecedent_stats::result_law::LawEvidence;
 
 use super::{
     JOINT_CELL, MechanismPoolingRequest, MechanismRevisionSession, PooledMechanismSet, Refusal,
@@ -969,6 +970,11 @@ impl PooledMechanismSet {
                     provenance,
                 )
                 .map_err(|e| draws_invalid(&e.to_string()))?;
+                // The posterior rests on the fit sources the admission bound for
+                // every member. That set is declared, and empty when no member
+                // named a source.
+                let evidence =
+                    LawEvidence::declared(self.evidence.iter().map(SourceId::digest).collect());
                 DistributionArtifact::new(
                     DistributionMetadata {
                         version: 1,
@@ -984,6 +990,7 @@ impl PooledMechanismSet {
                     },
                     rows,
                 )
+                .map(|artifact| artifact.with_evidence(evidence))
                 .map_err(|e| draws_invalid(&e.to_string()))
             },
         )

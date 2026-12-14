@@ -1478,13 +1478,14 @@ Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - Done: preference laws that already carry evidence keep it. A design posterior's refit rows are the estimator's resampling beside a program dependency digest, which is not the observation set, so that law stays undeclared. The constructor is `execute/compile_preference/design.rs`; there is no separate `execute/design.rs`.
 
 ### C-24 Producers: mechanism revision and stacked laws
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: `analysis/mechanism_revision.rs`, `analysis/mechanism_revision/joint.rs` and stacked laws (`antecedent-model/src/compose/stacked.rs`).
 - Why: as C-20.
 - Extends: C-19.
 - Where: as listed.
 - Done when: as C-20.
 - Notes: none.
+- Done: a revised law keeps the source evidence it can name. A stack's evidence is the union of the candidates' fit identities and the validation rows; a declared mechanism rests on no observations, and any candidate that cannot name its fit leaves the union undeclared.
 
 ### C-25 Producers: observation, finite joint, graph imputation and joint response
 Status: `[ ]` · Depends on: C-19 · Blocks: C-42
