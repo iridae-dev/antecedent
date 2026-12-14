@@ -105,6 +105,10 @@ pub fn fit_bayesian_iv(
 
 /// Fit using fixed, declared stage variances instead of estimating them from the observations.
 /// The posterior remains model-based and limited to the stated control-function system.
+///
+/// # Errors
+///
+/// Invalid inputs, a weak instrument, or unusable integrated likelihood weights.
 pub fn fit_bayesian_iv_fixed_variances(
     sample: &IvSample<'_>,
     prior_sd: f64,
@@ -496,7 +500,7 @@ fn fit_bayesian_iv_inner(
     }
     if known_variances.is_some() {
         effect_draws =
-            weighted_resample(&effect_draws, &log_weights, draws, seed.wrapping_add(0xD1B5_4A32));
+            weighted_resample(&effect_draws, &log_weights, draws, seed.wrapping_add(0xD1B5_4A32))?;
     }
     effect_draws.sort_by(f64::total_cmp);
     let mean_effect = mean(&effect_draws);
@@ -560,6 +564,16 @@ fn plug_in_variance(rss: f64, df: usize, y: &[f64]) -> Result<f64, EstimationErr
 /// Fraction of `var(y)` below which a plug-in residual variance is treated as an exact fit.
 const VARIANCE_FLOOR_FRACTION: f64 = 1e-12;
 
+fn prior_ridge(sd: f64, variance: f64) -> f64 {
+    let prior_variance = sd * sd;
+    if prior_variance.is_finite() && prior_variance > 0.0 {
+        variance / prior_variance
+    } else {
+        // The intermediate prior variance may overflow or underflow while the ratio fits.
+        (variance / sd) / sd
+    }
+}
+
 fn normal_posterior(
     x: &[[f64; 3]],
     y: &[f64],
@@ -583,7 +597,7 @@ fn normal_posterior(
         Some(variance) => variance,
         None => plug_in_variance(rss, y.len() - 3, y)?,
     };
-    let ridge = variance / (sd * sd);
+    let ridge = prior_ridge(sd, variance);
     let mut precision = gram;
     for i in 0..3 {
         precision[i * 4] += ridge;
@@ -594,8 +608,14 @@ fn normal_posterior(
     let inverse = factor.inverse();
     let cov: [[f64; 3]; 3] =
         std::array::from_fn(|i| std::array::from_fn(|j| inverse[i * 3 + j] * variance));
+    let prior_scale_ratio = (sd * sd) / variance;
+    let log_prior_scale_ratio = if prior_scale_ratio.is_finite() && prior_scale_ratio > 0.0 {
+        prior_scale_ratio.ln()
+    } else {
+        2.0 * sd.ln() - variance.ln()
+    };
     let log_det_covariance =
-        y.len() as f64 * variance.ln() + factor.log_det() + 3.0 * ((sd * sd) / variance).ln();
+        y.len() as f64 * variance.ln() + factor.log_det() + 3.0 * log_prior_scale_ratio;
     // `yᵀy − bᵀβ` at the posterior mean is the penalized residual `‖y − Xβ‖² + ridge·‖β‖²`;
     // the residual form does not cancel a large `yᵀy` against a nearly equal `bᵀβ`.
     let penalized_rss = x.iter().zip(y).map(|(r, yi)| (yi - dot(r, &beta)).powi(2)).sum::<f64>()
@@ -606,14 +626,19 @@ fn normal_posterior(
     Ok(NormalPosterior { beta, covariance: cov, log_evidence })
 }
 
-fn weighted_resample(values: &[f64], log_weights: &[f64], n: usize, seed: u64) -> Vec<f64> {
-    let max = log_weights.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let weights: Vec<f64> = log_weights.iter().map(|v| (v - max).exp()).collect();
-    let total = weights.iter().sum::<f64>();
+fn weighted_resample(
+    values: &[f64],
+    log_weights: &[f64],
+    n: usize,
+    seed: u64,
+) -> Result<Vec<f64>, EstimationError> {
+    let weights = antecedent_kernels::normalize_log_weights(log_weights).map_err(|why| {
+        EstimationError::stats_msg(format!("Bayesian IV posterior weights unusable: {why}"))
+    })?;
     let mut cumulative = Vec::with_capacity(weights.len());
     let mut running = 0.0;
     for w in weights {
-        running += w / total;
+        running += w;
         cumulative.push(running);
     }
     let offset = antecedent_core::CausalRng::from_seed(seed).next_f64() / n as f64;
@@ -626,7 +651,7 @@ fn weighted_resample(values: &[f64], log_weights: &[f64], n: usize, seed: u64) -
         }
         out.push(values[j]);
     }
-    out
+    Ok(out)
 }
 fn first_stage_posterior(
     z: &[f64],
@@ -649,7 +674,7 @@ fn first_stage_posterior(
         Some(variance) => variance,
         None => plug_in_variance(rss, z.len() - 2, t)?,
     };
-    let ridge = variance / (sd * sd);
+    let ridge = prior_ridge(sd, variance);
     a[0][0] += ridge;
     a[1][1] += ridge;
     let inv = crate::util::invert_fixed(&a).ok_or_else(singular)?;
@@ -812,6 +837,39 @@ mod tests {
         .unwrap();
         assert!(fixed.model.contains("declared fixed variances"));
         assert!((fixed.mean - 2.0).abs() < 0.15);
+        for sd in [1e154, 1e155] {
+            // The prior-to-residual variance ratio overflows, but its log and the
+            // weighted posterior remain resolved.
+            let broad = fit_bayesian_iv_fixed_variances(
+                &IvSample { instrument: &z, treatment: &t, outcome: &y },
+                sd,
+                StageVariances { treatment: 0.04, outcome: 0.01 },
+                DrawSpec::new(1000, 17),
+                10.0,
+            )
+            .unwrap();
+            assert!(broad.lower < broad.upper);
+            assert!((broad.mean - 2.0).abs() < 0.15);
+        }
+    }
+
+    #[test]
+    fn iv_resampling_refuses_unusable_weights() {
+        let values = [1.0, 2.0];
+        for log_weights in [[f64::NEG_INFINITY; 2], [0.0, f64::NAN], [f64::INFINITY, 0.0]] {
+            let error = weighted_resample(&values, &log_weights, 2, 17).unwrap_err();
+            assert!(error.to_string().contains("Bayesian IV posterior weights unusable"));
+        }
+        assert_eq!(
+            weighted_resample(&values, &[f64::NEG_INFINITY, 0.0], 2, 17).unwrap(),
+            vec![2.0; 2]
+        );
+    }
+
+    #[test]
+    fn extreme_prior_square_can_have_a_representable_ridge() {
+        assert!((prior_ridge(1e155, 1e308) - 0.01).abs() < 1e-16);
+        assert!((prior_ridge(1e-165, 1e-320) / 1e10 - 1.0).abs() < 1e-4);
     }
     #[test]
     fn the_design_fit_with_one_instrument_and_no_covariates_matches_the_scalar_fit() {
