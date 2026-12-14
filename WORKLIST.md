@@ -24,6 +24,7 @@
    - [5.13 After the prior release locks (AL)](#513-after-the-prior-release-locks-al)
    - [5.14 Compiler correctness (CC)](#514-compiler-correctness-cc)
    - [5.15 Formal compiler correctness (FC)](#515-formal-compiler-correctness-fc)
+   - [5.16 Formal coverage and corrections (FA)](#516-formal-coverage-and-corrections-fa)
 6. [Appendices](#6-appendices)
    - A. Scope check against the roadmap (deliverables, between releases, retroactive reach)
    - B. Roadmap exit conditions and the items that cover them
@@ -495,9 +496,9 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 107 | 0 | 50 | 9 | 10 | 2 | 81 | 4 | 3 |
+| Items | 114 | 0 | 51 | 9 | 10 | 3 | 81 | 4 | 3 |
 
-Items: 246 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12.
+Items: 254 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 8.
 
 
 ## 4. Decisions
@@ -3070,7 +3071,7 @@ Status: [b][a] · Depends on: none · Blocks: FC-2, FC-3, FC-4, FC-5, FC-7, FC-8
 - Checked locally: both Lean packages build. The axiom audit passes for the ten specification and fixture theorems and the three implementation theorems. `compiler.identified_claim` composes the translations of `compiled_linear::identification_claim` and `compiled_product::validate::states_identified_claim`. Re-extraction reproduces the four generated files. The development selection passes all 14 tests. The default release support gate refuses this cell pending scientific verification. Earn both formal receipts from a clean commit before marking [x].
 
 #### FC-2 Checked identification consumption
-Status: [ ] · Depends on: FC-1, CC-1 · Blocks: FC-4, FC-6, FC-12
+Status: [ ] · Depends on: FC-1, CC-1, FA-1 · Blocks: FC-4, FC-6, FC-12
 
 - What: isolate the production decision that a sealed estimator consumes the retained product for the requested target. Check worlds, assembled obligations, functional, factors and premises, including estimator eligibility.
 - Why: a matching target alone can admit a product missing a required factor (CC-1).
@@ -3097,7 +3098,7 @@ Status: [ ] · Depends on: FC-1, FC-2, CC-3 · Blocks: FC-6, FC-10, FC-12
 - Done when: earn `compiler.execution_respects_sealed_choices`. Fresh, prepared and continuation cases agree for explicit and default choices. Mutate identifier, estimator, inference, missingness, validation, folds and resampling separately. Each forbidden substitution refuses before dispatch.
 
 #### FC-5 Adequacy of identity for each consumer
-Status: [ ] · Depends on: FC-1, W-2 · Blocks: FC-6, FC-12
+Status: [ ] · Depends on: FC-1, W-2, FA-3 · Blocks: FC-6, FC-12
 
 - What: record what equality of canonical representations permits each consumer to reuse. Prove the relevant semantic fields agree for target, identification, statistical program, fit, score, physical commitments and replay separately.
 - Why: `identity.canonical_framing_injective` proves framing properties. CC-3 and CC-6 also need coverage of the fields selected by the writer.
@@ -3124,7 +3125,7 @@ Status: [ ] · Depends on: FC-1, CC-5 · Blocks: FC-12 for posterior routes
 - Done when: `compiler.posterior_mass_preserved` accounts for every atom, reports the mass used and excludes forbidden point claims. Dropping a duplicate or deferred atom fails replay. State floating-point limits separately.
 
 #### FC-8 Decision evidence at each port
-Status: [ ] · Depends on: FC-1, F-1–F-4, S-6, CC-2 · Blocks: FC-12 for decision routes
+Status: [ ] · Depends on: FC-1, F-1–F-4, S-6, CC-2, FA-4 · Blocks: FC-12 for decision routes
 
 - What: prove admission for each action and outcome respects reading, regime, population, coordinates, coupling and bound ignorability and positivity premises.
 - Why: predictive evidence cannot acquire intervention authority through composition or reload.
@@ -3160,13 +3161,95 @@ Status: [ ] · Depends on: FC-6, CC-9 · Blocks: FC-12 for reporting guarantees
 - Done when: earn `compiler.receipt_faithfulness`. Replay accepted, refused, deferred, cancelled and refreshed traces against production. A fabricated cache hit or wrong refusal stage fails.
 
 #### FC-12 Route-level preservation and coverage inventory
-Status: [ ] · Depends on: FC-1, FC-2, FC-4, FC-5, FC-6, FC-9 and applicable FC-3, FC-7, FC-8, FC-10, FC-11 · Blocks: none
+Status: [ ] · Depends on: FC-1, FC-2, FC-4, FC-5, FC-6, FC-9, FA-2, FA-5, FA-6 and applicable FC-3, FC-7, FC-8, FC-10, FC-11 · Blocks: none
 
 - What: compose the local results for a named executable route. Inventory pass inputs, outputs, permitted differences, deferrals, assumptions, production sites, records and mutation cases.
 - Why: a collection of local results leaves gaps whenever the next pass consumes something different from the preceding pass's guarantee.
 - Extends: `assurance/operation_records.toml`, the W-16 route inventory and identity-site coverage pattern. Derive coverage from existing records where possible (D16).
 - Where: start with complete static linear effects in `assurance/proofs/Antecedent/Compiler/`. Check coverage against actual lowering and dispatch sites, separately from scientific support.
 - Done when: `compiler.static_linear_preservation` composes admitted execution back to the study. List every assumed adapter and uncovered outcome. Removing a pass mapping or weakening a required check fails coverage or replay. Publish the exact route and evidence kinds, with numerical kernels, external providers and the Rust toolchain explicitly scoped.
+
+### 5.16 Formal coverage and corrections (FA)
+
+Roadmap 3.1 exit 6 requires an account of every applicable site. The 3.2 state and
+composition exits require production replay with independent expectations. These follow-ups
+qualify the earlier completion marks. FA-1 fixes the first compiler boundary before FC-2.
+FA-2 and FA-3 cover the older inventories. FA-4, FA-5 and FA-6 can proceed independently.
+Use the proof, operation, campaign and receipt mechanisms in sections 2.3 and 5.15.
+
+#### FA-1 Connect the static linear proof to production admission
+Status: [ ] · Depends on: FC-1 local checks · Blocks: FC-2
+
+- What: distinguish the source request, the licensed identification and the actual consumer. Specify which statuses can produce a complete linear call. Model both world obligations, the assembled contrast and missing target binding. Keep a refused call distinct from an unidentified result.
+- Why: `Identifies` takes the licensed functional as given. `admits` constructs a model witness for restriction-based point outcomes too. The retained back-door route currently produces nonparametric identification. The translated claim classifier alone cannot establish reachability.
+- Extends: `assurance/proofs/Antecedent/Compiler/Semantics.lean`, `analysis/compiled_linear.rs::retain_linear_gaussian` and CC-1. Causal validity of the supplied derivation stays in roadmap 3.3.
+- Where: extend HandoffCases and `planner/lowered/site_tests.rs`. Compare the study and checked estimator requirements independently with the retained product. Include a nonempty adjustment set and a named premise.
+- Done when: prove the admitted observation preserves product status and the supported claim under the route premises. Replay a valid adjusted fit and individual changes to assumption, factor, world, assembled support, target binding and method. Record the first refusing boundary or explicit deferral. A deliberately omitted requirement must fail even when both copies of the product agree. Earn the scoped records from a clean commit.
+
+#### FA-2 Account for site discovery and the strength of each check
+Status: [ ] · Depends on: none · Blocks: FC-12
+
+- What: reconcile scientific collection encodings with the identity inventory. Check claim construction, transformation and restoration separately against the standing inventory. Classify each site's evidence by property, scope and limitation. Include statement standing through F-8.
+- Why: the inventory checker resolves named items and tests. A valid test selector alone cannot show that the test exercises the stated property. At review 424 of 558 identity sites and 318 of 395 standing sites referenced only unit selectors. Some unit tests generate cases.
+- Extends: `assurance/identity/site_inventory.py`, `identity_sites.toml`, `standing_sites.toml`, W-2, W-9 and the standing demand construction scan.
+- Where: derive candidates from production items and existing route indexes. Record reviewed exclusions. For unit-only rows inspect the generator, independent expectation and production entry point before choosing a disposition.
+- Done when: adding an unregistered writer or restoration path, deleting a row or substituting an unrelated valid test fails the appropriate coverage check. Each site has a production proof, a stated bound, generated comparison or an explicit reason and follow-up. Report fixed examples separately. Preserve the distinction between reachability and proof.
+
+#### FA-3 Close identity semantics before relying on identity equality
+Status: [ ] · Depends on: none · Blocks: FC-5
+
+- What: disposition the 125 nonempty collection concern notes at review, including resolved and deliberate choices. Specify order, duplicate handling and relevant fields for each use. Prioritize false equivalence over avoidable cache misses.
+- Why: `Identity.lean` proves permutation equivalence including multiplicity. Set semantics require deduplication or duplicate rejection. The framing proof leaves field selection to the writer. Graph identity records name remaining dense-index encodings.
+- Extends: `assurance/identity/identity_sites.toml`, `identity.static_graph_and_law_identities`, W-3 and S-10.
+- Where: cover static posterior atom, transport selection, CPDAG and PAG wires, plus the corresponding decoded forms. Reuse label permutation and native constructor tests. Review compatibility before changing released bytes.
+- Done when: for each affected family compare equivalent orderings and single meaningful changes against an independent canonical value before hashing. Exercise duplicates and decode/re-encode. Demonstrate a dropped field and incorrect sorting are detected. Document migrations or justified representation dependence. FC-5 then proves adequacy for named consumers.
+
+#### FA-4 Connect composition declarations, admission and execution
+Status: [b][a] · Depends on: F-1–F-4 · Blocks: FC-8
+
+- What: prove the relation between `admits` on declarations and `admitsBool` on projected facts. Cover both interval groups and model a checked sequence that stops at refusal or a terminal result.
+- Why: `Composition.lean::run` applies every step. Its monotonicity theorem holds even for inadmissible sequences. The Rust generator predicts failures but takes the premise lists and output effects from production specifications.
+- Extends: `assurance/proofs/Antecedent/Composition.lean`, `AntecedentRust/Admission.lean`, `crates/antecedent-stats/examples/composition_acceptance.rs` and F-6–F-8.
+- Where: generate expected reachable prefixes, refusal premises and supplies, reading, regime, obligations and standing from the independent rule. Compare `admit_group`, the default entry and actual output declarations where a law continues.
+- Done when: prove preservation for admitted sequences and impossibility of continuing through terminal results. Compare every group pair and exactly the independently reachable triples. Removing a premise or changing an effect fails even after regenerating the production table. Keep minimized cases under F-7.
+
+- Progress: both Lean builds and axiom audits pass (17 model and four translated theorems). The replay passes over 126 declarations and 14 groups. Six post-generation faults exercise the independent comparison. The model tracks obligation history and the replay compares membership after normalization. Method-specific output facts remain an adapter assumption. Refresh receipts under FA-5.
+
+#### FA-5 Bind replay evidence to what actually ran
+Status: [ ] · Depends on: S-3, S-7 · Blocks: FC-12
+
+- What: reconcile the ledger replay receipt, area campaign cases, composition replay and compiler fixtures. Give each finite comparison an independently checkable source, fixture, runner, selection and bound.
+- Why: `assurance/proofs.py::_replay_phase` runs the ledger target only. The FC-1 fixture theorem checks file contents. Neither establishes execution of the other Rust tests.
+- Extends: `assurance/formal_receipts.py`, `AreaTraces.lean`, `analysis/prepared/tests/trace_replay.rs`, S-8–S-13 and the adversarial campaign. Reuse current campaign evidence where it already binds these inputs.
+- Where: check regeneration and scope enumeration, record executed test names and counts, and bind adapter changes. Include the development feature required by the facade routes.
+- Done when: stale traces, a removed prefix, wrong target, zero matching tests, a skipped runner and a changed adapter each fail or invalidate the relevant evidence. A valid model proof alone leaves replay owed. Exercise these cases in the script tests.
+
+#### FA-6 Reconcile retained loader checks with actual bindings
+Status: [ ] · Depends on: none · Blocks: W-11 revalidation and FC-12
+
+- What: reopen W-11 acceptance for the four scan findings. Trace the independently supplied expectation to its comparison before deciding whether an API change is needed.
+- Why: `compiled_study::open_expecting` delegates to `open_expecting_with_source` which binds the invariant. `declared_law::load_distribution` takes a DistributionIdentity. Both predictive assessment scope adapters depend on a parent artifact. A name match cannot settle binding or authority.
+- Extends: `scripts/check_retained_artifact_loaders.py`, its negative tests, S-6, S-9 and F-9.
+- Where: check the invariant versus container digest, the distribution loader and the IO and facade `bind_scope_record` paths. Add expecting forms wherever the caller lacks an independent binding.
+- Done when: correct expectations succeed and swapped artifacts, wrong facets and wrong parents refuse. A delegation that drops the retained argument fails the scan or a production mutation test. The loader gate passes with no blanket exceptions. Check historical replay separately from current use.
+
+#### FA-7 Check the equivalence relation at each scientific identity encoding
+Status: [ ] · Depends on: FA-2 · Blocks: FC-5, FC-12
+
+- What: identify the declarations whose order, multiplicity, role or graph labelling defines scientific equality. For each family state what may vary without changing meaning and which changes must distinguish two inputs.
+- Why: `Identity.lean` proves permutation equivalence including multiplicity and separation of adjacent roles. `Framing.lean` also proves ordered, set and multiset laws. Neither chooses the relevant fields for a particular encoder. Counting callers of a writer or decoder cannot measure this gap.
+- Extends: W-2, W-3, W-9, FA-3 and `identity.static_graph_and_law_identities`. Share a check for adapters that delegate unchanged. Include a decoded form if it reconstructs the canonical value.
+- Where: use the transport, exact-law and labelled-graph checks in `assurance/adversarial/tests` as examples. Compare the production wire with an independent representation of the scientific object, including paired coordinates and distinct roles.
+- Done when: each applicable family has both directions checked within its recorded scope. Exercise an irrelevant permutation, a relevant change, moving an element across roles and the applicable duplicate rule. For ordered inputs swap unequal elements. A dropped field or sorting a key apart from its value fails. Report assumptions about valid inputs and hash collisions separately.
+
+#### FA-8 Verify the property behind each site selector
+Status: [ ] · Depends on: FA-2 · Blocks: FC-12
+
+- What: resolve unconfirmed paths between the production item and its test. Review each fixed example for missing distinctions, then add a generated comparison, scoped exhaustive check or proof where feasible.
+- Why: a pinned selector detects changes. It cannot establish that the expected answer is independent or that the test reaches the registered code.
+- Extends: FA-2 site bindings, FA-7 additions, W-3 and S-10. Prioritize consumers that authorize reuse, release a claim or restore evidence.
+- Where: for each row in the two inventories identify the constructor, varied inputs, independent expected value and asserted observation. Bind shared helpers as well as direct tests.
+- Done when: each applicable row has a demonstrated route, documented bound and property-specific negative control or an explicit reviewed limitation. Report remaining fixed examples separately. Replacing the comparator with a self-comparison must fail the negative control.
 
 ## 6. Appendices
 
