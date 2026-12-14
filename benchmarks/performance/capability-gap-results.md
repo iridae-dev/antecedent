@@ -9,7 +9,7 @@ This report records **77 public stages and 35 native operations** across 11 capa
 | Workload | Observed measurements |
 | --- | --- |
 | Binary IV bounds | Prepared point bounds take **5.17 ms**. The 200-replicate bootstrap takes **555 ms** and 400 Bayesian endpoint draws take **1 s**. The native aggregation and point solve takes **2.31 ms**, the bootstrap **494 ms**, and Bayesian endpoint draws **1.01 s**. |
-| Longitudinal IPW | The full two-period route takes **39 ms**. The separate preparation call takes **28.9 ms**, and the isolated cumulative-weight kernel takes **7.78 µs**. |
+| Longitudinal IPW | The full two-period route takes **12.17 ms**. The separate preparation call takes **7.36 ms**. The earlier isolated cumulative-weight kernel takes **7.78 µs**. |
 | Fuzzy discontinuity | The checked full route takes **4.11 ms** and the robust-bias-corrected native fit takes **24.8 µs**. |
 | Observation recovery | Exact prepared evaluation takes **284 µs**. Sampled BCa takes **668 ms**. Native BCa takes **286 ms** and requests **151 MB** through 1.63 million allocations, with **568 KB** peak additional live memory. |
 | Adaptive monitoring | The complete three-look route takes **1.76 ms**, boundary integration takes **1.02 ms**, and exporting the monitored result takes **5.71 ms**. |
@@ -133,6 +133,24 @@ A 20,000-row reconstruction of the checked-in Balke–Pearl table. The point int
 ## Longitudinal regimes
 
 800 two-period subject histories. The four routes use IPW, supplied-Q g-formula, sequential doubly robust scoring, and fitted-Q g-formula with 199 whole-subject bootstrap refits. The native controls separate the score and interval kernels from the fitted-Q estimator with refitting. The fitted-Q artifact is measured beside the route that produced it.
+
+The paired preparation measurements use source `662e8c865c` and `aaf80f699c` with the same CPython 3.12.0 native extension. The isolated operations act on a tuple of treatment and prediction histories. The public calls start from a resident table and constructed query. Each cell has eight timings and eight separate Python heap traces. The peak measures additional live bytes seen by Python’s tracer during the operation. Result summaries and scientific unit identities matched across the public runs.
+
+| Operation | Before, ms (min–max) | Updated, ms (min–max) | Peak additional traced Python bytes, before → updated |
+| --- | ---: | ---: | ---: |
+| Retain the history declarations | 2.905 (2.759–16.781) | 0.648 (0.637–0.759) | 155,336 → 676 |
+| Replay the history declarations | 2.513 (2.378–2.543) | 0.691 (0.673–0.768) | 155,336 → 676 |
+| Freeze the history declarations | 1.165 (1.111–1.174) | 0.825 (0.807–0.891) | 155,272 → 676 |
+| Prepare IPW | 29.071 (27.808–35.360) | 7.361 (6.812–8.400) | 1,470,637 → 99,502 |
+| Complete IPW | 37.594 (36.700–44.388) | 12.174 (11.676–12.703) | 1,811,542 → 562,742 |
+| Complete sequential doubly robust scoring | 56.299 (53.476–59.473) | 16.596 (15.808–17.333) | 2,537,046 → 750,116 |
+| Complete fitted-Q g-formula with 199 subject refits | 39.854 (37.830–41.437) | 13.605 (13.161–15.175) | 1,809,932 → 567,112 |
+
+[Paired measurement samples and scientific fingerprints](panel-preparation-samples-aaf80f699c.json)
+
+#### Public stages and native estimator kernels on the earlier reference build
+
+The following `ddc24cabb2` cells record worker RSS, verified artifact handling and the isolated estimator kernels.
 
 | Public stage | Latency (min–max) | Peak worker RSS, median |
 | --- | ---: | ---: |
