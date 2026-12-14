@@ -1,5 +1,7 @@
 # Binary64 numerical integrity
 
+The [prioritized findings](FINDINGS.md) link each confirmed numerical failure to its standalone replay.
+
 Run from any directory with Python 3 and the workspace Rust toolchain.
 Install its compiler and LLVM tooling components if needed.
 
@@ -95,6 +97,11 @@ a compatible Clang with the compiler-rt numerical sanitizer. The runner must
 successfully compile, link, run and observe a known cancellation before it
 will report results. Shadow warnings include the sanitizer's original stack
 and remain distinct from failed deterministic or faer checks.
+
+LLVM 22 can crash while instrumenting the complete statistics crate. The
+standalone oracles, source coverage, and `--check-faer` can still be run
+without the shadow flag. Automatic LLVM partitioning was validated in a
+separate Linux harness and is pending integration into this command.
 
 faer and the other dependency crates are compiled normally. A faer residual
 check certifies the boundary result against its stated tolerance. It provides
