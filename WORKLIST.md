@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 98 | 0 | 40 | 9 | 8 | 1 | 77 | 4 | 3 |
+| Items | 97 | 0 | 40 | 9 | 8 | 1 | 78 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -2432,14 +2432,14 @@ Status: `[ ]` · Depends on: Y-8 · Blocks: none
 - Notes: none.
 
 ### Y-13 Python `measurement()` for the compiled nowcast, reconciliation and declared-law units
-Status: `[ ]` · Depends on: BR-6 · Blocks: none
+Status: `[x]` · Depends on: BR-6 · Blocks: none
 - What: Python exposes `measurement()` for the nowcast, reconciliation and declared-law decision results.
 - Why: parity.
 - Extends: `measurement.py`.
 - Where: `python/src/nowcast_api.rs` and siblings.
 - Done when: a test reads it.
-- Progress: a nowcast result and a reconciliation read the unit they ran under. A reconciliation declared in the nowcast plan carries the nowcast unit; one run afterwards carries `propagation_chain.law_reconciliation`. The declared-law decision still has no Python call (Y-15).
-- Notes: the declared-law decision has no Python call yet (Y-15).
+- Progress: a nowcast result and a reconciliation read the unit they ran under. A reconciliation declared in the nowcast plan carries the nowcast unit; one run afterwards carries `propagation_chain.law_reconciliation`. A law-plan decision reads `propagation_chain.declared_law_decision`.
+- Notes: the facade row for `compile_declared_law_decision` is Y-15.
 
 ### Y-14 Python builds and runs a plan graph
 Status: `[ ]` · Depends on: C-31, Y-8 · Blocks: none

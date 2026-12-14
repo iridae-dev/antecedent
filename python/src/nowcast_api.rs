@@ -11,7 +11,8 @@
 
 use antecedent::analysis::evidence_ledger::RollingErrorOrigin;
 use antecedent::analysis::law_plan::{
-    consume_law_plan_artifact, LawPlan, LawPlanNode, LawPlanOperation, LawPlanResult,
+    consume_law_plan_artifact, DecisionLawBinding, LawDecisionDeclaration, LawPlan, LawPlanNode,
+    LawPlanOperation, LawPlanResult,
 };
 use antecedent::analysis::nowcast::{
     consume_in, consume_with_identity_in, reconcile_nowcast, reconcile_rolling_nowcast,
@@ -462,6 +463,10 @@ fn parse_law_plan(value: &Json) -> PyResult<LawPlan> {
                     input: text(node, "input")?,
                     declaration: parse_reconciliation(declaration)?,
                 },
+                "decide" => LawPlanOperation::Decide {
+                    inputs: texts(node, "inputs")?,
+                    declaration: Box::new(parse_decision(declaration)?),
+                },
                 other => {
                     return Err(crate::value_err(format!("unknown law plan operation `{other}`")));
                 }
@@ -496,8 +501,51 @@ fn law_plan_json(result: &LawPlanResult) -> String {
             wire
         })
         .collect();
-    json!({"identity": result.identity().to_hex(), "output": result.output().id(), "nodes": nodes})
-        .to_string()
+    let mut wire = json!({"identity": result.identity().to_hex(), "output": result.output().id(), "nodes": nodes});
+    if let Some(decision) = result.decision() {
+        wire["measurement"] = measurement_value(&decision.result().measurement());
+        wire["decision_id"] = json!(decision.id());
+    }
+    wire.to_string()
+}
+
+fn parse_decision(value: &Json) -> PyResult<LawDecisionDeclaration> {
+    let map = object(value, "decision")?;
+    let contract = list(map, "contract")?
+        .iter()
+        .map(|byte| {
+            byte.as_u64()
+                .and_then(|value| u8::try_from(value).ok())
+                .ok_or_else(|| crate::value_err("decision contract bytes must be unsigned bytes"))
+        })
+        .collect::<PyResult<_>>()?;
+    let laws = list(map, "laws")?
+        .iter()
+        .map(|value| {
+            let binding = object(value, "decision law")?;
+            let quantities = list(binding, "quantities")?
+                .iter()
+                .map(|quantity| {
+                    serde_json::from_value(quantity.clone()).map_err(|error| {
+                        crate::value_err(format!("invalid decision quantity: {error}"))
+                    })
+                })
+                .collect::<PyResult<_>>()?;
+            let assumed_intervention_regimes = match binding.get("assumed_intervention_regimes") {
+                None | Some(Json::Null) => None,
+                Some(_) => Some(texts(binding, "assumed_intervention_regimes")?),
+            };
+            Ok(DecisionLawBinding { quantities, assumed_intervention_regimes })
+        })
+        .collect::<PyResult<_>>()?;
+    Ok(LawDecisionDeclaration {
+        contract,
+        contract_identity: text(map, "contract_identity")?,
+        laws,
+        draws: usize::try_from(unsigned(map, "draws")?)
+            .map_err(|_| crate::value_err("`draws` does not fit"))?,
+        seed: unsigned(map, "seed")?,
+    })
 }
 
 /// Compile and execute one declared-law graph, returning one replay artifact.

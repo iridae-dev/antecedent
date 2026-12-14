@@ -385,6 +385,53 @@ def test_reconciliation_refusals_are_typed():
     assert_registered_refusal(not_pd.value)
 
 
+def test_a_law_plan_decision_reads_its_unit_measurement():
+    from antecedent import decision
+    from antecedent.joint_distribution import ScientificQuantity
+    from antecedent.law_plan import DecideNode, LawPlan, NowcastNode
+
+    def quantity(variable: str, regime: str) -> ScientificQuantity:
+        return ScientificQuantity(
+            variable_id=variable,
+            variable_name=variable,
+            role="outcome",
+            units="units",
+            population_id="target",
+            regime_id=regime,
+            horizon=0,
+            functional_id="outcome",
+        )
+
+    held = (quantity("q_sum", "observational"), quantity("last_month", "observational"))
+    asked = (quantity("q_sum", "do(a=0)"), quantity("last_month", "do(a=1)"))
+    contract = decision.Contract(
+        actions=(
+            decision.Action("sum", inputs=(asked[0],), utility=decision.x(0)),
+            decision.Action("month", inputs=(asked[1],), utility=decision.x(0)),
+        ),
+        utility_units="units",
+        criterion=decision.Criterion.expected_utility(),
+        target_population="target",
+    )
+    forecast = declaration([indicator([1.0, 2.0, NAN])])
+    result = LawPlan(
+        [
+            NowcastNode("forecast", forecast),
+            DecideNode(
+                "choice",
+                ["forecast"],
+                contract,
+                (held,),
+                assumed_regimes=(("do(a=0)", "do(a=1)"),),
+                draws=64,
+                seed=3,
+            ),
+        ],
+        output="choice",
+    ).run()
+    assert result.measurement.unit == "capability:propagation_chain.declared_law_decision"
+
+
 def test_law_plan_runs_two_producers_and_replays_one_artifact():
     from antecedent.law_plan import LawPlan, NowcastNode, ReconcileNode, consume_law_plan_artifact
 

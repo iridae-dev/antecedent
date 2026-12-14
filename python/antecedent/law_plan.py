@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 
@@ -14,9 +15,12 @@ from ._scientific import ScientificResult
 from ._validate import name
 from .errors import CausalTypeError
 from .execution import Execution
+from .decision import Contract
+from .joint_distribution import ScientificQuantity
 from .nowcast import NowcastDeclaration, ReconciliationPlan, _dumps, _run
 
 __all__ = [
+    "DecideNode",
     "LawPlan",
     "LawPlanNodeResult",
     "LawPlanResult",
@@ -35,6 +39,41 @@ class NowcastNode:
 
 
 @dataclass(frozen=True, slots=True)
+class DecideNode:
+    """Score a decision contract against the named input laws."""
+
+    id: str
+    inputs: Sequence[str]
+    contract: Contract
+    laws: Sequence[Sequence[ScientificQuantity]]
+    assumed_regimes: Sequence[Sequence[str]] | None = None
+    draws: int = 256
+    seed: int = 0
+
+
+def _decision_declaration(node: DecideNode) -> dict[str, Any]:
+    exported = bytes(node.contract.export())
+    regimes = node.assumed_regimes
+    if regimes is not None and len(regimes) != len(node.laws):
+        raise CausalTypeError("assumed regimes must name each input law")
+    laws = []
+    for index, quantities in enumerate(node.laws):
+        binding: dict[str, Any] = {"quantities": [quantity._wire() for quantity in quantities]}
+        if regimes is not None:
+            binding["assumed_intervention_regimes"] = [
+                name(regime, "regime") for regime in regimes[index]
+            ]
+        laws.append(binding)
+    return {
+        "contract": list(exported),
+        "contract_identity": node.contract.identity,
+        "laws": laws,
+        "draws": node.draws,
+        "seed": node.seed,
+    }
+
+
+@dataclass(frozen=True, slots=True)
 class ReconcileNode:
     """Reconcile a previous node's law with a declared aggregation structure."""
 
@@ -47,7 +86,7 @@ class ReconcileNode:
 class LawPlan:
     """An ordered graph with node IDs for the inputs and the final output."""
 
-    nodes: Sequence[NowcastNode | ReconcileNode]
+    nodes: Sequence[NowcastNode | ReconcileNode | DecideNode]
     output: str
 
     def run(self, *, execution: Execution | None = None) -> LawPlanResult:
@@ -60,13 +99,18 @@ class LawPlan:
                 node.declaration, ReconciliationPlan
             ):
                 operation = {"operation": "reconcile", "input": name(node.input, "input node")}
+            elif isinstance(node, DecideNode) and isinstance(node.contract, Contract):
+                operation = {"operation": "decide", "inputs": [name(item, "input node") for item in node.inputs]}
+                declaration = _decision_declaration(node)
             else:
                 raise CausalTypeError("each node must have a supported operation and declaration")
             nodes.append(
                 {
                     **operation,
                     "id": name(node.id, "node ID"),
-                    "declaration": node.declaration.to_wire(),
+                    "declaration": declaration
+                    if isinstance(node, DecideNode)
+                    else node.declaration.to_wire(),
                 }
             )
         payload, artifact = _run(
@@ -99,6 +143,7 @@ class LawPlanResult(ScientificResult):
     nodes: tuple[LawPlanNodeResult, ...]
     output_id: str
     _artifact_bytes: bytes = field(repr=False, compare=False)
+    _measurement: Any | None = field(default=None, repr=False, compare=False)
 
     @property
     def output(self) -> LawPlanNodeResult:
@@ -125,7 +170,9 @@ def _result(payload: str, artifact: bytes) -> LawPlanResult:
         )
         for node in wire["nodes"]
     )
-    return LawPlanResult(wire["identity"], nodes, wire["output"], artifact)
+    return LawPlanResult(
+        wire["identity"], nodes, wire["output"], artifact, _measurement=wire.get("measurement")
+    )
 
 
 @artifact_consumer(

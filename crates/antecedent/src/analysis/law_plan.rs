@@ -27,15 +27,15 @@ pub use antecedent_core::recalc::{NodeRecalcEntry, NodeRecalcStatus};
 use antecedent_core::recalc::{NodeStage, RecalcPlan, StageIdentity};
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_design::decision_eval::DecisionResult;
-use antecedent_io::RetainedArtifactIdentity;
 use antecedent_io::nowcast_artifact::{CompiledNowcast, CompiledReconciliation};
 use antecedent_io::propagation_chain_record::GraphSlots;
-use antecedent_io_core::MechanismCompositionPremisesWire;
+use antecedent_io::RetainedArtifactIdentity;
 use antecedent_io_core::artifact_admission::{admit_artifact_bytes, artifact_byte_ceiling};
+use antecedent_io_core::MechanismCompositionPremisesWire;
 use antecedent_model::aggregate::AggregateOperator;
 use antecedent_model::compose::ComposedModelSpec;
 use antecedent_stats::result_law::{
-    Coordinates, DeclaredLaw, Operation, OperationOrigin, TableOperation, admit,
+    admit, Coordinates, DeclaredLaw, Operation, OperationOrigin, TableOperation,
 };
 use serde::{Deserialize, Serialize};
 
@@ -44,7 +44,7 @@ use self::decision::CompiledDecision;
 use self::gaussian::GaussianModel;
 use self::interval::CompiledModelInterval;
 use super::nowcast::{
-    NowcastDeclaration, NowcastRefusal, ReconciliationDeclaration, StructureRow, details,
+    details, NowcastDeclaration, NowcastRefusal, ReconciliationDeclaration, StructureRow,
 };
 use super::supplied_identity::{Declaration, Wire};
 use super::supplied_terminal::{compiled_terminal, family_unit, lower_family_graph, nested_family};
@@ -370,7 +370,7 @@ fn admit_operation(operation: TableOperation, law: &DeclaredLaw) -> Result<(), N
 fn refusal(code: &'static str, detail: &'static str, message: impl Into<String>) -> NowcastRefusal {
     NowcastRefusal {
         refusals: vec![
-            ExternalRefusal::new(code, "law_plan", detail).with_offending(message.into()),
+            ExternalRefusal::new(code, "law_plan", detail).with_offending(message.into())
         ],
     }
 }
@@ -789,7 +789,12 @@ impl TerminalOperation {
                 bounds: operation.execute(law, ctx)?,
             }),
             Self::Decide(operation) => {
-                let (result, source_identity, content) = operation.execute(parents, nodes, ctx)?;
+                let (mut result, source_identity, content) =
+                    operation.execute(parents, nodes, ctx)?;
+                result.set_measurement_unit(Some((
+                    "capability",
+                    family_unit(ProgramCell::DeclaredLawDecision).as_str(),
+                )));
                 TerminalReport::Decision(LawPlanDecision {
                     id,
                     source_identity,
