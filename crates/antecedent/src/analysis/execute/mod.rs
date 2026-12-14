@@ -474,6 +474,7 @@ pub(crate) use compile_planning::compile_planning;
 pub use compile_planning::{PlannedExperiment, PlanningPlan, STANDALONE_PLANNING};
 mod plan_id;
 mod planning_simulation;
+pub(crate) use compile::CheckedPanelBinding;
 pub(super) use compile::compile_logical_admg_response;
 mod route_input;
 pub(crate) use route_input::{PathSpecificMixedSource, RouteInput, StaticMediationSource};

@@ -101,6 +101,27 @@ fn mixed_admg(study: &super::Study) -> Result<Admg, CausalError> {
         .ok_or_else(|| CausalError::Compile { message: "mixed graph required".into() })
 }
 
+/// A study whose immutable data/query pair passed temporal panel validation.
+pub(crate) struct CheckedPanelBinding<'study>(&'study super::Study);
+
+impl<'study> CheckedPanelBinding<'study> {
+    pub(crate) fn new(study: &'study super::Study) -> Result<Self, CausalError> {
+        if let DataInput::Tabular(data) = &study.data {
+            crate::analysis::contract::verify_temporal_panel_binding(study, data)?;
+        }
+        Ok(Self(study))
+    }
+
+    pub(crate) fn compile(
+        self,
+        goal: &crate::analysis::lowering::CompileGoal,
+        ctx: &ExecutionContext,
+        reuse: crate::analysis::lowering::CompileReuse<'_>,
+    ) -> Result<PhysicalExecutionPlan, CausalError> {
+        self.0.compile_with_checked_panel(goal, ctx, reuse)
+    }
+}
+
 impl super::Study {
     /// Compile logical plan only (inspectable semantics).
     ///
@@ -869,11 +890,11 @@ impl super::Study {
         goal: &crate::analysis::lowering::CompileGoal,
         ctx: &ExecutionContext,
     ) -> Result<PhysicalExecutionPlan, CausalError> {
-        self.compile_with_retained_identification(goal, ctx, Default::default())
+        CheckedPanelBinding::new(self)?.compile(goal, ctx, Default::default())
     }
 
     /// Requote every physical input while offering a compatible causal proof to lowering.
-    pub(crate) fn compile_with_retained_identification(
+    fn compile_with_checked_panel(
         &self,
         goal: &crate::analysis::lowering::CompileGoal,
         ctx: &ExecutionContext,
@@ -888,9 +909,6 @@ impl super::Study {
             CompileReuse::Swapped(proof) => Some(proof),
             _ => None,
         };
-        if let DataInput::Tabular(data) = &self.data {
-            crate::analysis::contract::verify_temporal_panel_binding(self, data)?;
-        }
         crate::analysis::lowering::refuse_reentry(ctx)?;
         if ctx.cancellation.is_cancelled() {
             return Err(CausalError::Cancelled { stage: "compile" });

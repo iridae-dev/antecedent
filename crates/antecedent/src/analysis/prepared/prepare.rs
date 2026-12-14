@@ -213,9 +213,7 @@ impl Study {
         materialized: bool,
         reuse: crate::analysis::lowering::CompileReuse<'_>,
     ) -> Result<PreparedStudy, CausalError> {
-        if let DataInput::Tabular(data) = &self.data {
-            crate::analysis::contract::verify_temporal_panel_binding(self, data)?;
-        }
+        let panel = crate::analysis::execute::CheckedPanelBinding::new(self)?;
         // A functional query under cheap or full validation is prepared as the same query at
         // validation none: its program is the one every refit re-executes, and the handle keeps
         // the requested suite so each estimate validates (see `functional_validation`).
@@ -226,7 +224,7 @@ impl Study {
         if let DataInput::Tabular(table) = &self.data {
             self.refuse_unread_sampling_weights_for_route(table)?;
         }
-        let plan = Arc::new(self.compile_with_retained_identification(
+        let plan = Arc::new(panel.compile(
             &crate::analysis::lowering::CompileGoal::Estimate,
             ctx,
             reuse,
