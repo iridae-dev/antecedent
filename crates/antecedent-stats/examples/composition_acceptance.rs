@@ -11,10 +11,10 @@ use antecedent_core::SemanticDigest;
 use antecedent_stats::result_law::{
     AlignmentKey, Basis, BetaFactor, Check, ColumnCoordinate, Coordinates, DeclaredLaw, DrawsLaw,
     GaussianLaw, Independence, LawDeclaration, LawEvidence, LawParts, LocationScaleLaw,
-    MixtureBasis, MixtureLaw, MomentsLaw, NormalityBasis, OperationOrigin, OutputForm,
-    OutputOperations, Premise, ProductFactor, ProductLaw, ProviderSource, QuantityCoordinates,
-    Reading, ReadingChange, Regime, ResultLaw, SpecGroup, StandingEffect, Subject, TableLaw,
-    TableOperation, admit, admit_group,
+    MixtureBasis, MixtureLaw, MomentsLaw, NormalityBasis, ObligationRef, OperationOrigin,
+    OutputForm, OutputOperations, Premise, ProductFactor, ProductLaw, ProviderSource,
+    QuantityCoordinates, Reading, ReadingChange, Regime, ResultLaw, SpecGroup, StandingEffect,
+    Subject, TableLaw, TableOperation, admit, admit_group,
 };
 use serde::Serialize;
 
@@ -222,6 +222,7 @@ fn step(
     law: &DeclaredLaw,
     operation: OperationCase,
     shapes: &[ResultLaw],
+    observe: &impl Fn(&str, &DeclaredLaw, &DeclaredLaw),
 ) -> (Admission, Option<DeclaredLaw>) {
     let missing: Vec<_> = operation
         .group
@@ -262,7 +263,7 @@ fn step(
             // Moving between observed and scheduled regimes changes both fields.
             coordinates(reading)
         };
-        let declaration = LawDeclaration::new(LawParts {
+        let mut declaration = LawDeclaration::new(LawParts {
             declaration: *input.declaration(),
             coordinates: coordinate,
             provider: *input.provider(),
@@ -273,6 +274,14 @@ fn step(
             evidence: input.evidence().clone(),
         })
         .unwrap();
+        // Synthetic identities exercise union across steps. These declarations model
+        // every listed kind, without claiming that a concrete request discharged it.
+        for inherited in input.obligations() {
+            declaration = declaration.with_obligation(inherited.clone());
+        }
+        for kind in effect.obligations {
+            declaration = declaration.with_obligation(ObligationRef::new(digest(11), *kind));
+        }
         let data = match output.form {
             OutputForm::Input => law.law(),
             OutputForm::Fixed(form) => shapes
@@ -287,6 +296,9 @@ fn step(
         };
         DeclaredLaw::new(data.clone(), declaration, origin).unwrap()
     });
+    if let Some(next) = &output {
+        observe(&operation.id(), law, next);
+    }
     let status = Admission::Admitted {
         reading: reading.unwrap_or(*input.reading()).kind().name(),
         carries_law: output.is_some(),
@@ -336,6 +348,11 @@ impl AdmissionIndex {
 /// Render the matrix from the compiled specifications and production admission function.
 #[must_use]
 pub fn generate() -> String {
+    generate_with(|_, _, _| {})
+}
+
+/// Also inspect the actual declarations at each surviving step before table compression.
+pub fn generate_with(observe: impl Fn(&str, &DeclaredLaw, &DeclaredLaw)) -> String {
     let operations: Vec<_> = TableOperation::ALL
         .into_iter()
         .flat_map(|operation| {
@@ -356,10 +373,11 @@ pub fn generate() -> String {
             let mut cases = BTreeMap::<_, Vec<_>>::new();
             let mut prefixes = Vec::new();
             for (index, (_, law)) in fixtures.iter().enumerate() {
-                let (a, first_law) = step(law, first, &shapes);
-                let (b, second_law) = first_law
-                    .as_ref()
-                    .map_or((Admission::NoLawInput, None), |law| step(law, second, &shapes));
+                let (a, first_law) = step(law, first, &shapes, &observe);
+                let (b, second_law) =
+                    first_law.as_ref().map_or((Admission::NoLawInput, None), |law| {
+                        step(law, second, &shapes, &observe)
+                    });
                 cases.entry(vec![a.clone(), b.clone()]).or_default().push(index);
                 if let Some(law) = second_law {
                     prefixes.push((index, a, b, law));
@@ -372,7 +390,7 @@ pub fn generate() -> String {
             for &third in &operations {
                 let mut cases = BTreeMap::<_, Vec<_>>::new();
                 for (index, a, b, law) in &prefixes {
-                    let (c, _) = step(law, third, &shapes);
+                    let (c, _) = step(law, third, &shapes, &observe);
                     cases.entry(vec![a.clone(), b.clone(), c]).or_default().push(*index);
                 }
                 triples.push(index.row(&[first, second, third], cases));
