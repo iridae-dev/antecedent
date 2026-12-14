@@ -17,6 +17,39 @@ Use [Cargo's target inventory](../../scripts/bench_targets.py) to locate other
 Rust benchmarks, and the [hot-path index](../../docs/hot_paths.md) for workspace
 reuse and allocation contracts.
 
+## Transport, decisions, predictive assessment, and Hawkes
+
+The [stage results](route-stage-results.md) pin the 3.2.0 development build.
+Run from the repository root with the same Python environment as the public workflows.
+The stage runner isolates each operation in a fresh worker and times seven calls
+after a checked warmup. Select a single operation with `--stage`.
+
+```sh
+for scale in 1 4; do
+  for area in transport decision predictive hawkes; do
+    python benchmarks/performance/route_stages.py "$area" --scale "$scale" \
+      --output "/tmp/antecedent-$area-$scale.json"
+  done
+done
+```
+
+Generate the event history, world declaration and decision contract from the public fixture, then run the native allocation probe.
+
+```sh
+PYTHONPATH="examples/python${PYTHONPATH:+:$PYTHONPATH}" python - <<'PYBENCH'
+import json
+
+from event_driven_launch import CUTOFF, contract, synthetic_history, worlds
+
+with open("/tmp/antecedent-hawkes-fixture.json", "w") as out:
+    json.dump([synthetic_history(), worlds(CUTOFF), json.dumps(contract()._wire())], out)
+PYBENCH
+
+CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+  cargo run --release -p antecedent --features development,file-source \
+  --example event_process_probe -- /tmp/antecedent-hawkes-fixture.json
+```
+
 ## Native algorithm and memory reference
 
 The current [native results](native-results.md) were linked against optimized

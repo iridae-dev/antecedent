@@ -275,6 +275,11 @@ name = "compiler_route_probe"
 path = "../../benchmarks/performance/compiler_route_probe.rs"
 required-features = ["development"]
 
+[[example]]
+name = "event_process_probe"
+path = "../../benchmarks/performance/event_process_probe.rs"
+required-features = ["development"]
+
 [[bench]]
 name = "staged_handle"
 harness = false
