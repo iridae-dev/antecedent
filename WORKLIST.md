@@ -223,17 +223,16 @@ registry rows; the generators; engineering tests; Python.
 
 ### 2.3 The assurance model in a page
 
-- **Unit.** What assurance tracks. A unit is a compiled route a user can reach: a support-matrix
-  cell, a construction, a graphless row or a program family. From this release a unit is one
-  operation at one input shape (D18). The unit id is derived from the lowered program; no one
-  writes it (ADR 0032). The set of units is derived from code by generators; `assurance/unit_index.json`
-  holds one entry per unit.
+- **Unit.** Derive each operation and admitted input shape from the compiler (D18,
+  ADR 0032). The method owns independent verification and provenance. Demonstrate handling
+  of each admitted shape (O9). A plan carries the units it uses. Matrix cells and program
+  families are entry points, never an enumeration of valid plans.
 - **Engineering tests versus verification tests.** An engineering test shows the software does
   what it says; it never counts as verification. A verification test runs a unit's compiled route
   and compares what it publishes with a value that does not go through the route (hand value,
   closed form, pinned external reference); it declares its unit with `evidence_unit!` and is
   `#[ignore]`d with the reason that routes it to the verification lane (ADR 0042). A test handed
-  a result credits that result's unit.
+  a result credits only the unit whose output it independently checks.
 - **Support is verification alone.** A unit is supported when it has a recipe and a current
   verification record. A development build runs unsupported routes and reports what a release
   build would refuse; a release build refuses with a typed reason.
@@ -530,7 +529,7 @@ record named still has to be edited (DOC-4).
 | D17 | Composition is generalization, so the retroactive work on existing capabilities (the scope-check items) is first-class and sits in the group of its concept, not in a tail list. Two items carry design risk and get a design review before any parallel implementation: unifying probability representations without losing scientific meaning (C-1), and generalizing the planner to a graph while every existing identity and artifact stays fixed (C-2) | this file |
 | D18 | Units. A unit is one operation at one input shape. A chain is never a unit. A method the literature defines as one method is one unit however many steps it runs. A composed interval is a unit at its own coordinate. A direct record of a chain never makes the chain a unit. Work (a): the chain-shaped units are restated as operations at the input shape their tests exercised, decided per record for the 157 `propagation_chain.*` and 9 `composition.*` provenance records, and verification carries to each operation at that shape (C-43 to C-50). Work (b): reconciliation is one operation and one unit whether declared inside a nowcast plan or applied afterwards, so the nowcast unit as written is split (C-51) | `adr/0032-units-derived-from-the-compiler.md`; `ROADMAP.md` 3.2 "Units" |
 | D19 | Measurement is re-earned on this branch. Verification, fuzz, adversarial and formal records are carried where code is unchanged. Prior-release measurement is still owed on that line and may be earned there by a colleague. The measurement work: attach existing records to every contributing operation; report whether each ran inside its measured design; preserve records and limits through composition; never imply individually calibrated operations establish composed calibration; compute composed error by total variation and the conformal reset only where records support it (an addition, not an exit condition). No measurement on demand and no new record kind | D15; `adr/0031-unified-evidence-records.md`; C-53 to C-63 |
-| D20 | Formal closure of composition rests on four things. (i) The rule is stated in Lean. (ii) The admission kernel, small pure Rust, is machine-checked through Aeneas and Charon (the primary route). (iii) Every operation is replayed against the Lean rule on production code, with seeded faults caught and minimized counterexamples kept. (iv) The structural properties are proved: aggregation is an exact linear map, reconciliation is a projection that fixes every coherent law, a conformal interval's guarantee depends only on ranks under its premise, and only conditioning and reweighting can amplify incoming error. Numerical correctness of each kernel is a later release; in this release it is established by independent verification through consuming routes | `ROADMAP.md` 3.2 "The proof targets"; F-1 to F-9 |
+| D20 | Formal closure of composition rests on four things. (i) The rule is stated in Lean. (ii) The admission kernel, small pure Rust, is machine-checked through Aeneas and Charon (the primary route). (iii) Every operation is replayed against the Lean rule on production code, with seeded faults caught and minimized counterexamples kept. (iv) The structural properties are proved: aggregation is an exact linear map, reconciliation is a projection that fixes every coherent law, a conformal interval's guarantee depends only on ranks under its premise, and only conditioning and reweighting can amplify incoming error. Numerical correctness of each kernel is a later release; in this release it is established by independent verification of the methods at exercised shapes | `ROADMAP.md` 3.2 "The proof targets"; F-1 to F-9 |
 | D21 | **Admission logic stays small, pure and separate from operation bodies.** If it grows into the bodies or takes effects, it stops being extractable by Aeneas and the admission kernel can no longer be checked against the Lean rule. Reviewers reject changes that put admission decisions inside kernels, I/O, planners or generated code, or that make the admission functions depend on more than declarations and requirements | `ROADMAP.md` 3.2 "The proof targets"; F-2 |
 
 **Reading of D5** (confirmed by the owner). Because admission reads only what an input declares,
@@ -1858,7 +1857,7 @@ Status: `[ ]` · Depends on: C-43 to C-52, O9 · Blocks: C-62
 - Extends: compiled units, assurance/verification, assurance/measurement, evidence trace and pass indexes.
 - Where: generate a discrepancy report in both directions. Preserve earn identities and designs. Record reviewed splits, merges, retirements, comparison-only observations and owed checks separately for each lane.
 - Done when: source counts reconcile without silent drops or duplicate credit. Every reachable unit reports verified shapes and applicable designs or explicit gaps. Reject orphan credit, stale carries, wrong coordinates and chain-derived support in mutation tests. Require fresh measurement for changed computation or design after freeze under C-62.
-- Notes: the report cannot define admission or reachable units. Missing verification affects support. Measurement values never gate execution.
+- Notes: audit compiled_units.toml, capability records, generated recipes and support keys for residual hand-authored route membership. The report cannot define admission or reachable units. Missing verification affects support. Measurement values never gate execution.
 
 ### 5.5 Formal work for composition (F)
 

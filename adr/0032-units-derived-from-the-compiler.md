@@ -89,19 +89,16 @@ Support is the support model's, never an annotation a result earns (ADR 0045).
 
 ## Units are what the compiler can lower
 
-- The unit set is what the compiler can lower: the operations its lowering registry
-  dispatches, and the routes its planner composes from them. A generator test enumerates
-  both, and the coordinate product is written to
-  `assurance/support/generated/matrix_recipes.toml`.
+- Enumerate reachable operations and their finite admitted input shapes from executable
+  specifications. The coordinate product in `assurance/support/generated/matrix_recipes.toml`
+  describes matrix recipes. It does not enumerate plans or establish their support.
 - A source counts only if execution dispatches through it, so it cannot disagree with the
   compiler: the lowering registry, `program_families!` and `raw_products!`. A table, scan
   or review list that describes units beside execution is a hand list, whether in TOML or
   Rust.
-- Compiled routes that are not matrix cells are bound to their unit in
-  `assurance/support/compiled_units.toml`, which generates
-  `crates/antecedent/src/support/units_generated.rs`. No hand-written constant binds a
-  route to a unit. Every compiled operation resolves to exactly one unit at lowering, and a
-  route without a unit cannot lower.
+- Resolve each lowered operation to its unit. The non-matrix bindings in
+  `assurance/support/compiled_units.toml` and `crates/antecedent/src/support/units_generated.rs`
+  must be reconciled against this derivation. A legacy binding cannot decide compatibility.
 - Graphless designs are routes the compiler lowers. An executor does not choose its own
   support key.
 - Support decisions never enter program identity (`ScientificProblem::write`).
@@ -110,11 +107,10 @@ Support is the support model's, never an annotation a result earns (ADR 0045).
   only if the compiler lowers it. Otherwise its checks belong to operation assurance (ADR
   0029).
 
-A unit is a compiled route a user can reach. A kernel that routes share, such as an
-operator, a filter, a conditioning step or a reconciliation, is not a unit of its own. Its
-correctness is evidenced by the verification of each route that calls it. A kernel reached
-by no registered route has no standing and none is claimed for it, and a change to a kernel
-owes the records of every route that binds it.
+A shared kernel implementing a declared operation, such as reconciliation, is verified
+through that operation. An internal helper has no separate support key. A change to it
+affects every unit whose evidence binds it. Running an end-to-end example alone cannot
+verify each constituent method.
 
 Derive the finite input shapes from each operation specification over declared laws.
 Only distinctions affecting computation matter, including form, reading, basis, multiplicity
