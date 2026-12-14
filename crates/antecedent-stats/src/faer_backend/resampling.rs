@@ -19,13 +19,22 @@ use super::{
 /// demonstrably well-conditioned systems use the small solve; `None` requests
 /// the caller's original pivoted QR, including its numerical-rank policy.
 pub struct ResampledLeastSquares {
-    basis: Mat<f64>,
+    basis: ResamplingBasis,
     residuals: Vec<f64>,
     anchor: Vec<f64>,
     r: Mat<f64>,
     permutation: Vec<usize>,
     scales: Vec<f64>,
 }
+
+enum ResamplingBasis {
+    // Narrow outer products consume all coefficients of one source row at a time.
+    Rows { values: Vec<f64>, columns: usize },
+    // The wider solve uses faer's column-major matrix product.
+    Columns(Mat<f64>),
+}
+
+const WIDE_BASIS_COLUMNS: usize = 16;
 
 /// Worker-owned count and small-system scratch for a pairs bootstrap.
 #[derive(Default)]
@@ -34,6 +43,54 @@ pub struct ResampledLeastSquaresWorkspace {
     gram: Vec<f64>,
     rhs: Vec<f64>,
     weighted_basis: Vec<f64>,
+}
+
+/// Fixed widths let the compiler unroll the triangular update for small designs.
+/// Each coefficient still accumulates in ascending source-row order.
+fn accumulate_fixed_width<const P: usize>(
+    values: &[f64],
+    residuals: &[f64],
+    ws: &mut ResampledLeastSquaresWorkspace,
+) {
+    let (rows, _) = values.as_chunks::<P>();
+    let (gram, _) = ws.gram.as_chunks_mut::<P>();
+    let rhs = <&mut [f64; P]>::try_from(ws.rhs.as_mut_slice()).expect("one entry per column");
+    for ((row, &residual), &count) in rows.iter().zip(residuals).zip(&ws.counts) {
+        if count == 0 {
+            continue;
+        }
+        let weight = count as f64;
+        for i in 0..P {
+            let weighted = weight * row[i];
+            rhs[i] += weighted * residual;
+            for j in i..P {
+                gram[i][j] += weighted * row[j];
+            }
+        }
+    }
+}
+
+fn accumulate_packed_rows(
+    values: &[f64],
+    residuals: &[f64],
+    p: usize,
+    ws: &mut ResampledLeastSquaresWorkspace,
+) {
+    for ((row, &residual), &count) in values.chunks_exact(p).zip(residuals).zip(&ws.counts) {
+        if count == 0 {
+            continue;
+        }
+        let weight = count as f64;
+        for (i, ((&value, rhs), gram_row)) in
+            row.iter().zip(&mut ws.rhs).zip(ws.gram.chunks_exact_mut(p)).enumerate()
+        {
+            let weighted = weight * value;
+            *rhs += weighted * residual;
+            for (gram, &value) in gram_row[i..].iter_mut().zip(&row[i..]) {
+                *gram += weighted * value;
+            }
+        }
+    }
 }
 
 impl ResampledLeastSquares {
@@ -100,6 +157,8 @@ impl ResampledLeastSquares {
         if ctx.cancellation.is_cancelled() {
             return None;
         }
+        // Keep the original QR-basis admission threshold. The compact layout must not
+        // promote an input that formerly used the numerically distinct pivoted-QR fallback.
         let actual_bytes = usize::try_from(basis.col_stride())
             .ok()?
             .checked_mul(p)?
@@ -113,6 +172,15 @@ impl ResampledLeastSquares {
         if ctx.cache_policy.max_bytes.is_some_and(|cap| actual_bytes as u64 > cap) {
             return None;
         }
+        let basis = if p < WIDE_BASIS_COLUMNS {
+            let mut values = Vec::with_capacity(cells);
+            for row in 0..n {
+                values.extend((0..p).map(|column| basis[(row, column)]));
+            }
+            ResamplingBasis::Rows { values, columns: p }
+        } else {
+            ResamplingBasis::Columns(basis)
+        };
         Some(Self {
             basis,
             residuals,
@@ -140,8 +208,11 @@ impl ResampledLeastSquares {
         rows: &[usize],
         ws: &mut ResampledLeastSquaresWorkspace,
     ) -> Result<Option<Vec<f64>>, StatsError> {
-        let n = self.basis.nrows();
-        let p = self.basis.ncols();
+        let n = self.residuals.len();
+        let p = match &self.basis {
+            ResamplingBasis::Rows { columns, .. } => *columns,
+            ResamplingBasis::Columns(basis) => basis.ncols(),
+        };
         if rows.len() != n || rows.iter().any(|&r| r >= n) {
             return Ok(None);
         }
@@ -154,15 +225,15 @@ impl ResampledLeastSquares {
         ws.gram.fill(0.0);
         ws.rhs.resize(p, 0.0);
         ws.rhs.fill(0.0);
-        if p >= 16 {
+        if let ResamplingBasis::Columns(basis) = &self.basis {
             // Pack DQ by columns, then use a serial blocked matrix product.
             // The scalar row-wise outer products stride across n-row columns
             // for every multiply; that dominates the 100,000-row p=22 case.
             ws.weighted_basis.resize(n * p, 0.0);
             for col in 0..p {
                 let weighted = &mut ws.weighted_basis[col * n..(col + 1) * n];
-                let basis = self.basis.col_as_slice(col);
-                for ((slot, &value), &count) in weighted.iter_mut().zip(basis).zip(&ws.counts) {
+                let column = basis.col_as_slice(col);
+                for ((slot, &value), &count) in weighted.iter_mut().zip(column).zip(&ws.counts) {
                     *slot = value * count as f64;
                 }
                 // A slice dot avoids a bounds-checked RHS write on every row
@@ -179,24 +250,20 @@ impl ResampledLeastSquares {
             faer::linalg::matmul::matmul(
                 gram,
                 faer::Accum::Replace,
-                self.basis.as_ref().transpose(),
+                basis.as_ref().transpose(),
                 weighted,
                 1.0,
                 faer::Par::Seq,
             );
-        } else {
-            for (row, &count) in ws.counts.iter().enumerate() {
-                if count == 0 {
-                    continue;
-                }
-                let weight = count as f64;
-                for i in 0..p {
-                    let qi = self.basis[(row, i)];
-                    ws.rhs[i] += weight * qi * self.residuals[row];
-                    for j in i..p {
-                        ws.gram[i * p + j] += weight * qi * self.basis[(row, j)];
-                    }
-                }
+        } else if let ResamplingBasis::Rows { values, .. } = &self.basis {
+            match p {
+                2 => accumulate_fixed_width::<2>(values, &self.residuals, ws),
+                3 => accumulate_fixed_width::<3>(values, &self.residuals, ws),
+                4 => accumulate_fixed_width::<4>(values, &self.residuals, ws),
+                5 => accumulate_fixed_width::<5>(values, &self.residuals, ws),
+                6 => accumulate_fixed_width::<6>(values, &self.residuals, ws),
+                7 => accumulate_fixed_width::<7>(values, &self.residuals, ws),
+                _ => accumulate_packed_rows(values, &self.residuals, p, ws),
             }
         }
         for i in 0..p {
@@ -257,6 +324,42 @@ impl ResampledLeastSquares {
 mod tests {
     use super::*;
     use crate::FaerBackend;
+
+    #[test]
+    fn packed_gram_keeps_the_original_accumulation_bits() {
+        let p = 3;
+        let n = 257;
+        let rows: Vec<_> = (0..n * p).map(|i| (i as f64 * 0.13).sin()).collect();
+        let residuals: Vec<_> = (0..n).map(|i| (i as f64 * 0.11).cos()).collect();
+        let counts: Vec<_> = (0..n).map(|i| i % 7).collect();
+        let mut gram = vec![0.0; p * p];
+        let mut rhs = vec![0.0; p];
+        for r in 0..n {
+            if counts[r] == 0 {
+                continue;
+            }
+            for i in 0..p {
+                rhs[i] += counts[r] as f64 * rows[r * p + i] * residuals[r];
+                for j in i..p {
+                    gram[i * p + j] += counts[r] as f64 * rows[r * p + i] * rows[r * p + j];
+                }
+            }
+        }
+        let workspace = || ResampledLeastSquaresWorkspace {
+            counts: counts.clone(),
+            gram: vec![0.0; p * p],
+            rhs: vec![0.0; p],
+            ..Default::default()
+        };
+        let mut fixed = workspace();
+        accumulate_fixed_width::<3>(&rows, &residuals, &mut fixed);
+        let mut generic = workspace();
+        accumulate_packed_rows(&rows, &residuals, p, &mut generic);
+        for actual in [fixed, generic] {
+            assert!(gram.iter().zip(actual.gram).all(|(a, b)| a.to_bits() == b.to_bits()));
+            assert!(rhs.iter().zip(actual.rhs).all(|(a, b)| a.to_bits() == b.to_bits()));
+        }
+    }
 
     fn compare_scaled_same_pairs_resamples() {
         let n = 512;

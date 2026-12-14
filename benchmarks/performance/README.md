@@ -10,6 +10,8 @@ record before/after runs for optimization work and reruns of affected controls
 from the [hot-path baseline registry](../../benches/baselines/baselines.toml).
 The [3.2.0 review](3.2.0-review.md) records matched reruns on the combined
 release branch and the grouped forest accuracy review.
+The [3.2.0 follow-up](3.2.0-follow-up.md) profiles the flat workloads and
+examines shared bootstrap costs.
 
 First check that the intended Python environment imports the checkout:
 

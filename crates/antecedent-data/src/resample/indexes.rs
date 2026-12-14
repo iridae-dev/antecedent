@@ -8,6 +8,37 @@ use super::{
     unbiased_index,
 };
 
+/// Draw repeatedly with one bound, retaining the rejection limit and index mapping of
+/// `unbiased_index`. The reciprocal quotient is exact or one below the quotient, so
+/// one correction gives the original remainder without a division per draw.
+struct FixedIndex {
+    bound: u64,
+    reciprocal: u64,
+    limit: u64,
+}
+
+impl FixedIndex {
+    fn new(bound: usize) -> Self {
+        let bound = u64::try_from(bound).expect("usize fits into u64");
+        let reciprocal = u64::MAX / bound;
+        Self { bound, reciprocal, limit: reciprocal * bound }
+    }
+
+    fn draw(&self, rng: &mut CausalRng) -> usize {
+        loop {
+            let value = rng.next_u64();
+            if value < self.limit {
+                let high = (u128::from(value) * u128::from(self.reciprocal)) >> 64;
+                let quotient = u64::try_from(high).expect("the high half of a product fits");
+                let remainder = value - quotient * self.bound;
+                let index =
+                    if remainder >= self.bound { remainder - self.bound } else { remainder };
+                return usize::try_from(index).expect("the index is below the usize bound");
+            }
+        }
+    }
+}
+
 pub(super) fn design_independent_of_time_column(
     declaration: SamplingDesignDeclaration,
 ) -> DeclaredSamplingDesign {
@@ -221,8 +252,12 @@ pub(super) fn fill_indexes_row(
 ) -> Result<(), DataError> {
     match plan {
         ResamplingPlan::IidBootstrap => {
+            if out.is_empty() {
+                return Ok(());
+            }
+            let index = FixedIndex::new(n);
             for slot in out.iter_mut() {
-                *slot = row_id(unbiased_index(rng, n))?;
+                *slot = row_id(index.draw(rng))?;
             }
         }
         ResamplingPlan::BayesianBootstrap => {
@@ -316,15 +351,30 @@ pub(super) fn fill_block_slice<T: Copy>(
         ));
     }
     let n_starts = if circular { n } else { n.saturating_sub(length).saturating_add(1) };
+    let index = FixedIndex::new(n_starts);
     let mut written = 0;
     while written < n {
-        let start = unbiased_index(rng, n_starts);
+        let start = index.draw(rng);
         let take = length.min(n - written);
-        for k in 0..take {
-            let idx = if circular { (start + k) % n } else { start + k };
-            out[written + k] = cast(idx)?;
-        }
+        // A block is no longer than the series, so it wraps at most once.
+        write_block(n, start, &mut out[written..written + take], &cast)?;
         written += take;
+    }
+    Ok(())
+}
+
+fn write_block<T>(
+    n: usize,
+    start: usize,
+    out: &mut [T],
+    cast: &impl Fn(usize) -> Result<T, DataError>,
+) -> Result<(), DataError> {
+    let (tail, head) = out.split_at_mut(out.len().min(n - start));
+    for (offset, slot) in tail.iter_mut().enumerate() {
+        *slot = cast(start + offset)?;
+    }
+    for (offset, slot) in head.iter_mut().enumerate() {
+        *slot = cast(offset)?;
     }
     Ok(())
 }
@@ -347,11 +397,15 @@ pub(super) fn fill_stationary(
             "must be finite and at least 1",
         ));
     }
+    if out.is_empty() {
+        return Ok(());
+    }
     // Geometric block length with mean L: P(L=k) = p(1-p)^{k-1}, p = 1/L, drawn by inverting
     // the survival function P(L > k) = (1-p)^k: one uniform per block, and none at all when
     // p = 1 (every block is a single row).
     let p = 1.0 / expected_length;
     let log_continue = (-p).ln_1p();
+    let index = FixedIndex::new(n);
     let mut written = 0usize;
     while written < n {
         let len = if p >= 1.0 {
@@ -366,14 +420,10 @@ pub(super) fn fill_stationary(
                 extra as usize + 1
             }
         };
-        let start = unbiased_index(rng, n);
-        for k in 0..len {
-            if written >= n {
-                break;
-            }
-            out[written] = row_id((start + k) % n)?;
-            written += 1;
-        }
+        let start = index.draw(rng);
+        let take = len.min(n - written);
+        write_block(n, start, &mut out[written..written + take], &row_id)?;
+        written += take;
     }
     Ok(())
 }
@@ -389,8 +439,9 @@ pub(super) fn fill_cluster_bootstrap(
     }
     // G IID draws from the empirical cluster distribution. Conditioning on
     // exactly n rows changes that distribution when clusters have unequal sizes.
+    let index = FixedIndex::new(g);
     for _ in 0..g {
-        let c = unbiased_index(rng, g);
+        let c = index.draw(rng);
         out.extend_from_slice(clusters.cluster(c));
     }
     Ok(())
@@ -408,8 +459,9 @@ fn fill_cluster_bootstrap_row(
         return Err(DataError::empty("clusters"));
     }
     let mut written = 0usize;
+    let index = FixedIndex::new(g);
     for _ in 0..g {
-        let c = unbiased_index(rng, g);
+        let c = index.draw(rng);
         let members = clusters.cluster(c);
         let end = written + members.len();
         if end > out.len() {
@@ -487,4 +539,22 @@ pub(super) fn integer_cube_root_ceil(n: usize) -> usize {
 #[must_use]
 pub fn circular_block_length(structural_span: usize, n: usize) -> usize {
     structural_span.max(integer_cube_root_ceil(n)).min(n).max(1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fixed_bound_draws_match_reference_and_stream_position() {
+        for bound in [1, 2, 3, 10_000, usize::MAX / 2 + 2, usize::MAX] {
+            let index = FixedIndex::new(bound);
+            let mut reference = CausalRng::from_seed(13);
+            let mut actual = reference.clone();
+            for _ in 0..10_000 {
+                assert_eq!(index.draw(&mut actual), unbiased_index(&mut reference, bound));
+            }
+            assert_eq!(actual.next_u64(), reference.next_u64());
+        }
+    }
 }

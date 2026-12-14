@@ -127,15 +127,13 @@ impl LinearAdjustmentAte {
         if y_boot.len() != n || x_boot.len() != n * p {
             return Err(EstimationError::data_msg("row resample buffers must match the row map"));
         }
-        for (r, &src) in row_src.iter().enumerate() {
+        for (slot, &src) in y_boot.iter_mut().zip(row_src) {
             if src >= rows {
                 return Err(EstimationError::data_msg("row resample index out of range"));
             }
-            y_boot[r] = problem.design.outcome[src];
-            for c in 0..p {
-                x_boot[c * n + r] = problem.design.matrix[c * rows + src];
-            }
+            *slot = problem.design.outcome[src];
         }
+        crate::util::gather_cols(x_boot, &problem.design.matrix, rows, p, row_src);
         if self.fit_kind == LinearFitKind::Ols {
             return self
                 .backend
