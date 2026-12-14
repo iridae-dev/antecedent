@@ -312,53 +312,21 @@ fn solve_row_scaled(
         traffic.gathered_cells =
             traffic.gathered_cells.saturating_add(u64::try_from(cells).unwrap_or(u64::MAX));
     });
-    let par = scope.parallelism();
-    let block_size = recommended_block_size::<f64>(nrows, ncols);
-    let required = StackReq::and(
-        qr_in_place_scratch::<usize, f64>(nrows, ncols, block_size, par, Spec::default()),
-        solve_lstsq_in_place_scratch::<usize, f64>(nrows, ncols, block_size, 1, par),
-    );
-    scratch.ensure(scope, required)?;
-    let mut q_coeff = Mat::<f64>::zeros(block_size, ncols);
-    let mut perm_forward = vec![0usize; ncols];
-    let mut perm_inverse = vec![0usize; ncols];
-    let _ = qr_in_place(
-        qr.rb_mut(),
-        q_coeff.as_mut(),
-        &mut perm_forward,
-        &mut perm_inverse,
-        par,
-        MemStack::new(scratch.buffer_mut()?),
-        Spec::default(),
-    );
-    // `nrows >= ncols`: the basis is the unit lower trapezoid of the factored view and `R` the
-    // upper triangle, as `split_triangular` separates them for an owned factor.
-    let mut r_full = Mat::<f64>::zeros(ncols, ncols);
-    r_full.copy_from_triangular_upper(qr.rb().get(..ncols, ..ncols));
-    let (rank, rcond) = rank_and_rcond_of(r_full.as_ref(), nrows);
+    let (q_coeff, perm_forward, perm_inverse) =
+        pivoted_qr_in_place(qr.rb_mut(), scope, &mut scratch)?;
+    let (rank, rcond) = rank_and_rcond_of(qr.rb(), nrows);
     if rank < ncols {
         return Err(StatsError::RankDeficient { rank, ncols });
     }
-    for c in 0..ncols {
-        for r in 0..c {
-            qr[(r, c)] = 0.0;
-        }
-        qr[(c, c)] = 1.0;
-    }
-    let mut rhs = Mat::<f64>::from_fn(nrows, 1, |row, _| y[row]);
-    solve_qr_parts(
+    let coefficients = solve_pivoted(
         qr.rb(),
         q_coeff.as_ref(),
-        r_full.as_ref(),
-        (&perm_forward[..], &perm_inverse[..]),
-        rhs.as_mut(),
+        (&perm_forward, &perm_inverse),
+        y,
+        &scales,
         scope,
         &mut scratch,
     )?;
-    let mut coefficients = vec![0.0; ncols];
-    for column in 0..ncols {
-        coefficients[column] = rhs[(column, 0)] / scales[column];
-    }
     Ok((coefficients, rank, rcond))
 }
 
@@ -667,25 +635,12 @@ fn solve_full_rank_in(
             message: "least squares requires finite design and outcome values",
         });
     }
-    let matrix = equilibrated_matrix(x, nrows, ncols, None, &scales);
-    let factored = compact_pivoted_qr(matrix, scope, scratch)?;
-    let (rank, rcond) = rank_and_rcond_of(factored.matrix.as_ref(), nrows);
+    let factored = factor_equilibrated(x, nrows, ncols, &scales, scope, scratch)?;
+    let (rank, rcond) = factored.rank_and_rcond(nrows);
     if rank < ncols {
         return Err(StatsError::RankDeficient { rank, ncols });
     }
-    let mut rhs = Mat::<f64>::from_fn(nrows, 1, |row, _| y[row]);
-    // faer reads the implicit-unit lower Householder basis and the upper R
-    // triangle independently. Both views can use the original factor storage.
-    solve_qr_parts(
-        factored.matrix.as_ref(),
-        factored.q_coeff.as_ref(),
-        factored.matrix.as_ref(),
-        (&factored.perm_forward, &factored.perm_inverse),
-        rhs.as_mut(),
-        scope,
-        scratch,
-    )?;
-    let coefficients = (0..ncols).map(|column| rhs[(column, 0)] / scales[column]).collect();
+    let coefficients = solve_equilibrated(&factored, y, &scales, scope, scratch)?;
     Ok((coefficients, rank, rcond))
 }
 
@@ -796,10 +751,8 @@ fn checked_design_shape(
 
 /// Column-pivoted QR kept with the design that produced it.
 pub(crate) struct ScopedQr {
-    q_basis: Mat<f64>,
+    matrix: Mat<f64>,
     q_coeff: Mat<f64>,
-    r_full: Mat<f64>,
-    thin_r: Mat<f64>,
     perm_forward: Vec<usize>,
     perm_inverse: Vec<usize>,
 }
@@ -811,7 +764,7 @@ impl ScopedQr {
     /// [`DenseLinearAlgebra::least_squares`].
     #[must_use]
     pub(crate) fn rank_and_rcond(&self, nrows: usize) -> (usize, Option<f64>) {
-        rank_and_rcond_of(self.thin_r.as_ref(), nrows)
+        rank_and_rcond_of(self.matrix.as_ref(), nrows)
     }
 }
 
@@ -952,47 +905,15 @@ pub(crate) fn factor_equilibrated(
     scope: FaerScope,
     scratch: &mut FactorScratch,
 ) -> Result<ScopedQr, StatsError> {
-    factor_equilibrated_rows(design, nrows, ncols, None, scales, scope, scratch)
-}
-
-/// [`factor_equilibrated`] with an optional per-row scale folded into the one gather.
-///
-/// Entry `(row, column)` of the factor is `design · row_scale[row] / scales[column]`, with the
-/// product rounded before the division exactly as a materialized scaled design would be, so
-/// the scaled design never exists as a second buffer.
-pub(crate) fn factor_equilibrated_rows(
-    design: &[f64],
-    nrows: usize,
-    ncols: usize,
-    row_scale: Option<&[f64]>,
-    scales: &[f64],
-    scope: FaerScope,
-    scratch: &mut FactorScratch,
-) -> Result<ScopedQr, StatsError> {
-    column_pivoted_qr(equilibrated_matrix(design, nrows, ncols, row_scale, scales), scope, scratch)
-}
-
-fn equilibrated_matrix(
-    design: &[f64],
-    nrows: usize,
-    ncols: usize,
-    row_scale: Option<&[f64]>,
-    scales: &[f64],
-) -> Mat<f64> {
-    let matrix = match row_scale {
-        None => Mat::<f64>::from_fn(nrows, ncols, |row, column| {
-            design[column * nrows + row] / scales[column]
-        }),
-        Some(rows) => Mat::<f64>::from_fn(nrows, ncols, |row, column| {
-            (design[column * nrows + row] * rows[row]) / scales[column]
-        }),
-    };
+    let matrix = Mat::<f64>::from_fn(nrows, ncols, |row, column| {
+        design[column * nrows + row] / scales[column]
+    });
     record_traffic(|traffic| {
         traffic.design_gathers = traffic.design_gathers.saturating_add(1);
         traffic.gathered_cells =
             traffic.gathered_cells.saturating_add(u64::try_from(nrows * ncols).unwrap_or(u64::MAX));
     });
-    matrix
+    column_pivoted_qr(matrix, scope, scratch)
 }
 
 /// Solve the equilibrated system and divide the coefficients by `scales`.
@@ -1003,15 +924,15 @@ pub(crate) fn solve_equilibrated(
     scope: FaerScope,
     scratch: &mut FactorScratch,
 ) -> Result<Vec<f64>, StatsError> {
-    let nrows = y.len();
-    let ncols = scales.len();
-    let mut rhs = Mat::<f64>::from_fn(nrows, 1, |row, _| y[row]);
-    solve_scoped_qr(factored, rhs.as_mut(), scope, scratch)?;
-    let mut coefficients = vec![0.0; ncols];
-    for column in 0..ncols {
-        coefficients[column] = rhs[(column, 0)] / scales[column];
-    }
-    Ok(coefficients)
+    solve_pivoted(
+        factored.matrix.as_ref(),
+        factored.q_coeff.as_ref(),
+        (&factored.perm_forward, &factored.perm_inverse),
+        y,
+        scales,
+        scope,
+        scratch,
+    )
 }
 
 /// Write `y - Xβ` into `residuals` and return the residual sum of squares.
@@ -1172,30 +1093,19 @@ fn qr_reduce(
 }
 
 fn column_pivoted_qr(
-    qr: Mat<f64>,
-    scope: FaerScope,
-    scratch: &mut FactorScratch,
-) -> Result<ScopedQr, StatsError> {
-    let size = qr.nrows().min(qr.ncols());
-    let CompactQr { matrix, q_coeff, perm_forward, perm_inverse } =
-        compact_pivoted_qr(qr, scope, scratch)?;
-    let (q_basis, r_full) = split_triangular(matrix);
-    let thin_r = r_full.get(..size, ..size).to_owned();
-    Ok(ScopedQr { q_basis, q_coeff, r_full, thin_r, perm_forward, perm_inverse })
-}
-
-struct CompactQr {
-    matrix: Mat<f64>,
-    q_coeff: Mat<f64>,
-    perm_forward: Vec<usize>,
-    perm_inverse: Vec<usize>,
-}
-
-fn compact_pivoted_qr(
     mut qr: Mat<f64>,
     scope: FaerScope,
     scratch: &mut FactorScratch,
-) -> Result<CompactQr, StatsError> {
+) -> Result<ScopedQr, StatsError> {
+    let (q_coeff, perm_forward, perm_inverse) = pivoted_qr_in_place(qr.as_mut(), scope, scratch)?;
+    Ok(ScopedQr { matrix: qr, q_coeff, perm_forward, perm_inverse })
+}
+
+fn pivoted_qr_in_place(
+    mut qr: MatMut<'_, f64>,
+    scope: FaerScope,
+    scratch: &mut FactorScratch,
+) -> Result<(Mat<f64>, Vec<usize>, Vec<usize>), StatsError> {
     let (nrows, ncols) = qr.shape();
     let par = scope.parallelism();
     let block_size = recommended_block_size::<f64>(nrows, ncols);
@@ -1210,7 +1120,7 @@ fn compact_pivoted_qr(
     let mut perm_forward = vec![0usize; ncols];
     let mut perm_inverse = vec![0usize; ncols];
     let _ = qr_in_place(
-        qr.as_mut(),
+        qr.rb_mut(),
         q_coeff.as_mut(),
         &mut perm_forward,
         &mut perm_inverse,
@@ -1218,55 +1128,40 @@ fn compact_pivoted_qr(
         MemStack::new(buffer),
         Spec::default(),
     );
-    Ok(CompactQr { matrix: qr, q_coeff, perm_forward, perm_inverse })
+    Ok((q_coeff, perm_forward, perm_inverse))
 }
 
-fn solve_scoped_qr(
-    factored: &ScopedQr,
-    rhs: faer::MatMut<'_, f64>,
-    scope: FaerScope,
-    scratch: &mut FactorScratch,
-) -> Result<(), StatsError> {
-    solve_qr_parts(
-        factored.q_basis.as_ref(),
-        factored.q_coeff.as_ref(),
-        factored.r_full.as_ref(),
-        (&factored.perm_forward[..], &factored.perm_inverse[..]),
-        rhs,
-        scope,
-        scratch,
-    )
-}
-
-/// Least-squares solve from the parts of a column-pivoted QR, wherever they are held.
-fn solve_qr_parts(
-    q_basis: MatRef<'_, f64>,
+/// Solve from the original in-place factor. faer reads the implicit-unit
+/// lower trapezoid for Householder application and the upper triangle for R.
+fn solve_pivoted(
+    qr: MatRef<'_, f64>,
     q_coeff: MatRef<'_, f64>,
-    r_full: MatRef<'_, f64>,
-    (perm_forward, perm_inverse): (&[usize], &[usize]),
-    rhs: faer::MatMut<'_, f64>,
+    permutation: (&[usize], &[usize]),
+    y: &[f64],
+    scales: &[f64],
     scope: FaerScope,
     scratch: &mut FactorScratch,
-) -> Result<(), StatsError> {
+) -> Result<Vec<f64>, StatsError> {
+    let mut rhs = Mat::<f64>::from_fn(y.len(), 1, |row, _| y[row]);
     let par = scope.parallelism();
-    let (nrows, ncols) = q_basis.shape();
-    let block_size = q_coeff.nrows();
+    let (nrows, ncols) = qr.shape();
     let required =
-        solve_lstsq_in_place_scratch::<usize, f64>(nrows, ncols, block_size, rhs.ncols(), par);
+        solve_lstsq_in_place_scratch::<usize, f64>(nrows, ncols, q_coeff.nrows(), 1, par);
     scratch.ensure(scope, required)?;
     let buffer = scratch.buffer_mut()?;
-    let perm = faer::perm::PermRef::new_checked(perm_forward, perm_inverse, ncols);
+    let (forward, inverse) = permutation;
+    let perm = faer::perm::PermRef::new_checked(forward, inverse, ncols);
     solve_lstsq_in_place_with_conj(
-        q_basis,
+        qr,
         q_coeff,
-        r_full,
+        qr,
         perm,
         Conj::No,
-        rhs,
+        rhs.as_mut(),
         par,
         MemStack::new(buffer),
     );
-    Ok(())
+    Ok((0..scales.len()).map(|col| rhs[(col, 0)] / scales[col]).collect())
 }
 
 fn buffer_fits(buffer: Option<&MemBuffer>, required: StackReq, bytes: u64) -> bool {
@@ -1284,36 +1179,6 @@ fn buffer_fits(buffer: Option<&MemBuffer>, required: StackReq, bytes: u64) -> bo
 
 fn backend_error(error: FaerScopeError) -> StatsError {
     StatsError::Backend(error.to_string())
-}
-
-fn split_triangular(lu: Mat<f64>) -> (Mat<f64>, Mat<f64>) {
-    let (nrows, ncols) = lu.shape();
-    let size = nrows.min(ncols);
-    if nrows >= ncols {
-        let mut lower = lu;
-        let mut upper = Mat::<f64>::zeros(size, size);
-        upper.copy_from_triangular_upper(lower.get(..size, ..size));
-        for c in 0..size {
-            for r in 0..c {
-                lower[(r, c)] = 0.0;
-            }
-            lower[(c, c)] = 1.0;
-        }
-        (lower, upper)
-    } else {
-        let mut upper = lu;
-        let mut lower = Mat::<f64>::zeros(size, size);
-        lower.copy_from_strict_triangular_lower(upper.get(..size, ..size));
-        for c in 0..ncols {
-            for r in (c + 1)..size {
-                upper[(r, c)] = 0.0;
-            }
-        }
-        for i in 0..size {
-            lower[(i, i)] = 1.0;
-        }
-        (lower, upper)
-    }
 }
 
 /// Symmetric eigendecomposition under an explicit scope.
@@ -1473,13 +1338,13 @@ mod tests {
                     .unwrap();
                 let coefs = FaerBackend.least_squares_coefficients(&x, n, 3, &y).unwrap();
                 assert_eq!(coefs, full.coefficients);
-                let split =
+                let retained =
                     FaerBackend.shared_design_least_squares(&x, n, 3).coefficients(&y).unwrap();
                 assert!(
                     coefs
                         .iter()
-                        .zip(split)
-                        .all(|(compact, split)| { compact.to_bits() == split.to_bits() })
+                        .zip(retained)
+                        .all(|(compact, retained)| { compact.to_bits() == retained.to_bits() })
                 );
             }
         }

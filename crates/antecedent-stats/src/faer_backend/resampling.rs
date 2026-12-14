@@ -147,7 +147,7 @@ impl ResampledLeastSquares {
         scratch.ensure(scope, required).ok()?;
         let mut basis = Mat::from_fn(n, p, |i, j| if i == j { 1.0 } else { 0.0 });
         apply_block_householder_sequence_on_the_left_in_place_with_conj(
-            factor.q_basis.as_ref(),
+            factor.matrix.as_ref(),
             factor.q_coeff.as_ref(),
             Conj::No,
             basis.as_mut(),
@@ -157,12 +157,15 @@ impl ResampledLeastSquares {
         if ctx.cancellation.is_cancelled() {
             return None;
         }
+        // The prepared resampling representation only needs the small R triangle.
+        let mut r = Mat::<f64>::zeros(p, p);
+        r.copy_from_triangular_upper(factor.matrix.as_ref().get(..p, ..p));
         // Keep the original QR-basis admission threshold. The compact layout must not
         // promote an input that formerly used the numerically distinct pivoted-QR fallback.
         let actual_bytes = usize::try_from(basis.col_stride())
             .ok()?
             .checked_mul(p)?
-            .checked_add(usize::try_from(factor.thin_r.col_stride()).ok()?.checked_mul(p)?)?
+            .checked_add(usize::try_from(r.col_stride()).ok()?.checked_mul(p)?)?
             .checked_add(residuals.capacity())?
             .checked_add(anchor.capacity())?
             .checked_add(scales.capacity())?
@@ -181,14 +184,7 @@ impl ResampledLeastSquares {
         } else {
             ResamplingBasis::Columns(basis)
         };
-        Some(Self {
-            basis,
-            residuals,
-            anchor,
-            r: factor.thin_r,
-            permutation: factor.perm_forward,
-            scales,
-        })
+        Some(Self { basis, residuals, anchor, r, permutation: factor.perm_forward, scales })
     }
 
     /// Solve a row map with its exact integer multiplicities.
@@ -276,8 +272,12 @@ impl ResampledLeastSquares {
         if !lower.is_finite() || lower <= 0.05 || upper / lower > 100.0 {
             return Ok(None);
         }
-        let Some(chol) = crate::gram::cholesky_spd(&ws.gram, p) else { return Ok(None) };
-        let Some(mut delta) = crate::gram::chol_solve(&chol, p, &ws.rhs) else { return Ok(None) };
+        let Some(chol) = crate::gram::cholesky_spd(&ws.gram, p) else {
+            return Ok(None);
+        };
+        let Some(mut delta) = crate::gram::chol_solve(&chol, p, &ws.rhs) else {
+            return Ok(None);
+        };
         let mut defect = 0.0_f64;
         let mut scale = 0.0_f64;
         for i in 0..p {
