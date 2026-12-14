@@ -5781,6 +5781,24 @@ disposition = "computed"
 witness = "self.stamp_refuted("
 
 [[rust_result]]
+path = "antecedent::PreparedStudy::refute_series"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.refute_by_rerun(prior, input, suite, ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::refute_panel"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.refute_by_rerun(prior, DataInput::Panel(data.clone()), suite, ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::run_sharing_base"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "super::base_reuse::within(&self.base_fits, || study.run(ctx))"
+
+[[rust_result]]
 path = "antecedent::PreparedStudy::apply_refresh"
 source = "crates/antecedent/src/analysis/contract.rs"
 disposition = "forwarded"
