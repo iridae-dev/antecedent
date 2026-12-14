@@ -1542,6 +1542,32 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "PAG sampler timing and exact replay"]
+    fn pag_sampler_benchmark() {
+        use antecedent_core::{CanonicalWriter, SemanticDigest};
+        use std::time::Instant;
+
+        let mut rng = CausalRng::from_seed(21);
+        let a: Vec<_> = (0..1000).map(|_| normal(&mut rng)).collect();
+        let b: Vec<_> = a.iter().map(|a| 0.9 * a + 0.5 * normal(&mut rng)).collect();
+        let c: Vec<_> = b.iter().map(|b| 0.9 * b + 0.5 * normal(&mut rng)).collect();
+        let d: Vec<_> = (0..a.len()).map(|_| normal(&mut rng)).collect();
+        let e: Vec<_> = (0..a.len()).map(|_| normal(&mut rng)).collect();
+        let (data, ids) = table(&[("a", a), ("b", b), ("c", c), ("d", d), ("e", e)]);
+        let ctx = ExecutionContext::for_tests(2);
+        let schedule = PagMcmcSchedule { chains: 4, warmup: 200, draws: 2000, thin: 2 };
+        for round in 0..8 {
+            let begin = Instant::now();
+            let result = pag_posterior_mcmc(&data, &ids, schedule, &ctx).unwrap();
+            let elapsed = begin.elapsed().as_nanos();
+            let mut record = CanonicalWriter::new("antecedent.bench.pag_mcmc");
+            record.text(&format!("{result:?}"));
+            let digest = SemanticDigest::from_bytes(record.finish());
+            println!("PAG_SAMPLER {round} {elapsed} {digest}");
+        }
+    }
+
+    #[test]
     fn the_sampler_work_limit_comes_from_the_context() {
         let schedule = PagMcmcSchedule::default();
         let ctx = ExecutionContext::for_tests(1);

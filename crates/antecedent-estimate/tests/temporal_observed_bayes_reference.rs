@@ -267,6 +267,26 @@ fn assert_matches_quadrature(kind: Kind, scale: f64, n_draws: usize, seeds: &[u6
 const SEEDS: [u64; 4] = [11, 202, 3003, 40_004];
 
 #[test]
+#[ignore = "observed-data Gibbs timing and exact replay"]
+fn observed_gibbs_benchmark() {
+    use antecedent_core::{CanonicalWriter, SemanticDigest};
+    use std::time::Instant;
+
+    for kind in [Kind::Right, Kind::Left, Kind::Selected] {
+        let data = table(kind, 0.0);
+        for round in 0..8 {
+            let begin = Instant::now();
+            let result = run(&data, kind, 12_000, 11, 10.0).unwrap();
+            let elapsed = begin.elapsed().as_nanos();
+            let mut record = CanonicalWriter::new("antecedent.bench.observed_gibbs");
+            record.text(&format!("{result:?}"));
+            let digest = SemanticDigest::from_bytes(record.finish());
+            println!("OBSERVED_GIBBS {} {round} {elapsed} {digest}", kind.name());
+        }
+    }
+}
+
+#[test]
 fn temporal_observed_bayes_right_censored_matches_quadrature() {
     assert_matches_quadrature(Kind::Right, 10.0, 40_000, &SEEDS);
 }

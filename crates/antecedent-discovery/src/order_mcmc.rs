@@ -701,6 +701,39 @@ mod tests {
     use crate::graph_posterior::GraphPrior;
 
     #[test]
+    #[ignore = "timing and exact replay of order-count cache misses"]
+    fn order_count_benchmark() {
+        use antecedent_core::{CanonicalWriter, SemanticDigest};
+        use std::{hint::black_box, time::Instant};
+
+        let n = 16;
+        let chain = |ends: &[usize]| {
+            (1..n)
+                .filter(|to| !ends.contains(to))
+                .fold(AdjacencyMask::EMPTY, |mask, to| set_edge(mask, n, to - 1, to, true))
+        };
+        let empty = AdjacencyMask::EMPTY;
+        let split = chain(&[8]);
+        let connected = chain(&[]);
+        let mut scratch = OrderCountScratch::default();
+        for (case, graph) in [("empty", empty), ("split", split), ("connected", connected)] {
+            for round in 0..8 {
+                let mut bits = Vec::with_capacity(40);
+                let start = Instant::now();
+                for _ in 0..40 {
+                    scratch.memo.clear();
+                    bits.push(black_box(scratch.log_count(black_box(&graph), n)));
+                }
+                let elapsed = start.elapsed().as_nanos();
+                let mut record = CanonicalWriter::new("antecedent.bench.order_count");
+                record.reals(&bits);
+                let digest = SemanticDigest::from_bytes(record.finish());
+                println!("ORDER_COUNT {case} {round} {elapsed} {digest}");
+            }
+        }
+    }
+
+    #[test]
     fn topological_order_count_matches_known_dags() {
         let n = 3;
         // Empty DAG: all 3! = 6 orders.
