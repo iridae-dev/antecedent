@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 103 | 0 | 40 | 9 | 8 | 1 | 72 | 4 | 3 |
+| Items | 102 | 0 | 40 | 9 | 8 | 1 | 73 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
