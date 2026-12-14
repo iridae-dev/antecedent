@@ -523,7 +523,7 @@ fn build(
             steps: 1,
         });
     }
-    let first = build(from, step, depth - 1, h0, target, rng)?;
+    let mut first = build(from, step, depth - 1, h0, target, rng)?;
     if first.stop.is_some() {
         return Ok(first);
     }
@@ -539,16 +539,18 @@ fn build(
     } else {
         (first.proposal, first.proposal_energy)
     };
-    let momentum: Vec<f64> =
-        first.momentum.iter().zip(&second.momentum).map(|(a, b)| a + b).collect();
-    let stop = turned(&momentum, &first.inner_p, &second.outer.p).then_some(StopReason::UTurn);
+    for (left, right) in first.momentum.iter_mut().zip(&second.momentum) {
+        *left += right;
+    }
+    let stop =
+        turned(&first.momentum, &first.inner_p, &second.outer.p).then_some(StopReason::UTurn);
     Ok(Subtree {
         inner_p: first.inner_p,
         outer: second.outer,
         proposal,
         proposal_energy,
         log_weight,
-        momentum,
+        momentum: first.momentum,
         stop,
         accept_sum,
         steps,
@@ -558,24 +560,29 @@ fn build(
 /// One No-U-Turn transition (multinomial sampling, Betancourt 2017) from `current`, returning
 /// the next state, mean acceptance statistic and trajectory diagnostics.
 fn nuts_transition(
-    current: &Phase,
+    position: &[f64],
+    logp: f64,
+    gradient: &[f64],
     step: f64,
     max_depth: u32,
     target: &GradientTarget<'_>,
     rng: &mut CausalRng,
 ) -> Result<(Phase, f64, TrajectoryDiagnostics), MetropolisError> {
     let start = Phase {
-        p: (0..current.q.len()).map(|_| standard_normal(rng)).collect(),
-        ..current.clone()
+        q: position.to_vec(),
+        p: (0..position.len()).map(|_| standard_normal(rng)).collect(),
+        logp,
+        gradient: gradient.to_vec(),
     };
     let h0 = hamiltonian(&start);
-    let (mut backward, mut forward) = (start.clone(), start.clone());
-    let mut sample = start.clone();
+    let mut sample =
+        Phase { q: position.to_vec(), p: Vec::new(), logp, gradient: gradient.to_vec() };
+    let mut momentum = start.p.clone();
+    let (mut backward, mut forward) = (start.clone(), start);
     let mut energy = h0;
     let mut completed_depth = 0;
     let mut reason = StopReason::DepthLimit;
     let mut log_weight = 0.0_f64;
-    let mut momentum = start.p.clone();
     let (mut accept_sum, mut steps) = (0.0, 0_usize);
     for depth in 0..max_depth {
         let forwards = rng.next_f64() < 0.5;
@@ -642,10 +649,8 @@ fn nuts_step_diagnostic(
     rng: &mut CausalRng,
 ) -> Result<(Transition, TrajectoryDiagnostics), MetropolisError> {
     let jittered = step * (0.8 + 0.4 * rng.next_f64());
-    let current =
-        Phase { q: position.clone(), p: Vec::new(), logp: *logp, gradient: gradient.clone() };
     let (next, accept_prob, diagnostics) =
-        nuts_transition(&current, jittered, max_depth, target, rng)?;
+        nuts_transition(position, *logp, gradient, jittered, max_depth, target, rng)?;
     let accepted = next.q != *position;
     *position = next.q;
     *logp = next.logp;
