@@ -60,6 +60,32 @@ pair before using these figures as a speedup estimate. Raw samples are in
 [paired before](compiler-expression-paired-before.txt) and
 [after](compiler-expression-after.txt).
 
+## Structural compiler and artifact workloads
+
+[The structural probe](compiler_route_probe.rs) runs one warmup and nine
+observations per workload, with one execution thread. It times the operation
+with its result still live. The global allocator reports allocation calls,
+total requested payload bytes, and the maximum live bytes above the
+fixture's baseline. These figures exclude allocator overhead and are not
+process RSS. Fixture construction, public result checks, and destruction of
+the result are outside the timed interval. The portable operations include
+artifact handling and replay, while the other cases time compilation,
+validation, table preparation, or digesting without fitting.
+
+Link the same source against both revisions. Build the matching `user_path`
+bench with `--message-format=json` and take `antecedent_rlib` and
+`io_rlib` from the `.rlib` files in its `compiler-artifact` messages
+for `antecedent` and `antecedent_io`. Both files must come from the same
+invocation. Link with the same Rust toolchain and ThinLTO as the bench.
+
+```sh
+rustc --edition 2024 -C opt-level=3 -C lto=thin -C codegen-units=1 \
+  -L "dependency=$(dirname "$antecedent_rlib")" \
+  --extern "antecedent=$antecedent_rlib" --extern "antecedent_io=$io_rlib" \
+  benchmarks/performance/compiler_route_probe.rs -o /tmp/compiler-route-probe
+/tmp/compiler-route-probe
+```
+
 ## Study compilation
 
 The existing `user_path` compile-only cases time an already-built study.

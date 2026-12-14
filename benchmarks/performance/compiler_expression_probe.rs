@@ -30,14 +30,10 @@ fn fixture(leaves: u32) -> (CausalExprArena, ProgramSchema, ExprId) {
     let list = arena.intern_list(factors);
     let root = arena.intern(ExprNode::Product(list));
     let name: Arc<str> = "variable".into();
-    let schema = ProgramSchema::new((0..leaves).map(|id| {
-        (
-            VariableId::from_raw(id),
-            ProgramVariable {
-                name: Arc::clone(&name),
-            },
-        )
-    }));
+    let schema = ProgramSchema::new(
+        (0..leaves)
+            .map(|id| (VariableId::from_raw(id), ProgramVariable { name: Arc::clone(&name) })),
+    );
     (arena, schema, root)
 }
 
@@ -62,10 +58,8 @@ fn main() {
             if round > 0 {
                 builds.push(build);
                 compiles.push(compile);
-                lowering_counts.push([
-                    build_work.program_compilations,
-                    compile_work.program_compilations,
-                ]);
+                lowering_counts
+                    .push([build_work.program_compilations, compile_work.program_compilations]);
             }
         }
         builds.sort_unstable();
