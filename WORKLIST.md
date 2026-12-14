@@ -1468,13 +1468,14 @@ Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - Done: an arrival that holds observation digests declares that set. A claim or policy whose only identity is a program or dependence label, not a ledger digest, stays undeclared rather than claiming it rests on nothing.
 
 ### C-23 Producers: preference decisions
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: `analysis/preference_decision.rs` (3 sites) and `analysis/execute/{compile_preference, design}.rs`.
 - Why: as C-20.
 - Extends: C-19.
 - Where: as listed.
 - Done when: as C-20.
 - Notes: about 5 sites.
+- Done: preference laws that already carry evidence keep it. A design posterior's refit rows are the estimator's resampling beside a program dependency digest, which is not the observation set, so that law stays undeclared. The constructor is `execute/compile_preference/design.rs`; there is no separate `execute/design.rs`.
 
 ### C-24 Producers: mechanism revision and stacked laws
 Status: `[ ]` · Depends on: C-19 · Blocks: C-42

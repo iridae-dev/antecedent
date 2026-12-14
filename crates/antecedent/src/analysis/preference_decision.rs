@@ -75,6 +75,7 @@ use antecedent_design::decision_eval::{
 use antecedent_design::decision_evidence::{Exposure, JointExperimentEvidence};
 use antecedent_design::decision_robustness::AtomSupport;
 use antecedent_design::decision_structural::AtomEvidence;
+use antecedent_design::law_demand::{self, OutcomeEvidence};
 use antecedent_design::preference_decision::{
     SampledClass, SampledStructure, part_expectations, sampled_margins,
 };
@@ -89,6 +90,7 @@ use antecedent_io::distribution_artifact::{
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
 use antecedent_stats::binomial_interval::{clopper_pearson, clopper_pearson_upper};
+use antecedent_stats::result_law::{Basis, LawEvidence, LawFacets};
 
 pub use antecedent_design::accepted_preferences::{
     AcceptedPreferences, AcceptedPreferencesError, LearningOptions, PendingReview, PreferenceBasis,
@@ -1376,6 +1378,11 @@ pub fn experiment_mean_source(
 /// receipt (provider, chain identity, declared table construction) and is unverified and
 /// uncalibrated.
 ///
+/// Evidence stays undeclared. The sealed record holds draw columns and factor names. Ledger
+/// evidence is a [`LawEvidence`] cloned from a source artifact or a declared law, and this
+/// record carries neither, so overlap with the chain's sources stays undecidable. Factor names
+/// stay in the chain's own vocabulary.
+///
 /// # Errors
 /// A chain without a retained joint output law (a point or spread reading, a withdrawn source):
 /// `joint_law_required`; a chain read as neither a posterior nor a predictive law; an invalid
@@ -1395,9 +1402,19 @@ pub fn chain_joint_law(
     let semantic = if record.reading == ChainReading::Posterior.as_str() {
         DistributionMeaningWire::CausalFunctionalPosterior
     } else if record.reading == ChainReading::Predictive.as_str() {
-        // A predictive chain reads the outcome law under the chain's intervention, so its
-        // `outcome` coordinates are answered as the chain decision answers them.
-        DistributionMeaningWire::InterventionalPredictive
+        // The chain tag states a predictive basis and no reading. The outcome predicate does
+        // not treat the output coordinate's regime label as an interventional reading, so the
+        // artifact is not marked interventional.
+        let facets = LawFacets {
+            subject: None,
+            basis: Some(Basis::Predictive),
+            reading: None,
+        };
+        if law_demand::answers_outcome_input(OutcomeEvidence::Facets(facets)) {
+            DistributionMeaningWire::InterventionalPredictive
+        } else {
+            DistributionMeaningWire::PosteriorPredictive
+        }
     } else {
         return Err(invalid("a chain law is read as a posterior or a predictive law"));
     };
@@ -1433,6 +1450,8 @@ pub fn chain_joint_law(
         },
     )
     .map_err(|_| invalid("the chain's output coordinates form a joint identity"))?;
+    // Evidence stays undeclared: see the function docs. There is no source artifact or
+    // declared law here to clone.
     DistributionArtifact::new(
         DistributionMetadata {
             version: 1,
@@ -1461,12 +1480,13 @@ fn joint_law_question(laws: &[&DistributionArtifact]) -> [u8; 32] {
 }
 
 /// One aligned joint law over the coordinates of several laws (a single law is returned
-/// unchanged), when the joint-law rule says
+/// unchanged, evidence included), when the joint-law rule says
 /// their rows are realizations of one joint law (equal alignment identities,
 /// `antecedent_contract::check_rows_pairable_across`); the columns are then placed side by
-/// side. Rows of separately produced laws are never paired: they refuse with the rule's own
-/// `joint_law_required` refusal (`alignment_mismatch`, or `index_pairing_refused` for
-/// independent marginals).
+/// side. Evidence of several laws is the union of their evidence, and stays undeclared when
+/// any source left it undeclared. Rows of separately produced laws are never paired: they
+/// refuse with the rule's own `joint_law_required` refusal (`alignment_mismatch`, or
+/// `index_pairing_refused` for independent marginals).
 ///
 /// # Errors
 /// No laws; the rule's refusal; laws that share an alignment identity but differ in meaning,
@@ -1575,6 +1595,9 @@ fn joint_law_of_unpublished(
         },
     )
     .map_err(|_| invalid("the paired coordinates form a joint identity"))?;
+    let evidence = laws[1..]
+        .iter()
+        .fold(first.evidence().clone(), |evidence, law| evidence.union(law.evidence()));
     DistributionArtifact::new(
         DistributionMetadata {
             version: head.version,
@@ -1590,6 +1613,7 @@ fn joint_law_of_unpublished(
         },
         rows,
     )
+    .map(|artifact| artifact.with_evidence(evidence))
     .map_err(|_| invalid("the paired columns form a distribution artifact"))
 }
 
@@ -1598,10 +1622,16 @@ mod question_tests {
     use super::*;
     use antecedent_contract::{QuantityRole, ScientificQuantity};
 
+    /// Synthetic draws for the question digest. Evidence stays undeclared: the rows are
+    /// literals, and ledger evidence is cloned from a source artifact or a declared law.
     fn law(draws: Vec<f64>) -> DistributionArtifact {
+        law_on("y", draws)
+    }
+
+    fn law_on(variable_id: &str, draws: Vec<f64>) -> DistributionArtifact {
         let quantity = ScientificQuantity {
-            variable_id: "y".into(),
-            variable_name: "y".into(),
+            variable_id: variable_id.into(),
+            variable_name: variable_id.into(),
             role: QuantityRole::Outcome,
             units: "units".into(),
             population_id: "target".into(),
@@ -1651,5 +1681,21 @@ mod question_tests {
         assert_ne!(base, joint_law_question(&[&b, &a]));
         assert_ne!(base, joint_law_question(&[&a]));
         assert_ne!(base, joint_law_question(&[&a, &law(vec![0.0, 3.0])]));
+
+        // The fixture declares nothing. A joint clones evidence from its sources: one law
+        // keeps that law's evidence, and several laws carry the union. Undeclared evidence
+        // stays undeclared. The distribution identity is the coordinates and provenance.
+        assert_eq!(a.evidence(), &LawEvidence::undeclared());
+        let empty = law(vec![0.0, 1.0]).with_evidence(LawEvidence::none());
+        let kept = joint_law_of_unpublished(&[&empty]).expect("one law");
+        assert_eq!(kept.evidence(), &LawEvidence::none());
+        assert_eq!(kept.metadata().identity, empty.metadata().identity);
+        let other = law_on("z", vec![0.0, 2.0]).with_evidence(LawEvidence::none());
+        let paired = joint_law_of_unpublished(&[&empty, &other]).expect("paired columns");
+        assert_eq!(paired.evidence(), &LawEvidence::none());
+        let open = joint_law_of_unpublished(&[&a, &other]).expect("paired columns");
+        assert_eq!(open.evidence(), &LawEvidence::undeclared());
+        assert_eq!(paired.metadata().identity, open.metadata().identity);
+        assert_ne!(paired, open);
     }
 }
