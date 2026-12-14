@@ -9,7 +9,7 @@ use crate::{
 };
 use antecedent_core::{RegimeId, VariableId};
 use std::{
-    collections::{BTreeMap, HashSet},
+    collections::{BTreeMap, HashMap, HashSet},
     fmt,
     sync::{Arc, OnceLock},
 };
@@ -150,8 +150,7 @@ impl FunctionalProgram {
         }
         validate_arena(&arena, &schema, limits.max_depth)?;
         let mapping = ProgramMapping { source, executable };
-        let free_variables =
-            crate::simplify::free_vars(&arena, executable, &mut Default::default());
+        let free_variables = crate::simplify::free_vars(&arena, executable, &mut HashMap::new());
         let factor_requirements = collect_requirements(&arena, executable);
         Ok(Self(Arc::new(ProgramInner {
             arena,

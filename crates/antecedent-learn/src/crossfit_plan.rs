@@ -296,7 +296,7 @@ mod tests {
     fn bounded_binary_folds_keep_the_unit_plan_order_and_streams() {
         let units: Vec<_> = (0_u64..71).map(|row| row * 7).collect();
         for strata in [
-            units.iter().map(|unit| (unit % 5 == 0) as u32).collect::<Vec<_>>(),
+            units.iter().map(|unit| u32::from(unit % 5 == 0)).collect::<Vec<_>>(),
             vec![1; units.len()],
         ] {
             for folds in [2, 5, 17] {

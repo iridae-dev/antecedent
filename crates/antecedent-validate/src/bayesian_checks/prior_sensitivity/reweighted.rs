@@ -65,6 +65,10 @@ impl PriorSensitivity {
     ///
     /// An incompatible backend or prior, invalid grid, cancelled run, insufficient
     /// execution memory, or failure of a required fit.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "keeps the base fit, reweighting admission and exact-refit fallback together"
+    )]
     pub fn evaluate_with_draw_reuse(
         &self,
         estimator: &BayesianGComputationAte,
@@ -183,7 +187,7 @@ impl PriorSensitivity {
             if ctx.cancellation.is_cancelled() {
                 return Err(ValidationError::Cancelled);
             }
-            if multiplier == 1.0
+            if multiplier.to_bits() == 1.0_f64.to_bits()
                 && let Some(base) = &base
             {
                 points.push(exact_point(base, multiplier, PriorDrawReuse::Base)?);
@@ -358,7 +362,7 @@ mod tests {
                     );
                     assert_eq!(
                         point.method,
-                        if point.multiplier == 1.0 {
+                        if point.multiplier.to_bits() == 1.0_f64.to_bits() {
                             PriorDrawReuse::Base
                         } else {
                             PriorDrawReuse::Refit

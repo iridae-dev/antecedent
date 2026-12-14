@@ -1113,8 +1113,8 @@ mod tests {
 
     #[test]
     fn prepared_pilot_density_keeps_the_original_sum_order() {
-        let repeated: Vec<f64> = (0..256).map(|i| ((i * 13 + 19) % 5) as f64 - 2.0).collect();
-        let continuous: Vec<f64> = (0..256).map(|i| ((i as f64) / 80.0).sin()).collect();
+        let repeated: Vec<f64> = (0..256).map(|i| f64::from((i * 13 + 19) % 5) - 2.0).collect();
+        let continuous: Vec<f64> = (0..256).map(|i| (f64::from(i) / 80.0).sin()).collect();
         for values in [repeated, continuous] {
             let raw = DoSampleResult {
                 values: Arc::from(values),

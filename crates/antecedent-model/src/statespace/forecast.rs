@@ -417,11 +417,13 @@ fn is_terminal_state_selection(
         })
 }
 
+type TerminalState = (Vec<f64>, Vec<f64>);
+
 fn terminal_state(
     model: &StateSpaceModel,
     design: &ObservationDesign,
     ctx: &ExecutionContext,
-) -> Result<Option<(Vec<f64>, Vec<f64>)>, ModelError> {
+) -> Result<Option<TerminalState>, ModelError> {
     let sys = System::new(model, design, ctx)?;
     let n = sys.n as u128;
     let bytes = f64_bytes(4 * n * n + 4 * n);

@@ -22,7 +22,8 @@ pub(super) const PANEL_TARGET_ACCEPT: f64 = 0.8;
 /// Most trajectory doublings of a No-U-Turn transition when a posterior is sampled again.
 pub(super) const PANEL_NUTS_DEPTH: u32 = 8;
 /// Detail of a panel posterior sampler refused for work or memory by the execution context.
-const SAMPLER_RESOURCE_DETAIL: &str = "joint_panel.sampler_resource_limit";
+const SAMPLER_RESOURCE_DETAIL: &str =
+    antecedent_core::reason_details::joint_panel::SAMPLER_RESOURCE_LIMIT;
 
 /// The panel refusal of a sampler error: cancellation stays cancellation, and work or memory
 /// the execution context does not fund is a resource refusal that carries the

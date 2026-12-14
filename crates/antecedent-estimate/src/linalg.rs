@@ -147,6 +147,10 @@ pub(crate) fn xtx_inverse_qr(x_colmajor: &[f64], nrows: usize, ncols: usize) -> 
     clippy::neg_cmp_op_on_partial_ord,
     reason = "the comparison deliberately refuses unordered values"
 )]
+#[allow(
+    clippy::too_many_lines,
+    reason = "keeps factorization, rank checks, and pivot order together"
+)]
 fn xtx_inverse_qr_ordered<const PAIRED: bool>(
     x_colmajor: &[f64],
     nrows: usize,

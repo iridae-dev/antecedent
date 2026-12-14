@@ -1100,19 +1100,18 @@ pub fn pag_posterior_mcmc(
             let offset = 1 + uniform_index(rng.next_f64(), 3);
             let current = state.links[pair];
             state.links[pair] = LINKS[(current as usize + offset) % 4];
-            match evaluate(&state, &mut cache, &mut budget)? {
-                Some((candidate, candidate_signature)) => {
-                    if rng.next_f64().ln() < candidate - score {
-                        score = candidate;
-                        signature = candidate_signature;
-                    } else {
-                        state.links[pair] = current;
-                    }
-                }
-                None => {
+            if let Some((candidate, candidate_signature)) =
+                evaluate(&state, &mut cache, &mut budget)?
+            {
+                if rng.next_f64().ln() < candidate - score {
+                    score = candidate;
+                    signature = candidate_signature;
+                } else {
                     state.links[pair] = current;
-                    rejected += 1;
                 }
+            } else {
+                state.links[pair] = current;
+                rejected += 1;
             }
             if step >= schedule.warmup && (step - schedule.warmup).is_multiple_of(schedule.thin) {
                 // The accepted signature is already known. Account for the former cache hit.

@@ -449,7 +449,7 @@ mod tests {
         let mut multiple = ParticleFilterState::init(2, params, 0, 7).unwrap();
         multiple.step(1.5e154).unwrap();
         let best = usize::from(multiple.particles()[1] > multiple.particles()[0]);
-        assert_eq!(multiple.log_weights()[best], 0.0);
+        assert_eq!(multiple.log_weights()[best].abs().to_bits(), 0.0_f64.to_bits());
         assert!(multiple.log_weights()[1 - best] < -1e150);
     }
 

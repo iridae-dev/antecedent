@@ -86,7 +86,7 @@ impl std::fmt::Debug for Pag {
             .field("static_labels", &self.static_labels)
             .field("adj", &self.adj)
             .field("members", &self.members)
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 

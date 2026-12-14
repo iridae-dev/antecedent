@@ -388,6 +388,8 @@ pub fn summarize_replicates(
 }
 
 fn interquartile_se(lower: f64, upper: f64) -> f64 {
+    const INV_TWO_POW_1024: f64 = f64::from_bits(1 << 50);
+    const HALF_BELOW_ONE: f64 = 1.0 / (1_u64 << 54) as f64;
     let difference = upper - lower;
     if !difference.is_infinite() || !lower.is_finite() || !upper.is_finite() {
         return difference / NORMAL_IQR;
@@ -400,8 +402,6 @@ fn interquartile_se(lower: f64, upper: f64) -> f64 {
     // Check the overflow midpoint before rounding the ratio. In units of
     // 2^1024, the cutoff in the numerator is IQR * (1 - 2^-54). The two
     // scaled terms have an error-free sum, and the IQR factor is in [1, 2).
-    const INV_TWO_POW_1024: f64 = f64::from_bits(1 << 50);
-    const HALF_BELOW_ONE: f64 = 1.0 / (1_u64 << 54) as f64;
     let a = upper * INV_TWO_POW_1024;
     let b = -lower * INV_TWO_POW_1024;
     let rounded = a + b;

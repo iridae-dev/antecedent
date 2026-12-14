@@ -120,9 +120,7 @@ fn reduce_scalar(view: F64VectorView<'_>, op: PosteriorReduceOp) -> Option<f64> 
         PosteriorReduceOp::Variance => unmasked(scalar::masked_variance(view, None)),
         PosteriorReduceOp::Std => {
             let sd = sample_sd(unmasked(scalar::masked_variance(view, None))?, view.len())?;
-            if !posterior_sd_needs_recovery(sd, view) {
-                Some(sd)
-            } else {
+            if posterior_sd_needs_recovery(sd, view) {
                 let mean = unmasked(scalar::masked_mean(view, None))?;
                 let draws = view.as_slice().expect("a draw column is contiguous");
                 Some(crate::numeric::recover_centered_sd(
@@ -131,6 +129,8 @@ fn reduce_scalar(view: F64VectorView<'_>, op: PosteriorReduceOp) -> Option<f64> 
                     draws.len() - 1,
                     sd,
                 ))
+            } else {
+                Some(sd)
             }
         }
         PosteriorReduceOp::Min | PosteriorReduceOp::Max => {
@@ -145,9 +145,7 @@ fn reduce_portable(view: F64VectorView<'_>, op: PosteriorReduceOp) -> Option<f64
         PosteriorReduceOp::Variance => unmasked(portable::masked_variance(view, None)),
         PosteriorReduceOp::Std => {
             let sd = sample_sd(unmasked(portable::masked_variance(view, None))?, view.len())?;
-            if !posterior_sd_needs_recovery(sd, view) {
-                Some(sd)
-            } else {
+            if posterior_sd_needs_recovery(sd, view) {
                 let mean = unmasked(portable::masked_mean(view, None))?;
                 let draws = view.as_slice().expect("a draw column is contiguous");
                 Some(crate::numeric::recover_centered_sd(
@@ -156,6 +154,8 @@ fn reduce_portable(view: F64VectorView<'_>, op: PosteriorReduceOp) -> Option<f64
                     draws.len() - 1,
                     sd,
                 ))
+            } else {
+                Some(sd)
             }
         }
         PosteriorReduceOp::Min | PosteriorReduceOp::Max => reduce_scalar(view, op),

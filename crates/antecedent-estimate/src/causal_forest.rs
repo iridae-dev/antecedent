@@ -798,6 +798,7 @@ fn grow_tree_from(
         return leaf(&node.rows);
     };
     let (left, right) = node.split(data, split);
+    drop(node);
     Node::Split {
         feature: split.feature,
         threshold: split.threshold,
@@ -1242,7 +1243,7 @@ mod tests {
         let trees_per_group = 4;
         let points = [-0.75, 0.0, 0.75];
         let values = points.map(|x| [x]);
-        let profiles = values.each_ref().map(|x| x.as_slice());
+        let profiles = values.each_ref().map(<[f64; 1]>::as_slice);
         let repetitions = 128;
         for (scenario, slope) in [("constant", 0.0), ("heterogeneous", 1.0)] {
             let (mut measured, mut covered) = ([0; 3], [0; 3]);
@@ -1265,7 +1266,10 @@ mod tests {
                     let error = point.estimate.unwrap() - (1.0 + slope * points[j]);
                     bias[j] += error;
                     squared_errors[j] += error * error;
-                    if let Some(se) = point.variance.and_then(|v| v.candidate_standard_error()) {
+                    if let Some(se) = point
+                        .variance
+                        .and_then(super::grouped::GroupedCateVariance::candidate_standard_error)
+                    {
                         measured[j] += 1;
                         covered[j] += usize::from(error.abs() <= 1.959_963_984_540_054 * se);
                         width[j] += 2.0 * 1.959_963_984_540_054 * se;
@@ -1281,7 +1285,7 @@ mod tests {
                     repetitions,
                     bias[j] / repetitions as f64,
                     (squared_errors[j] / repetitions as f64).sqrt(),
-                    width[j] / measured[j] as f64,
+                    width[j] / f64::from(measured[j]),
                 );
             }
         }

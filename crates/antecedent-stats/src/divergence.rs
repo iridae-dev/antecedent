@@ -379,7 +379,9 @@ pub fn kernel_two_sample_with_permutations(
     if !bandwidth.is_finite() {
         // The sampled pairwise differences exceeded the range. One binary
         // downscale is enough to represent every finite-coordinate gap.
-        pooled.iter_mut().for_each(|value| *value *= 0.5);
+        for value in &mut pooled {
+            *value *= 0.5;
+        }
         let mut bandwidth_rng = CausalRng::from_seed(rng_seed ^ 0xB4E5_1C7A_9D02_33F1);
         bandwidth = rbf_pooled_bandwidth(&pooled, &mut bandwidth_rng);
     }

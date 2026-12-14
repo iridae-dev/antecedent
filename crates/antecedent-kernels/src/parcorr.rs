@@ -75,7 +75,7 @@ impl SolveScratch {
     /// across a batch. `false` when the Gram is singular under the pivot policy.
     fn solve<'a>(
         &mut self,
-        cols: impl ExactSizeIterator<Item = &'a [f64]> + Clone,
+        cols: &(impl ExactSizeIterator<Item = &'a [f64]> + Clone),
         targets: [(&[f64], f64); 2],
     ) -> bool {
         let [(x, mx), (y, my)] = targets;
@@ -87,8 +87,8 @@ impl SolveScratch {
         else {
             return false;
         };
-        residual_from_cols(x, mx, cols.clone(), &self.beta[..ncols], &mut self.rx[..n]);
-        residual_from_cols(y, my, cols.clone(), &self.beta[ncols..2 * ncols], &mut self.ry[..n]);
+        residual_from_cols(x, mx, cols, &self.beta[..ncols], &mut self.rx[..n]);
+        residual_from_cols(y, my, cols, &self.beta[ncols..2 * ncols], &mut self.ry[..n]);
         if pivot >= REFINE_PIVOT {
             return true;
         }
@@ -103,8 +103,8 @@ impl SolveScratch {
         for (b, d) in self.beta[..2 * ncols].iter_mut().zip(&self.correction[..2 * ncols]) {
             *b += d;
         }
-        residual_from_cols(x, mx, cols.clone(), &self.beta[..ncols], &mut self.rx[..n]);
-        residual_from_cols(y, my, cols.clone(), &self.beta[ncols..2 * ncols], &mut self.ry[..n]);
+        residual_from_cols(x, mx, cols, &self.beta[..ncols], &mut self.rx[..n]);
+        residual_from_cols(y, my, cols, &self.beta[ncols..2 * ncols], &mut self.ry[..n]);
         true
     }
 }
@@ -379,7 +379,7 @@ fn solve_inplace(gram: &mut [f64], rhs: &mut [f64], ncols: usize) -> Option<f64>
 fn residual_from_cols<'a>(
     y: &[f64],
     y_mean: f64,
-    cols: impl Iterator<Item = &'a [f64]> + Clone,
+    cols: &(impl Iterator<Item = &'a [f64]> + Clone),
     beta: &[f64],
     out: &mut [f64],
 ) {
@@ -448,7 +448,7 @@ fn partial_correlation_impl(
     });
     form_xty(design, x, mx, ncols, &mut scratch.beta[..ncols]);
     form_xty(design, y, my, ncols, &mut scratch.beta[ncols..2 * ncols]);
-    if !scratch.solve(design.chunks_exact(n), [(x, mx), (y, my)]) {
+    if !scratch.solve(&design.chunks_exact(n), [(x, mx), (y, my)]) {
         return None;
     }
     pearson_after_residualize(&scratch.rx[..n], &scratch.ry[..n], (floor_x, floor_y), corr)
@@ -802,7 +802,7 @@ impl<'a> SharedDesign<'a> {
             scratch.beta[c] = self.target_entry(x, mx, z_idx[c], q.x, offs[c]);
             scratch.beta[ncols + c] = self.target_entry(y, my, z_idx[c], q.y, offs[c]);
         }
-        if !scratch.solve(offs.iter().map(|&o| self.scaled(o)), [(x, mx), (y, my)]) {
+        if !scratch.solve(&offs.iter().map(|&o| self.scaled(o)), [(x, mx), (y, my)]) {
             return Served::Answer(None);
         }
         Served::Answer(pearson_after_residualize(
@@ -1157,7 +1157,7 @@ mod tests {
         reference_residual(&x, &cols, &beta[..2], &mut plain);
         let skew = |r: &[f64]| cols.iter().map(|c| dot(c, r).abs()).fold(0.0, f64::max);
         assert!(
-            scratch.solve(cols.iter().copied(), [(&x, column_mean(&x)), (&y, column_mean(&y))])
+            scratch.solve(&cols.iter().copied(), [(&x, column_mean(&x)), (&y, column_mean(&y))])
         );
         assert!(skew(&scratch.rx[..nn]) <= skew(&plain));
         assert!(skew(&scratch.rx[..nn]) <= 1e-12, "{}", skew(&scratch.rx[..nn]));

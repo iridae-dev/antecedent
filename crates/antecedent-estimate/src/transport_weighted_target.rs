@@ -335,6 +335,10 @@ pub fn trial_to_weighted_target_bayesian_bootstrap(
     clippy::too_many_arguments,
     reason = "the same weighted bootstrap serves original and range-adjusted weights"
 )]
+#[allow(
+    clippy::too_many_lines,
+    reason = "keeps paired resampling, weighting and admission checks in draw order"
+)]
 fn weighted_target_draws<const EFFECTIVE_WEIGHTS: bool>(
     identification: &TransportIdentification,
     outcome: &[f64],
@@ -547,6 +551,10 @@ mod tests {
     use super::*;
 
     #[test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the oracle compares both weighting routes on the same data"
+    )]
     fn weighted_target_recovers_the_same_estimates_under_overflowing_weight_scales() {
         let identification = TransportIdentification::Transportable {
             formula: TransportFormula::Direct(PopulationFactor {
@@ -594,7 +602,7 @@ mod tests {
             .unwrap()
         };
         let unit = fit(&[1.0; 80]);
-        assert_eq!(unit.effect.ipw, 1.5);
+        assert_eq!(unit.effect.ipw.to_bits(), 1.5_f64.to_bits());
         let high = fit(&[8e153; 80]);
         assert!((high.effect.ipw - unit.effect.ipw).abs() < 4e-15);
         assert!((high.ipw_se - unit.ipw_se).abs() < 4e-15);
@@ -608,7 +616,7 @@ mod tests {
         );
         assert_eq!(draws(&[1e308; 80], &outcome), unit_draws);
 
-        let varied: Vec<_> = (0..80).map(|i| (i % 4 + 1) as f64).collect();
+        let varied: Vec<_> = (0..80).map(|i| f64::from(i % 4 + 1)).collect();
         for weights in [&[1.0; 80] as &[f64], &varied] {
             let tiny: Vec<_> = weights.iter().map(|w| w * 1e-200).collect();
             let expected = fit(weights);
@@ -657,7 +665,7 @@ mod tests {
         .unwrap();
         assert!((recovered.effect.ipw / 1.5e-308 - 1.0).abs() < 4e-15);
         assert_eq!(recovered.trial_overlap.n_support, 40);
-        assert_eq!(recovered.target_overlap.max_weight_share, 1.0 / 40.0);
+        assert_eq!(recovered.target_overlap.max_weight_share.to_bits(), (1.0_f64 / 40.0).to_bits());
         let recovered = trial_to_weighted_target_bayesian_bootstrap(
             &identification,
             &outcome,

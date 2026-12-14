@@ -1247,11 +1247,13 @@ fn column_pivoted_qr(
     Ok(ScopedQr { matrix: qr, q_coeff, perm_forward, perm_inverse })
 }
 
+type PivotedQrFactors = (Mat<f64>, Vec<usize>, Vec<usize>);
+
 fn pivoted_qr_in_place(
     mut qr: MatMut<'_, f64>,
     scope: FaerScope,
     scratch: &mut FactorScratch,
-) -> Result<(Mat<f64>, Vec<usize>, Vec<usize>), StatsError> {
+) -> Result<PivotedQrFactors, StatsError> {
     let (nrows, ncols) = qr.shape();
     let par = scope.parallelism();
     let block_size = recommended_block_size::<f64>(nrows, ncols);
@@ -1358,7 +1360,7 @@ fn solve_pivoted(
         }
     };
     solve(rhs.as_mut());
-    if scale != 1.0 {
+    if scale.to_bits() != 1.0_f64.to_bits() {
         // On very large exact fits a rounding-sized coefficient error can lead
         // to an unrepresentable raw RSS. Refine in the same scaled system.
         let mut correction = Mat::<f64>::from_fn(nrows, 1, |row, _| {
@@ -1374,7 +1376,7 @@ fn solve_pivoted(
     let coefficients: Vec<_> = (0..scales.len())
         .map(|col| {
             let ratio = scale / scales[col];
-            if scale == 1.0 {
+            if scale.to_bits() == 1.0_f64.to_bits() {
                 rhs[(col, 0)] / scales[col]
             } else if ratio.is_normal() {
                 rhs[(col, 0)] * ratio
@@ -2018,7 +2020,7 @@ mod scale_tests {
             )
             .unwrap();
         assert_eq!(fit.coefficients, [7e307]);
-        assert_eq!(fit.rss, 0.0);
+        assert_eq!(fit.rss.abs().to_bits(), 0.0_f64.to_bits());
         assert!(
             FaerBackend
                 .least_squares(

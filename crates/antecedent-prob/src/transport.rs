@@ -665,7 +665,7 @@ mod tests {
         }
         let adj = TransportAdjustment::new(vec![-1e308, 1e308], vec![1e-310, 1.0]).unwrap();
         let (mean, var) = adj.weighted_moments();
-        assert_eq!(mean, 1e308);
+        assert_eq!(mean.to_bits(), 1e308_f64.to_bits());
         assert!((var / 4e306 - 1.0).abs() < 1e-12);
         assert!((adj.reweighted_mean_variance() / 4e-4 - 1.0).abs() < 1e-12);
 

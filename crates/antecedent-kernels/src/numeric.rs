@@ -184,13 +184,25 @@ pub fn sample_std(values: &[f64]) -> f64 {
 /// smallest distinct gap around the reference (or a center sufficiently close
 /// to the first value) has a square that survives division by any slice length.
 #[inline]
+#[allow(
+    clippy::float_cmp,
+    reason = "exact equality distinguishes a constant column, including signed zeros"
+)]
 pub(crate) fn zero_sd_may_have_underflowed(
     values: impl Iterator<Item = f64>,
     reference: f64,
 ) -> bool {
     const MIN_ORDINARY_MAGNITUDE: f64 = f64::from_bits(573 << 52); // 2^-450
-    reference.abs() < MIN_ORDINARY_MAGNITUDE
-        && values.fold(false, |different, value| different | (value != reference))
+    if reference.abs() >= MIN_ORDINARY_MAGNITUDE || !reference.is_finite() {
+        return false;
+    }
+    let mut different = false;
+    for value in values {
+        if value != reference {
+            different = true;
+        }
+    }
+    different
 }
 
 /// Scale centered gaps before squaring when the caller's sum has overflowed or
@@ -470,6 +482,7 @@ pub fn squared_norm_overflows_f64(
     squared_sum_overflows_f64(gaps, denominator, half_inputs, SquaredSumBoundary::StandardDeviation)
 }
 
+#[derive(Clone, Copy)]
 enum SquaredSumBoundary {
     StandardDeviation,
     Variance,
@@ -483,9 +496,9 @@ fn squared_sum_overflows_f64(
     half_inputs: bool,
     boundary: SquaredSumBoundary,
 ) -> bool {
-    assert!(denominator > 0, "squared norm needs a positive denominator");
     const SQUARE_EXPONENT_OFFSET: usize = 2148;
     const BOUNDARY_END: usize = 2048 + SQUARE_EXPONENT_OFFSET;
+    assert!(denominator > 0, "squared norm needs a positive denominator");
     // Halving the residuals quarters the sum of squares. A denominator adds
     // at most one machine word to the largest possible boundary.
     let exponent_offset = SQUARE_EXPONENT_OFFSET - 2 * usize::from(half_inputs);
@@ -592,8 +605,9 @@ mod tests {
         ] {
             let (a, b) = (f64::from_bits(a), f64::from_bits(b));
             assert_eq!(
-                recover_centered_variance([a, -a, b, -b].into_iter(), 0.0, 4, f64::INFINITY),
-                expected
+                recover_centered_variance([a, -a, b, -b].into_iter(), 0.0, 4, f64::INFINITY)
+                    .to_bits(),
+                expected.to_bits()
             );
         }
     }

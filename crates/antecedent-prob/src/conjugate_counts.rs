@@ -823,7 +823,7 @@ mod tests {
         .unwrap();
         assert!((exponential.cdf(1e-20) / 1e-20 - 1.0).abs() < 1e-12);
         assert!((exponential.quantile(1e-20).unwrap() / 1e-20 - 1.0).abs() < 1e-12);
-        assert_eq!(exponential.cdf(f64::INFINITY), 1.0);
+        assert_eq!(exponential.cdf(f64::INFINITY).to_bits(), 1.0_f64.to_bits());
         assert!(exponential.credible_interval(1.0_f64.next_down()).is_ok());
 
         let combined = GammaPoissonPosterior::from_totals(

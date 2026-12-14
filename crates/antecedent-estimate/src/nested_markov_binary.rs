@@ -794,7 +794,7 @@ fn admit_sweeps(options: &FitOptions, ctx: &ExecutionContext) -> Result<(), Esti
     if work > u128::from(limit) {
         return Err(EstimationError::refused_detail(
             antecedent_core::reason_code!("execution_resource_limit"),
-            "nested_markov.fit_resource_limit",
+            antecedent_core::reason_details::nested_markov::FIT_RESOURCE_LIMIT,
             format!(
                 "a sweep bound of {} is quoted at {work} operations, above the fit work limit \
                  {limit}; next attempt: declare a smaller sweep bound, or raise the fit work limit",

@@ -189,7 +189,8 @@ fn bench_block_shuffle(c: &mut Criterion) {
                 let mut rng = ctx.rng.stream(column + 1);
                 (0..n)
                     .map(|row| {
-                        rng.next_u64() as f64 / u64::MAX as f64 + 0.045 * (row as f64 * 0.02).sin()
+                        rng.next_u64() as f64 / u64::MAX as f64
+                            + 0.045 * (f64::from(row) * 0.02).sin()
                     })
                     .collect()
             })

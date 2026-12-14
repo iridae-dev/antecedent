@@ -59,8 +59,12 @@ impl CausalForest {
     ///
     /// # Errors
     ///
-    /// See [Self::grouped_cate] for input restrictions. Also refuses invalid options,
+    /// See [`Self::grouped_cate`] for input restrictions. Also refuses invalid options,
     /// unusable nuisance predictions, and designs whose local moments exceed admission.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "keeps the grouped solve and its fallback on the same workspace"
+    )]
     pub(super) fn grouped_local_linear_cate(
         &self,
         problem: &PreparedPropensityProblem,
@@ -358,7 +362,7 @@ fn pool_point<'a, I: Iterator<Item = &'a [f64]>>(
     for tree in (0..groups).flat_map(rows).filter(|tree| tree[0] > 0.0) {
         trees += 1;
         for (sum, &value) in total.iter_mut().zip(tree) {
-            *sum += (value - *sum) / trees as f64;
+            *sum += (value - *sum) / f64::from(trees);
         }
     }
     let missing = GroupedCatePoint { estimate: None, complete_groups: 0, variance: None };

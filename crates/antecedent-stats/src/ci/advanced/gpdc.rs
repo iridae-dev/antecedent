@@ -435,7 +435,7 @@ pub(super) fn standardized_z(
             (1.0, mean, variance)
         } else {
             let magnitude = col.iter().map(|value| value.abs()).fold(0.0, f64::max);
-            if magnitude == 0.0 || col.iter().all(|value| *value == col[0]) {
+            if magnitude == 0.0 || col.iter().all(|value| value.to_bits() == col[0].to_bits()) {
                 continue;
             }
             let (mean, variance) = moments(magnitude);

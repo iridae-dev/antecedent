@@ -426,7 +426,7 @@ fn gaussian_arm(
     } else {
         scale.sqrt() / shape.sqrt() / kappa.sqrt()
     };
-    if !posterior_mean.is_finite() || !(posterior_scale.is_finite() && posterior_scale > 0.0) {
+    if !(posterior_mean.is_finite() && posterior_scale.is_finite() && posterior_scale > 0.0) {
         return Err(invalid(
             "randomized_posterior.invalid_outcome",
             "Gaussian arm posterior moments exceed the representable range",

@@ -63,6 +63,7 @@ pub enum KernelCheck {
 
 /// The facts of one declaration the kernel reads.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+#[allow(clippy::struct_excessive_bools, reason = "these kernel premises are independent facts")]
 pub struct KernelFacts {
     /// The conditional law is declared.
     pub conditional_law: bool,

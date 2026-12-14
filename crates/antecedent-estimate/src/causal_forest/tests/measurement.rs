@@ -127,7 +127,10 @@ impl Metrics {
             self.estimated += 1;
             self.signed += error;
             self.squared += error * error;
-            if let Some(se) = point.variance.and_then(|v| v.candidate_standard_error()) {
+            if let Some(se) = point
+                .variance
+                .and_then(super::super::grouped::GroupedCateVariance::candidate_standard_error)
+            {
                 self.offered += 1;
                 self.covered += usize::from(error.abs() <= 1.959_963_984_540_054 * se);
             }
@@ -174,7 +177,7 @@ fn grouped_local_linear_coverage_benchmark() {
     let estimator = CausalForest::new().with_n_trees(200).with_max_depth(6);
     let x = [-1.5, 0.0, 1.5];
     let x_rows = x.map(|value| [value]);
-    let profiles = x_rows.each_ref().map(|row| row.as_slice());
+    let profiles = x_rows.each_ref().map(<[f64; 1]>::as_slice);
     for (n, repetitions, scenarios) in
         [(800, 192, &["constant", "linear", "curved", "strong"][..]), (2000, 128, &["strong"][..])]
     {

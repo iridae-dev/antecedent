@@ -307,18 +307,15 @@ fn diagnostics_from_split(
         _ => None,
     });
     let mut order = Vec::new();
-    let (mut sorted, z_rank) = match zeroes {
-        Some(zeroes) => {
-            let mut sorted = vec![1.0; s];
-            sorted[..zeroes].fill(0.0);
-            (sorted, binary_ranks(raw, zeroes, false))
-        }
-        None => {
-            let z_rank = rank_normalize(raw, ranks, &mut order);
-            // The median and tail cutoffs use the same total order as the ranks.
-            let sorted = order.iter().map(|&i| raw[i]).collect::<Vec<_>>();
-            (sorted, z_rank)
-        }
+    let (mut sorted, z_rank) = if let Some(zeroes) = zeroes {
+        let mut sorted = vec![1.0; s];
+        sorted[..zeroes].fill(0.0);
+        (sorted, binary_ranks(raw, zeroes, false))
+    } else {
+        let z_rank = rank_normalize(raw, ranks, &mut order);
+        // The median and tail cutoffs use the same total order as the ranks.
+        let sorted = order.iter().map(|&i| raw[i]).collect::<Vec<_>>();
+        (sorted, z_rank)
     };
     let med = median_sorted(&sorted);
     let q05 = quantile_type7_sorted(&sorted, 0.05);
@@ -427,7 +424,9 @@ fn rank_normalize(x: &[f64], scores: &OnceLock<Vec<f64>>, order: &mut Vec<usize>
             };
         }
     } else {
-        ranks.iter_mut().for_each(|rank| *rank = rank_score(*rank, denom));
+        for rank in &mut ranks {
+            *rank = rank_score(*rank, denom);
+        }
     }
     ranks
 }

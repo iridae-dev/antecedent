@@ -108,7 +108,9 @@ fn rebuild_children(
         simplified_children.push(simplify_rec(arena, child, memo, free_memo)?);
     }
     let rebuilt = match node {
-        ExprNode::Distribution { .. } => id,
+        // The evaluator hands the ratio's source node to the provider when
+        // its denominator is zero. Keep that node and both original operands.
+        ExprNode::Distribution { .. } | ExprNode::Ratio { .. } => id,
         ExprNode::Kernel { bound, population, regime, .. } => arena.intern(ExprNode::Kernel {
             body: simplified_children[0],
             bound,
@@ -125,9 +127,6 @@ fn rebuild_children(
         ExprNode::IntegralOut { variables, .. } => {
             arena.intern(ExprNode::IntegralOut { variables, expr: simplified_children[0] })
         }
-        // The evaluator hands the ratio's source node to the provider when
-        // its denominator is zero. Keep that node and both original operands.
-        ExprNode::Ratio { .. } => id,
         ExprNode::Expectation { function, .. } => {
             arena.intern(ExprNode::Expectation { function, distribution: simplified_children[0] })
         }

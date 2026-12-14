@@ -17,7 +17,8 @@ use serde::{Deserialize, Serialize};
 
 /// Detail of a cyclic-family posterior sampler refused for work or memory by the execution
 /// context.
-pub(crate) const SAMPLER_RESOURCE_DETAIL: &str = "cyclic_family.sampler_resource_limit";
+pub(crate) const SAMPLER_RESOURCE_DETAIL: &str =
+    antecedent_core::reason_details::cyclic_family::SAMPLER_RESOURCE_LIMIT;
 
 /// The equilibrium refusal of a sampler error. Work or memory the execution context does not
 /// fund keeps its resource typing and leads its text with the `execution_resource_limit` reason
@@ -40,7 +41,8 @@ pub(crate) fn sampling_refusal(
 
 /// Detail of a cyclic-family fit, bootstrap or integration refused for work by the execution
 /// context.
-pub(crate) const FIT_RESOURCE_DETAIL: &str = "cyclic_family.fit_resource_limit";
+pub(crate) const FIT_RESOURCE_DETAIL: &str =
+    antecedent_core::reason_details::cyclic_family::FIT_RESOURCE_LIMIT;
 
 /// The running work of one cyclic-family computation, compared with the fit work limit of the
 /// execution context. No iteration, sweep, step or replicate count has a fixed ceiling: the
@@ -728,7 +730,10 @@ mod tests {
         .unwrap_err();
         let text = format!("{over_former_ceiling:?}");
         assert!(text.contains("execution_resource_limit"), "{text}");
-        assert!(text.contains("cyclic_family.fit_resource_limit"), "{text}");
+        assert!(
+            text.contains(antecedent_core::reason_details::cyclic_family::FIT_RESOURCE_LIMIT),
+            "{text}"
+        );
         let none = bootstrap_cyclic_fit(
             &truth,
             &parameters,

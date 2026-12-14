@@ -178,6 +178,10 @@ fn native_floor_value(value: f64) -> f64 {
 ///
 /// Streaming (outcomes only) and retained results agree bit for bit, one context and
 /// workspace serve every execution, and the policy costs at most the regression margin.
+#[allow(
+    clippy::too_many_lines,
+    reason = "the benchmark compares execution policies on the same fixtures"
+)]
 fn bench_cf_policy(c: &mut Criterion) {
     // Reference semantics, outside all measured regions. In particular, f64::max
     // would silently turn the NaN case into 1.0 instead of preserving the refusal.

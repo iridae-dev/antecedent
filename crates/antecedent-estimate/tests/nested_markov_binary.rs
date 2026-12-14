@@ -339,7 +339,8 @@ fn nested_fit_diagnostics_bounds_cancellation_and_positivity() {
     let (code, message) = coded(&fit_nested_markov(&counts, &over, &ctx).expect_err("cap").error);
     assert_eq!(code, "execution_resource_limit");
     assert!(
-        message.contains("nested_markov.fit_resource_limit") || message.contains("fit work limit"),
+        message.contains(antecedent_core::reason_details::nested_markov::FIT_RESOURCE_LIMIT)
+            || message.contains("fit work limit"),
         "{message}"
     );
 

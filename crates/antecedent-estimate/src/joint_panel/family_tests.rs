@@ -1593,7 +1593,7 @@ fn sampler_compilation_panel_benchmark() {
             let started = Instant::now();
             let fit = black_box(fit_panel(&data, &options, &context(4)).unwrap());
             let elapsed = started.elapsed();
-            assert!(fit.diagnostics.posterior_converged == Some(true));
+            assert_eq!(fit.diagnostics.posterior_converged, Some(true));
             let bytes = serde_json::to_vec(&(
                 fit.point,
                 fit.draws,

@@ -56,6 +56,7 @@ pub(super) enum StopReason {
     DepthLimit,
 }
 
+#[derive(Clone, Copy)]
 pub(super) struct TrajectoryDiagnostics {
     pub(super) reason: StopReason,
     pub(super) depth: u32,

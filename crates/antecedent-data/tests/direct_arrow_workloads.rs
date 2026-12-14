@@ -343,10 +343,14 @@ fn cache_bandwidth_wide_nullable_table() {
         names.iter().map(|name| Field::new(name, DataType::Float64, true)).collect::<Vec<_>>();
     let arrays = (0..ncols)
         .map(|column| {
-            Arc::new(Float64Array::from_iter((0..nrows).map(|row| {
-                let value = random();
-                ((row + column * 13) % 211 != 0).then_some(value)
-            }))) as ArrayRef
+            Arc::new(
+                (0..nrows)
+                    .map(|row| {
+                        let value = random();
+                        ((row + column * 13) % 211 != 0).then_some(value)
+                    })
+                    .collect::<Float64Array>(),
+            ) as ArrayRef
         })
         .collect();
     let batch = RecordBatch::try_new(Arc::new(Schema::new(fields)), arrays).unwrap();

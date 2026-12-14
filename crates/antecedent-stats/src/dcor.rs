@@ -188,7 +188,7 @@ pub fn distance_correlation(x: &[f64], y: &[f64]) -> f64 {
 }
 
 fn normalize_distance_covariance(dxy: f64, dxx: f64, dyy: f64) -> f64 {
-    if !dxy.is_finite() || !(dxx > 0.0 && dxx.is_finite() && dyy > 0.0 && dyy.is_finite()) {
+    if !(dxy.is_finite() && dxx > 0.0 && dxx.is_finite() && dyy > 0.0 && dyy.is_finite()) {
         return f64::NAN;
     }
     (dxy.max(0.0) / (dxx * dyy).sqrt()).sqrt()
@@ -302,13 +302,13 @@ mod tests {
     #[test]
     fn extreme_finite_columns_keep_their_distance_correlation() {
         let near_max = [f64::MAX, f64::MAX / 2.0];
-        assert_eq!(distance_correlation(&near_max, &near_max), 1.0);
-        assert_eq!(DistanceY::new(&near_max).correlate(&near_max), 1.0);
+        assert_eq!(distance_correlation(&near_max, &near_max).to_bits(), 1.0_f64.to_bits());
+        assert_eq!(DistanceY::new(&near_max).correlate(&near_max).to_bits(), 1.0_f64.to_bits());
         for scale in [1e-200, 1e-100, 1e100, 1e200] {
             let x = [-scale, 0.0, scale, 0.0];
             let y = [-1.0, 0.0, 1.0, 0.0];
-            assert_eq!(distance_correlation(&x, &y), 1.0);
-            assert_eq!(DistanceY::new(&x).correlate(&y), 1.0);
+            assert_eq!(distance_correlation(&x, &y).to_bits(), 1.0_f64.to_bits());
+            assert_eq!(DistanceY::new(&x).correlate(&y).to_bits(), 1.0_f64.to_bits());
         }
     }
 

@@ -368,7 +368,7 @@ fn evaluate_node_impl(
                 match noise {
                     NodeNoise::Draw(rng) => sample_column(slot, parents, rng, out, ws)?,
                     NodeNoise::Column { noise, .. } => {
-                        evaluate_column(slot, parents, noise, out, ws)?
+                        evaluate_column(slot, parents, noise, out, ws)?;
                     }
                 }
             }

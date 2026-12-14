@@ -748,6 +748,8 @@ fn sample_nuts<const TRACK: bool>(
     Ok((MetropolisDraws { samples, accepted }, diagnostics))
 }
 
+type NutsChainOutput = (Vec<f64>, usize, Option<Box<NutsChainDiagnostics>>);
+
 fn run_nuts_chain<const TRACK: bool>(
     chain: usize,
     center: &[f64],
@@ -755,7 +757,7 @@ fn run_nuts_chain<const TRACK: bool>(
     options: NutsOptions,
     ctx: &ExecutionContext,
     target: &GradientTarget<'_>,
-) -> Result<(Vec<f64>, usize, Option<Box<NutsChainDiagnostics>>), MetropolisError> {
+) -> Result<NutsChainOutput, MetropolisError> {
     let p = center.len();
     let mut rng =
         ctx.rng.stream(antecedent_core::derive_stream(0x4e55_5453_4348_4e53, chain as u64));

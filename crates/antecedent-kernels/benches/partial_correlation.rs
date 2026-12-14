@@ -134,7 +134,7 @@ fn bench_unconditioned_wide(c: &mut Criterion) {
     let n = 127;
     let p = 256;
     let columns: Vec<Vec<_>> =
-        (0..p).map(|j| (0..n).map(|i| ((i * (j + 3)) as f64 * 0.37).sin()).collect()).collect();
+        (0..p).map(|j| (0..n).map(|i| (f64::from(i * (j + 3)) * 0.37).sin()).collect()).collect();
     let cols: Vec<_> = columns.iter().map(Vec::as_slice).collect();
     let queries: Vec<_> =
         (1..=16).map(|y| ParCorrQuery { x: 0, y, z_start: 0, z_len: 0 }).collect();

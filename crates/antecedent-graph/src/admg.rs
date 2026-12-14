@@ -44,6 +44,7 @@ impl DistrictMembers {
     }
 
     /// Districts in minimum-member order, with members in dense order.
+    #[must_use]
     pub fn iter(&self) -> impl ExactSizeIterator<Item = &[DenseNodeId]> {
         self.offsets.windows(2).map(|pair| &self.nodes[pair[0]..pair[1]])
     }

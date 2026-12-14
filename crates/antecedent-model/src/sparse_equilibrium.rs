@@ -371,6 +371,10 @@ impl SparseLu {
         Self { n: 0, steps: Vec::new(), fill: 0 }
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "keeps symbolic and numeric refactoring with the pivot checks"
+    )]
     pub(crate) fn refactor(
         &mut self,
         matrix: &CsrMatrix,

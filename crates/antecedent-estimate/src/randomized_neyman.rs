@@ -546,7 +546,7 @@ mod tests {
         let outcomes = [2.0, 2.25, 0.0, 0.25];
         let treated = [true, true, false, false];
         let expected = weighted_itt(&outcomes, &treated, &[0.5; 4], &[1.0; 4]).unwrap();
-        assert_eq!(expected.variance, 0.03125);
+        assert_eq!(expected.variance.to_bits(), 0.03125_f64.to_bits());
         for (probability, weight) in [(0.5, 4e153), (0.5, 1e308), (1e-300, 1e100)] {
             assert_eq!(
                 weighted_itt(&outcomes, &treated, &[probability; 4], &[weight; 4]),

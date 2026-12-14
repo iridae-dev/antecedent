@@ -62,7 +62,8 @@ pub struct CyclicFunctionalInputs<'a> {
     pub program: &'a antecedent_expr::FunctionalProgram,
 }
 /// Detail of a finite functional evaluation refused for work by the execution context.
-pub(crate) const FUNCTIONAL_RESOURCE_DETAIL: &str = "cyclic_family.functional_resource_limit";
+pub(crate) const FUNCTIONAL_RESOURCE_DETAIL: &str =
+    antecedent_core::reason_details::cyclic_family::FUNCTIONAL_RESOURCE_LIMIT;
 pub(crate) fn invalid(s: impl std::fmt::Display) -> EstimationError {
     EstimationError::data_msg(s.to_string())
 }

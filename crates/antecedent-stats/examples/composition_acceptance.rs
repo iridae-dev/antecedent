@@ -266,7 +266,7 @@ fn step(
             declaration: *input.declaration(),
             coordinates: coordinate,
             provider: *input.provider(),
-            source: input.source().clone(),
+            source: *input.source(),
             reading,
             subject,
             basis,
@@ -334,6 +334,7 @@ impl AdmissionIndex {
 }
 
 /// Render the matrix from the compiled specifications and production admission function.
+#[must_use]
 pub fn generate() -> String {
     let operations: Vec<_> = TableOperation::ALL
         .into_iter()
