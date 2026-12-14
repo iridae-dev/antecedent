@@ -38,7 +38,7 @@ pub use weighted_gaussian_capacity::{
     GaussianCrossProducts, LeverageSummary, ResidentWeightedRows, ResidualCheck, RowFileFault,
     SpillHandle, SpillOptions, SpilledCapacity, WeightFault, WeightedCapacityError,
     WeightedCapacityOutput, WeightedCapacityResult, WeightedRowSource, encode_weighted_row_file,
-    read_spilled_summary, run_weighted_capacity,
+    quote_borrowed_weighted_capacity, read_spilled_summary, run_weighted_capacity,
 };
 
 /// Default largest decompression buffer an account will reserve.

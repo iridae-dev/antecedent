@@ -2197,6 +2197,7 @@ fn into_study(exposure: BoundExposure) -> Study {
         lag_zero_average_effect,
     } = carry;
     Study {
+        live_binding: Arc::new(()),
         config: Arc::new(StudyConfig {
             data_diagnostics: Some(crate::DataDiagnostics::default()),
             refute_default_downgrade,

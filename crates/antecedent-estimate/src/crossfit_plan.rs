@@ -268,6 +268,15 @@ fn plan_error(error: LearnError) -> EstimationError {
     }
 }
 
+pub(crate) fn distinct_binary_row_fold_ids(
+    strata: &[u32],
+    folds: usize,
+    seed: u64,
+) -> Result<Vec<u32>, EstimationError> {
+    antecedent_learn::crossfit_plan::crossfit_fold_plan_distinct_binary_rows(strata, folds, seed)
+        .map_err(plan_error)
+}
+
 /// The seeded stratified fold id of every row, each row its own unit, as the `u16` ids the
 /// retained fold assignments record; empty when the assignment is not defined (see
 /// [`antecedent_learn::crossfit_plan::row_fold_ids_u16`]).

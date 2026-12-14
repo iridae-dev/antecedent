@@ -22,6 +22,7 @@
    - [5.11 Branch operations (BR)](#511-branch-operations-br)
    - [5.12 Builds and checks in order (V)](#512-builds-and-checks-in-order-v)
    - [5.13 After the prior release locks (AL)](#513-after-the-prior-release-locks-al)
+   - [5.14 Compiler correctness (CC)](#514-compiler-correctness-cc)
 6. [Appendices](#6-appendices)
    - A. Scope check against the roadmap (deliverables, between releases, retroactive reach)
    - B. Roadmap exit conditions and the items that cover them
@@ -2868,6 +2869,132 @@ Status: `[ ]` · Depends on: P-11, P-12, P-16, P-18 · Blocks: none
 - Where: as listed.
 - Done when: each interval has a current record.
 - Notes: earned on this branch after the freeze. The intervals owed a record include the five conformal variants, `structural.provider_composition_interval` (method `declared_law_quantile`, listed `estimator_grid_not_measured` in the coverage tables) and the conformalized quantile interval on a sample-only law.
+
+### 5.14 Compiler correctness (CC)
+
+The compiler correctness work starts at `31536753f9`. The items below record the remaining
+acceptance work and the cases already exercised. Each test should use the existing compiled,
+prepared, refresh, or replay entry point for the route it covers.
+
+#### CC-1 Bind identification to the scientific target and its consumer
+
+Status: [b] · Depends on: none · Blocks: CC-3 and CC-6
+
+- **Current.** Lowering checks the retained target and the sealed linear estimator's functional,
+  factors, and premises. Tests cover population, intervention, outcome, and horizon mismatches.
+- **Remaining.** Extend the checked handoff to the other consumers of retained products, including
+  prepared rebind and replay. Use the existing target validator and typed refusals in
+  `planner/lowered.rs` and `analysis/lowering/`.
+- **Done when.** A valid product reaches each applicable estimator. A mismatch in population,
+  regime or world, horizon, coordinates, factors, or obligations refuses before fitting. The
+  result distinguishes bounded search, non-identification, a missing premise, and a quantity
+  the requested estimator cannot evaluate.
+
+#### CC-2 Admit evidence at each decision action-outcome port
+
+Status: [b] · Depends on: none · Blocks: none
+
+- **Current.** Predictive labels supply no intervention authority, cross-world constraints
+  require compatible coupling, and a withdrawn source's historical record still verifies.
+- **Remaining.** Apply one admission predicate in `antecedent-design/src/law_demand.rs` to direct,
+  composed, robust, and retained inputs. Compare the reading, intervention, population, outcome
+  coordinates, and dependence. Exercise the explicit ignorability and positivity path with
+  premises bound to those same coordinates and regimes.
+- **Done when.** Fresh, composed, and retained cases agree, and the existing law-plan
+  recalculation walk invalidates affected current decisions after withdrawal or supersession.
+  Include the declared-law consumers added on the 3.2.0 feature branch.
+
+#### CC-3 Execute the resolved and sealed choices
+
+Status: [b][p] · Depends on: CC-1 · Blocks: CC-6 and CC-8
+
+- **Current.** Fresh dispatch checks a sealed study binding. Validated fresh and prepared runs
+  use the compiled plan, and continuation replay checks the retained choices before dispatch.
+- **Remaining.** Audit every compiled route family in `analysis/execute/dispatch.rs` and
+  `analysis/prepared/sealed/`. Bind the resolved identifier, estimator, inference, missing-data
+  policy, validation, folds, and resampling rules. Record the runtime inputs and the deferrals
+  the route permits.
+- **Done when.** Each applicable route demonstrates default and explicit equivalence, fresh
+  and prepared parity, and a mismatched plan refused before dispatch.
+
+#### CC-4 Preserve executable expression semantics through lowering
+
+Status: [b] · Depends on: none · Blocks: none
+
+- **Current.** `antecedent-expr/src/simplify.rs` preserves division checks and origin, product
+  order, and nested binder scope. Generic and dense tests cover overflow, zero denominators,
+  missing cells, zero weights, and scoped bindings.
+- **Remaining.** Audit historical readers that reconstruct executable expressions. Where a
+  recorded format requires the previous evaluator, confine its selection to historical
+  verification and keep the original artifact bytes and canonical writers.
+- **Done when.** Applicable evaluator paths agree on values and typed refusals, and historical
+  verification continues to accept the original sealed artifacts.
+
+#### CC-5 Account for every graph-posterior atom
+
+Status: [b] · Depends on: CC-1 · Blocks: none
+
+- **Current.** Plan inspection combines duplicate sample weights by structure. The shared
+  scalar mixer requires complete mass for a point result. The tabular route distinguishes
+  bounded search from scientific refusal and execution failure.
+- **Remaining.** Carry that accounting through the temporal, DBN, and remaining class and
+  response executors in `analysis/execute/`. Retain each distinct structure's original weight
+  and disposition, including deferred work, behind the existing plan and result interfaces.
+- **Done when.** Regressions cover duplicates, partial identification, deferred binding, and
+  bounded search. Only the declared policy renormalizes mass, and reports the mass used.
+  Incomplete and envelope results withhold the aggregate point claim.
+
+#### CC-6 Bind reuse to proof, fit, score, and physical inputs
+
+Status: [b] · Depends on: CC-1, CC-3, and CC-7 · Blocks: CC-9
+
+- **Current.** `analysis/prepared/lifecycle.rs` requotes refreshes, retains compatible proofs,
+  and publishes the refreshed handle only after success. `analysis/prepared/base_reuse.rs`
+  keeps existing cache entries when a fit or score computation is cancelled.
+- **Remaining.** Audit fit and score dependencies for row and provider content, folds, weights,
+  random streams, and source authority. Use the existing retention and recalculation stages.
+- **Done when.** For each changed dependency, refresh matches a clean run and the test checks
+  which operations executed. Cancellation and retry leave the previous result usable.
+
+#### CC-7 Admit the executable physical alternative and report the quote
+
+Status: [b] · Depends on: none · Blocks: CC-6
+
+- **Current.** `planner/plan.rs` admits after projection and encoded shape are known. Linear
+  resident and streamed thresholds and the streamed cross-fit fold workspace have tests at
+  their limits. The selected quote supplies the batch and pass bounds.
+- **Remaining.** Exercise the other executable alternatives and nuisance configurations at
+  both sides of their thresholds, including resident refusal with a viable streamed path.
+  Verify independent compile and identification limits and compare quoted workspace, passes,
+  and copies with execution facts in their existing record fields.
+- **Done when.** Admission, the selected candidate, and the scan description agree for every
+  implemented alternative. Tests verify quotes independently of observed execution facts.
+
+#### CC-8 Enforce reproducibility at logical work boundaries
+
+Status: [b] · Depends on: CC-3 · Blocks: none
+
+- **Current.** Results record the actual determinism policy. Bootstrap results agree bit for
+  bit across worker counts and cancellation and retry, and linear streaming agrees across
+  tested batch sizes.
+- **Remaining.** Cover the fold, chain, draw, and replicate paths that use the RNG factory
+  and indexed workers in `antecedent-core/src/execution/`. Check logical stream indices and
+  fixed merge order against recorded replay and supported scheduling variations.
+- **Done when.** All routes that promise determinism have bitwise regressions, and receipts
+  identify the policy used.
+
+#### CC-9 Derive retention, execution, and inspection reports from actual state
+
+Status: [b][p] · Depends on: CC-6 · Blocks: none
+
+- **Current.** `analysis/contract/reasoning.rs` reads the retention layer for sharp RD. The
+  guide and plan view describe materialized and deferred preparation. Tests exercise valid
+  sharp-RD retention, invalid design, deferred preparation, and cheap inspection.
+- **Remaining.** Complete the stage-by-stage refresh witness against the retained and
+  recomputed states. Confirm the plan and the receipt agree on the stages invoked and their
+  refusals, with no identification or fitting during cheap inspection.
+- **Done when.** The accepted, refused, deferred, and refreshed cases report the work they
+  actually retain or execute.
 
 ## 6. Appendices
 

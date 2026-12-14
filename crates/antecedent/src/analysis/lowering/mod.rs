@@ -232,7 +232,9 @@ pub(crate) fn reconfigure_retained(
     let input = study.route_input_classified().ok_or(CausalError::Unsupported {
         message: "configured refresh requires a retained static route",
     })?;
-    attach(&identity, input, plan, &CompileGoal::Estimate, CompileProof::Route, ctx)
+    let mut requoted = study.compile_with_route(&input, ctx)?;
+    requoted.lowered = plan.lowered;
+    attach(&identity, input, requoted, &CompileGoal::Estimate, CompileProof::Route, ctx)
 }
 
 /// Lower a graph-posterior study for `goal` and attach the program to `plan`. The program
@@ -287,6 +289,68 @@ pub(crate) fn program_is_bound_to(program: &LoweredProgram, study: &Study) -> bo
     program.binding() == retention_key(study)
 }
 
+/// The numeric and data-policy declarations checked separately from proof reuse.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct StudyExecutionBinding {
+    plan: Arc<str>,
+    identifier: Option<Arc<str>>,
+    estimator: Option<Arc<str>>,
+    inference: antecedent_io::InferenceBindingWire,
+    modality: &'static str,
+    schema: [u8; 32],
+    missing: Option<antecedent_data::MissingDeclaration>,
+    sampling: Option<String>,
+    population: Option<antecedent_core::PopulationRegistry>,
+    live_owner: Option<LiveStudyOwner>,
+    curve_replicates: u32,
+    stability_replicates: u32,
+    rerandomization_replicates: u32,
+}
+
+#[derive(Clone, Debug)]
+struct LiveStudyOwner(Arc<()>);
+
+impl PartialEq for LiveStudyOwner {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl StudyExecutionBinding {
+    pub(crate) fn of(
+        study: &Study,
+        live_only: bool,
+        record: &antecedent_contract::LogicalAnalysisPlanRecord,
+    ) -> Self {
+        use crate::analysis::contract::{
+            declared_inference, inference_binding_wire, sampling_identity,
+        };
+
+        let (modality, schema) = query_digest::data_schema(&study.data);
+        Self {
+            plan: Arc::clone(&record.plan_id),
+            identifier: record.identifier.clone(),
+            estimator: record.estimator.clone(),
+            inference: inference_binding_wire(study, declared_inference(study).into()),
+            modality,
+            schema: antecedent_data::source::schema_digest(schema),
+            missing: study.declared.missing.clone(),
+            sampling: sampling_identity(
+                study.declared.sampling_design,
+                study.declared.score_dependence.as_ref(),
+            ),
+            population: study.declared.population_registry.clone(),
+            live_owner: (live_only
+                || !study.declared.custom_validators.is_empty()
+                || study.declared.learner_factories.is_some())
+            .then(|| LiveStudyOwner(Arc::clone(&study.live_binding))),
+            curve_replicates: study.settings.curve_replicates,
+            stability_replicates: study.settings.stability_replicates,
+            rerandomization_replicates: study.settings.rerandomization_replicates,
+        }
+    }
+}
+
 /// Refuse compile and one-shot run inside the dispatch of a lowered program.
 ///
 /// # Errors
@@ -316,36 +380,47 @@ fn install(
     ctx: &ExecutionContext,
 ) -> Result<PhysicalExecutionPlan, CausalError> {
     let study = identity.study;
-    let design = lowered.physical().design();
-    if design.source() == WidthSource::Quoted && plan.linear.is_none() && !plan.streams_design() {
-        match plan.requote(design, ctx) {
-            // The resident design does not fit. A nuisance-model route that reduces in
-            // closed form streams its rows instead.
-            Err(error @ CausalError::Resource { .. }) => {
-                match (
-                    crate::analysis::streamed_route::streamed_estimator(study, &plan),
-                    design.rows(),
-                    design.columns(),
-                ) {
-                    (Some(estimator), Some(rows), Some(columns)) => {
-                        plan.bind_streamed_nuisance_views(
-                            estimator,
-                            columns.max(1),
-                            rows.max(1),
-                            ctx,
-                        )?;
-                    }
-                    _ => return Err(error),
-                }
-            }
-            other => other?,
-        }
+    if let Some(linear) = plan.compiled_linear_program() {
+        lowered.require_consumed_identification(linear.identification())?;
+    } else {
+        lowered.validate_identification_target()?;
     }
-    let demand = scan_demand(study, &lowered);
+    let design = lowered.physical().design();
+    let resident = if design.source() == WidthSource::Quoted
+        && plan.linear.is_none()
+        && !plan.streams_design()
+    {
+        plan.requote(design, ctx).and_then(|()| plan.quote_route_memory(&lowered, ctx))
+    } else {
+        plan.quote_route_memory(&lowered, ctx)
+    };
+    match resident {
+        Err(error @ CausalError::Resource { .. }) => {
+            let Some(cache) = lowered
+                .retained_identification()
+                .into_iter()
+                .flat_map(RetainedIdentification::caches)
+                .find_map(IdentificationCache::static_cache)
+            else {
+                return Err(error);
+            };
+            let (Some((estimator, passes, columns)), Some(rows)) = (
+                crate::analysis::streamed_route::streamed_estimator(study, &plan, &cache.estimand),
+                design.rows(),
+            ) else {
+                return Err(error);
+            };
+            plan.bind_streamed_nuisance_views(estimator, passes, columns.max(1), rows.max(1), ctx)?;
+        }
+        other => other?,
+    }
+    let mut demand = scan_demand(study, &lowered);
     // A plan that streams its design reads batches and keeps the Gram; it never holds the
     // dense copies the resident scan declares.
-    let scan = if plan.streams_design() {
-        scan::ScanPlan::streamed(demand, scan::STREAMED_BATCH_ROWS as u64)?
+    let scan = if let Some(schedule) = plan.streamed_schedule() {
+        demand.design_columns = Some(plan.logical.design_columns_hint);
+        demand.passes = schedule.passes;
+        scan::ScanPlan::streamed(demand, schedule.batch_rows as u64)?
     } else {
         scan::ScanPlan::resident(demand)?
     };
@@ -355,7 +430,11 @@ fn install(
         .with_physical_operators(operators)
         .with_binding(identity.retention_key(), capabilities);
     plan.lowered = Some(Arc::new(lowered));
-    plan.quote_route_memory(ctx)?;
+    plan.execution_binding = Some(Arc::new(StudyExecutionBinding::of(
+        study,
+        identity.retention_key().is_none(),
+        &plan.logical.record,
+    )));
     Ok(plan)
 }
 
@@ -375,6 +454,7 @@ fn scan_demand(study: &Study, lowered: &LoweredProgram) -> scan::ScanDemand {
         for cache in retained.caches() {
             if let IdentificationCache::Static(cache) = cache {
                 projected.extend(cache.estimand.adjustment_set.iter().copied());
+                projected.extend(cache.estimand.instruments.iter().copied());
             }
         }
     }

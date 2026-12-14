@@ -91,7 +91,7 @@ Logical compile writes a route record. It does not build an
 
 ## Prepared execution
 
-`PreparedStudy` is the workflow handle. Its fields already sit on different layers. Estimate and refresh do not re-identify or rebuild the physical plan. Sharp RD is the exception: prepare does not cache that identification product; each estimate click re-identifies.
+`PreparedStudy` is the workflow handle. A prepared estimate uses its retained identification when available. The lowered program declares when identification belongs to execution. A valid static sharp-RD design retains its identification at compile time. Preparation refuses a sharp-RD design that cannot identify the effect.
 
 | Type or function | Path | Layer | Crate | Notes |
 | --- | --- | --- | --- | --- |

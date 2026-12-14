@@ -132,7 +132,24 @@ pub fn compile_chain_decision(
     contract: DecisionContract,
     ctx: &ExecutionContext,
 ) -> Result<ChainDecisionPlan, ChainDecisionError> {
+    require_bound_action_outcomes(&contract)?;
     compile_chain_decision_with_worlds(draft, contract, ctx, false)
+}
+
+/// An untyped chain can provide predictive draws for readouts of a fixed world.
+/// A causal action needs a route that binds the law to the action's world.
+pub(super) fn require_bound_action_outcomes(
+    contract: &DecisionContract,
+) -> Result<(), ChainDecisionError> {
+    if contract.actions.iter().any(|action| {
+        matches!(action.kind, ActionKind::Intervention | ActionKind::Regime | ActionKind::Policy)
+            && action.inputs.iter().any(|input| input.functional_id == "outcome")
+    }) {
+        return Err(ChainDecisionError::Coordinate(
+            "an action outcome requires a law bound to its intervention world",
+        ));
+    }
+    Ok(())
 }
 
 fn compile_chain_decision_with_worlds(
@@ -556,7 +573,7 @@ impl ChainDecisionPlan {
         ctx: &ExecutionContext,
     ) -> Result<Self, ChainDecisionError> {
         let (draft, input_methods) = transported_law_input(response, &contract, policy)?;
-        let mut plan = compile_chain_decision(draft, contract, ctx)?;
+        let mut plan = compile_chain_decision_with_worlds(draft, contract, ctx, false)?;
         plan.input_methods = input_methods;
         Ok(plan)
     }
@@ -705,7 +722,7 @@ pub fn consume_chain_decision(
         if action_worlds {
             ChainDecisionPlan::compile_action_worlds(recorded, contract, ctx)
         } else {
-            compile_chain_decision(recorded, contract, ctx)
+            compile_chain_decision_with_worlds(recorded, contract, ctx, false)
         }
     })
 }

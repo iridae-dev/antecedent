@@ -6,7 +6,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use super::{
     CausalError, CausalPosterior, Diagnostic, EffectEstimate, GraphIdentFlag, IdentificationResult,
@@ -49,8 +49,7 @@ pub(super) trait AtomEvalView {
 /// Identification proof for one posterior atom.
 ///
 /// The mixer builds a key-to-index map from these proofs and clones the
-/// matching [`IdentificationResult`]. A missing key still resolves to the
-/// first proof, which is the previous `find` / `[0]` fallback.
+/// matching [`IdentificationResult`].
 pub(super) trait AtomProof {
     /// Key shared with [`AtomEvalView::key`].
     fn proof_key(&self) -> u64;
@@ -105,16 +104,19 @@ impl<'a, A: AtomProof> AtomProofIndex<'a, A> {
         Self { atoms, by_key }
     }
 
-    /// Identification for `key`, or the first proof when `key` is absent.
+    /// Identification for `key`.
     ///
-    /// # Panics
+    /// # Errors
     ///
-    /// Panics when `atoms` is empty. That is the previous `[0]` fallback, not
-    /// a new refusal.
-    #[must_use]
-    pub(super) fn identification_for(&self, key: u64) -> IdentificationResult {
-        let index = self.by_key.get(&key).copied().unwrap_or(0);
-        self.atoms[index].identification().clone()
+    /// The evaluated structure has no matching retained proof.
+    pub(super) fn identification_for(&self, key: u64) -> Result<IdentificationResult, CausalError> {
+        let index = self.by_key.get(&key).copied().ok_or_else(|| {
+            crate::compile_reason!(
+                "quantity_semantics_mismatch",
+                "structure {key} has no matching identification product"
+            )
+        })?;
+        Ok(self.atoms[index].identification().clone())
     }
 }
 
@@ -135,7 +137,7 @@ pub(super) struct AtomMixInput<'a, A> {
     pub graphs: &'a WeightedGraphSamples,
     /// Proofs aligned with the route's identified atoms.
     pub proofs: &'a [A],
-    /// Unidentified mass already computed by the caller. Stored, not recomputed.
+    /// Weight on unidentified structures, in the ensemble's original weight basis.
     pub unidentified_mass: f64,
     /// True when no class atom truncated its completion search.
     pub full_mass_scope: bool,
@@ -181,19 +183,14 @@ pub(super) struct MixedAtomEvals {
 
 /// Mix evaluated posterior atoms.
 ///
-/// Unidentified samples absent from `evals` are appended in sample order. A
-/// repeated unidentified key keeps the first sample's weight.
+/// Structures absent from `evals` are appended in sample order and carry the
+/// sum of their sample weights.
 ///
 /// # Errors
 ///
 /// Returns the caller's refusal when no atom supplies an identification, and
 /// the caller's missing-estimand refusal when the primary identification has
-/// no estimand. Those strings are the existing route refusals.
-///
-/// # Panics
-///
-/// Panics when a contributing atom needs a proof and `proofs` is empty. That
-/// is the previous `class_atoms[0]` / `atoms[0]` fallback.
+/// no estimand. A contributing structure must have its own retained proof.
 #[allow(
     clippy::too_many_lines,
     reason = "one accumulation replaces four copied mixers; the route differences are the bound rule and the refusal text"
@@ -264,7 +261,7 @@ where
                 contributing.push(estimand.clone());
                 if primary_estimand.is_none() {
                     primary_estimand = Some(estimand.clone());
-                    primary_identification = Some(proofs.identification_for(eval.key()));
+                    primary_identification = Some(proofs.identification_for(eval.key())?);
                     if let Some(recorded) = eval.assumptions() {
                         assumptions = recorded.clone();
                     }
@@ -297,11 +294,17 @@ where
         });
     }
 
-    append_unidentified_atoms(&mut atoms, input.graphs);
+    bind_structural_atom_weights(&mut atoms, input.graphs);
 
     let total = input.graphs.total_weight();
     let identified_mass = if total > 0.0 { identified_weight / total } else { 0.0 };
     let unevaluable_mass = if total > 0.0 { unevaluable_weight / total } else { 0.0 };
+    let unidentified_mass = if total > 0.0 { input.unidentified_mass / total } else { 0.0 };
+    let unreported = 1.0 - (identified_mass + unevaluable_mass + unidentified_mass);
+    let tolerance = antecedent_core::POSTERIOR_MASS_TOLERANCE;
+    let full_mass_scope = input.full_mass_scope && unreported.abs() <= tolerance;
+    let unevaluable_mass =
+        if unreported > tolerance { unevaluable_mass + unreported } else { unevaluable_mass };
     let refs: Vec<&IdentifiedEstimand> = contributing.iter().collect();
     let policy = if refs.is_empty() && any_partial {
         StructuralAggregationPolicy::IdentifiedSetEnvelope
@@ -309,8 +312,9 @@ where
         resolve_structural_aggregation(&refs, any_partial)
     };
     let identified_set = (lo.is_finite() && hi.is_finite()).then(|| scalar_identified_set(lo, hi));
-    let mixable_scalar =
+    let conditional_scalar =
         matches!(policy, StructuralAggregationPolicy::SameEstimandWeightedMean) && mixable > 0.0;
+    let mixable_scalar = conditional_scalar && full_mass_scope && input.truncated_atoms == 0;
     let ate = if mixable_scalar { weighted / mixable } else { f64::NAN };
     let joint =
         mixable_scalar && contributing_scalars > 1 && outer_atom_ifs.len() == contributing_scalars;
@@ -331,18 +335,18 @@ where
         f64::NAN
     };
     let conditional_on_identified =
-        mixable_scalar.then_some(antecedent_core::ResponseValue::Scalar(ate));
+        conditional_scalar.then(|| antecedent_core::ResponseValue::Scalar(weighted / mixable));
     let mixture = StructuralResponseMixture {
         weight_basis: crate::result::StructuralWeightBasis::PosteriorProbability,
         atoms,
         identified_mass,
-        unidentified_mass: input.unidentified_mass,
+        unidentified_mass,
         unevaluable_mass,
         subsampled_out_mass: 0.0,
         identified_set,
         identified_set_interval: None,
         conditional_on_identified,
-        full_mass_scope: input.full_mass_scope,
+        full_mass_scope,
         truncated_atoms: input.truncated_atoms,
         aggregation_policy: Some(policy),
     };
@@ -363,7 +367,7 @@ where
     // entire target.
     let covers_target = mixable_scalar
         && contributing.len() == 1
-        && input.unidentified_mass == 0.0
+        && unidentified_mass == 0.0
         && unevaluable_mass == 0.0
         && mixture.full_mass_scope;
     if let Some(uncertainty) = sole_uncertainty.filter(|_| covers_target) {
@@ -453,29 +457,41 @@ pub(super) fn nested_complete_weights(
     nested_completion_weights(graph_weight, &expected)
 }
 
-/// Append unidentified posterior samples that are not already in `atoms`.
-///
-/// Sample order is kept. A key that is already present, including one appended
-/// earlier in this walk, is skipped, so the stored weight is the first sample's
-/// weight rather than a sum.
-pub(super) fn append_unidentified_atoms(
+/// Bind every structure's published weight to the ensemble, including structures
+/// that did not produce an evaluation. Appended atoms follow source sample order.
+pub(super) fn bind_structural_atom_weights(
     atoms: &mut Vec<StructuralResponseAtom>,
     graphs: &WeightedGraphSamples,
 ) {
-    let mut present: HashSet<u64> = atoms.iter().map(|atom| atom.graph_key).collect();
+    let evaluated = atoms.len();
+    let mut by_key: HashMap<u64, usize> = atoms
+        .iter_mut()
+        .enumerate()
+        .map(|(index, atom)| {
+            atom.weight = 0.0;
+            (atom.graph_key, index)
+        })
+        .collect();
     for ((key, weight), flag) in
         graphs.graph_keys.iter().zip(graphs.weights.iter()).zip(graphs.identified.iter())
     {
-        if *flag != GraphIdentFlag::Unidentified {
+        let status = match flag {
+            GraphIdentFlag::Identified => IdentificationStatus::GraphDependent,
+            GraphIdentFlag::Unidentified => IdentificationStatus::NotIdentified,
+        };
+        if let Some(&index) = by_key.get(key) {
+            let atom = &mut atoms[index];
+            atom.weight += weight;
+            if index >= evaluated && status == IdentificationStatus::GraphDependent {
+                atom.status = status;
+            }
             continue;
         }
-        if !present.insert(*key) {
-            continue;
-        }
+        by_key.insert(*key, atoms.len());
         atoms.push(StructuralResponseAtom {
             graph_key: *key,
             weight: *weight,
-            status: IdentificationStatus::NotIdentified,
+            status,
             value: None,
             posterior: None,
             response: None,

@@ -48,12 +48,16 @@ fn identify_computations(sink: &RecordingProgress) -> usize {
 }
 
 fn static_effect_study() -> Study {
+    static_effect_study_with_replicates(0)
+}
+
+fn static_effect_study_with_replicates(replicates: u32) -> Study {
     let (data, dag, query) = confounded_scm(128, 41);
     Study::tabular(data)
         .graph(dag)
         .query(query)
         .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
+        .bootstrap_replicates(replicates)
         .build()
         .unwrap()
 }
@@ -364,6 +368,257 @@ fn a_plan_compiled_for_another_study_of_the_same_cell_is_refused() {
     // Each study still executes its own plan and stamps its own program.
     let result = own.execute(&own_plan, &ctx).unwrap();
     assert_eq!(result.lowered_program_identity(), own_plan.lowered_program_identity());
+}
+
+#[test]
+fn a_plan_compiled_for_other_resampling_is_refused_before_execution() {
+    let (ctx, sink) = recording_ctx(17);
+    let source = static_effect_study();
+    let changed = static_effect_study_with_replicates(4);
+    let plan = source.compile(&ctx).unwrap();
+    let identified = identify_computations(&sink);
+    assert_eq!(refusal_code(changed.execute(&plan, &ctx)).as_deref(), Some("route_not_lowered"));
+    assert_eq!(identify_computations(&sink), identified);
+    source.execute(&plan, &ctx).unwrap();
+}
+
+#[test]
+fn compiled_dispatch_checks_each_scientific_binding_before_execution() {
+    let (data, dag, query) = confounded_scm(128, 41);
+    let static_study = |query| {
+        Study::tabular(data.clone())
+            .graph(dag.clone())
+            .query(query)
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap()
+    };
+    let (ctx, sink) = recording_ctx(17);
+    let plan = static_study(query.clone()).compile(&ctx).unwrap();
+    let controls = sink.0.lock().unwrap().clone();
+    let mut reversed = query.clone();
+    std::mem::swap(&mut reversed.active, &mut reversed.control);
+    let mut other_outcome = query.clone();
+    other_outcome.outcome = VariableId::from_raw(2);
+    for changed in [
+        reversed,
+        other_outcome,
+        query.with_target_population(antecedent_core::TargetPopulation::Treated),
+    ] {
+        assert_eq!(
+            refusal_code(static_study(changed).execute(&plan, &ctx)).as_deref(),
+            Some("route_not_lowered")
+        );
+    }
+    assert_eq!(*sink.0.lock().unwrap(), controls);
+
+    let (series, graph, query) = lagged_series();
+    let temporal_study = |query| {
+        Study::series(series.clone())
+            .graph(graph.clone())
+            .temporal_query(query)
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap()
+    };
+    let plan = temporal_study(query.clone()).compile(&ctx).unwrap();
+    let controls = sink.0.lock().unwrap().clone();
+    assert_eq!(
+        refusal_code(temporal_study(query.with_horizon_steps(2)).execute(&plan, &ctx)).as_deref(),
+        Some("route_not_lowered")
+    );
+    assert_eq!(*sink.0.lock().unwrap(), controls);
+}
+
+#[test]
+fn explicit_and_implicit_linear_choices_agree_in_fresh_and_prepared_execution() {
+    let (data, dag, query) = confounded_scm(128, 41);
+    let base = || {
+        Study::tabular(data.clone())
+            .graph(dag.clone())
+            .query(query.clone())
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(8)
+    };
+    let implicit = base().build().unwrap();
+    let explicit = base().estimator(antecedent::EstimatorId::LinearAdjustmentAte).build().unwrap();
+    let ctx = ExecutionContext::for_tests(17);
+    let estimate = |result: antecedent::StudyResult| {
+        let effect = result.estimate().as_effect().unwrap();
+        (effect.ate.to_bits(), effect.se_bootstrap().unwrap().to_bits())
+    };
+    let reference = estimate(implicit.run(&ctx).unwrap());
+    for study in [implicit, explicit] {
+        let plan = study.compile(&ctx).unwrap();
+        assert_eq!(estimate(study.execute(&plan, &ctx).unwrap()), reference);
+        assert_eq!(estimate(study.prepare(&ctx).unwrap().estimate(&data, &ctx).unwrap()), reference);
+    }
+}
+
+#[test]
+fn a_changed_logical_strategy_cannot_override_the_lowered_program() {
+    let study = static_effect_study();
+    let (ctx, sink) = recording_ctx(17);
+    let mut plan = study.compile(&ctx).unwrap();
+    let before = sink.0.lock().unwrap().clone();
+    plan.logical.record.estimator = Some(Arc::from("aipw"));
+    let result = study.execute(&plan, &ctx);
+    assert_eq!(refusal_code(result).as_deref(), Some("route_not_lowered"));
+    assert_eq!(*sink.0.lock().unwrap(), before);
+}
+
+#[test]
+fn a_plan_with_a_retained_linear_design_requires_its_source_content() {
+    let ctx = ExecutionContext::for_tests(17);
+    let original = static_effect_study();
+    let plan = original.compile(&ctx).unwrap();
+    assert!(plan.compiled_linear_program().is_some());
+
+    let (data, dag, query) = confounded_scm(128, 42);
+    let other = Study::tabular(data)
+        .graph(dag)
+        .query(query)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap();
+    assert_eq!(refusal_code(other.execute(&plan, &ctx)).as_deref(), Some("route_not_lowered"));
+    other.execute(&other.compile(&ctx).unwrap(), &ctx).unwrap();
+}
+
+#[test]
+fn resampling_is_reproducible_across_worker_counts_and_after_cancellation() {
+    let study = static_effect_study_with_replicates(8);
+    let serial = ExecutionContext::production(17, 1);
+    let parallel = ExecutionContext::production(17, 4);
+    let reference = study.run(&serial).unwrap();
+    assert!(reference.physical_plan.deterministic_reductions);
+
+    let cancelled = ExecutionContext::production(17, 4);
+    cancelled.cancellation.cancel();
+    assert!(study.run(&cancelled).is_err());
+
+    let retried = study.run(&parallel).unwrap();
+    assert!(retried.physical_plan.deterministic_reductions);
+    let reference = reference.estimate().as_effect().unwrap();
+    let retried = retried.estimate().as_effect().unwrap();
+    assert_eq!(reference.ate.to_bits(), retried.ate.to_bits());
+    assert_eq!(
+        reference.se_bootstrap().expect("bootstrap standard error").to_bits(),
+        retried.se_bootstrap().expect("retried bootstrap standard error").to_bits(),
+    );
+
+    let mut fast = ExecutionContext::production(17, 4);
+    fast.determinism = antecedent_core::execution::Determinism::PreferFast;
+    let plan = study.compile(&fast).unwrap();
+    assert!(!plan.record.deterministic_reductions);
+    assert!(!study.execute(&plan, &fast).unwrap().physical_plan.deterministic_reductions);
+    let prepared = study.prepare(&serial).unwrap();
+    assert!(!prepared.estimate_retained(&fast).unwrap().physical_plan.deterministic_reductions);
+}
+
+#[test]
+fn inspection_reports_deferred_materialization_without_running_work() {
+    let study = static_effect_study();
+    let (ctx, events) = recording_ctx(17);
+    let deferred = study.prepare_deferred(&ctx).unwrap();
+    let before = events.0.lock().unwrap().clone();
+    let view = deferred.plan_view().unwrap().to_json();
+    assert_eq!(view.pointer("/reuse/preparation_materialized").and_then(serde_json::Value::as_bool), Some(false));
+    assert_eq!(*events.0.lock().unwrap(), before);
+
+    let ready = deferred.materialize(&ctx).unwrap();
+    let before = events.0.lock().unwrap().clone();
+    let view = ready.plan_view().unwrap().to_json();
+    assert_eq!(view.pointer("/reuse/preparation_materialized").and_then(serde_json::Value::as_bool), Some(true));
+    assert_eq!(*events.0.lock().unwrap(), before);
+}
+
+#[test]
+fn admitted_streaming_windows_preserve_the_linear_result_bit_for_bit() {
+    let rows = 4_096;
+    let (data, dag, query) = confounded_scm(rows, 41);
+    let study = Study::tabular(data)
+        .graph(dag)
+        .query(query)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap();
+    let resident = study.compile(&ExecutionContext::production(17, 1)).unwrap();
+    let width = resident.lowered().unwrap().physical().design().columns().unwrap() as usize;
+    let resident_bytes = resident.record.estimated_peak_memory_bytes.unwrap();
+    let at_resident_limit = ExecutionContext::production(17, 1).with_memory_limit(Some(resident_bytes));
+    let below_resident_limit = ExecutionContext::production(17, 1)
+        .with_memory_limit(Some(resident_bytes - 1));
+    assert_eq!(study.compile(&at_resident_limit).unwrap().choice.selected(), resident.choice.selected());
+    assert_eq!(
+        study.compile(&below_resident_limit).unwrap().choice.selected(),
+        antecedent_core::physical_choice::PhysicalAlternative::StreamedReduction,
+    );
+    let quote = |batch| {
+        antecedent_io_core::capacity_account::quote_borrowed_weighted_capacity(
+            width,
+            batch,
+            rows as u64,
+        )
+        .unwrap()
+        .total_bytes
+    };
+    let run = |batch| {
+        let ctx = ExecutionContext::production(17, 1).with_memory_limit(Some(quote(batch)));
+        let plan = study.compile(&ctx).unwrap();
+        assert_eq!(plan.record.batch_size, Some(batch));
+        assert_eq!(plan.record.estimated_peak_memory_bytes, Some(quote(batch)));
+        let view = plan.plan_view().unwrap().to_json();
+        assert_eq!(
+            view.pointer("/physical/streamed_scan/pass_bound").and_then(serde_json::Value::as_u64),
+            Some(2)
+        );
+        assert_eq!(
+            plan.choice.selected(),
+            antecedent_core::physical_choice::PhysicalAlternative::StreamedReduction,
+        );
+        study.execute(&plan, &ctx).unwrap()
+    };
+    let tight = ExecutionContext::production(17, 1).with_memory_limit(Some(quote(1) - 1));
+    assert!(matches!(study.compile(&tight), Err(antecedent::CausalError::Resource { .. })));
+    let first = run(1);
+    let second = run(19);
+    let first = first.estimate().as_effect().unwrap();
+    let second = second.estimate().as_effect().unwrap();
+    assert_eq!(first.ate.to_bits(), second.ate.to_bits());
+    assert_eq!(first.se_analytic().to_bits(), second.se_analytic().to_bits());
+}
+
+#[test]
+fn streamed_crossfit_admission_includes_the_fold_assignment_workspace() {
+    let rows = 4_096;
+    let (data, dag, query) = confounded_scm(rows, 41);
+    let study = Study::tabular(data)
+        .graph(dag)
+        .query(query)
+        .estimator(antecedent_estimate::AipwAte::new().with_bootstrap_replicates(0))
+        .refute(RefuteSuite::None)
+        .build()
+        .unwrap();
+    let fold_bytes = antecedent_estimate::AipwAte::streamed_fold_workspace_bytes(rows as u64)
+        .unwrap();
+    let with_limit = |bytes| ExecutionContext::production(17, 1).with_memory_limit(Some(bytes));
+    assert!(matches!(
+        study.compile(&with_limit(fold_bytes - 1)),
+        Err(antecedent::CausalError::Resource { .. })
+    ));
+    let ctx = with_limit(fold_bytes);
+    let plan = study.compile(&ctx).unwrap();
+    assert_eq!(
+        plan.choice.selected(),
+        antecedent_core::physical_choice::PhysicalAlternative::StreamedReduction,
+    );
+    assert_eq!(plan.record.estimated_peak_memory_bytes, Some(fold_bytes));
+    assert!(study.execute(&plan, &ctx).unwrap().estimate().as_effect().unwrap().ate.is_finite());
 }
 
 /// A validated attribution on the outlier fixture, with `samples` Monte Carlo draws.

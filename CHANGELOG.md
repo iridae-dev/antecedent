@@ -4,6 +4,14 @@
 
 Changes since 3.1.0.
 
+### Compiler correctness
+
+- Bound identification products are checked against the lowered scientific target before installation. A sealed linear estimator also checks the functional, factors, and premises it consumes. Fresh execution refuses a plan built for different inference or data policies, a replacement validator with the same name, or different source rows for a retained linear design.
+- Nested quotients keep each denominator and intermediate overflow check. Product factors keep their evaluation order, and nested marginalizations retain each provider scope. A predictive chain's label alone supplies no authority for a new intervention, regime, or policy decision. A declared-law chance constraint that reads two regimes requires a disturbance coupling, just as a cross-world utility does.
+- Graph-posterior plan views report the identified and unidentified sample weight for each structure, including duplicate samples. Structural aggregation retains the original weight of each structure. It withholds the aggregate scalar when the mass is incomplete and can still expose a conditional summary under the declared policy.
+- Streamed adjustments admit the capacity engine's row window, scratch, and output reservation before execution. The planner can choose a smaller fitting window and reports its batch bound, estimated peak, and pass bound. Streamed AIPW also admits the workspace needed to build its fold assignment. Memory estimates remain distinct from observed execution facts.
+- Executed records disclose the determinism policy used. Prepared inspection reports whether preparation materialized its statistical operation. Refresh requotes the replacement observations for shared dispatch and temporal routes, and cancellation before publication leaves the previous handle intact. Cancelled computations add no fitted values or scores to prepared reuse.
+
 ### Added
 
 - **A scope record for an older predictive assessment.** `PreparedPredictiveAssessment::export_scope_record` seals the scope of the replayed laws as `predictive_assessment_scope_v1`. Consuming an assessment artifact written without a scope leaves the assessment unbound, and exporting the record does not bind it. `bind_scope_record` binds only a record that names those replayed laws, their population, horizon, quantity and scores; another record is `predictive_assessment.wrong_contract` and the assessment stays unbound. Python: `PredictiveAssessment.export_scope_record` and `PredictiveAssessment.bind_scope_record(record, execution=)`.

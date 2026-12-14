@@ -25,7 +25,6 @@ mod tiered;
 
 pub(super) use distribution::distribution_interval_diagnostics;
 
-use crate::analysis::lowering::scan::STREAMED_BATCH_ROWS;
 use crate::estimator_spec::EstimatorSpec;
 use crate::planner::RouteDefaults;
 
@@ -386,7 +385,7 @@ impl<'a> StaticAteExecution<'a> {
             &self.data_est,
             &self.estimand_est,
             &self.query_est,
-            STREAMED_BATCH_ROWS,
+            self.streamed_batch_size()?,
             ceiling,
         )?;
         Ok(EffectEstimate::new(
@@ -396,6 +395,20 @@ impl<'a> StaticAteExecution<'a> {
             self.study.declared.overlap_policy.unwrap_or(OverlapPolicy::ExplicitOverride),
         )
         .with_n_obs(streamed.n_obs))
+    }
+
+    fn streamed_batch_size(&self) -> Result<usize, CausalError> {
+        self.run
+            .physical
+            .streamed_schedule()
+            .filter(|schedule| schedule.estimator == self.estimator_id)
+            .map(|schedule| schedule.batch_rows)
+            .ok_or_else(|| {
+                crate::compile_reason!(
+                    "route_not_lowered",
+                    "streaming requires a compiled schedule for the selected estimator"
+                )
+            })
     }
 
     /// Point fit through the retained operation, the checked receipt, or the generic estimator.
@@ -568,7 +581,7 @@ impl<'a> StaticAteExecution<'a> {
                     },
                     self.identification.required_assumptions.clone(),
                     ctx.rng.master_seed(),
-                    STREAMED_BATCH_ROWS,
+                    self.streamed_batch_size()?,
                     ctx.memory_limit_bytes().unwrap_or(u64::MAX / 4),
                 )?
             } else {

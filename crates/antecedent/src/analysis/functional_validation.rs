@@ -53,6 +53,7 @@ use super::target_validation::{
 };
 use crate::accepted::GraphClass;
 use crate::error::CausalError;
+use crate::planner::PhysicalExecutionPlan;
 use crate::result::StudyResult;
 
 /// Replicates of a cheap refuter.
@@ -219,22 +220,12 @@ fn as_refutation(report: &TargetRefutationReport, program: Option<[u8; 32]>) -> 
 pub(crate) fn validate_data(
     study: &Study,
     data: DataInput,
+    previous: &PhysicalExecutionPlan,
     ctx: &ExecutionContext,
 ) -> Result<StudyResult, CausalError> {
-    let mut base = study.clone();
-    base.settings.refute = RefuteSuite::None;
-    base.retain_response_witnesses = temporal_class_posterior_level(study)
-        || static_class_posterior_curve(study)
-        || static_admg_posterior_response(study);
-    if base.retain_response_witnesses {
-        base.temporal_validation_budget =
-            Some(antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits()));
-    }
-    if temporal_class_posterior_level(study) {
-        base.declared.custom_validators.clear();
-    }
+    let mut base = validation_base(study, ctx);
     base.data = data;
-    validate_over(study, &base, ctx)
+    validate_over(study, &base, Some(previous), ctx)
 }
 
 /// Run `study` at validation none and refute the whole target vector of its result.
@@ -248,6 +239,19 @@ pub(crate) fn run_validated(
     study: &Study,
     ctx: &ExecutionContext,
 ) -> Result<StudyResult, CausalError> {
+    validate_over(study, &validation_base(study, ctx), None, ctx)
+}
+
+/// Run the declared refuters starting from this study's compiled scientific proof.
+pub(crate) fn run_validated_from(
+    study: &Study,
+    plan: &PhysicalExecutionPlan,
+    ctx: &ExecutionContext,
+) -> Result<StudyResult, CausalError> {
+    validate_over(study, &validation_base(study, ctx), Some(plan), ctx)
+}
+
+fn validation_base(study: &Study, ctx: &ExecutionContext) -> Study {
     let mut base = study.clone();
     base.settings.refute = RefuteSuite::None;
     base.retain_response_witnesses = temporal_class_posterior_level(study)
@@ -260,7 +264,7 @@ pub(crate) fn run_validated(
     if temporal_class_posterior_level(study) {
         base.declared.custom_validators.clear();
     }
-    validate_over(study, &base, ctx)
+    base
 }
 
 /// Estimate `base` (the study at validation none) on its own data and refute the result
@@ -268,9 +272,13 @@ pub(crate) fn run_validated(
 fn validate_over(
     study: &Study,
     base: &Study,
+    previous: Option<&PhysicalExecutionPlan>,
     ctx: &ExecutionContext,
 ) -> Result<StudyResult, CausalError> {
-    let prepared = base.prepare(ctx)?;
+    let prepared = match previous {
+        Some(plan) => base.prepare_deferred_from(plan, ctx)?.materialize(ctx)?,
+        None => base.prepare(ctx)?,
+    };
     let mut result = match &base.data {
         DataInput::Tabular(data) => {
             let result = prepared.estimate(data, ctx)?;

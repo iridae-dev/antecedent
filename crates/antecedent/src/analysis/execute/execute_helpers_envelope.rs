@@ -851,49 +851,43 @@ fn mix_graph_posterior_atoms_with(
         structural_atoms.push(StructuralResponseAtom {
             graph_key: atom.key,
             weight: atom.weight,
-            status: atom.status,
-            value: Some(antecedent_core::ResponseValue::Scalar(atom.value)),
+            status: if atom.value.is_finite() {
+                atom.status
+            } else {
+                IdentificationStatus::GraphDependent
+            },
+            value: atom.value.is_finite().then_some(antecedent_core::ResponseValue::Scalar(atom.value)),
             posterior: None,
             response: None,
         });
     }
-    let mut present: std::collections::HashSet<u64> =
-        structural_atoms.iter().map(|atom| atom.graph_key).collect();
-    for (key, weight, flag) in graphs
-        .graph_keys
-        .iter()
-        .zip(graphs.weights.iter())
-        .zip(graphs.identified.iter())
-        .map(|((k, w), f)| (*k, *w, *f))
-    {
-        if flag != GraphIdentFlag::Unidentified {
-            continue;
-        }
-        if !present.insert(key) {
-            continue;
-        }
-        structural_atoms.push(StructuralResponseAtom {
-            graph_key: key,
-            weight,
-            status: IdentificationStatus::NotIdentified,
-            value: None,
-            posterior: None,
-            response: None,
-        });
-    }
+    atom_mix::bind_structural_atom_weights(&mut structural_atoms, graphs);
     let total = graphs.total_weight();
-    let identified_mass = if total > 0.0 { identified_weight / total } else { 0.0 };
+    let fraction = |weight| if total.is_finite() && total > 0.0 { weight / total } else { 0.0 };
+    let identified_mass = fraction(identified_weight);
+    let unidentified_mass = fraction(unidentified_mass);
+    let unevaluable_mass = fraction(unevaluable_mass);
+    let subsampled_out_mass = fraction(subsampled_out_mass);
+    let accounted = identified_mass + unidentified_mass + unevaluable_mass + subsampled_out_mass;
+    let tolerance = antecedent_core::POSTERIOR_MASS_TOLERANCE;
+    let full_mass_scope = total.is_finite() && total > 0.0 && (1.0 - accounted).abs() <= tolerance;
+    let unevaluable_mass = if accounted < 1.0 - tolerance {
+        unevaluable_mass + (1.0 - accounted)
+    } else {
+        unevaluable_mass
+    };
     let policy = if same_quantity && !contributing.is_empty() {
         StructuralAggregationPolicy::SameEstimandWeightedMean
     } else {
         resolve_structural_aggregation(&contributing, false)
     };
     let identified_set = (lo.is_finite() && hi.is_finite()).then(|| scalar_identified_set(lo, hi));
-    let mixable_scalar =
+    let conditional_scalar =
         matches!(policy, StructuralAggregationPolicy::SameEstimandWeightedMean) && mixable > 0.0;
+    let conditional_on_identified = conditional_scalar
+        .then(|| antecedent_core::ResponseValue::Scalar(weighted / mixable));
+    let mixable_scalar = full_mass_scope && truncated_atoms == 0 && conditional_scalar;
     let ate = if mixable_scalar { weighted / mixable } else { f64::NAN };
-    let conditional_on_identified =
-        mixable_scalar.then_some(antecedent_core::ResponseValue::Scalar(ate));
     let mixture = crate::result::StructuralResponseMixture {
         weight_basis: StructuralWeightBasis::PosteriorProbability,
         atoms: structural_atoms,
@@ -904,11 +898,35 @@ fn mix_graph_posterior_atoms_with(
         identified_set,
         identified_set_interval: None,
         conditional_on_identified,
-        full_mass_scope: true,
+        full_mass_scope,
         truncated_atoms,
         aggregation_policy: Some(policy),
     };
     MixedGraphPosteriorPolicy { policy, ate, mixable_scalar, mixture }
+}
+
+#[cfg(test)]
+#[test]
+fn structural_mixture_discloses_the_full_weight_of_unevaluated_duplicate_atoms() {
+    let graphs = WeightedGraphSamples::new(
+        vec![0.125, 0.375, 0.5],
+        vec![GraphIdentFlag::Unidentified, GraphIdentFlag::Unidentified, GraphIdentFlag::Identified],
+        vec![7, 7, 8],
+    )
+    .unwrap();
+    let output = mix_graph_posterior_identified_atoms(&graphs, &[], 0.5, 0.5, 0.0, 0);
+    assert!(!output.mixable_scalar);
+    assert_eq!(output.mixture.atoms.len(), 2);
+    assert_eq!(output.mixture.atoms[0].graph_key, 7);
+    assert_eq!(output.mixture.atoms[0].weight.to_bits(), 0.5_f64.to_bits());
+    assert_eq!(output.mixture.atoms[0].status, IdentificationStatus::NotIdentified);
+    assert_eq!(output.mixture.atoms[1].graph_key, 8);
+    assert_eq!(output.mixture.atoms[1].weight.to_bits(), 0.5_f64.to_bits());
+    assert_eq!(output.mixture.atoms[1].status, IdentificationStatus::GraphDependent);
+
+    let unreported = mix_graph_posterior_identified_atoms(&graphs, &[], 0.5, 0.0, 0.0, 0);
+    assert!(!unreported.mixture.full_mass_scope);
+    assert_eq!(unreported.mixture.unevaluable_mass.to_bits(), 0.5_f64.to_bits());
 }
 
 /// Publish which [`crate::result::StructuralAggregationPolicy`] governs a

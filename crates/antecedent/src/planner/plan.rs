@@ -14,7 +14,7 @@ use antecedent_core::physical_choice::{
     BackendSupport, PhysicalAlternative, RouteChoice, RouteWork,
 };
 use antecedent_core::route_memory::{
-    RouteBudget, RouteMemoryError, RouteMemoryEstimate, RouteMemoryProfile,
+    RouteBudget, RouteMemoryDeclaration, RouteMemoryError, RouteMemoryEstimate, RouteMemoryProfile,
 };
 
 use std::sync::Arc;
@@ -240,12 +240,17 @@ impl LogicalAnalysisPlan {
             estimated_copy_bytes: Some(copy_bytes),
             task_schedule,
             worker_threads: workers,
-            deterministic_reductions: true,
+            deterministic_reductions: matches!(
+                ctx.determinism,
+                antecedent_core::execution::Determinism::Strict
+            ),
             expected_python_crossings: 1,
         };
         Ok(PhysicalExecutionPlan {
             linear: None,
             lowered: None,
+            execution_binding: None,
+            streamed: None,
             choice,
             route_choice: Some(route_choice),
             memory_quote: Some(memory),
@@ -265,6 +270,8 @@ pub struct PhysicalExecutionPlan {
     /// Lowered program `Study::compile` attached. A plan built from a logical record
     /// alone carries none, and dispatch refuses it.
     pub(crate) lowered: Option<Arc<super::lowered::LoweredProgram>>,
+    pub(crate) execution_binding: Option<Arc<crate::analysis::lowering::StudyExecutionBinding>>,
+    streamed: Option<StreamedSchedule>,
     /// Executable backend selection, with rejected alternatives and reasons.
     pub choice: antecedent_core::physical_choice::PhysicalChoice,
     /// The quote behind [`Self::choice`]: the cells and resident bytes each
@@ -283,6 +290,14 @@ pub struct PhysicalExecutionPlan {
     pub resolved_static_graph: Option<Dag>,
     /// Static PAG from FCI/RFCI / supplied Pag (class-aware identification).
     pub resolved_static_pag: Option<Pag>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct StreamedSchedule {
+    pub(crate) estimator: EstimatorId,
+    pub(crate) batch_rows: usize,
+    pub(crate) passes: u64,
+    pub(crate) reserved_bytes: u64,
 }
 
 impl PhysicalExecutionPlan {
@@ -425,7 +440,7 @@ impl PhysicalExecutionPlan {
         rows: u64,
         ctx: &ExecutionContext,
     ) -> Result<(), CausalError> {
-        self.bind_streamed_views(EstimatorId::LinearAdjustmentAte, columns, rows, ctx)
+        self.bind_streamed_views(EstimatorId::LinearAdjustmentAte, 2, columns, rows, ctx)
     }
 
     /// Choose the streamed reduction for a nuisance-model route whose resident design does not
@@ -440,11 +455,12 @@ impl PhysicalExecutionPlan {
     pub(crate) fn bind_streamed_nuisance_views(
         &mut self,
         estimator: EstimatorId,
+        passes: u64,
         columns: u64,
         rows: u64,
         ctx: &ExecutionContext,
     ) -> Result<(), CausalError> {
-        self.bind_streamed_views(estimator, columns, rows, ctx)
+        self.bind_streamed_views(estimator, passes, columns, rows, ctx)
     }
 
     /// Whether `estimator` runs a streamed reduction. [`PhysicalAlternative::StreamedReduction`]
@@ -461,21 +477,10 @@ impl PhysicalExecutionPlan {
         )
     }
 
-    /// Passes over the rows the streamed reduction of `estimator` makes, for costing: the
-    /// cross-product pass and the residual pass of a moment reduction; a weighting fit
-    /// takes up to `max_iter` engine passes (two each) and four accumulating passes.
-    const fn streamed_passes(estimator: EstimatorId) -> u64 {
-        match estimator {
-            EstimatorId::PropensityWeighting => 2 * 50 + 4,
-            // Per fold: a logistic fit, a boundary pass, two arm regressions and a scoring pass.
-            EstimatorId::Aipw => 5 * (2 * 50 + 1 + 2 * 2 + 1) + 2,
-            _ => 2,
-        }
-    }
-
     fn bind_streamed_views(
         &mut self,
         estimator: EstimatorId,
+        passes: u64,
         columns: u64,
         rows: u64,
         ctx: &ExecutionContext,
@@ -485,17 +490,77 @@ impl PhysicalExecutionPlan {
                 message: format!("estimator {estimator} has no streamed reduction"),
             });
         }
+        use antecedent_io_core::capacity_account::quote_borrowed_weighted_capacity;
+
+        let overflow = || memory_refusal(RouteMemoryError::Unrepresentable);
+        let columns_usize = usize::try_from(columns).map_err(|_| overflow())?;
+        let ownership = rows
+            .checked_mul(if estimator == EstimatorId::Aipw { 5 } else { 1 })
+            .ok_or_else(overflow)?;
+        let budget = RouteBudget::from_limit(ctx.memory_limit_bytes());
+        let quote = |batch| {
+            quote_borrowed_weighted_capacity(columns_usize, batch, ownership)
+                .map_err(|error| CausalError::Resource { message: error.to_string() })
+        };
+        let minimum = quote(1)?;
+        let bytes_per_row =
+            columns.checked_add(2).and_then(|width| width.checked_mul(8)).ok_or_else(overflow)?;
+        let batch_size = 1 + budget.bytes().saturating_sub(minimum.total_bytes) / bytes_per_row;
+        let batch_size = usize::try_from(batch_size.min(rows.max(1)))
+            .unwrap_or(usize::MAX)
+            .min(crate::analysis::lowering::scan::STREAMED_BATCH_ROWS);
+        let charges = quote(batch_size)?;
+        let fold_workspace = if estimator == EstimatorId::Aipw {
+            antecedent_estimate::AipwAte::streamed_fold_workspace_bytes(rows)
+                .ok_or_else(overflow)?
+        } else {
+            0
+        };
+        // Fold planning ends before the solver opens its batch window.
+        let scratch = charges
+            .content_identity_bytes
+            .checked_add(charges.decoder_bytes)
+            .and_then(|scratch| {
+                scratch.checked_add(fold_workspace.saturating_sub(charges.total_bytes))
+            })
+            .ok_or_else(overflow)?;
+        let memory = RouteMemoryDeclaration::new()
+            .rows(0)
+            .encoded_columns(antecedent_core::route_memory::EncodedWidth::float64(), columns)
+            .masks(charges.input_ownership_bytes)
+            .design_expansion(0)
+            .learner_fold_copies(0, 0)
+            .solver_scratch(scratch)
+            .retained_scores_draws(0)
+            .output(charges.output_bytes)
+            .workers(1)
+            .admit(budget)
+            .map_err(memory_refusal)?
+            .estimate();
         let support = BackendSupport::none().with(PhysicalAlternative::StreamedReduction, true);
         let routed = RouteChoice::select(
-            RouteWork::new(rows, columns, Self::streamed_passes(estimator)),
+            RouteWork::new(rows, columns, passes)
+                .batch_rows(batch_size as u64)
+                .streamed_resident_bytes(memory.total()),
             support,
-            RouteBudget::from_limit(ctx.memory_limit_bytes()),
+            budget,
         )
         .map_err(|error| CausalError::Resource { message: error.to_string() })?;
         self.choice = *routed.choice();
         self.route_choice = Some(routed);
         self.logical.row_count_hint = rows;
         self.logical.design_columns_hint = columns;
+        self.streamed = Some(StreamedSchedule {
+            estimator,
+            batch_rows: batch_size,
+            passes,
+            reserved_bytes: memory.total(),
+        });
+        self.record.batch_size = Some(batch_size);
+        self.record.workspace_bytes = Some(scratch);
+        self.record.estimated_peak_memory_bytes = Some(memory.total());
+        self.record.estimated_copy_bytes = Some(0);
+        self.memory_quote = Some(memory);
         self.record.materializations = Arc::from([
             (Arc::from("source.columns"), BufferMaterialization::Borrowed),
             (Arc::from("design.matrix"), BufferMaterialization::Chunked),
@@ -506,7 +571,11 @@ impl PhysicalExecutionPlan {
     /// Whether the plan reads its design as a streamed reduction.
     #[must_use]
     pub(crate) fn streams_design(&self) -> bool {
-        self.choice.selected() == PhysicalAlternative::StreamedReduction
+        self.streamed.is_some()
+    }
+
+    pub(crate) const fn streamed_schedule(&self) -> Option<StreamedSchedule> {
+        self.streamed
     }
 
     /// Re-plan the design bytes and materialization from a quoted design shape, and
@@ -580,13 +649,14 @@ impl PhysicalExecutionPlan {
     ///
     /// The quote exceeds the limit, no alternative is both implemented and within the
     /// limit, or the size arithmetic overflows.
-    pub(crate) fn quote_route_memory(&mut self, ctx: &ExecutionContext) -> Result<(), CausalError> {
+    pub(crate) fn quote_route_memory(
+        &mut self,
+        lowered: &super::lowered::LoweredProgram,
+        ctx: &ExecutionContext,
+    ) -> Result<(), CausalError> {
         if self.linear.is_some() || self.streams_design() {
             return Ok(());
         }
-        let Some(lowered) = self.lowered.clone() else {
-            return Ok(());
-        };
         let statistical = lowered.statistical();
         let design = lowered.physical().design();
         let quoted = design.source() == super::lowered::WidthSource::Quoted;

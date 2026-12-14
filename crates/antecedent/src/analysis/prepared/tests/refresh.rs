@@ -86,7 +86,7 @@ fn refresh_recomputes_numerics_and_preserves_cloned_snapshot_after_cached_contra
     };
     let ctx = ExecutionContext::for_tests(2);
     let original = xy_series(160);
-    let changed = xy_series_with_slope(160, 2.3);
+    let changed = xy_series_with_slope(220, 2.3);
     let mut warm = study(original.clone()).prepare(&ctx).unwrap();
     // Prime both the result path and the lazy contract/program payload cache.
     assert!((warm.estimate_series(&original, &ctx).unwrap().effect() - 0.8).abs() < 1e-10);
@@ -100,6 +100,11 @@ fn refresh_recomputes_numerics_and_preserves_cloned_snapshot_after_cached_contra
     // Independent structural truth: Y[t] = 2.3 X[t-1], with unit pulse contrast.
     assert!((refreshed.effect() - 2.3).abs() < 1e-10);
     assert_eq!(refreshed.effect().to_bits(), fresh.effect().to_bits());
+    assert_eq!(warm.plan().logical.row_count_hint, cold.plan().logical.row_count_hint);
+    assert_eq!(
+        refreshed.physical_plan.estimated_peak_memory_bytes,
+        fresh.physical_plan.estimated_peak_memory_bytes,
+    );
     let after = warm.contract().unwrap().identities;
     assert_eq!(before.program, after.program);
     assert_ne!(before.data_snapshot, after.data_snapshot);

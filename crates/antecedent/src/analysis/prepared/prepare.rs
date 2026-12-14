@@ -250,8 +250,7 @@ impl Study {
         }
         // `identify_caches` reports `identify.compute` once wherever it identifies:
         // at compile when the lowered program retains the products, or above
-        // when the plan retained none. A sharp-RD prepare builds no cache and
-        // reports nothing: its clicks do.
+        // when preparation needs a proof the plan did not retain.
         let data_diagnostics = analysis
             .data_diagnostics
             .as_ref()

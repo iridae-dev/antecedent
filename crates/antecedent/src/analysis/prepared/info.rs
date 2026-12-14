@@ -410,6 +410,7 @@ impl PreparedStudy {
             None,
             Some(self.retained_operation().name()),
         )
+        .map(|view| view.with_preparation_materialized(self.materialized))
     }
 
     /// The sealed route this handle retained.
@@ -734,6 +735,7 @@ impl PreparedStudy {
         }
         self.execution.set_custom_validators(&validators);
         self.analysis.declared.custom_validators = validators;
+        self.analysis.live_binding = Arc::new(());
         Ok(())
     }
 

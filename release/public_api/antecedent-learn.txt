@@ -1434,6 +1434,7 @@ pub fn antecedent_learn::cross_fit_with_folds_weighted(factory: &dyn antecedent_
 pub fn antecedent_learn::crossfit::diagnose(task: antecedent_learn::PredictionTask, y: &[f64], pred: &[f64]) -> antecedent_learn::NuisanceDiagnostics
 pub fn antecedent_learn::crossfit::try_diagnose(task: antecedent_learn::PredictionTask, y: &[f64], pred: &[f64]) -> core::result::Result<antecedent_learn::NuisanceDiagnostics, antecedent_learn::LearnError>
 pub fn antecedent_learn::crossfit_plan::crossfit_fold_plan<U>(strata: &[u32], units: &[U], folds: usize, seed: u64) -> core::result::Result<alloc::vec::Vec<u32>, antecedent_learn::LearnError> where U: core::marker::Copy + core::cmp::Ord + core::hash::Hash
+pub fn antecedent_learn::crossfit_plan::crossfit_fold_plan_distinct_binary_rows(strata: &[u32], folds: usize, seed: u64) -> core::result::Result<alloc::vec::Vec<u32>, antecedent_learn::LearnError>
 pub fn antecedent_learn::crossfit_plan::row_fold_ids_u16(strata: &[u32], folds: usize, seed: u64) -> alloc::vec::Vec<u16>
 pub fn antecedent_learn::dr_replay::both_arms_populated(treatment: &[f64]) -> bool
 pub fn antecedent_learn::dr_replay::linear_cate_pointwise_se(spec: antecedent_learn::LearnerSpec, x: antecedent_learn::DesignView<'_>, phi: &[f64], cate: &[f64], rows: core::option::Option<&[usize]>, weights: core::option::Option<&[f64]>) -> core::option::Option<alloc::vec::Vec<f64>>

@@ -21,7 +21,9 @@ use super::propagation_chain::{
     ChainReading, PropagationChain, PropagationChainPlan, compile_propagation_chain,
     compile_propagation_chain_within_program,
 };
-use super::propagation_chain_decision::{ChainDecisionError, admit_chain_dependency};
+use super::propagation_chain_decision::{
+    ChainDecisionError, admit_chain_dependency, require_bound_action_outcomes,
+};
 use crate::analysis::supplied_identity::Declaration;
 use crate::analysis::supplied_terminal::enter_family;
 use crate::planner::lowered::{CarrierDemand, DecisionProgram, LoweredProgram, ProgramCell};
@@ -164,6 +166,15 @@ struct RobustArtifactWire {
 /// # Errors
 /// Any chain, coordinate, contract or carrier mismatch.
 pub fn compile_chain_robust_decision(
+    draft: PropagationChainRecordWire,
+    contract: DecisionContract,
+    ctx: &ExecutionContext,
+) -> Result<ChainRobustDecisionPlan, ChainDecisionError> {
+    require_bound_action_outcomes(&contract)?;
+    compile_retained_robust_decision(draft, contract, ctx)
+}
+
+fn compile_retained_robust_decision(
     draft: PropagationChainRecordWire,
     contract: DecisionContract,
     ctx: &ExecutionContext,
@@ -505,7 +516,7 @@ pub fn consume_chain_robust_decision(
     )
     .map_err(|error| super::propagation_chain::unsupported(&error))?;
     admit_chain_dependency(ctx)?;
-    replay_chain_robust_decision(bytes, expected_program, ctx, compile_chain_robust_decision)
+    replay_chain_robust_decision(bytes, expected_program, ctx, compile_retained_robust_decision)
 }
 
 /// Replay an embedded robust decision without consulting standalone support.

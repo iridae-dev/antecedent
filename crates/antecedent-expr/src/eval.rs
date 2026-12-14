@@ -1257,9 +1257,12 @@ mod tests {
         p.insert_probability(&marg_spec, &Assignment::from_pairs([(z, f(0.0))]), 0.3).unwrap();
         p.insert_probability(&marg_spec, &Assignment::from_pairs([(z, f(1.0))]), 0.7).unwrap();
 
-        let val =
-            arena.compile(sum).unwrap().evaluate(&arena, &p, &EvalContext::default()).unwrap();
-        assert!((val - 0.5).abs() < 1e-12, "val={val}");
+        let lowered = arena.simplify(sum).unwrap();
+        for root in [sum, lowered] {
+            let val =
+                arena.compile(root).unwrap().evaluate(&arena, &p, &EvalContext::default()).unwrap();
+            assert!((val - 0.5).abs() < 1e-12, "val={val}");
+        }
     }
 
     #[test]
@@ -1309,17 +1312,97 @@ mod tests {
         };
         p.insert_probability(&marg_spec, &Assignment::from_pairs([(z, f(0.0))]), 1.0).unwrap();
         p.insert_probability(&marg_spec, &Assignment::from_pairs([(z, f(1.0))]), 0.0).unwrap();
-        let val =
-            arena.compile(sum).unwrap().evaluate(&arena, &p, &EvalContext::default()).unwrap();
-        assert!((val - 1.0).abs() < 1e-12, "val={val}");
-
         // A positive weight on the unobserved context still refuses.
         let mut positive = p.clone();
         positive
             .insert_probability(&marg_spec, &Assignment::from_pairs([(z, f(1.0))]), 0.5)
             .unwrap();
-        let err = arena.compile(sum).unwrap().evaluate(&arena, &positive, &EvalContext::default());
-        assert_eq!(err, Err(EvalError::MissingTableEntry));
+        let lowered = arena.simplify(sum).unwrap();
+        for root in [sum, lowered] {
+            let executable = arena.compile(root).unwrap();
+            assert_eq!(executable.evaluate_batch(&arena, &p), Ok(vec![1.0]));
+            assert_eq!(executable.evaluate_batch(&arena, &positive), Err(EvalError::MissingTableEntry));
+        }
+    }
+
+    #[test]
+    fn nested_binders_keep_their_provider_calls_in_the_executable() {
+        struct SeparateDomains(EmpiricalTableProvider);
+
+        impl DistributionProvider for SeparateDomains {
+            fn probability(
+                &self,
+                spec: &FactorSpec<'_>,
+                assignment: &Assignment,
+                ctx: &EvalContext,
+            ) -> Result<f64, EvalError> {
+                self.0.probability(spec, assignment, ctx)
+            }
+
+            fn support(
+                &self,
+                variables: &[VariableId],
+                ctx: &EvalContext,
+            ) -> Result<Arc<[Arc<[Value]>]>, EvalError> {
+                if variables.len() != 1 {
+                    return Err(EvalError::InvalidParameter("joint support is unavailable"));
+                }
+                self.0.support(variables, ctx)
+            }
+
+            fn outcome(
+                &self,
+                variable: VariableId,
+                assignment: &Assignment,
+                ctx: &EvalContext,
+            ) -> Result<f64, EvalError> {
+                self.0.outcome(variable, assignment, ctx)
+            }
+
+            fn n_draws(&self) -> Option<usize> {
+                None
+            }
+        }
+
+        let (x, y) = (v(0), v(1));
+        let mut arena = CausalExprArena::new();
+        let xs = arena.intern_var_set([x]);
+        let ys = arena.intern_var_set([y]);
+        let xy = arena.intern_var_set([x, y]);
+        let empty = arena.empty_var_set();
+        let empty_intervention = arena.empty_intervention_set();
+        let joint = arena.intern_distribution(xy, empty, empty_intervention, DomainRef::Observational);
+        let mut backing = EmpiricalTableProvider::new();
+        backing.set_domain(x, [f(1.0)]);
+        backing.set_domain(y, [f(2.0)]);
+        backing.insert_probability(
+            &FactorSpec {
+                variables: &[x, y],
+                conditioned_on: &[],
+                intervention: &[],
+                domain: DomainRef::Observational,
+                population: "",
+                regime: None,
+            },
+            &Assignment::from_pairs([(x, f(1.0)), (y, f(2.0))]),
+            0.75,
+        ).unwrap();
+        let provider = SeparateDomains(backing);
+        for integral in [false, true] {
+            let bind = |variables, expr| if integral {
+                ExprNode::IntegralOut { variables, expr }
+            } else {
+                ExprNode::SumOut { variables, expr }
+            };
+            let inner = arena.intern(bind(ys, joint));
+            let original = arena.intern(bind(xs, inner));
+            let lowered = arena.simplify(original).unwrap();
+            for root in [original, lowered] {
+                let program = arena.compile(root).unwrap();
+                assert_eq!(program.evaluate_batch(&arena, &provider), Ok(vec![0.75]));
+                assert_eq!(program.evaluate_batch(&arena, &provider.0), Ok(vec![0.75]));
+            }
+        }
     }
 
     #[test]
@@ -1616,6 +1699,56 @@ mod tests {
             assert_eq!(
                 arena.compile(expr).unwrap().evaluate(&arena, &provider, &EvalContext::default()),
                 Err(EvalError::DivisionByZero)
+            );
+        }
+    }
+
+    #[test]
+    fn simplification_preserves_overflow_in_the_inner_quotient() {
+        let mut arena = CausalExprArena::new();
+        let empty = arena.empty_var_set();
+        let intervention = arena.empty_intervention_set();
+        let population = arena.intern_population("scaled");
+        let one = arena.intern_distribution(empty, empty, intervention, DomainRef::Observational);
+        let tiny = arena.intern_distribution(empty, empty, intervention, DomainRef::Interventional);
+        let scale = arena.intern(ExprNode::Distribution {
+            variables: empty,
+            conditioned_on: empty,
+            intervention,
+            domain: DomainRef::Observational,
+            population,
+            regime: None,
+        });
+        let inner = arena.intern(ExprNode::Ratio { numerator: one, denominator: tiny });
+        let divisor = arena.intern(ExprNode::Ratio { numerator: one, denominator: scale });
+        let outer = arena.intern(ExprNode::Ratio { numerator: inner, denominator: divisor });
+        let simplified = arena.simplify(outer).unwrap();
+        let mut provider = EmpiricalTableProvider::new();
+        for (domain, population, value) in [
+            (DomainRef::Observational, "", 1.0),
+            (DomainRef::Interventional, "", f64::from_bits(1)),
+            (DomainRef::Observational, "scaled", 2.0_f64.powi(-100)),
+        ] {
+            provider
+                .insert_probability(
+                    &FactorSpec {
+                        variables: &[],
+                        conditioned_on: &[],
+                        intervention: &[],
+                        domain,
+                        population,
+                        regime: None,
+                    },
+                    &Assignment::new(),
+                    value,
+                )
+                .unwrap();
+        }
+        // The intermediate 2^1074 overflows f64, even though the final 2^974 fits.
+        for expr in [outer, simplified] {
+            assert_eq!(
+                arena.compile(expr).unwrap().evaluate(&arena, &provider, &EvalContext::default()),
+                Err(EvalError::NonFiniteRatio)
             );
         }
     }

@@ -215,8 +215,12 @@ enum AtomRun {
     Fit(Box<StudyResult>),
     /// The atom is not a member of the posterior's class, or its identifier refuses the query.
     Unidentified,
+    /// Identification stopped before it could decide the question.
+    SearchBounded,
     /// The identifier accepted the atom but its estimator could not be evaluated.
     Unevaluable,
+    /// The route failed while evaluating this atom.
+    ExecutionFailed,
 }
 
 /// One distinct graph of the posterior with the study that answers the query on it.
@@ -536,19 +540,21 @@ fn evaluate_posterior_atoms(
     for record in records {
         match &record.run {
             AtomRun::Unidentified => {}
-            AtomRun::Unevaluable => evals.push(AtomEval {
-                key: record.key,
-                status: IdentificationStatus::NotIdentified,
-                estimand: None,
-                value: None,
-                posterior: None,
-                assumptions: None,
-                bounds: None,
-                partial: false,
-                analytic_se: None,
-                influence: None,
-                uncertainty: None,
-            }),
+            AtomRun::SearchBounded | AtomRun::Unevaluable | AtomRun::ExecutionFailed => {
+                evals.push(AtomEval {
+                    key: record.key,
+                    status: IdentificationStatus::GraphDependent,
+                    estimand: None,
+                    value: None,
+                    posterior: None,
+                    assumptions: None,
+                    bounds: None,
+                    partial: false,
+                    analytic_se: None,
+                    influence: None,
+                    uncertainty: None,
+                })
+            }
             AtomRun::Fit(result) => {
                 let eval = atom_eval(kind, record.key, result, rows, frequentist);
                 if eval.value.is_some() {
@@ -566,7 +572,7 @@ fn evaluate_posterior_atoms(
     if proofs.is_empty() {
         return Err(CausalError::not_identified(
             IdentificationStatus::NotIdentified,
-            false,
+            records.iter().any(|record| matches!(record.run, AtomRun::SearchBounded)),
             &format!(
                 "no atom of the graph posterior identifies and evaluates the {}",
                 kind.label()
@@ -811,6 +817,7 @@ impl super::Study {
         let mut seen: std::collections::HashSet<u64> = std::collections::HashSet::new();
         let mut refusal: Option<CausalError> = None;
         let mut declined: Option<CausalError> = None;
+        let mut failure: Option<CausalError> = None;
         for index in 0..gp.n_graphs() {
             let key = gp.graph_keys()[index];
             if !seen.insert(key) {
@@ -838,14 +845,30 @@ impl super::Study {
                         ) => {
                             return Err(error);
                         }
+                        Err(error)
+                            if matches!(
+                                error.peeled(),
+                                CausalError::NotIdentified { search_capped: true, .. }
+                                    | CausalError::Identify(
+                                        antecedent_identify::IdentificationError::NotCertified { .. }
+                                            | antecedent_identify::IdentificationError::ResultLimitExceeded { .. }
+                                    )
+                            ) =>
+                        {
+                            AtomRun::SearchBounded
+                        }
                         Err(error) if error.is_identification_refusal() => AtomRun::Unidentified,
-                        Err(error) => {
-                            if refusal.is_none() && is_query_refusal(&error) {
-                                refusal = Some(error);
-                            } else if declined.is_none() && is_estimator_refusal(&error) {
-                                declined = Some(error);
-                            }
+                        Err(error) if is_query_refusal(&error) => {
+                            refusal.get_or_insert(error);
                             AtomRun::Unevaluable
+                        }
+                        Err(error) if is_estimator_refusal(&error) => {
+                            declined.get_or_insert(error);
+                            AtomRun::Unevaluable
+                        }
+                        Err(error) => {
+                            failure.get_or_insert(error);
+                            AtomRun::ExecutionFailed
                         }
                     }
                 }
@@ -856,7 +879,7 @@ impl super::Study {
         let fitted = records.iter().any(|record| matches!(record.run, AtomRun::Fit(_)));
         // With no atom evaluated the study has no answer; an estimator that declined an
         // identifying atom is why, and "not identified" would misstate it.
-        if !fitted && let Some(error) = refusal.or(declined) {
+        if !fitted && let Some(error) = refusal.or(declined).or(failure) {
             return Err(error);
         }
         Ok(records)
@@ -1233,6 +1256,17 @@ impl super::Study {
         let identified_mass = mixture.identified_mass;
         let unevaluable_mass = mixture.unevaluable_mass;
         let unidentified_reported = mixture.unidentified_mass;
+        let mut bounded_weight = 0.0;
+        let mut failed_weight = 0.0;
+        let mut total_weight = 0.0;
+        for atom in &mixture.atoms {
+            total_weight += atom.weight;
+            match by_key.get(&atom.graph_key).map(|&index| &records[index].run) {
+                Some(AtomRun::SearchBounded) => bounded_weight += atom.weight,
+                Some(AtomRun::ExecutionFailed) => failed_weight += atom.weight,
+                _ => {}
+            }
+        }
         diagnostics.push(
             Diagnostic::new(
                 ATOM_ROUTE_POSTERIOR_CODE,
@@ -1253,6 +1287,8 @@ impl super::Study {
                 ("atoms", contributing.to_string()),
                 ("unidentified_mass", unidentified_reported.to_string()),
                 ("unevaluable_mass", unevaluable_mass.to_string()),
+                ("bounded_search_mass", (bounded_weight / total_weight).to_string()),
+                ("execution_failed_mass", (failed_weight / total_weight).to_string()),
             ]),
         );
         super::push_graph_posterior_structural_aggregation_diagnostic(
@@ -1349,7 +1385,12 @@ impl super::Study {
         // accepted stays identified whether or not its estimator evaluated.
         let flags: Vec<GraphIdentFlag> = (0..gp.n_graphs())
             .map(|index| match by_key.get(&gp.graph_keys()[index]).map(|&p| &records[p].run) {
-                Some(AtomRun::Fit(_) | AtomRun::Unevaluable) => GraphIdentFlag::Identified,
+                Some(
+                    AtomRun::Fit(_)
+                    | AtomRun::Unevaluable
+                    | AtomRun::SearchBounded
+                    | AtomRun::ExecutionFailed,
+                ) => GraphIdentFlag::Identified,
                 _ => GraphIdentFlag::Unidentified,
             })
             .collect();
@@ -1361,6 +1402,8 @@ impl super::Study {
         let rows = data.row_count();
 
         let (evals, proofs) = evaluate_posterior_atoms(kind, &records, rows, frequentist)?;
+        let truncated_atoms =
+            records.iter().filter(|record| matches!(record.run, AtomRun::SearchBounded)).count();
         let label = kind.label();
         let mut mixed = mix_atom_evals(
             &evals,
@@ -1368,8 +1411,8 @@ impl super::Study {
                 graphs: &graphs,
                 proofs: &proofs,
                 unidentified_mass,
-                full_mass_scope: true,
-                truncated_atoms: 0,
+                full_mass_scope: truncated_atoms == 0,
+                truncated_atoms,
                 bounds: AtomBoundRule::SetOrPoint,
                 estimand_fallback: true,
             },
@@ -1387,6 +1430,8 @@ impl super::Study {
             PosteriorMassSummary {
                 unidentified: unidentified_mass,
                 unevaluable: mixed.mixture.unevaluable_mass,
+                full_scope: mixed.mixture.full_mass_scope,
+                truncated: truncated_atoms > 0,
                 ..PosteriorMassSummary::default()
             },
         );

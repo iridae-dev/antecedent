@@ -806,6 +806,7 @@ pub struct PhysicalView {
     kernel_policy: Option<KernelPolicy>,
     backend: Option<BackendView>,
     memory: Option<RouteMemoryEstimate>,
+    streamed: Option<super::plan::StreamedSchedule>,
 }
 
 /// The physical backend chosen for the route, with every alternative it rejected
@@ -1047,6 +1048,12 @@ impl PhysicalView {
             "design": design_json(self.design),
             "backend": self.backend.as_ref().map(BackendView::facts),
             "memory": memory,
+            "streamed_scan": self.streamed.map(|schedule| fact!({
+                "estimator": schedule.estimator.as_str(),
+                "batch_rows": schedule.batch_rows,
+                "pass_bound": schedule.passes,
+                "reserved_bytes": schedule.reserved_bytes,
+            })),
             "scratch_bytes": self.scratch_bytes(),
             "retained_bytes": self.retained_bytes(),
             "output_bytes": self.output_bytes(),
@@ -1243,6 +1250,9 @@ pub struct MixtureAtomView {
     weight: f64,
     samples: usize,
     identified: Option<bool>,
+    identified_weight: Option<f64>,
+    unidentified_weight: Option<f64>,
+    search_bounded: bool,
     status: Option<IdentificationStatus>,
     estimand: Option<EstimandView>,
     completions: usize,
@@ -1300,11 +1310,21 @@ impl MixtureAtomView {
     }
 
     fn facts(&self) -> Fact {
+        let disposition = match (self.identified, self.search_bounded) {
+            (_, true) => "bounded_search",
+            (Some(true), false) => "identified",
+            (Some(false), false) => "unidentified",
+            (None, false) if self.identified_weight.is_some() => "mixed_sample_identification",
+            (None, false) => "deferred",
+        };
         fact!({
             "key": self.key,
             "weight": self.weight,
             "samples": self.samples,
             "identified": self.identified,
+            "disposition": disposition,
+            "identified_weight": self.identified_weight,
+            "unidentified_weight": self.unidentified_weight,
             "status": self.status.map(IdentificationStatus::as_str),
             "estimand": self.estimand.as_ref().map(EstimandView::facts),
             "completions": self.completions,
@@ -1329,6 +1349,7 @@ pub struct MixtureView {
 /// Per-key identification a graph-posterior product retained for one atom.
 struct AtomIdentification {
     status: IdentificationStatus,
+    search_bounded: bool,
     estimand: Option<EstimandView>,
     completions: usize,
     envelope_identified_weight: Option<f64>,
@@ -1355,6 +1376,9 @@ impl MixtureView {
                             atom.key,
                             AtomIdentification {
                                 status: atom.identification.status,
+                                search_bounded: antecedent_identify::search_truncated(
+                                    &atom.identification,
+                                ),
                                 estimand: Some(EstimandView::of(&atom.estimand)),
                                 completions: 0,
                                 envelope_identified_weight: None,
@@ -1366,6 +1390,9 @@ impl MixtureView {
                             atom.key,
                             AtomIdentification {
                                 status: atom.identification.status,
+                                search_bounded: antecedent_identify::search_truncated(
+                                    &atom.identification,
+                                ),
                                 estimand: atom.invariant.as_ref().map(EstimandView::of),
                                 completions: atom.cases.len(),
                                 envelope_identified_weight: Some(atom.identified_weight),
@@ -1380,6 +1407,9 @@ impl MixtureView {
                             atom.key,
                             AtomIdentification {
                                 status: atom.identification.status,
+                                search_bounded: antecedent_identify::search_truncated(
+                                    &atom.identification,
+                                ),
                                 estimand: Some(EstimandView::of(&atom.estimand)),
                                 completions: 0,
                                 envelope_identified_weight: None,
@@ -1394,6 +1424,9 @@ impl MixtureView {
                             atom.key,
                             AtomIdentification {
                                 status: atom.identification.status,
+                                search_bounded: antecedent_identify::search_truncated(
+                                    &atom.identification,
+                                ),
                                 estimand: atom.invariant.as_ref().map(EstimandView::of),
                                 completions: atom.envelope.envelope.cases.len(),
                                 envelope_identified_weight: Some(atom.identified_weight),
@@ -1416,10 +1449,17 @@ impl MixtureView {
                 let atom: &mut MixtureAtomView = &mut atoms[slot];
                 atom.weight += weight;
                 atom.samples += 1;
-                atom.identified = match (atom.identified, flag) {
-                    (Some(left), Some(right)) => Some(left || right),
-                    (left, right) => left.or(right),
-                };
+                if let Some(flag) = flag {
+                    if atom.identified != Some(flag) {
+                        atom.identified = None;
+                    }
+                    let mass = if flag {
+                        &mut atom.identified_weight
+                    } else {
+                        &mut atom.unidentified_weight
+                    };
+                    *mass.get_or_insert(0.0) += weight;
+                }
                 return;
             }
             index.insert(key, atoms.len());
@@ -1429,6 +1469,9 @@ impl MixtureView {
                 weight,
                 samples: 1,
                 identified: flag,
+                identified_weight: flag.map(|value| if value { weight } else { 0.0 }),
+                unidentified_weight: flag.map(|value| if value { 0.0 } else { weight }),
+                search_bounded: retained.is_some_and(|atom| atom.search_bounded),
                 status: retained.map(|atom| atom.status),
                 estimand: retained.and_then(|atom| atom.estimand.clone()),
                 completions: retained.map_or(0, |atom| atom.completions),
@@ -1531,6 +1574,7 @@ pub struct ReuseView {
     source_dependencies: Vec<u64>,
     design_dependencies: Vec<u64>,
     retained_operation: Option<&'static str>,
+    preparation_materialized: Option<bool>,
 }
 
 impl ReuseView {
@@ -1566,6 +1610,7 @@ impl ReuseView {
             source_dependencies: sources,
             design_dependencies: designs,
             retained_operation: operation,
+            preparation_materialized: None,
         }
     }
 
@@ -1626,6 +1671,7 @@ impl ReuseView {
             "source_dependencies": self.source_dependencies,
             "design_dependencies": self.design_dependencies,
             "retained_operation": self.retained_operation,
+            "preparation_materialized": self.preparation_materialized,
         })
     }
 }
@@ -1747,6 +1793,11 @@ pub(crate) struct ViewSource<'a> {
 }
 
 impl PlanView {
+    pub(crate) fn with_preparation_materialized(mut self, materialized: bool) -> Self {
+        self.reuse.preparation_materialized = Some(materialized);
+        self
+    }
+
     /// Build a view from what compile and, for a prepared handle, preparation retained.
     pub(crate) fn build(source: ViewSource<'_>) -> Self {
         let ViewSource { program, stage, record, study, kernel_policy, operation, backend, memory } =
@@ -1797,6 +1848,7 @@ impl PlanView {
             kernel_policy,
             backend,
             memory,
+            streamed: None,
         };
         let uncertainty = UncertaintyDemand::of(&program);
         let reuse = ReuseView::of(&program, &identification, operation);
@@ -1847,7 +1899,7 @@ impl PlanView {
                 "the physical plan carries no lowered program; compile it with Study::compile"
             )
         })?;
-        Ok(Self::build(ViewSource {
+        let mut view = Self::build(ViewSource {
             program,
             stage,
             record: Some(&plan.record),
@@ -1856,7 +1908,9 @@ impl PlanView {
             operation,
             backend: Some(BackendView::of(&plan.choice, plan.route_choice.as_ref())),
             memory: plan.memory_quote,
-        }))
+        });
+        view.physical.streamed = plan.streamed_schedule();
+        Ok(view)
     }
 
     /// The route the program was lowered for.
