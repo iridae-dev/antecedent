@@ -92,9 +92,18 @@ impl PosteriorFunctionalEvaluator for GCompAteEvaluator {
             coef_cols.push(col);
         }
 
-        // Non-identity links average over every row per draw (O(draws × n × p)); the
-        // draws are independent and draw-order results are kept, so the pass is spread
-        // over the context's thread budget once it is large enough to repay the spawn.
+        if matches!(self.family, GlmFamily::GaussianIdentity) {
+            let delta = self.active - self.control;
+            for (dest, &coef) in
+                output.values[..n_draws].iter_mut().zip(coef_cols[self.treatment_col])
+            {
+                *dest = delta * coef;
+            }
+            return Ok(());
+        }
+
+        // Every nonlinear draw uses the same tiling and reduction order.
+        // Large batches schedule whole, independent blocks across admitted workers.
         let gcomp = GcompContrast {
             family: self.family,
             x_colmajor: &self.matrix,
@@ -104,24 +113,22 @@ impl PosteriorFunctionalEvaluator for GCompAteEvaluator {
             active: self.active,
             control: self.control,
         };
-        let contrast = |beta: &[f64]| gcomp.mean_contrast(beta);
-        let nonlinear = !matches!(self.family, GlmFamily::GaussianIdentity);
-        if nonlinear && n_draws * self.nrows * self.ncols >= PARALLEL_WORK_FLOOR {
-            let values = ctx.map_indexed(n_draws.div_ceil(DRAW_BLOCK), |block, _| {
-                let start = block * DRAW_BLOCK;
-                let count = DRAW_BLOCK.min(n_draws - start);
-                Ok::<_, EstimationError>(gcomp.mean_contrast_draw_block(&coef_cols, start, count))
-            })?;
-            for (dest, block) in output.values[..n_draws].chunks_mut(DRAW_BLOCK).zip(values) {
+        let draw_block = |block| {
+            let start = block * DRAW_BLOCK;
+            let count = DRAW_BLOCK.min(n_draws - start);
+            gcomp.mean_contrast_draw_block(&coef_cols, start, count)
+        };
+        let out = output.values[..n_draws].chunks_mut(DRAW_BLOCK);
+        if n_draws.saturating_mul(self.nrows).saturating_mul(self.ncols) >= PARALLEL_WORK_FLOOR {
+            let values =
+                ctx.map_indexed(out.len(), |block, _| Ok::<_, EstimationError>(draw_block(block)))?;
+            for (dest, block) in out.zip(values) {
                 dest.copy_from_slice(&block[..dest.len()]);
             }
-            return Ok(());
-        }
-        for d in 0..n_draws {
-            for (slot, col) in workspace.row.iter_mut().zip(&coef_cols) {
-                *slot = col[d];
+        } else {
+            for (block, dest) in out.enumerate() {
+                dest.copy_from_slice(&draw_block(block)[..dest.len()]);
             }
-            output.values[d] = contrast(&workspace.row[..self.ncols]);
         }
         Ok(())
     }

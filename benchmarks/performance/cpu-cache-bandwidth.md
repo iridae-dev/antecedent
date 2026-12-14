@@ -1,9 +1,10 @@
 # CPU cache and memory bandwidth
 
 The comparison starts at `1d70898e03b1afe6cf7b3ce4643c9494a271e01c`. Both versions
-use the same benchmark source, Rust toolchain, build profile, features, input data,
-seeds, and thread limits. Compile before timing. Use the saved baseline and updated
-executables in alternating order and keep the original measurements.
+use the same timed fixtures, Rust toolchain, build profile, features, input data,
+seeds, and thread limits. Build the baseline from Git history with the same
+fixture, then build the updated revision separately. Time the executables in
+alternating order and keep the original measurements.
 
 ## Exact-output checks
 
@@ -58,7 +59,19 @@ point estimates from the same ABBA protocol and 15 samples per run.
 | 20,003 | 35.563 ms | 34.478 ms | 37.418 ms | 38.487 ms |
 | 100,003 | 205.21 ms | 193.11 ms | 199.39 ms | 190.78 ms |
 
-The largest design improved in both runs. The smaller designs had mixed timings.
+The largest design improved in both initial runs. The smaller designs had mixed timings.
+
+After removing the single-draw implementation, the serial loop and parallel
+scheduler both use the same tiled kernel. The rebuilt evaluator reproduced all
+384 contrasts bit for bit and passed the Gaussian and small serial fixtures.
+The follow-up alternated the historical and final executables using the same
+Criterion settings. Absolute timings shifted with host load.
+
+| Rows | Baseline 1 | Final 1 | Baseline 2 | Final 2 |
+| ---: | ---: | ---: | ---: | ---: |
+| 400 | 1.258 ms | 1.058 ms | 1.324 ms | 1.032 ms |
+| 20,003 | 58.409 ms | 51.561 ms | 65.053 ms | 60.422 ms |
+| 100,003 | 329.46 ms | 269.95 ms | 375.61 ms | 314.71 ms |
 
 ## Nullable-table preparation
 
@@ -193,3 +206,20 @@ updated 2, baseline 2, baseline 3, updated 3. These repeats followed an
 initial run with compiler contention, where fit timing ranges overlapped.
 Membership recording is compiled out for extra trees because they have no
 presorted feature lists.
+
+
+## Final benchmark audit
+
+The retained fixtures time the production entry points for counterfactual
+prediction, partial correlation, Laplace fitting, posterior evaluation,
+nullable-table preparation, PAG separation, PCMCI, HMC publication,
+identification, and native forest fitting. Baseline runs came from Git
+revisions built separately. The source tree contains the replacement kernels
+and the fixtures that call them. Temporary sealing and counterfactual probes
+and the old single-draw posterior timing harness were removed. The unit tests
+retain independent arithmetic checks.
+
+All ten workload records matched their baseline output bytes or fingerprints.
+The full graph suite passed 209 tests and the identification suite passed 612.
+The final nullable IPC materialization matched its baseline identity, held
+bytes, and complete-case mask.

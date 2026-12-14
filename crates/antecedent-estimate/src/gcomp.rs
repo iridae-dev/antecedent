@@ -133,48 +133,13 @@ impl GcompContrast<'_> {
         self.family.mean_from_eta(eta_active) - self.family.mean_from_eta(eta_control)
     }
 
-    /// Row-averaged mean-scale contrast over every row.
-    ///
-    /// The identity link needs no data pass: only the treatment column differs, so the
-    /// average is exactly `(active − control) β_T`. Nonlinear links share one
-    /// residualized `η` (covariates only) between the two arms, accumulated column-outer
-    /// over blocks of rows; each row adds its covariate terms in column order and the
-    /// rows are summed in row order, so the value is bit-identical to a row-by-row walk.
-    #[must_use]
-    pub fn mean_contrast(&self, beta: &[f64]) -> f64 {
-        if matches!(self.family, GlmFamily::GaussianIdentity) {
-            return (self.active - self.control) * beta[self.t_col];
-        }
-        assert!(beta.len() >= self.ncols, "one coefficient per design column");
-        let beta_t = beta[self.t_col];
-        let n = self.nrows;
-        let mut sum = 0.0;
-        let mut eta = [0.0_f64; ROW_BLOCK];
-        let mut start = 0;
-        while start < n {
-            let len = ROW_BLOCK.min(n - start);
-            let block = &mut eta[..len];
-            block.fill(0.0);
-            for (c, &b) in beta.iter().enumerate().take(self.ncols) {
-                if c == self.t_col {
-                    continue;
-                }
-                let column = &self.x_colmajor[c * n + start..c * n + start + len];
-                for (slot, &x) in block.iter_mut().zip(column) {
-                    *slot += x * b;
-                }
-            }
-            for &e in block.iter() {
-                sum += self.family.mean_from_eta(e + beta_t * self.active)
-                    - self.family.mean_from_eta(e + beta_t * self.control);
-            }
-            start += len;
-        }
-        sum / n as f64
-    }
-
     /// Nonlinear contrasts for neighboring draws in the columnar coefficient table.
-    /// Each draw uses the same coefficient and row addition order as `mean_contrast`.
+    /// Each draw adds its terms in coefficient order and its contributions in row order.
+    #[allow(
+        clippy::inline_always,
+        reason = "The release benchmark regressed when the tile loop stopped inlining."
+    )]
+    #[inline(always)]
     pub(crate) fn mean_contrast_draw_block(
         &self,
         coefficients: &[&[f64]],
@@ -231,6 +196,11 @@ mod tests {
         x
     }
 
+    fn single_draw(contrast: &GcompContrast<'_>, beta: &[f64]) -> f64 {
+        let columns: Vec<_> = beta.iter().map(std::slice::from_ref).collect();
+        contrast.mean_contrast_draw_block(&columns, 0, 1)[0]
+    }
+
     /// Row-by-row references of the column-outer kernels.
     fn row_first_diffs(contrast: &GcompContrast<'_>, beta: &[f64]) -> Vec<f64> {
         (0..contrast.nrows).map(|row| contrast.row_contrast(beta, row)).collect()
@@ -280,7 +250,7 @@ mod tests {
             assert!(diffs.iter().zip(&reference).all(|(a, b)| a.to_bits() == b.to_bits()));
             if !matches!(family, GlmFamily::GaussianIdentity) {
                 assert_eq!(
-                    contrast.mean_contrast(&beta).to_bits(),
+                    single_draw(&contrast, &beta).to_bits(),
                     row_first_mean_contrast(&contrast, &beta).to_bits(),
                     "{family:?}"
                 );
@@ -326,7 +296,7 @@ mod tests {
                         columns.iter().map(|column| column[start + offset]).collect();
                     assert_eq!(
                         value.to_bits(),
-                        contrast.mean_contrast(&beta).to_bits(),
+                        row_first_mean_contrast(&contrast, &beta).to_bits(),
                         "{family:?}"
                     );
                 }
@@ -354,7 +324,7 @@ mod tests {
         let expected = 0.5
             * ((logistic(0.2 + 0.7 - 0.5) - logistic(0.2 - 0.5))
                 + (logistic(0.2 + 0.7 + 0.5) - logistic(0.2 + 0.5)));
-        assert!((contrast.mean_contrast(&beta) - expected).abs() < 1e-14);
+        assert!((single_draw(&contrast, &beta) - expected).abs() < 1e-14);
         let diffs = contrast.diffs(&beta);
         assert!((f64::midpoint(diffs[0], diffs[1]) - expected).abs() < 1e-14);
 
@@ -381,7 +351,7 @@ mod tests {
             control: 0.0,
         };
         let coefficients = [0.0, 1.0, 0.0, 2.0];
-        let kernel = with_interaction.mean_contrast(&coefficients);
+        let kernel = single_draw(&with_interaction, &coefficients);
         let true_do_contrast = 1.0 + 2.0 * (z[0] + z[1]) / 2.0;
         assert!((kernel - 1.0).abs() < 1e-14);
         assert!((true_do_contrast - 1.0).abs() < 1e-14, "mean Z is zero here");
@@ -395,39 +365,8 @@ mod tests {
             .collect();
         let shifted = GcompContrast { x_colmajor: &design_shift, ..with_interaction };
         let true_shifted = 1.0 + 2.0 * (z_shift[0] + z_shift[1]) / 2.0;
-        assert!((shifted.mean_contrast(&coefficients) - 1.0).abs() < 1e-14);
+        assert!((single_draw(&shifted, &coefficients) - 1.0).abs() < 1e-14);
         assert!((true_shifted - 3.0).abs() < 1e-14);
-        assert!((shifted.mean_contrast(&coefficients) - true_shifted).abs() > 1.0);
-    }
-
-    fn timed<R>(label: &str, reps: usize, mut work: impl FnMut() -> R) -> R {
-        let start = std::time::Instant::now();
-        let mut last = None;
-        for _ in 0..reps {
-            last = Some(std::hint::black_box(work()));
-        }
-        println!("{label}: {:.3} ms/call", start.elapsed().as_secs_f64() * 1e3 / reps as f64);
-        last.unwrap()
-    }
-
-    #[test]
-    #[ignore = "timing harness: cargo test --release -p antecedent-estimate --lib timing_ -- --ignored --nocapture"]
-    fn timing_gcomp_contrast_kernels() {
-        let (nrows, ncols) = (200_000, 10);
-        let x = design(nrows, ncols);
-        let beta: Vec<f64> = (0..ncols).map(|c| 0.05 * (c as f64 + 1.0)).collect();
-        for family in [GlmFamily::BinomialLogit, GlmFamily::PoissonLog] {
-            let contrast = GcompContrast {
-                family,
-                x_colmajor: &x,
-                nrows,
-                ncols,
-                t_col: 1,
-                active: 1.0,
-                control: 0.0,
-            };
-            timed(&format!("mean_contrast {family:?}"), 20, || contrast.mean_contrast(&beta));
-            timed(&format!("diffs {family:?}"), 20, || contrast.diffs(&beta));
-        }
+        assert!((single_draw(&shifted, &coefficients) - true_shifted).abs() > 1.0);
     }
 }
