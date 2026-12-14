@@ -2459,6 +2459,7 @@ Status: `[ ]` · Depends on: BR-6 · Blocks: none
 - Extends: `python/antecedent/nowcast.py`, `python/src/nowcast_api.rs`, `_native.pyi`, `release/python_facade_surface.toml`.
 - Where: as listed; the nowcast reconcile entry already reaches reconciliation from Python.
 - Done when: each entry is reached from a Python test, or classified, and the facade check agrees.
+- Progress: the two nowcast consumers that bind a retained artifact are the Python `consume_nowcast_artifact` path. `reconcile_law` and `compile_declared_law_decision` still have no Python call.
 - Notes: the declared-law decision has no Python call today (P-14).
 
 ### 5.8 Documentation (DOC)

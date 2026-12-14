@@ -568,8 +568,9 @@ reason = "The compiled plan is not held between calls in Python: antecedent.nowc
 [[entry]]
 rust = "antecedent::analysis::nowcast::consume_expecting_in"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.nowcast.consume_nowcast_artifact"
+reason = "The Python consumer binds the retained byte identity through _retained.admit before native replay."
 
 [[entry]]
 rust = "antecedent::analysis::nowcast::consume_in"
@@ -580,8 +581,9 @@ python = "native:python/src/nowcast_api.rs"
 [[entry]]
 rust = "antecedent::analysis::nowcast::consume_with_identity_expecting_in"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.nowcast.consume_nowcast_artifact"
+reason = "The Python consumer binds the retained byte identity through _retained.admit and passes the plan identity it holds independently."
 
 [[entry]]
 rust = "antecedent::analysis::nowcast::consume_with_identity_in"
@@ -3364,6 +3366,12 @@ rust = "antecedent::analysis::structure_route::attribution_quantities"
 kind = "fn"
 status = "bound"
 python = "antecedent.attribution.attribution_uncertainty"
+
+[[entry]]
+rust = "antecedent::analysis::structure_route::declared_temporal_law"
+kind = "fn"
+status = "missing"
+reason = "The rollout's stored answer is still the path. Python has no call that reads the declared law of a terminal step."
 
 [[entry]]
 rust = "antecedent::analysis::joint_panel::PreparedJointDesign"
