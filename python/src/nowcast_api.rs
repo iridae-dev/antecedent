@@ -15,10 +15,11 @@ use antecedent::analysis::law_plan::{
     LawPlanOperation, LawPlanResult,
 };
 use antecedent::analysis::nowcast::{
-    consume_in, consume_with_identity_in, reconcile_nowcast, reconcile_rolling_nowcast,
-    ErrorCovarianceDeclaration, LatentSeries, NowcastDeclaration, NowcastRefusal, NowcastResult,
-    NowcastScope, NowcastTarget, ObservedSeries, Reconciliation, ReconciliationDeclaration,
-    StateSpaceDeclaration, StructureRow, StructureTerm, TargetTerm, WindowKind,
+    consume_in, consume_with_identity_in, reconcile_law, reconcile_nowcast,
+    reconcile_rolling_nowcast, ErrorCovarianceDeclaration, LatentSeries, NowcastDeclaration,
+    NowcastRefusal, NowcastResult, NowcastScope, NowcastTarget, ObservedSeries, Reconciliation,
+    ReconciliationDeclaration, StateSpaceDeclaration, StructureRow, StructureTerm, TargetTerm,
+    WindowKind,
 };
 use antecedent::Study;
 use pyo3::prelude::*;
@@ -448,6 +449,41 @@ fn nowcast_reconcile(
     })
 }
 
+/// Reconcile the predictive law carried by a nowcast artifact through [`reconcile_law`].
+#[pyfunction]
+#[pyo3(signature = (artifact, plan_json, *, cancel=None, memory_limit_bytes=None))]
+fn nowcast_reconcile_law(
+    py: Python<'_>,
+    artifact: &[u8],
+    plan_json: &str,
+    cancel: Option<crate::PyCancellationToken>,
+    memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+) -> PyResult<Refused<(String, Vec<f64>, usize)>> {
+    let plan = parse_reconciliation(&parse(plan_json, "reconciliation")?)?;
+    let bytes = artifact.to_vec();
+    let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
+    let outcome = crate::detach_catch(py, move || {
+        let ctx = execution_context(0, memory_limit_bytes, cancel);
+        let reconciled = consume_in(&bytes, &ctx)
+            .and_then(|result| {
+                let law = result.law();
+                reconcile_law(&law, result.declaration(), result.names(), &plan, &ctx)
+            })
+            .map(|r| {
+                (
+                    reconciliation_json(&r).to_string(),
+                    r.draws().values().to_vec(),
+                    r.draws().dimension(),
+                )
+            });
+        Ok(reconciled)
+    })?;
+    Ok(match outcome {
+        Ok(value) => (Some(value), None),
+        Err(refusal) => refused(&refusal),
+    })
+}
+
 fn parse_law_plan(value: &Json) -> PyResult<LawPlan> {
     let graph = object(value, "law plan")?;
     let nodes = list(graph, "nodes")?
@@ -601,6 +637,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(nowcast_draws, module)?)?;
     module.add_function(wrap_pyfunction!(nowcast_reconciled_draws, module)?)?;
     module.add_function(wrap_pyfunction!(nowcast_reconcile, module)?)?;
+    module.add_function(wrap_pyfunction!(nowcast_reconcile_law, module)?)?;
     module.add_function(wrap_pyfunction!(nowcast_rolling_error_source, module)?)?;
     Ok(())
 }

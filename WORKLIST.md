@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 96 | 0 | 40 | 9 | 8 | 1 | 79 | 4 | 3 |
+| Items | 95 | 0 | 40 | 9 | 8 | 1 | 80 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -2453,13 +2453,13 @@ Status: `[ ]` · Depends on: C-31, Y-8 · Blocks: none
 - Notes: no Rust route without a Python route (Y-11).
 
 ### Y-15 Python facade rows for the nowcast replay, reconciliation and declared-law decision
-Status: `[ ]` · Depends on: BR-6 · Blocks: none
+Status: `[x]` · Depends on: BR-6 · Blocks: none
 - What: `release/python_facade_surface.toml` marks four entries missing: `antecedent::analysis::nowcast::consume_expecting_in`, `antecedent::analysis::nowcast::consume_with_identity_expecting_in`, `antecedent::analysis::nowcast::reconcile_law` and `antecedent::analysis::claim_decision_programs::compile_declared_law_decision`. Each gets a Python entry in Python idiom, or a stated classification where the capability is already reachable.
 - Why: Python mirrors capabilities (Y-11); a Rust route without a Python route is a gap.
 - Extends: `python/antecedent/nowcast.py`, `python/src/nowcast_api.rs`, `_native.pyi`, `release/python_facade_surface.toml`.
 - Where: as listed; the nowcast reconcile entry already reaches reconciliation from Python.
 - Done when: each entry is reached from a Python test, or classified, and the facade check agrees.
-- Progress: the two nowcast consumers that bind a retained artifact are the Python `consume_nowcast_artifact` path. A law-plan `DecideNode` runs the declared-law decision. `reconcile_law` still has no Python call.
+- Progress: retained-artifact replay is `consume_nowcast_artifact`. `reconcile_law` reconciles the predictive law stored in a nowcast artifact. A law-plan `DecideNode` runs the declared-law decision.
 - Notes: the declared-law decision has no Python call today (P-14).
 
 ### 5.8 Documentation (DOC)

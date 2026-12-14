@@ -339,6 +339,16 @@ def test_reconciled_draws_are_coherent_and_the_lineage_names_the_base():
     assert scaled.law_identity != reconciled.law_identity
 
 
+def test_reconcile_law_is_the_reconciliation_of_the_stored_predictive_law():
+    result = nc.nowcast(pair_declaration())
+    via_result = result.reconcile(plan())
+    via_law = nc.reconcile_law(bytes(result.export()), plan())
+    assert via_law.law_identity == via_result.law_identity
+    assert via_law.measurement.unit == via_result.measurement.unit
+    assert via_law.row_names == via_result.row_names
+    assert np.allclose(via_law.draws[:, 0], via_law.draws[:, 1] + via_law.draws[:, 2])
+
+
 def test_reconciling_after_the_fact_equals_the_composed_reconciliation():
     composed = nc.nowcast(pair_declaration(plan())).reconciliation
     after = nc.nowcast(pair_declaration()).reconcile(plan())

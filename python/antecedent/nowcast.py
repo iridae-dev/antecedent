@@ -96,6 +96,7 @@ __all__ = [
     "WindowTarget",
     "consume_nowcast_artifact",
     "nowcast",
+    "reconcile_law",
 ]
 
 _WINDOW_KINDS = ("sum", "mean", "end_of_window")
@@ -735,6 +736,27 @@ def _result(payload: str, artifact: bytes) -> NowcastResult:
 
 
 # --------------------------------------------------------------------------- entry points
+
+
+def reconcile_law(
+    artifact: bytes, plan: ReconciliationPlan, *, execution: Execution | None = None
+) -> Reconciliation:
+    """Reconcile the predictive law stored in a nowcast artifact.
+
+    This is the law-reconciliation program on that law, not a second reconciliation of a result
+    that already carries one. The coordinates of the law must be the rows of ``plan``.
+    """
+    if not isinstance(plan, ReconciliationPlan):
+        raise CausalTypeError("plan must be a ReconciliationPlan")
+    payload, flat, width = _run(
+        execution,
+        _native.nowcast_reconcile_law,
+        artifact,
+        _dumps(plan.to_wire()),
+    )
+    return _reconciliation(
+        json.loads(payload), draws=np.asarray(flat, dtype=np.float64).reshape(-1, width)
+    )
 
 
 def nowcast(

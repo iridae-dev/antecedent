@@ -11571,6 +11571,13 @@ def nowcast_reconciled_draws(
 def nowcast_rolling_error_source(
     plan_json: str, label: str, origins: list[tuple[str, str]]
 ) -> tuple[str | None, str | None]: ...
+def nowcast_reconcile_law(
+    artifact: bytes,
+    plan_json: str,
+    *,
+    cancel: CancellationToken | None = None,
+    memory_limit_bytes: int | None = None,
+) -> tuple[tuple[str, list[float], int] | None, str | None]: ...
 def nowcast_reconcile(
     artifact: bytes,
     plan_json: str,

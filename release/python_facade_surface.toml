@@ -594,8 +594,9 @@ python = "native:python/src/nowcast_api.rs"
 [[entry]]
 rust = "antecedent::analysis::nowcast::reconcile_law"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.nowcast.reconcile_law"
+reason = "Reconciles the predictive law stored in a nowcast artifact. python/tests/test_nowcast.py compares it with NowcastResult.reconcile."
 
 [[entry]]
 rust = "antecedent::analysis::nowcast::reconcile_nowcast"
