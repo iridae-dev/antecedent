@@ -240,7 +240,10 @@ impl LogicalAnalysisPlan {
             estimated_copy_bytes: Some(copy_bytes),
             task_schedule,
             worker_threads: workers,
-            deterministic_reductions: true,
+            deterministic_reductions: matches!(
+                ctx.determinism,
+                antecedent_core::execution::Determinism::Strict
+            ),
             expected_python_crossings: 1,
         };
         Ok(PhysicalExecutionPlan {

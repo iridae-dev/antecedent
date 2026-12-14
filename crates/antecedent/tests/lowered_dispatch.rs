@@ -489,6 +489,37 @@ fn a_plan_with_a_retained_linear_design_requires_its_source_content() {
 }
 
 #[test]
+fn resampling_is_reproducible_across_worker_counts_and_after_cancellation() {
+    let study = static_effect_study_with_replicates(8);
+    let serial = ExecutionContext::production(17, 1);
+    let parallel = ExecutionContext::production(17, 4);
+    let reference = study.run(&serial).unwrap();
+    assert!(reference.physical_plan.deterministic_reductions);
+
+    let cancelled = ExecutionContext::production(17, 4);
+    cancelled.cancellation.cancel();
+    assert!(study.run(&cancelled).is_err());
+
+    let retried = study.run(&parallel).unwrap();
+    assert!(retried.physical_plan.deterministic_reductions);
+    let reference = reference.estimate().as_effect().unwrap();
+    let retried = retried.estimate().as_effect().unwrap();
+    assert_eq!(reference.ate.to_bits(), retried.ate.to_bits());
+    assert_eq!(
+        reference.se_bootstrap().expect("bootstrap standard error").to_bits(),
+        retried.se_bootstrap().expect("retried bootstrap standard error").to_bits(),
+    );
+
+    let mut fast = ExecutionContext::production(17, 4);
+    fast.determinism = antecedent_core::execution::Determinism::PreferFast;
+    let plan = study.compile(&fast).unwrap();
+    assert!(!plan.record.deterministic_reductions);
+    assert!(!study.execute(&plan, &fast).unwrap().physical_plan.deterministic_reductions);
+    let prepared = study.prepare(&serial).unwrap();
+    assert!(!prepared.estimate_retained(&fast).unwrap().physical_plan.deterministic_reductions);
+}
+
+#[test]
 fn admitted_streaming_windows_preserve_the_linear_result_bit_for_bit() {
     let rows = 4_096;
     let (data, dag, query) = confounded_scm(rows, 41);

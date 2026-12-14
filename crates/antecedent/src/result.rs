@@ -1679,6 +1679,8 @@ impl StudyResult {
         self.lowered_identity = program.semantic_identity();
         self.lowered_quadrant = Some(program.refutation_quadrant());
         self.execution_identity = Some(execution);
+        self.view.physical_plan.deterministic_reductions =
+            ctx.determinism == antecedent_core::execution::Determinism::Strict;
         if self.support_status.is_none() && self.extras.unit.is_none() {
             self.decide_route_unit(program.route(), ctx)?;
         }
