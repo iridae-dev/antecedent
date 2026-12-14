@@ -893,36 +893,23 @@ pub fn max_abs_cusum(series: &[f64]) -> f64 {
             ordinary_mean,
         )
     };
-    let cumulant = |scale: f64, center: f64, correction: f64| {
+    let cumulant = |scale: f64, mean: f64| {
         let mut sum = 0.0;
         let mut largest: f64 = 0.0;
         for (index, &value) in series.iter().take(series.len().saturating_sub(1)).enumerate() {
-            sum += (value / scale - center) - correction;
+            sum += value / scale - mean;
             if index > 0 {
                 largest = largest.max(sum.abs());
             }
         }
         largest
     };
-    let ordinary = cumulant(1.0, mean, 0.0);
-    if ordinary.is_finite() {
-        // On a large common offset the rounding of the absolute mean can
-        // dominate the prefixes. Retain the mean correction in centered units.
-        if mean.is_finite() && mean != 0.0 && ordinary <= mean.abs() * f64::EPSILON.sqrt() {
-            let correction = antecedent_kernels::numeric::CompensatedSum::of(
-                series.iter().map(|value| value - mean),
-            ) / series.len().max(1) as f64;
-            if correction.is_finite() {
-                return cumulant(1.0, mean, correction);
-            }
-        }
-        return ordinary;
-    }
-    if series.iter().any(|value| !value.is_finite()) {
+    let ordinary = cumulant(1.0, mean);
+    if ordinary.is_finite() || series.iter().any(|value| !value.is_finite()) {
         return ordinary;
     }
     let magnitude = series.iter().map(|value| value.abs()).fold(0.0, f64::max);
-    magnitude * cumulant(magnitude, mean / magnitude, 0.0)
+    magnitude * cumulant(magnitude, mean / magnitude)
 }
 
 #[cfg(test)]
