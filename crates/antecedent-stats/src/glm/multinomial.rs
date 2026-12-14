@@ -246,7 +246,6 @@ fn fit_multinomial_fisher(
     let mut eta = vec![0.0; k];
     let mut eta_free = vec![0.0; nrows * n_free];
     let mut pi_rows = vec![0.0; nrows * k];
-    let mut delta = vec![0.0; m];
     let mut converged = false;
     let mut iterations = 0u32;
     let mut prev_deviance = f64::INFINITY;
@@ -257,6 +256,16 @@ fn fit_multinomial_fisher(
     if ncols > 0 && !weighted_gram_is_full_rank(x_colmajor, nrows, ncols, weights) {
         return Err(StatsError::RankDeficient { rank: 0, ncols });
     }
+
+    let weight_unit = weights.map_or(1.0, antecedent_kernels::numeric::mean);
+    let column_scale: Vec<_> = (0..ncols)
+        .map(|column| {
+            design_column(x_colmajor, nrows, column)
+                .iter()
+                .map(|value| value.abs())
+                .fold(0.0, f64::max)
+        })
+        .collect();
 
     for iter in 1..=options.max_iter {
         iterations = iter;
@@ -295,29 +304,30 @@ fn fit_multinomial_fisher(
             regularized = true;
             solve_square(&h, m, &score).ok_or(StatsError::RankDeficient { rank: 0, ncols: m })?
         };
-        let mut max_delta = 0.0_f64;
-        let mut score_norm = 0.0_f64;
-        for i in 0..m {
-            score_norm = score_norm.max(score[i].abs());
-            let d = step[i];
-            delta[i] = d;
-            max_delta = max_delta.max(d.abs());
+        let reach = max_linear_predictor_step(design, &step);
+        if !reach.is_finite() || !loop_deviance.is_finite() {
+            return Err(StatsError::Backend("multinomial scoring step is not finite".into()));
         }
-        // Damped Newton step when the update moves a linear predictor far (common under
-        // quasi-separation). The trust region is on the change of eta, not of the coefficients:
-        // a coefficient cap depends on where a covariate is centred, and a covariate offset of
-        // 1e3 needs an intercept step of order 1e3 that a cap of 5 would spread over hundreds of
-        // iterations, so the fit would be refused as not converged.
-        let reach = max_linear_predictor_step(design, &delta);
         let scale = if reach > 5.0 { 5.0 / reach } else { 1.0 };
-        for i in 0..m {
-            beta_free[i] += scale * delta[i];
+        for (coefficient, step) in beta_free.iter_mut().zip(step) {
+            *coefficient += scale * step;
         }
-        let dev_delta = (prev_deviance - loop_deviance).abs();
+        // Coefficient movement and raw weighted scores carry the units of
+        // the design or case weights. Use predictor movement and a scaled
+        // score so equivalent representations have the same stopping rule.
+        let score_norm = score
+            .iter()
+            .zip(column_scale.iter().cycle())
+            .map(|(&score, &feature)| (score.abs() / feature) / weight_unit)
+            .fold(0.0_f64, f64::max);
+        let dev_delta = (prev_deviance - loop_deviance).abs() / weight_unit;
         prev_deviance = loop_deviance;
-        if max_delta * scale < options.tol
+        let relative_deviance_scale = 1.0 + (loop_deviance / weight_unit).abs();
+        if reach * scale < options.tol
             || score_norm < options.tol
-            || (iter > 2 && dev_delta < options.tol * (1.0 + loop_deviance.abs()))
+            || (iter > 2
+                && relative_deviance_scale.is_finite()
+                && dev_delta < options.tol * relative_deviance_scale)
         {
             converged = true;
             break;
@@ -356,6 +366,9 @@ fn max_linear_predictor_step(design: MultinomialDesignRef<'_>, delta: &[f64]) ->
         for r in 0..nrows {
             let step: f64 =
                 block.iter().enumerate().map(|(c, d)| x_colmajor[c * nrows + r] * d).sum();
+            if !step.is_finite() {
+                return f64::INFINITY;
+            }
             worst = worst.max(step.abs());
         }
     }
@@ -496,4 +509,36 @@ fn multinomial_diagnostics_at(
         deviance += weights.map_or(1.0, |w| w[r]) * -2.0 * pi_rows[r * k + yi].max(1e-300).ln();
     }
     (deviance, separated)
+}
+
+#[cfg(test)]
+mod scale_tests {
+    use super::*;
+    use crate::faer_backend::FaerBackend;
+
+    #[test]
+    fn multinomial_convergence_respects_design_and_weight_units() {
+        let categories = [0, 0, 0, 0, 0, 0, 1, 1, 1, 2];
+        for (column, weight) in [(1.0, 1.0), (1e9, 1.0), (1.0, 1e-10)] {
+            let fit = fit_multinomial_logit_weighted(
+                MultinomialDesignRef {
+                    x_colmajor: &[column; 10],
+                    nrows: 10,
+                    ncols: 1,
+                    y_category: &categories,
+                    n_categories: 3,
+                },
+                Some(&[weight; 10]),
+                &FaerBackend,
+                &mut LeastSquaresWorkspace::default(),
+                &GlmOptions::default(),
+            )
+            .unwrap();
+            fit.require_ok().unwrap();
+            for (coefficient, expected) in fit.coefficients[1..].iter().zip([0.3_f64, 0.1]) {
+                let ratio = (*coefficient * column).exp();
+                assert!((ratio - expected / 0.6).abs() < 1e-8, "{ratio}");
+            }
+        }
+    }
 }

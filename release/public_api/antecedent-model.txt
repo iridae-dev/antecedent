@@ -77,6 +77,7 @@
 #[doc(hidden)] pub fn <antecedent_model::nonlinear_equilibrium::EquilibriumModel>::fn log_likelihood_planned(&self, plan: &antecedent_model::nonlinear_equilibrium::LikelihoodPlan, rows: &[antecedent_model::nonlinear_equilibrium::RegimeRow], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<f64, antecedent_model::nonlinear_equilibrium::EquilibriumError>
 #[doc(hidden)] pub fn <antecedent_model::nonlinear_equilibrium::EquilibriumModel>::fn prepare_likelihood(&self, rows: &[antecedent_model::nonlinear_equilibrium::RegimeRow]) -> core::result::Result<antecedent_model::nonlinear_equilibrium::LikelihoodPlan, antecedent_model::nonlinear_equilibrium::EquilibriumError>
 #[doc(hidden)] pub fn <antecedent_model::reconcile::ReconciledDraws>::fn with_error_evidence(self, evidence: antecedent_core::identity::SemanticDigest) -> Self
+#[doc(hidden)] pub fn antecedent_model::evaluate_node_from_world(eval: antecedent_model::NodeEvaluation<'_>, gather: &antecedent_model::ParentGatherPlan, parent_buf: &mut alloc::vec::Vec<f64>, noise: antecedent_model::NodeNoise<'_>, values: &mut antecedent_model::ValueBatchMut<'_>, ws: &mut antecedent_model::MechanismWorkspace) -> core::result::Result<(), antecedent_model::ModelError>
 #[doc(hidden)] pub fn antecedent_model::rollout_temporal_with_history_availability(model: &antecedent_model::CompiledCausalModel, plan: &antecedent_model::TemporalPlan<'_>, history_available: core::option::Option<&[bool]>, noise: antecedent_model::TemporalNoise<'_>, ws: &mut antecedent_model::MechanismWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::TemporalPath, antecedent_model::ModelError>
 #[doc(hidden)] pub mod antecedent_model::aggregate
 #[doc(hidden)] pub mod antecedent_model::compose::gaussian_linear
@@ -7408,6 +7409,7 @@ pub use antecedent_model::sample::NodeEvaluation = antecedent_model::NodeEvaluat
 pub use antecedent_model::sample::NodeNoise = antecedent_model::NodeNoise
 pub use antecedent_model::sample::PredictiveDraws = antecedent_model::PredictiveDraws
 pub use antecedent_model::sample::evaluate_node = antecedent_model::evaluate_node
+pub use antecedent_model::sample::evaluate_node_from_world = antecedent_model::evaluate_node_from_world
 pub use antecedent_model::sample::refuse_cross_family_soft = antecedent_model::refuse_cross_family_soft
 pub use antecedent_model::sample_conditional_interventional = antecedent_model::sample::sample_conditional_interventional
 pub use antecedent_model::sample_conditional_interventional_reported = antecedent_model::sample::sample_conditional_interventional_reported

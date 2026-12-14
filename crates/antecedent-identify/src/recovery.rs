@@ -442,6 +442,7 @@ pub struct RecoveryDerivationRecord {
 /// A checked recovery derivation. Fields are private execution authority.
 #[derive(Clone, Debug)]
 pub struct RecoveryDerivation {
+    identity: Arc<str>,
     scientific_identity: Arc<str>,
     query: ObservationRecoveryQuery,
     record: RecoveryDerivationRecord,
@@ -520,7 +521,7 @@ impl RecoveryDerivation {
     /// its [`LawOrigin::Recovered`] provenance.
     #[must_use]
     pub fn identity(&self) -> String {
-        derivation_identity(&self.record)
+        self.identity.to_string()
     }
     /// Scientific construction identity for matching validation evidence across
     /// source aliases. Graph, roles, checked premises, formula, effect and the
@@ -539,7 +540,7 @@ impl RecoveryDerivation {
     #[must_use]
     pub fn recovered_descriptor(&self) -> CatalogDistribution {
         let mut descriptor = self.observed.clone();
-        descriptor.origin = LawOrigin::Recovered { derivation: Arc::from(self.identity()) };
+        descriptor.origin = LawOrigin::Recovered { derivation: Arc::clone(&self.identity) };
         descriptor.measured = self.query.substantive().into();
         descriptor.availability = DistributionAvailability::Joint;
         descriptor.conditioned_on = Arc::from([]);
@@ -1106,8 +1107,10 @@ pub fn decide_observation_recovery(
         operations_consumed: search.operations(),
         depth_reached: search.decision_depth(),
     };
+    let identity = Arc::from(derivation_identity(&record));
     let scientific_identity = Arc::from(scientific_identity(&record, &observed));
     Ok(RecoveryDecision::Recovered(Box::new(RecoveryDerivation {
+        identity,
         scientific_identity,
         query,
         record,

@@ -84,5 +84,51 @@ fn bench_id_recursion(c: &mut Criterion) {
     });
 }
 
-criterion_group!(benches, bench_adjustment, bench_enumeration, bench_id_recursion);
+fn bench_id_sparse_districts(c: &mut Criterion) {
+    let n = 128;
+    let id = IdIdentifier::new();
+    let mut group = c.benchmark_group("id_sparse_districts");
+    for hedge in [false, true] {
+        let v = DenseNodeId::from_raw;
+        let mut graph = chain_admg(n);
+        for i in (3..n - 2).step_by(8) {
+            graph.insert_bidirected(v(i), v(i + 2)).unwrap();
+        }
+        let outcome = if hedge {
+            graph.insert_bidirected(v(0), v(1)).unwrap();
+            1
+        } else {
+            n - 1
+        };
+        let prepared = id.prepare(&graph).unwrap();
+        let q = CausalQuery::average_effect(AverageEffectQuery::binary_ate(
+            VariableId::from_raw(0),
+            VariableId::from_raw(outcome),
+        ));
+        let mut ws = IdentificationWorkspace::default();
+        let mut run = || id.identify(black_box(&prepared), black_box(&q), &mut ws).unwrap();
+        let res = run();
+        assert_eq!(res.hedge.is_some(), hedge);
+        assert_eq!(res.estimands.is_empty(), hedge);
+        let mut digest = antecedent_core::CanonicalWriter::new("antecedent.bench.id_districts");
+        digest.text(&format!("{:?}", (&res.status, &res.derivation, &res.hedge, &res.performance)));
+        for estimand in &res.estimands {
+            digest.text(&format!("{estimand:?}")).text(&res.arena.pretty(estimand.functional));
+        }
+        println!(
+            "ID_BITS {hedge} {}",
+            antecedent_core::SemanticDigest::from_bytes(digest.finish())
+        );
+        group.bench_function(if hedge { "hedge" } else { "identified" }, |b| b.iter(&mut run));
+    }
+    group.finish();
+}
+
+criterion_group!(
+    benches,
+    bench_adjustment,
+    bench_enumeration,
+    bench_id_recursion,
+    bench_id_sparse_districts
+);
 criterion_main!(benches);

@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Discover binary64 arithmetic and run Antecedent's standalone numerical checks."""
+
+import argparse
+import collections
+import dataclasses
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from checks import branch_gaps, gaps, run_checks, unit_coverage
+from shadow import preflight
+
+
+TOOL = Path(__file__).resolve().parent
+ROOT = TOOL.parents[1]
+
+
+@dataclasses.dataclass(frozen=True, order=True)
+class Site:
+    crate: str
+    routine: str
+    owner_file: str
+    owner_line: int
+    owner_byte: int
+    file: str
+    line: int
+    column: int
+    end_line: int
+    end_column: int
+    kind: str
+
+
+def read_inventory(directory):
+    crates = set()
+    configs = collections.defaultdict(set)
+    sites = set()
+    for path in directory.glob("*.tsv"):
+        for row in path.read_text().splitlines():
+            record, *fields = row.split("\t")
+            if record == "crate" and len(fields) == 1:
+                crates.add(fields[0])
+            elif record == "config" and len(fields) == 3:
+                crate, target, features = fields
+                configs[crate].add((target, tuple(features.split(",")) if features else ()))
+            elif record == "site" and len(fields) == 11:
+                crate, routine, owner_file, owner_line, byte, file, line, col, end, end_col, kind = fields
+                if not owner_file.startswith("tools/numerical-integrity/"):
+                    sites.add(Site(crate, routine, owner_file, int(owner_line), int(byte),
+                                   file, int(line), int(col), int(end), int(end_col), kind))
+            else:
+                raise ValueError(f"{path}: invalid inventory record {row!r}")
+    if not crates or not sites:
+        raise ValueError("the compiler emitted no binary64 inventory")
+    ordered = {
+        crate: [{"target": target, "features": features} for target, features in sorted(entries)]
+        for crate, entries in sorted(configs.items())
+    }
+    return sorted(crates), sorted(sites), ordered
+
+
+def execute(command, *, env=None, capture=False):
+    return subprocess.run(command, cwd=ROOT, env=env, check=True, text=True,
+                          stdout=subprocess.PIPE if capture else sys.stderr)
+
+
+def packages(requested, offline):
+    command = ["cargo", "metadata", "--locked", "--format-version", "1", "--no-deps"]
+    if offline:
+        command.append("--offline")
+    metadata = json.loads(execute(command, capture=True).stdout)
+    members = set(metadata["workspace_members"])
+    libraries = {
+        pkg["name"]: (target["name"], sorted(pkg["features"]))
+        for pkg in metadata["packages"] if pkg["id"] in members
+        for target in pkg["targets"] if set(target["kind"]) & {"lib", "cdylib", "rlib"}
+    }
+    selected = set(requested) if requested else set(libraries) - {"antecedent-test-support"}
+    missing = selected - libraries.keys()
+    if missing:
+        raise ValueError(f"workspace library packages not found: {', '.join(sorted(missing))}")
+    return {package: libraries[package] for package in sorted(selected)}
+
+
+def collect(args, work):
+    rustc_version = execute(["rustc", "-vV"], capture=True).stdout.strip()
+    shadow_clang = (preflight(args.shadow_clang, ROOT, work, rustc_version, args.target)
+                    if args.shadow_clang else None)
+    selected = packages(args.package, args.offline)
+    directory = work / "inventory"
+    directory.mkdir()
+    driver = work / "driver"
+    env = os.environ.copy()
+    execute(
+        ["rustc", "--edition", "2024", "-C", "rpath=yes", str(TOOL / "driver.rs"), "-o", str(driver)],
+        env={**env, "RUSTC_BOOTSTRAP": "1"},
+    )
+    command = ["cargo", "check" if args.inventory_only else "build", "--locked", "--lib"]
+    if not args.inventory_only:
+        command.append("--message-format=json-render-diagnostics")
+        env["ANTECEDENT_NUMERIC_COVERAGE"] = "1"
+        env["RUSTC_BOOTSTRAP"] = "1"
+        if args.check_faer:
+            env["ANTECEDENT_NUMERIC_CHECK_FAER"] = "1"
+        if shadow_clang:
+            env["ANTECEDENT_NUMERIC_SHADOW_CLANG"] = shadow_clang
+        env["LLVM_PROFILE_FILE"] = str(work / "build-%p-%m.profraw")
+    for package in selected:
+        command.extend(["-p", package])
+    if args.offline:
+        command.append("--offline")
+    if args.features:
+        command.extend(["--features", args.features])
+    if args.no_default_features:
+        command.append("--no-default-features")
+    if args.target:
+        command.extend(["--target", args.target])
+    build_env = {
+        **env,
+        "ANTECEDENT_NUMERIC_ROOT": str(ROOT),
+        "ANTECEDENT_NUMERIC_INVENTORY": str(directory),
+        "CARGO_TARGET_DIR": str(work / "target"),
+        "RUSTC_WORKSPACE_WRAPPER": str(driver),
+    }
+    build = execute(command, capture=not args.inventory_only, env=build_env)
+    crates, sites, configs = read_inventory(directory)
+    missing = {library for library, _ in selected.values()} - set(configs)
+    if missing:
+        raise ValueError(f"compiler did not report requested libraries: {', '.join(sorted(missing))}")
+    result = {
+        "compiler": rustc_version,
+        "target": args.target,
+        "packages": sorted(selected),
+        "features": args.features,
+        "default_features": not args.no_default_features,
+        "crates": crates,
+        "compiler_configurations": configs,
+        "features_not_enabled": {
+            package: sorted(set(declared) - {
+                feature for config in configs[library] for feature in config["features"]
+            })
+            for package, (library, declared) in selected.items()
+        },
+        "sites": sites,
+    }
+    if not args.inventory_only:
+        outcome, bindings, findings, coverage, failed_coverage, boundaries, shadow_findings = run_checks(
+            TOOL, ROOT, work, build.stdout, args.target, driver, args.case, args.check_faer, shadow_clang,
+        )
+        if shadow_clang:
+            result["shadow"] = {"clang": shadow_clang, "findings": shadow_findings,
+                                "instrumentation": "workspace libraries"}
+        if args.check_faer:
+            result["faer_boundaries"] = boundaries
+        result["checks"] = outcome
+        result["findings"] = findings
+        result["oracle_references"] = bindings
+        result["unbound_checks"] = sorted(test for test, calls in bindings.items() if not calls)
+        unreached, regimes, counts = gaps(sites, coverage)
+        result["sites_reached_only_on_failure"] = [
+            site for site in unreached if any(run.reached(site) for run in failed_coverage)
+        ]
+        result["unreached_sites"] = unreached
+        result["routine_regime_gaps"] = regimes
+        result["source_coverage_by_crate"] = counts
+        result["branch_gaps"] = branch_gaps(sites, coverage)
+        if args.baseline_unit_coverage:
+            unit_inventory = work / "unit-inventory"
+            unit_inventory.mkdir()
+            unit = execute(
+                ["cargo", "test", "--no-run", *command[2:]],
+                capture=True,
+                env={**build_env, "ANTECEDENT_NUMERIC_INVENTORY": str(unit_inventory)},
+            )
+            baseline, unit_boundaries = unit_coverage(unit.stdout, ROOT, work, sites, args.check_faer)
+            result["unit_test_baseline"] = baseline
+            if args.check_faer:
+                result["faer_boundaries"].update(unit_boundaries)
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--package", "-p", action="append", default=[], help="select a workspace library")
+    parser.add_argument("--features", help="Cargo features for the selected libraries")
+    parser.add_argument("--no-default-features", action="store_true")
+    parser.add_argument("--target", help="explicit Rust compilation target")
+    parser.add_argument("--offline", action="store_true", help="resolve dependencies from Cargo's cache")
+    parser.add_argument("--case", action="append", default=[],
+                        help="run only oracles matching this glob; report the other oracles as skipped")
+    parser.add_argument("--baseline-unit-coverage", action="store_true",
+                        help="also measure reach from existing unit tests, without oracle credit")
+    parser.add_argument("--shadow-clang", metavar="CLANG",
+                        help="run with LLVM NSan using a compatible x86_64 Linux Clang runtime")
+    parser.add_argument("--check-faer", action="store_true",
+                        help="check the shared faer adapters with binary128 residuals")
+    parser.add_argument("--inventory-only", action="store_true", help="discover arithmetic without running checks")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="write the complete report to stdout")
+    output.add_argument("--details", action="store_true", help="print the location of every gap")
+    args = parser.parse_args()
+    if args.inventory_only and (args.case or args.baseline_unit_coverage or args.check_faer or args.shadow_clang):
+        parser.error("--inventory-only does not run oracle cases or the unit-test baseline")
+    try:
+        with tempfile.TemporaryDirectory(prefix="antecedent-binary64-") as work:
+            result = collect(args, Path(work))
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"binary64 inventory: {error}", file=sys.stderr)
+        return 2
+    sites = result["sites"]
+    faer = collections.Counter(
+        event["status"] for events in result.get("faer_boundaries", {}).values() for event in events
+    )
+    unreached = result.get("unreached_sites", [])
+    failure_only = result.get("sites_reached_only_on_failure", [])
+    regimes = result.get("routine_regime_gaps", [])
+    branches = result.get("branch_gaps", [])
+    unbound = result.get("unbound_checks", [])
+    failed = [name for name, status in result.get("checks", {}).items() if status == "failed"]
+    skipped = [name for name, status in result.get("checks", {}).items() if status == "skipped"]
+    baseline_failures = sorted(
+        crate for crate, status in result.get("unit_test_baseline", {}).get("unit_tests", {}).items()
+        if status != "passed"
+    )
+    passing = sum(status == "passed" for status in result.get("checks", {}).values())
+    if args.json:
+        if "unreached_sites" in result:
+            result["unreached_sites"] = [dataclasses.asdict(site) for site in unreached]
+            result["sites_reached_only_on_failure"] = [dataclasses.asdict(site) for site in failure_only]
+        result["sites"] = [dataclasses.asdict(site) for site in sites]
+        print(json.dumps(result, indent=2))
+    else:
+        counts = collections.Counter(site.kind for site in sites)
+        routines = {(site.crate, site.owner_file, site.owner_byte) for site in sites}
+        print(f"{len(sites)} binary64 sites in {len(routines)} bodies across {len(result['crates'])} crates")
+        for kind, count in sorted(counts.items()):
+            print(f"{count:7} {kind}")
+        for package, features in result["features_not_enabled"].items():
+            if features:
+                print(f"{package} features outside this run: {', '.join(features)}")
+        if not args.inventory_only:
+            for crate, counts in result["source_coverage_by_crate"].items():
+                print(f"{counts['source_sites_reached']:7}/{counts['sites']} source sites reached in {crate}")
+            if "shadow" in result:
+                counts = result["shadow"]["findings"]
+                print(f"{sum(len(events) for events in counts.values())} shadow diagnostics "
+                      f"across {len(counts)} cases")
+            if args.check_faer:
+                print(f"faer boundary: {faer['passed']} passed, {faer['failed']} failed, "
+                      f"{faer['unchecked']} unchecked")
+                for name, events in result["faer_boundaries"].items():
+                    for event in events:
+                        if event["status"] != "passed":
+                            print(f"{name}: {event['operation']} {event['status']}: {event['detail']}")
+            if "unit_test_baseline" in result:
+                baseline = result["unit_test_baseline"]
+                for crate, counts in baseline["source_coverage_by_crate"].items():
+                    print(f"{counts['source_sites_reached']:7}/{counts['sites']} "
+                          f"source sites reached by existing unit tests in {crate}")
+                for crate in baseline_failures:
+                    print(f"existing unit tests failed in {crate}")
+            if args.details:
+                only_failure = set(failure_only)
+                for site in unreached:
+                    status = "reached only by failing checks" if site in only_failure else "unreached"
+                    print(f"{site.file}:{site.line}:{site.column} {site.routine} [{site.kind}] {status}")
+                for routine in regimes:
+                    print(f"{routine['file']} {routine['routine']} "
+                          f"unobserved regimes: {', '.join(routine['candidate_regimes_unobserved'])}")
+                for branch in branches:
+                    print(f"{branch['file']}:{branch['line']}:{branch['column']} "
+                          f"unreached comparison outcome: {', '.join(branch['missing'])}")
+            for name in unbound:
+                print(f"check has no resolved call into a workspace library: {name}")
+            for name in failed:
+                print(f"failed check: {name}")
+            print(f"{passing} passing checks, {len(failed)} failures, {len(skipped)} skipped checks, "
+                  f"{len(unreached) - len(failure_only)} source sites unreached, "
+                  f"{len(failure_only)} source sites reached only by failing checks, "
+                  f"{len(regimes)} routines with unobserved candidate regimes, "
+                  f"{len(branches)} comparisons with unreached outcomes")
+    faer_gaps = args.check_faer and (not faer or faer["failed"] or faer["unchecked"])
+    return int(bool(unreached or regimes or branches or unbound or failed or skipped
+                    or baseline_failures or faer_gaps or result.get("shadow", {}).get("findings")))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

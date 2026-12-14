@@ -91,6 +91,7 @@ impl RecoveredLaw {
 
 mod observed;
 
+pub(crate) use observed::{RecoveredEffectBinding, RecoveryEvaluation};
 pub use observed::{evaluate_exact_recovery, evaluate_recovered_effect};
 
 const RECOVERED_EQUILIBRIUM: &str = "recovered-equilibrium";

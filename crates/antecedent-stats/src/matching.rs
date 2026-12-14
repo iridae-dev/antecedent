@@ -836,7 +836,7 @@ impl KdTree {
         // every donor across the plane uses the scaled norm, which is at least this gap.
         // Visit on equality so the position tie-break still sees every candidate.
         let squared = diff * diff;
-        let plane = if squared == f64::INFINITY { diff.abs() } else { squared.sqrt() };
+        let plane = if squared.is_normal() { squared.sqrt() } else { diff.abs() };
         if found.bound().is_none_or(|worst| plane <= worst) {
             self.search_node(features, dim, query, exclude, found, far.0, far.1, far.2);
         }
@@ -966,8 +966,11 @@ fn fill_distances(
     }
 }
 
+/// Euclidean distance of the paired coordinates, with scaled accumulation at range limits.
+#[doc(hidden)]
+#[must_use]
 #[inline]
-pub(crate) fn euclidean(a: &[f64], b: &[f64]) -> f64 {
+pub fn euclidean(a: &[f64], b: &[f64]) -> f64 {
     let squared = a
         .iter()
         .zip(b)
@@ -976,15 +979,19 @@ pub(crate) fn euclidean(a: &[f64], b: &[f64]) -> f64 {
             d * d
         })
         .sum::<f64>();
-    if squared == f64::INFINITY { scaled_euclidean(a, b) } else { squared.sqrt() }
+    if squared.is_normal() || squared.is_nan() {
+        squared.sqrt()
+    } else {
+        scaled_euclidean(a, b, squared == f64::INFINITY)
+    }
 }
 
 #[cold]
 #[inline(never)]
-fn scaled_euclidean(a: &[f64], b: &[f64]) -> f64 {
+fn scaled_euclidean(a: &[f64], b: &[f64], overflowed: bool) -> f64 {
     let gaps = a.iter().zip(b).map(|(x, y)| x - y);
     let scale = gaps.clone().fold(0.0_f64, |largest, gap| largest.max(gap.abs()));
-    if scale == f64::INFINITY || gaps.len() == 1 {
+    if scale == 0.0 || scale == f64::INFINITY || gaps.len() == 1 {
         return scale;
     }
     let distance = scale
@@ -996,6 +1003,9 @@ fn scaled_euclidean(a: &[f64], b: &[f64]) -> f64 {
             })
             .sum::<f64>()
             .sqrt();
+    if !overflowed {
+        return distance;
+    }
     // The true norm is at most scale * sqrt(dim). Allow ample room for rounding
     // at this quick guard; the exact comparison below decides the upper boundary.
     if scale > (0.5 * f64::MAX) / (gaps.len() as f64).sqrt() {
@@ -1362,6 +1372,24 @@ mod tests {
         assert!(matches!(error, StatsError::ResourceLimit { .. }));
         assert!(out.iter().all(|value| value.total_cmp(&1.0).is_eq()));
         assert_eq!(many.memory_limit_bytes(), Some(serial_bytes));
+    }
+
+    #[test]
+    fn matching_keeps_tiny_distances_and_enforces_the_caliper() {
+        let ctx = ctx();
+        let features = [2e-200, 1e-200];
+        let query = [0.0];
+        let kd =
+            MatchingIndex::exact_within(&features, 1, &[10, 11], MatchingDistance::Euclidean, &ctx)
+                .unwrap();
+        let boxed =
+            crate::matching_boxtree::BoxTreeIndex::exact_within(&features, 1, &ctx).unwrap();
+        assert_eq!(nearest_euclidean_scalar(&query, &features, 2, 1), Some((1, 1e-200)));
+        assert_eq!(kd.nearest(&query, None).unwrap(), Some((11, 1e-200)));
+        assert_eq!(boxed.nearest(&query, None).unwrap(), Some((1, 1e-200)));
+        assert_eq!(kd.nearest(&query, Some(5e-201)).unwrap(), None);
+        assert_eq!(boxed.nearest(&query, Some(5e-201)).unwrap(), None);
+        assert_eq!(euclidean(&[0.0], &[1.6e-162]).to_bits(), 1.6e-162_f64.to_bits());
     }
 
     #[test]

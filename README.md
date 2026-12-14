@@ -2,7 +2,7 @@
 
 ![Antecedent](docs/logo.png)
 
-**Antecedent is a compiler and evidence-aware runtime for causal, predictive, and decision science**, for Rust and Python.
+**A high-assurance compiler and high-performance, evidence-aware runtime for causal, predictive and decision science.**
 
 Scientific questions rarely end with a single answer. Understanding what happened leads to asking why, what we could change, what we should do, and what we should learn next. Antecedent brings these questions into one framework, where each answer becomes a foundation for further inquiry.
 
@@ -132,6 +132,7 @@ This gives you a way to inspect the basis and limits of an answer, not proof tha
 - The [migration guide](docs/migration.md) gives the exact old and new forms from 2.4 to 3.0.
 - [Migrate from 3.0 to 3.1](docs/migration-3.1.md) covers compiled declarations, study resume, and the refusals a 3.1 caller reads.
 - The [documentation home](docs/index.md) covers tutorials, guides, concepts and reference. The [roadmap](ROADMAP.md) describes future work.
+- See the [performance results](benchmarks/performance/README.md) for kernel, compiler, Bayesian, workflow and memory measurements.
 - See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute; commits require Developer Certificate of Origin sign-off.
 
 ## License

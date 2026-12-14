@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use crate::error::StatsError;
+use crate::faer_backend::FaerBackend;
 use crate::gram::{column_is_constant, form_xtx, invert_square, solve_spd};
 use crate::linalg::{FitDiagnostics, LeastSquaresFit};
 
@@ -107,6 +108,31 @@ fn ridge_penalized_gram(
     Ok(xtx)
 }
 
+fn ridge_augmented_design(
+    design: &[f64],
+    nrows: usize,
+    ncols: usize,
+    lambda: f64,
+    intercept: RidgeIntercept,
+) -> Result<(Vec<f64>, usize), StatsError> {
+    let extra = ncols - usize::from(intercept == RidgeIntercept::LeadingColumn);
+    let rows = nrows
+        .checked_add(extra)
+        .filter(|&rows| rows.checked_mul(ncols).is_some())
+        .ok_or(StatsError::Shape { message: "augmented ridge design size overflows" })?;
+    let mut augmented = vec![0.0; rows * ncols];
+    let start = ncols - extra;
+    let penalty = lambda.sqrt();
+    for column in 0..ncols {
+        let section = &mut augmented[column * rows..(column + 1) * rows];
+        section[..nrows].copy_from_slice(&design[column * nrows..(column + 1) * nrows]);
+        if column >= start {
+            section[nrows + column - start] = penalty;
+        }
+    }
+    Ok((augmented, rows))
+}
+
 /// `(XᵀX + λP)⁻¹` (row-major) for the ridge penalty `P = I` with the intercept handling given
 /// explicitly. It is the bread of the ridge estimator's sampling variance `A⁻¹ XᵀΣX A⁻¹`
 /// (`A` is not `XᵀX`, so an OLS bread misstates it). `Ok(None)` when the penalized Gram matrix
@@ -123,7 +149,14 @@ pub fn ridge_gram_inverse_with(
     intercept: RidgeIntercept,
 ) -> Result<Option<Vec<f64>>, StatsError> {
     let xtx = ridge_penalized_gram(x_colmajor, nrows, ncols, lambda, intercept)?;
-    Ok(invert_square(&xtx, ncols))
+    if let Some(inverse) = invert_square(&xtx, ncols) {
+        return Ok(Some(inverse));
+    }
+    if !(lambda.is_finite() && lambda > 0.0) {
+        return Ok(None);
+    }
+    let (design, rows) = ridge_augmented_design(x_colmajor, nrows, ncols, lambda, intercept)?;
+    Ok(FaerBackend.least_squares_inverse_information(&design, rows, ncols).ok())
 }
 
 /// [`ridge_gram_inverse_with`] with the intercept column detected by [`RidgeIntercept::sniff`]
@@ -175,7 +208,26 @@ pub fn fit_ridge_with(
         }
         xty[c] = s;
     }
-    let Some(coefficients) = solve_spd(&xtx, ncols, &xty) else {
+    let gram_scale =
+        (0..ncols).map(|column| xtx[column * ncols + column].abs()).fold(0.0, f64::max);
+    // When the penalty is near the Gram rank cutoff, use the same augmented
+    // QR for the point fit whenever the inverse-information route needs it.
+    let weak_penalty = lambda > 0.0 && lambda <= 1e-10 * gram_scale;
+    let gram_solution = if weak_penalty && invert_square(&xtx, ncols).is_none() {
+        None
+    } else {
+        solve_spd(&xtx, ncols, &xty)
+    };
+    let coefficients = if let Some(coefficients) = gram_solution
+        && coefficients.iter().all(|value| value.is_finite())
+    {
+        coefficients
+    } else if lambda > 0.0 {
+        let (design, rows) = ridge_augmented_design(x_colmajor, nrows, ncols, lambda, intercept)?;
+        let mut outcome = y.to_vec();
+        outcome.resize(rows, 0.0);
+        FaerBackend.least_squares_coefficients(&design, rows, ncols, &outcome)?
+    } else {
         return Err(StatsError::Backend("ridge: singular X'X+λI".into()));
     };
     let mut residuals = vec![0.0; nrows];
@@ -503,6 +555,23 @@ pub fn first_col_is_exact_ones(x_colmajor: &[f64], nrows: usize) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ridge_fit_and_bread_keep_a_weak_penalty_on_duplicate_columns() {
+        let design = [1.0, 2.0, 3.0, 1.0, 2.0, 3.0];
+        let outcome = [1.0, 2.0, 3.0];
+        for lambda in [1e-12, 1e-14] {
+            let fit =
+                fit_ridge_with(&design, 3, 2, &outcome, lambda, RidgeIntercept::None).unwrap();
+            assert!(fit.coefficients.iter().all(|value| (*value - 0.5).abs() < 1e-7));
+            let bread = ridge_gram_inverse_with(&design, 3, 2, lambda, RidgeIntercept::None)
+                .unwrap()
+                .unwrap();
+            let expected = 0.5 / lambda;
+            assert!((bread[0] / expected - 1.0).abs() < 1e-7);
+        }
+    }
+
     use crate::faer_backend::FaerBackend;
     use crate::linalg::{DenseLinearAlgebra, LeastSquaresWorkspace};
 

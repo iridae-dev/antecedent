@@ -538,23 +538,26 @@ impl LikelihoodPass<'_> {
         if !self.want_hessian {
             return;
         }
-        for local in 0..apply {
-            if !active[local] {
-                continue;
-            }
-            let r = row + local;
-            let weight = self.work_w[r];
-            // −Hessian = X' diag(−ℓ'') X, from the staged panel, same product order.
-            for c1 in 0..ncols {
-                let x1 = self.work_w[stage + c1 * staged + local];
-                for c2 in c1..ncols {
-                    let x2 = self.work_w[stage + c2 * staged + local];
-                    let add = weight * x1 * x2;
-                    self.neg_hess[c1 * ncols + c2] += add;
-                    if c1 != c2 {
-                        self.neg_hess[c2 * ncols + c1] += add;
+        let weights = &self.work_w[row..row + apply];
+        // −Hessian = X' diag(−ℓ'') X. Carry one sum per column pair in row
+        // order and mirror it once per panel. Zero-weight observations are skipped
+        // via `active`, even when a live observation has zero curvature.
+        for c1 in 0..ncols {
+            let from = stage + c1 * staged;
+            let x1 = &self.work_w[from..from + apply];
+            for c2 in c1..ncols {
+                let from = stage + c2 * staged;
+                let x2 = &self.work_w[from..from + apply];
+                let idx = c1 * ncols + c2;
+                let mut sum = self.neg_hess[idx];
+                for (((&is_active, &weight), &a), &b) in active.iter().zip(weights).zip(x1).zip(x2)
+                {
+                    if is_active {
+                        sum += weight * a * b;
                     }
                 }
+                self.neg_hess[idx] = sum;
+                self.neg_hess[c2 * ncols + c1] = sum;
             }
         }
     }

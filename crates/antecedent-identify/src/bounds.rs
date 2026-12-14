@@ -2,6 +2,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use std::sync::OnceLock;
+
 use antecedent_core::IdentifiedSet;
 
 use crate::error::IdentificationError;
@@ -79,7 +81,15 @@ pub(crate) fn binary_iv_inequality_satisfied(
     reason = "index-based loop over parallel arrays; the subscript also names the matrix coordinate"
 )]
 fn feasible_ate_bounds(law: BinaryIvLaw) -> Option<(f64, f64)> {
-    let (a, b) = constraint_system(law);
+    let rhs = [
+        law.cells[0][0],
+        law.cells[0][1],
+        law.cells[0][2],
+        law.cells[1][0],
+        law.cells[1][1],
+        law.cells[1][2],
+        1.0,
+    ];
     let objective: [f64; TYPES] = std::array::from_fn(|kind| {
         let (y0, y1, _, _) = decode_type(kind);
         f64::from(y1) - f64::from(y0)
@@ -87,31 +97,22 @@ fn feasible_ate_bounds(law: BinaryIvLaw) -> Option<(f64, f64)> {
 
     let mut lower = f64::INFINITY;
     let mut upper = f64::NEG_INFINITY;
-    let mut basis = [0usize; RANK];
-    enumerate_bases(0, 0, &mut basis, &mut |cols| {
-        let mut square = [[0.0; RANK]; RANK];
-        for row in 0..RANK {
-            for j in 0..RANK {
-                square[row][j] = a[row][cols[j]];
-            }
-        }
-        let Some(solution) = solve(square, b) else {
-            return;
-        };
+    for basis in prepared_bases() {
+        let solution = basis.solve(rhs);
         if solution.iter().any(|q| *q < -TOL || !q.is_finite()) {
-            return;
+            continue;
         }
         let mut q = [0.0; TYPES];
-        for (j, &col) in cols.iter().enumerate() {
-            q[col] = solution[j].max(0.0);
+        for (j, &col) in basis.columns.iter().enumerate() {
+            q[usize::from(col)] = solution[j].max(0.0);
         }
         if !matches_observed(&q, law) {
-            return;
+            continue;
         }
         let value: f64 = q.iter().zip(objective).map(|(weight, effect)| weight * effect).sum();
         lower = lower.min(value);
         upper = upper.max(value);
-    });
+    }
 
     if !lower.is_finite() || !upper.is_finite() {
         return None;
@@ -119,14 +120,12 @@ fn feasible_ate_bounds(law: BinaryIvLaw) -> Option<(f64, f64)> {
     Some((lower, upper))
 }
 
-fn constraint_system(law: BinaryIvLaw) -> ([[f64; TYPES]; RANK], [f64; RANK]) {
+fn constraint_matrix() -> [[f64; TYPES]; RANK] {
     let mut a = [[0.0; TYPES]; RANK];
-    let mut b = [0.0; RANK];
     // Three cells per Z arm plus normalization are an independent representation.
     for z in 0..2 {
         for cell in 0..3 {
             let row = z * 3 + cell;
-            b[row] = law.cells[z][cell];
             for kind in 0..TYPES {
                 let (y0, y1, d0, d1) = decode_type(kind);
                 let d = if z == 0 { d0 } else { d1 };
@@ -137,11 +136,83 @@ fn constraint_system(law: BinaryIvLaw) -> ([[f64; TYPES]; RANK], [f64; RANK]) {
             }
         }
     }
-    for kind in 0..TYPES {
-        a[6][kind] = 1.0;
+    a[6].fill(1.0);
+    a
+}
+
+#[derive(Clone, Copy, Default)]
+enum Factor {
+    #[default]
+    Zero,
+    NegativeZero,
+    One,
+    NegativeOne,
+}
+
+impl Factor {
+    fn from_value(value: f64) -> Self {
+        match value.to_bits() {
+            bits if bits == 0.0_f64.to_bits() => Self::Zero,
+            bits if bits == (-0.0_f64).to_bits() => Self::NegativeZero,
+            bits if bits == 1.0_f64.to_bits() => Self::One,
+            bits if bits == (-1.0_f64).to_bits() => Self::NegativeOne,
+            _ => unreachable!("binary-IV incidence elimination uses only 0 and ±1"),
+        }
     }
-    b[6] = 1.0;
-    (a, b)
+
+    fn value(self) -> f64 {
+        match self {
+            Self::Zero => 0.0,
+            Self::NegativeZero => -0.0,
+            Self::One => 1.0,
+            Self::NegativeOne => -1.0,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default)]
+struct EliminationStep {
+    pivot: u8,
+    scale: Factor,
+    factors: [Factor; RANK],
+}
+
+struct PreparedBasis {
+    columns: [u8; RANK],
+    steps: [EliminationStep; RANK],
+}
+
+impl PreparedBasis {
+    fn solve(&self, mut rhs: [f64; RANK]) -> [f64; RANK] {
+        for (col, step) in self.steps.iter().enumerate() {
+            rhs.swap(col, usize::from(step.pivot));
+            rhs[col] /= step.scale.value();
+            for row in 0..RANK {
+                if row != col {
+                    rhs[row] -= step.factors[row].value() * rhs[col];
+                }
+            }
+        }
+        rhs
+    }
+}
+
+fn prepared_bases() -> &'static [PreparedBasis] {
+    static BASES: OnceLock<Box<[PreparedBasis]>> = OnceLock::new();
+    BASES.get_or_init(|| {
+        let a = constraint_matrix();
+        let mut bases = Vec::new();
+        enumerate_bases(0, 0, &mut [0; RANK], &mut |columns| {
+            let square = std::array::from_fn(|row| columns.map(|col| a[row][col]));
+            if let Some(steps) = elimination_steps(square) {
+                let columns = columns.map(|col| u8::try_from(col).expect("at most 16 types"));
+                bases.push(PreparedBasis { columns, steps });
+            }
+        });
+        // The matrices are fixed across laws. Replay the original RHS arithmetic in
+        // the same order, rather than multiplying by a precomputed inverse.
+        bases.into_boxed_slice()
+    })
 }
 
 fn decode_type(kind: usize) -> (u8, u8, u8, u8) {
@@ -194,7 +265,8 @@ fn enumerate_bases(
     }
 }
 
-fn solve(mut a: [[f64; RANK]; RANK], mut b: [f64; RANK]) -> Option<[f64; RANK]> {
+fn elimination_steps(mut a: [[f64; RANK]; RANK]) -> Option<[EliminationStep; RANK]> {
+    let mut steps = [EliminationStep::default(); RANK];
     for col in 0..RANK {
         let pivot = (col..RANK).max_by(|&i, &j| {
             a[i][col].abs().partial_cmp(&a[j][col].abs()).unwrap_or(std::cmp::Ordering::Equal)
@@ -203,24 +275,28 @@ fn solve(mut a: [[f64; RANK]; RANK], mut b: [f64; RANK]) -> Option<[f64; RANK]> 
             return None;
         }
         a.swap(col, pivot);
-        b.swap(col, pivot);
         let scale = a[col][col];
         for j in col..RANK {
             a[col][j] /= scale;
         }
-        b[col] /= scale;
+        let mut factors = [Factor::Zero; RANK];
         for row in 0..RANK {
             if row == col {
                 continue;
             }
             let factor = a[row][col];
+            factors[row] = Factor::from_value(factor);
             for j in col..RANK {
                 a[row][j] -= factor * a[col][j];
             }
-            b[row] -= factor * b[col];
         }
+        steps[col] = EliminationStep {
+            pivot: u8::try_from(pivot).expect("at most seven rows"),
+            scale: Factor::from_value(scale),
+            factors,
+        };
     }
-    Some(b)
+    Some(steps)
 }
 
 #[cfg(test)]

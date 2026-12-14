@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 use crate::numeric::CompensatedSum;
 
@@ -195,11 +196,29 @@ fn pearson_floored(x: &[f64], y: &[f64], floors: Option<(f64, f64)>) -> Option<f
         cxy.add(dx * dy);
     }
     let (cxx, cyy, cxy) = (cxx.total(), cyy.total(), cxy.total());
+    if floors.is_none() && (!cxx.is_normal() || !cyy.is_normal()) {
+        let x_scaled = rescale_extreme_column(x);
+        let y_scaled = rescale_extreme_column(y);
+        if x_scaled.is_some() || y_scaled.is_some() {
+            return pearson(x_scaled.as_deref().unwrap_or(x), y_scaled.as_deref().unwrap_or(y));
+        }
+    }
     let (floor_x, floor_y) = floors.unwrap_or((raw_floor(mx, nf), raw_floor(my, nf)));
     if constant_column(cxx, floor_x) || constant_column(cyy, floor_y) {
         return None;
     }
-    Some(cxy / (cxx * cyy).sqrt())
+    let product = cxx * cyy;
+    let r = if product.is_normal() { cxy / product.sqrt() } else { cxy / cxx.sqrt() / cyy.sqrt() };
+    r.is_finite().then_some(r)
+}
+
+fn rescale_extreme_column(values: &[f64]) -> Option<Vec<f64>> {
+    if values.iter().any(|value| !value.is_finite()) {
+        return None;
+    }
+    let magnitude = values.iter().map(|value| value.abs()).fold(0.0, f64::max);
+    (magnitude > 0.0 && !(1e-130..=1e130).contains(&magnitude))
+        .then(|| values.iter().map(|value| value / magnitude).collect())
 }
 
 /// Centered sum of squares below which a residual is rounding noise, as a fraction of
@@ -261,6 +280,11 @@ fn scale_column(z: &[f64], n: usize, out: &mut [f64]) -> bool {
         css.add(d * d);
     }
     let css = css.total();
+    if !css.is_normal()
+        && let Some(scaled) = rescale_extreme_column(&z[..n])
+    {
+        return scale_column(&scaled, n, out);
+    }
     if constant_column(css, raw_floor(mean, nf)) {
         return false;
     }
@@ -411,16 +435,23 @@ fn partial_correlation_impl(
     let scratch = &mut workspace.scratch;
     form_gram(design, n, ncols, &mut scratch.gram[..ncols * ncols]);
     let (mx, my) = (column_mean(x), column_mean(y));
+    let floors = (residual_floor(x, mx), residual_floor(y, my));
+    let x_scaled = (!floors.0.is_normal()).then(|| rescale_extreme_column(x)).flatten();
+    let y_scaled = (!floors.1.is_normal()).then(|| rescale_extreme_column(y)).flatten();
+    let (x, mx, floor_x) = x_scaled.as_deref().map_or((x, mx, floors.0), |scaled| {
+        let mean = column_mean(scaled);
+        (scaled, mean, residual_floor(scaled, mean))
+    });
+    let (y, my, floor_y) = y_scaled.as_deref().map_or((y, my, floors.1), |scaled| {
+        let mean = column_mean(scaled);
+        (scaled, mean, residual_floor(scaled, mean))
+    });
     form_xty(design, x, mx, ncols, &mut scratch.beta[..ncols]);
     form_xty(design, y, my, ncols, &mut scratch.beta[ncols..2 * ncols]);
     if !scratch.solve(design.chunks_exact(n), [(x, mx), (y, my)]) {
         return None;
     }
-    // Finite zero-variance residuals ⇒ trivial conditional independence (r = 0).
-    // Non-finite residuals must stay None: `constant_column` also fires on NaN css,
-    // so pearson alone cannot distinguish them from a real constant residual.
-    let floors = (residual_floor(x, mx), residual_floor(y, my));
-    pearson_after_residualize(&scratch.rx[..n], &scratch.ry[..n], floors, corr)
+    pearson_after_residualize(&scratch.rx[..n], &scratch.ry[..n], (floor_x, floor_y), corr)
 }
 
 /// A Pearson kernel taking optional per-column constant-column floors.
@@ -521,13 +552,110 @@ enum Served {
     Lone,
 }
 
+/// Lazily reuse the exact partial-correlation products across batches over one
+/// immutable frame. Cells initialize independently so concurrent targets need no
+/// shared solve scratch and only synchronize when they ask for the same product.
+#[doc(hidden)]
+pub struct FrameParCorr<'a> {
+    columns: Vec<&'a [f64]>,
+    scaled: Vec<OnceLock<Option<Vec<f64>>>>,
+    gram: Vec<OnceLock<f64>>,
+    target_dot: Vec<OnceLock<f64>>,
+    means: Vec<OnceLock<f64>>,
+    floors: Vec<OnceLock<f64>>,
+}
+
+impl<'a> FrameParCorr<'a> {
+    /// Maximum retained storage, including columns scaled lazily. Returns
+    /// `None` if the frame is too large for the shared dense cache.
+    #[must_use]
+    pub fn cache_bytes(rows: usize, columns: usize) -> Option<usize> {
+        const MAX_BYTES: usize = 8 * 1024 * 1024;
+        let cells = columns.checked_mul(columns)?;
+        if rows < 3 || columns == 0 || cells > DENSE_CACHE_CELLS {
+            return None;
+        }
+        let scaled = rows.checked_mul(columns)?.checked_mul(size_of::<f64>())?;
+        let by_column = size_of::<&[f64]>()
+            + size_of::<OnceLock<Option<Vec<f64>>>>()
+            + 2 * size_of::<OnceLock<f64>>();
+        let bytes =
+            scaled.checked_add(cells * 2 * size_of::<OnceLock<f64>>() + columns * by_column)?;
+        (bytes <= MAX_BYTES).then_some(bytes)
+    }
+
+    /// Build a session for equal-length borrowed columns within the cache cap.
+    #[must_use]
+    pub fn new(columns: Vec<&'a [f64]>) -> Option<Self> {
+        let rows = columns.first()?.len();
+        let ncols = columns.len();
+        Self::cache_bytes(rows, ncols)?;
+        if columns.iter().any(|column| column.len() != rows) {
+            return None;
+        }
+        let float_cells = |n| std::iter::repeat_with(OnceLock::new).take(n).collect::<Vec<_>>();
+        Some(Self {
+            columns,
+            scaled: std::iter::repeat_with(OnceLock::new).take(ncols).collect(),
+            gram: float_cells(ncols * ncols),
+            target_dot: float_cells(ncols * ncols),
+            means: float_cells(ncols),
+            floors: float_cells(ncols),
+        })
+    }
+
+    /// The immutable columns this session caches.
+    #[must_use]
+    pub fn columns(&self) -> &[&[f64]] {
+        &self.columns
+    }
+
+    /// Answer queries over this frame with the ordinary batch reduction.
+    ///
+    /// # Errors
+    /// An invalid query or output shape.
+    pub fn batch(
+        &self,
+        queries: &[ParCorrQuery],
+        z_flat: &[usize],
+        out: &mut [Option<f64>],
+        workspace: &mut ParCorrWorkspace,
+        mode: ParCorrMode,
+    ) -> Result<(), crate::view::ViewError> {
+        partial_correlation_batch_impl(
+            &self.columns,
+            queries,
+            z_flat,
+            out,
+            workspace,
+            mode,
+            Some(self),
+        )
+    }
+
+    fn scaled(&self, index: usize) -> Option<&[f64]> {
+        self.scaled[index]
+            .get_or_init(|| {
+                let col = self.columns[index];
+                let mut values = vec![0.0; col.len()];
+                scale_column(col, col.len(), &mut values).then_some(values)
+            })
+            .as_deref()
+    }
+
+    fn pair_index(&self, (first, second): (usize, usize)) -> usize {
+        first * self.columns.len() + second
+    }
+}
+
 /// What the queries of one batch share: scaled conditioning columns, their pairwise
 /// Gram entries and their products with the X/Y targets.
 ///
 /// Each stored value is produced by the loop a lone query would run on the same column
 /// data, so a query answered from here is bit-identical to one answered alone.
-struct SharedDesign {
+struct SharedDesign<'a> {
     n: usize,
+    frame: Option<&'a FrameParCorr<'a>>,
     pool: Vec<f64>,
     slot: Vec<ColumnSlot>,
     gram_pair: PairCache,
@@ -536,22 +664,27 @@ struct SharedDesign {
     target_floor: Vec<Option<f64>>,
 }
 
-impl SharedDesign {
-    fn new(n: usize, columns: usize) -> Self {
+impl<'a> SharedDesign<'a> {
+    fn new(n: usize, columns: usize, frame: Option<&'a FrameParCorr<'a>>) -> Self {
+        let local = if frame.is_none() { columns } else { 0 };
         Self {
             n,
+            frame,
             pool: Vec::new(),
-            slot: vec![ColumnSlot::Unseen; columns],
-            gram_pair: PairCache::new(columns, columns),
-            target_dot: PairCache::new(columns, columns),
-            target_mean: vec![None; columns],
-            target_floor: vec![None; columns],
+            slot: vec![ColumnSlot::Unseen; local],
+            gram_pair: PairCache::new(local, local),
+            target_dot: PairCache::new(local, local),
+            target_mean: vec![None; local],
+            target_floor: vec![None; local],
         }
     }
 
     /// Scaled copy of column `idx`; `Err(true)` when refused, `Err(false)` when the pool
     /// is full and the caller must answer the query without the cache.
     fn column(&mut self, columns: &[&[f64]], idx: usize) -> Result<usize, bool> {
+        if let Some(frame) = self.frame {
+            return frame.scaled(idx).map(|_| idx).ok_or(true);
+        }
         let slot = self.slot[idx];
         match slot {
             ColumnSlot::At(off) => Ok(off),
@@ -575,10 +708,17 @@ impl SharedDesign {
     }
 
     fn scaled(&self, off: usize) -> &[f64] {
-        &self.pool[off..off + self.n]
+        self.frame.map_or_else(
+            || &self.pool[off..off + self.n],
+            |frame| frame.scaled(off).expect("conditioning column already accepted"),
+        )
     }
 
     fn gram_entry(&mut self, key: (usize, usize), offs: (usize, usize)) -> f64 {
+        if let Some(frame) = self.frame {
+            return *frame.gram[frame.pair_index(key)]
+                .get_or_init(|| dot(self.scaled(offs.0), self.scaled(offs.1)));
+        }
         if let Some(v) = self.gram_pair.get(key) {
             return v;
         }
@@ -589,6 +729,10 @@ impl SharedDesign {
     }
 
     fn target_entry(&mut self, y: &[f64], mean: f64, idx: usize, target: usize, off: usize) -> f64 {
+        if let Some(frame) = self.frame {
+            return *frame.target_dot[frame.pair_index((idx, target))]
+                .get_or_init(|| centered_dot(self.scaled(off), y, mean));
+        }
         if let Some(v) = self.target_dot.get((idx, target)) {
             return v;
         }
@@ -633,8 +777,27 @@ impl SharedDesign {
                 scratch.gram[c2 * ncols + c1] = v;
             }
         }
-        let mx = *self.target_mean[q.x].get_or_insert_with(|| column_mean(x));
-        let my = *self.target_mean[q.y].get_or_insert_with(|| column_mean(y));
+        let [mx, my] = [q.x, q.y].map(|idx| {
+            let mean = || column_mean(columns[idx]);
+            match self.frame {
+                Some(frame) => *frame.means[idx].get_or_init(mean),
+                None => *self.target_mean[idx].get_or_insert_with(mean),
+            }
+        });
+        let floors = [(q.x, mx), (q.y, my)].map(|(idx, mean)| {
+            let floor = || residual_floor(columns[idx], mean);
+            match self.frame {
+                Some(frame) => *frame.floors[idx].get_or_init(floor),
+                None => *self.target_floor[idx].get_or_insert_with(floor),
+            }
+        });
+        if (!floors[0].is_normal() && rescale_extreme_column(x).is_some())
+            || (!floors[1].is_normal() && rescale_extreme_column(y).is_some())
+        {
+            // Targets at the range limit need a scale before forming products.
+            // Use the ordinary conditioning solve with those scaled targets.
+            return Served::Lone;
+        }
         for c in 0..ncols {
             scratch.beta[c] = self.target_entry(x, mx, z_idx[c], q.x, offs[c]);
             scratch.beta[ncols + c] = self.target_entry(y, my, z_idx[c], q.y, offs[c]);
@@ -642,12 +805,10 @@ impl SharedDesign {
         if !scratch.solve(offs.iter().map(|&o| self.scaled(o)), [(x, mx), (y, my)]) {
             return Served::Answer(None);
         }
-        let floor_x = *self.target_floor[q.x].get_or_insert_with(|| residual_floor(x, mx));
-        let floor_y = *self.target_floor[q.y].get_or_insert_with(|| residual_floor(y, my));
         Served::Answer(pearson_after_residualize(
             &scratch.rx[..n],
             &scratch.ry[..n],
-            (floor_x, floor_y),
+            (floors[0], floors[1]),
             corr,
         ))
     }
@@ -721,6 +882,18 @@ pub fn partial_correlation_batch(
     workspace: &mut ParCorrWorkspace,
     mode: ParCorrMode,
 ) -> Result<(), crate::view::ViewError> {
+    partial_correlation_batch_impl(columns, queries, z_flat, out, workspace, mode, None)
+}
+
+fn partial_correlation_batch_impl(
+    columns: &[&[f64]],
+    queries: &[ParCorrQuery],
+    z_flat: &[usize],
+    out: &mut [Option<f64>],
+    workspace: &mut ParCorrWorkspace,
+    mode: ParCorrMode,
+    frame: Option<&FrameParCorr<'_>>,
+) -> Result<(), crate::view::ViewError> {
     if out.len() != queries.len() {
         return Err(crate::view::ViewError::InvalidShape {
             message: "partial correlation out.len() must equal queries.len()",
@@ -753,19 +926,19 @@ pub fn partial_correlation_batch(
     }
     // Queries of one batch usually repeat conditioning columns; a lone query gains
     // nothing from the bookkeeping.
-    let mut shared = (queries.len() > 1)
-        .then(|| columns.first().map(|c| SharedDesign::new(c.len(), columns.len())))
-        .flatten();
+    let mut shared = None;
     let corr: FlooredPearson =
         if mode.is_portable() { pearson_fused_floored } else { pearson_floored };
     let mut z_bufs: Vec<&[f64]> = Vec::new();
     for (qi, q) in queries.iter().enumerate() {
-        // Queries with nothing to condition on, or too few rows, never touch the pool.
-        if let Some(sd) = shared.as_mut().filter(|sd| q.z_len > 0 && sd.n >= 3)
-            && let Served::Answer(r) = sd.query(columns, q, z_flat, workspace, corr)
-        {
-            out[qi] = r;
-            continue;
+        // Unconditioned batches never use the conditioning pool or its pair tables.
+        if q.z_len > 0 && rows >= 3 && queries.len() > 1 {
+            let design =
+                shared.get_or_insert_with(|| SharedDesign::new(rows, columns.len(), frame));
+            if let Served::Answer(r) = design.query(columns, q, z_flat, workspace, corr) {
+                out[qi] = r;
+                continue;
+            }
         }
         z_bufs.clear();
         let end = q.z_start + q.z_len;
@@ -788,6 +961,59 @@ mod tests {
     use antecedent_core::ToleranceClass;
 
     use super::*;
+
+    #[test]
+    fn extreme_scales_keep_pearson_and_partial_correlation_defined() {
+        for scale in [1e-200, 1e-100, 1e100, 1e200] {
+            let x = [-scale, 0.0, scale, 0.0];
+            let z = [0.0, -scale, 0.0, scale];
+            let y = [-1.0, 0.0, 1.0, 0.0];
+            assert!((pearson(&x, &y).unwrap() - 1.0).abs() < 1e-14);
+            let mut workspace = ParCorrWorkspace::default();
+            let r = partial_correlation_scalar(&x, &y, &[&z], &mut workspace).unwrap();
+            assert!((r - 1.0).abs() < 1e-14);
+            let frame = FrameParCorr::new(vec![&x, &y, &z]).unwrap();
+            let mut out = [None];
+            let q = ParCorrQuery { x: 0, y: 1, z_start: 0, z_len: 1 };
+            frame.batch(&[q], &[2], &mut out, &mut workspace, ParCorrMode::Native).unwrap();
+            assert_eq!(out.map(|r| r.map(f64::to_bits)), [Some(r.to_bits())]);
+        }
+    }
+
+    #[test]
+    fn frame_cache_reuses_products_with_identical_batch_bits() {
+        let n = 509;
+        let x: Vec<_> = (0..n).map(|row| (row as f64 * 0.13).sin()).collect();
+        let y: Vec<_> = (0..n).map(|row| (row as f64 * 0.27).cos()).collect();
+        let z: Vec<_> = (0..n).map(|row| (row as f64 * 0.01).cos()).collect();
+        let w: Vec<_> = (0..n).map(|row| (row as f64 * 0.43).sin()).collect();
+        let constant = vec![2.0; n];
+        let frame = FrameParCorr::new(vec![&x, &y, &z, &w, &constant]).unwrap();
+        let mut scratch = ParCorrWorkspace::default();
+        for conditioning in [[2, 3], [3, 2], [4, 3], [2, 3]] {
+            let queries = [
+                ParCorrQuery { x: 0, y: 1, z_start: 0, z_len: 2 },
+                ParCorrQuery { x: 1, y: 0, z_start: 0, z_len: 2 },
+                ParCorrQuery { x: 0, y: 1, z_start: 0, z_len: 0 },
+            ];
+            let mut plain = [None; 3];
+            let mut cached = [None; 3];
+            let mode = ParCorrMode::Portable;
+            partial_correlation_batch(
+                frame.columns(),
+                &queries,
+                &conditioning,
+                &mut plain,
+                &mut scratch,
+                mode,
+            )
+            .unwrap();
+            frame.batch(&queries, &conditioning, &mut cached, &mut scratch, mode).unwrap();
+            assert_eq!(plain.map(|v| v.map(f64::to_bits)), cached.map(|v| v.map(f64::to_bits)));
+        }
+        // The large-frame fallback never creates an unbounded shared cache.
+        assert!(FrameParCorr::cache_bytes(100_000, 256).is_none());
+    }
 
     #[test]
     fn batch_query_indices_are_checked_before_writing_any_result() {

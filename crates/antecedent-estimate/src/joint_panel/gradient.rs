@@ -40,7 +40,7 @@ pub(super) struct Score {
 }
 
 /// Exact derivatives of one group's marginal log likelihood (unweighted).
-pub(super) struct GroupScore {
+struct GroupScore<'a> {
     /// `d l / d rho`.
     pub rho: f64,
     /// `d l / d log sigma`.
@@ -48,18 +48,26 @@ pub(super) struct GroupScore {
     /// `d l / d log tau`.
     pub log_tau: f64,
     /// `d l / d mean response` at every analysed period: `[S^-1 (r - mu 1)]_t`.
-    pub response: Vec<f64>,
+    pub response: &'a [f64],
+}
+
+#[derive(Default)]
+struct GroupScoreScratch {
+    steps: Vec<(f64, f64)>,
+    whitened: Vec<f64>,
+    response: Vec<f64>,
 }
 
 /// Gradient of `ar1_random_intercept_at` over analysed `(period, residual)` pairs; contiguous
 /// periods reduce to the closed form of `ar1_random_intercept`.
 #[allow(clippy::many_single_char_names, reason = "the notation of the module derivation")]
-pub(super) fn group_score(
+fn group_score<'a>(
     observed: &[(usize, f64)],
     rho: f64,
     sigma: f64,
     tau: f64,
-) -> Option<GroupScore> {
+    scratch: &'a mut GroupScoreScratch,
+) -> Option<GroupScore<'a>> {
     if observed.is_empty()
         || !rho.is_finite()
         || rho.abs() >= 1.0
@@ -81,7 +89,9 @@ pub(super) fn group_score(
     let (mut d_ones, mut d_cross, mut d_quad) =
         (-2.0 * rho / variance, -2.0 * rho * r0 / variance, -2.0 * rho * r0 * r0 / variance);
     let mut d_log_det = 2.0 * rho / stationary;
-    let mut steps: Vec<(f64, f64)> = Vec::with_capacity(m - 1);
+    let GroupScoreScratch { steps, whitened, response } = scratch;
+    steps.clear();
+    steps.reserve(m - 1);
     for pair in observed.windows(2) {
         let distance = i32::try_from(pair[1].0 - pair[0].0).ok()?;
         let phi = rho.powi(distance);
@@ -124,13 +134,16 @@ pub(super) fn group_score(
         d_f_ones * (-2.0 * ones) + d_f_cross * (-2.0 * cross) - 2.0 * quad + 2.0 * m as f64;
     let d_log_tau = 2.0 * tau2 * (ones / shrinkage - (cross / shrinkage).powi(2));
     // S^-1 x = A'A x with A the whitening of the stationary AR(1) process.
-    let centred: Vec<f64> = observed.iter().map(|(_, value)| value - mean).collect();
-    let mut whitened = Vec::with_capacity(m);
-    whitened.push(first * centred[0]);
-    for (k, &(inverse, phi)) in steps.iter().enumerate() {
-        whitened.push((centred[k + 1] - phi * centred[k]) * inverse);
+    whitened.clear();
+    whitened.reserve(m);
+    whitened.push(first * (observed[0].1 - mean));
+    for (pair, &(inverse, phi)) in observed.windows(2).zip(steps.iter()) {
+        let previous = pair[0].1 - mean;
+        let current = pair[1].1 - mean;
+        whitened.push((current - phi * previous) * inverse);
     }
-    let mut response = Vec::with_capacity(m);
+    response.clear();
+    response.reserve(m);
     for k in 0..m {
         let own = if k == 0 { first } else { steps[k - 1].0 };
         let next = if k + 1 < m { -steps[k].1 * steps[k].0 * whitened[k + 1] } else { 0.0 };
@@ -219,6 +232,14 @@ fn feature_partials(
     buffers: (&mut Vec<f64>, &mut Vec<f64>),
 ) {
     out.clear();
+    if let Some((left, right)) = data.product_feature_columns(index) {
+        // Match the dual evaluator's ordered product rule, including repeated columns.
+        out.extend((0..saturated.len()).map(|channel| {
+            f64::from(channel == left) * saturated[right]
+                + f64::from(channel == right) * saturated[left]
+        }));
+        return;
+    }
     if let Some((_, gradient)) = dual(&data.expressions[index], &data.axis, saturated) {
         out.extend(gradient);
         return;
@@ -430,9 +451,12 @@ fn score_decoded<'a>(
     let mut slots = vec![vec![0.0; shared_x.len()]; slot_x.len()];
     let mut responses = ResponseScratch::default();
     let mut buffers = Buffers::default();
+    let mut observed = Vec::new();
+    let mut group_scratch = GroupScoreScratch::default();
     for (group_index, group) in data.groups.iter().enumerate() {
         let outcome = data.outcome(group_index);
-        let mut observed = Vec::with_capacity(outcome.len());
+        observed.clear();
+        observed.reserve(outcome.len());
         for (time, &value) in outcome.iter().enumerate() {
             if value.is_finite() {
                 let fitted = observed_response_with(
@@ -446,7 +470,13 @@ fn score_decoded<'a>(
                 observed.push((time, value - fitted));
             }
         }
-        let score = group_score(&observed, base.rho, base.innovation_sd, base.group_sd)?;
+        let score = group_score(
+            &observed,
+            base.rho,
+            base.innovation_sd,
+            base.group_sd,
+            &mut group_scratch,
+        )?;
         let weight = group.weight;
         if let Some(index) = layout.rho {
             shared[index] += weight * score.rho * (1.0 - base.rho * base.rho);
@@ -454,7 +484,7 @@ fn score_decoded<'a>(
         shared[layout.sigma] +=
             weight * score.log_sigma * positive_exp_log_slope(shared_x[layout.sigma]);
         shared[layout.tau] += weight * score.log_tau * positive_exp_log_slope(shared_x[layout.tau]);
-        for (&(time, _), response) in observed.iter().zip(&score.response) {
+        for (&(time, _), response) in observed.iter().zip(score.response) {
             let slot = slot_of(time);
             accumulate_mechanism(
                 data,

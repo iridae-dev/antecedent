@@ -201,14 +201,32 @@ pub fn standardize_inplace(x: &mut [f64], eps: f64) -> (f64, f64) {
     if n == 0 {
         return (0.0, eps.max(1.0));
     }
-    let mean = crate::numeric::compensated_sum_or_plain(x.iter().copied()) / n as f64;
+    let raw_mean = crate::numeric::compensated_sum_or_plain(x.iter().copied()) / n as f64;
+    let mean = if raw_mean.is_finite() {
+        raw_mean
+    } else {
+        crate::numeric::recover_finite_mean(x.iter().copied(), n, raw_mean)
+    };
     let var = crate::numeric::compensated_sum_or_plain(x.iter().map(|&v| {
         let d = v - mean;
         d * d
     }));
-    let scale = if n > 1 { (var / (n - 1) as f64).sqrt().max(eps) } else { 1.0_f64.max(eps) };
-    for v in x.iter_mut() {
-        *v = (*v - mean) / scale;
+    let scale = if n > 1 {
+        let raw_sd = (var / (n - 1) as f64).sqrt();
+        let sd = if !raw_sd.is_finite() || (raw_sd < 1e-150 && eps < 1e-150) {
+            crate::numeric::recover_centered_sd(x.iter().copied(), mean, n - 1, raw_sd)
+        } else {
+            raw_sd
+        };
+        sd.max(eps)
+    } else {
+        1.0_f64.max(eps)
+    };
+    if mean.is_finite() && scale.is_finite() {
+        for v in x.iter_mut() {
+            let gap = *v - mean;
+            *v = if gap.is_finite() { gap / scale } else { *v / scale - mean / scale };
+        }
     }
     (mean, scale)
 }
@@ -457,6 +475,21 @@ fn rescaled_weighted_product(weight: f64, value: f64, scale: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn standardizing_recovers_finite_scale_before_dividing() {
+        let mut x = [-1e200, 1e200];
+        let (mean, sd) = standardize_inplace(&mut x, 1e-12);
+        assert!(mean.abs() < f64::MIN_POSITIVE);
+        assert!((sd / 1e200 - 2.0_f64.sqrt()).abs() < 1e-14);
+        assert!((x[1] - 1.0 / 2.0_f64.sqrt()).abs() < 1e-14);
+        assert_eq!(x[0].to_bits(), (-x[1]).to_bits());
+
+        let mut x = [-1e200, 1e200];
+        let (_, sd) = standardize_inplace(&mut x, 2e200);
+        assert_eq!(sd.to_bits(), 2e200_f64.to_bits());
+        assert_eq!(x.map(f64::to_bits), [-0.5_f64, 0.5].map(f64::to_bits));
+    }
 
     #[test]
     fn extreme_strided_moments_respect_the_selection_mask() {

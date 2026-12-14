@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use antecedent_core::ExecutionContext;
-use antecedent_kernels::standard_normal;
+use antecedent_kernels::{gram::divide_by_scale_pair, standard_normal};
 pub use antecedent_kernels::{sample_gamma, sample_inv_gamma};
 
 use crate::backend::{
@@ -428,7 +428,8 @@ impl ScaledSolve {
         let mut inv = invert_spd_from_chol(&self.chol, n);
         for i in 0..n {
             for j in 0..n {
-                inv[i * n + j] /= self.scales[i] * self.scales[j];
+                inv[i * n + j] =
+                    divide_by_scale_pair(inv[i * n + j], self.scales[i], self.scales[j]);
             }
         }
         inv
@@ -1438,5 +1439,21 @@ mod tests {
         let err = fit_conjugate_gaussian(design, &marked, &opts, &mut LaplaceWorkspace::default())
             .unwrap_err();
         assert!(matches!(err, ProbError::Inference { .. }), "{err:?}");
+    }
+}
+
+#[cfg(test)]
+mod scale_tests {
+    use super::*;
+
+    #[test]
+    fn covariance_remains_positive_when_the_pair_of_scales_overflows() {
+        let solved = ScaledSolve {
+            mean: vec![0.0],
+            chol: vec![1.0],
+            scales: vec![2.0_f64.powi(512)],
+            condition: 1.0,
+        };
+        assert_eq!(solved.inverse(), [2.0_f64.powi(-512) * 2.0_f64.powi(-512)]);
     }
 }

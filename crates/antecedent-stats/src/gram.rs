@@ -92,6 +92,14 @@ pub fn form_xtx(x_colmajor: &[f64], nrows: usize, ncols: usize, xtx: &mut [f64])
             1.0,
             faer::Par::Seq,
         );
+        #[cfg(antecedent_numerical_integrity)]
+        crate::faer_backend::numerical_integrity::product(
+            "gram",
+            x.transpose(),
+            x,
+            faer::MatRef::from_row_major_slice(&xtx[..ncols * ncols], ncols, ncols),
+            false,
+        );
         // Consumers expect exact symmetry, including under different backend
         // blocking choices. Both entries represent the same dot product.
         for i in 0..ncols {

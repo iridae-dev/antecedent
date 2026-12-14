@@ -645,17 +645,35 @@ pub fn chi_square_sf(statistic: f64, df: usize) -> f64 {
     gamma_q(f64::from(u32::try_from(df).unwrap_or(u32::MAX)) * 0.5, statistic * 0.5)
 }
 
-/// Shapes at or above this evaluate the incomplete gamma by [`gamma_q_uniform_expansion`]:
+/// Shapes at or above this evaluate the incomplete gamma by [`gamma_uniform_expansion`]:
 /// the series and the fraction need `O(sqrt(a))` terms near `x = a` (and once `x / (a + n)`
 /// rounds to 1 the series stops shrinking), while the expansion is accurate to below `1e-18`
 /// from here on.
 const GAMMA_UNIFORM_EXPANSION_FROM: f64 = 1.0e10;
 
+/// Regularized lower incomplete gamma `P(a, x)`.
+#[must_use]
+pub fn gamma_p(a: f64, x: f64) -> f64 {
+    if !a.is_finite() || a <= 0.0 || x.is_nan() {
+        return f64::NAN;
+    }
+    if x == f64::INFINITY {
+        return 1.0;
+    }
+    if a >= GAMMA_UNIFORM_EXPANSION_FROM {
+        return gamma_uniform_expansion(a, x, false);
+    }
+    gamma_p_split(a, x)
+}
+
 /// Regularized upper incomplete gamma `Q(a, x)`.
 #[must_use]
 pub fn gamma_q(a: f64, x: f64) -> f64 {
+    if x == f64::INFINITY && a.is_finite() && a > 0.0 {
+        return 0.0;
+    }
     if a >= GAMMA_UNIFORM_EXPANSION_FROM {
-        return gamma_q_uniform_expansion(a, x);
+        return gamma_uniform_expansion(a, x, true);
     }
     if x < a + 1.0 {
         (1.0 - gamma_p_series(a, x)).clamp(0.0, 1.0)
@@ -691,23 +709,30 @@ fn gamma_q_split(a: f64, x: f64) -> f64 {
 /// [`deviance_ratio_slope`]) so the removable singularity at `x = a` does not cancel. Against
 /// exact Poisson sums at shapes from 50 to 3200 the remainder stayed below `8e-4 a^(-3/2)`,
 /// below `1e-18` for `a >= 1e10`.
-fn gamma_q_uniform_expansion(a: f64, x: f64) -> f64 {
+fn gamma_uniform_expansion(a: f64, x: f64, upper: bool) -> f64 {
     if x.is_nan() || a.is_infinite() {
         return f64::NAN;
     }
-    if x <= 0.0 {
-        return 1.0;
-    }
-    if x == f64::INFINITY {
-        return 0.0;
-    }
     let r = (x - a) / a;
+    // At these shapes either tail has already rounded to an endpoint this far
+    // from the mean. This also avoids a lost r+1 or a cancelled deviance ratio.
+    if r <= -0.5 {
+        return if upper { 1.0 } else { 0.0 };
+    }
+    if r >= 0.5 {
+        return if upper { 0.0 } else { 1.0 };
+    }
     let chi = deviance_ratio_slope(r);
     let root = (1.0 + r * chi).sqrt();
     let sqrt_a = a.sqrt();
     let w = r * sqrt_a * root;
     let correction = chi / ((root + 1.0) * root) / sqrt_a;
-    (antecedent_kernels::norm_sf(w) + antecedent_kernels::norm_pdf(w) * correction).clamp(0.0, 1.0)
+    let delta = antecedent_kernels::norm_pdf(w) * correction;
+    if upper {
+        (antecedent_kernels::norm_sf(w) + delta).clamp(0.0, 1.0)
+    } else {
+        (antecedent_kernels::norm_cdf(w) - delta).clamp(0.0, 1.0)
+    }
 }
 
 /// Lower regularized incomplete gamma `P(a, x)` by series expansion.
@@ -804,13 +829,43 @@ fn stirling_error(n: f64) -> f64 {
     ln_gamma(n + 1.0) - (n + 0.5) * n.ln() + n - 0.5 * (2.0 * std::f64::consts::PI).ln()
 }
 
+/// Log probability mass of a Poisson count, using a deviance and Stirling
+/// correction to retain the finite remainder near a large mode.
+#[doc(hidden)]
+#[must_use]
+pub fn poisson_log_mass(rate: f64, count: f64) -> f64 {
+    if !(rate.is_finite() && rate >= 0.0 && count.is_finite() && count >= 0.0) {
+        return f64::NAN;
+    }
+    if count == 0.0 {
+        return -rate;
+    }
+    if rate == 0.0 {
+        return f64::NEG_INFINITY;
+    }
+    -stirling_error(count)
+        - deviance_bd0(count, rate)
+        - 0.5 * (count.ln() + (2.0 * std::f64::consts::PI).ln())
+}
+
 /// Binomial deviance `bd0(a, x) = a ln(a / x) + x - a` (Loader 2000), by a series in
 /// `v = (a - x) / (a + x)` when the arguments are close so the three terms do not cancel.
 fn deviance_bd0(a: f64, x: f64) -> f64 {
-    if (a - x).abs() < 0.1 * (a + x) {
-        let v = (a - x) / (a + x);
-        let mut s = (a - x) * v;
-        let mut ej = 2.0 * a * v;
+    let difference = a - x;
+    let total = a + x;
+    let close = if total.is_finite() {
+        difference.abs() < 0.1 * total
+    } else {
+        difference.abs() * 0.5 < 0.1 * (0.5 * a + 0.5 * x)
+    };
+    if close {
+        let v = if total.is_finite() {
+            difference / total
+        } else {
+            (0.5 * difference) / (0.5 * a + 0.5 * x)
+        };
+        let mut s = difference * v;
+        let mut ej = if a <= 0.5 * f64::MAX { 2.0 * a * v } else { 2.0 * (a * v) };
         let v2 = v * v;
         for j in 1..1000_u32 {
             ej *= v2;
@@ -822,7 +877,12 @@ fn deviance_bd0(a: f64, x: f64) -> f64 {
         }
         return s;
     }
-    a * (a / x).ln() + x - a
+    let ratio = a / x;
+    if ratio.is_normal() && total.is_finite() {
+        a * ratio.ln() + x - a
+    } else {
+        a * (a.ln() - x.ln()) - difference
+    }
 }
 
 #[cfg(test)]
@@ -1215,7 +1275,7 @@ mod tests {
             (3200.0, 3250.0, 0.188_022_662_928_500_28),
         ];
         for (a, x, expected) in cases {
-            let got = gamma_q_uniform_expansion(a, x);
+            let got = gamma_uniform_expansion(a, x, true);
             let bound = 8e-4 * f64::powf(a, -1.5);
             assert!((got - expected).abs() <= bound, "Q({a}, {x}) = {got}, exact {expected}");
         }

@@ -269,11 +269,12 @@ pub(crate) fn weighted_pearson_against_fixed(
     if !(cxx > 0.0 && cyy > 0.0) {
         return Ok(None);
     }
-    let denom = (cxx * cyy).sqrt();
-    if !denom.is_finite() || denom == 0.0 {
+    if !cxx.is_finite() || !cyy.is_finite() {
         return Ok(None);
     }
-    Ok(Some((cxy / denom).clamp(-1.0, 1.0)))
+    let product = cxx * cyy;
+    let r = if product.is_normal() { cxy / product.sqrt() } else { cxy / cxx.sqrt() / cyy.sqrt() };
+    Ok(r.is_finite().then(|| r.clamp(-1.0, 1.0)))
 }
 
 /// Sum of squares of `v` about its plain mean (the information in an unconditioned column).

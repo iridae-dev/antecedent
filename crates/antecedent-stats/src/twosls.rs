@@ -672,43 +672,66 @@ fn classify_quadratic_le_zero(
     b: f64,
     c: f64,
     scales: QuadraticScales,
-) -> QuadraticAcceptance {
+) -> Result<QuadraticAcceptance, StatsError> {
+    if [a, b, c, scales.a, scales.b, scales.c].iter().any(|value| !value.is_finite()) {
+        return Err(StatsError::Backend(
+            "Anderson–Rubin quadratic exceeds the numeric range".into(),
+        ));
+    }
     if a.abs() <= QUADRATIC_REL_EPS * scales.a {
         // Linear (or constant): B β + C ≤ 0.
         if b.abs() <= QUADRATIC_REL_EPS * scales.b {
-            return if c <= QUADRATIC_REL_EPS * scales.c {
+            return Ok(if c <= QUADRATIC_REL_EPS * scales.c {
                 QuadraticAcceptance::WholeLine
             } else {
                 QuadraticAcceptance::Empty
-            };
+            });
         }
         let root = -c / b;
-        return if b > 0.0 {
+        return Ok(if b > 0.0 {
             QuadraticAcceptance::Ray { lo: f64::NEG_INFINITY, hi: root }
         } else {
             QuadraticAcceptance::Ray { lo: root, hi: f64::INFINITY }
-        };
+        });
     }
+    // A common rescaling leaves the acceptance set unchanged. Preserve the
+    // original arithmetic while the discriminant and its tolerance have range.
+    let magnitude = a.abs().max(b.abs()).max(c.abs());
+    let disc_magnitude = (b * b) + 4.0 * (a * c).abs();
+    let (a, b, c) = if !disc_magnitude.is_finite()
+        || disc_magnitude < f64::MIN_POSITIVE / DISCRIMINANT_REL_EPS
+    {
+        (a / magnitude, b / magnitude, c / magnitude)
+    } else {
+        (a, b, c)
+    };
     let disc = b * b - 4.0 * a * c;
     let tolerance = DISCRIMINANT_REL_EPS * (b * b + 4.0 * (a * c).abs());
     if disc < -tolerance {
         // No real roots: sign follows A.
-        return if a < 0.0 { QuadraticAcceptance::WholeLine } else { QuadraticAcceptance::Empty };
+        return Ok(if a < 0.0 {
+            QuadraticAcceptance::WholeLine
+        } else {
+            QuadraticAcceptance::Empty
+        });
     }
     if disc <= tolerance {
         // Double root: a single point when A > 0; whole line when A < 0.
         let root = -b / (2.0 * a);
-        return if a > 0.0 {
+        return Ok(if a > 0.0 {
             QuadraticAcceptance::Interval { lo: root, hi: root }
         } else {
             QuadraticAcceptance::WholeLine
-        };
+        });
     }
     let sqrt_disc = disc.sqrt();
     let q = -0.5 * (b + if b < 0.0 { -sqrt_disc } else { sqrt_disc });
     let (r1, r2) = (q / a, c / q);
+    if r1.is_nan() || r2.is_nan() {
+        return Err(StatsError::Backend("Anderson–Rubin roots are indeterminate".into()));
+    }
     let (lo, hi) = if r1 <= r2 { (r1, r2) } else { (r2, r1) };
-    if a > 0.0 { QuadraticAcceptance::Interval { lo, hi } } else { QuadraticAcceptance::Union }
+    Ok(if a > 0.0 { QuadraticAcceptance::Interval { lo, hi } } else { QuadraticAcceptance::Union })
 }
 
 #[derive(Clone, Debug)]
@@ -821,7 +844,7 @@ pub fn anderson_rubin_confidence_set(
             b: 2.0 * df_f * n_yt.abs() + 2.0 * c * m_yt.abs(),
             c: df_f * n_yy.abs() + c * m_yy.abs(),
         },
-    ) {
+    )? {
         QuadraticAcceptance::Empty => Ok((None, Some("anderson_rubin_set_empty"))),
         QuadraticAcceptance::WholeLine => {
             Ok((Some((f64::NEG_INFINITY, f64::INFINITY, level)), None))
@@ -1130,7 +1153,7 @@ pub fn anderson_rubin_confidence_set_from_moments(
                 b: 2.0 * df_f * n_yt.abs() + 2.0 * c * m_yt.abs(),
                 c: df_f * n_yy.abs() + c * m_yy.abs(),
             },
-        ) {
+        )? {
             QuadraticAcceptance::Empty => (None, Some("anderson_rubin_set_empty")),
             QuadraticAcceptance::WholeLine => {
                 (Some((f64::NEG_INFINITY, f64::INFINITY, level)), None)
@@ -1268,6 +1291,46 @@ mod tests {
         );
         assert!(strong.first_stage_diagnostics.partial_r2 > 0.9);
         assert!(weak.first_stage_diagnostics.partial_r2 < 0.1);
+    }
+
+    #[test]
+    fn anderson_rubin_quadratic_respects_extreme_common_scales() {
+        for scale in [1.0, 1e-200, 1e200] {
+            let QuadraticAcceptance::Interval { lo, hi } = classify_quadratic_le_zero(
+                scale,
+                -5.0 * scale,
+                6.0 * scale,
+                QuadraticScales { a: scale, b: 5.0 * scale, c: 6.0 * scale },
+            )
+            .unwrap() else {
+                panic!("expected [2, 3]")
+            };
+            assert!((lo - 2.0).abs() < 1e-13);
+            assert!((hi - 3.0).abs() < 1e-13);
+        }
+    }
+
+    #[test]
+    fn anderson_rubin_confidence_set_is_invariant_to_common_outcome_and_treatment_units() {
+        let z = [1.0, -1.0, 0.0, 0.0];
+        let blocks = iv_blocks(&z, 4, 1, &[], 0);
+        let y = [2.1, -1.9, -0.1, -0.1];
+        let t = [1.0, -1.0, 0.1, -0.1];
+        for scale in [1.0, 1e-100, 1e100] {
+            let (set, why) = anderson_rubin_confidence_set(
+                &blocks,
+                &y.map(|v| v * scale),
+                &t.map(|v| v * scale),
+                0.95,
+                &FaerBackend,
+                &mut LeastSquaresWorkspace::default(),
+            )
+            .unwrap();
+            let (lo, hi, _) = set.expect("finite confidence set");
+            assert!(why.is_none());
+            assert!((lo - 1.606_716_2).abs() < 1e-7, "{lo}");
+            assert!((hi - 2.533_041_5).abs() < 1e-7, "{hi}");
+        }
     }
 
     #[test]

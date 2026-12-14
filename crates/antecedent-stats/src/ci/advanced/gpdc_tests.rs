@@ -708,3 +708,13 @@ fn gpdc_nystrom_builder_settings_reach_the_executed_fit() {
     assert!(GpdcNystrom::new().with_inducing_points(GPDC_NYSTROM_MAX_INDUCING_POINTS + 1).is_err());
     assert!(GpdcNystrom::new().with_inducing_points(GPDC_NYSTROM_MAX_INDUCING_POINTS).is_ok());
 }
+
+#[test]
+fn standardization_keeps_conditioners_at_extreme_scales() {
+    for scale in [1.0, 1e-200, 1e200, f64::MAX] {
+        let varying = [-scale, scale, -scale, scale];
+        let constant = [scale; 4];
+        let actual = standardized_z(&[&varying, &constant], &[0, 1], 4).unwrap();
+        assert_eq!(actual, [-1.0, 0.0, 1.0, 0.0, -1.0, 0.0, 1.0, 0.0]);
+    }
+}

@@ -17,8 +17,8 @@ use super::{
 /// Rows are independent, so the outer loop runs on `ctx`'s pool (results come back in row order,
 /// each row summed in `j` order, so the output does not depend on the thread count). Distances are
 /// squared Euclidean, which is exact for covariates already on a common scale (the caller
-/// standardizes). Each row stores those squared distances once and reuses the same `f64` values
-/// for the minimum and the weights; the weight shift `exp(−½ (d² − min d²) / h²)` keeps the
+/// standardizes). In one dimension, adjacent sorted rows give the minimum distance. Otherwise
+/// each worker reuses a distance buffer between rows. The weight shift `exp(−½ (d² − min d²) / h²)` keeps the
 /// nearest observations at weight 1 even for a tiny bandwidth.
 pub(super) fn nw_loo_predict_pair(
     y1: &[f64],
@@ -30,47 +30,86 @@ pub(super) fn nw_loo_predict_pair(
 ) -> Result<(Vec<f64>, Vec<f64>), ValidationError> {
     let n = y1.len();
     let h2 = bandwidth * bandwidth;
-    let rows = ctx.map_indexed(n, |i, inner| {
-        if inner.cancellation.is_cancelled() {
-            return Err(ValidationError::Cancelled);
+    let rows = if dim == 1 && n > 1 && cov_rowmajor.iter().all(|value| value.is_finite()) {
+        // In one dimension a closest observation is adjacent in sorted order. The
+        // weight pass still visits every other row in the original order.
+        let mut order: Vec<_> = (0..n).collect();
+        order.sort_unstable_by(|&i, &j| cov_rowmajor[i].total_cmp(&cov_rowmajor[j]));
+        let mut nearest = vec![f64::INFINITY; n];
+        for pair in order.windows(2) {
+            let [i, j] = [pair[0], pair[1]];
+            let diff = cov_rowmajor[i] - cov_rowmajor[j];
+            let distance = diff * diff;
+            nearest[i] = nearest[i].min(distance);
+            nearest[j] = nearest[j].min(distance);
         }
-        let xi = &cov_rowmajor[i * dim..(i + 1) * dim];
-        // Slot `i` is unused; every other slot is the squared distance to that row.
-        let mut dist2 = vec![0.0; n];
-        let mut nearest = f64::INFINITY;
-        for (j, slot) in dist2.iter_mut().enumerate() {
-            if i == j {
-                continue;
+        ctx.map_indexed(n, |i, inner| {
+            if inner.cancellation.is_cancelled() {
+                return Err(ValidationError::Cancelled);
             }
-            let xj = &cov_rowmajor[j * dim..(j + 1) * dim];
-            let mut acc = 0.0;
-            for d in 0..dim {
-                let diff = xi[d] - xj[d];
-                acc += diff * diff;
-            }
-            *slot = acc;
-            nearest = nearest.min(acc);
-        }
-        let mut num1 = 0.0;
-        let mut num2 = 0.0;
-        let mut den = 0.0;
-        for (j, &d2) in dist2.iter().enumerate() {
-            if i == j {
-                continue;
-            }
-            // The nearest observations always have weight 1, even for a tiny bandwidth.
-            let w = if d2.partial_cmp(&nearest) == Some(std::cmp::Ordering::Equal) {
-                1.0
-            } else {
-                (-0.5 * (d2 - nearest) / h2).exp()
-            };
-            num1 += w * y1[j];
-            num2 += w * y2[j];
-            den += w;
-        }
-        Ok((num1 / den, num2 / den))
-    })?;
+            let xi = cov_rowmajor[i];
+            let distances = cov_rowmajor.iter().map(|&xj| {
+                let diff = xi - xj;
+                diff * diff
+            });
+            Ok(weighted_predictions(y1, y2, i, distances, nearest[i], h2))
+        })?
+    } else {
+        ctx.map_indexed_with_scratch(
+            n,
+            || vec![0.0; n],
+            |i, inner, dist2| {
+                if inner.cancellation.is_cancelled() {
+                    return Err(ValidationError::Cancelled);
+                }
+                let xi = &cov_rowmajor[i * dim..(i + 1) * dim];
+                let mut nearest = f64::INFINITY;
+                for (j, slot) in dist2.iter_mut().enumerate() {
+                    if i == j {
+                        continue;
+                    }
+                    let xj = &cov_rowmajor[j * dim..(j + 1) * dim];
+                    let mut acc = 0.0;
+                    for d in 0..dim {
+                        let diff = xi[d] - xj[d];
+                        acc += diff * diff;
+                    }
+                    *slot = acc;
+                    nearest = nearest.min(acc);
+                }
+                Ok(weighted_predictions(y1, y2, i, dist2.iter().copied(), nearest, h2))
+            },
+        )?
+    };
     Ok(rows.into_iter().unzip())
+}
+
+fn weighted_predictions(
+    y1: &[f64],
+    y2: &[f64],
+    i: usize,
+    distances: impl Iterator<Item = f64>,
+    nearest: f64,
+    h2: f64,
+) -> (f64, f64) {
+    let mut num1 = 0.0;
+    let mut num2 = 0.0;
+    let mut den = 0.0;
+    for (j, d2) in distances.enumerate() {
+        if i == j {
+            continue;
+        }
+        // The nearest observations always have weight 1, even for a tiny bandwidth.
+        let w = if d2.partial_cmp(&nearest) == Some(std::cmp::Ordering::Equal) {
+            1.0
+        } else {
+            (-0.5 * (d2 - nearest) / h2).exp()
+        };
+        num1 += w * y1[j];
+        num2 += w * y2[j];
+        den += w;
+    }
+    (num1 / den, num2 / den)
 }
 
 /// Row-major covariate matrix over the complete-case rows of `mask` (adjustment ∪ {T, Y};
@@ -187,4 +226,28 @@ pub(super) fn kernel_residuals(
     let t_res: Vec<f64> = t.iter().zip(&t_hat).map(|(&a, &b)| a - b).collect();
     let y_res: Vec<f64> = y.iter().zip(&y_hat).map(|(&a, &b)| a - b).collect();
     Ok(((t_res, y_res, n), routed))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_covariate_matches_the_distance_buffer_with_ties_and_tiny_bandwidth() {
+        let x = [-3.0, -0.0, 7.0, 0.0, 7.0, -2.0, 2.0, -7.0];
+        let padded: Vec<_> = x.iter().flat_map(|&value| [value, 0.0]).collect();
+        let outcomes = [3.0, -2.0, 5.0, 1.0, 8.0, -6.0, 9.0, 4.0];
+        let ctx = ExecutionContext::production(31, 2);
+        for bandwidth in [0.3, 1e-100] {
+            let one = nw_loo_predict_pair(&outcomes, &x, &x, 1, bandwidth, &ctx).unwrap();
+            let two = nw_loo_predict_pair(&outcomes, &x, &padded, 2, bandwidth, &ctx).unwrap();
+            assert!(
+                one.0
+                    .iter()
+                    .chain(&one.1)
+                    .zip(two.0.iter().chain(&two.1))
+                    .all(|(a, b)| a.to_bits() == b.to_bits())
+            );
+        }
+    }
 }

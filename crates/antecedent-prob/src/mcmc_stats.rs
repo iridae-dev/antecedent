@@ -102,6 +102,44 @@ pub fn mcmc_summary_parallel(
     Ok(summarize(&diags, rhat_guard, ess_guard))
 }
 
+/// HMC has already packed the coefficient columns. Only an unconstrained
+/// residual-variance parameter still has to be read from the sampler state.
+pub(crate) fn mcmc_summary_hmc(
+    chain_samples: &[f64],
+    packed: &[f64],
+    n_chains: usize,
+    n_draws: usize,
+    n_params: usize,
+    n_coefficients: usize,
+) -> McmcSummary {
+    let rhat_guard = n_chains < 2 || n_draws < 8 || n_params == 0;
+    let ess_guard = n_chains == 0 || n_draws < 8 || n_params == 0;
+    if rhat_guard {
+        return summarize(&[], rhat_guard, ess_guard);
+    }
+    let draws = n_chains * n_draws;
+    let half = n_draws / 2;
+    let ranks = OnceLock::new();
+    let mut diags = Vec::with_capacity(n_params);
+    let mut odd_draws = Vec::new();
+    for column in packed[..n_coefficients * draws].chunks_exact(draws) {
+        let split = if n_draws.is_multiple_of(2) {
+            column
+        } else {
+            odd_draws.clear();
+            for chain in column.chunks_exact(n_draws) {
+                odd_draws.extend_from_slice(&chain[..2 * half]);
+            }
+            &odd_draws
+        };
+        diags.push(diagnostics_from_split(split, n_chains * 2, half, &ranks));
+    }
+    for p in n_coefficients..n_params {
+        diags.push(diagnostics_one(chain_samples, n_chains, n_draws, n_params, p, &ranks));
+    }
+    summarize(&diags, rhat_guard, ess_guard)
+}
+
 fn summarize(diags: &[ParameterMcmcDiagnostics], rhat_guard: bool, ess_guard: bool) -> McmcSummary {
     let mut max_rhat = 0.0_f64;
     let mut min_bulk = f64::INFINITY;
@@ -210,6 +248,14 @@ fn valid_layout(samples: &[f64], n_chains: usize, n_draws: usize, n_params: usiz
     n_chains.checked_mul(n_draws).and_then(|n| n.checked_mul(n_params)) == Some(samples.len())
 }
 
+const FAILED_DIAGNOSTICS: ParameterMcmcDiagnostics = ParameterMcmcDiagnostics {
+    rhat_rank: f64::NAN,
+    rhat_folded: f64::NAN,
+    rhat: f64::NAN,
+    ess_bulk: 0.0,
+    ess_tail: 0.0,
+};
+
 fn diagnostics_one(
     samples: &[f64],
     n_chains: usize,
@@ -218,21 +264,14 @@ fn diagnostics_one(
     param: usize,
     ranks: &OnceLock<Vec<f64>>,
 ) -> ParameterMcmcDiagnostics {
-    let fail = ParameterMcmcDiagnostics {
-        rhat_rank: f64::NAN,
-        rhat_folded: f64::NAN,
-        rhat: f64::NAN,
-        ess_bulk: 0.0,
-        ess_tail: 0.0,
-    };
     if n_chains < 2 || n_draws < 8 || !valid_layout(samples, n_chains, n_draws, n_params) {
-        return fail;
+        return FAILED_DIAGNOSTICS;
     }
     // Drop last draw when odd so halves are equal.
     let n_use = if n_draws.is_multiple_of(2) { n_draws } else { n_draws - 1 };
     let half = n_use / 2;
     if half < 4 {
-        return fail;
+        return FAILED_DIAGNOSTICS;
     }
     let m = n_chains * 2;
     let s = m * half; // total split-chain draws
@@ -248,8 +287,18 @@ fn diagnostics_one(
         }
     }
 
-    if !has_variation(&raw) {
-        return fail;
+    diagnostics_from_split(&raw, m, half, ranks)
+}
+
+fn diagnostics_from_split(
+    raw: &[f64],
+    m: usize,
+    half: usize,
+    ranks: &OnceLock<Vec<f64>>,
+) -> ParameterMcmcDiagnostics {
+    let s = raw.len();
+    if !has_variation(raw) {
+        return FAILED_DIAGNOSTICS;
     }
 
     let zeroes = raw.iter().try_fold(0usize, |count, value| match value.to_bits() {
@@ -262,10 +311,10 @@ fn diagnostics_one(
         Some(zeroes) => {
             let mut sorted = vec![1.0; s];
             sorted[..zeroes].fill(0.0);
-            (sorted, binary_ranks(&raw, zeroes, false))
+            (sorted, binary_ranks(raw, zeroes, false))
         }
         None => {
-            let z_rank = rank_normalize(&raw, ranks, &mut order);
+            let z_rank = rank_normalize(raw, ranks, &mut order);
             // The median and tail cutoffs use the same total order as the ranks.
             let sorted = order.iter().map(|&i| raw[i]).collect::<Vec<_>>();
             (sorted, z_rank)
@@ -280,12 +329,12 @@ fn diagnostics_one(
         Some(_) if med.to_bits() == 0 => None,
         // With a one median the zero and one groups switch places.
         Some(zeroes) if med.to_bits() == 1.0_f64.to_bits() => {
-            Some(binary_ranks(&raw, s - zeroes, true))
+            Some(binary_ranks(raw, s - zeroes, true))
         }
         // A balanced binary trace folds into one tie group.
         Some(_) => Some(vec![rank_score((s + 1) as f64 / 2.0, s as f64 + 0.25); s]),
         None => {
-            for (dst, &value) in sorted.iter_mut().zip(&raw) {
+            for (dst, &value) in sorted.iter_mut().zip(raw) {
                 *dst = (value - med).abs();
             }
             Some(rank_normalize(&sorted, ranks, &mut order))

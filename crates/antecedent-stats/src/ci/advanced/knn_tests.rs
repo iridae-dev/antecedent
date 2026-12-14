@@ -1,5 +1,6 @@
 //! Tests for the kNN distance-dependence tests.
 
+use super::knn::negative_mean_distance;
 use super::*;
 use crate::ci::types::{
     CiBatchRequest, CiQuery, CiWorkspace, ConfidenceMethod, SignificanceMethod,
@@ -218,4 +219,34 @@ fn knn_dependence_runs_beyond_the_former_ten_thousand_row_limit() {
     // Every null replicate is less dependent than the observed pair: the add-one floor.
     assert!((out.results[0].p_value - 0.1).abs() < 1e-12, "{}", out.results[0].p_value);
     assert!(out.results[0].statistic > out.results[1].statistic);
+}
+
+#[test]
+fn knn_permutation_decisions_do_not_depend_on_distance_units() {
+    let test = KnnDependence::new(1);
+    let ctx = ExecutionContext::for_tests(1);
+    let result = |scale: f64| {
+        let series: Vec<_> = (0..40).map(|i| (f64::from(i) / 19.5 - 1.0) * scale).collect();
+        let request = CiBatchRequest {
+            columns: &[&series, &series],
+            queries: &[CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }],
+            z_flat: &[],
+            significance: SignificanceMethod::BlockShuffle { replicates: 99, block_size: 1 },
+            confidence: ConfidenceMethod::None,
+        };
+        test.test_batch_adhoc(&request, &mut CiWorkspace::default(), &ctx).unwrap().results[0]
+    };
+    let base = result(1.0);
+    for scale in [1e-14, 1e-200] {
+        let scaled = result(scale);
+        assert_eq!(scaled.p_value.to_bits(), base.p_value.to_bits());
+        assert!((scaled.statistic / scale - base.statistic).abs() < 1e-13);
+    }
+    assert!(base.p_value < 0.05);
+}
+
+#[test]
+fn finite_neighbor_distances_can_have_a_finite_mean_after_sum_overflow() {
+    let mean = negative_mean_distance(&[8e307; 4]).unwrap();
+    assert_eq!(mean.to_bits(), (-8e307_f64).to_bits());
 }

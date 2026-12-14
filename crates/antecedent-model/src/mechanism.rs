@@ -207,13 +207,7 @@ pub fn evaluate_column(
                 });
             }
             let cols = parents.columns()?;
-            for r in 0..n {
-                let mut eta = *intercept + noise[r];
-                for (coeff, col) in coeffs.iter().zip(&cols) {
-                    eta += coeff * col[r];
-                }
-                output[r] = eta;
-            }
+            evaluate_linear_with_noise(*intercept, coeffs, &cols, noise, &mut output[..n]);
             Ok(())
         }
         MechanismSlot::LinearBasis { intercept, basis, coeffs, .. } => {
@@ -837,6 +831,22 @@ fn support_index(support: &[f64], value: f64) -> Option<usize> {
 
 /// `Σ coeffsₚ · colsₚ[r] + intercept` for every row, accumulated parent by parent in row
 /// order (the order of the per-row `intercept + c₀x₀ + c₁x₁ + …` sum).
+pub(crate) fn evaluate_linear_with_noise(
+    intercept: f64,
+    coeffs: &[f64],
+    parents: &[&[f64]],
+    noise: &[f64],
+    output: &mut [f64],
+) {
+    for (row, value) in output.iter_mut().enumerate() {
+        let mut eta = intercept + noise[row];
+        for (coeff, col) in coeffs.iter().zip(parents) {
+            eta += coeff * col[row];
+        }
+        *value = eta;
+    }
+}
+
 fn linear_mean_column(intercept: f64, coeffs: &[f64], cols: &[&[f64]], out: &mut [f64]) {
     for (r, slot) in out.iter_mut().enumerate() {
         let mut eta = intercept;

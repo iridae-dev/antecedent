@@ -174,6 +174,16 @@ impl ConditionalIndependenceTest for WeightedPartialCorrelation {
         let n = request.nrows()?;
         let weights = self.weights_for(n)?;
         super::residualize::ensure_valid_weights(weights)?;
+        let magnitude = weights.iter().copied().fold(0.0, f64::max);
+        // All of the fit, shuffled statistic and degrees of freedom depend only
+        // on relative weights. Remove common scales that can break raw moments.
+        let scaled;
+        let weights = if magnitude > 0.0 && !(1e-130..=1e130).contains(&magnitude) {
+            scaled = weights.iter().map(|weight| weight / magnitude).collect::<Vec<_>>();
+            scaled.as_slice()
+        } else {
+            weights
+        };
         let policy = &ctx.kernel_policy;
         let mut results = Vec::with_capacity(request.queries.len());
         for q in request.queries {
@@ -820,6 +830,29 @@ mod tests {
         let a = PartialCorrelation::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap();
         let b = WeightedPartialCorrelation::new(w).test_batch_adhoc(&req, &mut ws, &ctx).unwrap();
         assert!((a.results[0].statistic - b.results[0].statistic).abs() < 1e-9);
+    }
+
+    #[test]
+    fn weighted_correlation_ignores_extreme_common_weight_scales() {
+        let series = [-1.0, 0.0, 1.0, 0.0];
+        let request = CiBatchRequest {
+            columns: &[&series, &series],
+            queries: &[CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }],
+            z_flat: &[],
+            significance: SignificanceMethod::Analytic,
+            confidence: ConfidenceMethod::None,
+        };
+        for weight in [1.0, 1e-200, 1e150, 1e155, 1e308] {
+            let result = WeightedPartialCorrelation::new(vec![weight; 4])
+                .test_batch_adhoc(
+                    &request,
+                    &mut CiWorkspace::default(),
+                    &ExecutionContext::for_tests(1),
+                )
+                .unwrap();
+            assert!((result.results[0].statistic - 1.0).abs() < 1e-14);
+            assert!((result.results[0].df - 2.0).abs() < 1e-14);
+        }
     }
 
     #[test]

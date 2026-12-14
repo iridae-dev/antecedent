@@ -120,7 +120,7 @@ pub use sample::{
     sample_observational_into, sample_posterior_predictive, sample_stochastic, sample_with_overlay,
     sample_with_overlay_into, soft_to_slot,
 };
-pub use sample::{NodeEvaluation, NodeNoise, evaluate_node};
+pub use sample::{NodeEvaluation, NodeNoise, evaluate_node, evaluate_node_from_world};
 pub use temporal_rollout::{
     TemporalNoise, TemporalPath, TemporalPlan, rollout_temporal,
     rollout_temporal_with_history_availability,

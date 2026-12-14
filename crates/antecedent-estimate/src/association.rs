@@ -1224,9 +1224,29 @@ fn weighted_sum(values: &[f64], weights: &[f64]) -> f64 {
 }
 
 fn weighted_correlation(x: &[f64], y: &[f64], w: &[f64]) -> f64 {
+    let (sxy, sxx, syy) = weighted_centered_products(x, y, w);
+    let product = sxx * syy;
+    if product.is_normal() && sxy.is_finite() {
+        return sxy / product.sqrt();
+    }
+    // Correlation is invariant to independent column units and common weight
+    // scaling. Move the inputs into bounded coordinates before forming moments.
+    let magnitude = |values: &[f64]| values.iter().map(|value| value.abs()).fold(0.0, f64::max);
+    let (sx, sy, sw) = (magnitude(x), magnitude(y), magnitude(w));
+    if !(sx > 0.0 && sy > 0.0 && sw > 0.0) {
+        return f64::NAN;
+    }
+    let scale = |values: &[f64], divisor: f64| {
+        values.iter().map(|value| value / divisor).collect::<Vec<_>>()
+    };
+    let (sxy, sxx, syy) = weighted_centered_products(&scale(x, sx), &scale(y, sy), &scale(w, sw));
+    if sxx > 0.0 && syy > 0.0 { (sxy / sxx.sqrt() / syy.sqrt()).clamp(-1.0, 1.0) } else { f64::NAN }
+}
+
+fn weighted_centered_products(x: &[f64], y: &[f64], w: &[f64]) -> (f64, f64, f64) {
     let total: f64 = w.iter().sum();
     if !(total.is_finite() && total > 0.0) {
-        return f64::NAN;
+        return (f64::NAN, f64::NAN, f64::NAN);
     }
     let mx = weighted_sum(x, w) / total;
     let my = weighted_sum(y, w) / total;
@@ -1237,7 +1257,7 @@ fn weighted_correlation(x: &[f64], y: &[f64], w: &[f64]) -> f64 {
         sxx += wi * dx * dx;
         syy += wi * dy * dy;
     }
-    if sxx <= 0.0 || syy <= 0.0 { f64::NAN } else { sxy / (sxx * syy).sqrt() }
+    (sxy, sxx, syy)
 }
 
 /// Bartlett-window Newey-West variance of the sum of an influence series.
@@ -2761,6 +2781,16 @@ mod tests {
     use antecedent_data::{TabularData, TimeSeriesData};
 
     use super::*;
+
+    #[test]
+    fn pearson_association_reproduces_the_same_correlation_across_units() {
+        for scale in [1.0, 1e-200, 1e-100, 1e80, 1e200] {
+            let x = [-2.0, -1.0, 1.0, 2.0].map(|value| value * scale);
+            let y = [-1.0, -2.0, 2.0, 1.0].map(|value| value * scale);
+            let actual = weighted_correlation(&x, &y, &[1.0; 4]);
+            assert!((actual - 0.8).abs() < 1e-14);
+        }
+    }
 
     fn v(raw: u32) -> VariableId {
         VariableId::from_raw(raw)

@@ -413,7 +413,7 @@ impl CompiledDesign {
 ///
 /// # Errors
 ///
-/// Out-of-range column index or empty matrix.
+/// Out-of-range column index, empty matrix, or unrepresentable column location or scale.
 pub fn standardize_columns(
     matrix: &mut [f64],
     nrows: usize,
@@ -437,6 +437,11 @@ pub fn standardize_columns(
         let base = col * nrows;
         let slice = &mut matrix[base..base + nrows];
         let (mean, scale) = standardize_inplace(policy, slice, eps);
+        if !(mean.is_finite() && scale.is_finite()) {
+            return Err(StatsError::Shape {
+                message: "standardization requires a finite column location and scale",
+            });
+        }
         entries.push(StandardizedColumn { col_idx: col, mean, scale });
     }
     Ok(StandardizationRecord { entries })

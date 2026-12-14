@@ -92,38 +92,56 @@ fn count_of(outcome: f64) -> u64 {
 }
 
 fn poisson_log_score(rate: f64, outcome: f64) -> f64 {
+    if rate == 0.0 || rate.max(outcome) >= 1e8 {
+        return -antecedent_stats::special::poisson_log_mass(rate, outcome.round());
+    }
     rate - outcome * rate.ln() + ln_factorial(count_of(outcome))
 }
 
-/// The finite law of a Poisson forecast: atoms `(k, P(K = k))` over a window around the mean
-/// that holds all but a negligible tail mass, renormalised to sum to one.
-///
-/// Each probability is evaluated from its logarithm, `-rate + k ln(rate) - ln(k!)`, relative to
-/// the mode, so a large rate neither underflows the starting probability nor loses the mass
-/// to a zero normaliser. A zero rate is the point mass at zero.
+/// The finite law over a complete central window, renormalized after dropping
+/// negligible tail mass. A window that exceeds the budget uses the large-rate
+/// CRPS formula instead of discarding one side of the mode.
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
-    reason = "the window ends are small non-negative counts bounded by MAX_COUNT_ATOMS"
+    reason = "window endpoints are nonnegative and outside the large-rate lane"
 )]
-fn poisson_atoms(rate: f64) -> Vec<(f64, f64)> {
+fn poisson_atoms(rate: f64) -> Option<Vec<(f64, f64)>> {
     if rate <= 0.0 {
-        return vec![(0.0, 1.0)];
+        return Some(vec![(0.0, 1.0)]);
     }
     let half_width = 12.0 * rate.sqrt() + 20.0;
+    if 2.0 * half_width + 3.0 > MAX_COUNT_ATOMS as f64 {
+        return None;
+    }
     let lower = (rate - half_width).floor().max(0.0) as u64;
-    let mut upper = (rate + half_width).ceil() as u64;
-    upper = upper.min(lower.saturating_add(MAX_COUNT_ATOMS as u64 - 1));
-    let log_pmf = |k: u64| -rate + k as f64 * rate.ln() - ln_factorial(k);
+    let upper = (rate + half_width).ceil() as u64;
+    let log_pmf = |k: u64| -poisson_log_score(rate, k as f64);
     let mode = rate.floor() as u64;
-    let reference = log_pmf(mode.clamp(lower, upper));
+    let reference = log_pmf(mode);
     let mut atoms: Vec<(f64, f64)> =
         (lower..=upper).map(|k| (k as f64, (log_pmf(k) - reference).exp())).collect();
     let total: f64 = atoms.iter().map(|atom| atom.1).sum();
     for atom in &mut atoms {
         atom.1 /= total;
     }
-    atoms
+    Some(atoms)
+}
+
+fn poisson_crps(rate: f64, outcome: f64) -> f64 {
+    if let Some(atoms) = poisson_atoms(rate) {
+        return crps_weighted_atoms(&atoms, outcome);
+    }
+    let k = outcome.floor();
+    let cdf = antecedent_stats::gamma_q(k + 1.0, rate);
+    let pmf = antecedent_stats::special::poisson_log_mass(rate, k).exp();
+    // E|X-y| = (y-rate)(2F(y)-1) + 2 rate P(X=floor(y)).
+    let first = (outcome - rate) * (2.0 * cdf - 1.0) + 2.0 * (rate * pmf);
+    // Half the mean absolute difference of two independent copies is
+    // rate*exp(-2*rate)*(I₀(2*rate)+I₁(2*rate)). On this lane rate exceeds
+    // 2e10. The next relative term after 1/(16*rate) is below 2e-24.
+    let half_pair = (rate.sqrt() / std::f64::consts::PI.sqrt()) * (1.0 - 0.0625 / rate);
+    first - half_pair
 }
 
 fn score_case(kind: OutcomeKind, case: &HeldOutCase, baseline: bool) -> (f64, Option<f64>) {
@@ -138,10 +156,9 @@ fn score_case(kind: OutcomeKind, case: &HeldOutCase, baseline: bool) -> (f64, Op
             Some(crps_gaussian(mean, sd, case.outcome)),
         ),
         OutcomeKind::Binary => (brier_binary(mean, case.outcome > 0.5), None),
-        OutcomeKind::Count => (
-            poisson_log_score(mean, case.outcome),
-            Some(crps_weighted_atoms(&poisson_atoms(mean), case.outcome)),
-        ),
+        OutcomeKind::Count => {
+            (poisson_log_score(mean, case.outcome), Some(poisson_crps(mean, case.outcome)))
+        }
     }
 }
 
@@ -211,14 +228,28 @@ mod tests {
     }
 
     #[test]
+    fn large_poisson_forecasts_keep_the_log_mass_and_both_crps_tails() {
+        let rate = 1e16_f64;
+        let mode_loss = poisson_log_score(rate, rate);
+        let reference = 0.5 * (rate.ln() + (2.0 * std::f64::consts::PI).ln());
+        assert!((mode_loss - reference).abs() < 1e-14);
+
+        let rate = 1e12_f64;
+        assert!(poisson_atoms(rate).is_none());
+        let reference = rate.sqrt() * (2.0_f64.sqrt() - 1.0) / std::f64::consts::PI.sqrt();
+        let crps = poisson_crps(rate, rate);
+        assert!((crps / reference - 1.0).abs() < 1e-11, "{crps}");
+    }
+
+    #[test]
     fn a_large_rate_poisson_law_is_normalised_and_centred_on_the_rate() {
         for rate in [1_000.0, 50_000.0] {
-            let atoms = poisson_atoms(rate);
+            let atoms = poisson_atoms(rate).unwrap();
             let total: f64 = atoms.iter().map(|a| a.1).sum();
             let mean: f64 = atoms.iter().map(|a| a.0 * a.1).sum();
             assert!((total - 1.0).abs() < 1e-12);
             assert!((mean - rate).abs() < 1e-6 * rate);
         }
-        assert_eq!(poisson_atoms(0.0), vec![(0.0, 1.0)]);
+        assert_eq!(poisson_atoms(0.0), Some(vec![(0.0, 1.0)]));
     }
 }

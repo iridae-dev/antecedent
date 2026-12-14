@@ -270,6 +270,26 @@ path = "../../examples/rust/intrinsic_influence.rs"
 name = "feedback_three_questions"
 path = "../../examples/rust/feedback_three_questions.rs"
 
+[[example]]
+name = "compiler_route_probe"
+path = "../../benchmarks/performance/compiler_route_probe.rs"
+required-features = ["development"]
+
+[[example]]
+name = "event_process_probe"
+path = "../../benchmarks/performance/event_process_probe.rs"
+required-features = ["development"]
+
+[[example]]
+name = "native_scaling"
+path = "../../benchmarks/performance/native_scaling.rs"
+required-features = ["development"]
+
+[[example]]
+name = "capability_gap_native"
+path = "../../benchmarks/performance/capability_gap_native.rs"
+required-features = ["development"]
+
 [[bench]]
 name = "staged_handle"
 harness = false

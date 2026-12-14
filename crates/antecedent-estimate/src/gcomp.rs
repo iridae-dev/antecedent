@@ -4,6 +4,20 @@
 
 use antecedent_stats::GlmFamily;
 
+/// Subtract response means while retaining differences in the saturated upper tail.
+#[inline]
+pub(crate) fn mean_contrast_from_eta(family: GlmFamily, active: f64, control: f64) -> f64 {
+    match family {
+        GlmFamily::BinomialLogit if active >= 18.0 && control >= 18.0 => {
+            antecedent_kernels::sigmoid(-control) - antecedent_kernels::sigmoid(-active)
+        }
+        GlmFamily::BinomialProbit if active >= 5.0 && control >= 5.0 => {
+            antecedent_kernels::norm_cdf(-control) - antecedent_kernels::norm_cdf(-active)
+        }
+        _ => family.mean_from_eta(active) - family.mean_from_eta(control),
+    }
+}
+
 /// A column-major design with its treatment column and the two intervention values a
 /// g-computation contrast compares.
 ///
@@ -31,6 +45,11 @@ pub struct GcompContrast<'a> {
 /// Rows processed together by the column-outer kernels, so the per-row accumulators stay
 /// in L1 while each design column is streamed once.
 const ROW_BLOCK: usize = 1024;
+
+/// Independent draws that reuse a single slice of a design column.
+pub(crate) const DRAW_BLOCK: usize = 4;
+/// Keep four predictor slices in the same footprint as the one-draw kernel.
+const BATCH_ROWS: usize = ROW_BLOCK / DRAW_BLOCK;
 
 /// Linear predictors `η_r = Σ_c x[c·nrows + r] · coefficients[c]` of every row of a
 /// column-major `nrows × ncols` design.
@@ -91,9 +110,7 @@ impl GcompContrast<'_> {
         eta_active
             .iter()
             .zip(&eta_control)
-            .map(|(&active, &control)| {
-                self.family.mean_from_eta(active) - self.family.mean_from_eta(control)
-            })
+            .map(|(&active, &control)| mean_contrast_from_eta(self.family, active, control))
             .collect()
     }
 
@@ -125,47 +142,57 @@ impl GcompContrast<'_> {
     #[must_use]
     pub(crate) fn row_contrast(&self, coefficients: &[f64], row: usize) -> f64 {
         let (eta_active, eta_control) = self.contrast_row_etas(coefficients, row);
-        self.family.mean_from_eta(eta_active) - self.family.mean_from_eta(eta_control)
+        mean_contrast_from_eta(self.family, eta_active, eta_control)
     }
 
-    /// Row-averaged mean-scale contrast over every row.
-    ///
-    /// The identity link needs no data pass: only the treatment column differs, so the
-    /// average is exactly `(active − control) β_T`. Nonlinear links share one
-    /// residualized `η` (covariates only) between the two arms, accumulated column-outer
-    /// over blocks of rows; each row adds its covariate terms in column order and the
-    /// rows are summed in row order, so the value is bit-identical to a row-by-row walk.
-    #[must_use]
-    pub fn mean_contrast(&self, beta: &[f64]) -> f64 {
-        if matches!(self.family, GlmFamily::GaussianIdentity) {
-            return (self.active - self.control) * beta[self.t_col];
-        }
-        assert!(beta.len() >= self.ncols, "one coefficient per design column");
-        let beta_t = beta[self.t_col];
+    /// Nonlinear contrasts for neighboring draws in the columnar coefficient table.
+    /// Each draw adds its terms in coefficient order and its contributions in row order.
+    #[allow(
+        clippy::inline_always,
+        reason = "The release benchmark regressed when the tile loop stopped inlining."
+    )]
+    #[inline(always)]
+    pub(crate) fn mean_contrast_draw_block(
+        &self,
+        coefficients: &[&[f64]],
+        draw_start: usize,
+        draw_count: usize,
+    ) -> [f64; DRAW_BLOCK] {
         let n = self.nrows;
-        let mut sum = 0.0;
-        let mut eta = [0.0_f64; ROW_BLOCK];
-        let mut start = 0;
-        while start < n {
-            let len = ROW_BLOCK.min(n - start);
-            let block = &mut eta[..len];
-            block.fill(0.0);
-            for (c, &b) in beta.iter().enumerate().take(self.ncols) {
-                if c == self.t_col {
+        let mut sums = [0.0; DRAW_BLOCK];
+        let mut predictors = [[0.0; BATCH_ROWS]; DRAW_BLOCK];
+        let treatment = &coefficients[self.t_col][draw_start..draw_start + draw_count];
+        for start in (0..n).step_by(BATCH_ROWS) {
+            let len = BATCH_ROWS.min(n - start);
+            for predictor in &mut predictors[..draw_count] {
+                predictor[..len].fill(0.0);
+            }
+            for (column, beta) in coefficients.iter().enumerate() {
+                if column == self.t_col {
                     continue;
                 }
-                let column = &self.x_colmajor[c * n + start..c * n + start + len];
-                for (slot, &x) in block.iter_mut().zip(column) {
-                    *slot += x * b;
+                let x = &self.x_colmajor[column * n + start..column * n + start + len];
+                for (predictor, &b) in predictors.iter_mut().zip(&beta[draw_start..][..draw_count])
+                {
+                    for (eta, &value) in predictor.iter_mut().zip(x) {
+                        *eta += value * b;
+                    }
                 }
             }
-            for &e in block.iter() {
-                sum += self.family.mean_from_eta(e + beta_t * self.active)
-                    - self.family.mean_from_eta(e + beta_t * self.control);
+            for ((sum, predictor), &beta_t) in sums.iter_mut().zip(&predictors).zip(treatment) {
+                for &e in &predictor[..len] {
+                    *sum += mean_contrast_from_eta(
+                        self.family,
+                        e + beta_t * self.active,
+                        e + beta_t * self.control,
+                    );
+                }
             }
-            start += len;
         }
-        sum / n as f64
+        for sum in &mut sums[..draw_count] {
+            *sum /= n as f64;
+        }
+        sums
     }
 }
 
@@ -182,6 +209,11 @@ mod tests {
             *value = if index < nrows { 1.0 } else { ((state >> 33) as f64 / 2f64.powi(31)) - 0.5 };
         }
         x
+    }
+
+    fn single_draw(contrast: &GcompContrast<'_>, beta: &[f64]) -> f64 {
+        let columns: Vec<_> = beta.iter().map(std::slice::from_ref).collect();
+        contrast.mean_contrast_draw_block(&columns, 0, 1)[0]
     }
 
     /// Row-by-row references of the column-outer kernels.
@@ -233,7 +265,7 @@ mod tests {
             assert!(diffs.iter().zip(&reference).all(|(a, b)| a.to_bits() == b.to_bits()));
             if !matches!(family, GlmFamily::GaussianIdentity) {
                 assert_eq!(
-                    contrast.mean_contrast(&beta).to_bits(),
+                    single_draw(&contrast, &beta).to_bits(),
                     row_first_mean_contrast(&contrast, &beta).to_bits(),
                     "{family:?}"
                 );
@@ -245,6 +277,65 @@ mod tests {
                     by_row += x[c * nrows + row] * b;
                 }
                 assert_eq!(value.to_bits(), by_row.to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn saturated_binomial_arms_keep_their_mean_difference() {
+        for (family, control, expected) in [
+            (GlmFamily::BinomialLogit, 40.0, 2.685_472_065_956_6e-18),
+            (GlmFamily::BinomialProbit, 10.0, 7.619_661_958_203e-24),
+        ] {
+            let contrast = GcompContrast {
+                family,
+                x_colmajor: &[0.0, 0.0],
+                nrows: 2,
+                ncols: 1,
+                t_col: 0,
+                active: control + 1.0,
+                control,
+            };
+            for actual in [contrast.diffs(&[1.0])[0], single_draw(&contrast, &[1.0])] {
+                assert!((actual / expected - 1.0).abs() < 1e-10, "{actual}");
+            }
+        }
+    }
+
+    #[test]
+    fn draw_blocks_preserve_each_nonlinear_contrast() {
+        let nrows = BATCH_ROWS * 2 + 11;
+        let ncols = 9;
+        let draws = DRAW_BLOCK + 3;
+        let x = design(nrows, ncols);
+        let coefficients: Vec<Vec<f64>> = (0..ncols)
+            .map(|column| {
+                (0..draws).map(|draw| (column as f64 - 2.0 * draw as f64) / 17.0).collect()
+            })
+            .collect();
+        let columns: Vec<_> = coefficients.iter().map(Vec::as_slice).collect();
+        for family in [GlmFamily::BinomialLogit, GlmFamily::BinomialProbit, GlmFamily::PoissonLog] {
+            let contrast = GcompContrast {
+                family,
+                x_colmajor: &x,
+                nrows,
+                ncols,
+                t_col: 3,
+                active: 0.75,
+                control: -0.5,
+            };
+            for start in (0..draws).step_by(DRAW_BLOCK) {
+                let count = DRAW_BLOCK.min(draws - start);
+                let actual = contrast.mean_contrast_draw_block(&columns, start, count);
+                for (offset, value) in actual[..count].iter().enumerate() {
+                    let beta: Vec<_> =
+                        columns.iter().map(|column| column[start + offset]).collect();
+                    assert_eq!(
+                        value.to_bits(),
+                        row_first_mean_contrast(&contrast, &beta).to_bits(),
+                        "{family:?}"
+                    );
+                }
             }
         }
     }
@@ -269,7 +360,7 @@ mod tests {
         let expected = 0.5
             * ((logistic(0.2 + 0.7 - 0.5) - logistic(0.2 - 0.5))
                 + (logistic(0.2 + 0.7 + 0.5) - logistic(0.2 + 0.5)));
-        assert!((contrast.mean_contrast(&beta) - expected).abs() < 1e-14);
+        assert!((single_draw(&contrast, &beta) - expected).abs() < 1e-14);
         let diffs = contrast.diffs(&beta);
         assert!((f64::midpoint(diffs[0], diffs[1]) - expected).abs() < 1e-14);
 
@@ -296,7 +387,7 @@ mod tests {
             control: 0.0,
         };
         let coefficients = [0.0, 1.0, 0.0, 2.0];
-        let kernel = with_interaction.mean_contrast(&coefficients);
+        let kernel = single_draw(&with_interaction, &coefficients);
         let true_do_contrast = 1.0 + 2.0 * (z[0] + z[1]) / 2.0;
         assert!((kernel - 1.0).abs() < 1e-14);
         assert!((true_do_contrast - 1.0).abs() < 1e-14, "mean Z is zero here");
@@ -310,39 +401,8 @@ mod tests {
             .collect();
         let shifted = GcompContrast { x_colmajor: &design_shift, ..with_interaction };
         let true_shifted = 1.0 + 2.0 * (z_shift[0] + z_shift[1]) / 2.0;
-        assert!((shifted.mean_contrast(&coefficients) - 1.0).abs() < 1e-14);
+        assert!((single_draw(&shifted, &coefficients) - 1.0).abs() < 1e-14);
         assert!((true_shifted - 3.0).abs() < 1e-14);
-        assert!((shifted.mean_contrast(&coefficients) - true_shifted).abs() > 1.0);
-    }
-
-    fn timed<R>(label: &str, reps: usize, mut work: impl FnMut() -> R) -> R {
-        let start = std::time::Instant::now();
-        let mut last = None;
-        for _ in 0..reps {
-            last = Some(std::hint::black_box(work()));
-        }
-        println!("{label}: {:.3} ms/call", start.elapsed().as_secs_f64() * 1e3 / reps as f64);
-        last.unwrap()
-    }
-
-    #[test]
-    #[ignore = "timing harness: cargo test --release -p antecedent-estimate --lib timing_ -- --ignored --nocapture"]
-    fn timing_gcomp_contrast_kernels() {
-        let (nrows, ncols) = (200_000, 10);
-        let x = design(nrows, ncols);
-        let beta: Vec<f64> = (0..ncols).map(|c| 0.05 * (c as f64 + 1.0)).collect();
-        for family in [GlmFamily::BinomialLogit, GlmFamily::PoissonLog] {
-            let contrast = GcompContrast {
-                family,
-                x_colmajor: &x,
-                nrows,
-                ncols,
-                t_col: 1,
-                active: 1.0,
-                control: 0.0,
-            };
-            timed(&format!("mean_contrast {family:?}"), 20, || contrast.mean_contrast(&beta));
-            timed(&format!("diffs {family:?}"), 20, || contrast.diffs(&beta));
-        }
+        assert!((single_draw(&shifted, &coefficients) - true_shifted).abs() > 1.0);
     }
 }

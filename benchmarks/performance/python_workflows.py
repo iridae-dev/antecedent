@@ -135,6 +135,8 @@ def main() -> None:
                         "analytic_se": result.estimate.se_analytic,
                         "bootstrap_se": result.estimate.se_bootstrap,
                         "native_wall_ns": perf.wall_time_ns,
+                        "scientific_unit": result.measurement.unit,
+                        "native_peak_memory_bytes": perf.peak_memory_bytes,
                         "stage_times_ns": dict(perf.stage_timings),
                         "bootstrap_requested": perf.bootstrap_replicates_requested,
                         "bootstrap_ok": perf.bootstrap_replicates_ok,

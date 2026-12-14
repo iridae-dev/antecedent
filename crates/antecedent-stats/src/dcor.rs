@@ -26,6 +26,17 @@
 
 /// The series shifted to its mean. Equal values stay exactly equal.
 fn centred(x: &[f64]) -> Vec<f64> {
+    let magnitude = x.iter().map(|value| value.abs()).fold(0.0, f64::max);
+    // The statistic is invariant to independent positive rescaling. Leave room
+    // for the fourth-order denominator and the unnormalized row-sum products.
+    if magnitude > 0.0 && !(1e-40..=1e40).contains(&magnitude) {
+        let scaled: Vec<_> = x.iter().map(|value| value / magnitude).collect();
+        return centre_without_rescaling(&scaled);
+    }
+    centre_without_rescaling(x)
+}
+
+fn centre_without_rescaling(x: &[f64]) -> Vec<f64> {
     let n = x.len() as f64;
     let first = x.iter().sum::<f64>() / n;
     // One correction pass recovers the digits the first sum lost to the size of the offset.
@@ -106,7 +117,7 @@ fn cross_abs_diff_sum(x: &[f64], y: &[f64], order_x: &[usize]) -> f64 {
     while g < n {
         // Points with equal `x` are not ordered against each other: query the whole group
         // before inserting any of it.
-        let mut h = g;
+        let mut h = g + 1;
         while h < n
             && x[order_x[h]].partial_cmp(&x[order_x[g]]).is_some_and(std::cmp::Ordering::is_eq)
         {
@@ -172,10 +183,14 @@ pub fn distance_correlation(x: &[f64], y: &[f64]) -> f64 {
     let order_y = sorted_order(&y);
     let dxx = distance_covariance_sq(&x, &x, &order_x, &order_x);
     let dyy = distance_covariance_sq(&y, &y, &order_y, &order_y);
-    if dxx <= 0.0 || dyy <= 0.0 {
+    let dxy = distance_covariance_sq(&x, &y, &order_x, &order_y);
+    normalize_distance_covariance(dxy, dxx, dyy)
+}
+
+fn normalize_distance_covariance(dxy: f64, dxx: f64, dyy: f64) -> f64 {
+    if !dxy.is_finite() || !(dxx > 0.0 && dxx.is_finite() && dyy > 0.0 && dyy.is_finite()) {
         return f64::NAN;
     }
-    let dxy = distance_covariance_sq(&x, &y, &order_x, &order_y);
     (dxy.max(0.0) / (dxx * dyy).sqrt()).sqrt()
 }
 
@@ -220,7 +235,7 @@ impl DistanceY {
     /// finite observations and some spread.
     #[must_use]
     pub const fn is_defined(&self) -> bool {
-        self.defined && self.dyy > 0.0
+        self.defined && self.dyy > 0.0 && self.dyy.is_finite()
     }
 
     /// A dependence score for a procedure that needs a number: [`Self::correlate`], except that a
@@ -258,12 +273,9 @@ impl DistanceY {
         let x = centred(x);
         let order_x = sorted_order(&x);
         let dxx = distance_covariance_sq(&x, &x, &order_x, &order_x);
-        if dxx <= 0.0 {
-            return f64::NAN;
-        }
         let dxy =
             distance_covariance_sq_with_y_rows(&x, y, &order_x, &self.row_sums, self.row_sum_total);
-        (dxy.max(0.0) / (dxx * self.dyy).sqrt()).sqrt()
+        normalize_distance_covariance(dxy, dxx, self.dyy)
     }
 }
 
@@ -286,6 +298,19 @@ fn distance_covariance_sq_with_y_rows(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extreme_finite_columns_keep_their_distance_correlation() {
+        let near_max = [f64::MAX, f64::MAX / 2.0];
+        assert_eq!(distance_correlation(&near_max, &near_max), 1.0);
+        assert_eq!(DistanceY::new(&near_max).correlate(&near_max), 1.0);
+        for scale in [1e-200, 1e-100, 1e100, 1e200] {
+            let x = [-scale, 0.0, scale, 0.0];
+            let y = [-1.0, 0.0, 1.0, 0.0];
+            assert_eq!(distance_correlation(&x, &y), 1.0);
+            assert_eq!(DistanceY::new(&x).correlate(&y), 1.0);
+        }
+    }
 
     /// Definition: double-centre both `n × n` L1 distance matrices.
     fn brute(x: &[f64], y: &[f64]) -> f64 {

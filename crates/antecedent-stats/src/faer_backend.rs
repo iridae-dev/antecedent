@@ -129,17 +129,22 @@ fn full_fit(
     rank: usize,
     rcond: Option<f64>,
     workspace: &mut LeastSquaresWorkspace,
-) -> LeastSquaresFit {
+) -> Result<LeastSquaresFit, StatsError> {
     prepare_workspace(workspace, nrows, ncols);
     let rss = write_residuals(design, nrows, ncols, y, &coefficients, &mut workspace.residuals);
-    LeastSquaresFit {
+    check_residual_rss(rss)?;
+    Ok(LeastSquaresFit {
         coefficients,
         residuals: workspace.residuals[..nrows].to_vec(),
         rank,
         rss,
         diagnostics: FitDiagnostics::new(rank, rcond, "faer", workspace.grow_count),
-    }
+    })
 }
+
+#[cfg(antecedent_numerical_integrity)]
+#[path = "../../../tools/numerical-integrity/faer_boundary.rs"]
+pub(crate) mod numerical_integrity;
 
 /// Default `faer` backend.
 #[derive(Clone, Copy, Debug, Default)]
@@ -159,7 +164,7 @@ impl DenseLinearAlgebra for FaerBackend {
             || {
                 let (coefficients, rank, rcond) = solve_full_rank(x_colmajor, nrows, ncols, y)?;
                 let fit =
-                    full_fit(x_colmajor, nrows, ncols, y, coefficients, rank, rcond, workspace);
+                    full_fit(x_colmajor, nrows, ncols, y, coefficients, rank, rcond, workspace)?;
                 crate::fit_counts::completed_solve();
                 Ok(fit)
             },
@@ -183,7 +188,7 @@ impl DenseLinearAlgebra for FaerBackend {
                     shared.scratch = FactorScratch::new();
                     let (coefficients, rank, rcond) = solved?;
                     let fit =
-                        full_fit(design, nrows, ncols, y, coefficients, rank, rcond, workspace);
+                        full_fit(design, nrows, ncols, y, coefficients, rank, rcond, workspace)?;
                     crate::fit_counts::completed_solve();
                     Ok(fit)
                 },
@@ -216,6 +221,7 @@ impl DenseLinearAlgebra for FaerBackend {
                     residuals[row] = y[row] - predicted;
                 }
                 let rss = residuals.iter().map(|residual| residual * residual).sum();
+                check_residual_rss(rss)?;
                 crate::fit_counts::completed_solve();
                 Ok(LeastSquaresFit {
                     coefficients,
@@ -322,6 +328,7 @@ fn solve_row_scaled(
         qr.rb(),
         q_coeff.as_ref(),
         (&perm_forward, &perm_inverse),
+        |row, col| (x_colmajor[col * nrows + row] * row_scale[row]) / scales[col],
         y,
         &scales,
         scope,
@@ -331,6 +338,101 @@ fn solve_row_scaled(
 }
 
 impl FaerBackend {
+    /// Fit by pivoted QR and return a row-major square root of the inverse
+    /// information. Multiplying it by standard normals gives a unit-noise
+    /// coefficient perturbation. Rows are in original coefficient order.
+    ///
+    /// # Errors
+    ///
+    /// Invalid input, a rank-deficient design, or unrepresentable fit or factor.
+    #[doc(hidden)]
+    pub fn least_squares_with_information_root(
+        &self,
+        design: &[f64],
+        nrows: usize,
+        ncols: usize,
+        y: &[f64],
+        workspace: &mut LeastSquaresWorkspace,
+    ) -> Result<(LeastSquaresFit, Vec<f64>), StatsError> {
+        checked_design_cells(design, nrows, ncols, y)?;
+        if nrows < ncols {
+            return Err(StatsError::RankDeficient { rank: nrows, ncols });
+        }
+        let scope = serial_scope();
+        let mut scratch = FactorScratch::new();
+        let mut scales = Vec::new();
+        write_column_scales(design, nrows, ncols, &mut scales);
+        let factor = factor_equilibrated(design, nrows, ncols, &scales, scope, &mut scratch)?;
+        let (rank, rcond) = factor.rank_and_rcond(nrows);
+        if rank < ncols {
+            return Err(StatsError::RankDeficient { rank, ncols });
+        }
+        let coefficients = solve_equilibrated(&factor, design, y, &scales, scope, &mut scratch)?;
+        let fit = full_fit(design, nrows, ncols, y, coefficients, rank, rcond, workspace)?;
+        let original = factor.information_root(&scales, scope)?;
+        crate::fit_counts::completed_solve();
+        Ok((fit, original))
+    }
+
+    /// Compute inverse information from the equilibrated faer QR factor.
+    ///
+    /// # Errors
+    ///
+    /// Invalid or rank-deficient design, or unrepresentable inverse information.
+    #[doc(hidden)]
+    pub fn least_squares_inverse_information(
+        &self,
+        design: &[f64],
+        nrows: usize,
+        ncols: usize,
+    ) -> Result<Vec<f64>, StatsError> {
+        if ncols == 0 || nrows < ncols {
+            return Err(StatsError::RankDeficient { rank: nrows.min(ncols), ncols });
+        }
+        let cells = nrows
+            .checked_mul(ncols)
+            .ok_or(StatsError::Shape { message: "design size overflows" })?;
+        let design =
+            design.get(..cells).ok_or(StatsError::Shape { message: "X buffer too short" })?;
+        if design.iter().any(|value| !value.is_finite()) {
+            return Err(StatsError::Shape { message: "information design must be finite" });
+        }
+        let scope = serial_scope();
+        let mut scratch = FactorScratch::new();
+        let mut scales = Vec::new();
+        write_column_scales(design, nrows, ncols, &mut scales);
+        let factor = factor_equilibrated(design, nrows, ncols, &scales, scope, &mut scratch)?;
+        let (rank, _) = factor.rank_and_rcond(nrows);
+        if rank < ncols {
+            return Err(StatsError::RankDeficient { rank, ncols });
+        }
+        let root = factor.information_root(&scales, scope)?;
+        let root = MatRef::<f64>::from_row_major_slice(&root, ncols, ncols);
+        let mut inverse = vec![0.0; ncols * ncols];
+        faer::linalg::matmul::matmul(
+            MatMut::from_row_major_slice_mut(&mut inverse, ncols, ncols),
+            faer::Accum::Replace,
+            root,
+            root.transpose(),
+            1.0,
+            scope.parallelism(),
+        );
+        #[cfg(antecedent_numerical_integrity)]
+        numerical_integrity::product(
+            "inverse_information_product",
+            root,
+            root.transpose(),
+            MatRef::from_row_major_slice(&inverse, ncols, ncols),
+            false,
+        );
+        if inverse.iter().any(|value| !value.is_finite()) {
+            return Err(StatsError::Backend(
+                "least-squares inverse information exceeds the numeric range".into(),
+            ));
+        }
+        Ok(inverse)
+    }
+
     /// Solve full-rank least squares when only the coefficients are consumed.
     ///
     /// Uses the same equilibrated, column-pivoted QR and numerical-rank check as
@@ -381,6 +483,7 @@ impl FaerBackend {
                         residual * residual
                     })
                     .sum();
+                check_residual_rss(rss)?;
                 crate::fit_counts::completed_solve();
                 Ok((coefficients, rss))
             },
@@ -452,31 +555,27 @@ impl FaerBackend {
                     )?;
                     let (rank, rcond) = factored.rank_and_rcond(nrows);
                     if rank == ncols {
-                        let coefficients =
-                            solve_equilibrated(&factored, y, &scales, scope, &mut scratch)?;
+                        let coefficients = solve_equilibrated(
+                            &factored,
+                            x_colmajor,
+                            y,
+                            &scales,
+                            scope,
+                            &mut scratch,
+                        )?;
                         drop(factored);
-                        prepare_workspace(workspace, nrows, ncols);
-                        let rss = write_residuals(
+                        let fit = full_fit(
                             x_colmajor,
                             nrows,
                             ncols,
                             y,
-                            &coefficients,
-                            &mut workspace.residuals,
-                        );
-                        crate::fit_counts::completed_solve();
-                        return Ok(LeastSquaresFit {
                             coefficients,
-                            residuals: workspace.residuals[..nrows].to_vec(),
                             rank,
-                            rss,
-                            diagnostics: FitDiagnostics::new(
-                                rank,
-                                rcond,
-                                "faer",
-                                workspace.grow_count,
-                            ),
-                        });
+                            rcond,
+                            workspace,
+                        )?;
+                        crate::fit_counts::completed_solve();
+                        return Ok(fit);
                     }
                 }
                 let fit = min_norm_on_column_major(
@@ -640,7 +739,7 @@ fn solve_full_rank_in(
     if rank < ncols {
         return Err(StatsError::RankDeficient { rank, ncols });
     }
-    let coefficients = solve_equilibrated(&factored, y, &scales, scope, scratch)?;
+    let coefficients = solve_equilibrated(&factored, x, y, &scales, scope, scratch)?;
     Ok((coefficients, rank, rcond))
 }
 
@@ -693,7 +792,8 @@ impl SharedDesignLeastSquares<'_> {
                     message: "least squares requires finite design and outcome values",
                 });
             }
-            let coefficients = solve_equilibrated(factored, y, scales, scope, &mut self.scratch)?;
+            let coefficients =
+                solve_equilibrated(factored, self.design, y, scales, scope, &mut self.scratch)?;
             let (rank, rcond) = factored.rank_and_rcond(nrows);
             return Ok((coefficients, rank, rcond));
         }
@@ -709,7 +809,8 @@ impl SharedDesignLeastSquares<'_> {
         if rank < ncols {
             return Err(StatsError::RankDeficient { rank, ncols });
         }
-        let coefficients = solve_equilibrated(&factored, y, &scales, scope, &mut self.scratch)?;
+        let coefficients =
+            solve_equilibrated(&factored, self.design, y, &scales, scope, &mut self.scratch)?;
         self.factor = Some((scales, factored));
         Ok((coefficients, rank, rcond))
     }
@@ -758,6 +859,33 @@ pub(crate) struct ScopedQr {
 }
 
 impl ScopedQr {
+    fn information_root(&self, scales: &[f64], scope: FaerScope) -> Result<Vec<f64>, StatsError> {
+        let ncols = scales.len();
+        let mut root = Mat::<f64>::identity(ncols, ncols);
+        faer::linalg::triangular_solve::solve_upper_triangular_in_place(
+            self.matrix.as_ref().get(..ncols, ..),
+            root.as_mut(),
+            scope.parallelism(),
+        );
+        #[cfg(antecedent_numerical_integrity)]
+        numerical_integrity::triangular_inverse(
+            self.matrix.as_ref().get(..ncols, ..),
+            root.as_ref(),
+        );
+        let mut original = Vec::with_capacity(ncols * ncols);
+        for (row, scale) in scales.iter().enumerate() {
+            for col in 0..ncols {
+                original.push(root[(self.perm_inverse[row], col)] / scale);
+            }
+        }
+        if original.iter().any(|value| !value.is_finite()) {
+            return Err(StatsError::Backend(
+                "least-squares inverse information root exceeds the numeric range".into(),
+            ));
+        }
+        Ok(original)
+    }
+
     /// Numerical rank and `min|R_ii| / max|R_ii|` from the leading triangle.
     ///
     /// The tolerance is `sqrt(nrows) · ε · max|R_ii|`, the same rule as
@@ -919,6 +1047,7 @@ pub(crate) fn factor_equilibrated(
 /// Solve the equilibrated system and divide the coefficients by `scales`.
 pub(crate) fn solve_equilibrated(
     factored: &ScopedQr,
+    design: &[f64],
     y: &[f64],
     scales: &[f64],
     scope: FaerScope,
@@ -928,11 +1057,22 @@ pub(crate) fn solve_equilibrated(
         factored.matrix.as_ref(),
         factored.q_coeff.as_ref(),
         (&factored.perm_forward, &factored.perm_inverse),
+        |row, col| design[col * y.len() + row] / scales[col],
         y,
         scales,
         scope,
         scratch,
     )
+}
+
+fn check_residual_rss(rss: f64) -> Result<(), StatsError> {
+    if rss.is_finite() {
+        Ok(())
+    } else {
+        Err(StatsError::Backend(
+            "least-squares residual sum of squares exceeds the numeric range".into(),
+        ))
+    }
 }
 
 /// Write `y - Xβ` into `residuals` and return the residual sum of squares.
@@ -1080,6 +1220,12 @@ fn qr_reduce(
         rhs[(row, 0)] = *value;
     }
     apply_transpose(qr.rb(), coeff.rb(), Conj::No, rhs.rb_mut(), par, stack);
+    #[cfg(antecedent_numerical_integrity)]
+    if numerical_integrity::admit("unpivoted_qr", nrows, ncols, ncols.saturating_mul(2)) {
+        let q = numerical_audit_q(qr.rb(), coeff.rb(), par);
+        numerical_integrity::qr_factor("unpivoted_qr", design, qr.rb(), q.as_ref(), |col| col);
+        numerical_integrity::qr_projection(q.as_ref(), y, rhs.rb());
+    }
     let triangular =
         Mat::<f64>::from_fn(
             ncols,
@@ -1119,6 +1265,9 @@ fn pivoted_qr_in_place(
     let mut q_coeff = Mat::<f64>::zeros(block_size, size);
     let mut perm_forward = vec![0usize; ncols];
     let mut perm_inverse = vec![0usize; ncols];
+    #[cfg(antecedent_numerical_integrity)]
+    let input = numerical_integrity::admit("pivoted_qr", nrows, ncols, size.saturating_mul(2))
+        .then(|| Mat::from_fn(nrows, ncols, |row, col| qr[(row, col)]));
     let _ = qr_in_place(
         qr.rb_mut(),
         q_coeff.as_mut(),
@@ -1128,21 +1277,60 @@ fn pivoted_qr_in_place(
         MemStack::new(buffer),
         Spec::default(),
     );
+    #[cfg(antecedent_numerical_integrity)]
+    if let Some(input) = input {
+        let q = numerical_audit_q(qr.rb(), q_coeff.as_ref(), par);
+        numerical_integrity::qr_factor(
+            "pivoted_qr",
+            input.as_ref(),
+            qr.rb(),
+            q.as_ref(),
+            |column| perm_forward[column],
+        );
+    }
     Ok((q_coeff, perm_forward, perm_inverse))
+}
+
+#[cfg(antecedent_numerical_integrity)]
+fn numerical_audit_q(
+    qr: MatRef<'_, f64>,
+    coefficients: MatRef<'_, f64>,
+    par: faer::Par,
+) -> Mat<f64> {
+    use faer::linalg::householder::{
+        apply_block_householder_sequence_on_the_left_in_place_scratch as apply_scratch,
+        apply_block_householder_sequence_on_the_left_in_place_with_conj as apply,
+    };
+    let (rows, cols) = qr.shape();
+    let size = rows.min(cols);
+    let mut q = Mat::<f64>::identity(rows, size);
+    let mut temporary = MemBuffer::new(apply_scratch::<f64>(rows, coefficients.nrows(), size));
+    apply(qr, coefficients, Conj::No, q.as_mut(), par, MemStack::new(&mut temporary));
+    q
 }
 
 /// Solve from the original in-place factor. faer reads the implicit-unit
 /// lower trapezoid for Householder application and the upper triangle for R.
+#[allow(clippy::too_many_arguments, reason = "shares the original factor with scaled refinement")]
 fn solve_pivoted(
     qr: MatRef<'_, f64>,
     q_coeff: MatRef<'_, f64>,
     permutation: (&[usize], &[usize]),
+    equilibrated_entry: impl Fn(usize, usize) -> f64,
     y: &[f64],
     scales: &[f64],
     scope: FaerScope,
     scratch: &mut FactorScratch,
 ) -> Result<Vec<f64>, StatsError> {
-    let mut rhs = Mat::<f64>::from_fn(y.len(), 1, |row, _| y[row]);
+    let magnitude = y.iter().map(|value| value.abs()).fold(0.0, f64::max);
+    let scale = if magnitude > 0.0 && !(1e-150..=1e150).contains(&magnitude) {
+        #[allow(clippy::cast_possible_truncation, reason = "validated finite binary exponent")]
+        let exponent = magnitude.log2().floor().clamp(-1022.0, 1023.0) as i32;
+        2.0_f64.powi(exponent)
+    } else {
+        1.0
+    };
+    let mut rhs = Mat::<f64>::from_fn(y.len(), 1, |row, _| y[row] / scale);
     let par = scope.parallelism();
     let (nrows, ncols) = qr.shape();
     let required =
@@ -1151,17 +1339,56 @@ fn solve_pivoted(
     let buffer = scratch.buffer_mut()?;
     let (forward, inverse) = permutation;
     let perm = faer::perm::PermRef::new_checked(forward, inverse, ncols);
-    solve_lstsq_in_place_with_conj(
-        qr,
-        q_coeff,
-        qr,
-        perm,
-        Conj::No,
-        rhs.as_mut(),
-        par,
-        MemStack::new(buffer),
-    );
-    Ok((0..scales.len()).map(|col| rhs[(col, 0)] / scales[col]).collect())
+    let mut solve = |mut rhs: MatMut<'_, f64>| {
+        #[cfg(antecedent_numerical_integrity)]
+        let audit_input = numerical_integrity::least_squares_input(rhs.rb(), ncols);
+        solve_lstsq_in_place_with_conj(
+            qr,
+            q_coeff,
+            qr,
+            perm,
+            Conj::No,
+            rhs.rb_mut(),
+            par,
+            MemStack::new(&mut *buffer),
+        );
+        #[cfg(antecedent_numerical_integrity)]
+        if let Some(input) = audit_input {
+            numerical_integrity::least_squares(&equilibrated_entry, &input, rhs.rb(), ncols);
+        }
+    };
+    solve(rhs.as_mut());
+    if scale != 1.0 {
+        // On very large exact fits a rounding-sized coefficient error can lead
+        // to an unrepresentable raw RSS. Refine in the same scaled system.
+        let mut correction = Mat::<f64>::from_fn(nrows, 1, |row, _| {
+            (0..ncols).fold(y[row] / scale, |residual, col| {
+                (-equilibrated_entry(row, col)).mul_add(rhs[(col, 0)], residual)
+            })
+        });
+        solve(correction.as_mut());
+        for col in 0..ncols {
+            rhs[(col, 0)] += correction[(col, 0)];
+        }
+    }
+    let coefficients: Vec<_> = (0..scales.len())
+        .map(|col| {
+            let ratio = scale / scales[col];
+            if scale == 1.0 {
+                rhs[(col, 0)] / scales[col]
+            } else if ratio.is_normal() {
+                rhs[(col, 0)] * ratio
+            } else {
+                (rhs[(col, 0)] * scale) / scales[col]
+            }
+        })
+        .collect();
+    if coefficients.iter().any(|value| !value.is_finite()) {
+        return Err(StatsError::Backend(
+            "least-squares coefficients exceed the numeric range".into(),
+        ));
+    }
+    Ok(coefficients)
 }
 
 fn buffer_fits(buffer: Option<&MemBuffer>, required: StackReq, bytes: u64) -> bool {
@@ -1211,6 +1438,10 @@ pub(crate) fn symmetric_eigen_in_scope(
         Spec::default(),
     )
     .map_err(|_| StatsError::Backend("symmetric eigendecomposition failed".into()))?;
+    #[cfg(antecedent_numerical_integrity)]
+    numerical_integrity::symmetric_eigen(matrix, vectors.as_ref(), |index| {
+        values.as_ref().column_vector()[index]
+    });
     Ok((values, vectors))
 }
 
@@ -1244,6 +1475,10 @@ fn thin_svd_in_scope(
         MemStack::new(buffer),
         Spec::default(),
     )?;
+    #[cfg(antecedent_numerical_integrity)]
+    numerical_integrity::thin_svd(a, u.as_ref(), v.as_ref(), |index| {
+        s.as_ref().column_vector()[index]
+    });
     Ok(ThinSvd { u, s, v })
 }
 
@@ -1764,5 +1999,36 @@ mod tests {
             assert!((got - want).abs() < 1e-10, "{got} vs {want}");
         }
         assert!(fit.rss < 1e-18, "rss {}", fit.rss);
+    }
+}
+
+#[cfg(test)]
+mod scale_tests {
+    use super::*;
+
+    #[test]
+    fn faer_solves_an_extreme_response_without_overflowing_the_qr_rhs() {
+        let fit = FaerBackend
+            .least_squares(
+                &[2.0, 2.0],
+                2,
+                1,
+                &[1.4e308, 1.4e308],
+                &mut LeastSquaresWorkspace::default(),
+            )
+            .unwrap();
+        assert_eq!(fit.coefficients, [7e307]);
+        assert_eq!(fit.rss, 0.0);
+        assert!(
+            FaerBackend
+                .least_squares(
+                    &[1e-310, 1e-310],
+                    2,
+                    1,
+                    &[1.0, 1.0],
+                    &mut LeastSquaresWorkspace::default(),
+                )
+                .is_err()
+        );
     }
 }

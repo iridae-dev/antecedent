@@ -33,7 +33,12 @@ impl FamilyKernel {
         match self.family {
             GlmFamily::BinomialLogit => {
                 let mu = antecedent_kernels::sigmoid(eta);
-                mu * (1.0 - mu)
+                if eta >= 18.0 {
+                    let tail = antecedent_kernels::sigmoid(-eta);
+                    tail * (1.0 - tail)
+                } else {
+                    mu * (1.0 - mu)
+                }
             }
             GlmFamily::BinomialProbit => {
                 // φ(η) = dμ/dη for probit.

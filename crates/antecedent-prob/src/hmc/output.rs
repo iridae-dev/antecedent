@@ -7,7 +7,7 @@ use antecedent_core::diagnostic::{RouteMass, RouteNativeDiagnostic};
 use crate::backend::BayesFitResult;
 use crate::diagnostics::{HessianFactorization, InferenceDiagnostics};
 use crate::error::ProbError;
-use crate::mcmc_stats::{all_chains_moved, mcmc_summary};
+use crate::mcmc_stats::{all_chains_moved, mcmc_summary_hmc};
 use crate::posterior::{PosteriorDraws, PosteriorQuantityKind, PosteriorSchema};
 
 use super::{HmcOptions, MAX_STEP, MIN_STEP, TransitionStats};
@@ -59,7 +59,7 @@ pub(super) fn pack_and_gate_hmc(
         .collect();
 
     // Diagnostics on unconstrained state (includes λ, not skewed σ²).
-    let summary = mcmc_summary(chain_samples, hmc.n_chains, n_keep, state_dim);
+    let summary = mcmc_summary_hmc(chain_samples, &values, hmc.n_chains, n_keep, state_dim, ncols);
     let (ess_bulk, ess_tail, rhat_max) =
         (summary.min_bulk_ess, summary.min_tail_ess, summary.max_rhat);
     let moved = all_chains_moved(chain_samples, hmc.n_chains, n_keep, state_dim);
@@ -138,4 +138,69 @@ pub(super) fn pack_and_gate_hmc(
 
     let draws = PosteriorDraws::from_column_major(schema, total_draws, values)?;
     Ok(BayesFitResult { draws, map, diagnostics, cov: None })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Instant;
+
+    #[test]
+    #[ignore = "release timing and cross-build publication replay"]
+    fn cache_bandwidth_hmc_publication() {
+        for (n_keep, include_sigma2) in [(1024, false), (1025, true)] {
+            let hmc = HmcOptions { n_chains: 4, ..HmcOptions::default() };
+            let ncols = 128;
+            let state_dim = ncols + usize::from(include_sigma2);
+            let total_transitions = n_keep * hmc.n_chains;
+            let layout =
+                ChainLayout { n_keep, state_dim, ncols, include_sigma2, total_transitions };
+            let mut rng = 91_u64;
+            let chain_samples: Vec<_> = (0..total_transitions * state_dim)
+                .map(|_| {
+                    rng = rng.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                    (rng >> 40) as f64 / (1_u64 << 24) as f64 - 0.5
+                })
+                .collect();
+            let stats = TransitionStats {
+                accept_prob_sum: 0.8 * total_transitions as f64,
+                n_transitions: total_transitions as u128,
+                ..TransitionStats::default()
+            };
+            let run = || {
+                pack_and_gate_hmc(&chain_samples, hmc, layout, stats, (0.1, 0.1))
+                    .expect("independent chains should clear publication")
+            };
+            let expected = run();
+            let mut digest =
+                antecedent_core::CanonicalWriter::new("antecedent.bench.hmc_publication");
+            digest
+                .text(&format!("{:?}", expected.draws.schema))
+                .text(&format!("{:?}", expected.diagnostics))
+                .word(expected.draws.n_draws as u64);
+            for &value in expected.draws.values.iter().chain(&expected.map) {
+                digest.word(value.to_bits());
+            }
+            println!(
+                "HMC_PACK_BITS {n_keep} {}",
+                antecedent_core::SemanticDigest::from_bytes(digest.finish())
+            );
+            let mut samples = Vec::new();
+            for _ in 0..7 {
+                let started = Instant::now();
+                let result = run();
+                samples.push(started.elapsed().as_nanos());
+                assert_eq!(
+                    result.draws.values.iter().map(|value| value.to_bits()).collect::<Vec<_>>(),
+                    expected.draws.values.iter().map(|value| value.to_bits()).collect::<Vec<_>>(),
+                );
+            }
+            println!("HMC_PACK_TIMES {n_keep} {samples:?}");
+
+            let rejected =
+                pack_and_gate_hmc(&vec![0.0; chain_samples.len()], hmc, layout, stats, (0.1, 0.1))
+                    .expect_err("constant chains should be refused");
+            println!("HMC_PACK_BITS {n_keep} refused {rejected:?}");
+        }
+    }
 }

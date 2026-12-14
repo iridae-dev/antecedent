@@ -423,21 +423,33 @@ pub(super) fn standardized_z(
         if col.len() < n || col.iter().take(n).any(|v| !v.is_finite()) {
             return Err(StatsError::Shape { message: "non-finite Z in GPDC residualization" });
         }
-        let mean_z = col.iter().take(n).sum::<f64>() / n as f64;
-        let var_z = col
-            .iter()
-            .take(n)
-            .map(|v| {
-                let d = v - mean_z;
-                d * d
-            })
-            .sum::<f64>()
-            / n as f64;
-        let sd = var_z.sqrt();
+        let col = &col[..n];
+        let moments = |scale: f64| {
+            let mean = col.iter().map(|value| value / scale).sum::<f64>() / n as f64;
+            let variance =
+                col.iter().map(|value| (value / scale - mean).powi(2)).sum::<f64>() / n as f64;
+            (mean, variance)
+        };
+        let (mean, variance) = moments(1.0);
+        let (scale, mean, variance) = if variance.is_normal() {
+            (1.0, mean, variance)
+        } else {
+            let magnitude = col.iter().map(|value| value.abs()).fold(0.0, f64::max);
+            if magnitude == 0.0 || col.iter().all(|value| *value == col[0]) {
+                continue;
+            }
+            let (mean, variance) = moments(magnitude);
+            (magnitude, mean, variance)
+        };
+        let sd = variance.sqrt();
         if sd.is_finite() && sd > 0.0 {
             for r in 0..n {
-                z_std[r * zdim + j] = (col[r] - mean_z) / sd;
+                z_std[r * zdim + j] = (col[r] / scale - mean) / sd;
             }
+        } else {
+            return Err(StatsError::Shape {
+                message: "GPDC conditioning scale is not representable",
+            });
         }
     }
     Ok(z_std)

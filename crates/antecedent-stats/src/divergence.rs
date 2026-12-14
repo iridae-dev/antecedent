@@ -173,27 +173,58 @@ pub fn mean_diff_two_sample(a: &[f64], b: &[f64]) -> Result<(f64, f64), StatsErr
             message: "mean_diff_two_sample requires finite observations",
         });
     }
-    let (ma, _) = mean_var(a);
-    let (mb, _) = mean_var(b);
+    let mean = |values: &[f64]| {
+        let ordinary = values.iter().sum::<f64>() / values.len() as f64;
+        if ordinary.is_finite() {
+            ordinary
+        } else {
+            antecedent_kernels::numeric::recover_finite_mean(
+                values.iter().copied(),
+                values.len(),
+                ordinary,
+            )
+        }
+    };
+    let ma = mean(a);
+    let mb = mean(b);
     let sa = sample_std(a);
     let sb = sample_std(b);
-    let va = sa * sa;
-    let vb = sb * sb;
     let (na, nb) = (a.len() as f64, b.len() as f64);
-    let (qa, qb) = (va / na, vb / nb);
-    let se = (qa + qb).sqrt();
+    let (qa, qb) = (sa * sa / na, sb * sb / nb);
     let difference = (ma - mb).abs();
-    let p = if se > 0.0 {
-        let t = difference / se;
-        // Welch–Satterthwaite: (qa + qb)² / (qa²/(na−1) + qb²/(nb−1)).
-        let df = (qa + qb).powi(2) / (qa * qa / (na - 1.0) + qb * qb / (nb - 1.0));
-        2.0 * crate::special::student_t_sf(t, df)
-    } else if difference == 0.0 {
-        1.0
+    let numerator = (qa + qb).powi(2);
+    let denominator = qa * qa / (na - 1.0) + qb * qb / (nb - 1.0);
+    let p = if numerator.is_normal() && denominator.is_normal() && difference.is_finite() {
+        let t = difference / (qa + qb).sqrt();
+        2.0 * crate::special::student_t_sf(t, numerator / denominator)
     } else {
-        0.0
+        let spread = sa.max(sb);
+        if spread.is_finite() && spread > 0.0 && difference.is_finite() {
+            welch_from_normalized_scales(difference / spread, sa / spread, sb / spread, na, nb)
+        } else if is_constant(a) && is_constant(b) {
+            if difference == 0.0 { 1.0 } else { 0.0 }
+        } else {
+            let magnitude = a.iter().chain(b).map(|value| value.abs()).fold(0.0, f64::max);
+            let scaled_a: Vec<_> = a.iter().map(|value| value / magnitude).collect();
+            let scaled_b: Vec<_> = b.iter().map(|value| value / magnitude).collect();
+            let difference = (mean(&scaled_a) - mean(&scaled_b)).abs();
+            let (sa, sb) = (sample_std(&scaled_a), sample_std(&scaled_b));
+            let spread = sa.max(sb);
+            welch_from_normalized_scales(difference / spread, sa / spread, sb / spread, na, nb)
+        }
     };
+    if !difference.is_finite() || !p.is_finite() {
+        return Err(StatsError::Backend("Welch statistic exceeds the numeric range".into()));
+    }
     Ok((difference, p.clamp(0.0, 1.0)))
+}
+
+fn welch_from_normalized_scales(difference: f64, sa: f64, sb: f64, na: f64, nb: f64) -> f64 {
+    let (ua, ub) = (sa / na.sqrt(), sb / nb.sqrt());
+    let se = ua.hypot(ub);
+    let (a, b) = ((ua / se).powi(2), (ub / se).powi(2));
+    let df = 1.0 / (a * a / (na - 1.0) + b * b / (nb - 1.0));
+    2.0 * crate::special::student_t_sf(difference / se, df)
 }
 
 /// Classifier two-sample test via Mann–Whitney U on 1-D scores (AUC-style).
@@ -341,17 +372,24 @@ pub fn kernel_two_sample_with_permutations(
     // Separate, salted stream from the permutation shuffle below so bandwidth selection
     // and the null distribution don't share draws.
     let mut bandwidth_rng = CausalRng::from_seed(rng_seed ^ 0xB4E5_1C7A_9D02_33F1);
-    let bandwidth = rbf_bandwidth_median_heuristic(a, b, &mut bandwidth_rng);
     let mut pooled = Vec::with_capacity(a.len() + b.len());
     pooled.extend_from_slice(a);
     pooled.extend_from_slice(b);
+    let mut bandwidth = rbf_pooled_bandwidth(&pooled, &mut bandwidth_rng);
+    if !bandwidth.is_finite() {
+        // The sampled pairwise differences exceeded the range. One binary
+        // downscale is enough to represent every finite-coordinate gap.
+        pooled.iter_mut().for_each(|value| *value *= 0.5);
+        let mut bandwidth_rng = CausalRng::from_seed(rng_seed ^ 0xB4E5_1C7A_9D02_33F1);
+        bandwidth = rbf_pooled_bandwidth(&pooled, &mut bandwidth_rng);
+    }
     let na = a.len();
     let n = pooled.len();
     if n > MMD_GRAM_CACHE_MAX_POOLED {
         let capacity = MMD_GRAM_CACHE_MAX_POOLED * MMD_GRAM_CACHE_MAX_POOLED / (2 * n);
         let (observed, ge) =
             tiled_permutation_test(&pooled, na, bandwidth, rng_seed, n_perm, capacity);
-        return Ok(PermutationTestResult::new(observed, ge, n_perm));
+        return finite_mmd_permutation_result(observed, ge, n_perm);
     }
     let gram = pooled_rbf_gram(&pooled, bandwidth);
     // Observed and null statistics take the same route so their fp rounding agrees.
@@ -371,7 +409,18 @@ pub fn kernel_two_sample_with_permutations(
             ge += 1;
         }
     }
-    Ok(PermutationTestResult::new(observed, ge, n_perm))
+    finite_mmd_permutation_result(observed, ge, n_perm)
+}
+
+fn finite_mmd_permutation_result(
+    observed: f64,
+    exceedances: usize,
+    permutations: usize,
+) -> Result<PermutationTestResult, StatsError> {
+    if !observed.is_finite() {
+        return Err(StatsError::Backend("RBF MMD statistic is not finite".into()));
+    }
+    Ok(PermutationTestResult::new(observed, exceedances, permutations))
 }
 
 /// Side of the kernel tile the batched statistic evaluates at a time.
@@ -590,10 +639,15 @@ fn draw_index(rng: &mut CausalRng, n: usize) -> usize {
 /// `(i, j)` pair enumeration can alias with periodicity in structured / time-ordered
 /// input — exactly what `kernel_two_sample` is documented to be used on — and bias the
 /// estimated median away from the true one.
+#[cfg(test)]
 fn rbf_bandwidth_median_heuristic(a: &[f64], b: &[f64], rng: &mut CausalRng) -> f64 {
     let mut pooled = Vec::with_capacity(a.len() + b.len());
     pooled.extend_from_slice(a);
     pooled.extend_from_slice(b);
+    rbf_pooled_bandwidth(&pooled, rng)
+}
+
+fn rbf_pooled_bandwidth(pooled: &[f64], rng: &mut CausalRng) -> f64 {
     let n = pooled.len();
     if n < 2 {
         return 1.0;
@@ -701,7 +755,8 @@ fn mmd2_from_gram(k: &[f64], n: usize, ia: &[usize], ib: &[usize]) -> f64 {
 
 #[inline]
 fn rbf(x: f64, y: f64, bandwidth: f64) -> f64 {
-    let d = (x - y) / bandwidth;
+    let gap = x - y;
+    let d = if gap.is_finite() { gap / bandwidth } else { 2.0 * ((0.5 * x - 0.5 * y) / bandwidth) };
     (-0.5 * d * d).exp()
 }
 
@@ -747,8 +802,6 @@ fn gaussian_segment_lr(left: &[f64], right: &[f64]) -> Result<(f64, f64), StatsE
     let scaled_right: Vec<_> = right.iter().map(|v| v / scale).collect();
     let mean0 = scaled_left.iter().chain(&scaled_right).sum::<f64>() / n;
     let v0 = scaled_left.iter().chain(&scaled_right).map(|v| (v - mean0).powi(2)).sum::<f64>() / n;
-    let (_, v1) = mean_var(&scaled_left);
-    let (_, v2) = mean_var(&scaled_right);
     if v0 == 0.0 {
         return Ok((0.0, 1.0));
     }
@@ -765,29 +818,51 @@ fn gaussian_segment_lr(left: &[f64], right: &[f64]) -> Result<(f64, f64), StatsE
         });
     }
     // Gaussian mean+var change: 2(ℓ_alt−ℓ_null) = n ln v0 − n1 ln v1 − n2 ln v2 ~ χ²_2.
-    let stat = (n * v0.ln() - n1 * v1.ln() - n2 * v2.ln()).max(0.0);
+    let log_variance_left = segment_scaled_log_variance(left, scale);
+    let log_variance_right = segment_scaled_log_variance(right, scale);
+    let stat = (n * v0.ln() - n1 * log_variance_left - n2 * log_variance_right).max(0.0);
     if left.len().min(right.len()) >= LR_ASYMPTOTIC_MIN_SEGMENT {
         let p = crate::special::gamma_q(1.0, stat * 0.5).clamp(0.0, 1.0);
         return Ok((stat, p));
     }
     // Small segments: the Wilks χ²₂ is far too liberal, so calibrate by permuting the
-    // segment labels of the pooled (scaled) residuals. Exact under exchangeability of the
+    // segment labels of the pooled residuals. Exact under exchangeability of the
     // two segments, valid at any size. A permuted segment that is constant has an infinite
     // statistic, which counts as at least as extreme as the observed one.
-    let mut pooled: Vec<f64> = scaled_left.iter().chain(&scaled_right).copied().collect();
+    let mut pooled: Vec<f64> = left.iter().chain(right).copied().collect();
     let mut rng = CausalRng::from_seed(segment_order_seed(&pooled, left.len()));
     let mut exceed = 0usize;
     for _ in 0..DEFAULT_MECHANISM_PERMUTATIONS {
         antecedent_kernels::shuffle(&mut rng, &mut pooled);
-        let (_, w1) = mean_var(&pooled[..left.len()]);
-        let (_, w2) = mean_var(&pooled[left.len()..]);
-        let null_stat = n * v0.ln() - n1 * w1.ln() - n2 * w2.ln();
+        let w1 = segment_scaled_log_variance(&pooled[..left.len()], scale);
+        let w2 = segment_scaled_log_variance(&pooled[left.len()..], scale);
+        let null_stat = n * v0.ln() - n1 * w1 - n2 * w2;
         if null_stat >= stat - 1e-12 * (1.0 + stat) {
             exceed += 1;
         }
     }
     let p = PermutationTestResult::new(stat, exceed, DEFAULT_MECHANISM_PERMUTATIONS).p_value;
     Ok((stat, p))
+}
+
+/// Log variance in the pooled scale, with a segment-local calculation when
+/// the variance disappears in that scale.
+fn segment_scaled_log_variance(values: &[f64], scale: f64) -> f64 {
+    if is_constant(values) {
+        return f64::NEG_INFINITY;
+    }
+    let n = values.len() as f64;
+    let scaled = || values.iter().map(|value| value / scale);
+    let mean = scaled().sum::<f64>() / n;
+    let variance = scaled().map(|value| (value - mean).powi(2)).sum::<f64>() / n;
+    if variance.is_normal() {
+        return variance.ln();
+    }
+    let magnitude = values.iter().map(|value| value.abs()).fold(0.0, f64::max);
+    let scaled = || values.iter().map(|value| value / magnitude);
+    let mean = scaled().sum::<f64>() / n;
+    let variance = scaled().map(|value| (value - mean).powi(2)).sum::<f64>() / n;
+    variance.ln() + 2.0 * (magnitude.ln() - scale.ln())
 }
 
 /// Seed for the small-segment permutation null, derived from which segment each pooled
@@ -808,22 +883,72 @@ fn segment_order_seed(pooled: &[f64], n_left: usize) -> u64 {
 /// Max absolute CUSUM of demeaned `series` (interior points only).
 #[must_use]
 pub fn max_abs_cusum(series: &[f64]) -> f64 {
-    let (mean, _) = mean_var(series);
-    let mut s = 0.0;
-    let mut max_abs: f64 = 0.0;
-    // Exclude endpoints so a change must be interior.
-    for (i, &x) in series.iter().enumerate() {
-        s += x - mean;
-        if i > 0 && i + 1 < series.len() {
-            max_abs = max_abs.max(s.abs());
+    let ordinary_mean = series.iter().sum::<f64>() / series.len().max(1) as f64;
+    let mean = if ordinary_mean.is_finite() {
+        ordinary_mean
+    } else {
+        antecedent_kernels::numeric::recover_finite_mean(
+            series.iter().copied(),
+            series.len(),
+            ordinary_mean,
+        )
+    };
+    let cumulant = |scale: f64, mean: f64| {
+        let mut sum = 0.0;
+        let mut largest: f64 = 0.0;
+        for (index, &value) in series.iter().take(series.len().saturating_sub(1)).enumerate() {
+            sum += value / scale - mean;
+            if index > 0 {
+                largest = largest.max(sum.abs());
+            }
         }
+        largest
+    };
+    let ordinary = cumulant(1.0, mean);
+    if ordinary.is_finite() || series.iter().any(|value| !value.is_finite()) {
+        return ordinary;
     }
-    max_abs
+    let magnitude = series.iter().map(|value| value.abs()).fold(0.0, f64::max);
+    magnitude * cumulant(magnitude, mean / magnitude)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn drift_moments_preserve_constant_and_widely_separated_segments() {
+        // Boundary prefixes are excluded even when the first is largest.
+        assert_eq!(max_abs_cusum(&[2.0, -1.0, -1.0]).to_bits(), 1.0_f64.to_bits());
+        assert_eq!(max_abs_cusum(&[1e308; 4]).to_bits(), 0.0_f64.to_bits());
+        let left = [-1e-200, 1e-200].repeat(30);
+        let right = [-1.0, 1.0].repeat(30);
+        let (stat, p) = residual_likelihood_ratio(&left, &right).unwrap();
+        let expected = 120.0 * 0.5_f64.ln() - 120.0 * 1e-200_f64.ln();
+        assert!((stat / expected - 1.0).abs() < 1e-14);
+        assert!(p.is_finite() && p < 1e-20);
+    }
+
+    #[test]
+    fn welch_reference_is_invariant_at_extreme_scales() {
+        let expected = 1.0 - 1.0 / 5.0_f64.sqrt();
+        for scale in [1.0, 1e-100, 1e100, 1e-200, 1e200] {
+            let (difference, p) =
+                mean_diff_two_sample(&[0.0, 2.0 * scale], &[scale, 3.0 * scale]).unwrap();
+            assert!((difference / scale - 1.0).abs() < 1e-14);
+            assert!((p - expected).abs() < 1e-12, "{p}");
+        }
+    }
+
+    #[test]
+    fn extreme_equal_cohorts_do_not_produce_a_false_mmd_rejection() {
+        for scale in [1.0_f64, f64::MAX] {
+            let cohort = [-scale, scale].repeat(6);
+            let result = kernel_two_sample_with_permutations(&cohort, &cohort, 42, 99).unwrap();
+            assert!(result.statistic.abs() < 1e-14);
+            assert_eq!(result.p_value.to_bits(), 1.0_f64.to_bits());
+        }
+    }
 
     #[test]
     fn type7_quantile_matches_hand_interpolation_and_boundaries() {

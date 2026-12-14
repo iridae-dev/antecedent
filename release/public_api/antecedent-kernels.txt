@@ -4,6 +4,7 @@
 #[deprecated(since = "3.1.0")] pub fn <antecedent_kernels::F64MatrixView<'a>>::fn as_column_major_slice(self) -> core::option::Option<&'a [f64]>
 #[deprecated(since = "3.1.0")] pub fn <antecedent_kernels::Welford>::const fn mass_squared(&self) -> f64
 #[doc(hidden)] pub fn antecedent_kernels::gram::solve_square(a_in: &[f64], n: usize, b: &[f64]) -> core::option::Option<alloc::vec::Vec<f64>>
+#[doc(hidden)] pub struct antecedent_kernels::parcorr::FrameParCorr<'a>
 #[non_exhaustive] pub enum antecedent_kernels::ViewError
 impl antecedent_core::measurement_record::ResourceProbe for antecedent_kernels::native_probe::NativeProbe
 impl core::alloc::global::GlobalAlloc for antecedent_kernels::native_probe::CountingAllocator
@@ -303,6 +304,10 @@ pub fn <antecedent_kernels::native_probe::CountingAllocator>::const fn new() -> 
 pub fn <antecedent_kernels::numeric::CompensatedSum>::const fn add(&mut self, value: f64)
 pub fn <antecedent_kernels::numeric::CompensatedSum>::const fn total(self) -> f64
 pub fn <antecedent_kernels::numeric::CompensatedSum>::fn of(values: impl core::iter::traits::collect::IntoIterator<Item = f64>) -> f64
+pub fn <antecedent_kernels::parcorr::FrameParCorr<'a>>::fn batch(&self, queries: &[antecedent_kernels::ParCorrQuery], z_flat: &[usize], out: &mut [core::option::Option<f64>], workspace: &mut antecedent_kernels::ParCorrWorkspace, mode: antecedent_kernels::ParCorrMode) -> core::result::Result<(), antecedent_kernels::ViewError>
+pub fn <antecedent_kernels::parcorr::FrameParCorr<'a>>::fn cache_bytes(rows: usize, columns: usize) -> core::option::Option<usize>
+pub fn <antecedent_kernels::parcorr::FrameParCorr<'a>>::fn columns(&self) -> &[&[f64]]
+pub fn <antecedent_kernels::parcorr::FrameParCorr<'a>>::fn new(columns: alloc::vec::Vec<&'a [f64]>) -> core::option::Option<Self>
 pub fn antecedent_kernels::accumulate_contingency(policy: &antecedent_core::execution::budget::KernelPolicy, x_codes: &[u32], y_codes: &[u32], out: &mut [f64], n_y_levels: usize) -> core::result::Result<(), antecedent_kernels::ViewError>
 pub fn antecedent_kernels::back_solve_into(chol: &[f64], n: usize, y: &[f64], x: &mut [f64])
 pub fn antecedent_kernels::bayesian_bootstrap_weights(rng: &mut antecedent_core::execution::rng::CausalRng, n: usize, normalize: bool) -> alloc::vec::Vec<f64>
@@ -328,6 +333,7 @@ pub fn antecedent_kernels::fill_standard_normal(rng: &mut antecedent_core::execu
 pub fn antecedent_kernels::gauss_jordan_solve(a: &mut [f64], rhs: &mut [f64], n: usize, nrhs: usize) -> bool
 pub fn antecedent_kernels::gaussian_log_density(values: &[f64], mean: &[f64], sigma: f64, out: &mut [f64]) -> core::result::Result<(), antecedent_kernels::GaussianDensityError>
 pub fn antecedent_kernels::gaussian_log_density_common_mean(values: &[f64], mean: f64, sigma: f64, out: &mut [f64]) -> core::result::Result<(), antecedent_kernels::GaussianDensityError>
+pub fn antecedent_kernels::gram::divide_by_scale_pair(value: f64, left: f64, right: f64) -> f64
 pub fn antecedent_kernels::gram::gauss_jordan_solve_with_pivot(a: &mut [f64], rhs: &mut [f64], n: usize, nrhs: usize) -> core::option::Option<f64>
 pub fn antecedent_kernels::gram::invert_square(a_in: &[f64], n: usize) -> core::option::Option<alloc::vec::Vec<f64>>
 pub fn antecedent_kernels::gram::symmetric_scales(a: &[f64], n: usize) -> alloc::vec::Vec<f64>
@@ -421,6 +427,7 @@ pub struct antecedent_kernels::native_probe::CountingAllocator
 pub struct antecedent_kernels::native_probe::NativeProbe
 pub struct antecedent_kernels::numeric::CompensatedSum
 pub struct antecedent_kernels::numeric::CompensatedSum has private fields
+pub struct antecedent_kernels::parcorr::FrameParCorr has private fields
 pub use antecedent_kernels::cholesky::CholeskyError = antecedent_kernels::CholeskyError
 pub use antecedent_kernels::cholesky::back_solve_into = antecedent_kernels::back_solve_into
 pub use antecedent_kernels::cholesky::chol_inverse = antecedent_kernels::chol_inverse

@@ -7,6 +7,9 @@ use faer::linalg::householder::{
     apply_block_householder_sequence_on_the_left_in_place_scratch,
     apply_block_householder_sequence_on_the_left_in_place_with_conj,
 };
+#[cfg(antecedent_numerical_integrity)]
+use faer::reborrow::Reborrow as _;
+use faer::reborrow::ReborrowMut as _;
 
 use super::{
     Conj, FactorScratch, Mat, MemStack, StatsError, factor_equilibrated, serial_scope,
@@ -131,7 +134,7 @@ impl ResampledLeastSquares {
         if rank < p || rcond? < 1e-5 || ctx.cancellation.is_cancelled() {
             return None;
         }
-        let anchor = solve_equilibrated(&factor, y, &scales, scope, &mut scratch).ok()?;
+        let anchor = solve_equilibrated(&factor, x, y, &scales, scope, &mut scratch).ok()?;
         let mut residuals = vec![0.0; n];
         let rss = write_residuals(x, n, p, y, &anchor, &mut residuals);
         let rms = (rss / n as f64).sqrt();
@@ -154,6 +157,17 @@ impl ResampledLeastSquares {
             faer::Par::Seq,
             MemStack::new(scratch.buffer_mut().ok()?),
         );
+        #[cfg(antecedent_numerical_integrity)]
+        if super::numerical_integrity::admit("resampling_qr_basis", n, p, p.saturating_mul(2)) {
+            let design = Mat::from_fn(n, p, |row, col| x[col * n + row] / scales[col]);
+            super::numerical_integrity::qr_factor(
+                "resampling_qr_basis",
+                design.as_ref(),
+                factor.matrix.as_ref(),
+                basis.as_ref(),
+                |col| factor.perm_forward[col],
+            );
+        }
         if ctx.cancellation.is_cancelled() {
             return None;
         }
@@ -240,6 +254,13 @@ impl ResampledLeastSquares {
                     faer::ColRef::from_slice(&self.residuals),
                     Conj::No,
                 );
+                #[cfg(antecedent_numerical_integrity)]
+                super::numerical_integrity::dot(
+                    "resampling_rhs_dot",
+                    weighted,
+                    &self.residuals,
+                    ws.rhs[col],
+                );
             }
             let weighted = faer::MatRef::from_column_major_slice(&ws.weighted_basis, n, p);
             let gram = faer::MatMut::from_row_major_slice_mut(&mut ws.gram, p, p);
@@ -314,7 +335,7 @@ impl ResampledLeastSquares {
 }
 
 fn weighted_gram(
-    gram: faer::MatMut<'_, f64>,
+    mut gram: faer::MatMut<'_, f64>,
     basis: faer::MatRef<'_, f64>,
     weighted: faer::MatRef<'_, f64>,
 ) {
@@ -328,7 +349,7 @@ fn weighted_gram(
         // through 64 columns. Above 64, dense GEMM can group the sum differently.
         use faer::linalg::matmul::triangular::{BlockStructure, matmul};
         matmul(
-            gram,
+            gram.rb_mut(),
             BlockStructure::TriangularUpper,
             faer::Accum::Replace,
             basis.transpose(),
@@ -340,7 +361,7 @@ fn weighted_gram(
         );
     } else {
         faer::linalg::matmul::matmul(
-            gram,
+            gram.rb_mut(),
             faer::Accum::Replace,
             basis.transpose(),
             weighted,
@@ -348,6 +369,14 @@ fn weighted_gram(
             faer::Par::Seq,
         );
     }
+    #[cfg(antecedent_numerical_integrity)]
+    super::numerical_integrity::product(
+        "resampling_gram",
+        basis.transpose(),
+        weighted,
+        gram.rb(),
+        true,
+    );
 }
 
 #[cfg(test)]

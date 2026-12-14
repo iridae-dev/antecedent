@@ -71,7 +71,15 @@ the result are outside the timed interval. The portable operations include
 artifact handling and replay, while the other cases time compilation,
 validation, table preparation, or digesting without fitting.
 
-Link the same source against both revisions. Build the matching `user_path`
+On the current checkout, build with Cargo and run the probe directly:
+
+```sh
+cargo build -p antecedent --profile bench --features development --example compiler_route_probe
+target/release/examples/compiler_route_probe
+```
+
+For revisions that predate the Cargo target, link the probe against their
+libraries using the same Rust toolchain and ThinLTO. Build the matching `user_path`
 bench with `--message-format=json` and take `antecedent_rlib` and
 `io_rlib` from the `.rlib` files in its `compiler-artifact` messages
 for `antecedent` and `antecedent_io`. Both files must come from the same

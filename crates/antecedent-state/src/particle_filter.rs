@@ -245,6 +245,7 @@ impl ParticleFilterState {
         let mut rng = CausalRng::from_state(self.rng_state);
         self.scratch.particles.clear();
         self.scratch.log_weights.clear();
+        let mut needs_relative_weights = false;
         for i in 0..self.n_particles {
             let predicted = self.params.a * self.particles[i]
                 + self.params.process_std * standard_normal(&mut rng);
@@ -253,8 +254,43 @@ impl ParticleFilterState {
             }
             let standardized = (y - predicted) / self.params.obs_std;
             self.scratch.particles.push(predicted);
-            // The common Gaussian normalizer cancels in normalized weights.
+            // Large absolute penalties can round away both prior and likelihood differences.
+            needs_relative_weights |= standardized.abs() >= 67_108_864.0;
             self.scratch.log_weights.push(self.log_weights[i] - 0.5 * standardized.powi(2));
+        }
+        if needs_relative_weights {
+            let reference = self
+                .scratch
+                .particles
+                .iter()
+                .copied()
+                .zip(&self.log_weights)
+                .filter(|&(_, weight)| weight.is_finite())
+                .map(|(particle, _)| particle)
+                .reduce(|first, second| {
+                    let midpoint = f64::midpoint(first, second);
+                    if y < midpoint {
+                        first.min(second)
+                    } else if y > midpoint {
+                        first.max(second)
+                    } else if (y - first).abs() <= (y - second).abs() {
+                        first
+                    } else {
+                        second
+                    }
+                });
+            if let Some(reference) = reference {
+                for ((updated, &particle), &prior) in self
+                    .scratch
+                    .log_weights
+                    .iter_mut()
+                    .zip(&self.scratch.particles)
+                    .zip(&self.log_weights)
+                {
+                    *updated = prior
+                        - relative_gaussian_penalty(y, particle, reference, self.params.obs_std);
+                }
+            }
         }
         normalized_weights_into(&self.scratch.log_weights, &mut self.scratch.weights)?;
         let max_log = self.scratch.log_weights.iter().copied().fold(f64::NEG_INFINITY, f64::max);
@@ -290,6 +326,42 @@ impl ParticleFilterState {
         }
         Ok(state)
     }
+}
+
+/// Half the difference of the squared standardized distances from the observation.
+#[allow(clippy::float_cmp, reason = "exact equality identifies identical particle predictions")]
+fn relative_gaussian_penalty(y: f64, particle: f64, reference: f64, sd: f64) -> f64 {
+    if particle == reference {
+        return 0.0;
+    }
+    let midpoint = f64::midpoint(particle, reference);
+    let offset = y - midpoint;
+    let (offset, half) = if offset == 0.0 {
+        // A rounded midpoint can equal an endpoint for adjacent floats.
+        // Recover twice the offset before dividing by the observation scale.
+        ((y - particle) + (y - reference), 0.5_f64)
+    } else {
+        (offset, 1.0_f64)
+    };
+    if offset == 0.0 {
+        return 0.0;
+    }
+    let distance = ((particle - reference) / sd).abs();
+    let standardized_offset = (offset / sd).abs();
+    let penalty = (half * distance) * standardized_offset;
+    if penalty.is_normal() {
+        return penalty;
+    }
+    let log_gap = |left: f64, right: f64| {
+        let direct = (left - right).abs();
+        if direct.is_finite() {
+            direct.ln()
+        } else {
+            (0.5 * left - 0.5 * right).abs().ln() + std::f64::consts::LN_2
+        }
+    };
+    let log_offset = if offset.is_finite() { offset.abs().ln() } else { log_gap(y, midpoint) };
+    (log_gap(particle, reference) + log_offset + half.ln() - 2.0 * sd.ln()).exp()
 }
 
 /// Normalize log-weights into a caller-owned buffer.
@@ -334,11 +406,18 @@ mod tests {
     #[test]
     fn invalid_and_degenerate_updates_are_atomic() {
         let mut state = ParticleFilterState::init(32, LgssmParams::default(), 1, 99).unwrap();
-        for y in [f64::NAN, f64::INFINITY, f64::MAX] {
+        for y in [f64::NAN, f64::INFINITY] {
             let before = state.clone();
             assert!(state.step(y).is_err());
             assert_eq!(state, before);
         }
+        let mut overflow = state.clone();
+        overflow.params.a = f64::MAX;
+        overflow.particles[0] = 2.0;
+        let before = overflow.clone();
+        assert!(overflow.step(0.0).is_err());
+        assert_eq!(overflow, before);
+
         state.log_weights.fill(f64::NEG_INFINITY);
         let before = state.clone();
         assert!(state.step(0.0).is_err());
@@ -358,6 +437,48 @@ mod tests {
             ParticleFilterState::init_within_budget(10, params, 0, 1, PARTICLE_BYTES * 10).unwrap();
         assert_eq!(state.n_particles(), 10);
         assert_eq!(state.particles().len(), state.log_weights().len());
+    }
+
+    #[test]
+    fn large_absolute_log_likelihoods_keep_relative_particle_mass() {
+        let params = LgssmParams { a: 0.0, process_std: 1.0, obs_std: 1.0 };
+        let mut single = ParticleFilterState::init(1, params, 0, 7).unwrap();
+        single.step(1.5e154).unwrap();
+        assert_eq!(single.log_weights(), [0.0]);
+
+        let mut multiple = ParticleFilterState::init(2, params, 0, 7).unwrap();
+        multiple.step(1.5e154).unwrap();
+        let best = usize::from(multiple.particles()[1] > multiple.particles()[0]);
+        assert_eq!(multiple.log_weights()[best], 0.0);
+        assert!(multiple.log_weights()[1 - best] < -1e150);
+    }
+
+    #[test]
+    fn extreme_finite_observation_selects_the_closest_prediction() {
+        let params = LgssmParams::default();
+        let mut state = ParticleFilterState::init(32, params, 1, 99).unwrap();
+        let mut rng = CausalRng::from_state(state.rng_state);
+        let largest_prediction = state
+            .particles()
+            .iter()
+            .map(|&x| params.a * x + params.process_std * standard_normal(&mut rng))
+            .max_by(f64::total_cmp)
+            .unwrap();
+        // All predictions are far below the observation. Relative Gaussian
+        // mass rounds to one for the largest prediction and zero for the rest.
+        state.step(f64::MAX).unwrap();
+        assert!(
+            state.particles().iter().all(|value| value.to_bits() == largest_prediction.to_bits())
+        );
+    }
+
+    #[test]
+    fn relative_penalty_distinguishes_adjacent_particles_at_the_rounded_midpoint() {
+        let at_observation = 1.0_f64;
+        let other = at_observation.next_up();
+        let sigma = other - at_observation;
+        let penalty = relative_gaussian_penalty(at_observation, other, at_observation, sigma);
+        assert_eq!(penalty.to_bits(), 0.5_f64.to_bits());
     }
 
     #[test]

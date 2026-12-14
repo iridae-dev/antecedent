@@ -2,8 +2,8 @@
 //!
 //! The quote is a route-memory declaration: the resident value buffers
 //! (`rows` times the declared width of every projected column), their validity
-//! masks, one chunk of scratch (decode plus owned columns), and the copy that
-//! seals each resident buffer. When the row count is recorded, the whole quote
+//! masks, one chunk of scratch (decode plus owned columns), and an allowance
+//! for copies that seal resident buffers. When the row count is recorded, the whole quote
 //! is compared with the admission pool before the first byte is read; a pool
 //! that is short is refused with the exact quote and the next attempt.
 //!
@@ -23,6 +23,7 @@ use antecedent_core::{
     RouteMemoryError, VariableId,
 };
 
+use crate::buffer::F64Buffer;
 use crate::categorical::{CategoricalColumn, CategoryCode, CategoryDomain};
 use crate::column::{
     BooleanColumn, Float64Column, Int64Column, OwnedColumn, TimestampColumn, ValidityBitmap,
@@ -119,7 +120,7 @@ impl MaterializationQuote {
         self.chunk_bytes
     }
 
-    /// The copy that seals each resident buffer.
+    /// Upper bound for bytes needed to seal resident buffers.
     #[must_use]
     pub const fn sealing_copy_bytes(&self) -> u64 {
         self.sealing_copy_bytes
@@ -410,9 +411,11 @@ impl Builder {
     ) -> Result<OwnedColumn, FileSourceError> {
         let validity = ValidityBitmap::from_bytes(self.validity, self.len)?;
         let column = match self.values {
-            Values::Float(values) => {
-                OwnedColumn::Float64(Float64Column::new(id, values, validity)?)
-            }
+            Values::Float(values) => OwnedColumn::Float64(Float64Column::new(
+                id,
+                F64Buffer::from_owned_vec(values),
+                validity,
+            )?),
             Values::Int(values) => OwnedColumn::Int64(Int64Column::new(id, values, validity)?),
             Values::Bool(values) => OwnedColumn::Boolean(BooleanColumn::new(id, values, validity)?),
             Values::Time(values) => {

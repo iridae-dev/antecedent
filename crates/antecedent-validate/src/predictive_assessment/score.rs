@@ -109,7 +109,15 @@ pub fn log_score_gaussian(mean: f64, sd: f64, y: f64) -> f64 {
 #[must_use]
 pub fn crps_gaussian(mean: f64, sd: f64, y: f64) -> f64 {
     let z = (y - mean) / sd;
-    sd * (z * (2.0 * norm_cdf(z) - 1.0) + 2.0 * norm_pdf(z) - INV_SQRT_PI)
+    let ordinary = sd * (z * (2.0 * norm_cdf(z) - 1.0) + 2.0 * norm_pdf(z) - INV_SQRT_PI);
+    if ordinary.is_finite() || !(y.is_finite() && mean.is_finite() && sd.is_finite() && sd > 0.0) {
+        return ordinary;
+    }
+    // Combine the residual and the bounded correction before restoring the
+    // factor of two. This avoids overflow in the standardized residual or gap.
+    let half_gap = (0.5 * y - 0.5 * mean).abs();
+    let z = if z.is_finite() { z.abs() } else { half_gap / (0.5 * sd) };
+    2.0 * (half_gap * (2.0 * norm_cdf(z) - 1.0) + (0.5 * sd) * (2.0 * norm_pdf(z) - INV_SQRT_PI))
 }
 
 /// Brier score of a Bernoulli forecast `P(Y = 1) = probability` at a `0/1` outcome.
@@ -188,9 +196,7 @@ pub fn crps_ensemble_energy_sorted(sorted: &[f64], y: f64, fair: bool) -> f64 {
 #[must_use]
 pub fn energy_score_weighted(atoms: &[f64], weights: &[f64], dimension: usize, y: &[f64]) -> f64 {
     let row = |i: usize| &atoms[i * dimension..(i + 1) * dimension];
-    let distance = |a: &[f64], b: &[f64]| -> f64 {
-        a.iter().zip(b).map(|(u, v)| (u - v) * (u - v)).sum::<f64>().sqrt()
-    };
+    let distance = antecedent_stats::matching::euclidean;
     let mut first = 0.0;
     for (i, weight) in weights.iter().enumerate() {
         first += weight * distance(row(i), y);
@@ -307,7 +313,11 @@ pub(crate) fn score_case_validated(
                     if p <= 0.0 {
                         return Err(infinite_log(LawKind::Bernoulli));
                     }
-                    Ok(-p.ln())
+                    if !hit && *probability < 1e-8 {
+                        Ok(-(-probability).ln_1p())
+                    } else {
+                        Ok(-p.ln())
+                    }
                 }
                 ScoreKind::Energy => Err(not_defined(
                     LawKind::Bernoulli,
@@ -446,5 +456,38 @@ fn check_dimension(law: usize, outcome: usize) -> Result<(), PredictiveAssessmen
                 "a joint law of dimension {law} was scored against a vector of length {outcome}"
             ),
         ))
+    }
+}
+
+#[cfg(test)]
+mod range_tests {
+    use super::*;
+
+    #[test]
+    fn gaussian_crps_keeps_a_representable_residual_after_standardization_overflow() {
+        let y = 1e307;
+        assert_eq!(crps_gaussian(0.0, 0.01, y).to_bits(), y.to_bits());
+    }
+
+    #[test]
+    fn bernoulli_log_score_retains_a_small_probability_of_a_miss() {
+        let p = 1e-20_f64;
+        let score = score_case(
+            ScoreKind::Log,
+            EnsembleCrpsForm::EmpiricalLaw,
+            &ForecastLaw::Bernoulli { probability: p },
+            &Outcome::Category(0),
+        )
+        .unwrap();
+        assert_eq!(score.to_bits(), p.to_bits());
+    }
+
+    #[test]
+    fn energy_keeps_euclidean_distances_at_both_ends_of_the_range() {
+        for y in [1e-200_f64, 1e160] {
+            let expected = y.hypot(y);
+            let actual = energy_score_weighted(&[0.0, 0.0], &[1.0], 2, &[y, y]);
+            assert!((actual / expected - 1.0).abs() <= 2.0 * f64::EPSILON);
+        }
     }
 }

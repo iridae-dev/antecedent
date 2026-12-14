@@ -33,15 +33,15 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_core::ExecutionContext;
-use antecedent_kernels::{design_gram_cholesky, sample_gamma, standard_normal};
-use antecedent_stats::{DenseLinearAlgebra, FaerBackend, LeastSquaresWorkspace};
+use antecedent_kernels::{sample_gamma, standard_normal};
 use antecedent_validate::target_native::RefutationTarget;
 use antecedent_validate::{
-    ComponentModel, EffectScale, OvbPosterior, PosteriorEValue, ValidationError,
-    component_evalue_posterior_range, component_ovb_posterior_range,
+    ComponentModel, EffectScale, OvbPosterior, PosteriorEValue, component_evalue_posterior_range,
+    component_ovb_posterior_range,
 };
 
 use super::msm_parameters::MsmDesign;
+use super::reference_information::ReferenceInformation;
 use super::{SensitivityRangeOutcome, SensitivityRangeRequest};
 use crate::error::CausalError;
 
@@ -128,33 +128,14 @@ pub(super) fn msm_parameter_posterior(
         matrix.extend(rows.iter().zip(&root).map(|(&i, r)| column[i] * r));
     }
     let scaled: Vec<f64> = rows.iter().zip(&root).map(|(&i, r)| design.outcome[i] * r).collect();
-    let fit = FaerBackend
-        .least_squares(&matrix, n, p, &scaled, &mut LeastSquaresWorkspace::default())
-        .map_err(ValidationError::from)?;
-    let l = design_gram_cholesky(&matrix, n, p).filter(|_| fit.rank == p).ok_or(
-        CausalError::Unsupported {
-            message: "the weighted marginal structural model design is rank deficient",
-        },
-    )?;
+    let (fit, information) = ReferenceInformation::fit(&matrix, n, p, &scaled)?;
     if !(fit.rss.is_finite() && fit.rss > 0.0) {
         return Err(CausalError::Unsupported {
             message: "the weighted marginal structural model leaves no residual variation",
         });
     }
-    // [(X^T W~ X)^-1]_jj = |L^-1 e_j|^2, by forward substitution.
-    let inverse_diagonal = |j: usize| -> f64 {
-        let mut y = vec![0.0; p];
-        for i in j..p {
-            let mut acc = if i == j { 1.0 } else { 0.0 };
-            for q in j..i {
-                acc -= l[i * p + q] * y[q];
-            }
-            y[i] = acc / l[i * p + i];
-        }
-        y.iter().map(|v| v * v).sum()
-    };
     let exposure_scale: Vec<f64> =
-        (1..p).map(|j| (1.0 / (inverse_diagonal(j) * dof)).sqrt()).collect();
+        (1..p).map(|j| (1.0 / (information.inverse_diagonal(p, j) * dof)).sqrt()).collect();
     let mut rng = ctx.rng.stream(MSM_POSTERIOR_STREAM);
     let mut posterior = MsmParameterPosterior {
         coefficients: vec![Vec::with_capacity(draws); periods],
@@ -171,15 +152,7 @@ pub(super) fn msm_parameter_posterior(
         }
         let chi2 = sample_gamma(dof / 2.0, 0.5, &mut rng);
         let sigma = (fit.rss / chi2.max(f64::MIN_POSITIVE)).sqrt();
-        // beta = beta_hat + sigma L^-T z.
-        let mut w: Vec<f64> = (0..p).map(|_| standard_normal(&mut rng)).collect();
-        for i in (0..p).rev() {
-            let mut acc = w[i];
-            for q in (i + 1)..p {
-                acc -= l[q * p + i] * w[q];
-            }
-            w[i] = acc / l[i * p + i];
-        }
+        let w = information.perturb((0..p).map(|_| standard_normal(&mut rng)).collect());
         for (t, column) in posterior.coefficients.iter_mut().enumerate() {
             column.push(fit.coefficients[t + 1] + sigma * w[t + 1]);
         }
