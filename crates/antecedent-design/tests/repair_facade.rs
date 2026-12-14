@@ -383,6 +383,48 @@ fn candidate_order_does_not_change_the_report() {
     assert_eq!(forward.outcomes, backward.outcomes);
     assert_eq!(forward.ranked_sufficient, backward.ranked_sufficient);
     assert_eq!(forward.receipt.explored, backward.receipt.explored);
+    let first = observation("first", &[T, Y, Z1, Z2], 20);
+    let mut second = first.clone();
+    second.label = Arc::from("second");
+    struct LabelSensitive;
+    impl RepairFamily for LabelSensitive {
+        fn family_id(&self) -> &'static str {
+            "label_test"
+        }
+        fn contract_id(&self) -> String {
+            "contract".into()
+        }
+        fn unresolved_obligations(&self) -> Vec<antecedent_contract::EvidenceObligation> {
+            vec![]
+        }
+        fn hypothetical_regimes(
+            &self,
+            _: &[&DurableStudyCandidate],
+        ) -> Result<Vec<antecedent_core::EvidenceRegime>, Vec<String>> {
+            Ok(vec![])
+        }
+        fn check(
+            &self,
+            studies: &[&DurableStudyCandidate],
+            _: &ExecutionContext,
+        ) -> Result<
+            antecedent_design::repair::FamilyVerdict,
+            antecedent_design::repair::RepairCancelled,
+        > {
+            Ok(antecedent_design::repair::FamilyVerdict::Insufficient {
+                reasons: vec![studies[0].label.to_string()],
+            })
+        }
+    }
+    let forward = run(
+        &LabelSensitive,
+        &[first.clone(), second.clone()],
+        RepairObjective::MinimizeCost,
+        defaults(),
+    );
+    let backward =
+        run(&LabelSensitive, &[second, first], RepairObjective::MinimizeCost, defaults());
+    assert_eq!(forward, backward);
 }
 
 #[test]
