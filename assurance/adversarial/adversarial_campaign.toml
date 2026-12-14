@@ -6926,3 +6926,33 @@ file = "crates/antecedent-prob/src/conjugate_counts.rs"
 old = 'if successes > trials {'
 new = 'if false && successes > trials {'
 caught_by = ["surface.declared_count_posterior_kernels_refuse_invalid_counts_and_update_conjugately"]
+
+[[cases]]
+id = "surface.static_response_refuses_an_unsorted_support_grid_and_reuses_the_original"
+kind = "invalid"
+runner = "rust"
+test = "static_response_refuses_an_unsorted_support_grid_and_reuses_the_original"
+
+[[cases]]
+id = "surface.temporal_response_refuses_an_incompatible_horizon_without_replacing_the_history"
+kind = "invalid"
+runner = "rust"
+test = "temporal_response_refuses_an_incompatible_horizon_without_replacing_the_history"
+
+[[cases]]
+id = "surface.composite_recalculation_requires_every_input_before_invoking_providers"
+kind = "invalid"
+runner = "rust"
+test = "composite_recalculation_requires_every_input_before_invoking_providers"
+
+[[cases]]
+id = "surface.provider_reverification_requires_the_original_declaration_digest"
+kind = "invalid"
+runner = "rust"
+test = "provider_reverification_requires_the_original_declaration_digest"
+
+[[cases]]
+id = "surface.provider_composition_rejects_an_invalid_interval_level"
+kind = "invalid"
+runner = "rust"
+test = "provider_composition_rejects_an_invalid_interval_level"
