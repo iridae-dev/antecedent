@@ -363,17 +363,64 @@ pub fn transform_mean_pair(
                     "the covariance must be finite with non-negative variances",
                 ));
             }
-            if cross * cross > var_a * var_c * (1.0 + 1e-9) {
+            let (sd_a, sd_c) = (var_a.sqrt(), var_c.sqrt());
+            let (large, small) = (sd_a.max(sd_c), sd_a.min(sd_c));
+            let rho = if small == 0.0 {
+                if *cross != 0.0 {
+                    return Err(invalid_covariance("the covariance is not positive semidefinite"));
+                }
+                0.0
+            } else {
+                (*cross / large) / small
+            };
+            if rho * rho > 1.0 + 1e-9 {
                 return Err(invalid_covariance("the covariance is not positive semidefinite"));
             }
+            // The input can be positive semidefinite and rank deficient. A
+            // Cholesky factor with a zero second column represents that case.
+            let rho = rho.clamp(-1.0, 1.0);
+            let residual = ((1.0 - rho.abs()) * (1.0 + rho.abs())).sqrt();
+            let scaled_gradient = |contrast: &ReportingContrast| {
+                let [a, c] = contrast.gradient;
+                if var_a.to_bits() == var_c.to_bits() && cross.to_bits() == var_a.to_bits() {
+                    let delta = pair.control - pair.active;
+                    let directional = match contrast.scale {
+                        ReportingScale::LogRiskRatio => (delta / pair.active) / pair.control,
+                        ReportingScale::LogOddsRatio => {
+                            let active_var = pair.active * (1.0 - pair.active);
+                            let control_var = pair.control * (1.0 - pair.control);
+                            ((delta * (1.0 - pair.active - pair.control)) / active_var)
+                                / control_var
+                        }
+                        ReportingScale::MeanDifference | ReportingScale::RiskDifference => 0.0,
+                    };
+                    [sd_a * directional, 0.0]
+                } else if sd_a >= sd_c {
+                    [a * sd_a + (rho * sd_c) * c, (residual * sd_c) * c]
+                } else {
+                    [c * sd_c + (rho * sd_a) * a, (residual * sd_a) * a]
+                }
+            };
             let k = contrasts.len();
             let mut values = vec![0.0; k * k];
             for (i, gi) in contrasts.iter().enumerate() {
                 for (j, gj) in contrasts.iter().enumerate() {
-                    values[j * k + i] = gi.gradient[0] * gj.gradient[0] * var_a
-                        + (gi.gradient[0] * gj.gradient[1] + gi.gradient[1] * gj.gradient[0])
-                            * cross
-                        + gi.gradient[1] * gj.gradient[1] * var_c;
+                    let left = gi.gradient[0] * gj.gradient[0] * var_a;
+                    let cross_term =
+                        (gi.gradient[0] * gj.gradient[1] + gi.gradient[1] * gj.gradient[0]) * cross;
+                    let right = gi.gradient[1] * gj.gradient[1] * var_c;
+                    let raw = left + cross_term + right;
+                    let magnitude = left.abs() + cross_term.abs() + right.abs();
+                    values[j * k + i] = if raw.is_finite()
+                        && (magnitude == 0.0 || raw.abs() > 1e-8 * magnitude)
+                        && (i != j || raw >= 0.0)
+                    {
+                        raw
+                    } else {
+                        let [a1, a2] = scaled_gradient(gi);
+                        let [b1, b2] = scaled_gradient(gj);
+                        a1 * b1 + a2 * b2
+                    };
                 }
             }
             Availability::Available(values)
@@ -743,6 +790,16 @@ mod tests {
     use antecedent_core::execution::AdmissionPool;
 
     use super::*;
+
+    #[test]
+    fn nearly_equal_means_with_rank_one_covariance_keep_log_risk_uncertainty() {
+        let active = 0.300_000_001;
+        let control = 0.3;
+        let pair = MeanPair::new(active, control, Some([1e-4; 3]));
+        let result = transform_mean_pair(&pair, &[ReportingScale::LogRiskRatio]).unwrap();
+        let expected = 0.01 * ((active - control) / active / control);
+        assert!((result.se(0).unwrap() / expected - 1.0).abs() < 1e-14);
+    }
 
     #[test]
     fn a_contrast_from_arm_summaries_is_the_contrast_of_the_rows() {
