@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 95 | 0 | 40 | 9 | 8 | 1 | 80 | 4 | 3 |
+| Items | 94 | 0 | 40 | 9 | 8 | 1 | 81 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -2387,12 +2387,13 @@ Status: `[ ]` · Depends on: W-19 · Blocks: none
 - Notes: see W-19.
 
 ### Y-8 Python reads and passes a declared law
-Status: `[ ]` · Depends on: C-7, C-9 · Blocks: Y-11, Y-12, Y-14
+Status: `[x]` · Depends on: C-7, C-9 · Blocks: Y-11, Y-12, Y-14
 - What: Python reads and passes a declared law in Python idiom: its declaration (reading, subject, basis, coordinates, operations, obligations, evidence), conversion to and from a stored distribution, a set form and a state-indexed family as results, and a law as the input of the declared-law decision, reconciliation, conformal interval and assessment. No module reads or passes it today (`provider_law.py`, `cyclic.py` and `transported_response.py` mention the declaration only).
 - Why: roadmap "Python".
 - Extends: `python/antecedent/forecasting.py`, `provider_law.py`, `joint_law_propagation.py`, `python/src/*_api.rs`, `_native.pyi`.
 - Where: as listed.
 - Done when: a Python test builds a declared law, passes it to each consumer and reads the results.
+- Progress: `DeclaredLaw` reads the declaration, stores and reloads a distribution, and is passed to the decision, reconciliation, a split conformal interval and an assessment. A set and a state-indexed family are results of that law.
 - Notes: Python semantic parity, not the Rust type names.
 
 ### Y-9 Python obligations coordinate typed

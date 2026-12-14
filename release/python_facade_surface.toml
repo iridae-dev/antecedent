@@ -566,6 +566,76 @@ status = "internal"
 reason = "The compiled plan is not held between calls in Python: antecedent.nowcast.nowcast compiles the declaration and runs it, and antecedent.nowcast.consume_nowcast_artifact recompiles and replays a stored result."
 
 [[entry]]
+rust = "antecedent::analysis::declared_law::assess_gaussian"
+kind = "fn"
+status = "bound"
+python = "antecedent.declared_law.DeclaredLaw.assess"
+reason = "Scores the declared law through the assessment program. python/tests/test_declared_law.py reads the score."
+
+[[entry]]
+rust = "antecedent::analysis::declared_law::conformal_gaussian"
+kind = "fn"
+status = "bound"
+python = "antecedent.declared_law.DeclaredLaw.conformal"
+reason = "Builds a split conformal interval for the declared law. python/tests/test_declared_law.py reads the bounds."
+
+[[entry]]
+rust = "antecedent::analysis::declared_law::decide_gaussian"
+kind = "fn"
+status = "bound"
+python = "antecedent.declared_law.DeclaredLaw.decide"
+reason = "Decides a contract on the declared law. python/tests/test_declared_law.py reads the verdict and unit."
+
+[[entry]]
+rust = "antecedent::analysis::declared_law::describe_gaussian"
+kind = "fn"
+status = "bound"
+python = "antecedent.declared_law.DeclaredLaw.declaration"
+reason = "Reads the declaration Rust built. python/tests/test_declared_law.py checks reading, subject, basis and operations."
+
+[[entry]]
+rust = "antecedent::analysis::declared_law::gaussian_set"
+kind = "fn"
+status = "bound"
+python = "antecedent.declared_law.DeclaredLaw.as_set"
+reason = "Returns the law as a two-member set. python/tests/test_declared_law.py reads the member count."
+
+[[entry]]
+rust = "antecedent::analysis::declared_law::gaussian_state_family"
+kind = "fn"
+status = "bound"
+python = "antecedent.declared_law.DeclaredLaw.state_family"
+reason = "Returns the state-indexed family of a rollout with no initial state. python/tests/test_declared_law.py reads the dimension."
+
+[[entry]]
+rust = "antecedent::analysis::declared_law::identity_json"
+kind = "fn"
+status = "bound"
+python = "antecedent.declared_law.DeclaredLaw.to_distribution"
+reason = "The stored distribution's identity is returned with the artifact bytes."
+
+[[entry]]
+rust = "antecedent::analysis::declared_law::load_distribution"
+kind = "fn"
+status = "bound"
+python = "antecedent.declared_law.DeclaredLaw.from_distribution"
+reason = "Rebuilds the declaration from a stored distribution. python/tests/test_declared_law.py reads the dimension and reading."
+
+[[entry]]
+rust = "antecedent::analysis::declared_law::reconcile_gaussian"
+kind = "fn"
+status = "bound"
+python = "antecedent.declared_law.DeclaredLaw.reconcile"
+reason = "Reconciles the declared law over a structure. python/tests/test_declared_law.py reads the unit."
+
+[[entry]]
+rust = "antecedent::analysis::declared_law::store_gaussian"
+kind = "fn"
+status = "bound"
+python = "antecedent.declared_law.DeclaredLaw.to_distribution"
+reason = "Samples the declared law into a distribution artifact. python/tests/test_declared_law.py loads it back."
+
+[[entry]]
 rust = "antecedent::analysis::nowcast::consume_expecting_in"
 kind = "fn"
 status = "bound"

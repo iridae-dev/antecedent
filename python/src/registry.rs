@@ -222,6 +222,7 @@ pub(super) fn register_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     observation_query_api::register(m)?;
     super::nowcast_api::register(m)?;
     super::conformal_interval_api::register(m)?;
+    super::declared_law_api::register(m)?;
     evidence_ledger_api::register(m)?;
     recurrent_api::register(m)?;
     sequential_evaluation_api::register(m)?;

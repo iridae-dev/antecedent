@@ -304,6 +304,7 @@ pub mod multi_level_treatment;
 mod mz_transport;
 pub mod native_claims;
 pub mod nonlinear_mediation;
+pub mod declared_law;
 pub mod nowcast;
 pub mod observation_evidence;
 pub mod observation_posterior;

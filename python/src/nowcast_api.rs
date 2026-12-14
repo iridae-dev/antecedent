@@ -147,7 +147,7 @@ fn parse_scope(value: &Json) -> PyResult<NowcastScope> {
     })
 }
 
-fn parse_reconciliation(value: &Json) -> PyResult<ReconciliationDeclaration> {
+pub(crate) fn parse_reconciliation(value: &Json) -> PyResult<ReconciliationDeclaration> {
     let map = object(value, "reconciliation")?;
     let covariance = {
         let inner = object(member(map, "covariance")?, "error covariance")?;

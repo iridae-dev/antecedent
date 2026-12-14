@@ -89,6 +89,7 @@ mod cyclic_decision_api;
 mod cyclic_system_api;
 mod data_diagnostics_api;
 mod data_snapshot;
+mod declared_law_api;
 mod decision_api;
 mod decision_claims;
 mod decision_compile_api;
