@@ -378,7 +378,7 @@ fn write_parts(
                 return Err(refused("source rows need their variable names"));
             }
             let (digest, rows, columns) = if let Some(verified) =
-                verified_source.filter(|source| std::ptr::eq(body, &source.body))
+                verified_source.filter(|source| std::ptr::eq(body, &raw const source.body))
             {
                 (verified.digest, verified.rows, verified.columns)
             } else {
@@ -477,10 +477,9 @@ fn entry_bytes(
     }
 }
 
-fn accept_bytes(
-    entry: &EntryWire,
-    bytes: &[u8],
-) -> Result<Option<(OwnedColumnarStorage, (u64, u64))>, IoError> {
+type AcceptedSource = (OwnedColumnarStorage, (u64, u64));
+
+fn accept_bytes(entry: &EntryWire, bytes: &[u8]) -> Result<Option<AcceptedSource>, IoError> {
     let length = u64::try_from(bytes.len()).map_err(|_| IoError::TooLarge)?;
     if length != entry.length || antecedent_core::blake3_hex(bytes) != entry.digest {
         return Err(refused(format!("corrupt body for role `{}`", entry.role)));

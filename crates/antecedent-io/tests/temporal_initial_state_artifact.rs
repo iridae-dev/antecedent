@@ -133,7 +133,11 @@ fn initial_state_artifact_is_bounded_by_the_context_byte_ceiling() {
     });
     let (code, message) = refused(error);
     assert_eq!(code, "execution_resource_limit");
-    assert!(message.starts_with("initial_state.execution_budget_exceeded"), "{message}");
+    assert!(
+        message
+            .starts_with(antecedent_core::reason_details::initial_state::EXECUTION_BUDGET_EXCEEDED),
+        "{message}"
+    );
 }
 
 #[test]

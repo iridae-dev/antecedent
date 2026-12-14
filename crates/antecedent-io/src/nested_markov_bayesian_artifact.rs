@@ -142,9 +142,9 @@ fn refusal(e: &BayesianRefusal) -> IoError {
         }
     };
     let detail = if matches!(e, BayesianRefusal::ResourceLimit(_)) {
-        "nested_markov.bayesian_resource_limit"
+        antecedent_core::reason_details::nested_markov::BAYESIAN_RESOURCE_LIMIT
     } else {
-        "nested_markov.bayesian"
+        antecedent_core::reason_details::nested_markov::BAYESIAN
     };
     IoError::Refused { code, message: format!("{detail}: {e}") }
 }

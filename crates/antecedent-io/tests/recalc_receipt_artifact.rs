@@ -1122,7 +1122,13 @@ fn a_byte_ceiling_refusal_is_a_resource_limit_and_malformed_content_is_not() {
         artifact.to_bytes_within(ID, 4096).unwrap_err(),
     ] {
         let (code, detail, _) = error.refusal().expect("a byte-ceiling refusal is registered");
-        assert_eq!((code, detail), ("execution_resource_limit", "recalc_receipt.limits_exceeded"));
+        assert_eq!(
+            (code, detail),
+            (
+                "execution_resource_limit",
+                antecedent_core::reason_details::recalc_receipt::LIMITS_EXCEEDED
+            )
+        );
     }
     let truncated = RecalcReceiptArtifact::from_bytes(&bytes[..bytes.len() / 2], None);
     assert!(truncated.unwrap_err().refusal().is_none());

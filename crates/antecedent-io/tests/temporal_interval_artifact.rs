@@ -132,7 +132,12 @@ fn dependent_interval_artifact_is_bounded_by_the_context_byte_ceiling() {
     let (code, message) =
         refused(TemporalIntervalArtifactWire::consume(&bytes, &limits(), &small).unwrap_err());
     assert_eq!(code, "execution_resource_limit");
-    assert!(message.starts_with("temporal_interval.execution_budget_exceeded"), "{message}");
+    assert!(
+        message.starts_with(
+            antecedent_core::reason_details::temporal_interval::EXECUTION_BUDGET_EXCEEDED
+        ),
+        "{message}"
+    );
 }
 
 #[test]

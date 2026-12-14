@@ -688,7 +688,8 @@ fn admit_bipartite_size(
 }
 
 /// Detail of a cyclic discovery whose search the execution context does not fund.
-const DISCOVERY_RESOURCE_DETAIL: &str = "cyclic_family.discovery_resource_limit";
+const DISCOVERY_RESOURCE_DETAIL: &str =
+    antecedent_core::reason_details::cyclic_family::DISCOVERY_RESOURCE_LIMIT;
 
 /// Admission of a cyclic discovery by the size of its search, not by a column or row count.
 ///
@@ -768,7 +769,12 @@ mod tests {
             let text = error.to_string();
             assert!(text.contains("bipartite size exceeds"), "{text}");
             assert!(text.contains("execution_resource_limit"), "{text}");
-            assert!(text.contains("cyclic_family.response_resource_limit"), "{text}");
+            assert!(
+                text.contains(
+                    antecedent_core::reason_details::cyclic_family::RESPONSE_RESOURCE_LIMIT
+                ),
+                "{text}"
+            );
         }
         let wide = vec![(0..100).collect::<Vec<_>>(); 100];
         let error = bipartite(100, wide).execute(&ctx).unwrap_err();
@@ -837,7 +843,10 @@ mod tests {
         let tight = ExecutionContext::for_tests(1).with_fit_work_limit(1_000);
         let text = wide(40).execute(&tight).unwrap_err().to_string();
         assert!(text.contains("execution_resource_limit"), "{text}");
-        assert!(text.contains("cyclic_family.discovery_resource_limit"), "{text}");
+        assert!(
+            text.contains(antecedent_core::reason_details::cyclic_family::DISCOVERY_RESOURCE_LIMIT),
+            "{text}"
+        );
         // Past the former 32 columns, the default context does not refuse for size.
         let roomy = ExecutionContext::for_tests(1);
         let outcome = wide(33).execute(&roomy);

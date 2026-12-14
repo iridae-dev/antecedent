@@ -97,7 +97,7 @@ impl ArrayFitError {
             ),
             Self::LimitsExceeded("artifact bytes" | "replay operations") => (
                 antecedent_core::reason_code!("execution_resource_limit"),
-                "array_fit.resource_limit_exceeded".to_owned(),
+                antecedent_core::reason_details::array_fit::RESOURCE_LIMIT_EXCEEDED.to_owned(),
             ),
             Self::LimitsExceeded(_) => (invalid, "array_fit.consumer_limit_exceeded".to_owned()),
             Self::Refused { code, detail, .. } => (*code, detail.clone()),
@@ -966,7 +966,7 @@ mod header_and_replay_regression {
         assert_eq!(ARRAY_EVALUATIONS.with(std::cell::Cell::get), before);
         let (code, detail) = ArrayFitError::LimitsExceeded("replay operations").refusal();
         assert_eq!(code, antecedent_core::reason_code!("execution_resource_limit"));
-        assert_eq!(detail, "array_fit.resource_limit_exceeded");
+        assert_eq!(detail, antecedent_core::reason_details::array_fit::RESOURCE_LIMIT_EXCEEDED);
         // The work limit and the byte ceiling of the reading workflow apply when no allowance is
         // named: the same bytes are refused under a small workflow context and replayed under
         // the default one.

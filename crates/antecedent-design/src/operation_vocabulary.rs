@@ -47,13 +47,6 @@ pub const fn capability_of(operation: Operation) -> Option<ExternalCapability> {
         Operation::Covariance => Some(ExternalCapability::Covariance),
         Operation::ConditionalLaw => Some(ExternalCapability::Conditional),
         Operation::InterventionLaw => Some(ExternalCapability::Intervention),
-        Operation::Pmf
-        | Operation::Variance
-        | Operation::LinearMap
-        | Operation::Marginalise
-        | Operation::IndependentSum
-        | Operation::ProbabilityGreater
-        | Operation::ExpectedShortfall => None,
         _ => None,
     }
 }

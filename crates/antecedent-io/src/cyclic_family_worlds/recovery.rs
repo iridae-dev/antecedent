@@ -861,7 +861,8 @@ pub(in crate::cyclic_family_artifact) fn recovery_fit_count() -> usize {
 }
 
 /// Detail of a recovered-law estimate refused for work or memory by the execution context.
-const RECOVERY_RESOURCE_DETAIL: &str = "cyclic_family.recovery_resource_limit";
+const RECOVERY_RESOURCE_DETAIL: &str =
+    antecedent_core::reason_details::cyclic_family::RECOVERY_RESOURCE_LIMIT;
 
 /// Admit the draws of one recovered-law estimate over `units` retained units: `steps` sampler
 /// or replicate passes, each about cubic in the units, against the fit work limit, and the

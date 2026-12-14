@@ -366,7 +366,11 @@ mod tests {
             &ExecutionContext::for_tests(0),
         )
         .unwrap_err();
-        assert!(!error.to_string().contains("nested_markov.measured_scope"));
+        assert!(
+            !error
+                .to_string()
+                .contains(antecedent_core::reason_details::nested_markov::MEASURED_SCOPE)
+        );
     }
     #[test]
     fn not_measured_nested_settings_no_longer_gate_so_invalid_data_is_what_refuses() {

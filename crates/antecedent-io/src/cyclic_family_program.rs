@@ -1099,7 +1099,8 @@ fn declared_draw_count(origin: &super::RecoveredDrawOriginWire) -> Option<usize>
 }
 
 /// Detail of a recovered law whose draws, worlds or nodes the execution context does not fund.
-const RECOVERED_LAW_RESOURCE_DETAIL: &str = "cyclic_family.recovery_resource_limit";
+const RECOVERED_LAW_RESOURCE_DETAIL: &str =
+    antecedent_core::reason_details::cyclic_family::RECOVERY_RESOURCE_LIMIT;
 
 /// Admit a recovered law by its size against the execution context: no count of nodes, draws or
 /// worlds has a ceiling of its own. Retaining every draw costs a coefficient and a noise table
@@ -1439,7 +1440,10 @@ mod resource_tests {
         };
         let text = refusal.to_string();
         assert!(text.contains("execution_resource_limit"), "{text}");
-        assert!(text.contains("cyclic_family.recovery_resource_limit"), "{text}");
+        assert!(
+            text.contains(antecedent_core::reason_details::cyclic_family::RECOVERY_RESOURCE_LIMIT),
+            "{text}"
+        );
     }
     #[test]
     fn cyclic_family_report_keeps_output_admitted_after_program_drop() {

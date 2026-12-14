@@ -579,7 +579,11 @@ fn a_posterior_burn_in_beyond_the_fit_work_limit_is_refused_at_execution() {
         );
         let message = refusal_text(request.execute_kernel(&context).unwrap_err());
         assert!(message.contains("execution_resource_limit"), "{message}");
-        assert!(message.contains("cyclic_family.recovery_resource_limit"), "{message}");
+        assert!(
+            message
+                .contains(antecedent_core::reason_details::cyclic_family::RECOVERY_RESOURCE_LIMIT),
+            "{message}"
+        );
     }
 }
 

@@ -12,77 +12,103 @@ use thiserror::Error;
 /// Namespaced `detail` slots of the predictive assessment refusals.
 pub mod detail {
     /// The law and the observations are not about the same quantity, population or units.
-    pub const TARGET_MISMATCH: &str = "predictive_assessment.target_mismatch";
+    pub const TARGET_MISMATCH: &str =
+        antecedent_core::reason_details::predictive_assessment::TARGET_MISMATCH;
     /// The law and the observations are not about the same horizon.
-    pub const HORIZON_MISMATCH: &str = "predictive_assessment.horizon_mismatch";
+    pub const HORIZON_MISMATCH: &str =
+        antecedent_core::reason_details::predictive_assessment::HORIZON_MISMATCH;
     /// A law is not a well formed predictive law.
-    pub const INVALID_LAW: &str = "predictive_assessment.invalid_law";
+    pub const INVALID_LAW: &str =
+        antecedent_core::reason_details::predictive_assessment::INVALID_LAW;
     /// The realized observations are not a well formed set.
-    pub const INVALID_OBSERVATIONS: &str = "predictive_assessment.invalid_observations";
+    pub const INVALID_OBSERVATIONS: &str =
+        antecedent_core::reason_details::predictive_assessment::INVALID_OBSERVATIONS;
     /// An outcome is not of the kind its law predicts.
-    pub const OUTCOME_KIND: &str = "predictive_assessment.outcome_kind";
+    pub const OUTCOME_KIND: &str =
+        antecedent_core::reason_details::predictive_assessment::OUTCOME_KIND;
     /// A requested score is not defined for a law.
-    pub const SCORE_NOT_DEFINED: &str = "predictive_assessment.score_not_defined";
+    pub const SCORE_NOT_DEFINED: &str =
+        antecedent_core::reason_details::predictive_assessment::SCORE_NOT_DEFINED;
     /// A requested diagnostic is not defined for a law.
-    pub const DIAGNOSTIC_NOT_DEFINED: &str = "predictive_assessment.diagnostic_not_defined";
+    pub const DIAGNOSTIC_NOT_DEFINED: &str =
+        antecedent_core::reason_details::predictive_assessment::DIAGNOSTIC_NOT_DEFINED;
     /// The log score is infinite at the realized outcome.
-    pub const LOG_SCORE_INFINITE: &str = "predictive_assessment.log_score_infinite";
+    pub const LOG_SCORE_INFINITE: &str =
+        antecedent_core::reason_details::predictive_assessment::LOG_SCORE_INFINITE;
     /// The law is supplied as a callback.
-    pub const LAW_CALLBACK_NOT_BUILT: &str = "predictive_assessment.law_callback_not_built";
+    pub const LAW_CALLBACK_NOT_BUILT: &str =
+        antecedent_core::reason_details::predictive_assessment::LAW_CALLBACK_NOT_BUILT;
     /// A provider identity is incomplete.
     pub const PROVIDER_IDENTITY_INCOMPLETE: &str =
-        "predictive_assessment.provider_identity_incomplete";
+        antecedent_core::reason_details::predictive_assessment::PROVIDER_IDENTITY_INCOMPLETE;
     /// The validation design is not well formed.
-    pub const DESIGN_INVALID: &str = "predictive_assessment.design_invalid";
+    pub const DESIGN_INVALID: &str =
+        antecedent_core::reason_details::predictive_assessment::DESIGN_INVALID;
     /// An iid assumption was declared for a temporal or clustered design.
     pub const IID_NOT_SUPPORTED: &str =
-        "predictive_assessment.iid_not_supported_for_dependent_design";
+        antecedent_core::reason_details::predictive_assessment::IID_NOT_SUPPORTED_FOR_DEPENDENT_DESIGN;
     /// The declared serial dependence is shorter than the forecast horizon implies.
-    pub const SERIAL_LAG_BELOW_HORIZON: &str = "predictive_assessment.serial_lag_below_horizon";
+    pub const SERIAL_LAG_BELOW_HORIZON: &str =
+        antecedent_core::reason_details::predictive_assessment::SERIAL_LAG_BELOW_HORIZON;
     /// Too few clusters for a cluster-robust variance.
-    pub const TOO_FEW_CLUSTERS: &str = "predictive_assessment.too_few_clusters";
+    pub const TOO_FEW_CLUSTERS: &str =
+        antecedent_core::reason_details::predictive_assessment::TOO_FEW_CLUSTERS;
     /// Observations the law was fitted on are among the assessed ones.
-    pub const IN_SAMPLE: &str = "predictive_assessment.in_sample";
+    pub const IN_SAMPLE: &str = antecedent_core::reason_details::predictive_assessment::IN_SAMPLE;
     /// What the law was fitted on is not declared.
-    pub const OVERLAP_UNKNOWN: &str = "predictive_assessment.overlap_unknown";
+    pub const OVERLAP_UNKNOWN: &str =
+        antecedent_core::reason_details::predictive_assessment::OVERLAP_UNKNOWN;
     /// A score or score-difference interval was requested without naming the predictor,
     /// score and level it is for.
-    pub const INTERVAL_NOT_SUPPORTED: &str = "predictive_assessment.interval_not_supported";
+    pub const INTERVAL_NOT_SUPPORTED: &str =
+        antecedent_core::reason_details::predictive_assessment::INTERVAL_NOT_SUPPORTED;
     /// A score interval was requested for a predictor or score the assessment does not
     /// hold, at a level outside the supported range, or over case scores with no sampling
     /// variance.
-    pub const INTERVAL_REQUEST_INVALID: &str = "predictive_assessment.interval_request_invalid";
+    pub const INTERVAL_REQUEST_INVALID: &str =
+        antecedent_core::reason_details::predictive_assessment::INTERVAL_REQUEST_INVALID;
     /// A score interval was requested over laws of more than one family.
-    pub const INTERVAL_LAW_FAMILY_MIXED: &str = "predictive_assessment.interval_law_family_mixed";
+    pub const INTERVAL_LAW_FAMILY_MIXED: &str =
+        antecedent_core::reason_details::predictive_assessment::INTERVAL_LAW_FAMILY_MIXED;
     /// A score interval was requested with no declared dependence of the cases.
     pub const INTERVAL_DEPENDENCE_UNDECLARED: &str =
-        "predictive_assessment.interval_dependence_undeclared";
+        antecedent_core::reason_details::predictive_assessment::INTERVAL_DEPENDENCE_UNDECLARED;
     /// A predictive score was offered as a causal claim.
-    pub const NOT_A_CAUSAL_CLAIM: &str = "predictive_assessment.not_a_causal_claim";
+    pub const NOT_A_CAUSAL_CLAIM: &str =
+        antecedent_core::reason_details::predictive_assessment::NOT_A_CAUSAL_CLAIM;
     /// A predictive score was offered as a probability that a claim holds.
-    pub const SCORE_NOT_PROBABILITY: &str = "predictive_assessment.score_not_probability";
+    pub const SCORE_NOT_PROBABILITY: &str =
+        antecedent_core::reason_details::predictive_assessment::SCORE_NOT_PROBABILITY;
     /// A request that no count of cases, predictors or comparisons can satisfy.
-    pub const BOUNDS_EXCEEDED: &str = "predictive_assessment.bounds_exceeded";
+    pub const BOUNDS_EXCEEDED: &str =
+        antecedent_core::reason_details::predictive_assessment::BOUNDS_EXCEEDED;
     /// The scoring, comparison or diagnostic work, or the diagnostic memory, exceeds a limit of
     /// the execution context.
     pub const RESOURCE_LIMIT_EXCEEDED: &str =
         antecedent_core::reason_details::predictive_assessment::RESOURCE_LIMIT_EXCEEDED;
     /// An assessment record was offered for a law other than the one it is bound to.
-    pub const SCOPE_LAW_MISMATCH: &str = "predictive_assessment.scope_law_mismatch";
+    pub const SCOPE_LAW_MISMATCH: &str =
+        antecedent_core::reason_details::predictive_assessment::SCOPE_LAW_MISMATCH;
     /// An assessment record was offered for a population other than the one it names.
-    pub const SCOPE_POPULATION_MISMATCH: &str = "predictive_assessment.scope_population_mismatch";
+    pub const SCOPE_POPULATION_MISMATCH: &str =
+        antecedent_core::reason_details::predictive_assessment::SCOPE_POPULATION_MISMATCH;
     /// An assessment record was offered for a horizon other than the one it names.
-    pub const SCOPE_HORIZON_MISMATCH: &str = "predictive_assessment.scope_horizon_mismatch";
+    pub const SCOPE_HORIZON_MISMATCH: &str =
+        antecedent_core::reason_details::predictive_assessment::SCOPE_HORIZON_MISMATCH;
     /// An assessment record was offered for a quantity or units other than the ones it names.
-    pub const SCOPE_QUANTITY_MISMATCH: &str = "predictive_assessment.scope_quantity_mismatch";
+    pub const SCOPE_QUANTITY_MISMATCH: &str =
+        antecedent_core::reason_details::predictive_assessment::SCOPE_QUANTITY_MISMATCH;
     /// An assessment record was offered for a scoring rule it did not compute.
-    pub const SCOPE_SCORE_MISMATCH: &str = "predictive_assessment.scope_score_mismatch";
+    pub const SCOPE_SCORE_MISMATCH: &str =
+        antecedent_core::reason_details::predictive_assessment::SCOPE_SCORE_MISMATCH;
     /// An assessment record carries no law identity, so it attests nothing for a law-bound use.
-    pub const SCOPE_UNBOUND: &str = "predictive_assessment.scope_unbound";
+    pub const SCOPE_UNBOUND: &str =
+        antecedent_core::reason_details::predictive_assessment::SCOPE_UNBOUND;
     /// A law has no result-law form, so an operation that needs a result law refuses it.
-    pub const NO_RESULT_LAW_FORM: &str = "predictive_assessment.no_result_law_form";
+    pub const NO_RESULT_LAW_FORM: &str =
+        antecedent_core::reason_details::predictive_assessment::NO_RESULT_LAW_FORM;
     /// The assessment was cancelled before a result existed.
-    pub const CANCELLED: &str = "predictive_assessment.cancelled";
+    pub const CANCELLED: &str = antecedent_core::reason_details::predictive_assessment::CANCELLED;
 }
 
 /// Typed refusal of the predictive assessment contract.

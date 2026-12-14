@@ -124,8 +124,10 @@ crate::sectioned_artifact_enum! {
                 f,
                 "recalc_receipt.counts_inconsistent: stage {stage} counted work its status contradicts"
             ),
-            Self::TotalsMismatch => f.write_str(
-                "recalc_receipt.totals_mismatch: stored totals differ from the per-stage counts",
+            Self::TotalsMismatch => write!(
+                f,
+                "{}: stored totals differ from the per-stage counts",
+                antecedent_core::reason_details::recalc_receipt::TOTALS_MISMATCH,
             ),
         }
     }
@@ -144,7 +146,7 @@ impl RecalcReceiptArtifactError {
         match self {
             Self::LimitsExceeded(_) => Some((
                 antecedent_core::reason_code!("execution_resource_limit"),
-                "recalc_receipt.limits_exceeded",
+                antecedent_core::reason_details::recalc_receipt::LIMITS_EXCEEDED,
                 explanation,
             )),
             Self::FreshProcessReuse { .. } => Some((

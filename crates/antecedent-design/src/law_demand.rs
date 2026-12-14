@@ -524,11 +524,14 @@ impl LawDemandRefusal {
         match self {
             Self::OutcomeInput(refusal) => {
                 let (code, detail) = if refusal.assumption.is_some() {
-                    (assumption, "law_demand.assumption_required")
+                    (assumption, antecedent_core::reason_details::law_demand::ASSUMPTION_REQUIRED)
                 } else if refusal.unmet.supply == Supply::Derive {
-                    (substitution, "law_demand.outcome_input_substitution")
+                    (
+                        substitution,
+                        antecedent_core::reason_details::law_demand::OUTCOME_INPUT_SUBSTITUTION,
+                    )
                 } else {
-                    (mismatch, "law_demand.outcome_input_unmet")
+                    (mismatch, antecedent_core::reason_details::law_demand::OUTCOME_INPUT_UNMET)
                 };
                 build(code, detail)
                     .offending(format!("action {} input {}", refusal.action, refusal.input))
@@ -537,46 +540,56 @@ impl LawDemandRefusal {
             }
             Self::Carriage(CarriageRefusal::Unmet(unmet)) => {
                 if unmet.supply == Supply::Assume {
-                    build(assumption, "law_demand.assumption_required").build()
+                    build(
+                        assumption,
+                        antecedent_core::reason_details::law_demand::ASSUMPTION_REQUIRED,
+                    )
+                    .build()
                 } else {
                     build(
                         antecedent_core::reason_code!("external_capability_missing"),
-                        "law_demand.operation_undeclared",
+                        antecedent_core::reason_details::law_demand::OPERATION_UNDECLARED,
                     )
                     .build()
                 }
             }
             Self::Carriage(
                 CarriageRefusal::SetIsNotALaw { .. } | CarriageRefusal::StateLawRequired { .. },
-            ) => build(assumption, "law_demand.assumption_required").build(),
+            ) => {
+                build(assumption, antecedent_core::reason_details::law_demand::ASSUMPTION_REQUIRED)
+                    .build()
+            }
             Self::Carriage(CarriageRefusal::Meaning(_)) => {
-                build(mismatch, "law_demand.no_artifact_meaning").build()
+                build(mismatch, antecedent_core::reason_details::law_demand::NO_ARTIFACT_MEANING)
+                    .build()
             }
             Self::Carriage(CarriageRefusal::Admission(_)) => {
-                build(resource, "law_demand.resource").build()
+                build(resource, antecedent_core::reason_details::law_demand::RESOURCE).build()
             }
             Self::Carriage(
                 CarriageRefusal::NameCount { .. } | CarriageRefusal::Coordinate { .. },
             )
             | Self::NameCount { .. }
             | Self::Coordinate { .. }
-            | Self::NoCoordinate { .. } => build(coordinate, "law_demand.coordinate").build(),
+            | Self::NoCoordinate { .. } => {
+                build(coordinate, antecedent_core::reason_details::law_demand::COORDINATE).build()
+            }
             Self::Evaluation(
                 EvaluationError::Admission { .. }
                 | EvaluationError::ScratchTooSmall { .. }
                 | EvaluationError::RetentionExceeded { .. }
                 | EvaluationError::Cancelled { .. },
-            ) => build(resource, "law_demand.resource").build(),
+            ) => build(resource, antecedent_core::reason_details::law_demand::RESOURCE).build(),
             Self::Evaluation(EvaluationError::Evaluation(
                 DecisionEvalError::JointLawRequired { .. },
             )) => build(
                 antecedent_core::reason_code!("joint_law_required"),
-                "law_demand.joint_rows_required",
+                antecedent_core::reason_details::law_demand::JOINT_ROWS_REQUIRED,
             )
             .build(),
             Self::Evaluation(_) => build(
                 antecedent_core::reason_code!("decision_contract_unsatisfied"),
-                "law_demand.evaluation",
+                antecedent_core::reason_details::law_demand::EVALUATION,
             )
             .build(),
             Self::Carriage(_)
@@ -586,7 +599,7 @@ impl LawDemandRefusal {
             | Self::WeightsNeedOneLaw
             | Self::NoDraws
             | Self::AssumptionNotApplicable { .. } => {
-                build(invalid, "law_demand.declaration").build()
+                build(invalid, antecedent_core::reason_details::law_demand::DECLARATION).build()
             }
         }
     }
@@ -1305,7 +1318,10 @@ mod tests {
         assert_eq!(conditioning.len(), 1);
         let registered = LawDemandRefusal::OutcomeInput(refusal.clone()).to_refusal();
         assert_eq!(registered.code, "bridge_assumption_missing");
-        assert_eq!(registered.detail, "law_demand.assumption_required");
+        assert_eq!(
+            registered.detail,
+            antecedent_core::reason_details::law_demand::ASSUMPTION_REQUIRED
+        );
 
         // The assumption cannot be declared for the wrong reading or regime.
         assert!(matches!(
@@ -1393,7 +1409,7 @@ mod tests {
         assert_eq!(refusal.unmet.supply, Supply::Derive);
         assert_eq!(
             LawDemandRefusal::OutcomeInput(refusal).to_refusal().detail,
-            "law_demand.outcome_input_substitution"
+            antecedent_core::reason_details::law_demand::OUTCOME_INPUT_SUBSTITUTION
         );
     }
 
