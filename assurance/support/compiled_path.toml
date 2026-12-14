@@ -6697,7 +6697,7 @@ witness = "candidate.publish_retained(ctx,"
 path = "antecedent::PreparedStudy::save_compiled_study"
 source = "crates/antecedent/src/analysis/compiled_study.rs"
 disposition = "consumer"
-witness = "write(StudyParts { invariant: &invariant, bodies: &bodies, claim: Some(&claim_bytes) })"
+witness = "source.write(&invariant, Some(&claim_bytes))"
 
 [[rust_result]]
 path = "antecedent::Study::validate_discovery"
@@ -6794,6 +6794,216 @@ path = "antecedent::planner::LogicalAnalysisPlan::compile_physical_with_all_grap
 source = "crates/antecedent/src/planner/plan.rs"
 disposition = "prepared"
 witness = "self.validate()?; let mut n_rows = self.row_count_hint.max(1);"
+
+[[rust_result]]
+path = "antecedent::BatchStudy::prepare"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "forwarded"
+witness = "self.prepare_mode(queries, ctx, true)"
+
+[[rust_result]]
+path = "antecedent::BatchStudy::prepare_deferred"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "forwarded"
+witness = "self.prepare_mode(queries, ctx, false)"
+
+[[rust_result]]
+path = "antecedent::BatchStudy::prepare_cells"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "forwarded"
+witness = "self.prepare_cells_mode(queries, ctx, true)"
+
+[[rust_result]]
+path = "antecedent::BatchStudy::prepare_cells_deferred"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "forwarded"
+witness = "self.prepare_cells_mode(queries, ctx, false)"
+
+[[rust_result]]
+path = "antecedent::CompiledExecution::accept_posterior"
+source = "crates/antecedent/src/analysis/structure_route.rs"
+disposition = "consumer"
+witness = "accept_discovered_posterior(&self.result, &claim)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::compile_for_preference_decision"
+source = "crates/antecedent/src/analysis/execute/compile_preference.rs"
+disposition = "prepared"
+witness = "compile_entries(&[entry], CompiledContract::Tradeoff(contract.clone()), (OutcomeDependence::Undeclared, &[]), ctx,)"
+
+[[rust_result]]
+path = "antecedent::Study::compile_for_preference_decision"
+source = "crates/antecedent/src/analysis/execute/compile_preference.rs"
+disposition = "prepared"
+witness = "compile_entries(&[entry], CompiledContract::Tradeoff(contract.clone()), (OutcomeDependence::Undeclared, &[]), ctx,)"
+
+[[rust_result]]
+path = "antecedent::Study::compile"
+source = "crates/antecedent/src/analysis/execute/compile.rs"
+disposition = "forwarded"
+witness = "self.compile_for_goal(&crate::analysis::lowering::CompileGoal::Estimate, ctx)"
+
+[[rust_result]]
+path = "antecedent::Study::compile_decision_program"
+source = "crates/antecedent/src/analysis/execute/compile_decision_program.rs"
+disposition = "prepared"
+witness = "Ok(CompiledDecisionProgram { plan, program, parent })"
+
+[[rust_result]]
+path = "antecedent::Study::compile_evsi_program"
+source = "crates/antecedent/src/analysis/execute/compile_decision_program.rs"
+disposition = "prepared"
+witness = "Ok(CompiledEvsiProgram { plan, program, request: request.clone(), parent })"
+
+[[rust_result]]
+path = "antecedent::Study::evidence_obligations"
+source = "crates/antecedent/src/analysis/evidence_plan.rs"
+disposition = "consumer"
+witness = "let (obligations, actions) = failure_evidence_needs(self, &inputs.result);"
+
+[[rust_result]]
+path = "antecedent::Study::prepare"
+source = "crates/antecedent/src/analysis/prepared/prepare.rs"
+disposition = "forwarded"
+witness = "antecedent_estimate::prepare::with_preparation_budget("
+
+[[rust_result]]
+path = "antecedent::Study::prepare_deferred"
+source = "crates/antecedent/src/analysis/prepared/prepare.rs"
+disposition = "forwarded"
+witness = "antecedent_estimate::prepare::with_preparation_budget("
+
+[[rust_result]]
+path = "antecedent::analysis::PropagationClaim::check_composed_interval_for_record_in"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "self.publish_composed_interval(construction, evidence_rows, Some(record), ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::declared_law::reconcile_gaussian"
+source = "crates/antecedent/src/analysis/declared_law.rs"
+disposition = "forwarded"
+witness = "reconcile_law(law.law(), law.declaration(), &names, plan, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::design_ranking::compile_for_study"
+source = "crates/antecedent/src/analysis/design_ranking.rs"
+disposition = "forwarded"
+witness = ".compile_evsi_program(&prepared.problem, &prepared.request, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation::execute"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "computed"
+witness = "JointLawPropagationArtifactWire::seal(&self.declared, self.numbers.clone(), &scoped)"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::consume_joint_distribution_in"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "consumer"
+witness = "publication.finish(DistributionArtifact::from_bytes_in(bytes, expected, &scoped))"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::consume_joint_distribution_expecting_in"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "consumer"
+witness = "consume_joint_distribution_in(bound, expected, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::propagate_aligned_functional"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "propagate(&declared, PropagationRequestWire::AlignedFunctional {"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::propagate_aligned_linear"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "propagate(&declared, PropagationRequestWire::AlignedLinearCombination {"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::propagate_aligned_linear_spread"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "propagate(&declared, PropagationRequestWire::AlignedLinearCombination {"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::propagate_composed_exceedance"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "propagate(&declared, PropagationRequestWire::AlignedExceedance {"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::propagate_correlation_range"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "propagate(&declared, PropagationRequestWire::CorrelationRange {"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::propagate_dependence_envelope"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "propagate(&declared, PropagationRequestWire::FrechetEnvelope {"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::propagate_mixture_exceedance"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "propagate(&declared, PropagationRequestWire::MixtureExceedance {"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::propagate_spread"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "propagate(&declared, PropagationRequestWire::AlignedFunctionalSpread {"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::propagate_linear_moments"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "linear_moments_reading(RequestedReading::Point,"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::propagate_linear_moments_spread"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "linear_moments_reading(RequestedReading::Spread,"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::propagate_transported_spread"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "linear_moments_reading(RequestedReading::Spread,"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::propagate_transported_spread_aligned"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "check_propagation(&declared).map_err(Refusal::one)?"
+
+[[rust_result]]
+path = "antecedent::analysis::latent_soft_intervention::LatentSoftInterventionForecast::declared_action_law"
+source = "crates/antecedent/src/analysis/latent_soft_intervention.rs"
+disposition = "consumer"
+witness = "let mixture = MixtureLaw::new("
+
+[[rust_result]]
+path = "antecedent::analysis::preference_decision::compile_preference_decision_across_prepared_studies"
+source = "crates/antecedent/src/analysis/execute/compile_preference/outcomes.rs"
+disposition = "prepared"
+witness = "compile_prepared(studies, CompiledContract::Tradeoff(contract.clone()), (dependence, cross), ctx,)"
+
+[[rust_result]]
+path = "antecedent::analysis::preference_decision::compile_preference_decision_across_studies"
+source = "crates/antecedent/src/analysis/execute/compile_preference/outcomes.rs"
+disposition = "prepared"
+witness = "compile_entries(&entries, CompiledContract::Tradeoff(contract.clone()), (dependence, &[]), ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::preference_decision::compile_preference_decision_with_shared_evidence"
+source = "crates/antecedent/src/analysis/execute/compile_preference/outcomes.rs"
+disposition = "prepared"
+witness = "compile_entries(&entries, CompiledContract::Tradeoff(contract.clone()), (dependence, &shared.cross), ctx,)"
 
 [[rust_result]]
 path = "antecedent::analysis::composition::CompiledChainBundleRecomputation::execute"
@@ -8711,7 +8921,7 @@ witness = "let (plan, spec, executable) = build(&request)?;"
 path = "antecedent::analysis::PropagationClaim::check_composed_interval_in"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "computed"
-witness = "self.composed_interval_unpublished(construction, evidence_rows)"
+witness = "self.publish_composed_interval(construction, evidence_rows, None, ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt::replayed_inputs_within"

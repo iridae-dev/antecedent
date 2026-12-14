@@ -4328,8 +4328,8 @@ caught_by = ["surface.proper_scores_follow_definitions"]
 [[mutations]]
 id = "surface_crps_constant_sign_flipped"
 file = "crates/antecedent-validate/src/predictive_assessment/score.rs"
-old = '2.0 * norm_pdf(z) - INV_SQRT_PI)'
-new = '2.0 * norm_pdf(z) + INV_SQRT_PI)'
+old = 'let ordinary = sd * (z * (2.0 * norm_cdf(z) - 1.0) + 2.0 * norm_pdf(z) - INV_SQRT_PI);'
+new = 'let ordinary = sd * (z * (2.0 * norm_cdf(z) - 1.0) + 2.0 * norm_pdf(z) + INV_SQRT_PI);'
 caught_by = ["surface.proper_scores_follow_definitions"]
 
 [[mutations]]
