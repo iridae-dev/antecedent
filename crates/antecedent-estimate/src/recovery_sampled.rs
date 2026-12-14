@@ -47,7 +47,7 @@ use antecedent_identify::{
 use antecedent_kernels::{norm_cdf, norm_inv};
 
 use crate::arm::TreatmentArm;
-use crate::recovery::{RecoveredLaw, evaluate_exact_recovery, evaluate_recovered_effect};
+use crate::recovery::{RecoveredEffectBinding, RecoveredLaw, RecoveryEvaluation};
 use crate::splitmix::{mix64, seed_mix, splitmix64};
 
 /// Retired row cap, no longer read: the rows are charged against the execution's memory limit
@@ -936,6 +936,7 @@ struct Bootstrap {
 
 struct Run<'a> {
     derivation: &'a RecoveryDerivation,
+    evaluation: RecoveryEvaluation<'a>,
     input: &'a SampledObservationInput,
     layout: Layout,
     cells_of_row: Vec<usize>,
@@ -955,7 +956,7 @@ impl Run<'_> {
     }
 
     /// Recover the whole law and the effect from one table of counts.
-    fn recover(&self, counts: &[u64]) -> Result<(RecoveredLaw, f64), RecoveryError> {
+    fn recover(&mut self, counts: &[u64]) -> Result<(RecoveredLaw, f64), RecoveryError> {
         let total = counts.iter().sum::<u64>() as f64;
         let probabilities: Vec<f64> = counts.iter().map(|count| *count as f64 / total).collect();
         let query = self.derivation.query();
@@ -969,26 +970,17 @@ impl Run<'_> {
             LawTolerance { absolute: self.config.normalization_tolerance, relative: 0.0 },
         )
         .map_err(|e| RecoveryError::new(RecoveryDetail::InvalidObservedLaw, e.to_string()))?;
-        let recovered = evaluate_exact_recovery(self.derivation, &law, self.ctx)?;
-        let treated = self.level_probability(&recovered, self.config.treated_level)?;
-        let control = self.level_probability(&recovered, self.config.control_level)?;
+        let recovered = self.evaluation.evaluate(&law, self.ctx)?;
+        let binding = RecoveredEffectBinding::new(self.derivation, &recovered, self.ctx)?;
+        let level_probability = |level| -> Result<f64, RecoveryError> {
+            let request = Assignment::from_pairs([(self.treatment, Value::f64(level))]);
+            let distribution =
+                binding.evaluate(request, ExactEvaluationLimits::default(), self.ctx)?;
+            Ok(outcome_one_probability(&distribution, self.outcome))
+        };
+        let treated = level_probability(self.config.treated_level)?;
+        let control = level_probability(self.config.control_level)?;
         Ok((recovered, treated - control))
-    }
-
-    fn level_probability(
-        &self,
-        recovered: &RecoveredLaw,
-        level: f64,
-    ) -> Result<f64, RecoveryError> {
-        let request = Assignment::from_pairs([(self.treatment, Value::f64(level))]);
-        let distribution = evaluate_recovered_effect(
-            self.derivation,
-            recovered,
-            request,
-            ExactEvaluationLimits::default(),
-            self.ctx,
-        )?;
-        Ok(outcome_one_probability(&distribution, self.outcome))
     }
 
     fn diagnostics(&self, counts: &[u64], recovered: &RecoveredLaw) -> SampledRecoveryDiagnostics {
@@ -1029,11 +1021,11 @@ impl Run<'_> {
 
     /// Draw one row-level bootstrap sample: `n` rows with replacement, every
     /// observed margin of the replicate computed from the same drawn rows.
-    fn resample(&self, id: usize) -> (Vec<u64>, String) {
+    fn resample(&self, id: usize, counts: &mut [u64]) -> String {
         let rows = &self.input.rows;
         let n = to_u64(rows.len());
         let mut state = seed_mix(self.config.seed ^ mix64(to_u64(id).wrapping_add(1)));
-        let mut counts = vec![0u64; self.layout.cells];
+        counts.fill(0);
         let mut digest = CanonicalWriter::new("sampled_recovery.selection.v1");
         digest.word(n);
         digest.word(to_u64(id));
@@ -1043,14 +1035,18 @@ impl Run<'_> {
             counts[self.cells_of_row[draw]] += 1;
             digest.word(rows[draw].id);
         }
-        (counts, digest.finish_hex())
+        digest.finish_hex()
     }
 
-    fn replicate(&self, id: usize) -> Result<Replicated, SampledRecoveryError> {
+    fn replicate(
+        &mut self,
+        id: usize,
+        counts: &mut [u64],
+    ) -> Result<Replicated, SampledRecoveryError> {
         if self.ctx.cancellation.is_cancelled() {
             return Err(cancelled());
         }
-        let (counts, selection_digest) = self.resample(id);
+        let selection_digest = self.resample(id, counts);
         let record_id = u32::try_from(id).unwrap_or(u32::MAX);
         let failed = |failure: String, zero_patterns: Vec<ObservationPattern>| Replicated {
             record: SampledReplicateRecord {
@@ -1062,11 +1058,11 @@ impl Run<'_> {
             },
             values: None,
         };
-        let zero = self.layout.zero_complete_cells(&counts);
+        let zero = self.layout.zero_complete_cells(counts);
         if !zero.is_empty() {
             return Ok(failed("zero_complete_case_cell".to_string(), zero));
         }
-        match self.recover(&counts) {
+        match self.recover(counts) {
             Ok((recovered, effect)) if effect.is_finite() => Ok(Replicated {
                 record: SampledReplicateRecord {
                     id: record_id,
@@ -1084,7 +1080,7 @@ impl Run<'_> {
     }
 
     fn jackknife(
-        &self,
+        &mut self,
         counts: &[u64],
     ) -> Result<Vec<SampledJackknifeRecord>, SampledRecoveryError> {
         let mut records = Vec::new();
@@ -1116,14 +1112,15 @@ impl Run<'_> {
         Ok(records)
     }
 
-    fn bootstrap(&self) -> Result<Bootstrap, SampledRecoveryError> {
+    fn bootstrap(&mut self) -> Result<Bootstrap, SampledRecoveryError> {
         let mut out = Bootstrap {
             records: Vec::with_capacity(self.config.replicates),
             effects: Vec::new(),
             cells: Vec::new(),
         };
+        let mut counts = vec![0; self.layout.cells];
         for id in 0..self.config.replicates {
-            let replicated = self.replicate(id)?;
+            let replicated = self.replicate(id, &mut counts)?;
             out.records.push(replicated.record);
             if let Some((effect, cells)) = replicated.values {
                 out.effects.push(effect);
@@ -1248,7 +1245,17 @@ pub fn estimate_sampled_recovery(
     let layout = Layout::new(derivation.query(), ctx)?;
     let _rows = check_input(derivation, input, &layout, config, ctx)?;
     let cells_of_row = input.rows.iter().map(|row| layout.cell(row.pattern)).collect();
-    let run = Run { derivation, input, layout, cells_of_row, treatment, outcome, config, ctx };
+    let mut run = Run {
+        derivation,
+        evaluation: RecoveryEvaluation::new(derivation),
+        input,
+        layout,
+        cells_of_row,
+        treatment,
+        outcome,
+        config,
+        ctx,
+    };
     let counts = run.tabulate();
     let zero = run.layout.zero_complete_cells(&counts);
     if !zero.is_empty() {
