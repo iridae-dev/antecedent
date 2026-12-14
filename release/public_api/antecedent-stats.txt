@@ -32,6 +32,7 @@
 #[doc(hidden)] pub fn antecedent_stats::survival::survival_event_code(value: f64) -> core::option::Option<i64>
 #[doc(hidden)] pub mod antecedent_stats::conformal
 #[doc(hidden)] pub mod antecedent_stats::result_law
+#[doc(hidden)] pub struct antecedent_stats::ci::PartialCorrelationSession<'a>
 #[doc(hidden)] pub struct antecedent_stats::faer_backend::SharedDesignLeastSquares<'a>
 #[doc(hidden)] pub struct antecedent_stats::gam::PreparedFixedWeightedGam<'a>
 #[doc(hidden)] pub type antecedent_stats::linalg::SharedLeastSquaresFit<'a> = alloc::boxed::Box<dyn core::ops::function::FnMut(&[f64], &mut antecedent_stats::LeastSquaresWorkspace) -> core::result::Result<antecedent_stats::LeastSquaresFit, antecedent_stats::StatsError> + 'a>
@@ -146,6 +147,7 @@ impl antecedent_stats::ConditionalIndependence for antecedent_stats::RobustParti
 impl antecedent_stats::ConditionalIndependence for antecedent_stats::SparseDiscreteCi
 impl antecedent_stats::ConditionalIndependence for antecedent_stats::SymbolicCmi
 impl antecedent_stats::ConditionalIndependence for antecedent_stats::WeightedPartialCorrelation
+impl antecedent_stats::ConditionalIndependence for antecedent_stats::ci::PartialCorrelationSession<'_>
 impl antecedent_stats::DenseLinearAlgebra for antecedent_stats::FaerBackend
 impl core::clone::Clone for antecedent_stats::AdditiveDesign
 impl core::clone::Clone for antecedent_stats::BasisKind
@@ -7795,6 +7797,7 @@ pub struct antecedent_stats::adaptive_inference::participant_posterior::JointRat
 pub struct antecedent_stats::ci::CovarianceCiSession has private fields
 pub struct antecedent_stats::ci::CovarianceCiSession<'a>
 pub struct antecedent_stats::ci::GpdcExactQuote
+pub struct antecedent_stats::ci::PartialCorrelationSession has private fields
 pub struct antecedent_stats::conformal::AdaptiveConformalState
 pub struct antecedent_stats::conformal::AdaptiveConformalState has private fields
 pub struct antecedent_stats::conformal::AdaptiveRun
@@ -7994,6 +7997,7 @@ pub trait fn fn antecedent_stats::ChoiceUtility::set_starts(&self) -> &[usize]
 pub trait fn fn antecedent_stats::ChoiceUtility::shape_jacobian(&self, shape: &[f64]) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_stats::UtilityNotEvaluable>
 pub trait fn fn antecedent_stats::ConditionalIndependence::attainable_p(&self) -> antecedent_stats::ci::AttainableP {default}
 pub trait fn fn antecedent_stats::ConditionalIndependence::covariance_session<'a>(&self, _columns: &'a [&'a [f64]], _ctx: &antecedent_core::execution::context::ExecutionContext) -> core::option::Option<antecedent_stats::ci::CovarianceCiSession<'a>> {default}
+pub trait fn fn antecedent_stats::ConditionalIndependence::frame_parcorr_session<'a>(&self, _columns: alloc::vec::Vec<&'a [f64]>, _ctx: &antecedent_core::execution::context::ExecutionContext) -> core::option::Option<antecedent_stats::ci::PartialCorrelationSession<'a>> {default}
 pub trait fn fn antecedent_stats::ConditionalIndependence::min_attainable_p(&self, significance: antecedent_stats::SignificanceMethod) -> f64 {default}
 pub trait fn fn antecedent_stats::ConditionalIndependence::min_resolvable_p(&self, significance: antecedent_stats::SignificanceMethod, rows: usize) -> f64 {default}
 pub trait fn fn antecedent_stats::ConditionalIndependence::p_value_is_frequentist(&self) -> bool {default}
