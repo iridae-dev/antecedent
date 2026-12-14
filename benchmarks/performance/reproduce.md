@@ -17,6 +17,37 @@ Use [Cargo's target inventory](../../scripts/bench_targets.py) to locate other
 Rust benchmarks, and the [hot-path index](../../docs/hot_paths.md) for workspace
 reuse and allocation contracts.
 
+## Native algorithm and memory reference
+
+The current [native results](native-results.md) were linked against optimized
+development libraries built on the recorded 3.2.0 tip, with LTO disabled and
+16 release codegen units where package profiles leave that setting unspecified.
+Run the individual crate benchmarks at that same revision. The raw sample
+record lists each target, exact filter, observed sample count and process RSS.
+The separate kernel Criterion run used Cargo's bench profile with ThinLTO.
+
+```sh
+export CARGO_PROFILE_RELEASE_LTO=false
+export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16
+cargo bench --profile release -p antecedent-prob --features development --bench mcmc_stats -- --sample-size 20 --warm-up-time 0.5 --measurement-time 1 --noplot
+USER_PATH_N=256 USER_PATH_THREADS=1 cargo bench --profile release -p antecedent --features development --bench user_path -- '^route_family/' --sample-size 20 --warm-up-time 0.5 --measurement-time 1 --noplot
+```
+
+Measure allocator traffic in separate runs. The kernel allocation example is
+untimed and scopes the counter to one call with prebuilt inputs and output storage.
+The measured-pass binaries report their available allocator, execution and
+process counters independently of the uninstrumented Criterion timings.
+Their records mark unobserved values explicitly. Use matching build settings
+when comparing a measured pass to historical results.
+
+```sh
+cargo run --release -p antecedent-kernels --features development --example kernel_allocations
+export ANTECEDENT_MEASUREMENT_OUT=/tmp/antecedent-memory
+cargo bench --profile release -p antecedent-prob --features development --bench laplace_glm_measured
+cargo bench --profile release -p antecedent-estimate --features development --bench propensity_bootstrap_measured
+cargo bench --profile release -p antecedent --features development --bench transport_measured --bench cohesion_allocations
+```
+
 ## Kernels and profiling
 
 Run the existing Criterion controls with release optimizations:
