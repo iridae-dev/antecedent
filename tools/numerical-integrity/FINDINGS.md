@@ -61,3 +61,41 @@ Use `python3 tools/numerical-integrity/run.py -p <package> --case '<glob>'` for 
 | 22 | `antecedent-kernels` | `*binomial_mode_mass*` |
 
 The exact arithmetic checks are portable. The Linux shadow run measures the current oracle build and reports unvisited workspace sites and instrumentation gaps separately. Untested features, branches, and input regimes remain open coverage.
+
+## Native unit-test review queue
+
+The bounded native run produced 124 warning groups from 51,748 reports and reached 2,806 of 13,296 inventoried sites in the selected build. The kernel and probability test binaries finished. The statistics binary reached its 160-second limit. The wider workspace runs reached their runner limit before publishing warning or coverage reports.
+
+The existing Cargo library tests produced the ranked precision observations below.
+Each row names the exact test that emitted its representative warning. Replay
+one or more tests in a package with `--shadow-unit-tests -p <package> --unit-test <test>`
+and `--shadow-clang <clang>`. Apply an independent numerical check before treating
+an observation as a fix item.
+
+| Package | Source | Exact unit test | Shadow observation |
+| --- | --- | --- | --- |
+| `antecedent-prob` | [numeric.rs at line 446](../../crates/antecedent-kernels/src/numeric.rs#L446) | `mcmc_stats::tests::parallel_summary_is_bit_identical_to_the_serial_summary` | representable nonzero rounded to zero |
+| `antecedent-kernels` | [parcorr.rs at line 1108](../../crates/antecedent-kernels/src/parcorr.rs#L1108) | `parcorr::tests::shared_elimination_and_batch_cache_are_bit_identical_to_two_solves` | representable nonzero rounded to zero |
+| `antecedent-kernels` | [posterior_reduce.rs at line 55](../../crates/antecedent-kernels/src/posterior_reduce.rs#L55) | `posterior_reduce::tests::std_of_one_draw_is_undefined_not_zero` | representable nonzero rounded to zero |
+| `antecedent-kernels` | [special.rs at line 117](../../crates/antecedent-kernels/src/special.rs#L117) | `special::tests::erfc_reflection_and_saturation` | representable nonzero rounded to zero |
+| `antecedent-prob` | [conjugate_counts.rs at line 633](../../crates/antecedent-prob/src/conjugate_counts.rs#L633) | `conjugate_counts::tests::predictive_gamma_pmf_survives_overflowing_rate_denominators` | representable nonzero rounded to zero |
+| `antecedent-prob` | [external_prior.rs at line 1061](../../crates/antecedent-prob/src/external_prior.rs#L1061) | `external_prior::tests::composition_refuses_malformed_weights_sources_and_mixtures` | representable nonzero rounded to zero |
+| `antecedent-prob` | [external_prior.rs at line 1216](../../crates/antecedent-prob/src/external_prior.rs#L1216) | `external_prior::tests::power_compose_keeps_dense_source_correlation` | representable nonzero rounded to zero |
+| `antecedent-prob` | [external_prior.rs at line 596](../../crates/antecedent-prob/src/external_prior.rs#L596) | `external_prior::tests::composition_preserves_small_positive_variances_and_refuses_underflowed_zero` | representable nonzero rounded to zero |
+| `antecedent-prob` | [external_prior.rs at line 59](../../crates/antecedent-prob/src/external_prior.rs#L59) | `external_prior::tests::applied_alpha_override` | representable nonzero rounded to zero |
+| `antecedent-prob` | [gaussian_target.rs at line 227](../../crates/antecedent-prob/src/gaussian_target.rs#L227) | `gaussian_target::tests::shared_offset_matches_row_reference_at_rounding_scale` | representable nonzero rounded to zero |
+| `antecedent-prob` | [likelihood_terms.rs at line 366](../../crates/antecedent-prob/src/likelihood_terms.rs#L366) | `likelihood_terms::tests::review_zero_weight_rows_equal_deleted_rows` | representable nonzero rounded to zero |
+| `antecedent-prob` | [likelihood_terms.rs at line 648](../../crates/antecedent-prob/src/likelihood_terms.rs#L648) | `likelihood_terms::tests::binary_logit_terminal_value_matches_general_terms_by_bits` | representable nonzero rounded to zero |
+| `antecedent-prob` | [likelihood_terms.rs at line 768](../../crates/antecedent-prob/src/likelihood_terms.rs#L768) | `likelihood_terms::tests::review_probit_retains_upper_tail_log_probability` | representable nonzero rounded to zero |
+| `antecedent-prob` | [mcmc_stats.rs at line 480](../../crates/antecedent-prob/src/mcmc_stats.rs#L480) | `hmc::tests::adapted_metric_samples_a_badly_scaled_design` | representable nonzero rounded to zero |
+| `antecedent-prob` | [mcmc_stats.rs at line 666](../../crates/antecedent-prob/src/mcmc_stats.rs#L666) | `mcmc_stats::tests::paired_lags_are_bit_identical_to_single_lags` | representable nonzero rounded to zero |
+| `antecedent-kernels` | [cholesky.rs at line 248](../../crates/antecedent-kernels/src/cholesky.rs#L248) | `cholesky::tests::design_gram_factor_classifies_the_first_diagonal_overflow_midpoint` | precision-dependent branch |
+| `antecedent-kernels` | [cholesky.rs at line 266](../../crates/antecedent-kernels/src/cholesky.rs#L266) | `cholesky::tests::design_gram_factor_handles_underflowing_norms_with_positive_diagonal` | precision-dependent branch |
+| `antecedent-prob` | [gram.rs at line 79](../../crates/antecedent-kernels/src/gram.rs#L79) | `conjugate::scale_tests::covariance_remains_positive_when_the_pair_of_scales_overflows` | precision-dependent branch |
+| `antecedent-kernels` | [numeric.rs at line 134](../../crates/antecedent-kernels/src/numeric.rs#L134) | `numeric::tests::cancelling_series_agrees_across_addition_order` | precision-dependent branch |
+| `antecedent-kernels` | [numeric.rs at line 176](../../crates/antecedent-kernels/src/numeric.rs#L176) | `numeric::tests::sums_and_squares_overflow_or_underflow_before_their_moments` | precision-dependent branch |
+| `antecedent-kernels` | [numeric.rs at line 85](../../crates/antecedent-kernels/src/numeric.rs#L85) | `tests::property_scalar_portable_random_strides_masks_nans` | precision-dependent branch |
+| `antecedent-kernels` | [parcorr.rs at line 252](../../crates/antecedent-kernels/src/parcorr.rs#L252) | `parcorr::tests::extreme_scales_keep_pearson_and_partial_correlation_defined` | precision-dependent branch |
+| `antecedent-kernels` | [portable.rs at line 81](../../crates/antecedent-kernels/src/portable.rs#L81) | `posterior_reduce::tests::reductions_recover_finite_moments_in_both_policies` | precision-dependent branch |
+| `antecedent-kernels` | [scalar.rs at line 216](../../crates/antecedent-kernels/src/scalar.rs#L216) | `scalar::tests::standardizing_recovers_finite_scale_before_dividing` | precision-dependent branch |
+| `antecedent-prob` | [scalar.rs at line 388](../../crates/antecedent-kernels/src/scalar.rs#L388) | `transport::tests::transport_moments_keep_scientific_units_under_extreme_weight_scales` | precision-dependent branch |
