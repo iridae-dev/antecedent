@@ -1004,7 +1004,7 @@ fn checked_aipw_point_observer_cancellation_precedes_bootstrap_work() {
 }
 
 #[test]
-fn rebound_batch_executes_without_compiling_its_checked_programs_again() {
+fn rebound_batch_reuses_checked_programs_without_lowering_unused_evaluators() {
     use antecedent_core::execution_attempt::{Operation, observe_with_context};
     let (data, graph) = two_by_two(500, 79);
     let (other, _) = two_by_two(420, 80);
@@ -1012,8 +1012,16 @@ fn rebound_batch_executes_without_compiling_its_checked_programs_again() {
     let ctx = ExecutionContext::for_tests(79);
     let prepared = deferred_batch(&data, &graph, &queries, &ctx);
     let first = observe_with_context(&ctx, || prepared.execute_retained(&ctx));
-    let compiled_once = first.report.counts(Operation::ProgramCompilation).attempted;
-    assert_eq!(compiled_once, queries.len() as u64, "first execution compiles each member");
+    assert_eq!(
+        first.report.counts(Operation::ProgramCompilation).attempted,
+        0,
+        "AIPW execution checks its expression without lowering an unused evaluator"
+    );
+    assert_eq!(
+        first.report.counts(Operation::ScoreConstruction).attempted,
+        queries.len() as u64,
+        "each member constructs its scores once"
+    );
     let completed = first.result.unwrap();
 
     let rebound = completed.prepared().rebind_data(other.clone(), &ctx).unwrap();
