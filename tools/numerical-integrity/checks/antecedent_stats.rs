@@ -119,3 +119,80 @@ fn cancellation__ridge_preserves_a_small_penalty_on_a_null_direction() {
         fit.coefficients
     );
 }
+
+fn cusum_against_exact_prefixes(origin: f64) {
+    for n in [4_usize, 8, 16, 32, 64] {
+        for seed in 0..64_u64 {
+            let mut rng = seed + 1;
+            let offsets: Vec<_> = (0..n)
+                .map(|_| {
+                    rng ^= rng << 13;
+                    rng ^= rng >> 7;
+                    rng ^= rng << 17;
+                    i64::try_from(rng & 255).unwrap() - 128
+                })
+                .collect();
+            let total = offsets.iter().sum::<i64>();
+            let count = i64::try_from(n).unwrap();
+            let mut prefix = offsets[0];
+            let mut maximum = 0;
+            for (index, &value) in offsets.iter().enumerate().skip(1).take(n - 2) {
+                prefix += value;
+                let prefix_size = i64::try_from(index + 1).unwrap();
+                maximum = maximum.max((count * prefix - prefix_size * total).abs());
+            }
+            // The integer numerator is exact; n is a power of two.
+            let expected = maximum as f64 / count as f64;
+            let input: Vec<_> = offsets.iter().map(|&offset| origin + offset as f64).collect();
+            let got = max_abs_cusum(&input);
+            assert_eq!(got.to_bits(), expected.to_bits(), "n={n} seed={seed}, {offsets:?}");
+        }
+    }
+}
+
+#[test]
+fn ordinary__cusum_matches_generated_integer_prefixes() {
+    cusum_against_exact_prefixes(0.0);
+}
+
+#[test]
+fn cancellation__cusum_matches_generated_shifted_integer_prefixes() {
+    cusum_against_exact_prefixes(4_503_599_627_370_496.0);
+}
+
+fn nearest_matches_analytic_caliper(exponents: &[i32]) {
+    use antecedent_core::ExecutionContext;
+    use antecedent_stats::matching::{MatchingDistance, MatchingIndex};
+    use antecedent_stats::matching_boxtree::BoxTreeIndex;
+    let ctx = ExecutionContext::production_default(1);
+    let id: Vec<usize> = (0..64).collect();
+    for &exponent in exponents {
+        let scale = power_of_two(exponent);
+        let mut coordinates: Vec<_> = (1..=64).map(|k| f64::from(k) * scale).collect();
+        coordinates.reverse();
+        let kd =
+            MatchingIndex::exact_within(&coordinates, 1, &id, MatchingDistance::Euclidean, &ctx)
+                .unwrap();
+        let boxed = BoxTreeIndex::exact_within(&coordinates, 1, &ctx).unwrap();
+        // Exactly one donor lies at the inclusive caliper. Others are at integer multiples.
+        assert_eq!(kd.nearest(&[0.0], Some(scale)).unwrap(), Some((63, scale)));
+        assert_eq!(boxed.nearest(&[0.0], Some(scale)).unwrap(), Some((63, scale)));
+        assert_eq!(kd.nearest(&[0.0], Some(scale.next_down())).unwrap(), None);
+        assert_eq!(boxed.nearest(&[0.0], Some(scale.next_down())).unwrap(), None);
+    }
+}
+
+#[test]
+fn underflow__matching_prunes_by_the_unsquared_caliper() {
+    nearest_matches_analytic_caliper(&[-1074, -1022, -700, -540]);
+}
+
+#[test]
+fn overflow__matching_prunes_by_the_unsquared_caliper() {
+    nearest_matches_analytic_caliper(&[512, 700, 1000]);
+}
+
+#[test]
+fn boundary__matching_obeys_the_inclusive_caliper() {
+    nearest_matches_analytic_caliper(&[-3, 0, 3]);
+}
