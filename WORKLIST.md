@@ -496,9 +496,9 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 109 | 0 | 56 | 9 | 10 | 8 | 81 | 4 | 3 |
+| Items | 110 | 0 | 56 | 9 | 10 | 8 | 81 | 4 | 3 |
 
-Items: 254 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 8.
+Items: 255 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 8.
 
 
 ## 4. Decisions
@@ -525,11 +525,11 @@ record named still has to be edited (DOC-4).
 | D12 | Rolling-origin error rows are a derived ledger source with per-origin lineage; overlap is checked per origin | ADR 0049 (line 279, per-origin overlap) |
 | D13 | The project is described as "a compiler and evidence-aware runtime for causal, predictive, and decision science" everywhere | `31ae8d23f2` |
 | D14 | Fixes for defects that also exist in the prior release are isolated, cherry-pickable commits and are prepared before other work | section 5.10 |
-| D15 | Measurement of compositions (was O10). Measurement is a method's calibration record, not a measurement of the user's quantity: a unit is required to have a current record, and what a record says never refuses or alters an answer. A result, a prepared study and a plan return the trail of per-unit records, one type, with run-dependent entries marked at prepare time. Composed error by total variation and the conformal reset are additions where existing records support them; no unit owes a new record and no gate asks for one. No measurement on demand. Standard textbooks are acceptable sources for elementary results. Taking the continuous law's record for a per-draw pushforward is deferred and not planned | `adr/0031-unified-evidence-records.md`, "Measurement of composed statements" (`b9bb8e2bd7`, `44d66035fd`, `1063812b22`); provenance draft `assurance/verification/provenance-draft-composed-measurement.toml`; C-53 to C-62 |
+| D15 | Measurement of compositions (was O10). Measurement is a method's calibration record, not a measurement of the user's quantity: a unit is required to have a current record, and what a record says never refuses or alters an answer. A result, a prepared study and a plan return the trail of per-unit records, one type, with run-dependent entries marked at prepare time. Composed error by total variation and the conformal reset are additions where existing records support them; no unit owes a new record and no gate asks for one. No measurement on demand. Standard textbooks are acceptable sources for elementary results. Taking the continuous law's record for a per-draw pushforward is deferred and not planned | `adr/0031-unified-evidence-records.md`, "Measurement of composed statements" (`b9bb8e2bd7`, `44d66035fd`, `1063812b22`); provenance draft `assurance/verification/provenance-draft-composed-measurement.toml`; C-53 to C-63 |
 | D16 | This release is architectural generalization and capability expansion; it does not reinvent. Every item names the mechanism it extends, or says "new" with the reason. A parallel structure built beside an existing one is folded back into it (C-14 to C-17, appendix C.1) | this file; `ROADMAP.md` 3.2 "Composition" |
 | D17 | Composition is generalization, so the retroactive work on existing capabilities (the scope-check items) is first-class and sits in the group of its concept, not in a tail list. Two items carry design risk and get a design review before any parallel implementation: unifying probability representations without losing scientific meaning (C-1), and generalizing the planner to a graph while every existing identity and artifact stays fixed (C-2) | this file |
 | D18 | Units. A unit is one operation at one input shape. A chain is never a unit. A method the literature defines as one method is one unit however many steps it runs. A composed interval is a unit at its own coordinate. A direct record of a chain never makes the chain a unit. Work (a): the chain-shaped units are restated as operations at the input shape their tests exercised, decided per record for the 157 `propagation_chain.*` and 9 `composition.*` provenance records, and verification carries to each operation at that shape (C-43 to C-50). Work (b): reconciliation is one operation and one unit whether declared inside a nowcast plan or applied afterwards, so the nowcast unit as written is split (C-51) | `adr/0032-units-derived-from-the-compiler.md`; `ROADMAP.md` 3.2 "Units" |
-| D19 | Measurement is re-earned on this branch. Verification, fuzz, adversarial and formal records are carried where code is unchanged. Prior-release measurement is still owed on that line and may be earned there by a colleague. The measurement work: attach existing records to every contributing operation; report whether each ran inside its measured design; preserve records and limits through composition; never imply individually calibrated operations establish composed calibration; compute composed error by total variation and the conformal reset only where records support it (an addition, not an exit condition). No measurement on demand and no new record kind | D15; `adr/0031-unified-evidence-records.md`; C-53 to C-62 |
+| D19 | Measurement is re-earned on this branch. Verification, fuzz, adversarial and formal records are carried where code is unchanged. Prior-release measurement is still owed on that line and may be earned there by a colleague. The measurement work: attach existing records to every contributing operation; report whether each ran inside its measured design; preserve records and limits through composition; never imply individually calibrated operations establish composed calibration; compute composed error by total variation and the conformal reset only where records support it (an addition, not an exit condition). No measurement on demand and no new record kind | D15; `adr/0031-unified-evidence-records.md`; C-53 to C-63 |
 | D20 | Formal closure of composition rests on four things. (i) The rule is stated in Lean. (ii) The admission kernel, small pure Rust, is machine-checked through Aeneas and Charon (the primary route). (iii) Every operation is replayed against the Lean rule on production code, with seeded faults caught and minimized counterexamples kept. (iv) The structural properties are proved: aggregation is an exact linear map, reconciliation is a projection that fixes every coherent law, a conformal interval's guarantee depends only on ranks under its premise, and only conditioning and reweighting can amplify incoming error. Numerical correctness of each kernel is a later release; in this release it is established by independent verification through consuming routes | `ROADMAP.md` 3.2 "The proof targets"; F-1 to F-9 |
 | D21 | **Admission logic stays small, pure and separate from operation bodies.** If it grows into the bodies or takes effects, it stops being extractable by Aeneas and the admission kernel can no longer be checked against the Lean rule. Reviewers reject changes that put admission decisions inside kernels, I/O, planners or generated code, or that make the admission functions depend on more than declarations and requirements | `ROADMAP.md` 3.2 "The proof targets"; F-2 |
 
@@ -542,15 +542,11 @@ unbounded. The declaration bookkeeping (how coordinates, reading and obligations
 deterministic and is checked for every pair of operations by the acceptance matrix, which is an
 engineering check and earns no record.
 
-**Reading of D6** (confirmed by the owner). The existing rule that a composition never has better
-standing than its parts stays. Added: each operation declares what it does to the standing of a
-statement, one of *preserves* (for example a monotone map of a measured interval), *breaks* (the
-statement needs a measurement at its new coordinate) or *cannot be measured*. The end result
-carries the trail: each contributing operation with its own standing, and the reason the final
-statement is unmeasured naming the operations responsible. One caveat the record must state
-plainly: every part being measured does not make the whole measured, because coverage does not
-compose. The composed statement is measured only by a preserving chain from a measured statement
-or by its own record.
+**Reading of D6** (with D15 and D18). Preserve each contributing unit's evidence and
+design limits. Explain breaks in applicability from declared effects. A preserving map
+retains source attribution only. No composition earns coverage, verification or a record.
+An interval method may have its own record at its coordinate. Return composed error or a
+reason separately. Derive compatibility from declarations without producer pairings.
 
 O5 is resolved by C-2. Existing chain identities and artifact bytes are compatibility
 requirements. O7 is resolved by C-1. Unordered categorical and finite joint laws use the
@@ -1240,7 +1236,7 @@ operations at each input shape; standing and the measurement trail; Python.
 
 Composition is generalization (D17). The items that bring existing capabilities under the rule
 sit in this group beside the new machinery: C-19 to C-29 (every producer), C-35 and C-36 (per-pair
-surfaces and tables), C-39 to C-42 (refusals and closure), C-43 to C-52 (units), C-53 to C-62
+surfaces and tables), C-39 to C-42 (refusals and closure), C-43 to C-52 (units), C-53 to C-63
 (measurement). Formal work for this part is group F. The design-risk items C-1 and C-2 need a
 design review before any parallel implementation (D17).
 
@@ -1681,7 +1677,7 @@ Status: `[ ]` · Depends on: O9 · Blocks: C-44, C-45, C-46, C-47, C-48, C-49, C
 - Why: roadmap "Units"; D18.
 - Extends: `assurance/support/compiled_units.toml`, `scripts/generate_compiled_units.py`, `unit_identity.toml`, `assurance/support/generated/capability_units.toml`; ADR 0032; carry mechanics (ADR 0031: one span, judgment carry). Not new.
 - Where: as listed; the per-family decisions are C-44 to C-50.
-- Done when: a table lists each record with its operation, its input shape, its carry (output equivalence, judgment or re-earn) and any split or merge; the generator derives the unit set from it; nothing chain-shaped remains a unit; the carries are one span each.
+- Done when: a table lists each record with its operation, its input shape, its carry (output equivalence, judgment or re-earn) and any split or merge; the compiler derives the unit set independently of this historical crosswalk; nothing chain-shaped remains a unit; the carries are one span each.
 - Notes: the `propagation_chain` prefix is a route-family name, not proof of chain shape, so each record needs a decision. Family counts are in appendix C.3.
 
 ### C-44 Restate: `*_bundle_recomputation` units
@@ -1843,17 +1839,26 @@ Status: `[ ]` · Depends on: C-12, C-38 · Blocks: F-8
 - Why: D6.
 - Extends: `result_law/standing.rs` and the specification (C-38).
 - Where: as listed.
-- Done when: a composed statement is measured only by a preserving chain from a measured statement or by its own record.
+- Done when: the trail preserves each occurrence and its source without a chain label, even across a break or reset.
 - Notes: none.
 
 ### C-62 Measurement re-earn on this branch
-Status: `[ ]` · Depends on: C-54, AL-3 · Blocks: none
+Status: `[ ]` · Depends on: C-54, AL-3, C-63 · Blocks: none
 - What: measurement records are re-earned on this branch for the units whose measured computation or design changed (D19); verification, fuzz, adversarial and formal records are carried where the code is unchanged.
 - Why: D19. Prior-release measurement remains owed there and may be earned by a colleague.
 - Extends: `bash scripts/test.sh measurement`, `assurance/measurement/`.
 - Where: after the freeze (section 2.4).
 - Done when: `python3 assurance/measurement/measurement_status.py --check` is current for the units that publish a product.
 - Notes: never run casually; sequence it after the freeze; no earn is planned from this file.
+
+### C-63 Reconcile all existing verification and measurement records
+Status: `[ ]` · Depends on: C-43 to C-52, O9 · Blocks: C-62
+- What: join every historical and current verification and measurement record, including carries, retired identifiers and unmatched records, to compiler-derived methods and exercised shapes. Cover all families beyond the original 166 provenance rows.
+- Why: D15, D18 and D19. Executing a path does not independently verify every step or transfer a chain score to its parts.
+- Extends: compiled units, assurance/verification, assurance/measurement, evidence trace and pass indexes.
+- Where: generate a discrepancy report in both directions. Preserve earn identities and designs. Record reviewed splits, merges, retirements, comparison-only observations and owed checks separately for each lane.
+- Done when: source counts reconcile without silent drops or duplicate credit. Every reachable unit reports verified shapes and applicable designs or explicit gaps. Reject orphan credit, stale carries, wrong coordinates and chain-derived support in mutation tests. Require fresh measurement for changed computation or design after freeze under C-62.
+- Notes: the report cannot define admission or reachable units. Missing verification affects support. Measurement values never gate execution.
 
 ### 5.5 Formal work for composition (F)
 
@@ -1949,14 +1954,14 @@ Status: `[ ]` · Depends on: F-4, F-6 · Blocks: none
 - Done when: each is caught and its counterexample is committed.
 - Notes: mutation runs use disposable worktrees.
 
-### F-8 Statement standing: theorem and sites
-Status: `[ ]` · Depends on: F-1, C-61 · Blocks: none
-- What: standing sites and a theorem for statement standing: `antecedent-stats/src/result_law/standing.rs` and each operation's effect (preserves, breaks, unmeasurable) in `assurance/identity/standing_sites.toml`, with the statement that a composition never has better standing than its parts proved over the operation set, as `Standing.lean` does for claim derivations.
-- Why: scope check A: statement standing has no site and no theorem.
-- Extends: `Standing.lean` (630 lines), `standing_sites.toml` (393 sites).
-- Where: as listed.
-- Done when: sites exist and the theorem is proved.
-- Notes: none.
+### F-8 Unit evidence and error under arbitrary composition
+Status: `[ ]` · Depends on: F-1, C-61, C-59 · Blocks: none
+- What: prove ordered retention including repeated and missing inputs, no invented calibration and conditional error propagation by induction on plans. Separate declaration rank from measurements.
+- Why: D6, D15 and D18 apply at every length without a catalogue of paths.
+- Extends: Composition.lean, the unit trail, C-54 to C-59 and the declaration replay.
+- Where: assurance/proofs and the production result, preparation and plan adapters.
+- Done when: prove the recurrence under explicit transfer hypotheses, independent fan-in, confidence accounting and terminal reset. Compare production to the model on generated declarations, missing and out-of-design records and unsupported transfers. Mutating a record, dropping a repeated input, or awarding chain calibration must fail.
+- Notes: distinguish mathematical assumptions from verified Rust. A proof of arithmetic alone earns no measurement or method support.
 
 ### F-9 Loader forms and the six deferred identity tags
 Status: `[ ]` · Depends on: S-6 · Blocks: none
@@ -3190,10 +3195,10 @@ Status: [b][a] · Depends on: FC-1 local checks · Blocks: FC-2
 #### FA-2 Account for site discovery and the strength of each check
 Status: [b][a] · Depends on: none · Blocks: FC-12
 
-- What: reconcile scientific collection encodings with the identity inventory. Check claim construction, transformation and restoration separately against the standing inventory. Classify each site's evidence by property, scope and limitation. Include statement standing through F-8.
+- What: reconcile scientific collection encodings with the identity inventory. Check claim construction, transformation and restoration separately against the standing inventory. Classify each site's evidence by property, scope and limitation. Check unit evidence retention through F-8.
 - Why: the inventory checker resolves named items and tests. A valid test selector alone cannot show that the test exercises the stated property. At review 424 of 558 identity sites and 318 of 395 standing sites referenced only unit selectors. Some unit tests generate cases.
 - Extends: `assurance/identity/site_inventory.py`, `identity_sites.toml`, `standing_sites.toml`, W-2, W-9 and the standing demand construction scan.
-- Where: derive candidates from production items and existing route indexes. Record reviewed exclusions. For unit-only rows inspect the generator, independent expectation and production entry point before choosing a disposition.
+- Where: derive candidates from production items and compiler-derived declarations. Record reviewed exclusions. For unit-only rows inspect the generator, independent expectation and production entry point before choosing a disposition.
 - Done when: adding an unregistered writer or restoration path, deleting a row or substituting an unrelated valid test fails the appropriate coverage check. Each site has a production proof, a stated bound, generated comparison or an explicit reason and follow-up. Report fixed examples separately. Preserve the distinction between reachability and proof.
 - Progress: The discovery and binding tests pass. Standing construction is tracked separately. FA-7 covers the scientific equivalence review and FA-8 covers unresolved test reachability. Candidate matches and unchanged test bodies earn no proof credit.
 
