@@ -63,12 +63,6 @@ fn values_digest(kind: &str, values: &[(String, f64)]) -> SemanticDigest {
     )
 }
 
-fn derived_from(base: &DeclaredLaw, operation: SemanticDigest) -> SemanticDigest {
-    let mut lineage = CanonicalWriter::new("antecedent.law_plan.gaussian.derived.v1");
-    lineage.bytes(base.identity().as_bytes()).bytes(operation.as_bytes());
-    SemanticDigest::from_bytes(lineage.finish())
-}
-
 pub(super) fn assignments(
     input_names: &[String],
     values: &[(String, f64)],
@@ -99,8 +93,9 @@ pub(super) fn intervene(
         }
     }
     let model = GaussianModel { model: Arc::clone(&model.model), interventions };
-    let identity = derived_from(base, values_digest("intervention", values));
-    let declaration = inherit(declaration(&model, identity)?, base);
+    let lineage = values_digest("intervention", values);
+    let model_declaration = declaration(&model, lineage)?;
+    let declaration = derived_declaration(base, lineage, &model_declaration, &[])?;
     let joint = model.joint()?;
     let law =
         law(joint.mean(), joint.covariance_matrix(), declaration, OperationOrigin::ModelBacked)?;
@@ -146,26 +141,43 @@ pub(super) fn condition(
             .collect(),
     )
     .map_err(|error| invalid(error.to_string()))?;
-    let declaration = base
-        .declaration()
-        .clone()
-        .with_declaration(derived_from(base, event))
-        .with_coordinates(coordinates)
-        .map_err(|error| invalid(error.to_string()))?;
+    let declaration =
+        LawDeclaration::derived((base.declaration(), &base.identity()), &[], &event, &[])
+            .with_coordinates(coordinates)
+            .map_err(|error| invalid(error.to_string()))?;
     law(conditional.mean(), conditional.covariance_matrix(), declaration, OperationOrigin::Form)
 }
 
-fn inherit(mut declaration: LawDeclaration, base: &DeclaredLaw) -> LawDeclaration {
-    if let Some(record) = base.declaration().transport() {
-        declaration = declaration.with_transport(*record);
+/// The parent's declaration, derived through [`LawDeclaration::derived`], with the model's
+/// coordinates, reading, provider, subject and basis, and the model's evidence when the parent
+/// declared its own.
+fn derived_declaration(
+    base: &DeclaredLaw,
+    lineage: SemanticDigest,
+    model: &LawDeclaration,
+    added: &[ObligationRef],
+) -> Result<LawDeclaration, NowcastRefusal> {
+    let mut obligations = model.obligations().to_vec();
+    obligations.extend_from_slice(added);
+    let mut declaration = LawDeclaration::derived(
+        (base.declaration(), &base.identity()),
+        &[],
+        &lineage,
+        &obligations,
+    )
+    .with_coordinates_and_reading(model.coordinates().clone(), *model.reading())
+    .map_err(|error| invalid(error.to_string()))?
+    .with_provider(*model.provider())
+    .with_subject(model.subject())
+    .with_basis(model.basis());
+    let mechanism_version = *declaration.declaration();
+    declaration = declaration.with_source(ProviderSource::Native { mechanism_version });
+    if declaration.evidence().is_declared() {
+        for identity in model.evidence().identities() {
+            declaration = declaration.with_evidence(*identity);
+        }
     }
-    for obligation in base.declaration().obligations() {
-        declaration = declaration.with_obligation(obligation.clone());
-    }
-    for evidence in base.declaration().evidence().identities() {
-        declaration = declaration.with_evidence(*evidence);
-    }
-    declaration
+    Ok(declaration)
 }
 
 pub(super) fn spec(
@@ -272,17 +284,15 @@ pub(super) fn transport(
         interventions: model.interventions.clone(),
     };
     let version = SemanticDigest::from_bytes(transported.identity());
-    let mut lineage = CanonicalWriter::new("antecedent.law_plan.transported_gaussian.v1");
-    lineage.bytes(base.identity().as_bytes()).bytes(version.as_bytes());
     let diagram_digest = diagram_digest(diagram);
-    let declaration =
-        inherit(declaration(&model, SemanticDigest::from_bytes(lineage.finish()))?, base)
-            .with_transport(TransportRecord {
-                source_population: coordinate("population", &diagram.source_population),
-                target_population: coordinate("population", &diagram.target_population),
-                diagram: diagram_digest,
-            })
-            .with_obligation(ObligationRef::new(diagram_digest, "selection_diagram"));
+    let selection = ObligationRef::new(diagram_digest, "selection_diagram");
+    let model_declaration = declaration(&model, version)?;
+    let declaration = derived_declaration(base, version, &model_declaration, &[selection])?
+        .with_transport(TransportRecord {
+            source_population: coordinate("population", &diagram.source_population),
+            target_population: coordinate("population", &diagram.target_population),
+            diagram: diagram_digest,
+        });
     let joint = model.joint()?;
     let law =
         law(joint.mean(), joint.covariance_matrix(), declaration, OperationOrigin::ModelBacked)?;

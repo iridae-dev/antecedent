@@ -235,6 +235,49 @@ impl LawDeclaration {
         self
     }
 
+    /// The same declaration with another subject.
+    #[must_use]
+    pub fn with_subject(mut self, subject: Subject) -> Self {
+        self.subject = subject;
+        self
+    }
+
+    /// The same declaration with another provider identity.
+    #[must_use]
+    pub fn with_provider(mut self, provider: SemanticDigest) -> Self {
+        self.provider = provider;
+        self
+    }
+
+    /// The same declaration with another provider source.
+    #[must_use]
+    pub fn with_source(mut self, source: ProviderSource) -> Self {
+        self.source = source;
+        self
+    }
+
+    /// The same declaration with no transport record.
+    #[must_use]
+    pub fn without_transport(mut self) -> Self {
+        self.transport = None;
+        self
+    }
+
+    /// The same declaration under other coordinates and another reading, checked together.
+    ///
+    /// # Errors
+    /// As [`Self::new`]: the reading must agree with the regimes.
+    pub fn with_coordinates_and_reading(
+        mut self,
+        coordinates: Coordinates,
+        reading: Reading,
+    ) -> Result<Self, DeclarationError> {
+        check_reading(&reading, &coordinates)?;
+        self.coordinates = coordinates;
+        self.reading = reading;
+        Ok(self)
+    }
+
     /// The same declaration under other coordinates.
     ///
     /// # Errors
@@ -319,8 +362,11 @@ impl LawDeclaration {
     /// parent's; the operation changes them through the `with_*` methods when it changes them.
     /// The evidence is the union of the parents' (undeclared when any parent's is), the
     /// obligations are the union of the parents' and `added`, and the declaration digest records
-    /// every parent identity and the `lineage` of the operation. A derived law therefore has an
-    /// identity of its own, and an assessment of a parent does not carry over to it.
+    /// every parent identity and the `lineage` of the operation. A premise the operation raises
+    /// is an [`ObligationRef`] in `added`: the kind tag, and the digest of a record the operation
+    /// already has. A derived law therefore has an identity of its own, and an assessment of a
+    /// parent does not carry over to it. The digest does not read the obligations, so the same
+    /// parents and lineage keep it.
     #[must_use]
     pub fn derived(
         primary: (&Self, &SemanticDigest),

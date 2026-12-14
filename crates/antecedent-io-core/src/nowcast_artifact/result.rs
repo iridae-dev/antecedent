@@ -13,7 +13,9 @@ use antecedent_model::reconcile::{CoherenceCheck, ErrorEstimator, ReconciledDraw
 use antecedent_model::statespace::{
     FilterOptions, PredictiveLaw, SmootherOptions, predictive_law, smooth,
 };
-use antecedent_stats::result_law::{AlignmentKey, DrawsLaw, LawDeclaration, Operation, ResultLaw};
+use antecedent_stats::result_law::{
+    AlignmentKey, DrawsLaw, LawDeclaration, ObligationRef, Operation, ResultLaw,
+};
 use serde::{Deserialize, Serialize};
 
 use super::compile::{
@@ -46,8 +48,8 @@ pub struct InconsistentScalar {
 /// The reconciled draws satisfy the structure: every aggregate equals the structure applied
 /// to its bottom values within the stated numerical tolerance, and a draw set that does not is
 /// refused. The reconciled law has its own law identity; an assessment of the base law does not
-/// carry over to it. The premise of the method, unbiased base forecasts, is the caller's and is
-/// not repaired.
+/// carry over to it. The premise that the base forecasts are unbiased is an obligation on the
+/// reconciled declaration. The method does not repair a bias.
 #[derive(Clone, Debug)]
 pub struct Reconciliation {
     reconciled: ReconciledDraws,
@@ -554,6 +556,16 @@ impl NowcastResult {
     }
 }
 
+/// Premises the nowcast states and does not discharge: a missing value is skipped rather than
+/// imputed, the parameters are the declared ones, and the predictive law is the declared model's.
+fn nowcast_premises(fit: SemanticDigest) -> [ObligationRef; 3] {
+    [
+        ObligationRef::new(fit, "missing_at_random"),
+        ObligationRef::new(fit, "parameter_treatment"),
+        ObligationRef::new(fit, "model_correctness"),
+    ]
+}
+
 /// Reconcile the jointly aligned draws `base` of a law over a compiled structure.
 fn run_reconciliation(
     plan: &CompiledReconciliation,
@@ -701,6 +713,10 @@ impl CompiledNowcast {
             ctx,
         )
         .map_err(|error| from_model(&error))?;
+        // The filter states the fit. The premises the method leaves unresolved are recorded
+        // on that declaration, beside the kernel, before any downstream operation reads it.
+        let fit = *predictive.declaration().declaration();
+        let predictive = predictive.with_obligations(nowcast_premises(fit));
         let reconciliation = match &self.reconciliation {
             Some(plan) => {
                 check_draw_cells(plan.draws, predictive.dim())?;

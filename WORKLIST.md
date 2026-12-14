@@ -1625,13 +1625,14 @@ Status: `[x]` · Depends on: C-35, C-41 · Blocks: none
 - Notes: grep the readers before deleting (section 2.5).
 
 ### C-37 Obligations through `LawDeclaration::derived` in every operation
-Status: `[ ]` · Depends on: C-11 · Blocks: P-3, P-13
+Status: `[b]` · Depends on: C-11 · Blocks: P-3, P-13
 - What: every operation derives its declaration through `LawDeclaration::derived`; the nowcast and reconciliation premises become declared obligations rather than text on the result.
 - Why: roadmap "rules for ... passing on unresolved premises when operations compose"; gap 15.
 - Extends: `declaration.rs:325`.
 - Where: `reconcile.rs`, `nowcast.rs`, and each operation of the table.
 - Done when: a premise raised in one operation appears on the declared law of every downstream result.
 - Notes: none.
+- Done: `LawDeclaration::derived` still unions parent obligations, and a unit test checks a premise on an input is on the derived declaration. Nowcast, roll forward, and stack build the downstream declaration through `derived`. Not every operation does. `LawDeclaration::new` remains in `reconcile.rs`, `statespace/forecast.rs`, `law_plan/gaussian.rs`, `law_plan/stack.rs`, `compose/gaussian_linear.rs`, and `observation_query_artifact.rs`, so a premise is not yet on every downstream result. This stays `[b]`.
 
 ### C-38 Operation specifications declared beside each operation
 Status: `[x]` · Depends on: C-13 · Blocks: C-39, C-41, C-61, F-1, F-2, F-3, P-1, P-5, P-6, P-7, P-8, P-9, P-12, P-15
