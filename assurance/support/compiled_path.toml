@@ -9271,6 +9271,7 @@ path = "antecedent_validate::omitted_variable_bias::ovb_contour"
 source = "crates/antecedent-validate/src/omitted_variable_bias/profile.rs"
 disposition = "computed"
 witness = "let critical = critical_value(summary, alpha)?;"
+standalone = "Computes the contour directly from a supplied regression summary and grid. The Study path publishes sensitivity results through separate entry points."
 
 [[rust_result]]
 path = "antecedent_validate::omitted_variable_bias::ovb_profile_from_data"
@@ -9283,6 +9284,7 @@ path = "antecedent_validate::attrition_bounds::randomized_attrition_bounds"
 source = "crates/antecedent-validate/src/attrition_bounds.rs"
 disposition = "computed"
 witness = "let identified_set = IdentifiedSet { lower, upper };"
+standalone = "Computes bounds directly from assignment, observed outcomes and declared support. It accepts no compiled study or query."
 
 [[rust_result]]
 path = "antecedent_validate::attrition_bounds::randomized_attrition_bounds_for_query"
@@ -9295,6 +9297,7 @@ path = "antecedent_estimate::CausalForest::grouped_cate"
 source = "crates/antecedent-estimate/src/causal_forest/grouped.rs"
 disposition = "computed"
 witness = "self.grouped_cate_inner::<false>(problem, profiles, trees_per_group, ctx)"
+standalone = "Computes grouped predictions from a prepared forest problem. The Study forest route calls the ordinary fit path."
 
 [[rust_result]]
 path = "antecedent::estimate::joint_panel::fit_panel_with_nuts_diagnostics"

@@ -140,10 +140,11 @@ class Surface:
     reason: str = ""  # why no unit is reachable through it, when none is
     members: list[str] = field(default_factory=list)  # an entry's entry points; a boundary's modules
     crates: list[str] = field(default_factory=list)  # the crates of its members, when several
+    standalone: bool = False  # a reviewed native Rust computation with no compiled route
 
     @property
     def in_closure(self) -> bool:
-        return bool(self.units)
+        return bool(self.units) or self.standalone
 
 
 # -- the compiler's unit tables ----------------------------------------------------------------
@@ -584,7 +585,8 @@ def audited_entries(root: Path, manifest: dict, routes: dict, capabilities: set[
         found.append(Surface(
             id=f"entry:{path}", kind="entry", crate=segments[0].replace("_", "-"),
             files=[row["source"]], lowers_to=targets, units=frozenset(units),
-            names=frozenset(names),
+            names=frozenset(names), standalone=bool(row.get("standalone")),
+            reason=row.get("standalone", ""),
         ))
     # A forwarded row reaches what the audited row it forwards to reaches: the same function
     # name in its crate, preferring its own module.
@@ -1049,11 +1051,19 @@ def _union(surfaces: list[Surface], name: str) -> list[str]:
 
 def group_entries(points: list[Surface]) -> list[Surface]:
     """One entry surface per distinct set of routes and units the entry points lower to. It lists
-    its entry points (facade and Python) and carries the union of their evidence."""
+    its entry points (facade and Python) and carries the union of their evidence. Reviewed
+    standalone Rust computations retain individual surfaces so each owes its own evidence."""
     groups: dict[tuple[str, ...], list[Surface]] = defaultdict(list)
-    for point in points:
-        groups[tuple(sorted(set(point.lowers_to)))].append(point)
     found = []
+    for point in points:
+        if point.standalone:
+            if point.units or point.lowers_to:
+                raise ValueError(f"{point.id}: standalone entry reaches compiled routes")
+            point.members = [point.id.removeprefix("entry:")]
+            point.crates = [point.crate]
+            found.append(point)
+        else:
+            groups[tuple(sorted(set(point.lowers_to)))].append(point)
     for key, members in groups.items():
         crates = sorted({member.crate for member in members})
         found.append(Surface(
@@ -1173,6 +1183,8 @@ def render_generated(surfaces: list[Surface]) -> str:
         if surface.lowers_to:
             out.append(f"lowers_to = {_toml_list(surface.lowers_to)}")
         out.append(f"units = {len(surface.units)}")
+        if surface.standalone:
+            out.append("standalone = true")
         if surface.reason:
             out.append(f"no_unit = {json.dumps(surface.reason)}")
         for name in ("fuzz", "cases", "mutations"):

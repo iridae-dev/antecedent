@@ -1139,10 +1139,14 @@ def audited_rust_results(root: Path, manifest: dict, snapshots: Snapshots) -> tu
     for row in manifest.get("rust_result", []):
         path, source = row.get("path", ""), row.get("source", "")
         evidence = row.get("witness", "")
+        standalone = row.get("standalone")
         source_path = (root / source).resolve()
         if (path not in known or path in found or not source_path.is_relative_to(root.resolve())
                 or not source_path.is_file() or source_path.suffix != ".rs"
                 or row.get("disposition") not in {"computed", "forwarded", "consumer", "prepared"}
+                or (standalone is not None and (not isinstance(standalone, str)
+                    or not standalone.strip() or row.get("disposition") != "computed"
+                    or path.startswith("antecedent::")))
                 or not isinstance(evidence, str) or not evidence.strip()):
             problems.append(f"{path}: malformed Rust result attribution")
             continue

@@ -236,11 +236,12 @@ class DerivedTest(unittest.TestCase):
 
     def test_entry_surfaces_are_the_distinct_lowered_route_sets(self):
         entries = [item for item in self.surfaces if item.kind == "entry"]
-        keys = [tuple(item.lowers_to) for item in entries]
+        compiled = [item for item in entries if not item.standalone]
+        keys = [tuple(item.lowers_to) for item in compiled]
         self.assertEqual(len(keys), len(set(keys)))
         members = [member for item in entries for member in item.members]
         self.assertEqual(len(members), len(set(members)), "an entry point is in one entry surface")
-        for item in entries:
+        for item in compiled:
             self.assertEqual(item.id, surfaces.entry_id(item.lowers_to))
 
     def test_one_boundary_per_crate_and_a_low_crate_reaches_fewer_units(self):
@@ -249,10 +250,14 @@ class DerivedTest(unittest.TestCase):
                          sorted(f"boundary:{crate}" for crate in bounds))
         self.assertLess(len(bounds["antecedent-core"].units), len(bounds["antecedent"].units))
 
-    def test_every_audited_entry_point_reaches_a_unit(self):
+    def test_every_audited_entry_point_reaches_a_unit_or_owes_its_own_standing(self):
         for item in self.surfaces:
             if item.kind == "entry":
-                self.assertTrue(item.units, item.id)
+                self.assertTrue(item.in_closure, item.id)
+                if item.standalone:
+                    self.assertTrue(item.reason, item.id)
+                    self.assertEqual(item.members, [item.id.removeprefix("entry:")])
+                    self.assertEqual(item.lowers_to, [])
 
     def test_every_format_reaches_a_unit_or_states_why_not(self):
         for item in self.surfaces:
@@ -264,6 +269,14 @@ class DerivedTest(unittest.TestCase):
 
 
 class GroupingTest(unittest.TestCase):
+    def test_standalone_entry_points_owe_individual_standing(self):
+        first = surfaces.Surface("entry:kernel::first", "entry", "kernel", standalone=True)
+        second = surfaces.Surface("entry:kernel::second", "entry", "kernel", standalone=True)
+        grouped = surfaces.group_entries([first, second])
+        self.assertEqual([item.id for item in grouped], [first.id, second.id])
+        self.assertTrue(all(item.in_closure for item in grouped))
+        self.assertEqual([item.members for item in grouped], [["kernel::first"], ["kernel::second"]])
+
     def test_entry_points_with_one_lowered_set_form_one_surface(self):
         def point(path, lowers_to, crate="antecedent", fuzz=()):
             item = surface(f"entry:{path}", "entry", units=(("capability", r) for r in lowers_to))

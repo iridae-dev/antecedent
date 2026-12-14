@@ -1147,7 +1147,8 @@ def closure(facts: Facts) -> tuple[list[Gap], dict]:
         if skind == "boundary" and not facts.boundary_refuses.get(sid, True):
             gaps.append(Gap("adversarial", skind, sid, "boundary_refuses_nothing",
                             "its production code constructs no error or refusal"))
-        if not reach:
+        standalone_entry = skind == "entry" and surface.get("standalone") and surface.get("no_unit")
+        if not reach and not standalone_entry:
             category = "entry_reaches_no_unit" if skind == "entry" else "reaches_no_unit"
             gaps.append(Gap("fuzz", skind, sid, category,
                             "the derivation reaches no unit through it and states no reason"))
