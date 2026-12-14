@@ -1574,6 +1574,7 @@ pub struct ReuseView {
     source_dependencies: Vec<u64>,
     design_dependencies: Vec<u64>,
     retained_operation: Option<&'static str>,
+    preparation_materialized: Option<bool>,
 }
 
 impl ReuseView {
@@ -1609,6 +1610,7 @@ impl ReuseView {
             source_dependencies: sources,
             design_dependencies: designs,
             retained_operation: operation,
+            preparation_materialized: None,
         }
     }
 
@@ -1669,6 +1671,7 @@ impl ReuseView {
             "source_dependencies": self.source_dependencies,
             "design_dependencies": self.design_dependencies,
             "retained_operation": self.retained_operation,
+            "preparation_materialized": self.preparation_materialized,
         })
     }
 }
@@ -1790,6 +1793,11 @@ pub(crate) struct ViewSource<'a> {
 }
 
 impl PlanView {
+    pub(crate) fn with_preparation_materialized(mut self, materialized: bool) -> Self {
+        self.reuse.preparation_materialized = Some(materialized);
+        self
+    }
+
     /// Build a view from what compile and, for a prepared handle, preparation retained.
     pub(crate) fn build(source: ViewSource<'_>) -> Self {
         let ViewSource { program, stage, record, study, kernel_policy, operation, backend, memory } =

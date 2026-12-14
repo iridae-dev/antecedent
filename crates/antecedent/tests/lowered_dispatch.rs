@@ -520,6 +520,23 @@ fn resampling_is_reproducible_across_worker_counts_and_after_cancellation() {
 }
 
 #[test]
+fn inspection_reports_deferred_materialization_without_running_work() {
+    let study = static_effect_study();
+    let (ctx, events) = recording_ctx(17);
+    let deferred = study.prepare_deferred(&ctx).unwrap();
+    let before = events.0.lock().unwrap().clone();
+    let view = deferred.plan_view().unwrap().to_json();
+    assert_eq!(view.pointer("/reuse/preparation_materialized").and_then(serde_json::Value::as_bool), Some(false));
+    assert_eq!(*events.0.lock().unwrap(), before);
+
+    let ready = deferred.materialize(&ctx).unwrap();
+    let before = events.0.lock().unwrap().clone();
+    let view = ready.plan_view().unwrap().to_json();
+    assert_eq!(view.pointer("/reuse/preparation_materialized").and_then(serde_json::Value::as_bool), Some(true));
+    assert_eq!(*events.0.lock().unwrap(), before);
+}
+
+#[test]
 fn admitted_streaming_windows_preserve_the_linear_result_bit_for_bit() {
     let rows = 4_096;
     let (data, dag, query) = confounded_scm(rows, 41);

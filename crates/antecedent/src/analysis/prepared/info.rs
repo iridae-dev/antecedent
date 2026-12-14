@@ -410,6 +410,7 @@ impl PreparedStudy {
             None,
             Some(self.retained_operation().name()),
         )
+        .map(|view| view.with_preparation_materialized(self.materialized))
     }
 
     /// The sealed route this handle retained.
