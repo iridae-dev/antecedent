@@ -334,6 +334,58 @@ fn solve_row_scaled(
 }
 
 impl FaerBackend {
+    /// Fit by pivoted QR and return a row-major square root of the inverse
+    /// information. Multiplying it by standard normals gives a unit-noise
+    /// coefficient perturbation. Rows are in original coefficient order.
+    ///
+    /// # Errors
+    ///
+    /// Invalid input, a rank-deficient design, or unrepresentable fit or factor.
+    #[doc(hidden)]
+    pub fn least_squares_with_information_root(
+        &self,
+        design: &[f64],
+        nrows: usize,
+        ncols: usize,
+        y: &[f64],
+        workspace: &mut LeastSquaresWorkspace,
+    ) -> Result<(LeastSquaresFit, Vec<f64>), StatsError> {
+        checked_design_cells(design, nrows, ncols, y)?;
+        if nrows < ncols {
+            return Err(StatsError::RankDeficient { rank: nrows, ncols });
+        }
+        let scope = serial_scope();
+        let mut scratch = FactorScratch::new();
+        let mut scales = Vec::new();
+        write_column_scales(design, nrows, ncols, &mut scales);
+        let factor = factor_equilibrated(design, nrows, ncols, &scales, scope, &mut scratch)?;
+        let (rank, rcond) = factor.rank_and_rcond(nrows);
+        if rank < ncols {
+            return Err(StatsError::RankDeficient { rank, ncols });
+        }
+        let coefficients = solve_equilibrated(&factor, design, y, &scales, scope, &mut scratch)?;
+        let fit = full_fit(design, nrows, ncols, y, coefficients, rank, rcond, workspace)?;
+        let mut root = Mat::<f64>::identity(ncols, ncols);
+        faer::linalg::triangular_solve::solve_upper_triangular_in_place(
+            factor.matrix.as_ref().get(..ncols, ..),
+            root.as_mut(),
+            scope.parallelism(),
+        );
+        let mut original = Vec::with_capacity(ncols * ncols);
+        for (row, scale) in scales.into_iter().enumerate() {
+            for col in 0..ncols {
+                original.push(root[(factor.perm_inverse[row], col)] / scale);
+            }
+        }
+        if original.iter().any(|value| !value.is_finite()) {
+            return Err(StatsError::Backend(
+                "least-squares inverse information root exceeds the numeric range".into(),
+            ));
+        }
+        crate::fit_counts::completed_solve();
+        Ok((fit, original))
+    }
+
     /// Solve full-rank least squares when only the coefficients are consumed.
     ///
     /// Uses the same equilibrated, column-pivoted QR and numerical-rank check as

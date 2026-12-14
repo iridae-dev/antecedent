@@ -88,6 +88,7 @@ use crate::result::StudyResult;
 mod msm_parameters;
 mod msm_posterior;
 mod posterior;
+mod reference_information;
 mod vector;
 
 pub use msm_posterior::{MSM_POSTERIOR_STREAM, MsmParameterPosterior};

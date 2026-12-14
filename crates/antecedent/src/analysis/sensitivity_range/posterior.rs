@@ -18,7 +18,7 @@
 use antecedent_core::{
     CausalQuery, ExecutionContext, Intervention, OutcomeFunctional, TargetPopulation,
 };
-use antecedent_kernels::{design_gram_cholesky, sample_gamma, standard_normal};
+use antecedent_kernels::{sample_gamma, standard_normal};
 use antecedent_prob::PosteriorQuantityKind;
 use antecedent_stats::{DenseLinearAlgebra, FaerBackend, LeastSquaresWorkspace};
 use antecedent_validate::{
@@ -29,6 +29,7 @@ use antecedent_validate::{
 
 use super::super::prepared::PreparedStudy;
 use super::super::target_validation::result_refutation_target;
+use super::reference_information::ReferenceInformation;
 use super::{
     Bound, MediationReferencePosterior, SensitivityRangeOutcome, SensitivityRangeRequest,
     complete_cases,
@@ -295,12 +296,7 @@ fn reference_draws(
     for column in columns {
         design.extend_from_slice(column);
     }
-    let fit = FaerBackend
-        .least_squares(&design, n, p, y, &mut LeastSquaresWorkspace::default())
-        .map_err(ValidationError::from)?;
-    let l = design_gram_cholesky(&design, n, p).ok_or(CausalError::Unsupported {
-        message: "the working-model design is rank deficient",
-    })?;
+    let (fit, information) = ReferenceInformation::fit(&design, n, p, y)?;
     let dof = (n - p) as f64;
     let mut rng = ctx.rng.stream(stream);
     let mut out = ReferenceDraws {
@@ -313,14 +309,7 @@ fn reference_draws(
         }
         let chi2 = sample_gamma(dof / 2.0, 0.5, &mut rng);
         let sigma = (fit.rss / chi2.max(f64::MIN_POSITIVE)).sqrt();
-        let mut w: Vec<f64> = (0..p).map(|_| standard_normal(&mut rng)).collect();
-        for i in (0..p).rev() {
-            let mut acc = w[i];
-            for q in (i + 1)..p {
-                acc -= l[q * p + i] * w[q];
-            }
-            w[i] = acc / l[i * p + i];
-        }
+        let w = information.perturb((0..p).map(|_| standard_normal(&mut rng)).collect());
         out.coefficients
             .push(fit.coefficients.iter().zip(&w).map(|(b, w)| b + sigma * w).collect());
         out.sigma.push(sigma);
