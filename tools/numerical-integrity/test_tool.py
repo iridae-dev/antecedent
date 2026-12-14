@@ -9,6 +9,7 @@ import unittest
 from checks import SourceCoverage, branch_gaps, check_references, gaps, read_faer_report
 from run import Site, oracle_packages, read_inventory
 from shadow import PASS_FLAGS, WARNING, diagnostics, preflight, summarize_diagnostics
+from shadow_split import build_preparation_pass, llvm_tools
 
 
 def site(kind="comparison"):
@@ -76,6 +77,23 @@ class NumericalIntegrityTests(unittest.TestCase):
             )
             actual = subprocess.check_output([binary], text=True)
             self.assertIn("binary64 result 0, compiler-generated binary128 shadow 1", actual)
+
+    def test_shadow_preparation_materializes_relocations_on_phi_edges(self):
+        clang = os.environ.get("ANTECEDENT_TEST_NSAN_CLANG")
+        if not clang:
+            self.skipTest("set ANTECEDENT_TEST_NSAN_CLANG to a Linux LLVM installation")
+        tools = llvm_tools(clang)
+        fixture = Path(__file__).with_name("fixtures") / "shadow_relocation.ll"
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            plugin = build_preparation_pass(folder, tools)
+            result = subprocess.check_output(
+                [tools["opt"], f"-load-pass-plugin={plugin}",
+                 "-passes=antecedent-nsan-prepare,nsan,verify", "-S", fixture], text=True,
+            )
+        self.assertIn("phi fp128", result)
+        self.assertIn("store fp128", result)
+        self.assertNotIn("double bitcast (i64 ptrtoint", result)
 
     def test_shadow_detaches_runtime_diagnostics_from_test_failures(self):
         stderr = "old line\nWARNING: NumericalStabilitySanitizer: comparison results depend on precision\nstack\n"

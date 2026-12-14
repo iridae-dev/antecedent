@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -20,7 +21,7 @@ def llvm_tools(clang):
     version = subprocess.check_output([clang, "--version"], text=True)
     major = re.search(r"clang version (\d+)", version)
     tools = {}
-    for name in ("llvm-as", "opt", "llc", "llvm-ar"):
+    for name in ("llvm-as", "opt", "llc", "llvm-ar", "llvm-config", "clang++"):
         local = directory / name
         resolved = (str(local) if local.is_file() else
                     shutil.which(f"{name}-{major[1]}") if major else None)
@@ -30,7 +31,22 @@ def llvm_tools(clang):
     return tools
 
 
-def split_module(ir, obj, tools):
+
+def build_preparation_pass(work, tools):
+    """Build the small relocation-materialization pass against the installed LLVM."""
+    plugin = work / "shadow-prepare.so"
+    flags = subprocess.check_output(
+        [tools["llvm-config"], "--cxxflags", "--ldflags", "--link-shared", "--libs",
+         "core", "passes", "--system-libs"], text=True,
+    )
+    subprocess.run(
+        [tools["clang++"], "-fPIC", "-shared", Path(__file__).with_name("shadow_prepare.cpp"),
+         "-o", plugin, *shlex.split(flags)], check=True,
+    )
+    return plugin
+
+
+def split_module(ir, obj, tools, plugin):
     with tempfile.TemporaryDirectory(prefix="nsan-module-", dir=obj.parent) as temp:
         work = Path(temp)
         bitcode = work / "input.bc"
@@ -65,7 +81,8 @@ def split_module(ir, obj, tools):
             attrs.write_text("".join(f"{name},sanitize_numerical_stability\n" for name in names))
             flags = ["-S", "-o", shadow_ir] if emit else ["-disable-output"]
             return subprocess.run(
-                [tools["opt"], "-passes=forceattrs,nsan,verify", f"-forceattrs-csv-path={attrs}",
+                [tools["opt"], f"-load-pass-plugin={plugin}",
+                 "-passes=forceattrs,antecedent-nsan-prepare,nsan,verify", f"-forceattrs-csv-path={attrs}",
                  bitcode, *flags], capture_output=True, text=True,
             )
 
@@ -118,7 +135,7 @@ def split_module(ir, obj, tools):
                 "without_shadow_ir": sorted(set(candidates) - with_shadow - rejected)}
 
 
-def instrument_archives(root, directory, artifacts, tools):
+def instrument_archives(root, directory, artifacts, tools, plugin):
     """Replace temporary Cargo objects and return a manifest of shadow gaps."""
     result = {}
     seen = set()
@@ -172,7 +189,7 @@ def instrument_archives(root, directory, artifacts, tools):
                     mapped.add(member)
                     obj = work / member
                     try:
-                        result[ir.stem] = {"crate": name, **split_module(ir, obj, tools)}
+                        result[ir.stem] = {"crate": name, **split_module(ir, obj, tools, plugin)}
                         if obj.is_file():
                             replacements.append(obj)
                     except (OSError, ValueError, subprocess.CalledProcessError) as error:

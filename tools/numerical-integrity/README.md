@@ -102,7 +102,11 @@ LLVM 22 can crash while instrumenting the complete statistics crate. The
 runner bisects crashing batches of automatically discovered LLVM definitions and
 records the isolated rejections in the JSON report. It also reports definitions
 without detectable shadow operations and modules that could not be instrumented.
-Install `opt`, `llc`, `llvm-as`, and `llvm-ar` from the Clang installation.
+Install the Clang/LLVM tools and matching development package, including
+`opt`, `llc`, `llvm-as`, `llvm-ar`, `llvm-config`, and `clang++`. Before
+NSan runs, a small LLVM pass materializes floating-point constant expressions
+that depend on relocated addresses, which would otherwise crash LLVM 22.
+The original operand bits and arithmetic are preserved.
 
 With no package selection, the split run discovers every standalone case, builds
 its workspace dependency closure, and inventories the full workspace separately.

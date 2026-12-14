@@ -13,7 +13,7 @@ import tempfile
 
 from checks import branch_gaps, gaps, run_checks, unit_coverage
 from shadow import preflight, summarize_diagnostics
-from shadow_split import instrument_archives, llvm_tools
+from shadow_split import build_preparation_pass, instrument_archives, llvm_tools
 
 
 TOOL = Path(__file__).resolve().parent
@@ -120,6 +120,7 @@ def collect(args, work):
     shadow_clang = (preflight(args.shadow_clang, ROOT, work, rustc_version, args.target)
                     if args.shadow_clang else None)
     tools = llvm_tools(shadow_clang) if shadow_clang else None
+    plugin = build_preparation_pass(work, tools) if tools else None
     libraries = packages(args.package, args.offline)
     workspace_shadow = shadow_clang and not args.package
     selected = oracle_packages(libraries, TOOL) if workspace_shadow else libraries
@@ -190,7 +191,7 @@ def collect(args, work):
             "sites_outside_oracle_build": [dataclasses.asdict(site) for site in outside],
         }
     if shadow_clang:
-        modules = instrument_archives(ROOT, work / "target", build.stdout, tools)
+        modules = instrument_archives(ROOT, work / "target", build.stdout, tools, plugin)
     if not args.inventory_only:
         outcome, bindings, findings, coverage, failed_coverage, boundaries, shadow_findings = run_checks(
             TOOL, ROOT, work, build.stdout, args.target, driver, args.case, args.check_faer, shadow_clang,
@@ -351,7 +352,10 @@ def main():
                   f"{len(regimes)} routines with unobserved candidate regimes, "
                   f"{len(branches)} comparisons with unreached outcomes")
     faer_gaps = args.check_faer and (not faer or faer["failed"] or faer["unchecked"])
-    return int(bool(unreached or regimes or branches or unbound or failed or skipped
+    shadow_gaps = any(module.get("instrumentation_gaps") or "error" in module
+                      for module in result.get("shadow", {}).get("instrumentation", {}).values())
+    workspace_gaps = result.get("workspace_inventory", {}).get("sites_outside_oracle_build")
+    return int(bool(shadow_gaps or workspace_gaps or unreached or regimes or branches or unbound or failed or skipped
                     or baseline_failures or faer_gaps or result.get("shadow", {}).get("findings")))
 
 
