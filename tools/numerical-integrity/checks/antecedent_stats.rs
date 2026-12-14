@@ -341,3 +341,17 @@ fn cancellation__upper_gamma_preserves_small_shape_tail() {
         );
     }
 }
+
+#[test]
+fn overflow__poisson_log_mass_preserves_finite_deviance() {
+    use antecedent_stats::special::poisson_log_mass;
+    let count = power_of_two(1023);
+    // Rounded from k*ln(rate) - rate - ln(k!) using 380 decimal digits.
+    // Stirling beyond the 1/(12*k) term contributes less than 1e-900.
+    for (ratio, expected) in [(8.0, -1.082_608_145_410_412_5e308), (16.0, -1.649_463_198_916_857e308)] {
+        let actual = poisson_log_mass(count / ratio, count);
+        assert!(
+            (actual / expected - 1.0).abs() <= 2e-15, "ratio {ratio}: {actual:e} vs {expected:e}"
+        );
+    }
+}
