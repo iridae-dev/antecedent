@@ -10,8 +10,12 @@ record before/after runs for optimization work and reruns of affected controls
 from the [hot-path baseline registry](../../benches/baselines/baselines.toml).
 The [3.2.0 review](3.2.0-review.md) records matched reruns on the combined
 release branch and the grouped forest accuracy review.
-The [3.2.0 follow-up](3.2.0-follow-up.md) profiles the flat workloads and
-examines shared bootstrap costs.
+The [3.2.0 follow-up](3.2.0-follow-up.md) records the shared bootstrap and QR
+reruns, including temporal pulse and the 32-column public fits, and the tiered
+NOTEARS comparison. The [MCMC performance report](mcmc-performance.md) records
+paired timings and exact replay checks. The [compiler efficiency report](compiler-efficiency.md)
+records expression lowering, allocation counts, and end-to-end route timings.
+Each report identifies the comparison builds for its measurements.
 
 First check that the intended Python environment imports the checkout:
 
@@ -84,9 +88,20 @@ It uses production kernel/cache settings; set `CI_SEARCH_REFERENCE=1` for the
 original scalar, uncached CI route. Graph decisions and CI counts must agree;
 floating-point score digests can differ within the numerical tolerance.
 
+Set `CI_SEARCH_NOTEARS=1` to run the NOTEARS fixtures instead. Run the same
+optimized development build configuration on each revision and compare the
+`NOTEARS_BITS` lines byte for byte. The benchmark includes unrestricted
+controls and 32- and 64-variable graphs with one variable per tier.
+
+```sh
+CI_SEARCH_NOTEARS=1 cargo bench -p antecedent-discovery --features development --bench ci_search
+```
+
 For wider public Python models, add `--covariates 30 --family gaussian_bayes`.
 This exercises a 32-column regression and retains the complete result and all
 posterior draws. Keep width matched in comparisons.
+Use `--covariates 30 --family bootstrap` for the wide bootstrap comparison in
+the 3.2.0 follow-up.
 
 Gaussian prepared ATEs retain an immutable design and its Gaussian sufficient
 statistics, not a posterior result. Every call resolves the current prior and
