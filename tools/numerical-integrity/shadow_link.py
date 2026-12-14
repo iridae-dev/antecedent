@@ -42,23 +42,34 @@ def instrument_library(archive, cache, tools, plugin):
 
 def instrument_test(arguments, cache, tools, plugin):
     output = Path(arguments[arguments.index("-o") + 1])
-    ir = output.with_name(f"{output.name}.ll")
-    # With one test codegen unit rustc still supplies auxiliary runtime objects.
-    objects = [Path(arg) for arg in arguments if arg.endswith("-cgu.0.rcgu.o")
-               and Path(arg).name.startswith(f"{output.name}.")]
-    if ir.is_file() and len(objects) == 1:
-        source = objects[0]
-        updated = cache / source.name
+    combined = output.with_name(f"{output.name}.ll")
+    modules = sorted(output.parent.glob(f"{output.name}.*.rcgu.ll"))
+    linked = {Path(arg) for arg in arguments if arg.endswith(".rcgu.o")}
+    mapped = {ir: ir.with_suffix(".o") for ir in modules}
+    if not mapped and combined.is_file():
+        objects = [obj for obj in linked if obj.name.startswith(f"{output.name}.")
+                   and obj.name.endswith("-cgu.0.rcgu.o")]
+        if len(objects) == 1:
+            mapped[combined] = objects[0]
+
+    report = {}
+    replacements = {}
+    for ir, original in mapped.items():
+        if original not in linked:
+            report[ir.stem] = {"error": f"unmatched linked object for {ir.name}"}
+            continue
+        updated = cache / original.name
         try:
-            result = split_module(ir, updated, tools, plugin)
+            report[ir.stem] = split_module(ir, updated, tools, plugin)
             if updated.is_file():
-                arguments = [str(updated) if arg == str(source) else arg for arg in arguments]
+                replacements[str(original)] = str(updated)
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
-            result = {"error": str(error)}
-    else:
-        result = {"error": f"expected one LLVM IR codegen unit and one object for {output.name}"}
+            report[ir.stem] = {"error": str(error)}
+    if not report:
+        report[output.name] = {"error": f"no matched LLVM test modules for {output.name}"}
     manifest = cache / f"test-{output.name}.json"
-    manifest.write_text(json.dumps({output.name: result}))
+    manifest.write_text(json.dumps(report))
+    arguments = [replacements.get(arg, arg) for arg in arguments]
     return arguments
 
 

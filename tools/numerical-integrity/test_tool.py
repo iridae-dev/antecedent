@@ -129,6 +129,19 @@ class NumericalIntegrityTests(unittest.TestCase):
             self.assertEqual(linked, [str(auxiliary), str(cache / source.name), "-o", str(output)])
             self.assertEqual(json.loads((cache / f"test-{output.name}.json").read_text()),
                              {output.name: {"with_shadow_ir": ["test_body"]}})
+            second = directory / f"{output.name}.workspace_test.hash-cgu.1.rcgu.o"
+            for object_path in (source, second):
+                object_path.with_suffix(".ll").touch()
+            def compile_split(input_ir, destination, tools, plugin):
+                self.assertIn(input_ir, (source.with_suffix(".ll"), second.with_suffix(".ll")))
+                destination.touch()
+                return {"with_shadow_ir": ["test_body"]}
+
+            command = [str(auxiliary), str(source), str(second), "-o", str(output)]
+            with patch("shadow_link.split_module", side_effect=compile_split):
+                linked = instrument_test(command, cache, {}, None)
+            self.assertEqual(linked, [str(auxiliary), str(cache / source.name), str(cache / second.name),
+                                      "-o", str(output)])
 
     def test_batch_triage_prefers_a_representable_loss_and_reuses_the_build(self):
         lines = [

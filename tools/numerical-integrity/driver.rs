@@ -260,10 +260,9 @@ fn main() {
     }
     let test = args.iter().any(|arg| arg == "--test");
     if let Ok(clang) = std::env::var("ANTECEDENT_NUMERIC_SHADOW_CLANG") {
-        let test_linker = std::env::var("ANTECEDENT_NUMERIC_SHADOW_LINKER")
-            .ok()
-            .filter(|_| test);
-        let linker = test_linker.as_deref().unwrap_or(&clang);
+        let shadow_linker = std::env::var("ANTECEDENT_NUMERIC_SHADOW_LINKER").ok();
+        let test_linker = shadow_linker.as_deref().filter(|_| test);
+        let linker = test_linker.unwrap_or(&clang);
         args.extend([
             "-C".into(),
             format!("linker={linker}"),
@@ -272,8 +271,8 @@ fn main() {
             "-C".into(),
             "debuginfo=1".into(),
         ]);
-        if test_linker.is_some() {
-            args.extend(["-C".into(), "codegen-units=1".into()]);
+        if shadow_linker.is_some() && (test || library) {
+            args.extend(["-C".into(), "codegen-units=8".into()]);
         }
         if test_linker.is_some()
             || (library && std::env::var_os("ANTECEDENT_NUMERIC_SHADOW_IR").is_some())
