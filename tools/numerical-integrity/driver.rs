@@ -258,6 +258,25 @@ fn main() {
     {
         args.extend(["--cfg".into(), "antecedent_numerical_integrity".into()]);
     }
+    if let Some(clang) = std::env::var_os("ANTECEDENT_NUMERIC_SHADOW_CLANG") {
+        let clang = clang.into_string().expect("UTF-8 Clang path");
+        args.extend([
+            "-C".into(),
+            format!("linker={clang}"),
+            "-C".into(),
+            "link-arg=-fsanitize=numerical".into(),
+            "-C".into(),
+            "debuginfo=1".into(),
+        ]);
+        if library {
+            args.extend([
+                "-C".into(),
+                "passes=forceattrs,nsan".into(),
+                "-C".into(),
+                "llvm-args=-force-attribute=sanitize_numerical_stability".into(),
+            ]);
+        }
+    }
     let enabled = (library || args.iter().any(|arg| arg == "--test"))
         && std::env::var_os("ANTECEDENT_NUMERIC_COVERAGE").is_some();
     if enabled {

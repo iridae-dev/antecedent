@@ -71,3 +71,37 @@ compare their source reach with the binary64 oracles. Cargo discovers the unit
 test binaries. Their results are reported separately and never fill an oracle
 coverage gap. This mode is useful for triage where an existing test executes
 the code but has no assertions about binary64 range or precision.
+
+## Precision diagnostics and the faer boundary
+
+```sh
+python3 tools/numerical-integrity/run.py -p antecedent-stats --check-faer --case '*faer*' --json
+python3 tools/numerical-integrity/run.py -p antecedent-stats --shadow-clang /path/to/clang --check-faer --json
+```
+
+`--check-faer` enables hooks at the shared adapter in the diagnostic build.
+They recompute QR reconstruction and orthogonality, least-squares optimality,
+triangular inversion, thin SVD, and self-adjoint eigen residuals in binary128.
+The report ties each check to the test that triggered the operation. Expensive
+calls exceeding two million estimated matrix terms are reported as unchecked.
+The checks take the actual binary64 inputs and outputs, so they can be used
+without a separate reference implementation of each Antecedent estimator.
+
+`--shadow-clang` uses LLVM NSan on workspace libraries. It pairs LLVM
+floating-point operations with higher-precision counterparts while executing
+the original binary64 control flow. It requires an x86_64 GNU/Linux host and
+a compatible Clang with the compiler-rt numerical sanitizer. The runner must
+successfully compile, link, run and observe a known cancellation before it
+will report results. Shadow warnings include the sanitizer's original stack
+and remain distinct from failed deterministic or faer checks.
+
+faer and the other dependency crates are compiled normally. A faer residual
+check certifies the boundary result against its stated tolerance. It provides
+no shadow propagation through faer internals. Treat a diagnostic from a path
+with unsupported instructions, inline assembly or uninstrumented calls as
+limited to the portions the sanitizer can observe.
+
+The portable tool tests include a separate compiler control that receives
+both the binary64 result and its binary128 shadow from an actual instrumented
+object. That fixture implements only the runtime symbols needed by the
+control. Use an upstream runtime for library runs.

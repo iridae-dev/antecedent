@@ -8,6 +8,7 @@ import unittest
 
 from checks import SourceCoverage, branch_gaps, check_references, gaps
 from run import Site, read_inventory
+from shadow import PASS_FLAGS, diagnostics, preflight
 
 
 def site(kind="comparison"):
@@ -54,6 +55,34 @@ class NumericalIntegrityTests(unittest.TestCase):
                 {("numeric", "add-sub"), ("new_fallback", "comparison"),
                  ("new_fallback", "mul-div"), ("new_fallback", "add-sub")},
             )
+
+    def test_compiler_executes_higher_precision_shadow(self):
+        tool = Path(__file__).resolve().parent
+        host = subprocess.check_output(["rustc", "-vV"], text=True)
+        if not any(target in host for target in ("aarch64-apple-darwin", "x86_64-unknown-linux-gnu")):
+            self.skipTest("portable shadow control has only been set up on Apple Silicon and x86 Linux")
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            obj = folder / "shadow.o"
+            binary = folder / "shadow-control"
+            subprocess.run(
+                ["rustc", "--edition", "2024", *PASS_FLAGS, "--emit", "obj", "-o", obj,
+                 tool / "fixtures" / "shadow_input.rs"], check=True,
+            )
+            subprocess.run(
+                ["rustc", "--edition", "2024", "-C", f"link-arg={obj}", "-o", binary,
+                 tool / "fixtures" / "shadow_control.rs"],
+                env={**os.environ, "RUSTC_BOOTSTRAP": "1"}, check=True,
+            )
+            actual = subprocess.check_output([binary], text=True)
+            self.assertIn("binary64 result 0, compiler-generated binary128 shadow 1", actual)
+
+    def test_shadow_detaches_runtime_diagnostics_from_test_failures(self):
+        stderr = "old line\nWARNING: NumericalStabilitySanitizer: comparison results depend on precision\nstack\n"
+        self.assertEqual(len(diagnostics(stderr)), 1)
+        self.assertIn("stack", diagnostics(stderr)[0])
+        with self.assertRaisesRegex(ValueError, "requires an x86_64 Linux GNU host"):
+            preflight("clang", Path.cwd(), Path.cwd(), "host: aarch64-apple-darwin", None)
 
     def test_inventory_removes_duplicate_compiler_rows(self):
         with tempfile.TemporaryDirectory() as work:

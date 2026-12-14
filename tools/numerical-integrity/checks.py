@@ -9,10 +9,13 @@ from pathlib import Path
 import subprocess
 import sys
 
+from shadow import diagnostics, runtime_options
 
-def run(command, root, *, env=None, capture=False, required=True):
+
+def run(command, root, *, env=None, capture=False, capture_stderr=False, required=True):
     return subprocess.run(command, cwd=root, env=env, check=required, text=True,
-                          stdout=subprocess.PIPE if capture else sys.stderr)
+                          stdout=subprocess.PIPE if capture else sys.stderr,
+                          stderr=subprocess.PIPE if capture_stderr else None)
 
 
 def llvm_tools(root):
@@ -107,7 +110,7 @@ def reachable_calls(name, references, helpers):
     return sorted(calls)
 
 
-def run_checks(tool, root, work, artifacts, target, driver, patterns, check_faer=False):
+def run_checks(tool, root, work, artifacts, target, driver, patterns, check_faer=False, shadow_clang=None):
     host, (profdata, cov) = llvm_tools(root)
     if target and target != host:
         raise ValueError(f"cannot run checks for {target} on {host}; use --inventory-only")
@@ -118,6 +121,7 @@ def run_checks(tool, root, work, artifacts, target, driver, patterns, check_faer
     bindings = {}
     failures = {}
     boundaries = {}
+    shadow_findings = {}
     for source in sorted((tool / "checks").glob("*.rs")):
         if source.stem not in libraries:
             continue
@@ -131,8 +135,10 @@ def run_checks(tool, root, work, artifacts, target, driver, patterns, check_faer
             command.extend(["-L", f"dependency={directory}"])
         for crate, library in sorted(libraries.items()):
             command.extend(["--extern", f"{crate}={library}"])
+        shadow_env = {"ANTECEDENT_NUMERIC_SHADOW_CLANG": shadow_clang} if shadow_clang else {}
         run(command, root, env={
             **os.environ,
+            **shadow_env,
             "ANTECEDENT_NUMERIC_ROOT": str(root),
             "ANTECEDENT_NUMERIC_INVENTORY": str(reference_dir),
             "ANTECEDENT_NUMERIC_REFERENCES": "1",
@@ -156,8 +162,16 @@ def run_checks(tool, root, work, artifacts, target, driver, patterns, check_faer
             boundary_report = profile.with_suffix(".faer.tsv")
             if check_faer:
                 env["ANTECEDENT_FAER_REPORT"] = str(boundary_report)
+            if shadow_clang:
+                env = runtime_options(env)
             completed = run([binary, name, "--exact", "--format", "terse"],
-                            root, env=env, capture=True, required=False)
+                            root, env=env, capture=True, capture_stderr=bool(shadow_clang),
+                            required=False)
+            if completed.stderr:
+                captured = diagnostics(completed.stderr)
+                if captured:
+                    shadow_findings[key] = captured
+                print(completed.stderr, file=sys.stderr, end="")
             bindings[key] = sorted(references.get(name, ()))
             if boundary_report.is_file():
                 boundaries[key] = read_faer_report(boundary_report)
@@ -172,7 +186,7 @@ def run_checks(tool, root, work, artifacts, target, driver, patterns, check_faer
             coverage[regime].append(profile_coverage(profdata, cov, binary, profile, root))
     if patterns and not any(status != "skipped" for status in outcomes.values()):
         raise ValueError(f"no standalone checks matched: {', '.join(patterns)}")
-    return outcomes, bindings, failures, coverage, failure_coverage, boundaries
+    return outcomes, bindings, failures, coverage, failure_coverage, boundaries, shadow_findings
 
 
 def read_faer_report(path):

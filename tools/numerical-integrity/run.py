@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 from checks import branch_gaps, gaps, run_checks, unit_coverage
+from shadow import preflight
 
 
 TOOL = Path(__file__).resolve().parent
@@ -85,6 +86,9 @@ def packages(requested, offline):
 
 
 def collect(args, work):
+    rustc_version = execute(["rustc", "-vV"], capture=True).stdout.strip()
+    shadow_clang = (preflight(args.shadow_clang, ROOT, work, rustc_version, args.target)
+                    if args.shadow_clang else None)
     selected = packages(args.package, args.offline)
     directory = work / "inventory"
     directory.mkdir()
@@ -101,6 +105,8 @@ def collect(args, work):
         env["RUSTC_BOOTSTRAP"] = "1"
         if args.check_faer:
             env["ANTECEDENT_NUMERIC_CHECK_FAER"] = "1"
+        if shadow_clang:
+            env["ANTECEDENT_NUMERIC_SHADOW_CLANG"] = shadow_clang
         env["LLVM_PROFILE_FILE"] = str(work / "build-%p-%m.profraw")
     for package in selected:
         command.extend(["-p", package])
@@ -125,7 +131,7 @@ def collect(args, work):
     if missing:
         raise ValueError(f"compiler did not report requested libraries: {', '.join(sorted(missing))}")
     result = {
-        "compiler": execute(["rustc", "-vV"], capture=True).stdout.strip(),
+        "compiler": rustc_version,
         "target": args.target,
         "packages": sorted(selected),
         "features": args.features,
@@ -141,9 +147,12 @@ def collect(args, work):
         "sites": sites,
     }
     if not args.inventory_only:
-        outcome, bindings, findings, coverage, failed_coverage, boundaries = run_checks(
-            TOOL, ROOT, work, build.stdout, args.target, driver, args.case, args.check_faer,
+        outcome, bindings, findings, coverage, failed_coverage, boundaries, shadow_findings = run_checks(
+            TOOL, ROOT, work, build.stdout, args.target, driver, args.case, args.check_faer, shadow_clang,
         )
+        if shadow_clang:
+            result["shadow"] = {"clang": shadow_clang, "findings": shadow_findings,
+                                "instrumentation": "workspace libraries"}
         if args.check_faer:
             result["faer_boundaries"] = boundaries
         result["checks"] = outcome
@@ -181,6 +190,8 @@ def main():
                         help="run only oracles matching this glob; report the other oracles as skipped")
     parser.add_argument("--baseline-unit-coverage", action="store_true",
                         help="also measure reach from existing unit tests, without oracle credit")
+    parser.add_argument("--shadow-clang", metavar="CLANG",
+                        help="run with LLVM NSan using a compatible x86_64 Linux Clang runtime")
     parser.add_argument("--check-faer", action="store_true",
                         help="check the shared faer adapters with binary128 residuals")
     parser.add_argument("--inventory-only", action="store_true", help="discover arithmetic without running checks")
@@ -188,7 +199,7 @@ def main():
     output.add_argument("--json", action="store_true", help="write the complete report to stdout")
     output.add_argument("--details", action="store_true", help="print the location of every gap")
     args = parser.parse_args()
-    if args.inventory_only and (args.case or args.baseline_unit_coverage or args.check_faer):
+    if args.inventory_only and (args.case or args.baseline_unit_coverage or args.check_faer or args.shadow_clang):
         parser.error("--inventory-only does not run oracle cases or the unit-test baseline")
     try:
         with tempfile.TemporaryDirectory(prefix="antecedent-binary64-") as work:
@@ -230,6 +241,10 @@ def main():
         if not args.inventory_only:
             for crate, counts in result["source_coverage_by_crate"].items():
                 print(f"{counts['source_sites_reached']:7}/{counts['sites']} source sites reached in {crate}")
+            if "shadow" in result:
+                counts = result["shadow"]["findings"]
+                print(f"{sum(len(events) for events in counts.values())} shadow diagnostics "
+                      f"across {len(counts)} cases")
             if args.check_faer:
                 print(f"faer boundary: {faer['passed']} passed, {faer['failed']} failed, "
                       f"{faer['unchecked']} unchecked")
@@ -266,7 +281,7 @@ def main():
                   f"{len(branches)} comparisons with unreached outcomes")
     faer_gaps = args.check_faer and (not faer or faer["failed"] or faer["unchecked"])
     return int(bool(unreached or regimes or branches or unbound or failed or skipped
-                    or baseline_failures or faer_gaps))
+                    or baseline_failures or faer_gaps or result.get("shadow", {}).get("findings")))
 
 
 if __name__ == "__main__":
