@@ -16,6 +16,9 @@ NOTEARS comparison. The [MCMC performance report](mcmc-performance.md) records
 paired timings and exact replay checks. The [compiler efficiency report](compiler-efficiency.md)
 records expression lowering, allocation counts, and end-to-end route timings.
 Each report identifies the comparison builds for its measurements.
+The [shared primitives report](3.2.0-shared-primitives.md) records the six
+correctness fixes, their historical verification scope, and independent
+before/after benchmarks and exact-output checks for the consolidations.
 
 First check that the intended Python environment imports the checkout:
 
