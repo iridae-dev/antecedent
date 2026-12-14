@@ -430,14 +430,13 @@ pub(super) fn admg_without_latents_to_dag(admg: &Admg) -> Result<Dag, CausalErro
     }
     let n = u32::try_from(admg.node_count())
         .map_err(|_| CausalError::Compile { message: "ADMG too large".into() })?;
-    let mut dag = Dag::with_variables(n);
-    for i in 0..admg.node_count() {
-        let from = DenseNodeId::from_raw(u32::try_from(i).unwrap_or(u32::MAX));
-        for &to in admg.children(from) {
-            dag.insert_directed(from, to).map_err(CausalError::rejected)?;
-        }
-    }
-    Ok(dag)
+    let edges: Vec<_> = (0..n)
+        .flat_map(|i| {
+            let from = DenseNodeId::from_raw(i);
+            admg.children(from).iter().copied().map(move |to| (from, to))
+        })
+        .collect();
+    Dag::from_indexed_edges(n, &edges).map_err(CausalError::rejected)
 }
 
 #[cfg(test)]

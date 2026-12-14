@@ -266,6 +266,21 @@ fn policies_are_evaluated_in_dependency_order_not_declaration_or_node_order() {
 }
 
 #[test]
+fn forward_policy_reads_keep_the_models_existing_order() {
+    let model = model(
+        2,
+        &[],
+        vec![MechanismSlot::Constant { value: 3.0 }, MechanismSlot::Constant { value: 0.0 }],
+    );
+    let policies =
+        [Intervention::assign(var(1), ValueExpr::constant(2.0).mul(ValueExpr::var(var(0))))];
+    let overlay = InterventionOverlay::from_interventions(&model, &policies).unwrap();
+    assert_eq!(overlay.order.as_deref(), Some(&[0_u32, 1][..]));
+    let batch = draw(&model, &policies, 16);
+    assert!(column(&batch, 1).iter().all(|v| v.to_bits() == 6.0_f64.to_bits()));
+}
+
+#[test]
 fn circular_dependencies_are_refused_naming_the_cycle_before_any_draw() {
     let flat = model(2, &[], vec![MechanismSlot::Constant { value: 0.0 }; 2]);
     let (a, b) = (var(0), var(1));

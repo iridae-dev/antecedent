@@ -1154,6 +1154,29 @@ pub(crate) fn execution_order(
     for (gi, gather) in model.parent_gathers.iter().enumerate() {
         position[gather.child.as_usize()] = gi;
     }
+    let mut already_ordered = true;
+    for (node, program) in programs.iter().enumerate() {
+        let Some(program) = program else { continue };
+        let node_position = position.get(node).ok_or_else(|| {
+            refusal_expression_invalid(
+                "intervention_program.expression_invalid",
+                "program node outside the model".into(),
+            )
+        })?;
+        for read in program.reads.iter() {
+            let read_position = position.get(read.as_usize()).ok_or_else(|| {
+                refusal_expression_invalid(
+                    "intervention_program.expression_invalid",
+                    "program read outside the model".into(),
+                )
+            })?;
+            already_ordered &= read_position < node_position;
+        }
+    }
+    if already_ordered && let Ok(count) = u32::try_from(n) {
+        return Ok(Some((0..count).collect()));
+    }
+
     // `deps[node]` = nodes that must be computed before `node`.
     let mut deps: Vec<Vec<usize>> = vec![Vec::new(); n];
     for gather in model.parent_gathers.iter() {
@@ -1172,17 +1195,6 @@ pub(crate) fn execution_order(
             dependants[d].push(node);
         }
     }
-    let dependency_edges: Vec<(u32, u32)> = deps
-        .iter()
-        .enumerate()
-        .flat_map(|(node, predecessors)| {
-            predecessors.iter().map(move |&predecessor| (dense_id(predecessor), dense_id(node)))
-        })
-        .collect();
-    if antecedent_graph::error::directed_edges_contain_cycle(n, &dependency_edges) {
-        let pending = nodes_in_a_cycle(n, &dependency_edges);
-        return Err(refusal_circular(describe_cycle(model, &deps, &pending, programs)));
-    }
     let mut ready: BinaryHeap<Reverse<(usize, usize)>> = BinaryHeap::new();
     for node in 0..n {
         if waiting[node] == 0 {
@@ -1190,9 +1202,7 @@ pub(crate) fn execution_order(
         }
     }
     let mut order = Vec::with_capacity(n);
-    let mut processed = vec![false; n];
     while let Some(Reverse((pos, node))) = ready.pop() {
-        processed[node] = true;
         order.push(u32::try_from(pos).map_err(|_| {
             refusal_expression_invalid(
                 "intervention_program.expression_invalid",
@@ -1209,7 +1219,16 @@ pub(crate) fn execution_order(
     if order.len() == n {
         return Ok(Some(order.into()));
     }
-    let pending: Vec<bool> = processed.iter().map(|done| !done).collect();
+    // Kahn's pass already proved a cycle. Build the SCC input only for the refusal,
+    // so the diagnostic still names the actual cycle rather than downstream nodes.
+    let dependency_edges: Vec<(u32, u32)> = deps
+        .iter()
+        .enumerate()
+        .flat_map(|(node, predecessors)| {
+            predecessors.iter().map(move |&predecessor| (dense_id(predecessor), dense_id(node)))
+        })
+        .collect();
+    let pending = nodes_in_a_cycle(n, &dependency_edges);
     Err(refusal_circular(describe_cycle(model, &deps, &pending, programs)))
 }
 
