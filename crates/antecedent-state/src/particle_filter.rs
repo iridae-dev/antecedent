@@ -406,11 +406,18 @@ mod tests {
     #[test]
     fn invalid_and_degenerate_updates_are_atomic() {
         let mut state = ParticleFilterState::init(32, LgssmParams::default(), 1, 99).unwrap();
-        for y in [f64::NAN, f64::INFINITY, f64::MAX] {
+        for y in [f64::NAN, f64::INFINITY] {
             let before = state.clone();
             assert!(state.step(y).is_err());
             assert_eq!(state, before);
         }
+        let mut overflow = state.clone();
+        overflow.params.a = f64::MAX;
+        overflow.particles[0] = 2.0;
+        let before = overflow.clone();
+        assert!(overflow.step(0.0).is_err());
+        assert_eq!(overflow, before);
+
         state.log_weights.fill(f64::NEG_INFINITY);
         let before = state.clone();
         assert!(state.step(0.0).is_err());
@@ -444,6 +451,25 @@ mod tests {
         let best = usize::from(multiple.particles()[1] > multiple.particles()[0]);
         assert_eq!(multiple.log_weights()[best], 0.0);
         assert!(multiple.log_weights()[1 - best] < -1e150);
+    }
+
+    #[test]
+    fn extreme_finite_observation_selects_the_closest_prediction() {
+        let params = LgssmParams::default();
+        let mut state = ParticleFilterState::init(32, params, 1, 99).unwrap();
+        let mut rng = CausalRng::from_state(state.rng_state);
+        let largest_prediction = state
+            .particles()
+            .iter()
+            .map(|&x| params.a * x + params.process_std * standard_normal(&mut rng))
+            .max_by(f64::total_cmp)
+            .unwrap();
+        // All predictions are far below the observation. Relative Gaussian
+        // mass rounds to one for the largest prediction and zero for the rest.
+        state.step(f64::MAX).unwrap();
+        assert!(
+            state.particles().iter().all(|value| value.to_bits() == largest_prediction.to_bits())
+        );
     }
 
     #[test]
