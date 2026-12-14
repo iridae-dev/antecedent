@@ -174,35 +174,44 @@ def instrument_archives(root, directory, artifacts, tools, plugin):
             if hashed in seen:
                 continue
             seen.add(hashed)
-            members = subprocess.check_output([tools["llvm-ar"], "t", hashed], text=True).splitlines()
-            objects = [item for item in members if item.endswith(".rcgu.o")]
             with tempfile.TemporaryDirectory(prefix="nsan-archive-", dir=hashed.parent) as temp:
-                work = Path(temp)
-                replacements = []
-                mapped = set()
-                for ir in modules:
-                    member = (objects[0] if len(objects) == 1 and len(modules) == 1
-                              else ir.with_suffix(".o").name)
-                    if member not in objects or member in mapped:
-                        result[ir.stem] = {"crate": name, "error": f"unmatched object for {ir.name}"}
-                        continue
-                    mapped.add(member)
-                    obj = work / member
-                    try:
-                        result[ir.stem] = {"crate": name, **split_module(ir, obj, tools, plugin)}
-                        if obj.is_file():
-                            replacements.append(obj)
-                    except (OSError, ValueError, subprocess.CalledProcessError) as error:
-                        result[ir.stem] = {"crate": name, "error": str(error)}
-                for member in sorted(set(objects) - mapped):
-                    result[member] = {"crate": name, "error": "archive member has no matched LLVM IR"}
-                if replacements:
-                    updated = work / hashed.name
-                    shutil.copyfile(hashed, updated)
-                    subprocess.run([tools["llvm-ar"], "r", updated, *replacements], check=True)
+                updated = Path(temp) / hashed.name
+                result.update(instrument_archive(hashed, modules, updated, tools, plugin, name))
+                if updated.is_file():
                     shutil.copyfile(updated, hashed)
                     if not os.path.samefile(archive, hashed):
-                        shutil.copyfile(hashed, archive)
+                        shutil.copyfile(updated, archive)
     if not seen and not result:
         raise ValueError("Cargo emitted no workspace LLVM IR or archive diagnostics")
+    return result
+
+
+def instrument_archive(archive, modules, updated, tools, plugin, name):
+    """Instrument a copy of an archive, with a manifest for every member."""
+    result = {}
+    members = subprocess.check_output([tools["llvm-ar"], "t", archive], text=True).splitlines()
+    objects = [item for item in members if item.endswith(".rcgu.o")]
+    with tempfile.TemporaryDirectory(prefix="objects-", dir=updated.parent) as temp:
+        work = Path(temp)
+        replacements = []
+        mapped = set()
+        for ir in modules:
+            member = (objects[0] if len(objects) == 1 and len(modules) == 1
+                      else ir.with_suffix(".o").name)
+            if member not in objects or member in mapped:
+                result[ir.stem] = {"crate": name, "error": f"unmatched object for {ir.name}"}
+                continue
+            mapped.add(member)
+            obj = work / member
+            try:
+                result[ir.stem] = {"crate": name, **split_module(ir, obj, tools, plugin)}
+                if obj.is_file():
+                    replacements.append(obj)
+            except (OSError, ValueError, subprocess.CalledProcessError) as error:
+                result[ir.stem] = {"crate": name, "error": str(error)}
+        for member in sorted(set(objects) - mapped):
+            result[member] = {"crate": name, "error": "archive member has no matched LLVM IR"}
+        if replacements:
+            shutil.copyfile(archive, updated)
+            subprocess.run([tools["llvm-ar"], "r", updated, *replacements], check=True)
     return result
