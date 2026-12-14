@@ -45,7 +45,21 @@ Executing and reading the first claim takes **55.409 ms** inside the tutorial, i
 
 ## Beyond the marketing mix
 
-Four geographical groups and a 24-period panel go through four chains with 8,000 warmup and 12,000 requested draws per chain, three spending programs, a geographic experiment, a decision, EVSI, and historical replay. The retargets keep one recorded fit. These are the tutorial’s original inference settings. [Tutorial](../../docs/tutorials/beyond-marketing-mix.md)
+The paired native fit uses the tutorial’s four groups with 72 observed periods per group, three channels and one interaction. It measures the exact marginal likelihood, its score, and the complete native posterior fit on source `662e8c865c` and `aaf80f699c`. The fit requests four chains, 1,000 warmup iterations and 1,500 retained draws per chain under the same convergence gates. The public native fit starts from the declared groups and fit options. The likelihood and score start from resident compiled feature programs at the same initial coordinates.
+
+Both builds use release-optimized Rust 1.97.1 development libraries with LTO disabled. They run on one execution thread. Each kernel has eight timing batches and eight separate allocation observations per build. The full fit has two timings and two allocation observations per build. The point fit, all 6,000 posterior slots, and diagnostics have matching scientific fingerprints.
+
+| Operation | Before, ms (min–max) | Updated, ms (min–max) | Allocation calls, before → updated | Cumulative allocated bytes, before → updated | Peak additional live bytes, before → updated |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Marginal likelihood | 0.013 (0.012–0.015) | 0.012 (0.011–0.012) | 15 → 11 | 2,719 → 895 | 2,711 → 887 |
+| Marginal likelihood score | 0.077 (0.076–0.089) | 0.046 (0.045–0.058) | 902 → 22 | 37,727 → 4,367 | 4,783 → 4,207 |
+| Complete native Bayesian panel fit | 10,909.861 (10,726.915–11,092.806) | 7,206.455 (7,156.859–7,256.050) | 122,568,159 → 20,578,355 | 5,115,804,137 → 1,152,762,932 | 4,130,297 → 4,130,297 |
+
+[Paired measurement samples and scientific fingerprints](panel-preparation-samples-aaf80f699c.json)
+
+#### Original tutorial program at `ddc24cabb2`
+
+Four geographical groups with 72 observed periods and a 24-period forecast horizon go through four chains with 8,000 warmup and 12,000 requested draws per chain, three spending programs, a geographic experiment, a decision, EVSI, and historical replay. The retargets keep one recorded fit. These are the tutorial’s original inference settings. [Tutorial](../../docs/tutorials/beyond-marketing-mix.md)
 
 | Operation in the tutorial | Median ms (min–max) | Additional traced heap KiB |
 | --- | ---: | ---: |

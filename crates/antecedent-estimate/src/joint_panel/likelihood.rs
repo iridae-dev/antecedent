@@ -55,6 +55,10 @@ impl<'a> CompiledPanel<'a> {
         initial_with(self, |group| self.outcome(group))
     }
 
+    pub(super) fn product_feature_columns(&self, index: usize) -> Option<(usize, usize)> {
+        self.products[index]
+    }
+
     /// One interaction feature at the saturated channel values, as the mechanism evaluates it.
     pub fn feature_value(
         &self,
@@ -63,7 +67,7 @@ impl<'a> CompiledPanel<'a> {
         values: &mut Vec<f64>,
         scratch: &mut Vec<f64>,
     ) -> f64 {
-        if let Some(columns) = self.products[index] {
+        if let Some(columns) = self.product_feature_columns(index) {
             return product_value(self.axis.len(), saturated, columns);
         }
         self.features[index]
@@ -1215,9 +1219,27 @@ pub(super) fn log_likelihood(data: &CompiledPanel<'_>, x: &[f64]) -> f64 {
 }
 
 pub(super) fn decoded_log_likelihood(data: &CompiledPanel<'_>, p: &PanelParameters) -> f64 {
-    let residuals = residuals(data, p);
-    marginal(data, p, &residuals, Detail::Value)
-        .map_or(f64::NEG_INFINITY, |value| value.log_likelihood)
+    if data.family.spatial.is_some() {
+        let residuals = residuals(data, p);
+        return marginal(data, p, &residuals, Detail::Value)
+            .map_or(f64::NEG_INFINITY, |value| value.log_likelihood);
+    }
+    let mut total = 0.0;
+    let mut residuals = Vec::new();
+    let mut buffers = ResponseScratch::default();
+    for (index, group) in data.groups.iter().enumerate() {
+        residuals.clear();
+        residuals.extend((0..group.outcome.len()).map(|time| {
+            group.outcome[time] - observed_response_with(data, p, group, index, time, &mut buffers)
+        }));
+        let Some(value) =
+            outcome_marginal(data.outcome(index), &residuals, p.rho, p.innovation_sd, p.group_sd)
+        else {
+            return f64::NEG_INFINITY;
+        };
+        total += group.weight * value.log_likelihood;
+    }
+    if total.is_finite() { total } else { f64::NEG_INFINITY }
 }
 #[cfg(test)]
 mod product_feature_tests {
