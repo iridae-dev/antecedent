@@ -32,6 +32,11 @@ pub struct GcompContrast<'a> {
 /// in L1 while each design column is streamed once.
 const ROW_BLOCK: usize = 1024;
 
+/// Independent draws that reuse a single slice of a design column.
+pub(crate) const DRAW_BLOCK: usize = 4;
+/// Keep four predictor slices in the same footprint as the one-draw kernel.
+const BATCH_ROWS: usize = ROW_BLOCK / DRAW_BLOCK;
+
 /// Linear predictors `η_r = Σ_c x[c·nrows + r] · coefficients[c]` of every row of a
 /// column-major `nrows × ncols` design.
 ///
@@ -167,6 +172,48 @@ impl GcompContrast<'_> {
         }
         sum / n as f64
     }
+
+    /// Nonlinear contrasts for neighboring draws in the columnar coefficient table.
+    /// Each draw uses the same coefficient and row addition order as `mean_contrast`.
+    pub(crate) fn mean_contrast_draw_block(
+        &self,
+        coefficients: &[&[f64]],
+        draw_start: usize,
+        draw_count: usize,
+    ) -> [f64; DRAW_BLOCK] {
+        let n = self.nrows;
+        let mut sums = [0.0; DRAW_BLOCK];
+        let mut predictors = [[0.0; BATCH_ROWS]; DRAW_BLOCK];
+        let treatment = &coefficients[self.t_col][draw_start..draw_start + draw_count];
+        for start in (0..n).step_by(BATCH_ROWS) {
+            let len = BATCH_ROWS.min(n - start);
+            for predictor in &mut predictors[..draw_count] {
+                predictor[..len].fill(0.0);
+            }
+            for (column, beta) in coefficients.iter().enumerate() {
+                if column == self.t_col {
+                    continue;
+                }
+                let x = &self.x_colmajor[column * n + start..column * n + start + len];
+                for (predictor, &b) in predictors.iter_mut().zip(&beta[draw_start..][..draw_count])
+                {
+                    for (eta, &value) in predictor.iter_mut().zip(x) {
+                        *eta += value * b;
+                    }
+                }
+            }
+            for ((sum, predictor), &beta_t) in sums.iter_mut().zip(&predictors).zip(treatment) {
+                for &e in &predictor[..len] {
+                    *sum += self.family.mean_from_eta(e + beta_t * self.active)
+                        - self.family.mean_from_eta(e + beta_t * self.control);
+                }
+            }
+        }
+        for sum in &mut sums[..draw_count] {
+            *sum /= n as f64;
+        }
+        sums
+    }
 }
 
 #[cfg(test)]
@@ -245,6 +292,44 @@ mod tests {
                     by_row += x[c * nrows + row] * b;
                 }
                 assert_eq!(value.to_bits(), by_row.to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn draw_blocks_preserve_each_nonlinear_contrast() {
+        let nrows = BATCH_ROWS * 2 + 11;
+        let ncols = 9;
+        let draws = DRAW_BLOCK + 3;
+        let x = design(nrows, ncols);
+        let coefficients: Vec<Vec<f64>> = (0..ncols)
+            .map(|column| {
+                (0..draws).map(|draw| (column as f64 - 2.0 * draw as f64) / 17.0).collect()
+            })
+            .collect();
+        let columns: Vec<_> = coefficients.iter().map(Vec::as_slice).collect();
+        for family in [GlmFamily::BinomialLogit, GlmFamily::BinomialProbit, GlmFamily::PoissonLog] {
+            let contrast = GcompContrast {
+                family,
+                x_colmajor: &x,
+                nrows,
+                ncols,
+                t_col: 3,
+                active: 0.75,
+                control: -0.5,
+            };
+            for start in (0..draws).step_by(DRAW_BLOCK) {
+                let count = DRAW_BLOCK.min(draws - start);
+                let actual = contrast.mean_contrast_draw_block(&columns, start, count);
+                for (offset, value) in actual[..count].iter().enumerate() {
+                    let beta: Vec<_> =
+                        columns.iter().map(|column| column[start + offset]).collect();
+                    assert_eq!(
+                        value.to_bits(),
+                        contrast.mean_contrast(&beta).to_bits(),
+                        "{family:?}"
+                    );
+                }
             }
         }
     }

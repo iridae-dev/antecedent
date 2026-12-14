@@ -10,7 +10,7 @@ use antecedent_prob::{
 use antecedent_stats::GlmFamily;
 
 use crate::error::EstimationError;
-use crate::gcomp::GcompContrast;
+use crate::gcomp::{DRAW_BLOCK, GcompContrast};
 
 /// Trait for batched posterior functional evaluation.
 pub trait PosteriorFunctionalEvaluator {
@@ -107,11 +107,14 @@ impl PosteriorFunctionalEvaluator for GCompAteEvaluator {
         let contrast = |beta: &[f64]| gcomp.mean_contrast(beta);
         let nonlinear = !matches!(self.family, GlmFamily::GaussianIdentity);
         if nonlinear && n_draws * self.nrows * self.ncols >= PARALLEL_WORK_FLOOR {
-            let values = ctx.map_indexed(n_draws, |d, _| {
-                let beta: Vec<f64> = coef_cols.iter().map(|col| col[d]).collect();
-                Ok::<f64, EstimationError>(contrast(&beta))
+            let values = ctx.map_indexed(n_draws.div_ceil(DRAW_BLOCK), |block, _| {
+                let start = block * DRAW_BLOCK;
+                let count = DRAW_BLOCK.min(n_draws - start);
+                Ok::<_, EstimationError>(gcomp.mean_contrast_draw_block(&coef_cols, start, count))
             })?;
-            output.values[..n_draws].copy_from_slice(&values);
+            for (dest, block) in output.values[..n_draws].chunks_mut(DRAW_BLOCK).zip(values) {
+                dest.copy_from_slice(&block[..dest.len()]);
+            }
             return Ok(());
         }
         for d in 0..n_draws {

@@ -43,3 +43,19 @@ The counterfactual and Laplace runs use 15 samples. The CI runs use 30.
 All use a 0.6-second warm-up and a 2-second measurement target. The CI result here
 covers deferring the batch cache allocation. Reuse across PCMCI batches
 requires a separate workflow comparison.
+
+## Posterior g-computation
+
+The nonlinear evaluator benchmark emits every contrast draw as `GCOMP_BITS`.
+All 384 logit contrast draws matched (SHA-256 of the three output lines
+`2afd83e7455be2630ba38ea838fd5518f16a7afb5659c0bc6aa3dc1cc90d28ed`).
+Both builds used 32 design columns and 128 draws. The table shows Criterion
+point estimates from the same ABBA protocol and 15 samples per run.
+
+| Rows | Baseline 1 | Candidate 1 | Baseline 2 | Candidate 2 |
+| ---: | ---: | ---: | ---: | ---: |
+| 400 | 726.17 µs | 723.23 µs | 735.93 µs | 759.00 µs |
+| 20,003 | 35.563 ms | 34.478 ms | 37.418 ms | 38.487 ms |
+| 100,003 | 205.21 ms | 193.11 ms | 199.39 ms | 190.78 ms |
+
+The largest design improved in both runs. The smaller designs had mixed timings.

@@ -65,5 +65,58 @@ fn bench_gcomp_eval(c: &mut Criterion) {
     let _ = CompiledGCompAte;
 }
 
-criterion_group!(benches, bench_gcomp_eval);
+fn bench_nonlinear_gcomp(c: &mut Criterion) {
+    let ncols = 32;
+    let n_draws = 128;
+    let ctx = ExecutionContext::for_tests(1);
+    let mut group = c.benchmark_group("posterior_gcomp_nonlinear");
+    for nrows in [400, 20_003, 100_003] {
+        let matrix = (0..ncols)
+            .flat_map(|column| {
+                (0..nrows).map(move |row| {
+                    if column == 0 {
+                        1.0
+                    } else {
+                        ((row * (column + 3) % 103) as f64 - 51.0) / 51.0
+                    }
+                })
+            })
+            .collect::<Arc<[f64]>>();
+        let coefficient_values: Vec<f64> =
+            (0..ncols * n_draws).map(|index| ((index % 97) as f64 - 48.0) / 480.0).collect();
+        let draws = PosteriorDraws::from_column_major(
+            PosteriorSchema::coefficients(ncols),
+            n_draws,
+            coefficient_values,
+        )
+        .unwrap();
+        let evaluator = GCompAteEvaluator {
+            family: GlmFamily::BinomialLogit,
+            treatment_col: 1,
+            active: 1.0,
+            control: 0.0,
+            nrows,
+            ncols,
+            matrix,
+        };
+        let compiled = evaluator.compile().unwrap();
+        let mut ws = PosteriorEvalWorkspace::default();
+        let mut out = EffectBatch::default();
+        let batch = draws.batch(0, n_draws).unwrap();
+        let mut run = || {
+            evaluator
+                .evaluate_batch(black_box(&compiled), black_box(batch), &mut out, &mut ws, &ctx)
+                .unwrap();
+        };
+        group.bench_function(format!("n{nrows}_p{ncols}_d{n_draws}"), |b| b.iter(&mut run));
+        run();
+        println!(
+            "GCOMP_BITS n{nrows} {:?}",
+            out.values[..n_draws].iter().map(|value| value.to_bits()).collect::<Vec<_>>(),
+        );
+    }
+    group.finish();
+}
+
+criterion_group!(benches, bench_gcomp_eval, bench_nonlinear_gcomp);
 criterion_main!(benches);
