@@ -343,7 +343,7 @@ impl StudyExecutionBinding {
             live_owner: (live_only
                 || !study.declared.custom_validators.is_empty()
                 || study.declared.learner_factories.is_some())
-                .then(|| LiveStudyOwner(Arc::clone(&study.live_binding))),
+            .then(|| LiveStudyOwner(Arc::clone(&study.live_binding))),
             curve_replicates: study.settings.curve_replicates,
             stability_replicates: study.settings.stability_replicates,
             rerandomization_replicates: study.settings.rerandomization_replicates,
