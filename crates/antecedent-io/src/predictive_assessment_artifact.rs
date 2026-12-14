@@ -1356,6 +1356,21 @@ impl PredictiveAssessmentArtifact {
         encode_scope_record(&scope, artifact_id)
     }
 
+    /// Bind the independently retained record, then verify its scope against this assessment.
+    ///
+    /// # Errors
+    /// Refuses different bytes or any mismatch reported by [`Self::bind_scope_record`].
+    pub fn bind_scope_record_expecting(
+        &self,
+        bytes: &[u8],
+        ctx: &ExecutionContext,
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+    ) -> Result<ScopedAssessment, Error> {
+        antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+            self.bind_scope_record(bytes, ctx)
+        })
+    }
+
     /// Bind this artifact to a scope record that names exactly the replayed laws.
     ///
     /// The record is rebuilt from the replayed laws, targets and scores. A record for
