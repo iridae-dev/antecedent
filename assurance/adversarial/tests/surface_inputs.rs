@@ -23,7 +23,7 @@ use antecedent::estimate::policy_value::{
 };
 use antecedent::estimate::survival::{KnownCensoring, SurvivalEndpoint, SurvivalRows};
 use antecedent::{decision_evidence, estimate, validate};
-use antecedent_core::ExecutionContext;
+use antecedent_core::{CausalRng, ExecutionContext};
 use antecedent_data::{NetworkData, NetworkEdge, TabularData};
 use antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact;
 use antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact;
@@ -33,7 +33,12 @@ use antecedent_io::measured_inference::split_effect::SplitEffectSource;
 use antecedent_io::measured_inference::split_parent_set_effect::{
     ParentSetEffectSource, Transformation,
 };
+use antecedent_stats::result_law::{
+    GaussianLaw, LawForm, MomentsLaw, NormalityBasis, Operation, ResultLaw, ResultLawError,
+};
+use antecedent_validate::attrition_bounds::randomized_attrition_bounds;
 use antecedent_validate::msm_sensitivity::{MsmOutcomeLaw, MsmStratum, msm_ate_bounds_at};
+use antecedent_validate::omitted_variable_bias::{LinearAdjustmentSummary, ovb_contour};
 use antecedent_validate::rosenbaum::{MatchedSet, MatchedSetScore, matched_sets_upper_p};
 
 fn ctx() -> ExecutionContext {
@@ -58,6 +63,67 @@ fn alternating(n: usize) -> Vec<bool> {
 
 fn close(a: f64, b: f64) -> bool {
     (a - b).abs() <= 1e-9 * (1.0 + a.abs().max(b.abs()))
+}
+
+#[test]
+fn randomized_attrition_retains_assignment_denominators() {
+    let assignment = [0, 0, 1, 1];
+    let outcomes = [Some(0.0), None, Some(1.0), None];
+    let bounds = randomized_attrition_bounds(&assignment, &outcomes, [0.0, 1.0], None).unwrap();
+    assert_eq!(bounds.arm_sizes, [2, 2]);
+    assert_eq!(bounds.arm_observed, [1, 1]);
+    assert_eq!(bounds.identified_set.lower.to_bits(), 0.0_f64.to_bits());
+    assert_eq!(bounds.identified_set.upper.to_bits(), 1.0_f64.to_bits());
+    assert!(refused_with(
+        randomized_attrition_bounds(&assignment, &outcomes, [0.0, 0.75], None),
+        "inside the declared support"
+    ));
+}
+
+#[test]
+fn ovb_contour_checks_partial_r_squared_grid() {
+    let summary = LinearAdjustmentSummary::new(1.0, 0.25, 16.0).unwrap();
+    let contour = ovb_contour(&summary, &[0.0, 0.25], &[0.0, 0.5], 0.05).unwrap();
+    assert_eq!(contour.points.len(), 4);
+    assert_eq!(contour.points[0].adjusted_estimate.to_bits(), summary.estimate.to_bits());
+    assert_eq!(contour.points[1].r2yz.to_bits(), 0.5_f64.to_bits());
+    assert_eq!(contour.points[2].r2dz.to_bits(), 0.25_f64.to_bits());
+    assert!(ovb_contour(&summary, &[0.0, 1.0], &[0.0, 0.5], 0.05).is_err());
+}
+
+#[test]
+fn result_law_sampling_requires_a_sampling_form() {
+    let mut rng = CausalRng::from_seed(12);
+    let gaussian = ResultLaw::Gaussian(
+        GaussianLaw::new(vec![2.0], &[0.0], NormalityBasis::DeclaredModelLaw).unwrap(),
+    );
+    let draws = ResultLaw::sample(&gaussian, 4, &mut rng, &ctx()).unwrap();
+    assert_eq!(
+        draws.values().iter().map(|value| value.to_bits()).collect::<Vec<_>>(),
+        vec![2.0_f64.to_bits(); 4]
+    );
+    let moments = ResultLaw::Moments(MomentsLaw::new(vec![2.0], &[0.0]).unwrap());
+    assert!(matches!(
+        ResultLaw::sample(&moments, 4, &mut rng, &ctx()),
+        Err(ResultLawError::UndeclaredOperation {
+            form: LawForm::Moments,
+            operation: Operation::Sample
+        })
+    ));
+}
+
+#[test]
+fn conformal_consumer_rejects_an_invalid_artifact() {
+    let refusal = antecedent::analysis::conformal_interval::consume_conformal_interval_artifact(
+        b"not an artifact",
+        None,
+        &ctx(),
+    )
+    .unwrap_err();
+    assert_eq!(
+        refusal.detail,
+        antecedent_core::reason_details::conformal_interval::INVALID_ARTIFACT
+    );
 }
 
 // -- randomized effect rows --------------------------------------------------------------------

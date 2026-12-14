@@ -776,6 +776,19 @@ fn small_forest() -> CausalForest {
     CausalForest::new().with_n_trees(8).with_min_leaf(8).with_max_depth(3)
 }
 
+#[test]
+fn causal_forest_grouped_cate_requires_complete_groups_and_profiles() {
+    let forest = small_forest().with_honesty(true);
+    let problem = forest_problem(&forest);
+    let ctx = ExecutionContext::for_tests(9);
+    let profiles: &[&[f64]] = &[&[0.0], &[0.75]];
+    let report = CausalForest::grouped_cate(&forest, &problem, profiles, 4, &ctx).unwrap();
+    assert_eq!(report.groups, 2);
+    assert_eq!(report.points.len(), profiles.len());
+    assert!(CausalForest::grouped_cate(&forest, &problem, profiles, 3, &ctx).is_err());
+    assert!(CausalForest::grouped_cate(&forest, &problem, &[&[]], 4, &ctx).is_err());
+}
+
 fn data_message(error: EstimationError) -> String {
     format!("{error:?}")
 }

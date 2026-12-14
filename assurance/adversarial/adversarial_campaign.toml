@@ -63,6 +63,42 @@ runner = "rust"
 test = "identity_permutation_keeps_digest"
 
 [[cases]]
+id = "surface.randomized_attrition_retains_denominators"
+kind = "invalid"
+runner = "rust"
+test = "randomized_attrition_retains_assignment_denominators"
+
+[[cases]]
+id = "surface.ovb_contour_checks_partial_r_squared_grid"
+kind = "invalid"
+runner = "rust"
+test = "ovb_contour_checks_partial_r_squared_grid"
+
+[[cases]]
+id = "surface.grouped_cate_checks_groups_and_profiles"
+kind = "invalid"
+runner = "rust"
+test = "causal_forest_grouped_cate_requires_complete_groups_and_profiles"
+
+[[cases]]
+id = "surface.result_law_requires_sampling_form"
+kind = "invalid"
+runner = "rust"
+test = "result_law_sampling_requires_a_sampling_form"
+
+[[cases]]
+id = "surface.conformal_consumer_rejects_invalid_artifact"
+kind = "invalid"
+runner = "rust"
+test = "conformal_consumer_rejects_an_invalid_artifact"
+
+[[cases]]
+id = "surface.selective_recalculation_keeps_live_state_on_cancel"
+kind = "preserving"
+runner = "rust"
+test = "selective_recalculation_cancellation_does_not_replace_the_live_fit"
+
+[[cases]]
 id = "identity.relevant_change_breaks_digest"
 kind = "changing"
 runner = "rust"

@@ -37,6 +37,9 @@ use antecedent::analysis::inverse_sources::{
     TransportDeclaration, TransportedInputPolicy, TransportedResponse, TransportedRoute,
 };
 use antecedent::analysis::mnar_fixed_shift::PreparedMnarFixedShift;
+use antecedent::analysis::recalc_receipt::{
+    RecalcRequest, RecalcSession, UtilitySpec, execute_with_receipt,
+};
 use antecedent::analysis::repair;
 use antecedent::{
     ActionSpec, AdaptiveInferenceSession, BetweenStudy, ChoiceInferenceSession, EstimatorId,
@@ -57,13 +60,14 @@ use antecedent_core::categorical_candidate_contract::{
 use antecedent_core::mnar_fixed_shift::{FixedShiftSource, SamplingPremise, SourceRow};
 use antecedent_core::sampling_design::SamplingDesign;
 use antecedent_core::{
-    AssumptionSet, AverageEffectQuery, CancellationToken, CausalQuery, ExecutionContext,
+    AssumptionSet, AverageEffectQuery, CancellationToken, CausalQuery, CausalRng, ExecutionContext,
     SemanticDigest, SupportStatus, VariableId,
 };
 use antecedent_design::DecisionFunctional;
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
 };
+use antecedent_estimate::AipwAte;
 use antecedent_estimate::temporal_dependent_interval::{
     DependentIntervalConfig, IntervalMethod, SequenceHistory, UnitHistories,
 };
@@ -89,6 +93,9 @@ use antecedent_io_core::distribution_artifact::{
 };
 use antecedent_io_core::migrate::read_and_migrate;
 use antecedent_io_core::quantity_wire::{DistributionMeaningWire, ScientificQuantityWire};
+use antecedent_stats::result_law::{GaussianLaw, NormalityBasis, ResultLaw};
+use antecedent_validate::attrition_bounds::randomized_attrition_bounds;
+use antecedent_validate::omitted_variable_bias::{LinearAdjustmentSummary, ovb_contour};
 use libfuzzer_sys::fuzz_target;
 
 /// A cursor over the fuzz bytes whose reads never fail.
@@ -1058,12 +1065,83 @@ fn transported_inverse(r: &mut Reader) {
     let _ = inverse_sources::seal_per_action(&query, &source, demand);
 }
 
+fn standalone_validation(r: &mut Reader<'_>) {
+    let outcomes = [Some(r.unit()), (r.byte() % 2 == 0).then(|| r.unit()), Some(r.wild()), None];
+    let assignment = [0, 0, 1, r.byte() % 3];
+    if let Ok(bounds) = randomized_attrition_bounds(&assignment, &outcomes, [0.0, 1.0], None) {
+        assert_eq!(bounds.arm_sizes.iter().sum::<usize>(), assignment.len());
+        assert!(bounds.identified_set.lower <= bounds.identified_set.upper);
+    }
+    let summary = LinearAdjustmentSummary::new(r.wild(), 0.25, 16.0);
+    if let Ok(summary) = summary {
+        let treatment_grid = [0.0, r.unit()];
+        let outcome_grid = [0.0, r.unit()];
+        if let Ok(contour) = ovb_contour(&summary, &treatment_grid, &outcome_grid, 0.05) {
+            assert_eq!(contour.points.len(), treatment_grid.len() * outcome_grid.len());
+            for point in contour.points {
+                assert!(point.lower <= point.adjusted_estimate);
+                assert!(point.adjusted_estimate <= point.upper);
+            }
+        }
+    }
+}
+
+fn sample_declared_law(r: &mut Reader<'_>) {
+    let mean = r.wild();
+    let variance = r.wild();
+    let mut rng = CausalRng::from_seed(u64::from(r.byte()));
+    let count = usize::from(r.byte() % 17);
+    let ctx = ExecutionContext::production_default(0);
+    if let Ok(gaussian) =
+        GaussianLaw::new(vec![mean], &[variance], NormalityBasis::DeclaredModelLaw)
+    {
+        if let Ok(draws) = ResultLaw::sample(&ResultLaw::Gaussian(gaussian), count, &mut rng, &ctx)
+        {
+            assert_eq!(draws.len(), count);
+            assert_eq!(draws.dimension(), 1);
+            assert!(draws.values().iter().all(|draw| draw.is_finite()));
+        }
+    }
+}
+
+fn recalculate_effect(r: &mut Reader<'_>) {
+    let rows = 32 + usize::from(r.byte() % 96);
+    let effect = r.unit();
+    let treatment: Vec<_> = (0..rows).map(|row| f64::from(row % 2 == 0)).collect();
+    let covariate: Vec<_> = (0..rows).map(|row| (row % 13) as f64 / 12.0).collect();
+    let outcome = treatment.iter().zip(&covariate).map(|(t, z)| effect * t + z).collect();
+    let request = RecalcRequest {
+        columns: vec![("t".into(), treatment), ("y".into(), outcome), ("z".into(), covariate)]
+            .into(),
+        edges: vec![(2, 0), (2, 1), (0, 1)],
+        treatment: 0,
+        outcome: 1,
+        estimator: AipwAte::new().with_bootstrap_replicates(0),
+        target: None,
+        utility: UtilitySpec { benefit_per_unit: 1.0, cost: r.wild() },
+    };
+    let ctx = ExecutionContext::production_default(u64::from(r.byte()));
+    let mut session = RecalcSession::new();
+    if r.byte() % 2 == 0 {
+        ctx.cancellation.cancel();
+    }
+    if let Ok(result) = execute_with_receipt(&mut session, &request, &ctx) {
+        assert!(session.is_live());
+        let reused =
+            execute_with_receipt(&mut session, &request, &ctx).expect("repeat the request");
+        assert_eq!(result.law.ate.to_bits(), reused.law.ate.to_bits());
+        assert_eq!(reused.receipt.totals().fold_fits, 0);
+    } else {
+        assert!(!session.is_live());
+    }
+}
+
 fuzz_target!(|data: &[u8]| {
     let Some((&selector, rest)) = data.split_first() else {
         return;
     };
     let mut r = Reader(rest);
-    match selector % 21 {
+    match selector % 25 {
         0 => adaptive_entries(&mut r),
         1 => choice_entries(&mut r),
         2 => choice_ranking_entries(&mut r),
@@ -1084,6 +1162,16 @@ fuzz_target!(|data: &[u8]| {
         17 => functional_value(&mut r),
         18 => observational_inverse(&mut r),
         19 => transported_inverse(&mut r),
-        _ => select_claim_refusal(&mut r),
+        20 => select_claim_refusal(&mut r),
+        21 => standalone_validation(&mut r),
+        22 => sample_declared_law(&mut r),
+        23 => {
+            let _ = antecedent::analysis::conformal_interval::consume_conformal_interval_artifact(
+                rest,
+                None,
+                &ExecutionContext::production_default(0),
+            );
+        }
+        _ => recalculate_effect(&mut r),
     }
 });

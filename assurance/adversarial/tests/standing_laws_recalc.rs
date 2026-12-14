@@ -7,10 +7,16 @@
 
 use std::collections::BTreeMap;
 
+use antecedent::analysis::recalc_receipt::{
+    RecalcRequest, RecalcRequestCode, RecalcRunError, RecalcSession, UtilitySpec,
+    execute_with_receipt,
+};
+use antecedent_core::ExecutionContext;
 use antecedent_core::recalc::{
     PlannerRule, RecalcCapabilities, RecalcPlan, RetargetSupport, Stage, StageIdentities,
     StageIdentity, StageStatus,
 };
+use antecedent_estimate::AipwAte;
 use antecedent_io_core::recalc_receipt_artifact::{
     CountsWire, RECALC_RECEIPT_ARTIFACT_VERSION, RECALC_RECEIPT_REMOVAL_FIRST_VERSION,
     RecalcReceiptArtifact, planner_rule_of_version,
@@ -23,6 +29,39 @@ fn config() -> ProptestConfig {
 
 const RETARGETS: [RetargetSupport; 3] =
     [RetargetSupport::Supported, RetargetSupport::NotDeclared, RetargetSupport::Incompatible];
+
+#[test]
+fn selective_recalculation_cancellation_does_not_replace_the_live_fit() {
+    let t: Vec<_> = (0..260).map(|i| f64::from(i % 2 == 0)).collect();
+    let z: Vec<_> = (0..260).map(|i| f64::from(i % 13) / 12.0).collect();
+    let y = t.iter().zip(&z).map(|(t, z)| 2.0 * t + z).collect();
+    let mut request = RecalcRequest {
+        columns: vec![("t".into(), t), ("y".into(), y), ("z".into(), z)].into(),
+        edges: vec![(2, 0), (2, 1), (0, 1)],
+        treatment: 0,
+        outcome: 1,
+        estimator: AipwAte::new().with_bootstrap_replicates(0),
+        target: None,
+        utility: UtilitySpec { benefit_per_unit: 1.0, cost: 0.5 },
+    };
+    let ctx = ExecutionContext::for_tests(37);
+    let mut session = RecalcSession::new();
+    let first = execute_with_receipt(&mut session, &request, &ctx).unwrap();
+    assert!((first.law.ate - 2.0).abs() < 1e-8);
+    let retained = session.identities().clone();
+    request.utility.cost = 3.0;
+    let cancelled = ExecutionContext::for_tests(37);
+    cancelled.cancellation.cancel();
+    assert!(matches!(
+        execute_with_receipt(&mut session, &request, &cancelled),
+        Err(RecalcRunError::Request(RecalcRequestCode::Cancelled))
+    ));
+    assert_eq!(session.identities(), &retained);
+    let retried = execute_with_receipt(&mut session, &request, &ctx).unwrap();
+    assert_eq!(first.law.ate.to_bits(), retried.law.ate.to_bits());
+    assert_eq!(retried.receipt.totals().fold_fits, 0);
+    assert_eq!(retried.receipt.totals().decisions, 1);
+}
 
 /// Per stage: its version before (0 = not declared), whether the request keeps it, and its
 /// version after (0 = removed).

@@ -32,12 +32,13 @@ use antecedent_contract::{
     PropagationOperation, QuantityRole, RequestedReading, ScientificQuantity,
 };
 use antecedent_core::{
-    CausalSchemaBuilder, ExecutionContext, Intervention, MeasurementSpec, ResponseFunctional,
-    ResponseQuery, RoleHint, SmallRoleSet, TransportQuery, ValueType, VariableId,
+    AverageEffectQuery, CausalSchemaBuilder, ExecutionContext, Intervention, MeasurementSpec,
+    ResponseFunctional, ResponseQuery, RoleHint, SmallRoleSet, TransportQuery, ValueType,
+    VariableId,
 };
 use antecedent_data::{
     Float64Column, MultiEnvironmentData, OwnedColumn, OwnedColumnarStorage, SamplingRegularity,
-    TimeIndex, TimeSeriesData, ValidityBitmap,
+    TabularData, TimeIndex, TimeSeriesData, ValidityBitmap,
 };
 use antecedent_design::adaptive_policy::{AdaptivePolicyFamily, PolicyFeature, PolicyRule};
 use antecedent_design::adaptive_trial_transport::{
@@ -60,6 +61,7 @@ use antecedent_estimate::joint_panel::decomposition::{
 use antecedent_estimate::{
     CausalForest, ObservationPattern, ObservationRow, SampledObservationInput,
 };
+use antecedent_expr::{ExprId, IdentifiedEstimand};
 use antecedent_graph::{Admg, SelectionDiagram, TemporalDag};
 use antecedent_io::categorical_treatment_artifact::{
     CategoricalPosteriorDeclaration, CategoricalSpecWire, CategoricalTreatmentRequest,
@@ -170,6 +172,59 @@ fn series(r: &mut Reader<'_>, vars: usize, rows: usize) -> Option<TimeSeriesData
         TimeIndex { regularity: SamplingRegularity::Regular { interval_ns: 1 }, length: rows },
     )
     .ok()
+}
+
+fn grouped_forest(r: &mut Reader<'_>, ctx: &ExecutionContext) {
+    const ROWS: usize = 96;
+    let roles = [RoleHint::TreatmentCandidate, RoleHint::OutcomeCandidate, RoleHint::Context];
+    let mut schema = CausalSchemaBuilder::new();
+    let mut columns = Vec::new();
+    for (column, role) in roles.into_iter().enumerate() {
+        let name = format!("v{column}");
+        schema
+            .add_variable(
+                name,
+                ValueType::Continuous,
+                SmallRoleSet::from_hint(role),
+                None,
+                None,
+                MeasurementSpec::default(),
+            )
+            .expect("fixed schema");
+        let variable = VariableId::from_raw(column as u32);
+        let values = (0..ROWS)
+            .map(|row| {
+                let arm = f64::from((row % 2) as u8);
+                let x = f64::from((row % 23) as u8) / 22.0;
+                [arm, x + arm * (1.0 + x), x][column]
+            })
+            .collect::<Vec<_>>();
+        let values =
+            Float64Column::new(variable, Arc::from(values), ValidityBitmap::all_valid(ROWS))
+                .expect("fixed column length");
+        columns.push(OwnedColumn::Float64(values));
+    }
+    let storage = OwnedColumnarStorage::try_new(schema.build().unwrap(), columns, None, None)
+        .expect("fixed table shape");
+    let data = TabularData::new(storage);
+    let id = VariableId::from_raw;
+    let estimand = IdentifiedEstimand::backdoor(
+        "backdoor.adjustment",
+        Arc::from([id(2)]),
+        ExprId::from_raw(0),
+    );
+    let query = AverageEffectQuery::binary_ate(id(0), id(1));
+    let forest =
+        CausalForest::new().with_honesty(true).with_n_trees(8).with_min_leaf(4).with_max_depth(3);
+    let problem = forest.prepare(&data, &estimand, &query).expect("fixed binary training data");
+    let profile = [r.f64()];
+    let trees_per_group = if r.bool() { 4 } else { r.len(8) };
+    if let Ok(result) =
+        CausalForest::grouped_cate(&forest, &problem, &[&profile], trees_per_group, ctx)
+    {
+        assert_eq!(result.points.len(), 1);
+        assert_eq!(result.groups * trees_per_group, 8);
+    }
 }
 
 fuzz_target!(|data: &[u8]| {
@@ -322,6 +377,7 @@ fuzz_target!(|data: &[u8]| {
             forest.n_trees = r.len(16);
             forest.min_leaf = r.len(8);
             let _ = forest;
+            grouped_forest(&mut r, &ctx);
         }
         6 => {
             let _ = serde_json::from_slice::<MarkedReleaseComparisonRequest>(rest);
