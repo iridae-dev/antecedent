@@ -980,8 +980,7 @@ impl super::Study {
                 }
             };
         }
-        crate::analysis::lowering::attach(&identity, input, &mut plan, goal, proof, ctx)?;
-        Ok(plan)
+        crate::analysis::lowering::attach(&identity, input, plan, goal, proof, ctx)
     }
 
     fn compile_with_route(

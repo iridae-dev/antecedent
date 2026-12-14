@@ -284,9 +284,11 @@ impl PreparedStudy {
         self.ensure_schema_compatible(data)?;
         let mut analysis = self.analysis.clone();
         analysis.data = DataInput::Tabular(data.clone());
-        let mut plan = (*self.plan).clone();
-        crate::analysis::lowering::reconfigure_retained(&analysis, &mut plan, ctx)?;
-        let plan = Arc::new(plan);
+        let plan = Arc::new(crate::analysis::lowering::reconfigure_retained(
+            &analysis,
+            (*self.plan).clone(),
+            ctx,
+        )?);
         let binding = plan.binding();
         let execution = super::sealers::seal_execution(&super::sealers::SealContext {
             source: &analysis,

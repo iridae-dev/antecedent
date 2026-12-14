@@ -41,8 +41,7 @@ impl super::Study {
         let mut plan = self.compile_graph_posterior_record(ctx)?;
         let identity = crate::analysis::lowering::CompileIdentity::new(self);
         crate::analysis::lowering::offer_retained_identification(&identity, previous, &mut plan);
-        crate::analysis::lowering::attach_graph_posterior(&identity, &mut plan, goal, ctx)?;
-        Ok(plan)
+        crate::analysis::lowering::attach_graph_posterior(&identity, plan, goal, ctx)
     }
 
     /// The physical plan of the study's graph-posterior cell, before lowering.

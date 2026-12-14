@@ -149,7 +149,8 @@ pub(crate) struct LoweringContext<'a> {
     pub(crate) ctx: &'a ExecutionContext,
 }
 
-/// Lower the parsed route `input` for `goal` and attach the program to `plan`.
+/// Lower the parsed route `input` for `goal` and return the completed plan.
+/// A failed lowering drops the owned candidate without exposing partial changes.
 ///
 /// # Errors
 ///
@@ -158,18 +159,18 @@ pub(crate) struct LoweringContext<'a> {
 pub(crate) fn attach(
     identity: &CompileIdentity<'_>,
     input: RouteInput<'_>,
-    plan: &mut PhysicalExecutionPlan,
+    plan: PhysicalExecutionPlan,
     goal: &CompileGoal,
     proof: CompileProof<'_>,
     ctx: &ExecutionContext,
-) -> Result<(), CausalError> {
+) -> Result<PhysicalExecutionPlan, CausalError> {
     let study = identity.study;
     let lowered = lower(&LoweringContext {
         study,
         identity,
         cell: RouteCell::of(&input),
         input: Some(input),
-        plan: &*plan,
+        plan: &plan,
         goal,
         proof,
         ctx,
@@ -203,9 +204,9 @@ pub(crate) fn offer_retained_identification(
 /// Re-lower compatible numerical options without deriving a new causal proof.
 pub(crate) fn reconfigure_retained(
     study: &Study,
-    plan: &mut PhysicalExecutionPlan,
+    plan: PhysicalExecutionPlan,
     ctx: &ExecutionContext,
-) -> Result<(), CausalError> {
+) -> Result<PhysicalExecutionPlan, CausalError> {
     let retained = plan.lowered().and_then(LoweredProgram::retained_identification).ok_or(
         CausalError::Unsupported { message: "configured refresh requires retained identification" },
     )?;
@@ -245,10 +246,10 @@ pub(crate) fn reconfigure_retained(
 /// decision goal demands, or compile was cancelled.
 pub(crate) fn attach_graph_posterior(
     identity: &CompileIdentity<'_>,
-    plan: &mut PhysicalExecutionPlan,
+    plan: PhysicalExecutionPlan,
     goal: &CompileGoal,
     ctx: &ExecutionContext,
-) -> Result<(), CausalError> {
+) -> Result<PhysicalExecutionPlan, CausalError> {
     let study = identity.study;
     let cell = GraphPosteriorCell::classify(study).ok_or(CausalError::Unsupported {
         message: "graph-posterior compile has no route cell for this data and query",
@@ -258,7 +259,7 @@ pub(crate) fn attach_graph_posterior(
         identity,
         cell: RouteCell::GraphPosterior(cell),
         input: None,
-        plan: &*plan,
+        plan: &plan,
         goal,
         proof: CompileProof::Route,
         ctx,
@@ -310,27 +311,24 @@ pub(crate) fn refuse_reentry(ctx: &ExecutionContext) -> Result<(), CausalError> 
 /// the rows, the columns the route projects and the real design width.
 fn install(
     identity: &CompileIdentity<'_>,
-    plan: &mut PhysicalExecutionPlan,
+    mut plan: PhysicalExecutionPlan,
     lowered: LoweredProgram,
     ctx: &ExecutionContext,
-) -> Result<(), CausalError> {
+) -> Result<PhysicalExecutionPlan, CausalError> {
     let study = identity.study;
-    let mut candidate = plan.clone();
-    let staged = &mut candidate;
     let design = lowered.physical().design();
-    if design.source() == WidthSource::Quoted && staged.linear.is_none() && !staged.streams_design()
-    {
-        match staged.requote(design, ctx) {
+    if design.source() == WidthSource::Quoted && plan.linear.is_none() && !plan.streams_design() {
+        match plan.requote(design, ctx) {
             // The resident design does not fit. A nuisance-model route that reduces in
             // closed form streams its rows instead.
             Err(error @ CausalError::Resource { .. }) => {
                 match (
-                    crate::analysis::streamed_route::streamed_estimator(study, staged),
+                    crate::analysis::streamed_route::streamed_estimator(study, &plan),
                     design.rows(),
                     design.columns(),
                 ) {
                     (Some(estimator), Some(rows), Some(columns)) => {
-                        staged.bind_streamed_nuisance_views(
+                        plan.bind_streamed_nuisance_views(
                             estimator,
                             columns.max(1),
                             rows.max(1),
@@ -346,7 +344,7 @@ fn install(
     let demand = scan_demand(study, &lowered);
     // A plan that streams its design reads batches and keeps the Gram; it never holds the
     // dense copies the resident scan declares.
-    let scan = if staged.streams_design() {
+    let scan = if plan.streams_design() {
         scan::ScanPlan::streamed(demand, scan::STREAMED_BATCH_ROWS as u64)?
     } else {
         scan::ScanPlan::resident(demand)?
@@ -356,10 +354,9 @@ fn install(
     let lowered = lowered
         .with_physical_operators(operators)
         .with_binding(identity.retention_key(), capabilities);
-    staged.lowered = Some(Arc::new(lowered));
-    staged.quote_route_memory(ctx)?;
-    *plan = candidate;
-    Ok(())
+    plan.lowered = Some(Arc::new(lowered));
+    plan.quote_route_memory(ctx)?;
+    Ok(plan)
 }
 
 /// What the route reads from the study's data: its rows, the distinct columns the query
