@@ -16,6 +16,7 @@ use crate::linalg::{DenseLinearAlgebra, FitDiagnostics, LeastSquaresWorkspace};
 use antecedent_kernels::{norm_cdf, sigmoid};
 
 mod binomial;
+mod conditional_covariance;
 mod conditional_logit;
 mod count;
 mod gaussian;
