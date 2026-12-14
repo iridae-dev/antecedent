@@ -200,7 +200,7 @@ impl BoxTreeIndex {
                 gap * gap
             })
             .sum::<f64>();
-        if squared == f64::INFINITY { max_box_gap(query, low, high) } else { squared.sqrt() }
+        if squared.is_normal() { squared.sqrt() } else { max_box_gap(query, low, high) }
     }
 
     fn search_node(&self, query: &[f64], found: &mut Nearest, node: usize, lo: usize, hi: usize) {
