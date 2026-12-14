@@ -173,27 +173,58 @@ pub fn mean_diff_two_sample(a: &[f64], b: &[f64]) -> Result<(f64, f64), StatsErr
             message: "mean_diff_two_sample requires finite observations",
         });
     }
-    let (ma, _) = mean_var(a);
-    let (mb, _) = mean_var(b);
+    let mean = |values: &[f64]| {
+        let ordinary = values.iter().sum::<f64>() / values.len() as f64;
+        if ordinary.is_finite() {
+            ordinary
+        } else {
+            antecedent_kernels::numeric::recover_finite_mean(
+                values.iter().copied(),
+                values.len(),
+                ordinary,
+            )
+        }
+    };
+    let ma = mean(a);
+    let mb = mean(b);
     let sa = sample_std(a);
     let sb = sample_std(b);
-    let va = sa * sa;
-    let vb = sb * sb;
     let (na, nb) = (a.len() as f64, b.len() as f64);
-    let (qa, qb) = (va / na, vb / nb);
-    let se = (qa + qb).sqrt();
+    let (qa, qb) = (sa * sa / na, sb * sb / nb);
     let difference = (ma - mb).abs();
-    let p = if se > 0.0 {
-        let t = difference / se;
-        // Welch–Satterthwaite: (qa + qb)² / (qa²/(na−1) + qb²/(nb−1)).
-        let df = (qa + qb).powi(2) / (qa * qa / (na - 1.0) + qb * qb / (nb - 1.0));
-        2.0 * crate::special::student_t_sf(t, df)
-    } else if difference == 0.0 {
-        1.0
+    let numerator = (qa + qb).powi(2);
+    let denominator = qa * qa / (na - 1.0) + qb * qb / (nb - 1.0);
+    let p = if numerator.is_normal() && denominator.is_normal() && difference.is_finite() {
+        let t = difference / (qa + qb).sqrt();
+        2.0 * crate::special::student_t_sf(t, numerator / denominator)
     } else {
-        0.0
+        let spread = sa.max(sb);
+        if spread.is_finite() && spread > 0.0 && difference.is_finite() {
+            welch_from_normalized_scales(difference / spread, sa / spread, sb / spread, na, nb)
+        } else if is_constant(a) && is_constant(b) {
+            if difference == 0.0 { 1.0 } else { 0.0 }
+        } else {
+            let magnitude = a.iter().chain(b).map(|value| value.abs()).fold(0.0, f64::max);
+            let scaled_a: Vec<_> = a.iter().map(|value| value / magnitude).collect();
+            let scaled_b: Vec<_> = b.iter().map(|value| value / magnitude).collect();
+            let difference = (mean(&scaled_a) - mean(&scaled_b)).abs();
+            let (sa, sb) = (sample_std(&scaled_a), sample_std(&scaled_b));
+            let spread = sa.max(sb);
+            welch_from_normalized_scales(difference / spread, sa / spread, sb / spread, na, nb)
+        }
     };
+    if !difference.is_finite() || !p.is_finite() {
+        return Err(StatsError::Backend("Welch statistic exceeds the numeric range".into()));
+    }
     Ok((difference, p.clamp(0.0, 1.0)))
+}
+
+fn welch_from_normalized_scales(difference: f64, sa: f64, sb: f64, na: f64, nb: f64) -> f64 {
+    let (ua, ub) = (sa / na.sqrt(), sb / nb.sqrt());
+    let se = ua.hypot(ub);
+    let (a, b) = ((ua / se).powi(2), (ub / se).powi(2));
+    let df = 1.0 / (a * a / (na - 1.0) + b * b / (nb - 1.0));
+    2.0 * crate::special::student_t_sf(difference / se, df)
 }
 
 /// Classifier two-sample test via Mann–Whitney U on 1-D scores (AUC-style).
@@ -848,6 +879,17 @@ pub fn max_abs_cusum(series: &[f64]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn welch_reference_is_invariant_at_extreme_scales() {
+        let expected = 1.0 - 1.0 / 5.0_f64.sqrt();
+        for scale in [1.0, 1e-100, 1e100, 1e-200, 1e200] {
+            let (difference, p) =
+                mean_diff_two_sample(&[0.0, 2.0 * scale], &[scale, 3.0 * scale]).unwrap();
+            assert!((difference / scale - 1.0).abs() < 1e-14);
+            assert!((p - expected).abs() < 1e-12, "{p}");
+        }
+    }
 
     #[test]
     fn extreme_equal_cohorts_do_not_produce_a_false_mmd_rejection() {
