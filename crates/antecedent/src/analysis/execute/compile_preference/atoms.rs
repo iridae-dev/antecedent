@@ -256,14 +256,14 @@ fn digest_word(bytes: &[u8; 32]) -> u64 {
 /// PAG atoms of one adjacency set that carry different circle marks are different classes;
 /// each of those is keyed by its graph key and its marks, so no two classes share a key and
 /// every other atom keeps its graph key.
-fn class_keys(posterior: &GraphPosterior) -> Vec<u64> {
+fn class_keys(posterior: &GraphPosterior) -> Result<Vec<u64>, PreferenceRouteError> {
     let graph_key =
         |index: usize| posterior.graph_keys().get(index).copied().unwrap_or(index as u64);
     let mut marks_of: BTreeMap<u64, BTreeSet<AdjacencyMask>> = BTreeMap::new();
     for index in 0..posterior.n_graphs() {
         marks_of.entry(graph_key(index)).or_default().insert(posterior.mark_atom(index));
     }
-    (0..posterior.n_graphs())
+    let keys: Vec<u64> = (0..posterior.n_graphs())
         .map(|index| {
             let key = graph_key(index);
             if marks_of.get(&key).is_some_and(|marks| marks.len() > 1) {
@@ -274,7 +274,13 @@ fn class_keys(posterior: &GraphPosterior) -> Vec<u64> {
                 key
             }
         })
-        .collect()
+        .collect();
+    let mut owners = BTreeMap::new();
+    for (index, key) in keys.iter().copied().enumerate() {
+        let owner = (graph_key(index), posterior.mark_atom(index));
+        record_key(&mut owners, key, owner)?;
+    }
+    Ok(keys)
 }
 
 /// One distinct member of a class atom: its graph, content fingerprint and how many draws
@@ -291,20 +297,49 @@ struct ClassMembers {
     sampling: Option<Arc<ClassSampling>>,
 }
 
+fn fingerprint_collision() -> PreferenceRouteError {
+    ExternalRefusal::new(
+        antecedent_core::reason_code!("route_not_supported"),
+        STAGE_COMPILE,
+        preference_compile::ATOM_KIND_NOT_COMPILED,
+    )
+    .with_supplied("distinct class members share a fingerprint")
+    .with_remedy("use a different graph class or a compiler with wider member identities")
+    .into()
+}
+
+fn record_key<T: Eq + Clone>(
+    owners: &mut BTreeMap<u64, T>,
+    key: u64,
+    owner: T,
+) -> Result<(), PreferenceRouteError> {
+    if owners.insert(key, owner.clone()).is_some_and(|existing| existing != owner) {
+        return Err(fingerprint_collision());
+    }
+    Ok(())
+}
+
 /// Distinct items in first-draw order with their multiplicities.
-fn tally<T>(drawn: Vec<T>, fingerprint: impl Fn(&T) -> u64) -> Vec<(T, u64, usize)> {
+fn tally<T>(
+    drawn: Vec<T>,
+    fingerprint: impl Fn(&T) -> u64,
+    same: impl Fn(&T, &T) -> bool,
+) -> Result<Vec<(T, u64, usize)>, PreferenceRouteError> {
     let mut slots: BTreeMap<u64, usize> = BTreeMap::new();
     let mut out: Vec<(T, u64, usize)> = Vec::new();
     for item in drawn {
         let print = fingerprint(&item);
         if let Some(&slot) = slots.get(&print) {
+            if !same(&out[slot].0, &item) {
+                return Err(fingerprint_collision());
+            }
             out[slot].2 += 1;
         } else {
             slots.insert(print, out.len());
             out.push((item, print, 1));
         }
     }
-    out
+    Ok(out)
 }
 
 fn sampling_record(
@@ -353,7 +388,10 @@ fn sample_cpdag(
     let class = MecUniform::new(cpdag, limits, ctx).map_err(refused)?;
     let drawn: Vec<Dag> =
         class.sample_members(request.members, request.seed, class_key).map_err(refused)?;
-    let distinct = tally(drawn, dag_fingerprint);
+    let distinct = tally(drawn, dag_fingerprint, |a, b| {
+        a.node_count() == b.node_count()
+            && a.directed_edge_pairs_sorted() == b.directed_edge_pairs_sorted()
+    })?;
     let sampling = sampling_record(
         class_key,
         ClassSamplingScheme::CliquePicking,
@@ -395,7 +433,12 @@ fn sample_pag(
                 ),
             })?;
     let attempts = sample.attempts;
-    let distinct = tally(sample.members, mag_fingerprint);
+    let distinct = tally(sample.members, mag_fingerprint, |a, b| {
+        match (antecedent_io_core::pag_identity(a), antecedent_io_core::pag_identity(b)) {
+            (Ok(a), Ok(b)) => a == b,
+            _ => false,
+        }
+    })?;
     let represented = u128::try_from(represented.max(distinct.len())).unwrap_or(u128::MAX);
     let class_size =
         if size_exact { ClassSize::Exact(represented) } else { ClassSize::AtLeast(represented) };
@@ -416,12 +459,16 @@ fn sample_pag(
     Ok(Some(ClassMembers { members, sampling: Some(sampling) }))
 }
 
-fn enumerated(members: Vec<(AcceptedGraph, u64)>) -> ClassMembers {
+fn enumerated(members: Vec<(AcceptedGraph, u64)>) -> Result<ClassMembers, PreferenceRouteError> {
+    let mut keys = BTreeSet::new();
+    if members.iter().any(|(_, fingerprint)| !keys.insert(*fingerprint)) {
+        return Err(fingerprint_collision());
+    }
     let members = members
         .into_iter()
         .map(|(graph, fingerprint)| Member { graph, fingerprint, multiplicity: 1 })
         .collect();
-    ClassMembers { members, sampling: None }
+    Ok(ClassMembers { members, sampling: None })
 }
 
 /// The members of class atom `index` with key `class_key`: every member when there are at
@@ -463,7 +510,7 @@ fn class_members(
                         (AcceptedGraph::dag(dag), print)
                     })
                     .collect(),
-            )
+            )?
         } else {
             let Some(declared) = request else {
                 return Err(truncated(kind.as_str(), over_limit(limit, stop)));
@@ -494,7 +541,7 @@ fn class_members(
                     None => return Ok(None),
                 }
             }
-            enumerated(members)
+            enumerated(members)?
         } else {
             let Some(declared) = request else {
                 return Err(truncated(kind.as_str(), over_limit(limit, stop)));
@@ -647,7 +694,7 @@ pub(super) fn compile_posterior(
     }
     let total: f64 = posterior.weights().iter().sum();
     let mut structures: Vec<CompiledStructure> = Vec::new();
-    let keys = if class { class_keys(posterior) } else { Vec::new() };
+    let keys = if class { class_keys(posterior)? } else { Vec::new() };
     // Where each class atom's members start, with their conditional masses, so a repeated
     // atom (the same adjacency set and the same circle marks) adds its weight in the same
     // proportions.
@@ -693,6 +740,15 @@ pub(super) fn compile_posterior(
         };
         structures.push(structure((key, None), weight, source, None, outcome));
     }
+    let mut member_keys = BTreeMap::new();
+    for structure in &structures {
+        if let (Some(key), Some(class), Some(member)) =
+            (structure.key, structure.class, &structure.member)
+        {
+            let owner = (class, member.fingerprint);
+            record_key(&mut member_keys, key, owner)?;
+        }
+    }
     if let Some(keys) = prior.and_then(ClassPrior::keys) {
         let matched: BTreeSet<u64> = structures
             .iter()
@@ -719,8 +775,26 @@ mod site_tests {
     use super::*;
     use crate::identity_laws::injective;
 
-    /// `member_key`: the pair (class key, member fingerprint) is ordered and framed, so no
-    /// two different pairs share a key (each word fixed-width under the versioned tag).
+    #[test]
+    fn sampled_member_fingerprint_collision_is_refused() {
+        let repeated = tally(vec![1_u32, 1], |_| 7, |a, b| a == b).unwrap();
+        assert_eq!(repeated[0].2, 2);
+        assert!(tally(vec![1_u32, 2], |_| 7, |a, b| a == b).is_err());
+        let mut keys = BTreeMap::new();
+        record_key(&mut keys, 7, (1, 2)).unwrap();
+        record_key(&mut keys, 7, (1, 2)).unwrap();
+        assert!(record_key(&mut keys, 7, (2, 1)).is_err());
+        assert!(
+            enumerated(vec![
+                (AcceptedGraph::dag(Dag::with_variables(1)), 7),
+                (AcceptedGraph::dag(Dag::with_variables(2)), 7)
+            ])
+            .is_err()
+        );
+    }
+
+    /// `member_key`: the pair (class key, member fingerprint) is ordered and framed.
+    /// This finite comparison exercises the truncated key. Compilation checks for collisions.
     #[test]
     fn site_atoms_member_key_frames_the_class_and_the_fingerprint() {
         let pairs = [(1_u64, 2_u64), (2, 1), (1, 3), (3, 1), (0, 0), (u64::MAX, 0), (0, u64::MAX)];

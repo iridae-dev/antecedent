@@ -89,19 +89,16 @@ Support is the support model's, never an annotation a result earns (ADR 0045).
 
 ## Units are what the compiler can lower
 
-- The unit set is what the compiler can lower: the operations its lowering registry
-  dispatches, and the routes its planner composes from them. A generator test enumerates
-  both, and the coordinate product is written to
-  `assurance/support/generated/matrix_recipes.toml`.
+- Enumerate reachable operations and their finite admitted input shapes from executable
+  specifications. The coordinate product in `assurance/support/generated/matrix_recipes.toml`
+  describes matrix recipes. It does not enumerate plans or establish their support.
 - A source counts only if execution dispatches through it, so it cannot disagree with the
   compiler: the lowering registry, `program_families!` and `raw_products!`. A table, scan
   or review list that describes units beside execution is a hand list, whether in TOML or
   Rust.
-- Compiled routes that are not matrix cells are bound to their unit in
-  `assurance/support/compiled_units.toml`, which generates
-  `crates/antecedent/src/support/units_generated.rs`. No hand-written constant binds a
-  route to a unit. Every compiled operation resolves to exactly one unit at lowering, and a
-  route without a unit cannot lower.
+- Resolve each lowered operation to its unit. The non-matrix bindings in
+  `assurance/support/compiled_units.toml` and `crates/antecedent/src/support/units_generated.rs`
+  must be reconciled against this derivation. A legacy binding cannot decide compatibility.
 - Graphless designs are routes the compiler lowers. An executor does not choose its own
   support key.
 - Support decisions never enter program identity (`ScientificProblem::write`).
@@ -110,34 +107,29 @@ Support is the support model's, never an annotation a result earns (ADR 0045).
   only if the compiler lowers it. Otherwise its checks belong to operation assurance (ADR
   0029).
 
-A unit is a compiled route a user can reach. A kernel that routes share, such as an
-operator, a filter, a conditioning step or a reconciliation, is not a unit of its own. Its
-correctness is evidenced by the verification of each route that calls it. A kernel reached
-by no registered route has no standing and none is claimed for it, and a change to a kernel
-owes the records of every route that binds it.
+A shared kernel implementing a declared operation, such as reconciliation, is verified
+through that operation. An internal helper has no separate support key. A change to it
+affects every unit whose evidence binds it. Running an end-to-end example alone cannot
+verify each constituent method.
 
-An operation of a plan (ADR 0049) is a route. Its units are the operation at each input
-shape its specification admits: the form, and whichever of reading, basis, single-or-set and
-alignment change what the operation computes. A link is that operation at one such shape.
-Admission reads only what an input declares, so an operation behaves the same for every
-producer that declares the same thing. That set of shapes is finite and is derived from the
-specification. Chains of operations are not units and are not enumerated, because the set of
-chains is unbounded. A direct record of a chain never makes the chain a unit. A method the
-literature defines as one method is one unit however many steps it runs. Reconciliation is
-one operation and one unit whether it is declared inside a nowcast plan or applied
-afterwards. A composed interval is a unit at its own composed coordinate. A unit from an
-earlier release that named a chain is restated as the operations at the input shapes its
-tests exercised, and verification carries to each of those. The declaration bookkeeping of a
-composition, how coordinates, reading and obligations change across a link, is deterministic
-and is checked for every pair of operations by the acceptance matrix, which is an
-engineering check and earns no record.
+Derive the finite input shapes from each operation specification over declared laws.
+Only distinctions affecting computation matter, including form, reading, basis, multiplicity
+and alignment. Verify the method independently and demonstrate handling at the admitted
+shapes. A producer with the same declaration needs no additional pairing or verification
+entry. The precise cross-shape evidence criterion remains open (WORKLIST O9).
+
+A link identifies an operation at a shape. A chain is never a unit. One scientific method
+can run several steps, including reconciliation or an interval method at its own coordinate.
+A chain that ends in an interval does not thereby become such a method. Retain credit only
+for what legacy checks actually exercised and established. Generated acceptance comparisons
+check declaration bookkeeping and earn no unit record.
 
 ## Unit identity is derived
 
-A unit's id is a canonical function of the lowered program: the operations it contains and
-the route that composes them. No author writes a unit id. A change to that structure flags
-the unit's records, which are carried from the old unit to the new one after review or
-re-earned (ADR 0031).
+Derive the method and applicable shape from the lowered operation and its specification.
+Keep complete plan identity for replay separately. Neither an authored route list nor a
+migration crosswalk defines reachability. Review affected records when computation or
+shape changes and carry or re-earn under ADR 0031.
 
 ## Support is a recipe plus a current record
 

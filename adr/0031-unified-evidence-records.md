@@ -559,14 +559,13 @@ result stands with its trail and its label. A set form that agrees across its me
 law and has a bound; members whose laws differ return the bound of each member and no bound of
 the envelope.
 
-### A direct chain record tightens
+### Direct observations of a chain
 
-A chain scored directly at its own coordinate on known truth gives a measured error at that
-design. Where a run is inside it, the result returns the smaller of that bound and the summed
-bound over that stretch; both are valid, so the smaller is valid at the combined confidence.
-No chain record is ever required: its absence never changes a returned bound or the reason one
-is not returned. A direct record whose measured error exceeds the summed bound is a finding
-about the rule or about a record, and is not adjusted away.
+A historical score or an end-to-end experiment can challenge the rule or expose a bad
+record. Retain its provenance for comparison. It cannot tighten a published bound, supply
+missing unit evidence, confer support or create a measurement obligation. Derive error only
+from applicable unit records and justified transfers. A conformal reset uses the terminal
+method's own applicable record and retains all upstream entries.
 
 ### Arithmetic of the rule on one chain
 

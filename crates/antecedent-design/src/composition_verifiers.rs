@@ -295,7 +295,7 @@ fn content_identity(tag: &str, bytes: &[u8], limit: usize) -> Result<String, IoE
 #[doc(hidden)]
 #[must_use]
 pub fn coordinate_id(quantity: &ScientificQuantityWire) -> String {
-    let mut writer = CanonicalWriter::new("antecedent.composition_verifiers.coordinate.v1");
+    let mut writer = CanonicalWriter::new("antecedent.composition_verifiers.coordinate.v2");
     writer.word(u64::from(quantity.version));
     for field in [
         &quantity.variable_id,
@@ -310,11 +310,15 @@ pub fn coordinate_id(quantity: &ScientificQuantityWire) -> String {
         writer.text(field);
     }
     writer.word(u64::from(quantity.horizon));
-    writer.word(quantity.conditioning.len() as u64);
-    for condition in &quantity.conditioning {
+    let mut conditions: Vec<_> = quantity.conditioning.iter().collect();
+    conditions
+        .sort_unstable_by(|a, b| (&a.variable_id, &a.value_id).cmp(&(&b.variable_id, &b.value_id)));
+    conditions.dedup();
+    writer.word(conditions.len() as u64);
+    for condition in conditions {
         writer.text(&condition.variable_id).text(&condition.value_id);
     }
-    writer.finish_hex()[..16].to_owned()
+    writer.finish_hex()
 }
 
 fn coordinate_ids<'a>(
@@ -1335,13 +1339,13 @@ mod identity_site_tests {
     }
 
     /// Coordinates are a set: every order and a repeat give one id list; dropping or changing
-    /// a quantity changes it. Each id is 64 bits of a framed BLAKE3 digest.
+    /// a quantity changes it. Each id is a full framed BLAKE3 digest.
     #[test]
     fn site_coordinate_ids_are_a_set() {
         let all = [wire("a"), wire("b"), wire("c")];
         let base = coordinate_ids(all.iter());
         assert_eq!(base.len(), 3);
-        assert!(base.iter().all(|id| id.len() == 16));
+        assert!(base.iter().all(|id| id.len() == 64));
         for order in [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]] {
             assert_eq!(coordinate_ids(order.iter().map(|&i| &all[i])), base);
         }
@@ -1359,5 +1363,20 @@ mod identity_site_tests {
         original.variable_id = "y".into();
         original.variable_name = "y".into();
         assert_ne!(coordinate_id(&shifted), coordinate_id(&original));
+        let mut first = wire("a");
+        first.conditioning = vec![
+            antecedent_io_core::quantity_wire::QuantityConditionWire {
+                variable_id: "a".into(),
+                value_id: "1".into(),
+            },
+            antecedent_io_core::quantity_wire::QuantityConditionWire {
+                variable_id: "b".into(),
+                value_id: "2".into(),
+            },
+        ];
+        let mut second = first.clone();
+        second.conditioning.reverse();
+        second.conditioning.push(second.conditioning[0].clone());
+        assert_eq!(coordinate_id(&first), coordinate_id(&second));
     }
 }

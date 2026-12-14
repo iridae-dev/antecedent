@@ -14,12 +14,14 @@ import _paths  # noqa: E402, F401
 
 
 import io
+import json
 import os
 import subprocess
 import tarfile
 import tempfile
 import tomllib
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 import claim_passes
@@ -33,6 +35,72 @@ RUST_INPUTS = (".cargo", "crates", "python")
 RUST_FILES = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml")
 RECIPE_FILES = ("assurance/proofs.py", "assurance/formal_receipts.py")
 CARRIES = "assurance/formal_carries.toml"
+
+
+@dataclass(frozen=True)
+class Replay:
+    """The executable side of a finite check. A receipt must identify this exact run."""
+    generator: str
+    fixture: str
+    runner: str
+    tests: tuple[str, ...]
+    modules: tuple[str, ...]
+    adapters: tuple[str, ...] = ()
+
+    @property
+    def facade(self) -> bool:
+        return self.runner.startswith("crates/antecedent/")
+
+    def selection(self) -> dict:
+        return {"runner": self.runner, "tests": sorted(self.tests), "passed": len(self.tests),
+                "features": ["development"] if self.facade else []}
+
+
+REPLAYS = {
+    "ledger.machine_traces": Replay(
+        "LedgerTraces.lean", "assurance/proofs/traces/ledger_machine_traces.json",
+        "assurance/adversarial/tests/ledger_machine_replay.rs",
+        ("the_trace_file_lists_every_sequence_of_its_scopes",
+         "the_production_ledger_follows_every_enumerated_sequence",
+         "the_shortest_seeded_fault_sequences_match_the_specification"),
+        ("Antecedent.LedgerMachine",),
+        ("assurance/adversarial/counterexamples/ledger_faults.json",)),
+    "state.operation_traces": Replay(
+        "AreaTraces.lean", "assurance/proofs/traces/operation_traces.json",
+        "crates/antecedent/src/analysis/prepared/tests/trace_replay.rs",
+        tuple("analysis::prepared::tests::trace_replay::" + name for name in (
+            "the_operation_trace_file_lists_a_scope_per_stated_area",
+            "prepared_sequences_replay_on_the_production_study",
+            "artifact_sequences_distinguish_load_with_and_without_an_expected_identity",
+            "identity_sequences_replay_reorder_against_a_relevant_change",
+            "the_shortest_identity_fault_sequence_matches",
+            "reuse_after_a_dependency_change_is_refused_in_the_scope")),
+        ("Antecedent.ArtifactAuthority", "Antecedent.PreparedReuse"),
+        ("assurance/adversarial/counterexamples/identity_reorder.json",)),
+    "composition.declaration_traces": Replay(
+        "CompositionTraces.lean", "assurance/proofs/traces/composition_traces.json",
+        "assurance/adversarial/tests/composition_replay.rs",
+        ("generated_composition_sequences_replay_on_production_admission",
+         "composition_oracle_rejects_mutations"),
+        ("Antecedent.Composition",),
+        ("contract/composition_acceptance.json", "assurance/proofs/composition_methods.tsv",
+         "crates/antecedent-stats/examples/composition_acceptance.rs")),
+    "compiler.handoff_traces": Replay(
+        "CompilerCases.lean", "crates/antecedent/src/planner/lowered/handoff_cases.txt",
+        "crates/antecedent/src/planner/lowered/site_tests.rs",
+        ("planner::lowered::site_tests::static_linear_handoff_replays_lean_cases",
+         "planner::lowered::site_tests::static_linear_layers_agree_with_the_sealed_operation"),
+        ("Antecedent.Compiler.HandoffCases",)),
+}
+
+
+def replay_matches(rid: str, identity: str) -> bool:
+    try:
+        run = json.loads(identity)
+    except (ValueError, TypeError):
+        return False
+    return (rid in REPLAYS and isinstance(run, dict) and bool(run.get("cargo"))
+            and bool(run.get("lean")) and run.get("selection") == REPLAYS[rid].selection())
 
 
 def git(root: Path, *args: str) -> bytes:
@@ -139,14 +207,6 @@ def crate_sources(checker: evidence.Checker, crate: str) -> tuple[set[str], set[
 
 def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
     kinds = {check["kind"] for check in record["checks"]}
-    if kinds == {"trace_replay"}:
-        paths = set(RECIPE_FILES)
-        for check in record["checks"]:
-            paths.update(check.get("files", []))
-            paths.add(check["replay_test"])
-        return [{"kind": kind, "path": path, "role": "execution",
-                 "digest": checker.input_digest(kind, path)}
-                for kind, path in (("file", path) for path in sorted(paths))]
     paths = {"assurance/proofs/toolchain.toml", *RECIPE_FILES}
     trees = {"assurance/proofs/Antecedent"}
     paths.update(("assurance/proofs/Antecedent.lean", "assurance/proofs/lean-toolchain", "assurance/proofs/lakefile.toml",
@@ -154,7 +214,16 @@ def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
     paths.update(model["file"] for check in record["checks"]
                  for model in check.get("model_items", []))
     crates: set[str] = set()
-    if "campaign" in kinds:
+    if "trace_replay" in kinds:
+        replay = REPLAYS[record["id"]]
+        paths.update((replay.runner, *replay.adapters))
+        paths.update(RUST_FILES)
+        # Both Cargo workspaces link the facade. Include dev dependencies, build
+        # scripts and fixture readers, not just the crate declaring a checked item.
+        trees.update((".cargo", "crates"))
+        if not replay.facade:
+            paths.update(("assurance/adversarial/Cargo.toml", "assurance/adversarial/Cargo.lock"))
+    elif "campaign" in kinds:
         # The campaign runs the built extension, so it reads every Rust and Python source.
         trees.update(RUST_INPUTS)
         paths.update(RUST_FILES)
@@ -175,7 +244,14 @@ def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
     if "campaign" in kinds:
         # The digest pin (assurance/proofs/python-version) binds review digests, not the campaign.
         paths.update(("assurance/adversarial/adversarial_campaign.toml", "scripts/adversarial.py"))
+        for replay in REPLAYS.values():
+            paths.add(f"assurance/proofs/{replay.generator}")
+            paths.update((replay.fixture, *replay.adapters))
         trees.update(("assurance/proofs/rust", "assurance/proofs/kani", "assurance/adversarial", "assurance/verification/conformance", "spec"))
+    # Check files outside the normal source trees include site inventories,
+    # fixture generators and case files. Avoid rebinding already covered modules.
+    paths.update(path for check in record["checks"] for path in check.get("files", [])
+                 if not any(path.startswith(tree + "/") for tree in trees))
     entries = [*(("file", path) for path in sorted(paths)),
                *(("tree", path) for path in sorted(trees))]
     return [{"kind": kind, "path": path, "role": "execution",
@@ -242,6 +318,8 @@ def owed(root: Path, records: list[dict]) -> dict[str, list[str]]:
         expected = {TOOLS[entry["kind"]] for entry in record["checks"]}
         if set(receipt["formal_execution"]) != expected:
             reasons.append("incomplete formal execution")
+        elif "replay" in expected and not replay_matches(record["id"], receipt["formal_execution"]["replay"]):
+            reasons.append("missing or mismatched replay selection")
         if (reviewing and reasons and all(reason.startswith("input_changed:") for reason in reasons)
                 and all(isinstance(carry.get(key), str) and carry[key].strip()
                         for key in ("reason", "author"))

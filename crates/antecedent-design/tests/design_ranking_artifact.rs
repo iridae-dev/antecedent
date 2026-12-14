@@ -615,6 +615,12 @@ fn stored_order_and_search_receipt_must_follow_from_the_values() {
         matches!(&error, DesignRankingArtifactError::RankMismatch("search_receipt")),
         "{error:?}"
     );
+    let mut duplicated = wire;
+    duplicated.search.truncated = true;
+    duplicated.search.unevaluated_ids = vec!["not-evaluated".into(), "not-evaluated".into()];
+    duplicated.search.supplied = duplicated.search.evaluated + 2;
+    let error = consume_wire(&resealed(duplicated), &open()).unwrap_err();
+    assert!(matches!(error, DesignRankingArtifactError::RankMismatch("search_receipt")));
 }
 
 #[test]

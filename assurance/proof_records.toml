@@ -69,7 +69,7 @@ model_items = [
 
 [[records]]
 id = "claim_standing.never_raised"
-proposition = "An accepted claim relay keeps or lowers its parent's identification and domain standing, so no finite chain of relays raises the original claim's standing or creates a positive domain status, and a checked derivation claims no stronger identification than any parent. The production relay domain rule and identification rule compute exactly the specification's rules. Every place a claim's standing is set, transformed, composed, carried or restored is listed in assurance/identity/standing_sites.toml with the production checks that cover it."
+proposition = "An accepted claim relay keeps or lowers its parent's identification and domain standing, so no finite chain of relays raises the original claim's standing or creates a positive domain status, and a checked derivation claims no stronger identification than any parent. The production relay domain rule and identification rule compute exactly the specification's rules."
 scope = "The Retarget relay of compose_claims and the identification-status rule of identification_strengthened. The relay's requirement that every other field is unchanged is modeled, not translated; masses, the other departure checks and the compositions compose_claims refuses are outside this record."
 trusted = [
     "the Lean 4 kernel",
@@ -78,6 +78,7 @@ trusted = [
     "the relay's whole-field equality checks in compose_claims correspond to `content` being unchanged in the model",
 ]
 limitations = [
+    "The standing inventory resolves references and flags source candidates. Open candidates are unverified. A pinned selector establishes neither reachability nor a proof of a site's property.",
     "The order on domain statuses puts unknown below every other status and leaves distinct non-unknown statuses incomparable; it says nothing about which of two different findings is better.",
 ]
 
@@ -92,7 +93,10 @@ operations = [
 [[records.checks]]
 kind = "machine_checked_proof"
 tool = "lean"
-files = ["assurance/proofs/Antecedent/Standing.lean", "assurance/identity/standing_sites.toml"]
+files = ["assurance/proofs/Antecedent/Standing.lean", "assurance/identity/standing_sites.toml",
+    "assurance/identity/site_bindings.toml", "assurance/identity/site_candidates.toml",
+    "assurance/identity/site_coverage.py", "assurance/identity/site_inventory.py",
+]
 theorems = [
     "Antecedent.Standing.domainChangeAllowed_le",
     "Antecedent.Standing.domainChangeAllowed_asserts",
@@ -186,7 +190,7 @@ trusted = [
     "sort_unstable sorts ascending under Ord (lexicographic for [u8; 32], numeric for u32): sort_digests and sort_u32s are translated as opaque and modelled in assurance/proofs/rust/AntecedentRust/Extracted/Framing/FunsExternal.lean",
     "BLAKE3's incremental update hashes the concatenation of its inputs (the FrameSink implementation for blake3::Hasher calls update), and BLAKE3 is collision-resistant on the streams it is given",
     "f64::to_bits is the IEEE-754 bit pattern",
-    "each identity site composes the kernels in the category its meaning needs; assurance/identity/identity_sites.toml records the classification and its checks cover the sites",
+    "the recorded collection classes in assurance/identity/identity_sites.toml correspond to their intended semantics",
 ]
 limitations = [
     "Unique decoding is relative to the shape the reader expects: a word and an empty byte string are both eight zero bytes, so an identity is injective because each site writes a fixed sequence of frames chosen by its type and earlier tags, which the inventory and site tests check, not this record.",
@@ -478,7 +482,7 @@ checked_commit = "e70acee826841f385bb6b9afb44d1e3edb73f3f3"
 
 [[records]]
 id = "identity.static_graph_and_law_identities"
-proposition = "The static DAG and ADMG identification identity wires depend only on the labelled graph: building the same graph with its nodes in any dense order gives the same wire, a schema-aligned graph keeps the unlabelled wire of earlier releases, and two graphs share a wire only when their variables, directed edges and bidirected pairs agree. Every identity site that canonicalizes a collection is listed in assurance/identity/identity_sites.toml with its classification (ordered, set, multiset) and the production checks that cover it."
+proposition = "The static DAG and ADMG identification identity wires depend only on the labelled graph: building the same graph with its nodes in any dense order gives the same wire, a schema-aligned graph keeps the unlabelled wire of earlier releases, and two graphs share a wire only when their variables, directed edges and bidirected pairs agree."
 scope = "Kani symbolically checks the shared production label permutation, inverse rank, endpoint remapping, bidirected orientation, two-pass pair sorting and aligned-form selection on three distinct static variables below four, all DAG edge subsets, bidirected subsets and dense orders. The exhaustive native graph_identity_exhaustive tests cover the constructors, graph-to-pair extraction and final wire assembly. Larger graphs and exact-law identity v2 have generated adversarial checks."
 trusted = [
     "Kani 0.68.0 and CBMC 6.11.0 model the Rust semantics of the production canonicalization functions. Composition with graph extraction and wire assembly is checked by native integration tests.",
@@ -486,8 +490,9 @@ trusted = [
     "the inventory's classification of listed sites is reviewed, not machine-checked",
 ]
 limitations = [
+    "The identity inventory resolves references and flags source candidates. Open candidates are unverified. A pinned selector establishes neither reachability nor a proof of a site's property.",
     "The bound is three nodes and variables below four; larger graphs are covered by generated cases only.",
-    "The graph-posterior atom wire (PosteriorAtomGraphWire::Static), the transport selection graph (TransportIdentityWire.selection_graph) and the static CPDAG and PAG wires still name nodes by dense index; they are listed in the inventory.",
+    "The DAG and ADMG bound does not cover posterior atoms, transport selection nodes, CPDAG or PAG encodings. These have separate production tests. CPDAG and PAG use label order and transport records explicit node membership.",
 ]
 
 operations = [
@@ -498,7 +503,10 @@ operations = [
 [[records.checks]]
 kind = "bounded_model_check"
 tool = "kani"
-files = ["assurance/identity/identity_sites.toml"]
+files = ["assurance/identity/identity_sites.toml",
+    "assurance/identity/site_bindings.toml", "assurance/identity/site_candidates.toml",
+    "assurance/identity/site_coverage.py", "assurance/identity/site_inventory.py",
+]
 harnesses = [
     { file = "assurance/proofs/kani/src/graph_identity.rs", name = "dag_identity_ignores_dense_order" },
     { file = "assurance/proofs/kani/src/graph_identity.rs", name = "dag_identity_binds_labels_and_edges" },
@@ -1490,14 +1498,18 @@ operations = ["antecedent_contract::evidence_ledger::ledger::EvidenceLedger::app
 [[records.checks]]
 kind = "trace_replay"
 tool = "replay"
-files = ["assurance/proofs/traces/ledger_machine_traces.json"]
+files = [
+    "assurance/proofs/LedgerTraces.lean",
+    "assurance/proofs/traces/ledger_machine_traces.json",
+    "assurance/adversarial/counterexamples/ledger_faults.json",
+]
 replay_test = "assurance/adversarial/tests/ledger_machine_replay.rs"
 scopes = [
-    { name = "sources", alphabet = 10, length = 4 },
-    { name = "results", alphabet = 8, length = 5 },
-    { name = "refusals", alphabet = 21, length = 3 },
-    { name = "parents", alphabet = 4, length = 2 },
-    { name = "repeated_parent", alphabet = 1, length = 1 },
+    { name = "sources", alphabet = 10, length = 4, prefix = 0 },
+    { name = "results", alphabet = 8, length = 5, prefix = 4 },
+    { name = "refusals", alphabet = 21, length = 3, prefix = 5 },
+    { name = "parents", alphabet = 4, length = 2, prefix = 6 },
+    { name = "repeated_parent", alphabet = 1, length = 1, prefix = 1 },
 ]
 
 [[records]]
@@ -1622,14 +1634,14 @@ theorems = [
 
 [[records]]
 id = "composition.admission_rule"
-proposition = "Admission is a predicate on a declaration. An admitted operation yields the declared law the specification names: its reading, regime, obligations and standing. No operation raises standing, and every obligation of the input is kept, for a sequence of every length. The operation names and the supply of each admission check are the ones the specification states."
-scope = "The composition rule in assurance/proofs/Antecedent/Composition.lean. Digests and regime identities are numbers. The production hash is not this proof. Assess, decide and attribute yield a result that is not a law."
+proposition = "Projection into kernel facts agrees with declaration admission for all groups. A sequence succeeds exactly when each group admits its input and only the final step may return a report. Successful sequences retain input obligations and never raise standing. A valid reading and regime remain compatible after each step."
+scope = "Declaration admission and abstract effects in Composition.lean. Both interval groups, assess, decide and attribute return reports. Output capabilities are parameters of each selected method. This does not prove which form a production method produces."
 trusted = [
     "the Lean 4 kernel",
     "the thirteen operation names, the admission checks and their supplies are the ones TableOperation::specification and admit read",
 ]
 limitations = [
-    "A regime identity is a successor, not the production hash of an intervention.",
+    "Nonzero regime markers represent scheduled coordinates. The model appends possible obligation kinds per step. Replay compares membership after production sorts and deduplicates concrete obligations. The model omits hashes, concrete evidence and discharge.",
     "Evidence overlap, selection diagrams and ledger rows are not this proof. Admission here is the declaration check.",
     "Standing is a rank. A break or an unmeasurable result carries the floor, which is never higher than the input.",
 ]
@@ -1645,18 +1657,32 @@ files = ["assurance/proofs/Antecedent/Composition.lean"]
 model_items = [
     { file = "crates/antecedent-stats/src/result_law/specification.rs", items = [
         "fn:admit#0",
+        "fn:admit_group#0",
+        "fn:collect#0",
+        "fn:facts_of#0",
+        "fn:kernel_check#0",
+        "fn:kernel_op#0",
         "impl:TableOperation#0/fn:specification#0",
     ] },
 ]
 theorems = [
     "Antecedent.Composition.names_match",
     "Antecedent.Composition.check_supply",
+    "Antecedent.Composition.unmet_empty_iff",
+    "Antecedent.Composition.projection_iff",
+    "Antecedent.Composition.accepts_iff",
+    "Antecedent.Composition.advance_compatible",
+    "Antecedent.Composition.rejected_stops",
+    "Antecedent.Composition.terminal_stops",
+    "Antecedent.Composition.run_iff_legal",
     "Antecedent.Composition.admitted_yields",
     "Antecedent.Composition.apply_standing",
     "Antecedent.Composition.apply_obligations",
     "Antecedent.Composition.apply_reading",
     "Antecedent.Composition.apply_regime",
     "Antecedent.Composition.sequence_keeps",
+    "Antecedent.Composition.sequence_obligations",
+    "Antecedent.Composition.resulting_kinds",
 ]
 
 [[records]]
@@ -1688,6 +1714,8 @@ files = [
 theorems = [
     "AntecedentRust.Admission.check_fails_spec",
     "AntecedentRust.Admission.admits_spec",
+    "AntecedentRust.Admission.admits_declaration",
+    "AntecedentRust.Admission.model_based_declaration",
 ]
 rust_items = [
     { file = "crates/antecedent-stats/src/result_law/admission.rs", items = [
@@ -1698,3 +1726,217 @@ rust_items = [
         "fn:admits#0",
     ] },
 ]
+
+[[records]]
+id = "compiler.static_linear_semantics"
+proposition = "For complete static linear lowering in the model, the five local relations imply that the observed call uses the requested target, source, resolved method and licensed functional. It carries every premise and never raises identification standing. Only graph identification licenses an observational identification claim. The back-door route requires nonparametric status. Admission checks both worlds, assembled support and licensed requirements. The observed product retains that status and claim."
+scope = "One supplied graph, one observation source and a retained linear effect. Opaque field identities, exact product comparison and membership of scoped premise identifiers. The observation ends at the physical call before numerical evaluation. The fixture theorem checks 17 Lean handoff cases. The native site tests run separately."
+trusted = [
+    "the Lean 4 kernel",
+    "the resolved request and licensed functional supplied by identification are scientifically valid",
+    "the modeled fields and boundary relations correspond to the production representations",
+]
+limitations = [
+    "No proof of the Rust adapters, graph search, digest construction, execution, numerical correctness, or refusal completeness.",
+    "The finite handoff replay covers a simple and an adjusted DAG, including matching but defective products. It does not cover every Rust product.",
+]
+operations = [
+    "antecedent::analysis::lowering::static_effect::lower",
+    "antecedent::planner::lowered::LoweredProgram::require_consumed_identification",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = [
+    "assurance/proofs/Antecedent/Compiler/Semantics.lean",
+    "assurance/proofs/Antecedent/Compiler/HandoffCases.lean",
+    "assurance/proofs/Antecedent/Compiler/Replay.lean",
+    "crates/antecedent/src/planner/lowered/handoff_cases.txt",
+]
+model_items = [
+    { file = "crates/antecedent/src/analysis/lowering/mod.rs", items = ["fn:install#0"] },
+    { file = "crates/antecedent/src/analysis/execute/dispatch.rs", items = ["impl:super::Study#0/fn:require_plan_for_study#0"] },
+    { file = "crates/antecedent/src/planner/lowered/linear_gaussian.rs", items = ["fn:linear_gaussian_scientific_problem_in_units#0"] },
+    { file = "crates/antecedent/src/analysis/lowering/static_effect.rs", items = ["fn:lower#0", "fn:identification_layer#0", "fn:physical_operators#0"] },
+    { file = "crates/antecedent/src/analysis/lowering/decision.rs", items = ["fn:evidence_program#0"] },
+    { file = "crates/antecedent/src/analysis/compiled_linear.rs", items = ["fn:retain_linear_gaussian#0", "fn:required_factors#0", "fn:world_obligations#0"] },
+    { file = "crates/antecedent/src/planner/lowered.rs", items = ["impl:LoweredProgram#0/fn:validate_identification_target#0", "impl:LoweredProgram#0/fn:require_consumed_identification#0", "impl:LoweredProgram#0/fn:require_linear_admission#0"] },
+    { file = "crates/antecedent-identify/src/compiled_product/product.rs", items = ["impl:CompiledIdentificationProduct#0/fn:validate_target#0", "impl:PartialEq for CompiledIdentificationProduct#0/fn:eq#0"] },
+]
+theorems = [
+    "Antecedent.Compiler.observed_claim",
+    "Antecedent.Compiler.admission_sound",
+    "Antecedent.Compiler.admission_relations",
+    "Antecedent.Compiler.graph_only",
+    "Antecedent.Compiler.handoff_iff",
+    "Antecedent.Compiler.preservation",
+    "Antecedent.Compiler.admits",
+    "Antecedent.Compiler.rejects_failure",
+    "Antecedent.Compiler.rejects_target",
+    "Antecedent.Compiler.rejects_factors",
+    "Antecedent.Compiler.rejects_lost_premise",
+    "Antecedent.Compiler.rejects_stronger",
+    "Antecedent.Compiler.fixture_agrees",
+]
+
+[[records]]
+id = "compiler.identified_claim"
+proposition = "The linear compiler maps identification status to the specified outcome and claim class. The product predicate accepts the resulting pair as observationally identified exactly for nonparametric identification."
+scope = "All six statuses of identification_claim and all 18 input pairs of states_identified_claim, translated separately by Charon and Aeneas and composed by matching the enum variants."
+trusted = [
+    "the Lean 4 kernel",
+    "Charon and Aeneas translate the production enum matches faithfully",
+    "the two extractions refer to the same Rust enum variants by name. LinearClaim omits duplicate discriminant instance registrations for three enums. Neither function reads a numeric discriminant.",
+]
+limitations = ["The predicate receives a single outcome and class. Construction, world coverage and the assembled obligation are outside this check."]
+operations = [
+    "antecedent_identify::compiled_product::validate::states_identified_claim",
+    "antecedent::analysis::compiled_linear::identification_claim",
+]
+
+[[records.checks]]
+kind = "verified_implementation"
+tool = "lean+aeneas"
+files = [
+    "assurance/proofs/rust/AntecedentRust/Compiler.lean",
+    "assurance/proofs/rust/AntecedentRust/LinearClaim.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/LinearClaim/Types.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/LinearClaim/Funs.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Compiler/Types.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Compiler/Funs.lean",
+]
+theorems = [
+    "AntecedentRust.Compiler.states_identified_spec",
+    "AntecedentRust.LinearClaim.linear_claim_spec",
+    "AntecedentRust.LinearClaim.observational_iff",
+]
+rust_items = [
+    { file = "crates/antecedent-core/src/identification.rs", items = ["enum:IdentificationStatus#0"] },
+    { file = "crates/antecedent/src/analysis/compiled_linear.rs", items = ["fn:identification_claim#0"] },
+    { file = "crates/antecedent-identify/src/compiled_product/types.rs", items = ["enum:IdentificationOutcome#0", "enum:IdentificationClaimClass#0"] },
+    { file = "crates/antecedent-identify/src/compiled_product/validate.rs", items = ["fn:states_identified_claim#0"] },
+]
+
+[[records]]
+id = "composition.unit_evidence"
+proposition = "Appending unit evidence retains the ordered projection exactly. Only unary preserving steps preserve applicability. Local rational error inequalities imply the composed bound and an unavailable ordinary transfer loses the bound."
+scope = "Arbitrary finite trails and binary plans. Native tests exercise the trail only, across every declared group."
+trusted = [
+    "the Lean 4 kernel",
+    "the planner supplies complete occurrences, correct unit identities, records, groups and arities",
+]
+limitations = [
+    "The transfer and join inequalities are hypotheses. No proof of statistical premises, floating arithmetic, confidence accounting or terminal reset.",
+    "Rust record lookup and planner completeness are outside the trail model. The bound proof is mathematical only.",
+]
+operations = [
+    "antecedent_stats::result_law::standing::UnitTrail::record",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = [
+    "assurance/proofs/Antecedent/UnitEvidence.lean",
+    "assurance/proofs/Antecedent/Composition.lean",
+    "crates/antecedent-stats/src/result_law/tests.rs",
+    "crates/antecedent-stats/src/result_law/specification.rs",
+]
+model_items = [
+    { file = "crates/antecedent-stats/src/result_law/standing.rs", items = [
+        "impl:UnitTrail#0/fn:record#0",
+        "impl:UnitTrail#0/fn:entries#0",
+    ] },
+]
+theorems = [
+    "Antecedent.UnitEvidence.preserves_iff",
+    "Antecedent.UnitEvidence.retained",
+    "Antecedent.UnitEvidence.propagated",
+    "Antecedent.UnitEvidence.missing_transfer",
+]
+
+[[records]]
+id = "state.operation_traces"
+proposition = "Every prepared, artifact, identity and reuse sequence in the stated scopes has the status prescribed by its independent state machine."
+scope = "After the given prefixes, every word of length one or two. The facade tests run with development enabled and also check the minimized identity reorder case."
+trusted = [
+    "The facade fixtures instantiate the small model's data, identities, expected identities and dependency changes.",
+    "The replay groups production results into the status names of the four machines.",
+]
+limitations = [
+    "Evidence and composition are links in this file. Their own replay records cover them.",
+    "The four alphabets omit other operations and longer histories.",
+]
+operations = [
+    "antecedent::analysis::prepared::PreparedStudy::rebind_data",
+    "antecedent::analysis::prepared::PreparedStudy::retarget",
+    "antecedent::analysis::surface::io::load_retained_artifact",
+]
+
+[[records.checks]]
+kind = "trace_replay"
+tool = "replay"
+files = [
+    "assurance/proofs/AreaTraces.lean",
+    "assurance/proofs/traces/operation_traces.json",
+    "assurance/adversarial/counterexamples/identity_reorder.json",
+]
+replay_test = "crates/antecedent/src/analysis/prepared/tests/trace_replay.rs"
+scopes = [
+    { name = "prepared", alphabet = 8, length = 2, prefix = 1 },
+    { name = "artifact", alphabet = 8, length = 2, prefix = 2 },
+    { name = "identity", alphabet = 4, length = 2, prefix = 0 },
+    { name = "reuse", alphabet = 4, length = 2, prefix = 1 },
+]
+
+[[records]]
+id = "composition.declaration_traces"
+proposition = "The declaration graph and Rust admission agree on every group pair and exactly the triples whose first two steps both carry a law, including refusals, supplies and the surviving declaration."
+scope = "Fourteen groups on 126 declarations. Regeneration invokes group and default admission, checks the effect contracts and observes the first listed method's declaration before compression."
+trusted = [
+    "The Lean fixture maps each form and origin to the operation capabilities used by admission.",
+    "A regime is observed or scheduled. Synthetic obligation identities represent each listed kind once.",
+    "Request-only premises and alternate methods use the separately reviewed composition_methods.tsv contract.",
+]
+limitations = [
+    "The replay constructs declarations. It does not execute numerical methods, discharge request premises, or verify evidence identities.",
+    "The standing comparison covers each group's effect. Sequence preservation belongs to the model proof.",
+]
+operations = [
+    "antecedent_stats::result_law::specification::admit",
+    "antecedent_stats::result_law::specification::TableOperation::specification",
+]
+
+[[records.checks]]
+kind = "trace_replay"
+tool = "replay"
+files = [
+    "assurance/proofs/CompositionTraces.lean",
+    "assurance/proofs/traces/composition_traces.json",
+    "contract/composition_acceptance.json",
+    "assurance/proofs/composition_methods.tsv",
+    "crates/antecedent-stats/examples/composition_acceptance.rs",
+]
+replay_test = "assurance/adversarial/tests/composition_replay.rs"
+
+[[records]]
+id = "compiler.handoff_traces"
+proposition = "The static linear handoff on the facade agrees with each enumerated Lean case and the sealed operation agrees with the consumed layers."
+scope = "Every row emitted by CompilerCases.lean for the complete static linear fixture, including nine adjusted cases, plus the layer comparison on the development facade."
+trusted = [
+    "The Rust adapter builds the corresponding identification products and consumer for each row.",
+]
+limitations = [
+    "The cases exercise the supplied DAG route with and without adjustment. They do not prove all planner choices or numerical execution.",
+]
+operations = ["antecedent::planner::lowered::LoweredProgram::require_consumed_identification"]
+
+[[records.checks]]
+kind = "trace_replay"
+tool = "replay"
+files = [
+    "assurance/proofs/CompilerCases.lean",
+    "crates/antecedent/src/planner/lowered/handoff_cases.txt",
+]
+replay_test = "crates/antecedent/src/planner/lowered/site_tests.rs"

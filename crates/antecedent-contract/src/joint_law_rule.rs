@@ -1777,6 +1777,14 @@ mod tests {
         for role in InputRole::ALL {
             assert!(!role.as_str().contains([',', '|']), "{}", role.as_str());
         }
+        let standard = ComposedCoordinate::of(&paired, &plan);
+        let mut arbitrary = standard.clone();
+        arbitrary.roles = vec!["estimate,estimate"];
+        assert_ne!(standard.id(), arbitrary.id());
+        arbitrary.roles = vec![""];
+        let mut empty = standard.clone();
+        empty.roles.clear();
+        assert_ne!(empty.id(), arbitrary.id());
         let horizons = [1_u32, 2, 5];
         crate::identity_laws::assert_set(&horizons, |listed| {
             check_horizon_composition(

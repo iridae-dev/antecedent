@@ -1,0 +1,15 @@
+id	request premises and supply	reading	alignment	coordinates	method:form:operations
+transport	target_data_missing:evidence non_transportability:evidence member_unidentified:assume outside_support:assume units_or_clock:assume	unchanged	derived	population	transported_model:input:retained reweight:draws:from_form class_set:set:from_form
+condition	intervened_evidence:none other_population:derive indicator_as_construct:assume aggregate_without_likelihood:assume impossible_evidence:none	unchanged	derived	conditioning horizon columns	exact:input:from_form likelihood_weighted:draws:from_form
+roll_forward	initial_state:derive temporal_structure:assume history_or_domain:evidence	schedule	new_draw_index	regime horizon functional columns	linear_gaussian:gaussian:from_form simulate:draws:from_form initial_state_family:state_indexed:from_form
+nowcast	window_off_clock:none ragged_edge:assume	observational	derived	population regime horizon functional columns	linear_gaussian:gaussian:from_form
+aggregate	mixed_units_or_partition:assume	unchanged	kept	population horizon functional columns	linear_map:input:from_form
+reconcile	rank_deficient:none error_rows_overlap:evidence counts_as_minimum_trace:derive readings_differ:none	unchanged	derived	-	sampled_minimum_trace:draws:from_form exact_projection:input:from_form condition_counts:draws:from_form
+stack	coordinates_or_reading:none validation_overlaps_fit:evidence weights_across_populations:assume	unchanged	derived	-	gaussian_mixture:mixture:from_form finite_mixture:table:from_form sampled_mixture:draws:from_form
+intervene	not_identified:assume	interventional	fresh	regime	intervened_model:input:retained
+counterfactual	coupling:assume units:none	counterfactual	shared_rows	population regime	paired_draws:draws:from_form finite_joint:table:from_form
+interval.conformal	calibration_overlaps_fit:evidence calibration_regime:assume calibration_population:assume exchangeability:assume coverage_record:none	not_a_law	derived	-	-
+interval.model_based	-	not_a_law	kept	-	-
+assess	regime_unrealised:assume fit_undeclared:none	not_a_law	kept	-	-
+decide	parameter_posterior:derive initial_state_family:assume marginals_for_a_joint:assume other_population:derive cross_world:assume	terminal	kept	-	-
+attribute	layer_absent:none	not_a_law	kept	-	-

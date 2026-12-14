@@ -146,14 +146,17 @@ pub struct PathSpecificEffectQuery {
     pub max_len: usize,
 }
 
-/// Every field is written. `path_nodes` constrain the path set in any order and
-/// are encoded in ascending id order. The enumeration caps change which paths
-/// are summed, so they are part of the query.
+/// Every field is written. Static identification treats `path_nodes` as a filter,
+/// while the temporal route reads them as a causal chain in declared order.
+/// The enumeration caps change which paths are summed.
 impl CanonicalEncode for PathSpecificEffectQuery {
     fn encode(&self, writer: &mut CanonicalWriter) {
         self.treatment.encode(writer);
         self.outcome.encode(writer);
-        encode_variable_set(writer, &self.path_nodes);
+        // Version the path encoding: old identities sorted these nodes and
+        // cannot certify which temporal chain the caller declared.
+        writer.word(0x7061_7468_5f76_3200);
+        encode_variables(writer, &self.path_nodes);
         self.control.encode(writer);
         self.active.encode(writer);
         self.target_population.encode(writer);

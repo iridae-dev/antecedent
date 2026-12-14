@@ -281,9 +281,20 @@ impl CanonicalEncode for StructurePriorSpec {
             writer.word(u64::from(from.raw())).word(u64::from(to.raw())).real(p);
         }
         writer.opt_real(self.default_edge);
-        writer.word(count(self.soft_tiers.len()));
+        let mut seen = std::collections::BTreeSet::new();
+        let mut tiers = Vec::new();
         for tier in self.soft_tiers.iter() {
-            encode_variables(writer, tier);
+            let mut members = tier.to_vec();
+            members.sort_unstable();
+            members.dedup();
+            members.retain(|member| seen.insert(*member));
+            if !members.is_empty() {
+                tiers.push(members);
+            }
+        }
+        writer.word(count(tiers.len()));
+        for members in &tiers {
+            encode_variables(writer, members);
         }
         writer.opt_real(self.soft_tier_log_penalty);
     }
@@ -646,7 +657,9 @@ impl CanonicalEncode for DiscoveryMethod {
             } => {
                 writer.word(22).word(u64::from(*max_variables));
                 writer.real(*in_probability).real(*out_probability);
-                encode_variables(writer, focus);
+                let mut focus = focus.to_vec();
+                focus.sort_unstable();
+                encode_variables(writer, &focus);
             }
             Self::ExactPagPosterior => {
                 writer.word(20);

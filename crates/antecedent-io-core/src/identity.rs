@@ -103,6 +103,8 @@ pub fn digest_wire_hex<T: Serialize>(domain: IdentityDomain, value: &T) -> Resul
     Ok(digest_wire(domain, value)?.to_hex())
 }
 
+#[cfg(test)]
+mod canonical_tests;
 mod inference;
 mod reuse;
 mod snapshot;
@@ -409,6 +411,10 @@ pub struct TransportIdentityWire {
     /// dense index `v` is variable `v` (a graph over a subset of the variables, or built in
     /// another dense order, is written with its variables at their own indexes).
     pub selection_graph: Option<AdmgWire>,
+    /// Explicit variable membership of the selection graph. `None` is the legacy
+    /// unbound form; current graph-bearing identities always carry this field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selection_nodes: Option<Vec<u32>>,
     /// Selection targets (mechanisms that may differ), strictly ascending (sorted; distinct
     /// because the selection diagram holds each target once).
     pub selection_targets: Vec<u32>,
@@ -428,6 +434,24 @@ impl TransportIdentityWire {
     pub fn is_canonical(&self) -> bool {
         is_strictly_ascending(&self.selection_targets)
             && self.selection_graph.as_ref().is_none_or(graph::admg_wire_is_canonical)
+            && match (&self.selection_graph, &self.selection_nodes) {
+                (None, None) => true,
+                (Some(graph), Some(nodes)) => {
+                    is_strictly_ascending(nodes)
+                        && nodes.iter().all(|node| *node < graph.node_count)
+                        && nodes.last().map_or(graph.node_count == 0, |last| {
+                            last.checked_add(1) == Some(graph.node_count)
+                        })
+                        && graph.directed.iter().chain(&graph.bidirected).all(|(a, b)| {
+                            nodes.binary_search(a).is_ok() && nodes.binary_search(b).is_ok()
+                        })
+                        && self
+                            .selection_targets
+                            .iter()
+                            .all(|node| nodes.binary_search(node).is_ok())
+                }
+                _ => false,
+            }
     }
 }
 
@@ -443,10 +467,27 @@ pub fn transport_identity(
     let mut selection_targets: Vec<u32> =
         selection.map(|diagram| vars_to_raw(diagram.selection_targets())).unwrap_or_default();
     selection_targets.sort_unstable();
+    let selection_nodes = selection.map(|diagram| {
+        let mut nodes: Vec<u32> = diagram
+            .causal_graph()
+            .nodes()
+            .iter()
+            .filter_map(|node| {
+                if let antecedent_core::NodeRef::Static(variable) = node {
+                    Some(variable.raw())
+                } else {
+                    None
+                }
+            })
+            .collect();
+        nodes.sort_unstable();
+        nodes
+    });
     Ok(TransportIdentityWire {
         selection_graph: selection
             .map(|diagram| selection_graph_wire(diagram.causal_graph()))
             .transpose()?,
+        selection_nodes,
         selection_targets,
         trial: trial.map(|(trial, _, _)| trial.raw()),
         selection_probability: trial.map(|(_, selection, _)| selection.raw()),
@@ -1798,6 +1839,7 @@ mod tests {
             IdentificationIdentityWire {
                 transport: Some(TransportIdentityWire {
                     selection_graph: None,
+                    selection_nodes: None,
                     selection_targets: vec![1],
                     trial: None,
                     selection_probability: None,
@@ -1896,6 +1938,31 @@ mod tests {
                 .unwrap()
         };
         let aligned = over([0, 1]);
+        let sparse = |include_one: bool| {
+            let mut graph = Admg::empty();
+            graph.add_node(node(0)).unwrap();
+            if include_one {
+                graph.add_node(node(1)).unwrap();
+            }
+            graph.add_node(node(2)).unwrap();
+            transport_identity(
+                Some(&SelectionDiagram::try_new(graph, [VariableId::from_raw(0)]).unwrap()),
+                None,
+            )
+            .unwrap()
+        };
+        let missing = sparse(false);
+        let present = sparse(true);
+        assert_eq!(missing.selection_graph, present.selection_graph);
+        assert_ne!(missing, present);
+        assert!(missing.is_canonical());
+        let decoded: TransportIdentityWire =
+            crate::from_cbor(&crate::to_cbor(&missing).unwrap()).unwrap();
+        assert_eq!(decoded, missing);
+        assert!(decoded.is_canonical());
+        let mut legacy = missing.clone();
+        legacy.selection_nodes = None;
+        assert!(!legacy.is_canonical());
         let mut aligned_graph = Admg::with_variables(2);
         aligned_graph.insert_directed(a, b).unwrap();
         assert_eq!(
@@ -2384,6 +2451,7 @@ mod tests {
         // Transport: canonical selection graph and strictly ascending targets.
         let transport = |targets: Vec<u32>| TransportIdentityWire {
             selection_graph: None,
+            selection_nodes: None,
             selection_targets: targets,
             trial: None,
             selection_probability: None,

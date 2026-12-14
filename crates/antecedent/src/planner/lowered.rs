@@ -1920,11 +1920,78 @@ impl LoweredProgram {
             .map_err(|error| crate::compile_reason!("quantity_semantics_mismatch", "{error}"))
     }
 
+    /// Compare the sealed product to the identifier and checked estimator independently.
+    /// Two identical copies of an incomplete product cannot authorize execution.
+    pub(crate) fn require_linear_admission(
+        &self,
+        plan: &crate::planner::PhysicalExecutionPlan,
+        consumed: &CompiledIdentificationProduct,
+    ) -> Result<(), crate::error::CausalError> {
+        self.require_consumed_identification(consumed)?;
+        let Some(linear) = &plan.linear else {
+            return Err(crate::compile_reason!(
+                "quantity_semantics_mismatch",
+                "missing checked linear operation"
+            ));
+        };
+        let original = &linear.identification.identification;
+        let checked = &linear.preparation;
+        let factors = checked.factor_requirements();
+        let method = &plan.logical.record;
+        let mismatch = if original.status
+            != antecedent_core::IdentificationStatus::NonparametricallyIdentified
+            || !consumed.is_identified_claim()
+            || !consumed.assembled_is_identified_claim()
+        {
+            "status"
+        } else if consumed.assumptions() != &original.required_assumptions
+            || consumed.assumptions() != checked.required_assumptions()
+        {
+            "premise"
+        } else if consumed.required_factors().len() != factors.len()
+            || !consumed.required_factors().iter().zip(factors).enumerate().all(
+                |(index, (actual, expected))| {
+                    actual.name() == format!("factor.{index}")
+                        && actual.variables() == expected.variables.as_ref()
+                },
+            )
+        {
+            "factor"
+        } else if consumed.arena() != &original.arena
+            || consumed.derivation() != &original.derivation
+            || !consumed.identified().iter().any(|e| {
+                e.method == checked.target().method
+                    && e.adjustment_set == checked.target().adjustment_set
+                    && e.functional == checked.target().functional
+            })
+        {
+            "expression"
+        } else if self.statistical.identifier().as_ref().map(crate::IdentifierId::as_str)
+            != method.identifier.as_deref()
+            || self.statistical.estimator().as_ref().map(crate::EstimatorId::as_str)
+                != method.estimator.as_deref()
+        {
+            "method"
+        } else {
+            return Ok(());
+        };
+        Err(crate::compile_reason!(
+            "quantity_semantics_mismatch",
+            "linear admission mismatch: {mismatch}"
+        ))
+    }
+
     /// Validate the complete product a sealed consumer was built from.
     pub(crate) fn require_consumed_identification(
         &self,
         consumed: &CompiledIdentificationProduct,
     ) -> Result<(), crate::error::CausalError> {
+        if consumed.target_identity().is_none() {
+            return Err(crate::compile_reason!(
+                "quantity_semantics_mismatch",
+                "linear admission mismatch: binding"
+            ));
+        }
         self.validate_identification_target()?;
         if self.retained_identification().and_then(|retained| retained.product.as_ref())
             != Some(consumed)

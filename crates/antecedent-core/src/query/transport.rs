@@ -6,7 +6,9 @@ use super::fault::TransportFault;
 use std::sync::Arc;
 
 use crate::VariableId;
-use crate::canonical_encode::{CanonicalEncode, encode_option, encode_variable_set};
+use crate::canonical_encode::{
+    CanonicalEncode, encode_option, encode_variable_set, encode_variables,
+};
 use crate::identity::CanonicalWriter;
 
 use super::transport_catalog::{EvidenceCatalog, FactorNeed, UnmetDependency, same_variable_set};
@@ -74,12 +76,43 @@ pub struct TransportWeightedTarget {
 impl CanonicalEncode for TransportWeightedTarget {
     fn encode(&self, writer: &mut CanonicalWriter) {
         writer.bytes(&self.identity);
-        encode_variable_set(writer, &self.covariates);
+        // Sort complete coordinates together, never the variable names alone.
+        // An incomplete kernel is encoded as written so no entries are dropped.
+        let aligned = self.kernel.as_ref().filter(|kernel| {
+            kernel.center_bits.len() == self.covariates.len()
+                && kernel.scale_bits.len() == self.covariates.len()
+        });
+        let mut coordinates = aligned.map(|kernel| {
+            let mut coordinates: Vec<_> = self
+                .covariates
+                .iter()
+                .copied()
+                .zip(kernel.center_bits.iter().copied())
+                .zip(kernel.scale_bits.iter().copied())
+                .map(|((variable, center), scale)| (variable, center, scale))
+                .collect();
+            coordinates.sort_unstable();
+            coordinates
+        });
+        if let Some(coordinates) = &coordinates {
+            encode_variables(writer, &coordinates.iter().map(|(v, _, _)| *v).collect::<Vec<_>>());
+        } else if self.kernel.is_some() {
+            encode_variables(writer, &self.covariates);
+        } else {
+            encode_variable_set(writer, &self.covariates);
+        }
         writer.word(self.min_ess_fraction_bits);
         match &self.kernel {
             Some(kernel) => {
-                writer.word(1).text(&kernel.family).word(kernel.bandwidth_bits);
-                writer.words(&kernel.center_bits).words(&kernel.scale_bits);
+                // Version 2 cannot be mistaken for the old encoding, which
+                // sorted variable names without moving kernel coordinates.
+                writer.word(2).text(&kernel.family).word(kernel.bandwidth_bits);
+                if let Some(coordinates) = coordinates.take() {
+                    writer.words(&coordinates.iter().map(|(_, c, _)| *c).collect::<Vec<_>>());
+                    writer.words(&coordinates.iter().map(|(_, _, s)| *s).collect::<Vec<_>>());
+                } else {
+                    writer.words(&kernel.center_bits).words(&kernel.scale_bits);
+                }
             }
             None => {
                 writer.word(0);

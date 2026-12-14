@@ -684,7 +684,7 @@ fn prepare<'a>(
             Ok(()) => valid.push((id, candidate)),
         }
     }
-    valid.sort_by(|a, b| a.0.cmp(&b.0));
+    valid.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.label.cmp(&b.1.label)));
     let mut distinct: Vec<(Arc<str>, &DurableStudyCandidate)> = Vec::with_capacity(valid.len());
     for (id, candidate) in valid {
         if distinct.last().is_some_and(|(last, _)| last == &id) {

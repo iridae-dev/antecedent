@@ -13,7 +13,7 @@ pub use antecedent_identify::pag_id::PagIdError;
 use antecedent_identify::pag_id::{PagFunctional, PagObstruction, identify_pag_direct};
 use serde::{Deserialize, Serialize};
 
-use crate::convert::{from_cbor, pag_from_wire, to_cbor};
+use crate::convert::{from_cbor, pag_from_wire, pag_to_wire, to_cbor};
 use crate::expr_wire::{ExprArenaWire, expr_arena_to_wire};
 use crate::{IoError, PagWire, RetainedArtifactIdentity, load_expecting};
 
@@ -68,9 +68,12 @@ impl PagIdentificationProblem {
     /// Invalid declaration or encoding failure.
     pub fn identity(&self) -> Result<SemanticDigest, PagReplayError> {
         self.validate()?;
+        let mut canonical = self.clone();
+        canonical.graph = pag_to_wire(&pag_from_wire(&self.graph)?)?;
+        canonical.graph.edges.sort_unstable_by_key(|edge| (edge.a, edge.b));
         Ok(SemanticDigest::from_bytes(CanonicalWriter::digest_bytes(
             "antecedent.pag_identification.problem.v1.oracle_no_selection_positive",
-            &to_cbor(self)?,
+            &to_cbor(&canonical)?,
         )))
     }
 }

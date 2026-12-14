@@ -1816,95 +1816,31 @@ fn a_family_indexed_by_state_becomes_a_law_when_a_state_law_is_supplied() {
     assert!(matches!(family.at(&table_state), Err(DeclarationError::StateLaw { .. })));
 }
 
-fn entry(
-    operation: u8,
-    effect: StandingEffect,
-    standing: OwnStanding,
-    inputs: usize,
-) -> TrailEntry {
-    TrailEntry::new(digest(operation), effect, standing, inputs)
-}
-
-// A composed statement is measured only with its own record or through preserving operations
-// from a measured statement; every part measured does not make the whole measured.
 #[test]
-fn a_composed_statement_is_measured_only_by_its_own_record_or_a_preserving_chain() {
-    let measured = |record: u8| OwnStanding::Measured(digest(record));
-    // The statement has a record of its own, whatever the path.
-    let trail =
-        StandingTrail::new().then(entry(1, StandingEffect::Breaks, OwnStanding::NotMeasured, 1));
-    assert_eq!(
-        trail.composed(Some(digest(9))),
-        ComposedStanding::Measured { record: digest(9), origin: StandingOrigin::OwnRecord }
-    );
-    // A measured statement mapped by two preserving operations stays measured, by that record.
-    let chain = StandingTrail::new()
-        .then(entry(1, StandingEffect::Breaks, measured(8), 1))
-        .then(entry(2, StandingEffect::Preserves, OwnStanding::NotMeasured, 1))
-        .then(entry(3, StandingEffect::Preserves, OwnStanding::NotMeasured, 1));
-    assert_eq!(
-        chain.composed(None),
-        ComposedStanding::Measured {
-            record: digest(8),
-            origin: StandingOrigin::Preserved { through: vec![digest(2), digest(3)] }
+fn unit_trail_retains_every_occurrence_and_uses_declared_effects() {
+    let mut trail = UnitTrail::default();
+    let mut expected = Vec::new();
+    for op in TableOperation::ALL {
+        for (group, spec) in op.specification().groups.iter().enumerate() {
+            for inputs in 0..=2 {
+                for measurement in [
+                    UnitMeasurement::Missing,
+                    UnitMeasurement::Pending(digest(2)),
+                    UnitMeasurement::Outside(digest(3), digest(4)),
+                    UnitMeasurement::Inside(digest(5)),
+                ] {
+                    let mut effect = spec.effect.standing;
+                    if inputs != 1 && effect == StandingEffect::Preserves {
+                        effect = StandingEffect::Breaks;
+                    }
+                    let unit = digest(group as u8);
+                    expected.push(TrailEntry { unit, operation: op, group, measurement, effect });
+                    assert_eq!(trail.record(unit, op, group, inputs, measurement), expected.last());
+                    assert_eq!(trail.entries(), expected);
+                }
+            }
         }
-    );
-    // One operation that breaks makes the statement unmeasured and is named.
-    let broken = StandingTrail::new()
-        .then(entry(1, StandingEffect::Breaks, measured(8), 1))
-        .then(entry(2, StandingEffect::Breaks, OwnStanding::NotMeasured, 1))
-        .then(entry(3, StandingEffect::Preserves, OwnStanding::NotMeasured, 1));
-    assert_eq!(
-        broken.composed(None),
-        ComposedStanding::NotMeasured(NotMeasured::Operations(vec![Responsible {
-            operation: digest(2),
-            effect: StandingEffect::Breaks
-        }]))
-    );
-    // Both parts are measured and the combining operation claims to preserve; with two inputs
-    // it cannot, so the whole is unmeasured and the combination is named.
-    let combine = entry(3, StandingEffect::Preserves, OwnStanding::NotMeasured, 2);
-    assert_eq!(combine.effect(), StandingEffect::Breaks);
-    let whole = StandingTrail::new()
-        .then(entry(1, StandingEffect::Breaks, measured(1), 1))
-        .then(entry(2, StandingEffect::Breaks, measured(2), 1))
-        .then(combine);
-    assert_eq!(
-        whole.composed(None),
-        ComposedStanding::NotMeasured(NotMeasured::Operations(vec![Responsible {
-            operation: digest(3),
-            effect: StandingEffect::Breaks
-        }]))
-    );
-    // An operation that forbids measurement is named as such; a trail with no measured source
-    // says so; exact and model-conditional statements carry through preserving operations.
-    let forbidden = StandingTrail::new()
-        .then(entry(1, StandingEffect::Breaks, measured(8), 1))
-        .then(entry(2, StandingEffect::Unmeasurable, OwnStanding::NotMeasured, 1));
-    assert_eq!(
-        forbidden.composed(None),
-        ComposedStanding::NotMeasured(NotMeasured::Operations(vec![Responsible {
-            operation: digest(2),
-            effect: StandingEffect::Unmeasurable
-        }]))
-    );
-    assert_eq!(
-        StandingTrail::new()
-            .then(entry(1, StandingEffect::Preserves, OwnStanding::NotMeasured, 1))
-            .composed(None),
-        ComposedStanding::NotMeasured(NotMeasured::NoMeasuredSource)
-    );
-    assert_eq!(
-        StandingTrail::new()
-            .then(entry(1, StandingEffect::Breaks, OwnStanding::Exact, 1))
-            .then(entry(2, StandingEffect::Preserves, OwnStanding::NotMeasured, 1))
-            .composed(None),
-        ComposedStanding::Exact
-    );
-    assert_eq!(
-        StandingTrail::new()
-            .then(entry(1, StandingEffect::Breaks, OwnStanding::ModelConditional, 1))
-            .composed(None),
-        ComposedStanding::ModelConditional
-    );
+        assert!(trail.record(digest(1), op, usize::MAX, 1, UnitMeasurement::Missing).is_none());
+        assert_eq!(trail.entries(), expected);
+    }
 }

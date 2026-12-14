@@ -6,8 +6,8 @@ Enumerates the operation sequences of the prepared-study, artifact-authority, id
 reuse machines and writes the outcomes their specifications expect.
 
 These are not evidence-ledger operations, so they are not scopes of `LedgerTraces.lean`.
-Evidence sequences stay in `traces/ledger_machine_traces.json`. Composition is not a scope:
-the composition rule is not stated.
+Evidence sequences stay in `traces/ledger_machine_traces.json`. Composition uses a separate
+declaration graph and the corresponding production admission table.
 
     lake env lean --run AreaTraces.lean [path]
 
@@ -252,13 +252,14 @@ def main (args : List String) : IO UInt32 := do
   IO.FS.withFile path .write fun h => do
     h.putStr "{\n"
     h.putStr ("\"format\":" ++ str "operation_traces" ++ ",\n")
-    h.putStr ("\"description\":" ++ str "Every sequence of up to length operations from the alphabet after the prefix, shortest first. A record is [parent record or -1, alphabet index (a prefix step is -1 minus its prefix index), status]. Statuses are what the specification expects. Evidence sequences are replayed from ledger_machine_traces.json. Composition is not a scope because the composition rule is not stated." ++ ",\n")
+    h.putStr ("\"description\":" ++ str "Every sequence of up to length operations from the alphabet after the prefix, shortest first. A record is [parent record or -1, alphabet index (a prefix step is -1 minus its prefix index), status]. Statuses are what the specification expects. Evidence sequences are replayed from ledger_machine_traces.json. Composition sequences are the generated pairs and reachable triples in contract/composition_acceptance.json." ++ ",\n")
     h.putStr "\"areas\":[\n"
     h.putStr (obj [("area", str "evidence"), ("trace", str "ledger_machine_traces.json")] ++ ",\n")
     h.putStr (obj [("area", str "prepared"), ("scope", str "prepared")] ++ ",\n")
     h.putStr (obj [("area", str "artifact"), ("scope", str "artifact")] ++ ",\n")
     h.putStr (obj [("area", str "identity"), ("scope", str "identity")] ++ ",\n")
-    h.putStr (obj [("area", str "reuse"), ("scope", str "reuse")] ++ "\n],\n")
+    h.putStr (obj [("area", str "reuse"), ("scope", str "reuse")] ++ ",\n")
+    h.putStr (obj [("area", str "composition"), ("trace", str "contract/composition_acceptance.json")] ++ "\n],\n")
     h.putStr "\"scopes\":[\n"
     writeScope h true "prepared" [Prepared.tagged .prepare] (Prepared.alphabet.map Prepared.tagged) 2
       Prepared.init Prepared.go

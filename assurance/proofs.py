@@ -10,7 +10,8 @@ scripts/operation_records.py), and one or more checks. Each check has one kind, 
 * `machine_checked_proof`: a Lean theorem about a specification;
 * `verified_implementation`: a Lean theorem about the production Rust as Charon and
   Aeneas translate it (`assurance/proofs/rust/extract.sh`);
-* `bounded_model_check`: a Kani proof harness run on the production Rust.
+* `bounded_model_check`: a Kani proof harness run on the production Rust;
+* `trace_replay`: regenerated finite cases compared on named Rust runners.
 
 A record binds its inputs by digest: the Lean and harness files, the Rust items it covers
 (by token, so comment and whitespace edits are neutral), and the pinned toolchain. A
@@ -52,10 +53,12 @@ _assurance_sys.path.insert(
 import _paths  # noqa: E402, F401
 
 
+import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import adversarial
@@ -142,58 +145,65 @@ def _lean_code(text: str) -> str:
     return "".join(output)
 
 
-TRACE_REPLAY_TESTS = (
-    "the_trace_file_lists_every_sequence_of_its_scopes",
-    "the_production_ledger_follows_every_enumerated_sequence",
-)
+def _scope_bound(scope: dict) -> dict:
+    """Check every parent/operation pair in the generator's breadth-first order."""
+    width, length = len(scope["alphabet"]), scope["length"]
+    start, records = len(scope["prefix"]), scope["records"]
+    name = scope["name"]
+    if not width or not isinstance(length, int) or length <= 0 or length > len(records):
+        raise ValueError(f"{name}: invalid scope bound")
+
+    def require(pos: int, parent: int, op: int) -> None:
+        if pos >= len(records) or records[pos][:2] != [parent, op] or len(records[pos]) != 3:
+            raise ValueError(f"{name}: missing or wrong prefix at record {pos}")
+
+    for pos in range(start):
+        require(pos, pos - 1, -pos - 1)
+    first, end = start - 1, start
+    for _ in range(length):
+        pos = end
+        for parent in range(first, end):
+            for op in range(width):
+                require(pos, parent, op)
+                pos += 1
+        first, end = end, pos
+    if end != len(records):
+        raise ValueError(f"{name}: unexpected extra records")
+    return {"name": name, "alphabet": width, "length": length, "prefix": start}
 
 
 def _trace_replay_errors(root: Path, rid: str, check: dict) -> list[str]:
-    """A trace replay names a file, its scopes and a Rust test. It is not a proof."""
-    import json
-
     errors = []
     if check.get("theorems") or check.get("model_items") or check.get("rust_items"):
         errors.append(f"{rid}: a trace replay is not a proof of the model")
-    replay = check.get("replay_test")
-    if not isinstance(replay, str) or not replay:
-        errors.append(f"{rid}: a trace replay names its replay test")
-    else:
-        try:
-            test = _read(root, replay)
-        except Problem as problem:
-            errors.append(f"{rid}: {problem}")
-            test = ""
-        for name in TRACE_REPLAY_TESTS:
-            if not re.search(rf"\bfn\s+{name}\b", test):
-                errors.append(f"{rid}: {replay} does not declare {name}")
-    scopes = check.get("scopes")
-    traces = [rel for rel in check.get("files", []) if rel.endswith("ledger_machine_traces.json")]
-    if len(traces) != 1 or not isinstance(scopes, list) or not scopes:
-        errors.append(f"{rid}: a trace replay names the trace file and its scopes")
-        return errors
+    replay = formal_receipts.REPLAYS.get(rid)
+    if not replay:
+        return [f"{rid}: unregistered replay"]
+    if check.get("replay_test") != replay.runner:
+        errors.append(f"{rid}: wrong replay target, expected {replay.runner}")
+    files = [f"assurance/proofs/{replay.generator}", replay.fixture, *replay.adapters]
+    if check.get("files") != files:
+        errors.append(f"{rid}: expected generator, fixture and adapters {files}")
     try:
-        payload = json.loads(_read(root, traces[0]))
-        found = {scope["name"]: scope for scope in payload["scopes"]}
-    except (Problem, json.JSONDecodeError, KeyError, TypeError) as problem:
-        errors.append(f"{rid}: {traces[0]} is not a trace file: {problem}")
-        return errors
-    stated = {}
-    for scope in scopes:
-        if not isinstance(scope, dict) or not {"name", "alphabet", "length"} <= set(scope):
-            errors.append(f"{rid}: a trace scope names its alphabet and length")
-            continue
-        stated[scope["name"]] = scope
-    if set(found) != set(stated):
-        errors.append(f"{rid}: trace scopes {sorted(found)} are not the record's {sorted(stated)}")
-    for name, scope in stated.items():
-        actual = found.get(name)
-        if actual is None:
-            continue
-        if scope["alphabet"] != len(actual["alphabet"]) or scope["length"] != actual["length"]:
-            errors.append(
-                f"{rid}: scope {name} is alphabet {len(actual['alphabet'])} length {actual['length']}"
-            )
+        test = _read(root, replay.runner)
+        for name in replay.tests:
+            leaf = name.split("::")[-1]
+            if not re.search(rf"#\[test\]\s+fn\s+{leaf}\b", test):
+                errors.append(f"{rid}: {replay.runner} does not declare test {name}")
+        if replay.generator in {"LedgerTraces.lean", "AreaTraces.lean"}:
+            scopes = json.loads(_read(root, replay.fixture))["scopes"]
+            found = [_scope_bound(scope) for scope in scopes]
+            if not found or found != check.get("scopes"):
+                errors.append(f"{rid}: wrong scope bounds, found {found}")
+        elif replay.generator == "CompositionTraces.lean":
+            graph = json.loads(_read(root, replay.fixture))
+            if (len(graph["groups"]) != 14 or len(graph["fixtures"]) != 126
+                    or any(len(group["steps"]) != 126 for group in graph["groups"])):
+                errors.append(f"{rid}: expected 14 groups over 126 declarations")
+        elif not _read(root, replay.fixture).strip():
+            errors.append(f"{rid}: no compiler cases")
+    except (Problem, ValueError, KeyError, TypeError) as problem:
+        errors.append(f"{rid}: {problem}")
     return errors
 
 
@@ -301,6 +311,10 @@ def validate(root: Path, data: dict, toolchain: dict) -> list[str]:
                 resolve_inputs(root, record)
             except Problem as problem:
                 errors.append(f"{rid}: {problem}")
+    registered = [r["id"] for r in records for c in r.get("checks", [])
+                  if c.get("kind") == "trace_replay" and "id" in r]
+    if sorted(registered) != sorted(formal_receipts.REPLAYS):
+        errors.append("each registered replay needs exactly one trace_replay check")
     for path in sorted((root / "assurance/proofs").rglob("*.lean")):
         if ".lake" in path.parts:
             continue
@@ -508,15 +522,38 @@ def _lean_phase(source: Path, kind: str, relative: str, module: str, selected: l
     return version
 
 
-def _replay_phase(source: Path) -> str:
-    """Run the ledger trace replay. The version is the cargo that ran it."""
-    version = _invoke(["cargo", "--version"], source).strip()
-    _invoke(
-        ["cargo", "test", "--locked", "--test", "ledger_machine_replay", "--",
-         *TRACE_REPLAY_TESTS],
-        source / "assurance/adversarial",
-    )
-    return version
+def _replay_phase(source: Path, rid: str) -> str:
+    """Rerun the Lean generator, then attest only the named successful Rust tests."""
+    replay = formal_receipts.REPLAYS[rid]
+    package = source / "assurance/proofs"
+    lean = _invoke(["lake", "env", "lean", "--version"], package).strip()
+    with tempfile.TemporaryDirectory() as directory:
+        generated = Path(directory) / "fixture"
+        if replay.generator == "LedgerTraces.lean":
+            _invoke(["lake", "exe", "ledger_traces", str(generated)], package)
+        else:
+            _invoke(["lake", "build", *replay.modules], package)
+            _invoke(["lake", "env", "lean", "--run", replay.generator, str(generated)], package)
+        if generated.read_bytes() != (source / replay.fixture).read_bytes():
+            raise ValueError(f"{rid}: stale generated fixture {replay.fixture}")
+
+    cwd = source if replay.facade else source / "assurance/adversarial"
+    cargo = _invoke(["cargo", "--version"], cwd).strip()
+    target = (["-p", "antecedent", "--features", "development", "--lib"] if replay.facade
+              else ["--test", Path(replay.runner).stem])
+    output = _invoke(["cargo", "test", "--locked", "-j", "2", *target, "--",
+                      "--exact", "--format", "pretty", *replay.tests], cwd)
+    passed = sorted(re.findall(r"^test (\S+) \.\.\. ok$", output, re.M))
+    counts = re.findall(r"^test result: ok\. (\d+) passed; 0 failed; 0 ignored;", output, re.M)
+    if not passed or passed != sorted(replay.tests) or counts != [str(len(passed))]:
+        raise ValueError(f"{rid}: expected {replay.tests}, observed {passed} with counts {counts}")
+    return json.dumps({"lean": lean, "cargo": cargo, "selection": replay.selection()}, sort_keys=True)
+
+
+def _phase_key(record: dict, check: dict) -> str:
+    if check["kind"] == "trace_replay":
+        return f"replay:{record['id']}"
+    return formal_receipts.TOOLS[check["kind"]]
 
 
 def _kani_phase(source: Path, harnesses: list[str], toolchain: dict,
@@ -569,11 +606,14 @@ def _earn(source: Path, records: list[dict], toolchain: dict) -> tuple[dict[str,
                 source, kind, relative, module, selected, toolchain))
         except (PhaseFailed, ValueError, OSError) as error:
             failures[tool] = f"{error}\n{getattr(error, 'tail', '')}".rstrip()
-    if any(check["kind"] == "trace_replay" for check in checks):
+    for record in records:
+        if not any(c["kind"] == "trace_replay" for c in record["checks"]):
+            continue
+        key = _phase_key(record, record["checks"][0])
         try:
-            execution["replay"] = _timed("replay", lambda: _replay_phase(source))
+            execution[key] = _timed(key, lambda: _replay_phase(source, record["id"]))
         except (PhaseFailed, ValueError, OSError) as error:
-            failures["replay"] = f"{error}\n{getattr(error, 'tail', '')}".rstrip()
+            failures[key] = f"{error}\n{getattr(error, 'tail', '')}".rstrip()
     harnesses = sorted({harness["name"] for check in checks
                         for harness in check.get("harnesses", [])})
     if harnesses:
@@ -592,7 +632,7 @@ def _record_failures(record: dict, execution: dict[str, str], failures: dict[str
     """The failed phases a record depends on; empty when every check of it passed."""
     reasons = []
     for check in record["checks"]:
-        tool = formal_receipts.TOOLS[check["kind"]]
+        tool = _phase_key(record, check)
         if tool not in execution or tool in failures:
             reasons.append(tool)
         for harness in check.get("harnesses", []):
@@ -622,7 +662,7 @@ def run(ids: list[str], root: Path = REPO_ROOT) -> int:
                     failed[record["id"]] = reasons
                     continue
                 receipt["formal_execution"] = {
-                    formal_receipts.TOOLS[check["kind"]]: execution[formal_receipts.TOOLS[check["kind"]]]
+                    formal_receipts.TOOLS[check["kind"]]: execution[_phase_key(record, check)]
                     for check in record["checks"]
                 }
                 earned.append(receipt)

@@ -881,6 +881,10 @@ fn canonical_temporal_admg_wire(graph: &TemporalAdmg) -> Result<TemporalAdmgIden
             bidirected.push((a, b));
         } else if let Some((from, to)) = edge.parent_child() {
             directed.push((remap(from.raw())?, remap(to.raw())?));
+        } else {
+            return Err(IoError::Convert(
+                "temporal ADMG identity rejects an unsupported edge".into(),
+            ));
         }
     }
     directed.sort_unstable();

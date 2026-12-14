@@ -615,16 +615,13 @@ re-bound at each operation by the mapping the operation declares (ADR 0029).
 - Each operation's specification declares what it does to the standing of a statement. It
   **preserves** it (a monotone map of a measured interval), **breaks** it (the statement needs
   a measurement at its new coordinate), or makes it **unmeasurable**.
-- A result carries the standing trail: each contributing operation with its own standing and,
-  for an unmeasured statement, the operations responsible.
-- A composed statement also returns the measurement trail, always, and the composed error that
-  ADR 0031 (Measurement of composed statements) derives from the operations' own records, or
-  the reason none is returned. The composed error is a bound on the machinery under met
-  premises. It is not calibration standing, it leaves the label as the first rule fixes it, and
-  obligations are never part of it.
-- Every part being measured does not make the whole measured, because coverage does not
-  compose. A composed statement is measured only by a chain of preserving operations from a
-  measured statement, or by its own record at its own coordinate.
+- Always retain each contributing unit's measurement or its absence, design applicability
+  and declared effect. Preservation keeps the source attribution. A break or unmeasurable
+  step explains lost applicability. No effect awards a chain a calibration label. Only a
+  method's own applicable measurement can establish coverage at its coordinate.
+- Return the composed error under ADR 0031 where justified, otherwise a reason. Neither
+  outcome changes admission, calibration, obligations or the measurement trail.
+
 - Computation under a declared assumption is a result, with the obligation attached. An
   assumption that is declared is not a premise that is met.
 

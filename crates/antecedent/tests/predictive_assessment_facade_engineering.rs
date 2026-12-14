@@ -306,7 +306,14 @@ fn an_older_artifact_stays_unbound_until_its_scope_record_binds_it() {
     );
     assert!(!consumed.scope().is_bound());
 
-    let bound = consumed.bind_scope_record(&record, &ctx()).unwrap();
+    let retained = antecedent_io::RetainedArtifactIdentity::of_bytes(&record);
+    let other = antecedent_io::RetainedArtifactIdentity::of_bytes(&foreign);
+    assert!(consumed.clone().bind_scope_record_expecting(&record, &ctx(), &other).is_err());
+    // Correct retained bytes alone cannot authorize a different parent.
+    let wrong_parent =
+        consumed.clone().bind_scope_record_expecting(&foreign, &ctx(), &other).unwrap_err();
+    assert_eq!(wrong_parent.detail, refused.detail);
+    let bound = consumed.bind_scope_record_expecting(&record, &ctx(), &retained).unwrap();
     assert!(bound.scope().is_bound());
     assert_eq!(bound.scope().digest(), prepared.scope().digest());
     bound.attest("standard_normal", &claim).unwrap();

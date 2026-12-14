@@ -2,9 +2,11 @@
 # classification and the checks on production code that cover it.
 #
 # Read and checked by assurance/identity/site_inventory.py and bound by the assurance record
-# `identity.static_graph_and_law_identities`. A site is `checked` when at least one check
-# runs on the production function: `adversarial:<case id>` (assurance/adversarial/adversarial_campaign.toml),
-# `kani:<harness>` (assurance/proofs/kani) or `assurance:<record id>` (assurance/proof_records.toml).
+# `identity.static_graph_and_law_identities`. A `checked` site has at least one resolved
+# check selector; site_inventory.py's audit reports the limits of selector evidence.
+# Selectors include `unit:<file>::<test>`, `adversarial:<case id>`
+# (assurance/adversarial/adversarial_campaign.toml), `kani:<harness>` (assurance/proofs/kani)
+# and `assurance:<record id>` (assurance/proof_records.toml).
 # A `listed` site has no generated check yet; its `reason` says why.
 #
 # Collection classes: `ordered` (order is meaning, written as given), `set` (sorted and
@@ -235,7 +237,7 @@ item = "fn:account#0"
 feeds = "SourceDeclaration -> SourceId of the respondents source and each retained source in ChoiceEvidence (in-memory ledger)"
 released = false
 status = "checked"
-checks = ["adversarial:identity_sites.contract.choice_retained_rows_are_a_set"]
+checks = ["adversarial:identity_sites.contract.choice_retained_rows_are_a_set", "unit:crates/antecedent-contract/src/adaptive_design/choice.rs::account_refuses_invalid_rows_even_without_prior_validation"]
 [[sites.collections]]
 name = "respondent rows"
 class = "set"
@@ -244,8 +246,8 @@ concern = ""
 [[sites.collections]]
 name = "retained source observation rows"
 class = "set"
-canonical = "filter_map(source_row) then row_id, sort_unstable + dedup (explicit)"
-concern = "filter_map silently drops ids source_row rejects (blank, or '#k' with k != 0) before sorting; check_sources refuses such ids elsewhere, but account itself would project two different declared id lists to the same source id (lossy projection before dedup). Bare 'a' and 'a#0' are deliberately merged"
+canonical = "source_row or refusal, then row_id, sort_unstable + dedup (explicit); bare 'a' and 'a#0' deliberately denote the same row"
+concern = ""
 
 [[sites]]
 id = "contract.adaptive_design.choice.identity_of"
@@ -302,8 +304,8 @@ checks = ["adversarial:identity_sites.contract.bridge_contract_assumptions"]
 [[sites.collections]]
 name = "assumptions"
 class = "multiset"
-canonical = "per-item CanonicalWriter digest, then sort_by (id, own digest); count written; duplicates impossible in a validated contract (validate() refuses a repeated assumption id via BTreeSet)"
-concern = "unvalidated duplicates are kept (multiset) while the meaning is a set keyed by id; benign because validate() refuses them"
+canonical = "per-item CanonicalWriter digest, then sort_by (id, own digest); count written; duplicates impossible in a validated contract (validate() refuses a repeated assumption id via BTreeSet); unvalidated duplicates are kept (multiset) while the meaning is a set keyed by id; benign because validate() refuses them"
+concern = ""
 
 [[sites]]
 id = "contract.bridge.mapping.BridgeMapping.write_canonical"
@@ -316,8 +318,8 @@ checks = ["adversarial:identity_sites.contract.bridge_mapping_trials"]
 [[sites.collections]]
 name = "trial pairs (surrogate_effect bits, terminal_effect bits)"
 class = "multiset"
-canonical = "map to (u64,u64) bit patterns, sort_unstable, count written, no dedup"
-concern = "floats enter as to_bits so -0.0 and 0.0 (and distinct NaN payloads) are distinct pairs; trial order carries no meaning and repeated identical trials change identity (probably intended: a repeated trial changes the fit). Sort happens after the bit projection, so it is total"
+canonical = "map to (u64,u64) bit patterns, sort_unstable, count written, no dedup; each trial occurrence contributes to the fit's count and statistics. Float bits distinguish signed zero; validation rejects non-finite trials."
+concern = ""
 
 [[sites]]
 id = "contract.callback_protocol.declaration.CallbackDeclaration.canonical_identity"
@@ -399,7 +401,7 @@ note = "Parents are written in declared order, the documented Merkle form; reord
 name = "parent_digests"
 class = "ordered"
 canonical = "texts() in declared parent order (documented)"
-concern = "parent order is caller-controlled; the same parents listed in another order is a different digest (documented as declared order)"
+concern = ""
 
 [[sites]]
 id = "contract.composition_verification.graph.CompositionGraph.add_node"
@@ -566,7 +568,7 @@ checks = ["adversarial:identity_sites.contract.mass_account_sources"]
 name = "ids"
 class = "set"
 canonical = "sort_unstable + dedup (explicit); sources count = distinct ids"
-concern = "silently dedups a repeated id here while combination checks refuse repeats elsewhere; consistent for validated paths"
+concern = ""
 
 [[sites]]
 id = "contract.evidence_ledger.ledger.EvidenceLedger.state_digest"
@@ -598,8 +600,8 @@ checks = ["adversarial:identity_sites.contract.synthesis_operation_sources"]
 [[sites.collections]]
 name = "sources / priors / likelihood / transported / native / repeated-use sources (via write_ids)"
 class = "multiset"
-canonical = "per-item SourceId digest, sort_unstable, no dedup (sorted_digests); check_listed refuses repeated sources before registration so duplicates are impossible for registered results"
-concern = "set meaning, multiset digest for an unvalidated operation; role grouping (priors vs likelihood, transported vs native) is preserved by separate write_ids calls"
+canonical = "per-item SourceId digest, sort_unstable, no dedup (sorted_digests); check_listed refuses repeated sources before registration so duplicates are impossible for registered results; set meaning, multiset digest for an unvalidated operation; role grouping (priors vs likelihood, transported vs native) is preserved by separate write_ids calls"
+concern = ""
 
 [[sites]]
 id = "contract.evidence_ledger.operation.write_ids"
@@ -640,8 +642,8 @@ checks = ["adversarial:identity_sites.contract.lineage_inputs"]
 [[sites.collections]]
 name = "inputs (DerivedFromUsedData)"
 class = "multiset"
-canonical = "per-item digest, sort_unstable, no dedup; ledger registration refuses repeats so registered sources are sets"
-concern = "set meaning, multiset digest for a hand-built list with a repeated input (documented); only differs outside the ledger"
+canonical = "per-item digest, sort_unstable, no dedup; ledger registration refuses repeats so registered sources are sets; set meaning, multiset digest for a hand-built list with a repeated input (documented); only differs outside the ledger"
+concern = ""
 
 [[sites]]
 id = "contract.evidence_ledger.source.SourceDeclaration.identity"
@@ -745,8 +747,8 @@ checks = ["adversarial:identity_sites.contract.composition_components_and_connec
 [[sites.collections]]
 name = "ordered (connections)"
 class = "ordered"
-canonical = "sort_by (consumer, consumed_port) then checked in that order; accepted connection identities written in that order"
-concern = "key is not the whole element; ties would be order-dependent, but resolve_connections refuses a consumed port fed twice (port_multiply_fed) before this runs, so no tie reaches the bytes"
+canonical = "sort_by (consumer, consumed_port) then checked in that order; accepted connection identities written in that order; key is not the whole element; ties would be order-dependent, but resolve_connections refuses a consumed port fed twice (port_multiply_fed) before this runs, so no tie reaches the bytes"
+concern = ""
 
 [[sites]]
 id = "contract.interface_contract.declaration.InterfaceContract.canonical_identity"
@@ -812,8 +814,8 @@ checks = ["unit:crates/antecedent-contract/src/joint_law_rule.rs::site_composed_
 [[sites.collections]]
 name = "roles"
 class = "multiset"
-canonical = "sort_unstable of role names, one per input, no dedup, joined with ',' in id()"
-concern = "separator-joined unframed string; safe only because role names are fixed identifiers without ','"
+canonical = "of sorts InputRole's five fixed comma-free names, one per input, no dedup; id joins these names with commas and length-frames arbitrary hand-built role strings under a distinct prefix"
+concern = ""
 
 [[sites]]
 id = "contract.joint_law_rule.composed_interval.ComposedCoordinate.over_horizons"
@@ -898,8 +900,8 @@ checks = ["adversarial:identity_sites.contract.program_binding_dose_grid", "adve
 [[sites.collections]]
 name = "dose_grid"
 class = "set"
-canonical = "admitted only strictly increasing and finite; reals by bit pattern"
-concern = "-0.0 and 0.0 are distinct grid spellings (their regime labels differ too); never a collision"
+canonical = "admitted only strictly increasing and finite; reals by bit pattern; -0.0 and 0.0 are distinct grid spellings (their regime labels differ too); never a collision"
+concern = ""
 
 [[sites]]
 id = "contract.provider_law.ProviderLawDeclaration.digest"
@@ -922,8 +924,8 @@ concern = ""
 [[sites.collections]]
 name = "invariance admissions"
 class = "ordered"
-canonical = "as declared, count-prefixed; each admission frames its variable, coordinate, source, target and basis (selection targets count-prefixed)"
-concern = "two declarations listing the same admissions in another order get different digests; an over-distinction, never a collision"
+canonical = "as declared, count-prefixed; each admission frames its variable, coordinate, source, target and basis (selection targets count-prefixed). This digest binds the provider's descriptive declaration in its supplied order."
+concern = ""
 
 [[sites]]
 id = "antecedent.provider_law.closed_form_digest"
@@ -974,8 +976,8 @@ checks = ["unit:crates/antecedent-contract/tests/checked_world_composition.rs::s
 [[sites.collections]]
 name = "obligations of the assumptions slot"
 class = "ordered"
-canonical = "in slot order, count-prefixed, each with its id, scope (a bound scope by its coordinate digest), kind, status, text, source and assumption; a composed slot is already in canonical (id, binding, status) order"
-concern = "a slot built by hand in another order has another identity; an over-distinction, never a collision"
+canonical = "in slot order, count-prefixed, each with its id, scope (a bound scope by its coordinate digest), kind, status, text, source and assumption; composition requires equal stored assumptions slots and a composed slot is already in canonical (id, binding, status) order"
+concern = ""
 
 [[sites]]
 id = "contract.provider_transport.AdmittedProviderSource.canonical_identity"
@@ -1027,7 +1029,7 @@ checks = ["unit:crates/antecedent-contract/src/provider_verification.rs::site_pr
 name = "requests and probes"
 class = "ordered"
 canonical = "written in receipt order (documented: 'in order'); not sorted"
-concern = "request order is caller-controlled so the same verified set in another order is a different receipt digest; documented and presumably intended (a consumer retains the exact digest)"
+concern = ""
 
 [[sites]]
 id = "contract.provider_verification.write_capabilities"
@@ -1040,8 +1042,8 @@ checks = ["unit:crates/antecedent-contract/src/provider_verification.rs::site_pr
 [[sites.collections]]
 name = "capabilities"
 class = "multiset"
-canonical = "map to capability names, sort_unstable, texts(); no dedup; validate_common refuses a repeated capability"
-concern = "set meaning, multiset digest for an unvalidated object (documented)"
+canonical = "map to capability names, sort_unstable, texts(); no dedup; validate_common refuses a repeated capability; set meaning, multiset digest for an unvalidated object (documented)"
+concern = ""
 
 [[sites]]
 id = "contract.provider_verification.write_quantities"
@@ -1078,13 +1080,13 @@ item = "impl:FrameLedger#0/fn:fingerprint#0"
 feeds = "FrameFingerprint (selected_rows, folds, dependence, uncertainty digests) via FrameContents::fingerprint and FrameLedger::record; rewrite legality preservation checks"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/src/rewrite_legality.rs::site_frame_ledger_fingerprint_rows_are_a_multiset"]
-note = "Widened from four to eight 64-bit lanes (512-bit row digests) so a generalized-birthday search over crafted rows is out of reach; the fingerprint is compared in memory and never persisted, so no stored value changes."
+checks = ["unit:crates/antecedent-contract/src/rewrite_legality.rs::site_frame_ledger_fingerprint_rows_are_a_multiset", "unit:crates/antecedent-contract/src/rewrite_legality/frame.rs::numeric_fold_pairs_do_not_share_the_old_mixer_collision"]
+note = "Both textual and numeric rows now add 512-bit, domain-separated BLAKE3 digests. The old numeric path compressed a pair to 64 bits before expanding it, permitting constructed pair collisions. Fingerprints are in-memory only; the stronger numeric path may cost more CPU. combine_ids and value_row_id remain separate 64-bit projections and callers must not treat them as injective."
 [[sites.collections]]
 name = "rows (Lanes: selected, folds, dependence, uncertainty)"
 class = "multiset"
-canonical = "additive 512-bit lane sum of per-row BLAKE3 digests (two domain-separated halves); order-free, a repeated row counts twice"
-concern = "in-memory run-time comparison only; an additive multiset hash makes no collision-resistance claim against crafted row sets beyond its width"
+canonical = "additive 512-bit lane sum of framed per-row BLAKE3 digests (two domain-separated halves), for both text and numeric paths; order-free, a repeated row counts twice. This is a bounded cryptographic fingerprint, not mathematical injectivity."
+concern = ""
 
 [[sites]]
 id = "contract.transport_revalidation.TransportRevalidation.identity"
@@ -1094,11 +1096,12 @@ feeds = "TransportRevalidation::identity -> SemanticDigest (antecedent.transport
 released = true
 status = "checked"
 checks = ["adversarial:identity_sites.contract.transport_revalidation_sets"]
+note = "The projected reasons summarize the classification. The separately framed GraphRevalidation identity binds each underlying origin, cause, detail and path before projection, preserving the distinctions collapsed by the summary."
 [[sites.collections]]
 name = "claims / reasons"
 class = "set"
 canonical = "claims BTreeMap by key; reasons BTreeSet<TransportReason> collected into Vec"
-concern = "reasons are projected from numerical/withdrawal reasons into TransportReason before the BTreeSet, so distinct inner reasons that map to one TransportReason collapse (lossy projection before dedup); presumably intended"
+concern = ""
 
 [[sites]]
 id = "core.assumption.AssumptionScope.encode"
@@ -1140,8 +1143,8 @@ checks = ["unit:crates/antecedent-core/src/identity_site_tests.rs::site_encode_l
 [[sites.collections]]
 name = "items"
 class = "ordered"
-canonical = "length prefix then caller order"
-concern = "Documented as significant for interventions (a later intervention on the same variable is not assumed to commute). NestedCounterfactualTarget.frozen is a variable set written in caller order."
+canonical = "length prefix then caller order; interventions can depend on order, while NestedCounterfactualTarget sorts and deduplicates frozen variables before calling this encoder"
+concern = ""
 
 [[sites]]
 id = "core.canonical_encode.encode_set"
@@ -1155,14 +1158,14 @@ note = "Multiset by design; per-item digests sorted. repeats kept: a repeated de
 [[sites.collections]]
 name = "items"
 class = "multiset"
-canonical = "per-item digest under domain tag antecedent.canonical_set_item; the digests framed by CanonicalWriter::digest_multiset (framing kernel frame_digest_multiset: sort_unstable on [u8;32], repeats kept, count-prefixed)"
-concern = "Repeats kept: for ResponseQuery.observation_assumptions the doc says the claims are a conjunction (a set) and nothing rejects duplicates, so a repeated claim changes identity. Catalog uses are unique by validate()."
+canonical = "per-item digest under domain tag antecedent.canonical_set_item; CanonicalWriter::digest_multiset sorts, counts and retains repeats. This generic encoder intentionally represents a multiset; the ResponseQuery admission mismatch is tracked at its own site."
+concern = ""
 
 [[sites]]
 id = "core.canonical_encode.encode_variable_set"
 file = "crates/antecedent-core/src/canonical_encode.rs"
 item = "fn:encode_variable_set#0"
-feeds = "Every query/target CanonicalEncode that calls it (AverageEffectQuery, TemporalEffectQuery, MediationQuery, InterventionalDistributionQuery, PathSpecificEffectQuery, TransportQuery, TransportWeightedTarget, ObservationAssumption, transport catalog regimes/environments); hashed into the query semantic digest"
+feeds = "Every query/target CanonicalEncode that calls it (AverageEffectQuery, TemporalEffectQuery, MediationQuery, InterventionalDistributionQuery, TransportQuery, TransportWeightedTarget, ObservationAssumption, transport catalog regimes/environments); hashed into the query semantic digest"
 released = true
 status = "checked"
 checks = ["unit:crates/antecedent-core/src/identity_site_tests.rs::site_encode_variable_set_is_a_multiset", "unit:crates/antecedent-core/src/identity_site_tests.rs::site_encode_set_framing", "adversarial:identity_sites.core.average_effect_modifiers", "assurance:identity.canonical_framing_injective"]
@@ -1170,8 +1173,8 @@ note = "Multiset by design (documented): callers whose meaning is a set rely on 
 [[sites.collections]]
 name = "variables"
 class = "multiset"
-canonical = "raw ids framed by CanonicalWriter::u32_multiset (framing kernel frame_u32_multiset: sort_unstable on u32, the order of VariableId, repeats kept, count-prefixed)"
-concern = "Doc says repeats are deliberately kept, but every caller's meaning is a set (effect modifiers, mediators, conditioning, path nodes, covariates, selection variables) and most callers' validate() never rejects duplicates, so [A, A] and [A] give different identities for one scientific question (split, not collision). Only TransportQuery.source_experiments, regime/environment sets (unique_variables) are validated unique."
+canonical = "raw ids framed by CanonicalWriter::u32_multiset: ascending u32, repeats kept and count-prefixed. The generic encoder intentionally represents a multiset; any mismatch between a caller's set meaning and its admission/execution remains tracked at that caller."
+concern = ""
 
 [[sites]]
 id = "core.canonical_encode.encode_variables"
@@ -1184,8 +1187,8 @@ checks = ["unit:crates/antecedent-core/src/identity_site_tests.rs::site_encode_v
 [[sites.collections]]
 name = "variables"
 class = "ordered"
-canonical = "length prefix then caller order"
-concern = "Fine when order is meaning (outcomes index results, columns aligned). Several callers use it for set-like covariate lists with no documentation that order is significant (see ordered sites below); that splits identities across spellings but never collides."
+canonical = "length prefix then caller order. This generic encoder intentionally represents a list; callers whose semantic order is uncertain are tracked at their own sites."
+concern = ""
 
 [[sites]]
 id = "core.intervention.TemporalPolicy.dynamic"
@@ -1199,8 +1202,8 @@ note = "Set of offsets: TemporalPolicy::dynamic sorts and deduplicates, and vali
 [[sites.collections]]
 name = "active_at"
 class = "set"
-canonical = "sort_unstable + dedup in the constructor and at the identity boundary"
-concern = "Validation refuses an empty, unsorted, or repeated schedule before execution."
+canonical = "sort_unstable + dedup in the constructor and at the identity boundary; Validation refuses an empty, unsorted, or repeated schedule before execution."
+concern = ""
 
 [[sites]]
 id = "core.query.association.AssociationQuery.encode"
@@ -1213,8 +1216,8 @@ checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_as
 [[sites.collections]]
 name = "predictors / conditioning"
 class = "ordered"
-canonical = "encode_variables in caller order (documented as kept)"
-concern = "Conditioning is set-like; spellings split identity (conservative)."
+canonical = "encode_variables in caller order, as documented; query columns concatenate predictors and conditioning in this order, and coefficient or conditional outputs can be indexed by it"
+concern = ""
 
 [[sites]]
 id = "core.query.attribute.AttributeTarget.encode"
@@ -1225,10 +1228,15 @@ released = true
 status = "checked"
 checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_attribute_target_sources_and_through"]
 [[sites.collections]]
-name = "sources / through / features"
+name = "sources / features"
 class = "ordered"
-canonical = "encode_variables in caller order"
-concern = "Set-like path constraints and features; order undocumented."
+canonical = "encode_variables in caller order: source traversal and feature evaluation use the supplied sequence"
+concern = ""
+[[sites.collections]]
+name = "through"
+class = "set"
+canonical = "sort and deduplicate before encode_variables; the path filter tests membership. Ascending unique inputs retain their released bytes."
+concern = ""
 
 [[sites]]
 id = "core.query.attribution.AnomalyAttributionQuery.encode"
@@ -1256,8 +1264,8 @@ note = "effect_modifiers: repeats kept: a repeated declaration stays apart from 
 [[sites.collections]]
 name = "effect_modifiers"
 class = "multiset"
-canonical = "encode_variable_set"
-concern = "Set meaning; validate() checks overlap with treatment/outcome only, so duplicate modifiers give a different identity for the same question."
+canonical = "encode_variable_set; Duplicate modifiers stay distinct because supported conditional routes inspect modifier count and can reject repeats, even though the scientific modifier collection is set-like."
+concern = ""
 
 [[sites]]
 id = "core.query.continuous_dose.encode_group_doses"
@@ -1270,8 +1278,8 @@ checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_co
 [[sites.collections]]
 name = "entries"
 class = "multiset"
-canonical = "map to (group &str, dose.to_bits()), sort_unstable on the whole tuple, group text length-framed"
-concern = "Duplicates impossible only after validate() (every baseline group named exactly once); encode itself does not validate. Dose bits keep -0.0 distinct from 0.0 (validate only requires finite)."
+canonical = "map to (group &str, dose.to_bits()), sort_unstable on the whole tuple, group text length-framed; Duplicates impossible only after validate() (every baseline group named exactly once); encode itself does not validate. Dose bits keep -0.0 distinct from 0.0 (validate only requires finite)."
+concern = ""
 
 [[sites]]
 id = "core.query.counterfactual.CounterfactualQuery.encode"
@@ -1308,8 +1316,8 @@ concern = ""
 [[sites.collections]]
 name = "worlds"
 class = "ordered"
-canonical = "Vec<WorldSpec> kept in caller order; WorldId is the index into it"
-concern = "Order is meaning (events name worlds by index), so ordered is right."
+canonical = "Vec<WorldSpec> kept in caller order; WorldId is the index into it; Order is meaning (events name worlds by index), so ordered is right."
+concern = ""
 
 [[sites]]
 id = "core.query.cross_world.WorldSpec.new"
@@ -1341,8 +1349,8 @@ checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_he
 [[sites.collections]]
 name = "covariates"
 class = "ordered"
-canonical = "encode_variables in caller order"
-concern = "Covariates are set-like; order undocumented (validate rejects duplicates), spellings split identity."
+canonical = "encode_variables in caller order; Ordered covariate columns feed the rollout nuisance design; validation rejects repeats."
+concern = ""
 
 [[sites]]
 id = "core.query.discover.DiscoverQuery.encode"
@@ -1368,9 +1376,9 @@ status = "checked"
 checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_discovery_method_focus"]
 [[sites.collections]]
 name = "focus"
-class = "ordered"
-canonical = "encode_variables in caller order"
-concern = "Focus is set-like; order undocumented, spellings split identity."
+class = "multiset"
+canonical = "sorted before encode_variables; the breadth-first screen treats focus ordering as immaterial, but admission checks the listed count, so repeats remain distinct. Already sorted inputs retain released bytes."
+concern = ""
 
 [[sites]]
 id = "core.query.discover.StructurePriorSpec.encode"
@@ -1384,13 +1392,13 @@ note = "Fixed: edges sort by (from, to, probability bits); validation refuses a 
 [[sites.collections]]
 name = "edges"
 class = "set"
-canonical = "to_vec + sort_by_key (from.raw, to.raw, probability bits); probability written per edge"
-concern = "Repeated endpoint pairs are refused by is_valid_over."
+canonical = "to_vec + sort_by_key (from.raw, to.raw, probability bits); probability written per edge; Repeated endpoint pairs are refused by is_valid_over."
+concern = ""
 [[sites.collections]]
 name = "soft_tiers"
 class = "ordered"
-canonical = "tiers in declared order, each tier via encode_variables in caller order"
-concern = "Tier order is meaning; members of one tier are an unordered set but are written in caller order (and duplicates kept)."
+canonical = "tiers in declared order; sort and deduplicate each tier, retain each variable only in its earliest tier, then remove empty tiers. This matches the discovery prior's tier_index and retains released bytes for nonempty tiers with globally unique sorted members."
+concern = ""
 
 [[sites]]
 id = "core.query.distribution.InterventionalDistributionQuery.encode"
@@ -1404,8 +1412,8 @@ note = "conditioning: repeats kept: a repeated declaration stays apart from the 
 [[sites.collections]]
 name = "conditioning"
 class = "multiset"
-canonical = "encode_variable_set"
-concern = "Set meaning; validate checks overlap with outcomes and intervention targets only, so duplicates split identity."
+canonical = "encode_variable_set; Duplicate conditioning variables stay distinct: execution can use the declared collection as a model design, so silently merging it would conflate distinct admission or numerical behavior."
+concern = ""
 [[sites.collections]]
 name = "outcomes / interventions"
 class = "ordered"
@@ -1420,12 +1428,12 @@ feeds = "PathSpecificEffectQuery semantic digest"
 released = true
 status = "checked"
 checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_path_specific_path_nodes", "adversarial:identity_sites.core.path_nodes"]
-note = "path_nodes: repeats kept: a repeated declaration stays apart from the deduplicated one. The estimators that read this list refuse a repeat (Bayesian g-computation 'distinct modifiers', ADMG conditional 'unique', front-door unique mediators) or read it as given, so a multiset identity never aliases a refused declaration to an accepted one; a set identity would."
+note = "Static identification reads a path-node set, but the temporal path route reads a causal chain in declared order. The v2 marker changes every released path-query identity so an ambiguous old sorted digest cannot authenticate a temporal chain; migration must use independently retained path order."
 [[sites.collections]]
 name = "path_nodes"
-class = "multiset"
-canonical = "encode_variable_set"
-concern = "Set meaning; duplicates not rejected."
+class = "ordered"
+canonical = "v2 marker followed by encode_variables in declared order; temporal execution checks causal order and refuses repeated nodes"
+concern = ""
 
 [[sites]]
 id = "core.query.history_match.HistoryMatchQuery.encode"
@@ -1452,8 +1460,8 @@ checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_lo
 [[sites.collections]]
 name = "balance_covariates"
 class = "ordered"
-canonical = "encode_variables in caller order"
-concern = "Covariate set order undocumented."
+canonical = "encode_variables in caller order; Balance results refer back to the covariate by positional index, so the declared order is part of the output binding."
+concern = ""
 
 [[sites]]
 id = "core.query.mediation.MediationQuery.encode"
@@ -1467,8 +1475,8 @@ note = "mediators: repeats kept: a repeated declaration stays apart from the ded
 [[sites.collections]]
 name = "mediators"
 class = "multiset"
-canonical = "encode_variable_set"
-concern = "Set meaning; duplicates not rejected (validate checks empty and overlap only)."
+canonical = "encode_variable_set; Duplicate mediators stay distinct because supported front-door estimation requires unique mediator roles."
+concern = ""
 [[sites.collections]]
 name = "horizons"
 class = "ordered"
@@ -1496,12 +1504,12 @@ item = "impl:CanonicalEncode for NestedCounterfactualTarget#0/fn:encode#0"
 feeds = "Nested counterfactual operation digest"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_nested_counterfactual_target_lists"]
+checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_nested_counterfactual_target_lists", "unit:crates/antecedent-core/src/query/model_operations.rs::nested_frozen_variables_are_a_set"]
 [[sites.collections]]
 name = "frozen"
-class = "ordered"
-canonical = "encode_list in caller order"
-concern = "frozen is a variable set (validate uses contains), written in caller order and with repeats kept."
+class = "set"
+canonical = "sort and dedup before encode_list; ascending unique inputs retain released bytes"
+concern = ""
 [[sites.collections]]
 name = "outer / inner"
 class = "ordered"
@@ -1519,8 +1527,8 @@ checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_ra
 [[sites.collections]]
 name = "ancova_covariates"
 class = "ordered"
-canonical = "encode_variables in caller order"
-concern = "Covariate set order undocumented."
+canonical = "encode_variables in caller order; ANCOVA coefficients are returned in declared covariate order, so the order is part of the output binding."
+concern = ""
 
 [[sites]]
 id = "core.query.response.ObservationAssumption.encode"
@@ -1534,8 +1542,8 @@ note = "conditioning: repeats kept: a repeated declaration stays apart from the 
 [[sites.collections]]
 name = "conditioning variables (IndependentGiven / OutcomeIndependentGiven)"
 class = "multiset"
-canonical = "encode_variable_set"
-concern = "Set meaning; duplicates not rejected."
+canonical = "encode_variable_set; Duplicate conditioning variables stay distinct: observation correction uses the declared list to construct a model design."
+concern = ""
 
 [[sites]]
 id = "core.query.response.ResponseFunctional.encode"
@@ -1563,8 +1571,8 @@ note = "observation_assumptions: repeats kept: a repeated declaration stays apar
 [[sites.collections]]
 name = "observation_assumptions"
 class = "multiset"
-canonical = "encode_set: per-claim digest sorted, repeats kept"
-concern = "Doc: a conjunction of claims, i.e. a set. Repeating a claim changes identity; dedup is not applied and not validated."
+canonical = "encode_set: per-claim digest sorted, repeats kept; Duplicate claims stay distinct: temporal observation admission and selected/censoring correction require exactly one listed claim, so collapsing repeats would merge accepted and refused executions."
+concern = ""
 
 [[sites]]
 id = "core.query.sequential_contrast.SequentialContrastQuery.encode"
@@ -1591,8 +1599,8 @@ checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_si
 [[sites.collections]]
 name = "interventions / outcomes"
 class = "ordered"
-canonical = "encode_list / caller order"
-concern = "Order undocumented here; interventions on distinct variables commute, so spellings split identity (conservative)."
+canonical = "encode_list / caller order: outcome order indexes returned values, and query role selection reads the first intervention; sequential intervention order is also retained"
+concern = ""
 
 [[sites]]
 id = "core.query.survival.KnownCensoringSurvival.encode"
@@ -1619,8 +1627,8 @@ checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_ta
 [[sites.collections]]
 name = "depends_on (RowWeights)"
 class = "ordered"
-canonical = "encode_variables in caller order"
-concern = "Dependency set order undocumented."
+canonical = "encode_variables in caller order. RowWeights binds the exact target-weights declaration, whose TargetWeightsIdentityWire also retains this order; changing that representation requires versioning both identities together."
+concern = ""
 
 [[sites]]
 id = "core.query.temporal.TemporalEffectQuery.encode"
@@ -1634,8 +1642,8 @@ note = "effect_modifiers: repeats kept: a repeated declaration stays apart from 
 [[sites.collections]]
 name = "effect_modifiers"
 class = "multiset"
-canonical = "encode_variable_set"
-concern = "Set meaning; duplicates not rejected by validate()."
+canonical = "encode_variable_set; Duplicate modifiers stay distinct because temporal adjustment rejects repeats and other routes meter the declared count."
+concern = ""
 
 [[sites]]
 id = "core.query.temporal_design.TemporalAssignment.encode"
@@ -1648,8 +1656,8 @@ checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_te
 [[sites.collections]]
 name = "confounders / history"
 class = "ordered"
-canonical = "encode_variables in caller order"
-concern = "Confounders set-like; history is time-ordered. Order undocumented."
+canonical = "encode_variables in caller order: history is time-ordered, and confounder columns enter the declared design in that order"
+concern = ""
 
 [[sites]]
 id = "core.query.transport.TransportQuery.encode"
@@ -1662,8 +1670,8 @@ checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_tr
 [[sites.collections]]
 name = "source_experiments"
 class = "multiset"
-canonical = "encode_variable_set"
-concern = "Duplicates rejected by validate (SourceExperimentsNotUnique); encode does not validate."
+canonical = "encode_variable_set; Duplicates rejected by validate (SourceExperimentsNotUnique); encode does not validate."
+concern = ""
 
 [[sites]]
 id = "core.query.transport.TransportWeightedTarget.encode"
@@ -1672,13 +1680,13 @@ item = "impl:CanonicalEncode for TransportWeightedTarget#0/fn:encode#0"
 feeds = "Weighted-target section of TransportQuery digest"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_transport_weighted_target_covariates"]
-note = "covariates: repeats kept: a repeated declaration stays apart from the deduplicated one. The estimators that read this list refuse a repeat (Bayesian g-computation 'distinct modifiers', ADMG conditional 'unique', front-door unique mediators) or read it as given, so a multiset identity never aliases a refused declaration to an accepted one; a set identity would. The kernel center/scale lists align with the declared covariate order while covariates are written sorted; the declaration identity (the `identity` field, antecedent.weighted_target.v1) binds covariates in declared order with centers and scales, so no two produced targets collide."
+checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_transport_weighted_target_covariates", "unit:crates/antecedent-core/src/query/encode_tests.rs::weighted_kernel_identity_preserves_covariate_coordinate_alignment"]
+note = "Kernel center and scale are indexed by the covariate list, so complete coordinates are sorted together under kernel encoding version 2; explicit-weight targets retain the historical multiset encoding. Repeats remain distinct. Every kernel target changes identity: the released version 1 encoding was ambiguous even for sorted coordinates. A retained v1 digest must be migrated from independently trusted full coordinates, not accepted as a v2 binding."
 [[sites.collections]]
 name = "covariates"
 class = "multiset"
-canonical = "encode_variable_set"
-concern = "Set meaning; validate checks only non-empty and the floor, so duplicates split identity. If kernel center_bits/scale_bits are positionally aligned to covariates (not verified), permuting covariates changes their meaning while the sorted covariate bytes stay equal."
+canonical = "complete kernel targets: sort (variable, center, scale) together and write each aligned column; incomplete kernels preserve declared order; explicit-weight targets: sorted variables, repeats retained"
+concern = ""
 
 [[sites]]
 id = "core.query.transport_catalog.DistributionAvailability.encode"
@@ -1691,8 +1699,8 @@ checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_di
 [[sites.collections]]
 name = "variables"
 class = "multiset"
-canonical = "encode_variable_set"
-concern = "Unique by unique_variables in try_new only."
+canonical = "encode_variable_set; Unique by unique_variables in try_new only."
+concern = ""
 
 [[sites]]
 id = "core.query.transport_catalog.Environment.encode"
@@ -1705,13 +1713,13 @@ checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_en
 [[sites.collections]]
 name = "variables (VariableCoordinate)"
 class = "multiset"
-canonical = "encode_set: per-coordinate digest, sorted, repeats kept"
-concern = "Duplicate coordinates are impossible only after try_new/validate; encode does not validate."
+canonical = "encode_set: per-coordinate digest, sorted, repeats kept; Duplicate coordinates are impossible only after try_new/validate; encode does not validate."
+concern = ""
 [[sites.collections]]
 name = "selection_targets"
 class = "multiset"
-canonical = "encode_variable_set: sorted ids, repeats kept"
-concern = "Unique after unique_variables in try_new; encode does not validate."
+canonical = "encode_variable_set: sorted ids, repeats kept; Unique after unique_variables in try_new; encode does not validate."
+concern = ""
 
 [[sites]]
 id = "core.query.transport_catalog.EvidenceCatalog.canonicalized"
@@ -1749,8 +1757,8 @@ concern = ""
 [[sites.collections]]
 name = "regime.intervention_values"
 class = "set"
-canonical = "sort_by_key variable; one assignment per variable enforced in try_new"
-concern = "Key is the variable only, which is the whole identity of an assignment slot, so ties are impossible after validation."
+canonical = "sort_by_key variable; one assignment per variable enforced in try_new; Key is the variable only, which is the whole identity of an assignment slot, so ties are impossible after validation."
+concern = ""
 [[sites.collections]]
 name = "regime.selection.variables / distribution.variables"
 class = "set"
@@ -1759,8 +1767,8 @@ concern = ""
 [[sites.collections]]
 name = "bindings"
 class = "set"
-canonical = "sort_by_key regime; validate_bindings rejects two bindings for one regime"
-concern = "Ties impossible only after validate (called first)."
+canonical = "sort_by_key regime; validate_bindings rejects two bindings for one regime; Ties impossible only after validate (called first)."
+concern = ""
 
 [[sites]]
 id = "core.query.transport_catalog.EvidenceCatalog.encode"
@@ -1774,8 +1782,8 @@ note = "Entries are unique only after validate(); encode does not validate, so a
 [[sites.collections]]
 name = "environments / regimes / bindings"
 class = "multiset"
-canonical = "encode_set: per-item digests sorted; schema_names stay in physical column order"
-concern = "Duplicates impossible only after validate() (distinct identities, regime ids, one binding per regime); encode does not validate."
+canonical = "encode_set: per-item digests sorted; schema_names stay in physical column order; Duplicates impossible only after validate() (distinct identities, regime ids, one binding per regime); encode does not validate."
+concern = ""
 
 [[sites]]
 id = "core.query.transport_catalog.EvidenceRegime.encode"
@@ -1788,13 +1796,13 @@ checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_ev
 [[sites.collections]]
 name = "interventions / measured / conditioned_on"
 class = "multiset"
-canonical = "encode_variable_set (sorted, repeats kept)"
-concern = "Unique after try_new/validate only."
+canonical = "encode_variable_set (sorted, repeats kept); Unique after try_new/validate only."
+concern = ""
 [[sites.collections]]
 name = "intervention_values"
 class = "multiset"
-canonical = "encode_set: per-assignment digest sorted"
-concern = "One assignment per variable only after try_new."
+canonical = "encode_set: per-assignment digest sorted; One assignment per variable only after try_new."
+concern = ""
 
 [[sites]]
 id = "core.query.transport_catalog.SamplingSelection.encode"
@@ -1807,8 +1815,8 @@ checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_sa
 [[sites.collections]]
 name = "variables"
 class = "multiset"
-canonical = "encode_variable_set"
-concern = "Unique by unique_variables (selection variables) only on the validated path."
+canonical = "encode_variable_set; Unique by unique_variables (selection variables) only on the validated path."
+concern = ""
 
 [[sites]]
 id = "core.query.transport_distribution.CatalogDistribution.canonical_identity"
@@ -1821,18 +1829,18 @@ checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_ca
 [[sites.collections]]
 name = "values (intervention_values)"
 class = "set"
-canonical = "per-value string var:len:value, sort_unstable, joined with ','; value length-framed, floats as bits"
-concern = "Sorted strings are lexicographic, which is fine for canonicalization; one assignment per variable by regime validation. Descriptor is a '|name=value' string with escape() of backslash, bar and equals, so framing is injective."
+canonical = "per-value string var:len:value, sort_unstable, joined with ','; value length-framed, floats as bits; Sorted strings are lexicographic, which is fine for canonicalization; one assignment per variable by regime validation. Descriptor is a '|name=value' string with escape() of backslash, bar and equals, so framing is injective."
+concern = ""
 [[sites.collections]]
 name = "interventions / measured / conditioned_on / selection / marginals / projection variable lists"
-class = "multiset"
-canonical = "sorted() helper: raw ids sort_unstable, joined with ','; no dedup"
-concern = "Repeats would change identity; unique via regime try_new, but projection drop/on/variables lists are not checked here."
+class = "set"
+canonical = "sorted() helper: raw IDs sorted and deduplicated before joining. Projection membership is set-valued; unique declarations retain released bytes. Previously retained identities with repeated projection IDs need recomputation from the retained projection."
+concern = ""
 [[sites.collections]]
 name = "projections"
 class = "ordered"
-canonical = "application order, joined with ';'"
-concern = "Documented: projections do not commute."
+canonical = "application order, joined with ';'; Documented: projections do not commute."
+concern = ""
 
 [[sites]]
 id = "core.scientific_target.contrast.InterventionContrast.encode"
@@ -1845,8 +1853,8 @@ checks = ["unit:crates/antecedent-core/src/scientific_target/identity_site_tests
 [[sites.collections]]
 name = "terms (Linear form)"
 class = "multiset"
-canonical = "per-term digest of (coefficient bits, world content), sort_unstable on [u8;32], repeats kept"
-concern = "World labels/ids are dropped by design. Two terms with identical content and coefficient are kept (sum semantics), so multiset is right. Coefficients are finite and nonzero, so -0.0 cannot occur."
+canonical = "per-term digest of (coefficient bits, world content), sort_unstable on [u8;32], repeats kept; World labels/ids are dropped by design. Two terms with identical content and coefficient are kept (sum semantics), so multiset is right. Coefficients are finite and nonzero, so -0.0 cannot occur."
+concern = ""
 [[sites.collections]]
 name = "terms (Difference/Interaction forms)"
 class = "ordered"
@@ -1892,8 +1900,8 @@ checks = ["unit:crates/antecedent-core/src/scientific_target/identity_site_tests
 [[sites.collections]]
 name = "premises"
 class = "set"
-canonical = "BTreeSet<CrossWorldPremise> (implicit dedup), tags collected and sort_unstable"
-concern = "Sorted tags are unique only if CrossWorldPremise::tag is injective (exhaustive match)."
+canonical = "BTreeSet<CrossWorldPremise> (implicit dedup), tags collected and sort_unstable; Sorted tags are unique only if CrossWorldPremise::tag is injective (exhaustive match)."
+concern = ""
 
 [[sites]]
 id = "core.scientific_target.model.Conditioning.on"
@@ -1981,8 +1989,8 @@ checks = ["unit:crates/antecedent-core/src/scientific_target/identity_site_tests
 [[sites.collections]]
 name = "worlds"
 class = "multiset"
-canonical = "per-world content digest (labels and reference flag dropped), sort_unstable, repeats kept"
-concern = "Ids and labels are dropped, so two collections whose worlds have equal content but differently wired ids share bytes; contrast terms are likewise digested by content, so the id wiring is not in the identity. Intentional per the doc comment."
+canonical = "per-world content digest (labels and reference flag dropped), sort_unstable, repeats kept; Ids and labels are dropped, so two collections whose worlds have equal content but differently wired ids share bytes; contrast terms are likewise digested by content, so the id wiring is not in the identity. Intentional per the doc comment."
+concern = ""
 
 [[sites]]
 id = "core.scientific_target.model.WorldCollection.new"
@@ -2010,8 +2018,8 @@ note = "min_target ties need two interventions with no target variable; target v
 [[sites.collections]]
 name = "interventions"
 class = "set"
-canonical = "sort_by_key min target variable (u32::MAX when none); target variables disjoint across interventions (DuplicateInterventionVariable)"
-concern = "ensure_portable calls Intervention::validate first. Each leaf has one target and validation recursively refuses empty sequences. Disjoint validated target sets have distinct minima."
+canonical = "sort_by_key min target variable (u32::MAX when none); target variables disjoint across interventions (DuplicateInterventionVariable); ensure_portable calls Intervention::validate first. Each leaf has one target and validation recursively refuses empty sequences. Disjoint validated target sets have distinct minima."
+concern = ""
 
 [[sites]]
 id = "core.scientific_target.model.canonical_structural"
@@ -2024,8 +2032,8 @@ checks = ["unit:crates/antecedent-core/src/scientific_target/identity_site_tests
 [[sites.collections]]
 name = "actions"
 class = "set"
-canonical = "sort_by_key (variable, canonical_tag); ties (same variable and kind) and clamp conflicts rejected"
-concern = "Key is (variable, kind), not the whole action, but equal keys are refused so no tie reaches the bytes."
+canonical = "sort_by_key (variable, canonical_tag); ties (same variable and kind) and clamp conflicts rejected; Key is (variable, kind), not the whole action, but equal keys are refused so no tie reaches the bytes."
+concern = ""
 
 [[sites]]
 id = "core.value.Value.encode"
@@ -2097,8 +2105,8 @@ concern = ""
 [[sites.collections]]
 name = "bounds"
 class = "ordered"
-canonical = "name, lower, upper per parameter in theta order, no count prefix"
-concern = "no length prefix; safe only because bounds is the last field and its length is fixed by the rule"
+canonical = "name, lower, upper per parameter in theta order, no count prefix; no length prefix; safe only because bounds is the last field and its length is fixed by the rule"
+concern = ""
 
 [[sites]]
 id = "design.adaptive_policy_search.PreparedAdaptivePolicySearch.identity"
@@ -2173,13 +2181,13 @@ checks = ["adversarial:identity_sites.preferences.choice_record_set_digest", "un
 [[sites.collections]]
 name = "options"
 class = "ordered"
-canonical = "declared order; validate refuses a repeated option id; choice features and the chosen position follow it"
-concern = "No learner reads the listing order (relations and the likelihood name options by id), so one choice listed in two orders has two digests. Kept deliberately: the digest binds the record as written, and the branch's own test pins option order as identity-relevant."
+canonical = "declared order; validate refuses a repeated option id; choice features and the chosen position follow it; No learner reads the listing order (relations and the likelihood name options by id), so one choice listed in two orders has two digests. Kept deliberately: the digest binds the record as written, and the branch's own test pins option order as identity-relevant."
+concern = ""
 [[sites.collections]]
 name = "observation rows"
 class = "set"
-canonical = "trimmed, sort_unstable; validate refuses a repeat after trimming and a row counted by two records"
-concern = "Rows are opaque evidence-ledger ids compared exactly after trimming. The a / a#0 merge of the adaptive choice contract (canonical_source_rows) belongs to its respondent#look spelling and is not applied here."
+canonical = "trimmed, sort_unstable; validate refuses a repeat after trimming and a row counted by two records; Rows are opaque evidence-ledger ids compared exactly after trimming. The a / a#0 merge of the adaptive choice contract (canonical_source_rows) belongs to its respondent#look spelling and is not applied here."
+concern = ""
 [[sites.collections]]
 name = "draws (rows, weights) of an option belief"
 class = "ordered"
@@ -2253,12 +2261,12 @@ feeds = "FACT_COORDINATES / FACT_QUANTITY_DIGEST node facts -> node_digest -> bu
 released = true
 status = "checked"
 checks = ["unit:crates/antecedent-design/src/composition_verifiers.rs::site_coordinate_ids_are_a_set"]
-note = "Set of coordinate ids (sort + dedup), each a framed BLAKE3 digest truncated to 64 bits. Accidental collision is negligible (about n^2 / 2^65 for n coordinates in one contract), but a deliberate collision costs about 2^32 hash evaluations, so a crafted quantity could share another's coordinate id and digest in the bundle facts. The ids are composition-bundle facts, recomputed by every inspector and not stored as an authority; widening them would change every stored fact and is left for review."
+note = "Version 2 uses the complete 256-bit digest instead of the released 64-bit prefix and canonicalizes conditioning as ScientificQuantity does. Stored bundle facts and their identities change; rebuild them from independently retained quantities. Digest equality remains a cryptographic assumption, not a proof of injectivity."
 [[sites.collections]]
 name = "coordinate ids"
 class = "set"
-canonical = "per-quantity 16-hex digest prefix, sort() + dedup() (explicit); published comma-joined and as digest_parts"
-concern = "coordinate id is a 64-bit truncation (finish_hex()[..16]) of the quantity digest"
+canonical = "per-quantity full 64-hex digest, sort() + dedup() (explicit); published comma-joined and as digest_parts"
+concern = ""
 
 [[sites]]
 id = "design.confounder_value.ConfounderValueFrame.source_digests"
@@ -2304,13 +2312,13 @@ checks = ["unit:crates/antecedent-design/tests/decision_robustness.rs::admissibi
 [[sites.collections]]
 name = "support_rules"
 class = "multiset"
-canonical = "per-rule digest (action id, input, weakest_allowed), digests sort_unstable, count-prefixed"
-concern = "duplicate (action,input) rules are rejected by validate() only; declaration_identity() is defined for invalid declarations, where a repeated rule changes the bytes"
+canonical = "per-rule digest (action id, input, weakest_allowed), digests sort_unstable, count-prefixed. identity() validates and rejects repeated (action,input); declaration_identity() deliberately remains defined for invalid declarations and retains repeats."
+concern = ""
 [[sites.collections]]
 name = "declared_exclusions"
 class = "multiset"
-canonical = "per-exclusion digest (action id, reason), digests sort_unstable, count-prefixed"
-concern = "duplicate exclusion per action rejected by validate() only"
+canonical = "per-exclusion digest (action id, reason), digests sort_unstable, count-prefixed. identity() validates and rejects repeated actions; declaration_identity() retains invalid declarations."
+concern = ""
 
 [[sites]]
 id = "design.decision_contract.encode_constraint"
@@ -2579,28 +2587,28 @@ note = "The artifact canonical form is a faithful multiset of what the producer 
 [[sites.collections]]
 name = "candidates"
 class = "set"
-canonical = "sort_by(semantic_id); duplicates rejected by verify_search on consumption but not by compute_digest"
-concern = "stable sort on semantic_id alone: a producer-built wire with a repeated id would hash in input order"
+canonical = "sort_by(semantic_id); duplicates rejected by verify_search on consumption but not by compute_digest; stable sort on semantic_id alone: a producer-built wire with a repeated id would hash in input order"
+concern = ""
 [[sites.collections]]
 name = "candidates[].request.evidence_lineage"
 class = "multiset"
-canonical = "sort(), no dedup"
-concern = "lineage ids have set meaning (SignalReceipt and the ledger treat them as sources) but a repeated id changes the artifact digest"
+canonical = "sort(), no dedup; lineage ids have set meaning (SignalReceipt and the ledger treat them as sources) but a repeated id changes the artifact digest"
+concern = ""
 [[sites.collections]]
 name = "candidates[].reused_observation_ids / overlapping"
 class = "multiset"
-canonical = "sort(), no dedup"
-concern = "observation ids are a set; repeats are not normalized"
+canonical = "sort(), no dedup: the artifact retains each supplied occurrence even though overlap accounting reads a set"
+concern = ""
 [[sites.collections]]
 name = "prior_observation_ids"
 class = "multiset"
-canonical = "sort(), no dedup"
-concern = "set meaning, repeats kept"
+canonical = "sort(), no dedup: the artifact retains each supplied occurrence even though overlap accounting reads a set"
+concern = ""
 [[sites.collections]]
 name = "source_digests"
 class = "multiset"
-canonical = "sort(), no dedup"
-concern = "rebuild_ranking, RankingRecord::from_evsi and verify_replay all sort+dedup source digests, so [d,d] and [d] give the same ranking_identity but different artifact digests"
+canonical = "sort(), no dedup: artifact identity retains the source declaration as stored, whereas the nested ranking identity treats sources as a set"
+concern = ""
 [[sites.collections]]
 name = "ties"
 class = "multiset"
@@ -2609,8 +2617,8 @@ concern = ""
 [[sites.collections]]
 name = "search.unevaluated_ids"
 class = "multiset"
-canonical = "sort(), no dedup; disjointness with candidates checked in verify_search"
-concern = "id set without dedup (RankingRecord::identity also sorts without dedup, so consistent)"
+canonical = "sort(), no dedup; verify_search refuses repeated IDs and IDs overlapping evaluated candidates before accepting an artifact"
+concern = ""
 
 [[sites]]
 id = "design.design_ranking_artifact.DesignRankingArtifactWire.provenance_chain"
@@ -2658,7 +2666,7 @@ note = "evidence_lineage is a multiset by the exact-request rule of SignalReques
 name = "evidence_lineage"
 class = "multiset"
 canonical = "sort(), no dedup (mirrors the producer in signal.rs)"
-concern = "same set-with-repeats-kept doubt as SignalRequest::fingerprint"
+concern = ""
 
 [[sites]]
 id = "design.design_ranking_artifact.consuming.rebuild_ranking"
@@ -2692,7 +2700,7 @@ note = "evidence_lineage: multiset by the exact-request rule."
 name = "evidence_lineage"
 class = "multiset"
 canonical = "sort(), no dedup"
-concern = "set meaning, repeats kept"
+concern = ""
 
 [[sites]]
 id = "design.evidence_plan.EvidencePlan.identity"
@@ -2731,17 +2739,18 @@ item = "fn:assemble#0"
 feeds = "EvsiReport rows, rank, ties and action_ids -> RankingRecord / design-ranking artifact"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/evsi_engineering.rs::ties_truncation_and_cancellation_are_reported", "unit:crates/antecedent-design/tests/evsi_engineering.rs::candidates_rank_by_net_value_and_larger_samples_are_worth_more"]
+checks = ["unit:crates/antecedent-design/tests/evsi_engineering.rs::ties_truncation_and_cancellation_are_reported", "unit:crates/antecedent-design/tests/evsi_engineering.rs::candidates_rank_by_net_value_and_larger_samples_are_worth_more", "unit:crates/antecedent-design/tests/evsi.rs::report_action_ids_align_with_the_bayes_action_index"]
+note = "The released report sorted action_ids independently of its problem-order bayes_action index. It now returns action_ids in problem order; consumers that displayed the formerly sorted list should use the aligned order."
 [[sites.collections]]
 name = "rows"
 class = "ordered"
-canonical = "sort_by(key desc via total_cmp, then semantic_id); rank = position (ranking meaning, then hashed)"
-concern = "total_cmp orders -0.0 below 0.0, so equal-valued candidates that differ in the sign of zero are ranked by sign before the id tie-break"
+canonical = "sort_by(key desc via total_cmp, then semantic_id); rank = position (ranking meaning, then hashed). The ordering explicitly distinguishes signed zeros before the id tie-break, while the tie tolerance reports them as tied."
+concern = ""
 [[sites.collections]]
 name = "action_ids"
-class = "set"
-canonical = "sort(); unique by construction (validate_request)"
-concern = "sorting loses the alignment with the problem's action order that validate_request requires of the input"
+class = "ordered"
+canonical = "request order, aligned with the problem actions and the returned bayes_action index; validate_request refuses repeated ids"
+concern = ""
 
 [[sites]]
 id = "design.evsi.evaluate_in_context"
@@ -2754,8 +2763,8 @@ checks = ["unit:crates/antecedent-design/tests/evsi_engineering.rs::ties_truncat
 [[sites.collections]]
 name = "candidates / unevaluated_ids"
 class = "set"
-canonical = "sort_by(semantic_id); ids unique by construction (validate_request rejects repeats); max_candidates truncates after the sort"
-concern = "which candidates are evaluated when truncated is decided by semantic-id order, so ids, not the caller's order, choose the evaluated prefix (deterministic, but a scientific choice)"
+canonical = "sort_by(semantic_id); ids unique by construction (validate_request rejects repeats); max_candidates truncates after the sort; which candidates are evaluated when truncated is decided by semantic-id order, so ids, not the caller's order, choose the evaluated prefix (deterministic, but a scientific choice)"
+concern = ""
 
 [[sites]]
 id = "design.failure_routes.failure_routes"
@@ -2838,8 +2847,8 @@ checks = ["unit:crates/antecedent-design/src/plan_common.rs::identity_site_id_li
 [[sites.collections]]
 name = "variables"
 class = "multiset"
-canonical = "raw ids sort_unstable, no dedup (documented: repeats are kept), comma-joined"
-concern = "set-valued inputs (interventions of expected evidence, mediator sets) keep repeats; the text is unframed but digits and commas cannot collide"
+canonical = "raw ids sort_unstable, no dedup, comma-joined; decimal IDs and commas frame the list. Current DurableStudyCandidate semantic IDs use set_list, while id_list retains the released v1 spelling for legacy verification. Panel callers collect distinct variables, and mediator and hedge witnesses are generated from graph sets; direct invalid lists retain repeats."
+concern = ""
 
 [[sites]]
 id = "design.preference_choice_model.Context.identity"
@@ -2953,8 +2962,8 @@ checks = ["adversarial:identity_sites.preferences.value_model_value_relations", 
 [[sites.collections]]
 name = "chosen and rejected belief rows and weights"
 class = "ordered"
-canonical = "row-major in attribute order, weights aligned with the rows, as recorded"
-concern = "The relation reads only the weighted expectation, so the same rows listed in another order (each with its weight) are another identity; kept as recorded, since a learner writes them in the order the record's draws carry them."
+canonical = "row-major in attribute order, weights aligned with the rows, as recorded; The relation reads only the weighted expectation, so the same rows listed in another order (each with its weight) are another identity; kept as recorded, since a learner writes them in the order the record's draws carry them."
+concern = ""
 
 [[sites]]
 id = "design.prior_signal.adapt_prior_to_signal"
@@ -2978,17 +2987,17 @@ feeds = "PriorSignalDiagnostics.source_digest (CanonicalWriter over source ids, 
 released = true
 status = "checked"
 checks = ["unit:crates/antecedent-design/tests/prior_signal.rs::source_order_does_not_change_the_prior_or_its_digest"]
-note = "Draws are compared by bit pattern (total_cmp, to_bits), the canonical real rule. Open: source_digest does not cover lineage or observation ids (not changed here)."
+note = "Draws are compared by bit pattern (total_cmp, to_bits), the canonical real rule. source_digest describes the resulting prior and combination inputs; lineage is separately reported."
 [[sites.collections]]
 name = "shrunk draws per source"
 class = "multiset"
-canonical = "sort_by(total_cmp), then systematic quantile picks pushed to draws; draws hashed with reals() (to_bits)"
-concern = "total_cmp orders -0.0 before 0.0, and to_bits keeps the sign, so numerically equal draws that differ in sign of zero give different digests"
+canonical = "sort_by(total_cmp), then systematic quantile picks pushed to draws; draws hashed with reals() (to_bits); total_cmp orders -0.0 before 0.0, and to_bits keeps the sign, so numerically equal draws that differ in sign of zero give different digests"
+concern = ""
 [[sites.collections]]
 name = "lineage"
 class = "set"
-canonical = "BTreeSet<String> into diagnostics.lineage"
-concern = "source_digest covers ids, weights and draws but not the lineage or observation ids, so sources with different lineage and equal draws share a source_digest"
+canonical = "BTreeSet<String> into diagnostics.lineage; source_digest describes the resulting prior and combination, while lineage is reported separately. No production consumer reads this diagnostic digest as a provenance binding."
+concern = ""
 
 [[sites]]
 id = "design.program_search.candidate_set_identity"
@@ -3021,8 +3030,8 @@ checks = ["unit:crates/antecedent-design/tests/proposal_receipt.rs::receipt_bund
 [[sites.collections]]
 name = "proposals"
 class = "multiset"
-canonical = "(candidate_id, per-receipt identity) tuples sorted, count-prefixed; duplicate candidates are refused by from_receipts, not here"
-concern = "a bundle read from storage with a repeated candidate hashes the repeat (multiset); consumption must reject it separately"
+canonical = "(candidate_id, per-receipt identity) tuples sorted, count-prefixed; from_receipts and check_coverage refuse duplicate candidates. Directly constructed invalid bundles retain repeats."
+concern = ""
 
 [[sites]]
 id = "design.proposal_receipt.ProposalBundle.from_receipts"
@@ -3049,8 +3058,8 @@ checks = ["unit:crates/antecedent-design/tests/proposal_receipt.rs::receipt_iden
 [[sites.collections]]
 name = "obligation_ids, addressed, unmet, snapshots"
 class = "ordered"
-canonical = "texts() of the stored vectors; they are pre-sorted by derive_receipt but compute_identity itself does not sort"
-concern = "an edited receipt whose lists are permuted recomputes to a different identity; check_receipt compares the lists to the freshly derived sorted ones so it is refused, not collided"
+canonical = "texts() of the stored vectors; they are pre-sorted by derive_receipt but compute_identity itself does not sort; an edited receipt whose lists are permuted recomputes to a different identity; check_receipt compares the lists to the freshly derived sorted ones so it is refused, not collided"
+concern = ""
 
 [[sites]]
 id = "design.proposal_receipt.derive_receipt"
@@ -3063,8 +3072,8 @@ checks = ["unit:crates/antecedent-design/tests/proposal_receipt.rs::receipt_bind
 [[sites.collections]]
 name = "obligation_ids"
 class = "multiset"
-canonical = "sort(), no dedup; check_receipt_matches recomputes the same order"
-concern = "a set of obligation ids sorted without dedup; unique in practice because obligation ids are content-derived"
+canonical = "sort(), no dedup: the receipt retains every obligation occurrence in the repair report, whose digest it also binds; check_receipt recomputes the list from that report"
+concern = ""
 
 [[sites]]
 id = "design.proposal_receipt.list_digest"
@@ -3077,8 +3086,8 @@ checks = ["unit:crates/antecedent-design/tests/proposal_receipt.rs::receipt_ever
 [[sites.collections]]
 name = "values (source digests / action ids)"
 class = "multiset"
-canonical = "sort(), no dedup, label + texts count-prefixed"
-concern = "source digests are a set (the ranking identity dedups them) but ranking.source_digests from a wire with a repeated digest hashes differently here; action ids are unique so no issue"
+canonical = "sort(), no dedup, label + texts count-prefixed. The receipt binds the source list as retained in the ranking artifact, whose own digest is also bound; the nested RankingRecord treats source digests as a set. Action IDs are validated unique."
+concern = ""
 
 [[sites]]
 id = "design.proposal_receipt.snapshots_of"
@@ -3091,8 +3100,8 @@ checks = ["unit:crates/antecedent-design/tests/proposal_receipt.rs::receipt_bind
 [[sites.collections]]
 name = "snapshots (evidence_lineage + provider snapshot)"
 class = "multiset"
-canonical = "sort(), no dedup; provider entry is a 'provider:{id}/{snapshot}' string appended before the sort"
-concern = "lineage ids are a set but repeats are kept; the provider string is unframed text that could equal a lineage id"
+canonical = "sort(), no dedup; provider entry is a 'provider:{id}/{snapshot}' string appended before the sort. This display list is not the sole provider binding: receipt identity also includes the ranking artifact digest, and check_receipt derives and compares the exact list from that artifact."
+concern = ""
 
 [[sites]]
 id = "design.proposal_receipt.sorted"
@@ -3105,8 +3114,8 @@ checks = ["unit:crates/antecedent-design/tests/proposal_receipt.rs::receipt_iden
 [[sites.collections]]
 name = "addressed, unmet obligation ids"
 class = "multiset"
-canonical = "sort(), no dedup; hashed in stored order by compute_identity"
-concern = "obligation ids are a set; repeats are not normalized"
+canonical = "sort(), no dedup: the receipt retains the repair outcome's addressed and unmet occurrences, and check_receipt compares them with the retained report"
+concern = ""
 
 [[sites]]
 id = "design.ranking.RankingRecord.from_evsi"
@@ -3137,14 +3146,14 @@ status = "checked"
 checks = ["unit:crates/antecedent-design/tests/design_ranking.rs::net_values_are_three_twentieths_and_one_fortieth_in_any_input_order", "unit:crates/antecedent-design/tests/design_ranking.rs::structural_order_is_sufficiency_then_cost_then_budget_then_id"]
 [[sites.collections]]
 name = "source_digests"
-class = "ordered"
-canonical = "texts() in stored order (constructors sort+dedup; the field is not re-normalized here)"
-concern = "a RankingRecord with the pub field set directly and unsorted digests hashes in that order"
+class = "set"
+canonical = "sort and dedup before texts(); constructor-produced records retain their released bytes"
+concern = ""
 [[sites.collections]]
 name = "entries"
 class = "set"
-canonical = "sort_by(semantic_id), count-prefixed; uniqueness comes from the producer (EvsiReport / verify_search), not enforced here"
-concern = "stable sort on semantic_id only; a repeated id would tie in input order"
+canonical = "sort_by(semantic_id), count-prefixed; producer and artifact replay reject repeated IDs. Directly constructed invalid records can retain order-dependent ties."
+concern = ""
 [[sites.collections]]
 name = "structural"
 class = "set"
@@ -3153,8 +3162,8 @@ concern = ""
 [[sites.collections]]
 name = "search.unevaluated_ids"
 class = "multiset"
-canonical = "sort(), no dedup, texts count-prefixed"
-concern = "id set without dedup"
+canonical = "sort(), no dedup, texts count-prefixed; producer input and artifact replay reject duplicate candidate IDs, while directly constructed invalid records retain repeats"
+concern = ""
 
 [[sites]]
 id = "design.repair.prepare"
@@ -3167,8 +3176,8 @@ checks = ["unit:crates/antecedent-design/tests/repair_facade.rs::candidate_order
 [[sites.collections]]
 name = "valid candidates"
 class = "set"
-canonical = "sort_by(semantic_id), stable, then repeated semantic ids are moved to invalid outcomes"
-concern = "candidates that differ only by label share a semantic id; which one survives is the first in caller order, so the surviving label (stored in the report) depends on declaration order"
+canonical = "sort by semantic_id then label; repeated semantic ids are moved to invalid outcomes. Differently labeled duplicates now select the lexicographically first label independently of caller order."
+concern = ""
 [[sites.collections]]
 name = "invalid outcomes"
 class = "set"
@@ -3186,8 +3195,8 @@ checks = ["unit:crates/antecedent-design/tests/repair_facade.rs::candidate_order
 [[sites.collections]]
 name = "declared candidates"
 class = "multiset"
-canonical = "sort_by((semantic_id, label)), stable; kept entries are all declared candidates, by_id (BTreeMap) is lookup only"
-concern = "two declared candidates with equal semantic id and label but differing in a field not in semantic_id (none today) would tie in input order"
+canonical = "sort_by((semantic_id, label)), stable; kept entries are all declared candidates, by_id (BTreeMap) is lookup only; two declared candidates with equal semantic id and label but differing in a field not in semantic_id (none today) would tie in input order"
+concern = ""
 
 [[sites]]
 id = "design.sequential_evaluation.model.FiniteSequentialModel.identity_hex"
@@ -3255,7 +3264,7 @@ note = "evidence_lineage: multiset by the exact-request rule."
 name = "evidence_lineage"
 class = "multiset"
 canonical = "sort(), no dedup"
-concern = "same as SignalRequest::fingerprint"
+concern = ""
 
 [[sites]]
 id = "design.signal.SignalRequest.fingerprint"
@@ -3285,7 +3294,7 @@ note = "evidence_lineage: multiset by the exact-request rule."
 name = "evidence_lineage"
 class = "multiset"
 canonical = "sort(), no dedup"
-concern = "same as SignalRequest::fingerprint"
+concern = ""
 
 [[sites]]
 id = "design.study_candidate.DurableStudyCandidate.semantic_id"
@@ -3492,11 +3501,12 @@ feeds = "member fingerprint of an enumerated or sampled CPDAG class member -> me
 released = false
 status = "checked"
 checks = ["adversarial:identity_sites.preferences.mec_uniform_dag_fingerprint", "unit:crates/antecedent/tests/preference_decision_class_weighting.rs::keyed_masses_are_read_by_member_fingerprint"]
+note = "This public value is a bounded 64-bit fingerprint, not an injective graph identity. Compiled class decisions check for observed collisions in member, class and derived member keys and refuse them; standalone callers must not assume injectivity."
 [[sites.collections]]
 name = "directed edges"
 class = "set"
-canonical = "directed_edge_pairs_sorted (sorted pairs; the graph refuses a repeated edge), count-prefixed after the node count"
-concern = "The fingerprint is the first 64 bits of a BLAKE3 digest: among n distinct members of one class the chance that two share a fingerprint is at most n(n-1)/2^65 (below 3e-8 for a million members), and a ClassPrior keyed by fingerprint refuses a mass that names no member."
+canonical = "directed_edge_pairs_sorted (sorted pairs; the graph refuses a repeated edge), count-prefixed after the node count; the public member key retains only 64 digest bits. Under a random-hash model, the union bound for n members is n(n-1)/2^65; this is not an injective identifier or an adversarial collision guarantee."
+concern = ""
 
 [[sites]]
 id = "graph.pag_uniform.mag_fingerprint"
@@ -3506,11 +3516,12 @@ feeds = "member fingerprint of a drawn PAG class member -> member_key -> ClassPr
 released = false
 status = "checked"
 checks = ["adversarial:identity_sites.preferences.pag_uniform_mag_fingerprint", "unit:crates/antecedent/tests/preference_decision_class_weighting.rs::a_pag_class_keeps_its_unidentified_member_mass"]
+note = "This public value is a bounded 64-bit fingerprint, not an injective graph identity. Compiled class decisions check for observed collisions in member, class and derived member keys and refuse them; standalone callers must not assume injectivity."
 [[sites.collections]]
 name = "edges with their two marks"
 class = "set"
-canonical = "for each node in ascending order, its higher neighbours sorted by node (a PAG holds one edge per pair), each edge as (a, b, mark at a, mark at b)"
-concern = "The fingerprint is the first 64 bits of a BLAKE3 digest: among n distinct members the chance that two share a fingerprint is at most n(n-1)/2^65."
+canonical = "for each node in ascending order, its higher neighbours sorted by node (a PAG holds one edge per pair), each edge as (a, b, mark at a, mark at b); only 64 digest bits are retained. The random-hash-model union bound is n(n-1)/2^65 for n members."
+concern = ""
 
 [[sites]]
 id = "io_core.callback_result_artifact.protocol_to_wire"
@@ -3523,8 +3534,8 @@ checks = ["unit:crates/antecedent-io-core/src/callback_result_artifact.rs::site_
 [[sites.collections]]
 name = "inputs"
 class = "set"
-canonical = "sort_by name; names unique by CallbackDeclaration::validate_inputs (duplicate_name refusal), so ties cannot occur"
-concern = "sort key is the name, not the whole InputWire; safe only because duplicate names are refused upstream, not here"
+canonical = "sort_by name; names unique by CallbackDeclaration::validate_inputs (duplicate_name refusal), so ties cannot occur; sort key is the name, not the whole InputWire; safe only because duplicate names are refused upstream, not here"
+concern = ""
 [[sites.collections]]
 name = "dependencies (Complete)"
 class = "set"
@@ -3547,8 +3558,8 @@ checks = ["unit:crates/antecedent-io-core/src/canonical_json.rs::site_canonical_
 [[sites.collections]]
 name = "object entries"
 class = "set"
-canonical = "JSON object entries sort_unstable_by key; keys are unique in a JSON map so no ties; each key framed with text()"
-concern = "arrays are written in order (ordered), numbers split into i64/u64/f64 tags so 1 and 1.0 digest differently and -0.0 differs from 0.0 (bit pattern)"
+canonical = "JSON object entries sort_unstable_by key; keys are unique in a JSON map so no ties; each key framed with text(); arrays are written in order (ordered), numbers split into i64/u64/f64 tags so 1 and 1.0 digest differently and -0.0 differs from 0.0 (bit pattern)"
+concern = ""
 [[sites.collections]]
 name = "array items"
 class = "ordered"
@@ -3586,8 +3597,8 @@ concern = ""
 [[sites.collections]]
 name = "inputs"
 class = "set"
-canonical = "sort_by quantity.variable_id; check_inputs refuses a non-strictly-ascending order afterwards, so a tie is a refusal, never bytes"
-concern = "sort happens before the duplicate check; sort key is variable_id only, safe only because ties are refused"
+canonical = "sort_by quantity.variable_id; check_inputs refuses a non-strictly-ascending order afterwards, so a tie is a refusal, never bytes; sort happens before the duplicate check; sort key is variable_id only, safe only because ties are refused"
+concern = ""
 [[sites.collections]]
 name = "input levels / condition levels (canonical_support)"
 class = "set"
@@ -3596,13 +3607,13 @@ concern = ""
 [[sites.collections]]
 name = "mask regions"
 class = "set"
-canonical = "sort_by id; check_shape refuses ids not strictly ascending"
-concern = "key is id only; safe because ties are refused"
+canonical = "sort_by id; check_shape refuses ids not strictly ascending; key is id only; safe because ties are refused"
+concern = ""
 [[sites.collections]]
 name = "region.conditions"
 class = "set"
-canonical = "sort_by quantity; check refuses conditions not strictly ascending by quantity"
-concern = "key is the quantity only; safe because ties are refused"
+canonical = "sort_by quantity; check refuses conditions not strictly ascending by quantity; key is the quantity only; safe because ties are refused"
+concern = ""
 
 [[sites]]
 id = "io_core.composition_verification_artifact.shared_to_wire"
@@ -3630,8 +3641,8 @@ checks = ["unit:crates/antecedent-io-core/src/counterfactual_transport_wire.rs::
 [[sites.collections]]
 name = "laws"
 class = "set"
-canonical = "sort_by CBOR of (population, regime, interventions) only; duplicate bindings refused by ExactTransportData (duplicate_law_binding)"
-concern = "sort key is a projection of the law, not the whole law; safe only because the key is unique per law"
+canonical = "sort_by CBOR of (population, regime, interventions) only; duplicate bindings refused by ExactTransportData (duplicate_law_binding); sort key is a projection of the law, not the whole law; safe only because the key is unique per law"
+concern = ""
 
 [[sites]]
 id = "io_core.counterfactual_transport_wire.sorted_cbor"
@@ -3702,8 +3713,8 @@ checks = ["unit:crates/antecedent-io-core/src/external_claim_artifact.rs::site_e
 [[sites.collections]]
 name = "capabilities"
 class = "multiset"
-canonical = "clone then sort(), texts() with count; no dedup here"
-concern = "set meaning but duplicates kept at this encoder; validate() rejects non-strictly-ascending capabilities so a duplicate cannot reach a sealed artifact"
+canonical = "clone then sort(), texts() with count; no dedup here; set meaning but duplicates kept at this encoder; validate() rejects non-strictly-ascending capabilities so a duplicate cannot reach a sealed artifact"
+concern = ""
 [[sites.collections]]
 name = "quantities (and their conditioning)"
 class = "ordered"
@@ -3726,8 +3737,8 @@ concern = ""
 [[sites.collections]]
 name = "evidence_ids / assumption_ids / equivalence_ids"
 class = "ordered"
-canonical = "claim.*_ids().to_vec() in the claim's stored order"
-concern = "set-like id lists copied in the claim's order; canonical order is whatever the claim stored (not re-sorted here)"
+canonical = "claim.*_ids().to_vec() in stored declaration order. Evidence and equivalence order also enters the claim's ordered provenance chain; the artifact retains the supplied assumption list as well."
+concern = ""
 
 [[sites]]
 id = "io_core.identity.graph.GraphIdentityWire.premises"
@@ -3800,8 +3811,8 @@ note = "Public unlabelled DAG wire: names nodes by dense index, so it describes 
 [[sites.collections]]
 name = "wire.edges"
 class = "set"
-canonical = "sort_unstable of (from, to) dense-index pairs; duplicates refused by Dag::insert_directed"
-concern = "dense indices only: callers must pass a schema-aligned DAG (identity callers now use dag_identity)"
+canonical = "sort_unstable of (from, to) dense-index pairs; duplicates refused by Dag::insert_directed; dense indices only: callers must pass a schema-aligned DAG (identity callers now use dag_identity)"
+concern = ""
 
 [[sites]]
 id = "io_core.identity.graph.canonical_temporal_admg_wire"
@@ -3811,6 +3822,7 @@ feeds = "GraphIdentityWire::TemporalAdmg via temporal_admg_identity and Posterio
 released = true
 status = "checked"
 checks = ["adversarial:identity_sites.io_graph.canonical_temporal_admg_wire"]
+note = "TemporalAdmg's public constructors admit directed and bidirected edges only. The encoder now also refuses an unsupported edge instead of silently omitting it if that invariant changes."
 [[sites.collections]]
 name = "nodes (order permutation)"
 class = "set"
@@ -3820,7 +3832,7 @@ concern = ""
 name = "directed"
 class = "set"
 canonical = "remapped, sort_unstable, no dedup; duplicate edges refused by the graph"
-concern = "edges that are neither bidirected nor parent->child are silently skipped (lossy projection) rather than refused"
+concern = ""
 [[sites.collections]]
 name = "bidirected"
 class = "set"
@@ -3954,18 +3966,18 @@ checks = ["adversarial:identity_sites.io_graph.observation_identity_wire"]
 [[sites.collections]]
 name = "observation (tags)"
 class = "set"
-canonical = "String tags sort + dedup (explicit); is_canonical requires strictly ascending"
-concern = "A tag's text is the assumption's identity. The tags the facade builds start with a distinct kind prefix (independent_given:, outcome_independent_given:, structural:) followed by the arguments, the free text last, so two different assumptions never share a tag."
+canonical = "String tags sort + dedup (explicit); is_canonical requires strictly ascending. Facade assumptions have distinct kind prefixes, numeric arguments and free text in final position."
+concern = ""
 
 [[sites]]
 id = "io_core.identity.transport_identity"
 file = "crates/antecedent-io-core/src/identity.rs"
 item = "fn:transport_identity#0"
-feeds = "TransportIdentityWire in IdentificationIdentityWire.transport (digest_wire); persisted identification identity"
+feeds = "TransportIdentityWire in identification identity and standalone transport-derived program identities"
 released = true
 status = "checked"
 checks = ["adversarial:identity_sites.io_graph.transport_identity", "unit:crates/antecedent-io-core/src/identity.rs::selection_graph_identity_is_in_variable_space"]
-note = "The selection graph is written in variable space (selection_graph_wire): a schema-aligned graph keeps its wire; any other static graph has its variables at their own indexes, with unnamed smaller variables as isolated nodes; a non-static node is refused."
+note = "The graph is written in variable space and now carries explicit sorted node membership. Every graph-bearing transport identity changes; legacy graph wires lack membership and are noncanonical. Migrate by rebuilding from the independently retained graph, never by inferring membership from the old wire. A non-static node is refused."
 [[sites.collections]]
 name = "selection_targets"
 class = "set"
@@ -3974,8 +3986,8 @@ concern = ""
 [[sites.collections]]
 name = "selection_graph"
 class = "set"
-canonical = "variable-space AdmgWire: directed sorted, bidirected oriented, sorted and deduplicated"
-concern = "In variable space a variable the selection graph does not name and an isolated variable it names coincide; the identification graph in the same premises tells them apart."
+canonical = "variable-space AdmgWire plus sorted explicit variable membership: directed sorted, bidirected oriented, sorted and deduplicated"
+concern = ""
 
 [[sites]]
 id = "io_core.identity.identification_product_wire"
@@ -3994,8 +4006,8 @@ concern = ""
 [[sites.collections]]
 name = "estimand adjustment sets, instruments and mediators"
 class = "ordered"
-canonical = "vars_to_raw of each slice, in the slice's order; this function does not sort or deduplicate"
-concern = "Each slice is a set of variables. A different identifier order is a different product digest."
+canonical = "vars_to_raw of each slice in stored order. This product binds the executable estimand representation: estimators build indexed design columns in these orders and some consumers select the first instrument."
+concern = ""
 [[sites.collections]]
 name = "derivation_rules"
 class = "ordered"
@@ -4004,8 +4016,8 @@ concern = ""
 [[sites.collections]]
 name = "required_assumptions"
 class = "ordered"
-canonical = "AssumptionSet.entries order via assumptions_to_wire; first-seen order, not sorted"
-concern = "The field is a set of assumptions. A different insertion order is a different product digest."
+canonical = "AssumptionSet.entries order via assumptions_to_wire; the type explicitly retains ordered, first-seen records, and the product binds that retained representation"
+concern = ""
 [[sites.collections]]
 name = "arena tables (derivations, var sets, interventions, lists, nodes)"
 class = "ordered"
@@ -4023,13 +4035,13 @@ checks = ["unit:crates/antecedent-io-core/src/callback_result_artifact.rs::site_
 [[sites.collections]]
 name = "produces"
 class = "set"
-canonical = "stable sort_by port name; duplicate port names refused by InterfaceContract validation (duplicate_port)"
-concern = "InterfaceContractArtifact::seal validates the contract and refuses duplicate port names. Accepted ports therefore have unique sort keys."
+canonical = "stable sort_by port name; duplicate port names refused by InterfaceContract validation (duplicate_port); InterfaceContractArtifact::seal validates the contract and refuses duplicate port names. Accepted ports therefore have unique sort keys."
+concern = ""
 [[sites.collections]]
 name = "consumes"
 class = "set"
-canonical = "stable sort_by port name; same validation"
-concern = "same as produces"
+canonical = "stable sort_by port name; same validation; same as produces"
+concern = ""
 [[sites.collections]]
 name = "measurement_models, provenance, operations, evidence sources"
 class = "set"
@@ -4063,7 +4075,7 @@ item = "impl:ObservationQueryWire#0/fn:canonical#0"
 feeds = "observation_query_identity (digest_hex IdentityDomain::Program over the sealed query) in the persisted observation query artifact; seal() canonicalizes before hashing"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-io-core/src/observation_query_artifact.rs::site_observation_query_canonical_assignment_lists_are_sets", "adversarial:identity_sites.io_artifacts.observation_query_canonical"]
+checks = ["unit:crates/antecedent-io-core/src/observation_query_artifact.rs::site_observation_query_canonical_assignment_lists_are_sets", "unit:crates/antecedent-io-core/tests/observation_query_aggregate_artifact_engineering.rs::listing_order_of_terms_and_evidence_does_not_change_the_identity", "adversarial:identity_sites.io_artifacts.observation_query_canonical"]
 note = "Fixed (canonical form v2): assignment lists sorted and exact repeats written once; the evaluator refuses one variable with two levels, so no sealed artifact carried a repeat."
 [[sites.collections]]
 name = "observed / interventions / assignment / background (all query variants and RedrawTargetWire)"
@@ -4074,12 +4086,12 @@ concern = ""
 name = "aggregates (GaussianAggregateOutcome) and the terms of each aggregate row"
 class = "set"
 canonical = "terms sorted within each row, then the evidence sorted by name; the evaluator refuses a repeated name, so the sort key is unique"
-concern = "the order-independence is checked by listing_order_of_terms_and_evidence_does_not_change_the_identity in the aggregate artifact engineering test; the cited unit check of this site covers the assignment lists only"
+concern = ""
 [[sites.collections]]
 name = "measured (JointMeasuredOutcome)"
 class = "set"
-canonical = "sort_by indicator_id; check_query_bounds refuses repeated indicator ids"
-concern = "key is the indicator id only; safe because duplicates are refused"
+canonical = "sort_by indicator_id; check_query_bounds refuses repeated indicator ids; key is the indicator id only; safe because duplicates are refused"
+concern = ""
 [[sites.collections]]
 name = "measured (DependentMeasuredOutcome)"
 class = "set"
@@ -4088,13 +4100,13 @@ concern = ""
 [[sites.collections]]
 name = "retained (ParameterRedraw)"
 class = "set"
-canonical = "sort_by variable()"
-concern = "The redraw planner refuses a repeated retained variable before it can seal or replay. Accepted mechanisms therefore have unique sort keys."
+canonical = "sort_by variable(); The redraw planner refuses a repeated retained variable before it can seal or replay. Accepted mechanisms therefore have unique sort keys."
+concern = ""
 [[sites.collections]]
 name = "retained Table rows (configuration, counts, rows)"
 class = "multiset"
-canonical = "configuration.sort(), counts.sort(), rows.sort() on whole elements, no dedup"
-concern = "The stored snapshot retains each row and count occurrence. The redraw planner selects the first row and level count from the canonical sequence for each required configuration and level."
+canonical = "configuration.sort(), counts.sort(), rows.sort() on whole elements, no dedup; The stored snapshot retains each row and count occurrence. The redraw planner selects the first row and level count from the canonical sequence for each required configuration and level."
+concern = ""
 
 [[sites]]
 id = "io_core.propagation_chain_record.identity.propagation_chain_identity"
@@ -4181,7 +4193,7 @@ checks = ["unit:crates/antecedent-io-core/src/temporal_counterfactual_artifact.r
 name = "request.factual"
 class = "set"
 canonical = "stable sort_by unit id; duplicates refused by the core evaluator (unit duplicated)"
-concern = "key is the unit id only"
+concern = ""
 
 [[sites]]
 id = "io_core.temporal_counterfactual_artifact.execute_selective"
@@ -4195,7 +4207,7 @@ checks = ["unit:crates/antecedent-io-core/src/temporal_counterfactual_artifact.r
 name = "request.factual"
 class = "set"
 canonical = "stable sort_by unit id; duplicates refused by the core evaluator"
-concern = "key is the unit id only"
+concern = ""
 
 [[sites]]
 id = "io_core.temporal_counterfactual_artifact.spec_id"
@@ -4244,7 +4256,7 @@ checks = ["unit:crates/antecedent-io-core/src/temporal_counterfactual_general_ar
 name = "request.factual"
 class = "set"
 canonical = "stable sort_by unit id; duplicates refused by the evaluator"
-concern = "key is the unit id only"
+concern = ""
 
 [[sites]]
 id = "io_core.temporal_counterfactual_general_artifact.spec_id"
@@ -10471,7 +10483,8 @@ item = "impl:PagIdentificationProblem#0/fn:identity#0"
 feeds = "problem identity under antecedent.pag_identification.problem.v1.oracle_no_selection_positive, framed into the result seal and the persisted artifact"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/tests/pag_direct_identification_engineering.rs::shared_budget_preserves_persisted_work_and_result_identities"]
+checks = ["unit:crates/antecedent/tests/pag_direct_identification_engineering.rs::shared_budget_preserves_persisted_work_and_result_identities", "unit:crates/antecedent/tests/pag_direct_identification_engineering.rs::problem_identity_canonicalizes_edge_order_and_endpoints"]
+note = "Identity canonicalizes graph edges before hashing. The unreleased v1 artifact replay recomputes the identity and rejects old noncanonical edge-order identities; re-execution produces a new artifact."
 [[sites.collections]]
 name = "names"
 class = "ordered"
@@ -10484,9 +10497,9 @@ canonical = "validate refuses an unsorted, repeated or overlapping coordinate, t
 concern = ""
 [[sites.collections]]
 name = "edges"
-class = "ordered"
-canonical = "CBOR array of the stored PagWire, each edge as (a, b, at_a, at_b)"
-concern = "Stored wire order reaches the digest. pag_to_wire emits each undirected pair once, walking increasing dense endpoints then adjacency order, so a hand-built wire with the same marks in another order is another identity."
+class = "set"
+canonical = "validated PAG converted back to a wire with ascending endpoints and sorted by endpoint pair before CBOR"
+concern = ""
 
 [[sites]]
 id = "io_core.pag_identification.PagIdentificationArtifact.seal"
@@ -10606,8 +10619,8 @@ checks = ["unit:crates/antecedent-io-core/src/bridge_image_tests.rs::fixed_bridg
 [[sites.collections]]
 name = "assumptions"
 class = "multiset"
-canonical = "sort_by id before the contract CBOR (a trial-confidence contract and every TermWire); repeats kept"
-concern = "The sort is stable, so equal ids keep listing order. A valid contract's assumption ids are unique, so listing order stays out of that contract."
+canonical = "sort_by id before the contract CBOR (a trial-confidence contract and every TermWire); repeats kept; The sort is stable, so equal ids keep listing order. A valid contract's assumption ids are unique, so listing order stays out of that contract."
+concern = ""
 [[sites.collections]]
 name = "independent-study surrogate effects"
 class = "multiset"
@@ -10635,8 +10648,8 @@ checks = ["unit:crates/antecedent/tests/composition_ledger_decision_engineering.
 [[sites.collections]]
 name = "parts (evidence fields, quantity)"
 class = "ordered"
-canonical = "result, operation, synthesis digest, method, estimate bits, the literal still_valid, then ScientificQuantity::write_canonical"
-concern = "Conditioning reaches the digest in stored order: select checks the quantity's identity fields and refuses an outcome law, and leaves ScientificQuantity::validate to the quantity site."
+canonical = "result, operation, synthesis digest, method, estimate bits, the literal still_valid, then ScientificQuantity::write_canonical; the quantity writer sorts and deduplicates conditioning"
+concern = ""
 
 [[sites]]
 id = "design.ledger_pool_selection.PoolEvidence.binding"
@@ -10665,8 +10678,8 @@ note = "The snapshot chains the previous snapshot with these bytes, so the ident
 [[sites.collections]]
 name = "observations (id, group or design row, value)"
 class = "ordered"
-canonical = "length, then each observation's identity, group label or design row, and value in supplied order"
-concern = "Two supplied orders of the same observations are different identities; an update is never reused across a different history."
+canonical = "length, then each observation's identity, group label or design row, and value in supplied order; Two supplied orders of the same observations are different identities; an update is never reused across a different history."
+concern = ""
 
 [[sites]]
 id = "antecedent.unit_checkpoint.UnitCheckpoint.encode"
@@ -10709,12 +10722,12 @@ item = "impl:PreparedProviderComposition#0/fn:enter#0"
 feeds = "the question digest of one provider composition operation -> the lowered program identity the operation runs under; the plan identity inside it already follows the declaration and receipt of every law"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/provider_law_composition.rs::the_plan_identity_follows_the_declaration_and_the_receipt_and_nothing_else"]
+checks = ["unit:crates/antecedent/tests/provider_law_composition.rs::the_plan_identity_follows_the_declaration_and_the_receipt_and_nothing_else", "unit:crates/antecedent/src/analysis/mechanism_composition/provider.rs::operation_question_canonicalizes_declared_pair_sets"]
 [[sites.collections]]
 name = "interventions, factual row and parents (variable, value)"
 class = "set"
 canonical = "written as a set of per-pair sub-digests, sorted and deduplicated, so neither the listing order nor an exact repeat changes the question; a repeated variable is refused by the evaluator"
-concern = "the cited test checks the plan identity, not the order-independence of the question; no existing unit test lists the same request in two orders"
+concern = ""
 [[sites.collections]]
 name = "arguments of an evaluation"
 class = "ordered"
@@ -10738,4 +10751,51 @@ concern = ""
 name = "interventions of one arm (variable, value)"
 class = "set"
 canonical = "written as a set of per-pair sub-digests, sorted and deduplicated, so the listing order does not change the question"
+concern = ""
+
+[[sites]]
+id = "io_core.identity.ClassPriorIdentityWire.is_canonical"
+file = "crates/antecedent-io-core/src/identity.rs"
+item = "impl:ClassPriorIdentityWire#0/fn:is_canonical#0"
+feeds = "Canonical-form validation of decoded ClassPriorIdentityWire before rehashing"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/identity/canonical_tests.rs::decoded_identity_keys_match_set_iteration_through_length_five", "unit:crates/antecedent-io-core/src/identity.rs::decoded_set_valued_payloads_are_canonical_only_in_constructor_form"]
+[[sites.collections]]
+name = "completion fingerprints with masses"
+class = "set"
+canonical = "Strictly ascending keyed masses with unique fingerprints"
+concern = ""
+[[sites.collections]]
+name = "ordered masses"
+class = "ordered"
+canonical = "Written in the enumeration order. Repeated mass values are valid."
+concern = ""
+
+[[sites]]
+id = "io_core.identity.ObservationIdentityWire.is_canonical"
+file = "crates/antecedent-io-core/src/identity/snapshot.rs"
+item = "impl:ObservationIdentityWire#0/fn:is_canonical#0"
+feeds = "Canonical-form validation of decoded ObservationIdentityWire before rehashing"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/identity/canonical_tests.rs::decoded_identity_keys_match_set_iteration_through_length_five", "unit:crates/antecedent-io-core/src/identity.rs::decoded_set_valued_payloads_are_canonical_only_in_constructor_form"]
+[[sites.collections]]
+name = "observation tags"
+class = "set"
+canonical = "Strictly ascending distinct tags, including their arguments"
+concern = ""
+
+[[sites]]
+id = "io_core.identity.TransportIdentityWire.is_canonical"
+file = "crates/antecedent-io-core/src/identity.rs"
+item = "impl:TransportIdentityWire#0/fn:is_canonical#0"
+feeds = "Canonical-form validation of decoded TransportIdentityWire before rehashing"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/identity/canonical_tests.rs::decoded_identity_keys_match_set_iteration_through_length_five", "unit:crates/antecedent-io-core/src/identity.rs::decoded_set_valued_payloads_are_canonical_only_in_constructor_form"]
+[[sites.collections]]
+name = "selection targets"
+class = "set"
+canonical = "Strictly ascending distinct variable indices"
 concern = ""

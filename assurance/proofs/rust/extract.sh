@@ -65,6 +65,17 @@ extract() {
   # Source spans move with unrelated edits; the assurance record binds the items by
   # their tokens instead, so the committed translation drops them.
   sed -i.bak -E 's/, lines [0-9]+:[0-9]+-[0-9]+:[0-9]+//' "$out"/*.lean
+  # These three enums also occur in Standing and Compiler. Aeneas registers
+  # discriminant instances under global names even across namespaces. This
+  # kernel only pattern matches. Omit the duplicate instance registrations,
+  # leaving the enum definitions and translated function untouched.
+  if [[ "$kernel" == LinearClaim ]]; then
+    [[ "$(grep -c '^@\[discriminant isize, rust_type$' "$out/Types.lean")" == 3 ]] || {
+      echo "extract.sh: review the LinearClaim enum registrations" >&2
+      exit 1
+    }
+    sed -i.bak 's/^@\[discriminant isize, rust_type$/@[rust_type/' "$out/Types.lean"
+  fi
   rm -f "$out"/*.bak "$out/FunsExternal_Template.lean"
   if [[ -n "$external" ]]; then
     cp "$external" "$out/FunsExternal.lean"
@@ -125,3 +136,13 @@ extract Framing antecedent-core \
 extract Admission antecedent-stats \
   --start-from 'antecedent_stats::result_law::admission::check_fails' \
   --start-from 'antecedent_stats::result_law::admission::admits'
+
+# The claim predicate used by CompiledIdentificationProduct::validate_target.
+extract Compiler antecedent-identify \
+  --start-from 'antecedent_identify::compiled_product::validate::states_identified_claim'
+
+extract LinearClaim antecedent \
+  --start-from 'antecedent::analysis::compiled_linear::identification_claim' \
+  --include 'antecedent_core::identification::IdentificationStatus' \
+  --include 'antecedent_identify::compiled_product::types::IdentificationOutcome' \
+  --include 'antecedent_identify::compiled_product::types::IdentificationClaimClass'

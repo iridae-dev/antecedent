@@ -23,6 +23,8 @@
    - [5.12 Builds and checks in order (V)](#512-builds-and-checks-in-order-v)
    - [5.13 After the prior release locks (AL)](#513-after-the-prior-release-locks-al)
    - [5.14 Compiler correctness (CC)](#514-compiler-correctness-cc)
+   - [5.15 Formal compiler correctness (FC)](#515-formal-compiler-correctness-fc)
+   - [5.16 Formal coverage and corrections (FA)](#516-formal-coverage-and-corrections-fa)
 6. [Appendices](#6-appendices)
    - A. Scope check against the roadmap (deliverables, between releases, retroactive reach)
    - B. Roadmap exit conditions and the items that cover them
@@ -221,17 +223,16 @@ registry rows; the generators; engineering tests; Python.
 
 ### 2.3 The assurance model in a page
 
-- **Unit.** What assurance tracks. A unit is a compiled route a user can reach: a support-matrix
-  cell, a construction, a graphless row or a program family. From this release a unit is one
-  operation at one input shape (D18). The unit id is derived from the lowered program; no one
-  writes it (ADR 0032). The set of units is derived from code by generators; `assurance/unit_index.json`
-  holds one entry per unit.
+- **Unit.** Derive each operation and admitted input shape from the compiler (D18,
+  ADR 0032). The method owns independent verification and provenance. Demonstrate handling
+  of each admitted shape (O9). A plan carries the units it uses. Matrix cells and program
+  families are entry points, never an enumeration of valid plans.
 - **Engineering tests versus verification tests.** An engineering test shows the software does
   what it says; it never counts as verification. A verification test runs a unit's compiled route
   and compares what it publishes with a value that does not go through the route (hand value,
   closed form, pinned external reference); it declares its unit with `evidence_unit!` and is
   `#[ignore]`d with the reason that routes it to the verification lane (ADR 0042). A test handed
-  a result credits that result's unit.
+  a result credits only the unit whose output it independently checks.
 - **Support is verification alone.** A unit is supported when it has a recipe and a current
   verification record. A development build runs unsupported routes and reports what a release
   build would refuse; a release build refuses with a typed reason.
@@ -494,9 +495,9 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 94 | 0 | 40 | 9 | 8 | 1 | 81 | 4 | 3 |
+| Items | 110 | 0 | 56 | 9 | 10 | 8 | 81 | 4 | 3 |
 
-Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
+Items: 255 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 8.
 
 
 ## 4. Decisions
@@ -523,12 +524,12 @@ record named still has to be edited (DOC-4).
 | D12 | Rolling-origin error rows are a derived ledger source with per-origin lineage; overlap is checked per origin | ADR 0049 (line 279, per-origin overlap) |
 | D13 | The project is described as "a compiler and evidence-aware runtime for causal, predictive, and decision science" everywhere | `31ae8d23f2` |
 | D14 | Fixes for defects that also exist in the prior release are isolated, cherry-pickable commits and are prepared before other work | section 5.10 |
-| D15 | Measurement of compositions (was O10). Measurement is a method's calibration record, not a measurement of the user's quantity: a unit is required to have a current record, and what a record says never refuses or alters an answer. A result, a prepared study and a plan return the trail of per-unit records, one type, with run-dependent entries marked at prepare time. Composed error by total variation and the conformal reset are additions where existing records support them; no unit owes a new record and no gate asks for one. No measurement on demand. Standard textbooks are acceptable sources for elementary results. Taking the continuous law's record for a per-draw pushforward is deferred and not planned | `adr/0031-unified-evidence-records.md`, "Measurement of composed statements" (`b9bb8e2bd7`, `44d66035fd`, `1063812b22`); provenance draft `assurance/verification/provenance-draft-composed-measurement.toml`; C-53 to C-62 |
+| D15 | Measurement of compositions (was O10). Measurement is a method's calibration record, not a measurement of the user's quantity: a unit is required to have a current record, and what a record says never refuses or alters an answer. A result, a prepared study and a plan return the trail of per-unit records, one type, with run-dependent entries marked at prepare time. Composed error by total variation and the conformal reset are additions where existing records support them; no unit owes a new record and no gate asks for one. No measurement on demand. Standard textbooks are acceptable sources for elementary results. Taking the continuous law's record for a per-draw pushforward is deferred and not planned | `adr/0031-unified-evidence-records.md`, "Measurement of composed statements" (`b9bb8e2bd7`, `44d66035fd`, `1063812b22`); provenance draft `assurance/verification/provenance-draft-composed-measurement.toml`; C-53 to C-63 |
 | D16 | This release is architectural generalization and capability expansion; it does not reinvent. Every item names the mechanism it extends, or says "new" with the reason. A parallel structure built beside an existing one is folded back into it (C-14 to C-17, appendix C.1) | this file; `ROADMAP.md` 3.2 "Composition" |
 | D17 | Composition is generalization, so the retroactive work on existing capabilities (the scope-check items) is first-class and sits in the group of its concept, not in a tail list. Two items carry design risk and get a design review before any parallel implementation: unifying probability representations without losing scientific meaning (C-1), and generalizing the planner to a graph while every existing identity and artifact stays fixed (C-2) | this file |
 | D18 | Units. A unit is one operation at one input shape. A chain is never a unit. A method the literature defines as one method is one unit however many steps it runs. A composed interval is a unit at its own coordinate. A direct record of a chain never makes the chain a unit. Work (a): the chain-shaped units are restated as operations at the input shape their tests exercised, decided per record for the 157 `propagation_chain.*` and 9 `composition.*` provenance records, and verification carries to each operation at that shape (C-43 to C-50). Work (b): reconciliation is one operation and one unit whether declared inside a nowcast plan or applied afterwards, so the nowcast unit as written is split (C-51) | `adr/0032-units-derived-from-the-compiler.md`; `ROADMAP.md` 3.2 "Units" |
-| D19 | Measurement is re-earned on this branch. Verification, fuzz, adversarial and formal records are carried where code is unchanged. Prior-release measurement is still owed on that line and may be earned there by a colleague. The measurement work: attach existing records to every contributing operation; report whether each ran inside its measured design; preserve records and limits through composition; never imply individually calibrated operations establish composed calibration; compute composed error by total variation and the conformal reset only where records support it (an addition, not an exit condition). No measurement on demand and no new record kind | D15; `adr/0031-unified-evidence-records.md`; C-53 to C-62 |
-| D20 | Formal closure of composition rests on four things. (i) The rule is stated in Lean. (ii) The admission kernel, small pure Rust, is machine-checked through Aeneas and Charon (the primary route). (iii) Every operation is replayed against the Lean rule on production code, with seeded faults caught and minimized counterexamples kept. (iv) The structural properties are proved: aggregation is an exact linear map, reconciliation is a projection that fixes every coherent law, a conformal interval's guarantee depends only on ranks under its premise, and only conditioning and reweighting can amplify incoming error. Numerical correctness of each kernel is a later release; in this release it is established by independent verification through consuming routes | `ROADMAP.md` 3.2 "The proof targets"; F-1 to F-9 |
+| D19 | Measurement is re-earned on this branch. Verification, fuzz, adversarial and formal records are carried where code is unchanged. Prior-release measurement is still owed on that line and may be earned there by a colleague. The measurement work: attach existing records to every contributing operation; report whether each ran inside its measured design; preserve records and limits through composition; never imply individually calibrated operations establish composed calibration; compute composed error by total variation and the conformal reset only where records support it (an addition, not an exit condition). No measurement on demand and no new record kind | D15; `adr/0031-unified-evidence-records.md`; C-53 to C-63 |
+| D20 | Formal closure of composition rests on four things. (i) The rule is stated in Lean. (ii) The admission kernel, small pure Rust, is machine-checked through Aeneas and Charon (the primary route). (iii) Every operation is replayed against the Lean rule on production code, with seeded faults caught and minimized counterexamples kept. (iv) The structural properties are proved: aggregation is an exact linear map, reconciliation is a projection that fixes every coherent law, a conformal interval's guarantee depends only on ranks under its premise, and only conditioning and reweighting can amplify incoming error. Numerical correctness of each kernel is a later release; in this release it is established by independent verification of the methods at exercised shapes | `ROADMAP.md` 3.2 "The proof targets"; F-1 to F-9 |
 | D21 | **Admission logic stays small, pure and separate from operation bodies.** If it grows into the bodies or takes effects, it stops being extractable by Aeneas and the admission kernel can no longer be checked against the Lean rule. Reviewers reject changes that put admission decisions inside kernels, I/O, planners or generated code, or that make the admission functions depend on more than declarations and requirements | `ROADMAP.md` 3.2 "The proof targets"; F-2 |
 
 **Reading of D5** (confirmed by the owner). Because admission reads only what an input declares,
@@ -540,15 +541,11 @@ unbounded. The declaration bookkeeping (how coordinates, reading and obligations
 deterministic and is checked for every pair of operations by the acceptance matrix, which is an
 engineering check and earns no record.
 
-**Reading of D6** (confirmed by the owner). The existing rule that a composition never has better
-standing than its parts stays. Added: each operation declares what it does to the standing of a
-statement, one of *preserves* (for example a monotone map of a measured interval), *breaks* (the
-statement needs a measurement at its new coordinate) or *cannot be measured*. The end result
-carries the trail: each contributing operation with its own standing, and the reason the final
-statement is unmeasured naming the operations responsible. One caveat the record must state
-plainly: every part being measured does not make the whole measured, because coverage does not
-compose. The composed statement is measured only by a preserving chain from a measured statement
-or by its own record.
+**Reading of D6** (with D15 and D18). Preserve each contributing unit's evidence and
+design limits. Explain breaks in applicability from declared effects. A preserving map
+retains source attribution only. No composition earns coverage, verification or a record.
+An interval method may have its own record at its coordinate. Return composed error or a
+reason separately. Derive compatibility from declarations without producer pairings.
 
 O5 is resolved by C-2. Existing chain identities and artifact bytes are compatibility
 requirements. O7 is resolved by C-1. Unordered categorical and finite joint laws use the
@@ -1239,7 +1236,7 @@ operations at each input shape; standing and the measurement trail; Python.
 
 Composition is generalization (D17). The items that bring existing capabilities under the rule
 sit in this group beside the new machinery: C-19 to C-29 (every producer), C-35 and C-36 (per-pair
-surfaces and tables), C-39 to C-42 (refusals and closure), C-43 to C-52 (units), C-53 to C-62
+surfaces and tables), C-39 to C-42 (refusals and closure), C-43 to C-52 (units), C-53 to C-63
 (measurement). Formal work for this part is group F. The design-risk items C-1 and C-2 need a
 design review before any parallel implementation (D17).
 
@@ -1810,7 +1807,7 @@ Status: `[ ]` · Depends on: O9 · Blocks: C-44, C-45, C-46, C-47, C-48, C-49, C
 - Why: roadmap "Units"; D18.
 - Extends: `assurance/support/compiled_units.toml`, `scripts/generate_compiled_units.py`, `unit_identity.toml`, `assurance/support/generated/capability_units.toml`; ADR 0032; carry mechanics (ADR 0031: one span, judgment carry). Not new.
 - Where: as listed; the per-family decisions are C-44 to C-50.
-- Done when: a table lists each record with its operation, its input shape, its carry (output equivalence, judgment or re-earn) and any split or merge; the generator derives the unit set from it; nothing chain-shaped remains a unit; the carries are one span each.
+- Done when: a table lists each record with its operation, its input shape, its carry (output equivalence, judgment or re-earn) and any split or merge; the compiler derives the unit set independently of this historical crosswalk; nothing chain-shaped remains a unit; the carries are one span each.
 - Notes: the `propagation_chain` prefix is a route-family name, not proof of chain shape, so each record needs a decision. Family counts are in appendix C.3.
 
 ### C-44 Restate: `*_bundle_recomputation` units
@@ -1972,17 +1969,26 @@ Status: `[ ]` · Depends on: C-12, C-38 · Blocks: F-8
 - Why: D6.
 - Extends: `result_law/standing.rs` and the specification (C-38).
 - Where: as listed.
-- Done when: a composed statement is measured only by a preserving chain from a measured statement or by its own record.
+- Done when: the trail preserves each occurrence and its source without a chain label, even across a break or reset.
 - Notes: none.
 
 ### C-62 Measurement re-earn on this branch
-Status: `[ ]` · Depends on: C-54, AL-3 · Blocks: none
+Status: `[ ]` · Depends on: C-54, AL-3, C-63 · Blocks: none
 - What: measurement records are re-earned on this branch for the units whose measured computation or design changed (D19); verification, fuzz, adversarial and formal records are carried where the code is unchanged.
 - Why: D19. Prior-release measurement remains owed there and may be earned by a colleague.
 - Extends: `bash scripts/test.sh measurement`, `assurance/measurement/`.
 - Where: after the freeze (section 2.4).
 - Done when: `python3 assurance/measurement/measurement_status.py --check` is current for the units that publish a product.
 - Notes: never run casually; sequence it after the freeze; no earn is planned from this file.
+
+### C-63 Reconcile all existing verification and measurement records
+Status: `[ ]` · Depends on: C-43 to C-52, O9 · Blocks: C-62
+- What: join every historical and current verification and measurement record, including carries, retired identifiers and unmatched records, to compiler-derived methods and exercised shapes. Cover all families beyond the original 166 provenance rows.
+- Why: D15, D18 and D19. Executing a path does not independently verify every step or transfer a chain score to its parts.
+- Extends: compiled units, assurance/verification, assurance/measurement, evidence trace and pass indexes.
+- Where: generate a discrepancy report in both directions. Preserve earn identities and designs. Record reviewed splits, merges, retirements, comparison-only observations and owed checks separately for each lane.
+- Done when: source counts reconcile without silent drops or duplicate credit. Every reachable unit reports verified shapes and applicable designs or explicit gaps. Reject orphan credit, stale carries, wrong coordinates and chain-derived support in mutation tests. Require fresh measurement for changed computation or design after freeze under C-62.
+- Notes: audit compiled_units.toml, capability records, generated recipes and support keys for residual hand-authored route membership. The report cannot define admission or reachable units. Missing verification affects support. Measurement values never gate execution.
 
 ### 5.5 Formal work for composition (F)
 
@@ -2078,14 +2084,14 @@ Status: `[ ]` · Depends on: F-4, F-6 · Blocks: none
 - Done when: each is caught and its counterexample is committed.
 - Notes: mutation runs use disposable worktrees.
 
-### F-8 Statement standing: theorem and sites
-Status: `[ ]` · Depends on: F-1, C-61 · Blocks: none
-- What: standing sites and a theorem for statement standing: `antecedent-stats/src/result_law/standing.rs` and each operation's effect (preserves, breaks, unmeasurable) in `assurance/identity/standing_sites.toml`, with the statement that a composition never has better standing than its parts proved over the operation set, as `Standing.lean` does for claim derivations.
-- Why: scope check A: statement standing has no site and no theorem.
-- Extends: `Standing.lean` (630 lines), `standing_sites.toml` (393 sites).
-- Where: as listed.
-- Done when: sites exist and the theorem is proved.
-- Notes: none.
+### F-8 Unit evidence and error under arbitrary composition
+Status: `[ ]` · Depends on: F-1, C-61, C-59 · Blocks: none
+- What: prove ordered retention including repeated and missing inputs, no invented calibration and conditional error propagation by induction on plans. Separate declaration rank from measurements.
+- Why: D6, D15 and D18 apply at every length without a catalogue of paths.
+- Extends: Composition.lean, the unit trail, C-54 to C-59 and the declaration replay.
+- Where: assurance/proofs and the production result, preparation and plan adapters.
+- Done when: prove the recurrence under explicit transfer hypotheses, independent fan-in, confidence accounting and terminal reset. Compare production to the model on generated declarations, missing and out-of-design records and unsupported transfers. Mutating a record, dropping a repeated input, or awarding chain calibration must fail.
+- Notes: distinguish mathematical assumptions from verified Rust. A proof of arithmetic alone earns no measurement or method support.
 
 ### F-9 Loader forms and the six deferred identity tags
 Status: `[ ]` · Depends on: S-6 · Blocks: none
@@ -3164,6 +3170,227 @@ Status: [b][p] · Depends on: CC-6 · Blocks: none
 - **Done when.** The accepted, refused, deferred, and refreshed cases report the work they
   actually retain or execute.
 
+### 5.15 Formal compiler correctness (FC)
+
+ADR 0022 makes the compiled scientific contract inspectable and repeatable. This work extends
+the roadmap's formal checks on state and composition (S and F) to the transformations between
+compiler layers. The goal is that every observable outcome of an admitted execution is allowed
+by the resolved study. An incomplete answer or a typed refusal has meaning too. A successful
+compile alone cannot justify a stronger claim. The scope of each theorem names the outcomes
+it covers. Scientific verification still determines support (section 2.3).
+
+FC-1 supplies the specification. FC-2, FC-4, FC-5, FC-9 and FC-6 connect the first static
+linear route to it. FC-3, FC-7, FC-8, FC-10 and FC-11 extend coverage where applicable.
+FC-12 starts with that route. Dependencies on CC below mean the named acceptance cases for
+the route under proof. The other route families can proceed independently.
+
+For each item register the proposition, trusted inputs, limitations and Rust counterparts in
+`assurance/proof_records.toml` and `assurance/operation_records.toml`. Bind modeled items
+separately from translated code. Follow S-3 and F-1–F-4 for separate specification,
+implementation, bounded and finite replay evidence. Run `lake build` in `assurance/proofs`,
+`python3 scripts/operation_records.py check` and the relevant production tests (W-1).
+After commit earn each record with `python3 assurance/proofs.py run <id>` and check it with
+`python3 assurance/proofs.py check` (AL-4). Keep minimized counterexamples (S-13, F-7).
+No gate reads this worklist.
+
+#### FC-1 Scientific semantics of the five compiler layers
+Status: [b][a] · Depends on: none · Blocks: FC-2, FC-3, FC-4, FC-5, FC-7, FC-8, FC-9, FC-12
+
+- What: define the resolved static linear effect request, scientific problem, retained identification, statistical consumer, evidence decision and physical execution in Lean. Give each boundary a local relation and define permitted observations independently of the intermediate layers.
+- Why: CC-1 and CC-3 need a common statement of which quantity and authority survive a successful lowering.
+- Extends: ADR 0022, `LoweredProgram` in `crates/antecedent/src/planner/lowered.rs`, `analysis/lowering/static_effect.rs` and the identification order in `assurance/proofs/Antecedent/Standing.lean`.
+- Where: new `assurance/proofs/Antecedent/Compiler/Semantics.lean` for the relations missing from the individual S and F specifications. Import it from `Antecedent.lean`.
+- Done when: prove composition for arbitrary admitted chains in this fragment, exhibit an admitted example and reject changed targets, dropped factors, lost premises and stronger standing. Register `compiler.static_linear_semantics` as a specification proof. State what is assumed about identification, numerical execution and Rust.
+- Production acceptance: follow the split in `identity.static_graph_and_law_identities`. Translate the finite claim decisions. Prove agreement on every enum variant. Exercise the arena, source digest, data table and retained product through `Study::compile` and the real consumer check. Run `bash scripts/test.sh dev -p antecedent --features development --lib -E 'test(planner::lowered::site_tests) | test(site_only_graph_identification_is_an_identified_linear_claim)'`. The unmodified handoff must pass and each nonempty combination of missing product, changed intervention and lost factors must refuse with `quantity_semantics_mismatch`.
+- Scope: a supplied DAG, one table, a resolved method and a licensed nonparametric back-door functional. The observation ends at the physical call. The numerical fit, calculation of the identifying functional and completeness of the Rust admission checks remain outside this theorem. FC-2 covers consumer eligibility and the other entry points.
+- Checked locally: both Lean packages build. The axiom audit passes for the 13 specification and fixture theorems and the three implementation theorems. `compiler.identified_claim` composes the translations of `compiled_linear::identification_claim` and `compiled_product::validate::states_identified_claim`. Re-extraction reproduces the four generated files. The development selection passes all 14 tests. The default release support gate refuses this cell pending scientific verification. Earn both formal receipts and the FA-5 handoff replay receipt from a clean commit before marking [x].
+
+#### FC-2 Checked identification consumption
+Status: [ ] · Depends on: FC-1, CC-1, FA-1 · Blocks: FC-4, FC-6, FC-12
+
+- What: isolate the production decision that a sealed estimator consumes the retained product for the requested target. Check worlds, assembled obligations, functional, factors and premises, including estimator eligibility.
+- Why: a matching target alone can admit a product missing a required factor (CC-1).
+- Extends: `LoweredProgram::{validate_identification_target,require_consumed_identification}` and `antecedent-identify/src/compiled_product/product.rs`.
+- Where: `analysis/lowering/mod.rs::install`, prepared rebind and replay. Follow F-2 for Charon/Aeneas extraction and F-4 for adapter replay.
+- Done when: prove the pure Rust decision equivalent to the Lean rule in `compiler.identification_consumption`. Replay the positive case and each single-field mismatch before fit at all three boundaries. Distinguish search exhaustion, non-identification, missing premises and unsupported consumption. List unverified input construction.
+
+#### FC-3 Executable expression simplification
+Status: [ ] · Depends on: FC-1, CC-4 · Blocks: FC-12 for expression routes
+
+- What: give the identified-functional IR a failing evaluation semantics with scoped provider calls. Prove successful simplification preserves the result or typed error and origin.
+- Why: reassociation, binder merging and ratio cancellation can change the first failure or hide a missing cell.
+- Extends: `crates/antecedent-expr/src/simplify.rs` and its generic and dense evaluation tests.
+- Where: model `apply_local_rules`, `rewrite_binder` and the child walk. Start with singleton products and empty binders. Record assumptions on arithmetic and providers.
+- Done when: prove local and recursive preservation in `compiler.expression_simplification_preserves_evaluation`. Replay nested scopes, zero weights, overflow, zero denominators and missing cells. Reject a regrouping mutation. Keep historical evaluator selection confined to CC-4 replay.
+
+#### FC-4 Execution respects resolved choices
+Status: [ ] · Depends on: FC-1, FC-2, CC-3 · Blocks: FC-6, FC-10, FC-12
+
+- What: classify each choice as frozen, supplied at execution or constrained by an explicit deferral. Prove dispatch consumes exactly the admitted choices.
+- Why: a second default resolution can silently substitute another estimator or inference rule.
+- Extends: `planner/binding.rs`, `StudyExecutionBinding`, `LoweringDepth` and the CC-3 route audit.
+- Where: `analysis/execute/dispatch.rs::require_plan_for_study` and `analysis/prepared/sealed/`. Check per-atom choices when their deferred work becomes concrete.
+- Done when: earn `compiler.execution_respects_sealed_choices`. Fresh, prepared and continuation cases agree for explicit and default choices. Mutate identifier, estimator, inference, missingness, validation, folds and resampling separately. Each forbidden substitution refuses before dispatch.
+
+#### FC-5 Adequacy of identity for each consumer
+Status: [ ] · Depends on: FC-1, W-2, FA-3 · Blocks: FC-6, FC-12
+
+- What: record what equality of canonical representations permits each consumer to reuse. Prove the relevant semantic fields agree for target, identification, statistical program, fit, score, physical commitments and replay separately.
+- Why: `identity.canonical_framing_injective` proves framing properties. CC-3 and CC-6 also need coverage of the fields selected by the writer.
+- Extends: `assurance/identity/identity_sites.toml`, `Framing.lean`, S-10, W-9 and W-11.
+- Where: pair writers in `planner/lowered.rs` with their consumers, including `with_physical_schedule` and the prepared caches. Work before hashing and state the digest assumption.
+- Done when: register scoped `compiler.identity_*_adequate` proofs. Each omitted field is justified for that use. Test permitted schedule changes and mutations of every relevant dependency, including a writer dropping one field.
+
+#### FC-6 Refresh refines a clean execution
+Status: [ ] · Depends on: FC-2, FC-4, FC-5, FC-9, S-5, CC-6 · Blocks: FC-11, FC-12
+
+- What: validate proposed reuse for identification, design, fit, score, inference and authority against the dependencies of each stage.
+- Why: individually valid cache entries can still describe different snapshots.
+- Extends: `PreparedReuse.lean`, `Revalidation.lean`, S-11 and the existing recalculation walk.
+- Where: `analysis/prepared/lifecycle.rs` and `base_reuse.rs`. Check the proposed schedule independently of the planner that selected it.
+- Done when: `compiler.refresh_refines_clean_execution` proves equivalence under the route's numerical contract and atomic publication on success. Compare with clean runs after each CC-6 dependency change, check actual stage counts, cancel at each publication boundary and retry.
+
+#### FC-7 Posterior mass and disposition
+Status: [ ] · Depends on: FC-1, CC-5 · Blocks: FC-12 for posterior routes
+
+- What: give every original atom a weight and disposition. Prove grouping duplicates preserves mass and only a declared policy permits renormalization.
+- Why: a deferred, unidentified or exhausted atom silently omitted from the denominator can turn an envelope into a point claim.
+- Extends: `analysis/lowering/graph_posterior.rs`, the shared scalar mixer and CC-5 execution cases.
+- Where: model exact additive mass first. Replay tabular, temporal, DBN, class and response executors in `analysis/execute/` with the same cases.
+- Done when: `compiler.posterior_mass_preserved` accounts for every atom, reports the mass used and excludes forbidden point claims. Dropping a duplicate or deferred atom fails replay. State floating-point limits separately.
+
+#### FC-8 Decision evidence at each port
+Status: [ ] · Depends on: FC-1, F-1–F-4, S-6, CC-2, FA-4 · Blocks: FC-12 for decision routes
+
+- What: prove admission for each action and outcome respects reading, regime, population, coordinates, coupling and bound ignorability and positivity premises.
+- Why: predictive evidence cannot acquire intervention authority through composition or reload.
+- Extends: `Composition.lean`, `ArtifactAuthority.lean`, S-15 and the translated composition kernel.
+- Where: `crates/antecedent-design/src/law_demand.rs` and the direct, composed, robust and retained consumers in CC-2.
+- Done when: earn `compiler.decision_inputs_admitted`. All input forms agree on matched and mismatched cases. Withdrawing evidence invalidates current use while historical verification still succeeds. F-7 mutations must be detected.
+
+#### FC-9 Physical alternative and resource admission
+Status: [ ] · Depends on: FC-1, CC-7 · Blocks: FC-6, FC-12
+
+- What: verify a checker for the planner's candidate, including logical operator coverage, encoded width, checked workspace arithmetic, batches, copies and passes.
+- Why: an admissible estimate for one design says nothing about a different executable schedule.
+- Extends: `planner/plan.rs`, `analysis/lowering/mod.rs::install` and CC-7 quote tests.
+- Where: begin with resident and streamed linear alternatives, including fold workspace. State the cost model separately from instrumentation.
+- Done when: `compiler.physical_plan_admission` proves accepted schedules fit the model. Exercise overflow, both sides of each threshold and streamed fallback. Compare independent quotes and execution facts. Exclude planner optimality and unmodeled allocator costs.
+
+#### FC-10 Deterministic work and continuation
+Status: [ ] · Depends on: FC-4, CC-8 · Blocks: FC-12 for deterministic guarantees
+
+- What: prove logical stream assignment, exactly-once contribution, prescribed reduction order and checkpoint continuation independent of permitted worker schedules.
+- Why: deterministic execution is part of the observable contract where promised.
+- Extends: `OrderedCheckpoint.lean` and `execution.ordered_checkpoint_prefix`.
+- Where: RNG factory and indexed workers under `crates/antecedent-core/src/execution/`, covering folds, chains, draws and replicates.
+- Done when: `compiler.schedule_independence` proves the schedule property under explicit kernel assumptions. CC-8 bitwise checks pass across workers, supported batches and cancellation/retry. A worker-index seed or duplicate contribution fails.
+
+#### FC-11 Faithful receipts and inspection
+Status: [ ] · Depends on: FC-6, CC-9 · Blocks: FC-12 for reporting guarantees
+
+- What: define observable stage events and prove reports project the retained, recomputed, deferred and refused work. Cheap inspection must have no identify or fit event.
+- Why: a report can be internally consistent yet describe work that never ran.
+- Extends: S-3 trace discipline, `analysis/contract/reasoning.rs` and `planner/plan_view.rs`.
+- Where: compare independent execution events with plan inspection, refresh witnesses and receipts. Include sharp RD and deferred preparation.
+- Done when: earn `compiler.receipt_faithfulness`. Replay accepted, refused, deferred, cancelled and refreshed traces against production. A fabricated cache hit or wrong refusal stage fails.
+
+#### FC-12 Route-level preservation and coverage inventory
+Status: [ ] · Depends on: FC-1, FC-2, FC-4, FC-5, FC-6, FC-9, FA-2, FA-5, FA-6 and applicable FC-3, FC-7, FC-8, FC-10, FC-11 · Blocks: none
+
+- What: compose the local results for a named executable route. Inventory pass inputs, outputs, permitted differences, deferrals, assumptions, production sites, records and mutation cases.
+- Why: a collection of local results leaves gaps whenever the next pass consumes something different from the preceding pass's guarantee.
+- Extends: `assurance/operation_records.toml`, the W-16 route inventory and identity-site coverage pattern. Derive coverage from existing records where possible (D16).
+- Where: start with complete static linear effects in `assurance/proofs/Antecedent/Compiler/`. Check coverage against actual lowering and dispatch sites, separately from scientific support.
+- Done when: `compiler.static_linear_preservation` composes admitted execution back to the study. List every assumed adapter and uncovered outcome. Removing a pass mapping or weakening a required check fails coverage or replay. Publish the exact route and evidence kinds, with numerical kernels, external providers and the Rust toolchain explicitly scoped.
+
+### 5.16 Formal coverage and corrections (FA)
+
+Roadmap 3.1 exit 6 requires an account of every applicable site. The 3.2 state and
+composition exits require production replay with independent expectations. These follow-ups
+qualify the earlier completion marks. FA-1 fixes the first compiler boundary before FC-2.
+FA-2 and FA-3 cover the older inventories. FA-4, FA-5 and FA-6 can proceed independently.
+Use the proof, operation, campaign and receipt mechanisms in sections 2.3 and 5.15.
+
+#### FA-1 Connect the static linear proof to production admission
+Status: [b][a] · Depends on: FC-1 local checks · Blocks: FC-2
+
+- What: distinguish the source request, the licensed identification and the actual consumer. Specify which statuses can produce a complete linear call. Model both world obligations, the assembled contrast and missing target binding. Keep a refused call distinct from an unidentified result.
+- Why: `Identifies` takes the licensed functional as given. `admits` constructs a model witness for restriction-based point outcomes too. The retained back-door route currently produces nonparametric identification. The translated claim classifier alone cannot establish reachability.
+- Extends: `assurance/proofs/Antecedent/Compiler/Semantics.lean`, `analysis/compiled_linear.rs::retain_linear_gaussian` and CC-1. Causal validity of the supplied derivation stays in roadmap 3.3.
+- Where: extend HandoffCases and `planner/lowered/site_tests.rs`. Compare the study and checked estimator requirements independently with the retained product. Include a nonempty adjustment set and a named premise.
+- Done when: prove the admitted observation preserves product status and the supported claim under the route premises. Replay a valid adjusted fit and individual changes to assumption, factor, world, assembled support, target binding and method. Record the first refusing boundary or explicit deferral. A deliberately omitted requirement must fail even when both copies of the product agree. Earn the scoped records from a clean commit.
+- Progress: Implemented in `f5ef53124a`. Both Lean packages built and the axiom audit passed for 13 model and three implementation theorems. All 17 handoff cases passed on the development facade. The extra nine use a common cause and the causal Markov premise. Missing world or assembled obligations fail target binding. Unbound, restricted, missing-premise, missing-factor and method cases fail admission even with agreeing copies. A successful adjusted fit runs through Study::execute. Clean receipts remain owed.
+
+#### FA-2 Account for site discovery and the strength of each check
+Status: [b][a] · Depends on: none · Blocks: FC-12
+
+- What: reconcile scientific collection encodings with the identity inventory. Check claim construction, transformation and restoration separately against the standing inventory. Classify each site's evidence by property, scope and limitation. Check unit evidence retention through F-8.
+- Why: the inventory checker resolves named items and tests. A valid test selector alone cannot show that the test exercises the stated property. At review 424 of 558 identity sites and 318 of 395 standing sites referenced only unit selectors. Some unit tests generate cases.
+- Extends: `assurance/identity/site_inventory.py`, `identity_sites.toml`, `standing_sites.toml`, W-2, W-9 and the standing demand construction scan.
+- Where: derive candidates from production items and compiler-derived declarations. Record reviewed exclusions. For unit-only rows inspect the generator, independent expectation and production entry point before choosing a disposition.
+- Done when: adding an unregistered writer or restoration path, deleting a row or substituting an unrelated valid test fails the appropriate coverage check. Each site has a production proof, a stated bound, generated comparison or an explicit reason and follow-up. Report fixed examples separately. Preserve the distinction between reachability and proof.
+- Progress: The discovery and binding tests pass. Standing construction is tracked separately. FA-7 covers the scientific equivalence review and FA-8 covers unresolved test reachability. Candidate matches and unchanged test bodies earn no proof credit.
+
+#### FA-3 Close identity semantics before relying on identity equality
+Status: [b][a] · Depends on: none · Blocks: FC-5
+
+- What: disposition the 125 nonempty collection concern notes at review, including resolved and deliberate choices. Specify order, duplicate handling and relevant fields for each use. Prioritize false equivalence over avoidable cache misses.
+- Why: `Identity.lean` proves permutation equivalence including multiplicity. Set semantics require deduplication or duplicate rejection. The framing proof covers ordered, set and multiset encodings and leaves field selection to the writer. The static graph proof covers DAG and ADMG encodings within its stated bound.
+- Extends: `assurance/identity/identity_sites.toml`, `identity.static_graph_and_law_identities`, W-3 and S-10.
+- Where: cover static posterior atom, transport selection, CPDAG and PAG wires, plus the corresponding decoded forms. Reuse label permutation and native constructor tests. Review compatibility before changing released bytes.
+- Done when: for each affected family compare equivalent orderings and single meaningful changes against an independent canonical value before hashing. Exercise duplicates and decode/re-encode. Demonstrate a dropped field and incorrect sorting are detected. Document migrations or justified representation dependence. FC-5 then proves adequacy for named consumers.
+- Progress: Reviewed all 125 original notes. Decisions and input restrictions remain beside the collections. See `assurance/identity/README.md` for changes that require reconstruction. Regressions include a concrete numeric frame collision, misaligned kernel coordinates, isolated selection nodes, role delimiters and temporal chain order. A resolved note is not a proof of adequacy. FA-7 still requires independent canonical comparisons where the current evidence only compares digests.
+
+#### FA-4 Connect composition declarations, admission and execution
+Status: [b][a] · Depends on: F-1–F-4 · Blocks: FC-8
+
+- What: prove the relation between `admits` on declarations and `admitsBool` on projected facts. Cover both interval groups and model a checked sequence that stops at refusal or a terminal result.
+- Why: `Composition.lean::run` applies every step. Its monotonicity theorem holds even for inadmissible sequences. The Rust generator predicts failures but takes the premise lists and output effects from production specifications.
+- Extends: `assurance/proofs/Antecedent/Composition.lean`, `AntecedentRust/Admission.lean`, `crates/antecedent-stats/examples/composition_acceptance.rs` and F-6–F-8.
+- Where: generate expected reachable prefixes, refusal premises and supplies, reading, regime, obligations and standing from the independent rule. Compare `admit_group`, the default entry and actual output declarations where a law continues.
+- Done when: prove preservation for admitted sequences and impossibility of continuing through terminal results. Compare every group pair and exactly the independently reachable triples. Removing a premise or changing an effect fails even after regenerating the production table. Keep minimized cases under F-7.
+
+- Progress: both Lean builds and axiom audits pass (17 model and four translated theorems). The replay passes over 126 declarations and 14 groups. Six post-generation faults exercise the independent comparison. The model tracks obligation history and the replay compares membership after normalization. Method-specific output facts remain an adapter assumption. Refresh receipts under FA-5.
+
+#### FA-5 Bind replay evidence to what actually ran
+Status: [b][a] · Depends on: S-3, S-7 · Blocks: FC-12
+
+- What: reconcile the ledger replay receipt, area campaign cases, composition replay and compiler fixtures. Give each finite comparison an independently checkable source, fixture, runner, selection and bound.
+- Why: `assurance/proofs.py::_replay_phase` runs the ledger target only. The FC-1 fixture theorem checks file contents. Neither establishes execution of the other Rust tests.
+- Extends: `assurance/formal_receipts.py`, `AreaTraces.lean`, `analysis/prepared/tests/trace_replay.rs`, S-8–S-13 and the adversarial campaign. Reuse current campaign evidence where it already binds these inputs.
+- Where: check regeneration and scope enumeration, record executed test names and counts, and bind adapter changes. Include the development feature required by the facade routes.
+- Done when: stale traces, a removed prefix, wrong target, zero matching tests, a skipped runner and a changed adapter each fail or invalidate the relevant evidence. A valid model proof alone leaves replay owed. Exercise these cases in the script tests.
+- Progress: Four generators reproduce their fixtures. Production replay passed for the ledger, prepared state, composition and compiler. Composition checked 196 pairs, 644 reachable triples and 30,528 carried declarations. The runner binds the executed selection and counts separately for each replay. Receipt tests and campaign declaration checks pass. Clean receipts remain owed.
+
+#### FA-6 Reconcile retained loader checks with actual bindings
+Status: [b][a] · Depends on: none · Blocks: W-11 revalidation and FC-12
+
+- What: reopen W-11 acceptance for the four scan findings. Trace the independently supplied expectation to its comparison before deciding whether an API change is needed.
+- Why: `compiled_study::open_expecting` delegates to `open_expecting_with_source` which binds the invariant. `declared_law::load_distribution` takes a DistributionIdentity. Both predictive assessment scope adapters depend on a parent artifact. A name match cannot settle binding or authority.
+- Extends: `scripts/check_retained_artifact_loaders.py`, its negative tests, S-6, S-9 and F-9.
+- Where: check the invariant versus container digest, the distribution loader and the IO and facade `bind_scope_record` paths. Add expecting forms wherever the caller lacks an independent binding.
+- Done when: correct expectations succeed and swapped artifacts, wrong facets and wrong parents refuse. A delegation that drops the retained argument fails the scan or a production mutation test. The loader gate passes with no blanket exceptions. Check historical replay separately from current use.
+- Progress: The loader scan and its six tests pass. Compiled study opening checks the invariant before validation. Distribution and both scope entry points now offer retained-byte forms before their semantic checks. The facade tests reject a different artifact, a changed distribution snapshot and a correctly retained record belonging to another parent. A historical assessment remains unbound until a matching scope is supplied.
+
+#### FA-7 Check the equivalence relation at each scientific identity encoding
+Status: [ ] · Depends on: FA-2 · Blocks: FC-5, FC-12
+
+- What: identify the declarations whose order, multiplicity, role or graph labelling defines scientific equality. For each family state what may vary without changing meaning and which changes must distinguish two inputs.
+- Why: `Identity.lean` proves permutation equivalence including multiplicity and separation of adjacent roles. `Framing.lean` also proves ordered, set and multiset laws. Neither chooses the relevant fields for a particular encoder. Counting callers of a writer or decoder cannot measure this gap.
+- Extends: W-2, W-3, W-9, FA-3 and `identity.static_graph_and_law_identities`. Share a check for adapters that delegate unchanged. Include a decoded form if it reconstructs the canonical value.
+- Where: use the transport, exact-law and labelled-graph checks in `assurance/adversarial/tests` as examples. Compare the production wire with an independent representation of the scientific object, including paired coordinates and distinct roles.
+- Done when: each applicable family has both directions checked within its recorded scope. Exercise an irrelevant permutation, a relevant change, moving an element across roles and the applicable duplicate rule. For ordered inputs swap unequal elements. A dropped field or sorting a key apart from its value fails. Report assumptions about valid inputs and hash collisions separately.
+
+#### FA-8 Verify the property behind each site selector
+Status: [ ] · Depends on: FA-2 · Blocks: FC-12
+
+- What: resolve unconfirmed paths between the production item and its test. Review each fixed example for missing distinctions, then add a generated comparison, scoped exhaustive check or proof where feasible.
+- Why: a pinned selector detects changes. It cannot establish that the expected answer is independent or that the test reaches the registered code.
+- Extends: FA-2 site bindings, FA-7 additions, W-3 and S-10. Prioritize consumers that authorize reuse, release a claim or restore evidence.
+- Where: for each row in the two inventories identify the constructor, varied inputs, independent expected value and asserted observation. Bind shared helpers as well as direct tests.
+- Done when: each applicable row has a demonstrated route, documented bound and property-specific negative control or an explicit reviewed limitation. Report remaining fixed examples separately. Replacing the comparator with a self-comparison must fail the negative control.
+
 ## 6. Appendices
 
 ### Appendix A. Scope check against the roadmap
@@ -3409,7 +3636,7 @@ Law-carrying types:
 
 | Type | Location | Notes |
 |------|----------|-------|
-| `ResultLaw` (7 forms: Moments, Gaussian, Mixture, Table, LocationScale, Product, Draws), `LawDeclaration`, `DeclaredLaw`, `LawSet`, `StateIndexedLaw`, `StandingTrail` | `crates/antecedent-stats/src/result_law/` | the declared law |
+| `ResultLaw` (7 forms: Moments, Gaussian, Mixture, Table, LocationScale, Product, Draws), `LawDeclaration`, `DeclaredLaw`, `LawSet`, `StateIndexedLaw`, `UnitTrail` | `crates/antecedent-stats/src/result_law/` | the declared law |
 | `DistributionArtifact` | `antecedent-io-core/src/distribution_artifact.rs:303` | no evidence field |
 | `DistributionMeaningWire` (7 variants) | `antecedent-io-core/src/quantity_wire.rs:128` | wire spelling |
 | `LawArtifact`, `SourceLawRecord`, `OfferedLaw`, `DrawPlan` | `antecedent-design/src/law_carriage.rs` | parallel (C-16) |

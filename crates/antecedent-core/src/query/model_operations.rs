@@ -318,7 +318,10 @@ impl CanonicalEncode for NestedCounterfactualTarget {
         writer.word(5);
         encode_list(writer, &self.outer);
         encode_list(writer, &self.inner);
-        encode_list(writer, &self.frozen);
+        let mut frozen = self.frozen.to_vec();
+        frozen.sort_unstable();
+        frozen.dedup();
+        encode_list(writer, &frozen);
         self.outcome.encode(writer);
     }
 }
@@ -451,6 +454,26 @@ mod tests {
 
     fn variable(raw: u32) -> VariableId {
         VariableId::from_raw(raw)
+    }
+
+    #[test]
+    fn nested_frozen_variables_are_a_set() {
+        let target = NestedCounterfactualTarget {
+            outer: Arc::from([]),
+            inner: Arc::from([]),
+            frozen: Arc::from([variable(1), variable(2)]),
+            outcome: variable(3),
+        };
+        let digest = |target: &NestedCounterfactualTarget| {
+            let mut writer = CanonicalWriter::new("nested-test");
+            target.encode(&mut writer);
+            writer.finish()
+        };
+        let mut reordered = target.clone();
+        reordered.frozen = Arc::from([variable(2), variable(1), variable(1)]);
+        assert_eq!(digest(&target), digest(&reordered));
+        reordered.frozen = Arc::from([variable(1)]);
+        assert_ne!(digest(&target), digest(&reordered));
     }
 
     #[allow(clippy::type_complexity)]

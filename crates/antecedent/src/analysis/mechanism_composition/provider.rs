@@ -1145,6 +1145,17 @@ impl StudyBuilder {
     }
 }
 
+fn operation_question(
+    identity: &str,
+    operation: &str,
+    declared: impl FnOnce(&mut Declaration),
+) -> [u8; 32] {
+    let mut declaration = Declaration::new(QUESTION_TAG);
+    declaration.field("operation", operation).field("plan", identity);
+    declared(&mut declaration);
+    declaration.finish()
+}
+
 impl PreparedProviderComposition {
     /// Enter the provider composition unit for one operation: the question is the plan's
     /// identity and the operation's declared inputs, so a different plan or request is a
@@ -1155,10 +1166,8 @@ impl PreparedProviderComposition {
         declared: impl FnOnce(&mut Declaration),
         ctx: &ExecutionContext,
     ) -> Result<(ExecutionContext, FamilyPublication), MechanismCompositionRefusal> {
-        let mut declaration = Declaration::new(QUESTION_TAG);
-        declaration.field("operation", operation).field("plan", self.identity.as_str());
-        declared(&mut declaration);
-        enter_family(ctx, ProgramCell::ProviderComposition, operation, declaration.finish())
+        let question = operation_question(&self.identity, operation, declared);
+        enter_family(ctx, ProgramCell::ProviderComposition, operation, question)
             .map_err(|refusal| unsupported("execute", refusal.to_string()))
     }
 
@@ -2047,6 +2056,18 @@ mod tests {
     use antecedent_model::compose::ContrastArm;
 
     use super::*;
+
+    #[test]
+    fn operation_question_canonicalizes_declared_pair_sets() {
+        let question = |pairs: &[(&str, f64)]| {
+            operation_question("plan", "sample_in", |d| {
+                d.field("interventions", &SetOf(pairs)).field("rows", &10_usize);
+            })
+        };
+        let first = [("A", 1.0), ("B", 2.0)];
+        assert_eq!(question(&first), question(&[("B", 2.0), ("A", 1.0), ("A", 1.0)]));
+        assert_ne!(question(&first), question(&[("A", 1.0), ("B", 3.0)]));
+    }
 
     fn arm(weight: f64, interventions: &[(&str, f64)]) -> ContrastArm {
         ContrastArm {

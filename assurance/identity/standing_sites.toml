@@ -1,15 +1,15 @@
-# Standing sites: every place a claim's standing is set, transformed, composed, carried or
-# restored, with the checks on production code that cover it.
+# Standing sites: recorded places where a claim's standing is set, transformed, composed, carried or
+# restored, with references to relevant evidence. Statement sites also record operation effects.
 #
 # Read and checked by assurance/identity/site_inventory.py (run by assurance/proofs.py check) and
 # bound by the assurance record `claim_standing.never_raised`. Standing is the claim's kind,
 # identification status, domain statuses, support status, provider trust, calibration
-# standing, revalidation class and unresolved obligations (`facets`). `action` says what the
+# standing, revalidation class, statement standing and unresolved obligations (`facets`). `action` says what the
 # site does to them: `set` (decides a facet from evidence), `transform` (maps one vocabulary
 # onto another), `compose` (combines several claims or steps), `carry` (passes a facet on),
 # `restore` (rebuilds it from bytes) or `check` (refuses a departure).
 #
-# A site is `checked` when at least one check runs on the production function:
+# The historical `checked` status means a reference resolves. See site_inventory.py audit.
 # `aeneas:<theorem>` (a Lean theorem about its Charon/Aeneas translation, assurance/proofs/rust),
 # `kani:<harness>` (assurance/proofs/kani), `adversarial:<case id>` (assurance/adversarial/adversarial_campaign.toml),
 # `assurance:<record id>` (assurance/proof_records.toml) or `unit:<file>::<test fn>`. A
@@ -495,7 +495,7 @@ facets = ["trust"]
 action = "restore"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/src/provider_trust.rs::as_wire_is_unique_and_aliases_parse_back_to_it"]
+checks = ["unit:crates/antecedent-contract/src/provider_trust.rs::as_wire_is_unique_and_aliases_parse_back_to_it", "unit:crates/antecedent-contract/src/provider_trust.rs::trust_wire_matches_the_declared_vocabulary_under_single_ascii_edits"]
 
 [[sites]]
 id = "contract.reasoning.IdentificationSlot.try_new"
@@ -2845,7 +2845,7 @@ checks = ["unit:crates/antecedent-core/src/graph_imputation_contract.rs::site_st
 [[sites]]
 id = "facade.demand.analysis.bridge_transport_decision.compile_bridge_transport_decision"
 file = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
-item = "fn:compile_bridge_transport_decision#0"
+item = "impl:CompiledBridgeTransportDecision#0/fn:compile#0"
 facets = ["kind"]
 action = "set"
 released = true
@@ -2855,7 +2855,7 @@ checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_s
 [[sites]]
 id = "facade.demand.analysis.bridge_transport_decision.compile_assessed_bridge_transport_decision"
 file = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
-item = "fn:compile_assessed_bridge_transport_decision#0"
+item = "impl:CompiledAssessedBridgeTransportDecision#0/fn:compile#0"
 facets = ["kind"]
 action = "set"
 released = true
@@ -2865,7 +2865,7 @@ checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_s
 [[sites]]
 id = "facade.demand.analysis.bridge_transport_decision.compile_assessed_bridge_robust_decision"
 file = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
-item = "fn:compile_assessed_bridge_robust_decision#0"
+item = "impl:CompiledAssessedBridgeRobustDecision#0/fn:compile#0"
 facets = ["kind"]
 action = "set"
 released = true
@@ -2875,7 +2875,7 @@ checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_s
 [[sites]]
 id = "facade.demand.analysis.bridge_transport_decision.compile_assessed_bridge_posterior_decision"
 file = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
-item = "fn:compile_assessed_bridge_posterior_decision#0"
+item = "impl:CompiledAssessedBridgePosteriorDecision#0/fn:compile#0"
 facets = ["kind"]
 action = "set"
 released = true
@@ -2885,7 +2885,7 @@ checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_s
 [[sites]]
 id = "facade.demand.analysis.bridge_transport_premise_assessment.compile_bridge_transport_premise_assessment"
 file = "crates/antecedent/src/analysis/bridge_transport_premise_assessment.rs"
-item = "fn:compile_bridge_transport_premise_assessment#0"
+item = "impl:CompiledBridgeTransportPremiseAssessment#0/fn:compile#0"
 facets = ["kind"]
 action = "set"
 released = true
@@ -3095,7 +3095,7 @@ checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_s
 [[sites]]
 id = "facade.demand.analysis.joint_transport_effect_decision.compile_joint_transport_effect_decision"
 file = "crates/antecedent/src/analysis/joint_transport_effect_decision.rs"
-item = "fn:compile_joint_transport_effect_decision#0"
+item = "fn:compile_joint_transport_effect_decision_as#0"
 facets = ["kind"]
 action = "set"
 released = true
@@ -3105,7 +3105,7 @@ checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_s
 [[sites]]
 id = "facade.demand.analysis.joint_transport_predictive_decision.compile_joint_transport_predictive_decision"
 file = "crates/antecedent/src/analysis/joint_transport_predictive_decision.rs"
-item = "fn:compile_joint_transport_predictive_decision#0"
+item = "fn:compile_joint_transport_predictive_decision_as#0"
 facets = ["kind"]
 action = "set"
 released = true
@@ -3405,7 +3405,7 @@ checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_s
 [[sites]]
 id = "facade.demand.analysis.observational_policy.compile_observational_policy"
 file = "crates/antecedent/src/analysis/observational_policy.rs"
-item = "fn:compile_observational_policy#0"
+item = "fn:compile_observational_policy_as#0"
 facets = ["kind"]
 action = "set"
 released = true
@@ -3415,7 +3415,7 @@ checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_s
 [[sites]]
 id = "facade.demand.analysis.observational_policy.compile_policy_subsampling"
 file = "crates/antecedent/src/analysis/observational_policy.rs"
-item = "fn:compile_policy_subsampling#0"
+item = "fn:compile_policy_subsampling_as#0"
 facets = ["kind"]
 action = "set"
 released = true
@@ -3495,7 +3495,7 @@ checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_s
 [[sites]]
 id = "facade.demand.analysis.sequential_policy_reliability.compile_sequential_policy_reliability"
 file = "crates/antecedent/src/analysis/sequential_policy_reliability.rs"
-item = "fn:compile_sequential_policy_reliability#0"
+item = "fn:compile_sequential_policy_reliability_as#0"
 facets = ["kind"]
 action = "set"
 released = true
@@ -3555,7 +3555,7 @@ checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_s
 [[sites]]
 id = "facade.demand.analysis.trial_ipw_predictive_decision.compile_trial_ipw_predictive_decision"
 file = "crates/antecedent/src/analysis/trial_ipw_predictive_decision.rs"
-item = "fn:compile_trial_ipw_predictive_decision#0"
+item = "fn:compile_trial_ipw_predictive_decision_as#0"
 facets = ["kind"]
 action = "set"
 released = true
@@ -3565,7 +3565,7 @@ checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_s
 [[sites]]
 id = "facade.demand.analysis.trial_ipw_transport_decision.compile_trial_ipw_transport_decision"
 file = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
-item = "fn:compile_trial_ipw_transport_decision#0"
+item = "fn:compile_trial_ipw_transport_decision_as#0"
 facets = ["kind"]
 action = "set"
 released = true
@@ -4040,3 +4040,947 @@ action = "set"
 released = true
 status = "checked"
 checks = ["unit:crates/antecedent/tests/transport_standing_facade.rs::a_response_node_states_its_support_trust_and_calibration"]
+
+[[sites]]
+id = "stats.result_law.TRANSPORT"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "const:TRANSPORT#0"
+facets = ["statement"]
+action = "set"
+released = false
+status = "checked"
+checks = ["adversarial:composition.sequences_replayed"]
+note = "Declared statement effect is Breaks."
+
+[[sites]]
+id = "stats.result_law.CONDITION"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "const:CONDITION#0"
+facets = ["statement"]
+action = "set"
+released = false
+status = "checked"
+checks = ["adversarial:composition.sequences_replayed"]
+note = "Declared statement effect is Preserves."
+
+[[sites]]
+id = "stats.result_law.ROLL_FORWARD"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "const:ROLL_FORWARD#0"
+facets = ["statement"]
+action = "set"
+released = false
+status = "checked"
+checks = ["adversarial:composition.sequences_replayed"]
+note = "Declared statement effect is Preserves."
+
+[[sites]]
+id = "stats.result_law.NOWCAST"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "const:NOWCAST#0"
+facets = ["statement"]
+action = "set"
+released = false
+status = "checked"
+checks = ["adversarial:composition.sequences_replayed"]
+note = "Declared statement effect is Preserves."
+
+[[sites]]
+id = "stats.result_law.AGGREGATE"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "const:AGGREGATE#0"
+facets = ["statement"]
+action = "set"
+released = false
+status = "checked"
+checks = ["adversarial:composition.sequences_replayed"]
+note = "Declared statement effect is Preserves."
+
+[[sites]]
+id = "stats.result_law.RECONCILE"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "const:RECONCILE#0"
+facets = ["statement"]
+action = "set"
+released = false
+status = "checked"
+checks = ["adversarial:composition.sequences_replayed"]
+note = "Declared statement effect is Breaks."
+
+[[sites]]
+id = "stats.result_law.STACK"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "const:STACK#0"
+facets = ["statement"]
+action = "set"
+released = false
+status = "checked"
+checks = ["adversarial:composition.sequences_replayed"]
+note = "Declared statement effect is Breaks."
+
+[[sites]]
+id = "stats.result_law.INTERVENE"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "const:INTERVENE#0"
+facets = ["statement"]
+action = "set"
+released = false
+status = "checked"
+checks = ["adversarial:composition.sequences_replayed"]
+note = "Declared statement effect is Preserves."
+
+[[sites]]
+id = "stats.result_law.COUNTERFACTUAL"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "const:COUNTERFACTUAL#0"
+facets = ["statement"]
+action = "set"
+released = false
+status = "checked"
+checks = ["adversarial:composition.sequences_replayed"]
+note = "Declared statement effect is Preserves."
+
+[[sites]]
+id = "stats.result_law.INTERVAL"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "const:INTERVAL#0"
+facets = ["statement"]
+action = "set"
+released = false
+status = "checked"
+checks = ["adversarial:composition.sequences_replayed"]
+note = "Conformal intervals break standing. Model-based intervals are unmeasurable."
+
+[[sites]]
+id = "stats.result_law.ASSESS"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "const:ASSESS#0"
+facets = ["statement"]
+action = "set"
+released = false
+status = "checked"
+checks = ["adversarial:composition.sequences_replayed"]
+note = "Declared statement effect is Unmeasurable."
+
+[[sites]]
+id = "stats.result_law.DECIDE"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "const:DECIDE#0"
+facets = ["statement"]
+action = "set"
+released = false
+status = "checked"
+checks = ["adversarial:composition.sequences_replayed"]
+note = "Declared statement effect is Preserves."
+
+[[sites]]
+id = "stats.result_law.ATTRIBUTE"
+file = "crates/antecedent-stats/src/result_law/specification.rs"
+item = "const:ATTRIBUTE#0"
+facets = ["statement"]
+action = "set"
+released = false
+status = "checked"
+checks = ["adversarial:composition.sequences_replayed"]
+note = "Declared statement effect is Unmeasurable."
+
+[[sites]]
+id = "stats.result_law.UnitTrail.record"
+file = "crates/antecedent-stats/src/result_law/standing.rs"
+item = "impl:UnitTrail#0/fn:record#0"
+facets = ["statement"]
+action = "transform"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-stats/src/result_law/tests.rs::unit_trail_retains_every_occurrence_and_uses_declared_effects", "assurance:composition.unit_evidence"]
+note = "Each occurrence retains its own measurement and declared effect."
+
+[[sites]]
+id = "facade.demand.analysis.claim_decision_programs.compile_contract_decision"
+file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
+item = "fn:compile_contract_decision#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.claim_decision_programs.compile_decision_functional"
+file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
+item = "fn:compile_decision_functional#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.claim_decision_programs.compile_declared_law_decision"
+file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
+item = "fn:compile_declared_law_decision#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.claim_decision_programs.compile_identified_set_decision"
+file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
+item = "fn:compile_identified_set_decision#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.claim_decision_programs.compile_supplied_claim_decision"
+file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
+item = "fn:compile_supplied_claim_decision#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.compiled_adaptive_interval.lower"
+file = "crates/antecedent/src/analysis/compiled_adaptive_interval.rs"
+item = "fn:lower#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.compiled_choice_interval.lower"
+file = "crates/antecedent/src/analysis/compiled_choice_interval.rs"
+item = "fn:lower#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.compiled_cohort_interval.lower"
+file = "crates/antecedent/src/analysis/compiled_cohort_interval.rs"
+item = "fn:lower#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.compiled_count_fitted_interval.lower"
+file = "crates/antecedent/src/analysis/compiled_count_fitted_interval.rs"
+item = "fn:lower#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.compiled_discovered_temporal_transport.lower"
+file = "crates/antecedent/src/analysis/compiled_discovered_temporal_transport.rs"
+item = "fn:lower#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.compiled_external_feedback.lower"
+file = "crates/antecedent/src/analysis/compiled_external_feedback.rs"
+item = "fn:lower#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.compiled_measurement_transport.CompiledMeasurementTransport.compile"
+file = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
+item = "impl:CompiledMeasurementTransport#0/fn:compile#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.compiled_measurement_transport.CompiledPooledDifferentialTransport.compile"
+file = "crates/antecedent/src/analysis/compiled_measurement_transport.rs"
+item = "impl:CompiledPooledDifferentialTransport#0/fn:compile#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.compiled_native_cohort_fit.lower_fit"
+file = "crates/antecedent/src/analysis/compiled_native_cohort_fit.rs"
+item = "fn:lower_fit#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.compiled_smoothed_dose_learners.lower"
+file = "crates/antecedent/src/analysis/compiled_smoothed_dose_learners.rs"
+item = "fn:lower#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.compiled_temporal_interval.lower"
+file = "crates/antecedent/src/analysis/compiled_temporal_interval.rs"
+item = "fn:lower#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.compiled_transport_scenarios.lower"
+file = "crates/antecedent/src/analysis/compiled_transport_scenarios.rs"
+item = "fn:lower#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.compiled_transported_cohort.CompiledTransportedCohort.compile"
+file = "crates/antecedent/src/analysis/compiled_transported_cohort.rs"
+item = "impl:CompiledTransportedCohort#0/fn:compile#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.compiled_trial_aipw_learners.lower"
+file = "crates/antecedent/src/analysis/compiled_trial_aipw_learners.rs"
+item = "fn:lower#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.composition_cohort_decision.lower"
+file = "crates/antecedent/src/analysis/composition_cohort_decision.rs"
+item = "fn:lower#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.composition_integrated_schedule.lowered"
+file = "crates/antecedent/src/analysis/composition_integrated_schedule.rs"
+item = "fn:lowered#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.decision_reliability_programs.compile_decision_reliability_assessment"
+file = "crates/antecedent/src/analysis/decision_reliability_programs.rs"
+item = "fn:compile_decision_reliability_assessment#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.decision_reliability_programs.compile_decision_reliability_derivation"
+file = "crates/antecedent/src/analysis/decision_reliability_programs.rs"
+item = "fn:compile_decision_reliability_derivation#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.decision_reliability_programs.compile_producer_carrier_assessment"
+file = "crates/antecedent/src/analysis/decision_reliability_programs.rs"
+item = "fn:compile_producer_carrier_assessment#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.decision_reliability_programs.compile_producer_carrier_derivation"
+file = "crates/antecedent/src/analysis/decision_reliability_programs.rs"
+item = "fn:compile_producer_carrier_derivation#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.design_planning_programs.compile_choice_study_ranking"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "fn:compile_choice_study_ranking#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.design_planning_programs.compile_design_ranking"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "fn:compile_design_ranking#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.design_planning_programs.compile_identification_repair"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "fn:compile_identification_repair#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.design_planning_programs.compile_study_addition_plan"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "fn:compile_study_addition_plan#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.design_planning_programs.compile_z_transport_evidence_plan"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "fn:compile_z_transport_evidence_plan#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.design_planning_programs.compile_z_transport_failure_snapshot"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "fn:compile_z_transport_failure_snapshot#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.design_planning_programs.structure_spec"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "fn:structure_spec#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.execute.compile_robust.compile"
+file = "crates/antecedent/src/analysis/execute/compile_robust.rs"
+item = "fn:compile#0"
+facets = ["kind"]
+action = "set"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_adaptive_policy_search"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_adaptive_policy_search#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_bound_transported_decision"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_bound_transported_decision#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_decision_draws_ranking"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_decision_draws_ranking#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_evidence_obligations"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_evidence_obligations#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_finite_action_decision"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_finite_action_decision#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_finite_enumeration_baseline"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_finite_enumeration_baseline#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_input_functional"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_input_functional#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_inverse_on_source"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_inverse_on_source#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_inverse_query"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_inverse_query#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_observational_scenarios"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_observational_scenarios#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_prior_signal_adaptation"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_prior_signal_adaptation#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_producer_carrier_ranking"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_producer_carrier_ranking#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_sensitivity_decision"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_sensitivity_decision#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_supported_input_decision"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_supported_input_decision#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.input_decision_programs.compile_transported_decision"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "fn:compile_transported_decision#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.inverse_outcome.compile_inverse_outcome"
+file = "crates/antecedent/src/analysis/inverse_outcome.rs"
+item = "fn:compile_inverse_outcome#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.joint_law_propagation.compile_joint_law_propagation"
+file = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+item = "fn:compile_joint_law_propagation#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.joint_sensitivity.enter_joint_sensitivity"
+file = "crates/antecedent/src/analysis/joint_sensitivity.rs"
+item = "fn:enter_joint_sensitivity#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.longitudinal_joint_sensitivity.lower"
+file = "crates/antecedent/src/analysis/longitudinal_joint_sensitivity.rs"
+item = "fn:lower#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.observation_query.lowered_observation"
+file = "crates/antecedent/src/analysis/observation_query.rs"
+item = "fn:lowered_observation#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.pag_identification.lower_pag"
+file = "crates/antecedent/src/analysis/pag_identification.rs"
+item = "fn:lower_pag#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.preference_learning_programs.compile_set"
+file = "crates/antecedent/src/analysis/preference_learning_programs.rs"
+item = "fn:compile_set#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.supplied_sensitivity_programs.compile_matched_design_sensitivity"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "fn:compile_matched_design_sensitivity#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.supplied_sensitivity_programs.compile_supplied_estimate_evalue"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "fn:compile_supplied_estimate_evalue#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.supplied_sensitivity_programs.compile_supplied_mediation_sensitivity"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "fn:compile_supplied_mediation_sensitivity#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.supplied_sensitivity_programs.compile_supplied_msm_parameter_sensitivity"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "fn:compile_supplied_msm_parameter_sensitivity#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.supplied_sensitivity_programs.compile_supplied_omitted_variable_bias"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "fn:compile_supplied_omitted_variable_bias#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.supplied_sensitivity_programs.compile_supplied_posterior_predictive_target"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "fn:compile_supplied_posterior_predictive_target#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.supplied_sensitivity_programs.compile_supplied_prior_sensitivity_target"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "fn:compile_supplied_prior_sensitivity_target#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.supplied_terminal.lower_entry"
+file = "crates/antecedent/src/analysis/supplied_terminal.rs"
+item = "fn:lower_entry#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.tradeoff_decision_programs.compile_law"
+file = "crates/antecedent/src/analysis/tradeoff_decision_programs.rs"
+item = "fn:compile_law#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.tradeoff_decision_programs.compile_tradeoff_structural_decision"
+file = "crates/antecedent/src/analysis/tradeoff_decision_programs.rs"
+item = "fn:compile_tradeoff_structural_decision#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.transport_assumption_program.compile_transport_assumption_range"
+file = "crates/antecedent/src/analysis/transport_assumption_program.rs"
+item = "fn:compile_transport_assumption_range#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.transport_response_grid.lower"
+file = "crates/antecedent/src/analysis/transport_response_grid.rs"
+item = "fn:lower#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim"]
+
+[[sites]]
+id = "facade.demand.analysis.typed_transported_mechanism.compile_typed_mechanism_fit"
+file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
+item = "fn:compile_typed_mechanism_fit#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.typed_transported_mechanism.compile_typed_mechanism_refit"
+file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
+item = "fn:compile_typed_mechanism_refit#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.typed_transported_mechanism.compile_typed_mechanism_transport"
+file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
+item = "fn:compile_typed_mechanism_transport#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.typed_transported_mechanism.TypedTransportedComposition.compile_contrast"
+file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
+item = "impl:TypedTransportedComposition#1/fn:compile_contrast#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.typed_transported_mechanism.TypedTransportedComposition.compile_contrast_uncertainty"
+file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
+item = "impl:TypedTransportedComposition#1/fn:compile_contrast_uncertainty#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.typed_transported_mechanism.TypedTransportedComposition.compile_interval"
+file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
+item = "impl:TypedTransportedComposition#1/fn:compile_interval#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.z_transport_sensitivity_program.compile_z_transport_mechanism_sensitivity"
+file = "crates/antecedent/src/analysis/z_transport_sensitivity_program.rs"
+item = "fn:compile_z_transport_mechanism_sensitivity#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.counterfactual_id.mod.PreparedCounterfactualId.compile_evaluation"
+file = "crates/antecedent/src/counterfactual_id/mod.rs"
+item = "impl:PreparedCounterfactualId#0/fn:compile_evaluation#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.cross_world.mod.compile_cross_world_effect"
+file = "crates/antecedent/src/cross_world/mod.rs"
+item = "fn:compile_cross_world_effect#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "facade.demand.analysis.supplied_terminal.lower_family_graph"
+file = "crates/antecedent/src/analysis/supplied_terminal.rs"
+item = "fn:lower_family_graph#0"
+facets = ["kind"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/standing_demand.rs::every_claim_demand_states_the_kind_its_route_publishes", "unit:crates/antecedent/tests/standing_demand.rs::an_associational_program_never_demands_a_causal_claim", "unit:crates/antecedent/tests/standing_demand.rs::a_terminal_program_demands_the_kind_its_functional_publishes"]
+
+[[sites]]
+id = "contract.provider_trust.ProviderTrust.as_wire"
+file = "crates/antecedent-contract/src/provider_trust.rs"
+item = "impl:ProviderTrust#0/fn:as_wire#0"
+facets = ["trust"]
+action = "transform"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/provider_trust.rs::trust_wire_matches_the_declared_vocabulary_under_single_ascii_edits"]
+
+[[sites]]
+id = "contract.provider_trust.ProviderTrust.as_distribution_codec"
+file = "crates/antecedent-contract/src/provider_trust.rs"
+item = "impl:ProviderTrust#0/fn:as_distribution_codec#0"
+facets = ["trust"]
+action = "transform"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/provider_trust.rs::trust_wire_matches_the_declared_vocabulary_under_single_ascii_edits"]

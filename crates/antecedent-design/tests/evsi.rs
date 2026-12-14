@@ -168,3 +168,12 @@ fn gaussian_mean_matches_the_closed_form_normal_linear_loss_value() {
             .any(|a| a == "terminal_action_set_identical_before_and_after_information")
     );
 }
+
+#[test]
+fn report_action_ids_align_with_the_bayes_action_index() {
+    let prior = DecisionPrior::Normal { mean: 0.5, variance: 1.0 };
+    let mut request = gaussian_request(1.0);
+    request.action_ids = vec!["z-stay".into(), "a-treat".into()];
+    let report = run(&gaussian_problem(1.0, 0.0), &prior, &request).unwrap();
+    assert_eq!(report.action_ids[report.bayes_action], "a-treat");
+}

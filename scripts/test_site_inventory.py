@@ -3,9 +3,12 @@
 
 import copy
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import _paths  # noqa: F401
 import site_inventory as sites
+import site_coverage as coverage
 from _repo import REPO_ROOT
 from formal_index import Index
 
@@ -59,6 +62,85 @@ class SiteInventoryTest(unittest.TestCase):
                     broken = copy.deepcopy(data)
                     edit(broken["sites"][checked])
                     self.assertTrue(sites.validate(self.root, inventory, broken, self.index))
+
+    def test_deletion_and_substitution_of_a_real_test_fail(self):
+        for name, inventory in sites.INVENTORIES.items():
+            with self.subTest(name):
+                data = copy.deepcopy(sites.load(self.root, inventory))
+                first = data["sites"].pop(0)
+                errors = sites.validate(self.root, inventory, data, self.index)
+                self.assertTrue(any("missing site for evidence" in e for e in errors))
+                other = next(c for row in reversed(data["sites"]) for c in row["checks"]
+                             if c.startswith("unit:") and c not in first["checks"])
+                self.assertIsNone(self.index.problem(other))
+                first["checks"] = [other]
+                data["sites"].insert(0, first)
+                errors = sites.validate(self.root, inventory, data, self.index)
+                self.assertTrue(any("evidence changed" in e for e in errors))
+
+    def test_source_discovery_without_inventory_hints(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "crates/example/src/lib.rs"
+            path.parent.mkdir(parents=True)
+            path.write_text("""
+                fn new_writer(w: &mut CanonicalWriter, v: &[u32]) {
+                    for i in v { w.word(*i) }
+                }
+                impl TagsIdentityWire {
+                    fn is_canonical(&self) -> bool {
+                        self.tags.windows(2).all(|p| p[0] < p[1])
+                    }
+                }
+                fn recompute_graph(edges: Vec<Edge>) -> DagWire {
+                    let mut pairs = edges;
+                    pairs.sort();
+                    DagWire { pairs }
+                }
+                fn restore_claim(bytes: &[u8]) -> ClaimEnvelope { todo!() }
+                fn decode_identity(bytes: &[u8]) -> IdentityWire { todo!() }
+                fn scalar_writer(w: &mut CanonicalWriter, id: u64) { w.word(id); }
+                fn caller(w: &mut CanonicalWriter, xs: &[u32]) { new_writer(w, xs); }
+                fn inspect(claim: &ClaimEnvelope) -> bool { claim.kind == ClaimKind::Point }
+                fn change() -> ClaimKind { ClaimKind::Point }
+                #[cfg(test)] mod fixtures { fn ignored(w: CanonicalWriter) {} }
+                // fn phantom(w: CanonicalWriter) {}
+                fn docs() { let _ = "fn phantom(w: CanonicalWriter) {}"; }
+            """, encoding="utf-8")
+            index = Index(root)
+            found = coverage.discover(root, index)
+            self.assertCountEqual(found["identity"].values(), ["collection", "canonical_form", "labelled_graph"])
+            self.assertCountEqual(found["standing"].values(), ["restoration", "transformation"])
+            for name in found:
+                errors = coverage.reconcile(name, [], found[name], {}, self.index)
+                for kind in found[name].values():
+                    self.assertTrue(any(f"unregistered {kind}" in e for e in errors))
+
+    def test_wrappers_cannot_replace_the_actual_route_builder(self):
+        data = sites.load(self.root, sites.INVENTORIES["standing"])
+        routes = coverage.route_sites(self.index)
+        key = ("crates/antecedent/src/analysis/bridge_transport_decision.rs",
+               "impl:CompiledBridgeTransportDecision#0/fn:compile#0")
+        self.assertIn(key, routes)
+        rows = [s for s in data["sites"] if (s["file"], s["item"]) != key]
+        errors = coverage.reconcile("standing", rows, {}, {}, self.index)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("route missing", errors[0])
+
+    def test_replacing_a_test_body_under_the_same_name_invalidates_evidence(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rel = "crates/mock/src/lib.rs"
+            path = root / rel
+            path.parent.mkdir(parents=True)
+            row = dict(id="mock", file=rel, item="fn:compute#0", facets=["kind"],
+                       action="set", checks=[f"unit:{rel}::valid"])
+            prefix = "fn compute() -> bool { true } #[test] fn valid() "
+            path.write_text(prefix + "{ assert!(compute()) }", encoding="utf-8")
+            binding, _ = coverage.evidence(row, Index(root))
+            path.write_text(prefix + "{ assert!(true) }", encoding="utf-8")
+            errors = coverage.evidence_errors([row], {"mock": binding}, Index(root))
+            self.assertIn("evidence changed", errors[0])
 
     def test_a_duplicate_id_is_rejected(self):
         for name, inventory in sites.INVENTORIES.items():

@@ -284,8 +284,8 @@ def justification(src: Sources, op: dict) -> list[dict]:
         for check in record.get("checks", []):
             names = check.get("theorems") or [h["name"] for h in check.get("harnesses", [])]
             if check["kind"] == "trace_replay":
-                import proofs
-                names = list(proofs.TRACE_REPLAY_TESTS)
+                import formal_receipts
+                names = list(formal_receipts.REPLAYS[record["id"]].tests)
             out.append({
                 "record": record["id"],
                 "kind": check["kind"],

@@ -594,6 +594,21 @@ impl PreparedPredictiveAssessment {
             .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error))
     }
 
+    /// Bind the independently retained record, then verify its scope against this assessment.
+    ///
+    /// # Errors
+    /// Refuses different bytes or any mismatch reported by [`Self::bind_scope_record`].
+    pub fn bind_scope_record_expecting(
+        self,
+        bytes: &[u8],
+        ctx: &ExecutionContext,
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+    ) -> Result<Self, PredictiveAssessmentRefusal> {
+        antecedent_io::bind_retained_artifact(bytes, retained)
+            .map_err(PredictiveAssessmentRefusal::from_binding)?;
+        self.bind_scope_record(bytes, ctx)
+    }
+
     /// Bind an assessment consumed from an artifact to an explicit scope record.
     ///
     /// The record must be the scope of these replayed laws. A record for another law,
