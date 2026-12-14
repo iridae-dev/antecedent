@@ -320,12 +320,12 @@ fn weighted_gram(
 ) {
     let columns = basis.ncols();
     if cfg!(all(target_os = "macos", target_arch = "aarch64"))
-        && columns >= 32
+        && (32..=64).contains(&columns)
         && basis.nrows() >= 4096
     {
         // The lower half is overwritten by the upper half before the solve.
-        // On Apple Silicon faer's triangular path gives the same upper-entry
-        // reductions at this shape and avoids the unused output tiles.
+        // On Apple Silicon both products use GEMM's fixed inner blocking
+        // through 64 columns. Above 64, dense GEMM can group the sum differently.
         use faer::linalg::matmul::triangular::{BlockStructure, matmul};
         matmul(
             gram,
@@ -357,10 +357,18 @@ mod tests {
 
     #[test]
     fn wide_gram_preserves_the_dense_upper_triangle() {
-        let p = 32;
-        // Include row counts on both sides of the dispatch boundary and a
-        // ragged inner dimension that exercises the matrix kernel's tail.
-        for n in [4095, 4096, 10_003] {
+        // Include both dispatch boundaries, an odd width, and ragged inner
+        // dimensions. At width 65 faer's dense kernel can change reduction order.
+        for (n, p) in [
+            (4095, 32),
+            (4096, 31),
+            (4096, 32),
+            (10_003, 32),
+            (10_003, 33),
+            (10_003, 63),
+            (10_003, 64),
+            (10_003, 65),
+        ] {
             let basis = Mat::<f64>::from_fn(n, p, |row, col| {
                 let phase = (row * 17 + col * 371) as f64 * 0.031;
                 phase.sin() / (1 + (row + col) % 29) as f64
@@ -393,7 +401,7 @@ mod tests {
                     assert_eq!(
                         candidate[index].to_bits(),
                         reference[index].to_bits(),
-                        "{n} {i} {j}"
+                        "n={n} p={p} i={i} j={j}"
                     );
                 }
             }
