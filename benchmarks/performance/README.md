@@ -19,6 +19,8 @@ Each report identifies the comparison builds for its measurements.
 The [shared primitives report](3.2.0-shared-primitives.md) records the six
 correctness fixes, their historical verification scope, and independent
 before/after benchmarks and exact-output checks for the consolidations.
+The [numerical overflow report](3.2.0-numerical-overflow.md) records the
+three follow-up fixes, independent release replays, and additional reproductions.
 
 First check that the intended Python environment imports the checkout:
 
