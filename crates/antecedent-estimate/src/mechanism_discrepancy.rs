@@ -839,9 +839,14 @@ pub fn test_mechanism_discrepancy(
             ));
         }
     }
-    let s = canonicalize(&summarize_population(source)?)?;
-    let t = canonicalize(&summarize_population(target)?)?;
-    check_comparable(&s.measurement, &t.measurement)?;
+    let source_summary = summarize_population(source)?;
+    let target_summary = summarize_population(target)?;
+    check_comparable(
+        &sorted_measurement(&source_summary.measurement),
+        &sorted_measurement(&target_summary.measurement),
+    )?;
+    let s = canonicalize(&source_summary)?;
+    let t = canonicalize(&target_summary)?;
     let fit_s = ols_from_rows(&s, source)?;
     let fit_t = ols_from_rows(&t, target)?;
     compare_mechanism_fits(&source.label, &target.label, &s, &t, &fit_s, &fit_t, options)
