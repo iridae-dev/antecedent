@@ -2438,6 +2438,7 @@ Status: `[ ]` · Depends on: BR-6 · Blocks: none
 - Extends: `measurement.py`.
 - Where: `python/src/nowcast_api.rs` and siblings.
 - Done when: a test reads it.
+- Progress: a nowcast result and a reconciliation read the unit they ran under. A reconciliation declared in the nowcast plan carries the nowcast unit; one run afterwards carries `propagation_chain.law_reconciliation`. The declared-law decision still has no Python call (Y-15).
 - Notes: the declared-law decision has no Python call yet (Y-15).
 
 ### Y-14 Python builds and runs a plan graph

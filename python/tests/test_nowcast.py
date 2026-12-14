@@ -301,6 +301,15 @@ def pair_declaration(reconciliation=None, **changes) -> nc.NowcastDeclaration:
     return nc.NowcastDeclaration(**fields)
 
 
+def test_the_nowcast_and_its_reconciliation_read_their_unit_measurement():
+    result = nc.nowcast(pair_declaration())
+    assert result.measurement.unit == "capability:temporal.nowcast"
+    after = result.reconcile(plan())
+    assert after.measurement.unit == "capability:propagation_chain.law_reconciliation"
+    composed = nc.nowcast(pair_declaration(plan())).reconciliation
+    assert composed.measurement.unit == result.measurement.unit
+
+
 def test_the_predictive_law_matches_the_hand_posterior():
     result = nc.nowcast(pair_declaration())
     assert result.mean == pytest.approx([2.0, 0.5, 1.5], abs=TOL)

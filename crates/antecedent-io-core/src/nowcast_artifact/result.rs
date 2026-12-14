@@ -9,20 +9,20 @@
 
 use antecedent_contract::evidence_ledger::{EvidenceLedger, SourceId};
 use antecedent_core::{CanonicalWriter, CausalRng, ExecutionContext, SemanticDigest};
-use antecedent_model::reconcile::{CoherenceCheck, ErrorEstimator, ReconciledDraws, reconcile};
+use antecedent_model::reconcile::{reconcile, CoherenceCheck, ErrorEstimator, ReconciledDraws};
 use antecedent_model::statespace::{
-    FilterOptions, PredictiveLaw, SmootherOptions, predictive_law, smooth,
+    predictive_law, smooth, FilterOptions, PredictiveLaw, SmootherOptions,
 };
 use antecedent_stats::result_law::{AlignmentKey, DrawsLaw, LawDeclaration, Operation, ResultLaw};
 use serde::{Deserialize, Serialize};
 
 use super::compile::{
-    CompiledNowcast, CompiledReconciliation, compile_reconciliation, poll, quote, quote_run,
+    compile_reconciliation, poll, quote, quote_run, CompiledNowcast, CompiledReconciliation,
 };
 use super::declaration::{NowcastDeclaration, ReconciliationDeclaration};
 use super::refusal::{
-    NowcastRefusal, details, from_law, from_model, from_reconcile, operation_undeclared, parameter,
-    reconciled as reconcile_refusal,
+    details, from_law, from_model, from_reconcile, operation_undeclared, parameter,
+    reconciled as reconcile_refusal, NowcastRefusal,
 };
 
 const TAG_CONTENT: &str = "antecedent.nowcast.reconciliation.content.v1";
@@ -330,9 +330,15 @@ impl NowcastResult {
     }
 
     /// Record the unit the compiler ran the result under.
+    ///
+    /// A reconciliation declared in the same plan ran under that unit, so it carries the same
+    /// measurement. A reconciliation run afterwards is its own program and stamps itself.
     #[doc(hidden)]
     pub fn set_measurement_unit(&mut self, unit: Option<(&str, &str)>) {
         self.measurement_unit = unit.map(|(kind, id)| (kind.to_owned(), id.to_owned()));
+        if let Some(reconciliation) = &mut self.reconciliation {
+            reconciliation.set_measurement_unit(unit);
+        }
     }
 
     /// The identity of the plan that produced the result.

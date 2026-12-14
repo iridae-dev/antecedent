@@ -9,22 +9,23 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::Study;
 use antecedent::analysis::evidence_ledger::RollingErrorOrigin;
 use antecedent::analysis::law_plan::{
-    LawPlan, LawPlanNode, LawPlanOperation, LawPlanResult, consume_law_plan_artifact,
+    consume_law_plan_artifact, LawPlan, LawPlanNode, LawPlanOperation, LawPlanResult,
 };
 use antecedent::analysis::nowcast::{
+    consume_in, consume_with_identity_in, reconcile_nowcast, reconcile_rolling_nowcast,
     ErrorCovarianceDeclaration, LatentSeries, NowcastDeclaration, NowcastRefusal, NowcastResult,
     NowcastScope, NowcastTarget, ObservedSeries, Reconciliation, ReconciliationDeclaration,
-    StateSpaceDeclaration, StructureRow, StructureTerm, TargetTerm, WindowKind, consume_in,
-    consume_with_identity_in, reconcile_nowcast, reconcile_rolling_nowcast,
+    StateSpaceDeclaration, StructureRow, StructureTerm, TargetTerm, WindowKind,
 };
+use antecedent::Study;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
-use serde_json::{Map, Value as Json, json};
+use serde_json::{json, Map, Value as Json};
 
-use crate::evidence_ledger_api::{EvidenceLedgerHandle, declaration_json, source_id};
+use crate::evidence_ledger_api::{declaration_json, source_id, EvidenceLedgerHandle};
+use crate::measurement_api::measurement_value;
 use crate::measurement_model_api::{
     flag, index, list, member, object, real, reals, text, texts, unsigned,
 };
@@ -232,6 +233,7 @@ fn reconciliation_json(reconciliation: &Reconciliation) -> Json {
         "projection_tolerance": f64::from_bits(wire.projection_tolerance_bits),
         "max_violation": f64::from_bits(wire.max_violation_bits),
         "max_tolerance_ratio": f64::from_bits(wire.max_tolerance_ratio_bits),
+        "measurement": measurement_value(&reconciliation.measurement()),
     });
     if let Some(source) = reconciliation.rolling_error_source() {
         value["rolling_error_source"] = json!(source.to_hex());
@@ -262,6 +264,7 @@ fn result_json(result: &NowcastResult) -> Json {
         "filtered_means": rows(result.filtered_means(), result.n_states()),
         "smoothed_means": result.smoothed_means().map(|m| rows(m, result.n_states())),
         "reconciliation": result.reconciliation().map(reconciliation_json),
+        "measurement": measurement_value(&result.measurement()),
     })
 }
 

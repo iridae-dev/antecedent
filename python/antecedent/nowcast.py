@@ -77,6 +77,7 @@ from ._validate import name as _name
 from .errors import CausalTypeError, CausalValueError
 from .evidence_ledger import EvidenceLedger, Lineage, SourceDeclaration
 from .execution import Execution, native_controls, resolve_execution
+from .measurement import Measurement, measurement_of
 
 __all__ = [
     "ErrorCovariance",
@@ -546,6 +547,13 @@ class Reconciliation:
     _draws: np.ndarray | None = field(repr=False, default=None)
     _artifact_bytes: bytes = field(repr=False, default=b"")
     rolling_error_source: str | None = None
+    #: What the measurement records say about the reconciliation unit; read :attr:`measurement`.
+    _measurement: Mapping[str, Any] | None = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records say about the products of the reconciliation unit."""
+        return measurement_of(self._measurement)
 
     @property
     def draws(self) -> np.ndarray:
@@ -596,6 +604,7 @@ def _reconciliation(
         _draws=draws,
         _artifact_bytes=artifact,
         rolling_error_source=wire.get("rolling_error_source"),
+        _measurement=wire.get("measurement"),
     )
 
 
@@ -635,6 +644,13 @@ class NowcastResult(ScientificResult):
     smoothed_means: np.ndarray | None
     reconciliation: Reconciliation | None
     _artifact_bytes: bytes = field(repr=False, default=b"")
+    #: What the measurement records say about the nowcast unit; read :attr:`measurement`.
+    _measurement: Mapping[str, Any] | None = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records say about the products of the nowcast unit."""
+        return measurement_of(self._measurement)
 
     def draws(
         self, n_draws: int, *, seed: int = 0, execution: Execution | None = None
@@ -714,6 +730,7 @@ def _result(payload: str, artifact: bytes) -> NowcastResult:
         if reconciliation is None
         else _reconciliation(reconciliation, artifact=artifact),
         _artifact_bytes=artifact,
+        _measurement=wire.get("measurement"),
     )
 
 
