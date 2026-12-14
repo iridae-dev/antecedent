@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -148,16 +147,18 @@ class NumericalIntegrityTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             folder = Path(work)
             binary = folder / "fixture"
-            binary.write_text(f"#!{sys.executable}\n"
-                              "import time\n"
-                              f"print('test math::slow ... {WARNING} inconsistent shadow results', flush=True)\n"
-                              "time.sleep(30)\n")
-            binary.chmod(0o700)
             artifact = json.dumps({"reason": "compiler-artifact", "executable": str(binary),
                                    "profile": {"test": True}, "target": {"kind": ["lib"], "name": "fixture"},
                                    "manifest_path": str(folder / "Cargo.toml")})
-            with patch("checks.llvm_tools", return_value=("fixture", [None, None])):
-                report, _ = unit_coverage(artifact, folder, folder, [site()], shadow=True, shadow_timeout=0.5)
+
+            def warn_then_timeout(command, *, stdout, timeout, **_):
+                stdout.write(f"test math::slow ... {WARNING} inconsistent shadow results\n")
+                raise subprocess.TimeoutExpired(command, timeout)
+
+            with patch("checks.llvm_tools", return_value=("fixture", [None, None])), patch(
+                "checks.subprocess.run", side_effect=warn_then_timeout,
+            ):
+                report, _ = unit_coverage(artifact, folder, folder, [site()], shadow=True, shadow_timeout=30)
             self.assertEqual(report["unit_tests"], {"fixture": "timed_out"})
             self.assertIn("fixture", report["unavailable_profiles"])
             self.assertEqual(report["shadow_review_leads"][0]["test"], "math::slow")
