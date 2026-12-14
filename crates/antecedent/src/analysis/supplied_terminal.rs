@@ -406,7 +406,8 @@ pub(crate) fn lower_family_graph(
         role: EvidenceRole::ChainSource,
         composition: Composition::Chained { stages: effects.len() },
         decision: None,
-        claim: Some(ClaimKind::Point),
+        // The chain publishes laws or a terminal report. Neither promises a point claim.
+        claim: None,
     };
     let operators = effects
         .into_iter()

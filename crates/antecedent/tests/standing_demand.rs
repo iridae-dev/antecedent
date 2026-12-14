@@ -66,14 +66,24 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
         "decision",
     ),
     ("analysis/joint_law_propagation.rs", "compile_joint_law_propagation", "TerminalSpec", "none"),
-    ("analysis/typed_transported_mechanism.rs", "compile_contrast", "TerminalSpec", "none"),
     (
         "analysis/typed_transported_mechanism.rs",
-        "compile_contrast_uncertainty",
+        "TypedTransportedComposition::compile_contrast",
         "TerminalSpec",
         "none",
     ),
-    ("analysis/typed_transported_mechanism.rs", "compile_interval", "TerminalSpec", "none"),
+    (
+        "analysis/typed_transported_mechanism.rs",
+        "TypedTransportedComposition::compile_contrast_uncertainty",
+        "TerminalSpec",
+        "none",
+    ),
+    (
+        "analysis/typed_transported_mechanism.rs",
+        "TypedTransportedComposition::compile_interval",
+        "TerminalSpec",
+        "none",
+    ),
     (
         "analysis/typed_transported_mechanism.rs",
         "compile_typed_mechanism_fit",
@@ -93,34 +103,35 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
         "none",
     ),
     ("analysis/inverse_outcome.rs", "compile_inverse_outcome", "TerminalSpec", "point"),
+    ("analysis/supplied_terminal.rs", "lower_family_graph", "TerminalSpec", "none"),
     ("analysis/supplied_terminal.rs", "lower_entry", "TerminalSpec", "derived:Mixture,Point"),
     (
         "analysis/bridge_transport_decision.rs",
-        "compile_assessed_bridge_posterior_decision",
+        "CompiledAssessedBridgePosteriorDecision::compile",
         "ClaimDemand",
         "decision",
     ),
     (
         "analysis/bridge_transport_decision.rs",
-        "compile_assessed_bridge_robust_decision",
+        "CompiledAssessedBridgeRobustDecision::compile",
         "ClaimDemand",
         "decision",
     ),
     (
         "analysis/bridge_transport_decision.rs",
-        "compile_assessed_bridge_transport_decision",
+        "CompiledAssessedBridgeTransportDecision::compile",
         "ClaimDemand",
         "decision",
     ),
     (
         "analysis/bridge_transport_decision.rs",
-        "compile_bridge_transport_decision",
+        "CompiledBridgeTransportDecision::compile",
         "ClaimDemand",
         "decision",
     ),
     (
         "analysis/bridge_transport_premise_assessment.rs",
-        "compile_bridge_transport_premise_assessment",
+        "CompiledBridgeTransportPremiseAssessment::compile",
         "ClaimDemand",
         "none",
     ),
@@ -159,27 +170,32 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
     ("analysis/compiled_external_feedback.rs", "lower", "PointProgram", "point"),
     ("analysis/compiled_joint_cells_learners.rs", "lower", "ClaimDemand", "point"),
     ("analysis/compiled_native_cohort_fit.rs", "lower_fit", "MeasuredIntervalProgram", "point"),
-    ("analysis/compiled_measured_interval.rs", "lower", "ClaimDemand", "forwarded"),
+    (
+        "analysis/compiled_measured_interval.rs",
+        "MeasuredIntervalProgram::lower",
+        "ClaimDemand",
+        "forwarded",
+    ),
     (
         "analysis/compiled_measurement_transport.rs",
-        "compile_measurement_transport",
+        "CompiledMeasurementTransport::compile",
         "PointProgram",
         "point",
     ),
     (
         "analysis/compiled_measurement_transport.rs",
-        "compile_pooled_differential_transport",
+        "CompiledPooledDifferentialTransport::compile",
         "PointProgram",
         "point",
     ),
     ("analysis/compiled_per_population_discovery.rs", "lower", "ClaimDemand", "none"),
-    ("analysis/compiled_point_program.rs", "lower", "ClaimDemand", "forwarded"),
+    ("analysis/compiled_point_program.rs", "PointProgram::lower", "ClaimDemand", "forwarded"),
     ("analysis/compiled_smoothed_dose_learners.rs", "lower", "PointProgram", "response"),
     ("analysis/compiled_temporal_interval.rs", "lower", "MeasuredIntervalProgram", "response"),
     ("analysis/compiled_transport_scenarios.rs", "lower", "PointProgram", "mixture"),
     (
         "analysis/compiled_transported_cohort.rs",
-        "compile_transported_cohort",
+        "CompiledTransportedCohort::compile",
         "PointProgram",
         "point",
     ),
@@ -273,7 +289,7 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
     ("analysis/execute/compile_robust.rs", "compile", "ParentSpec", "none"),
     (
         "analysis/fitted_dependent_measurement.rs",
-        "compile_fitted_dependent_measurement",
+        "PreparedMechanismComposition::compile_fitted_dependent_measurement",
         "ClaimDemand",
         "point",
     ),
@@ -383,9 +399,24 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
     ("analysis/lowering/graph_imputation.rs", "lower", "ClaimDemand", "point"),
     ("analysis/lowering/graph_posterior.rs", "lower", "ClaimDemand", "derived:Mixture,Response"),
     ("analysis/lowering/joint_panel/design.rs", "lower", "ClaimDemand", "response"),
-    ("analysis/lowering/joint_panel/experiment.rs", "claim", "ClaimDemand", "decision"),
-    ("analysis/lowering/joint_panel/experiment.rs", "claim", "ClaimDemand", "decision"),
-    ("analysis/lowering/joint_panel/experiment.rs", "claim", "ClaimDemand", "response"),
+    (
+        "analysis/lowering/joint_panel/experiment.rs",
+        "ExperimentOperation::claim",
+        "ClaimDemand",
+        "decision",
+    ),
+    (
+        "analysis/lowering/joint_panel/experiment.rs",
+        "ExperimentOperation::claim",
+        "ClaimDemand",
+        "decision",
+    ),
+    (
+        "analysis/lowering/joint_panel/experiment.rs",
+        "ExperimentOperation::claim",
+        "ClaimDemand",
+        "response",
+    ),
     ("analysis/lowering/joint_panel/imputation.rs", "lower", "ClaimDemand", "response"),
     ("analysis/lowering/joint_panel/response.rs", "lower", "ClaimDemand", "response"),
     ("analysis/lowering/joint_panel/search.rs", "lower", "ClaimDemand", "decision"),
@@ -401,11 +432,16 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
     ("analysis/lowering/transported_path_specific.rs", "lower", "ClaimDemand", "none"),
     (
         "analysis/observation_query.rs",
-        "compile_dependent_measured_observation",
+        "PreparedMechanismComposition::compile_dependent_measured_observation",
         "ClaimDemand",
         "point",
     ),
-    ("analysis/observation_query.rs", "compile_joint_measured_observation", "ClaimDemand", "point"),
+    (
+        "analysis/observation_query.rs",
+        "PreparedMechanismComposition::compile_joint_measured_observation",
+        "ClaimDemand",
+        "point",
+    ),
     (
         "analysis/observation_query.rs",
         "lowered_observation",
@@ -559,7 +595,12 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
         "TerminalSpec",
         "bounds",
     ),
-    ("counterfactual_id/mod.rs", "compile_evaluation", "TerminalSpec", "point"),
+    (
+        "counterfactual_id/mod.rs",
+        "PreparedCounterfactualId::compile_evaluation",
+        "TerminalSpec",
+        "point",
+    ),
     ("cross_world/mod.rs", "compile_cross_world_effect", "TerminalSpec", "point"),
 ];
 
@@ -657,7 +698,17 @@ impl<'ast> Visit<'ast> for Collector<'_> {
 
     fn visit_item_impl(&mut self, node: &'ast syn::ItemImpl) {
         if !test_only(&node.attrs) {
+            // Several routes in the same file use a method named compile.
+            // Retain the owner so their expected publications cannot be exchanged.
+            let start = self.out.len();
             visit::visit_item_impl(self, node);
+            if let syn::Type::Path(ty) = node.self_ty.as_ref()
+                && let Some(owner) = ty.path.segments.last()
+            {
+                for construction in &mut self.out[start..] {
+                    construction.function = format!("{}::{}", owner.ident, construction.function);
+                }
+            }
         }
     }
 

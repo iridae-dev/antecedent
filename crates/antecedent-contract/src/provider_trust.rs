@@ -93,6 +93,55 @@ impl ProviderTrust {
 mod tests {
     use super::ProviderTrust;
 
+    // The table is independent of the production parser. Every one-byte ASCII edit
+    // must either name another declared spelling or be rejected.
+    #[test]
+    fn trust_wire_matches_the_declared_vocabulary_under_single_ascii_edits() {
+        use ProviderTrust::{
+            ExactRequestVerified, ExternallyAttested, NativeSupported, Unverified,
+        };
+        let vocabulary = [
+            ("native_supported", NativeSupported),
+            ("externally_attested", ExternallyAttested),
+            ("external_attested", ExternallyAttested),
+            ("verified_extension", ExactRequestVerified),
+            ("verified_external", ExactRequestVerified),
+            ("exact_request_verified", ExactRequestVerified),
+            ("external_exact_request_verified", ExactRequestVerified),
+            ("unverified", Unverified),
+        ];
+        let check = |text: &str| {
+            let expected =
+                vocabulary.iter().find_map(|&(word, level)| (word == text).then_some(level));
+            assert_eq!(ProviderTrust::from_wire(text), expected, "{text:?}");
+        };
+        for (word, level) in vocabulary {
+            check(word);
+            let canonical = match level {
+                NativeSupported => "native_supported",
+                ExternallyAttested => "externally_attested",
+                ExactRequestVerified => "verified_extension",
+                Unverified => "unverified",
+            };
+            assert_eq!(level.as_wire(), canonical);
+            let distribution =
+                if level == ExternallyAttested { "external_attested" } else { canonical };
+            assert_eq!(level.as_distribution_codec(), distribution);
+            for offset in 0..=word.len() {
+                let (prefix, suffix) = word.split_at(offset);
+                if let Some(rest) = suffix.get(1..) {
+                    check(&format!("{prefix}{rest}"));
+                }
+                for ch in char::from(0)..=char::from(127) {
+                    check(&format!("{prefix}{ch}{suffix}"));
+                    if let Some(rest) = suffix.get(1..) {
+                        check(&format!("{prefix}{ch}{rest}"));
+                    }
+                }
+            }
+        }
+    }
+
     #[test]
     fn as_wire_is_unique_and_aliases_parse_back_to_it() {
         let attested = ["externally_attested", "external_attested"];
