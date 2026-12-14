@@ -6721,7 +6721,7 @@ witness = "compile_chain_decision_with_worlds(draft, contract, ctx, false)"
 path = "antecedent::analysis::compile_chain_robust_decision"
 source = "crates/antecedent/src/analysis/propagation_chain_robust_decision.rs"
 disposition = "prepared"
-witness = "prepare_robust_decision(&compile_propagation_chain(draft, ctx)?, contract)"
+witness = "require_bound_action_outcomes(&contract)?; compile_retained_robust_decision(draft, contract, ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::compile_transported_law_chain_decision"
@@ -6733,7 +6733,49 @@ witness = "ChainDecisionPlan::compile_transported_law(response, contract, policy
 path = "antecedent::analysis::ChainDecisionPlan::compile_transported_law"
 source = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
 disposition = "prepared"
-witness = "let mut plan = compile_chain_decision(draft, contract, ctx)?;"
+witness = "let mut plan = compile_chain_decision_with_worlds(draft, contract, ctx, false)?;"
+
+[[rust_result]]
+path = "antecedent::analysis::ChainDecisionPlan::execute"
+source = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
+disposition = "computed"
+witness = "publication.finish(self.execute_within_program(ctx))"
+
+[[rust_result]]
+path = "antecedent::analysis::ChainRobustDecisionPlan::execute"
+source = "crates/antecedent/src/analysis/propagation_chain_robust_decision.rs"
+disposition = "computed"
+witness = "publication.finish(self.execute_within_program(&scoped))"
+
+[[rust_result]]
+path = "antecedent::Study::plan"
+source = "crates/antecedent/src/analysis/execute/dispatch.rs"
+disposition = "prepared"
+witness = "self.compile(ctx)"
+
+[[rust_result]]
+path = "antecedent::planner::LogicalAnalysisPlan::compile_physical"
+source = "crates/antecedent/src/planner/plan.rs"
+disposition = "prepared"
+witness = "self.compile_physical_with_graph(ctx, None)"
+
+[[rust_result]]
+path = "antecedent::planner::LogicalAnalysisPlan::compile_physical_with_graph"
+source = "crates/antecedent/src/planner/plan.rs"
+disposition = "prepared"
+witness = "self.compile_physical_with_graphs(ctx, resolved_temporal_graph, None)"
+
+[[rust_result]]
+path = "antecedent::planner::LogicalAnalysisPlan::compile_physical_with_graphs"
+source = "crates/antecedent/src/planner/plan.rs"
+disposition = "prepared"
+witness = "self.compile_physical_with_all_graphs(ctx, resolved_temporal_graph, resolved_static_graph, None,)"
+
+[[rust_result]]
+path = "antecedent::planner::LogicalAnalysisPlan::compile_physical_with_all_graphs"
+source = "crates/antecedent/src/planner/plan.rs"
+disposition = "prepared"
+witness = "self.validate()?; let mut n_rows = self.row_count_hint.max(1);"
 
 [[rust_result]]
 path = "antecedent::analysis::composition::CompiledChainBundleRecomputation::execute"
