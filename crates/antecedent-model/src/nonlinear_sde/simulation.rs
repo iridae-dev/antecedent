@@ -5,6 +5,8 @@ use std::sync::Arc;
 use antecedent_core::ExecutionContext;
 use antecedent_core::execution::AdmissionLease;
 
+use crate::mechanism_expr::MechanismEvaluation;
+
 use super::{
     BASELINE_WORLD, CANCEL_STRIDE, CompiledSde, SdeContrast, SdeContrastEnsemble,
     SdeEnsembleReport, SdeError, SdeNumericalError, SdePaths, SdeRetention, SdeScheme,
@@ -46,6 +48,7 @@ pub(super) fn run_path(
     let mut x = initial.to_vec();
     let mut vars = vec![0.0; d + k];
     let mut next = vec![0.0; d];
+    let mut evaluation = MechanismEvaluation::empty();
     let apply_actions = |x: &mut [f64], step_index: usize| {
         for (action, cells) in world.actions.iter().zip(&cells) {
             let count = cells.partition_point(|&cell| cell * m as f64 <= step_index as f64);
@@ -77,10 +80,11 @@ pub(super) fn run_path(
                 next[i] = x[i];
                 continue;
             }
-            let f = compiled.drift[i].evaluate(&vars, theta)?.value();
-            let ge = compiled.diffusion[i].evaluate(&vars, theta)?;
+            compiled.drift[i].evaluate_into(&vars, theta, &mut evaluation)?;
+            let f = evaluation.value();
+            compiled.diffusion[i].evaluate_into(&vars, theta, &mut evaluation)?;
             let sqrt = compiled.system.diffusion[i].square_root;
-            let h = ge.value();
+            let h = evaluation.value();
             let g = if sqrt { h.max(0.0).sqrt() } else { h };
             let dw = if fine {
                 sqrt_half * counter_normal(policy.seed, path, n as u64, i as u64)
@@ -91,7 +95,7 @@ pub(super) fn run_path(
             };
             let mut value = x[i] + f * dt + g * dw;
             if matches!(policy.scheme, SdeScheme::Milstein) {
-                let dh = ge.gradient()[i];
+                let dh = evaluation.gradient()[i];
                 let correction =
                     if sqrt { if h > 0.0 { 0.25 * dh } else { 0.0 } } else { 0.5 * g * dh };
                 value += correction * (dw * dw - dt);

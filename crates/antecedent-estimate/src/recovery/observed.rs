@@ -7,10 +7,12 @@ use std::sync::Arc;
 
 use antecedent_core::{ExecutionContext, Value, VariableId};
 use antecedent_expr::{
-    Assignment, DiscreteAxis, EvalContext, ExactDiscreteLaw, ExactDistribution,
+    Assignment, CompiledEvaluator, DiscreteAxis, EvalContext, ExactDiscreteLaw, ExactDistribution,
     ExactEvaluationLimits, ExactEvaluationPlan, ExactEvaluationSpec, ExactTransportData, LawOrigin,
+    LawTolerance,
 };
 use antecedent_identify::recovery::MISSING_LEVEL;
+use antecedent_identify::recovery::RecoveredEffect;
 use antecedent_identify::{RecoveryDerivation, RecoveryDetail, RecoveryError};
 
 use super::RecoveredLaw;
@@ -193,97 +195,137 @@ pub fn evaluate_exact_recovery(
     observed: &ExactDiscreteLaw,
     ctx: &ExecutionContext,
 ) -> Result<RecoveredLaw, RecoveryError> {
-    let axes = check_observed(derivation, observed, ctx)?;
-    let query = derivation.query();
-    let substantive = query.substantive();
-    let responses: Vec<VariableId> = query.partially_observed.iter().map(|p| p.response).collect();
-    let proxy_of: BTreeMap<VariableId, VariableId> =
-        query.partially_observed.iter().map(|p| (p.variable, p.proxy)).collect();
-    // The observed coordinate standing for each substantive variable.
-    let coordinate = |v: VariableId| proxy_of.get(&v).copied().unwrap_or(v);
-    let data =
-        ExactTransportData::try_new(vec![observed.clone()], observed.probabilities().len().max(1))
-            .map_err(|e| refuse(RecoveryDetail::InvalidObservedLaw, e.to_string()))?;
-    let evaluator = derivation
-        .arena()
-        .compile(derivation.root())
-        .map_err(|e| refuse(RecoveryDetail::InvalidDerivation, e.to_string()))?;
-    let value_at = |v: VariableId, level: Option<u8>| {
-        let axis = axes.at[&v];
-        observed.axes()[axis].values[axes.position(axis, level)].clone()
-    };
-    let cells = 1usize << substantive.len();
-    let mut probabilities = Vec::with_capacity(cells);
-    for cell in 0..cells {
-        if ctx.cancellation.is_cancelled() {
-            return Err(refuse(RecoveryDetail::Budget, "recovery evaluation cancelled"));
+    RecoveryEvaluation::new(derivation).evaluate(observed, ctx)
+}
+
+pub(crate) struct RecoveryEvaluation<'a> {
+    derivation: &'a RecoveryDerivation,
+    evaluator: Option<CompiledEvaluator>,
+    assignment: Assignment,
+    coordinates: Vec<(VariableId, VariableId)>,
+    responses: Vec<VariableId>,
+}
+
+impl<'a> RecoveryEvaluation<'a> {
+    pub(crate) fn new(derivation: &'a RecoveryDerivation) -> Self {
+        let query = derivation.query();
+        let coordinates = query
+            .substantive()
+            .into_iter()
+            .map(|variable| {
+                let coordinate = query
+                    .partially_observed
+                    .iter()
+                    .find(|pair| pair.variable == variable)
+                    .map_or(variable, |pair| pair.proxy);
+                (variable, coordinate)
+            })
+            .collect();
+        Self {
+            derivation,
+            evaluator: None,
+            assignment: Assignment::new(),
+            coordinates,
+            responses: query.partially_observed.iter().map(|pair| pair.response).collect(),
         }
-        // Last substantive variable varies fastest.
-        let level = |i: usize| u8::from((cell >> (substantive.len() - 1 - i)) & 1 == 1);
-        let mut assignment = Assignment::new();
-        let mut complete_case = 0usize;
-        for r in &responses {
-            assignment.set(*r, value_at(*r, Some(1)));
-            complete_case += axes.strides[axes.at[r]] * axes.position(axes.at[r], Some(1));
+    }
+
+    pub(crate) fn evaluate(
+        &mut self,
+        observed: &ExactDiscreteLaw,
+        ctx: &ExecutionContext,
+    ) -> Result<RecoveredLaw, RecoveryError> {
+        let derivation = self.derivation;
+        let axes = check_observed(derivation, observed, ctx)?;
+        let query = derivation.query();
+        let data = ExactTransportData::try_new(
+            vec![observed.clone()],
+            observed.probabilities().len().max(1),
+        )
+        .map_err(|e| refuse(RecoveryDetail::InvalidObservedLaw, e.to_string()))?;
+        let evaluator = match &mut self.evaluator {
+            Some(evaluator) => evaluator,
+            slot => slot.insert(
+                derivation
+                    .arena()
+                    .compile(derivation.root())
+                    .map_err(|e| refuse(RecoveryDetail::InvalidDerivation, e.to_string()))?,
+            ),
+        };
+        let assignment = &mut self.assignment;
+        let value_at = |v: VariableId, level: Option<u8>| {
+            let axis = axes.at[&v];
+            observed.axes()[axis].values[axes.position(axis, level)].clone()
+        };
+        let cells = 1usize << self.coordinates.len();
+        let mut probabilities = Vec::with_capacity(cells);
+        for cell in 0..cells {
+            if ctx.cancellation.is_cancelled() {
+                return Err(refuse(RecoveryDetail::Budget, "recovery evaluation cancelled"));
+            }
+            // Last substantive variable varies fastest.
+            let level = |i: usize| u8::from((cell >> (self.coordinates.len() - 1 - i)) & 1 == 1);
+            let mut complete_case = 0usize;
+            for r in &self.responses {
+                assignment.set(*r, value_at(*r, Some(1)));
+                complete_case += axes.strides[axes.at[r]] * axes.position(axes.at[r], Some(1));
+            }
+            for (i, &(_, c)) in self.coordinates.iter().enumerate() {
+                assignment.set(c, value_at(c, Some(level(i))));
+                complete_case +=
+                    axes.strides[axes.at[&c]] * axes.position(axes.at[&c], Some(level(i)));
+            }
+            if observed.probabilities()[complete_case] <= 0.0 {
+                return Err(refuse(
+                    RecoveryDetail::Positivity,
+                    format!("the complete-case cell {cell} of the observed law has no mass"),
+                ));
+            }
+            let p = evaluator
+                .evaluate_with(derivation.arena(), &data, &EvalContext::default(), assignment)
+                .map_err(|e| refuse(RecoveryDetail::InvalidObservedLaw, e.to_string()))?;
+            probabilities.push(p);
         }
-        for (i, v) in substantive.iter().enumerate() {
-            let c = coordinate(*v);
-            assignment.set(c, value_at(c, Some(level(i))));
-            complete_case += axes.strides[axes.at[&c]] * axes.position(axes.at[&c], Some(level(i)));
-        }
-        if observed.probabilities()[complete_case] <= 0.0 {
+        let tolerance = observed.tolerance();
+        let total = probabilities.iter().sum::<f64>();
+        if probabilities.iter().any(|p| {
+            !p.is_finite() || *p < 0.0 || *p > 1.0 + tolerance.absolute + tolerance.relative
+        }) || (total - 1.0).abs() > tolerance.absolute + tolerance.relative
+        {
             return Err(refuse(
-                RecoveryDetail::Positivity,
-                format!("the complete-case cell {cell} of the observed law has no mass"),
+                RecoveryDetail::InvalidObservedLaw,
+                format!(
+                    "the recovered masses do not form a law (total {total}); the observed law is not the law of any model of the m-graph"
+                ),
             ));
         }
-        let p = evaluator
-            .evaluate_with(derivation.arena(), &data, &EvalContext::default(), &assignment)
-            .map_err(|e| refuse(RecoveryDetail::InvalidObservedLaw, e.to_string()))?;
-        probabilities.push(p);
-    }
-    let tolerance = observed.tolerance();
-    let total = probabilities.iter().sum::<f64>();
-    if probabilities
-        .iter()
-        .any(|p| !p.is_finite() || *p < 0.0 || *p > 1.0 + tolerance.absolute + tolerance.relative)
-        || (total - 1.0).abs() > tolerance.absolute + tolerance.relative
-    {
-        return Err(refuse(
-            RecoveryDetail::InvalidObservedLaw,
-            format!(
-                "the recovered masses do not form a law (total {total}); the observed law is not the law of any model of the m-graph"
-            ),
-        ));
-    }
-    let recovered_axes: Vec<DiscreteAxis> = substantive
-        .iter()
-        .map(|v| {
-            let c = coordinate(*v);
-            DiscreteAxis {
-                variable: *v,
-                values: Arc::from([value_at(c, Some(0)), value_at(c, Some(1))]),
-            }
+        let recovered_axes: Vec<_> = self
+            .coordinates
+            .iter()
+            .map(|&(variable, coordinate)| DiscreteAxis {
+                variable,
+                values: Arc::from([value_at(coordinate, Some(0)), value_at(coordinate, Some(1))]),
+            })
+            .collect();
+        let derivation_identity = derivation.identity();
+        let law = ExactDiscreteLaw::try_new(
+            Arc::clone(&query.population),
+            query.observed_regime,
+            Vec::new(),
+            recovered_axes,
+            probabilities,
+            // Provenance from the derivation, never the observed table's snapshot.
+            format!("recovered:{derivation_identity}"),
+            tolerance,
+        )
+        .map_err(|e| refuse(RecoveryDetail::InvalidObservedLaw, e.to_string()))?;
+        Ok(RecoveredLaw {
+            scientific_derivation: derivation.scientific_identity(),
+            law,
+            descriptor: derivation.recovered_descriptor(),
+            derivation: derivation_identity,
         })
-        .collect();
-    let derivation_identity = derivation.identity();
-    let law = ExactDiscreteLaw::try_new(
-        Arc::clone(&query.population),
-        query.observed_regime,
-        Vec::new(),
-        recovered_axes,
-        probabilities,
-        // Provenance from the derivation, never the observed table's snapshot.
-        format!("recovered:{derivation_identity}"),
-        tolerance,
-    )
-    .map_err(|e| refuse(RecoveryDetail::InvalidObservedLaw, e.to_string()))?;
-    Ok(RecoveredLaw {
-        scientific_derivation: derivation.scientific_identity(),
-        law,
-        descriptor: derivation.recovered_descriptor(),
-        derivation: derivation_identity,
-    })
+    }
 }
 
 /// Evaluate the downstream effect on a recovered law, only after its population,
@@ -302,51 +344,81 @@ pub fn evaluate_recovered_effect(
     limits: ExactEvaluationLimits,
     ctx: &ExecutionContext,
 ) -> Result<ExactDistribution, RecoveryError> {
-    use RecoveryDetail::{Budget, HandoffMismatch, InvalidQuery};
-    let Some(effect) = derivation.effect() else {
-        return Err(refuse(InvalidQuery, "the derivation identified no downstream effect"));
-    };
-    if recovered.derivation != derivation.identity() {
-        return Err(refuse(HandoffMismatch, "the law was recovered by another derivation"));
-    }
-    let law = &recovered.law;
-    if law.population() != derivation.query().population.as_ref() {
-        return Err(refuse(HandoffMismatch, "the recovered law describes another population"));
-    }
-    let variables: Vec<VariableId> = law.axes().iter().map(|a| a.variable).collect();
-    if variables != derivation.query().substantive() {
-        return Err(refuse(HandoffMismatch, "the recovered law's variables are not X and O"));
-    }
-    if law.probabilities().iter().any(|p| *p <= 0.0) {
-        return Err(refuse(
-            HandoffMismatch,
-            "the recovered law is not strictly positive; the effect's conditionals need support",
-        ));
-    }
-    if ctx.cancellation.is_cancelled() {
-        return Err(refuse(Budget, "effect evaluation cancelled"));
-    }
-    let data = ExactTransportData::try_new(vec![law.clone()], law.probabilities().len().max(1))
-        .map_err(|e| refuse(HandoffMismatch, e.to_string()))?
-        .with_world_bound_leaves(vec![law.regime()]);
-    let plan = ExactEvaluationPlan::compile(
-        ExactEvaluationSpec {
-            arena: effect.arena(),
-            root: effect.root(),
-            outcomes: effect.outcomes().to_vec().into(),
-            request,
-            limits,
-            tolerance: law.tolerance(),
-        },
-        data,
-        ctx,
-    )
-    .map_err(|e| refuse(InvalidQuery, format!("effect request does not compile: {e}")))?;
-    plan.evaluate(ctx).map_err(|e| {
-        if ctx.cancellation.is_cancelled() {
-            refuse(Budget, "effect evaluation cancelled")
-        } else {
-            refuse(InvalidQuery, format!("effect evaluation failed: {e}"))
+    let bound = RecoveredEffectBinding::new(derivation, recovered, ctx)?;
+    bound.evaluate(request, limits, ctx)
+}
+
+pub(crate) struct RecoveredEffectBinding<'a> {
+    effect: &'a RecoveredEffect,
+    data: ExactTransportData,
+    tolerance: LawTolerance,
+}
+
+impl<'a> RecoveredEffectBinding<'a> {
+    pub(crate) fn new(
+        derivation: &'a RecoveryDerivation,
+        recovered: &RecoveredLaw,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, RecoveryError> {
+        use RecoveryDetail::{HandoffMismatch, InvalidQuery};
+        let Some(effect) = derivation.effect() else {
+            return Err(refuse(InvalidQuery, "the derivation identified no downstream effect"));
+        };
+        if recovered.derivation != derivation.identity() {
+            return Err(refuse(HandoffMismatch, "the law was recovered by another derivation"));
         }
-    })
+        let law = &recovered.law;
+        if law.population() != derivation.query().population.as_ref() {
+            return Err(refuse(HandoffMismatch, "the recovered law describes another population"));
+        }
+        let variables: Vec<VariableId> = law.axes().iter().map(|a| a.variable).collect();
+        if variables != derivation.query().substantive() {
+            return Err(refuse(HandoffMismatch, "the recovered law's variables are not X and O"));
+        }
+        if law.probabilities().iter().any(|p| *p <= 0.0) {
+            return Err(refuse(
+                HandoffMismatch,
+                "the recovered law is not strictly positive; the effect's conditionals need support",
+            ));
+        }
+        if ctx.cancellation.is_cancelled() {
+            return Err(refuse(RecoveryDetail::Budget, "effect evaluation cancelled"));
+        }
+        let data = ExactTransportData::try_new(vec![law.clone()], law.probabilities().len().max(1))
+            .map_err(|e| refuse(HandoffMismatch, e.to_string()))?
+            .with_world_bound_leaves(vec![law.regime()]);
+        Ok(Self { effect, data, tolerance: law.tolerance() })
+    }
+
+    pub(crate) fn evaluate(
+        &self,
+        request: Assignment,
+        limits: ExactEvaluationLimits,
+        ctx: &ExecutionContext,
+    ) -> Result<ExactDistribution, RecoveryError> {
+        use RecoveryDetail::{Budget, InvalidQuery};
+        if ctx.cancellation.is_cancelled() {
+            return Err(refuse(Budget, "effect evaluation cancelled"));
+        }
+        let plan = ExactEvaluationPlan::compile(
+            ExactEvaluationSpec {
+                arena: self.effect.arena(),
+                root: self.effect.root(),
+                outcomes: self.effect.outcomes().to_vec().into(),
+                request,
+                limits,
+                tolerance: self.tolerance,
+            },
+            self.data.clone(),
+            ctx,
+        )
+        .map_err(|e| refuse(InvalidQuery, format!("effect request does not compile: {e}")))?;
+        plan.evaluate(ctx).map_err(|e| {
+            if ctx.cancellation.is_cancelled() {
+                refuse(Budget, "effect evaluation cancelled")
+            } else {
+                refuse(InvalidQuery, format!("effect evaluation failed: {e}"))
+            }
+        })
+    }
 }

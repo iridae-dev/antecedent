@@ -2,6 +2,8 @@
 
 use antecedent_core::ExecutionContext;
 
+use crate::mechanism_expr::MechanismEvaluation;
+
 use super::simulation::run_path;
 use super::{CANCEL_STRIDE, action_cell, check_cancel, counter_normal};
 use super::{CompiledSde, SdeError, SdeScheme, SdeSimulationPolicy, WorldPlan, bad};
@@ -85,6 +87,7 @@ fn run_event_fine_grid(
     let mut state = initial.to_vec();
     let mut arguments = vec![0.0; d + world.inputs.len()];
     let mut next = vec![0.0; d];
+    let mut evaluation = MechanismEvaluation::empty();
     let mut rows = Vec::with_capacity((2 * policy.steps + 1) * d);
     for step in 0..=2 * policy.steps {
         if step % CANCEL_STRIDE == 0 {
@@ -115,8 +118,9 @@ fn run_event_fine_grid(
                 next[i] = state[i];
                 continue;
             }
-            let drift = compiled.drift[i].evaluate(&arguments, theta)?.value();
-            let evaluation = compiled.diffusion[i].evaluate(&arguments, theta)?;
+            compiled.drift[i].evaluate_into(&arguments, theta, &mut evaluation)?;
+            let drift = evaluation.value();
+            compiled.diffusion[i].evaluate_into(&arguments, theta, &mut evaluation)?;
             let h = evaluation.value();
             let square_root = compiled.system.diffusion[i].square_root;
             let diffusion = if square_root { h.max(0.0).sqrt() } else { h };

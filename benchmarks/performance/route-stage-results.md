@@ -7,9 +7,9 @@
 | [Transport](#transport) | **2.960 ms** for a two-source exact result. Preparation took **1.568 ms**, and verified replay took **3.100 ms**. |
 | [Decisions](#decisions) | **0.411 ms** to evaluate eight actions on 512 paired draws. The separate two-dose study took **1.953 ms** from resident input to decision. |
 | [Predictive assessment](#predictive-assessment) | **0.016 ms** for one Gaussian CRPS call and **14.417 ms** for 1,024 held-out cases with two predictors, two scores and diagnostics. |
-| [Hawkes](#hawkes-event-processes) | **0.068 ms** for the prepared likelihood on 405 events. The history-to-decision route took **6.995 ms** at 256 paths and **24.809 ms** at 1,024. |
+| [Hawkes](#hawkes-event-processes) | The complete native history-to-decision route takes **2.67 ms** at 256 paths and **10.46 ms** at 1,024 paths. |
 
-Each public latency cell reports the median and minimum–maximum of seven calls after a checked warmup. Imports, fixture construction, and verification after the call are outside timing. Each stage and size has its own process. The transport fixture uses the public entry point’s default thread policy. The other fixtures request one thread. Peak worker RSS is a high-water mark that includes Python, imports, setup, warmup, and all calls. The native allocation tables record operation-level heap traffic. The exact build, all timings, fixture sizes, artifact identities, and recorded checks are in the raw samples. An em dash marks a fixed-size operation shown once. The raw samples retain both passes for those operations.
+Each Python latency cell on the original reference build reports the median and minimum–maximum of seven calls after a checked warmup. Imports, fixture construction, and verification after the call are outside timing. Each stage and size has its own process. The transport fixture uses the public entry point’s default thread policy. The other fixtures request one thread. Peak worker RSS is a high-water mark that includes Python, imports, setup, warmup, and all calls. The native allocation tables record operation-level heap traffic. The exact build, all timings, fixture sizes, artifact identities, and recorded checks are in the raw samples. An em dash marks a fixed-size operation shown once. The raw samples retain both passes for those operations.
 
 ## Transport
 
@@ -70,6 +70,25 @@ The full assessment grows from **4.231 ms** to **14.417 ms** across these case c
 
 The history has **405 events** from a one-type synthetic process observed over 600 hours. The likelihood checks against an independently evaluated exponential intensity and compensator. The fit converges in **40 projected-gradient iterations**, and its fixed-decay fit-plus-one-path cell uses one forecast path. The other forecast cells use declared parameters. In the complete route, the four-hour forecast feeds two paired worlds on a 16-step integration grid. The decision checks the selected action and the number of paired draws.
 
+The isolated SDE kernel uses a fixed input schedule and records both the coarse path and its coupled half-step path. The prepared route starts from the retained forecast and compiled world program. The complete route includes forecast preparation and simulation from the event history, world preparation, and decision evaluation. It uses declared Hawkes parameters. The paired Rust measurements compare `662e8c865c` with `e117f8c971` on one execution thread. Both builds use Rust 1.97.1, release optimization, development features, and LTO disabled. Each row has eight timing observations and eight independent allocation observations per build.
+
+| Operation | Before, ms (min–max) | Updated, ms (min–max) | Allocation calls, before → updated | Cumulative allocated bytes, before → updated | Peak additional live bytes, before → updated |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SDE path, Euler–Maruyama, free state | 0.013 (0.013–0.013) | 0.004 (0.004–0.004) | 309 → 27 | 10,071 → 1,047 | 894 → 894 |
+| SDE path, Milstein, free state | 0.013 (0.013–0.013) | 0.004 (0.004–0.004) | 309 → 27 | 10,071 → 1,047 | 894 → 894 |
+| SDE path, Euler–Maruyama, held state | 0.002 (0.002–0.002) | 0.002 (0.001–0.002) | 32 → 32 | 1,355 → 1,355 | 1,066 → 1,066 |
+| SDE path, Milstein, held state | 0.002 (0.002–0.002) | 0.002 (0.002–0.002) | 32 → 32 | 1,355 → 1,355 | 1,066 → 1,066 |
+| Prepared paired worlds, 256 paths | 4.272 (4.235–4.350) | 2.147 (2.143–2.164) | 97,365 → 25,173 | 4,428,027 → 2,117,883 | 19,349 → 19,349 |
+| Complete history to decision, 256 paths | 4.805 (4.762–4.927) | 2.671 (2.659–2.699) | 98,479 → 26,287 | 4,553,448 → 2,243,304 | 75,346 → 75,346 |
+| Prepared paired worlds, 1,024 paths | 17.226 (17.053–17.326) | 8.557 (8.537–8.630) | 389,205 → 100,437 | 17,684,475 → 8,443,899 | 47,960 → 47,960 |
+| Complete history to decision, 1,024 paths | 19.046 (18.893–19.471) | 10.456 (10.421–10.526) | 392,708 → 103,940 | 17,964,776 → 8,724,200 | 204,818 → 204,818 |
+
+The path trajectories, distribution artifact bytes, grid differences, Monte Carlo standard errors and decision outputs matched across builds. The separate comparison with state-dependent diffusion also reproduced the Euler–Maruyama and Milstein trajectories and the cancellation outcome. [Paired timing and allocation samples and scientific fingerprints](recovery-hawkes-samples-e117f8c971.json)
+
+#### Public stages on the earlier reference build
+
+The `ddc24cabb2` Python timings below include worker RSS.
+
 | Operation | 256 paths ms (range) | 1,024 paths ms (range) | Peak worker MiB, small / large |
 | --- | ---: | ---: | ---: |
 | Evaluate prepared fixed-parameter likelihood | 0.068 (0.065–0.081) | — | 106.5 / — |
@@ -84,7 +103,7 @@ Prepared paired-world execution takes **5.538 ms** at 256 paths and **21.818 ms*
 
 ### Native timing and allocation
 
-The native probe uses the same 405 timestamps, four-hour horizon, and parameters. The paired-world cells use the same event, world, and decision declarations. Its prepared calls begin with native objects in memory. The preparation cell includes the clone needed to give the compiler ownership of the request. Seven timed calls run with allocation counters paused. Seven separate calls record Rust allocation traffic and peak additional live bytes. The latter is an estimate from the counting allocator. These windows omit Python and any allocations outside the Rust allocator. [Native raw samples](hawkes-native-samples-ddc24cabb2.csv)
+The `ddc24cabb2` native probe uses the same 405 timestamps, four-hour horizon, and parameters. The paired-world cells use the same event, world, and decision declarations. Its prepared calls begin with native objects in memory. The preparation cell includes the clone needed to give the compiler ownership of the request. Seven timed calls run with allocation counters paused. Seven separate calls record Rust allocation traffic and peak additional live bytes. The latter is an estimate from the counting allocator. These windows omit Python and any allocations outside the Rust allocator. [Native raw samples](hawkes-native-samples-ddc24cabb2.csv)
 
 | Native stage | Median µs (range) | Allocation calls | Allocated bytes | Peak additional live bytes |
 | --- | ---: | ---: | ---: | ---: |
