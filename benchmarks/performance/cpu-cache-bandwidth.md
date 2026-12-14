@@ -115,3 +115,22 @@ Criterion point estimates from 15 samples per run.
 | ---: | ---: | ---: | ---: | ---: |
 | 1 | 502.90 ms | 252.49 ms | 485.75 ms | 260.67 ms |
 | 4 | 156.99 ms | 68.98 ms | 135.47 ms | 69.32 ms |
+
+## HMC posterior publication
+
+Run the ignored `cache_bandwidth_hmc_publication` unit benchmark with
+`--ignored --nocapture`. The two four-chain fixtures use 128 coefficients.
+They cover contiguous even chains, odd chains, and diagnostics of the
+unconstrained residual variance. Each checks both published results and a
+constant-chain refusal. Draws, means, schema, diagnostics, and refusal records
+matched across builds (`HMC_PACK_BITS` SHA-256
+`a5fcb330ee9d712dcee22dab9f8303854f685812404ed8ca8ba167d8bc675fd0`).
+Ten diagnostics tests and 38 HMC-family tests also passed.
+
+| Draws per chain | Baseline 1 | Candidate 1 | Baseline 2 | Candidate 2 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,024 | 39.958 ms | 39.463 ms | 40.790 ms | 40.109 ms |
+| 1,025, plus residual variance | 38.538 ms | 36.929 ms | 38.385 ms | 37.777 ms |
+
+Each point is the median of seven complete packing and publication-gate calls.
+It excludes leapfrog sampling.
