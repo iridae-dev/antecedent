@@ -350,10 +350,17 @@ impl RealizedObservations {
     }
 }
 
-/// One predictive law for one case.
+/// One predictive law for one case, as the predictor stated it.
+///
+/// Scoring reads this case statement. A case whose numerical form is a result law converts in
+/// `forecast_law_to_result_law`; the arms that already convert are unchanged. The variants are
+/// the case statement those callers match. They are not a second parameterisation of a form
+/// that already converts.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ForecastLaw {
     /// A normal law `N(mean, sd^2)` of a real outcome.
+    ///
+    /// Converts to a Gaussian result law whose normality basis is a declared model law.
     Gaussian {
         /// Mean.
         mean: f64,
@@ -361,16 +368,25 @@ pub enum ForecastLaw {
         sd: f64,
     },
     /// A Bernoulli law of a `0/1` category outcome.
+    ///
+    /// Converts to an ordered two-point table on `{0, 1}`.
     Bernoulli {
         /// `P(Y = 1)`.
         probability: f64,
     },
     /// A categorical law over categories `0..K` (unordered).
+    ///
+    /// Declares mass and sampling, and no ordered CDF or quantile. The result-law table is an
+    /// ordered scalar support, with a CDF, a quantile and that identity encoding. Placing these
+    /// probabilities on `0..K` would invent that order. The variant stays the case statement.
     Categorical {
         /// Category probabilities summing to one.
         probabilities: Vec<f64>,
     },
     /// An exact finite law of a real outcome.
+    ///
+    /// Converts to the ordered scalar table. That table's support, CDF and identity encoding
+    /// stay the ones this ordered support already names.
     FiniteReal {
         /// Support points, strictly increasing.
         support: Vec<f64>,
@@ -379,12 +395,18 @@ pub enum ForecastLaw {
     },
     /// An equally weighted sample (ensemble) of a real outcome. The sample is
     /// scored as the law it is: the empirical distribution of its draws.
+    ///
+    /// Converts to scalar draws.
     EmpiricalSample {
         /// The draws.
         draws: Vec<f64>,
     },
     /// A provider-evaluated law: only its log density and cumulative
     /// probabilities at the realized outcome are available.
+    ///
+    /// Stays on the scoring path. The values are the density and the distribution function at
+    /// one observed outcome, so the case can be scored there and cannot be sampled or queried
+    /// at another point.
     PointEvaluated {
         /// The log density (or log mass) at the outcome, when the provider supplies it.
         log_density: Option<f64>,
@@ -394,6 +416,9 @@ pub enum ForecastLaw {
         cdf_at: f64,
     },
     /// An exact finite joint law of a vector outcome.
+    ///
+    /// A joint table: atom tuples and their masses. Marginals are projections of those tuples.
+    /// The ordered scalar table has no tuples to project. The variant stays the case statement.
     JointFinite {
         /// Dimension of the outcome.
         dimension: usize,
@@ -403,6 +428,8 @@ pub enum ForecastLaw {
         probabilities: Vec<f64>,
     },
     /// An equally weighted joint sample of a vector outcome.
+    ///
+    /// Converts to joint draws, in the row layout the source named.
     JointSample {
         /// Dimension of the outcome.
         dimension: usize,

@@ -48,6 +48,9 @@ const SLICE_BYTES_CEILING: u64 = 1 << 20;
 
 /// How many draws of an exact law an artifact holds, and the seed of the one stream they come
 /// from. A stored draw set is carried whole and ignores both.
+///
+/// An execution request for materializing an exact law: the stream and the count. A request is
+/// not a law, and it is not a second form beside the law it asks to draw.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DrawPlan {
     /// The number of draws.
@@ -126,7 +129,12 @@ pub enum CarriageRefusal {
     Law(#[from] ResultLawError),
 }
 
-/// What an artifact records of the law it was drawn from.
+/// Source-law lineage of a draw set, beside the distribution artifact that holds the draws.
+///
+/// The artifact's provenance and shape already carry the source-law identity, the draw-set
+/// identity, the stream and the count. This record names the operations the source declared.
+/// Those operations stay lineage: a stored sample offers its own empirical operations, and
+/// naming the source operations as the artifact's would give the sample the source CDF.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SourceLawRecord {
     /// The identity of the source law (carried by the artifact as its snapshot identity).
@@ -142,7 +150,11 @@ pub struct SourceLawRecord {
     pub operations: OperationSet,
 }
 
-/// An artifact with the record of the law it was drawn from.
+/// A distribution artifact plus the source-law lineage the artifact does not declare.
+///
+/// The artifact is the draw carriage, and it carries the law's evidence. The source record is
+/// the lineage of the law the draws came from. The operation set stays on that record so the
+/// sample is not granted the source law's exact operations.
 #[derive(Clone, Debug)]
 pub struct LawArtifact {
     /// The distribution artifact.
@@ -151,8 +163,13 @@ pub struct LawArtifact {
     pub source: SourceLawRecord,
 }
 
-/// A law as a producer may offer it: a declared law, a set of laws or a family indexed by an
+/// A producer offer: one declared law, a set of declared laws, or a family indexed by an
 /// initial state.
+///
+/// This sum is not a distribution artifact. An artifact holds draws of one law. A set whose
+/// members differ is not a law, and a state-indexed family is not a law until a state law is
+/// supplied. The sum stays whole until an operation requires one case: an agreeing set
+/// collapses to that case, and the other two refuse with the supply that would make them one.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum OfferedLaw {

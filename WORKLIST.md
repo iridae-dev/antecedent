@@ -1401,12 +1401,13 @@ Status: `[ ]` · Depends on: none · Blocks: none
 - Notes: none.
 
 ### C-16 Fold `law_carriage` types and `ForecastLaw`
-Status: `[ ]` · Depends on: C-1, C-8 · Blocks: none
+Status: `[x]` · Depends on: C-1, C-8 · Blocks: none
 - What: `LawArtifact`, `SourceLawRecord`, `OfferedLaw` and `DrawPlan` (`law_carriage.rs`) run beside `DistributionArtifact`; `ForecastLaw` (8 per-case shapes: Gaussian, Bernoulli, Categorical, FiniteReal, EmpiricalSample, PointEvaluated, JointFinite, JointSample; `predictive_assessment/law.rs:355`) runs beside `ResultLaw`. Fold each into its owner or state why it stays.
 - Why: D16; C-1 decides which shapes get forms (unordered categorical and joint finite get forms; point-evaluated stays scorable only).
 - Extends: `ResultLaw` and `DistributionArtifact`.
 - Where: as listed; `scope.rs` `forecast_law_to_result_law`.
 - Done when: no parallel shape enum remains, or each remaining one is listed with its scientific reason.
+- Done: each remaining type is listed at the type. `DrawPlan` is an execution request, not a law. `SourceLawRecord` and `LawArtifact` keep the source operation set as lineage so a stored sample is not granted the source CDF. `OfferedLaw` stays the sum of one law, a differing set, and a state-indexed family until an operation asks for one case. Gaussian, Bernoulli, finite real, empirical sample and joint sample already convert through `forecast_law_to_result_law`. Categorical and joint finite stay case statements because the ordered scalar table would invent an order or drop atom tuples. Point-evaluated stays scorable only: it is the density and distribution function at one observed outcome.
 
 ### C-17 One outcome guard
 Status: `[ ]` · Depends on: C-4 · Blocks: F-6, P-14
