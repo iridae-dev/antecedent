@@ -124,23 +124,33 @@ def build_cases(name: str, args: argparse.Namespace, scratch: Path) -> list[Case
                 not result.performance.cancelled and not result.performance.early_stopped,
                 "incomplete execution",
             )
+            performance = result.performance
+            observed = {
+                "effect": result.effect,
+                "native_wall_ns": performance.wall_time_ns,
+                "scientific_unit": result.measurement.unit,
+                "native_peak_memory_bytes": performance.peak_memory_bytes,
+                "native_stage_ns": dict(performance.stage_timings or {}),
+                "would_refuse": [dict(entry) for entry in result.would_refuse],
+            }
             if name == "crossfit_dml":
                 require(result.estimate.crossfit_folds == 4, "crossfit effort changed")
                 return {
-                    "effect": result.effect,
+                    **observed,
                     "folds": 4,
                     "learner_provenance": list(result.estimate.learner_provenance or ()),
-                    "would_refuse": [dict(entry) for entry in result.would_refuse],
                 }
             require(
                 result.posterior is not None and result.posterior.n_draws >= args.draws,
                 "posterior draws missing",
             )
             return {
-                "effect": result.effect,
+                **observed,
                 "draws": result.posterior.n_draws,
                 "backend": result.posterior.backend,
-                "would_refuse": [dict(entry) for entry in result.would_refuse],
+                "effect_sd": result.posterior.effect_sd,
+                "credible_interval": [result.posterior.q025, result.posterior.q975],
+                "diagnostics": list(result.diagnostics),
             }
 
         cases.extend(
@@ -599,6 +609,7 @@ def main() -> None:
         "scope": "diagnostic_capability_matrix_not_acceptance_or_calibration",
         "timed": args.measure,
         "warmups": 1 if args.measure else 0,
+        "build_flavor": ant.build_flavor(),
         "package": ant.__file__,
         "native": _native.__file__,
         "native_sha256": hashlib.sha256(Path(_native.__file__).read_bytes()).hexdigest(),

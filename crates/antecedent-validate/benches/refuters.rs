@@ -5,6 +5,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -18,9 +19,11 @@ use antecedent_data::{
 use antecedent_estimate::{EstimationWorkspace, LinearAdjustmentAte};
 use antecedent_expr::ExprId;
 use antecedent_identify::IdentifiedEstimand;
+use antecedent_stats::PropensityWorkspace;
 use antecedent_validate::{
     BootstrapRefute, DataSubsetRefuter, PlaceboMode, PlaceboTreatment, RandomCommonCause,
-    RefutationProblem, RefutationReport, UnobservedCommonCause,
+    RefutationProblem, RefutationReport, UnobservedCommonCause, ValidationOutcome, ValidationSuite,
+    ValidatorId,
 };
 
 const ROWS: usize = 20_000;
@@ -47,6 +50,11 @@ fn data() -> TabularData {
         columns[0][i] = t;
         columns[1][i] = 0.5 * t + z_sum + uniform();
     }
+    table(columns)
+}
+
+fn table(columns: Vec<Vec<f64>>) -> TabularData {
+    let rows = columns[0].len();
     let mut builder = CausalSchemaBuilder::new();
     for j in 0..columns.len() {
         let (name, role) = match j {
@@ -73,7 +81,7 @@ fn data() -> TabularData {
                 Float64Column::new(
                     VariableId::from_raw(u32::try_from(j).unwrap()),
                     Arc::from(values),
-                    ValidityBitmap::all_valid(ROWS),
+                    ValidityBitmap::all_valid(rows),
                 )
                 .unwrap(),
             )
@@ -97,7 +105,116 @@ fn best_of(mut run: impl FnMut() -> RefutationReport) -> (Duration, RefutationRe
     best.unwrap()
 }
 
+// Column-major little-endian t, y, z from the public orders fixture.
+fn breakdown(path: &Path) {
+    const VALIDATORS: [ValidatorId; 14] = [
+        ValidatorId::UnobservedCommonCause,
+        ValidatorId::Overlap,
+        ValidatorId::OverlapRule,
+        ValidatorId::EValue,
+        ValidatorId::LinearSensitivity,
+        ValidatorId::PartialLinearSensitivity,
+        ValidatorId::NonparametricSensitivity,
+        ValidatorId::Riesz,
+        ValidatorId::Placebo,
+        ValidatorId::RandomCommonCause,
+        ValidatorId::DummyOutcome,
+        ValidatorId::Bootstrap,
+        ValidatorId::DataSubset,
+        ValidatorId::Graph,
+    ];
+
+    let bytes = std::fs::read(path).unwrap();
+    assert!(!bytes.is_empty() && bytes.len().is_multiple_of(3 * size_of::<f64>()));
+    let data = table(
+        bytes
+            .chunks_exact(bytes.len() / 3)
+            .map(|column| {
+                column
+                    .chunks_exact(8)
+                    .map(|value| f64::from_le_bytes(value.try_into().unwrap()))
+                    .collect()
+            })
+            .collect(),
+    );
+    let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
+    let estimand = IdentifiedEstimand::backdoor(
+        "backdoor.adjustment",
+        Arc::from([VariableId::from_raw(2)]),
+        ExprId::from_raw(0),
+    );
+    let estimator = LinearAdjustmentAte::new().with_bootstrap_replicates(199);
+    let ctx = ExecutionContext::production(37, 1);
+    let prepared = estimator.prepare(&data, &estimand, &query).unwrap();
+    let original = estimator
+        .fit_kernel(&prepared, &mut EstimationWorkspace::default(), &ctx, AssumptionSet::new())
+        .unwrap();
+    let problem = RefutationProblem::new(
+        &data,
+        &estimand,
+        &query,
+        &original,
+        Some("linear.adjustment.ate"),
+        None,
+    );
+    let preset = ValidationSuite::full_effect();
+    let run_preset = || {
+        preset
+            .run_with_propensity(
+                &problem,
+                &mut EstimationWorkspace::default(),
+                &mut PropensityWorkspace::default(),
+                &ctx,
+            )
+            .unwrap()
+    };
+    let expected = run_preset();
+    assert_eq!(expected.len(), VALIDATORS.len());
+    println!("PRESET_ATE {}", original.ate);
+    let suites = VALIDATORS.map(|id| ValidationSuite::new().with(id));
+    let measure_preset = |repeat| {
+        let started = Instant::now();
+        let outcomes = run_preset();
+        let elapsed = started.elapsed().as_nanos();
+        assert_eq!(format!("{outcomes:?}"), format!("{expected:?}"));
+        println!("REFUTER_PRESET {repeat} {elapsed}");
+    };
+    for repeat in 0..7 {
+        if repeat % 2 == 0 {
+            measure_preset(repeat);
+        }
+        let mut workspace = EstimationWorkspace::default();
+        let mut propensity = PropensityWorkspace::default();
+        for ((validator, suite), expected) in VALIDATORS.iter().zip(&suites).zip(&expected) {
+            let started = Instant::now();
+            let result =
+                suite.run_with_propensity(&problem, &mut workspace, &mut propensity, &ctx).unwrap();
+            let elapsed = started.elapsed().as_nanos();
+            let [ValidationOutcome::Report(report)] = result.as_slice() else {
+                panic!("{validator} did not return a report: {result:?}");
+            };
+            let ValidationOutcome::Report(expected) = expected else {
+                panic!("{validator} did not return a report in the preset: {expected:?}");
+            };
+            assert_eq!(format!("{report:?}"), format!("{expected:?}"), "{validator}");
+            assert_eq!(report.refuted_ate.to_bits(), expected.refuted_ate.to_bits(), "{validator}");
+            assert_eq!(report.comparison.to_bits(), expected.comparison.to_bits(), "{validator}");
+            println!(
+                "REFUTER {validator} {repeat} {elapsed} {} {}",
+                report.refuter, report.replicates
+            );
+        }
+        if repeat % 2 != 0 {
+            measure_preset(repeat);
+        }
+    }
+}
+
 fn main() {
+    if let Some(path) = std::env::var_os("ANTECEDENT_REFUTER_FIXTURE") {
+        breakdown(Path::new(&path));
+        return;
+    }
     let data = data();
     let adjustment: Vec<VariableId> =
         (0..COVARIATES).map(|j| VariableId::from_raw(u32::try_from(j + 2).unwrap())).collect();

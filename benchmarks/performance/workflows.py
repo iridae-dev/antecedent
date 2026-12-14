@@ -70,7 +70,7 @@ def peak_rss():
     return value * (1024 if sys.platform == "linux" else 1)
 
 
-def inspect_answer(outcome, bootstrap):
+def inspect_answer(outcome, bootstrap, *, refute=False):
     from antecedent.outcomes import require_success
 
     result = require_success(outcome)
@@ -89,15 +89,19 @@ def inspect_answer(outcome, bootstrap):
             and math.isfinite(result.estimate.se_bootstrap),
             "incomplete bootstrap",
         )
+    if refute:
         require(
             result.validation.ran
             and result.validation.count > 0
             and not result.validation.computation_failures,
             "incomplete refutation",
         )
+    else:
+        require(not result.validation.ran, "unexpected refutation")
     return {
         "effect": effect,
         "plan_id": perf.plan_id,
+        "scientific_unit": result.measurement.unit,
         "native_wall_ns": perf.wall_time_ns,
         "native_peak_memory_bytes": perf.peak_memory_bytes,
         "borrowed_bytes": perf.bytes_borrowed,
@@ -144,18 +148,17 @@ def file_case(args, folder, execution):
         query=ant.AverageEffect("t", "y"),
         execution=execution,
         inference=ant.Frequentist(bootstrap=BOOTSTRAP),
-        refute="full",
+        refute=args.refute,
         estimator="linear.adjustment.ate",
     )
+
+    def check_answer(value):
+        return inspect_answer(value, BOOTSTRAP, refute=args.refute == "full")
+
     if args.case == "resident-answer":
         resident = ant.data.table(open_source(COLUMNS).read())
-        return lambda: ant.analyze(resident, **options), lambda value: inspect_answer(
-            value, BOOTSTRAP
-        )
-    return (
-        lambda: ant.analyze(open_source(COLUMNS), **options),
-        lambda value: inspect_answer(value, BOOTSTRAP),
-    )
+        return lambda: ant.analyze(resident, **options), check_answer
+    return lambda: ant.analyze(open_source(COLUMNS), **options), check_answer
 
 
 def refresh_case(args, execution, data):
@@ -358,6 +361,8 @@ def run_worker(args, case, folder):
     ]
     if args.memory_mib:
         cmd.extend(("--memory-mib", str(args.memory_mib)))
+    if args.refute is not None:
+        cmd.extend(("--refute", args.refute))
     started = time.perf_counter_ns()
     process = subprocess.run(cmd, check=False, capture_output=True, text=True)
     total = time.perf_counter_ns() - started
@@ -384,6 +389,11 @@ def main():
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--memory-mib", type=int, help="engine admission limit for Parquet cases")
+    parser.add_argument(
+        "--refute",
+        choices=("full", "none"),
+        help="validation for complete answer cases (default: full)",
+    )
     parser.add_argument("--output", type=Path)
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -393,6 +403,10 @@ def main():
         args.memory_mib < 1 or not args.case.startswith("parquet-")
     ):
         parser.error("--memory-mib is positive and applies to the Parquet cases")
+    if args.case in ("parquet-answer", "resident-answer"):
+        args.refute = args.refute or "full"
+    elif args.refute is not None:
+        parser.error("--refute applies to the complete answer cases")
     if args.worker is not None:
         print(json.dumps(worker(args), allow_nan=False))
         return
@@ -423,6 +437,7 @@ def main():
         "rows": args.rows,
         "threads": args.threads,
         "memory_mib": args.memory_mib,
+        "refute": args.refute,
         "warmups_per_worker": 0,
         "samples": [],
     }
