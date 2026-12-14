@@ -22,7 +22,7 @@ use std::sync::Arc;
 
 use antecedent_core::CanonicalWriter;
 use antecedent_kernels::softplus;
-use antecedent_stats::invert_square;
+use antecedent_stats::{cholesky_spd, invert_square};
 
 use crate::error::{StateError, UpdateRefusal};
 
@@ -166,15 +166,40 @@ impl GaussianProposal {
     /// A proposal `N(mean, covariance)` with row-major `covariance`.
     ///
     /// # Errors
-    /// A shape mismatch, a non-finite entry or a singular covariance.
+    /// A shape mismatch, a non-finite entry, or a covariance that is asymmetric, not
+    /// positive definite, or numerically singular.
     pub fn new(mean: Vec<f64>, covariance: &[f64]) -> Result<Self, StateError> {
         let p = mean.len();
-        if p == 0 || covariance.len() != p * p {
+        if p == 0 || p.checked_mul(p) != Some(covariance.len()) {
             return Err(StateError::Shape("proposal mean and covariance disagree".into()));
         }
         if mean.iter().chain(covariance).any(|value| !value.is_finite()) {
             return Err(StateError::InvalidEvent("proposal has a non-finite entry".into()));
         }
+        let mut symmetric = covariance.to_vec();
+        for i in 0..p {
+            for j in 0..i {
+                let a = covariance[i * p + j];
+                let b = covariance[j * p + i];
+                // Laplace returns separately solved inverse columns. Allow roundoff
+                // relative to the covariance scale of this pair.
+                let tolerance =
+                    1e-9 * covariance[i * p + i].abs().sqrt() * covariance[j * p + j].abs().sqrt();
+                if (a - b).abs() > tolerance {
+                    return Err(StateError::Numerical(
+                        "proposal covariance is not symmetric".into(),
+                    ));
+                }
+                let midpoint = a.midpoint(b);
+                symmetric[i * p + j] = midpoint;
+                symmetric[j * p + i] = midpoint;
+            }
+        }
+        cholesky_spd(&symmetric, p).ok_or_else(|| {
+            StateError::Numerical("proposal covariance is not positive definite".into())
+        })?;
+        drop(symmetric);
+        // Keep the existing inverse and its rounding for accepted proposals.
         let precision = invert_square(covariance, p)
             .ok_or_else(|| StateError::Numerical("proposal covariance is singular".into()))?;
         Ok(Self { mean, precision })
@@ -303,7 +328,7 @@ impl ReweightedGlmState {
     /// # Errors
     /// Malformed rows or draws, a draw count other than the specification's,
     /// [`UpdateRefusal::LikelihoodNotFinite`] at a draw, [`UpdateRefusal::Cancelled`], or an
-    /// effective sample size already below the declared fraction
+    /// effective sample size that is nonfinite or below the declared fraction
     /// ([`UpdateRefusal::RequiresRefit`]).
     pub fn start(
         spec: ReweightedGlmSpec,
@@ -355,7 +380,7 @@ impl ReweightedGlmState {
             rows: rows.to_vec(),
             ids: rows.iter().map(|row| row.id).collect(),
         };
-        state.require_effective_sample()?;
+        state.require_effective_sample(&state.log_weights)?;
         Ok(state)
     }
 
@@ -365,12 +390,13 @@ impl ReweightedGlmState {
         self.spec.min_ess_fraction * n
     }
 
-    fn require_effective_sample(&self) -> Result<(), StateError> {
-        let ess = effective_sample_size(&self.log_weights);
-        if ess < self.required() {
+    fn require_effective_sample(&self, log_weights: &[f64]) -> Result<(), StateError> {
+        let ess = effective_sample_size(log_weights);
+        let required = self.required();
+        if !ess.is_finite() || ess < required {
             return Err(refused(UpdateRefusal::RequiresRefit {
                 effective_milli: milli(ess),
-                required_milli: milli(self.required()),
+                required_milli: milli(required),
             }));
         }
         Ok(())
@@ -439,13 +465,7 @@ impl ReweightedGlmState {
                 *lw += row_log_likelihood(self.spec.family, &row.x, row.y, theta)?;
             }
         }
-        let ess = effective_sample_size(&log_weights);
-        if ess < self.required() {
-            return Err(refused(UpdateRefusal::RequiresRefit {
-                effective_milli: milli(ess),
-                required_milli: milli(self.required()),
-            }));
-        }
+        self.require_effective_sample(&log_weights)?;
         self.log_weights = log_weights;
         self.ids.extend(rows.iter().map(|row| row.id));
         self.rows.extend_from_slice(rows);
@@ -611,6 +631,69 @@ mod tests {
 
     fn never() -> bool {
         false
+    }
+
+    #[test]
+    fn proposal_requires_a_symmetric_positive_definite_covariance() {
+        assert!(GaussianProposal::new(vec![0.0], &[-1.0]).is_err());
+        assert!(GaussianProposal::new(vec![0.0, 0.0], &[1.0, 2.0, 2.0, 1.0]).is_err());
+        assert!(GaussianProposal::new(vec![0.0, 0.0], &[2.0, 1.0, 0.0, 2.0]).is_err());
+
+        let rounded = [2.0, 0.3, 0.3_f64.next_up(), 1.0];
+        let proposal = GaussianProposal::new(vec![0.0, 0.0], &rounded).unwrap();
+        let expected = invert_square(&rounded, 2).unwrap();
+        assert!(proposal.precision.iter().zip(expected).all(|(a, b)| a.to_bits() == b.to_bits()));
+    }
+
+    #[test]
+    fn unresolved_log_weights_refuse_start_and_leave_an_update_unchanged() {
+        let spec =
+            ReweightedGlmSpec::new(GlmFamily::Logistic, vec![0.0], vec![1.0], 2, 0.5).unwrap();
+        let proposal = GaussianProposal::new(vec![0.0], &[1.0]).unwrap();
+        let start = [GlmObservation { id: 1, x: vec![0.0], y: 0.0 }];
+        assert!(matches!(
+            ReweightedGlmState::start(
+                spec.clone(),
+                "cohort",
+                Arc::from([0.0, 1e155]),
+                &proposal,
+                &start,
+                &never,
+            ),
+            Err(StateError::UpdateRefused(UpdateRefusal::RequiresRefit {
+                effective_milli: 0,
+                required_milli: 1000
+            }))
+        ));
+
+        let mut state = ReweightedGlmState::start(
+            spec.clone(),
+            "cohort",
+            Arc::from([1.0, 1.25]),
+            &proposal,
+            &start,
+            &never,
+        )
+        .unwrap();
+        let before = state.weights();
+        let mut batch = [
+            GlmObservation { id: 2, x: vec![-1e308], y: 1.0 },
+            GlmObservation { id: 3, x: vec![-1e308], y: 1.0 },
+        ];
+        assert!(matches!(
+            state.update("cohort", &spec, &batch, &never),
+            Err(StateError::UpdateRefused(UpdateRefusal::RequiresRefit {
+                effective_milli: 0,
+                required_milli: 1000
+            }))
+        ));
+        assert_eq!(state.weights(), before);
+        assert_eq!(state.observations(), 1);
+        for row in &mut batch {
+            row.x[0] = 0.0;
+        }
+        state.update("cohort", &spec, &batch, &never).unwrap();
+        assert_eq!(state.observations(), 3);
     }
 
     #[test]
