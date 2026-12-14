@@ -1530,13 +1530,130 @@ Status: `[x]` · Depends on: C-4, C-19 · Blocks: C-42
 - Done: each type states why it is not a declared law. A chain source keeps the legacy meaning spelling, which leaves the reading unstated and a sampling source's basis unstated. Bootstrap and rollout resampling keep draw rows whose dependence label is not a ledger digest. Cross-world and temporal counterfactual artifacts keep path or world records that are not a fixed-width law; a projection would drop the path. Wire bytes of the legacy spellings are unchanged.
 
 ### C-29 Effect estimates with a sampling or posterior law
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: about 50 modules of `antecedent-estimate` retain draws; each converts through the artifact where its producer builds one. No list says which do.
 - Why: acceptance step 4 (closure of carriage).
 - Extends: C-19; the compiled-path classification (C-42).
 - Where: `crates/antecedent-estimate/src/` (the count of about 50 modules is the earlier count; unverified).
 - Done when: a list exists naming each module's route to a declared law or the reason it has none.
-- Notes: sized by the module list.
+- Notes: sized by the module list. The earlier count of about 50 was unverified; the census is 89 modules.
+- Done: each module below names its route to a declared law or the scientific reason it has none. Modules that return only a point, a standard error, or an interval are excluded.
+
+89 modules under `crates/antecedent-estimate/src` retain draws, a posterior sample, or a closed-form posterior. The earlier "about 50" was unverified. None of these modules builds a `DistributionArtifact` or calls `with_evidence`. Where a producer outside the crate builds one, that call is `DistributionArtifact::new` or `new_within` and it does not call `with_evidence`. `law_of_artifact` is the only reader that turns that artifact into a `DeclaredLaw` (`ResultLaw::Draws`).
+
+Modules that sample and then return only a point, a standard error, or an interval are not listed. That includes `count_fitted_posterior.rs`, `iv_bounds.rs`, `trajectory_survival.rs`, `association.rs`, `posterior_mean.rs`, `util/bootstrap`, `measurement/posterior.rs`, `temporal_mediation/shared.rs`, and `temporal_sequential/bootstrap.rs`.
+
+**CausalPosterior, then a legacy posterior artifact, then `convert_legacy_posterior` (`new_within`, no `with_evidence`), then `law_of_artifact`.** The encoder is `encode_causal_posterior_with_payload`. Evidence stays undeclared.
+
+1. `bayesian/gcomp.rs` | `BayesianGComputationAte::fit` and `BayesianTemporalGcomp::fit` → `CausalPosterior` | converts through `DistributionArtifact`
+2. `bayesian/mod.rs` | `nonidentified_with_prior` → `CausalPosterior` | same route; the draws are prior-predictive and identification stays not identified
+3. `bayesian_mediation.rs` | `compose_temporal_mediation`, `compose_temporal_mediation_mechanisms`, `compose_temporal_mediation_set`, `couple_mediation_mechanisms` → `CausalPosterior` | same route
+4. `envelope.rs` | `aggregate_effect_envelope`, `aggregate_effect_envelope_with_atom_status`, `aggregate_mixture_functional_envelope` → `CausalPosterior` | same route; `GraphEffectDraws` is the per-graph input that is mixed in
+5. `joint_coefficients.rs` | `with_coefficient_columns` → `CausalPosterior` | same route; coefficient columns are attached to an existing posterior
+6. `static_mediation.rs` | `estimate_static_mediation_bayesian` → `(TemporalMediationEstimate, CausalPosterior)` | same route for the posterior
+7. `temporal_sequential.rs` | `estimate_sustained_window`, `estimate_sequence_overlays`, `estimate_sequence_mechanisms` → `(EffectEstimate, Option<CausalPosterior>)` | same route when the posterior is present; `SequentialBayesianMechanism` also keeps each node's `CausalPosterior`
+8. `white_innovation_posterior.rs` | `fit_white_innovation_posterior` → `WhiteInnovationPosterior` | the `posterior` field uses the same route; the whiteness report is a residual test, not a law
+
+**Joint panel draws. The producer is `numerical_law_source` / `numerical_project_law_source` in `analysis/joint_panel/ports.rs`. C-20 attaches evidence there: the compiled fit stays undeclared because it cannot name ledger observations.**
+
+9. `joint_panel.rs` | `fit_panel` → `PanelFit` | converts through `DistributionArtifact`
+10. `joint_panel/time_varying.rs` | `fit_temporal_panel` → `TemporalPanelFit` | same producer route
+11. `joint_panel/streaming.rs` | `project_panel_law`, `project_temporal_law` → `PanelProjectedLaw` | no declared law: one linear functional of the parent slots, failed slots kept; the artifact is built from the parent fit, not from `PanelProjectedLaw`
+12. `joint_panel/decomposition.rs` | `decompose_panel_law`, `decompose_invariant_law`, `decompose_temporal_law` → `PanelDecomposition` | no declared law: each slot is the four-part mechanism split of a parent draw, kept for the joint moments of those contributions
+
+**Exposure imputations. `export_exposure_draws` writes a legacy posterior; `convert_legacy_posterior` builds the artifact without `with_evidence`.**
+
+13. `measurement/measured_exposure.rs` | `impute_exposure` → `ExposureDraws` | converts through `DistributionArtifact`
+
+**Dirichlet(1,…,1) posterior of a mean score. Draws stay on `ScorePosterior`. No producer builds a `DistributionArtifact`.**
+
+14. `score_posterior.rs` | `bayesian_bootstrap_score_posteriors` → `Vec<ScorePosterior>` | no declared law: nonparametric posterior of one score mean
+15. `complier_posterior.rs` | `bayesian_complier_effect` → `ComplierEffectPosterior` | no declared law: three score posteriors aligned on the same weights; the ratio is not a principal-strata likelihood
+16. `policy_value_posterior.rs` | `bayesian_binary_policy_value` → `BinaryPolicyValuePosterior`; `bayesian_sequential_regime_value` → `SequentialRegimeValuePosterior` | no declared law: posterior of the mean augmented score under known randomization
+17. `sequential_aipw_inference.rs` | `bayesian_sequential_contrast` → `SequentialContrastPosterior` | no declared law: same score posterior of a cross-fit sequential contrast
+18. `interference_small_arm.rs` | `estimate_cluster_interference_small_arm_posterior` → `Option<(InterferenceEstimate, ScorePosterior)>` | no declared law: same score posterior
+19. `joint_design/local_instrument.rs` | `local_instrument_effect` → posterior `Option<Vec<[f64; 3]>>` | no declared law: the complier, intention-to-treat, and first-stage draws copied in alignment; the finite-draw guard is not a posterior support certificate
+20. `interference.rs` | `estimate_cluster_interference_bayesian_bootstrap` → `(InterferenceEstimate, ScorePosterior)` shares that score route; `estimate_interference_bayesian` → `BayesianInterferenceEstimate` | no declared law for the second: `contrast_draws` are a Gaussian additive potential-outcome model and do not inherit the design-based Horvitz–Thompson law
+
+**Posterior-row artifact (`PosteriorRowResultWire`): mean, equal-tailed interval, and covariance of the draws. Not a `DistributionArtifact`. The draw vector stays on the estimate.**
+
+21. `dose_grid_posterior.rs` | `estimate_dose_grid_posterior`, `CompiledDoseGridPosterior::execute` → `DoseGridPosterior` | no declared law: the sealed row is those moments
+22. `dose_basis_regression.rs` | `fit_basis_regression` → `BasisPosterior` | no declared law: draw-major coefficient draws the dose grid evaluates; exact Gaussian covariance only when residual variance is known
+23. `continuous_dose_posterior.rs` | `fixed_dose_policy_posterior` → `DosePolicyPosterior` | no declared law: policy and reference draws; the study row stores the posterior-row moments
+24. `quantile_posterior.rs` | `randomized_quantile_posterior` → `QuantilePosterior` | no declared law: control and treated draws; the study row stores the moments
+25. `survival_posterior.rs` | `randomized_piecewise_survival_posterior` → `PiecewiseSurvivalPosterior` | no declared law: survival-difference and RMST-difference draws; the study row stores the moments
+
+**Other retained samples. No producer builds a `DistributionArtifact`.**
+
+26. `bayesian_iv.rs` | `fit_bayesian_iv` and the fixed-variance and joint-loading variants → `BayesianIvEstimate` | no declared law: posterior draws of the IV functional under the stated Gaussian stages
+27. `bayesian_local_ratio.rs` | `fit_bayesian_local_ratio` → `BayesianLocalRatioEstimate` | no declared law: aligned ratio, reduced-form, and first-stage draws
+28. `bayesian_panel_did.rs` | `fit_bayesian_cross_section_did`, `fit_bayesian_panel_did`, `fit_bayesian_augmented_panel_did` → `BayesianDidEstimate` | no declared law: effect draws of the normal-inverse-gamma difference-in-differences model
+29. `bayesian_rd.rs` | `fit_bayesian_sharp_rd` → `BayesianRdEstimate` | no declared law: draws of the jump
+30. `bayesian_robust_ate.rs` | `estimate_bayesian_robust_ate` → `BayesianRobustAteResult` | no declared law: posterior draws of the cross-fit robust effect
+31. `bayesian_staggered_event_study.rs` | `fit_bayesian_event_study` → `Vec<BayesianEventTimeEffect>` | no declared law: one draw column per event time
+32. `bayesian_synthetic_control.rs` | `fit_bayesian_synthetic_control` → `BayesianSyntheticControlEstimate` | no declared law: effect draws and period-effect draws
+33. `smoothed_dose_posterior.rs` | `smoothed_dose_posterior` → `SmoothedDosePosterior` | no declared law: the smoothed-dose artifact stores the model and the posterior-row moments and recomputes the draws on replay
+34. `lagged_instrument.rs` | `fit_lagged_instrument_posterior` → `LaggedInstrumentPosterior` | no declared law: effect draws; the shared first-stage diagnostic is not a posterior mean of the compliance probability
+35. `local_ratio_design.rs` | `posterior_temporal_local_ratio` → `TemporalRatioPosterior` | no declared law: block Bayesian-bootstrap draws of the ratio, then summarized
+36. `measurement_transport_pooled.rs` | `transport_pooled_differential_prevalence` → `PooledDifferentialCorrection` | no declared law: simulation draws of a corrected prevalence; calibration is not measured
+37. `penalized_propensity_posterior.rs` | `PropensityCoefficientPosterior::fit` → `PropensityCoefficientPosterior` | no declared law: coefficient draws of the propensity; the module refuses them as a posterior of the weighting effect
+38. `temporal_penalized_score.rs` | `PosteriorPropensity::fit` → `PosteriorPropensity` | no declared law: propensity-coefficient draws; the inverse link of the mode is not a posterior probability
+39. `temporal_link.rs` | `BayesianLink::fit` → `BayesianLinkPosterior` | no declared law: one contrast per coefficient draw
+40. `temporal_slope_design.rs` | `TemporalSlopeDesign::posterior` → `SlopePosterior` | no declared law: Gaussian-likelihood coefficient draws with plugged-in residual variance and serial tempering
+41. `heterogeneity_robust_did.rs` | `posterior_rollout_did` → `RolloutDidPosterior` | no declared law: joint Bayesian-bootstrap columns of every rollout cell under a vanishing Dirichlet process on the units
+42. `randomized_posterior.rs` | `posterior_arm_contrasts`, `posterior_arm_contrasts_with_draws`, `posterior_two_arm`, `posterior_factorial_2x2` → `RandomizedPosterior` | no declared law: a likelihood posterior of arm contrasts; the randomization-design interval is a different object
+43. `joint_bayesian_transport.rs` | `fit_joint_bayesian_transport` → `JointTransportFit` | no declared law: `JointDraws` are stored as `JointDrawsWire` on the joint-transport artifact, not converted
+44. `learned_joint_transport.rs` | `fit_learned_joint_transport` → `LearnedJointFit` | no declared law: same `JointDrawsWire` carriage
+45. `joint_design/instrumented.rs` | `instrumented_joint_posterior` → `JointDesignPosterior` | no declared law: realization-major joint world expectations sharing each mechanism draw
+46. `joint_design/gaussian_longitudinal.rs` | `gaussian_longitudinal_posterior` → `JointDesignPosterior`; `gaussian_longitudinal_bootstrap` → `LongitudinalGaussianBootstrap` | no declared law: posterior draws, and bootstrap realizations with failed slots left in place
+47. `joint_design/synthetic.rs` | `synthetic_joint_posterior` → `JointDesignPosterior` | no declared law: same joint design posterior
+48. `joint_design/randomized.rs` | `randomized_joint_posterior`, `randomized_weighted_population_posterior` → `JointDesignPosterior` | no declared law: same joint design posterior
+49. `joint_design/switchback.rs` | `switchback_joint_posterior` → `JointDesignPosterior` | no declared law: same joint design posterior
+50. `joint_design/rollout.rs` | `rollout_joint_posterior` → `JointDesignPosterior` | no declared law: same joint design posterior
+51. `joint_design/longitudinal.rs` | `longitudinal_joint_posterior` → `JointDesignPosterior` | no declared law: Dirichlet longitudinal joint posterior
+52. `joint_design/unit_bootstrap.rs` | `joint_unit_bootstrap` → `JointUnitBootstrap` | no declared law: whole-unit refits, failed slots kept
+53. `joint_design/static_regime.rs` | `joint_static_regime_bootstrap` → `JointStaticRegimeBootstrap` | no declared law: the point route asserts no joint sampling or posterior law; the bootstrap keeps the refit vectors, failures in place
+54. `cyclic_dynamic_inference.rs` | `sample_dynamic_posterior` → `DynamicPosterior`; `bootstrap_dynamic_fit` → `DynamicSamplingLaw` | no declared law: parameter and quantity draws, with failed quantity evaluations left empty
+55. `cyclic_likelihood.rs` | `sample_cyclic_posterior` → `CyclicPosterior`; `bootstrap_cyclic_fit` → `Vec<Option<Vec<f64>>>`; `abduce_cyclic_joint` → `CyclicJointAbduction` | no declared law: chain draws of parameters, bootstrap refits, and joint abduction
+56. `multiple_imputation/mod.rs` | `ImputationFit::bayesian`, `run` → `MultipleImputationRun` | no declared law: optional complete-data posterior draws; `pool_fits` reduces them by Rubin's rules to a point and a variance
+57. `multiple_imputation/pool.rs` | `stack_posterior` → `StackedPosterior` | no declared law: the imputations' draws concatenated
+58. `response/joint_linear.rs` | `JointLinearPreparation::execute` → `JointLinearEvaluation` | no declared law: column-major world draws on shared slots, failed slots kept as NaN, in memory only
+59. `response/bayes.rs` | `ContinuousResponseEstimator::estimate_bayesian` → `CausalResponse` | no declared law: `CredibleDraws` are in-process only; the response artifact drops them and decodes `None`
+60. `response/frontdoor_derivative.rs` | the frontdoor derivative path sets `CredibleDraws::scalar` on the response uncertainty | no declared law: same in-process-only carriage
+61. `temporal_response/bayes.rs` | `retained_response_draws`, `retained_joint_trajectory_draws` → `Option<CredibleDraws>` | no declared law: retained only when the columns are one posterior law (one horizon, or one horizon's doses); several horizons retain nothing; the artifact drops `CredibleDraws`
+62. `temporal_response/surface.rs` | `publish_joint_replicates`, from `TemporalResponseEstimator::estimate` when joint replicates are requested | no declared law: the joint bootstrap table is a support diagnostic, not a distribution artifact
+63. `temporal_response/bootstrap.rs` | `bootstrap_surface`, `bayesian_bootstrap_surface`, and the gapped variants → `Option<SurfaceBootstrap>` | no declared law: C-28 owns this module; joint circular-block coefficient replicates; it does not build a `DistributionArtifact`
+64. `rollout_resampling.rs` | `resample_draws` → `Vec<Option<Vec<f64>>>` | no declared law: C-28 owns this module; whole-procedure replicate vectors, a failed refit left `None`. `resample_procedure` reduces them to a `ReplicateSummary` and drops the vectors. It does not build a `DistributionArtifact`
+65. `temporal_block.rs` | `aligned_block_bootstrap`, `gapped_aligned_block_bootstrap`, `row_block_bootstrap_vec`, `gapped_row_block_bootstrap` → `RowBlockDraws` | no declared law: the refit values on shared calendar blocks
+66. `temporal_design/mod.rs` | `bayesian_bootstrap`, `posterior_by_cluster_weights`, `summarize_draws` → `PosteriorSummary` | no declared law: coordinate-major Bayesian-bootstrap draws
+67. `temporal_design/dose.rs` | `fit_dose` → `DoseFit` | no declared law: embeds that `PosteriorSummary`
+68. `temporal_design/observational.rs` | `fit_observational_excursion` → `ObservationalFit` | no declared law: embeds that `PosteriorSummary`
+69. `temporal_design/quantile.rs` | `fit_quantile` → `QuantileFit` | no declared law: embeds that `PosteriorSummary`
+70. `temporal_design/regime.rs` | `fit_static_regimes` → `RegimeFit` | no declared law: embeds that `PosteriorSummary`
+71. `temporal_design/survival.rs` | `fit_regime_survival` → `SurvivalFit` | no declared law: embeds that `PosteriorSummary`
+72. `temporal_design/misclassification.rs` | `correct_posterior` → `PosteriorSummary` | no declared law: the same draws after a validation correction
+73. `recovery.rs` | `consume_retained_recovery_plan` → `CertifiedInterventionEvaluation` | no declared law: weighted compiled intervention draws, inadmissible draws kept; the evaluation is that weighted set, and nothing turns it into a `DistributionArtifact`
+74. `recovery_sampled.rs` | `estimate_sampled_recovery`, `replay_sampled_recovery` → `SampledRecoveryResult` | no declared law: `replicate_effects` of the whole-method bootstrap are kept beside the interval
+75. `statistical_transport.rs` | `evaluate_statistical_transport` → `StatisticalTransportEstimate`; `z_transport_bootstrap_law_draws`, `mz_transport_bootstrap_law_draws` → replicate laws | no declared law: outer-bootstrap replicates of the transported table, retained for covariance
+76. `transport.rs` | `trial_to_target_bayesian_bootstrap`, `trial_to_target_bayesian_bootstrap_blocks` → `Vec<f64>` | no declared law: Bayesian-bootstrap draws of the trial-to-target effect
+77. `transport_weighted_target.rs` | `trial_to_weighted_target_bayesian_bootstrap` → `Vec<f64>` | no declared law: the same construction with target weights
+78. `experimental_fit/posterior.rs` | `posterior_recovery` → `RecoveredEstimate` | no declared law: identified posterior blocks of the experimental recovery
+79. `functional_distribution/effect.rs` | `estimate_shared_pieces` → `Option<SharedPieceFits>`; `shared_replicate_draws` → `Vec<Vec<f64>>` | no declared law: one shared bootstrap of several pieces, internal to compiled execution
+80. `measurement/continuous.rs` | `correct_continuous_error` → `CorrectedContinuousEffect` | no declared law: `bootstrap_estimates` of the corrected coefficient; the delta-method path leaves the vector empty
+81. `nonlinear_mediation.rs` | `estimate_nonlinear_mediation` → `NonlinearMediationEstimate` | no declared law: each successful replicate's direct, indirect, and total effects are kept
+82. `smoothed_dose.rs` | `smoothed_dose_interval_internal` → `SmoothedDoseIntervalRun` | no declared law: successful replicate grids are kept; a failure withholds the interval and does not drop the successful replicates
+83. `temporal_dependent_interval.rs` | `dependent_unit_interval`, `checked_paired_effect_interval` → `DependentInterval` | no declared law: every replicate record is kept with the interval
+84. `learned_trial.rs` | `estimate_trial_aipw`, `estimate_trial_aipw_with_factories` → `TrialAipwEstimate` | no declared law: successful replicate estimates stay in order; failures are not dropped in order to publish an interval
+
+**Closed-form posterior. No draws, so `law_of_artifact` does not apply, and no producer returns a `DeclaredLaw`.**
+
+85. `gaussian_linear_posterior.rs` | `conjugate_posterior`, `conjugate_posterior_from_residuals` → `GaussianLinearPosterior` | no declared law: exact normal-inverse-gamma posterior; a linear functional's marginal is Student-t
+86. `switchback_posterior.rs` | `posterior_switchback` → `SwitchbackPosterior` | no declared law: Student-t marginals on `SwitchbackMarginals`; the design-based switchback interval is not this posterior
+87. `categorical_treatment_posterior.rs` | `posterior_categorical_treatment`, `posterior_categorical_from_summary` → `CategoricalTreatmentPosterior` | no declared law: Student-t contrast posteriors of the Gaussian linear model
+88. `adaptive_inference.rs` | `bayesian_posterior` → `BayesianPosterior` | no declared law: conjugate Beta-Bernoulli of each arm's success probability under the likelihood principle
+89. `choice_inference.rs` | `choice_posterior` → `ChoicePosterior` | no declared law: conjugate Dirichlet of option shares; stated choices do not identify a causal effect
+
+Count: 89. Thirteen convert through a `DistributionArtifact` (1–10 and 13). Seventy-six have no declared law.
 
 ### C-30 Plan node to law
 Status: `[b][r]` · Depends on: C-31 · Blocks: C-35
