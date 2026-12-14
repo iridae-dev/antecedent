@@ -61,8 +61,7 @@ theorem check_fails_spec (check : result_law.admission.KernelCheck)
       ok (checkFails (checkSpec check) (factsSpec facts)) := by
   cases check <;>
     cases hm : facts.mean <;> cases hq : facts.quantile <;> cases hc : facts.cdf <;>
-    simp [result_law.admission.check_fails, checkFails, checkSpec, factsSpec, bind_ok, hm, hq, hc,
-      Bool.not_or]
+    simp [result_law.admission.check_fails, checkFails, checkSpec, factsSpec, bind_ok, hm, hq, hc]
 
 /-- `admits` is the composition rule's predicate and never fails. -/
 theorem admits_spec (op : result_law.admission.KernelOp)
@@ -74,6 +73,20 @@ theorem admits_spec (op : result_law.admission.KernelOp)
     cases hr : facts.reading_interventional <;> cases hs : facts.subject_outcome <;>
     cases hb : facts.basis_predictive <;>
     simp [result_law.admission.admits, result_law.admission.check_fails, admitsBool, checkFails,
-      opSpec, checkSpec, factsSpec, bind_ok, hm, hq, hc, hr, hs, hb, Bool.not_or]
+      opSpec, factsSpec, bind_ok, hm, hq, hc, hr, hs, hb]
+
+/-- The remaining adapter obligation is that the Rust facts describe this declaration. -/
+theorem admits_declaration (op : result_law.admission.KernelOp)
+    (facts : result_law.admission.KernelFacts) (d : Decl)
+    (projection : factsSpec facts = factsOf d) :
+    result_law.admission.admits op facts = ok true ↔ admits (opSpec op) d := by
+  rw [admits_spec, projection, Result.ok.injEq, projection_iff]
+
+theorem model_based_declaration (facts : result_law.admission.KernelFacts) (d : Decl)
+    (projection : factsSpec facts = factsOf d) :
+    result_law.admission.check_fails .QuantileOrCdf facts = ok false ↔
+      admitsGroup .modelBased d := by
+  rw [check_fails_spec, projection, Result.ok.injEq, ← accepts_iff]
+  simp [accepts, checkSpec]
 
 end AntecedentRust.Admission

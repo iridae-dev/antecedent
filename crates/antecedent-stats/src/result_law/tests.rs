@@ -1900,3 +1900,65 @@ fn a_composed_statement_is_measured_only_by_its_own_record_or_a_preserving_chain
         ComposedStanding::ModelConditional
     );
 }
+
+// An independent forward fold. Production searches backwards for the last anchor and
+// collects a suffix. Here each new step replaces, preserves or invalidates the result.
+#[test]
+fn standing_trails_match_forward_fold_through_three_steps() {
+    fn visit(trail: StandingTrail, expected: ComposedStanding, depth: u8) {
+        use ComposedStanding::{Exact, Measured, ModelConditional, NotMeasured as Absent};
+        use StandingEffect::{Breaks, Preserves, Unmeasurable};
+        assert_eq!(trail.composed(None), expected, "{trail:?}");
+        assert_eq!(
+            trail.composed(Some(digest(99))),
+            Measured { record: digest(99), origin: StandingOrigin::OwnRecord }
+        );
+        if depth == 3 {
+            return;
+        }
+        let operation = digest(depth);
+        for effect in [Breaks, Preserves, Unmeasurable] {
+            for inputs in 0..=2 {
+                let actual = if inputs == 2 && effect == Preserves { Breaks } else { effect };
+                for own in [
+                    OwnStanding::NotMeasured,
+                    OwnStanding::Exact,
+                    OwnStanding::ModelConditional,
+                    OwnStanding::Measured(digest(depth + 10)),
+                ] {
+                    let step = TrailEntry::new(operation, effect, own, inputs);
+                    assert_eq!(step.effect(), actual);
+                    let next = match own {
+                        OwnStanding::Exact => Exact,
+                        OwnStanding::ModelConditional => ModelConditional,
+                        OwnStanding::Measured(record) => {
+                            Measured { record, origin: StandingOrigin::OwnRecord }
+                        }
+                        OwnStanding::NotMeasured if actual != Preserves => {
+                            let mut reasons = match &expected {
+                                Absent(NotMeasured::Operations(previous)) => previous.clone(),
+                                _ => Vec::new(),
+                            };
+                            reasons.push(Responsible { operation, effect: actual });
+                            Absent(NotMeasured::Operations(reasons))
+                        }
+                        OwnStanding::NotMeasured => match expected.clone() {
+                            Measured { record, origin } => {
+                                let mut through = match origin {
+                                    StandingOrigin::OwnRecord => Vec::new(),
+                                    StandingOrigin::Preserved { through } => through,
+                                };
+                                through.push(operation);
+                                Measured { record, origin: StandingOrigin::Preserved { through } }
+                            }
+                            other => other,
+                        },
+                    };
+                    visit(trail.clone().then(step), next, depth + 1);
+                }
+            }
+        }
+    }
+
+    visit(StandingTrail::new(), ComposedStanding::NotMeasured(NotMeasured::NoMeasuredSource), 0);
+}
