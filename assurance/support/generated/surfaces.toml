@@ -2348,7 +2348,7 @@ files = ["crates/antecedent-estimate/src/adjustment.rs", "crates/antecedent-esti
 lowers_to = ["StaticAteDag"]
 units = 12
 fuzz = ["boundaries_modules", "entry_handles", "estimator_inputs", "handle_inputs_a", "inference_event_entries", "raw_numeric_entries", "tail_inputs_a", "transport_identify_entries"]
-cases = ["artifact.sequences_replayed", "identity.sequences_replayed", "identity.shortest_fault_sequence_replayed", "operation.trace_file_lists_every_stated_area", "prepared.sequences_replayed", "reuse.sequences_replayed", "surface.causal_forest_fit_factories_inputs", "surface.causal_forest_fit_inputs", "surface.causal_forest_score_table_inputs", "surface.msm_strata_refused_and_order_free", "surface.sampling_weights_retained_refuses_misaligned_and_non_positive_rows", "surface.validate_fit_inputs_refused"]
+cases = ["artifact.sequences_replayed", "identity.sequences_replayed", "identity.shortest_fault_sequence_replayed", "operation.trace_file_lists_every_stated_area", "prepared.sequences_replayed", "reuse.sequences_replayed", "surface.causal_forest_fit_factories_inputs", "surface.causal_forest_fit_inputs", "surface.causal_forest_score_table_inputs", "surface.msm_strata_refused_and_order_free", "surface.ovb_contour_checks_partial_r_squared_grid", "surface.sampling_weights_retained_refuses_misaligned_and_non_positive_rows", "surface.validate_fit_inputs_refused"]
 mutations = ["surface_sampling_weights_retained_mask_length_unchecked", "surface_sampling_weights_retained_zero_weight_row_admitted"]
 
 [[surface]]
@@ -2898,6 +2898,7 @@ units = 0
 standalone = true
 no_unit = "Computes bounds directly from assignment, observed outcomes and declared support. It accepts no compiled study or query."
 fuzz = ["inference_event_entries"]
+cases = ["surface.randomized_attrition_retains_denominators"]
 
 [[surface]]
 id = "entry:antecedent_validate::omitted_variable_bias::ovb_contour"
@@ -2909,6 +2910,7 @@ units = 0
 standalone = true
 no_unit = "Computes the contour directly from a supplied regression summary and grid. The Study path publishes sensitivity results through separate entry points."
 fuzz = ["inference_event_entries"]
+cases = ["surface.ovb_contour_checks_partial_r_squared_grid"]
 
 [[surface]]
 id = "entry:design_based.adaptive_result_interval"
