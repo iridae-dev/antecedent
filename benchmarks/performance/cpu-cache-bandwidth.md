@@ -14,6 +14,10 @@ executables in alternating order and keep the original measurements.
   value-program worlds. Compare the files with `cmp`.
 - `partial_correlation` emits `PARCORR_BITS` for the wide unconditioned case
   and the existing conditioned controls. Compare all these lines.
+- `laplace_glm` emits `LAPLACE_BITS` for posterior schema, coefficient mode,
+  covariance, every retained draw, and the published diagnostics. All three
+  weighted logit cases matched (SHA-256
+  `ed2eabad7d62d1913898e6a3c1dcd5fd77604f9fac6fd0e90197bef2c124429c`).
 
 The two counterfactual outputs matched byte for byte across 96,000,186 bytes
 (SHA-256 `955bb939bcf0e1b263b43ee90d7476dd8255a17df355e19fda3eac0e640bdf7e`).
@@ -31,8 +35,11 @@ Criterion lower estimate, point estimate, and upper estimate for each run.
 | --- | ---: | ---: | ---: | ---: |
 | Counterfactual, full retention, 2 worlds × 1M units (ms) | [8.7107, 8.7410, 8.7716] | [5.7374, 5.9947, 6.5774] | [8.8127, 8.8445, 8.8927] | [5.7471, 5.7593, 5.7724] |
 | Unconditioned partial correlation, 127 rows × 256 columns, 16 queries (µs) | [43.809, 43.877, 43.952] | [8.9762, 8.9915, 9.0078] | [43.395, 43.463, 43.546] | [9.1093, 9.6333, 10.290] |
+| Laplace weighted logit fit, 20,003 rows, 8 columns (ms) | [15.302, 15.970, 16.888] | [13.629, 13.861, 14.117] | [15.226, 15.632, 16.073] | [13.500, 13.963, 14.829] |
+| Laplace weighted logit fit, 20,003 rows, 32 columns (ms) | [80.802, 81.395, 82.096] | [69.998, 71.098, 72.569] | [78.288, 82.693, 90.891] | [73.704, 75.093, 76.579] |
+| Laplace weighted logit fit, 20,003 rows, 64 columns (ms) | [249.12, 252.48, 256.28] | [202.49, 204.80, 208.37] | [240.25, 240.85, 241.46] | [210.19, 225.58, 252.54] |
 
-The counterfactual runs use 15 samples. The CI runs use 30.
+The counterfactual and Laplace runs use 15 samples. The CI runs use 30.
 All use a 0.6-second warm-up and a 2-second measurement target. The CI result here
 covers deferring the batch cache allocation. Reuse across PCMCI batches
 requires a separate workflow comparison.
