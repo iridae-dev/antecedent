@@ -247,14 +247,7 @@ impl ResampledLeastSquares {
             }
             let weighted = faer::MatRef::from_column_major_slice(&ws.weighted_basis, n, p);
             let gram = faer::MatMut::from_row_major_slice_mut(&mut ws.gram, p, p);
-            faer::linalg::matmul::matmul(
-                gram,
-                faer::Accum::Replace,
-                basis.as_ref().transpose(),
-                weighted,
-                1.0,
-                faer::Par::Seq,
-            );
+            weighted_gram(gram, basis.as_ref(), weighted);
         } else if let ResamplingBasis::Rows { values, .. } = &self.basis {
             match p {
                 2 => accumulate_fixed_width::<2>(values, &self.residuals, ws),
@@ -320,10 +313,92 @@ impl ResampledLeastSquares {
     }
 }
 
+fn weighted_gram(
+    gram: faer::MatMut<'_, f64>,
+    basis: faer::MatRef<'_, f64>,
+    weighted: faer::MatRef<'_, f64>,
+) {
+    let columns = basis.ncols();
+    if cfg!(all(target_os = "macos", target_arch = "aarch64"))
+        && columns >= 32
+        && basis.nrows() >= 4096
+    {
+        // The lower half is overwritten by the upper half before the solve.
+        // On Apple Silicon faer's triangular path gives the same upper-entry
+        // reductions at this shape and avoids the unused output tiles.
+        use faer::linalg::matmul::triangular::{BlockStructure, matmul};
+        matmul(
+            gram,
+            BlockStructure::TriangularUpper,
+            faer::Accum::Replace,
+            basis.transpose(),
+            BlockStructure::Rectangular,
+            weighted,
+            BlockStructure::Rectangular,
+            1.0,
+            faer::Par::Seq,
+        );
+    } else {
+        faer::linalg::matmul::matmul(
+            gram,
+            faer::Accum::Replace,
+            basis.transpose(),
+            weighted,
+            1.0,
+            faer::Par::Seq,
+        );
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::FaerBackend;
+
+    #[test]
+    fn wide_gram_preserves_the_dense_upper_triangle() {
+        let p = 32;
+        // Include row counts on both sides of the dispatch boundary and a
+        // ragged inner dimension that exercises the matrix kernel's tail.
+        for n in [4095, 4096, 10_003] {
+            let basis = Mat::<f64>::from_fn(n, p, |row, col| {
+                let phase = (row * 17 + col * 371) as f64 * 0.031;
+                phase.sin() / (1 + (row + col) % 29) as f64
+            });
+            let weighted: Vec<_> = (0..n * p)
+                .map(|index| {
+                    let (col, row) = (index / n, index % n);
+                    basis[(row, col)] * ((row * 17 + 3) % 7) as f64
+                })
+                .collect();
+            let weighted = faer::MatRef::from_column_major_slice(&weighted, n, p);
+            let mut reference = vec![0.0; p * p];
+            let mut candidate = vec![0.0; p * p];
+            faer::linalg::matmul::matmul(
+                faer::MatMut::from_row_major_slice_mut(&mut reference, p, p),
+                faer::Accum::Replace,
+                basis.as_ref().transpose(),
+                weighted,
+                1.0,
+                faer::Par::Seq,
+            );
+            weighted_gram(
+                faer::MatMut::from_row_major_slice_mut(&mut candidate, p, p),
+                basis.as_ref(),
+                weighted,
+            );
+            for i in 0..p {
+                for j in i..p {
+                    let index = i * p + j;
+                    assert_eq!(
+                        candidate[index].to_bits(),
+                        reference[index].to_bits(),
+                        "{n} {i} {j}"
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn packed_gram_keeps_the_original_accumulation_bits() {
