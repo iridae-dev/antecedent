@@ -69,6 +69,38 @@ pub fn fit_laplace_glm(
     )
 }
 
+/// Check curvature in the reported coefficient coordinates. For symmetric H and
+/// H⁻¹, the product of their infinity norms bounds the spectral condition from
+/// above. Only cases close to or above the ceiling need the faer eigensolver.
+fn laplace_curvature_outside_ceiling(hessian: &[f64], covariance: &[f64], n: usize) -> Option<f64> {
+    let infinity_norm = |matrix: &[f64]| {
+        matrix
+            .chunks_exact(n)
+            .map(|row| row.iter().map(|value| value.abs()).sum::<f64>())
+            .fold(0.0, f64::max)
+    };
+    if covariance.iter().any(|value| !value.is_finite()) {
+        return Some(f64::INFINITY);
+    }
+    let ceiling = crate::diagnostics::MAX_HESSIAN_CONDITION;
+    let bound = infinity_norm(hessian) * infinity_norm(covariance);
+    if bound > 0.0 && bound < 0.99 * ceiling {
+        return None;
+    }
+    let magnitude = hessian.iter().map(|value| value.abs()).fold(0.0, f64::max);
+    let scaled: Vec<_> = hessian.iter().map(|value| value / magnitude).collect();
+    let Ok((eigenvalues, _)) = antecedent_stats::covariance::symmetric_eigen(&scaled, n) else {
+        return Some(f64::INFINITY);
+    };
+    let smallest = eigenvalues[0];
+    let largest = eigenvalues[n - 1];
+    if !(smallest > 0.0 && largest.is_finite()) {
+        return Some(f64::INFINITY);
+    }
+    let condition = largest / smallest;
+    (condition > ceiling).then_some(condition)
+}
+
 /// Fit with an ephemeral workspace whose admission follows its owned buffers.
 /// Public caller-provided workspaces retain their existing caller-owned semantics.
 ///
@@ -327,9 +359,27 @@ fn fit_laplace_glm_inner(
         notes.push(Arc::from("possible separation in Bernoulli model"));
     }
 
-    let diagnostics = InferenceDiagnostics::laplace(
+    let mut diagnostics = InferenceDiagnostics::laplace(
         "laplace", converged, iterations, grad_inf, condition, sep_map, notes,
     );
+    if diagnostics.curvature_refusal().is_none()
+        && let Some(spectral_condition) = laplace_curvature_outside_ceiling(&hess, &cov, ncols)
+    {
+        diagnostics.hessian_condition = spectral_condition;
+        let message = if spectral_condition.is_finite() {
+            format!(
+                "Laplace posterior refused: negative Hessian spectral condition {:.3e} exceeds {:.0e}",
+                spectral_condition,
+                crate::diagnostics::MAX_HESSIAN_CONDITION,
+            )
+        } else {
+            "Laplace posterior refused: negative Hessian or covariance is numerically singular"
+                .into()
+        };
+        if let Some(error) = diagnostics.publication_error(message) {
+            return Err(error);
+        }
+    }
 
     if let Some(message) = diagnostics.curvature_refusal()
         && let Some(error) = diagnostics.publication_error(message)
@@ -670,6 +720,15 @@ mod tests {
     /// larger than the gain of the last Newton step that still leaves the
     /// gradient above the absolute tolerance, so the line search rejects it.
     /// That iterate is the mode to working precision and publishes.
+    #[test]
+    fn laplace_ceiling_detects_conditioning_hidden_by_equal_cholesky_pivots() {
+        let hessian = [0.5, 5e3, 5e3, 50_000_000.5];
+        let covariance = [200_000_002.0, -20_000.0, -20_000.0, 2.0];
+        let condition = laplace_curvature_outside_ceiling(&hessian, &covariance, 2).unwrap();
+        assert!(condition > crate::diagnostics::MAX_HESSIAN_CONDITION);
+        assert!(laplace_curvature_outside_ceiling(&[1.0], &[1.0], 1).is_none());
+    }
+
     #[test]
     fn laplace_logit_at_large_n_converges_when_the_line_search_stalls() {
         let n = 5_000;
