@@ -8,18 +8,18 @@ use antecedent_contract::evidence_ledger::{
     EvidenceLedger, Lineage, ObservationId, Overlap, SourceId, SourceStatus,
 };
 use antecedent_contract::mechanism_revision::{
-    EvidenceMembership, EvidenceRole, check_stacking_memberships,
+    check_stacking_memberships, EvidenceMembership, EvidenceRole,
 };
-use antecedent_core::{ExecutionContext, SemanticDigest, digest_from_hex, reason_details};
+use antecedent_core::{digest_from_hex, reason_details, ExecutionContext, SemanticDigest};
 use antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact;
 use antecedent_stats::result_law::{
-    Basis, DeclaredLaw, GaussianLaw, LawDeclaration, LawParts, MixtureBasis, MixtureLaw,
-    ObligationRef, OperationOrigin, ResultLaw, TableOperation,
+    Basis, DeclaredLaw, LawDeclaration, LawParts, MixtureBasis, MixtureLaw, ObligationRef,
+    OperationOrigin, ResultLaw, TableOperation,
 };
-use antecedent_stats::stacking::{StackingError, StackingInput, StackingOptions, stacking_weights};
+use antecedent_stats::stacking::{stacking_weights, StackingError, StackingInput, StackingOptions};
 use serde::{Deserialize, Serialize};
 
-use super::{NowcastRefusal, admit_operation, details, invalid, refusal};
+use super::{admit_operation, details, invalid, refusal, NowcastRefusal};
 use crate::analysis::supplied_identity::{Declaration, Wire};
 
 /// A validation row identified in the retained ledger.
@@ -75,7 +75,7 @@ impl StackDeclaration {
         }
     }
 
-    pub(super) fn execute(
+    pub(crate) fn execute(
         &self,
         inputs: &[&DeclaredLaw],
         ctx: &ExecutionContext,
@@ -86,17 +86,6 @@ impl StackDeclaration {
             admit_operation(TableOperation::Stack, law)?;
             check_coordinates(base, law, false)?;
         }
-        let components = candidates
-            .iter()
-            .map(|candidate| match candidate.law() {
-                ResultLaw::Gaussian(law) => Ok(law),
-                _ => Err(refusal(
-                    antecedent_core::reason_code!("uncertainty_representation_insufficient"),
-                    details::OPERATION_UNDECLARED,
-                    "this stacking route needs Gaussian predictive laws",
-                )),
-            })
-            .collect::<Result<Vec<_>, _>>()?;
         let (weights, validation, obligation) = match self {
             Self::Fit { validation_population, validation_source, ledger, rows, dependence } => {
                 let population = digest_from_hex(validation_population)
@@ -113,7 +102,7 @@ impl StackDeclaration {
                         }
                     })?;
                 check_evidence(ledger.ledger(), source, candidates, rows, *dependence)?;
-                (fit_weights(&components, rows, ctx)?, Some(source.digest()), None)
+                (fit_weights(candidates, rows, ctx)?, Some(source.digest()), None)
             }
             Self::Transfer { assumption } => {
                 let source = inputs[0];
@@ -122,7 +111,7 @@ impl StackDeclaration {
                     return Err(invalid("transfer needs a fitted stack as the first input"));
                 };
                 if fit.basis() != MixtureBasis::PredictiveStacking
-                    || fit.weights().len() != components.len()
+                    || fit.weights().len() != candidates.len()
                 {
                     return Err(invalid(
                         "the source stack must have one weight per target candidate",
@@ -148,12 +137,7 @@ impl StackDeclaration {
                 )
             }
         };
-        let mixture = MixtureLaw::new(
-            weights,
-            components.into_iter().cloned().collect(),
-            MixtureBasis::PredictiveStacking,
-        )
-        .map_err(|error| invalid(error.to_string()))?;
+        let stacked = stacked_law(candidates, &weights, ctx)?;
         let lineage = SemanticDigest::from_bytes(
             Declaration::new("antecedent.law_plan.stack.v1").field("weights", &Wire(self)).finish(),
         );
@@ -196,9 +180,98 @@ impl StackDeclaration {
         if let Some(validation) = validation {
             declaration = declaration.with_evidence(validation);
         }
-        DeclaredLaw::new(ResultLaw::Mixture(mixture), declaration, OperationOrigin::Form)
+        DeclaredLaw::new(stacked, declaration, OperationOrigin::Form)
             .map_err(|error| invalid(error.to_string()))
     }
+}
+
+fn stacked_law(
+    candidates: &[&DeclaredLaw],
+    weights: &[f64],
+    ctx: &ExecutionContext,
+) -> Result<ResultLaw, NowcastRefusal> {
+    let gaussians = candidates
+        .iter()
+        .map(|candidate| match candidate.law() {
+            ResultLaw::Gaussian(law) => Some(law.clone()),
+            _ => None,
+        })
+        .collect::<Option<Vec<_>>>();
+    if let Some(components) = gaussians {
+        return MixtureLaw::new(weights.to_vec(), components, MixtureBasis::PredictiveStacking)
+            .map(ResultLaw::Mixture)
+            .map_err(|error| invalid(error.to_string()));
+    }
+    let tables = candidates
+        .iter()
+        .map(|candidate| match candidate.law() {
+            ResultLaw::Table(law) => Some(law),
+            _ => None,
+        })
+        .collect::<Option<Vec<_>>>();
+    if let Some(tables) = tables {
+        let mut atoms = Vec::new();
+        for (weight, table) in weights.iter().zip(tables) {
+            for (point, probability) in table.support().iter().zip(table.probabilities()) {
+                atoms.push((*point, weight * probability));
+            }
+        }
+        atoms.sort_by(|left, right| left.0.total_cmp(&right.0));
+        let mut support = Vec::new();
+        let mut probabilities = Vec::new();
+        for (point, probability) in atoms {
+            if support.last().is_some_and(|last: &f64| last.total_cmp(&point).is_eq()) {
+                if let Some(mass) = probabilities.last_mut() {
+                    *mass += probability;
+                }
+            } else {
+                support.push(point);
+                probabilities.push(probability);
+            }
+        }
+        return antecedent_stats::result_law::TableLaw::new(support, probabilities)
+            .map(ResultLaw::Table)
+            .map_err(|error| invalid(error.to_string()));
+    }
+    let dimension = candidates[0].law().dimension();
+    let mut rng = antecedent_core::CausalRng::from_seed(0x57ac);
+    let mut values = Vec::new();
+    let draws = 256;
+    for _ in 0..draws {
+        let mut threshold = 0.0;
+        let pick = rng_unit(&mut rng);
+        let mut chosen = candidates.len() - 1;
+        for (index, weight) in weights.iter().enumerate() {
+            threshold += weight;
+            if pick <= threshold {
+                chosen = index;
+                break;
+            }
+        }
+        let draw = candidates[chosen].law().sample(1, &mut rng, ctx).map_err(|error| {
+            refusal(
+                antecedent_core::reason_code!("uncertainty_representation_insufficient"),
+                details::OPERATION_UNDECLARED,
+                error.to_string(),
+            )
+        })?;
+        values.extend_from_slice(draw.values());
+    }
+    if values.len() != draws * dimension {
+        return Err(invalid("stacked draws do not match the candidate dimension"));
+    }
+    antecedent_stats::result_law::DrawsLaw::new(
+        values,
+        dimension,
+        None,
+        antecedent_stats::result_law::AlignmentKey::Unaligned,
+    )
+    .map(ResultLaw::Draws)
+    .map_err(|error| invalid(error.to_string()))
+}
+
+fn rng_unit(rng: &mut antecedent_core::CausalRng) -> f64 {
+    rng.next_f64()
 }
 
 fn require_population(law: &DeclaredLaw, population: SemanticDigest) -> Result<(), NowcastRefusal> {
@@ -369,13 +442,45 @@ fn missing_evidence(message: &'static str) -> NowcastRefusal {
     )
 }
 
+fn log_score(law: &ResultLaw, values: &[f64]) -> Result<f64, NowcastRefusal> {
+    let score = if let ResultLaw::Gaussian(gaussian) = law {
+        gaussian.joint_log_density(values).map_err(|error| invalid(error.to_string()))?
+    } else if values.len() == 1 {
+        let mass = law.pmf(values[0]).map_err(|_| {
+            refusal(
+                antecedent_core::reason_code!("uncertainty_representation_insufficient"),
+                details::OPERATION_UNDECLARED,
+                "a stack candidate must declare a density or a probability mass",
+            )
+        })?;
+        if !(mass.is_finite() && mass > 0.0) {
+            return Err(invalid("a validation outcome has no probability under a candidate"));
+        }
+        mass.ln()
+    } else {
+        let density = law.joint_density(values).map_err(|_| {
+            refusal(
+                antecedent_core::reason_code!("uncertainty_representation_insufficient"),
+                details::OPERATION_UNDECLARED,
+                "a stack candidate must declare a density or a probability mass",
+            )
+        })?;
+        if !(density.is_finite() && density > 0.0) {
+            return Err(invalid("a validation outcome has no density under a candidate"));
+        }
+        density.ln()
+    };
+    Ok(score)
+}
+
 fn fit_weights(
-    laws: &[&GaussianLaw],
+    laws: &[&DeclaredLaw],
     rows: &[StackValidationRow],
     ctx: &ExecutionContext,
 ) -> Result<Vec<f64>, NowcastRefusal> {
     let cells = (rows.len() as u64).saturating_mul(laws.len() as u64);
-    let work = cells.saturating_mul((laws[0].dimension() as u64).saturating_pow(2));
+    let dimension = laws[0].law().dimension() as u64;
+    let work = cells.saturating_mul(dimension.saturating_pow(2));
     if work > ctx.composition_work_limit() {
         return Err(refusal(
             antecedent_core::reason_code!("execution_resource_limit"),
@@ -403,9 +508,7 @@ fn fit_weights(
             return Err(invalid("validation outcomes must be finite"));
         }
         for law in laws {
-            scores.push(
-                law.joint_log_density(&row.values).map_err(|error| invalid(error.to_string()))?,
-            );
+            scores.push(log_score(law.law(), &row.values)?);
         }
     }
     let input = StackingInput::new(scores, rows.len(), laws.len()).map_err(stacking_error)?;
@@ -430,5 +533,123 @@ fn stacking_error(error: StackingError) -> NowcastRefusal {
             error.to_string(),
         ),
         _ => invalid(error.to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use antecedent_contract::evidence_ledger::{SourceDeclaration, SourceKind};
+    use antecedent_core::{CanonicalWriter, ExecutionContext};
+    use antecedent_stats::result_law::{
+        ColumnCoordinate, Coordinates, GaussianLaw, LawDeclaration, LawEvidence, LawParts,
+        NormalityBasis, Operation, ProviderSource, QuantityCoordinates, Reading, Regime, Subject,
+        TableLaw, VariableRole,
+    };
+
+    fn coordinate(name: &str) -> SemanticDigest {
+        SemanticDigest::from_bytes(CanonicalWriter::new(name).word(1).finish())
+    }
+
+    fn declared(law: ResultLaw, evidence: SemanticDigest, provider: bool) -> DeclaredLaw {
+        let quantity = QuantityCoordinates {
+            population: coordinate("population"),
+            regime: Regime::observed(),
+            horizon: coordinate("horizon"),
+            functional: coordinate("functional"),
+            units: coordinate("units"),
+        };
+        let coordinates = Coordinates::per_column(vec![ColumnCoordinate::new(quantity)
+            .with_variable("y")
+            .with_role(VariableRole::Outcome)])
+        .unwrap();
+        let identity = coordinate("declaration");
+        let declaration = LawDeclaration::new(LawParts {
+            declaration: identity,
+            coordinates,
+            provider: identity,
+            source: ProviderSource::Native { mechanism_version: identity },
+            reading: Reading::Observational,
+            subject: Subject::Outcome,
+            basis: Basis::Predictive,
+            evidence: LawEvidence::declared(vec![evidence]),
+        })
+        .unwrap();
+        let origin = if provider {
+            OperationOrigin::Provider { capabilities: vec![Operation::Density, Operation::Sample] }
+        } else {
+            OperationOrigin::Form
+        };
+        DeclaredLaw::new(law, declaration, origin).unwrap()
+    }
+
+    #[test]
+    fn finite_and_provider_laws_stack_with_a_gaussian() {
+        let mut ledger = EvidenceLedger::new();
+        let fit_a = ledger
+            .add_source(
+                SourceDeclaration::new("fit-a", SourceKind::FittedModel)
+                    .with_observations(vec![ObservationId::from_key("fit", &1_u32.to_le_bytes())]),
+            )
+            .unwrap();
+        let fit_b = ledger
+            .add_source(
+                SourceDeclaration::new("fit-b", SourceKind::FittedModel)
+                    .with_observations(vec![ObservationId::from_key("fit", &2_u32.to_le_bytes())]),
+            )
+            .unwrap();
+        let fit_c = ledger
+            .add_source(
+                SourceDeclaration::new("fit-c", SourceKind::FittedModel)
+                    .with_observations(vec![ObservationId::from_key("fit", &3_u32.to_le_bytes())]),
+            )
+            .unwrap();
+        let observations = vec![
+            ObservationId::from_key("validation", &1_u32.to_le_bytes()),
+            ObservationId::from_key("validation", &2_u32.to_le_bytes()),
+        ];
+        let validation = ledger
+            .add_source(
+                SourceDeclaration::new("validation", SourceKind::ObservationSet)
+                    .with_observations(observations.clone()),
+            )
+            .unwrap();
+        let bytes = EvidenceLedgerArtifact::to_bytes(&ledger, &[], "stack-ledger").unwrap();
+        let rows = observations
+            .iter()
+            .map(|id| StackValidationRow { observation: id.to_hex(), values: vec![1.0] })
+            .collect::<Vec<_>>();
+        let finite = declared(
+            ResultLaw::Table(TableLaw::new(vec![0.0, 1.0], vec![0.2, 0.8]).unwrap()),
+            fit_a.digest(),
+            false,
+        );
+        let gaussian = declared(
+            ResultLaw::Gaussian(
+                GaussianLaw::new(vec![0.0], &[1.0], NormalityBasis::DeclaredModelLaw).unwrap(),
+            ),
+            fit_b.digest(),
+            false,
+        );
+        let provider = declared(
+            ResultLaw::Gaussian(
+                GaussianLaw::new(vec![1.0], &[1.0], NormalityBasis::DeclaredModelLaw).unwrap(),
+            ),
+            fit_c.digest(),
+            true,
+        );
+        let ctx = ExecutionContext::for_tests(1);
+        let stacked = StackDeclaration::Fit {
+            validation_population: coordinate("population").to_hex(),
+            validation_source: validation.to_hex(),
+            ledger: bytes,
+            rows,
+            dependence: StackFitDependence::Independent,
+        }
+        .execute(&[&finite, &gaussian, &provider], &ctx)
+        .unwrap();
+        assert!(matches!(stacked.law(), ResultLaw::Draws(_)));
+        assert_eq!(stacked.law().dimension(), 1);
+        assert!(stacked.law().as_draws().unwrap().values().iter().all(|value| value.is_finite()));
     }
 }

@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 99 | 0 | 40 | 9 | 8 | 1 | 76 | 4 | 3 |
+| Items | 98 | 0 | 40 | 9 | 8 | 1 | 77 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1037,13 +1037,13 @@ Status: `[ ]` · Depends on: C-38 · Blocks: P-1, P-3
 - Notes: `MAX_EVENTS` (events/mod.rs:86) and `MAX_PATHS` are fixed maxima (L-6).
 
 ### P-8 Stack
-Status: `[ ]` · Depends on: C-38 · Blocks: P-18, P-27
-- What: stacking as an operation: weights across populations carry under an obligation or refit where target validation rows exist (D11); stacks of different families (a stack of mixed families is refused today).
+Status: `[x]` · Depends on: C-38 · Blocks: P-18, P-27
+- What: stacking as an operation: weights across populations carry under an obligation or refit where target validation rows exist (D11); stacks of different families.
 - Why: roadmap "Stack, combine"; ADR 0049 Stack row.
 - Extends: `antecedent-model/src/compose/stacked.rs`, `compose/{pooling,joint_pooling,uncertainty}.rs`.
 - Where: as listed.
 - Done when: a stack of linear-Gaussian, finite and provider laws on retained validation evidence runs and emits a declared law; specification declared.
-- Progress: the law plan fits a Gaussian predictive mixture on ledger-bound validation rows and can carry source weights to matching target candidates under an explicit assumption. The result carries the fit and validation evidence and the open weight-transport obligation. Mixed finite and provider candidates, weight-selection uncertainty, and release verification are still open.
+- Progress: `StackDeclaration::execute` fits weights on ledger-bound validation rows for linear-Gaussian, finite, and provider-origin laws, emits a mixture when every component is Gaussian, an exact table when every component is finite, and draws otherwise. Source weights still carry to matching target candidates under an explicit assumption. Weight-selection uncertainty is P-18.
 - Notes: selection-aware uncertainty is P-18.
 
 ### P-9 Intervene
