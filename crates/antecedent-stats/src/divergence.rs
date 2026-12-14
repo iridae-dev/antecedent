@@ -802,8 +802,6 @@ fn gaussian_segment_lr(left: &[f64], right: &[f64]) -> Result<(f64, f64), StatsE
     let scaled_right: Vec<_> = right.iter().map(|v| v / scale).collect();
     let mean0 = scaled_left.iter().chain(&scaled_right).sum::<f64>() / n;
     let v0 = scaled_left.iter().chain(&scaled_right).map(|v| (v - mean0).powi(2)).sum::<f64>() / n;
-    let (_, v1) = mean_var(&scaled_left);
-    let (_, v2) = mean_var(&scaled_right);
     if v0 == 0.0 {
         return Ok((0.0, 1.0));
     }
@@ -820,29 +818,51 @@ fn gaussian_segment_lr(left: &[f64], right: &[f64]) -> Result<(f64, f64), StatsE
         });
     }
     // Gaussian mean+var change: 2(ℓ_alt−ℓ_null) = n ln v0 − n1 ln v1 − n2 ln v2 ~ χ²_2.
-    let stat = (n * v0.ln() - n1 * v1.ln() - n2 * v2.ln()).max(0.0);
+    let log_variance_left = segment_scaled_log_variance(left, scale);
+    let log_variance_right = segment_scaled_log_variance(right, scale);
+    let stat = (n * v0.ln() - n1 * log_variance_left - n2 * log_variance_right).max(0.0);
     if left.len().min(right.len()) >= LR_ASYMPTOTIC_MIN_SEGMENT {
         let p = crate::special::gamma_q(1.0, stat * 0.5).clamp(0.0, 1.0);
         return Ok((stat, p));
     }
     // Small segments: the Wilks χ²₂ is far too liberal, so calibrate by permuting the
-    // segment labels of the pooled (scaled) residuals. Exact under exchangeability of the
+    // segment labels of the pooled residuals. Exact under exchangeability of the
     // two segments, valid at any size. A permuted segment that is constant has an infinite
     // statistic, which counts as at least as extreme as the observed one.
-    let mut pooled: Vec<f64> = scaled_left.iter().chain(&scaled_right).copied().collect();
+    let mut pooled: Vec<f64> = left.iter().chain(right).copied().collect();
     let mut rng = CausalRng::from_seed(segment_order_seed(&pooled, left.len()));
     let mut exceed = 0usize;
     for _ in 0..DEFAULT_MECHANISM_PERMUTATIONS {
         antecedent_kernels::shuffle(&mut rng, &mut pooled);
-        let (_, w1) = mean_var(&pooled[..left.len()]);
-        let (_, w2) = mean_var(&pooled[left.len()..]);
-        let null_stat = n * v0.ln() - n1 * w1.ln() - n2 * w2.ln();
+        let w1 = segment_scaled_log_variance(&pooled[..left.len()], scale);
+        let w2 = segment_scaled_log_variance(&pooled[left.len()..], scale);
+        let null_stat = n * v0.ln() - n1 * w1 - n2 * w2;
         if null_stat >= stat - 1e-12 * (1.0 + stat) {
             exceed += 1;
         }
     }
     let p = PermutationTestResult::new(stat, exceed, DEFAULT_MECHANISM_PERMUTATIONS).p_value;
     Ok((stat, p))
+}
+
+/// Log variance in the pooled scale, with a segment-local calculation when
+/// the variance disappears in that scale.
+fn segment_scaled_log_variance(values: &[f64], scale: f64) -> f64 {
+    if is_constant(values) {
+        return f64::NEG_INFINITY;
+    }
+    let n = values.len() as f64;
+    let scaled = || values.iter().map(|value| value / scale);
+    let mean = scaled().sum::<f64>() / n;
+    let variance = scaled().map(|value| (value - mean).powi(2)).sum::<f64>() / n;
+    if variance.is_normal() {
+        return variance.ln();
+    }
+    let magnitude = values.iter().map(|value| value.abs()).fold(0.0, f64::max);
+    let scaled = || values.iter().map(|value| value / magnitude);
+    let mean = scaled().sum::<f64>() / n;
+    let variance = scaled().map(|value| (value - mean).powi(2)).sum::<f64>() / n;
+    variance.ln() + 2.0 * (magnitude.ln() - scale.ln())
 }
 
 /// Seed for the small-segment permutation null, derived from which segment each pooled
@@ -863,22 +883,47 @@ fn segment_order_seed(pooled: &[f64], n_left: usize) -> u64 {
 /// Max absolute CUSUM of demeaned `series` (interior points only).
 #[must_use]
 pub fn max_abs_cusum(series: &[f64]) -> f64 {
-    let (mean, _) = mean_var(series);
-    let mut s = 0.0;
-    let mut max_abs: f64 = 0.0;
-    // Exclude endpoints so a change must be interior.
-    for (i, &x) in series.iter().enumerate() {
-        s += x - mean;
-        if i > 0 && i + 1 < series.len() {
-            max_abs = max_abs.max(s.abs());
+    let ordinary_mean = series.iter().sum::<f64>() / series.len().max(1) as f64;
+    let mean = if ordinary_mean.is_finite() {
+        ordinary_mean
+    } else {
+        antecedent_kernels::numeric::recover_finite_mean(
+            series.iter().copied(),
+            series.len(),
+            ordinary_mean,
+        )
+    };
+    let cumulant = |scale: f64, mean: f64| {
+        let mut sum = 0.0;
+        let mut largest: f64 = 0.0;
+        for &value in series.iter().take(series.len().saturating_sub(1)) {
+            sum += value / scale - mean;
+            largest = largest.max(sum.abs());
         }
+        largest
+    };
+    let ordinary = cumulant(1.0, mean);
+    if ordinary.is_finite() || series.iter().any(|value| !value.is_finite()) {
+        return ordinary;
     }
-    max_abs
+    let magnitude = series.iter().map(|value| value.abs()).fold(0.0, f64::max);
+    magnitude * cumulant(magnitude, mean / magnitude)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn drift_moments_preserve_constant_and_widely_separated_segments() {
+        assert_eq!(max_abs_cusum(&[1e308; 4]).to_bits(), 0.0_f64.to_bits());
+        let left = [-1e-200, 1e-200].repeat(30);
+        let right = [-1.0, 1.0].repeat(30);
+        let (stat, p) = residual_likelihood_ratio(&left, &right).unwrap();
+        let expected = 120.0 * 0.5_f64.ln() - 120.0 * 1e-200_f64.ln();
+        assert!((stat / expected - 1.0).abs() < 1e-14);
+        assert!(p.is_finite() && p < 1e-20);
+    }
 
     #[test]
     fn welch_reference_is_invariant_at_extreme_scales() {
