@@ -1,0 +1,51 @@
+use antecedent_kernels::numeric::{mean, sigmoid};
+use antecedent_kernels::welford::Welford;
+
+#[test]
+fn overflow__mean_of_same_sign_values() {
+    for value in [f64::MAX, -f64::MAX] {
+        assert_eq!(mean(&[value; 3]).to_bits(), value.to_bits());
+    }
+}
+
+#[test]
+fn cancellation__mean_of_exact_dyadic_sum() {
+    let wide = f64::from_bits(1123_u64 << 52);
+    assert_eq!(mean(&[wide, 3.0, -wide]).to_bits(), 1.0_f64.to_bits());
+}
+
+#[test]
+fn nonfinite__mean_distinguishes_infinity_and_nan() {
+    assert_eq!(mean(&[f64::INFINITY, 1.0]), f64::INFINITY);
+    assert!(mean(&[f64::INFINITY, f64::NEG_INFINITY]).is_nan());
+    assert!(mean(&[f64::NAN, 1.0]).is_nan());
+    assert!(mean(&[]).is_nan());
+}
+
+#[test]
+fn underflow__sigmoid_rounds_at_the_smallest_subnormal() {
+    // At -745 the exact value is between 0.5 and 1.5 times 2^-1074.
+    // At -746 it lies below the midpoint between zero and 2^-1074.
+    assert_eq!(sigmoid(-745.0).to_bits(), 1);
+    assert_eq!(sigmoid(-746.0).to_bits(), 0);
+}
+
+#[test]
+fn overflow__sigmoid_at_extreme_finite_arguments() {
+    assert_eq!(sigmoid(-f64::MAX).to_bits(), 0);
+    assert_eq!(sigmoid(f64::MAX).to_bits(), 1.0_f64.to_bits());
+}
+
+#[test]
+fn boundary__welford_variance_of_adjacent_values() {
+    let lower: f64 = 4_503_599_627_370_496.0;
+    let upper = lower.next_up();
+    for pair in [[lower, upper], [upper, lower]] {
+        let mut moments = Welford::default();
+        for value in pair {
+            moments.push(value);
+        }
+        // The ordinates differ by exactly one. The two centered squares sum to 1/2.
+        assert_eq!(moments.m2().to_bits(), 0.5_f64.to_bits());
+    }
+}

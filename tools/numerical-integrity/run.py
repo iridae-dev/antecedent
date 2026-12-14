@@ -11,6 +11,8 @@ import subprocess
 import sys
 import tempfile
 
+from checks import gaps, run_checks
+
 
 TOOL = Path(__file__).resolve().parent
 ROOT = TOOL.parents[1]
@@ -83,7 +85,12 @@ def collect(args, work):
         ["rustc", "--edition", "2024", "-C", "rpath=yes", str(TOOL / "driver.rs"), "-o", str(driver)],
         env={**env, "RUSTC_BOOTSTRAP": "1"},
     )
-    command = ["cargo", "check", "--locked", "--lib"]
+    command = ["cargo", "check" if args.inventory_only else "build", "--locked", "--lib"]
+    if not args.inventory_only:
+        command.append("--message-format=json-render-diagnostics")
+        inherited = env.get("CARGO_ENCODED_RUSTFLAGS")
+        flags = inherited.split("\x1f") if inherited else env.pop("RUSTFLAGS", "").split()
+        env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join([*flags, "-C", "instrument-coverage"])
     for package in selected:
         command.extend(["-p", package])
     if args.offline:
@@ -94,7 +101,7 @@ def collect(args, work):
         command.append("--no-default-features")
     if args.target:
         command.extend(["--target", args.target])
-    execute(command, env={
+    build = execute(command, capture=not args.inventory_only, env={
         **env,
         "ANTECEDENT_NUMERIC_ROOT": str(ROOT),
         "ANTECEDENT_NUMERIC_INVENTORY": str(directory),
@@ -105,7 +112,7 @@ def collect(args, work):
     missing = set(selected.values()) - set(crates)
     if missing:
         raise ValueError(f"compiler did not report requested libraries: {', '.join(sorted(missing))}")
-    return {
+    result = {
         "compiler": execute(["rustc", "-vV"], capture=True).stdout.strip(),
         "target": args.target,
         "packages": sorted(selected),
@@ -114,6 +121,11 @@ def collect(args, work):
         "crates": crates,
         "sites": sites,
     }
+    if not args.inventory_only:
+        outcome, coverage = run_checks(TOOL, ROOT, work, build.stdout, args.target)
+        result["checks"] = outcome
+        result["gaps"] = gaps(sites, coverage)
+    return result
 
 
 def main():
@@ -123,6 +135,7 @@ def main():
     parser.add_argument("--no-default-features", action="store_true")
     parser.add_argument("--target", help="explicit Rust compilation target")
     parser.add_argument("--offline", action="store_true", help="resolve dependencies from Cargo's cache")
+    parser.add_argument("--inventory-only", action="store_true", help="discover arithmetic without running checks")
     parser.add_argument("--json", action="store_true", help="write the complete inventory to stdout")
     args = parser.parse_args()
     try:
@@ -132,7 +145,12 @@ def main():
         print(f"binary64 inventory: {error}", file=sys.stderr)
         return 2
     sites = result["sites"]
+    missing = [(site, regimes) for site, regimes in result.get("gaps", ()) if regimes]
+    failed = [name for name, status in result.get("checks", {}).items() if status != "passed"]
     if args.json:
+        if "gaps" in result:
+            result["gaps"] = [{"site": dataclasses.asdict(site), "regimes": regimes}
+                              for site, regimes in missing]
         result["sites"] = [dataclasses.asdict(site) for site in sites]
         print(json.dumps(result, indent=2))
     else:
@@ -141,7 +159,15 @@ def main():
         print(f"{len(sites)} binary64 sites in {len(routines)} bodies across {len(result['crates'])} crates")
         for kind, count in sorted(counts.items()):
             print(f"{count:7} {kind}")
-    return 0
+        if not args.inventory_only:
+            for site, regimes in missing:
+                print(f"{site.file}:{site.line}:{site.column} {site.routine} "
+                      f"[{site.kind}] missing {', '.join(regimes)}")
+            for name in failed:
+                print(f"failed check: {name}")
+            print(f"{len(result['checks']) - len(failed)} passing checks, "
+                  f"{len(failed)} failures, {len(missing)} sites with coverage gaps")
+    return int(bool(missing or failed))
 
 
 if __name__ == "__main__":
