@@ -1017,12 +1017,8 @@ fn rebound_batch_reuses_checked_programs_without_lowering_unused_evaluators() {
         0,
         "AIPW execution checks its expression without lowering an unused evaluator"
     );
-    assert_eq!(
-        first.report.counts(Operation::ScoreConstruction).attempted,
-        queries.len() as u64,
-        "each member constructs its scores once"
-    );
     let completed = first.result.unwrap();
+    assert_eq!(completed.prepared().retained_score_table_count(), queries.len());
 
     let rebound = completed.prepared().rebind_data(other.clone(), &ctx).unwrap();
     assert_eq!(rebound.materialized_plan_count(), 0);
