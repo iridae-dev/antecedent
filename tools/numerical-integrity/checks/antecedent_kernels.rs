@@ -221,3 +221,24 @@ fn underflow__gaussian_log_density_accepts_subnormal_scale() {
         assert!((got - expected).abs() <= 2e-13, "{got} vs {expected}");
     }
 }
+
+#[test]
+fn cancellation__pearson_correlation_is_translation_invariant() {
+    use antecedent_kernels::{ParCorrMode, ParCorrQuery, ParCorrWorkspace, partial_correlation_batch};
+    let x = [0.0, 2.0, 2.0, 3.0];
+    let shifted = x.map(|value| 4_503_599_627_370_496.0 + value);
+    let y = [-1.0, 0.0, 0.0, 1.0];
+    let query = ParCorrQuery { x: 0, y: 1, z_start: 0, z_len: 0 };
+    // The exact centered dot product is 3 and the sums of squares are 19/4 and 2.
+    let expected = 3.0 / 9.5_f64.sqrt();
+    let mut workspace = ParCorrWorkspace::default();
+    for mode in [ParCorrMode::Native, ParCorrMode::Portable] {
+        let mut out = [None];
+        for column in [&x, &shifted] {
+            partial_correlation_batch(&[column, &y], &[query], &[], &mut out, &mut workspace, mode)
+                .unwrap();
+            let actual = out[0].unwrap();
+            assert!((actual - expected).abs() <= 2e-15, "{actual} vs {expected}");
+        }
+    }
+}
