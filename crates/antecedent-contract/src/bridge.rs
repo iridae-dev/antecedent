@@ -56,6 +56,7 @@ mod identified_set;
 mod kind;
 mod mapping;
 mod refusal;
+mod surrogate_index;
 
 pub use claim::{
     BRIDGE_CLAIM_IDENTITY_VERSION, BridgeSource, BridgedClaim, SOURCE_ASSUMPTIONS_UNAVAILABLE,
@@ -89,4 +90,7 @@ pub use mapping::{
 pub use refusal::{
     BridgeRefusal, chain_stage_not_affine, draws_not_aligned, draws_outside_domain, draws_unusable,
     interval_not_supported, propagation_cancelled, propagation_work_limit, wrong_value_kind,
+};
+pub use surrogate_index::{
+    SurrogateIndex, SurrogateIndexError, SurrogateIndexStanding, fit_surrogate_index,
 };

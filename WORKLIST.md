@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 104 | 0 | 40 | 9 | 8 | 1 | 71 | 4 | 3 |
+| Items | 103 | 0 | 40 | 9 | 8 | 1 | 72 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1148,13 +1148,14 @@ Status: `[ ]` · Depends on: P-6 · Blocks: P-27
 - Notes: none.
 
 ### P-20 Continuous and multi-surrogate indices
-Status: `[ ]` · Depends on: none · Blocks: P-21
+Status: `[x]` · Depends on: none · Blocks: P-21
 - What: a surrogate index over a continuous surrogate or several surrogates; standing from validation evidence that shares no observation with the fit.
 - Why: roadmap "Continuous and multi-surrogate indices"; step 6.
 - Extends: `antecedent-data/src/surrogate.rs`, `antecedent-contract/src/bridge/`.
 - Where: as listed.
 - Done when: an index takes its standing from validation evidence disjoint from the fit (the ledger's overlap check).
-- Notes: independent of the rest.
+- Done: `fit_surrogate_index` fits ordinary least squares of the long-term outcome on one or more continuous surrogates. Standing is `DisjointValidation` only when `EvidenceLedger::overlap` of the fit and validation sources is `Independent`. A shared observation withholds standing and keeps the coefficients. A value outside the validation range is refused. Python for this route is Y-11.
+- Notes: independent of the rest. The phase-randomization helpers in `antecedent-data/src/surrogate.rs` are a different surrogate.
 
 ### P-21 Surrogate-index decision record home
 Status: `[ ]` · Depends on: P-20 · Blocks: none
