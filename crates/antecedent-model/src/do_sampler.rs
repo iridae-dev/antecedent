@@ -325,10 +325,67 @@ impl KdeDoSampler {
         let inv = 1.0 / (bw * (2.0 * std::f64::consts::PI).sqrt());
         let mut dens = 0.0;
         for &v in result.values.iter() {
-            let z = (x - v) / bw;
-            dens += inv * (-0.5 * z * z).exp();
+            dens += gaussian_kernel(x, v, bw, inv);
         }
         dens / n.max(1.0)
+    }
+}
+
+fn gaussian_kernel(x: f64, center: f64, bandwidth: f64, normalization: f64) -> f64 {
+    let z = (x - center) / bandwidth;
+    normalization * (-0.5 * z * z).exp()
+}
+
+const SMALL_PILOT_SUPPORT: usize = 16;
+
+struct PilotKde<'a> {
+    values: &'a [f64],
+    bandwidth: f64,
+    normalization: f64,
+    support: Vec<f64>,
+    positions: Vec<u8>,
+}
+
+impl<'a> PilotKde<'a> {
+    fn new(values: &'a [f64], bandwidth: f64) -> Self {
+        let bandwidth = bandwidth.max(1e-8);
+        let normalization = 1.0 / (bandwidth * (2.0 * std::f64::consts::PI).sqrt());
+        let mut support = Vec::<f64>::new();
+        let mut positions = Vec::new();
+        for &value in values {
+            let at = if let Some(at) = support.iter().position(|v| v.to_bits() == value.to_bits()) {
+                at
+            } else {
+                if support.len() == SMALL_PILOT_SUPPORT || !value.is_finite() {
+                    positions.clear();
+                    break;
+                }
+                let at = support.len();
+                support.push(value);
+                at
+            };
+            positions.push(u8::try_from(at).expect("pilot support fits u8"));
+        }
+        Self { values, bandwidth, normalization, support, positions }
+    }
+
+    fn density(&self, x: f64) -> f64 {
+        let mut sum = 0.0;
+        if !self.positions.is_empty() && x.is_finite() {
+            let mut terms = [0.0; SMALL_PILOT_SUPPORT];
+            for (term, &center) in terms.iter_mut().zip(&self.support) {
+                *term = gaussian_kernel(x, center, self.bandwidth, self.normalization);
+            }
+            // Reuse the kernel values, but keep the additions in pilot order.
+            for &at in &self.positions {
+                sum += terms[usize::from(at)];
+            }
+        } else {
+            for &center in self.values {
+                sum += gaussian_kernel(x, center, self.bandwidth, self.normalization);
+            }
+        }
+        sum / (self.values.len() as f64).max(1.0)
     }
 }
 
@@ -509,20 +566,10 @@ impl McmcDoSampler {
             .ok_or_else(|| ModelError::Shape { message: "outcome not in model".into() })?;
         let pilot_col = pilot.column(dense.as_usize())?;
         let pilot_bw = silverman_bandwidth(pilot_col);
-        let kde = DoSampleResult {
-            values: Arc::from(pilot_col.to_vec()),
-            weights: Arc::from([]),
-            method: Arc::from("pilot"),
-            notes: Vec::new(),
-            accept_rate: None,
-            bandwidth: Some(pilot_bw),
-            ess: None,
-        };
-
         let mut current = pilot_col[0];
         let mut accepted = 0usize;
         let mut total = 0usize;
-        // The retained chain and the copy of the pilot column the KDE owns.
+        // The retained chain and up to one center index per pilot observation.
         let _admitted =
             crate::sample::admit_cells(Some(ctx), n_samples.saturating_add(pilot_len), 1)?;
         let mut out = Vec::with_capacity(n_samples);
@@ -534,13 +581,24 @@ impl McmcDoSampler {
         // `current` changes only on accept, so its density is carried across
         // iterations instead of re-summing the O(pilot) KDE twice per step —
         // an exact 2× on the dominant cost of the chain.
-        let mut p_cur =
-            if degenerate { f64::NAN } else { KdeDoSampler::density(&kde, current).max(1e-300) };
+        let kde = (!degenerate).then(|| PilotKde::new(pilot_col, pilot_bw));
+        let mut p_cur = kde.as_ref().map_or(f64::NAN, |kde| kde.density(current).max(1e-300));
         for i in 0..iters {
             if i % 4096 == 0 && ctx.cancellation.is_cancelled() {
                 return Err(ModelError::Cancelled);
             }
-            if degenerate {
+            if let Some(kde) = &kde {
+                let z = standard_normal(rng);
+                let prop = current + self.proposal_sd * z;
+                let p_prop = kde.density(prop).max(1e-300);
+                let accept = (p_prop / p_cur).min(1.0);
+                total += 1;
+                if rng.next_f64() < accept {
+                    current = prop;
+                    p_cur = p_prop;
+                    accepted += 1;
+                }
+            } else {
                 #[allow(
                     clippy::cast_possible_truncation,
                     clippy::cast_sign_loss,
@@ -551,17 +609,6 @@ impl McmcDoSampler {
                 current = pilot_col[idx];
                 accepted += 1;
                 total += 1;
-            } else {
-                let z = standard_normal(rng);
-                let prop = current + self.proposal_sd * z;
-                let p_prop = KdeDoSampler::density(&kde, prop).max(1e-300);
-                let accept = (p_prop / p_cur).min(1.0);
-                total += 1;
-                if rng.next_f64() < accept {
-                    current = prop;
-                    p_cur = p_prop;
-                    accepted += 1;
-                }
             }
             if i >= self.burn_in && (i - self.burn_in).is_multiple_of(self.thin.max(1)) {
                 out.push(current);
@@ -577,7 +624,7 @@ impl McmcDoSampler {
             method: Arc::from("do_mcmc"),
             notes: vec![Arc::from(format!("mh_accept_rate={rate}"))],
             accept_rate: Some(rate),
-            bandwidth: kde.bandwidth,
+            bandwidth: Some(pilot_bw),
             ess: None,
         })
     }
@@ -895,6 +942,11 @@ mod tests {
 
     /// `t -> y` with a binary treatment and a continuous outcome, fitted on `n = 40` rows.
     fn continuous_outcome_scm() -> CompiledCausalModel {
+        fitted_outcome_scm(ValueType::Continuous)
+    }
+
+    fn fitted_outcome_scm(value_type: ValueType) -> CompiledCausalModel {
+        let discrete = value_type == ValueType::Binary;
         let n = 40;
         let mut b = CausalSchemaBuilder::new();
         b.add_variable(
@@ -908,7 +960,7 @@ mod tests {
         .unwrap();
         b.add_variable(
             "y",
-            ValueType::Continuous,
+            value_type,
             SmallRoleSet::from_hint(RoleHint::OutcomeCandidate),
             None,
             None,
@@ -921,7 +973,11 @@ mod tests {
         for i in 0..n {
             t[i] = if i % 2 == 0 { 1.0 } else { 0.0 };
             // Continuous noise keeps Y off the discrete auto-path and gives KDE spread for MH.
-            y[i] = 2.0 * t[i] + 0.05 * ((i as f64) - 20.0);
+            y[i] = if discrete {
+                f64::from((i * 3) % 7 < 2 + i % 2 * 2)
+            } else {
+                2.0 * t[i] + 0.05 * ((i as f64) - 20.0)
+            };
         }
         let validity = ValidityBitmap::all_valid(n);
         let cols = vec![
@@ -1015,6 +1071,64 @@ mod tests {
         let endless = McmcDoSampler { burn_in: usize::MAX, ..McmcDoSampler::new(outcome) };
         for sampler in [wrapping, nan_step, endless] {
             assert!(sampler.sample_kernel(&model, &iv, 30, &mut rng, &mut ws, &ctx).is_err());
+        }
+    }
+
+    #[test]
+    #[ignore = "interventional Metropolis timing and exact replay"]
+    fn interventional_mcmc_benchmark() {
+        use antecedent_core::{CanonicalWriter, SemanticDigest};
+        use std::time::Instant;
+
+        let iv = [Intervention::set(VariableId::from_raw(0), Value::f64(1.0))];
+        let ctx = ExecutionContext::for_tests(1);
+        for (kind, model) in [
+            ("continuous", continuous_outcome_scm()),
+            ("binary", fitted_outcome_scm(ValueType::Binary)),
+        ] {
+            for n in [256, 4096] {
+                for round in 0..8 {
+                    let mut rng = CausalRng::from_seed(3);
+                    let sampler = McmcDoSampler::new(VariableId::from_raw(1));
+                    let begin = Instant::now();
+                    let result = sampler
+                        .sample_kernel(
+                            &model,
+                            &iv,
+                            n,
+                            &mut rng,
+                            &mut MechanismWorkspace::default(),
+                            &ctx,
+                        )
+                        .unwrap();
+                    let elapsed = begin.elapsed().as_nanos();
+                    let mut record = CanonicalWriter::new("antecedent.bench.interventional_mcmc");
+                    record.text(&format!("{result:?}")).word(rng.next_u64());
+                    let digest = SemanticDigest::from_bytes(record.finish());
+                    println!("DO_MCMC {kind}-{n} {round} {elapsed} {digest}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn prepared_pilot_density_keeps_the_original_sum_order() {
+        let repeated: Vec<f64> = (0..256).map(|i| ((i * 13 + 19) % 5) as f64 - 2.0).collect();
+        let continuous: Vec<f64> = (0..256).map(|i| ((i as f64) / 80.0).sin()).collect();
+        for values in [repeated, continuous] {
+            let raw = DoSampleResult {
+                values: Arc::from(values),
+                weights: Arc::from([]),
+                method: Arc::from("pilot"),
+                notes: Vec::new(),
+                accept_rate: None,
+                bandwidth: Some(0.3),
+                ess: None,
+            };
+            let prepared = PilotKde::new(&raw.values, raw.bandwidth.unwrap());
+            for x in [-50.0, -0.5, -0.0, 0.1, 0.9, 2.0, 4.0, 20.0] {
+                assert_eq!(KdeDoSampler::density(&raw, x).to_bits(), prepared.density(x).to_bits());
+            }
         }
     }
 

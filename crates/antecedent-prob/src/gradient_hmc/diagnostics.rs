@@ -250,6 +250,63 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "sampler timing and replay benchmark"]
+    fn nuts_tree_benchmark() {
+        use crate::gradient_hmc::sample_tempered_nuts_dispersed_parallel;
+        use antecedent_core::{CanonicalWriter, SemanticDigest};
+        use std::time::Instant;
+
+        let center = [0.0; 8];
+        let ordinary = NutsOptions { warmup: 1024, draws: 20_000, ..options() };
+        for round in 0..8 {
+            let start = Instant::now();
+            let (draws, report) =
+                sample_nuts_with_diagnostics(&center, 1.0, ordinary, &context(1), &gaussian)
+                    .unwrap();
+            let elapsed = start.elapsed().as_nanos();
+            let mut record = CanonicalWriter::new("antecedent.bench.nuts_tree");
+            record.reals(&draws.samples).text(&format!("{:?} {report:?}", draws.accepted));
+            let digest = SemanticDigest::from_bytes(record.finish());
+            println!("NUTS_TREE plain {round} {elapsed} {digest}");
+
+            let tempered = NutsOptions { draws: 4000, ..ordinary };
+            let start = Instant::now();
+            let draws = sample_tempered_nuts_dispersed_parallel(
+                &center,
+                1.0,
+                tempered,
+                &[1.0, 0.5, 0.25],
+                &context(1),
+                &gaussian,
+            )
+            .unwrap();
+            let elapsed = start.elapsed().as_nanos();
+            let mut record = CanonicalWriter::new("antecedent.bench.nuts_tree.tempered");
+            record.reals(&draws.samples).text(&format!("{:?}", draws.accepted));
+            let digest = SemanticDigest::from_bytes(record.finish());
+            println!("NUTS_TREE tempered {round} {elapsed} {digest}");
+        }
+
+        let progress = Arc::new(Progress::default());
+        let mut ctx = context(1);
+        ctx.progress = Some(progress.clone());
+        let target = |x: &[f64]| {
+            progress.target_calls.fetch_add(1, Ordering::Relaxed);
+            gaussian(x)
+        };
+        let pathological =
+            NutsOptions { chains: 2, initial_step: 1e5, warmup: 1, draws: 16, ..options() };
+        let (draws, report) =
+            sample_nuts_with_diagnostics(&[0.0], 0.01, pathological, &ctx, &target).unwrap();
+        let alerts = progress.alerts.lock().unwrap();
+        assert_eq!(alerts.len(), 4);
+        let mut record = CanonicalWriter::new("antecedent.bench.nuts_tree.pathological");
+        record.reals(&draws.samples).text(&format!("{:?} {report:?} {alerts:?}", draws.accepted));
+        let digest = SemanticDigest::from_bytes(record.finish());
+        println!("NUTS_TREE pathological {digest}");
+    }
+
+    #[test]
     fn pathology_reports_the_first_divergence_in_each_phase_while_the_chain_is_running() {
         let progress = Arc::new(Progress::default());
         let mut ctx = context(1);

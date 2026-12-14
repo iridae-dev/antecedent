@@ -147,6 +147,17 @@ fn run(
     seed: u64,
     prior_scale: f64,
 ) -> Result<CausalPosterior, antecedent_estimate::EstimationError> {
+    run_response(data, kind, n_draws, seed, prior_scale).map(|(_, posterior)| posterior)
+}
+
+fn run_response(
+    data: &TimeSeriesData,
+    kind: Kind,
+    n_draws: usize,
+    seed: u64,
+    prior_scale: f64,
+) -> Result<(antecedent_core::CausalResponse, CausalPosterior), antecedent_estimate::EstimationError>
+{
     let id = VariableId::from_raw;
     let graph = graph();
     let effect = TemporalEffectQuery::pulse(id(0), id(1), 1.0)
@@ -156,7 +167,7 @@ fn run(
         TemporalBackdoorIdentifier::new().identify_temporal(&graph, &effect).unwrap();
     let estimator =
         BayesianGComputationAte { n_draws, seed, prior_scale, ..BayesianGComputationAte::new() };
-    let (_, posterior) = estimate_observed_temporal_response(
+    estimate_observed_temporal_response(
         data,
         &graph,
         TemporalIdentification {
@@ -167,8 +178,7 @@ fn run(
         &query(kind),
         &estimator,
         &ExecutionContext::for_tests(1),
-    )?;
-    Ok(posterior)
+    )
 }
 
 fn moments(v: &[f64]) -> (f64, f64) {
@@ -265,6 +275,47 @@ fn assert_matches_quadrature(kind: Kind, scale: f64, n_draws: usize, seeds: &[u6
 }
 
 const SEEDS: [u64; 4] = [11, 202, 3003, 40_004];
+
+#[test]
+#[ignore = "observed-data Gibbs timing and exact replay"]
+fn observed_gibbs_benchmark() {
+    use antecedent_core::{CanonicalWriter, SemanticDigest};
+    use std::time::Instant;
+
+    let mut rng = antecedent_core::CausalRng::from_seed(22);
+    let x = (0..256).map(|_| antecedent_kernels::standard_normal(&mut rng)).collect::<Vec<_>>();
+    let bound = 0.75;
+    let c = vec![bound; x.len()];
+    let mut y = vec![0.0];
+    let mut r = vec![1.0];
+    for &previous in &x[..x.len() - 1] {
+        let observed = 0.7 * previous + antecedent_kernels::standard_normal(&mut rng);
+        y.push(observed.min(bound));
+        r.push(f64::from(observed <= bound));
+    }
+    let long = TimeSeriesData::from_f64_columns(
+        [("x", x.as_slice()), ("y", y.as_slice()), ("c", c.as_slice()), ("r", r.as_slice())],
+        1,
+    )
+    .unwrap();
+    let cases = [
+        (Kind::Right.name(), Kind::Right, table(Kind::Right, 0.0)),
+        (Kind::Left.name(), Kind::Left, table(Kind::Left, 0.0)),
+        (Kind::Selected.name(), Kind::Selected, table(Kind::Selected, 0.0)),
+        ("right_censored_256", Kind::Right, long),
+    ];
+    for (label, kind, data) in cases {
+        for round in 0..8 {
+            let begin = Instant::now();
+            let result = run_response(&data, kind, 12_000, 11, 10.0).unwrap();
+            let elapsed = begin.elapsed().as_nanos();
+            let mut record = CanonicalWriter::new("antecedent.bench.observed_gibbs");
+            record.text(&format!("{result:?}"));
+            let digest = SemanticDigest::from_bytes(record.finish());
+            println!("OBSERVED_GIBBS {label} {round} {elapsed} {digest}");
+        }
+    }
+}
 
 #[test]
 fn temporal_observed_bayes_right_censored_matches_quadrature() {

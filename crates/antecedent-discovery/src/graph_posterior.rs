@@ -20,7 +20,7 @@ use antecedent_data::TabularData;
 use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId, Pag};
 use antecedent_prob::{
     GraphIdentFlag, HessianFactorization, InferenceDiagnostics, WeightedGraphSamples,
-    all_chains_moved, parameter_mcmc_diagnostics,
+    parameter_mcmc_diagnostics,
 };
 use antecedent_state::GraphScoreFamily;
 
@@ -2097,7 +2097,8 @@ mod tests {
 
     fn agreement_of(chains: &[Vec<f64>], scores: &[Vec<f64>]) -> ChainAgreement {
         let (n_chains, n_draws) = (chains.len(), chains[0].len());
-        graph_chain_agreement(&chains.concat(), &scores.concat(), n_chains, n_draws, 1)
+        let indicator = |c: usize, d: usize, _: usize| chains[c][d] > 0.0;
+        graph_chain_agreement(&indicator, &scores.concat(), n_chains, n_draws, 1)
     }
 
     #[test]
@@ -2172,7 +2173,9 @@ mod tests {
                 traces[(c * n_draws + d) * n_params + 1] = ((d + c) % 2) as f64;
             }
         }
-        let s = graph_chain_summary(&traces, n_chains, n_draws, n_params);
+        let indicator =
+            |c: usize, d: usize, p: usize| traces[(c * n_draws + d) * n_params + p] > 0.0;
+        let s = graph_chain_summary(&indicator, n_chains, n_draws, n_params);
         assert!(s.rhat_max.is_infinite(), "rhat_max={}", s.rhat_max);
     }
 
@@ -2188,7 +2191,9 @@ mod tests {
                     f64::from(u8::from((d * 7 + c * 3) % 5 < 2));
             }
         }
-        let s = graph_chain_summary(&traces, n_chains, n_draws, n_params);
+        let indicator =
+            |c: usize, d: usize, p: usize| traces[(c * n_draws + d) * n_params + p] > 0.0;
+        let s = graph_chain_summary(&indicator, n_chains, n_draws, n_params);
         assert_eq!(s.mcse[0].abs().to_bits(), 0.0_f64.to_bits());
         assert!(s.mcse[1] > 0.0 && s.mcse[1] < 0.5, "mcse={}", s.mcse[1]);
     }
@@ -2293,19 +2298,25 @@ mod tests {
         // indicator in both chains.
         let n_draws = 40;
         let traces = traces_of(n_draws, &|c, d| [c as f64, ((d + c) % 2) as f64]);
-        let s = graph_chain_summary(&traces, n_chains, n_draws, n_params);
+        let indicator =
+            |c: usize, d: usize, p: usize| traces[(c * n_draws + d) * n_params + p] > 0.0;
+        let s = graph_chain_summary(&indicator, n_chains, n_draws, n_params);
         assert!(s.rhat_max.is_infinite(), "rhat_max={}", s.rhat_max);
 
         // Param 0 constant at one: no Monte-Carlo error; param 1 varies.
         let n_draws = 64;
         let traces = traces_of(n_draws, &|c, d| [1.0, mixed(c, d)]);
-        let s = graph_chain_summary(&traces, n_chains, n_draws, n_params);
+        let indicator =
+            |c: usize, d: usize, p: usize| traces[(c * n_draws + d) * n_params + p] > 0.0;
+        let s = graph_chain_summary(&indicator, n_chains, n_draws, n_params);
         assert_eq!(s.mcse[0].abs().to_bits(), 0.0_f64.to_bits());
         assert!(s.mcse[1] > 0.0 && s.mcse[1] < 0.5, "mcse={}", s.mcse[1]);
 
         // Param 0 constant at zero: a perfect score; param 1 a finite pair.
         let traces = traces_of(n_draws, &|c, d| [0.0, mixed(c, d)]);
-        let s = graph_chain_summary(&traces, n_chains, n_draws, n_params);
+        let indicator =
+            |c: usize, d: usize, p: usize| traces[(c * n_draws + d) * n_params + p] > 0.0;
+        let s = graph_chain_summary(&indicator, n_chains, n_draws, n_params);
         assert_eq!(s.rhat[0].to_bits(), 1.0_f64.to_bits());
         assert_eq!(s.ess_bulk[0].to_bits(), ((n_chains * n_draws) as f64).to_bits());
         assert!(s.rhat[1].is_finite() && s.rhat[1] < 1.2, "rhat={}", s.rhat[1]);
@@ -2557,7 +2568,9 @@ mod tests {
                     f64::from(u8::from((d * 7 + c * 3) % 5 < 2));
             }
         }
-        let s = graph_chain_summary(&traces, n_chains, n_draws, n_params);
+        let indicator =
+            |c: usize, d: usize, p: usize| traces[(c * n_draws + d) * n_params + p] > 0.0;
+        let s = graph_chain_summary(&indicator, n_chains, n_draws, n_params);
         assert_eq!(s.rhat[0].to_bits(), 1.0_f64.to_bits());
         assert_eq!(s.ess_bulk[0].to_bits(), ((n_chains * n_draws) as f64).to_bits());
         assert!(s.rhat[1].is_finite() && s.rhat[1] < 1.2, "rhat={}", s.rhat[1]);

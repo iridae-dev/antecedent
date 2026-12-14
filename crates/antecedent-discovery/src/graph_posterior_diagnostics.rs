@@ -2,8 +2,7 @@
 //! Publication diagnostics for graph posteriors.
 
 use super::{
-    Arc, DiscoveryError, HessianFactorization, InferenceDiagnostics, all_chains_moved,
-    parameter_mcmc_diagnostics,
+    Arc, DiscoveryError, HessianFactorization, InferenceDiagnostics, parameter_mcmc_diagnostics,
 };
 
 /// Analytic diagnostics for exact / closed-form graph posteriors.
@@ -184,7 +183,7 @@ pub(crate) struct GraphChainSummary {
 /// within every chain but differ between chains are *not* dropped: their R̂ is `∞`.
 #[must_use]
 pub(crate) fn graph_chain_summary(
-    traces: &[f64],
+    indicator: &impl Fn(usize, usize, usize) -> bool,
     n_chains: usize,
     n_draws: usize,
     n_params: usize,
@@ -200,47 +199,11 @@ pub(crate) fn graph_chain_summary(
             ess_bulk: vec![0.0; n_params],
         };
     }
-    let mut keep = Vec::new();
-    for p in 0..n_params {
-        let mut min_v = f64::INFINITY;
-        let mut max_v = f64::NEG_INFINITY;
-        for c in 0..n_chains {
-            for d in 0..n_draws {
-                let v = traces[(c * n_draws + d) * n_params + p];
-                min_v = min_v.min(v);
-                max_v = max_v.max(v);
-            }
-        }
-        if max_v - min_v > 1e-12 {
-            keep.push(p);
-        }
-    }
-    if keep.is_empty() {
-        // All indicators constant across chains — treat as perfect agreement.
-        let n_total = (n_chains * n_draws) as f64;
-        return GraphChainSummary {
-            rhat_max: 1.0,
-            ess_bulk_min: n_total,
-            ess_tail_min: n_total,
-            all_chains_moved: all_chains_moved(traces, n_chains, n_draws, n_params),
-            mcse: vec![0.0; n_params],
-            rhat: vec![1.0; n_params],
-            ess_bulk: vec![n_total; n_params],
-        };
-    }
-    let k = keep.len();
-    let mut filtered = vec![0.0; n_chains * n_draws * k];
-    for c in 0..n_chains {
-        for d in 0..n_draws {
-            for (j, &p) in keep.iter().enumerate() {
-                filtered[(c * n_draws + d) * k + j] = traces[(c * n_draws + d) * n_params + p];
-            }
-        }
-    }
-    // Same guards as `mcmc_summary`: too few chains / draws cannot support the statistic.
+    // Materialize only the current parameter for the shared floating-point diagnostics.
+    let mut column = vec![0.0; n_chains * n_draws];
+    let mut moved = vec![false; n_chains];
     let rhat_guard = n_chains < 2 || n_draws < 8;
     let ess_guard = n_draws < 8;
-    let diags = parameter_mcmc_diagnostics(&filtered, n_chains, n_draws, k);
     let mut rhat_max = 0.0_f64;
     let mut ess_bulk_min = f64::INFINITY;
     let mut ess_tail_min = f64::INFINITY;
@@ -248,24 +211,54 @@ pub(crate) fn graph_chain_summary(
     let n_total = (n_chains * n_draws) as f64;
     let mut rhat = vec![1.0; n_params];
     let mut ess_bulk = vec![n_total; n_params];
-    for (j, d) in diags.iter().enumerate() {
-        rhat[keep[j]] = if !rhat_guard && d.rhat.is_finite() { d.rhat } else { f64::INFINITY };
-        ess_bulk[keep[j]] = if !ess_guard && d.ess_bulk.is_finite() { d.ess_bulk } else { 0.0 };
+    let mut varied = false;
+    for p in 0..n_params {
+        let first = indicator(0, 0, p);
+        let mut varies = false;
+        for (c, (chain, moved)) in column.chunks_exact_mut(n_draws).zip(&mut moved).enumerate() {
+            let start = indicator(c, 0, p);
+            for (d, value) in chain.iter_mut().enumerate() {
+                let present = indicator(c, d, p);
+                *value = f64::from(present);
+                varies |= present != first;
+                *moved |= present != start;
+            }
+        }
+        if !varies {
+            continue;
+        }
+        varied = true;
+        let d = parameter_mcmc_diagnostics(&column, n_chains, n_draws, 1)[0];
+        rhat[p] = if !rhat_guard && d.rhat.is_finite() { d.rhat } else { f64::INFINITY };
+        ess_bulk[p] = if !ess_guard && d.ess_bulk.is_finite() { d.ess_bulk } else { 0.0 };
         rhat_max = if d.rhat.is_finite() { rhat_max.max(d.rhat) } else { f64::INFINITY };
         ess_bulk_min = ess_bulk_min.min(d.ess_bulk);
         ess_tail_min = ess_tail_min.min(d.ess_tail);
-        let mean: f64 = (0..n_chains * n_draws).map(|i| filtered[i * k + j]).sum::<f64>() / n_total;
-        mcse[keep[j]] = if !ess_guard && d.ess_bulk.is_finite() && d.ess_bulk > 0.0 {
+        let mean = column.iter().sum::<f64>() / n_total;
+        mcse[p] = if !ess_guard && d.ess_bulk.is_finite() && d.ess_bulk > 0.0 {
             (mean * (1.0 - mean) / d.ess_bulk).max(0.0).sqrt()
         } else {
             f64::INFINITY
         };
     }
+    if !varied {
+        rhat_max = 1.0;
+        ess_bulk_min = n_total;
+        ess_tail_min = n_total;
+    }
     GraphChainSummary {
-        rhat_max: if rhat_guard { f64::INFINITY } else { rhat_max },
-        ess_bulk_min: if ess_guard || !ess_bulk_min.is_finite() { 0.0 } else { ess_bulk_min },
-        ess_tail_min: if ess_guard || !ess_tail_min.is_finite() { 0.0 } else { ess_tail_min },
-        all_chains_moved: all_chains_moved(&filtered, n_chains, n_draws, k),
+        rhat_max: if varied && rhat_guard { f64::INFINITY } else { rhat_max },
+        ess_bulk_min: if (varied && ess_guard) || !ess_bulk_min.is_finite() {
+            0.0
+        } else {
+            ess_bulk_min
+        },
+        ess_tail_min: if (varied && ess_guard) || !ess_tail_min.is_finite() {
+            0.0
+        } else {
+            ess_tail_min
+        },
+        all_chains_moved: moved.into_iter().all(|chain| chain),
         mcse,
         rhat,
         ess_bulk,
@@ -358,11 +351,10 @@ impl ChainAgreement {
     }
 }
 
-/// [`ChainAgreement`] of `traces` (edge indicators) and `scores` (the log target at each draw),
-/// both laid out chain-major as in [`graph_chain_summary`] (`scores` has one value per draw).
+/// [`ChainAgreement`] of edge indicators and chain-major log target scores.
 #[must_use]
 pub(crate) fn graph_chain_agreement(
-    traces: &[f64],
+    indicator: &impl Fn(usize, usize, usize) -> bool,
     scores: &[f64],
     n_chains: usize,
     n_draws: usize,
@@ -375,11 +367,7 @@ pub(crate) fn graph_chain_agreement(
         unresolved: n_params,
         score_rhat: f64::INFINITY,
     };
-    if n_chains < 2
-        || n_draws < 8
-        || traces.len() != n_chains * n_draws * n_params
-        || scores.len() != n_chains * n_draws
-    {
+    if n_chains < 2 || n_draws < 8 || scores.len() != n_chains * n_draws {
         return unjudgeable;
     }
     let score_rhat = score_rank_rhat(scores, n_chains, n_draws);
@@ -393,18 +381,19 @@ pub(crate) fn graph_chain_agreement(
     let mut means = vec![0.0; n_chains];
     let mut changes = vec![0usize; n_chains];
     let mut errors = vec![0.0; n_chains];
+    let mut batch_means = vec![0.0; n_batches];
     for p in 0..n_params {
         for c in 0..n_chains {
-            let at = |d: usize| traces[(c * n_draws + d) * n_params + p];
             let mut sum = 0.0;
             let mut flips = 0usize;
-            let mut batch_means = vec![0.0; n_batches];
+            let mut previous = indicator(c, 0, p);
+            batch_means.fill(0.0);
             for d in 0..n_draws {
-                let v = at(d);
+                let present = indicator(c, d, p);
+                let v = f64::from(present);
                 sum += v;
-                if d > 0 && v.to_bits() != at(d - 1).to_bits() {
-                    flips += 1;
-                }
+                flips += usize::from(present != previous);
+                previous = present;
                 if d / batch_len < n_batches {
                     batch_means[d / batch_len] += v / batch_len as f64;
                 }

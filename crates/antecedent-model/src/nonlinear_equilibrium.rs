@@ -1433,6 +1433,8 @@ impl EquilibriumModel {
             tapes: Cow::Borrowed(&plan.tapes),
             scratch: MechanismEvaluation::empty(),
         };
+        let mut lu = SparseLu::empty();
+        let mut elimination = crate::sparse_equilibrium::SparseLuScratch::default();
         let mut sum = 0.0;
         for (row, &at) in rows.iter().zip(&plan.row_regime) {
             check_cancel(ctx)?;
@@ -1471,7 +1473,7 @@ impl EquilibriumModel {
                 for block in blocks {
                     let jac =
                         self.planned_block_jacobian(&row.values, block, &reads, &mut tapes)?;
-                    let lu = SparseLu::factor(&jac, usize::MAX, &mut || check_cancel(ctx))
+                    lu.refactor(&jac, usize::MAX, &mut || check_cancel(ctx), &mut elimination)
                         .map_err(|e| factor_failure(e, f64::NAN, usize::MAX))?;
                     logdet += lu.log_abs_determinant();
                 }

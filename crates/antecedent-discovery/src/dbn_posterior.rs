@@ -501,7 +501,7 @@ impl DbnPosterior {
         // invalid empty template as a posterior sample until the right bit was proposed.
         let (init_cmask, init_lmask, init_score) = initial_dbn_state(target)?;
 
-        let (traces, samples, rejected, scores, chains_moved) =
+        let (samples, rejected, scores, chains_moved) =
             run_parallel_mask_chains(ctx, n_chains, n_draws, n_params, |chain, inner| {
                 let mut rng = inner.rng.stream_for(StreamDomain::McmcDbn, chain as u64);
                 let mut walker = DbnWalker {
@@ -509,7 +509,6 @@ impl DbnPosterior {
                     cache: target.score_cache(),
                     p,
                     max_lag,
-                    n_lag_bits,
                     cmask: init_cmask.clone(),
                     lmask: init_lmask.clone(),
                     cur: init_score,
@@ -523,12 +522,21 @@ impl DbnPosterior {
                     &mut rng,
                     &mut walker,
                 )?;
-                Ok((run.traces, run.samples, run.rejected, run.scores, run.moved))
+                Ok(run)
             })?;
 
+        let directed = n_directed_edges(p);
+        let indicator = |chain: usize, draw: usize, parameter: usize| {
+            let (current, lagged) = &samples[chain][draw];
+            if parameter < directed {
+                current.bit(crate::indexing::dense_u32(parameter))
+            } else {
+                lagged.bit(crate::indexing::dense_u32(parameter - directed))
+            }
+        };
         let (diagnostics, summary) = diagnostics_from_traces(
             &schedule,
-            &traces,
+            &indicator,
             &scores,
             n_params,
             chains_moved,
@@ -1253,7 +1261,6 @@ struct DbnWalker<'a> {
     cache: LocalScoreCache,
     p: usize,
     max_lag: u32,
-    n_lag_bits: usize,
     cmask: AdjacencyMask,
     lmask: LagMask,
     cur: f64,
@@ -1292,22 +1299,6 @@ impl MaskChain for DbnWalker<'_> {
         self.cmask.clone_from(&self.pending_c);
         self.lmask.clone_from(&self.pending_l);
         self.cur = score;
-    }
-
-    fn record(&self, row: &mut [f64]) {
-        let mut idx = 0;
-        for i in 0..self.p {
-            for j in 0..self.p {
-                if i == j {
-                    continue;
-                }
-                row[idx] = if self.cmask.has_edge(self.p, i, j) { 1.0 } else { 0.0 };
-                idx += 1;
-            }
-        }
-        for b in 0..self.n_lag_bits {
-            row[idx + b] = if self.lmask.bit(crate::indexing::dense_u32(b)) { 1.0 } else { 0.0 };
-        }
     }
 
     fn sample(&self) -> (AdjacencyMask, LagMask) {

@@ -366,18 +366,42 @@ fn mechanisms(
         .collect()
 }
 
+struct LatentConditional {
+    owner: usize,
+    /// (Mechanism, coefficient, lag), in the order used to sum contributions.
+    children: Vec<(usize, usize, usize)>,
+}
+
+impl LatentConditional {
+    fn new(models: &[Mechanism], outcome: VariableId) -> Result<Self, EstimationError> {
+        let owner = models
+            .iter()
+            .position(|model| model.variable == outcome)
+            .ok_or_else(|| EstimationError::data_msg("outcome mechanism is missing"))?;
+        let children =
+            models
+                .iter()
+                .enumerate()
+                .flat_map(|(model, mechanism)| {
+                    mechanism.parents.iter().enumerate().filter_map(move |(j, &(v, lag))| {
+                        (v == outcome).then_some((model, j + 1, lag))
+                    })
+                })
+                .collect();
+        Ok(Self { owner, children })
+    }
+}
+
 fn sweep(
     data: &mut ModelColumns<'_>,
     outcome: VariableId,
     observations: &[Observation],
     models: &[Mechanism],
+    conditional: &LatentConditional,
     initial_variance: f64,
     rng: &mut CausalRng,
 ) -> Result<(), EstimationError> {
-    let owner = models
-        .iter()
-        .find(|m| m.variable == outcome)
-        .ok_or_else(|| EstimationError::data_msg("outcome mechanism is missing"))?;
+    let owner = &models[conditional.owner];
     for (row, &observation) in observations.iter().enumerate() {
         if matches!(observation, Observation::Exact(_)) {
             continue;
@@ -388,17 +412,16 @@ fn sweep(
             (1.0 / initial_variance, 0.0)
         };
         // All observed and latent descendants contribute to the conditional.
-        for model in models {
-            for (j, &(v, lag)) in model.parents.iter().enumerate() {
-                let child = row + lag;
-                if v != outcome || child < model.history || child >= observations.len() {
-                    continue;
-                }
-                let b = model.beta[j + 1];
-                let without = model.mean(data, child) - b * data[&outcome][row];
-                precision += b * b / model.variance;
-                linear += b * (data[&model.variable][child] - without) / model.variance;
+        for &(mechanism, coefficient, lag) in &conditional.children {
+            let model = &models[mechanism];
+            let child = row + lag;
+            if child < model.history || child >= observations.len() {
+                continue;
             }
+            let b = model.beta[coefficient];
+            let without = model.mean(data, child) - b * data[&outcome][row];
+            precision += b * b / model.variance;
+            linear += b * (data[&model.variable][child] - without) / model.variance;
         }
         let value = latent_draw(linear / precision, 1.0 / precision.sqrt(), observation, rng)?;
         let column = data
@@ -1029,6 +1052,9 @@ fn run_chains(
         })?;
     let mut draws = vec![0.0; count * cells];
     let mut parameters = Vec::with_capacity(count * n_parameters);
+    let mut means: BTreeMap<_, _> =
+        base.iter().map(|(&v, x)| (v, x.iter().sum::<f64>() / x.len() as f64)).collect();
+    let initial_variance = estimator.prior_scale.powi(2);
     for chain in 0..chains {
         let chain_seed = estimator.seed.wrapping_add(chain as u64 * 0x10001);
         let mut rng = CausalRng::from_seed(chain_seed);
@@ -1041,6 +1067,7 @@ fn run_chains(
             Cow::Owned(dispersed_latent_start(obs, *center, *spread, &mut start_rng)),
         );
         let mut models = mechanisms(data, graph, outcome, estimator.prior_scale)?;
+        let conditional = LatentConditional::new(&models, outcome)?;
         for iteration in 0..warmup + per_chain {
             if ctx.cancellation.is_cancelled() {
                 return Err(EstimationError::data_msg("observed temporal posterior cancelled"));
@@ -1048,7 +1075,7 @@ fn run_chains(
             for model in &mut models {
                 model.draw(base, &mut rng)?;
             }
-            sweep(base, outcome, obs, &models, estimator.prior_scale.powi(2), &mut rng)?;
+            sweep(base, outcome, obs, &models, &conditional, initial_variance, &mut rng)?;
             if iteration < warmup {
                 continue;
             }
@@ -1056,8 +1083,8 @@ fn run_chains(
                 parameters.extend_from_slice(&model.beta);
                 parameters.push(model.variance);
             }
-            let means =
-                base.iter().map(|(&v, x)| (v, x.iter().sum::<f64>() / x.len() as f64)).collect();
+            let latent = &base[&outcome];
+            means.insert(outcome, latent.iter().sum::<f64>() / latent.len() as f64);
             for (cell, evaluation) in evaluations.iter().enumerate() {
                 let value = evaluation.value(&models, &means);
                 draws[cell * count + chain * per_chain + iteration - warmup] = value;
@@ -1449,8 +1476,10 @@ mod sampler_tests {
         let mut rng = CausalRng::from_seed(94);
         let mut sum = 0.0;
         let mut second = 0.0;
+        let models = std::slice::from_ref(&model);
+        let conditional = LatentConditional::new(models, outcome).unwrap();
         for _ in 0..20_000 {
-            sweep(&mut data, outcome, &obs, std::slice::from_ref(&model), 100.0, &mut rng).unwrap();
+            sweep(&mut data, outcome, &obs, models, &conditional, 100.0, &mut rng).unwrap();
             let value = data[&outcome][1];
             sum += value;
             second += value * value;

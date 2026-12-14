@@ -101,45 +101,48 @@ impl Mixed {
         self.directed(a, b) || self.bidirected(a, b)
     }
 
-    /// `reach[a][b]`: a directed path from `a` to `b`.
-    fn reach(&self) -> Vec<bool> {
+    /// For each source, the node bits reached by a directed path.
+    fn reach(&self) -> [u32; PAG_MCMC_MAX_NODES] {
         let p = self.p;
-        let mut reach = vec![false; p * p];
+        let mut reach = [0; PAG_MCMC_MAX_NODES];
         for a in 0..p {
-            for b in 0..p {
-                reach[a * p + b] = a != b && self.directed(a, b);
+            for b in a + 1..p {
+                match self.links[pair_index(p, a, b)] {
+                    Link::Forward => reach[a] |= 1 << b,
+                    Link::Backward => reach[b] |= 1 << a,
+                    Link::None | Link::Both => {}
+                }
             }
         }
         for k in 0..p {
-            for a in 0..p {
-                for b in 0..p {
-                    if reach[a * p + k] && reach[k * p + b] {
-                        reach[a * p + b] = true;
-                    }
+            let from_k = reach[k];
+            for from_a in &mut reach[..p] {
+                if *from_a & (1 << k) != 0 {
+                    *from_a |= from_k;
                 }
             }
         }
         reach
     }
 
-    fn ancestral(&self) -> bool {
+    fn ancestral(&self, reach: &[u32]) -> bool {
         let p = self.p;
-        let reach = self.reach();
-        (0..p).all(|a| !reach[a * p + a])
+        (0..p).all(|a| reach[a] & (1 << a) == 0)
             && (0..p).all(|a| {
-                (a + 1..p)
-                    .all(|b| !self.bidirected(a, b) || (!reach[a * p + b] && !reach[b * p + a]))
+                (a + 1..p).all(|b| {
+                    !self.bidirected(a, b) || (reach[a] & (1 << b) == 0 && reach[b] & (1 << a) == 0)
+                })
             })
     }
 
     /// Whether `x` and `y` are m-separated given the set `z` (a bitmask of nodes).
-    fn m_separated(&self, reach: &[bool], x: usize, y: usize, z: u32) -> bool {
+    fn m_separated(&self, reach: &[u32], x: usize, y: usize, z: u32) -> bool {
         let mut path = vec![x];
         !self.connects(reach, y, z, &mut path)
     }
 
     /// Depth-first search for an m-connecting path from the end of `path` to `y`.
-    fn connects(&self, reach: &[bool], y: usize, z: u32, path: &mut Vec<usize>) -> bool {
+    fn connects(&self, reach: &[u32], y: usize, z: u32, path: &mut Vec<usize>) -> bool {
         let p = self.p;
         let Some(&last) = path.last() else { return false };
         for next in 0..p {
@@ -151,11 +154,7 @@ impl Mixed {
                 let prev = path[path.len() - 2];
                 let collider = self.arrow_at(prev, last) && self.arrow_at(next, last);
                 let in_z = (z >> last) & 1 == 1;
-                let open = if collider {
-                    in_z || (0..p).any(|d| (z >> d) & 1 == 1 && reach[last * p + d])
-                } else {
-                    !in_z
-                };
+                let open = if collider { in_z || z & reach[last] != 0 } else { !in_z };
                 if !open {
                     continue;
                 }
@@ -174,7 +173,7 @@ impl Mixed {
     }
 
     /// Every non-adjacent pair is m-separated by some set.
-    fn maximal(&self, reach: &[bool]) -> bool {
+    fn maximal(&self, reach: &[u32]) -> bool {
         let p = self.p;
         for a in 0..p {
             for b in a + 1..p {
@@ -204,7 +203,7 @@ impl Mixed {
     /// hash collision of probability about 2^-128 per pair of graphs. The test-only oracle of
     /// [`Self::markov_equivalent`].
     #[cfg(test)]
-    fn signature(&self, reach: &[bool]) -> u128 {
+    fn signature(&self, reach: &[u32]) -> u128 {
         let p = self.p;
         let (mut high, mut low) = (0u64, 0u64);
         for a in 0..p {
@@ -288,10 +287,10 @@ fn enumerate_mags(p: usize) -> Vec<Mixed> {
     for code in 0..4usize.pow(u32::try_from(pairs).unwrap_or(0)) {
         let links: Vec<Link> = (0..pairs).map(|pair| LINKS[(code >> (2 * pair)) & 3]).collect();
         let graph = Mixed { p, links };
-        if !graph.ancestral() {
+        let reach = graph.reach();
+        if !graph.ancestral(&reach) {
             continue;
         }
-        let reach = graph.reach();
         if graph.maximal(&reach) {
             out.push(graph);
         }
@@ -824,7 +823,7 @@ impl CompletionBudget<'_> {
 
 fn completion_connects(
     graph: &Mixed,
-    reach: &[bool],
+    reach: &[u32],
     y: usize,
     z: u32,
     path: &mut Vec<usize>,
@@ -840,11 +839,7 @@ fn completion_connects(
             let prev = path[path.len() - 2];
             let collider = graph.arrow_at(prev, last) && graph.arrow_at(next, last);
             let in_z = (z >> last) & 1 == 1;
-            let open = if collider {
-                in_z || (0..graph.p).any(|d| (z >> d) & 1 == 1 && reach[last * graph.p + d])
-            } else {
-                !in_z
-            };
+            let open = if collider { in_z || z & reach[last] != 0 } else { !in_z };
             if !open {
                 continue;
             }
@@ -864,10 +859,13 @@ fn completion_connects(
 
 fn completion_maximal(
     graph: &Mixed,
-    reach: &[bool],
+    reach: &[u32],
     budget: &mut CompletionBudget<'_>,
 ) -> Result<bool, DiscoveryError> {
+    let mut path = Vec::with_capacity(graph.p);
     for a in 0..graph.p {
+        path.clear();
+        path.push(a);
         for b in a + 1..graph.p {
             budget.charge(1)?;
             if graph.adjacent(a, b) {
@@ -882,7 +880,7 @@ fn completion_maximal(
                     .enumerate()
                     .filter(|(bit, _)| (subset >> bit) & 1 == 1)
                     .fold(0u32, |acc, (_, &node)| acc | (1 << node));
-                if !completion_connects(graph, reach, b, z, &mut vec![a], budget)? {
+                if !completion_connects(graph, reach, b, z, &mut path, budget)? {
                     separated = true;
                     break;
                 }
@@ -897,18 +895,21 @@ fn completion_maximal(
 
 fn completion_signature(
     graph: &Mixed,
-    reach: &[bool],
+    reach: &[u32],
     budget: &mut CompletionBudget<'_>,
 ) -> Result<u128, DiscoveryError> {
     let (mut high, mut low) = (0u64, 0u64);
+    let mut path = Vec::with_capacity(graph.p);
     for a in 0..graph.p {
+        path.clear();
+        path.push(a);
         for b in a + 1..graph.p {
             for z in 0..1u32 << graph.p {
                 budget.charge(1)?;
                 if (z >> a) & 1 == 1 || (z >> b) & 1 == 1 {
                     continue;
                 }
-                if !completion_connects(graph, reach, b, z, &mut vec![a], budget)? {
+                if !completion_connects(graph, reach, b, z, &mut path, budget)? {
                     let id = ((pair_index(graph.p, a, b) as u64) << 32) | u64::from(z);
                     high ^= mix(id);
                     low ^= mix(id ^ 0xA076_1D64_78BD_642F);
@@ -957,13 +958,14 @@ fn complete_class(
                 }
                 let mut candidate = current.clone();
                 candidate.links[pair] = link;
-                // Charge both reachability passes (ancestral and maximality setup).
+                // Keep the existing work charge even though both checks share the closure.
                 budget.charge((candidate.p as u128).pow(3).saturating_mul(2))?;
-                if seen.contains(&candidate.code()) || !candidate.ancestral() {
+                if seen.contains(&candidate.code()) {
                     continue;
                 }
                 let reach = candidate.reach();
-                if !completion_maximal(&candidate, &reach, budget)? {
+                if !candidate.ancestral(&reach) || !completion_maximal(&candidate, &reach, budget)?
+                {
                     continue;
                 }
                 budget.charge((candidate.p as u128).pow(4))?;
@@ -1085,15 +1087,11 @@ pub fn pag_posterior_mcmc(
             return Ok(*found);
         }
         budget.charge((graph.p as u128).pow(3).saturating_mul(2))?;
-        let value = if graph.ancestral() {
-            let reach = graph.reach();
-            if completion_maximal(graph, &reach, budget)? {
-                match mag_bic(graph, &s, n) {
-                    Some(score) => Some((score, completion_signature(graph, &reach, budget)?)),
-                    None => None,
-                }
-            } else {
-                None
+        let reach = graph.reach();
+        let value = if graph.ancestral(&reach) && completion_maximal(graph, &reach, budget)? {
+            match mag_bic(graph, &s, n) {
+                Some(score) => Some((score, completion_signature(graph, &reach, budget)?)),
+                None => None,
             }
         } else {
             None
@@ -1101,7 +1099,7 @@ pub fn pag_posterior_mcmc(
         cache.insert(key, value);
         Ok(value)
     };
-    let (start_score, _) = evaluate(&empty, &mut cache, &mut budget)?
+    let (start_score, start_signature) = evaluate(&empty, &mut cache, &mut budget)?
         .ok_or_else(|| DiscoveryError::unsupported("the empty graph has no finite BIC"))?;
     let mut representative: HashMap<u128, Mixed> = HashMap::new();
     let mut counts: Vec<HashMap<u128, u64>> = Vec::with_capacity(schedule.chains);
@@ -1111,6 +1109,7 @@ pub fn pag_posterior_mcmc(
             ctx.rng.stream_for(antecedent_core::StreamDomain::McmcStructure, chain as u64);
         let mut state = empty.clone();
         let mut score = start_score;
+        let mut signature = start_signature;
         let mut visits: HashMap<u128, u64> = HashMap::new();
         for step in 0..schedule.warmup + schedule.draws {
             if ctx.cancellation.is_cancelled() {
@@ -1118,22 +1117,25 @@ pub fn pag_posterior_mcmc(
             }
             let pair = uniform_index(rng.next_f64(), pairs);
             let offset = 1 + uniform_index(rng.next_f64(), 3);
-            let current = LINKS.iter().position(|&l| l == state.links[pair]).unwrap_or(0);
-            let mut proposal = state.clone();
-            proposal.links[pair] = LINKS[(current + offset) % 4];
-            match evaluate(&proposal, &mut cache, &mut budget)? {
-                Some((candidate, _)) => {
+            let current = state.links[pair];
+            state.links[pair] = LINKS[(current as usize + offset) % 4];
+            match evaluate(&state, &mut cache, &mut budget)? {
+                Some((candidate, candidate_signature)) => {
                     if rng.next_f64().ln() < candidate - score {
-                        state = proposal;
                         score = candidate;
+                        signature = candidate_signature;
+                    } else {
+                        state.links[pair] = current;
                     }
                 }
-                None => rejected += 1,
+                None => {
+                    state.links[pair] = current;
+                    rejected += 1;
+                }
             }
-            if step >= schedule.warmup
-                && (step - schedule.warmup).is_multiple_of(schedule.thin)
-                && let Some((_, signature)) = evaluate(&state, &mut cache, &mut budget)?
-            {
+            if step >= schedule.warmup && (step - schedule.warmup).is_multiple_of(schedule.thin) {
+                // The accepted signature is already known. Account for the former cache hit.
+                budget.charge(1)?;
                 *visits.entry(signature).or_insert(0) += 1;
                 representative.entry(signature).or_insert_with(|| state.clone());
             }
@@ -1336,11 +1338,14 @@ mod tests {
                     for &link in &LINKS {
                         let mut candidate = current.clone();
                         candidate.links[pair] = link;
-                        if want.contains(&candidate.code()) || !candidate.ancestral() {
+                        if want.contains(&candidate.code()) {
                             continue;
                         }
                         let reach = candidate.reach();
-                        if candidate.maximal(&reach) && candidate.signature(&reach) == signature {
+                        if candidate.ancestral(&reach)
+                            && candidate.maximal(&reach)
+                            && candidate.signature(&reach) == signature
+                        {
                             want.push(candidate.code());
                             frontier.push(candidate);
                         }
@@ -1430,7 +1435,7 @@ mod tests {
     fn every_enumerated_graph_is_ancestral_and_maximal() {
         for p in 2..=3 {
             for graph in enumerate_mags(p) {
-                assert!(graph.ancestral());
+                assert!(graph.ancestral(&graph.reach()));
                 assert!(graph.maximal(&graph.reach()));
             }
         }
@@ -1539,6 +1544,32 @@ mod tests {
         assert!(
             pag_posterior_mcmc(&wide, &ids, PagMcmcSchedule { chains: 1, ..small }, &ctx).is_err()
         );
+    }
+
+    #[test]
+    #[ignore = "PAG sampler timing and exact replay"]
+    fn pag_sampler_benchmark() {
+        use antecedent_core::{CanonicalWriter, SemanticDigest};
+        use std::time::Instant;
+
+        let mut rng = CausalRng::from_seed(21);
+        let a: Vec<_> = (0..1000).map(|_| normal(&mut rng)).collect();
+        let b: Vec<_> = a.iter().map(|a| 0.9 * a + 0.5 * normal(&mut rng)).collect();
+        let c: Vec<_> = b.iter().map(|b| 0.9 * b + 0.5 * normal(&mut rng)).collect();
+        let d: Vec<_> = (0..a.len()).map(|_| normal(&mut rng)).collect();
+        let e: Vec<_> = (0..a.len()).map(|_| normal(&mut rng)).collect();
+        let (data, ids) = table(&[("a", a), ("b", b), ("c", c), ("d", d), ("e", e)]);
+        let ctx = ExecutionContext::for_tests(2);
+        let schedule = PagMcmcSchedule { chains: 4, warmup: 200, draws: 2000, thin: 2 };
+        for round in 0..8 {
+            let begin = Instant::now();
+            let result = pag_posterior_mcmc(&data, &ids, schedule, &ctx).unwrap();
+            let elapsed = begin.elapsed().as_nanos();
+            let mut record = CanonicalWriter::new("antecedent.bench.pag_mcmc");
+            record.text(&format!("{result:?}"));
+            let digest = SemanticDigest::from_bytes(record.finish());
+            println!("PAG_SAMPLER {round} {elapsed} {digest}");
+        }
     }
 
     #[test]

@@ -149,10 +149,6 @@ impl CsrMatrix {
         let (lo, hi) = (self.row_ptr[i], self.row_ptr[i + 1]);
         (&self.col_idx[lo..hi], &self.values[lo..hi])
     }
-    fn row_pairs(&self, i: usize) -> Vec<(usize, f64)> {
-        let (cols, values) = self.row(i);
-        cols.iter().copied().zip(values.iter().copied()).collect()
-    }
     /// `A x`.
     #[must_use]
     pub fn matvec(&self, x: &[f64]) -> Vec<f64> {
@@ -246,6 +242,18 @@ pub struct SparseLu {
     fill: usize,
 }
 
+/// Numeric elimination buffers reused when factoring a sequence of Jacobians.
+#[derive(Default)]
+pub(crate) struct SparseLuScratch {
+    rows: Vec<Vec<(usize, f64)>>,
+    column_rows: Vec<Vec<usize>>,
+    active: Vec<bool>,
+    candidates: Vec<(usize, f64)>,
+    introduced: Vec<usize>,
+    updated: Vec<(usize, f64)>,
+    multipliers: Vec<Vec<(usize, f64)>>,
+}
+
 /// Greedy minimum-degree column order on the symmetrized pattern. The clique-update work is
 /// bounded; once it is exhausted the remaining columns keep their natural order.
 fn minimum_degree_order(
@@ -310,8 +318,11 @@ fn eliminate_row(
     m: f64,
     skip: usize,
     introduced: &mut Vec<usize>,
-) -> Vec<(usize, f64)> {
-    let mut out = Vec::with_capacity(target.len() + pivot.len());
+    out: &mut Vec<(usize, f64)>,
+) {
+    introduced.clear();
+    out.clear();
+    out.reserve(target.len() + pivot.len());
     let (mut a, mut b) = (0_usize, 0_usize);
     loop {
         let ca = target.get(a).map_or(usize::MAX, |e| e.0);
@@ -341,7 +352,6 @@ fn eliminate_row(
             b += 1;
         }
     }
-    out
 }
 
 impl SparseLu {
@@ -352,43 +362,87 @@ impl SparseLu {
         max_fill: usize,
         tick: &mut dyn FnMut() -> Result<(), EquilibriumError>,
     ) -> Result<Self, FactorError> {
+        let mut factors = Self::empty();
+        factors.refactor(matrix, max_fill, tick, &mut SparseLuScratch::default())?;
+        Ok(factors)
+    }
+
+    pub(crate) const fn empty() -> Self {
+        Self { n: 0, steps: Vec::new(), fill: 0 }
+    }
+
+    pub(crate) fn refactor(
+        &mut self,
+        matrix: &CsrMatrix,
+        max_fill: usize,
+        tick: &mut dyn FnMut() -> Result<(), EquilibriumError>,
+        scratch: &mut SparseLuScratch,
+    ) -> Result<(), FactorError> {
         let n = matrix.dim();
         let norm = matrix.infinity_norm();
         if !norm.is_finite() || !matrix.is_finite() {
             return Err(FactorError::NonFinite);
         }
-        let mut rows: Vec<Vec<(usize, f64)>> = (0..n).map(|i| matrix.row_pairs(i)).collect();
+        let SparseLuScratch {
+            rows,
+            column_rows,
+            active,
+            candidates,
+            introduced,
+            updated,
+            multipliers,
+        } = scratch;
+        rows.resize_with(n, Vec::new);
+        multipliers.resize_with(n, Vec::new);
+        for step in self.steps.drain(..) {
+            if step.pivot_row < n {
+                rows[step.pivot_row] = step.row;
+            }
+            if step.pivot_col < n {
+                multipliers[step.pivot_col] = step.multipliers;
+            }
+        }
+        for (i, row) in rows.iter_mut().enumerate() {
+            let (columns, values) = matrix.row(i);
+            row.clear();
+            row.extend(columns.iter().copied().zip(values.iter().copied()));
+        }
         let mut live: usize = rows.iter().map(Vec::len).sum();
         if live > max_fill {
             return Err(FactorError::FillBudget(live));
         }
-        let mut column_rows: Vec<Vec<usize>> = vec![Vec::new(); n];
+        column_rows.resize_with(n, Vec::new);
+        for column in &mut *column_rows {
+            column.clear();
+        }
         for (r, row) in rows.iter().enumerate() {
             for &(c, _) in row {
                 column_rows[c].push(r);
             }
         }
-        let order = minimum_degree_order(&rows, n, 64 * matrix.nnz() + 4_000_000, tick)
+        let order = minimum_degree_order(rows, n, 64 * matrix.nnz() + 4_000_000, tick)
             .map_err(FactorError::Interrupted)?;
-        let mut active = vec![true; n];
+        active.resize(n, true);
+        active.fill(true);
         let mut stored = 0_usize;
         let floor = (norm * 1e-13).max(f64::MIN_POSITIVE);
-        let mut steps = Vec::with_capacity(n);
+        self.steps.reserve(n);
         for (k, &c) in order.iter().enumerate() {
             if k % 16 == 0 {
                 tick().map_err(FactorError::Interrupted)?;
             }
-            let mut candidates_rows = std::mem::take(&mut column_rows[c]);
-            candidates_rows.sort_unstable();
-            candidates_rows.dedup();
-            let mut candidates: Vec<(usize, f64)> = Vec::new();
-            for r in candidates_rows {
+            let candidate_rows = &mut column_rows[c];
+            candidate_rows.sort_unstable();
+            candidate_rows.dedup();
+            candidates.clear();
+            for &r in &*candidate_rows {
                 if active[r]
                     && let Ok(p) = rows[r].binary_search_by_key(&c, |e| e.0)
                 {
                     candidates.push((r, rows[r][p].1));
                 }
             }
+            candidate_rows.clear();
             let largest = candidates.iter().map(|e| e.1.abs()).fold(0.0_f64, f64::max);
             if largest.is_nan() || largest <= floor {
                 return Err(FactorError::Singular);
@@ -403,32 +457,39 @@ impl SparseLu {
             let pivot_row = std::mem::take(&mut rows[pivot_index]);
             active[pivot_index] = false;
             live -= pivot_row.len();
-            let mut multipliers = Vec::new();
-            for &(r, value) in &candidates {
+            let mut column_multipliers = std::mem::take(&mut multipliers[c]);
+            column_multipliers.clear();
+            for &(r, value) in &*candidates {
                 if r == pivot_index {
                     continue;
                 }
                 let m = value / pivot_value;
-                let mut introduced = Vec::new();
                 let before = rows[r].len();
-                let updated = eliminate_row(&rows[r], &pivot_row, m, c, &mut introduced);
+                eliminate_row(&rows[r], &pivot_row, m, c, introduced, updated);
                 live = live + updated.len() - before;
-                rows[r] = updated;
-                for column in introduced {
+                std::mem::swap(&mut rows[r], updated);
+                for &column in &*introduced {
                     column_rows[column].push(r);
                 }
-                multipliers.push((r, m));
+                column_multipliers.push((r, m));
             }
-            stored += pivot_row.len() + multipliers.len();
+            stored += pivot_row.len() + column_multipliers.len();
             if stored + live > max_fill {
                 return Err(FactorError::FillBudget(stored + live));
             }
             if !pivot_value.is_finite() || pivot_row.iter().any(|e| !e.1.is_finite()) {
                 return Err(FactorError::NonFinite);
             }
-            steps.push(Step { pivot_row: pivot_index, pivot_col: c, row: pivot_row, multipliers });
+            self.steps.push(Step {
+                pivot_row: pivot_index,
+                pivot_col: c,
+                row: pivot_row,
+                multipliers: column_multipliers,
+            });
         }
-        Ok(Self { n, steps, fill: stored })
+        self.n = n;
+        self.fill = stored;
+        Ok(())
     }
     /// Entries held by the factors (U rows plus L multipliers).
     #[must_use]
@@ -730,6 +791,30 @@ mod tests {
         let residual = csr.matvec(&sparse);
         assert!(residual.iter().zip(&b).all(|(r, c)| (r - c).abs() < 1e-9));
         assert!(lu.fill() < n * n / 4);
+    }
+
+    #[test]
+    fn factor_workspace_replays_after_dimension_changes_and_a_refusal() {
+        let mut factors = SparseLu::empty();
+        let mut scratch = SparseLuScratch::default();
+        for n in [8, 3, 12, 4] {
+            let matrix = CsrMatrix::from_rows(n, dense_rows(&banded(n))).unwrap();
+            assert!(matches!(
+                factors.refactor(&matrix, 0, &mut never(), &mut scratch),
+                Err(FactorError::FillBudget(_))
+            ));
+            factors.refactor(&matrix, 1_000_000, &mut never(), &mut scratch).unwrap();
+            let fresh = SparseLu::factor(&matrix, 1_000_000, &mut never()).unwrap();
+            assert_eq!(
+                factors.log_abs_determinant().to_bits(),
+                fresh.log_abs_determinant().to_bits()
+            );
+            assert_eq!(factors.fill(), fresh.fill());
+            let rhs = vec![1.0; n];
+            for (reuse, reference) in factors.solve(&rhs).into_iter().zip(fresh.solve(&rhs)) {
+                assert_eq!(reuse.to_bits(), reference.to_bits());
+            }
+        }
     }
 
     #[test]

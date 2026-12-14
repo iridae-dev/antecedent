@@ -4,7 +4,8 @@ use crate::backend::{BayesDesignRef, BayesLikelihood, LaplaceWorkspace};
 use crate::error::ProbError;
 use crate::gaussian_target::PosteriorTarget;
 use crate::likelihood_terms::{
-    LikelihoodScratch, accumulate_likelihood, glm_observation_terms, log_posterior_value,
+    LikelihoodScratch, accumulate_likelihood, binary_logit_log_value, glm_observation_terms,
+    log_posterior_value,
 };
 use crate::prior::{CoefficientPrecision, GaussianCoefficientPrior};
 
@@ -135,8 +136,13 @@ impl HmcTarget for GlmTarget<'_> {
             if weight == 0.0 {
                 continue;
             }
-            ll += glm_observation_terms(self.likelihood, self.design.y[r], ws.eta[r], weight, 1.0)?
-                .log_value;
+            let y = self.design.y[r];
+            let eta = ws.eta[r];
+            ll += if self.likelihood == BayesLikelihood::BernoulliLogit {
+                binary_logit_log_value(y, eta, weight)
+            } else {
+                glm_observation_terms(self.likelihood, y, eta, weight, 1.0)?.log_value
+            };
         }
         Ok(ll + self.prec.log_kernel(&ws.q[..dim], &self.coef_prior.mean))
     }

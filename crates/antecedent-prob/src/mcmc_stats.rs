@@ -4,6 +4,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use std::sync::OnceLock;
+
 use antecedent_kernels::{median_sorted, midranks_into, norm_inv, quantile_type7_sorted};
 
 /// Per-parameter MCMC diagnostics (Vehtari / Stan style).
@@ -29,7 +31,10 @@ pub fn parameter_mcmc_diagnostics(
     n_draws: usize,
     n_params: usize,
 ) -> Vec<ParameterMcmcDiagnostics> {
-    (0..n_params).map(|p| diagnostics_one(samples, n_chains, n_draws, n_params, p)).collect()
+    let ranks = OnceLock::new();
+    (0..n_params)
+        .map(|p| diagnostics_one(samples, n_chains, n_draws, n_params, p, &ranks))
+        .collect()
 }
 
 /// One-pass gate summary: max R̂ plus min bulk/tail ESS.
@@ -82,8 +87,11 @@ pub fn mcmc_summary_parallel(
     if rhat_guard && ess_guard {
         return Ok(McmcSummary { max_rhat: f64::INFINITY, min_bulk_ess: 0.0, min_tail_ess: 0.0 });
     }
+    let ranks = OnceLock::new();
     let diags = ctx.map_indexed(n_params, |p, _| {
-        Ok::<_, std::convert::Infallible>(diagnostics_one(samples, n_chains, n_draws, n_params, p))
+        Ok::<_, std::convert::Infallible>(diagnostics_one(
+            samples, n_chains, n_draws, n_params, p, &ranks,
+        ))
     });
     let diags = match diags {
         Ok(diags) => diags,
@@ -207,6 +215,7 @@ fn diagnostics_one(
     n_draws: usize,
     n_params: usize,
     param: usize,
+    ranks: &OnceLock<Vec<f64>>,
 ) -> ParameterMcmcDiagnostics {
     let fail = ParameterMcmcDiagnostics {
         rhat_rank: f64::NAN,
@@ -262,8 +271,8 @@ fn diagnostics_one(
     let med = median_sorted(&sorted);
     let q05 = quantile_type7_sorted(&sorted, 0.05);
     let q95 = quantile_type7_sorted(&sorted, 0.95);
-    let z_rank =
-        zeroes.map_or_else(|| rank_normalize(&raw), |zeroes| binary_ranks(&raw, zeroes, false));
+    let z_rank = zeroes
+        .map_or_else(|| rank_normalize(&raw, ranks), |zeroes| binary_ranks(&raw, zeroes, false));
     let rhat_rank = split_rhat_on_segments(&z_rank, m, half);
     let z_fold = match zeroes {
         // With a zero median the folded draws are the original binary draws.
@@ -278,7 +287,7 @@ fn diagnostics_one(
             for (dst, &value) in sorted.iter_mut().zip(&raw) {
                 *dst = (value - med).abs();
             }
-            Some(rank_normalize(&sorted))
+            Some(rank_normalize(&sorted, ranks))
         }
     };
     let rhat_folded = z_fold.as_deref().map_or(rhat_rank, |z| split_rhat_on_segments(z, m, half));
@@ -342,12 +351,33 @@ fn rank_score(rank: f64, denom: f64) -> f64 {
 }
 
 /// Average ranks for ties, then Φ⁻¹((r − 3/8) / (S + 1/4)).
-fn rank_normalize(x: &[f64]) -> Vec<f64> {
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "cached midranks range from 1 through the bounded sample length; the cast selects the integral ranks"
+)]
+fn rank_normalize(x: &[f64], scores: &OnceLock<Vec<f64>>) -> Vec<f64> {
+    const MAX_CACHED_RANKS: usize = 16_384;
     let s = x.len();
     let mut ranks = vec![0.0; s];
     midranks_into(x, &mut ranks).expect("rank buffer is allocated to the sample length");
     let denom = s as f64 + 0.25;
-    ranks.iter_mut().for_each(|rank| *rank = rank_score(*rank, denom));
+    if s <= MAX_CACHED_RANKS {
+        // Untied draws have integral ranks. Odd-sized ties share those entries, while
+        // half-ranks use their exact score directly. Binary traces bypass this table.
+        let integer_scores =
+            scores.get_or_init(|| (1..=s).map(|r| rank_score(r as f64, denom)).collect());
+        for rank in &mut ranks {
+            let integer = *rank as usize;
+            *rank = if (integer as f64).to_bits() == rank.to_bits() {
+                integer_scores[integer - 1]
+            } else {
+                rank_score(*rank, denom)
+            };
+        }
+    } else {
+        ranks.iter_mut().for_each(|rank| *rank = rank_score(*rank, denom));
+    }
     ranks
 }
 
@@ -555,7 +585,7 @@ mod tests {
                 for (low_count, flip) in [(zeroes, false), (n - zeroes, true)] {
                     let reference: Vec<_> =
                         x.iter().map(|&v| if flip { 1.0 - v } else { v }).collect();
-                    let expected = rank_normalize(&reference);
+                    let expected = rank_normalize(&reference, &OnceLock::new());
                     let actual = binary_ranks(&x, low_count, flip);
                     assert!(actual.iter().zip(expected).all(|(a, b)| a.to_bits() == b.to_bits()));
                 }
@@ -653,7 +683,7 @@ mod tests {
             let n_chains = 4;
             let n_draws = 40;
             let samples = vec![1.0; n_chains * n_draws];
-            let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0);
+            let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0, &OnceLock::new());
             assert!(d.rhat.is_nan(), "rhat={}", d.rhat);
             assert_eq!(d.ess_bulk.to_bits(), 0.0_f64.to_bits());
             assert_eq!(d.ess_tail.to_bits(), 0.0_f64.to_bits());
@@ -716,7 +746,7 @@ mod tests {
                     samples[c * n_draws + d] = c as f64 + (d as f64) * 1e-6;
                 }
             }
-            let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0);
+            let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0, &OnceLock::new());
             assert!(d.rhat_rank > 1.1, "rhat_rank={}", d.rhat_rank);
         }
 
@@ -750,7 +780,7 @@ mod tests {
                     samples[c * n_draws + d] = scale * base[c * n_draws + d];
                 }
             }
-            let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0);
+            let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0, &OnceLock::new());
             assert!(d.rhat_folded > 1.05, "rhat_folded={} rank={}", d.rhat_folded, d.rhat_rank);
             assert!(d.rhat >= d.rhat_folded);
         }
@@ -766,9 +796,9 @@ mod tests {
                 let block = d / 50;
                 samples[3 * n_draws + d] = if block % 2 == 0 { -4.0 } else { 4.0 };
             }
-            let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0);
+            let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0, &OnceLock::new());
             let iid = fill_iid_normal(n_chains, n_draws, 23);
-            let d_iid = diagnostics_one(&iid, n_chains, n_draws, 1, 0);
+            let d_iid = diagnostics_one(&iid, n_chains, n_draws, 1, 0, &OnceLock::new());
             assert!(
                 d.ess_tail < d_iid.ess_tail * 0.5,
                 "tail ess bad={} good={} bulk_bad={}",
