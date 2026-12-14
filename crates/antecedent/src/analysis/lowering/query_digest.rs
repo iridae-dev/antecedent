@@ -81,7 +81,7 @@ impl<'study> CompileIdentity<'study> {
         self.query().1
     }
 
-    pub(super) fn retention_key(&self) -> Option<[u8; 32]> {
+    pub(in crate::analysis) fn retention_key(&self) -> Option<[u8; 32]> {
         *self.retention.get_or_init(|| retention_key_from(self.study, self.query()))
     }
 }
@@ -252,16 +252,20 @@ fn graph_posterior(
 /// The data modality and the schema's variable ids. Identification reads the
 /// variables a schema declares, never the values.
 fn data(writer: &mut CanonicalWriter, data: &DataInput) {
-    let (modality, schema) = match data {
+    let (modality, schema) = data_schema(data);
+    writer.text(modality).word(schema.variables().len() as u64);
+    for variable in schema.variables() {
+        variable.id.encode(writer);
+    }
+}
+
+pub(super) fn data_schema(data: &DataInput) -> (&'static str, &antecedent_core::CausalSchema) {
+    match data {
         DataInput::Tabular(data) => ("tabular", data.schema()),
         DataInput::Temporal(data) => ("temporal", data.schema()),
         DataInput::Event(data) => ("event", data.schema()),
         DataInput::MultiEnv(data) => ("multi_environment", data.schema()),
         DataInput::Panel(data) => ("panel", data.schema()),
-    };
-    writer.text(modality).word(schema.variables().len() as u64);
-    for variable in schema.variables() {
-        variable.id.encode(writer);
     }
 }
 
@@ -328,6 +332,8 @@ fn audit_identification_inputs(study: &Study) {
         query: _,
         // Shared configuration, destructured above.
         config: _,
+        // Live execution ownership is checked separately from the proof key.
+        live_binding: _,
         // Derived from the query and graph at build.
         structure_source: _,
         support_status: _,

@@ -187,6 +187,7 @@ impl PreparedStudy {
             let result = crate::analysis::functional_validation::validate_data(
                 &self.analysis,
                 input.clone(),
+                &self.plan,
                 ctx,
             )?;
             return self.stamp(&input, result, ctx);

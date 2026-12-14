@@ -287,6 +287,68 @@ pub(crate) fn program_is_bound_to(program: &LoweredProgram, study: &Study) -> bo
     program.binding() == retention_key(study)
 }
 
+/// The numeric and data-policy declarations checked separately from proof reuse.
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct StudyExecutionBinding {
+    plan: Arc<str>,
+    identifier: Option<Arc<str>>,
+    estimator: Option<Arc<str>>,
+    inference: antecedent_io::InferenceBindingWire,
+    modality: &'static str,
+    schema: [u8; 32],
+    missing: Option<antecedent_data::MissingDeclaration>,
+    sampling: Option<String>,
+    population: Option<antecedent_core::PopulationRegistry>,
+    live_owner: Option<LiveStudyOwner>,
+    curve_replicates: u32,
+    stability_replicates: u32,
+    rerandomization_replicates: u32,
+}
+
+#[derive(Clone, Debug)]
+struct LiveStudyOwner(Arc<()>);
+
+impl PartialEq for LiveStudyOwner {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl StudyExecutionBinding {
+    pub(crate) fn of(
+        study: &Study,
+        live_only: bool,
+        record: &antecedent_contract::LogicalAnalysisPlanRecord,
+    ) -> Self {
+        use crate::analysis::contract::{
+            declared_inference, inference_binding_wire, sampling_identity,
+        };
+
+        let (modality, schema) = query_digest::data_schema(&study.data);
+        Self {
+            plan: Arc::clone(&record.plan_id),
+            identifier: record.identifier.clone(),
+            estimator: record.estimator.clone(),
+            inference: inference_binding_wire(study, declared_inference(study).into()),
+            modality,
+            schema: antecedent_data::source::schema_digest(schema),
+            missing: study.declared.missing.clone(),
+            sampling: sampling_identity(
+                study.declared.sampling_design,
+                study.declared.score_dependence.as_ref(),
+            ),
+            population: study.declared.population_registry.clone(),
+            live_owner: (live_only
+                || !study.declared.custom_validators.is_empty()
+                || study.declared.learner_factories.is_some())
+                .then(|| LiveStudyOwner(Arc::clone(&study.live_binding))),
+            curve_replicates: study.settings.curve_replicates,
+            stability_replicates: study.settings.stability_replicates,
+            rerandomization_replicates: study.settings.rerandomization_replicates,
+        }
+    }
+}
+
 /// Refuse compile and one-shot run inside the dispatch of a lowered program.
 ///
 /// # Errors
@@ -361,6 +423,11 @@ fn install(
         .with_binding(identity.retention_key(), capabilities);
     plan.lowered = Some(Arc::new(lowered));
     plan.quote_route_memory(ctx)?;
+    plan.execution_binding = Some(Arc::new(StudyExecutionBinding::of(
+        study,
+        identity.retention_key().is_none(),
+        &plan.logical.record,
+    )));
     Ok(plan)
 }
 

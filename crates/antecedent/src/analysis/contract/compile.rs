@@ -721,7 +721,7 @@ pub(super) fn identification_identity_wire(
 }
 
 /// Inference binding wire: the inference mode, replicates, priors, overlap, options and split the result depends on.
-pub(super) fn inference_binding_wire(study: &Study, inference: String) -> InferenceBindingWire {
+pub(crate) fn inference_binding_wire(study: &Study, inference: String) -> InferenceBindingWire {
     InferenceBindingWire {
         format: IDENTITY_FORMAT,
         inference,
@@ -960,7 +960,7 @@ pub(super) const fn snapshot_modality(data_input: &DataInput) -> &'static str {
 /// The sampling declaration as the snapshot identity records it: the design, and when cluster
 /// labels or a serial kernel are declared beside it, a fingerprint of them, so two results that
 /// differ only in the declared dependence never share an identity.
-pub(super) fn sampling_identity(
+pub(crate) fn sampling_identity(
     design: Option<antecedent_core::DeclaredSamplingDesign>,
     dependence: Option<&antecedent_estimate::ScoreDependence>,
 ) -> Option<String> {
@@ -1230,7 +1230,7 @@ pub(super) fn inferential_commitments(
 /// The inference family a study's program declares, as the contract labels
 /// it. A structure search declares its method's: a structure posterior is
 /// Bayesian by its method, whatever the study's estimator configuration.
-pub(super) fn declared_inference(study: &Study) -> &'static str {
+pub(crate) fn declared_inference(study: &Study) -> &'static str {
     if let CausalQuery::Discover(query) = &study.query {
         return query.inference().as_str();
     }

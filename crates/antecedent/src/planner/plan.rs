@@ -246,6 +246,7 @@ impl LogicalAnalysisPlan {
         Ok(PhysicalExecutionPlan {
             linear: None,
             lowered: None,
+            execution_binding: None,
             choice,
             route_choice: Some(route_choice),
             memory_quote: Some(memory),
@@ -265,6 +266,7 @@ pub struct PhysicalExecutionPlan {
     /// Lowered program `Study::compile` attached. A plan built from a logical record
     /// alone carries none, and dispatch refuses it.
     pub(crate) lowered: Option<Arc<super::lowered::LoweredProgram>>,
+    pub(crate) execution_binding: Option<Arc<crate::analysis::lowering::StudyExecutionBinding>>,
     /// Executable backend selection, with rejected alternatives and reasons.
     pub choice: antecedent_core::physical_choice::PhysicalChoice,
     /// The quote behind [`Self::choice`]: the cells and resident bytes each

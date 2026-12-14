@@ -734,6 +734,7 @@ impl PreparedStudy {
         }
         self.execution.set_custom_validators(&validators);
         self.analysis.declared.custom_validators = validators;
+        self.analysis.live_binding = Arc::new(());
         Ok(())
     }
 

@@ -48,12 +48,16 @@ fn identify_computations(sink: &RecordingProgress) -> usize {
 }
 
 fn static_effect_study() -> Study {
+    static_effect_study_with_replicates(0)
+}
+
+fn static_effect_study_with_replicates(replicates: u32) -> Study {
     let (data, dag, query) = confounded_scm(128, 41);
     Study::tabular(data)
         .graph(dag)
         .query(query)
         .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
+        .bootstrap_replicates(replicates)
         .build()
         .unwrap()
 }
@@ -367,6 +371,18 @@ fn a_plan_compiled_for_another_study_of_the_same_cell_is_refused() {
 }
 
 #[test]
+fn a_plan_compiled_for_other_resampling_is_refused_before_execution() {
+    let (ctx, sink) = recording_ctx(17);
+    let source = static_effect_study();
+    let changed = static_effect_study_with_replicates(4);
+    let plan = source.compile(&ctx).unwrap();
+    let identified = identify_computations(&sink);
+    assert_eq!(refusal_code(changed.execute(&plan, &ctx)).as_deref(), Some("route_not_lowered"));
+    assert_eq!(identify_computations(&sink), identified);
+    source.execute(&plan, &ctx).unwrap();
+}
+
+#[test]
 fn compiled_dispatch_checks_each_scientific_binding_before_execution() {
     let (data, dag, query) = confounded_scm(128, 41);
     let static_study = |query| {
@@ -414,6 +430,62 @@ fn compiled_dispatch_checks_each_scientific_binding_before_execution() {
         Some("route_not_lowered")
     );
     assert_eq!(*sink.0.lock().unwrap(), controls);
+}
+
+#[test]
+fn explicit_and_implicit_linear_choices_agree_in_fresh_and_prepared_execution() {
+    let (data, dag, query) = confounded_scm(128, 41);
+    let base = || {
+        Study::tabular(data.clone())
+            .graph(dag.clone())
+            .query(query.clone())
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(8)
+    };
+    let implicit = base().build().unwrap();
+    let explicit = base().estimator(antecedent::EstimatorId::LinearAdjustmentAte).build().unwrap();
+    let ctx = ExecutionContext::for_tests(17);
+    let estimate = |result: antecedent::StudyResult| {
+        let effect = result.estimate().as_effect().unwrap();
+        (effect.ate.to_bits(), effect.se_bootstrap().unwrap().to_bits())
+    };
+    let reference = estimate(implicit.run(&ctx).unwrap());
+    for study in [implicit, explicit] {
+        let plan = study.compile(&ctx).unwrap();
+        assert_eq!(estimate(study.execute(&plan, &ctx).unwrap()), reference);
+        assert_eq!(estimate(study.prepare(&ctx).unwrap().estimate(&data, &ctx).unwrap()), reference);
+    }
+}
+
+#[test]
+fn a_changed_logical_strategy_cannot_override_the_lowered_program() {
+    let study = static_effect_study();
+    let (ctx, sink) = recording_ctx(17);
+    let mut plan = study.compile(&ctx).unwrap();
+    let before = sink.0.lock().unwrap().clone();
+    plan.logical.record.estimator = Some(Arc::from("aipw"));
+    let result = study.execute(&plan, &ctx);
+    assert_eq!(refusal_code(result).as_deref(), Some("route_not_lowered"));
+    assert_eq!(*sink.0.lock().unwrap(), before);
+}
+
+#[test]
+fn a_plan_with_a_retained_linear_design_requires_its_source_content() {
+    let ctx = ExecutionContext::for_tests(17);
+    let original = static_effect_study();
+    let plan = original.compile(&ctx).unwrap();
+    assert!(plan.compiled_linear_program().is_some());
+
+    let (data, dag, query) = confounded_scm(128, 42);
+    let other = Study::tabular(data)
+        .graph(dag)
+        .query(query)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap();
+    assert_eq!(refusal_code(other.execute(&plan, &ctx)).as_deref(), Some("route_not_lowered"));
+    other.execute(&other.compile(&ctx).unwrap(), &ctx).unwrap();
 }
 
 /// A validated attribution on the outlier fixture, with `samples` Monte Carlo draws.

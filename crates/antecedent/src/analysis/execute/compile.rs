@@ -952,7 +952,14 @@ impl super::Study {
                 matches!((&plan.lowered, previous.and_then(|p| p.lowered.as_ref())),
                             (Some(fresh), Some(old)) if std::sync::Arc::ptr_eq(fresh, old))
             });
-            let rebound = match retained {
+            let rebound = match retained.filter(|_| {
+                previous.and_then(|plan| plan.execution_binding.as_deref())
+                    == Some(&crate::analysis::lowering::StudyExecutionBinding::of(
+                        self,
+                        identity.retention_key().is_none(),
+                        &plan.logical.record,
+                    ))
+            }) {
                 Some(linear) => match linear.rebind(data, query, &mut plan, ctx) {
                     Ok(rebound) => Some(Ok(rebound)),
                     // Rows that no longer fit the resident design are compiled afresh.

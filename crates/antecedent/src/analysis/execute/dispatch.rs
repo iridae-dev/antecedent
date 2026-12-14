@@ -65,8 +65,8 @@ impl super::Study {
         // never look at the supplied plan: refuse an unlowered, foreign or differently bound
         // plan before taking that branch.
         if crate::analysis::functional_validation::requested(self) {
-            self.require_plan_for_study(physical, true)?;
-            return crate::analysis::functional_validation::run_validated(self, ctx);
+            self.require_plan_for_study(physical, true, ctx)?;
+            return crate::analysis::functional_validation::run_validated_from(self, physical, ctx);
         }
         self.execute_shared(&Arc::new(physical.clone()), None, ctx)
     }
@@ -98,6 +98,7 @@ impl super::Study {
         &self,
         physical: &'p PhysicalExecutionPlan,
         bound: bool,
+        ctx: &ExecutionContext,
     ) -> Result<&'p crate::planner::lowered::LoweredProgram, CausalError> {
         let program = physical.require_lowered(crate::analysis::lowering::expected_cell(self))?;
         if let Some(linear) = physical.compiled_linear_program() {
@@ -115,6 +116,37 @@ impl super::Study {
                 "the plan was compiled for a different study: its query, graph, data schema or \
                  declarations differ from this study's"
             ));
+        }
+        if bound
+            && physical.execution_binding.as_deref()
+                != Some(&crate::analysis::lowering::StudyExecutionBinding::of(
+                    self,
+                    program.binding().is_none(),
+                    &physical.logical.record,
+                ))
+        {
+            return Err(crate::compile_reason!(
+                "route_not_lowered",
+                "the resolved strategy or the study's inference, validation or data policy differs from the compiled plan"
+            ));
+        }
+        if bound
+            && let Some(linear) = physical.compiled_linear_program()
+            && let DataInput::Tabular(table) = &self.data
+        {
+            let source =
+                table.storage().content_digest_with_context(ctx).map_err(|error| match error {
+                    antecedent_core::execution::AdmissionError::Cancelled => {
+                        CausalError::Cancelled { stage: "bind_linear_source" }
+                    }
+                    _ => CausalError::Resource { message: error.to_string() },
+                })?;
+            if source != linear.source_digest() {
+                return Err(crate::compile_reason!(
+                    "route_not_lowered",
+                    "the retained linear design belongs to different source rows"
+                ));
+            }
         }
         Ok(program)
     }
@@ -141,7 +173,7 @@ impl super::Study {
         }
         // A fresh run has no sealed operation to carry the binding: the plan's program must
         // have been compiled for this study. A prepared handle runs its own retained plan.
-        let program = self.require_plan_for_study(physical, execution.is_none())?;
+        let program = self.require_plan_for_study(physical, execution.is_none(), ctx)?;
         let ctx = &ctx.enter_lowered_dispatch(program.identity());
         let mut result = match data {
             DataInput::Tabular(tabular) if crate::analysis::missing_imputation::imputes(self) => {

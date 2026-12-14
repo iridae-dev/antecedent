@@ -62,6 +62,29 @@ fn verdict(result: &StudyResult) -> bool {
 }
 
 #[test]
+fn compiled_dispatch_refuses_a_replacement_validator_with_the_same_name() {
+    let ctx = ExecutionContext::for_tests(41);
+    let (data, dag, query) = confounded_scm(400, 41);
+    let study = |pass| {
+        Study::tabular(data.clone())
+            .graph(dag.clone())
+            .query(query.clone())
+            .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(32)))
+            .refute(RefuteSuite::Cheap)
+            .custom_validators(validator(pass))
+            .build()
+            .unwrap()
+    };
+    let original = study(true);
+    let plan = original.compile(&ctx).unwrap();
+    assert!(verdict(&original.execute(&plan, &ctx).unwrap()));
+    assert_eq!(
+        study(false).execute(&plan, &ctx).unwrap_err().reason_code(),
+        Some("route_not_lowered")
+    );
+}
+
+#[test]
 fn rebound_validators_reach_the_sealed_bayesian_dag_effect() {
     let ctx = ExecutionContext::for_tests(41);
     let (data, dag, query) = confounded_scm(400, 41);

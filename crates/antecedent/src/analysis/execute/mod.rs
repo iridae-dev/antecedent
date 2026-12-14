@@ -199,6 +199,8 @@ pub struct LiveMechanismStructure {
 #[derive(Clone, Debug)]
 pub struct Study {
     pub(crate) config: Arc<StudyConfig>,
+    /// Opaque identity for runtime declarations that have no portable encoding.
+    pub(crate) live_binding: Arc<()>,
     pub(crate) data: DataInput,
     pub(crate) graph: Arc<AcceptedGraph>,
     /// Set instead of a single `graph` atom when [`crate::StudyBuilder::graph_posterior`]

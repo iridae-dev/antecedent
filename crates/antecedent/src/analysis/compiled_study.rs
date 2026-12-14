@@ -135,7 +135,7 @@ impl Continuation {
         }
         let prepared = builder
             .build()
-            .and_then(|study| study.prepare(ctx))
+            .and_then(|study| study.prepare_deferred(ctx))
             .map_err(|error| map_causal(&error))?;
         let plan = prepared.plan();
         if plan.logical.record.estimator.as_deref() != Some(self.resolved_estimator.as_str())
@@ -147,6 +147,7 @@ impl Continuation {
         {
             return Err(refused("the reconstructed estimator does not match the study invariant"));
         }
+        let prepared = prepared.materialize(ctx).map_err(|error| map_causal(&error))?;
         let identities = prepared.contract().map_err(|error| map_causal(&error))?.identities;
         if identities.program.as_ref().map(antecedent_core::SemanticDigest::as_bytes)
             != Some(&invariant.program)
