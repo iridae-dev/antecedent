@@ -9,7 +9,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from shadow import diagnostics, runtime_options
+from shadow import WARNING, diagnostics, runtime_options
 
 
 def run(command, root, *, env=None, capture=False, capture_stderr=False, required=True):
@@ -171,7 +171,7 @@ def run_checks(tool, root, work, artifacts, target, driver, patterns, check_faer
                 captured = diagnostics(completed.stderr)
                 if captured:
                     shadow_findings[key] = captured
-                print(completed.stderr, file=sys.stderr, end="")
+                print(completed.stderr.partition(WARNING)[0], file=sys.stderr, end="")
             bindings[key] = sorted(references.get(name, ()))
             if boundary_report.is_file():
                 boundaries[key] = read_faer_report(boundary_report)

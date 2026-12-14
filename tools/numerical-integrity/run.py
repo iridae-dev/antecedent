@@ -12,7 +12,8 @@ import sys
 import tempfile
 
 from checks import branch_gaps, gaps, run_checks, unit_coverage
-from shadow import preflight
+from shadow import preflight, summarize_diagnostics
+from shadow_split import instrument_archives, llvm_tools
 
 
 TOOL = Path(__file__).resolve().parent
@@ -85,11 +86,44 @@ def packages(requested, offline):
     return {package: libraries[package] for package in sorted(selected)}
 
 
+
+def oracle_packages(libraries, tool):
+    by_library = {library: package for package, (library, _) in libraries.items()}
+    checks = {source.stem for source in (tool / "checks").glob("*.rs")}
+    missing = checks - by_library.keys()
+    if missing:
+        raise ValueError(f"workspace libraries for standalone oracles not found: {', '.join(sorted(missing))}")
+    if not checks:
+        raise ValueError("no standalone oracle sources found")
+    return {package: info for package, info in libraries.items() if info[0] in checks}
+
+
+def cargo_options(args):
+    options = []
+    if args.offline:
+        options.append("--offline")
+    if args.features:
+        options.extend(["--features", args.features])
+    if args.no_default_features:
+        options.append("--no-default-features")
+    if args.target:
+        options.extend(["--target", args.target])
+    return options
+
+
+def package_options(selected):
+    return [arg for package in selected for arg in ("-p", package)]
+
+
 def collect(args, work):
     rustc_version = execute(["rustc", "-vV"], capture=True).stdout.strip()
     shadow_clang = (preflight(args.shadow_clang, ROOT, work, rustc_version, args.target)
                     if args.shadow_clang else None)
-    selected = packages(args.package, args.offline)
+    tools = llvm_tools(shadow_clang) if shadow_clang else None
+    libraries = packages(args.package, args.offline)
+    workspace_shadow = shadow_clang and not args.package
+    selected = oracle_packages(libraries, TOOL) if workspace_shadow else libraries
+    options = cargo_options(args)
     directory = work / "inventory"
     directory.mkdir()
     driver = work / "driver"
@@ -107,17 +141,9 @@ def collect(args, work):
             env["ANTECEDENT_NUMERIC_CHECK_FAER"] = "1"
         if shadow_clang:
             env["ANTECEDENT_NUMERIC_SHADOW_CLANG"] = shadow_clang
+            env["ANTECEDENT_NUMERIC_SHADOW_IR"] = "1"
         env["LLVM_PROFILE_FILE"] = str(work / "build-%p-%m.profraw")
-    for package in selected:
-        command.extend(["-p", package])
-    if args.offline:
-        command.append("--offline")
-    if args.features:
-        command.extend(["--features", args.features])
-    if args.no_default_features:
-        command.append("--no-default-features")
-    if args.target:
-        command.extend(["--target", args.target])
+    command.extend([*package_options(selected), *options])
     build_env = {
         **env,
         "ANTECEDENT_NUMERIC_ROOT": str(ROOT),
@@ -146,13 +172,33 @@ def collect(args, work):
         },
         "sites": sites,
     }
+    if workspace_shadow:
+        workspace_inventory = work / "workspace-inventory"
+        workspace_inventory.mkdir()
+        execute(
+            ["cargo", "check", "--locked", "--lib", *package_options(libraries), *options],
+            env={**os.environ, "ANTECEDENT_NUMERIC_ROOT": str(ROOT),
+                 "ANTECEDENT_NUMERIC_INVENTORY": str(workspace_inventory),
+                 "CARGO_TARGET_DIR": str(work / "workspace-target"),
+                 "RUSTC_WORKSPACE_WRAPPER": str(driver)},
+        )
+        workspace_crates, workspace_sites, workspace_configs = read_inventory(workspace_inventory)
+        outside = sorted(set(workspace_sites) - set(sites))
+        result["workspace_inventory"] = {
+            "crates": workspace_crates, "compiler_configurations": workspace_configs,
+            "site_count": len(workspace_sites),
+            "sites_outside_oracle_build": [dataclasses.asdict(site) for site in outside],
+        }
+    if shadow_clang:
+        modules = instrument_archives(ROOT, work / "target", build.stdout, tools)
     if not args.inventory_only:
         outcome, bindings, findings, coverage, failed_coverage, boundaries, shadow_findings = run_checks(
             TOOL, ROOT, work, build.stdout, args.target, driver, args.case, args.check_faer, shadow_clang,
         )
         if shadow_clang:
             result["shadow"] = {"clang": shadow_clang, "findings": shadow_findings,
-                                "instrumentation": "workspace libraries"}
+                                "instrumentation": modules,
+                                "review_leads": summarize_diagnostics(shadow_findings, ROOT)}
         if args.check_faer:
             result["faer_boundaries"] = boundaries
         result["checks"] = outcome
@@ -170,10 +216,15 @@ def collect(args, work):
         if args.baseline_unit_coverage:
             unit_inventory = work / "unit-inventory"
             unit_inventory.mkdir()
+            unit_env = {**build_env, "ANTECEDENT_NUMERIC_INVENTORY": str(unit_inventory)}
+            if shadow_clang:
+                unit_env.pop("ANTECEDENT_NUMERIC_SHADOW_CLANG")
+                unit_env.pop("ANTECEDENT_NUMERIC_SHADOW_IR")
+                unit_env["CARGO_TARGET_DIR"] = str(work / "unit-target")
             unit = execute(
                 ["cargo", "test", "--no-run", *command[2:]],
                 capture=True,
-                env={**build_env, "ANTECEDENT_NUMERIC_INVENTORY": str(unit_inventory)},
+                env=unit_env,
             )
             baseline, unit_boundaries = unit_coverage(unit.stdout, ROOT, work, sites, args.check_faer)
             result["unit_test_baseline"] = baseline
@@ -245,9 +296,26 @@ def main():
             for crate, counts in result["source_coverage_by_crate"].items():
                 print(f"{counts['source_sites_reached']:7}/{counts['sites']} source sites reached in {crate}")
             if "shadow" in result:
-                counts = result["shadow"]["findings"]
+                shadow = result["shadow"]
+                counts = shadow["findings"]
+                rejected = sum(len(module.get("instrumentation_gaps", ()))
+                               for module in shadow["instrumentation"].values())
+                missing_modules = sum("error" in module for module in shadow["instrumentation"].values())
                 print(f"{sum(len(events) for events in counts.values())} shadow diagnostics "
-                      f"across {len(counts)} cases")
+                      f"across {len(counts)} cases, grouped into {len(shadow['review_leads'])} leads")
+                print(f"{rejected} LLVM-rejected definitions, {missing_modules} unavailable IR modules")
+                for lead in shadow["review_leads"]:
+                    print(f"{lead['location'] or '(no workspace frame)'} {lead['kind']} "
+                          f"({lead['count']} reports)")
+            if "workspace_inventory" in result:
+                workspace = result["workspace_inventory"]
+                outside = workspace["sites_outside_oracle_build"]
+                print(f"{workspace['site_count']} source sites across the workspace, "
+                      f"{len(outside)} outside the oracle build")
+                if args.details:
+                    for site in outside:
+                        print(f"{site['file']}:{site['line']}:{site['column']} {site['routine']} "
+                              "outside oracle build")
             if args.check_faer:
                 print(f"faer boundary: {faer['passed']} passed, {faer['failed']} failed, "
                       f"{faer['unchecked']} unchecked")

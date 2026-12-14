@@ -99,9 +99,18 @@ will report results. Shadow warnings include the sanitizer's original stack
 and remain distinct from failed deterministic or faer checks.
 
 LLVM 22 can crash while instrumenting the complete statistics crate. The
-standalone oracles, source coverage, and `--check-faer` can still be run
-without the shadow flag. Automatic LLVM partitioning was validated in a
-separate Linux harness and is pending integration into this command.
+runner bisects crashing batches of automatically discovered LLVM definitions and
+records the isolated rejections in the JSON report. It also reports definitions
+without detectable shadow operations and modules that could not be instrumented.
+Install `opt`, `llc`, `llvm-as`, and `llvm-ar` from the Clang installation.
+
+With no package selection, the split run discovers every standalone case, builds
+its workspace dependency closure, and inventories the full workspace separately.
+Sites outside the oracle build remain visible even if no standalone case can
+execute them. Use `--json` for raw diagnostics and the per-module instrumentation
+manifest. Console output groups repeated warnings by their workspace stack location
+and diagnostic kind. Review a warning alongside an independent output check before
+adding it to the prioritized findings.
 
 faer and the other dependency crates are compiled normally. A faer residual
 check certifies the boundary result against its stated tolerance. It provides

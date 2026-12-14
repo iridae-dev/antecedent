@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -59,3 +60,24 @@ fn main() {
         raise ValueError("LLVM NSan preflight did not report the injected cancellation control"
                          f"\n{control.stdout}{control.stderr}")
     return executable
+
+
+def summarize_diagnostics(findings, root):
+    """Group repeated runtime warnings without treating them as output errors."""
+    location_pattern = re.compile(r"(crates/[^:\n]+?\.rs:\d+:\d+)")
+    groups = {}
+    prefix = f"{root}/"
+    for case, events in sorted(findings.items()):
+        for event in events:
+            headline, _, body = event.partition("\n")
+            kind = headline.removeprefix(WARNING).strip()
+            kind = kind.partition(" to address ")[0]
+            location = next((match[1] for line in body.splitlines() if prefix in line
+                             for match in location_pattern.finditer(line.split(prefix, 1)[1])), None)
+            entry = groups.setdefault((location, kind), {
+                "location": location, "kind": kind, "count": 0, "cases": set(),
+            })
+            entry["count"] += 1
+            entry["cases"].add(case)
+    return [{**item, "cases": sorted(item["cases"])}
+            for item in sorted(groups.values(), key=lambda item: (item["location"] or "", item["kind"]))]

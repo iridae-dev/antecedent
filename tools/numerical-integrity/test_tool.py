@@ -7,8 +7,8 @@ import tempfile
 import unittest
 
 from checks import SourceCoverage, branch_gaps, check_references, gaps, read_faer_report
-from run import Site, read_inventory
-from shadow import PASS_FLAGS, diagnostics, preflight
+from run import Site, oracle_packages, read_inventory
+from shadow import PASS_FLAGS, WARNING, diagnostics, preflight, summarize_diagnostics
 
 
 def site(kind="comparison"):
@@ -83,6 +83,27 @@ class NumericalIntegrityTests(unittest.TestCase):
         self.assertIn("stack", diagnostics(stderr)[0])
         with self.assertRaisesRegex(ValueError, "requires an x86_64 Linux GNU host"):
             preflight("clang", Path.cwd(), Path.cwd(), "host: aarch64-apple-darwin", None)
+
+    def test_shadow_scope_discovers_new_oracle_files(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            checks = folder / "checks"
+            checks.mkdir()
+            (checks / "new_crate.rs").touch()
+            libraries = {"new-crate": ("new_crate", []), "other": ("other", [])}
+            self.assertEqual(oracle_packages(libraries, folder), {"new-crate": ("new_crate", [])})
+
+    def test_shadow_groups_warning_addresses_at_the_same_workspace_site(self):
+        def event(address, line):
+            return (f"{WARNING} inconsistent shadow results while checking store to address {address}\n"
+                    f"    #0 0x123 in solver /workspace/crates/kernel/src/lib.rs:{line}:2")
+        leads = summarize_diagnostics(
+            {"a": [event("0x10", 11), event("0x11", 11)], "b": [event("0x12", 12)]},
+            Path("/workspace"),
+        )
+        self.assertEqual([(item["location"], item["count"], item["cases"]) for item in leads],
+                         [("crates/kernel/src/lib.rs:11:2", 2, ["a"]),
+                          ("crates/kernel/src/lib.rs:12:2", 1, ["b"])])
 
     def test_faer_report_preserves_failed_and_unchecked_status(self):
         with tempfile.TemporaryDirectory() as work:

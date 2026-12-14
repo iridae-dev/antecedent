@@ -268,12 +268,9 @@ fn main() {
             "-C".into(),
             "debuginfo=1".into(),
         ]);
-        if library {
+        if library && std::env::var_os("ANTECEDENT_NUMERIC_SHADOW_IR").is_some() {
             args.extend([
-                "-C".into(),
-                "passes=forceattrs,nsan".into(),
-                "-C".into(),
-                "llvm-args=-force-attribute=sanitize_numerical_stability".into(),
+                "--emit=llvm-ir".into(), "-C".into(), "split-debuginfo=off".into(),
             ]);
         }
     }
