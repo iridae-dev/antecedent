@@ -68,6 +68,7 @@ from .outcomes import Answer, Outcome, outcome_operation, require_success
 
 __all__ = [
     "ComposedInterval",
+    "CoverageRecord",
     "ConsumedJointLawPropagation",
     "EnvelopeQuery",
     "JointLawPropagationRefusal",
@@ -276,6 +277,21 @@ class MixtureDraws:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class CoverageRecord:
+    """A coverage record the caller supplies for one composed coordinate and construction.
+
+    The registry still annotates calibration. This record decides the record id and the nominal
+    level the interval is built at. A record for another coordinate or construction is refused.
+    """
+
+    record_id: str
+    coordinate_id: str
+    construction: str
+    nominal_level: float
+    measured: bool
+
+
 @fields_deprecated(calibration="measurement")
 @dataclass(repr=False, frozen=True)
 class ComposedInterval(ScientificResult):
@@ -455,16 +471,22 @@ class PropagationClaim(ScientificResult):
 
     @outcome_operation
     def check_composed_interval(
-        self, construction: str, *, evidence_rows: int, execution: Execution | None = None
+        self,
+        construction: str,
+        *,
+        evidence_rows: int,
+        record: CoverageRecord | None = None,
+        execution: Execution | None = None,
     ) -> ComposedInterval:
         """The interval reading, annotated with the registry's calibration at this coordinate.
 
         The sealed artifact is verified and replayed first, then the claim's coordinate,
         ``construction`` and ``evidence_rows`` (the declared number of observations behind the
-        least-supported input) are resolved against the shipped coverage records. The caller
-        supplies no record. Without an attesting record the interval is still reported and its
-        ``calibration`` says so (``outside_measured_scope`` or ``not_measured``). A claim whose
-        dependence route supports no spread (an envelope) is refused with its own detail.
+        least-supported input) are resolved against the shipped coverage records. ``record``,
+        when given, replaces that registry record. Without an attesting record the interval is
+        still reported and its ``calibration`` says so (``outside_measured_scope`` or
+        ``not_measured``). A claim whose dependence route supports no spread (an envelope) is
+        refused with its own detail.
         """
         if (
             isinstance(evidence_rows, bool)
@@ -472,11 +494,21 @@ class PropagationClaim(ScientificResult):
             or not 1 <= evidence_rows < 2**63
         ):
             raise CausalValueError("evidence_rows must be an integer of at least one")
+        if record is not None and not isinstance(record, CoverageRecord):
+            raise CausalTypeError("record must be a CoverageRecord")
         rows = evidence_rows
+        record_json = None if record is None else json.dumps({
+            "record_id": record.record_id,
+            "coordinate_id": record.coordinate_id,
+            "construction": record.construction,
+            "nominal_level": record.nominal_level,
+            "measured": record.measured,
+        })
         support, refusal = _native.joint_law_check_composed_interval(
             self._bytes,
             _text(construction, "construction"),
             rows,
+            record_json,
             _cancel(execution),
         )
         _refuse(refusal)

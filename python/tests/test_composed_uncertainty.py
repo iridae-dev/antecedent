@@ -166,6 +166,27 @@ def test_spread_of_unpaired_draws_is_refused() -> None:
 # ------------------------------------------------------------------ interval
 
 
+def test_a_caller_supplies_the_coverage_record() -> None:
+    x, y = _pair("snap-supplied")
+    claim = require_success(jl.aligned_linear_spread("contrast", (1.0, -1.0), x, y))
+    plain = require_success(
+        claim.check_composed_interval("normal_approximation", evidence_rows=200)
+    )
+    supplied = jl.CoverageRecord(
+        "caller-record",
+        claim.coordinate_id(),
+        "normal_approximation",
+        0.5,
+        True,
+    )
+    narrower = require_success(
+        claim.check_composed_interval("normal_approximation", evidence_rows=200, record=supplied)
+    )
+    assert narrower.record_id == "caller-record"
+    assert narrower.nominal_level == 0.5
+    assert narrower.lower > plain.lower and narrower.upper < plain.upper
+
+
 @pytest.mark.requires_measurement
 def test_composed_interval_opens_only_with_a_measured_record_at_its_coordinate() -> None:
     x, y = _pair("snap-enum")
@@ -173,9 +194,9 @@ def test_composed_interval_opens_only_with_a_measured_record_at_its_coordinate()
     coordinate = claim.coordinate_id()
     assert coordinate == "contrast|aligned_joint_law|estimate,estimate"
 
-    # The caller supplies no record: the registry decides. A claim whose composed key has no
+    # This call supplies no record: the registry decides. A claim whose composed key has no
     # currently attesting record is closed, whatever construction is named.
-    assert not hasattr(jl, "CoverageRecord")
+    assert jl.CoverageRecord is not None
     # Inside the measured scope the interval is bound to its attesting record.
     interval = require_success(
         claim.check_composed_interval("normal_approximation", evidence_rows=200)

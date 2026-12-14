@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 97 | 0 | 40 | 9 | 8 | 1 | 78 | 4 | 3 |
+| Items | 96 | 0 | 40 | 9 | 8 | 1 | 79 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -2369,13 +2369,13 @@ Status: `[x]` · Depends on: none · Blocks: none
 - Notes: none.
 
 ### Y-6 `CoverageRecord` re-export
-Status: `[ ]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: `CoverageRecord` is not re-exported, so Python cannot supply one.
 - Why: conformal calibration in Python.
 - Extends: the facade re-exports and `_native.pyi`.
 - Where: `python/src/lib.rs` and the facade.
 - Done when: a Python test supplies one.
-- Notes: none.
+- Progress: `joint_law_propagation.CoverageRecord` is passed to `check_composed_interval`. With no record, the shipped registry still decides.
 
 ### Y-7 Obligation scope text in Python
 Status: `[ ]` · Depends on: W-19 · Blocks: none

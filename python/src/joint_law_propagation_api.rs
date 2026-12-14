@@ -7,32 +7,31 @@
 //! alignment identity, and a dependence envelope is never a point.
 
 use antecedent::analysis::joint_law_propagation::{
-    CorrelationRangeSummary, EnvelopeQueryWire, ExceedanceQuery, JointLawPropagationRefusal,
-    LinearDependence, MixtureComponent, MixtureDraws, MomentInput, PropagationClaim,
-    PropagationDraws, ValueFunctional, alignment_identity, claim_from_artifact,
-    consume_joint_law_propagation_artifact, propagate, propagate_aligned_functional,
-    propagate_aligned_linear, propagate_aligned_linear_spread, propagate_composed_exceedance,
-    propagate_correlation_range, propagate_dependence_envelope, propagate_linear_moments,
-    propagate_linear_moments_spread, propagate_mixture, propagate_mixture_exceedance,
-    propagate_spread, propagate_transported_spread_aligned,
+    alignment_identity, claim_from_artifact, consume_joint_law_propagation_artifact, propagate,
+    propagate_aligned_functional, propagate_aligned_linear, propagate_aligned_linear_spread,
+    propagate_composed_exceedance, propagate_correlation_range, propagate_dependence_envelope,
+    propagate_linear_moments, propagate_linear_moments_spread, propagate_mixture,
+    propagate_mixture_exceedance, propagate_spread, propagate_transported_spread_aligned,
+    CorrelationRangeSummary, CoverageRecord, EnvelopeQueryWire, ExceedanceQuery,
+    JointLawPropagationRefusal, LinearDependence, MixtureComponent, MixtureDraws, MomentInput,
+    PropagationClaim, PropagationDraws, ValueFunctional,
 };
 use antecedent::contract::{
-    InputAlignment, InputRole, PropagationDependence, PropagationInput, PropagationOperation,
-    PropagationRequest, check_propagation, check_propagation_with_ledger,
-    check_rows_pairable_across,
+    check_propagation, check_propagation_with_ledger, check_rows_pairable_across, InputAlignment,
+    InputRole, PropagationDependence, PropagationInput, PropagationOperation, PropagationRequest,
 };
-use antecedent::io::joint_law_propagation_artifact::{PropagationRequestWire, float_bits};
+use antecedent::io::joint_law_propagation_artifact::{float_bits, PropagationRequestWire};
 use antecedent::scientific::RequestedReading;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use serde::Deserialize;
-use serde_json::{Value as Json, json};
+use serde_json::{json, Value as Json};
 
-use crate::PyCancellationToken;
 use crate::bridge::external_refusal_json;
 use crate::distribution_api::PyJointDistributionArtifact;
 use crate::evidence_ledger_api::EvidenceLedgerHandle;
 use crate::transport_common::execution_context;
+use crate::PyCancellationToken;
 
 type Refused<T> = (Option<T>, Option<String>);
 /// Exported artifact bytes and the claim summary JSON.
@@ -55,6 +54,26 @@ fn refusal_json(refusal: &JointLawPropagationRefusal) -> String {
         .to_string(),
         None => invalid_json("refused".to_owned()),
     }
+}
+
+fn parse_coverage_record(text: &str) -> Result<CoverageRecord, String> {
+    #[derive(Deserialize)]
+    struct Wire {
+        record_id: String,
+        coordinate_id: String,
+        construction: String,
+        nominal_level: f64,
+        measured: bool,
+    }
+    let wire: Wire =
+        serde_json::from_str(text).map_err(|error| format!("invalid coverage record: {error}"))?;
+    Ok(CoverageRecord {
+        record_id: wire.record_id,
+        coordinate_id: wire.coordinate_id,
+        construction: wire.construction,
+        nominal_level: wire.nominal_level,
+        measured: wire.measured,
+    })
 }
 
 fn invalid_json(message: String) -> String {
@@ -755,11 +774,9 @@ fn joint_law_transported_spread_aligned(
     coefficients: Vec<f64>,
     cancel: Option<PyCancellationToken>,
 ) -> Refused<ClaimParts> {
-    let coefficients: [f64; 3] = tri!(
-        coefficients
-            .try_into()
-            .map_err(|_| invalid_json("give one coefficient per piece (three)".to_owned()))
-    );
+    let coefficients: [f64; 3] = tri!(coefficients
+        .try_into()
+        .map_err(|_| invalid_json("give one coefficient per piece (three)".to_owned())));
     let (ds, dt) =
         tri!(two_columns(source_id, source, source_column, target_id, target, target_column));
     let df = match PropagationDraws::from_artifact_column(
@@ -779,23 +796,37 @@ fn joint_law_transported_spread_aligned(
 
 /// The interval reading of a sealed claim: the artifact is verified and replayed, then resolved
 /// against the shipped coverage records for its composed coordinate, construction and the
-/// declared evidence size. The caller supplies no record. Returns the support JSON or the typed
-/// refusal.
+/// declared evidence size. `record_json`, when set, is the caller's coverage record and replaces
+/// the registry record. Returns the support JSON or the typed refusal.
 #[pyfunction]
-#[pyo3(signature = (artifact, construction, evidence_rows, cancel=None))]
+#[pyo3(signature = (artifact, construction, evidence_rows, record_json=None, cancel=None))]
 fn joint_law_check_composed_interval(
     py: Python<'_>,
     artifact: &[u8],
     construction: &str,
     evidence_rows: u64,
+    record_json: Option<&str>,
     cancel: Option<PyCancellationToken>,
 ) -> Refused<String> {
     let ctx = execution_context(0, None, cancel);
+    let supplied = match record_json {
+        None => None,
+        Some(text) => match parse_coverage_record(text) {
+            Ok(record) => Some(record),
+            Err(message) => return (None, Some(invalid_json(message))),
+        },
+    };
     let claim = match py.detach(|| claim_from_artifact(artifact, None, &ctx)) {
         Ok(claim) => claim,
         Err(refusal) => return (None, Some(refusal_json(&refusal))),
     };
-    match claim.check_composed_interval_in(construction, evidence_rows, &ctx) {
+    let checked = match supplied {
+        Some(record) => {
+            claim.check_composed_interval_for_record_in(construction, evidence_rows, record, &ctx)
+        }
+        None => claim.check_composed_interval_in(construction, evidence_rows, &ctx),
+    };
+    match checked {
         Ok(support) => {
             // The deprecated `calibration` key stays until 4.0; `measurement` replaces it.
             #[allow(deprecated)]
@@ -925,10 +956,8 @@ fn joint_law_check_propagation(
     let operation = tri!(operation(operation_name));
     let inputs = tri!(checked_inputs(inputs_json));
     let dependence = tri!(checked_dependence(dependence_json));
-    let reading = tri!(
-        RequestedReading::from_name(reading)
-            .ok_or_else(|| invalid_json(format!("unknown reading `{reading}`")))
-    );
+    let reading = tri!(RequestedReading::from_name(reading)
+        .ok_or_else(|| invalid_json(format!("unknown reading `{reading}`"))));
     let request = PropagationRequest { operation, inputs, dependence, reading };
     let checked = match &ledger {
         Some(ledger) => check_propagation_with_ledger(&request, ledger.ledger()),

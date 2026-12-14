@@ -24415,6 +24415,7 @@ pub fn <antecedent::analysis::PropagationChain>::fn seal(draft: antecedent_io_co
 pub fn <antecedent::analysis::PropagationChain>::fn stage(&self, id: &str) -> core::option::Option<&antecedent_io_core::propagation_chain_record::wire::ChainStageResultWire>
 pub fn <antecedent::analysis::PropagationChain>::fn withdraw(&self, source: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_contract::propagation_chain::ChainRefusal>
 pub fn <antecedent::analysis::PropagationClaim>::fn alignment_id(&self) -> core::option::Option<&str>
+pub fn <antecedent::analysis::PropagationClaim>::fn check_composed_interval_for_record_in(&self, construction: &str, evidence_rows: u64, record: antecedent_contract::joint_law_rule::composed_interval::CoverageRecord, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::ComposedInterval, antecedent::analysis::JointLawPropagationRefusal>
 pub fn <antecedent::analysis::PropagationClaim>::fn check_composed_interval_in(&self, construction: &str, evidence_rows: u64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::ComposedInterval, antecedent::analysis::JointLawPropagationRefusal>
 pub fn <antecedent::analysis::PropagationClaim>::fn composed_interval_basis(&self, construction: &str, evidence_rows: u64) -> core::result::Result<antecedent_core::calibration_basis::CalibrationBasis, antecedent::analysis::JointLawPropagationRefusal>
 pub fn <antecedent::analysis::PropagationClaim>::fn coordinate_id(&self) -> core::result::Result<alloc::string::String, antecedent::analysis::JointLawPropagationRefusal>
@@ -32285,6 +32286,7 @@ pub use antecedent::analysis::inverse_sources::forward_claim_digest = super::des
 pub use antecedent::analysis::inverse_sources::query_needs_law = super::design_exports::design_crate::inverse_forward_source::query_needs_law
 pub use antecedent::analysis::joint_law_propagation::ComposedInterval = antecedent::analysis::ComposedInterval
 pub use antecedent::analysis::joint_law_propagation::CorrelationRangeSummary = antecedent::analysis::CorrelationRangeSummary
+pub use antecedent::analysis::joint_law_propagation::CoverageRecord = antecedent_contract::CoverageRecord
 pub use antecedent::analysis::joint_law_propagation::EnvelopeQueryWire = antecedent_io::joint_law_propagation_artifact::EnvelopeQueryWire
 pub use antecedent::analysis::joint_law_propagation::ExceedanceQuery = antecedent::analysis::ExceedanceQuery
 pub use antecedent::analysis::joint_law_propagation::JointLawPropagationRefusal = antecedent::analysis::JointLawPropagationRefusal

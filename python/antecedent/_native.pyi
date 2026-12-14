@@ -12134,6 +12134,7 @@ def joint_law_check_composed_interval(
     artifact: bytes,
     construction: str,
     evidence_rows: int,
+    record_json: str | None = None,
     cancel: CancellationToken | None = None,
 ) -> tuple[str | None, str | None]: ...
 def joint_law_coordinate_id(artifact: bytes) -> tuple[str | None, str | None]: ...

@@ -40,27 +40,28 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::{
-    ComposedCoordinate, CoverageRecord, ExternalRefusal, InputAlignment, InputRole,
-    JOINT_LAW_STAGE, PropagationDependence, PropagationInput, PropagationOperation,
-    PropagationRequest, RequestedReading, check_propagation,
+    check_propagation, ComposedCoordinate, ExternalRefusal, InputAlignment, InputRole,
+    PropagationDependence, PropagationInput, PropagationOperation, PropagationRequest,
+    RequestedReading, JOINT_LAW_STAGE,
 };
 use antecedent_core::{ExecutionContext, IdentityDomain};
 use antecedent_io::distribution_artifact::{DistributionArtifact, DrawAlignment};
 use antecedent_io::joint_law_propagation_artifact::{
-    ConsumedJointLawPropagation, JointLawPropagationArtifactError, JointLawPropagationArtifactWire,
-    PropagationRequestWire, float_bits,
+    float_bits, ConsumedJointLawPropagation, JointLawPropagationArtifactError,
+    JointLawPropagationArtifactWire, PropagationRequestWire,
 };
 
+pub use antecedent_contract::CoverageRecord;
 pub use antecedent_io::joint_law_propagation_artifact::{EnvelopeQueryWire, MarginalWire};
 pub use antecedent_stats::ValueFunctional;
 use antecedent_stats::{
-    DecisionVerdict, NORMAL_APPROXIMATION_CONSTRUCTION, normal_interval_candidate,
+    normal_interval_candidate, DecisionVerdict, NORMAL_APPROXIMATION_CONSTRUCTION,
 };
 
 use crate::analysis::supplied_identity::{Canonical, Declaration, Wire};
 use crate::analysis::supplied_terminal::{
-    Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, enter_family, lower,
-    nested_family,
+    admit_compile, compiled_terminal, enter_family, lower, nested_family, Reading, TerminalError,
+    TerminalSpec,
 };
 use crate::error::CausalError;
 use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
@@ -818,6 +819,34 @@ impl PropagationClaim {
         evidence_rows: u64,
         ctx: &ExecutionContext,
     ) -> Result<ComposedInterval, Refusal> {
+        self.publish_composed_interval(construction, evidence_rows, None, ctx)
+    }
+
+    /// [`Self::check_composed_interval_in`] using `record` instead of the shipped registry.
+    ///
+    /// The record is about one coordinate and one construction. A record for another coordinate
+    /// or construction is refused. The registry still annotates calibration; `record` decides
+    /// the record id and the nominal level the interval is built at.
+    ///
+    /// # Errors
+    /// As [`Self::check_composed_interval_in`], and a coverage-record mismatch.
+    pub fn check_composed_interval_for_record_in(
+        &self,
+        construction: &str,
+        evidence_rows: u64,
+        record: CoverageRecord,
+        ctx: &ExecutionContext,
+    ) -> Result<ComposedInterval, Refusal> {
+        self.publish_composed_interval(construction, evidence_rows, Some(record), ctx)
+    }
+
+    fn publish_composed_interval(
+        &self,
+        construction: &str,
+        evidence_rows: u64,
+        supplied: Option<CoverageRecord>,
+        ctx: &ExecutionContext,
+    ) -> Result<ComposedInterval, Refusal> {
         // The route is the composed interval's (`propagation_chain.joint_law_composed_interval`) and its
         // not-measured-coordinate check (`propagation_chain.joint_law_composed_interval_check`); both own the
         // returned interval. Calibration annotates the slot below and never gates the return.
@@ -831,7 +860,7 @@ impl PropagationClaim {
         let check = nested_family(Some(&scoped), ProgramCell::JointLawComposedIntervalCheck)
             .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
         let reported = antecedent_core::numerical_admission::with_context(&scoped, || {
-            self.composed_interval_unpublished(construction, evidence_rows)
+            self.composed_interval_unpublished(construction, evidence_rows, supplied)
         })?;
         let method = reported.construction.clone();
         interval.returned_interval(&method);
@@ -843,33 +872,38 @@ impl PropagationClaim {
         &self,
         construction: &str,
         evidence_rows: u64,
+        supplied: Option<CoverageRecord>,
     ) -> Result<ComposedInterval, Refusal> {
         let request =
             PropagationRequest { reading: RequestedReading::Interval, ..self.declared.clone() };
         let basis = self.composed_interval_basis(construction, evidence_rows)?;
         let coordinate_id = basis.functional.to_string();
-        let record = match super::joint_law_composed_basis::resolve_for(
-            "propagation_chain.joint_law_composed_interval_check",
-            &basis,
-        ) {
-            super::joint_law_composed_basis::Resolution::NoRecord => None,
-            super::joint_law_composed_basis::Resolution::NotAttesting { record_id, .. } => {
-                Some(CoverageRecord {
-                    record_id,
-                    coordinate_id,
-                    construction: construction.to_owned(),
-                    nominal_level: super::joint_law_composed_basis::COMPOSED_LEVEL,
-                    measured: false,
-                })
-            }
-            super::joint_law_composed_basis::Resolution::Calibrated { record_id } => {
-                Some(CoverageRecord {
-                    record_id,
-                    coordinate_id,
-                    construction: construction.to_owned(),
-                    nominal_level: super::joint_law_composed_basis::COMPOSED_LEVEL,
-                    measured: true,
-                })
+        let record = if let Some(record) = supplied {
+            Some(record)
+        } else {
+            match super::joint_law_composed_basis::resolve_for(
+                "propagation_chain.joint_law_composed_interval_check",
+                &basis,
+            ) {
+                super::joint_law_composed_basis::Resolution::NoRecord => None,
+                super::joint_law_composed_basis::Resolution::NotAttesting { record_id, .. } => {
+                    Some(CoverageRecord {
+                        record_id,
+                        coordinate_id,
+                        construction: construction.to_owned(),
+                        nominal_level: super::joint_law_composed_basis::COMPOSED_LEVEL,
+                        measured: false,
+                    })
+                }
+                super::joint_law_composed_basis::Resolution::Calibrated { record_id } => {
+                    Some(CoverageRecord {
+                        record_id,
+                        coordinate_id,
+                        construction: construction.to_owned(),
+                        nominal_level: super::joint_law_composed_basis::COMPOSED_LEVEL,
+                        measured: true,
+                    })
+                }
             }
         };
         let plan =
