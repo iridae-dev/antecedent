@@ -27,8 +27,12 @@ command is independent of CI, benchmarks and assurance records.
   site. A Cargo package selection also builds its dependency libraries.
   Use `--features` and `--no-default-features` to enumerate other configurations.
   A non-host target can be inventoried with `--target ... --inventory-only`.
-- Operation classes suggest regimes to examine. A gap means a passing oracle
-  for that regime did not reach the site's source region. Comparison outcomes
+- Source gaps show sites that no passing oracle reached. Regime gaps show
+  candidate regimes without an observed relevant site in the routine. This
+  allows an underflow fallback to be reached only on underflow inputs, without
+  requiring ordinary inputs to reach that fallback. Candidate regimes are
+  conservative and may need a domain check to establish applicability.
+  Comparison outcomes
   are reported from the instrumented build when LLVM emits branch counters.
   Reaching a site under a regime tells you which inputs exercised it. It is
   independent of whether the oracle's assertions constrain that particular site.
@@ -58,3 +62,9 @@ its package. Unselected checks appear as skipped and do not earn coverage.
 A failing numerical case remains visible even when the runner also reports
 coverage gaps. The suite can therefore carry a reproducer while the
 production correction is handled independently.
+
+Use `--baseline-unit-coverage` to also run the existing library unit tests and
+compare their source reach with the binary64 oracles. Cargo discovers the unit
+test binaries. Their results are reported separately and never fill an oracle
+coverage gap. This mode is useful for triage where an existing test executes
+the code but has no assertions about binary64 range or precision.

@@ -66,8 +66,11 @@ class NumericalIntegrityTests(unittest.TestCase):
         missed = SourceCoverage(profile(0, (0, 0)), Path("/fixture"))
         self.assertFalse(absent.reached(site()))
         self.assertFalse(missed.reached(site()))
-        self.assertEqual(gaps([site()], {"ordinary": [absent, missed]})[0][1],
+        unreached, regimes, counts = gaps([site()], {"ordinary": [absent, missed]})
+        self.assertEqual(unreached, [site()])
+        self.assertEqual(regimes[0]["candidate_regimes_unobserved"],
                          ["boundary", "nonfinite", "ordinary"])
+        self.assertEqual(counts["fixture"]["source_sites_reached"], 0)
 
     def test_two_independently_run_oracles_cover_opposite_branches(self):
         yes = SourceCoverage(profile(1, (1, 0)), Path("/fixture"))

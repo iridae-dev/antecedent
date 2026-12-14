@@ -115,6 +115,7 @@ def run_checks(tool, root, work, artifacts, target, driver, patterns):
     coverage = defaultdict(list)
     outcomes = {}
     bindings = {}
+    failures = {}
     for source in sorted((tool / "checks").glob("*.rs")):
         if source.stem not in libraries:
             continue
@@ -155,17 +156,62 @@ def run_checks(tool, root, work, artifacts, target, driver, patterns):
             bindings[key] = sorted(references.get(name, ()))
             if completed.returncode or "1 passed; 0 failed" not in completed.stdout:
                 outcomes[key] = "failed"
+                failures[key] = completed.stdout
                 print(completed.stdout, file=sys.stderr, end="")
                 continue
             outcomes[key] = "passed"
-            indexed = profile.with_suffix(".profdata")
-            run([profdata, "merge", "-sparse", profile, "-o", indexed], root)
-            exported = run([cov, "export", binary, f"-instr-profile={indexed}"],
-                           root, capture=True)
-            coverage[regime].append(SourceCoverage(json.loads(exported.stdout), root))
+            coverage[regime].append(profile_coverage(profdata, cov, binary, profile, root))
     if patterns and not any(status != "skipped" for status in outcomes.values()):
         raise ValueError(f"no standalone checks matched: {', '.join(patterns)}")
-    return outcomes, bindings, coverage
+    return outcomes, bindings, failures, coverage
+
+
+def profile_coverage(profdata, cov, binary, profile, root):
+    indexed = profile.with_suffix(".profdata")
+    run([profdata, "merge", "-sparse", profile, "-o", indexed], root)
+    exported = run([cov, "export", binary, f"-instr-profile={indexed}"],
+                   root, capture=True)
+    return SourceCoverage(json.loads(exported.stdout), root)
+
+
+def unit_coverage(artifacts, root, work, sites):
+    """Measure library unit-test reach without counting it as binary64 verification."""
+    _, (profdata, cov) = llvm_tools(root)
+    results = {}
+    covered = []
+    for line in artifacts.splitlines():
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            print(line, file=sys.stderr)
+            continue
+        if event.get("reason") != "compiler-artifact" or not event.get("executable"):
+            continue
+        if not event["profile"]["test"] or not set(event["target"]["kind"]) & {"lib", "rlib", "cdylib"}:
+            continue
+        manifest = Path(event["manifest_path"])
+        if not manifest.is_relative_to(root):
+            continue
+        name = event["target"]["name"]
+        binary = Path(event["executable"])
+        profile = work / f"unit-{name}.profraw"
+        env = {**os.environ, "LLVM_PROFILE_FILE": str(profile)}
+        test = run([binary, "--format", "terse"], manifest.parent,
+                   env=env, capture=True, required=False)
+        results[name] = "passed" if test.returncode == 0 else "failed"
+        if test.returncode:
+            print(test.stdout, file=sys.stderr, end="")
+        if profile.is_file():
+            covered.append(profile_coverage(profdata, cov, binary, profile, root))
+    if not results:
+        raise ValueError("the baseline build emitted no workspace library unit tests")
+    totals = defaultdict(lambda: {"sites": 0, "source_sites_reached": 0})
+    for site in sites:
+        totals[site.crate]["sites"] += 1
+        if any(coverage.reached(site) for coverage in covered):
+            totals[site.crate]["source_sites_reached"] += 1
+    return {"unit_tests": dict(sorted(results.items())),
+            "source_coverage_by_crate": dict(sorted(totals.items()))}
 
 
 # These broad probes identify where a more specific numerical contract is needed.
@@ -186,12 +232,37 @@ CANDIDATE_REGIMES = {
 }
 
 
+def routine_key(site):
+    return site.crate, site.owner_file, site.routine.split("::{closure#", 1)[0]
+
+
 def gaps(sites, coverage):
-    return [
-        (site, sorted(regime for regime in CANDIDATE_REGIMES[site.kind]
-                      if not any(run.reached(site) for run in coverage.get(regime, ()))))
-        for site in sites
+    """Report source reach and open regime questions independently."""
+    unreached = []
+    observed = defaultdict(set)
+    candidates = defaultdict(set)
+    crate_counts = defaultdict(lambda: {"sites": 0, "source_sites_reached": 0})
+    for site in sites:
+        routine = routine_key(site)
+        potential = CANDIDATE_REGIMES[site.kind]
+        reached = {regime for regime, runs in coverage.items()
+                   if any(run.reached(site) for run in runs)}
+        observed[routine].update(reached & potential)
+        candidates[routine].update(potential)
+        crate_counts[site.crate]["sites"] += 1
+        if reached:
+            crate_counts[site.crate]["source_sites_reached"] += 1
+        else:
+            unreached.append(site)
+    routine_gaps = [
+        {"crate": crate, "file": file, "routine": routine,
+         "candidate_regimes_unobserved": sorted(candidates[key] - observed[key])}
+        for key in sorted(candidates)
+        for crate, file, routine in [key]
+        if candidates[key] - observed[key]
     ]
+    return unreached, routine_gaps, dict(sorted(crate_counts.items()))
+
 
 def branch_gaps(sites, coverage):
     """Report uncovered outcomes of instrumented conditions with floating-point comparisons."""

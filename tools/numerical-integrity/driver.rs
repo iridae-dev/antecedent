@@ -19,10 +19,8 @@ use rustc_span::Span;
 use rustc_span::hygiene::{ExpnKind, MacroKind};
 
 fn binary64(ty: Ty<'_>) -> bool {
-    ty.walk().any(|arg| {
-        arg.as_type()
-            .is_some_and(|ty| matches!(ty.kind(), TyKind::Float(FloatTy::F64)))
-    })
+    ty.walk()
+        .any(|arg| arg.as_type().is_some_and(|ty| matches!(ty.kind(), TyKind::Float(FloatTy::F64))))
 }
 
 struct Scan<'tcx> {
@@ -35,11 +33,7 @@ struct Scan<'tcx> {
 impl<'tcx> Scan<'tcx> {
     fn has_float(&self, expr: &Expr<'tcx>) -> bool {
         self.types.expr_ty_opt(expr).is_some_and(binary64)
-            || self
-                .types
-                .expr_adjustments(expr)
-                .iter()
-                .any(|a| binary64(a.target))
+            || self.types.expr_adjustments(expr).iter().any(|a| binary64(a.target))
     }
 
     fn call_kind(&self, def: Option<DefId>, touches_float: bool) -> Option<&'static str> {
@@ -133,9 +127,7 @@ impl<'tcx> Scan<'tcx> {
                     return (self.has_float(expr) || args.iter().any(|arg| self.has_float(arg)))
                         .then_some("indirect-call");
                 };
-                let touches_float = generics
-                    .iter()
-                    .any(|arg| arg.as_type().is_some_and(binary64))
+                let touches_float = generics.iter().any(|arg| arg.as_type().is_some_and(binary64))
                     || self.has_float(expr)
                     || args.iter().any(|arg| self.has_float(arg));
                 self.call_kind(Some(*def), touches_float)
@@ -175,24 +167,12 @@ fn location(tcx: TyCtxt<'_>, root: &Path, span: Span) -> Option<(String, usize, 
     let pos = source.lookup_char_pos(span.lo());
     let filename = pos.file.name.prefer_local_unconditionally().to_string();
     let path = Path::new(&filename);
-    let path = if path.is_absolute() {
-        path.strip_prefix(root).ok()?
-    } else {
-        path
-    };
-    Some((
-        path.to_str()?.into(),
-        pos.line,
-        span.lo().0 - pos.file.start_pos.0,
-    ))
+    let path = if path.is_absolute() { path.strip_prefix(root).ok()? } else { path };
+    Some((path.to_str()?.into(), pos.line, span.lo().0 - pos.file.start_pos.0))
 }
 
 fn tcx_workspace_library(tcx: TyCtxt<'_>, def: DefId) -> bool {
-    !def.is_local()
-        && tcx
-            .crate_name(def.krate)
-            .as_str()
-            .starts_with("antecedent_")
+    !def.is_local() && tcx.crate_name(def.krate).as_str().starts_with("antecedent_")
 }
 
 struct Inventory {
@@ -207,10 +187,7 @@ impl Callbacks for Inventory {
         let mut output = format!("crate\t{crate_name}\n");
         for owner in tcx.hir_body_owners() {
             let span = tcx.def_span(owner);
-            if matches!(
-                span.ctxt().outer_expn_data().kind,
-                ExpnKind::Macro(MacroKind::Derive, _)
-            ) {
+            if matches!(span.ctxt().outer_expn_data().kind, ExpnKind::Macro(MacroKind::Derive, _)) {
                 continue;
             }
             let span = span.source_callsite();
@@ -259,9 +236,7 @@ impl Callbacks for Inventory {
                     start.line, start.col_display + 1, end.line, end.col_display + 1).unwrap();
             }
         }
-        let file = self
-            .output
-            .join(format!("{crate_name}-{}.tsv", std::process::id()));
+        let file = self.output.join(format!("{crate_name}-{}.tsv", std::process::id()));
         std::fs::write(file, output).expect("write numerical inventory");
         Compilation::Continue
     }
@@ -272,11 +247,10 @@ fn main() {
     args.remove(0);
     let library = args.windows(2).any(|pair| {
         pair[0] == "--crate-type"
-            && pair[1]
-                .split(',')
-                .any(|kind| matches!(kind, "lib" | "rlib" | "cdylib"))
+            && pair[1].split(',').any(|kind| matches!(kind, "lib" | "rlib" | "cdylib"))
     });
-    let enabled = library && std::env::var_os("ANTECEDENT_NUMERIC_COVERAGE").is_some();
+    let enabled = (library || args.iter().any(|arg| arg == "--test"))
+        && std::env::var_os("ANTECEDENT_NUMERIC_COVERAGE").is_some();
     if enabled {
         args.extend([
             "-C".into(),

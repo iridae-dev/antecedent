@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-from checks import branch_gaps, gaps, run_checks
+from checks import branch_gaps, gaps, run_checks, unit_coverage
 
 
 TOOL = Path(__file__).resolve().parent
@@ -101,13 +101,14 @@ def collect(args, work):
         command.append("--no-default-features")
     if args.target:
         command.extend(["--target", args.target])
-    build = execute(command, capture=not args.inventory_only, env={
+    build_env = {
         **env,
         "ANTECEDENT_NUMERIC_ROOT": str(ROOT),
         "ANTECEDENT_NUMERIC_INVENTORY": str(directory),
         "CARGO_TARGET_DIR": str(work / "target"),
         "RUSTC_WORKSPACE_WRAPPER": str(driver),
-    })
+    }
+    build = execute(command, capture=not args.inventory_only, env=build_env)
     crates, sites = read_inventory(directory)
     missing = set(selected.values()) - set(crates)
     if missing:
@@ -122,12 +123,27 @@ def collect(args, work):
         "sites": sites,
     }
     if not args.inventory_only:
-        outcome, bindings, coverage = run_checks(TOOL, ROOT, work, build.stdout, args.target, driver, args.case)
+        outcome, bindings, findings, coverage = run_checks(
+            TOOL, ROOT, work, build.stdout, args.target, driver, args.case,
+        )
         result["checks"] = outcome
+        result["findings"] = findings
         result["oracle_references"] = bindings
         result["unbound_checks"] = sorted(test for test, calls in bindings.items() if not calls)
-        result["gaps"] = gaps(sites, coverage)
+        unreached, regimes, counts = gaps(sites, coverage)
+        result["unreached_sites"] = unreached
+        result["routine_regime_gaps"] = regimes
+        result["source_coverage_by_crate"] = counts
         result["branch_gaps"] = branch_gaps(sites, coverage)
+        if args.baseline_unit_coverage:
+            unit_inventory = work / "unit-inventory"
+            unit_inventory.mkdir()
+            unit = execute(
+                ["cargo", "test", "--no-run", *command[2:]],
+                capture=True,
+                env={**build_env, "ANTECEDENT_NUMERIC_INVENTORY": str(unit_inventory)},
+            )
+            result["unit_test_baseline"] = unit_coverage(unit.stdout, ROOT, work, sites)
     return result
 
 
@@ -140,11 +156,15 @@ def main():
     parser.add_argument("--offline", action="store_true", help="resolve dependencies from Cargo's cache")
     parser.add_argument("--case", action="append", default=[],
                         help="run only oracles matching this glob; report the other oracles as skipped")
+    parser.add_argument("--baseline-unit-coverage", action="store_true",
+                        help="also measure reach from existing unit tests, without oracle credit")
     parser.add_argument("--inventory-only", action="store_true", help="discover arithmetic without running checks")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="write the complete report to stdout")
     output.add_argument("--details", action="store_true", help="print the location of every gap")
     args = parser.parse_args()
+    if args.inventory_only and (args.case or args.baseline_unit_coverage):
+        parser.error("--inventory-only does not run oracle cases or the unit-test baseline")
     try:
         with tempfile.TemporaryDirectory(prefix="antecedent-binary64-") as work:
             result = collect(args, Path(work))
@@ -152,16 +172,16 @@ def main():
         print(f"binary64 inventory: {error}", file=sys.stderr)
         return 2
     sites = result["sites"]
-    missing = [(site, regimes) for site, regimes in result.get("gaps", ()) if regimes]
+    unreached = result.get("unreached_sites", [])
+    regimes = result.get("routine_regime_gaps", [])
     branches = result.get("branch_gaps", [])
     unbound = result.get("unbound_checks", [])
     failed = [name for name, status in result.get("checks", {}).items() if status == "failed"]
     skipped = [name for name, status in result.get("checks", {}).items() if status == "skipped"]
     passing = sum(status == "passed" for status in result.get("checks", {}).values())
     if args.json:
-        if "gaps" in result:
-            result["gaps"] = [{"site": dataclasses.asdict(site), "regimes": regimes}
-                              for site, regimes in missing]
+        if "unreached_sites" in result:
+            result["unreached_sites"] = [dataclasses.asdict(site) for site in unreached]
         result["sites"] = [dataclasses.asdict(site) for site in sites]
         print(json.dumps(result, indent=2))
     else:
@@ -171,13 +191,23 @@ def main():
         for kind, count in sorted(counts.items()):
             print(f"{count:7} {kind}")
         if not args.inventory_only:
-            gap_counts = collections.Counter(site.crate for site, _ in missing)
-            for crate, count in sorted(gap_counts.items()):
-                print(f"{count:7} potential regime gaps in {crate}")
+            for crate, counts in result["source_coverage_by_crate"].items():
+                print(f"{counts['source_sites_reached']:7}/{counts['sites']} source sites reached in {crate}")
+            if "unit_test_baseline" in result:
+                baseline = result["unit_test_baseline"]
+                for crate, counts in baseline["source_coverage_by_crate"].items():
+                    print(f"{counts['source_sites_reached']:7}/{counts['sites']} "
+                          f"source sites reached by existing unit tests in {crate}")
+                for crate, status in baseline["unit_tests"].items():
+                    if status != "passed":
+                        print(f"existing unit tests failed in {crate}")
             if args.details:
-                for site, regimes in missing:
+                for site in unreached:
                     print(f"{site.file}:{site.line}:{site.column} {site.routine} "
-                          f"[{site.kind}] missing {', '.join(regimes)}")
+                          f"[{site.kind}] unreached by passing checks")
+                for routine in regimes:
+                    print(f"{routine['file']} {routine['routine']} "
+                          f"unobserved regimes: {', '.join(routine['candidate_regimes_unobserved'])}")
                 for branch in branches:
                     print(f"{branch['file']}:{branch['line']}:{branch['column']} "
                           f"unreached comparison outcome: {', '.join(branch['missing'])}")
@@ -186,9 +216,10 @@ def main():
             for name in failed:
                 print(f"failed check: {name}")
             print(f"{passing} passing checks, {len(failed)} failures, {len(skipped)} skipped checks, "
-                  f"{len(missing)} sites with coverage gaps, "
+                  f"{len(unreached)} source sites unreached, "
+                  f"{len(regimes)} routines with unobserved candidate regimes, "
                   f"{len(branches)} comparisons with unreached outcomes")
-    return int(bool(missing or branches or unbound or failed or skipped))
+    return int(bool(unreached or regimes or branches or unbound or failed or skipped))
 
 
 if __name__ == "__main__":
