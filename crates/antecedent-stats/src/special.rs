@@ -829,13 +829,43 @@ fn stirling_error(n: f64) -> f64 {
     ln_gamma(n + 1.0) - (n + 0.5) * n.ln() + n - 0.5 * (2.0 * std::f64::consts::PI).ln()
 }
 
+/// Log probability mass of a Poisson count, using a deviance and Stirling
+/// correction to retain the finite remainder near a large mode.
+#[doc(hidden)]
+#[must_use]
+pub fn poisson_log_mass(rate: f64, count: f64) -> f64 {
+    if !(rate.is_finite() && rate >= 0.0 && count.is_finite() && count >= 0.0) {
+        return f64::NAN;
+    }
+    if count == 0.0 {
+        return -rate;
+    }
+    if rate == 0.0 {
+        return f64::NEG_INFINITY;
+    }
+    -stirling_error(count)
+        - deviance_bd0(count, rate)
+        - 0.5 * (count.ln() + (2.0 * std::f64::consts::PI).ln())
+}
+
 /// Binomial deviance `bd0(a, x) = a ln(a / x) + x - a` (Loader 2000), by a series in
 /// `v = (a - x) / (a + x)` when the arguments are close so the three terms do not cancel.
 fn deviance_bd0(a: f64, x: f64) -> f64 {
-    if (a - x).abs() < 0.1 * (a + x) {
-        let v = (a - x) / (a + x);
-        let mut s = (a - x) * v;
-        let mut ej = 2.0 * a * v;
+    let difference = a - x;
+    let total = a + x;
+    let close = if total.is_finite() {
+        difference.abs() < 0.1 * total
+    } else {
+        difference.abs() * 0.5 < 0.1 * (0.5 * a + 0.5 * x)
+    };
+    if close {
+        let v = if total.is_finite() {
+            difference / total
+        } else {
+            (0.5 * difference) / (0.5 * a + 0.5 * x)
+        };
+        let mut s = difference * v;
+        let mut ej = if a <= 0.5 * f64::MAX { 2.0 * a * v } else { 2.0 * (a * v) };
         let v2 = v * v;
         for j in 1..1000_u32 {
             ej *= v2;
@@ -847,7 +877,12 @@ fn deviance_bd0(a: f64, x: f64) -> f64 {
         }
         return s;
     }
-    a * (a / x).ln() + x - a
+    let ratio = a / x;
+    if ratio.is_normal() && total.is_finite() {
+        a * ratio.ln() + x - a
+    } else {
+        a * (a.ln() - x.ln()) - difference
+    }
 }
 
 #[cfg(test)]
