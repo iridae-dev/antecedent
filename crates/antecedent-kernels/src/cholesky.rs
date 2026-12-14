@@ -232,27 +232,79 @@ pub fn chol_inverse(chol: &[f64], n: usize) -> Vec<f64> {
 ///
 /// The factorization runs on the column-equilibrated Gram (unit diagonal, so each pivot reads
 /// as the share of its column the preceding ones leave unexplained): a column's scale cannot
-/// hide or fake a rank loss. A column norm that is zero or non-finite, a pivot at or below
-/// `max(n, p) · ε`, or any non-finite entry refuses the design. The factor is rescaled back
-/// to the original columns before it is returned. `None` also when `design` holds fewer than
-/// `n * p` entries.
+/// hide or fake a rank loss. A zero column, a pivot at or below
+/// `max(n, p) · ε`, or a non-finite entry refuses the design. Columns whose squared norms
+/// overflow or underflow to zero use a separate scale and scaled norm. The returned factor is
+/// in original column units, with finite entries and a positive diagonal. Returns `None`
+/// when `design` holds fewer than `n * p` entries.
 #[must_use]
 pub fn design_gram_cholesky(design: &[f64], n: usize, p: usize) -> Option<Vec<f64>> {
     if design.len() < n.checked_mul(p)? {
         return None;
     }
     let column = |c: usize| &design[c * n..(c + 1) * n];
-    let norms: Vec<f64> =
+    let mut norms: Vec<f64> =
         (0..p).map(|c| column(c).iter().map(|v| v * v).sum::<f64>().sqrt()).collect();
-    if norms.iter().any(|norm| !(norm.is_finite() && *norm > 0.0)) {
+    if norms.iter().all(|norm| norm.is_finite() && *norm > 0.0) {
+        return factor_design_gram::<false>(design, n, &norms, &[]);
+    }
+    factor_design_gram_with_scaled_norms(design, n, &mut norms)
+}
+
+#[cold]
+#[inline(never)]
+fn factor_design_gram_with_scaled_norms(
+    design: &[f64],
+    n: usize,
+    norms: &mut [f64],
+) -> Option<Vec<f64>> {
+    if norms.iter().any(|norm| norm.is_nan()) {
         return None;
     }
+    let mut scales = vec![1.0; norms.len()];
+    for (c, norm) in norms.iter_mut().enumerate() {
+        if norm.is_infinite() || *norm == 0.0 {
+            let values = &design[c * n..(c + 1) * n];
+            let scale = values.iter().fold(0.0_f64, |largest, value| largest.max(value.abs()));
+            if !scale.is_finite() || scale == 0.0 {
+                return None;
+            }
+            scales[c] = scale;
+            *norm = values
+                .iter()
+                .map(|value| {
+                    let v = value / scale;
+                    v * v
+                })
+                .sum::<f64>()
+                .sqrt();
+        }
+    }
+    // A column norm may itself exceed f64::MAX even when every entry of its
+    // Cholesky row fits. Keep the two scale factors separate until that row is built.
+    factor_design_gram::<true>(design, n, norms, &scales)
+}
+
+fn factor_design_gram<const SCALED: bool>(
+    design: &[f64],
+    n: usize,
+    norms: &[f64],
+    scales: &[f64],
+) -> Option<Vec<f64>> {
+    let p = norms.len();
+    let column = |c: usize| &design[c * n..(c + 1) * n];
+    let normalize = |value: f64, c: usize| {
+        if SCALED { (value / scales[c]) / norms[c] } else { value / norms[c] }
+    };
     let mut l = vec![0.0; p * p];
     let floor = n.max(p) as f64 * f64::EPSILON;
     for i in 0..p {
         for j in 0..=i {
-            let dot: f64 =
-                column(i).iter().zip(column(j)).map(|(a, b)| (a / norms[i]) * (b / norms[j])).sum();
+            let dot: f64 = column(i)
+                .iter()
+                .zip(column(j))
+                .map(|(&a, &b)| normalize(a, i) * normalize(b, j))
+                .sum();
             let mut acc = dot;
             for q in 0..j {
                 acc -= l[i * p + q] * l[j * p + q];
@@ -270,6 +322,12 @@ pub fn design_gram_cholesky(design: &[f64], n: usize, p: usize) -> Option<Vec<f6
     for i in 0..p {
         for j in 0..=i {
             l[i * p + j] *= norms[i];
+            if SCALED {
+                l[i * p + j] *= scales[i];
+            }
+        }
+        if SCALED && l[i * p + i] == 0.0 {
+            return None;
         }
     }
     l.iter().all(|v| v.is_finite()).then_some(l)
@@ -306,6 +364,42 @@ mod tests {
         assert!(design_gram_cholesky(&collinear, n, 2).is_none());
         assert!(design_gram_cholesky(&[1.0, f64::NAN, 2.0, 3.0], 2, 2).is_none());
         assert!(design_gram_cholesky(&[1.0, 2.0], 2, 2).is_none());
+    }
+
+    #[test]
+    fn design_gram_factor_handles_overflowing_norms_with_finite_entries() {
+        let w = 1e200_f64;
+        assert!((w * w).is_infinite());
+        let factor = design_gram_cholesky(&[w], 1, 1).unwrap();
+        assert_eq!(factor[0].to_bits(), w.to_bits());
+
+        // The second column's norm is unrepresentable, but its projection onto
+        // the first column and its orthogonal residual each have length w.
+        let w = 1.3e308_f64;
+        assert!(w.hypot(w).is_infinite());
+        let factor = design_gram_cholesky(&[1.0, 0.0, w, w], 2, 2).unwrap();
+        assert_eq!(factor[0].to_bits(), 1.0_f64.to_bits());
+        for got in [factor[2], factor[3]] {
+            assert!((got / w - 1.0).abs() <= 2.0 * f64::EPSILON);
+        }
+        assert!(design_gram_cholesky(&[w, w], 2, 1).is_none());
+        assert!(design_gram_cholesky(&[1.0, 1.0, w, w], 2, 2).is_none());
+        assert!(design_gram_cholesky(&[f64::INFINITY], 1, 1).is_none());
+    }
+
+    #[test]
+    fn design_gram_factor_handles_underflowing_norms_with_positive_diagonal() {
+        let w = 1e-200_f64;
+        assert_eq!((w * w).to_bits(), 0.0_f64.to_bits());
+        let factor = design_gram_cholesky(&[w], 1, 1).unwrap();
+        assert_eq!(factor[0].to_bits(), w.to_bits());
+
+        let tiny = f64::from_bits(1);
+        let factor = design_gram_cholesky(&[1.0, 0.0, 0.0, tiny], 2, 2).unwrap();
+        assert_eq!(factor[3].to_bits(), 1);
+        assert!(design_gram_cholesky(&[1.0, 0.001, tiny, 0.0], 2, 2).is_none());
+        assert!(design_gram_cholesky(&[0.0], 1, 1).is_none());
+        assert!(design_gram_cholesky(&[1.0, 1.0, w, w], 2, 2).is_none());
     }
 
     #[test]

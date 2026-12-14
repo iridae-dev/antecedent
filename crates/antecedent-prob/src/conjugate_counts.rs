@@ -322,6 +322,19 @@ impl BetaBinomialPosterior {
     }
 }
 
+/// The product `weight * ln(1 + exp(log_ratio))`, without rounding away a tiny
+/// positive fraction before a large weight can scale it back into range.
+fn weighted_log1p_exp(weight: f64, log_ratio: f64) -> f64 {
+    if weight == 0.0 {
+        0.0
+    } else if log_ratio < -708.0 {
+        // At this scale ln(1+x) rounds like x, but x itself may be subnormal or zero.
+        (weight.ln() + log_ratio).exp()
+    } else {
+        weight * antecedent_kernels::softplus(log_ratio)
+    }
+}
+
 /// Gamma-Poisson posterior of a rate in one cell.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GammaPoissonPosterior {
@@ -530,7 +543,7 @@ impl GammaPoissonPosterior {
     ///
     /// # Errors
     ///
-    /// A non-positive or non-finite `exposure`.
+    /// A non-positive or non-finite `exposure`, or a non-finite accumulated training exposure.
     pub fn predictive_log_pmf(&self, y: u64, exposure: f64) -> Result<f64, ProbError> {
         if !(exposure.is_finite() && exposure > 0.0) {
             return Err(ProbError::InvalidPrior {
@@ -540,9 +553,56 @@ impl GammaPoissonPosterior {
         let post = self.posterior_kernel();
         let y = y as f64;
         let denom = post.rate + exposure;
-        Ok(ln_gamma(y + post.shape) - ln_gamma(post.shape) - ln_gamma(y + 1.0)
-            + post.shape * (post.rate / denom).ln()
-            + y * (exposure / denom).ln())
+        let rate_fraction = post.rate / denom;
+        let exposure_fraction = exposure / denom;
+        if rate_fraction.is_normal()
+            && exposure_fraction.is_normal()
+            && rate_fraction < 1.0
+            && exposure_fraction < 1.0
+        {
+            return Ok(ln_gamma(y + post.shape) - ln_gamma(post.shape) - ln_gamma(y + 1.0)
+                + post.shape * rate_fraction.ln()
+                + y * exposure_fraction.ln());
+        }
+        self.predictive_log_pmf_extreme(y, post, exposure)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn predictive_log_pmf_extreme(
+        &self,
+        y: f64,
+        post: GammaHyperparameters,
+        exposure: f64,
+    ) -> Result<f64, ProbError> {
+        if !self.exposure.is_finite() {
+            return Err(ProbError::Numerical {
+                message: "predictive rate unavailable after training exposure overflow".into(),
+            });
+        }
+        // Keep the posterior's rounded rate when available. Otherwise reconstruct
+        // it in units of its largest finite term before taking the ratio.
+        let (scale, rate_units) = if post.rate.is_finite() {
+            (post.rate, 1.0)
+        } else {
+            let scale = self.prior.rate.max(self.exposure);
+            (scale, self.prior.rate / scale + self.exposure / scale)
+        };
+        let ratio = (exposure / scale) / rate_units;
+        let log_ratio = if ratio.is_normal() {
+            ratio.ln()
+        } else {
+            exposure.ln() - scale.ln() - rate_units.ln()
+        };
+        // At zero counts the combinatorial term is exactly zero regardless of shape.
+        let log_coefficient = if y == 0.0 {
+            0.0
+        } else {
+            ln_gamma(y + post.shape) - ln_gamma(post.shape) - ln_gamma(y + 1.0)
+        };
+        Ok(log_coefficient
+            - weighted_log1p_exp(post.shape, log_ratio)
+            - weighted_log1p_exp(y, -log_ratio))
     }
 
     /// `P(Y = y)` for a new count over `exposure`.
@@ -688,6 +748,56 @@ mod tests {
         let first = GammaPoissonPosterior::from_counts(prior, &[3], None).unwrap();
         let chain = first.log_marginal_likelihood() + first.predictive_log_pmf(1, 1.0).unwrap();
         assert!((all.log_marginal_likelihood() - chain).abs() < 1e-12);
+    }
+
+    #[test]
+    fn predictive_gamma_pmf_survives_overflowing_rate_denominators() {
+        let prior = GammaHyperparameters { shape: 2.0, rate: 1e308 };
+        let post = GammaPoissonPosterior::from_totals(prior, 0, 0.0).unwrap();
+        for (y, expected) in
+            [(0, -2.0 * std::f64::consts::LN_2), (3, -3.0 * std::f64::consts::LN_2)]
+        {
+            assert!((post.predictive_log_pmf(y, 1e308).unwrap() - expected).abs() < 1e-12);
+        }
+        let post = GammaPoissonPosterior::from_totals(prior, 0, 1e308).unwrap();
+        assert!(post.posterior().rate.is_infinite());
+        assert!((post.predictive_log_pmf(0, 1e308).unwrap() + 2.0 * 1.5_f64.ln()).abs() < 1e-12);
+
+        let stored_overflow =
+            GammaPoissonPosterior::from_counts(prior, &[0, 0], Some(&[1e308; 2])).unwrap();
+        assert!(matches!(
+            stored_overflow.predictive_log_pmf(0, 1e308),
+            Err(ProbError::Numerical { .. })
+        ));
+    }
+
+    #[test]
+    fn predictive_gamma_pmf_keeps_log_probability_when_fractions_lose_range() {
+        let high_rate = GammaPoissonPosterior::from_totals(
+            GammaHyperparameters { shape: 2.0, rate: 1e300 },
+            0,
+            0.0,
+        )
+        .unwrap();
+        let log_ratio = 1e-300_f64.ln() - 1e300_f64.ln();
+        let expected = 2.0_f64.ln() + log_ratio;
+        assert!((high_rate.predictive_log_pmf(1, 1e-300).unwrap() - expected).abs() < 1e-12);
+        let low_rate = GammaPoissonPosterior::from_totals(
+            GammaHyperparameters { shape: 2.0, rate: 1e-300 },
+            0,
+            0.0,
+        )
+        .unwrap();
+        assert!((low_rate.predictive_log_pmf(0, 1e300).unwrap() - 2.0 * log_ratio).abs() < 1e-12);
+
+        let concentrated = GammaPoissonPosterior::from_totals(
+            GammaHyperparameters { shape: 1e300, rate: 1e308 },
+            0,
+            0.0,
+        )
+        .unwrap();
+        let log_p = concentrated.predictive_log_pmf(0, 1e-100).unwrap();
+        assert!((log_p / -1e-108 - 1.0).abs() < 5e-13);
     }
 
     #[test]
