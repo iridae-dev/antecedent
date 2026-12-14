@@ -255,7 +255,7 @@ pub(super) fn gcomp_mean_and_gradient(
         let weight = weights.map_or(1.0, |w| w[r]);
         mass += weight;
         let (eta_active, eta_control) = contrast.contrast_row_etas(coefficients, r);
-        value += weight * (family.mean_from_eta(eta_active) - family.mean_from_eta(eta_control));
+        value += weight * crate::gcomp::mean_contrast_from_eta(family, eta_active, eta_control);
         let d1 = mean_derivative(family, eta_active);
         let d0 = mean_derivative(family, eta_control);
         for c in 0..ncols {

@@ -4,6 +4,20 @@
 
 use antecedent_stats::GlmFamily;
 
+/// Subtract response means while retaining differences in the saturated upper tail.
+#[inline]
+pub(crate) fn mean_contrast_from_eta(family: GlmFamily, active: f64, control: f64) -> f64 {
+    match family {
+        GlmFamily::BinomialLogit if active >= 18.0 && control >= 18.0 => {
+            antecedent_kernels::sigmoid(-control) - antecedent_kernels::sigmoid(-active)
+        }
+        GlmFamily::BinomialProbit if active >= 5.0 && control >= 5.0 => {
+            antecedent_kernels::norm_cdf(-control) - antecedent_kernels::norm_cdf(-active)
+        }
+        _ => family.mean_from_eta(active) - family.mean_from_eta(control),
+    }
+}
+
 /// A column-major design with its treatment column and the two intervention values a
 /// g-computation contrast compares.
 ///
@@ -96,9 +110,7 @@ impl GcompContrast<'_> {
         eta_active
             .iter()
             .zip(&eta_control)
-            .map(|(&active, &control)| {
-                self.family.mean_from_eta(active) - self.family.mean_from_eta(control)
-            })
+            .map(|(&active, &control)| mean_contrast_from_eta(self.family, active, control))
             .collect()
     }
 
@@ -130,7 +142,7 @@ impl GcompContrast<'_> {
     #[must_use]
     pub(crate) fn row_contrast(&self, coefficients: &[f64], row: usize) -> f64 {
         let (eta_active, eta_control) = self.contrast_row_etas(coefficients, row);
-        self.family.mean_from_eta(eta_active) - self.family.mean_from_eta(eta_control)
+        mean_contrast_from_eta(self.family, eta_active, eta_control)
     }
 
     /// Nonlinear contrasts for neighboring draws in the columnar coefficient table.
@@ -169,8 +181,11 @@ impl GcompContrast<'_> {
             }
             for ((sum, predictor), &beta_t) in sums.iter_mut().zip(&predictors).zip(treatment) {
                 for &e in &predictor[..len] {
-                    *sum += self.family.mean_from_eta(e + beta_t * self.active)
-                        - self.family.mean_from_eta(e + beta_t * self.control);
+                    *sum += mean_contrast_from_eta(
+                        self.family,
+                        e + beta_t * self.active,
+                        e + beta_t * self.control,
+                    );
                 }
             }
         }
@@ -262,6 +277,27 @@ mod tests {
                     by_row += x[c * nrows + row] * b;
                 }
                 assert_eq!(value.to_bits(), by_row.to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn saturated_binomial_arms_keep_their_mean_difference() {
+        for (family, control, expected) in [
+            (GlmFamily::BinomialLogit, 40.0, 2.685_472_065_956_6e-18),
+            (GlmFamily::BinomialProbit, 10.0, 7.619_661_958_203e-24),
+        ] {
+            let contrast = GcompContrast {
+                family,
+                x_colmajor: &[0.0, 0.0],
+                nrows: 2,
+                ncols: 1,
+                t_col: 0,
+                active: control + 1.0,
+                control,
+            };
+            for actual in [contrast.diffs(&[1.0])[0], single_draw(&contrast, &[1.0])] {
+                assert!((actual / expected - 1.0).abs() < 1e-10, "{actual}");
             }
         }
     }
