@@ -798,8 +798,8 @@ CASES = {
 }
 
 
-def measure(case, name, scale, repeats):
-    build = CASES[case][0]
+def measure(case, name, scale, repeats, cases=CASES):
+    build = cases[case][0]
     stage = build(name, scale)
     stage.check(
         stage.run()
@@ -828,16 +828,16 @@ def measure(case, name, scale, repeats):
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("case", choices=CASES)
+def main(cases=CASES, runner=__file__, description=__doc__):
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("case", choices=cases)
     parser.add_argument("--stage")
     parser.add_argument("--scale", type=int, default=1)
     parser.add_argument("--repeats", type=int, default=7)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
-    names = CASES[args.case][1]
+    names = cases[args.case][1]
     if args.repeats < 1 or args.scale < 1 or args.scale > 16:
         parser.error("repeats must be positive and scale must be from 1 to 16")
     if args.stage is not None and args.stage not in names:
@@ -845,7 +845,7 @@ def main():
     if args.worker:
         print(
             json.dumps(
-                measure(args.case, args.stage, args.scale, args.repeats),
+                measure(args.case, args.stage, args.scale, args.repeats, cases),
                 allow_nan=False,
             )
         )
@@ -856,7 +856,7 @@ def main():
     for name in names if args.stage is None else (args.stage,):
         cmd = [
             sys.executable,
-            __file__,
+            runner,
             args.case,
             "--stage",
             name,

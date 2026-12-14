@@ -17,6 +17,29 @@ Use [Cargo's target inventory](../../scripts/bench_targets.py) to locate other
 Rust benchmarks, and the [hot-path index](../../docs/hot_paths.md) for workspace
 reuse and allocation contracts.
 
+## Audit-driven capability benchmarks
+
+The [capability results](capability-gap-results.md) use the fixed, checked fixtures from the 3.2.0 audit. Run from the repository root with the release-optimized development extension in the public workflow Python environment. Run each case sequentially. Use `--stage` to select an operation.
+
+```sh
+for area in derivatives frontdoor local_ratio synthetic iv longitudinal recovery \
+  measurement_error predictive_laws adaptive reliability; do
+  python benchmarks/performance/capability_gap_workflows.py "$area" \
+    --output "/tmp/antecedent-capability-$area.json"
+done
+```
+
+Generate the shared native fixtures with the same Python build. Run the native example after the public runs. The native CSV retains seven timing batches and one independent allocation observation per operation.
+
+```sh
+python benchmarks/performance/capability_gap_workflows.py \
+  --export-inputs /tmp/antecedent-capability-inputs
+CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+  cargo run --release --locked -p antecedent --features development,file-source \
+  --example capability_gap_native -- /tmp/antecedent-capability-inputs \
+  > /tmp/antecedent-capability-native.csv
+```
+
 ## Tutorial workflows and native scaling
 
 The [tutorial results](tutorial-results.md) use the example programs at the recorded

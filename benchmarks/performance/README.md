@@ -1,9 +1,10 @@
 # Antecedent performance results
 
-This reference measures where time and memory go in Antecedent, from complete studies and decisions down to individual algorithms and kernels. **The 3.2.0 tip reports 2,267 cells across the suites below.** Each cell is one workload and configuration. Use the [capability coverage audit](coverage.md) to find what is measured and see the remaining gaps. Separate compiler, refutation, data-ingress, and historical studies are also linked on this page.
+This reference measures where time and memory go in Antecedent, from complete studies and decisions down to individual algorithms and kernels. The 3.2.0 tip results connect complete public routes to specific scientific procedures, implementations and allocation profiles. Use the [capability coverage audit](coverage.md) to find the measured stages and remaining gaps. Separate compiler, refutation, data-ingress, and historical studies are also linked on this page.
 
 | Reference suite | Published cells | What you can compare |
 | --- | ---: | --- |
+| [Capability benchmarks](capability-gap-results.md) | 112 | Eleven audited capability families with public route stages, native operation timings, and allocation measurements |
 | [Native scaling sweeps](native-scaling-results.md) | 1,907 | Thirteen operations across input sizes, shapes, sparsity, layout, and workspace policy, with timings and native allocator counts |
 | [Route-stage results](route-stage-results.md) | 69 | Transport, decisions, predictive assessment, and Hawkes, including dedicated native Hawkes allocation runs |
 | [Survival and competing risks](survival-results.md) | 39 | Native risk sets and resampling linked to prepared, full-call and artifact timings on matched inputs |
@@ -29,10 +30,13 @@ This reference measures where time and memory go in Antecedent, from complete st
 | Bayesian inference and posterior operations | [Compile, fit, sample, diagnose, and evaluate](#bayesian-inference) |
 | Validation and sensitivity | [Complete estimates and individual refuters](#individual-refutations) |
 | Transport | [Identify, prepare, evaluate, bootstrap, encode, and replay](route-stage-results.md#transport) |
-| Decisions and design | [Experimental update and study ranking](tutorial-results.md#experiment-to-next-study) · [Bind, evaluate, compile, execute, and replay a decision](route-stage-results.md#decisions) · [Native EVSI and inverse decisions](native-results.md#algorithm-and-scientific-unit-timings) |
-| Predictive assessment | [Score one case, assess held-out forecasts, and replay](route-stage-results.md#predictive-assessment) |
+| Decisions and design | [Experimental update and study ranking](tutorial-results.md#experiment-to-next-study) · [Bind, evaluate, compile, execute, and replay a decision](route-stage-results.md#decisions) · [Native EVSI and inverse decisions](native-results.md#algorithm-and-scientific-unit-timings) · [Reliability](capability-gap-results.md#decision-reliability) · [Adaptive monitoring](capability-gap-results.md#adaptive-monitoring) |
+| Predictive assessment | [Gaussian forecasts and replay](route-stage-results.md#predictive-assessment) · [Rolling binary forecasts, ensemble scores and dependence](capability-gap-results.md#predictive-laws) |
 | Event processes | [Hawkes likelihood, fit, simulation, and a decision across paired worlds](route-stage-results.md#hawkes-event-processes) |
 | Discovery, identification, and causal estimators | [Graph staleness and repair](tutorial-results.md#when-assumptions-change) · [Native algorithm and scientific-unit results](native-results.md#algorithm-and-scientific-unit-timings) · [Additional capability results](#results-by-capability-family) |
+| Response derivatives | [Slope, curvature, conditional effects, Jacobians, directional derivatives and elasticities](capability-gap-results.md#response-derivatives) |
+| Quasi-experimental and longitudinal estimators | [Fuzzy RD, regression kink, synthetic control and binary IV](capability-gap-results.md#quasi-experimental-methods) · [IPW, g-formula, sequential DR and refitting](capability-gap-results.md#longitudinal-regimes) |
+| Recoverability and measurement error | [Front-door ID](capability-gap-results.md#front-door-identification) · [Exact and sampled recovery](capability-gap-results.md#observation-recovery) · [Exposure and detection correction](capability-gap-results.md#measurement-error) |
 | Data, artifacts, and retained state | [Parquet, resident inputs, state updates, artifact I/O, and memory](#public-workflows-and-memory) |
 | Survival and competing risks | [Risk sets, confidence intervals, simultaneous bands and artifact handling](survival-results.md) |
 | Policy and intervention programs | [Programmable policies](tutorial-results.md#programmable-policies) · [Joint program fit and replay](tutorial-results.md#joint-interventions) · [Bayesian panel to new experiment](tutorial-results.md#beyond-marketing-mix) |
@@ -43,6 +47,8 @@ This reference measures where time and memory go in Antecedent, from complete st
 | Composition | Measured cost | Optimization implication |
 | --- | --- | --- |
 | Randomized survival, 512 subjects per arm | The complete RMST point route takes **2.23 ms**. Prepared estimation with a 399-draw simultaneous band takes **16.04 ms**. The isolated native band requests **19.87 MB** cumulatively. | Prioritize the subject resampling and band construction before optimizing point estimation. [Survival stages and allocations](survival-results.md) |
+| Binary IV bounds, 20,000 rows | Prepared point bounds take **5.17 ms**. Prepared inference with 200 row-bootstrap replicates takes **555 ms**, and 400 Bayesian endpoint draws take **1 s**. | Investigate the repeated sharp-bound solve and keep sampling cost visible. [IV results](capability-gap-results.md#binary-instrumental-variable-bounds) |
+| Two-period longitudinal IPW, 800 subjects | The full route takes **39 ms**, preparation **28.9 ms**, and the cumulative-weight kernel **7.78 µs**. | Investigate history preparation first on this workload. [Longitudinal results](capability-gap-results.md#longitudinal-regimes) |
 | Rank the next study after an experiment | Public ranking takes **1.27 ms**. Materializing the retained report takes **25.19 ms**. | Profile result construction separately from the study ranking. The tutorial also includes its own quadrature check. [Retained experiment workflow](tutorial-results.md#experiment-to-next-study) |
 | Reassess a causal graph after assumptions change | April staleness takes **27.79 ms**. Graph stability takes **56.41 ms** for the 200 April replicates. | Track staleness, graph rediscovery, and bootstrap separately. [Graph-repair workflow](tutorial-results.md#when-assumptions-change) |
 | Observational analysis with missing outcomes | The tutorial’s imputed alternative takes **1.61 s**, while the weighted complete-case estimate takes **124.01 ms**. | Profile imputation and estimation as distinct scientific procedures. [Observational workflow](tutorial-results.md#observational-study) |

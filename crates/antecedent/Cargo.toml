@@ -285,6 +285,11 @@ name = "native_scaling"
 path = "../../benchmarks/performance/native_scaling.rs"
 required-features = ["development"]
 
+[[example]]
+name = "capability_gap_native"
+path = "../../benchmarks/performance/capability_gap_native.rs"
+required-features = ["development"]
+
 [[bench]]
 name = "staged_handle"
 harness = false

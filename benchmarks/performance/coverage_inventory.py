@@ -14,6 +14,7 @@ SAMPLES = (
     "reference-run-ddc24cabb2.json",
     "route-stage-samples-ddc24cabb2.json",
     "survival-samples-ddc24cabb2.json",
+    "capability-gap-samples-ddc24cabb2.json",
 )
 
 
