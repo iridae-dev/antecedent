@@ -377,6 +377,85 @@ impl LatentSoftInterventionForecast {
         propagate_mixture(&components, ctx)
             .map_err(|error| CausalError::Compile { message: error.to_string() })
     }
+
+    /// The action forecast as a declared Gaussian mixture.
+    ///
+    /// The components are the version laws and the weights are the version probabilities at
+    /// this context. The regime schedule is the forecast query.
+    ///
+    /// # Errors
+    /// A component is malformed, or the weights are not a mixture.
+    pub fn declared_action_law(
+        &self,
+    ) -> Result<antecedent_stats::result_law::DeclaredLaw, CausalError> {
+        use antecedent_core::{CanonicalWriter, SemanticDigest};
+        use antecedent_stats::result_law::{
+            Basis, ColumnCoordinate, Coordinates, DeclaredLaw, GaussianLaw, LawDeclaration,
+            LawEvidence, LawParts, MixtureBasis, MixtureLaw, NormalityBasis, OperationOrigin,
+            ProviderSource, QuantityCoordinates, Reading, Regime, ResultLaw, Subject, VariableRole,
+        };
+
+        if self.variables.is_empty() || self.action.is_empty() {
+            return Err(invalid("the action forecast has no mixture"));
+        }
+        let components = self
+            .action
+            .iter()
+            .map(|component| {
+                GaussianLaw::new(
+                    component.mean.clone(),
+                    &component.covariance,
+                    NormalityBasis::DeclaredModelLaw,
+                )
+                .map_err(|error| invalid(error.to_string()))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let mixture = MixtureLaw::new(
+            self.action.iter().map(|component| component.weight).collect(),
+            components,
+            MixtureBasis::PosteriorOverStructures,
+        )
+        .map_err(|error| invalid(error.to_string()))?;
+        let schedule = SemanticDigest::from_bytes(
+            CanonicalWriter::new("antecedent.latent_soft_intervention.regime.v1")
+                .text(&self.query)
+                .finish(),
+        );
+        let regime = Regime::with_schedule(schedule);
+        let tag = |name: &str| {
+            SemanticDigest::from_bytes(CanonicalWriter::new(name).text(&self.query).finish())
+        };
+        let quantity = QuantityCoordinates {
+            population: tag("antecedent.latent_soft_intervention.population.v1"),
+            regime,
+            horizon: tag("antecedent.latent_soft_intervention.horizon.v1"),
+            functional: tag("antecedent.latent_soft_intervention.functional.v1"),
+            units: tag("antecedent.latent_soft_intervention.units.v1"),
+        };
+        let columns = self
+            .variables
+            .iter()
+            .map(|name| {
+                ColumnCoordinate::new(quantity).with_variable(name).with_role(VariableRole::Outcome)
+            })
+            .collect();
+        let coordinates =
+            Coordinates::per_column(columns).map_err(|error| invalid(error.to_string()))?;
+        let identity = tag("antecedent.latent_soft_intervention.declared_law.v1");
+        let declaration = LawDeclaration::new(LawParts {
+            declaration: identity,
+            coordinates,
+            provider: identity,
+            source: ProviderSource::Native { mechanism_version: identity },
+            reading: Reading::Interventional,
+            subject: Subject::Outcome,
+            basis: Basis::Predictive,
+            evidence: LawEvidence::undeclared(),
+        })
+        .map_err(|error| invalid(error.to_string()))?;
+        DeclaredLaw::new(ResultLaw::Mixture(mixture), declaration, OperationOrigin::Form)
+            .map_err(|error| invalid(error.to_string()))
+    }
 }
 
 /// Joint predictive laws from one complete resampling refit.

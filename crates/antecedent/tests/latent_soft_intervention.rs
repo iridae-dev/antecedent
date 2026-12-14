@@ -103,6 +103,27 @@ fn equal_downstream_means_preserve_distinct_pathways_and_replay() {
         .sum::<f64>();
     assert!((marginal.value("variance").unwrap() - variation).abs() < 1e-12);
     assert!(at_positive.action_marginal("undeclared", &ctx).is_err());
+    let declared = at_positive.declared_action_law().unwrap();
+    let mixture_mean = declared.law().mean().unwrap();
+    let width = at_positive.variables.len();
+    for (index, variable_mean) in mixture_mean.iter().enumerate() {
+        let weighted =
+            at_positive.action.iter().map(|law| law.weight * law.mean[index]).sum::<f64>();
+        assert!((variable_mean - weighted).abs() < 1e-9);
+        let _ = width;
+    }
+    assert_eq!(declared.declaration().reading().kind().name(), "interventional");
+    assert!(
+        declared
+            .declaration()
+            .coordinates()
+            .column(0)
+            .unwrap()
+            .quantity()
+            .regime
+            .schedule()
+            .is_some()
+    );
 
     #[cfg(feature = "evidence-trace")]
     let publications = || {

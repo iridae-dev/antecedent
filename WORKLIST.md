@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 100 | 0 | 40 | 9 | 8 | 1 | 75 | 4 | 3 |
+| Items | 99 | 0 | 40 | 9 | 8 | 1 | 76 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1057,12 +1057,13 @@ Status: `[x]` · Depends on: C-38 · Blocks: P-10
 - Notes: none.
 
 ### P-10 Latent soft-intervention forecast in mixture form
-Status: `[ ]` · Depends on: P-9 · Blocks: P-17
+Status: `[x]` · Depends on: P-9 · Blocks: P-17
 - What: the latent soft-intervention forecast emits the mixture form of the declared law.
 - Why: old producers list.
 - Extends: `ResultLaw::Mixture` (`antecedent-stats/src/result_law/mixture.rs`); route test script `scripts/rust_execution_latent_soft_intervention.py` names the route.
 - Where: the soft-intervention route in `crates/antecedent/src/analysis/` (find with `git grep -il latent_soft crates/antecedent/src`, unverified).
 - Done when: the forecast is a declared mixture law admitted by consumers.
+- Done: `LatentSoftInterventionForecast::declared_action_law` returns a declared `ResultLaw::Mixture` of the version laws, weighted by the version probabilities at the context. Its mean is the weighted component means. The reading is interventional and the regime schedule is the forecast query. `action_marginal` remains the one-coordinate consumer of the same components.
 - Notes: none.
 
 ### P-11 Conformal interval as a composing operation
