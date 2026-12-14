@@ -28,6 +28,7 @@ use antecedent_design::preposterior::{DecisionSignal, PreposteriorAnalysis};
 use antecedent_io::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionTrust,
 };
+use antecedent_stats::result_law::LawEvidence;
 
 mod future_regime;
 mod joint;
@@ -938,6 +939,58 @@ fn validate_bridge_window(
     Ok(())
 }
 
+/// Ledger observation identities of `ids`.
+///
+/// One source whose observations are not computable makes the whole set undeclared: a known
+/// subset is not a declaration of everything the law rests on.
+fn declared_observations(
+    ledger: &EvidenceLedger,
+    ids: impl IntoIterator<Item = SourceId>,
+) -> LawEvidence {
+    let mut identities = Vec::new();
+    for id in ids {
+        let Some(rows) = ledger.source(id).and_then(|source| source.effective.known()) else {
+            return LawEvidence::undeclared();
+        };
+        identities.extend(rows.iter().map(|row| row.digest()));
+    }
+    LawEvidence::declared(identities)
+}
+
+/// Evidence of the posterior before the experimental likelihood is applied.
+///
+/// A prior artifact that already declares its evidence keeps that set. Otherwise the set is
+/// the model source and every data-derived prior origin. An empty origin list is an elicited
+/// prior and adds no observations. The mapping source is a translation, not observations this
+/// law was fitted on.
+pub(super) fn prior_law_evidence(
+    prior: &LawEvidence,
+    ledger: &EvidenceLedger,
+    evidence: &PanelExperimentEvidence,
+) -> LawEvidence {
+    if prior.is_declared() {
+        return prior.clone();
+    }
+    declared_observations(
+        ledger,
+        std::iter::once(evidence.model).chain(evidence.prior_origins.iter().copied()),
+    )
+}
+
+/// Evidence of a law conditioned on `evidence.experiment` given `prior`.
+///
+/// The experiment's observations are included with the prior's evidence. A source whose
+/// observations are not computable, or a prior that has not declared its evidence and cannot
+/// be recovered from the ledger, leaves the conditioned law undeclared.
+pub(super) fn conditioned_law_evidence(
+    prior: &LawEvidence,
+    ledger: &EvidenceLedger,
+    evidence: &PanelExperimentEvidence,
+) -> LawEvidence {
+    prior_law_evidence(prior, ledger, evidence)
+        .union(&declared_observations(ledger, std::iter::once(evidence.experiment)))
+}
+
 /// Condition `original`'s projected posterior on `update` with the dispatch-scoped `ctx`; the
 /// result carries `program`.
 #[allow(
@@ -1040,7 +1093,9 @@ fn update_result(
     metadata.identity.provider_id = "antecedent.compiled_joint_panel.conditional_experiment".into();
     metadata.calibration = DistributionCalibration::NotMeasured;
     metadata.trust = DistributionTrust::Unverified;
+    let evidence = conditioned_law_evidence(law.evidence(), ledger, &update.evidence);
     let law = DistributionArtifact::new(metadata, law.draws().to_vec())
+        .map(|artifact| artifact.with_evidence(evidence))
         .map_err(JointPanelError::compile)?;
     source::check_cancelled(ctx)?;
     Ok(PanelExperimentResult {
@@ -1748,5 +1803,75 @@ mod program_tests {
         assert!(value.cost_map().is_some());
         let uncosted = law().information_value(&[sample("a", None)], 9, &ctx).unwrap();
         assert!(uncosted.cost_map().is_none());
+    }
+}
+
+#[cfg(test)]
+mod evidence_tests {
+    use super::{
+        LawEvidence, PanelExperimentEvidence, conditioned_law_evidence, prior_law_evidence,
+    };
+    use antecedent_contract::evidence_ledger::{
+        EvidenceLedger, ObservationId, SourceDeclaration, SourceKind,
+    };
+    use antecedent_core::SemanticDigest;
+
+    fn observe(
+        ledger: &mut EvidenceLedger,
+        label: &str,
+        kind: SourceKind,
+        key: &[u8],
+    ) -> (antecedent_contract::evidence_ledger::SourceId, SemanticDigest) {
+        let row = ObservationId::from_key("joint-panel", key);
+        let id = ledger
+            .add_source(SourceDeclaration::new(label, kind).with_observations([row]))
+            .unwrap();
+        (id, row.digest())
+    }
+
+    #[test]
+    fn conditioned_law_evidence_names_known_ledger_observations() {
+        let mut ledger = EvidenceLedger::new();
+        let (model, model_row) = observe(&mut ledger, "fit", SourceKind::FittedModel, b"fit");
+        let (prior_origin, prior_row) = observe(&mut ledger, "prior", SourceKind::Prior, b"prior");
+        let (experiment, experiment_row) =
+            observe(&mut ledger, "trial", SourceKind::Experiment, b"trial");
+        let (mapping, mapping_row) = observe(&mut ledger, "map", SourceKind::FittedModel, b"map");
+        let evidence = PanelExperimentEvidence {
+            model,
+            prior_origins: vec![prior_origin],
+            experiment,
+            mapping,
+        };
+        let undeclared = LawEvidence::undeclared();
+        let prior = prior_law_evidence(&undeclared, &ledger, &evidence);
+        assert_eq!(prior, LawEvidence::declared(vec![model_row, prior_row]));
+        assert!(!prior.identities().contains(&mapping_row));
+        assert!(!prior.identities().contains(&experiment_row));
+        let conditioned = conditioned_law_evidence(&undeclared, &ledger, &evidence);
+        assert_eq!(conditioned, LawEvidence::declared(vec![model_row, prior_row, experiment_row]));
+        assert!(!conditioned.identities().contains(&mapping_row));
+
+        let kept = LawEvidence::declared(vec![SemanticDigest::from_bytes([9; 32])]);
+        assert_eq!(
+            conditioned_law_evidence(&kept, &ledger, &evidence),
+            LawEvidence::declared(vec![SemanticDigest::from_bytes([9; 32]), experiment_row])
+        );
+        assert_eq!(
+            conditioned_law_evidence(&LawEvidence::none(), &ledger, &evidence),
+            LawEvidence::declared(vec![experiment_row])
+        );
+
+        let mut unknown = EvidenceLedger::new();
+        let model =
+            unknown.add_source(SourceDeclaration::new("fit", SourceKind::FittedModel)).unwrap();
+        let (experiment, _) = observe(&mut unknown, "trial", SourceKind::Experiment, b"trial");
+        let (mapping, _) = observe(&mut unknown, "map", SourceKind::FittedModel, b"map");
+        let evidence =
+            PanelExperimentEvidence { model, prior_origins: vec![], experiment, mapping };
+        assert!(
+            !conditioned_law_evidence(&LawEvidence::undeclared(), &unknown, &evidence)
+                .is_declared()
+        );
     }
 }

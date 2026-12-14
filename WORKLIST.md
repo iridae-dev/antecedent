@@ -1438,13 +1438,14 @@ Status: `[b]` · Depends on: C-1, C-3, C-8 · Blocks: C-20, C-21, C-22, C-23, C-
 - Done: `DistributionArtifact` carries `LawEvidence` in the optional section `distribution.evidence`. The section is outside `DistributionIdentity`. An artifact that does not declare evidence keeps its previous bytes, and a stored artifact with no section reads as `LawEvidence::undeclared`, distinct from a declared empty set. `artifact_of_law` and `law_of_artifact` pass that evidence through. Producers declare at C-20 to C-27, so this item stays `[b]` until they do.
 
 ### C-20 Producers: joint panel
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: the joint panel family declares its laws: `antecedent-io/src/joint_panel_experiment_artifact.rs` (2 sites) and, in the facade, `analysis/joint_panel/{designs, experiment, experiment/joint, experiment/law (3), experiment/native (2), explanation/scientific, ports (2)}`.
 - Why: composition done 1.
 - Extends: C-19.
 - Where: as listed.
 - Done when: each site declares its law and its evidence or is listed with the scientific reason it cannot.
 - Notes: about 14 sites.
+- Done: every `DistributionArtifact` constructor in these files carries evidence. A compiled panel fit cannot name the ledger observations it was fitted on, so that law is `LawEvidence::undeclared`. A prior or an experiment that already names row digests declares that set, and conditioning unions it with the experiment rows. Projection adds no observations.
 
 ### C-21 Producers: bridge and transport decisions
 Status: `[ ]` · Depends on: C-19 · Blocks: C-42

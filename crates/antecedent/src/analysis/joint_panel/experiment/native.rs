@@ -16,6 +16,7 @@ use antecedent_estimate::joint_design::compiled::{JointDesignLaw, JointNativeDes
 use antecedent_io::distribution_artifact::{
     DistributionIdentity, DistributionMetadata, DistributionProvenance, DrawAlignment,
 };
+use antecedent_stats::result_law::LawEvidence;
 
 /// Declared global support of a local-ratio mapping law used by a Gaussian likelihood.
 /// These are support assumptions on the complete mapping prior, not bounds inferred from draws.
@@ -172,6 +173,9 @@ fn native_draw_artifact(
         },
     )
     .map_err(JointPanelError::compile)?;
+    // Retained mechanism draws. The design binds a population and a sampling unit, not
+    // evidence-ledger observation identities, and this function has no ledger. Naming the
+    // design dependency would make overlap decidable against an identity the ledger does not use.
     DistributionArtifact::new(
         DistributionMetadata {
             version: 1,
@@ -187,6 +191,7 @@ fn native_draw_artifact(
         },
         draws.iter().flatten().copied().collect(),
     )
+    .map(|law| law.with_evidence(LawEvidence::undeclared()))
     .map_err(JointPanelError::compile)
 }
 impl NativeJointDesignResult {
@@ -386,7 +391,9 @@ impl NativeJointDesignResult {
         metadata.identity.causal_contract_id = dependency.to_hex();
         metadata.identity.provider_id =
             "antecedent.native_joint_design.conditional_experiment".into();
+        let evidence = super::conditioned_law_evidence(prior.evidence(), ledger, &update.evidence);
         let law = DistributionArtifact::new(metadata, prior.draws().to_vec())
+            .map(|artifact| artifact.with_evidence(evidence))
             .map_err(JointPanelError::compile)?;
         Ok(NativeJointExperimentResult {
             original: self.clone(),

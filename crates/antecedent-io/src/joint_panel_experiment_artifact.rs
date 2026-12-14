@@ -14,6 +14,7 @@ use antecedent_contract::bridge::BridgeContract;
 use antecedent_contract::evidence_ledger::{EvidenceLedger, Overlap, SourceId, SourceStatus};
 use antecedent_core::execution::AdmissionLease;
 use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest};
+use antecedent_stats::result_law::LawEvidence;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -236,7 +237,10 @@ impl PanelExperimentExecutionProgram {
             })?;
             rows.extend(antecedent_estimate::joint_panel::project_panel_responses(row, &weights)?);
         }
-        let prior = DistributionArtifact::new(self.prior_metadata.clone(), rows)?;
+        let history = EvidenceLedgerArtifact::from_meta(&self.ledger, None).map_err(invalid)?;
+        let prior_evidence = frozen_prior_evidence(history.ledger(), &self.origins)?;
+        let prior = DistributionArtifact::new(self.prior_metadata.clone(), rows)?
+            .with_evidence(prior_evidence);
         let coefficients = contrast_coefficients(&self.panel)?;
         let values =
             antecedent_prob::finite_belief::linear_functional_rows(prior.draws(), &coefficients)
@@ -279,7 +283,10 @@ impl PanelExperimentExecutionProgram {
             "antecedent.compiled_joint_panel.conditional_experiment".into();
         metadata.calibration = DistributionCalibration::NotMeasured;
         metadata.trust = DistributionTrust::Unverified;
-        let law = DistributionArtifact::new(metadata, prior.draws().to_vec())?;
+        let evidence =
+            frozen_conditioned_evidence(prior.evidence(), history.ledger(), &self.origins)?;
+        let law =
+            DistributionArtifact::new(metadata, prior.draws().to_vec())?.with_evidence(evidence);
         Ok(HistoricalPanelExperiment {
             law,
             program: self.clone(),
@@ -500,6 +507,52 @@ fn contrast_coefficients(program: &PanelExecutionProgram) -> Result<Vec<f64>, Pa
     }
     Ok(coefficients)
 }
+fn origin_id(value: &str) -> Result<SourceId, PanelArtifactError> {
+    SourceId::from_hex(value).ok_or_else(|| invalid("malformed experimental source identity"))
+}
+
+/// Observation identities of `ids`. One source whose observations are not computable makes the
+/// set undeclared.
+fn declared_observations(
+    ledger: &EvidenceLedger,
+    ids: impl IntoIterator<Item = SourceId>,
+) -> LawEvidence {
+    let mut identities = Vec::new();
+    for id in ids {
+        let Some(rows) = ledger.source(id).and_then(|source| source.effective.known()) else {
+            return LawEvidence::undeclared();
+        };
+        identities.extend(rows.iter().map(|row| row.digest()));
+    }
+    LawEvidence::declared(identities)
+}
+
+/// Evidence of the frozen posterior before the experimental likelihood.
+///
+/// The sealed program stores the prior's metadata and draws, not an evidence section. The
+/// stored ledger names the model source and every data-derived prior origin. The mapping is a
+/// translation, not observations this posterior was fitted on, and the experiment has not yet
+/// been applied.
+fn frozen_prior_evidence(
+    ledger: &EvidenceLedger,
+    origins: &PanelExperimentOrigins,
+) -> Result<LawEvidence, PanelArtifactError> {
+    let mut ids = vec![origin_id(&origins.model)?];
+    for prior in &origins.priors {
+        ids.push(origin_id(prior)?);
+    }
+    Ok(declared_observations(ledger, ids))
+}
+
+/// Evidence of the conditioned law: the prior's evidence and the experiment's observations.
+fn frozen_conditioned_evidence(
+    prior: &LawEvidence,
+    ledger: &EvidenceLedger,
+    origins: &PanelExperimentOrigins,
+) -> Result<LawEvidence, PanelArtifactError> {
+    Ok(prior.union(&declared_observations(ledger, [origin_id(&origins.experiment)?])))
+}
+
 fn validate_origins(
     ledger: &EvidenceLedger,
     origins: &PanelExperimentOrigins,
@@ -557,6 +610,65 @@ mod retained_tests {
             consume_panel_experiment(support::BYTES, &ctx),
             consume_panel_experiment_expecting(support::BYTES, &ctx, &support::matching()),
             consume_panel_experiment_expecting(support::BYTES, &ctx, &support::other()),
+        );
+    }
+}
+
+#[cfg(test)]
+mod evidence_tests {
+    use super::{
+        LawEvidence, PanelExperimentOrigins, frozen_conditioned_evidence, frozen_prior_evidence,
+    };
+    use antecedent_contract::evidence_ledger::{
+        EvidenceLedger, ObservationId, SourceDeclaration, SourceKind,
+    };
+
+    fn observe(
+        ledger: &mut EvidenceLedger,
+        label: &str,
+        kind: SourceKind,
+        key: &[u8],
+    ) -> (String, antecedent_core::SemanticDigest) {
+        let row = ObservationId::from_key("frozen-panel", key);
+        let id = ledger
+            .add_source(SourceDeclaration::new(label, kind).with_observations([row]))
+            .unwrap();
+        (id.to_hex(), row.digest())
+    }
+
+    #[test]
+    fn frozen_experiment_evidence_names_the_stored_ledger() {
+        let mut ledger = EvidenceLedger::new();
+        let (model, model_row) = observe(&mut ledger, "fit", SourceKind::FittedModel, b"fit");
+        let (prior, prior_row) = observe(&mut ledger, "prior", SourceKind::Prior, b"prior");
+        let (experiment, experiment_row) =
+            observe(&mut ledger, "trial", SourceKind::Experiment, b"trial");
+        let (mapping, mapping_row) = observe(&mut ledger, "map", SourceKind::FittedModel, b"map");
+        let origins = PanelExperimentOrigins { model, experiment, mapping, priors: vec![prior] };
+        let prior_evidence = frozen_prior_evidence(&ledger, &origins).unwrap();
+        assert_eq!(prior_evidence, LawEvidence::declared(vec![model_row, prior_row]));
+        assert!(!prior_evidence.identities().contains(&mapping_row));
+        let conditioned = frozen_conditioned_evidence(&prior_evidence, &ledger, &origins).unwrap();
+        assert_eq!(conditioned, LawEvidence::declared(vec![model_row, prior_row, experiment_row]));
+        assert!(!conditioned.identities().contains(&mapping_row));
+        let mut malformed = origins.clone();
+        malformed.model = "not-a-source".into();
+        assert!(frozen_prior_evidence(&ledger, &malformed).is_err());
+
+        let mut unknown = EvidenceLedger::new();
+        let model = unknown
+            .add_source(SourceDeclaration::new("fit", SourceKind::FittedModel))
+            .unwrap()
+            .to_hex();
+        let (experiment, _) = observe(&mut unknown, "trial", SourceKind::Experiment, b"trial");
+        let origins =
+            PanelExperimentOrigins { model, experiment, mapping: origins.mapping, priors: vec![] };
+        let prior_evidence = frozen_prior_evidence(&unknown, &origins).unwrap();
+        assert!(!prior_evidence.is_declared());
+        assert!(
+            !frozen_conditioned_evidence(&prior_evidence, &unknown, &origins)
+                .unwrap()
+                .is_declared()
         );
     }
 }

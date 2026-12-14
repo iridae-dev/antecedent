@@ -12,6 +12,20 @@ use antecedent_design::scientific_source::{
 };
 use antecedent_io_core::distribution_artifact::DrawAlignment;
 
+/// The same draws under relabeled coordinates. Relabeling does not change the observations
+/// the law was fitted or conditioned on, so the source evidence is carried unchanged.
+fn carry_evidence(
+    metadata: antecedent_io_core::distribution_artifact::DistributionMetadata,
+    draws: Vec<f64>,
+    evidence: &antecedent_stats::result_law::LawEvidence,
+) -> Result<
+    antecedent_io_core::distribution_artifact::DistributionArtifact,
+    antecedent_io_core::IoError,
+> {
+    Ok(antecedent_io_core::distribution_artifact::DistributionArtifact::new(metadata, draws)?
+        .with_evidence(evidence.clone()))
+}
+
 /// Explicit disjoint component bindings in the scientific intervention language.
 /// Population is the world's population binding, rather than a hidden mechanism input.
 #[derive(Clone, Debug)]
@@ -358,11 +372,8 @@ impl super::JointPanelResult {
                 .map(antecedent_io_core::quantity_wire::ScientificQuantityWire::from)
                 .collect();
             ScientificSourcePayload::Law(Box::new(
-                antecedent_io_core::distribution_artifact::DistributionArtifact::new(
-                    metadata,
-                    law.draws().to_vec(),
-                )
-                .map_err(JointPanelError::compile)?,
+                carry_evidence(metadata, law.draws().to_vec(), law.evidence())
+                    .map_err(JointPanelError::compile)?,
             ))
         } else {
             ScientificSourcePayload::Means(means.clone())
@@ -781,6 +792,17 @@ mod tests {
             );
             assert!(frequentist_covariance.shapley[2].iter().all(|value| value.abs() < 1e-12));
             let source = result.posterior_source().unwrap();
+            let ScientificSourcePayload::Law(posterior_law) = source.as_numerical_source() else {
+                panic!("posterior source is a law");
+            };
+            assert!(
+                !posterior_law.evidence().is_declared(),
+                "the design posterior has no ledger observation identities"
+            );
+            assert_ne!(
+                posterior_law.evidence(),
+                &antecedent_stats::result_law::LawEvidence::none()
+            );
             let decomposition = decompose_scientific_reference(
                 &source,
                 &bindings,
@@ -1268,3 +1290,76 @@ pub use population::{
     PopulationReferenceAttempt, PopulationReferenceBindings, PopulationReferenceDecomposition,
     PopulationReferenceTransportProof, decompose_population_reference,
 };
+
+#[cfg(test)]
+mod evidence_tests {
+    use antecedent_contract::{QuantityCondition, QuantityRole, ScientificQuantity};
+    use antecedent_io_core::distribution_artifact::{
+        DistributionCalibration, DistributionIdentity, DistributionMetadata,
+        DistributionProvenance, DistributionTrust, DrawAlignment,
+    };
+    use antecedent_io_core::quantity_wire::DistributionMeaningWire;
+    use antecedent_stats::result_law::LawEvidence;
+
+    fn quantity() -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: "schema:y".into(),
+            variable_name: "outcome".into(),
+            role: QuantityRole::Outcome,
+            units: "kg".into(),
+            population_id: "target".into(),
+            regime_id: "do(a=1)".into(),
+            horizon: 2,
+            functional_id: "mean".into(),
+            conditioning: vec![QuantityCondition {
+                variable_id: "schema:z".into(),
+                value_id: "high".into(),
+            }],
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn metadata() -> DistributionMetadata {
+        let identity = DistributionIdentity::new(
+            DistributionMeaningWire::CausalFunctionalPosterior,
+            &[quantity()],
+            DrawAlignment::Joint,
+            DistributionProvenance {
+                source_id: "study".into(),
+                provider_id: "provider".into(),
+                rng_id: "deterministic_exact".into(),
+                snapshot_id: "snapshot".into(),
+                causal_contract_id: "checked-contract".into(),
+            },
+        )
+        .unwrap();
+        DistributionMetadata {
+            version: 1,
+            identity,
+            axes: ["draw".into(), "quantity".into()],
+            shape: [1, 1],
+            weights: None,
+            supported: None,
+            calibration: DistributionCalibration::NotMeasured,
+            trust: DistributionTrust::Unverified,
+            legacy_posterior: None,
+            legacy_bindings: None,
+        }
+    }
+
+    #[test]
+    fn relabeled_terminal_law_keeps_the_source_evidence() {
+        let draws = vec![1.0];
+        let metadata = metadata();
+        let evidence =
+            LawEvidence::declared(vec![antecedent_core::SemanticDigest::from_bytes([4; 32])]);
+        let carried = super::carry_evidence(metadata.clone(), draws.clone(), &evidence).unwrap();
+        assert_eq!(carried.metadata(), &metadata);
+        assert_eq!(carried.draws(), draws.as_slice());
+        assert_eq!(carried.evidence(), &evidence);
+        let none = super::carry_evidence(metadata.clone(), draws, &LawEvidence::none()).unwrap();
+        assert!(none.evidence().is_declared());
+        assert!(none.evidence().identities().is_empty());
+        assert_ne!(none.evidence(), &LawEvidence::undeclared());
+    }
+}
