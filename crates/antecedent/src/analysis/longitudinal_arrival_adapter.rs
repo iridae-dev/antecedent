@@ -16,6 +16,7 @@ use antecedent_io::distribution_artifact::{
 };
 use antecedent_io::quantity_wire::{DistributionMeaningWire, ScientificQuantityWire};
 use antecedent_io::{RetainedArtifactIdentity, bind_retained_artifact};
+use antecedent_stats::result_law::LawEvidence;
 use serde::{Deserialize, Serialize};
 
 use super::joint_panel::designs::{DesignArtifactLimits, replay_native_joint_design_execution};
@@ -196,6 +197,23 @@ pub(crate) fn replay_longitudinal_arrival(
         },
     )
     .map_err(|e| e.to_string())?;
+    // Episode ids are ledger observations only inside the plan's namespace. Without one,
+    // the same raw id in two studies need not be the same unit, so overlap is undecidable.
+    let evidence = match plan.observation_namespace.as_deref() {
+        Some(namespace) => LawEvidence::declared(
+            episodes
+                .iter()
+                .map(|episode| {
+                    super::evidence_ledger::ObservationId::from_key(
+                        namespace,
+                        episode.id.as_bytes(),
+                    )
+                    .digest()
+                })
+                .collect(),
+        ),
+        None => LawEvidence::undeclared(),
+    };
     DistributionArtifact::new(
         DistributionMetadata {
             version: 1,
@@ -212,4 +230,5 @@ pub(crate) fn replay_longitudinal_arrival(
         rows,
     )
     .map_err(|e| e.to_string())
+    .map(|artifact| artifact.with_evidence(evidence))
 }

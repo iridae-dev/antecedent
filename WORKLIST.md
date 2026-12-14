@@ -1458,13 +1458,14 @@ Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - Done: an identity or declared affine map, and a measurement correction whose rates were declared, keep the source law's evidence. A trial-level line or an estimated correction names a validation, replicate, or provider sample that is not a ledger digest in hand, so that table is undeclared. Posterior and trial intervals and the transport decision follow the same rule.
 
 ### C-22 Producers: arrival, policy and decision claims
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: `analysis/{adaptive_choice_arrival, checked_arrival_decision, dependent_policy, longitudinal_arrival_adapter, decision_claims, native_claims}.rs`.
 - Why: as C-20.
 - Extends: C-19.
 - Where: as listed.
 - Done when: as C-20.
 - Notes: 6 files.
+- Done: an arrival that holds observation digests declares that set. A claim or policy whose only identity is a program or dependence label, not a ledger digest, stays undeclared rather than claiming it rests on nothing.
 
 ### C-23 Producers: preference decisions
 Status: `[ ]` · Depends on: C-19 · Blocks: C-42

@@ -40,6 +40,7 @@ use antecedent_io::distribution_artifact::{
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
+use antecedent_stats::result_law::LawEvidence;
 
 use crate::analysis::supplied_identity::Declaration;
 
@@ -696,7 +697,11 @@ impl NativeResponseClaim {
             legacy_posterior: None,
             legacy_bindings: None,
         };
-        DistributionArtifact::new(metadata, rows).map_err(|error| invalid(error.to_string()))
+        // The draws are a posterior of the mean curve. The claim holds a snapshot string and a
+        // provenance id, not the ledger identities of the rows that posterior was conditioned on.
+        DistributionArtifact::new(metadata, rows)
+            .map_err(|error| invalid(error.to_string()))
+            .map(|artifact| artifact.with_evidence(LawEvidence::undeclared()))
     }
 }
 

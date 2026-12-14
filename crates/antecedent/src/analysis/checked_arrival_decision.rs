@@ -604,6 +604,7 @@ fn checked_adaptive_arrival(
             DistributionMetadata, DistributionProvenance, DistributionTrust,
         };
         use antecedent_io::quantity_wire::DistributionMeaningWire;
+        use antecedent_stats::result_law::LawEvidence;
         let identity = DistributionIdentity::new(
             DistributionMeaningWire::CausalFunctionalPosterior,
             &replayed.quantities,
@@ -637,7 +638,11 @@ fn checked_adaptive_arrival(
                     },
                     posterior.draws,
                 )
-                .map_err(artifact_error)?,
+                .map_err(artifact_error)?
+                // The rows are the arm success counts. This producer does not hold the
+                // participant-row ledger identities, so the observation set stays undeclared
+                // and overlap is undecidable. A digest of the count vector would not be that set.
+                .with_evidence(LawEvidence::undeclared()),
             ),
             posterior.lease,
         )
