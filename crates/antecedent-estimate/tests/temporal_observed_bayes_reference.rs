@@ -147,6 +147,17 @@ fn run(
     seed: u64,
     prior_scale: f64,
 ) -> Result<CausalPosterior, antecedent_estimate::EstimationError> {
+    run_response(data, kind, n_draws, seed, prior_scale).map(|(_, posterior)| posterior)
+}
+
+fn run_response(
+    data: &TimeSeriesData,
+    kind: Kind,
+    n_draws: usize,
+    seed: u64,
+    prior_scale: f64,
+) -> Result<(antecedent_core::CausalResponse, CausalPosterior), antecedent_estimate::EstimationError>
+{
     let id = VariableId::from_raw;
     let graph = graph();
     let effect = TemporalEffectQuery::pulse(id(0), id(1), 1.0)
@@ -156,7 +167,7 @@ fn run(
         TemporalBackdoorIdentifier::new().identify_temporal(&graph, &effect).unwrap();
     let estimator =
         BayesianGComputationAte { n_draws, seed, prior_scale, ..BayesianGComputationAte::new() };
-    let (_, posterior) = estimate_observed_temporal_response(
+    estimate_observed_temporal_response(
         data,
         &graph,
         TemporalIdentification {
@@ -167,8 +178,7 @@ fn run(
         &query(kind),
         &estimator,
         &ExecutionContext::for_tests(1),
-    )?;
-    Ok(posterior)
+    )
 }
 
 fn moments(v: &[f64]) -> (f64, f64) {
@@ -297,7 +307,7 @@ fn observed_gibbs_benchmark() {
     for (label, kind, data) in cases {
         for round in 0..8 {
             let begin = Instant::now();
-            let result = run(&data, kind, 12_000, 11, 10.0).unwrap();
+            let result = run_response(&data, kind, 12_000, 11, 10.0).unwrap();
             let elapsed = begin.elapsed().as_nanos();
             let mut record = CanonicalWriter::new("antecedent.bench.observed_gibbs");
             record.text(&format!("{result:?}"));

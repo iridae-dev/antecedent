@@ -351,6 +351,11 @@ fn rank_score(rank: f64, denom: f64) -> f64 {
 }
 
 /// Average ranks for ties, then Φ⁻¹((r − 3/8) / (S + 1/4)).
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "cached midranks range from 1 through the bounded sample length; the cast selects the integral ranks"
+)]
 fn rank_normalize(x: &[f64], scores: &OnceLock<Vec<f64>>) -> Vec<f64> {
     const MAX_CACHED_RANKS: usize = 16_384;
     let s = x.len();
