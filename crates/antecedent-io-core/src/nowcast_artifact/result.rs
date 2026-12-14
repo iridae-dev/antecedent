@@ -9,20 +9,20 @@
 
 use antecedent_contract::evidence_ledger::{EvidenceLedger, SourceId};
 use antecedent_core::{CanonicalWriter, CausalRng, ExecutionContext, SemanticDigest};
-use antecedent_model::reconcile::{reconcile, CoherenceCheck, ErrorEstimator, ReconciledDraws};
+use antecedent_model::reconcile::{CoherenceCheck, ErrorEstimator, ReconciledDraws, reconcile};
 use antecedent_model::statespace::{
-    predictive_law, smooth, FilterOptions, PredictiveLaw, SmootherOptions,
+    FilterOptions, PredictiveLaw, SmootherOptions, predictive_law, smooth,
 };
 use antecedent_stats::result_law::{AlignmentKey, DrawsLaw, LawDeclaration, Operation, ResultLaw};
 use serde::{Deserialize, Serialize};
 
 use super::compile::{
-    compile_reconciliation, poll, quote, quote_run, CompiledNowcast, CompiledReconciliation,
+    CompiledNowcast, CompiledReconciliation, compile_reconciliation, poll, quote, quote_run,
 };
 use super::declaration::{NowcastDeclaration, ReconciliationDeclaration};
 use super::refusal::{
-    details, from_law, from_model, from_reconcile, operation_undeclared, parameter,
-    reconciled as reconcile_refusal, NowcastRefusal,
+    NowcastRefusal, details, from_law, from_model, from_reconcile, operation_undeclared, parameter,
+    reconciled as reconcile_refusal,
 };
 
 const TAG_CONTENT: &str = "antecedent.nowcast.reconciliation.content.v1";

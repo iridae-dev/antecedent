@@ -1341,7 +1341,11 @@ pub fn declared_temporal_law(
         coordinates,
         provider: mechanism,
         source: ProviderSource::Native { mechanism_version: mechanism },
-        reading: if regime.is_observed() { Reading::Observational } else { Reading::Interventional },
+        reading: if regime.is_observed() {
+            Reading::Observational
+        } else {
+            Reading::Interventional
+        },
         subject: Subject::Outcome,
         basis: Basis::Predictive,
         evidence: LawEvidence::undeclared(),

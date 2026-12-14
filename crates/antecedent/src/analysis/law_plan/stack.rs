@@ -8,18 +8,18 @@ use antecedent_contract::evidence_ledger::{
     EvidenceLedger, Lineage, ObservationId, Overlap, SourceId, SourceStatus,
 };
 use antecedent_contract::mechanism_revision::{
-    check_stacking_memberships, EvidenceMembership, EvidenceRole,
+    EvidenceMembership, EvidenceRole, check_stacking_memberships,
 };
-use antecedent_core::{digest_from_hex, reason_details, ExecutionContext, SemanticDigest};
+use antecedent_core::{ExecutionContext, SemanticDigest, digest_from_hex, reason_details};
 use antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact;
 use antecedent_stats::result_law::{
     Basis, DeclaredLaw, LawDeclaration, LawParts, MixtureBasis, MixtureLaw, ObligationRef,
     OperationOrigin, ResultLaw, TableOperation,
 };
-use antecedent_stats::stacking::{stacking_weights, StackingError, StackingInput, StackingOptions};
+use antecedent_stats::stacking::{StackingError, StackingInput, StackingOptions, stacking_weights};
 use serde::{Deserialize, Serialize};
 
-use super::{admit_operation, details, invalid, refusal, NowcastRefusal};
+use super::{NowcastRefusal, admit_operation, details, invalid, refusal};
 use crate::analysis::supplied_identity::{Declaration, Wire};
 
 /// A validation row identified in the retained ledger.
@@ -559,9 +559,9 @@ mod tests {
             functional: coordinate("functional"),
             units: coordinate("units"),
         };
-        let coordinates = Coordinates::per_column(vec![ColumnCoordinate::new(quantity)
-            .with_variable("y")
-            .with_role(VariableRole::Outcome)])
+        let coordinates = Coordinates::per_column(vec![
+            ColumnCoordinate::new(quantity).with_variable("y").with_role(VariableRole::Outcome),
+        ])
         .unwrap();
         let identity = coordinate("declaration");
         let declaration = LawDeclaration::new(LawParts {

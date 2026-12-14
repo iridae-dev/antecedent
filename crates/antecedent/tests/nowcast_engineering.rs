@@ -1517,15 +1517,8 @@ fn check_decision_matrix_case(acceptance: &mut CompiledAcceptance) {
         .regime
         .schedule()
         .expect("an intervention is a regime schedule");
-    let high_schedule = high
-        .declaration()
-        .coordinates()
-        .column(0)
-        .unwrap()
-        .quantity()
-        .regime
-        .schedule()
-        .unwrap();
+    let high_schedule =
+        high.declaration().coordinates().column(0).unwrap().quantity().regime.schedule().unwrap();
     assert_ne!(low_schedule, high_schedule);
     acceptance.check_output(
         &["intervene", "decide"],

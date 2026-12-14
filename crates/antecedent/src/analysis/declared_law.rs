@@ -5,7 +5,7 @@
 use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest};
 use antecedent_design::decision_artifact::DecisionContractArtifact;
 use antecedent_design::decision_eval::Verdict;
-use antecedent_design::law_carriage::{artifact_of_law, law_of_artifact, DrawPlan};
+use antecedent_design::law_carriage::{DrawPlan, artifact_of_law, law_of_artifact};
 use antecedent_design::law_demand::NamedLaw;
 use antecedent_design::law_vocabulary::declare_law;
 use antecedent_io::distribution_artifact::DistributionArtifact;
@@ -20,12 +20,12 @@ use antecedent_validate::predictive_assessment::{
     ObservationKey, PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws,
 };
 use serde::Deserialize;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use super::claim_decision_programs::compile_declared_law_decision;
 use super::conformal_interval::{ConformalIntervalSpec, IntervalAnnotations};
 use super::law_plan::RollForwardDeclaration;
-use super::nowcast::{reconcile_law, ReconciliationDeclaration};
+use super::nowcast::{ReconciliationDeclaration, reconcile_law};
 use super::predictive_assessment::{
     DependenceDeclaration, FitDeclaration, ForecastLaw, Horizon, LawSource, Outcome,
     PreparedPredictiveAssessment, RealizedObservations, ScoreKind, ValidationDesign,

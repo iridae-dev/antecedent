@@ -612,9 +612,9 @@ pub(super) fn rollout_on_unfolding(
         ));
     };
     let nodes = fitted.model.n_nodes();
-    let width = nodes.checked_mul(*n_rows).ok_or_else(|| CausalError::Resource {
-        message: "rollout history size overflow".into(),
-    })?;
+    let width = nodes
+        .checked_mul(*n_rows)
+        .ok_or_else(|| CausalError::Resource { message: "rollout history size overflow".into() })?;
     if !history.is_empty() && (width == 0 || history.len() % width != 0) {
         return Err(CausalError::Compile {
             message: "supplied rollout history does not match the model and the row count".into(),

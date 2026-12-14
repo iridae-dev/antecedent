@@ -272,6 +272,7 @@ pub use joint_interval_artifact::{
     JOINT_INTERVAL_ARTIFACT_VERSION, JointIntervalConsumeLimits, JointIntervalConsumption,
     JointIntervalNumerics, JointSensitivityIntervalArtifact,
 };
+pub mod declared_law;
 pub mod dependent_policy;
 pub mod events;
 pub mod finite_joint_observation;
@@ -304,7 +305,6 @@ pub mod multi_level_treatment;
 mod mz_transport;
 pub mod native_claims;
 pub mod nonlinear_mediation;
-pub mod declared_law;
 pub mod nowcast;
 pub mod observation_evidence;
 pub mod observation_posterior;

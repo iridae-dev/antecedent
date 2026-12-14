@@ -349,21 +349,17 @@ fn temporal_rollout_uses_a_supplied_history_instead_of_the_fitted_tail() {
             let law = antecedent::analysis::structure_route::declared_temporal_law(rolled, None)
                 .expect("a declared rollout law");
             assert_eq!(law.law().as_draws().unwrap().values()[2], 7.0);
-            assert!(law
-                .declaration()
-                .coordinates()
-                .column(2)
-                .unwrap()
-                .quantity()
-                .regime
-                .is_observed());
+            assert!(
+                law.declaration().coordinates().column(2).unwrap().quantity().regime.is_observed()
+            );
             assert_eq!(law.declaration().reading().kind().name(), "observational");
 
             use antecedent_core::{Intervention, SequencedIntervention, TemporalPolicy, Value};
-            let schedule = antecedent_core::InterventionSequence::new([SequencedIntervention::new(
-                Intervention::set(VariableId::from_raw(0), Value::f64(1.0)),
-                TemporalPolicy::sustained(0, 0),
-            )]);
+            let schedule =
+                antecedent_core::InterventionSequence::new([SequencedIntervention::new(
+                    Intervention::set(VariableId::from_raw(0), Value::f64(1.0)),
+                    TemporalPolicy::sustained(0, 0),
+                )]);
             let scheduled = {
                 let query =
                     CausalQuery::Simulate(SimulateQuery::new(SimulationTarget::TemporalRollout {
@@ -386,7 +382,8 @@ fn temporal_rollout_uses_a_supplied_history_instead_of_the_fitted_tail() {
                     .estimate_series(&data, &ctx)
                     .unwrap()
             };
-            let SimulationOutcome::Temporal(rolled) = &scheduled.simulation().unwrap().outcome else {
+            let SimulationOutcome::Temporal(rolled) = &scheduled.simulation().unwrap().outcome
+            else {
                 panic!("temporal rollout expected");
             };
             let scheduled_law = antecedent::analysis::structure_route::declared_temporal_law(
@@ -394,15 +391,17 @@ fn temporal_rollout_uses_a_supplied_history_instead_of_the_fitted_tail() {
                 Some(&schedule),
             )
             .unwrap();
-            assert!(scheduled_law
-                .declaration()
-                .coordinates()
-                .column(0)
-                .unwrap()
-                .quantity()
-                .regime
-                .schedule()
-                .is_some());
+            assert!(
+                scheduled_law
+                    .declaration()
+                    .coordinates()
+                    .column(0)
+                    .unwrap()
+                    .quantity()
+                    .regime
+                    .schedule()
+                    .is_some()
+            );
             assert_eq!(scheduled_law.declaration().reading().kind().name(), "interventional");
         })
         .unwrap()

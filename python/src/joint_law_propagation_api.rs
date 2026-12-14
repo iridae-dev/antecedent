@@ -7,31 +7,32 @@
 //! alignment identity, and a dependence envelope is never a point.
 
 use antecedent::analysis::joint_law_propagation::{
-    alignment_identity, claim_from_artifact, consume_joint_law_propagation_artifact, propagate,
-    propagate_aligned_functional, propagate_aligned_linear, propagate_aligned_linear_spread,
-    propagate_composed_exceedance, propagate_correlation_range, propagate_dependence_envelope,
-    propagate_linear_moments, propagate_linear_moments_spread, propagate_mixture,
-    propagate_mixture_exceedance, propagate_spread, propagate_transported_spread_aligned,
     CorrelationRangeSummary, CoverageRecord, EnvelopeQueryWire, ExceedanceQuery,
     JointLawPropagationRefusal, LinearDependence, MixtureComponent, MixtureDraws, MomentInput,
-    PropagationClaim, PropagationDraws, ValueFunctional,
+    PropagationClaim, PropagationDraws, ValueFunctional, alignment_identity, claim_from_artifact,
+    consume_joint_law_propagation_artifact, propagate, propagate_aligned_functional,
+    propagate_aligned_linear, propagate_aligned_linear_spread, propagate_composed_exceedance,
+    propagate_correlation_range, propagate_dependence_envelope, propagate_linear_moments,
+    propagate_linear_moments_spread, propagate_mixture, propagate_mixture_exceedance,
+    propagate_spread, propagate_transported_spread_aligned,
 };
 use antecedent::contract::{
-    check_propagation, check_propagation_with_ledger, check_rows_pairable_across, InputAlignment,
-    InputRole, PropagationDependence, PropagationInput, PropagationOperation, PropagationRequest,
+    InputAlignment, InputRole, PropagationDependence, PropagationInput, PropagationOperation,
+    PropagationRequest, check_propagation, check_propagation_with_ledger,
+    check_rows_pairable_across,
 };
-use antecedent::io::joint_law_propagation_artifact::{float_bits, PropagationRequestWire};
+use antecedent::io::joint_law_propagation_artifact::{PropagationRequestWire, float_bits};
 use antecedent::scientific::RequestedReading;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use serde::Deserialize;
-use serde_json::{json, Value as Json};
+use serde_json::{Value as Json, json};
 
+use crate::PyCancellationToken;
 use crate::bridge::external_refusal_json;
 use crate::distribution_api::PyJointDistributionArtifact;
 use crate::evidence_ledger_api::EvidenceLedgerHandle;
 use crate::transport_common::execution_context;
-use crate::PyCancellationToken;
 
 type Refused<T> = (Option<T>, Option<String>);
 /// Exported artifact bytes and the claim summary JSON.
@@ -774,9 +775,11 @@ fn joint_law_transported_spread_aligned(
     coefficients: Vec<f64>,
     cancel: Option<PyCancellationToken>,
 ) -> Refused<ClaimParts> {
-    let coefficients: [f64; 3] = tri!(coefficients
-        .try_into()
-        .map_err(|_| invalid_json("give one coefficient per piece (three)".to_owned())));
+    let coefficients: [f64; 3] = tri!(
+        coefficients
+            .try_into()
+            .map_err(|_| invalid_json("give one coefficient per piece (three)".to_owned()))
+    );
     let (ds, dt) =
         tri!(two_columns(source_id, source, source_column, target_id, target, target_column));
     let df = match PropagationDraws::from_artifact_column(
@@ -956,8 +959,10 @@ fn joint_law_check_propagation(
     let operation = tri!(operation(operation_name));
     let inputs = tri!(checked_inputs(inputs_json));
     let dependence = tri!(checked_dependence(dependence_json));
-    let reading = tri!(RequestedReading::from_name(reading)
-        .ok_or_else(|| invalid_json(format!("unknown reading `{reading}`"))));
+    let reading = tri!(
+        RequestedReading::from_name(reading)
+            .ok_or_else(|| invalid_json(format!("unknown reading `{reading}`")))
+    );
     let request = PropagationRequest { operation, inputs, dependence, reading };
     let checked = match &ledger {
         Some(ledger) => check_propagation_with_ledger(&request, ledger.ledger()),

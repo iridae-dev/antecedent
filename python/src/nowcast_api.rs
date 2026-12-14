@@ -9,24 +9,23 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent::Study;
 use antecedent::analysis::evidence_ledger::RollingErrorOrigin;
 use antecedent::analysis::law_plan::{
-    consume_law_plan_artifact, DecisionLawBinding, LawDecisionDeclaration, LawPlan, LawPlanNode,
-    LawPlanOperation, LawPlanResult,
+    DecisionLawBinding, LawDecisionDeclaration, LawPlan, LawPlanNode, LawPlanOperation,
+    LawPlanResult, consume_law_plan_artifact,
 };
 use antecedent::analysis::nowcast::{
-    consume_in, consume_with_identity_in, reconcile_law, reconcile_nowcast,
-    reconcile_rolling_nowcast, ErrorCovarianceDeclaration, LatentSeries, NowcastDeclaration,
-    NowcastRefusal, NowcastResult, NowcastScope, NowcastTarget, ObservedSeries, Reconciliation,
-    ReconciliationDeclaration, StateSpaceDeclaration, StructureRow, StructureTerm, TargetTerm,
-    WindowKind,
+    ErrorCovarianceDeclaration, LatentSeries, NowcastDeclaration, NowcastRefusal, NowcastResult,
+    NowcastScope, NowcastTarget, ObservedSeries, Reconciliation, ReconciliationDeclaration,
+    StateSpaceDeclaration, StructureRow, StructureTerm, TargetTerm, WindowKind, consume_in,
+    consume_with_identity_in, reconcile_law, reconcile_nowcast, reconcile_rolling_nowcast,
 };
-use antecedent::Study;
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
-use serde_json::{json, Map, Value as Json};
+use serde_json::{Map, Value as Json, json};
 
-use crate::evidence_ledger_api::{declaration_json, source_id, EvidenceLedgerHandle};
+use crate::evidence_ledger_api::{EvidenceLedgerHandle, declaration_json, source_id};
 use crate::measurement_api::measurement_value;
 use crate::measurement_model_api::{
     flag, index, list, member, object, real, reals, text, texts, unsigned,

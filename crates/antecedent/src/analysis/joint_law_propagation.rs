@@ -40,28 +40,28 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::{
-    check_propagation, ComposedCoordinate, ExternalRefusal, InputAlignment, InputRole,
+    ComposedCoordinate, ExternalRefusal, InputAlignment, InputRole, JOINT_LAW_STAGE,
     PropagationDependence, PropagationInput, PropagationOperation, PropagationRequest,
-    RequestedReading, JOINT_LAW_STAGE,
+    RequestedReading, check_propagation,
 };
 use antecedent_core::{ExecutionContext, IdentityDomain};
 use antecedent_io::distribution_artifact::{DistributionArtifact, DrawAlignment};
 use antecedent_io::joint_law_propagation_artifact::{
-    float_bits, ConsumedJointLawPropagation, JointLawPropagationArtifactError,
-    JointLawPropagationArtifactWire, PropagationRequestWire,
+    ConsumedJointLawPropagation, JointLawPropagationArtifactError, JointLawPropagationArtifactWire,
+    PropagationRequestWire, float_bits,
 };
 
 pub use antecedent_contract::CoverageRecord;
 pub use antecedent_io::joint_law_propagation_artifact::{EnvelopeQueryWire, MarginalWire};
 pub use antecedent_stats::ValueFunctional;
 use antecedent_stats::{
-    normal_interval_candidate, DecisionVerdict, NORMAL_APPROXIMATION_CONSTRUCTION,
+    DecisionVerdict, NORMAL_APPROXIMATION_CONSTRUCTION, normal_interval_candidate,
 };
 
 use crate::analysis::supplied_identity::{Canonical, Declaration, Wire};
 use crate::analysis::supplied_terminal::{
-    admit_compile, compiled_terminal, enter_family, lower, nested_family, Reading, TerminalError,
-    TerminalSpec,
+    Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, enter_family, lower,
+    nested_family,
 };
 use crate::error::CausalError;
 use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
