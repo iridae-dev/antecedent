@@ -17,6 +17,7 @@ pub struct Welford {
     count: u64,
     mean: f64,
     m2: f64,
+    centered: Option<(f64, f64)>,
 }
 
 /// Why a checked ingestion call was refused. The accumulator is unchanged on error.
@@ -43,7 +44,7 @@ impl Welford {
     /// Empty accumulator.
     #[must_use]
     pub const fn new() -> Self {
-        Self { mass: 0.0, mass_sq: 0.0, count: 0, mean: 0.0, m2: 0.0 }
+        Self { mass: 0.0, mass_sq: 0.0, count: 0, mean: 0.0, m2: 0.0, centered: None }
     }
 
     /// Add one observation with unit weight.
@@ -65,8 +66,29 @@ impl Welford {
         }
         let total = self.mass + weight;
         let delta = x - self.mean;
-        self.mean += (weight / total) * delta;
-        self.m2 += weight * delta * (x - self.mean);
+        let fraction = weight / total;
+        // A mean shift tiny relative to the location can round entirely away,
+        // making the centered update depend on which adjacent value came first.
+        if self.centered.is_none()
+            && self.count > 0
+            && delta != 0.0
+            && delta.abs() < 1e-8 * self.mean.abs()
+        {
+            self.centered = Some((self.mean, 0.0));
+        }
+        if let Some((anchor, offset_mean)) = &mut self.centered
+            && (x - *anchor).is_finite()
+        {
+            let offset = x - *anchor;
+            let delta = offset - *offset_mean;
+            *offset_mean += fraction * delta;
+            self.mean = *anchor + *offset_mean;
+            self.m2 += weight * delta * (offset - *offset_mean);
+        } else {
+            self.centered = None;
+            self.mean += fraction * delta;
+            self.m2 += weight * delta * (x - self.mean);
+        }
         self.mass = total;
         self.mass_sq += weight * weight;
         self.count += 1;
@@ -266,6 +288,20 @@ mod tests {
                 let got = accumulator.reliability_sample_variance().unwrap();
                 assert!((got - expected).abs() < 1e-12, "{name}: reliability variance {got}");
             }
+        }
+    }
+
+    #[test]
+    fn adjacent_large_values_have_the_same_variance_in_both_orders() {
+        let a = 1e12_f64;
+        let b = a.next_up();
+        let expected = 0.5 * (b - a).powi(2);
+        for pair in [[a, b], [b, a]] {
+            let mut accumulator = Welford::new();
+            for value in pair {
+                accumulator.push(value);
+            }
+            assert_eq!(accumulator.sample_variance().unwrap().to_bits(), expected.to_bits());
         }
     }
 
