@@ -27,6 +27,25 @@ fn overflow__balanced_beta_has_representable_variance() {
 }
 
 #[test]
+fn overflow__balanced_beta_retains_mean_when_shape_sum_overflows() {
+    let shape = f64::from_bits(2046_u64 << 52); // 2^1023
+    let posterior =
+        BetaBinomialPosterior::new(BetaHyperparameters { alpha: shape, beta: shape }, 0, 0)
+            .unwrap();
+    assert_eq!(posterior.mean().to_bits(), 0.5_f64.to_bits());
+}
+
+#[test]
+fn underflow__balanced_beta_has_representable_variance() {
+    let shape = f64::from_bits(423_u64 << 52); // 2^-600
+    let posterior =
+        BetaBinomialPosterior::new(BetaHyperparameters { alpha: shape, beta: shape }, 0, 0)
+            .unwrap();
+    // 1 / [4(2·2^-600 + 1)] rounds to 1/4 while the shape product underflows.
+    assert_eq!(posterior.variance().to_bits(), 0.25_f64.to_bits());
+}
+
+#[test]
 fn overflow__gamma_posterior_retains_moments_after_rate_sum_overflows() {
     let scale = f64::from_bits(2046_u64 << 52); // 2^1023
     let posterior = GammaPoissonPosterior::from_totals(

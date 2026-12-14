@@ -52,6 +52,37 @@ fn boundary__welford_variance_of_adjacent_values() {
     }
 }
 
+#[test]
+fn overflow__weighted_welford_preserves_representable_scatter() {
+    let value = f64::from_bits(2046_u64 << 52); // 2^1023
+    let small_weight = f64::from_bits(23_u64 << 52); // 2^-1000
+    let mut moments = Welford::default();
+    moments.try_push_weighted(2.0, value).unwrap();
+    let initial_scatter = moments.m2();
+    moments.try_push_weighted(small_weight, value.next_up()).unwrap();
+
+    // A single observation has zero scatter. The second observation has gap
+    // 2^971, and its weighted square rounds to 2^942 after the mass correction.
+    let expected = f64::from_bits(1965_u64 << 52);
+    assert_eq!(
+        (initial_scatter, moments.sample_variance().unwrap()),
+        (0.0, expected),
+    );
+}
+
+#[test]
+fn overflow__welford_preserves_mean_of_opposite_values() {
+    let value = f64::from_bits(2046_u64 << 52); // 2^1023
+    for series in [[value, -value], [-value, value]] {
+        let mut moments = Welford::default();
+        for observation in series {
+            moments.try_push(observation).unwrap();
+        }
+        // Opposite values cancel exactly, while their scatter exceeds binary64.
+        assert_eq!((moments.mean(), moments.m2()), (0.0, f64::INFINITY));
+    }
+}
+
 fn sd_of_symmetric_dyadic_triples(exponents: std::ops::RangeInclusive<i32>) {
     for exponent in exponents {
         let scale = if exponent < -1022 {
