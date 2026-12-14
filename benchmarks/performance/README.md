@@ -68,6 +68,8 @@ The Antecedent 3.2.0 benchmark reference records latency, process memory, and al
 
 The reference host was an Apple M1 Max with 64 GiB RAM on macOS 26.5.2 arm64. The original reference used source **ddc24cabb2** and Rust 1.97.1. The updated refutation and binary IV measurements use **a14483ea52**. Each paired comparison identifies its baseline. Python used CPython 3.12.0 and a release-optimized development extension with LTO disabled. The kernel Criterion suite uses the Cargo bench profile with ThinLTO. Development runs may carry refusal annotations where the release build requires current assurance evidence. The raw report retains those records. Historical runs specify their own revisions and build settings. Each suite reports its timing boundaries and observed ranges.
 
+The combined 3.2.0 build at `7c70d4c0be` reproduced the scientific fingerprints of all 30 refutation, binary IV, panel, longitudinal, recovery and Hawkes fixtures. The additional checks reproduced 283 binary IV laws, four panel likelihood and score families, and the Hawkes state-dependent derivative and cancellation cases. The rerun records elapsed time and allocator or Python heap windows. Concurrent release compilation affected its wall times. [Combined build samples](combined-3.2.0-samples-7c70d4c0be.json)
+
 ## Kernels
 
 Each cell has 30 Criterion samples, a one-second warmup, and a two-second target measurement window. The interval is Criterion's 95% confidence interval for the median. Gather sizes describe the source buffer. Index and output storage add to the footprint. Covariance uses the mask-aware implementation with a fully valid input.
