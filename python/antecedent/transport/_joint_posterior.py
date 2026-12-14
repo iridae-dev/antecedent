@@ -280,6 +280,7 @@ def consume_joint_transport_posterior(
         )
     if kind not in ("gaussian", "learned_gaussian"):
         raise CausalValueError("kind must be gaussian or learned_gaussian")
+    native_limits: dict[str, Any] = dict(limits or {})
     text = call_native(
         execution,
         consumer,
@@ -288,7 +289,7 @@ def consume_joint_transport_posterior(
         kind == "learned_gaussian",
         cancel=None,
         memory=None,
-        **dict(limits or {}),
+        **native_limits,
     )
     return JointTransportPosterior._from_native(kind, text, bytes(data))
 

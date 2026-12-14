@@ -840,7 +840,7 @@ class RandomizedEffect:
             )
         if isinstance(design.assignment, BernoulliAssignment):
             probabilities = design.assignment.probabilities
-            if not isinstance(probabilities, Real) and len(set(probabilities)) != 1:
+            if not isinstance(probabilities, Real) and len(set(cast("Sequence[float]", probabilities))) != 1:
                 raise CausalUnsupportedError(
                     "attrition bounds require a common Bernoulli assignment probability",
                     reason_code="route_not_supported",

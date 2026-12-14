@@ -161,7 +161,9 @@ class ObservedExposureDesign:
             value = getattr(self, name)
             if np.ndim(value) == 0:
                 object.__setattr__(self, name, (float(value),) * n)
-        if n == 0 or len(self.propensity_from) != n or len(self.propensity_to) != n:
+        propensity_from = cast("Sequence[float]", self.propensity_from)
+        propensity_to = cast("Sequence[float]", self.propensity_to)
+        if n == 0 or len(propensity_from) != n or len(propensity_to) != n:
             raise CausalValueError(
                 "observational exposure probabilities and clusters must align by row"
             )
@@ -171,7 +173,7 @@ class ObservedExposureDesign:
             raise CausalValueError(
                 "observational exposure requires assume_network_exchangeability=True"
             )
-        for values in (self.propensity_from, self.propensity_to):
+        for values in (propensity_from, propensity_to):
             if any(not np.isfinite(p) or p <= 0.0 or p > 1.0 for p in values):
                 raise CausalValueError("exposure probabilities must lie in (0, 1]")
 
@@ -625,8 +627,8 @@ def _assignment_args(design: object) -> dict[str, Any]:
             "treated": 0,
             "clusters": list(design.clusters),
             "treated_clusters": 0,
-            "propensity_from": list(design.propensity_from),
-            "propensity_to": list(design.propensity_to),
+            "propensity_from": list(cast("Sequence[float]", design.propensity_from)),
+            "propensity_to": list(cast("Sequence[float]", design.propensity_to)),
             "propensity_provenance": design.propensity_provenance,
             "assume_network_exchangeability": design.assume_network_exchangeability,
         }
@@ -758,12 +760,15 @@ def estimate(
             "SaturationDesign runs through analyze/prepare; use estimate_saturation_effects "
             "for the direct utility"
         )
+    functional = query.functional
+    if not isinstance(functional, ExposureContrast):
+        raise CausalValueError("the direct estimator requires an ExposureContrast")
     names, columns = as_columns(data)
     try:
-        outcome_index = names.index(query.functional.outcome)
+        outcome_index = names.index(functional.outcome)
     except ValueError as error:
         raise CausalValueError(
-            f"outcome column {query.functional.outcome!r} is missing from data"
+            f"outcome column {functional.outcome!r} is missing from data"
         ) from error
     edge_values = _edge_values(edges)
     n = len(columns[outcome_index])
@@ -806,8 +811,8 @@ def estimate(
         list(assignment),
         edge_values,
         exposure=_exposure_name(query.exposure),
-        from_level=(query.functional.from_.own, query.functional.from_.neighbors),
-        to_level=(query.functional.to.own, query.functional.to.neighbors),
+        from_level=(functional.from_.own, functional.from_.neighbors),
+        to_level=(functional.to.own, functional.to.neighbors),
         probability_draws=query.probability_draws,
         work_limit=work_limit,
         support_clusters=None if cluster_labels is None else [int(c) for c in cluster_labels],

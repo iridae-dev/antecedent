@@ -156,6 +156,7 @@ SEED_ZERO = (
     "mnar_sensitivity_api.rs::mnar_sensitivity_run",
     "discovered_transport_trial_api.rs::verify_trial_compatible_transport_estimate_artifact",
     "propagation_chain_api.rs::propagation_chain_family_table",
+    "predictive_assessment_api.rs::bind_scope_record",
     "predictive_assessment_api.rs::predictive_assessment_assess",
     "recovery_api.rs::prepare_exact",
     "recovery_chain_api.rs::consume_recovery_chain_artifact",

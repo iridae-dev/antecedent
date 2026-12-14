@@ -102,7 +102,7 @@ class PreparedContrastSet:
                 **declarations,
             )
             if member._refused is not None:
-                member._refused.refusal.raise_error()
+                require_success(member._refused)
             members.append(member)
         return cls(tuple(members), spec, query, execution)
 

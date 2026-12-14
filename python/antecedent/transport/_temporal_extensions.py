@@ -32,7 +32,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Literal, cast
+from typing import Any, Literal, TypedDict, cast
 
 from antecedent import _reason_details
 
@@ -113,9 +113,14 @@ def _index(name: str, value: object, *, limit: int = _U32) -> int:
     return value
 
 
-def _consume_caps(max_summary_rows: int | None, max_units: int | None) -> dict[str, int]:
+class _ConsumeCaps(TypedDict, total=False):
+    max_summary_rows: int
+    max_units: int
+
+
+def _consume_caps(max_summary_rows: int | None, max_units: int | None) -> _ConsumeCaps:
     """The caps a caller stated, validated; a cap left out is the execution's to bound."""
-    caps: dict[str, int] = {}
+    caps: _ConsumeCaps = {}
     if max_summary_rows is not None:
         caps["max_summary_rows"] = _index("max_summary_rows", max_summary_rows, limit=_U64)
     if max_units is not None:

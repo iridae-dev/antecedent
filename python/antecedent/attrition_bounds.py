@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from ._native import randomized_attrition_bounds_native
@@ -48,7 +48,7 @@ class AttritionBounds:
 
 def randomized_attrition_bounds(
     assignment: Sequence[int],
-    outcome: Sequence[float | None],
+    outcome: Iterable[float | None],
     *,
     outcome_support: tuple[float, float],
     level: float | None = None,

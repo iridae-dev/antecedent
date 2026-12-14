@@ -44,7 +44,7 @@ def _admit(values: int, memory_limit_bytes: int | None) -> None:
             f"{detail}: planned input of {values} values overflows the checked byte count of "
             f"{MAX_PLANNED_BYTES}"
         )
-        error.reason_code = "execution_resource_limit"
+        setattr(error, "reason_code", "execution_resource_limit")  # noqa: B010 — structured error field
         error.detail = detail
         raise error
     if memory_limit_bytes is not None and planned > memory_limit_bytes:
@@ -52,7 +52,7 @@ def _admit(values: int, memory_limit_bytes: int | None) -> None:
             f"{detail}: planned input copy of {planned} bytes "
             f"exceeds memory limit of {memory_limit_bytes} bytes"
         )
-        error.reason_code = "execution_resource_limit"
+        setattr(error, "reason_code", "execution_resource_limit")  # noqa: B010 — structured error field
         error.detail = detail
         raise error
 

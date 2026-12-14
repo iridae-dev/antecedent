@@ -19,6 +19,7 @@ import itertools
 import json
 import subprocess
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -138,7 +139,7 @@ def chain_sample(n: int, seed: int) -> dict[str, np.ndarray]:
 
 def contract(**changes: object) -> sd.StaticContract:
     base = sd.StaticContract(NAMES, algorithm="pc", alpha=0.01, seed=0)
-    return sd.replace(base, **changes) if changes else base
+    return replace(base, **changes) if changes else base
 
 
 def bits(outcome: sd.Outcome) -> list[tuple[object, ...]]:
@@ -514,7 +515,7 @@ def temporal(**changes: object) -> sd.TemporalContract:
     base = sd.TemporalContract(
         ("x", "y", "z"), algorithm="pcmci", alpha=0.001, min_lag=1, max_lag=2, seed=0
     )
-    return sd.replace(base, **changes) if changes else base
+    return replace(base, **changes) if changes else base
 
 
 def test_temporal_planted_link_and_selective_equals_full_across_lag_and_mask_changes() -> None:

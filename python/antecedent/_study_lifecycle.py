@@ -119,11 +119,11 @@ def guard_design(study: Any, data: Any) -> None:
         if frozen_rows is not None and supplied_rows is not None and frozen_rows != supplied_rows:
             from .estimation import row_alignment_refusal
 
-            refusal = row_alignment_refusal(
+            alignment_refusal = row_alignment_refusal(
                 f"frozen design column {name!r}", frozen_rows, supplied_rows
             )
-            setattr(refusal, "offending", name)  # noqa: B010 — structured optional error field
-            raise refusal
+            setattr(alignment_refusal, "offending", name)  # noqa: B010 — structured optional error field
+            raise alignment_refusal
         merged = dict(bindings)
         merged[name] = supplied[name]
         try:

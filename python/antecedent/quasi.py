@@ -1681,7 +1681,7 @@ class CategoricalDifferenceInDifferences:
         subject = "__row"
         while subject in names:
             subject += "_"
-        queries = []
+        queries: list[PanelDifferenceInDifferences | AugmentedPanelDiD] = []
         for level in contrasted:
             if isinstance(design, DifferenceInDifferences):
                 queries.append(
