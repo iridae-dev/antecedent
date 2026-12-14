@@ -21,6 +21,7 @@
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::ObservationToken>::fn is_empty(&self) -> bool
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::OperationGuard>::fn begin(operation: antecedent_core::execution_attempt::Operation) -> Self
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::OperationGuard>::fn complete(self)
+#[doc(hidden)] pub fn <antecedent_core::physical_choice::RouteWork>::const fn streamed_resident_bytes(self, bytes: u64) -> Self
 #[doc(hidden)] pub fn <antecedent_core::recalc::RecalcPlan>::fn plan_nodes<'a>(previous: &alloc::collections::btree::map::BTreeMap<&str, antecedent_core::recalc::StageIdentity>, requested: impl core::iter::traits::collect::IntoIterator<Item = antecedent_core::recalc::NodeStage<'a>>) -> core::result::Result<alloc::vec::Vec<antecedent_core::recalc::NodeRecalcEntry>, &'a str>
 #[doc(hidden)] pub fn <antecedent_core::recalc::Stage>::fn dependencies_in(self, retarget: antecedent_core::recalc::RetargetSupport, declared: &[&antecedent_core::recalc::StageIdentities]) -> alloc::vec::Vec<Self>
 #[doc(hidden)] pub fn antecedent_core::assignment_probabilities_agree(a: f64, b: f64) -> bool

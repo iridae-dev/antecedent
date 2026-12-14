@@ -23,7 +23,8 @@ use crate::strategy_table::{EstimatorId, StaticEstimateInput, streams_static_eff
 pub(crate) fn streamed_estimator(
     study: &Study,
     plan: &PhysicalExecutionPlan,
-) -> Option<EstimatorId> {
+    estimand: &antecedent_expr::IdentifiedEstimand,
+) -> Option<(EstimatorId, u64, u64)> {
     if !study.settings.inference.is_frequentist()
         || study.graph_posterior.is_some()
         || study.declared.tiered.is_some()
@@ -53,15 +54,9 @@ pub(crate) fn streamed_estimator(
         .as_deref()
         .cloned()
         .unwrap_or(EstimatorSpec::Default(estimator));
-    // Only the defaults of the point stage are read, not the estimand.
-    let estimand = antecedent_expr::IdentifiedEstimand::backdoor(
-        "backdoor.adjustment",
-        std::sync::Arc::from([]),
-        antecedent_expr::ExprId::from_raw(0),
-    );
     let input = StaticEstimateInput {
         data,
-        estimand: &estimand,
+        estimand,
         query,
         bootstrap_replicates: study.settings.bootstrap_replicates,
         overlap_policy: study.declared.overlap_policy,
@@ -71,11 +66,32 @@ pub(crate) fn streamed_estimator(
     if !streams_static_effect(&spec, estimator, &input) {
         return None;
     }
-    // The reduction reads float64 columns straight from the table.
-    let reads_float64 = data
-        .schema()
-        .variables()
-        .iter()
-        .all(|variable| matches!(data.column(variable.id), Ok(ColumnView::Float64(_))));
-    reads_float64.then_some(estimator)
+    // Eligibility depends on the projected columns, including excluded instruments.
+    let reads_float64 = [query.treatment, query.outcome]
+        .into_iter()
+        .chain(estimand.adjustment_set.iter().copied())
+        .chain(estimand.instruments.iter().copied())
+        .all(|id| matches!(data.column(id), Ok(ColumnView::Float64(_))));
+    let iterations = u64::from(match &spec {
+        EstimatorSpec::PropensityWeighting(config) => config.glm_options.max_iter,
+        EstimatorSpec::Aipw(config) => config.glm_options.max_iter,
+        _ => antecedent_stats::GlmOptions::default().max_iter,
+    });
+    let passes = match estimator {
+        EstimatorId::PropensityWeighting => 2 * iterations + 4,
+        EstimatorId::Aipw => {
+            antecedent_estimate::DEFAULT_AIPW_FOLDS as u64 * (2 * iterations + 6) + 2
+        }
+        _ => 2,
+    };
+    // Both propensity models and the per-arm AIPW outcome models use the
+    // intercept and adjustment columns. IV also reads the excluded instruments
+    // and a treatment column into its joint cross-products.
+    let columns = 1 + estimand.adjustment_set.len() as u64;
+    let columns = if estimator == EstimatorId::Iv2Sls {
+        columns.checked_add(1 + estimand.instruments.len() as u64)?
+    } else {
+        columns
+    };
+    reads_float64.then_some((estimator, passes, columns))
 }

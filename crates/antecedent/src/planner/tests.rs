@@ -112,6 +112,35 @@ fn memory_limit_hands_a_streamable_plan_to_the_streamed_reduction() {
 }
 
 #[test]
+fn streamed_admission_uses_the_same_byte_reservation_as_the_capacity_engine() {
+    use antecedent_core::physical_choice::PhysicalAlternative;
+    use antecedent_io_core::capacity_account::quote_borrowed_weighted_capacity;
+
+    let rows = 10_000;
+    let columns = 4;
+    let exact = quote_borrowed_weighted_capacity(columns, 1, rows).unwrap();
+    let logical = tabular_plan(rows);
+    let ctx = ExecutionContext::for_tests(1);
+    let mut plan = logical.compile_physical(&ctx).unwrap();
+    let too_small = ctx.clone().with_memory_limit(Some(exact.total_bytes - 1));
+    assert!(matches!(
+        plan.bind_streamed_linear_views(columns as u64, rows, &too_small),
+        Err(CausalError::Resource { .. })
+    ));
+
+    let exact_fit = ctx.with_memory_limit(Some(exact.total_bytes));
+    plan.bind_streamed_linear_views(columns as u64, rows, &exact_fit).unwrap();
+    assert_eq!(plan.record.batch_size, Some(1));
+    assert_eq!(plan.record.estimated_copy_bytes, Some(0));
+    assert_eq!(plan.record.estimated_peak_memory_bytes, Some(exact.total_bytes));
+    assert_eq!(plan.memory_quote.unwrap().total(), exact.total_bytes);
+    assert_eq!(
+        plan.route_choice.unwrap().quote(PhysicalAlternative::StreamedReduction).resident_bytes(),
+        exact.total_bytes
+    );
+}
+
+#[test]
 fn split_row_hint_drives_batch_size() {
     let mut plan = tabular_plan(100);
     plan.split = Some(DiscoveryEstimationSplit::from_sizes(100, 50, 10, 40).unwrap());

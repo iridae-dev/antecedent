@@ -598,6 +598,7 @@ pub struct RouteWork {
     passes: u64,
     element_bytes: u64,
     batch_rows: u64,
+    streamed_resident_bytes: Option<u64>,
 }
 
 impl RouteWork {
@@ -611,6 +612,7 @@ impl RouteWork {
             passes: if passes == 0 { 1 } else { passes },
             element_bytes: 8,
             batch_rows: DEFAULT_STREAM_BATCH_ROWS,
+            streamed_resident_bytes: None,
         }
     }
 
@@ -625,6 +627,14 @@ impl RouteWork {
     #[must_use]
     pub const fn batch_rows(mut self, rows: u64) -> Self {
         self.batch_rows = if rows == 0 { 1 } else { rows };
+        self
+    }
+
+    /// Use the executable streaming operator's full reservation.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn streamed_resident_bytes(mut self, bytes: u64) -> Self {
+        self.streamed_resident_bytes = Some(bytes);
         self
     }
 
@@ -805,11 +815,14 @@ impl RouteChoice {
         let gather = |copies: u64| cells.checked_mul(copies).ok_or_else(overflow);
         let batch = work.batch_rows.min(work.rows.max(1));
         let gram_cells = work.columns.checked_mul(work.columns).ok_or_else(overflow)?;
-        let streamed_bytes = batch
-            .checked_mul(work.columns)
-            .and_then(|window| window.checked_add(gram_cells))
-            .and_then(|held| held.checked_mul(work.element_bytes))
-            .ok_or_else(overflow)?;
+        let streamed_bytes = match work.streamed_resident_bytes {
+            Some(bytes) => bytes,
+            None => batch
+                .checked_mul(work.columns)
+                .and_then(|window| window.checked_add(gram_cells))
+                .and_then(|held| held.checked_mul(work.element_bytes))
+                .ok_or_else(overflow)?,
+        };
         let streamed_work = resident_reads.checked_mul(SOURCE_CELL_COST).ok_or_else(overflow)?;
         let direct_work = gather(1)?.checked_add(resident_reads).ok_or_else(overflow)?;
         let materialized_work = gather(2)?.checked_add(resident_reads).ok_or_else(overflow)?;

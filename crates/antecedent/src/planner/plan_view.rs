@@ -806,6 +806,7 @@ pub struct PhysicalView {
     kernel_policy: Option<KernelPolicy>,
     backend: Option<BackendView>,
     memory: Option<RouteMemoryEstimate>,
+    streamed: Option<super::plan::StreamedSchedule>,
 }
 
 /// The physical backend chosen for the route, with every alternative it rejected
@@ -1047,6 +1048,12 @@ impl PhysicalView {
             "design": design_json(self.design),
             "backend": self.backend.as_ref().map(BackendView::facts),
             "memory": memory,
+            "streamed_scan": self.streamed.map(|schedule| fact!({
+                "estimator": schedule.estimator.as_str(),
+                "batch_rows": schedule.batch_rows,
+                "pass_bound": schedule.passes,
+                "reserved_bytes": schedule.reserved_bytes,
+            })),
             "scratch_bytes": self.scratch_bytes(),
             "retained_bytes": self.retained_bytes(),
             "output_bytes": self.output_bytes(),
@@ -1833,6 +1840,7 @@ impl PlanView {
             kernel_policy,
             backend,
             memory,
+            streamed: None,
         };
         let uncertainty = UncertaintyDemand::of(&program);
         let reuse = ReuseView::of(&program, &identification, operation);
@@ -1883,7 +1891,7 @@ impl PlanView {
                 "the physical plan carries no lowered program; compile it with Study::compile"
             )
         })?;
-        Ok(Self::build(ViewSource {
+        let mut view = Self::build(ViewSource {
             program,
             stage,
             record: Some(&plan.record),
@@ -1892,7 +1900,9 @@ impl PlanView {
             operation,
             backend: Some(BackendView::of(&plan.choice, plan.route_choice.as_ref())),
             memory: plan.memory_quote,
-        }))
+        });
+        view.physical.streamed = plan.streamed_schedule();
+        Ok(view)
     }
 
     /// The route the program was lowered for.

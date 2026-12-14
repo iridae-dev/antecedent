@@ -384,35 +384,41 @@ fn install(
         lowered.validate_identification_target()?;
     }
     let design = lowered.physical().design();
-    if design.source() == WidthSource::Quoted && plan.linear.is_none() && !plan.streams_design() {
-        match plan.requote(design, ctx) {
-            // The resident design does not fit. A nuisance-model route that reduces in
-            // closed form streams its rows instead.
-            Err(error @ CausalError::Resource { .. }) => {
-                match (
-                    crate::analysis::streamed_route::streamed_estimator(study, &plan),
-                    design.rows(),
-                    design.columns(),
-                ) {
-                    (Some(estimator), Some(rows), Some(columns)) => {
-                        plan.bind_streamed_nuisance_views(
-                            estimator,
-                            columns.max(1),
-                            rows.max(1),
-                            ctx,
-                        )?;
-                    }
-                    _ => return Err(error),
-                }
-            }
-            other => other?,
+    let resident = if design.source() == WidthSource::Quoted
+        && plan.linear.is_none()
+        && !plan.streams_design()
+    {
+        plan.requote(design, ctx).and_then(|()| plan.quote_route_memory(&lowered, ctx))
+    } else {
+        plan.quote_route_memory(&lowered, ctx)
+    };
+    match resident {
+        Err(error @ CausalError::Resource { .. }) => {
+            let Some(cache) = lowered
+                .retained_identification()
+                .into_iter()
+                .flat_map(RetainedIdentification::caches)
+                .find_map(IdentificationCache::static_cache)
+            else {
+                return Err(error);
+            };
+            let (Some((estimator, passes, columns)), Some(rows)) = (
+                crate::analysis::streamed_route::streamed_estimator(study, &plan, &cache.estimand),
+                design.rows(),
+            ) else {
+                return Err(error);
+            };
+            plan.bind_streamed_nuisance_views(estimator, passes, columns.max(1), rows.max(1), ctx)?;
         }
+        other => other?,
     }
-    let demand = scan_demand(study, &lowered);
+    let mut demand = scan_demand(study, &lowered);
     // A plan that streams its design reads batches and keeps the Gram; it never holds the
     // dense copies the resident scan declares.
-    let scan = if plan.streams_design() {
-        scan::ScanPlan::streamed(demand, scan::STREAMED_BATCH_ROWS as u64)?
+    let scan = if let Some(schedule) = plan.streamed_schedule() {
+        demand.design_columns = Some(plan.logical.design_columns_hint);
+        demand.passes = schedule.passes;
+        scan::ScanPlan::streamed(demand, schedule.batch_rows as u64)?
     } else {
         scan::ScanPlan::resident(demand)?
     };
@@ -422,7 +428,6 @@ fn install(
         .with_physical_operators(operators)
         .with_binding(identity.retention_key(), capabilities);
     plan.lowered = Some(Arc::new(lowered));
-    plan.quote_route_memory(ctx)?;
     plan.execution_binding = Some(Arc::new(StudyExecutionBinding::of(
         study,
         identity.retention_key().is_none(),
@@ -447,6 +452,7 @@ fn scan_demand(study: &Study, lowered: &LoweredProgram) -> scan::ScanDemand {
         for cache in retained.caches() {
             if let IdentificationCache::Static(cache) = cache {
                 projected.extend(cache.estimand.adjustment_set.iter().copied());
+                projected.extend(cache.estimand.instruments.iter().copied());
             }
         }
     }

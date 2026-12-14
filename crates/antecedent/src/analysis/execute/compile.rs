@@ -927,12 +927,7 @@ impl super::Study {
         let checked_linear = matches!(&input, RouteInput::StaticAteDag { query, .. }
             if crate::analysis::compiled_linear::can_retain(self, query)
                 && self.resolve_static_ids().1 == EstimatorId::LinearAdjustmentAte);
-        // Selected-role and contrast quotes below replace the conservative whole-schema bound.
-        let mut physical_context = ctx.clone();
-        if checked_linear {
-            physical_context.set_memory_limit(None);
-        }
-        let mut plan = self.compile_with_route(&input, &physical_context)?;
+        let mut plan = self.compile_with_route(&input, ctx)?;
         let identity = crate::analysis::lowering::CompileIdentity::new(self);
         crate::analysis::lowering::offer_retained_identification(&identity, previous, &mut plan);
         let mut proof = match reuse {
@@ -1020,18 +1015,27 @@ impl super::Study {
         input: &RouteInput<'_>,
         ctx: &ExecutionContext,
     ) -> Result<PhysicalExecutionPlan, CausalError> {
+        // The preliminary record supplies shape hints and graph bindings.
+        // Charge the executable design once its route has resolved the projection.
+        // Logical search and subsequent lowering still use the caller's context.
+        let mut provisional = ctx.clone();
+        provisional.set_memory_limit(None);
         // Copy the parsed input so graph `.clone()` resolves to the owned graph,
         // not to cloning another reference.
         match *input {
             RouteInput::StaticAteMixed { data, query: q } => {
-                self.compile_physical_static_ate_mixed(data, q, ctx)
+                self.compile_physical_static_ate_mixed(data, q, &provisional)
             }
             RouteInput::ConditionalMixed { data, query: q } => {
-                self.compile_physical_conditional_mixed(data, q, ctx)
+                self.compile_physical_conditional_mixed(data, q, &provisional)
             }
             RouteInput::MixedAdmgResponse { data, query } => {
                 let (logical, dag) = self.compile_mixed_response_record(data, query)?;
-                self.bind_design_columns_hint(logical)?.compile_physical_with_graphs(ctx, None, dag)
+                self.bind_design_columns_hint(logical)?.compile_physical_with_graphs(
+                    &provisional,
+                    None,
+                    dag,
+                )
             }
             RouteInput::TemporalEffectDag { graph, .. }
             | RouteInput::TemporalCrossWorldDag { graph, .. }
@@ -1041,33 +1045,33 @@ impl super::Study {
             | RouteInput::PanelTemporalEffectDag { graph, .. }
             | RouteInput::TemporalMediationDag { graph, .. } => self
                 .compile_logical_from(input, ctx)?
-                .compile_physical_with_graph(ctx, Some(graph.clone())),
+                .compile_physical_with_graph(&provisional, Some(graph.clone())),
             RouteInput::StaticResponsePag { pag, .. }
             | RouteInput::StaticAtePag { pag, .. }
             | RouteInput::ConditionalPag { pag, .. } => self
                 .compile_logical_from(input, ctx)?
-                .compile_physical_with_all_graphs(ctx, None, None, Some(pag.clone())),
+                .compile_physical_with_all_graphs(&provisional, None, None, Some(pag.clone())),
             RouteInput::ConditionalDag { graph, .. }
             | RouteInput::StaticMediationDag { graph, .. }
             | RouteInput::GcmDag { graph, .. }
             | RouteInput::GcmAttributeDag { graph, .. }
             | RouteInput::GcmSimulateDag { graph, .. } => self
                 .compile_logical_from(input, ctx)?
-                .compile_physical_with_graphs(ctx, None, Some(graph.clone())),
+                .compile_physical_with_graphs(&provisional, None, Some(graph.clone())),
             // A DAG schema is carried into the physical plan; every other structure class
             // compiles as the design alone, which never reads the structure.
             RouteInput::InterferenceDag { class, .. } => {
                 let logical = self.compile_logical_from(input, ctx)?;
                 match self.graph.as_dag() {
-                    Some(graph) if class == GraphClass::Dag => {
-                        logical.compile_physical_with_graphs(ctx, None, Some(graph.clone()))
-                    }
-                    _ => logical.compile_physical(ctx),
+                    Some(graph) if class == GraphClass::Dag => logical
+                        .compile_physical_with_graphs(&provisional, None, Some(graph.clone())),
+                    _ => logical.compile_physical(&provisional),
                 }
             }
             RouteInput::DiscoverStatic { query, .. }
             | RouteInput::DiscoverTemporal { query, .. } => {
-                let mut plan = self.compile_logical_from(input, ctx)?.compile_physical(ctx)?;
+                let mut plan =
+                    self.compile_logical_from(input, ctx)?.compile_physical(&provisional)?;
                 // The search runs its own engine, not an adjustment design.
                 plan.record.kernels = Arc::from([(
                     Arc::from(format!("discovery.{}", query.method.id())),
@@ -1116,7 +1120,7 @@ impl super::Study {
             | RouteInput::GcmClass { .. }
             | RouteInput::GcmTemporalClass { .. }
             | RouteInput::TemporalCrossWorldClass { .. } => {
-                self.compile_logical_from(input, ctx)?.compile_physical(ctx)
+                self.compile_logical_from(input, ctx)?.compile_physical(&provisional)
             }
         }
     }

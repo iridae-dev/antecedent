@@ -582,6 +582,23 @@ struct RunPlan {
     charges: CeilingCharges,
 }
 
+/// Quote a resident summary reduction on borrowed columns before opening its scan.
+///
+/// # Errors
+/// The dimensions are empty or the byte count cannot be represented.
+#[doc(hidden)]
+pub fn quote_borrowed_weighted_capacity(
+    ncols: usize,
+    batch_rows: usize,
+    input_ownership_bytes: u64,
+) -> Result<CeilingCharges, WeightedCapacityError> {
+    if ncols == 0 {
+        return Err(WeightedCapacityError::Shape(DesignShape::ZeroColumns));
+    }
+    let options = CapacityOptions::new(batch_rows, u64::MAX, OutputRetention::SummaryOnly);
+    plan_charges(ncols, &options, input_ownership_bytes, 0)
+}
+
 fn plan_run(
     source: &dyn WeightedRowSource,
     options: &CapacityOptions,

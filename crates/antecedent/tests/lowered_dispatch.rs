@@ -488,6 +488,63 @@ fn a_plan_with_a_retained_linear_design_requires_its_source_content() {
     other.execute(&other.compile(&ctx).unwrap(), &ctx).unwrap();
 }
 
+#[test]
+fn admitted_streaming_windows_preserve_the_linear_result_bit_for_bit() {
+    let rows = 4_096;
+    let (data, dag, query) = confounded_scm(rows, 41);
+    let study = Study::tabular(data)
+        .graph(dag)
+        .query(query)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap();
+    let resident = study.compile(&ExecutionContext::production(17, 1)).unwrap();
+    let width = resident.lowered().unwrap().physical().design().columns().unwrap() as usize;
+    let resident_bytes = resident.record.estimated_peak_memory_bytes.unwrap();
+    let at_resident_limit = ExecutionContext::production(17, 1).with_memory_limit(Some(resident_bytes));
+    let below_resident_limit = ExecutionContext::production(17, 1)
+        .with_memory_limit(Some(resident_bytes - 1));
+    assert_eq!(study.compile(&at_resident_limit).unwrap().choice.selected(), resident.choice.selected());
+    assert_eq!(
+        study.compile(&below_resident_limit).unwrap().choice.selected(),
+        antecedent_core::physical_choice::PhysicalAlternative::StreamedReduction,
+    );
+    let quote = |batch| {
+        antecedent_io_core::capacity_account::quote_borrowed_weighted_capacity(
+            width,
+            batch,
+            rows as u64,
+        )
+        .unwrap()
+        .total_bytes
+    };
+    let run = |batch| {
+        let ctx = ExecutionContext::production(17, 1).with_memory_limit(Some(quote(batch)));
+        let plan = study.compile(&ctx).unwrap();
+        assert_eq!(plan.record.batch_size, Some(batch));
+        assert_eq!(plan.record.estimated_peak_memory_bytes, Some(quote(batch)));
+        let view = plan.plan_view().unwrap().to_json();
+        assert_eq!(
+            view.pointer("/physical/streamed_scan/pass_bound").and_then(serde_json::Value::as_u64),
+            Some(2)
+        );
+        assert_eq!(
+            plan.choice.selected(),
+            antecedent_core::physical_choice::PhysicalAlternative::StreamedReduction,
+        );
+        study.execute(&plan, &ctx).unwrap()
+    };
+    let tight = ExecutionContext::production(17, 1).with_memory_limit(Some(quote(1) - 1));
+    assert!(matches!(study.compile(&tight), Err(antecedent::CausalError::Resource { .. })));
+    let first = run(1);
+    let second = run(19);
+    let first = first.estimate().as_effect().unwrap();
+    let second = second.estimate().as_effect().unwrap();
+    assert_eq!(first.ate.to_bits(), second.ate.to_bits());
+    assert_eq!(first.se_analytic().to_bits(), second.se_analytic().to_bits());
+}
+
 /// A validated attribution on the outlier fixture, with `samples` Monte Carlo draws.
 fn validated_structural_study(samples: usize) -> Study {
     let x: Vec<f64> = (0..20).map(f64::from).collect();
