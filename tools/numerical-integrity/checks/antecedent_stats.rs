@@ -216,3 +216,38 @@ fn overflow__matching_prunes_by_the_unsquared_caliper() {
 fn boundary__matching_obeys_the_inclusive_caliper() {
     nearest_matches_analytic_caliper(&[-3, 0, 3]);
 }
+
+#[test]
+fn ordinary__faer_fit_and_inverse_information() {
+    use antecedent_stats::{FaerBackend, LeastSquaresWorkspace};
+    let design = [1.0, 1.0, 1.0, 1.0, -2.0, -1.0, 1.0, 2.0];
+    let outcome = [-3.0, -3.0, 7.0, 7.0];
+    let (fit, _) = FaerBackend
+        .least_squares_with_information_root(
+            &design,
+            4,
+            2,
+            &outcome,
+            &mut LeastSquaresWorkspace::default(),
+        )
+        .unwrap();
+    // The added residual [1,-2,2,-1] is orthogonal to both columns.
+    for (got, expected) in fit.coefficients.iter().zip([2.0, 3.0]) {
+        assert!((got - expected).abs() <= 16.0 * f64::EPSILON);
+    }
+    let inverse = FaerBackend.least_squares_inverse_information(&design, 4, 2).unwrap();
+    for (got, expected) in inverse.iter().zip([0.25, 0.0, 0.0, 0.1]) {
+        assert!((got - expected).abs() <= 16.0 * f64::EPSILON);
+    }
+}
+
+#[test]
+fn boundary__faer_min_norm_resolves_exact_rank_deficiency() {
+    use antecedent_stats::FaerBackend;
+    let fit =
+        FaerBackend.min_norm_least_squares(&[1.0, -1.0, 1.0, -1.0], 2, 2, &[2.0, -2.0]).unwrap();
+    assert_eq!(fit.rank, 1);
+    for coefficient in fit.coefficients {
+        assert!((coefficient - 1.0).abs() <= 16.0 * f64::EPSILON);
+    }
+}

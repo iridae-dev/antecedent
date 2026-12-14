@@ -142,6 +142,10 @@ fn full_fit(
     })
 }
 
+#[cfg(antecedent_numerical_integrity)]
+#[path = "../../../tools/numerical-integrity/faer_boundary.rs"]
+mod numerical_integrity;
+
 /// Default `faer` backend.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct FaerBackend;
@@ -855,6 +859,11 @@ impl ScopedQr {
             root.as_mut(),
             scope.parallelism(),
         );
+        #[cfg(antecedent_numerical_integrity)]
+        numerical_integrity::triangular_inverse(
+            self.matrix.as_ref().get(..ncols, ..),
+            root.as_ref(),
+        );
         let mut original = Vec::with_capacity(ncols * ncols);
         for (row, scale) in scales.iter().enumerate() {
             for col in 0..ncols {
@@ -1242,6 +1251,9 @@ fn pivoted_qr_in_place(
     let mut q_coeff = Mat::<f64>::zeros(block_size, size);
     let mut perm_forward = vec![0usize; ncols];
     let mut perm_inverse = vec![0usize; ncols];
+    #[cfg(antecedent_numerical_integrity)]
+    let input = numerical_integrity::admit("pivoted_qr", nrows, ncols, size.saturating_mul(2))
+        .then(|| Mat::from_fn(nrows, ncols, |row, col| qr[(row, col)]));
     let _ = qr_in_place(
         qr.rb_mut(),
         q_coeff.as_mut(),
@@ -1251,6 +1263,17 @@ fn pivoted_qr_in_place(
         MemStack::new(buffer),
         Spec::default(),
     );
+    #[cfg(antecedent_numerical_integrity)]
+    if let Some(input) = input {
+        use faer::linalg::householder::{
+            apply_block_householder_sequence_on_the_left_in_place_scratch as apply_scratch,
+            apply_block_householder_sequence_on_the_left_in_place_with_conj as apply,
+        };
+        let mut q = Mat::<f64>::identity(nrows, size);
+        let mut temporary = MemBuffer::new(apply_scratch::<f64>(nrows, block_size, size));
+        apply(qr.rb(), q_coeff.as_ref(), Conj::No, q.as_mut(), par, MemStack::new(&mut temporary));
+        numerical_integrity::pivoted_qr(input.as_ref(), qr.rb(), q.as_ref(), &perm_forward);
+    }
     Ok((q_coeff, perm_forward, perm_inverse))
 }
 
@@ -1297,6 +1320,14 @@ fn solve_pivoted(
         );
     };
     solve(rhs.as_mut());
+    #[cfg(antecedent_numerical_integrity)]
+    numerical_integrity::least_squares(
+        &equilibrated_entry,
+        |row| y[row] / scale,
+        |column| rhs[(column, 0)],
+        nrows,
+        ncols,
+    );
     if scale != 1.0 {
         // On very large exact fits a rounding-sized coefficient error can lead
         // to an unrepresentable raw RSS. Refine in the same scaled system.
@@ -1377,6 +1408,10 @@ pub(crate) fn symmetric_eigen_in_scope(
         Spec::default(),
     )
     .map_err(|_| StatsError::Backend("symmetric eigendecomposition failed".into()))?;
+    #[cfg(antecedent_numerical_integrity)]
+    numerical_integrity::symmetric_eigen(matrix, vectors.as_ref(), |index| {
+        values.as_ref().column_vector()[index]
+    });
     Ok((values, vectors))
 }
 
@@ -1410,6 +1445,10 @@ fn thin_svd_in_scope(
         MemStack::new(buffer),
         Spec::default(),
     )?;
+    #[cfg(antecedent_numerical_integrity)]
+    numerical_integrity::thin_svd(a, u.as_ref(), v.as_ref(), |index| {
+        s.as_ref().column_vector()[index]
+    });
     Ok(ThinSvd { u, s, v })
 }
 

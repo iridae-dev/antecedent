@@ -253,6 +253,11 @@ fn main() {
         pair[0] == "--crate-type"
             && pair[1].split(',').any(|kind| matches!(kind, "lib" | "rlib" | "cdylib"))
     });
+    if args.windows(2).any(|pair| pair == ["--crate-name", "antecedent_stats"])
+        && std::env::var_os("ANTECEDENT_NUMERIC_CHECK_FAER").is_some()
+    {
+        args.extend(["--cfg".into(), "antecedent_numerical_integrity".into()]);
+    }
     let enabled = (library || args.iter().any(|arg| arg == "--test"))
         && std::env::var_os("ANTECEDENT_NUMERIC_COVERAGE").is_some();
     if enabled {

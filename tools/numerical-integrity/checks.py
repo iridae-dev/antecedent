@@ -107,7 +107,7 @@ def reachable_calls(name, references, helpers):
     return sorted(calls)
 
 
-def run_checks(tool, root, work, artifacts, target, driver, patterns):
+def run_checks(tool, root, work, artifacts, target, driver, patterns, check_faer=False):
     host, (profdata, cov) = llvm_tools(root)
     if target and target != host:
         raise ValueError(f"cannot run checks for {target} on {host}; use --inventory-only")
@@ -117,6 +117,7 @@ def run_checks(tool, root, work, artifacts, target, driver, patterns):
     outcomes = {}
     bindings = {}
     failures = {}
+    boundaries = {}
     for source in sorted((tool / "checks").glob("*.rs")):
         if source.stem not in libraries:
             continue
@@ -152,9 +153,14 @@ def run_checks(tool, root, work, artifacts, target, driver, patterns):
                 raise ValueError(f"{source.name}::{name}: expected a binary64 regime prefix")
             profile = work / f"{source.stem}-{name.replace('::', '-')}.profraw"
             env = {**os.environ, "LLVM_PROFILE_FILE": str(profile)}
+            boundary_report = profile.with_suffix(".faer.tsv")
+            if check_faer:
+                env["ANTECEDENT_FAER_REPORT"] = str(boundary_report)
             completed = run([binary, name, "--exact", "--format", "terse"],
                             root, env=env, capture=True, required=False)
             bindings[key] = sorted(references.get(name, ()))
+            if boundary_report.is_file():
+                boundaries[key] = read_faer_report(boundary_report)
             if completed.returncode or "1 passed; 0 failed" not in completed.stdout:
                 outcomes[key] = "failed"
                 failures[key] = completed.stdout
@@ -166,7 +172,18 @@ def run_checks(tool, root, work, artifacts, target, driver, patterns):
             coverage[regime].append(profile_coverage(profdata, cov, binary, profile, root))
     if patterns and not any(status != "skipped" for status in outcomes.values()):
         raise ValueError(f"no standalone checks matched: {', '.join(patterns)}")
-    return outcomes, bindings, failures, coverage, failure_coverage
+    return outcomes, bindings, failures, coverage, failure_coverage, boundaries
+
+
+def read_faer_report(path):
+    events = []
+    for line in path.read_text().splitlines():
+        operation, rows, columns, status, detail = line.split("\t", 4)
+        if status not in {"passed", "failed", "unchecked"}:
+            raise ValueError(f"{path}: invalid faer boundary status {status!r}")
+        events.append({"operation": operation, "rows": int(rows), "columns": int(columns),
+                       "status": status, "detail": detail})
+    return events
 
 
 def profile_coverage(profdata, cov, binary, profile, root):

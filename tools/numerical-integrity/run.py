@@ -47,8 +47,9 @@ def read_inventory(directory):
                 configs[crate].add((target, tuple(features.split(",")) if features else ()))
             elif record == "site" and len(fields) == 11:
                 crate, routine, owner_file, owner_line, byte, file, line, col, end, end_col, kind = fields
-                sites.add(Site(crate, routine, owner_file, int(owner_line), int(byte),
-                               file, int(line), int(col), int(end), int(end_col), kind))
+                if not owner_file.startswith("tools/numerical-integrity/"):
+                    sites.add(Site(crate, routine, owner_file, int(owner_line), int(byte),
+                                   file, int(line), int(col), int(end), int(end_col), kind))
             else:
                 raise ValueError(f"{path}: invalid inventory record {row!r}")
     if not crates or not sites:
@@ -98,6 +99,8 @@ def collect(args, work):
         command.append("--message-format=json-render-diagnostics")
         env["ANTECEDENT_NUMERIC_COVERAGE"] = "1"
         env["RUSTC_BOOTSTRAP"] = "1"
+        if args.check_faer:
+            env["ANTECEDENT_NUMERIC_CHECK_FAER"] = "1"
         env["LLVM_PROFILE_FILE"] = str(work / "build-%p-%m.profraw")
     for package in selected:
         command.extend(["-p", package])
@@ -138,9 +141,11 @@ def collect(args, work):
         "sites": sites,
     }
     if not args.inventory_only:
-        outcome, bindings, findings, coverage, failed_coverage = run_checks(
-            TOOL, ROOT, work, build.stdout, args.target, driver, args.case,
+        outcome, bindings, findings, coverage, failed_coverage, boundaries = run_checks(
+            TOOL, ROOT, work, build.stdout, args.target, driver, args.case, args.check_faer,
         )
+        if args.check_faer:
+            result["faer_boundaries"] = boundaries
         result["checks"] = outcome
         result["findings"] = findings
         result["oracle_references"] = bindings
@@ -176,12 +181,14 @@ def main():
                         help="run only oracles matching this glob; report the other oracles as skipped")
     parser.add_argument("--baseline-unit-coverage", action="store_true",
                         help="also measure reach from existing unit tests, without oracle credit")
+    parser.add_argument("--check-faer", action="store_true",
+                        help="check the shared faer adapters with binary128 residuals")
     parser.add_argument("--inventory-only", action="store_true", help="discover arithmetic without running checks")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="write the complete report to stdout")
     output.add_argument("--details", action="store_true", help="print the location of every gap")
     args = parser.parse_args()
-    if args.inventory_only and (args.case or args.baseline_unit_coverage):
+    if args.inventory_only and (args.case or args.baseline_unit_coverage or args.check_faer):
         parser.error("--inventory-only does not run oracle cases or the unit-test baseline")
     try:
         with tempfile.TemporaryDirectory(prefix="antecedent-binary64-") as work:
@@ -190,6 +197,9 @@ def main():
         print(f"binary64 inventory: {error}", file=sys.stderr)
         return 2
     sites = result["sites"]
+    faer = collections.Counter(
+        event["status"] for events in result.get("faer_boundaries", {}).values() for event in events
+    )
     unreached = result.get("unreached_sites", [])
     failure_only = result.get("sites_reached_only_on_failure", [])
     regimes = result.get("routine_regime_gaps", [])
@@ -220,6 +230,13 @@ def main():
         if not args.inventory_only:
             for crate, counts in result["source_coverage_by_crate"].items():
                 print(f"{counts['source_sites_reached']:7}/{counts['sites']} source sites reached in {crate}")
+            if args.check_faer:
+                print(f"faer boundary: {faer['passed']} passed, {faer['failed']} failed, "
+                      f"{faer['unchecked']} unchecked")
+                for name, events in result["faer_boundaries"].items():
+                    for event in events:
+                        if event["status"] != "passed":
+                            print(f"{name}: {event['operation']} {event['status']}: {event['detail']}")
             if "unit_test_baseline" in result:
                 baseline = result["unit_test_baseline"]
                 for crate, counts in baseline["source_coverage_by_crate"].items():
@@ -247,7 +264,9 @@ def main():
                   f"{len(failure_only)} source sites reached only by failing checks, "
                   f"{len(regimes)} routines with unobserved candidate regimes, "
                   f"{len(branches)} comparisons with unreached outcomes")
-    return int(bool(unreached or regimes or branches or unbound or failed or skipped or baseline_failures))
+    faer_gaps = args.check_faer and (not faer or faer["failed"] or faer["unchecked"])
+    return int(bool(unreached or regimes or branches or unbound or failed or skipped
+                    or baseline_failures or faer_gaps))
 
 
 if __name__ == "__main__":
