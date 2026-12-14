@@ -72,3 +72,14 @@ and matched in all four runs (SHA-256 of its output line
 | Operation | Baseline 1 | Candidate 1 | Baseline 2 | Candidate 2 |
 | --- | ---: | ---: | ---: | ---: |
 | Complete-case mask, median of 15 calls | 5.691 ms | 0.061 ms | 5.559 ms | 0.064 ms |
+| IPC materialization, median of 7 calls | 162.342 ms | 140.016 ms | 140.984 ms | 139.563 ms |
+| IPC materialization, peak allocation | 124,559,221 B | 124,559,477 B | 124,559,221 B | 124,559,477 B |
+
+All seven materializations matched on full content identity, interior row-range
+identity, and the admitted resident-byte count (SHA-256 of the seven output
+lines `088e35909e5f2057cec646101d8141c86c873257ba652eb44ce9835e488b366c`).
+The IPC fixture timed file materialization independently of complete-case
+selection. Timing variability makes the wall-clock effect of eliminating the
+sealing copy inconclusive on this fixture. The measured allocation peak was
+effectively flat and reflects concurrent builder and decoding allocations.
+The candidate also passed all ten regular `direct_arrow_workloads` tests.

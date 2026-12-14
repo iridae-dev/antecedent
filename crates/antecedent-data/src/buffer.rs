@@ -27,6 +27,8 @@ pub struct F64Buffer {
 #[derive(Clone, Debug)]
 enum F64BufferInner {
     Owned(Arc<[f64]>),
+    #[cfg(any(feature = "ipc", feature = "parquet"))]
+    OwnedVec(Arc<Vec<f64>>),
     Foreign(ForeignF64Buffer),
 }
 
@@ -94,6 +96,12 @@ impl F64Buffer {
         Self { inner: F64BufferInner::Owned(values.into()), nan_free: false, admission: None }
     }
 
+    /// Take ownership of an assembled column without copying its values.
+    #[cfg(any(feature = "ipc", feature = "parquet"))]
+    pub(crate) fn from_owned_vec(values: Vec<f64>) -> Self {
+        Self { inner: F64BufferInner::OwnedVec(Arc::new(values)), nan_free: false, admission: None }
+    }
+
     /// Foreign-backed buffer.
     #[must_use]
     pub fn foreign(buf: ForeignF64Buffer) -> Self {
@@ -145,6 +153,8 @@ impl F64Buffer {
     pub fn as_slice(&self) -> &[f64] {
         match &self.inner {
             F64BufferInner::Owned(v) => v.as_ref(),
+            #[cfg(any(feature = "ipc", feature = "parquet"))]
+            F64BufferInner::OwnedVec(v) => v.as_slice(),
             F64BufferInner::Foreign(f) => f.as_slice(),
         }
     }
@@ -154,6 +164,8 @@ impl F64Buffer {
     pub fn len(&self) -> usize {
         match &self.inner {
             F64BufferInner::Owned(v) => v.len(),
+            #[cfg(any(feature = "ipc", feature = "parquet"))]
+            F64BufferInner::OwnedVec(v) => v.len(),
             F64BufferInner::Foreign(f) => f.len(),
         }
     }
