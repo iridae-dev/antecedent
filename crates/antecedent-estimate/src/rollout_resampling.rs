@@ -491,6 +491,34 @@ mod tests {
     }
 
     #[test]
+    fn posterior_sd_classifies_both_sides_of_the_f64_overflow_midpoint() {
+        // For alternating +/-a the exact sample variance is a² n / (n - 1).
+        // The scaled square root and final product round across the top-bin limit in
+        // opposite directions on these two samples.
+        let cases = [
+            (22, 0x7fef_43a7_29f8_5afb, Some(f64::MAX.to_bits())),
+            (20, 0x7fef_3092_ece5_bc36, None),
+        ];
+        for (n, bits, expected_sd) in cases {
+            let a = f64::from_bits(bits);
+            let draws: Vec<_> =
+                (0..n).map(|i| Some(vec![if i % 2 == 0 { a } else { -a }, f64::from(i)])).collect();
+            let summary = summarize_posterior(&draws, 2, n);
+            assert_eq!(summary.quantities[0].map(|quantity| quantity.sd.to_bits()), expected_sd);
+            assert!(summary.quantities[1].unwrap().band.is_some());
+            assert_eq!((summary.draws_ok, summary.draws_failed), (n, 0));
+        }
+
+        // These centered differences need halving before subtraction, and their restored
+        // sample SD still lies beyond the overflow midpoint.
+        let skewed: Vec<_> =
+            (0..22).map(|i| Some(vec![if i < 10 { f64::MAX } else { -f64::MAX }])).collect();
+        let summary = summarize_posterior(&skewed, 1, 22);
+        assert!(summary.quantities[0].is_none());
+        assert_eq!((summary.draws_ok, summary.draws_failed), (22, 0));
+    }
+
+    #[test]
     fn majority_failed_replicates_withhold_uncertainty_and_keep_counts() {
         let mut draws: Vec<Option<Vec<f64>>> = (0..20).map(|i| Some(vec![f64::from(i)])).collect();
         draws.resize(100, None);
@@ -635,6 +663,17 @@ fn posterior_mean_and_sd(values: &[f64]) -> Option<(f64, f64)> {
         values.iter().map(|&value| (difference(value) / scale).powi(2)).sum::<f64>();
     let sd = scale * (scaled_squares / (count - 1.0)).sqrt();
     let sd = if half { 2.0 * sd } else { sd };
+    // Below this guard even the largest possible sample SD is below f64::MAX.
+    // Near the top bin, rounded scaling can cross the overflow midpoint in either direction.
+    let cutoff_scale = if half { 0.25 * f64::MAX } else { 0.5 * f64::MAX };
+    if scale >= cutoff_scale {
+        let centered = values.iter().map(|&value| difference(value));
+        if antecedent_kernels::numeric::squared_norm_overflows_f64(centered, values.len() - 1, half)
+        {
+            return None;
+        }
+        return Some((mean, sd.min(f64::MAX)));
+    }
     sd.is_finite().then_some((mean, sd))
 }
 

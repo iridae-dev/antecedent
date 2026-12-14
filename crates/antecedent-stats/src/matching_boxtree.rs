@@ -9,11 +9,10 @@
 //!
 //! Answers are the ones of a linear scan over the donors in order: the strictly smallest
 //! distance wins and, among equal distances, the lowest donor position. A subtree is skipped
-//! only when its box is strictly farther than the current `k`-th candidate, and the box
-//! distance is computed with the same floating-point operations as the donor distance
-//! (per-axis gap, square, left-to-right sum, square root). Every one of those operations is
-//! monotone, so no donor inside a skipped box can be nearer than, or tied with, a kept
-//! candidate.
+//! only when its box is strictly farther than the current `k`-th candidate. Ordinary
+//! box bounds use the same gap, square, sum and square root as the donor distance.
+//! If those squares overflow, the largest coordinate gap bounds the scaled donor
+//! distance from below.
 //!
 //! Memory is leased from the [`ExecutionContext`] before anything is allocated, so a donor set
 //! that does not fit is refused by the caller's budget exactly as the other index is.
@@ -28,8 +27,8 @@ use antecedent_core::execution::AdmissionLease;
 
 use crate::error::StatsError;
 use crate::matching::{
-    check_budget, validate_batch_outputs, validate_batch_query_length, validate_query_length,
-    validate_query_values,
+    check_budget, euclidean, validate_batch_outputs, validate_batch_query_length,
+    validate_query_length, validate_query_values,
 };
 
 /// Donors at or below which a node is a leaf scanned directly.
@@ -177,12 +176,17 @@ impl BoxTreeIndex {
         self.build_node(2 * node + 2, mid, hi, ctx)
     }
 
-    /// Distance from `query` to the box of `node`, by the donor distance's own operations.
+    /// Conservative distance from `query` to the box of `node`.
+    #[allow(
+        clippy::inline_always,
+        reason = "paired nearest-neighbor benchmarks confirmed the hot recursive bound needs inlining"
+    )]
+    #[inline(always)]
     fn box_distance(&self, query: &[f64], node: usize) -> f64 {
         let dim = self.dim;
         let low = &self.low[node * dim..(node + 1) * dim];
         let high = &self.high[node * dim..(node + 1) * dim];
-        query
+        let squared = query
             .iter()
             .zip(low.iter().zip(high))
             .map(|(&q, (&l, &h))| {
@@ -195,8 +199,8 @@ impl BoxTreeIndex {
                 };
                 gap * gap
             })
-            .sum::<f64>()
-            .sqrt()
+            .sum::<f64>();
+        if squared == f64::INFINITY { max_box_gap(query, low, high) } else { squared.sqrt() }
     }
 
     fn search_node(&self, query: &[f64], found: &mut Nearest, node: usize, lo: usize, hi: usize) {
@@ -315,6 +319,23 @@ impl BoxTreeIndex {
     }
 }
 
+// Every donor in an overflowing box overflows its ordinary squared sum too.
+// Its scaled distance is at least its largest gap, hence at least this bound.
+#[cold]
+#[inline(never)]
+fn max_box_gap(query: &[f64], low: &[f64], high: &[f64]) -> f64 {
+    query.iter().zip(low.iter().zip(high)).fold(0.0_f64, |largest, (&q, (&l, &h))| {
+        let gap = if q < l {
+            l - q
+        } else if q > h {
+            q - h
+        } else {
+            0.0
+        };
+        largest.max(gap)
+    })
+}
+
 /// Heap-ordered node slots of a balanced tree over `n` donors: `2^(levels + 1) - 1`, where
 /// `levels` halvings (rounding up) bring a span to at most [`BOX_LEAF`] donors.
 fn heap_slots(n: usize) -> Option<usize> {
@@ -325,17 +346,6 @@ fn heap_slots(n: usize) -> Option<usize> {
         levels += 1;
     }
     1usize.checked_shl(levels + 1)?.checked_sub(1)
-}
-
-fn euclidean(a: &[f64], b: &[f64]) -> f64 {
-    a.iter()
-        .zip(b)
-        .map(|(x, y)| {
-            let d = x - y;
-            d * d
-        })
-        .sum::<f64>()
-        .sqrt()
 }
 
 /// A candidate ordered by `(distance, position)`.

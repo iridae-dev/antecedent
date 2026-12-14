@@ -299,9 +299,104 @@ pub fn midranks_with_order_into(
     Ok(())
 }
 
+/// Whether the norm `sqrt(sum(gap²) / denominator)` rounds to infinity in binary64.
+/// If `half_inputs` is set, the norm is in half units and is doubled before the test.
+/// The gaps must be finite rounded binary64 values and the denominator must be positive.
+///
+/// The overflow midpoint is `2^1024 - 2^970`. Its square has bits 1995..2047
+/// and bit 1940 set. All binary64 squares are integer multiples of `2^-2148`,
+/// so the boundary comparison uses an exact fixed-width subtraction.
+///
+/// # Panics
+///
+/// Panics if `denominator == 0`.
+#[doc(hidden)]
+#[cold]
+#[inline(never)]
+#[allow(clippy::cast_possible_truncation, reason = "split each product into word limbs")]
+pub fn squared_norm_overflows_f64(
+    gaps: impl Iterator<Item = f64>,
+    denominator: usize,
+    half_inputs: bool,
+) -> bool {
+    assert!(denominator > 0, "squared norm needs a positive denominator");
+    const SQUARE_EXPONENT_OFFSET: usize = 2148;
+    const BOUNDARY_END: usize = 2048 + SQUARE_EXPONENT_OFFSET;
+    // Halving a norm quarters its squared boundary. Multiplying the threshold by
+    // the denominator requires at most one more machine word.
+    let half_shift = 2 * usize::from(half_inputs);
+    let low_bit = 1940 + SQUARE_EXPONENT_OFFSET - half_shift;
+    let high_begin = 1995 + SQUARE_EXPONENT_OFFSET - half_shift;
+    let high_end = BOUNDARY_END - half_shift;
+    let mut remaining = [0_u64; (BOUNDARY_END + usize::BITS as usize).div_ceil(64)];
+    remaining[low_bit / 64] = 1 << (low_bit % 64);
+    remaining[high_begin / 64] = u64::MAX << (high_begin % 64);
+    remaining[high_end / 64] = (1 << (high_end % 64)) - 1;
+    if denominator != 1 {
+        let mut carry = 0;
+        for word in &mut remaining {
+            let product = u128::from(*word) * (denominator as u128) + carry;
+            *word = product as u64;
+            carry = product >> 64;
+        }
+    }
+
+    for gap in gaps {
+        debug_assert!(gap.is_finite(), "squared norm needs finite gaps");
+        let bits = gap.abs().to_bits();
+        let exponent = (bits >> 52) as usize;
+        let fraction = bits & ((1 << 52) - 1);
+        let significand = u128::from(fraction | (u64::from(exponent != 0) << 52));
+        if significand == 0 {
+            continue;
+        }
+        let square = significand * significand;
+        let offset = 2 * exponent.saturating_sub(1);
+        let shift = offset % 64;
+        let shifted = square << shift;
+        let top = if shift == 0 { 0 } else { (square >> (128 - shift)) as u64 };
+        let limbs = [shifted as u64, (shifted >> 64) as u64, top];
+        let mut borrow = false;
+        for (i, dst) in remaining[offset / 64..].iter_mut().enumerate() {
+            let (diff, term_borrow) = dst.overflowing_sub(limbs.get(i).copied().unwrap_or(0));
+            let (diff, carry_borrow) = diff.overflowing_sub(u64::from(borrow));
+            *dst = diff;
+            borrow = term_borrow || carry_borrow;
+            if i + 1 >= limbs.len() && !borrow {
+                break;
+            }
+        }
+        if borrow {
+            return true;
+        }
+    }
+
+    // Ties at the midpoint round to infinity.
+    remaining.iter().all(|&word| word == 0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exact_norm_overflow_boundary_respects_denominator_and_input_scale() {
+        for (bits, count, expected) in
+            [(0x7fef_43a7_29f8_5afb, 22, false), (0x7fef_3092_ece5_bc36, 20, true)]
+        {
+            let gap = f64::from_bits(bits);
+            assert_eq!(
+                squared_norm_overflows_f64(std::iter::repeat_n(gap, count), count - 1, false),
+                expected
+            );
+            assert_eq!(
+                squared_norm_overflows_f64(std::iter::repeat_n(gap * 0.5, count), count - 1, true),
+                expected
+            );
+        }
+        assert!(!squared_norm_overflows_f64([f64::MAX; 2].into_iter(), 2, false));
+        assert!(squared_norm_overflows_f64([f64::MAX; 2].into_iter(), 1, false));
+    }
 
     #[test]
     fn ordered_midranks_keep_signed_zero_order_and_visit_ties() {

@@ -188,9 +188,8 @@ impl MatchingIndex {
     /// Find the nearest donor to `query` (length `dim`).
     ///
     /// Returns `(donor_original_row, distance)`. If `caliper` is `Some(c)`, returns
-    /// `None` when the nearest distance exceeds `c`. Returns `None` as well when no donor
-    /// is at a finite distance (the squared differences overflowed): there is no nearest
-    /// donor to report. Equal distances resolve to the donor listed first.
+    /// `None` when the nearest distance exceeds `c` or no donor has a representable finite
+    /// distance. Equal distances resolve to the donor listed first.
     ///
     /// # Errors
     ///
@@ -833,10 +832,11 @@ impl KdTree {
             ((2 * node + 2, mid, hi), (2 * node + 1, lo, mid))
         };
         self.search_node(features, dim, query, exclude, found, near.0, near.1, near.2);
-        // The bound is computed with the distance's own operations (`d * d`, then `sqrt`):
-        // every operation is monotone, so no donor across the plane is nearer than it, and
-        // a donor tied with the current worst is still visited for the position tie-break.
-        let plane = (diff * diff).sqrt();
+        // Preserve the rounded bound for ordinary distances. When the square overflows,
+        // every donor across the plane uses the scaled norm, which is at least this gap.
+        // Visit on equality so the position tie-break still sees every candidate.
+        let squared = diff * diff;
+        let plane = if squared == f64::INFINITY { diff.abs() } else { squared.sqrt() };
         if found.bound().is_none_or(|worst| plane <= worst) {
             self.search_node(features, dim, query, exclude, found, far.0, far.1, far.2);
         }
@@ -966,15 +966,48 @@ fn fill_distances(
     }
 }
 
-fn euclidean(a: &[f64], b: &[f64]) -> f64 {
-    a.iter()
-        .zip(b.iter())
+#[inline]
+pub(crate) fn euclidean(a: &[f64], b: &[f64]) -> f64 {
+    let squared = a
+        .iter()
+        .zip(b)
         .map(|(x, y)| {
             let d = x - y;
             d * d
         })
-        .sum::<f64>()
-        .sqrt()
+        .sum::<f64>();
+    if squared == f64::INFINITY { scaled_euclidean(a, b) } else { squared.sqrt() }
+}
+
+#[cold]
+#[inline(never)]
+fn scaled_euclidean(a: &[f64], b: &[f64]) -> f64 {
+    let gaps = a.iter().zip(b).map(|(x, y)| x - y);
+    let scale = gaps.clone().fold(0.0_f64, |largest, gap| largest.max(gap.abs()));
+    if scale == f64::INFINITY || gaps.len() == 1 {
+        return scale;
+    }
+    let distance = scale
+        * gaps
+            .clone()
+            .map(|gap| {
+                let scaled = gap / scale;
+                scaled * scaled
+            })
+            .sum::<f64>()
+            .sqrt();
+    // The true norm is at most scale * sqrt(dim). Allow ample room for rounding
+    // at this quick guard; the exact comparison below decides the upper boundary.
+    if scale > (0.5 * f64::MAX) / (gaps.len() as f64).sqrt() {
+        if antecedent_kernels::numeric::squared_norm_overflows_f64(gaps, 1, false) {
+            return f64::INFINITY;
+        }
+        // Scaling arithmetic can overflow even below the binary64 midpoint.
+        return distance.min(f64::MAX);
+    }
+    // A rounded scaled norm at the squared-sum overflow boundary must still be
+    // at least every finite legacy bound; no such bound exceeds sqrt(MAX).
+    distance.max(f64::MAX.sqrt())
 }
 
 /// Scalar reference: nearest Euclidean neighbor among `donors` (row-major).
@@ -1332,6 +1365,103 @@ mod tests {
     }
 
     #[test]
+    fn matching_recovers_finite_distances_whose_squares_overflow() {
+        let ctx = ctx();
+        let features = [2e155, 0.0, 1e155, 0.0];
+        let query = [0.0, 0.0];
+        let kd =
+            MatchingIndex::exact_within(&features, 2, &[10, 11], MatchingDistance::Euclidean, &ctx)
+                .unwrap();
+        let boxed =
+            crate::matching_boxtree::BoxTreeIndex::exact_within(&features, 2, &ctx).unwrap();
+        assert_eq!(nearest_euclidean_scalar(&query, &features, 2, 2), Some((1, 1e155)));
+        assert_eq!(kd.nearest(&query, None).unwrap(), Some((11, 1e155)));
+        assert_eq!(boxed.nearest(&query, None).unwrap(), Some((1, 1e155)));
+        assert_eq!(kd.nearest(&query, Some(0.99e155)).unwrap(), None);
+        assert_eq!(boxed.nearest(&query, Some(0.99e155)).unwrap(), None);
+        let mut got = Vec::new();
+        kd.nearest_k(&query, 2, &mut got).unwrap();
+        assert_eq!(got, [(11, 1e155), (10, 2e155)]);
+        boxed.nearest_k(&query, 2, &mut got).unwrap();
+        assert_eq!(got, [(1, 1e155), (0, 2e155)]);
+
+        let gap = 1e154_f64;
+        assert!((gap * gap).is_finite());
+        let (_, distance) = nearest_euclidean_scalar(&query, &[gap, gap], 1, 2).unwrap();
+        assert!((distance / gap.hypot(gap) - 1.0).abs() <= 2.0 * f64::EPSILON);
+
+        let query = [-f64::MAX];
+        let unrepresentable = [f64::MAX];
+        let kd = MatchingIndex::exact_within(
+            &unrepresentable,
+            1,
+            &[10],
+            MatchingDistance::Euclidean,
+            &ctx,
+        )
+        .unwrap();
+        let boxed =
+            crate::matching_boxtree::BoxTreeIndex::exact_within(&unrepresentable, 1, &ctx).unwrap();
+        assert_eq!(kd.nearest(&query, None).unwrap(), None);
+        assert_eq!(boxed.nearest(&query, None).unwrap(), None);
+    }
+
+    #[test]
+    fn matching_classifies_distances_on_both_sides_of_the_overflow_boundary() {
+        let query = [0.0, 0.0];
+        let ctx = ctx();
+        for (donor, expected) in [
+            ([0x7fd6_2aa2_22e8_419c, 0x7fee_04f3_e490_ff47], Some(f64::MAX)),
+            ([0x7fe8_11a9_621c_0fa0, 0x7fe5_1667_fdc1_b1ef], None),
+        ] {
+            let donor = donor.map(f64::from_bits);
+            let kd =
+                MatchingIndex::exact_within(&donor, 2, &[7], MatchingDistance::Euclidean, &ctx)
+                    .unwrap();
+            let boxed =
+                crate::matching_boxtree::BoxTreeIndex::exact_within(&donor, 2, &ctx).unwrap();
+            assert_eq!(kd.nearest(&query, None).unwrap(), expected.map(|distance| (7, distance)));
+            assert_eq!(
+                boxed.nearest(&query, None).unwrap(),
+                expected.map(|distance| (0, distance))
+            );
+        }
+    }
+
+    #[test]
+    fn squared_euclidean_overflow_does_not_prune_the_nearest_leaf() {
+        let ctx = ctx();
+        let mut features = Vec::new();
+        // Both children have overflowing squared bounds. The plane's far child
+        // holds two equidistant best donors; the first donor in input order wins.
+        for i in 0..32_u32 {
+            features.extend([-8e155 + f64::from(i) * 1e154, 4e155]);
+        }
+        features.extend([1e155, 1e155, 1e155, -1e155]);
+        for i in 0..30_u32 {
+            features.extend([4e155 + f64::from(i) * 1e154, 4e155]);
+        }
+        let query = [0.0, 0.0];
+        let reference_distance = 1e155_f64.hypot(1e155);
+        let donors: Vec<_> = (0..64).collect();
+        let kd =
+            MatchingIndex::exact_within(&features, 2, &donors, MatchingDistance::Euclidean, &ctx)
+                .unwrap();
+        let boxed =
+            crate::matching_boxtree::BoxTreeIndex::exact_within(&features, 2, &ctx).unwrap();
+        for found in [kd.nearest(&query, None).unwrap(), boxed.nearest(&query, None).unwrap()] {
+            let (donor, distance) = found.unwrap();
+            assert_eq!(donor, 32);
+            assert!((distance / reference_distance - 1.0).abs() <= 2.0 * f64::EPSILON);
+        }
+        let mut got = Vec::new();
+        kd.nearest_k(&query, 2, &mut got).unwrap();
+        assert_eq!(got.iter().map(|pair| pair.0).collect::<Vec<_>>(), [32, 33]);
+        boxed.nearest_k(&query, 2, &mut got).unwrap();
+        assert_eq!(got.iter().map(|pair| pair.0).collect::<Vec<_>>(), [32, 33]);
+    }
+
+    #[test]
     fn matching_query_refusals_keep_route_specific_order() {
         let ctx = ctx();
         let empty =
@@ -1404,11 +1534,7 @@ mod tests {
         let mut rows = [0usize; 1];
         let mut dist = [0.0; 1];
         assert!(idx.match_all_within(&[f64::NAN], 1, None, &mut rows, &mut dist, &ctx).is_err());
-        // Squared differences overflow: no donor is at a finite distance, so no match.
-        let far = MatchingIndex::exact_within(&[1e200], 1, &[3], MatchingDistance::Euclidean, &ctx)
-            .unwrap();
-        assert_eq!(far.nearest(&[-1e200], None).unwrap(), None);
-        // A finite donor beyond an overflowing one is still found, as the scan finds it.
+        // Squared differences can overflow while the nearest distance is finite.
         let mixed = MatchingIndex::exact_within(
             &[1e200, 0.0, 1e200],
             1,
@@ -1417,7 +1543,7 @@ mod tests {
             &ctx,
         )
         .unwrap();
-        assert_eq!(mixed.nearest(&[-1e200], None).unwrap(), None);
+        assert_eq!(bits(mixed.nearest(&[-1e200], None).unwrap()), bits(Some((4, 1e200))));
         assert_eq!(bits(mixed.nearest(&[-3.0], None).unwrap()), bits(Some((4, 3.0))));
     }
 
