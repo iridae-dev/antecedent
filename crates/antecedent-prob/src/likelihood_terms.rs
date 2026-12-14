@@ -49,11 +49,21 @@ pub fn poisson_terms(y: f64, eta: f64, weight: f64) -> Result<LikelihoodTerms, P
 #[must_use]
 pub fn logit_terms(y: f64, eta: f64, weight: f64) -> LikelihoodTerms {
     let (score_eta, neg_hessian_eta) = logit_derivatives(y, eta, weight);
-    LikelihoodTerms {
-        log_value: -weight * (y * softplus(-eta) + (1.0 - y) * softplus(eta)),
-        score_eta,
-        neg_hessian_eta,
+    LikelihoodTerms { log_value: logit_log_value(y, eta, weight), score_eta, neg_hessian_eta }
+}
+
+fn logit_log_value(y: f64, eta: f64, weight: f64) -> f64 {
+    -weight * (y * softplus(-eta) + (1.0 - y) * softplus(eta))
+}
+
+/// Terminal HMC log density once the Bernoulli response has been validated.
+pub(crate) fn binary_logit_log_value(y: f64, eta: f64, weight: f64) -> f64 {
+    if !eta.is_finite() {
+        // With an infinite predictor the zero term can multiply an infinite softplus.
+        return logit_log_value(y, eta, weight);
     }
+    let signed_eta = if y.to_bits() == 1.0_f64.to_bits() { -eta } else { eta };
+    -weight * softplus(signed_eta)
 }
 
 /// Score and observed curvature of one Bernoulli-logit row.
@@ -615,6 +625,36 @@ fn gaussian_precision(likelihood: BayesLikelihood, variance: f64) -> Result<f64,
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn binary_logit_terminal_value_matches_general_terms_by_bits() {
+        use super::{binary_logit_log_value, logit_terms};
+
+        let predictors = [
+            f64::NEG_INFINITY,
+            -f64::MAX,
+            -750.0,
+            -1.0,
+            -0.0,
+            0.0,
+            1.0,
+            750.0,
+            f64::MAX,
+            f64::INFINITY,
+            f64::NAN,
+        ];
+        for y in [0.0, -0.0, 1.0] {
+            for eta in predictors {
+                for weight in [f64::MIN_POSITIVE, 0.25, 1.0, 10.0, f64::MAX] {
+                    assert_eq!(
+                        binary_logit_log_value(y, eta, weight).to_bits(),
+                        logit_terms(y, eta, weight).log_value.to_bits(),
+                        "y={y}, eta={eta}, weight={weight}",
+                    );
+                }
+            }
+        }
+    }
+
     #[test]
     fn review_zero_weight_rows_equal_deleted_rows() {
         for family in [
