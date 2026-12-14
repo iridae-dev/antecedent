@@ -23,11 +23,14 @@
 //! # Which laws have a form
 //!
 //! [`forecast_law_to_result_law`] converts a per-case [`ForecastLaw`] to the result-law type:
-//! a Gaussian law is a Gaussian form with a declared-model basis, a Bernoulli or finite law is
-//! a table, and a sample or joint sample is a draw set. Unordered categorical laws,
-//! point-evaluated laws and joint finite laws have no result-law form. They stay assessable by
-//! their existing scoring path; only an operation that needs a result law (a law identity, a
-//! conformal interval) refuses them, with a typed refusal that names the family.
+//! a Gaussian law is a Gaussian form with a declared-model basis, a Bernoulli law is an ordered
+//! two-point table, a finite real law is the ordered scalar table, and a sample or joint sample
+//! is a draw set. Those arms are unchanged. An unordered categorical law declares mass and
+//! sampling and no ordered CDF, and a joint finite law is a table of atom tuples; neither is
+//! the ordered scalar table, so both stay case statements and this conversion refuses them. A
+//! point-evaluated law stays on the scoring path: it states the density and the distribution
+//! function at one observed outcome. An operation that needs a result law (a law identity, a
+//! conformal interval) refuses those three, with a typed refusal.
 //!
 //! # Records from before a law identity was bound
 //!
@@ -100,15 +103,19 @@ fn law_error(error: &antecedent_stats::result_law::ResultLawError) -> Predictive
 /// The result-law form of one per-case forecast law.
 ///
 /// A Gaussian law becomes a Gaussian form whose normality basis is a declared model law; a
-/// Bernoulli law and an exact finite law become tables; an equally weighted sample and a joint
-/// sample become draw sets with no alignment to any other set.
+/// Bernoulli law becomes an ordered two-point table; an exact finite real law becomes the
+/// ordered scalar table; an equally weighted sample and a joint sample become draw sets with
+/// no alignment to any other set. Those results are unchanged.
 ///
-/// Unordered categorical laws, point-evaluated laws and joint finite laws have no result-law
-/// form and are refused here; they remain assessable by their own scoring path.
+/// An unordered categorical law and a joint finite law are refused here. The categorical law
+/// declares mass and sampling and no ordered CDF or quantile, and the joint law is atom tuples
+/// with their masses. The ordered scalar table is a different law, and this function does not
+/// place either on it. A point-evaluated law is refused here and stays on the scoring path: it
+/// states evaluations at one observed outcome.
 ///
 /// # Errors
 /// `invalid_argument` for a law that is not well formed, and `route_not_supported` with detail
-/// `predictive_assessment.no_result_law_form` for a family with no form.
+/// `predictive_assessment.no_result_law_form` for a case this function does not convert.
 #[doc(hidden)]
 pub fn forecast_law_to_result_law(
     law: &ForecastLaw,
@@ -140,16 +147,22 @@ pub fn forecast_law_to_result_law(
                 .map(ResultLaw::Draws)
                 .map_err(|error| law_error(&error))
         }
-        ForecastLaw::Categorical { .. }
-        | ForecastLaw::PointEvaluated { .. }
-        | ForecastLaw::JointFinite { .. } => Err(unsupported(
+        ForecastLaw::Categorical { .. } => Err(unsupported(
             detail::NO_RESULT_LAW_FORM,
-            format!(
-                "a {} law has no result-law form (an unordered categorical, point-evaluated or \
-                 joint finite law); it is scored by its own path, and an operation that needs a \
-                 result law, such as a law identity or a conformal interval, refuses it",
-                law.kind().name()
-            ),
+            "an unordered categorical law declares mass and sampling and no ordered CDF or \
+             quantile; it is scored on that path, and it is not placed on the ordered scalar \
+             table",
+        )),
+        ForecastLaw::JointFinite { .. } => Err(unsupported(
+            detail::NO_RESULT_LAW_FORM,
+            "a joint finite law is atom tuples and their masses, and its marginals are \
+             projections of those tuples; the ordered scalar table has no tuples, so the law \
+             stays on its scoring path",
+        )),
+        ForecastLaw::PointEvaluated { .. } => Err(unsupported(
+            detail::NO_RESULT_LAW_FORM,
+            "a point-evaluated law states the log density and the cumulative probabilities at \
+             one observed outcome; it stays on the scoring path",
         )),
     }
 }
