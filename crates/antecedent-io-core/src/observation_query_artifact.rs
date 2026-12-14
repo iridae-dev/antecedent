@@ -566,12 +566,32 @@ fn tagged_digest(tag: &str, parts: &[&[u8]]) -> SemanticDigest {
     SemanticDigest::from_bytes(writer.finish())
 }
 
+/// Evidence of the base joint of `spec`.
+///
+/// A joint whose mechanisms were all written down, and which this query does not condition,
+/// rests on no observations. A fitted or externally bound mechanism names its evidence only as
+/// a provenance string, not a ledger digest this declaration holds. Recorded conditioning
+/// values are numbers, not observation identities, and the conditioning step inherits this
+/// evidence, so a conditioned law stays undeclared rather than claiming it rests on nothing.
+fn base_law_evidence(spec: &ComposedModelSpec, conditioned: bool) -> LawEvidence {
+    let written_down = spec
+        .mechanisms
+        .iter()
+        .all(|mechanism| mechanism.provenance.origin == MechanismOrigin::Declared);
+    if written_down && !conditioned {
+        LawEvidence::none()
+    } else {
+        LawEvidence::undeclared()
+    }
+}
+
 /// The declaration of the base joint law of a composed linear-Gaussian model under the
 /// interventions of a query: the identity of the premises, the population and regime the
 /// premises target, and the interventions.
 fn base_law_declaration(
     spec: &ComposedModelSpec,
     interventions: &[(String, u64)],
+    conditioned: bool,
 ) -> Result<LawDeclaration, ObservationQueryArtifactError> {
     let premises = MechanismCompositionPremisesWire::from_spec(spec);
     let premises_digest = crate::digest_hex(IdentityDomain::Program, &premises)
@@ -618,7 +638,7 @@ fn base_law_declaration(
         reading,
         subject: Subject::Outcome,
         basis: Basis::FixedParameter,
-        evidence: LawEvidence::undeclared(),
+        evidence: base_law_evidence(spec, conditioned),
     })
     .map_err(|error| ObservationQueryArtifactError::Malformed(error.to_string()))
 }
@@ -785,7 +805,8 @@ fn evaluate_aggregate(
     {
         return Err(refused(mixed_conditioning_refusal(name)));
     }
-    let declaration = base_law_declaration(spec, interventions)?;
+    let conditioned = !observed.is_empty() || !aggregates.is_empty();
+    let declaration = base_law_declaration(spec, interventions, conditioned)?;
     let exact_values: Vec<(String, f64)> =
         observed.iter().map(|(name, value)| (name.clone(), f64::from_bits(*value))).collect();
     let constraints: Vec<_> = aggregates.iter().map(AggregateEvidenceWire::to_constraint).collect();
@@ -1039,6 +1060,10 @@ fn parameter_draws_distribution_named(
         },
     )
     .map_err(|e| ObservationQueryArtifactError::Malformed(e.to_string()))?;
+    // The redraw is conditioned on retained sufficient statistics and a prior. Those
+    // statistics are not ledger observation identities, and the snapshot digest mixes them
+    // with the prior, so it is not one either. The posterior does not rest on nothing; the
+    // observations it used cannot be named.
     DistributionArtifact::new(
         DistributionMetadata {
             version: 1,
@@ -1054,6 +1079,7 @@ fn parameter_draws_distribution_named(
         },
         draws.values.clone(),
     )
+    .map(|artifact| artifact.with_evidence(LawEvidence::undeclared()))
     .map_err(|e| ObservationQueryArtifactError::Malformed(e.to_string()))
 }
 

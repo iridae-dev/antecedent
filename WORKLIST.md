@@ -1488,13 +1488,14 @@ Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - Done: a revised law keeps the source evidence it can name. A stack's evidence is the union of the candidates' fit identities and the validation rows; a declared mechanism rests on no observations, and any candidate that cannot name its fit leaves the union undeclared.
 
 ### C-25 Producers: observation, finite joint, graph imputation and joint response
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: `antecedent-io-core/src/observation_query_artifact.rs`, `analysis/{finite_joint_observation, graph_imputation, joint_participant_inference}.rs`, `analysis/prepared/joint_response.rs`.
 - Why: as C-20.
 - Extends: C-19.
 - Where: as listed.
 - Done when: as C-20.
 - Notes: none.
+- Done: a conditioned law unions the parent evidence with the observation rows it can name. Imputation and a joint response that hold no ledger digests stay undeclared. A declared model with no observations uses the empty set.
 
 ### C-26 Producers: robust, inverse, design and composition terminals
 Status: `[ ]` · Depends on: C-19 · Blocks: C-42
