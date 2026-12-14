@@ -5,6 +5,7 @@ use super::supplied_identity::{Declaration, Wire};
 use super::supplied_terminal::enter_family;
 use crate::planner::lowered::ProgramCell;
 use antecedent_contract::InferenceBasis;
+use antecedent_contract::evidence_ledger::ObservationId;
 use antecedent_core::{CanonicalWriter, ExecutionContext};
 use antecedent_io::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
@@ -12,6 +13,7 @@ use antecedent_io::distribution_artifact::{
 };
 use antecedent_io::observation_query_artifact::ObservationResultWire;
 use antecedent_io::quantity_wire::{DistributionMeaningWire, ScientificQuantityWire};
+use antecedent_stats::result_law::LawEvidence;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -345,10 +347,7 @@ fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<Result
     let mut keys = BTreeSet::new();
     let mut observations = Vec::with_capacity(request.rows.len());
     for row in &request.rows {
-        let observation_id = antecedent_contract::evidence_ledger::ObservationId::from_key(
-            &row.namespace,
-            row.key.as_bytes(),
-        );
+        let observation_id = ObservationId::from_key(&row.namespace, row.key.as_bytes());
         if row.namespace.trim().is_empty()
             || row.key.trim().is_empty()
             || !keys.insert(observation_id)
@@ -623,6 +622,9 @@ fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<Result
         },
     )
     .map_err(|e| e.to_string())?;
+    // The posterior is conditioned on the recorded rows. Each row's observation
+    // identity is the one the ledger already uses for that row.
+    let evidence = LawEvidence::declared(keys.iter().map(ObservationId::digest).collect());
     let law = DistributionArtifact::new(
         DistributionMetadata {
             version: 1,
@@ -638,6 +640,7 @@ fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<Result
         },
         draws,
     )
+    .map(|artifact| artifact.with_evidence(evidence))
     .map_err(|e| e.to_string())?;
     Ok(ResultLaw { law, source_identity })
 }
@@ -914,6 +917,13 @@ mod tests {
             }],
         };
         let got = evaluate(&request, &ExecutionContext::for_tests(0)).unwrap();
+        assert_eq!(
+            got.law.evidence(),
+            &LawEvidence::declared(vec![
+                ObservationId::from_key("people", b"a").digest(),
+                ObservationId::from_key("people", b"b").digest(),
+            ])
+        );
         let weights = got.law.metadata().weights.as_ref().unwrap();
         assert!((weights[0] - 4.0 / 11.0).abs() < 1e-12);
         assert!((weights[1] - 7.0 / 11.0).abs() < 1e-12);

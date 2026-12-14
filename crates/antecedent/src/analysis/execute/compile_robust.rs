@@ -315,6 +315,7 @@ mod site_tests {
         DistributionProvenance, DistributionTrust, DrawAlignment,
     };
     use antecedent_io::quantity_wire::DistributionMeaningWire;
+    use antecedent_stats::result_law::LawEvidence;
 
     fn prepared(ctx: &ExecutionContext) -> PreparedStudy {
         let t = [0., 1., 0., 1., 0., 1., 0., 1.];
@@ -386,7 +387,9 @@ mod site_tests {
                 },
                 values,
             )
-            .unwrap(),
+            .unwrap()
+            // The draws are the supplied law. They were not fitted to a ledger source.
+            .with_evidence(LawEvidence::none()),
         )
     }
 

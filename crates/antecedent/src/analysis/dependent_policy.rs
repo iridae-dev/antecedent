@@ -26,6 +26,7 @@ use antecedent_io::distribution_artifact::{
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io::quantity_wire::{DistributionMeaningWire, ScientificQuantityWire};
+use antecedent_stats::result_law::LawEvidence;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -782,7 +783,11 @@ fn evaluate_rows(request: &Request, ctx: &ExecutionContext) -> Result<Evaluation
         },
         draws,
     )
-    .map_err(|e| invalid(e.to_string()))?;
+    .map_err(|e| invalid(e.to_string()))?
+    // The bootstrap refits the observed units, carried here as anonymous vectors.
+    // The evaluation digest names the whole request, not those units, so it is not
+    // their ledger identities. Overlap with a training ledger is undecidable.
+    .with_evidence(LawEvidence::undeclared());
     Ok(Evaluation {
         policy_ids: request.policies.iter().map(|p| p.id.clone()).collect(),
         point,

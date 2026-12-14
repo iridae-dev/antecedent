@@ -817,6 +817,7 @@ mod tests {
     use super::*;
     use crate::decision_contract::{HardConstraint, ProgramSearchSpace, UtilityExpr};
     use antecedent_contract::QuantityRole;
+    use antecedent_stats::result_law::LawEvidence;
     fn quantity(id: &str) -> ScientificQuantity {
         ScientificQuantity {
             variable_id: "y".into(),
@@ -1025,6 +1026,8 @@ mod tests {
             vec![0., 3., 8., 0., 1., 8.],
         )
         .unwrap()
+        // The draws are the supplied law. They were not fitted to a ledger source.
+        .with_evidence(LawEvidence::none())
     }
     #[test]
     fn finite_program_search_uses_joint_law_for_risk_and_variance_and_preserves_exclusions() {
@@ -1063,10 +1066,13 @@ mod tests {
     #[test]
     fn finite_program_search_refuses_unsupported_worlds_and_resource_failure_without_certificate() {
         let (search, source) = fixture();
-        let mut metadata = law(&source).metadata().clone();
+        let source_law = law(&source);
+        let mut metadata = source_law.metadata().clone();
         metadata.supported = Some(vec![true, false, true]);
-        let unsupported =
-            DistributionArtifact::new(metadata, vec![0., 3., 8., 0., 1., 8.]).unwrap();
+        // A support mask does not change the observations the law rests on.
+        let unsupported = DistributionArtifact::new(metadata, vec![0., 3., 8., 0., 1., 8.])
+            .unwrap()
+            .with_evidence(source_law.evidence().clone());
         assert!(
             search
                 .execute(ProgramSearchSource::Law(&unsupported), &ExecutionContext::for_tests(19))

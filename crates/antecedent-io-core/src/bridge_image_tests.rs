@@ -4,7 +4,8 @@ use super::*;
 use crate::bridge_image_artifact::{BridgeImageRequest, StoredBridgeImage};
 use crate::bridge_joint_outcomes::{JointOutcomeMap, JointOutcomeTerm};
 use antecedent_contract::bridge::{FixedBridgeDomain, IdentifiedSetSource, ValueInterval};
-use antecedent_core::IdentifiedSet;
+use antecedent_core::{IdentifiedSet, SemanticDigest};
+use antecedent_stats::result_law::LawEvidence;
 
 #[test]
 fn fixed_bridge_maps_sharp_sets_including_decreasing_and_constant_images() {
@@ -51,7 +52,10 @@ fn affine_vector_map_preserves_the_weighted_joint_table_and_refuses_unpaired_inp
     );
     let mut metadata = input.metadata().clone();
     metadata.weights = Some(vec![2., 1., 3.]);
-    let source = DistributionArtifact::new(metadata.clone(), input.draws().to_vec()).unwrap();
+    let evidence = LawEvidence::declared(vec![SemanticDigest::from_bytes([7; 32])]);
+    let source = DistributionArtifact::new(metadata.clone(), input.draws().to_vec())
+        .unwrap()
+        .with_evidence(evidence.clone());
     let terms = |input: usize, output: &str, offset: f64, slope: f64| {
         let mut declaration = contract(
             BridgeMapping::Affine { intercept: offset, slope },
@@ -75,6 +79,7 @@ fn affine_vector_map_preserves_the_weighted_joint_table_and_refuses_unpaired_inp
     };
     let ctx = ExecutionContext::for_tests(91);
     let image = map.apply_kernel(&source, &ctx).unwrap();
+    assert_eq!(image.distribution.evidence(), &evidence);
     assert_eq!(image.distribution.draws(), &[8., -2., 7., 0., 7., 3.]);
     assert_eq!(image.distribution.metadata().weights, metadata.weights);
     assert_eq!(

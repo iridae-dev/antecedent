@@ -27,6 +27,7 @@ use antecedent_io::distribution_artifact::{
 };
 use antecedent_io::quantity_wire::{DistributionMeaningWire, ScientificQuantityWire};
 use antecedent_io::{RetainedArtifactIdentity, bind_retained_artifact};
+use antecedent_stats::result_law::LawEvidence;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -927,17 +928,17 @@ pub(crate) fn replay_adaptive_choice_arrival(
                 .map_err(|error| refused(detail_id::PLAN_MISMATCH, error))
         }))?;
     let (posterior, participants, lease) = (run.posterior, run.participants, run.lease);
-    let observation_ids = run
+    let (observation_ids, observation_digests): (Vec<String>, Vec<_>) = run
         .observation_keys
         .iter()
         .map(|key| {
-            super::evidence_ledger::ObservationId::from_key(
+            let id = super::evidence_ledger::ObservationId::from_key(
                 &plan.participant_namespace,
                 key.as_bytes(),
-            )
-            .to_hex()
+            );
+            (id.to_hex(), id.digest())
         })
-        .collect();
+        .unzip();
     let snapshot = CanonicalWriter::new("antecedent.adaptive_choice_arrival.snapshot.v1")
         .text(&plan_identity)
         .text(&retained.to_hex())
@@ -973,7 +974,8 @@ pub(crate) fn replay_adaptive_choice_arrival(
                 },
                 posterior.points,
             )
-            .map_err(|e| refused(detail_id::NO_POSTERIOR_MASS, &e.to_string()))?,
+            .map_err(|e| refused(detail_id::NO_POSTERIOR_MASS, &e.to_string()))?
+            .with_evidence(LawEvidence::declared(observation_digests)),
         )
     } else {
         None
@@ -1196,7 +1198,20 @@ mod tests {
         )
         .ok()
         .unwrap();
-        assert!(joint.law.is_some());
+        let law = joint.law.as_ref().expect("joint draws");
+        let declared = LawEvidence::declared(
+            joint
+                .observation_ids
+                .iter()
+                .map(|id| {
+                    super::super::evidence_ledger::ObservationId::from_hex(id)
+                        .expect("observation id")
+                        .digest()
+                })
+                .collect(),
+        );
+        assert_eq!(law.evidence(), &declared);
+        assert_eq!(law.metadata().identity.source_id, retained.to_hex());
         for (a, b) in mean.means.iter().zip(&joint.means) {
             assert!((a - b).abs() < 1e-12);
         }

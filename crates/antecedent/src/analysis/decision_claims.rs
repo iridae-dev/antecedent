@@ -60,6 +60,7 @@ use antecedent_io::distribution_artifact::{
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
+use antecedent_stats::result_law::LawEvidence;
 
 use super::decision_contract_facade::DecisionFacadeRefusal;
 
@@ -541,7 +542,10 @@ fn law_artifact(
         draws,
     )
     .map_err(|_| shape)?;
-    Ok(Box::new(artifact))
+    // The finite law arrives as atoms and probabilities. This conversion holds no ledger
+    // observation identities. The data digest is a caller-retained content string, not that
+    // set, and an empty declaration would claim the law rests on no observations.
+    Ok(Box::new(artifact.with_evidence(LawEvidence::undeclared())))
 }
 
 fn evidence_of(

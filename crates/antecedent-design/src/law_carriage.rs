@@ -10,7 +10,7 @@
 //! | [`artifact_of_law`] on an exact form | draws of the law, sampled in bounded slices from one stream; the artifact records the source law's identity, the stream and the count |
 //! | [`artifact_of_law`] on a moments law | refused: moments declare no sample (supply: assume a distributional basis) |
 //! | [`OfferedLaw::into_declared`] on a set or a state-indexed family | the set collapses when its members agree, otherwise refused with its supply |
-//! | [`law_of_artifact`] | always a draws law; evidence is undeclared because an artifact carries none |
+//! | [`law_of_artifact`] | always a draws law; evidence is the artifact's, and an artifact stored without the evidence section is undeclared |
 //!
 //! The artifact states no operations of its own: what the source form declared is declared by
 //! the source law, whose identity the artifact carries as its snapshot identity, and a consumer
@@ -48,6 +48,9 @@ const SLICE_BYTES_CEILING: u64 = 1 << 20;
 
 /// How many draws of an exact law an artifact holds, and the seed of the one stream they come
 /// from. A stored draw set is carried whole and ignores both.
+///
+/// An execution request for materializing an exact law: the stream and the count. A request is
+/// not a law, and it is not a second form beside the law it asks to draw.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct DrawPlan {
     /// The number of draws.
@@ -126,7 +129,12 @@ pub enum CarriageRefusal {
     Law(#[from] ResultLawError),
 }
 
-/// What an artifact records of the law it was drawn from.
+/// Source-law lineage of a draw set, beside the distribution artifact that holds the draws.
+///
+/// The artifact's provenance and shape already carry the source-law identity, the draw-set
+/// identity, the stream and the count. This record names the operations the source declared.
+/// Those operations stay lineage: a stored sample offers its own empirical operations, and
+/// naming the source operations as the artifact's would give the sample the source CDF.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SourceLawRecord {
     /// The identity of the source law (carried by the artifact as its snapshot identity).
@@ -142,7 +150,11 @@ pub struct SourceLawRecord {
     pub operations: OperationSet,
 }
 
-/// An artifact with the record of the law it was drawn from.
+/// A distribution artifact plus the source-law lineage the artifact does not declare.
+///
+/// The artifact is the draw carriage, and it carries the law's evidence. The source record is
+/// the lineage of the law the draws came from. The operation set stays on that record so the
+/// sample is not granted the source law's exact operations.
 #[derive(Clone, Debug)]
 pub struct LawArtifact {
     /// The distribution artifact.
@@ -151,8 +163,13 @@ pub struct LawArtifact {
     pub source: SourceLawRecord,
 }
 
-/// A law as a producer may offer it: a declared law, a set of laws or a family indexed by an
+/// A producer offer: one declared law, a set of declared laws, or a family indexed by an
 /// initial state.
+///
+/// This sum is not a distribution artifact. An artifact holds draws of one law. A set whose
+/// members differ is not a law, and a state-indexed family is not a law until a state law is
+/// supplied. The sum stays whole until an operation requires one case: an agreeing set
+/// collapses to that case, and the other two refuse with the supply that would make them one.
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum OfferedLaw {
@@ -342,7 +359,8 @@ pub fn artifact_of_law(
         legacy_bindings: None,
     };
     let artifact = DistributionArtifact::new(metadata, values)
-        .map_err(|error| CarriageRefusal::Artifact(error.to_string()))?;
+        .map_err(|error| CarriageRefusal::Artifact(error.to_string()))?
+        .with_evidence(declaration.evidence().clone());
     Ok(LawArtifact {
         artifact,
         source: SourceLawRecord {
@@ -360,9 +378,10 @@ pub fn artifact_of_law(
 /// Each quantity becomes the column coordinate it denotes; the meaning gives the subject, basis
 /// and reading (a meaning that does not state its reading is read observationally, the
 /// weakest claim); a joint artifact's alignment key is declared from its alignment identity and
-/// independent marginals are unaligned; weights are kept. An artifact carries no evidence, so
-/// the law's evidence is undeclared, and its provider and declaration digests are those of the
-/// artifact's own provenance strings.
+/// independent marginals are unaligned; weights are kept. Evidence is the artifact's: a section
+/// that is absent, including every artifact stored before evidence was carried, is undeclared,
+/// and a declared set (empty or not) is kept. The provider and declaration digests are those of
+/// the artifact's own provenance strings.
 ///
 /// # Errors
 /// [`CarriageRefusal::MaskedColumn`] when a column is masked unsupported (a declared law has no
@@ -424,7 +443,7 @@ pub fn law_of_artifact(artifact: &DistributionArtifact) -> Result<DeclaredLaw, C
         reading,
         subject: facets.subject,
         basis: facets.basis,
-        evidence: LawEvidence::undeclared(),
+        evidence: artifact.evidence().clone(),
     })?;
     Ok(DeclaredLaw::new(ResultLaw::Draws(draws), declaration, OperationOrigin::Form)?)
 }
@@ -526,13 +545,50 @@ mod tests {
         let draws = back.law().as_draws().unwrap();
         assert_eq!(draws.values(), values.as_slice());
         assert_eq!(draws.weights(), Some([1.0, 2.0, 1.0].as_slice()));
-        // The rows stay a joint law; an artifact carries no evidence.
+        // The rows stay a joint law; this law declared no evidence, so the artifact reads undeclared.
         assert!(!matches!(draws.alignment(), AlignmentKey::Unaligned));
         assert!(jointly_usable(
             draws.alignment(),
             law_of_artifact(artifact).unwrap().law().as_draws().unwrap().alignment()
         ));
         assert!(!b.evidence().is_declared());
+    }
+
+    #[test]
+    fn declared_evidence_survives_the_artifact_and_an_empty_set_is_not_undeclared() {
+        let names = [quantity("schema:y", "observational")];
+        let evidence = LawEvidence::declared(vec![SemanticDigest::from_bytes([7; 32])]);
+        let law = declare_law(
+            stored(vec![1.0, 2.0, 3.0], 1, None, AlignmentKey::Unaligned),
+            &names,
+            Reading::Observational,
+            Subject::Outcome,
+            Basis::Predictive,
+            evidence.clone(),
+        )
+        .unwrap();
+        let carried =
+            artifact_of_law(&law, &names, DrawPlan { draws: 0, seed: 0 }, &ctx()).unwrap();
+        assert_eq!(carried.artifact.evidence(), &evidence);
+        assert_eq!(carried.artifact.metadata().identity.snapshot_id, law.identity().to_hex());
+        let back = law_of_artifact(&carried.artifact).unwrap();
+        assert_eq!(back.declaration().evidence(), &evidence);
+
+        let empty = declare_law(
+            stored(vec![1.0, 2.0, 3.0], 1, None, AlignmentKey::Unaligned),
+            &names,
+            Reading::Observational,
+            Subject::Outcome,
+            Basis::Predictive,
+            LawEvidence::none(),
+        )
+        .unwrap();
+        let carried_empty =
+            artifact_of_law(&empty, &names, DrawPlan { draws: 0, seed: 0 }, &ctx()).unwrap();
+        assert_eq!(carried_empty.artifact.evidence(), &LawEvidence::none());
+        assert_ne!(carried_empty.artifact.evidence(), &LawEvidence::undeclared());
+        let back_empty = law_of_artifact(&carried_empty.artifact).unwrap();
+        assert_eq!(back_empty.declaration().evidence(), &LawEvidence::none());
     }
 
     #[test]

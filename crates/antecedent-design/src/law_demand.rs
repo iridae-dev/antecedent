@@ -5,13 +5,16 @@
 //! drawn whole), means where the form declares them, and joint rows only when the alignment of
 //! the laws admits it.
 //!
-//! The guard of an outcome input is the predicate on the declaration of the column, and it is
-//! one function: [`outcome_input_admission`]. The subject is an outcome, the basis is predictive
-//! (it carries the disturbance, so a parameter posterior is not one), and the reading is
-//! interventional in the regime the action names (counterfactual where the utility reads two
-//! worlds of one unit). The stored-law source calls it with the facets of its distribution
-//! meaning, the declared-law source with the declaration of each law; neither compares a
-//! string.
+//! The guard of an outcome input is the predicate on the declaration, and it is one function:
+//! [`answers_outcome_input`] ([`outcome_input_admission`] on a declaration,
+//! [`ReadingRequirement::admits_facets`] on facets). The subject is an outcome, the basis is
+//! predictive (it carries the disturbance, so a parameter posterior is not one), and the reading
+//! is interventional in the regime the action names (counterfactual where the utility reads two
+//! worlds of one unit). A regime label on a coordinate is not that reading. A stored chain
+//! record omits the reading; its predictive carrier is the compatibility answer those identities
+//! replay, and the regime text is not read. The stored-law source calls the predicate with the
+//! declaration of its distribution meaning, the declared-law source with the declaration of each
+//! law, a mean grid with no declaration, and the chain with its reading label.
 //!
 //! A refusal carries the unmet premise with how it could be supplied. Where an assumption could
 //! supply it, [`RequiredAssumption`] names it; [`declare_ignorability`] declares the one that
@@ -22,13 +25,14 @@
 
 use std::fmt;
 
+use antecedent_contract::propagation_chain::ChainReading;
 use antecedent_contract::{DistributionMeaning, ExternalRefusal, ScientificQuantity};
 use antecedent_core::{
     CanonicalEncode, CanonicalWriter, CausalRng, ExecutionContext, SemanticDigest, derive_stream,
 };
 use antecedent_stats::result_law::{
     AlignmentKey, Basis, ColumnCoordinate, Coordinates, DeclarationError, DeclaredLaw, DrawsLaw,
-    LawDeclaration, LawParts, ObligationRef, Operation, Premise, QuantityCoordinates, Reading,
+    LawDeclaration, LawFacets, ObligationRef, Operation, Premise, QuantityCoordinates, Reading,
     ReadingKind, ReadingRequirement, Regime, Subject, Supply, Unmet, jointly_usable,
 };
 use thiserror::Error;
@@ -70,13 +74,20 @@ pub enum OutcomeWorld {
 }
 
 /// What an outcome input requires of a law's reading, subject and basis.
+///
+/// An interventional world that names a regime is [`ReadingRequirement::outcome_input`]: the
+/// regime is the intervention schedule, not a label on the coordinate.
 #[must_use]
 pub fn outcome_input_requirement(world: OutcomeWorld) -> ReadingRequirement {
-    let requirement = match world {
-        OutcomeWorld::Interventional(regime) => ReadingRequirement::interventional(regime),
-        OutcomeWorld::Counterfactual => ReadingRequirement::counterfactual(None),
-    };
-    requirement.with_subject(Subject::Outcome).with_bases([Basis::Predictive])
+    match world {
+        OutcomeWorld::Interventional(Some(regime)) => ReadingRequirement::outcome_input(regime),
+        OutcomeWorld::Interventional(None) => ReadingRequirement::interventional(None)
+            .with_subject(Subject::Outcome)
+            .with_bases([Basis::Predictive]),
+        OutcomeWorld::Counterfactual => ReadingRequirement::counterfactual(None)
+            .with_subject(Subject::Outcome)
+            .with_bases([Basis::Predictive]),
+    }
 }
 
 /// The requirement on the subject, basis and transport of an outcome input, in the reading the
@@ -119,12 +130,63 @@ pub fn outcome_input_admission(
     declaration.reading_admits(&outcome_input_requirement(world))
 }
 
+/// Evidence a demand source can offer the outcome predicate.
+///
+/// A coordinate regime label is not a variant. Facets that omit the reading do not pass.
+/// [`OutcomeEvidence::StoredChain`] is the compatibility entry for a chain record whose
+/// vocabulary omits the reading: the stored identities keep the predictive-carrier answer,
+/// and the regime text on an output coordinate is not read.
+#[derive(Clone, Copy, Debug)]
+pub enum OutcomeEvidence<'a> {
+    /// A declared law, or none when the source is not a law (a mean grid).
+    Declaration(Option<&'a LawDeclaration>),
+    /// Subject, basis and reading, without coordinates.
+    Facets(LawFacets),
+    /// A stored chain record's reading label is the predictive carrier, or it is not.
+    StoredChain {
+        /// `reading` is the chain record's predictive carrier.
+        predictive_carrier: bool,
+    },
+}
+
+/// Whether `evidence` answers an interventional outcome input.
+///
+/// Declarations and facets are [`outcome_input_admission`] and
+/// [`ReadingRequirement::admits_facets`]. A stored chain record answers only as a predictive
+/// carrier. None of the three reads a regime label.
+#[must_use]
+pub fn answers_outcome_input(evidence: OutcomeEvidence<'_>) -> bool {
+    match evidence {
+        OutcomeEvidence::Declaration(None) => false,
+        OutcomeEvidence::Declaration(Some(declaration)) => {
+            outcome_input_admission(declaration, OutcomeWorld::Interventional(None)).is_ok()
+        }
+        OutcomeEvidence::Facets(facets) => {
+            outcome_input_requirement(OutcomeWorld::Interventional(None))
+                .admits_facets(&facets)
+                .is_ok()
+        }
+        OutcomeEvidence::StoredChain { predictive_carrier } => predictive_carrier,
+    }
+}
+
+/// The stored-chain entry of [`answers_outcome_input`].
+///
+/// `reading` is the chain record's reading label. A predictive carrier stays one, so existing
+/// chain identities replay. The label is not a regime, and it is not an interventional reading.
+#[must_use]
+pub fn stored_chain_answers_outcome(reading: &str) -> bool {
+    answers_outcome_input(OutcomeEvidence::StoredChain {
+        predictive_carrier: reading == ChainReading::Predictive.as_str(),
+    })
+}
+
 /// Whether draws of a distribution meaning can answer an outcome input in one interventional
-/// world: the predicate of [`outcome_input_admission`] on the declaration the meaning states.
+/// world: [`answers_outcome_input`] on the declaration the meaning states.
 #[must_use]
 pub fn meaning_answers_outcome_input(meaning: DistributionMeaning) -> bool {
     meaning_declaration(meaning).is_ok_and(|declaration| {
-        outcome_input_admission(&declaration, OutcomeWorld::Interventional(None)).is_ok()
+        answers_outcome_input(OutcomeEvidence::Declaration(Some(&declaration)))
     })
 }
 
@@ -201,9 +263,12 @@ pub fn required_assumption(
         Premise::Reading {
             required: ReadingKind::Interventional,
             found: ReadingKind::Observational,
-        } => Some(RequiredAssumption::IgnorabilityGivenConditioning {
-            conditioning: conditioning_of(declaration),
-        }),
+        }
+        | Premise::Unstated { facet: "reading" } => {
+            Some(RequiredAssumption::IgnorabilityGivenConditioning {
+                conditioning: conditioning_of(declaration),
+            })
+        }
         Premise::Reading { required: ReadingKind::Counterfactual, .. } | Premise::Coupling => {
             Some(RequiredAssumption::DisturbanceCoupling)
         }
@@ -243,31 +308,14 @@ pub struct OfferedLawInput {
     pub names: Vec<ScientificQuantity>,
 }
 
-/// The declaration of `old` under `coordinates` and `reading`, with the lineage and obligations
-/// of `derived`.
+/// `derived` under `coordinates` and `reading`. The lineage, obligations, evidence and transport
+/// stay the ones [`LawDeclaration::derived`] unioned.
 fn redeclare(
-    old: &LawDeclaration,
     derived: &LawDeclaration,
     coordinates: Coordinates,
     reading: Reading,
 ) -> Result<LawDeclaration, DeclarationError> {
-    let mut declaration = LawDeclaration::new(LawParts {
-        declaration: *derived.declaration(),
-        coordinates,
-        provider: *old.provider(),
-        source: *old.source(),
-        reading,
-        subject: old.subject(),
-        basis: old.basis(),
-        evidence: old.evidence().clone(),
-    })?;
-    for obligation in derived.obligations() {
-        declaration = declaration.with_obligation(obligation.clone());
-    }
-    if let Some(transport) = old.transport() {
-        declaration = declaration.with_transport(*transport);
-    }
-    Ok(declaration)
+    derived.clone().with_coordinates_and_reading(coordinates, reading)
 }
 
 /// The column with its regime replaced.
@@ -333,7 +381,7 @@ pub fn bind_quantities(named: &NamedLaw) -> Result<NamedLaw, LawDemandRefusal> {
         &lineage,
         std::slice::from_ref(&obligation),
     );
-    let redeclared = redeclare(declaration, &derived, coordinates, *declaration.reading())?;
+    let redeclared = redeclare(&derived, coordinates, *declaration.reading())?;
     let law = DeclaredLaw::new(named.law.law().clone(), redeclared, named.law.origin().clone())?;
     Ok(NamedLaw { law, names: named.names.clone() })
 }
@@ -401,7 +449,7 @@ pub fn declare_ignorability(
     }
     let lineage = SemanticDigest::from_bytes(lineage.finish());
     let derived = LawDeclaration::derived((declaration, &identity), &[], &lineage, &added);
-    let redeclared = redeclare(declaration, &derived, coordinates, Reading::Interventional)?;
+    let redeclared = redeclare(&derived, coordinates, Reading::Interventional)?;
     let law = DeclaredLaw::new(named.law.law().clone(), redeclared, named.law.origin().clone())?;
     let names = named
         .names
@@ -987,8 +1035,7 @@ impl DemandSource for LawDemand<'_> {
 
     fn answers_outcome_law(&self) -> bool {
         self.members.iter().all(|member| {
-            outcome_input_admission(member.law.declaration(), OutcomeWorld::Interventional(None))
-                .is_ok()
+            answers_outcome_input(OutcomeEvidence::Declaration(Some(member.law.declaration())))
         })
     }
 
@@ -1180,6 +1227,73 @@ mod tests {
                 "{meaning:?}"
             );
         }
+    }
+
+    #[test]
+    fn an_observational_predictive_law_does_not_pass_because_its_regime_label_matches() {
+        let held = [quantity("schema:y", "observational", "outcome")];
+        let law = declared(
+            gaussian(vec![0.0], &[1.0]),
+            &held,
+            Reading::Observational,
+            Subject::Outcome,
+            Basis::Predictive,
+        );
+        let same_label = quantity("schema:y", "observational", "outcome");
+        let problem = contract(vec![
+            action("A", vec![same_label.clone()], square()),
+            action("B", vec![same_label], square()),
+        ]);
+        let source = LawDemand::new(&ctx(), vec![law], DrawPlan { draws: 4, seed: 1 }).unwrap();
+        let Err(LawDemandRefusal::OutcomeInput(refusal)) = source.check_inputs(&problem) else {
+            panic!("a matching regime label is not an interventional reading");
+        };
+        assert_eq!(
+            refusal.unmet,
+            Unmet {
+                premise: Premise::Reading {
+                    required: ReadingKind::Interventional,
+                    found: ReadingKind::Observational
+                },
+                supply: Supply::Assume
+            }
+        );
+        assert!(matches!(
+            refusal.assumption,
+            Some(RequiredAssumption::IgnorabilityGivenConditioning { .. })
+        ));
+
+        let observed = LawFacets {
+            subject: Some(Subject::Outcome),
+            basis: Some(Basis::Predictive),
+            reading: Some(Reading::Observational),
+        };
+        let named = ReadingRequirement::outcome_input(Regime::with_schedule(
+            antecedent_core::SemanticDigest::from_bytes([9; 32]),
+        ));
+        assert_eq!(
+            named.admits_facets(&observed).unwrap_err().premise,
+            Premise::Reading {
+                required: ReadingKind::Interventional,
+                found: ReadingKind::Observational
+            }
+        );
+        let unstated = LawFacets { reading: None, ..observed };
+        assert_eq!(
+            named.admits_facets(&unstated).unwrap_err().premise,
+            Premise::Unstated { facet: "reading" }
+        );
+        let stated = LawFacets { reading: Some(Reading::Interventional), ..observed };
+        assert_eq!(named.admits_facets(&stated).unwrap_err().premise, Premise::Regime);
+        assert!(
+            outcome_input_requirement(OutcomeWorld::Interventional(None))
+                .admits_facets(&stated)
+                .is_ok()
+        );
+        assert!(
+            !answers_outcome_input(OutcomeEvidence::Facets(observed))
+                && !answers_outcome_input(OutcomeEvidence::Facets(unstated))
+        );
     }
 
     #[test]

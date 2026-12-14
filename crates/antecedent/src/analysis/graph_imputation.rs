@@ -39,6 +39,7 @@ use antecedent_io::measured_inference::graph_candidate::{
     GraphPointReading, replay_point, retained_support_from_candidates,
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
+use antecedent_stats::result_law::LawEvidence;
 
 use super::RetainedOperation;
 use super::lowering::graph_imputation::{LoweringInput, RetainedAtomBinding, lower};
@@ -343,6 +344,9 @@ impl GraphImputationPoint {
             },
         )
         .map_err(|error| GraphImputationError::Engine(CausalError::from(error)))?;
+        // The mixture is fit on the observed table. The replayed source seals a content
+        // digest of the values. A unit key is outside that digest and is not on this point,
+        // so the fit's observations cannot be named. The law does not rest on nothing.
         DistributionArtifact::new(
             DistributionMetadata {
                 version: 1,
@@ -358,6 +362,7 @@ impl GraphImputationPoint {
             },
             self.effect_draws().to_vec(),
         )
+        .map(|artifact| artifact.with_evidence(LawEvidence::undeclared()))
         .map_err(|error| GraphImputationError::Engine(CausalError::from(error)))
     }
 

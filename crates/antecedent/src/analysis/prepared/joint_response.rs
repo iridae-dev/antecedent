@@ -528,6 +528,7 @@ impl JointResponseResult {
             DistributionArtifact, DistributionCalibration, DistributionIdentity,
             DistributionMetadata, DistributionProvenance, DistributionTrust, DrawAlignment,
         };
+        use antecedent_stats::result_law::LawEvidence;
         cancelled(ctx)?;
         let source = self.numerical_mean_source()?;
         let draws = self
@@ -574,6 +575,9 @@ impl JointResponseResult {
             },
         )
         .map_err(|error| CausalError::Compile { message: error.to_string() })?;
+        // The joint Gaussian program refuses a design that carries unit identities, so this
+        // posterior is fit on an anonymous complete-case matrix. It does not rest on nothing,
+        // and there is no ledger identity here to clone.
         DistributionArtifact::new(
             DistributionMetadata {
                 version: 1,
@@ -589,6 +593,7 @@ impl JointResponseResult {
             },
             rows,
         )
+        .map(|artifact| artifact.with_evidence(LawEvidence::undeclared()))
         .map_err(|error| CausalError::Compile { message: error.to_string() })
     }
 

@@ -30,6 +30,7 @@ use antecedent_io::distribution_artifact::{
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
+use antecedent_stats::result_law::LawEvidence;
 pub use native::replay_native_joint_design_execution;
 pub use native::{
     NativeJointDesignResult, NativeJointIdentification, PreparedNativeJointDesign,
@@ -150,6 +151,11 @@ pub struct JointDesignResult {
     released_dependency: SemanticDigest,
     admission: Arc<antecedent_core::execution::AdmissionLease>,
 }
+/// A design posterior cannot name the ledger observations it was conditioned on.
+const fn design_posterior_evidence() -> LawEvidence {
+    LawEvidence::undeclared()
+}
+
 fn failure(error: impl std::fmt::Display) -> JointPanelError {
     JointPanelError::compile(error.to_string())
 }
@@ -1061,10 +1067,14 @@ impl JointDesignResult {
             legacy_posterior: None,
             legacy_bindings: None,
         };
+        // Conditioned on the design's observations. Those observations are not evidence-ledger
+        // identities, and this result carries no ledger. The design dependency is not a ledger
+        // identity; declaring it would make overlap decidable against the wrong object.
         let law = DistributionArtifact::new(
             metadata,
             posterior.draws.iter().flatten().copied().collect(),
         )
+        .map(|artifact| artifact.with_evidence(design_posterior_evidence()))
         .map_err(failure)?;
         let basis = worlds
             .iter()
@@ -1272,3 +1282,13 @@ pub(crate) use native::{gaussian_longitudinal_chain_fixture, native_experiment_f
 #[cfg(test)]
 #[path = "designs/randomized_outcome_guard_tests.rs"]
 mod randomized_outcome_guard_tests;
+
+#[cfg(test)]
+mod evidence_tests {
+    #[test]
+    fn design_posterior_cannot_name_ledger_observations() {
+        let evidence = super::design_posterior_evidence();
+        assert!(!evidence.is_declared());
+        assert_ne!(evidence, super::LawEvidence::none());
+    }
+}

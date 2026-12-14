@@ -10,6 +10,7 @@ use antecedent_io::distribution_artifact::{
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
+use antecedent_stats::result_law::LawEvidence;
 
 impl JointPanelResult {
     pub(super) fn coordinates(&self) -> Result<Vec<ScientificQuantity>, JointPanelError> {
@@ -134,7 +135,12 @@ impl JointPanelResult {
             };
             draws.extend(self.flatten(row)?);
         }
-        DistributionArtifact::new(metadata, draws).map_err(JointPanelError::compile)
+        // Fitted on the adapted panel rows. Those rows are not evidence-ledger observation
+        // identities, and this result carries no ledger. The compiler source digest is not a
+        // ledger identity; declaring it would make overlap decidable against the wrong object.
+        DistributionArtifact::new(metadata, draws)
+            .map(|law| law.with_evidence(compiled_panel_evidence()))
+            .map_err(JointPanelError::compile)
     }
     /// The retained point mechanism must be a converged local maximum with positive-definite
     /// curvature before a point-mean consumer (program search) may read it: an unconverged or
@@ -476,8 +482,17 @@ impl JointPanelResult {
         for row in self.draws.iter().flatten() {
             values.extend(self.project_rows(row, &weights)?);
         }
-        DistributionArtifact::new(metadata, values).map_err(JointPanelError::compile)
+        // The same fit as `numerical_law_source`, read through one declared functional.
+        // Projection adds no observations, and no ledger identities are in scope.
+        DistributionArtifact::new(metadata, values)
+            .map(|law| law.with_evidence(compiled_panel_evidence()))
+            .map_err(JointPanelError::compile)
     }
+}
+
+/// The compiled panel fit cannot name the ledger observations it was fitted on.
+const fn compiled_panel_evidence() -> LawEvidence {
+    LawEvidence::undeclared()
 }
 
 /// Required scientific permission, shared with the downstream decision owner.
@@ -810,5 +825,12 @@ mod site_tests {
             response_functional_digest(target, &[1.0, 0.0]),
             response_functional_digest(SemanticDigest::from_bytes([2; 32]), &[1.0]),
         ]);
+    }
+
+    #[test]
+    fn compiled_panel_laws_cannot_name_ledger_observations() {
+        let evidence = super::compiled_panel_evidence();
+        assert!(!evidence.is_declared());
+        assert_ne!(evidence, super::LawEvidence::none());
     }
 }

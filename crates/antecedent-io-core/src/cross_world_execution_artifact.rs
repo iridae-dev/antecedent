@@ -938,6 +938,22 @@ impl CrossWorldExecutionArtifact {
             Self::from_bytes_within(bytes, expected, ctx, max_bytes)
         })
     }
+
+    /// Why this artifact is not converted to a declared law.
+    ///
+    /// The sealed result is one point functional of a finite structural causal model: a
+    /// probability, a mean contrast, or a joint probability of named atoms. Beside it the
+    /// artifact keeps the mechanism tables, the world routes, each unit's evidence probability,
+    /// and the shared exogenous posterior as state indices with weights, so an action-only
+    /// change can resume from the verified abduction. A declared law is one distribution. It has
+    /// no mechanism table, no world route, and no resume state. Publishing the exogenous weights
+    /// as that law would replace the point functional this route claims.
+    #[must_use]
+    pub const fn declared_law_reason() -> &'static str {
+        "a cross-world execution seals one point functional of a finite structural model and \
+         retains the mechanism tables, world routes, evidence probabilities, and shared \
+         exogenous posterior states the action-only resume reuses"
+    }
 }
 
 #[cfg(test)]
@@ -947,6 +963,10 @@ mod retained_tests {
 
     #[test]
     fn cross_world_execution_artifact_expecting_binds_the_retained_bytes() {
+        assert_eq!(CROSS_WORLD_EXECUTION_INFERENCE_CLAIM, "point_only");
+        assert!(
+            CrossWorldExecutionArtifact::declared_law_reason().contains("mechanism tables")
+        );
         let bytes: &[u8] = b"not an artifact";
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         let retained = RetainedArtifactIdentity::of_bytes(bytes);

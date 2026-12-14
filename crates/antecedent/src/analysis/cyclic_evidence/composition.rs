@@ -4,19 +4,25 @@ use super::{
     CyclicArtifactError, CyclicEvidence, CyclicEvidenceColumn, Interval, ScientificQuantity,
     invalid,
 };
+use antecedent_core::{SemanticDigest, digest_from_hex};
 use antecedent_io::{
+    cyclic_family_artifact::CyclicRecoveryOrigins,
     distribution_artifact::{
         DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
         DistributionProvenance, DistributionTrust, DrawAlignment,
     },
     quantity_wire::DistributionMeaningWire,
 };
+use antecedent_stats::result_law::LawEvidence;
 
 impl CyclicEvidence {
     /// Existing decision engine's affine-mean route, conditional on the reported source.
     /// A posterior/ bootstrap column is not silently averaged into an outcome law.
     /// # Errors
     /// Wrong evidence port, unresolved slots, incompatible decision contract or numeric failure.
+    ///
+    /// This evaluates a contract on reported means. It does not build a draws law, so it
+    /// declares no [`LawEvidence`].
     pub fn decide_means(
         &self,
         contract: &antecedent_design::decision_contract::DecisionContract,
@@ -58,6 +64,9 @@ impl CyclicEvidence {
     /// # Errors
     /// Missing/undefined states, incompatible quantities, probability criteria,
     /// hard chance constraints or an invalid existing decision contract.
+    ///
+    /// This evaluates identified utility sets. An enclosure is not a draws law, so it
+    /// declares no [`LawEvidence`].
     pub fn decide_enclosures(
         &self,
         contract: &antecedent_design::decision_contract::DecisionContract,
@@ -165,7 +174,12 @@ impl CyclicEvidence {
                 causal_contract_id: self.report.identity.clone(),
             }
         };
-        cyclic_joint_columns(&columns, provenance, self.version == 3)
+        cyclic_joint_columns(
+            &columns,
+            provenance,
+            self.version == 3,
+            joint_law_evidence([self.report.recovery_origins.as_ref()]),
+        )
     }
 
     /// Compose explicit native evidence objects only under an established draw pairing.
@@ -252,6 +266,9 @@ impl CyclicEvidence {
                 "cyclic_evidence.alignment_declaration_required: select aligned only for native products carrying the same ordered-law pairing proof",
             ));
         }
+        let evidence = joint_law_evidence(
+            sources.iter().map(|source| source.report.recovery_origins.as_ref()),
+        );
         let origin = self.report.recovery_origins.as_ref().ok_or_else(|| joint_refusal(
             antecedent_core::reason_code!("joint_law_required"),
             "cyclic_evidence.legacy_alignment_unavailable: this historical envelope does not attest cross-product recovery origins; independently replay its source and explicitly project new evidence"))?;
@@ -270,7 +287,7 @@ impl CyclicEvidence {
             }
             columns.extend(source.report.columns.iter());
         }
-        cyclic_joint_columns(&columns, recovery_distribution_provenance(origin), true)
+        cyclic_joint_columns(&columns, recovery_distribution_provenance(origin), true, evidence)
     }
 }
 
@@ -281,6 +298,31 @@ fn joint_law_question(sources: &[&String], dependence: Option<&str>) -> [u8; 32]
     let mut d = Declaration::new("antecedent.cyclic_evidence.joint_law_with.v2");
     d.field("sources", sources).field("dependence", &dependence);
     d.finish()
+}
+
+/// Observation ledger of a joint draws law.
+///
+/// A recovery origin already names the experimental observations by a digest. That digest is
+/// cloned. The fit, ordered-law, alignment, and prior digests are recipe, draw, pairing, and
+/// prior identities, so they are not ledger evidence. A report with no recovery origin names a
+/// product, not the observations, and a label that is not a digest is not hashed into one.
+/// Either case leaves the evidence undeclared. Undeclared evidence on any source leaves the
+/// composition undeclared.
+fn joint_law_evidence<'a>(
+    origins: impl IntoIterator<Item = Option<&'a CyclicRecoveryOrigins>>,
+) -> LawEvidence {
+    let mut evidence: Option<LawEvidence> = None;
+    for origin in origins {
+        let one = origin
+            .and_then(|origin| digest_from_hex(&origin.evidence))
+            .map(|bytes| LawEvidence::declared(vec![SemanticDigest::from_bytes(bytes)]))
+            .unwrap_or_else(LawEvidence::undeclared);
+        evidence = Some(match evidence {
+            None => one,
+            Some(accumulated) => accumulated.union(&one),
+        });
+    }
+    evidence.unwrap_or_else(LawEvidence::undeclared)
 }
 
 fn joint_refusal(code: &'static str, message: &str) -> CyclicArtifactError {
@@ -309,6 +351,7 @@ fn cyclic_joint_columns(
     columns: &[&CyclicEvidenceColumn],
     provenance: DistributionProvenance,
     exact_recovery_weights: bool,
+    evidence: LawEvidence,
 ) -> Result<DistributionArtifact, CyclicArtifactError> {
     let first = columns.first().ok_or_else(|| invalid("empty evidence"))?;
     if !matches!(first.port.as_str(), "parameter_posterior" | "interventional_law") {
@@ -429,6 +472,7 @@ fn cyclic_joint_columns(
         rows,
     )
     .map_err(invalid)
+    .map(|artifact| artifact.with_evidence(evidence))
 }
 
 fn enclose_utility(
@@ -475,5 +519,28 @@ mod tests {
         assert_ne!(base, joint_law_question(&[&a], Some("aligned")));
         assert_ne!(base, joint_law_question(&[&a, &b], Some("independent")));
         assert_ne!(base, joint_law_question(&[&a, &b], None));
+    }
+
+    #[test]
+    fn joint_draws_clone_a_recovery_observation_digest_and_leave_any_other_label_undeclared() {
+        use antecedent_stats::result_law::LawEvidence;
+        let digest = "0123456789abcdef".repeat(4);
+        let origin = CyclicRecoveryOrigins {
+            evidence: digest.clone(),
+            fit: "fit".into(),
+            law: "law".into(),
+            alignment: "alignment".into(),
+            prior: None,
+        };
+        let declared = joint_law_evidence([Some(&origin)]);
+        assert_eq!(declared, joint_law_evidence([Some(&origin), Some(&origin)]));
+        assert!(declared.is_declared());
+        assert_eq!(declared.identities().len(), 1);
+        assert_eq!(declared.identities()[0].to_hex(), digest);
+        let unlabeled = CyclicRecoveryOrigins { evidence: "not-a-digest".into(), ..origin };
+        assert_eq!(joint_law_evidence([Some(&unlabeled)]), LawEvidence::undeclared());
+        let missing: [Option<&CyclicRecoveryOrigins>; 1] = [None];
+        assert_eq!(joint_law_evidence(missing), LawEvidence::undeclared());
+        assert_eq!(joint_law_evidence([Some(&unlabeled), None]), LawEvidence::undeclared());
     }
 }

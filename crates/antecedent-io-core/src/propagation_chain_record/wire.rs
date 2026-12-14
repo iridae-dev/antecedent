@@ -423,6 +423,14 @@ impl ConsumedPropagationChain {
     pub fn answer(&self) -> Option<&ChainStageResultWire> {
         self.stage(&self.output)
     }
+
+    /// Why a consumed record is not converted to a declared law.
+    ///
+    /// See [`PropagationChainRecordWire::declared_law_reason`].
+    #[must_use]
+    pub const fn declared_law_reason() -> &'static str {
+        PropagationChainRecordWire::declared_law_reason()
+    }
 }
 
 // -------------------------------------------------------------- constructors
@@ -491,6 +499,20 @@ impl ChainSourceWire {
     pub fn with_unknown_overlap(mut self) -> Self {
         self.complete_disclosure = false;
         self
+    }
+
+    /// Why a source is not converted to a declared law.
+    ///
+    /// A draw source stores its law meaning as the legacy spelling. That spelling leaves the
+    /// reading unstated, and a sampling source also leaves the basis unstated, so an estimator's
+    /// sampling law and a bootstrap remain one tag. A declared law requires a subject, a basis,
+    /// and a reading; filling any omitted facet would assert a fact the stored spelling does not
+    /// state. A point source and an interval source are those statements. The bytes of the
+    /// spelling stay the meaning's own name.
+    #[must_use]
+    pub const fn declared_law_reason() -> &'static str {
+        "a chain source keeps the legacy meaning spelling, which leaves the reading unstated and \
+         leaves a sampling source's basis unstated, so the spelling is not a declared law"
     }
 }
 
@@ -660,3 +682,65 @@ impl ChainChangeWire {
 }
 
 // --------------------------------------------------------------- conversions
+
+impl PropagationChainRecordWire {
+    /// Why a sealed record is not converted to a declared law.
+    ///
+    /// Output columns share one row axis, one weight vector, and one alignment identity. A
+    /// draw-indexed assumption envelope is bounds on that axis. Separate declared laws would drop
+    /// the shared axis. The record's reading label does not state the world, and a source meaning
+    /// does not supply the reading its spelling leaves unstated.
+    #[must_use]
+    pub const fn declared_law_reason() -> &'static str {
+        "a chain record's output columns share one row axis, one weight vector, and one \
+         alignment identity, and its reading label does not state the world"
+    }
+}
+
+impl ChainDeferredTableWire {
+    /// Why a deferred table is not converted to a declared law.
+    ///
+    /// The table names its construction, row count, seed, column slots, and cross-covariance
+    /// while the means and the within-group covariance are still unbound. The slot sources carry
+    /// no values. A declared law of those columns would be a law of moments that have not been
+    /// supplied.
+    #[must_use]
+    pub const fn declared_law_reason() -> &'static str {
+        "a deferred chain table names its slots while the means and within-group covariance are \
+         unbound, so its columns are not yet a law"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use antecedent_contract::propagation_chain::LawMeaning;
+
+    use super::*;
+
+    #[test]
+    fn legacy_meaning_spellings_stay_on_the_source() {
+        for meaning in LawMeaning::ALL {
+            let source = ChainSourceWire::draws("effect", meaning, "rows", &[0.0, 1.0]);
+            assert_eq!(source.meaning.as_deref(), Some(meaning.as_str()));
+            assert_eq!(source.representation, "draws");
+            assert_eq!(source.values, vec![0.0_f64.to_bits(), 1.0_f64.to_bits()]);
+        }
+        assert_eq!(LawMeaning::Sampling.as_str(), "sampling");
+        assert_eq!(LawMeaning::Posterior.as_str(), "posterior");
+        assert_eq!(LawMeaning::Predictive.as_str(), "predictive");
+        assert_eq!(LawMeaning::Innovation.as_str(), "innovation");
+        let point = ChainSourceWire::point("a", 1.0);
+        assert_eq!(point.representation, "point");
+        assert!(point.meaning.is_none());
+        let interval = ChainSourceWire::interval("a", 0.0, 1.0);
+        assert_eq!(interval.representation, "interval");
+        assert!(interval.meaning.is_none());
+        assert!(ChainSourceWire::declared_law_reason().contains("reading"));
+        assert!(PropagationChainRecordWire::declared_law_reason().contains("row axis"));
+        assert_eq!(
+            ConsumedPropagationChain::declared_law_reason(),
+            PropagationChainRecordWire::declared_law_reason()
+        );
+        assert!(ChainDeferredTableWire::declared_law_reason().contains("not yet a law"));
+    }
+}

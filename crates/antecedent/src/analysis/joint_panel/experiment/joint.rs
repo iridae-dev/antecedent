@@ -385,7 +385,10 @@ impl JointPanelResult {
                     "antecedent.compiled_joint_panel.joint_conditional_experiment".into();
                 metadata.calibration = DistributionCalibration::NotMeasured;
                 metadata.trust = DistributionTrust::Unverified;
+                let evidence =
+                    super::conditioned_law_evidence(law.evidence(), ledger, &update.evidence);
                 DistributionArtifact::new(metadata, law.draws().to_vec())
+                    .map(|artifact| artifact.with_evidence(evidence))
                     .map_err(JointPanelError::compile)
             })
             .collect::<Result<Vec<_>, _>>()?;

@@ -16,7 +16,8 @@
 //! computed with Cholesky factors and triangular solves; neither `W` nor `S' W^-1 S` is ever
 //! inverted explicitly. The map is applied to the joint draws, never to marginals or to
 //! summaries, so the dependence between series is kept. The base forecasts are assumed
-//! unbiased; the method does not repair a bias.
+//! unbiased; that premise is an obligation on the reconciled declaration, and the method
+//! does not repair a bias.
 //!
 //! # Error covariance
 //!
@@ -63,7 +64,9 @@
 
 use antecedent_core::ExecutionContext;
 use antecedent_core::identity::{CanonicalWriter, SemanticDigest};
-use antecedent_stats::result_law::{DrawsLaw, LawDeclaration, LawForm, ResultLaw, ResultLawError};
+use antecedent_stats::result_law::{
+    DrawsLaw, LawDeclaration, LawForm, ObligationRef, ResultLaw, ResultLawError,
+};
 
 use crate::aggregate::{AggregateOperator, RowKind, RowSpec};
 use crate::compose::gaussian_linear::{
@@ -553,7 +556,9 @@ impl CoherenceCheck {
 /// one linear map, so the weights and the alignment key of the base draws are kept (a
 /// transformation applied draw by draw does not change which rows go together). The result
 /// is a law of its own: its declaration records the base law's identity, the summing
-/// structure and the covariance choice, so an assessment of the base law does not carry over.
+/// structure and the covariance choice, and carries the parents' obligations plus the
+/// premise that the base forecasts are unbiased. An assessment of the base law does not
+/// carry over.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReconciledDraws {
     all: DrawsLaw,
@@ -919,8 +924,11 @@ pub fn reconcile(
         }
     }
     let lineage = SemanticDigest::from_bytes(w.finish());
+    // The premise is recorded beside the map, on the declaration. Admission of the input
+    // stays with the caller.
+    let unbiased = ObligationRef::new(base_identity, "unbiased_base_forecasts");
     let declaration =
-        LawDeclaration::derived((base_declaration, &base_identity), &[], &lineage, &[]);
+        LawDeclaration::derived((base_declaration, &base_identity), &[], &lineage, &[unbiased]);
     // Every draw went through the same map on its own, so weights and key are the base's.
     let weights = base_draws.weights().map(<[f64]>::to_vec);
     let alignment = *base_draws.alignment();
@@ -1071,7 +1079,8 @@ mod tests {
     use crate::aggregate::{EdgePolicy, WindowSpec};
     use antecedent_stats::result_law::{
         AlignmentKey, Basis, ColumnCoordinate, Coordinates, GaussianLaw, LawEvidence, LawParts,
-        NormalityBasis, ProviderSource, QuantityCoordinates, Reading, Regime, Subject,
+        NormalityBasis, ObligationRef, ProviderSource, QuantityCoordinates, Reading, Regime,
+        Subject,
     };
 
     fn declaration(seed: u8) -> LawDeclaration {
@@ -1569,5 +1578,28 @@ mod tests {
         .expect("structure");
         let d = go(&other, 1, &ErrorCovariance::Identity);
         assert_ne!(a.law_identity(), d.law_identity());
+    }
+
+    #[test]
+    fn a_premise_on_the_base_declaration_is_on_the_reconciled_law() {
+        let premise = ObligationRef::new(digest(), "positivity");
+        let base_declaration = declaration(1).with_obligation(premise.clone());
+        let result = reconcile(
+            &total_of_two(),
+            &base_law(&[10.0, 3.0, 4.0], 3),
+            &base_declaration,
+            &names(&["total", "b1", "b2"]),
+            &ErrorCovariance::Identity,
+            &ctx(),
+        )
+        .expect("reconciles");
+        assert!(result.declaration().obligations().contains(&premise));
+        assert!(
+            result
+                .declaration()
+                .obligations()
+                .iter()
+                .any(|obligation| obligation.kind() == "unbiased_base_forecasts")
+        );
     }
 }

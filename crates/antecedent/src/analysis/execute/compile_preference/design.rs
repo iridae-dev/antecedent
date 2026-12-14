@@ -219,6 +219,11 @@ impl DesignSource {
     /// The aligned refits as one law over the arm coordinates: one row per refit, treated
     /// arm then control arm, labelled with the resampling recipe `rng_id`. A failed refit is
     /// refused, never dropped.
+    ///
+    /// Evidence stays undeclared. The refits are rows of the design's estimator, beside the
+    /// program's dependency digest. Ledger evidence is a `LawEvidence` cloned from a source
+    /// artifact or a declared law, and this result carries neither, so overlap with the
+    /// design's observations stays undecidable.
     fn refit_law(
         &self,
         (realizations, failures): (&[Option<Vec<f64>>], &[Option<String>]),
@@ -254,6 +259,8 @@ impl DesignSource {
             },
         )
         .map_err(invalid)?;
+        // Evidence stays undeclared: see `refit_law`. There is no source artifact or
+        // declared law here to clone.
         DistributionArtifact::new(
             DistributionMetadata {
                 version: 1,

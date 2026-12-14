@@ -101,9 +101,9 @@ pub use antecedent_io::mechanism_composition_artifact::{
 mod provider;
 
 pub use provider::{
-    PreparedProviderComposition, ProviderComposedSample, ProviderCompositionRequest,
-    ProviderIntervalSimulation, ProviderLawInput, ProviderLawOperation, ProviderLawOrigin,
-    ProviderMonteCarloMean,
+    PROVIDER_INTERVAL_PREMISE, PreparedProviderComposition, ProviderComposedSample,
+    ProviderCompositionRequest, ProviderInterval, ProviderIntervalSimulation, ProviderLawInput,
+    ProviderLawOperation, ProviderLawOrigin, ProviderMonteCarloMean,
 };
 
 use super::StudyBuilder;

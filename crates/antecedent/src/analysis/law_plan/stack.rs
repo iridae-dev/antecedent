@@ -13,8 +13,8 @@ use antecedent_contract::mechanism_revision::{
 use antecedent_core::{ExecutionContext, SemanticDigest, digest_from_hex, reason_details};
 use antecedent_io_core::evidence_ledger_artifact::EvidenceLedgerArtifact;
 use antecedent_stats::result_law::{
-    Basis, DeclaredLaw, LawDeclaration, LawParts, MixtureBasis, MixtureLaw, ObligationRef,
-    OperationOrigin, ResultLaw, TableOperation,
+    Basis, DeclaredLaw, LawDeclaration, MixtureBasis, MixtureLaw, ObligationRef, OperationOrigin,
+    ResultLaw, TableOperation,
 };
 use antecedent_stats::stacking::{StackingError, StackingInput, StackingOptions, stacking_weights};
 use serde::{Deserialize, Serialize};
@@ -161,25 +161,12 @@ impl StackDeclaration {
             &lineage,
             obligation.as_slice(),
         );
+        // Components carried by different diagrams do not leave one of those diagrams on the stack.
         if candidates[1..]
             .iter()
             .any(|candidate| candidate.declaration().transport() != base.declaration().transport())
         {
-            let mut merged = LawDeclaration::new(LawParts {
-                declaration: *declaration.declaration(),
-                coordinates: declaration.coordinates().clone(),
-                provider: *declaration.provider(),
-                source: *declaration.source(),
-                reading: *declaration.reading(),
-                subject: declaration.subject(),
-                basis: declaration.basis(),
-                evidence: declaration.evidence().clone(),
-            })
-            .map_err(|error| invalid(error.to_string()))?;
-            for obligation in declaration.obligations() {
-                merged = merged.with_obligation(obligation.clone());
-            }
-            declaration = merged;
+            declaration = declaration.without_transport();
         }
         if let Some(validation) = validation {
             declaration = declaration.with_evidence(validation);

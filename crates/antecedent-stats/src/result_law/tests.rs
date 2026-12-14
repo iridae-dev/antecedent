@@ -1779,6 +1779,14 @@ fn a_derived_declaration_carries_the_union_of_the_parents_obligations() {
 }
 
 #[test]
+fn a_premise_on_an_input_declaration_is_present_on_the_derived_output() {
+    let premise = ObligationRef::new(digest(70), "positivity");
+    let input = declaration_with(10).with_obligation(premise.clone());
+    let derived = LawDeclaration::derived((&input, &digest(1)), &[], &digest(5), &[]);
+    assert!(derived.obligations().contains(&premise));
+}
+
+#[test]
 fn a_family_indexed_by_state_becomes_a_law_when_a_state_law_is_supplied() {
     // Y = 3 + 2 S + e with e ~ N(0, 1): the family of laws N(3 + 2 s, 1). With S ~ N(1, 4) the
     // marginal is N(3 + 2 * 1, 1 + 2 * 4 * 2) = N(5, 17).

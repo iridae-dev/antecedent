@@ -11106,6 +11106,10 @@ class PreparedProviderCompositionHandle:
         draws: int | None = None,
         cancel: CancellationToken | None = None,
     ) -> tuple[str | None, str | None]: ...
+    def closed_form(self, variable: str) -> tuple[str | None, str | None]: ...
+    def into_closed_form_composition(
+        self,
+    ) -> tuple[PreparedCompositionHandle | None, str | None]: ...
 
 def provider_composition_prepare(
     request_json: str,

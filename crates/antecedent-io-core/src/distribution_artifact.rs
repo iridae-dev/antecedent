@@ -5,8 +5,16 @@
 //! A row is one joint realization only when alignment is explicitly `Joint`.
 //! The caller must supply an independently retained expected identity on load;
 //! an artifact's own checksum cannot establish its causal premises after resealing.
+//!
+//! Evidence is the optional section `distribution.evidence`. Its absence is the
+//! undeclared marker, including every artifact stored before the section existed,
+//! and it is not a declared empty set. The section is outside [`DistributionIdentity`],
+//! so declaring evidence does not move the identity a consumer retains, and an
+//! artifact that leaves evidence undeclared keeps the bytes it had without the section.
 
 use antecedent_contract::ScientificQuantity;
+use antecedent_core::SemanticDigest;
+use antecedent_stats::result_law::LawEvidence;
 use serde::{Deserialize, Serialize};
 
 use crate::container::EncodedArtifact;
@@ -83,6 +91,7 @@ const ARTIFACT_KIND: &str = crate::artifact_kinds::JOINT_DISTRIBUTION;
 const META_SECTION: &str = "distribution.meta";
 const DRAW_SECTION: &str = "distribution.draws";
 const METHOD_SECTION: &str = "distribution.method_provenance";
+const EVIDENCE_SECTION: &str = "distribution.evidence";
 const LAYOUT_ERROR: &str = "unsupported distribution artifact layout";
 
 #[derive(Serialize, Deserialize)]
@@ -90,6 +99,13 @@ const LAYOUT_ERROR: &str = "unsupported distribution artifact layout";
 struct DistributionMethods {
     evidence_digest: String,
     provenance: crate::MethodProvenanceWire,
+}
+
+/// Declared ledger identities. The section is omitted when evidence is undeclared.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EvidenceSection {
+    identities: Vec<String>,
 }
 
 /// Whether equal draw indices are a paired joint realization.
@@ -304,11 +320,14 @@ pub struct DistributionArtifact {
     metadata: DistributionMetadata,
     draws: Vec<f64>,
     method_provenance: Option<crate::MethodProvenanceWire>,
+    evidence: LawEvidence,
 }
 
 impl PartialEq for DistributionArtifact {
     fn eq(&self, other: &Self) -> bool {
-        self.metadata == other.metadata && self.draws == other.draws
+        self.metadata == other.metadata
+            && self.draws == other.draws
+            && self.evidence == other.evidence
     }
 }
 
@@ -499,7 +518,7 @@ impl DistributionArtifact {
         limits: &DistributionIntakeLimits,
     ) -> Result<Self, IoError> {
         validate(&metadata, &draws, limits)?;
-        Ok(Self { metadata, draws, method_provenance: None })
+        Ok(Self { metadata, draws, method_provenance: None, evidence: LawEvidence::undeclared() })
     }
 
     /// Bound metadata, including semantic tag, axes and provenance.
@@ -607,6 +626,27 @@ impl DistributionArtifact {
         self
     }
 
+    /// The evidence the stored law rests on.
+    ///
+    /// Absence of the evidence section, which is every artifact stored before this
+    /// carriage, reads as [`LawEvidence::undeclared`]. A declared empty set is
+    /// [`LawEvidence::none`] and is a different statement. These identities are not
+    /// part of [`DistributionIdentity`].
+    #[must_use]
+    pub const fn evidence(&self) -> &LawEvidence {
+        &self.evidence
+    }
+
+    /// Carry `evidence` on this artifact.
+    ///
+    /// Undeclared evidence writes no section, so the bytes of an artifact that does
+    /// not declare evidence stay the bytes of the layout without one.
+    #[must_use]
+    pub fn with_evidence(mut self, evidence: LawEvidence) -> Self {
+        self.evidence = evidence;
+        self
+    }
+
     fn method_binding(&self, draw_bytes: &[u8]) -> Result<String, IoError> {
         let metadata = crate::to_cbor(&self.metadata)?;
         Ok(antecedent_core::CanonicalWriter::new("antecedent.distribution_methods.v1")
@@ -664,6 +704,17 @@ impl DistributionArtifact {
                 id: METHOD_SECTION,
                 content_type: crate::CONTENT_CBOR,
                 bytes: &method_bytes,
+            });
+        }
+        let evidence_bytes;
+        if self.evidence.is_declared() {
+            let identities: Vec<String> =
+                self.evidence.identities().iter().map(SemanticDigest::to_hex).collect();
+            evidence_bytes = crate::to_cbor(&EvidenceSection { identities })?;
+            sections.push(crate::OutSection {
+                id: EVIDENCE_SECTION,
+                content_type: crate::CONTENT_CBOR,
+                bytes: &evidence_bytes,
             });
         }
         crate::artifact_codec::encode_sectioned_io(
@@ -762,26 +813,10 @@ impl DistributionArtifact {
             return Err(IoError::TooLarge);
         }
         expected.validate_within(limits.max_coordinates)?;
-        let mut sections = match crate::decode_container(
-            ARTIFACT_KIND,
-            limits.max_bytes,
-            &[META_SECTION, DRAW_SECTION, METHOD_SECTION],
-            bytes,
-        ) {
-            Err(crate::CodecError::Layout) => crate::decode_container(
-                ARTIFACT_KIND,
-                limits.max_bytes,
-                &[META_SECTION, DRAW_SECTION],
-                bytes,
-            ),
-            other => other,
-        }
-        .map_err(|error| error.into_io(LAYOUT_ERROR))?
-        .into_iter();
-        let metadata: DistributionMetadata = crate::from_cbor(
-            &sections.next().ok_or_else(|| IoError::Convert(LAYOUT_ERROR.into()))?,
-        )?;
-        let draw_bytes = sections.next().ok_or_else(|| IoError::Convert(LAYOUT_ERROR.into()))?;
+        let (meta_bytes, draw_bytes, method_bytes, evidence_bytes) =
+            open_distribution(bytes, limits.max_bytes)
+                .map_err(|error| error.into_io(LAYOUT_ERROR))?;
+        let metadata: DistributionMetadata = crate::from_cbor(&meta_bytes)?;
         if metadata.identity != *expected {
             return Err(IoError::Refused {
                 code: antecedent_core::reason_code!("quantity_semantics_mismatch"),
@@ -794,14 +829,17 @@ impl DistributionArtifact {
         }
         let draws = crate::artifact_codec::f64s_from_le_bytes(&draw_bytes);
         let mut artifact = Self::new_within(metadata, draws, limits)?;
-        if let Some(method_bytes) = sections.next()
-            && let Ok(methods) = crate::from_cbor::<DistributionMethods>(&method_bytes)
+        if let Some(method_payload) = method_bytes
+            && let Ok(methods) = crate::from_cbor::<DistributionMethods>(&method_payload)
             && methods.provenance.format == crate::METHOD_PROVENANCE_FORMAT
             && artifact
                 .method_binding(&draw_bytes)
                 .is_ok_and(|digest| digest == methods.evidence_digest)
         {
             artifact.method_provenance = Some(methods.provenance);
+        }
+        if let Some(evidence_payload) = evidence_bytes {
+            artifact.evidence = evidence_from_section(&evidence_payload)?;
         }
         Ok(artifact)
     }
@@ -1026,6 +1064,59 @@ impl DistributionArtifact {
             self.metadata.weights.as_ref().map_or(1.0, |weights| weights[index]) / sum
         })
     }
+}
+
+fn evidence_from_section(bytes: &[u8]) -> Result<LawEvidence, IoError> {
+    let section: EvidenceSection = crate::from_cbor(bytes)?;
+    let mut identities = Vec::with_capacity(section.identities.len());
+    for hex in section.identities {
+        let raw = antecedent_core::digest_from_lower_hex(&hex).ok_or_else(|| {
+            IoError::Convert("distribution evidence identity is not a lowercase digest".into())
+        })?;
+        identities.push(SemanticDigest::from_bytes(raw));
+    }
+    Ok(LawEvidence::declared(identities))
+}
+
+fn open_distribution(
+    bytes: &[u8],
+    max_bytes: usize,
+) -> Result<(Vec<u8>, Vec<u8>, Option<Vec<u8>>, Option<Vec<u8>>), crate::CodecError> {
+    const LAYOUTS: &[&[&str]] = &[
+        &[META_SECTION, DRAW_SECTION, METHOD_SECTION, EVIDENCE_SECTION],
+        &[META_SECTION, DRAW_SECTION, EVIDENCE_SECTION],
+        &[META_SECTION, DRAW_SECTION, METHOD_SECTION],
+        &[META_SECTION, DRAW_SECTION],
+    ];
+    let mut last = crate::CodecError::Layout;
+    for layout in LAYOUTS {
+        match crate::decode_container(ARTIFACT_KIND, max_bytes, layout, bytes) {
+            Ok(sections) => {
+                let mut meta = None;
+                let mut draws = None;
+                let mut method = None;
+                let mut evidence = None;
+                for (id, payload) in layout.iter().copied().zip(sections) {
+                    match id {
+                        META_SECTION => meta = Some(payload),
+                        DRAW_SECTION => draws = Some(payload),
+                        METHOD_SECTION => method = Some(payload),
+                        EVIDENCE_SECTION => evidence = Some(payload),
+                        _ => {}
+                    }
+                }
+                return Ok((
+                    meta.ok_or(crate::CodecError::Layout)?,
+                    draws.ok_or(crate::CodecError::Layout)?,
+                    method,
+                    evidence,
+                ));
+            }
+            Err(crate::CodecError::Layout) => last = crate::CodecError::Layout,
+            Err(other) => return Err(other),
+        }
+    }
+    Err(last)
 }
 
 fn validate_metadata(
@@ -1253,6 +1344,77 @@ mod tests {
         assert!((loaded.covariance(0, 1).unwrap() - 0.5).abs() < 1e-12);
         assert!((loaded.joint_expectation(0, 1, |x, y| x * y).unwrap() - 1.0).abs() < 1e-12);
         assert!((loaded.interventional_probability_above(1, 1.0).unwrap() - 0.5).abs() < 1e-12);
+        assert_eq!(loaded.evidence(), &LawEvidence::undeclared());
+        assert_ne!(loaded.evidence(), &LawEvidence::none());
+        assert!(
+            !bytes
+                .windows(EVIDENCE_SECTION.len())
+                .any(|window| window == EVIDENCE_SECTION.as_bytes())
+        );
+    }
+
+    #[test]
+    fn declared_evidence_round_trips_without_moving_the_retained_identity() {
+        let original = fixture(DrawAlignment::Joint);
+        let bare = original.to_bytes("joint-fixture").unwrap();
+        let still_undeclared = original.clone().with_evidence(LawEvidence::undeclared());
+        assert_eq!(still_undeclared.to_bytes("joint-fixture").unwrap(), bare);
+        assert_eq!(still_undeclared.metadata().identity, original.metadata().identity);
+
+        let none = original.clone().with_evidence(LawEvidence::none());
+        let none_bytes = none.to_bytes("joint-fixture").unwrap();
+        let loaded_none =
+            DistributionArtifact::from_bytes(&none_bytes, &original.metadata.identity).unwrap();
+        assert_eq!(loaded_none.evidence(), &LawEvidence::none());
+        assert_eq!(loaded_none.metadata().identity, original.metadata().identity);
+        assert_ne!(loaded_none.evidence(), &LawEvidence::undeclared());
+
+        let evidence = LawEvidence::declared(vec![
+            SemanticDigest::from_bytes([9; 32]),
+            SemanticDigest::from_bytes([4; 32]),
+            SemanticDigest::from_bytes([9; 32]),
+        ]);
+        let declared = original.clone().with_evidence(evidence.clone());
+        assert_eq!(declared.metadata().identity, original.metadata().identity);
+        let bytes = declared.to_bytes("joint-fixture").unwrap();
+        assert_ne!(bytes, bare);
+        let loaded = DistributionArtifact::from_bytes(&bytes, &original.metadata.identity).unwrap();
+        assert_eq!(
+            loaded.evidence(),
+            &LawEvidence::declared(vec![
+                SemanticDigest::from_bytes([4; 32]),
+                SemanticDigest::from_bytes([9; 32]),
+            ])
+        );
+        assert_eq!(loaded.draws(), original.draws());
+
+        let with_method = declared.clone().with_method_provenance(crate::method_provenance(
+            Some("backdoor.adjustment"),
+            Some("aipw"),
+        ));
+        let both = with_method.to_bytes("joint-fixture").unwrap();
+        let loaded_both =
+            DistributionArtifact::from_bytes(&both, &original.metadata.identity).unwrap();
+        assert_eq!(loaded_both.evidence(), declared.evidence());
+        assert!(loaded_both.method_provenance().is_some());
+    }
+
+    #[test]
+    fn a_corrupt_evidence_section_is_refused() {
+        let original = fixture(DrawAlignment::Joint).with_evidence(LawEvidence::none());
+        let mut encoded =
+            EncodedArtifact::read_from(original.to_bytes("joint-fixture").unwrap().as_slice())
+                .unwrap();
+        let bad =
+            crate::to_cbor(&EvidenceSection { identities: vec!["not-a-digest".into()] }).unwrap();
+        let evidence_at =
+            encoded.sections.iter().position(|section| section.id == EVIDENCE_SECTION).unwrap();
+        encoded.manifest.sections[evidence_at] =
+            section_descriptor(EVIDENCE_SECTION, crate::CONTENT_CBOR, &bad);
+        encoded.sections[evidence_at] = SectionBytes::new(EVIDENCE_SECTION, bad);
+        let mut bytes = Vec::new();
+        encoded.write_to(&mut bytes).unwrap();
+        assert!(DistributionArtifact::from_bytes(&bytes, &original.metadata().identity).is_err());
     }
 
     #[test]

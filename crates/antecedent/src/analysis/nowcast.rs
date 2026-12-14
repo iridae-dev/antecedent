@@ -33,7 +33,11 @@
 //! checked for coherence with the structure; a draw set that fails is refused. The reconciled
 //! law has its own law identity, and its declaration records the base law's identity, the
 //! structure and the covariance choice. The method assumes unbiased base forecasts; that premise
-//! is not repaired. A reconciliation declared in the plan composes with the nowcast in one plan,
+//! is an obligation on the reconciled declaration and is not repaired. A missing value is
+//! skipped rather than imputed, the parameters are the declared ones, and the predictive law is
+//! the declared model's: those premises are obligations on the predictive declaration, and a
+//! later operation receives them through [`LawDeclaration::derived`]. A reconciliation declared
+//! in the plan composes with the nowcast in one plan,
 //! one result and one artifact.
 //!
 //! A law that declares sampling is reconciled after the fact by [`reconcile_law`], and the

@@ -20,6 +20,7 @@ use antecedent_contract::bridge::{
 use antecedent_core::{
     CanonicalWriter, CausalRng, ExecutionContext, SemanticDigest, derive_stream,
 };
+use antecedent_stats::result_law::LawEvidence;
 use antecedent_stats::{QuantileRule, quantile_sorted};
 use serde::{Deserialize, Serialize};
 
@@ -298,6 +299,9 @@ impl TrialBridgeExperiment {
                 snapshot_id: snapshot,
             },
         )?;
+        // Resampled from the caller-supplied surrogate effects. `study_id` and the
+        // snapshot are a label and a content hash of those values, not ledger
+        // digests, so this bootstrap cannot declare the set it rests on.
         let source = DistributionArtifact::new(
             DistributionMetadata {
                 version: 1,
@@ -312,7 +316,8 @@ impl TrialBridgeExperiment {
                 legacy_bindings: None,
             },
             samples,
-        )?;
+        )?
+        .with_evidence(LawEvidence::undeclared());
         Ok(("independent_trial_mean", ordered.iter().sum::<f64>() / source_size as f64, source))
     }
 

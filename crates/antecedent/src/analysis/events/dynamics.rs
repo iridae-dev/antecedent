@@ -17,6 +17,7 @@ use antecedent_model::nonlinear_sde::{
     BASELINE_WORLD, CompiledSde, SdeInput, SdeInterpolation, SdeSimulationPolicy, SdeSystem,
     SdeWorld, solve_event_input_path,
 };
+use antecedent_stats::result_law::LawEvidence;
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -601,7 +602,13 @@ impl CompiledWorlds {
             legacy_posterior: None,
             legacy_bindings: None,
         };
+        // The fixed-width path functionals are a draws law. `EventLaw` keeps the paths,
+        // their weights, and `EventLawMeaning`, and it stores neither `LawEvidence` nor
+        // obligations. The program identity and any provider receipt are not ledger
+        // identities, so this projection cannot name the observations the paths rest on.
+        // The type that would carry those identities is `EventLaw`.
         DistributionArtifact::new_within(metadata, values, &DistributionIntakeLimits::default())
+            .map(|artifact| artifact.with_evidence(LawEvidence::undeclared()))
             .map_err(EventError::invalid)
     }
 }

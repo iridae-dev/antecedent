@@ -135,7 +135,8 @@ impl PosteriorAffineBridge {
         metadata.trust = DistributionTrust::Unverified;
         metadata.legacy_posterior = None;
         metadata.legacy_bindings = None;
-        let posterior = DistributionArtifact::new(metadata, draws)?;
+        let posterior =
+            DistributionArtifact::new(metadata, draws)?.with_evidence(source.evidence().clone());
         Ok(PosteriorBridgeInterval {
             quantity: self.contract.target.quantity.clone(),
             posterior,

@@ -240,7 +240,9 @@ impl JointLawExperimentResult {
         metadata.identity.provider_id = "antecedent.joint_design.conditional_experiment".into();
         metadata.calibration = DistributionCalibration::NotMeasured;
         metadata.trust = DistributionTrust::Unverified;
+        let evidence = super::conditioned_law_evidence(prior.evidence(), ledger, &update.evidence);
         let law = DistributionArtifact::new(metadata, prior.draws().to_vec())
+            .map(|artifact| artifact.with_evidence(evidence))
             .map_err(JointPanelError::compile)?;
         Ok(Self {
             original,
@@ -585,6 +587,7 @@ impl JointLawExperimentResult {
         validate_update(&update, history.ledger())?;
         let source_dependency = SemanticDigest::from_bytes(wire.source_dependency);
         validate_model_dependency(source_dependency, &update, history.ledger())?;
+        let mut carried_prior = None;
         let native_design_replayed = if let Some(bytes) = &wire.native_design {
             let mut native = super::super::designs::replay_joint_design_execution(
                 bytes,
@@ -621,14 +624,18 @@ impl JointLawExperimentResult {
                     "native design replay does not reproduce the original target, law, contrast or dependency",
                 ));
             }
+            carried_prior = Some(law.evidence().clone());
             true
         } else {
             false
         };
+        let carried = carried_prior.unwrap_or_else(super::LawEvidence::undeclared);
+        let evidence = super::prior_law_evidence(&carried, history.ledger(), &update.evidence);
         let prior = DistributionArtifact::new(
             wire.prior_metadata,
             wire.prior_draws.iter().map(|v| f64::from_bits(*v)).collect(),
         )
+        .map(|artifact| artifact.with_evidence(evidence))
         .map_err(JointPanelError::compile)?;
         if !matches!(
             prior.semantic(),
@@ -685,7 +692,10 @@ impl JointLawExperimentResult {
         metadata.identity.provider_id = "antecedent.joint_design.conditional_experiment".into();
         metadata.calibration = DistributionCalibration::NotMeasured;
         metadata.trust = DistributionTrust::Unverified;
+        let evidence =
+            super::conditioned_law_evidence(prior.evidence(), history.ledger(), &update.evidence);
         let law = DistributionArtifact::new(metadata, prior.draws().to_vec())
+            .map(|artifact| artifact.with_evidence(evidence))
             .map_err(JointPanelError::compile)?;
         source::check_cancelled(ctx)?;
         Ok(HistoricalJointLawExperiment { law, dependency, retention, native_design_replayed })

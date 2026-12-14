@@ -13,7 +13,10 @@
 //!
 //! * `inverse_query.meta` (CBOR): version, feature, claim, contract identity, query,
 //!   claim declarations (law metadata, mean coordinates), the evidence structure that
-//!   points at those claims, the identity digests and the stored result table;
+//!   points at those claims, the identity digests and the stored result table. Ledger
+//!   evidence of an embedded finite law is stored beside the claims when the producer
+//!   declared it, and omitted when every law is undeclared, so those bytes and the
+//!   premises digest stay as they were. The premises digest does not cover that field.
 //! * `inverse_query.contract` (nested `decision_contract_v1` container);
 //! * `inverse_query.data` (little-endian `f64`): the draws of every embedded law and
 //!   the values of every embedded mean claim, in claim order.
@@ -57,11 +60,12 @@ pub use wire::{
 use antecedent_contract::ScientificQuantity;
 
 use crate::signal::RefusalBuilder;
-use antecedent_core::CanonicalWriter;
+use antecedent_core::{CanonicalWriter, SemanticDigest};
 use antecedent_io_core::convert::to_cbor;
 use antecedent_io_core::distribution_artifact::{DistributionArtifact, DistributionMetadata};
 use antecedent_io_core::error::IoError;
 use antecedent_io_core::quantity_wire::ScientificQuantityWire;
+use antecedent_stats::result_law::LawEvidence;
 use serde::{Deserialize, Serialize};
 
 use crate::decision_artifact::DecisionContractArtifact;
@@ -229,6 +233,8 @@ struct Encoded {
     claims: Vec<ClaimWire>,
     data: Vec<u8>,
     evidence: EvidenceWire,
+    /// One slot per claim. `None` is undeclared. `Some` is the declared set.
+    law_evidence: Vec<Option<Vec<String>>>,
 }
 
 impl Encoded {
@@ -242,6 +248,7 @@ impl Encoded {
         self.push_f64s(artifact.draws());
         self.claims
             .push(ClaimWire::Law(Box::new(LawWire { metadata: artifact.metadata().clone() })));
+        self.law_evidence.push(declared_evidence_idents(artifact.evidence()));
         wide(self.claims.len() - 1)
     }
 
@@ -250,6 +257,7 @@ impl Encoded {
             ForwardClaim::Law(artifact) => self.law(artifact),
             ForwardClaim::Gaussian(law) => {
                 self.claims.push(ClaimWire::Gaussian(law.clone()));
+                self.law_evidence.push(None);
                 wide(self.claims.len() - 1)
             }
             ForwardClaim::Means(means) => {
@@ -266,6 +274,7 @@ impl Encoded {
                     rng_id: means.rng_id.clone(),
                     estimate: means.estimate,
                 }));
+                self.law_evidence.push(None);
                 wide(self.claims.len() - 1)
             }
         }
@@ -335,24 +344,67 @@ impl DataReader<'_> {
     }
 }
 
-fn decode_claims(claims: &[ClaimWire], data: &[u8]) -> Result<Vec<ForwardClaim>, IoError> {
+fn declared_evidence_idents(evidence: &LawEvidence) -> Option<Vec<String>> {
+    evidence
+        .is_declared()
+        .then(|| evidence.identities().iter().map(SemanticDigest::to_hex).collect())
+}
+
+fn law_evidence_from_idents(idents: &[String]) -> Result<LawEvidence, IoError> {
+    let mut identities = Vec::with_capacity(idents.len());
+    for hex in idents {
+        let raw = antecedent_core::digest_from_lower_hex(hex).ok_or_else(|| {
+            IoError::Convert("law evidence identity is not a lowercase digest".into())
+        })?;
+        identities.push(SemanticDigest::from_bytes(raw));
+    }
+    Ok(LawEvidence::declared(identities))
+}
+
+fn decode_claims(
+    claims: &[ClaimWire],
+    data: &[u8],
+    law_evidence: &[Option<Vec<String>>],
+) -> Result<Vec<ForwardClaim>, IoError> {
+    if !law_evidence.is_empty() && law_evidence.len() != claims.len() {
+        return Err(wrong_contract("law evidence does not align with the embedded claims"));
+    }
     let mut reader = DataReader { bytes: data, at: 0 };
     let mut decoded = Vec::with_capacity(claims.len());
-    for claim in claims {
+    for (index, claim) in claims.iter().enumerate() {
         decoded.push(match claim {
             ClaimWire::Law(law) => {
                 let [rows, columns] = law.metadata.shape;
                 let count = rows.checked_mul(columns).ok_or(IoError::TooLarge)?;
                 let draws = reader.take(count)?;
-                ForwardClaim::Law(Box::new(DistributionArtifact::new(law.metadata.clone(), draws)?))
+                // The law wire stores metadata and draws. Ledger identities travel beside
+                // it and are copied back here. A missing slot is undeclared: this reader
+                // does not invent identities a stored artifact did not name.
+                let evidence = match law_evidence.get(index).and_then(Option::as_ref) {
+                    Some(idents) => law_evidence_from_idents(idents)?,
+                    None => LawEvidence::undeclared(),
+                };
+                ForwardClaim::Law(Box::new(
+                    DistributionArtifact::new(law.metadata.clone(), draws)?.with_evidence(evidence),
+                ))
             }
             ClaimWire::Gaussian(law) => {
+                if law_evidence.get(index).and_then(Option::as_ref).is_some() {
+                    return Err(wrong_contract(
+                        "law evidence is declared on a claim that is not a finite law",
+                    ));
+                }
                 if !law.validate() {
                     return Err(wrong_contract("invalid analytic Gaussian law"));
                 }
                 ForwardClaim::Gaussian(law.clone())
             }
             ClaimWire::Means(means) => {
+                if law_evidence.get(index).and_then(Option::as_ref).is_some() {
+                    return Err(wrong_contract(
+                        "law evidence is declared on a claim that is not a finite law",
+                    ));
+                }
                 let values = reader.take(means.coordinates.len())?;
                 let coordinates = means
                     .coordinates
@@ -540,6 +592,13 @@ pub struct InverseQueryMeta {
     /// Where the point claim came from, when it came from a supported forward source.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub forward_origin: Option<ForwardOrigin>,
+    /// Ledger identities of each embedded claim, in claim order, when any law declared
+    /// them. An inner `None` is undeclared. An inner `Some` is the declared set, empty
+    /// when that law rests on no observations. The outer value is omitted when every
+    /// law is undeclared, so an artifact that does not declare evidence keeps its bytes.
+    /// Outside the premises digest, so the stored identity does not move.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub law_evidence: Option<Vec<Option<Vec<String>>>>,
 }
 
 /// Encode the metadata, the nested contract artifact and the numbers as a
@@ -903,6 +962,11 @@ impl InverseQueryArtifact {
                 .collect::<Result<Vec<_>, _>>()
                 .map_err(|cause| IoError::Convert(cause.to_string()))?,
             forward_origin: self.forward_origin.clone(),
+            law_evidence: if encoded.law_evidence.iter().all(Option::is_none) {
+                None
+            } else {
+                Some(encoded.law_evidence)
+            },
         };
         encode_parts(&meta, &contract, &encoded.data, artifact_id)
     }
@@ -1017,7 +1081,8 @@ impl InverseQueryArtifact {
             DecisionContractArtifact::from_bytes(&contract_bytes, &meta.contract_identity)?
                 .contract()
                 .clone();
-        let claims = decode_claims(&meta.claims, &data)?;
+        let claims =
+            decode_claims(&meta.claims, &data, meta.law_evidence.as_deref().unwrap_or(&[]))?;
         let evidence = evidence_from(&claims, &meta.evidence)?;
         let query = meta.query.clone().into_query(contract);
         if query.grid_scope == GridScope::ContinuousSample

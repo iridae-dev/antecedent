@@ -44,6 +44,7 @@ pub use antecedent_io_core::sensitivity_artifact::{
 use antecedent_io_core::sensitivity_artifact::{
     PointInput, PointLeaders, classify_decision_points,
 };
+use antecedent_stats::result_law::LawEvidence;
 
 use crate::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
@@ -375,9 +376,9 @@ fn check_contract(
 /// One-row exact law of the surface quantities at a grid point under one scenario.
 ///
 /// The law is exact for the scenario the caller declared (an assumption, not a measurement:
-/// its provider stays unverified), and its support is the surface's own label at the point,
-/// stated on every coordinate rather than left to the absent-mask convention: only a point
-/// the producer evaluated and supports reads as supported.
+/// its provider stays unverified). It rests on no observations. Its support is the surface's
+/// own label at the point, stated on every coordinate rather than left to the absent-mask
+/// convention: only a point the producer evaluated and supports reads as supported.
 fn scenario_law(
     artifact: &SensitivityArtifact,
     columns: &[ScientificQuantity],
@@ -414,6 +415,7 @@ fn scenario_law(
         },
         artifact.scenario_values(point, mask),
     )
+    .map(|law| law.with_evidence(LawEvidence::none()))
     .map_err(|error| from_io(&error))
 }
 
@@ -592,6 +594,7 @@ mod tests {
     use super::*;
     use antecedent_contract::QuantityRole;
     use antecedent_io_core::quantity_wire::ScientificQuantityWire;
+    use antecedent_stats::result_law::LawEvidence;
 
     fn quantity(name: &str) -> ScientificQuantity {
         ScientificQuantity {
@@ -673,8 +676,10 @@ mod tests {
         for point in [1, 2] {
             assert_eq!(law(point).metadata().supported.as_deref(), Some(&[false, false][..]));
         }
-        // The scenario is the caller's assumption: exact for it, never a verified provider.
+        // The scenario is the caller's assumption: exact for it, never a verified provider,
+        // and it rests on no observations.
         assert_eq!(law(0).metadata().trust, DistributionTrust::Unverified);
         assert_eq!(law(0).metadata().calibration, DistributionCalibration::Exact);
+        assert_eq!(law(0).evidence(), &LawEvidence::none());
     }
 }

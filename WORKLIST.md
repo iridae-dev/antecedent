@@ -852,7 +852,7 @@ Status: `[ ]` · Depends on: X-3 · Blocks: none
 - Extends: `python/antecedent/provider_composition.py`, `python/src/*_api.rs`.
 - Where: those files and `python/antecedent/_native.pyi`.
 - Done when: a Python test composes with a closed form and the stub conformance test passes.
-- Notes: none.
+- Notes: `PreparedProviderComposition.closed_form` and `into_closed_form_composition` are on the Python surface, and `test_a_composition_reads_the_closed_form_the_law_was_verified_against` reads a verified form and expects the origin-preserving refusal. Pytest and the stub conformance test have not been run, so this stays open.
 
 ### X-7 Provider plan identity set by overwriting
 Status: `[b]` · Depends on: none · Blocks: none
@@ -910,13 +910,14 @@ Status: `[ ]` · Depends on: X-2 · Blocks: none
 
 
 ### X-13 The premise and the method of a provider interval on its result
-Status: `[ ]` · Depends on: X-4 · Blocks: none
+Status: `[b]` · Depends on: X-4 · Blocks: none
 - What: the interval of a provider contrast assumes each law is the law of its quantity and is model-based. `FirstOrderInterval` cannot carry that premise as an obligation, nor its simulation error, without a new public field on a released struct; today the premise travels on the unit statement and `provider_origins()`, and the simulation error on `ProviderIntervalSimulation`. The published method is `IntervalMethod::DeclaredLawQuantile`; the coverage tables carry it as `estimator_grid_not_measured` until a record measures it (AL-5).
 - Why: where a premise can be assumed, name it as an obligation; a result states what its interval is.
 - Extends: `FirstOrderInterval`, `IntervalMethod`, `PreparedProviderComposition::interval_in`, Python `FirstOrderInterval`.
 - Where: those items.
 - Done when: a result of a provider interval names the premise and its method on the result, by a route that keeps the released struct (a wrapper result or a variant, per the 3.x policy), with Python parity.
-- Notes: needs an owner decision on the shape.
+- Notes: the shape is a wrapper, `ProviderInterval`, around the released `FirstOrderInterval`. The method is `declared_law_quantile`. The premise kind is `provider_law_is_the_law_of_its_quantity`.
+- Done: `interval_in` returns that wrapper. `suite_engineering_09` `provider_composition_interval` passed, including the replay and the method and premise assertions. The Python class forwards the interval fields and names the method and premise. Pytest has not been run, so this is not yet `[p]` or `[x]`.
 
 ### X-14 Model-based central interval of a provider law
 Status: `[ ]` · Depends on: X-4, P-12 · Blocks: none
@@ -1398,21 +1399,23 @@ Status: `[ ]` · Depends on: none · Blocks: none
 - Notes: none.
 
 ### C-16 Fold `law_carriage` types and `ForecastLaw`
-Status: `[ ]` · Depends on: C-1, C-8 · Blocks: none
+Status: `[x]` · Depends on: C-1, C-8 · Blocks: none
 - What: `LawArtifact`, `SourceLawRecord`, `OfferedLaw` and `DrawPlan` (`law_carriage.rs`) run beside `DistributionArtifact`; `ForecastLaw` (8 per-case shapes: Gaussian, Bernoulli, Categorical, FiniteReal, EmpiricalSample, PointEvaluated, JointFinite, JointSample; `predictive_assessment/law.rs:355`) runs beside `ResultLaw`. Fold each into its owner or state why it stays.
 - Why: D16; C-1 decides which shapes get forms (unordered categorical and joint finite get forms; point-evaluated stays scorable only).
 - Extends: `ResultLaw` and `DistributionArtifact`.
 - Where: as listed; `scope.rs` `forecast_law_to_result_law`.
 - Done when: no parallel shape enum remains, or each remaining one is listed with its scientific reason.
+- Done: each remaining type is listed at the type and at `forecast_law_to_result_law`. `DrawPlan` is an execution request, not a law. `SourceLawRecord` and `LawArtifact` keep the source operation set as lineage so a stored sample is not granted the source CDF. `OfferedLaw` stays the sum of one law, a differing set, and a state-indexed family until an operation asks for one case. Gaussian, Bernoulli, finite real, empirical sample and joint sample already convert. Categorical and joint finite stay case statements because the ordered scalar table would invent an order or drop atom tuples. Point-evaluated stays scorable only: it is the density and distribution function at one observed outcome. The converter refuses those three with that reason.
 
 ### C-17 One outcome guard
-Status: `[ ]` · Depends on: C-4 · Blocks: F-6, P-14
+Status: `[x]` · Depends on: C-4 · Blocks: F-6, P-14
 - What: four `DemandSource` implementations carry their own outcome guard: `MeanDemand`, `ArtifactDemand` (`antecedent-design/src/decision_evaluation.rs`, `answers_outcome_law`), `LawDemand` (`law_demand.rs`) and `ChainLawDemand` (facade, `propagation_chain_decision.rs`). The chain's reads the reading label. One predicate on the declaration serves all four.
 - Why: roadmap "its outcome guard is a predicate on the declaration"; gap 3 and 5.
 - Extends: `LawDemand`'s guard and `outcome_input_requirement` / `ReadingRequirement::outcome_input`.
 - Where: as listed.
 - Done when: one predicate; an observational law offered as an action's outcome is refused naming the assumption, or carries it; the chain's behavior for existing identities is unchanged (O4, B-4).
 - Notes: adversarial property in F-6.
+- Done: `answers_outcome_input` is the predicate. Declarations and facets go through `outcome_input_admission` and `ReadingRequirement::admits_facets`. A stored chain answers only as a predictive carrier (`stored_chain_answers_outcome`); the regime text on a coordinate is not read, so existing chain identities keep their answer. An observational law does not pass an interventional outcome input.
 
 ### C-18 Scope types and the accessor
 Status: `[?]` · Depends on: O2 · Blocks: none
@@ -1424,103 +1427,230 @@ Status: `[?]` · Depends on: O2 · Blocks: none
 - Notes: none.
 
 ### C-19 Evidence carried on stored distributions
-Status: `[ ]` · Depends on: C-1, C-3, C-8 · Blocks: C-20, C-21, C-22, C-23, C-24, C-25, C-26, C-27, C-28, C-29
+Status: `[x]` · Depends on: C-1, C-3, C-8 · Blocks: C-20, C-21, C-22, C-23, C-24, C-25, C-26, C-27, C-28, C-29
 - What: the distribution artifact carries the evidence of its law, and the producers that build one declare it, so assessment, conformal calibration, reconciliation and stacking decide overlap from the ledger for them. No new wire field moves a stored identity.
 - Why: a law with undeclared evidence cannot be assessed, calibrated, reconciled or stacked (every overlap check is undecidable); roadmap "The stored distribution artifact carries its evidence".
 - Extends: `antecedent-io-core/src/distribution_artifact.rs`, `law_carriage.rs`; evidence references on the declaration.
 - Where: the `DistributionArtifact::new` and `new_within` call sites (appendix C.1); how evidence is added without moving identity is for the design review (C-1).
 - Done when: the artifact carries evidence; a stored artifact from before reads with an explicit "undeclared" marker; the producer items C-20 to C-27 declare theirs.
 - Notes: 41 files and about 48 call sites outside tests (per-site test-or-production status unverified).
+- Done: `DistributionArtifact` carries `LawEvidence` in the optional section `distribution.evidence`. The section is outside `DistributionIdentity`. An artifact that does not declare evidence keeps its previous bytes, and a stored artifact with no section reads as `LawEvidence::undeclared`, distinct from a declared empty set. `artifact_of_law` and `law_of_artifact` pass that evidence through. C-20 to C-27 declare theirs or list why the observations cannot be named.
 
 ### C-20 Producers: joint panel
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: the joint panel family declares its laws: `antecedent-io/src/joint_panel_experiment_artifact.rs` (2 sites) and, in the facade, `analysis/joint_panel/{designs, experiment, experiment/joint, experiment/law (3), experiment/native (2), explanation/scientific, ports (2)}`.
 - Why: composition done 1.
 - Extends: C-19.
 - Where: as listed.
 - Done when: each site declares its law and its evidence or is listed with the scientific reason it cannot.
 - Notes: about 14 sites.
+- Done: every `DistributionArtifact` constructor in these files carries evidence. A compiled panel fit cannot name the ledger observations it was fitted on, so that law is `LawEvidence::undeclared`. A prior or an experiment that already names row digests declares that set, and conditioning unions it with the experiment rows. Projection adds no observations.
 
 ### C-21 Producers: bridge and transport decisions
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: `antecedent-io-core/src/{bridge_distribution (2), bridge_joint_outcomes, bridge_posterior_interval, bridge_trial_interval}.rs` and `analysis/bridge_transport_decision.rs`.
 - Why: as C-20.
 - Extends: C-19.
 - Where: as listed; `source_law_meaning`, `compile_bridge_transport_decision` (B-3).
 - Done when: as C-20.
 - Notes: about 6 sites.
+- Done: an identity or declared affine map, and a measurement correction whose rates were declared, keep the source law's evidence. A trial-level line or an estimated correction names a validation, replicate, or provider sample that is not a ledger digest in hand, so that table is undeclared. Posterior and trial intervals and the transport decision follow the same rule.
 
 ### C-22 Producers: arrival, policy and decision claims
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: `analysis/{adaptive_choice_arrival, checked_arrival_decision, dependent_policy, longitudinal_arrival_adapter, decision_claims, native_claims}.rs`.
 - Why: as C-20.
 - Extends: C-19.
 - Where: as listed.
 - Done when: as C-20.
 - Notes: 6 files.
+- Done: an arrival that holds observation digests declares that set. A claim or policy whose only identity is a program or dependence label, not a ledger digest, stays undeclared rather than claiming it rests on nothing.
 
 ### C-23 Producers: preference decisions
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: `analysis/preference_decision.rs` (3 sites) and `analysis/execute/{compile_preference, design}.rs`.
 - Why: as C-20.
 - Extends: C-19.
 - Where: as listed.
 - Done when: as C-20.
 - Notes: about 5 sites.
+- Done: preference laws that already carry evidence keep it. A design posterior's refit rows are the estimator's resampling beside a program dependency digest, which is not the observation set, so that law stays undeclared. The constructor is `execute/compile_preference/design.rs`; there is no separate `execute/design.rs`.
 
 ### C-24 Producers: mechanism revision and stacked laws
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: `analysis/mechanism_revision.rs`, `analysis/mechanism_revision/joint.rs` and stacked laws (`antecedent-model/src/compose/stacked.rs`).
 - Why: as C-20.
 - Extends: C-19.
 - Where: as listed.
 - Done when: as C-20.
 - Notes: none.
+- Done: a revised law keeps the source evidence it can name. A stack's evidence is the union of the candidates' fit identities and the validation rows; a declared mechanism rests on no observations, and any candidate that cannot name its fit leaves the union undeclared.
 
 ### C-25 Producers: observation, finite joint, graph imputation and joint response
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: `antecedent-io-core/src/observation_query_artifact.rs`, `analysis/{finite_joint_observation, graph_imputation, joint_participant_inference}.rs`, `analysis/prepared/joint_response.rs`.
 - Why: as C-20.
 - Extends: C-19.
 - Where: as listed.
 - Done when: as C-20.
 - Notes: none.
+- Done: a conditioned law unions the parent evidence with the observation rows it can name. Imputation and a joint response that hold no ledger digests stay undeclared. A declared model with no observations uses the empty set.
 
 ### C-26 Producers: robust, inverse, design and composition terminals
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: `antecedent-design/src/{composition_boundary, decision_eval, decision_robust_artifact/scenario_carrier, inverse_forward_source, inverse_query_artifact, program_search (2), sensitivity_decision}.rs` and facade `analysis/{composition_decision_terminal}.rs`, `analysis/execute/compile_robust.rs`.
 - Why: as C-20.
 - Extends: C-19.
 - Where: as listed.
 - Done when: as C-20.
 - Notes: none.
+- Done: a terminal that is a map of a source law keeps that law's evidence. A scenario or inverse query whose observations are not ledger identities in hand stays undeclared. A declared search with no observations uses the empty set.
 
 ### C-27 Producers: events and cyclic evidence
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: `analysis/events/dynamics.rs` and `analysis/cyclic_evidence/composition.rs`.
 - Why: as C-20; event laws return `EventLaw`.
 - Extends: C-19; P-7.
 - Where: as listed.
 - Done when: as C-20.
 - Notes: none.
+- Done: a cyclic composition unions source evidence and is undeclared when any source is. An event path projected to a fixed-width draws law stays undeclared: `EventLaw` stores paths, weights, and `EventLawMeaning`, not ledger identities, and the program identity is not that set.
 
 ### C-28 Law-bearing types no producer item names
-Status: `[ ]` · Depends on: C-4, C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-4, C-19 · Blocks: C-42
 - What: bootstrap and rollout resampling (`antecedent-estimate/src/rollout_resampling.rs`, `temporal_response/bootstrap.rs`), `cross_world_execution_artifact.rs`, `temporal_counterfactual_artifact.rs`, `temporal_counterfactual_general_artifact.rs`, `propagation_chain_record/wire.rs` (all in `antecedent-io-core/src` except the first two) declare a law or convert to one; the wire spellings of `LawMeaning` and `DistributionMeaningWire` map to the one vocabulary with their bytes unchanged.
 - Why: composition done 1.
 - Extends: C-4, C-19.
 - Where: as listed.
 - Done when: each type declares a law, converts to one, or is listed with its scientific reason.
 - Notes: none.
+- Done: each type states why it is not a declared law. A chain source keeps the legacy meaning spelling, which leaves the reading unstated and a sampling source's basis unstated. Bootstrap and rollout resampling keep draw rows whose dependence label is not a ledger digest. Cross-world and temporal counterfactual artifacts keep path or world records that are not a fixed-width law; a projection would drop the path. Wire bytes of the legacy spellings are unchanged.
 
 ### C-29 Effect estimates with a sampling or posterior law
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: about 50 modules of `antecedent-estimate` retain draws; each converts through the artifact where its producer builds one. No list says which do.
 - Why: acceptance step 4 (closure of carriage).
 - Extends: C-19; the compiled-path classification (C-42).
 - Where: `crates/antecedent-estimate/src/` (the count of about 50 modules is the earlier count; unverified).
 - Done when: a list exists naming each module's route to a declared law or the reason it has none.
-- Notes: sized by the module list.
+- Notes: sized by the module list. The earlier count of about 50 was unverified; the census is 89 modules.
+- Done: each module below names its route to a declared law or the scientific reason it has none. Modules that return only a point, a standard error, or an interval are excluded.
+
+89 modules under `crates/antecedent-estimate/src` retain draws, a posterior sample, or a closed-form posterior. The earlier "about 50" was unverified. None of these modules builds a `DistributionArtifact` or calls `with_evidence`. Where a producer outside the crate builds one, that call is `DistributionArtifact::new` or `new_within` and it does not call `with_evidence`. `law_of_artifact` is the only reader that turns that artifact into a `DeclaredLaw` (`ResultLaw::Draws`).
+
+Modules that sample and then return only a point, a standard error, or an interval are not listed. That includes `count_fitted_posterior.rs`, `iv_bounds.rs`, `trajectory_survival.rs`, `association.rs`, `posterior_mean.rs`, `util/bootstrap`, `measurement/posterior.rs`, `temporal_mediation/shared.rs`, and `temporal_sequential/bootstrap.rs`.
+
+**CausalPosterior, then a legacy posterior artifact, then `convert_legacy_posterior` (`new_within`, no `with_evidence`), then `law_of_artifact`.** The encoder is `encode_causal_posterior_with_payload`. Evidence stays undeclared.
+
+1. `bayesian/gcomp.rs` | `BayesianGComputationAte::fit` and `BayesianTemporalGcomp::fit` → `CausalPosterior` | converts through `DistributionArtifact`
+2. `bayesian/mod.rs` | `nonidentified_with_prior` → `CausalPosterior` | same route; the draws are prior-predictive and identification stays not identified
+3. `bayesian_mediation.rs` | `compose_temporal_mediation`, `compose_temporal_mediation_mechanisms`, `compose_temporal_mediation_set`, `couple_mediation_mechanisms` → `CausalPosterior` | same route
+4. `envelope.rs` | `aggregate_effect_envelope`, `aggregate_effect_envelope_with_atom_status`, `aggregate_mixture_functional_envelope` → `CausalPosterior` | same route; `GraphEffectDraws` is the per-graph input that is mixed in
+5. `joint_coefficients.rs` | `with_coefficient_columns` → `CausalPosterior` | same route; coefficient columns are attached to an existing posterior
+6. `static_mediation.rs` | `estimate_static_mediation_bayesian` → `(TemporalMediationEstimate, CausalPosterior)` | same route for the posterior
+7. `temporal_sequential.rs` | `estimate_sustained_window`, `estimate_sequence_overlays`, `estimate_sequence_mechanisms` → `(EffectEstimate, Option<CausalPosterior>)` | same route when the posterior is present; `SequentialBayesianMechanism` also keeps each node's `CausalPosterior`
+8. `white_innovation_posterior.rs` | `fit_white_innovation_posterior` → `WhiteInnovationPosterior` | the `posterior` field uses the same route; the whiteness report is a residual test, not a law
+
+**Joint panel draws. The producer is `numerical_law_source` / `numerical_project_law_source` in `analysis/joint_panel/ports.rs`. C-20 attaches evidence there: the compiled fit stays undeclared because it cannot name ledger observations.**
+
+9. `joint_panel.rs` | `fit_panel` → `PanelFit` | converts through `DistributionArtifact`
+10. `joint_panel/time_varying.rs` | `fit_temporal_panel` → `TemporalPanelFit` | same producer route
+11. `joint_panel/streaming.rs` | `project_panel_law`, `project_temporal_law` → `PanelProjectedLaw` | no declared law: one linear functional of the parent slots, failed slots kept; the artifact is built from the parent fit, not from `PanelProjectedLaw`
+12. `joint_panel/decomposition.rs` | `decompose_panel_law`, `decompose_invariant_law`, `decompose_temporal_law` → `PanelDecomposition` | no declared law: each slot is the four-part mechanism split of a parent draw, kept for the joint moments of those contributions
+
+**Exposure imputations. `export_exposure_draws` writes a legacy posterior; `convert_legacy_posterior` builds the artifact without `with_evidence`.**
+
+13. `measurement/measured_exposure.rs` | `impute_exposure` → `ExposureDraws` | converts through `DistributionArtifact`
+
+**Dirichlet(1,…,1) posterior of a mean score. Draws stay on `ScorePosterior`. No producer builds a `DistributionArtifact`.**
+
+14. `score_posterior.rs` | `bayesian_bootstrap_score_posteriors` → `Vec<ScorePosterior>` | no declared law: nonparametric posterior of one score mean
+15. `complier_posterior.rs` | `bayesian_complier_effect` → `ComplierEffectPosterior` | no declared law: three score posteriors aligned on the same weights; the ratio is not a principal-strata likelihood
+16. `policy_value_posterior.rs` | `bayesian_binary_policy_value` → `BinaryPolicyValuePosterior`; `bayesian_sequential_regime_value` → `SequentialRegimeValuePosterior` | no declared law: posterior of the mean augmented score under known randomization
+17. `sequential_aipw_inference.rs` | `bayesian_sequential_contrast` → `SequentialContrastPosterior` | no declared law: same score posterior of a cross-fit sequential contrast
+18. `interference_small_arm.rs` | `estimate_cluster_interference_small_arm_posterior` → `Option<(InterferenceEstimate, ScorePosterior)>` | no declared law: same score posterior
+19. `joint_design/local_instrument.rs` | `local_instrument_effect` → posterior `Option<Vec<[f64; 3]>>` | no declared law: the complier, intention-to-treat, and first-stage draws copied in alignment; the finite-draw guard is not a posterior support certificate
+20. `interference.rs` | `estimate_cluster_interference_bayesian_bootstrap` → `(InterferenceEstimate, ScorePosterior)` shares that score route; `estimate_interference_bayesian` → `BayesianInterferenceEstimate` | no declared law for the second: `contrast_draws` are a Gaussian additive potential-outcome model and do not inherit the design-based Horvitz–Thompson law
+
+**Posterior-row artifact (`PosteriorRowResultWire`): mean, equal-tailed interval, and covariance of the draws. Not a `DistributionArtifact`. The draw vector stays on the estimate.**
+
+21. `dose_grid_posterior.rs` | `estimate_dose_grid_posterior`, `CompiledDoseGridPosterior::execute` → `DoseGridPosterior` | no declared law: the sealed row is those moments
+22. `dose_basis_regression.rs` | `fit_basis_regression` → `BasisPosterior` | no declared law: draw-major coefficient draws the dose grid evaluates; exact Gaussian covariance only when residual variance is known
+23. `continuous_dose_posterior.rs` | `fixed_dose_policy_posterior` → `DosePolicyPosterior` | no declared law: policy and reference draws; the study row stores the posterior-row moments
+24. `quantile_posterior.rs` | `randomized_quantile_posterior` → `QuantilePosterior` | no declared law: control and treated draws; the study row stores the moments
+25. `survival_posterior.rs` | `randomized_piecewise_survival_posterior` → `PiecewiseSurvivalPosterior` | no declared law: survival-difference and RMST-difference draws; the study row stores the moments
+
+**Other retained samples. No producer builds a `DistributionArtifact`.**
+
+26. `bayesian_iv.rs` | `fit_bayesian_iv` and the fixed-variance and joint-loading variants → `BayesianIvEstimate` | no declared law: posterior draws of the IV functional under the stated Gaussian stages
+27. `bayesian_local_ratio.rs` | `fit_bayesian_local_ratio` → `BayesianLocalRatioEstimate` | no declared law: aligned ratio, reduced-form, and first-stage draws
+28. `bayesian_panel_did.rs` | `fit_bayesian_cross_section_did`, `fit_bayesian_panel_did`, `fit_bayesian_augmented_panel_did` → `BayesianDidEstimate` | no declared law: effect draws of the normal-inverse-gamma difference-in-differences model
+29. `bayesian_rd.rs` | `fit_bayesian_sharp_rd` → `BayesianRdEstimate` | no declared law: draws of the jump
+30. `bayesian_robust_ate.rs` | `estimate_bayesian_robust_ate` → `BayesianRobustAteResult` | no declared law: posterior draws of the cross-fit robust effect
+31. `bayesian_staggered_event_study.rs` | `fit_bayesian_event_study` → `Vec<BayesianEventTimeEffect>` | no declared law: one draw column per event time
+32. `bayesian_synthetic_control.rs` | `fit_bayesian_synthetic_control` → `BayesianSyntheticControlEstimate` | no declared law: effect draws and period-effect draws
+33. `smoothed_dose_posterior.rs` | `smoothed_dose_posterior` → `SmoothedDosePosterior` | no declared law: the smoothed-dose artifact stores the model and the posterior-row moments and recomputes the draws on replay
+34. `lagged_instrument.rs` | `fit_lagged_instrument_posterior` → `LaggedInstrumentPosterior` | no declared law: effect draws; the shared first-stage diagnostic is not a posterior mean of the compliance probability
+35. `local_ratio_design.rs` | `posterior_temporal_local_ratio` → `TemporalRatioPosterior` | no declared law: block Bayesian-bootstrap draws of the ratio, then summarized
+36. `measurement_transport_pooled.rs` | `transport_pooled_differential_prevalence` → `PooledDifferentialCorrection` | no declared law: simulation draws of a corrected prevalence; calibration is not measured
+37. `penalized_propensity_posterior.rs` | `PropensityCoefficientPosterior::fit` → `PropensityCoefficientPosterior` | no declared law: coefficient draws of the propensity; the module refuses them as a posterior of the weighting effect
+38. `temporal_penalized_score.rs` | `PosteriorPropensity::fit` → `PosteriorPropensity` | no declared law: propensity-coefficient draws; the inverse link of the mode is not a posterior probability
+39. `temporal_link.rs` | `BayesianLink::fit` → `BayesianLinkPosterior` | no declared law: one contrast per coefficient draw
+40. `temporal_slope_design.rs` | `TemporalSlopeDesign::posterior` → `SlopePosterior` | no declared law: Gaussian-likelihood coefficient draws with plugged-in residual variance and serial tempering
+41. `heterogeneity_robust_did.rs` | `posterior_rollout_did` → `RolloutDidPosterior` | no declared law: joint Bayesian-bootstrap columns of every rollout cell under a vanishing Dirichlet process on the units
+42. `randomized_posterior.rs` | `posterior_arm_contrasts`, `posterior_arm_contrasts_with_draws`, `posterior_two_arm`, `posterior_factorial_2x2` → `RandomizedPosterior` | no declared law: a likelihood posterior of arm contrasts; the randomization-design interval is a different object
+43. `joint_bayesian_transport.rs` | `fit_joint_bayesian_transport` → `JointTransportFit` | no declared law: `JointDraws` are stored as `JointDrawsWire` on the joint-transport artifact, not converted
+44. `learned_joint_transport.rs` | `fit_learned_joint_transport` → `LearnedJointFit` | no declared law: same `JointDrawsWire` carriage
+45. `joint_design/instrumented.rs` | `instrumented_joint_posterior` → `JointDesignPosterior` | no declared law: realization-major joint world expectations sharing each mechanism draw
+46. `joint_design/gaussian_longitudinal.rs` | `gaussian_longitudinal_posterior` → `JointDesignPosterior`; `gaussian_longitudinal_bootstrap` → `LongitudinalGaussianBootstrap` | no declared law: posterior draws, and bootstrap realizations with failed slots left in place
+47. `joint_design/synthetic.rs` | `synthetic_joint_posterior` → `JointDesignPosterior` | no declared law: same joint design posterior
+48. `joint_design/randomized.rs` | `randomized_joint_posterior`, `randomized_weighted_population_posterior` → `JointDesignPosterior` | no declared law: same joint design posterior
+49. `joint_design/switchback.rs` | `switchback_joint_posterior` → `JointDesignPosterior` | no declared law: same joint design posterior
+50. `joint_design/rollout.rs` | `rollout_joint_posterior` → `JointDesignPosterior` | no declared law: same joint design posterior
+51. `joint_design/longitudinal.rs` | `longitudinal_joint_posterior` → `JointDesignPosterior` | no declared law: Dirichlet longitudinal joint posterior
+52. `joint_design/unit_bootstrap.rs` | `joint_unit_bootstrap` → `JointUnitBootstrap` | no declared law: whole-unit refits, failed slots kept
+53. `joint_design/static_regime.rs` | `joint_static_regime_bootstrap` → `JointStaticRegimeBootstrap` | no declared law: the point route asserts no joint sampling or posterior law; the bootstrap keeps the refit vectors, failures in place
+54. `cyclic_dynamic_inference.rs` | `sample_dynamic_posterior` → `DynamicPosterior`; `bootstrap_dynamic_fit` → `DynamicSamplingLaw` | no declared law: parameter and quantity draws, with failed quantity evaluations left empty
+55. `cyclic_likelihood.rs` | `sample_cyclic_posterior` → `CyclicPosterior`; `bootstrap_cyclic_fit` → `Vec<Option<Vec<f64>>>`; `abduce_cyclic_joint` → `CyclicJointAbduction` | no declared law: chain draws of parameters, bootstrap refits, and joint abduction
+56. `multiple_imputation/mod.rs` | `ImputationFit::bayesian`, `run` → `MultipleImputationRun` | no declared law: optional complete-data posterior draws; `pool_fits` reduces them by Rubin's rules to a point and a variance
+57. `multiple_imputation/pool.rs` | `stack_posterior` → `StackedPosterior` | no declared law: the imputations' draws concatenated
+58. `response/joint_linear.rs` | `JointLinearPreparation::execute` → `JointLinearEvaluation` | no declared law: column-major world draws on shared slots, failed slots kept as NaN, in memory only
+59. `response/bayes.rs` | `ContinuousResponseEstimator::estimate_bayesian` → `CausalResponse` | no declared law: `CredibleDraws` are in-process only; the response artifact drops them and decodes `None`
+60. `response/frontdoor_derivative.rs` | the frontdoor derivative path sets `CredibleDraws::scalar` on the response uncertainty | no declared law: same in-process-only carriage
+61. `temporal_response/bayes.rs` | `retained_response_draws`, `retained_joint_trajectory_draws` → `Option<CredibleDraws>` | no declared law: retained only when the columns are one posterior law (one horizon, or one horizon's doses); several horizons retain nothing; the artifact drops `CredibleDraws`
+62. `temporal_response/surface.rs` | `publish_joint_replicates`, from `TemporalResponseEstimator::estimate` when joint replicates are requested | no declared law: the joint bootstrap table is a support diagnostic, not a distribution artifact
+63. `temporal_response/bootstrap.rs` | `bootstrap_surface`, `bayesian_bootstrap_surface`, and the gapped variants → `Option<SurfaceBootstrap>` | no declared law: C-28 owns this module; joint circular-block coefficient replicates; it does not build a `DistributionArtifact`
+64. `rollout_resampling.rs` | `resample_draws` → `Vec<Option<Vec<f64>>>` | no declared law: C-28 owns this module; whole-procedure replicate vectors, a failed refit left `None`. `resample_procedure` reduces them to a `ReplicateSummary` and drops the vectors. It does not build a `DistributionArtifact`
+65. `temporal_block.rs` | `aligned_block_bootstrap`, `gapped_aligned_block_bootstrap`, `row_block_bootstrap_vec`, `gapped_row_block_bootstrap` → `RowBlockDraws` | no declared law: the refit values on shared calendar blocks
+66. `temporal_design/mod.rs` | `bayesian_bootstrap`, `posterior_by_cluster_weights`, `summarize_draws` → `PosteriorSummary` | no declared law: coordinate-major Bayesian-bootstrap draws
+67. `temporal_design/dose.rs` | `fit_dose` → `DoseFit` | no declared law: embeds that `PosteriorSummary`
+68. `temporal_design/observational.rs` | `fit_observational_excursion` → `ObservationalFit` | no declared law: embeds that `PosteriorSummary`
+69. `temporal_design/quantile.rs` | `fit_quantile` → `QuantileFit` | no declared law: embeds that `PosteriorSummary`
+70. `temporal_design/regime.rs` | `fit_static_regimes` → `RegimeFit` | no declared law: embeds that `PosteriorSummary`
+71. `temporal_design/survival.rs` | `fit_regime_survival` → `SurvivalFit` | no declared law: embeds that `PosteriorSummary`
+72. `temporal_design/misclassification.rs` | `correct_posterior` → `PosteriorSummary` | no declared law: the same draws after a validation correction
+73. `recovery.rs` | `consume_retained_recovery_plan` → `CertifiedInterventionEvaluation` | no declared law: weighted compiled intervention draws, inadmissible draws kept; the evaluation is that weighted set, and nothing turns it into a `DistributionArtifact`
+74. `recovery_sampled.rs` | `estimate_sampled_recovery`, `replay_sampled_recovery` → `SampledRecoveryResult` | no declared law: `replicate_effects` of the whole-method bootstrap are kept beside the interval
+75. `statistical_transport.rs` | `evaluate_statistical_transport` → `StatisticalTransportEstimate`; `z_transport_bootstrap_law_draws`, `mz_transport_bootstrap_law_draws` → replicate laws | no declared law: outer-bootstrap replicates of the transported table, retained for covariance
+76. `transport.rs` | `trial_to_target_bayesian_bootstrap`, `trial_to_target_bayesian_bootstrap_blocks` → `Vec<f64>` | no declared law: Bayesian-bootstrap draws of the trial-to-target effect
+77. `transport_weighted_target.rs` | `trial_to_weighted_target_bayesian_bootstrap` → `Vec<f64>` | no declared law: the same construction with target weights
+78. `experimental_fit/posterior.rs` | `posterior_recovery` → `RecoveredEstimate` | no declared law: identified posterior blocks of the experimental recovery
+79. `functional_distribution/effect.rs` | `estimate_shared_pieces` → `Option<SharedPieceFits>`; `shared_replicate_draws` → `Vec<Vec<f64>>` | no declared law: one shared bootstrap of several pieces, internal to compiled execution
+80. `measurement/continuous.rs` | `correct_continuous_error` → `CorrectedContinuousEffect` | no declared law: `bootstrap_estimates` of the corrected coefficient; the delta-method path leaves the vector empty
+81. `nonlinear_mediation.rs` | `estimate_nonlinear_mediation` → `NonlinearMediationEstimate` | no declared law: each successful replicate's direct, indirect, and total effects are kept
+82. `smoothed_dose.rs` | `smoothed_dose_interval_internal` → `SmoothedDoseIntervalRun` | no declared law: successful replicate grids are kept; a failure withholds the interval and does not drop the successful replicates
+83. `temporal_dependent_interval.rs` | `dependent_unit_interval`, `checked_paired_effect_interval` → `DependentInterval` | no declared law: every replicate record is kept with the interval
+84. `learned_trial.rs` | `estimate_trial_aipw`, `estimate_trial_aipw_with_factories` → `TrialAipwEstimate` | no declared law: successful replicate estimates stay in order; failures are not dropped in order to publish an interval
+
+**Closed-form posterior. No draws, so `law_of_artifact` does not apply, and no producer returns a `DeclaredLaw`.**
+
+85. `gaussian_linear_posterior.rs` | `conjugate_posterior`, `conjugate_posterior_from_residuals` → `GaussianLinearPosterior` | no declared law: exact normal-inverse-gamma posterior; a linear functional's marginal is Student-t
+86. `switchback_posterior.rs` | `posterior_switchback` → `SwitchbackPosterior` | no declared law: Student-t marginals on `SwitchbackMarginals`; the design-based switchback interval is not this posterior
+87. `categorical_treatment_posterior.rs` | `posterior_categorical_treatment`, `posterior_categorical_from_summary` → `CategoricalTreatmentPosterior` | no declared law: Student-t contrast posteriors of the Gaussian linear model
+88. `adaptive_inference.rs` | `bayesian_posterior` → `BayesianPosterior` | no declared law: conjugate Beta-Bernoulli of each arm's success probability under the likelihood principle
+89. `choice_inference.rs` | `choice_posterior` → `ChoicePosterior` | no declared law: conjugate Dirichlet of option shares; stated choices do not identify a causal effect
+
+Count: 89. Thirteen convert through a `DistributionArtifact` (1–10 and 13). Seventy-six have no declared law.
 
 ### C-30 Plan node to law
 Status: `[b][r]` · Depends on: C-31 · Blocks: C-35
@@ -1610,13 +1740,14 @@ Status: `[x]` · Depends on: C-35, C-41 · Blocks: none
 - Notes: grep the readers before deleting (section 2.5).
 
 ### C-37 Obligations through `LawDeclaration::derived` in every operation
-Status: `[ ]` · Depends on: C-11 · Blocks: P-3, P-13
+Status: `[b]` · Depends on: C-11 · Blocks: P-3, P-13
 - What: every operation derives its declaration through `LawDeclaration::derived`; the nowcast and reconciliation premises become declared obligations rather than text on the result.
 - Why: roadmap "rules for ... passing on unresolved premises when operations compose"; gap 15.
 - Extends: `declaration.rs:325`.
 - Where: `reconcile.rs`, `nowcast.rs`, and each operation of the table.
 - Done when: a premise raised in one operation appears on the declared law of every downstream result.
 - Notes: none.
+- Done: `LawDeclaration::derived` still unions parent obligations, and a unit test checks a premise on an input is on the derived declaration. Nowcast, roll forward, and stack build the downstream declaration through `derived`. Not every operation does. `LawDeclaration::new` remains in `reconcile.rs`, `statespace/forecast.rs`, `law_plan/gaussian.rs`, `law_plan/stack.rs`, `compose/gaussian_linear.rs`, and `observation_query_artifact.rs`, so a premise is not yet on every downstream result. This stays `[b]`.
 
 ### C-38 Operation specifications declared beside each operation
 Status: `[x]` · Depends on: C-13 · Blocks: C-39, C-41, C-61, F-1, F-2, F-3, P-1, P-5, P-6, P-7, P-8, P-9, P-12, P-15

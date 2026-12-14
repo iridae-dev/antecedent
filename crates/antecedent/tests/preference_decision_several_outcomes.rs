@@ -542,7 +542,7 @@ fn outcome_quantity(variable: &str, units: &str, regime: &str) -> ScientificQuan
 }
 
 #[test]
-fn a_predictive_chain_answers_outcome_inputs() {
+fn a_predictive_chain_regime_label_does_not_answer_an_outcome_input() {
     let ctx = ExecutionContext::for_tests(59);
     // Aligned predictive draws of each outcome under each action: one row per simulated
     // patient, the treated rows sharing a disturbance with the untreated ones.
@@ -604,21 +604,21 @@ fn a_predictive_chain_answers_outcome_inputs() {
     );
     let chain = compile_propagation_chain(draft, &ctx).unwrap().execute(&ctx).unwrap();
     let law = pd::chain_joint_law(&chain).unwrap();
-    let source = NativeDecisionSource::JointLaw(Box::new(law.clone()));
+    assert_eq!(
+        law.semantic(),
+        antecedent_io::quantity_wire::DistributionMeaningWire::PosteriorPredictive
+    );
+    let source = NativeDecisionSource::JointLaw(Box::new(law));
     let actions = vec![
         action("high", &outputs[0].3, &outputs[1].3),
         action("low", &outputs[2].3, &outputs[3].3),
     ];
-    let gain = mean(&column(&law, 0)) - mean(&column(&law, 2));
-    let extra_harm = mean(&column(&law, 1)) - mean(&column(&law, 3));
-    assert!(gain > 1.5 && extra_harm > 0.7, "{gain} {extra_harm}");
-    check_switch(
-        |lower, upper| {
-            verdict(
-                &contract(traded(lower, upper), actions.clone(), vec![], "patients", 0),
-                &source,
-            )
-        },
-        gain / extra_harm,
-    );
+    let refused = kernels::decide(
+        &contract(traded(1.0, 1.0), actions, vec![], "patients", 0),
+        &source,
+        None,
+        options(),
+    )
+    .expect_err("a regime label on a predictive chain is not an interventional reading");
+    assert_eq!(refused.code, "distribution_meaning_mismatch");
 }

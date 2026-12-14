@@ -29,6 +29,7 @@ use antecedent_io::distribution_artifact::{
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io::quantity_wire::{DistributionMeaningWire, ScientificQuantityWire};
+use antecedent_stats::result_law::LawEvidence;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -970,6 +971,20 @@ fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<Result
         },
     )
     .map_err(|e| e.to_string())?;
+    // Each participant likelihood is one observation identity, the same identity
+    // `compose` registered. A participant recorded by two sources is one observation;
+    // a declared set drops the repeat.
+    let evidence = LawEvidence::declared(
+        request
+            .sources
+            .iter()
+            .flat_map(|source| {
+                source.rows.iter().map(|row| {
+                    ObservationId::from_key(&source.namespace, row.key.as_bytes()).digest()
+                })
+            })
+            .collect(),
+    );
     let law = DistributionArtifact::new(
         DistributionMetadata {
             version: 1,
@@ -985,6 +1000,7 @@ fn evaluate_declared(request: &Request, ctx: &ExecutionContext) -> Result<Result
         },
         draws,
     )
+    .map(|artifact| artifact.with_evidence(evidence))
     .map_err(|e| e.to_string())?;
     Ok(ResultLaw { law, source_identity, composition })
 }
@@ -1333,6 +1349,14 @@ mod tests {
         assert_eq!(composed.composition.participants, 3);
         assert_eq!(composed.composition.contributions, 4);
         assert_eq!(composed.composition.overlaps[0].shared, 1);
+        assert_eq!(
+            composed.law.evidence(),
+            &LawEvidence::declared(vec![
+                ObservationId::from_key("people", b"a").digest(),
+                ObservationId::from_key("people", b"b").digest(),
+                ObservationId::from_key("people", b"c").digest(),
+            ])
+        );
         let grid = [0.2, 0.4, 0.6, 0.8];
         // Participant a carries both fields in one joint term; b and c one field each.
         let joint: Vec<f64> = grid

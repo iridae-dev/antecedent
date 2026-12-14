@@ -21,8 +21,8 @@ use antecedent_core::{CausalRng, ExecutionContext, mix64};
 use antecedent_kernels::standard_normal;
 use antecedent_stats::result_law::{
     AlignmentKey, Basis, ColumnCoordinate, Coordinates, DeclarationError, DrawsLaw, GaussianLaw,
-    LawDeclaration, LawEvidence, LawParts, NormalityBasis, ProviderSource, QuantityCoordinates,
-    Reading, Regime, ResultLaw, Subject,
+    LawDeclaration, LawEvidence, LawParts, NormalityBasis, ObligationRef, ProviderSource,
+    QuantityCoordinates, Reading, Regime, ResultLaw, Subject,
 };
 
 use super::budget::{admit, check_cancelled, f64_bytes, forward_work, quote, tape_bytes};
@@ -178,6 +178,20 @@ impl PredictiveLaw {
     #[must_use]
     pub const fn law_identity(&self) -> SemanticDigest {
         self.law_identity
+    }
+
+    /// Record obligations on the declaration and refresh the law identity.
+    ///
+    /// The fit digest is unchanged. The publishing operation calls this beside the filter.
+    #[must_use]
+    pub fn with_obligations(mut self, obligations: impl IntoIterator<Item = ObligationRef>) -> Self {
+        let mut declaration = self.declaration.clone();
+        for obligation in obligations {
+            declaration = declaration.with_obligation(obligation);
+        }
+        self.law_identity = ResultLaw::Gaussian(self.law.clone()).law_identity(&declaration);
+        self.declaration = declaration;
+        self
     }
 
     /// `n_draws` joint draws of the functionals, row-major `n_draws x dim`; draw `i` depends
@@ -478,7 +492,8 @@ fn finish_predictive_law(
 }
 
 /// The declaration of a predictive law: the model, the design and the data fix the law, the
-/// loading and the operator fix the functional, and the clock fixes the horizon.
+/// loading and the operator fix the functional, and the clock fixes the horizon. Premises of
+/// the publishing operation are not decided here.
 fn declare(
     model: &StateSpaceModel,
     design: &ObservationDesign,

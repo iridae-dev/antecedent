@@ -10,8 +10,8 @@ use antecedent_model::statespace::{
     StateSpaceModel, predictive_law,
 };
 use antecedent_stats::result_law::{
-    ColumnCoordinate, Coordinates, DeclaredLaw, GaussianLaw, LawDeclaration, LawParts,
-    OperationOrigin, Reading, Regime, ResultLaw, StateIndexedLaw, TableOperation,
+    ColumnCoordinate, Coordinates, DeclaredLaw, GaussianLaw, LawDeclaration, OperationOrigin,
+    Reading, Regime, ResultLaw, StateIndexedLaw, TableOperation,
 };
 use serde::{Deserialize, Serialize};
 
@@ -187,31 +187,22 @@ impl RollForwardDeclaration {
             .collect();
         let coordinates =
             Coordinates::per_column(output_columns).map_err(|error| invalid(error.to_string()))?;
-        let identity = Declaration::new("antecedent.law_plan.roll_forward.v1")
-            .field("base", &base.identity())
-            .field("dynamics", &Wire(self))
-            .finish();
-        let mut declaration = LawDeclaration::new(LawParts {
-            declaration: SemanticDigest::from_bytes(identity),
-            coordinates,
-            provider: *result.declaration().provider(),
-            source: *result.declaration().source(),
-            reading: if regime.is_observed() {
-                Reading::Observational
-            } else {
-                Reading::Interventional
-            },
-            subject: initial.subject(),
-            basis: initial.basis(),
-            evidence: initial.evidence().clone(),
-        })
-        .map_err(|error| invalid(error.to_string()))?;
-        for obligation in initial.obligations() {
-            declaration = declaration.with_obligation(obligation.clone());
-        }
-        if let Some(transport) = initial.transport() {
-            declaration = declaration.with_transport(*transport);
-        }
+        let lineage = SemanticDigest::from_bytes(
+            Declaration::new("antecedent.law_plan.roll_forward.v1")
+                .field("base", &base.identity())
+                .field("dynamics", &Wire(self))
+                .finish(),
+        );
+        let reading = if regime.is_observed() {
+            Reading::Observational
+        } else {
+            Reading::Interventional
+        };
+        let declaration = LawDeclaration::derived((initial, &base.identity()), &[], &lineage, &[])
+            .with_coordinates_and_reading(coordinates, reading)
+            .map_err(|error| invalid(error.to_string()))?
+            .with_provider(*result.declaration().provider())
+            .with_source(*result.declaration().source());
         DeclaredLaw::new(result.law(), declaration, OperationOrigin::Form)
             .map_err(|error| invalid(error.to_string()))
     }

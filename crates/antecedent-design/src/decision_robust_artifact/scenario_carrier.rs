@@ -11,8 +11,9 @@ use crate::decision_adapters::{AdaptedClaims, AdaptedDecision, ClaimKind, evalua
 use crate::decision_contract::StructuralPolicy;
 use crate::decision_structural::StructuralVerdict;
 use antecedent_core::execution::AdmissionLease;
-use antecedent_core::{ExecutionContext, SearchStop};
+use antecedent_core::{ExecutionContext, SearchStop, SemanticDigest};
 use antecedent_io_core::distribution_artifact::{DistributionArtifact, DistributionMetadata};
+use antecedent_stats::result_law::LawEvidence;
 use std::{io::Write, sync::Arc};
 
 const MAGIC: &[u8] = b"ANTE-JOINT-SCENARIOS-1";
@@ -103,12 +104,45 @@ fn cbor_len(value: &impl Serialize) -> Result<u64, IoError> {
     ciborium::into_writer(value, &mut count).map_err(debug_error)?;
     Ok(count.0)
 }
+
+/// Bytes to reserve for a declared evidence set. Undeclared evidence is omitted.
+fn declared_evidence_len(evidence: &LawEvidence) -> u64 {
+    if evidence.is_declared() {
+        8u64.saturating_add((evidence.identities().len() as u64).saturating_mul(72))
+    } else {
+        0
+    }
+}
+
+/// Hex identities of a declared set, or `None` when the producer left evidence undeclared.
+fn evidence_idents(evidence: &LawEvidence) -> Option<Vec<String>> {
+    evidence
+        .is_declared()
+        .then(|| evidence.identities().iter().map(SemanticDigest::to_hex).collect())
+}
+
+fn evidence_from_idents(idents: &[String]) -> Result<LawEvidence, IoError> {
+    let mut identities = Vec::with_capacity(idents.len());
+    for hex in idents {
+        let raw = antecedent_core::digest_from_lower_hex(hex).ok_or_else(|| {
+            carrier_refused("scenario law evidence identity is not a lowercase digest")
+        })?;
+        identities.push(SemanticDigest::from_bytes(raw));
+    }
+    Ok(LawEvidence::declared(identities))
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ScenarioLawWire {
     atom_id: String,
     metadata: DistributionMetadata,
     draws: Vec<f64>,
+    /// Ledger identities of this scenario law. Absent means undeclared. Present,
+    /// including empty, means declared. Omitted when undeclared, so a carrier whose
+    /// laws did not declare evidence keeps its bytes and its content identity.
+    /// The distribution identity inside `metadata` does not include this field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    evidence: Option<Vec<String>>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -218,6 +252,7 @@ impl JointScenarioCarrier {
                     .checked_add(
                         (source.draws().len() as u64).checked_mul(8).ok_or(IoError::TooLarge)?,
                     )
+                    .and_then(|n| n.checked_add(declared_evidence_len(source.evidence())))
                     .and_then(|n| n.checked_add(4096))
                     .ok_or(IoError::TooLarge)?;
                 quote = quote.checked_add(bytes).ok_or(IoError::TooLarge)?;
@@ -244,6 +279,7 @@ impl JointScenarioCarrier {
                     atom_id: atom.id.clone(),
                     metadata: source.metadata().clone(),
                     draws: source.draws().to_vec(),
+                    evidence: evidence_idents(source.evidence()),
                 });
             }
         }
@@ -529,8 +565,15 @@ impl JointScenarioCarrier {
                     if laws.next().is_some() {
                         return Err(carrier_refused("scenario law is ambiguous"));
                     }
+                    // Retain the source law's evidence. Absent identities stay undeclared:
+                    // this carrier does not invent ledger identities the producer did not name.
+                    let law_evidence = match &law.evidence {
+                        Some(idents) => evidence_from_idents(idents)?,
+                        None => LawEvidence::undeclared(),
+                    };
                     let source =
-                        DistributionArtifact::new(law.metadata.clone(), law.draws.clone())?;
+                        DistributionArtifact::new(law.metadata.clone(), law.draws.clone())?
+                            .with_evidence(law_evidence);
                     if atom.source_digest.as_deref() != Some(source_digest(&source).as_str()) {
                         return Err(carrier_refused("scenario source digest differs"));
                     }
