@@ -134,3 +134,20 @@ Ten diagnostics tests and 38 HMC-family tests also passed.
 
 Each point is the median of seven complete packing and publication-gate calls.
 It excludes leapfrog sampling.
+
+## Counterfactual parent columns
+
+Full retention and outcome-only results, including the filtered world, again
+matched byte for byte across 96,000,186 bytes (same SHA-256 as the original
+counterfactual record). The 42 counterfactual unit tests passed.
+
+| Case | Baseline 1 | Updated 1 | Baseline 2 | Updated 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Full retention, 2 worlds × 1M units | 6.212 ms | 6.857 ms | 5.943 ms | 5.744 ms |
+
+The full-retention baseline for this comparison already writes directly into
+the retained output buffers. Its chain has one parent per non-root node and
+the before-and-after intervals overlap across runs. A temporary paired probe
+isolated a 24-parent linear node over 100,003 units. The median fell from
+1.812 ms to 1.402 ms across 16 calls per route and every output bit matched.
+The temporary comparison code was removed after measurement.

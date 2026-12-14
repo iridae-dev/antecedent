@@ -13,8 +13,8 @@ use antecedent_graph::DenseNodeId;
 use antecedent_model::{
     CompiledCausalModel, InterventionOverlay, MechanismSlot, MechanismWorkspace, NodeEvaluation,
     NodeNoise, NoiseInferenceMode, ParentBatch, TemporalNoise, TemporalPath, TemporalPlan,
-    ValueBatchMut, evaluate_column, evaluate_node, infer_noise_column_rng, rollout_temporal,
-    sample_noise_column,
+    ValueBatchMut, evaluate_column, evaluate_node_from_world, infer_noise_column_rng,
+    rollout_temporal, sample_noise_column,
 };
 
 use crate::error::CounterfactualError;
@@ -1045,21 +1045,11 @@ fn evaluate_world_into(
         if frozen.is_some_and(|mask| mask[idx]) {
             continue;
         }
-        let need = gather.n_parents().max(1).saturating_mul(n_units);
-        if parent_buf.len() < need {
-            parent_buf.resize(need, 0.0);
-        }
-        gather.gather(values.values, n_units, parent_buf);
-        let parents = ParentBatch {
-            n_rows: n_units,
-            n_parents: gather.n_parents(),
-            values: &parent_buf[..gather.n_parents().saturating_mul(n_units)],
-        };
         let noise = NodeNoise::Column {
             noise: &exo.noise[idx * n_units..(idx + 1) * n_units],
             policy_rng: &mut *rng,
         };
-        evaluate_node(eval, gather, parents, noise, values, ws)?;
+        evaluate_node_from_world(eval, gather, parent_buf, noise, values, ws)?;
     }
     Ok(())
 }
