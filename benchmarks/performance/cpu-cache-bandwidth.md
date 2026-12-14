@@ -83,3 +83,18 @@ selection. Timing variability makes the wall-clock effect of eliminating the
 sealing copy inconclusive on this fixture. The measured allocation peak was
 effectively flat and reflects concurrent builder and decoding allocations.
 The candidate also passed all ten regular `direct_arrow_workloads` tests.
+
+## PAG m-separation
+
+The five `PAG_BITS` records match, including witnesses, conditioning sets and
+indeterminate answers (SHA-256
+`e060fc3e63ffdd9de65f0bddec5ac37e92534fb613ab08a227b038d35d3db2a2`).
+All 11 PAG m-separation unit tests passed, including exhaustive small-graph
+comparisons and cache invalidation after graph edits.
+
+| Case | Baseline 1 | Candidate 1 | Baseline 2 | Candidate 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Sparse 100-node PAG | 4.737 µs | 1.685 µs | 4.864 µs | 1.678 µs |
+| Stress 60-node PAG | 2.925 µs | 1.211 µs | 2.942 µs | 1.212 µs |
+| Circle diamond fallback | 908.74 ns | 613.59 ns | 972.63 ns | 606.99 ns |
+| Directed lattice and path enumeration | 2.258 ms | 2.235 ms | 2.249 ms | 2.260 ms |
