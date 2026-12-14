@@ -11,6 +11,7 @@ Changes since 3.1.0.
 - Graph-posterior plan views report the identified and unidentified sample weight for each structure, including duplicate samples. Structural aggregation retains the original weight of each structure. It withholds the aggregate scalar when the mass is incomplete and can still expose a conditional summary under the declared policy.
 - Streamed adjustments admit the capacity engine's row window, scratch, and output reservation before execution. The planner can choose a smaller fitting window and reports its batch bound, estimated peak, and pass bound. Streamed AIPW also admits the workspace needed to build its fold assignment. Memory estimates remain distinct from observed execution facts.
 - Executed records disclose the determinism policy used. Prepared inspection reports whether preparation materialized its statistical operation. Refresh requotes the replacement observations for shared dispatch and temporal routes, and cancellation before publication leaves the previous handle intact. Cancelled computations add no fitted values or scores to prepared reuse.
+- Ledger registration hashes the normalized transport populations and assumptions. Repeating an entry in either set preserves the registered source identity, and the original declaration's lineage is retained.
 
 ### Added
 

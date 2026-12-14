@@ -2768,7 +2768,6 @@ fn the_compiled_measurement_transport_is_the_hand_inverse_of_the_misclassificati
 mod discovered_envelope {
     use std::sync::Arc;
 
-    use antecedent::Study;
     use antecedent::analysis::compiled_discovered_transport::{
         DiscoveredClassStage, DiscoveredClassTransportRequest,
     };
