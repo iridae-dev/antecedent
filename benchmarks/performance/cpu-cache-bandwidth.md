@@ -151,3 +151,16 @@ the before-and-after intervals overlap across runs. A temporary paired probe
 isolated a 24-parent linear node over 100,003 units. The median fell from
 1.812 ms to 1.402 ms across 16 calls per route and every output bit matched.
 The temporary comparison code was removed after measurement.
+
+## Compact identification districts
+
+The 128-node sparse ADMG and the hedge control matched on status, derivation,
+hedge, work counters, and the rendered estimand. The two `ID_BITS` records have
+SHA-256 `005afec761d531208942810f7bd6a575cf74c1cac7c1441768bb22349cd5b944`.
+
+| Case | Baseline 1 | Updated 1 | Baseline 2 | Updated 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Sparse ADMG, identified functional | 2.709 ms | 1.526 ms | 2.632 ms | 1.414 ms |
+| Hedge control | 4.004 µs | 3.309 µs | 3.226 µs | 3.404 µs |
+
+The table shows Criterion point estimates from 15 samples per run.
