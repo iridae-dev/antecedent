@@ -232,7 +232,9 @@ pub(crate) fn reconfigure_retained(
     let input = study.route_input_classified().ok_or(CausalError::Unsupported {
         message: "configured refresh requires a retained static route",
     })?;
-    attach(&identity, input, plan, &CompileGoal::Estimate, CompileProof::Route, ctx)
+    let mut requoted = study.compile_with_route(&input, ctx)?;
+    requoted.lowered = plan.lowered;
+    attach(&identity, input, requoted, &CompileGoal::Estimate, CompileProof::Route, ctx)
 }
 
 /// Lower a graph-posterior study for `goal` and attach the program to `plan`. The program

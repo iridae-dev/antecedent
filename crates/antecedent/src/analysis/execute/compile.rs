@@ -1010,7 +1010,7 @@ impl super::Study {
         crate::analysis::lowering::attach(&identity, input, plan, goal, proof, ctx)
     }
 
-    fn compile_with_route(
+    pub(in crate::analysis) fn compile_with_route(
         &self,
         input: &RouteInput<'_>,
         ctx: &ExecutionContext,

@@ -207,6 +207,9 @@ impl PreparedStudy {
             .transpose()?;
         candidate.inspection_header = std::sync::OnceLock::new();
         candidate.seal_inspection_metadata()?;
+        if ctx.cancellation.is_cancelled() {
+            return Err(CausalError::Cancelled { stage: "refresh" });
+        }
         *self = candidate;
         Ok(result)
     }
@@ -331,14 +334,14 @@ impl PreparedStudy {
         self.transform_capability(antecedent_contract::TransformIntent::CompatibleDataReplace)?;
         self.ensure_schema_compatible(&data)?;
         if crate::analysis::functional_validation::requested(&self.analysis) {
-            let mut result = crate::analysis::functional_validation::validate_data(
-                &self.analysis,
-                DataInput::Tabular(data.clone()),
-                ctx,
-            )?;
             let mut refreshed = self.analysis.clone();
             refreshed.data = DataInput::Tabular(data);
-            self.replace_study(refreshed);
+            self.install_requoted_refresh(refreshed, ctx)?;
+            let mut result = crate::analysis::functional_validation::run_validated_from(
+                &self.analysis,
+                &self.plan,
+                ctx,
+            )?;
             result.stamp_would_refuse(&self.analysis.would_refuse, ctx);
             // Bound once, to the snapshot the handle now retains.
             result.executed_contract = Some(self.executed_contract(
@@ -437,13 +440,34 @@ impl PreparedStudy {
             )?);
             return Ok(result);
         }
-        let mut result = refreshed.execute_shared(&self.plan, Some(&self.execution), ctx)?;
-        let scores = refreshed.prepare_score_table(ctx)?;
-        overlay_prepared_score_functional(&refreshed.query, scores.as_ref(), &mut result)?;
-        self.replace_study(refreshed);
-        self.score_table = scores;
+        self.install_requoted_refresh(refreshed, ctx)?;
         let data = self.analysis.data.clone();
+        let mut result = self.analysis.execute_shared(&self.plan, Some(&self.execution), ctx)?;
+        overlay_prepared_score_functional(
+            &self.analysis.query,
+            self.score_table.as_ref(),
+            &mut result,
+        )?;
         self.stamp(&data, result, ctx)
+    }
+
+    /// Retain the compatible proof and admit the new data and execution policy together.
+    /// The caller owns a refresh candidate, so a failed execution drops this state.
+    fn install_requoted_refresh(
+        &mut self,
+        refreshed: Study,
+        ctx: &ExecutionContext,
+    ) -> Result<(), CausalError> {
+        let mut next = refreshed.prepare_deferred_retaining(&self.plan, ctx)?;
+        next.retained = self.branch_retention();
+        if self.materialized {
+            next = next.materialize(ctx)?;
+        }
+        next.state.temporal_namespace = self.state.temporal_namespace.clone();
+        next.temporal_log.clone_from(&self.temporal_log);
+        next.base_fits = Arc::clone(&self.base_fits);
+        self.state = next.state;
+        Ok(())
     }
 
     /// Install a click's rebound operation. Out of line so the refresh frame
@@ -1100,6 +1124,7 @@ impl PreparedStudy {
             let result = crate::analysis::functional_validation::validate_data(
                 &self.analysis,
                 input.clone(),
+                &self.plan,
                 ctx,
             )?;
             return self.stamp(&input, result, ctx);
@@ -1243,6 +1268,7 @@ impl PreparedStudy {
             let result = crate::analysis::functional_validation::validate_data(
                 &self.analysis,
                 input.clone(),
+                &self.plan,
                 ctx,
             )?;
             return self.stamp(&input, result, ctx);
@@ -1276,13 +1302,15 @@ impl PreparedStudy {
         self.ensure_panel_compatible(&data)?;
         let mut refreshed = self.analysis.clone();
         refreshed.data = DataInput::Panel(data);
-        if crate::analysis::functional_validation::requested(&refreshed) {
-            let result = crate::analysis::functional_validation::run_validated(&refreshed, ctx)?;
-            self.replace_study(refreshed);
-            return Ok(result);
+        self.install_requoted_refresh(refreshed, ctx)?;
+        if crate::analysis::functional_validation::requested(&self.analysis) {
+            return crate::analysis::functional_validation::run_validated_from(
+                &self.analysis,
+                &self.plan,
+                ctx,
+            );
         }
-        let result = refreshed.execute_shared(&self.plan, Some(&self.execution), ctx)?;
-        self.replace_study(refreshed);
+        let result = self.analysis.execute_shared(&self.plan, Some(&self.execution), ctx)?;
         let data = self.analysis.data.clone();
         self.stamp(&data, result, ctx)
     }
@@ -1319,6 +1347,7 @@ impl PreparedStudy {
             let result = crate::analysis::functional_validation::validate_data(
                 &self.analysis,
                 input.clone(),
+                &self.plan,
                 ctx,
             )?;
             return self.stamp(&input, result, ctx);
@@ -1352,13 +1381,15 @@ impl PreparedStudy {
         self.ensure_multi_env_compatible(&data)?;
         let mut refreshed = self.analysis.clone();
         refreshed.data = DataInput::MultiEnv(data);
-        if crate::analysis::functional_validation::requested(&refreshed) {
-            let result = crate::analysis::functional_validation::run_validated(&refreshed, ctx)?;
-            self.replace_study(refreshed);
-            return Ok(result);
+        self.install_requoted_refresh(refreshed, ctx)?;
+        if crate::analysis::functional_validation::requested(&self.analysis) {
+            return crate::analysis::functional_validation::run_validated_from(
+                &self.analysis,
+                &self.plan,
+                ctx,
+            );
         }
-        let result = refreshed.execute_shared(&self.plan, Some(&self.execution), ctx)?;
-        self.replace_study(refreshed);
+        let result = self.analysis.execute_shared(&self.plan, Some(&self.execution), ctx)?;
         let data = self.analysis.data.clone();
         self.stamp(&data, result, ctx)
     }
@@ -1446,30 +1477,36 @@ impl PreparedStudy {
         self.ensure_series_compatible(&data)?;
         let mut refreshed = self.analysis.clone();
         refreshed.data = series_input(&self.analysis.data, data);
-        if crate::analysis::functional_validation::requested(&refreshed) {
-            let result = crate::analysis::functional_validation::run_validated(&refreshed, ctx)?;
-            self.replace_study(refreshed);
-            return Ok(result);
-        }
         let snapshot_before =
             self.contract().ok().map(|contract| contract.identities.data_snapshot);
-        let imputes = crate::analysis::missing_imputation::imputes_series(&refreshed);
-        let result = match &refreshed.data {
-            DataInput::Temporal(series) if imputes => {
-                self.estimate_series_imputed(&refreshed, series, SeriesEntry::Refresh, None, ctx)?
-            }
+        self.install_requoted_refresh(refreshed, ctx)?;
+        if crate::analysis::functional_validation::requested(&self.analysis) {
+            return crate::analysis::functional_validation::run_validated_from(
+                &self.analysis,
+                &self.plan,
+                ctx,
+            );
+        }
+        let imputes = crate::analysis::missing_imputation::imputes_series(&self.analysis);
+        let result = match &self.analysis.data {
+            DataInput::Temporal(series) if imputes => self.estimate_series_imputed(
+                &self.analysis,
+                series,
+                SeriesEntry::Refresh,
+                None,
+                ctx,
+            )?,
             _ => match self.run_sealed_series(
-                &refreshed,
-                &refreshed.data,
+                &self.analysis,
+                &self.analysis.data,
                 ctx,
                 SeriesEntry::Refresh,
                 None,
             )? {
                 Some(result) => result,
-                None => refreshed.execute_shared(&self.plan, Some(&self.execution), ctx)?,
+                None => self.analysis.execute_shared(&self.plan, Some(&self.execution), ctx)?,
             },
         };
-        self.replace_study(refreshed);
         let data = self.analysis.data.clone();
         // A series whose data snapshot is unchanged is not a new period: no product read a
         // changed input, so nothing is invalidated.
