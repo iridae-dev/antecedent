@@ -243,9 +243,9 @@ pub fn median_sorted(sorted: &[f64]) -> f64 {
 
 /// Midranks (1-based; ties share the average of the ranks they span) of `values` into `out`.
 ///
-/// Ties are exact equality. Values are ordered by `f64::total_cmp`, so a `NaN` sorts last and
-/// is never equal to anything (each `NaN` gets its own distinct rank); callers that cannot
-/// tolerate `NaN` must reject it first.
+/// Values are ordered by `f64::total_cmp` and ties use ordinary floating-point equality.
+/// Signed zeros share a midrank, and each NaN gets a distinct rank. Callers that cannot
+/// tolerate NaN must reject it first.
 ///
 /// On error `out` is left untouched.
 ///
@@ -253,24 +253,46 @@ pub fn median_sorted(sorted: &[f64]) -> f64 {
 ///
 /// [`ViewError::InvalidShape`] when `out.len() != values.len()`.
 pub fn midranks_into(values: &[f64], out: &mut [f64]) -> Result<(), ViewError> {
+    midranks_with_order_into(values, out, &mut Vec::new(), |_| {})
+}
+
+/// Compute the same midranks as [`midranks_into`], retaining the ascending permutation in
+/// `order` and visiting the size of each group tied by ordinary floating-point equality.
+/// The visitor sees the tied groups in ascending order, omitting singletons.
+///
+/// # Errors
+///
+/// [`ViewError::InvalidShape`] when `out.len() != values.len()`. In that case the output,
+/// order and visitor are untouched.
+#[doc(hidden)]
+pub fn midranks_with_order_into(
+    values: &[f64],
+    out: &mut [f64],
+    order: &mut Vec<usize>,
+    mut visit_tied_group: impl FnMut(usize),
+) -> Result<(), ViewError> {
     if values.len() != out.len() {
         return Err(ViewError::InvalidShape { message: "midranks_into length mismatch" });
     }
     let n = values.len();
-    let mut idx: Vec<usize> = (0..n).collect();
-    idx.sort_by(|&i, &j| values[i].total_cmp(&values[j]));
+    order.clear();
+    order.extend(0..n);
+    order.sort_by(|&i, &j| values[i].total_cmp(&values[j]));
     let mut i = 0usize;
     while i < n {
         let mut j = i + 1;
         while j < n
-            && values[idx[j]].partial_cmp(&values[idx[i]]) == Some(std::cmp::Ordering::Equal)
+            && values[order[j]].partial_cmp(&values[order[i]]) == Some(std::cmp::Ordering::Equal)
         {
             j += 1;
         }
         // 1-based ranks i+1 ..= j average to (i + 1 + j) / 2.
         let average = (i + 1 + j) as f64 / 2.0;
-        for &k in &idx[i..j] {
+        for &k in &order[i..j] {
             out[k] = average;
+        }
+        if j - i > 1 {
+            visit_tied_group(j - i);
         }
         i = j;
     }
@@ -280,6 +302,18 @@ pub fn midranks_into(values: &[f64], out: &mut [f64]) -> Result<(), ViewError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ordered_midranks_keep_signed_zero_order_and_visit_ties() {
+        let values = [0.0, 1.0, -0.0, 1.0, -2.0, 1.0];
+        let mut order = vec![usize::MAX];
+        let mut ties = Vec::new();
+        let mut ranks = [0.0; 6];
+        midranks_with_order_into(&values, &mut ranks, &mut order, |len| ties.push(len)).unwrap();
+        assert_eq!(order, [4, 2, 0, 1, 3, 5]);
+        assert_eq!(ties, [2, 3]);
+        assert_eq!(ranks.map(f64::to_bits), [2.5_f64, 5.0, 2.5, 5.0, 1.0, 5.0].map(f64::to_bits));
+    }
 
     #[test]
     fn sigmoid_is_stable_and_symmetric() {

@@ -221,32 +221,24 @@ pub fn classifier_two_sample(a: &[f64], b: &[f64]) -> Result<(f64, f64), StatsEr
     // Rank all observations; average ranks for ties.
     let pooled: Vec<f64> = a.iter().chain(b).copied().collect();
     let mut ranks = vec![0.0; pooled.len()];
-    antecedent_kernels::midranks_into(&pooled, &mut ranks)
-        .map_err(|_| StatsError::Shape { message: "rank buffer length mismatch" })?;
+    // Tie correction: Σ(t³ − t) over tied groups of size t, in ascending group order.
+    let mut tie_sum = 0.0;
+    antecedent_kernels::numeric::midranks_with_order_into(
+        &pooled,
+        &mut ranks,
+        &mut Vec::new(),
+        |size| {
+            let t = size as f64;
+            tie_sum += t * t * t - t;
+        },
+    )
+    .map_err(|_| StatsError::Shape { message: "rank buffer length mismatch" })?;
     let rank_sum_a: f64 = ranks[..a.len()].iter().sum();
     let u_a = rank_sum_a - na * (na + 1.0) / 2.0;
     let auc = u_a / (na * nb);
     let stat = (auc - 0.5).abs();
     let mu = na * nb / 2.0;
-    // Tie correction: Σ(t³ − t) over tied groups of size t.
     let n = na + nb;
-    let mut sorted = pooled;
-    sorted.sort_by(f64::total_cmp);
-    let mut tie_sum = 0.0;
-    let mut i = 0usize;
-    while i < sorted.len() {
-        let mut j = i + 1;
-        while j < sorted.len()
-            && sorted[j].partial_cmp(&sorted[i]).is_some_and(std::cmp::Ordering::is_eq)
-        {
-            j += 1;
-        }
-        let t = (j - i) as f64;
-        if t > 1.0 {
-            tie_sum += t * t * t - t;
-        }
-        i = j;
-    }
     let var_u = (na * nb / 12.0) * ((n + 1.0) - tie_sum / (n * (n - 1.0).max(1.0)));
     let sigma = var_u.max(0.0).sqrt().max(1e-12);
     let z = (u_a - mu).abs() / sigma;

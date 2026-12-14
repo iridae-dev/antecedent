@@ -57,7 +57,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::BTreeMap;
+use super::conditional_covariance::{cluster_sandwich, symmetrise};
 
 use antecedent_core::ExecutionContext;
 use antecedent_kernels::norm_inv;
@@ -1347,68 +1347,6 @@ fn null_directions(information: &[f64], q: usize) -> Vec<usize> {
     involved.sort_unstable();
     involved.dedup();
     involved
-}
-
-fn symmetrise(m: &mut [f64], p: usize) {
-    for i in 0..p {
-        for j in 0..i {
-            let mean = 0.5 * (m[i * p + j] + m[j * p + i]);
-            m[i * p + j] = mean;
-            m[j * p + i] = mean;
-        }
-    }
-}
-
-/// `K/(K - 1) C (sum_c s_c s_c') C` with `s_c` the per-cluster sum of set scores, `K` clusters,
-/// clusters in label order.
-fn cluster_sandwich(
-    covariance: &[f64],
-    set_scores: &[f64],
-    clusters: &[u32],
-    q: usize,
-) -> Vec<f64> {
-    let mut sums: BTreeMap<u32, Vec<f64>> = BTreeMap::new();
-    for (s, &label) in clusters.iter().enumerate() {
-        let entry = sums.entry(label).or_insert_with(|| vec![0.0; q]);
-        for (e, v) in entry.iter_mut().zip(&set_scores[s * q..(s + 1) * q]) {
-            *e += v;
-        }
-    }
-    let mut meat = vec![0.0; q * q];
-    for score in sums.values() {
-        for i in 0..q {
-            for j in 0..q {
-                meat[i * q + j] += score[i] * score[j];
-            }
-        }
-    }
-    let product = |a: &[f64], b: &[f64]| {
-        let mut out = vec![0.0; q * q];
-        for i in 0..q {
-            for k in 0..q {
-                let aik = a[i * q + k];
-                for j in 0..q {
-                    out[i * q + j] += aik * b[k * q + j];
-                }
-            }
-        }
-        out
-    };
-    let mut sandwich = product(&product(covariance, &meat), covariance);
-    symmetrise(&mut sandwich, q);
-    let correction = finite_cluster_correction(sums.len());
-    for value in &mut sandwich {
-        *value *= correction;
-    }
-    sandwich
-}
-
-/// `C / (C - 1)` for `C` clusters, one for a single cluster: the finite-cluster correction of the
-/// sandwich for a maximum-likelihood estimator (Cameron and Miller, 2015, *A Practitioner's
-/// Guide to Cluster-Robust Inference*).
-#[allow(clippy::cast_precision_loss, reason = "cluster counts are far below 2^53")]
-fn finite_cluster_correction(clusters: usize) -> f64 {
-    if clusters < 2 { 1.0 } else { clusters as f64 / (clusters as f64 - 1.0) }
 }
 
 #[cfg(test)]

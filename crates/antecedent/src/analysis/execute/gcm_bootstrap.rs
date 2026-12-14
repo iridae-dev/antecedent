@@ -74,14 +74,13 @@ pub(super) fn resample_rows(
     block: usize,
     rng: &mut antecedent_core::CausalRng,
 ) -> Vec<usize> {
-    let block = block.clamp(1, n.max(1));
-    let blocks = n.div_ceil(block);
-    let mut rows = Vec::with_capacity(blocks * block);
-    for _ in 0..blocks {
-        let start = antecedent_kernels::unbiased_index(rng, n);
-        rows.extend((0..block).map(|offset| (start + offset) % n));
+    if n == 0 {
+        return Vec::new();
     }
-    rows.truncate(n);
+    let block = block.clamp(1, n);
+    let mut rows = vec![0; n];
+    antecedent_data::fill_circular_block_indexes(n, block, rng, &mut rows)
+        .expect("nonempty rows and a clamped block length");
     rows
 }
 
@@ -261,21 +260,23 @@ mod tests {
 
     #[test]
     fn circular_resampling_preserves_rows_and_stream_position() {
-        for (n, block) in [(0, 0), (7, 1), (7, 3), (7, 20)] {
-            let mut actual_rng = antecedent_core::CausalRng::from_seed(91);
-            let mut reference_rng = antecedent_core::CausalRng::from_seed(91);
-            let actual = resample_rows(n, block, &mut actual_rng);
-            let width = block.clamp(1, n.max(1));
-            let starts: Vec<_> = (0..n.div_ceil(width))
-                .map(|_| antecedent_kernels::unbiased_index(&mut reference_rng, n))
-                .collect();
-            let expected: Vec<_> = starts
-                .iter()
-                .flat_map(|start| (0..width).map(move |offset| (start + offset) % n))
-                .take(n)
-                .collect();
-            assert_eq!(actual, expected);
-            assert_eq!(actual_rng.next_u64(), reference_rng.next_u64());
+        for seed in [0, 91, u64::MAX] {
+            for (n, block) in [(0, 0), (1, 0), (7, 0), (7, 1), (7, 3), (7, 20), (257, 256)] {
+                let mut actual_rng = antecedent_core::CausalRng::from_seed(seed);
+                let mut reference_rng = antecedent_core::CausalRng::from_seed(seed);
+                let actual = resample_rows(n, block, &mut actual_rng);
+                let width = block.clamp(1, n.max(1));
+                let starts: Vec<_> = (0..n.div_ceil(width))
+                    .map(|_| antecedent_kernels::unbiased_index(&mut reference_rng, n))
+                    .collect();
+                let expected: Vec<_> = starts
+                    .iter()
+                    .flat_map(|start| (0..width).map(move |offset| (start + offset) % n))
+                    .take(n)
+                    .collect();
+                assert_eq!(actual, expected);
+                assert_eq!(actual_rng.next_u64(), reference_rng.next_u64());
+            }
         }
     }
 

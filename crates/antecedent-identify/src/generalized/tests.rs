@@ -327,7 +327,8 @@ fn proper_backdoor_preserves_side_effect_collider_edges() {
     let t = DenseNodeId::from_raw(0);
     let y = DenseNodeId::from_raw(1);
     let w = DenseNodeId::from_raw(2);
-    let cut = proper_backdoor_mag(&mag, t, y).unwrap();
+    let directed_and_latent = mag_to_admg(&mag).unwrap();
+    let cut = proper_backdoor_mag(&mag, &directed_and_latent, t, y).unwrap();
     assert!(cut.children(t).contains(&w));
     assert!(!cut.children(t).contains(&y));
     let mut workspace = DSeparationWorkspace::default();

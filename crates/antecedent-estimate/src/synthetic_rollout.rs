@@ -40,7 +40,7 @@ use crate::rollout_resampling::{
     DesignEffect, DesignEffectKind, ROLLOUT_LEVEL, resample_draws, simultaneous_critical_value,
     uniform_index,
 };
-use crate::synthetic_control::{scaled_synthetic_residual, synthetic_pre_rmse};
+use crate::synthetic_control::{project_simplex, scaled_synthetic_residual, synthetic_pre_rmse};
 
 /// Semantic operation tag of the placebo-variance resample.
 const PLACEBO_OPERATION: u64 = 0x5359_4e52_0001;
@@ -132,23 +132,6 @@ fn balanced_panel(
     let labels: Vec<String> = rows.keys().map(|label| (*label).to_string()).collect();
     let values = rows.values().map(|observed| observed.values().copied().collect()).collect();
     Ok((Panel { labels, periods, values }, lease))
-}
-
-/// Euclidean projection onto the probability simplex.
-fn project_simplex(values: &[f64]) -> Vec<f64> {
-    let mut sorted = values.to_vec();
-    sorted.sort_by(|left, right| right.total_cmp(left));
-    let mut cumulative = 0.0;
-    let mut theta = 0.0;
-    for (index, value) in sorted.iter().enumerate() {
-        cumulative += value;
-        let candidate = (cumulative - 1.0) / (index + 1) as f64;
-        if index + 1 == sorted.len() || sorted[index + 1] <= candidate {
-            theta = candidate;
-            break;
-        }
-    }
-    values.iter().map(|value| (value - theta).max(0.0)).collect()
 }
 
 /// Simplex weights minimizing the mean squared gap between `target` and the weighted
@@ -461,17 +444,19 @@ fn projected_gradient(
     if weights.len() != k || weights.iter().any(|x| !x.is_finite()) {
         return Err(());
     }
-    weights = project_simplex(&weights);
+    let mut sorted = Vec::with_capacity(k);
+    project_simplex(&mut weights, &mut sorted);
     let mut momentum = weights.clone();
+    let mut projected = Vec::with_capacity(k);
     let mut t = 1.0_f64;
     for _ in 0..iterations {
         let current_gradient = gradient(&weights);
         if current_gradient.iter().any(|v| !v.is_finite()) {
             return Err(());
         }
-        let projected = project_simplex(
-            &weights.iter().zip(&current_gradient).map(|(w, g)| w - g).collect::<Vec<_>>(),
-        );
+        projected.clear();
+        projected.extend(weights.iter().zip(&current_gradient).map(|(w, g)| w - g));
+        project_simplex(&mut projected, &mut sorted);
         let stationarity =
             projected.iter().zip(&weights).fold(0.0_f64, |m, (a, b)| m.max((a - b).abs()));
         if stationarity < SIMPLEX_TOLERANCE {
@@ -489,23 +474,23 @@ fn projected_gradient(
             }
             grad
         };
-        let next = project_simplex(
-            &momentum.iter().zip(&grad).map(|(m, g)| m - step * g).collect::<Vec<_>>(),
-        );
+        projected.clear();
+        projected.extend(momentum.iter().zip(&grad).map(|(m, g)| m - step * g));
+        project_simplex(&mut projected, &mut sorted);
         // Restart acceleration when momentum points uphill; this avoids
         // oscillation around active simplex boundaries.
         let restart: f64 = momentum
             .iter()
-            .zip(&next)
+            .zip(&projected)
             .zip(&weights)
             .map(|((m, next), old)| (m - next) * (next - old))
             .sum();
         let t_next = 0.5 * (1.0 + (1.0 + 4.0 * t * t).sqrt());
         momentum = if restart > 0.0 {
             t = 1.0;
-            next.clone()
+            projected.clone()
         } else {
-            let out = next
+            let out = projected
                 .iter()
                 .zip(&weights)
                 .map(|(new, old)| new + (t - 1.0) / t_next * (new - old))
@@ -513,7 +498,7 @@ fn projected_gradient(
             t = t_next;
             out
         };
-        weights = next;
+        std::mem::swap(&mut weights, &mut projected);
     }
     // The first-order iteration is slow when the donors are nearly collinear or outnumber the
     // pre-periods (the Gram matrix is then close to singular, and the residual of the fixed

@@ -328,26 +328,7 @@ fn cholesky(a: &[f64], n: usize) -> Option<Vec<f64>> {
 fn invert_spd(a: &[f64], n: usize) -> Option<(Vec<f64>, f64)> {
     let l = cholesky(a, n)?;
     let log_det = 2.0 * (0..n).map(|i| l[i * n + i].ln()).sum::<f64>();
-    let mut inverse = vec![0.0; n * n];
-    for col in 0..n {
-        // Solve L y = e_col, then L' x = y.
-        let mut y = vec![0.0; n];
-        for i in 0..n {
-            let mut sum = f64::from(u8::from(i == col));
-            for k in 0..i {
-                sum -= l[i * n + k] * y[k];
-            }
-            y[i] = sum / l[i * n + i];
-        }
-        for i in (0..n).rev() {
-            let mut sum = y[i];
-            for k in i + 1..n {
-                sum -= l[k * n + i] * inverse[k * n + col];
-            }
-            inverse[i * n + col] = sum / l[i * n + i];
-        }
-    }
-    Some((inverse, log_det))
+    Some((antecedent_kernels::chol_inverse(&l, n), log_det))
 }
 
 /// Solve `a x = b` (`k × k`, row-major) by elimination with partial pivoting.

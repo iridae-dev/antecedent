@@ -39,6 +39,7 @@ use antecedent_core::{
     ExecutionContext, ResponseQuery, Value, VariableId,
 };
 use antecedent_expr::CausalExprArena;
+pub(crate) use antecedent_graph::completion::mag_to_admg;
 use antecedent_graph::{
     Admg, BitSet, CompletionSampler, Cpdag, CpdagCompletionSampler, DSeparationWorkspace,
     DenseNodeId, Endpoint, Pag,
@@ -210,8 +211,8 @@ impl GeneralizedAdjustmentIdentifier {
                 self.config.budget(),
             )?;
             result.query = CausalQuery::AverageEffect(query.clone());
-            if let (Some(admg), Some(cut)) =
-                (mag_to_admg(completion), proper_backdoor_mag(completion, t_d, y_d))
+            if let Some(admg) = mag_to_admg(completion)
+                && let Some(cut) = proper_backdoor_mag(completion, &admg, t_d, y_d)
             {
                 validate_conditional_adjustment(
                     &admg,
@@ -510,9 +511,8 @@ pub(crate) fn pag_var_to_dense(
     crate::prepared::dense_of_static(pag.nodes(), id)
 }
 
-fn proper_backdoor_mag(mag: &Pag, t: DenseNodeId, y: DenseNodeId) -> Option<Admg> {
-    let graph = mag_to_admg(mag)?;
-    let ancestors_y = directed_closure(&graph, &[y], true);
+fn proper_backdoor_mag(mag: &Pag, graph: &Admg, t: DenseNodeId, y: DenseNodeId) -> Option<Admg> {
+    let ancestors_y = directed_closure(graph, &[y], true);
     let causal_children: Vec<_> =
         graph.children(t).iter().copied().filter(|v| ancestors_y.contains(*v)).collect();
     if causal_children.iter().any(|&v| !crate::joint_response::visible(mag, t, v)) {
@@ -589,7 +589,7 @@ fn mag_adjustment_search(
         )));
     };
 
-    let Some(mutilated) = proper_backdoor_mag(mag, t_d, y_d) else {
+    let Some(mutilated) = proper_backdoor_mag(mag, &admg, t_d, y_d) else {
         return Ok(MagAdjustment::Failed(not_identified(
             query,
             "MAG is not adjustment amenable: a causal path starts with an invisible edge; no adjustment set identifies this effect",
@@ -817,38 +817,6 @@ pub(crate) fn not_identified(query: CausalQuery, detail: &str) -> Identification
         AssumptionSet::default(),
         IdentificationPerformanceRecord::default(),
     )
-}
-
-pub(crate) fn mag_to_admg(mag: &Pag) -> Option<Admg> {
-    let n = dense_u32(mag.node_count());
-    let mut admg = Admg::with_variables(n);
-    for i in 0..mag.node_count() {
-        let a = DenseNodeId::from_raw(dense_u32(i));
-        for (b, at_a, at_b) in mag.neighbors(a) {
-            if b.raw() < a.raw() {
-                continue;
-            }
-            if matches!(at_a, Endpoint::Circle) || matches!(at_b, Endpoint::Circle) {
-                return None;
-            }
-            match (at_a, at_b) {
-                (Endpoint::Tail, Endpoint::Arrow) => {
-                    admg.insert_directed(a, b).ok()?;
-                }
-                (Endpoint::Arrow, Endpoint::Tail) => {
-                    admg.insert_directed(b, a).ok()?;
-                }
-                (Endpoint::Arrow, Endpoint::Arrow) => {
-                    admg.insert_bidirected(a, b).ok()?;
-                }
-                (Endpoint::Tail, Endpoint::Tail) => {
-                    return None;
-                }
-                _ => return None,
-            }
-        }
-    }
-    Some(admg)
 }
 
 /// Directed edges of a MAG that are not visible (Zhang 2008, Definition 8),

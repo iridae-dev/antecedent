@@ -352,6 +352,12 @@ pub(super) fn fill_block_slice<T: Copy>(
     }
     let n_starts = if circular { n } else { n.saturating_sub(length).saturating_add(1) };
     let index = FixedIndex::new(n_starts);
+    if length == 1 {
+        for slot in &mut out[..n] {
+            *slot = cast(index.draw(rng))?;
+        }
+        return Ok(());
+    }
     let mut written = 0;
     while written < n {
         let start = index.draw(rng);
