@@ -39,6 +39,7 @@ fn bench_mcmc_stats(c: &mut Criterion) {
         }
     }
 
+    print_diagnostics("c4_n256_p2_continuous", &samples, n_chains, n_draws, n_params);
     c.bench_function("mcmc_summary_c4_n256_p2", |b| {
         b.iter(|| {
             black_box(mcmc_summary(
@@ -64,24 +65,33 @@ fn bench_binary_edges(c: &mut Criterion) {
             }
         }
         let name = format!("c{n_chains}_n{n_draws}_p{n_params}");
-        for (p, diag) in parameter_mcmc_diagnostics(&samples, n_chains, n_draws, n_params)
-            .into_iter()
-            .enumerate()
-        {
-            println!(
-                "MCMC_BITS {name} {p} {:016x} {:016x} {:016x} {:016x} {:016x}",
-                diag.rhat_rank.to_bits(),
-                diag.rhat_folded.to_bits(),
-                diag.rhat.to_bits(),
-                diag.ess_bulk.to_bits(),
-                diag.ess_tail.to_bits(),
-            );
-        }
+        print_diagnostics(&name, &samples, n_chains, n_draws, n_params);
         group.bench_function(name, |b| {
             b.iter(|| black_box(mcmc_summary(black_box(&samples), n_chains, n_draws, n_params)));
         });
     }
     group.finish();
+}
+
+fn print_diagnostics(
+    name: &str,
+    samples: &[f64],
+    n_chains: usize,
+    n_draws: usize,
+    n_params: usize,
+) {
+    for (p, diag) in
+        parameter_mcmc_diagnostics(samples, n_chains, n_draws, n_params).into_iter().enumerate()
+    {
+        println!(
+            "MCMC_BITS {name} {p} {:016x} {:016x} {:016x} {:016x} {:016x}",
+            diag.rhat_rank.to_bits(),
+            diag.rhat_folded.to_bits(),
+            diag.rhat.to_bits(),
+            diag.ess_bulk.to_bits(),
+            diag.ess_tail.to_bits(),
+        );
+    }
 }
 
 criterion_group!(benches, bench_mcmc_stats, bench_binary_edges);
