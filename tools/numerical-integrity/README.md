@@ -52,3 +52,9 @@ The initial cases cover Euclidean distances across binary64 exponents,
 centered CUSUM, compensated means, sigmoid tails and adjacent-value variance.
 Treat the remaining regime gaps in the report as open work when evaluating
 suite coverage.
+
+Use `--case 'antecedent_stats::*cusum*'` to replay a finding after selecting
+its package. Unselected checks appear as skipped and do not earn coverage.
+A failing numerical case remains visible even when the runner also reports
+coverage gaps. The suite can therefore carry a reproducer while the
+production correction is handled independently.

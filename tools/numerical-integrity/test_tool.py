@@ -1,0 +1,91 @@
+"""Run locally with python3 -m unittest discover -s tools/numerical-integrity."""
+
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+from checks import SourceCoverage, branch_gaps, check_references, gaps
+from run import Site, read_inventory
+
+
+def site(kind="comparison"):
+    return Site("fixture", "guard", "lib.rs", 1, 0, "lib.rs", 3, 5, 3, 9, kind)
+
+
+def profile(count, outcomes):
+    return {"data": [{"files": [{
+        "filename": "/fixture/lib.rs",
+        "segments": [[3, 1, count, True, True, False], [3, 10, 0, False, False, False]],
+        "branches": [[3, 5, 3, 9, *outcomes, 0, 0, 4]],
+    }]}]}
+
+
+class NumericalIntegrityTests(unittest.TestCase):
+    def test_compiler_discovery_distinguishes_types_and_sees_new_branches(self):
+        driver_source = Path(__file__).with_name("driver.rs")
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            driver = folder / "driver"
+            subprocess.run(
+                ["rustc", "--edition", "2024", "-C", "rpath=yes", str(driver_source), "-o", driver],
+                env={**os.environ, "RUSTC_BOOTSTRAP": "1"}, check=True,
+            )
+            rustc = subprocess.check_output(["rustup", "which", "rustc"], text=True).strip()
+            source = folder / "fixture.rs"
+            source.write_text(
+                "pub fn integer(a: u64, b: u64) -> u64 { a + b }\n"
+                "pub fn numeric(a: f64, b: f64) -> f64 { a + b }\n"
+                "pub fn new_fallback(a: f64, b: f64) -> f64 {\n"
+                "    if a.is_finite() { a / b } else { a - b }\n"
+                "}\n"
+            )
+            subprocess.run(
+                [driver, rustc, "--edition", "2024", "--crate-type", "lib", "--emit", "metadata",
+                 "--out-dir", folder, source],
+                env={**os.environ, "ANTECEDENT_NUMERIC_ROOT": work,
+                     "ANTECEDENT_NUMERIC_INVENTORY": work}, check=True,
+            )
+            self.assertEqual(
+                {(site.routine, site.kind) for site in read_inventory(folder)[1]},
+                {("numeric", "add-sub"), ("new_fallback", "comparison"),
+                 ("new_fallback", "mul-div"), ("new_fallback", "add-sub")},
+            )
+
+    def test_inventory_removes_duplicate_compiler_rows(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            row = "crate\tfixture\nsite\tfixture\tguard\tlib.rs\t1\t0\tlib.rs\t3\t5\t3\t9\tcomparison\n"
+            for process in ("first", "second"):
+                (folder / f"{process}.tsv").write_text(row)
+            self.assertEqual(read_inventory(folder), (["fixture"], [site()]))
+
+    def test_no_credit_for_absent_or_zero_count_regions(self):
+        absent = SourceCoverage({"data": []}, Path("/fixture"))
+        missed = SourceCoverage(profile(0, (0, 0)), Path("/fixture"))
+        self.assertFalse(absent.reached(site()))
+        self.assertFalse(missed.reached(site()))
+        self.assertEqual(gaps([site()], {"ordinary": [absent, missed]})[0][1],
+                         ["boundary", "nonfinite", "ordinary"])
+
+    def test_two_independently_run_oracles_cover_opposite_branches(self):
+        yes = SourceCoverage(profile(1, (1, 0)), Path("/fixture"))
+        no = SourceCoverage(profile(1, (0, 1)), Path("/fixture"))
+        self.assertEqual(branch_gaps([site()], {"ordinary": [yes]})[0]["missing"], ["false"])
+        self.assertEqual(branch_gaps([site()], {"ordinary": [yes], "boundary": [no]}), [])
+
+    def test_cyclic_test_helpers_resolve_the_oracle_call(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            (folder / "test.tsv").write_text(
+                "helper\tordinary__test\thelper\n"
+                "helper\thelper\tordinary__test\n"
+                "reference\thelper\tcrates/kernels/src/lib.rs\t4\t26\n"
+            )
+            self.assertEqual(check_references(folder)["ordinary__test"],
+                             [("crates/kernels/src/lib.rs", 4, 26)])
+
+
+if __name__ == "__main__":
+    unittest.main()

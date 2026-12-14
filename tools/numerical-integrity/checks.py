@@ -2,6 +2,7 @@
 
 from bisect import bisect_right
 from collections import defaultdict
+from fnmatch import fnmatchcase
 import json
 import os
 from pathlib import Path
@@ -106,7 +107,7 @@ def reachable_calls(name, references, helpers):
     return sorted(calls)
 
 
-def run_checks(tool, root, work, artifacts, target, driver):
+def run_checks(tool, root, work, artifacts, target, driver, patterns):
     host, (profdata, cov) = llvm_tools(root)
     if target and target != host:
         raise ValueError(f"cannot run checks for {target} on {host}; use --inventory-only")
@@ -140,6 +141,10 @@ def run_checks(tool, root, work, artifacts, target, driver):
             if not line.endswith(": test"):
                 continue
             name = line.removesuffix(": test")
+            key = f"{source.stem}::{name}"
+            if patterns and not any(fnmatchcase(key, pattern) for pattern in patterns):
+                outcomes[key] = "skipped"
+                continue
             regime, sep, _ = name.rsplit("::", 1)[-1].partition("__")
             if not sep or regime not in REGIMES:
                 raise ValueError(f"{source.name}::{name}: expected a binary64 regime prefix")
@@ -147,18 +152,19 @@ def run_checks(tool, root, work, artifacts, target, driver):
             env = {**os.environ, "LLVM_PROFILE_FILE": str(profile)}
             completed = run([binary, name, "--exact", "--format", "terse"],
                             root, env=env, capture=True, required=False)
-            key = f"{source.stem}::{name}"
+            bindings[key] = sorted(references.get(name, ()))
             if completed.returncode or "1 passed; 0 failed" not in completed.stdout:
                 outcomes[key] = "failed"
                 print(completed.stdout, file=sys.stderr, end="")
                 continue
             outcomes[key] = "passed"
-            bindings[key] = sorted(references.get(name, ()))
             indexed = profile.with_suffix(".profdata")
             run([profdata, "merge", "-sparse", profile, "-o", indexed], root)
             exported = run([cov, "export", binary, f"-instr-profile={indexed}"],
                            root, capture=True)
             coverage[regime].append(SourceCoverage(json.loads(exported.stdout), root))
+    if patterns and not any(status != "skipped" for status in outcomes.values()):
+        raise ValueError(f"no standalone checks matched: {', '.join(patterns)}")
     return outcomes, bindings, coverage
 
 

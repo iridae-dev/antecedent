@@ -122,7 +122,7 @@ def collect(args, work):
         "sites": sites,
     }
     if not args.inventory_only:
-        outcome, bindings, coverage = run_checks(TOOL, ROOT, work, build.stdout, args.target, driver)
+        outcome, bindings, coverage = run_checks(TOOL, ROOT, work, build.stdout, args.target, driver, args.case)
         result["checks"] = outcome
         result["oracle_references"] = bindings
         result["unbound_checks"] = sorted(test for test, calls in bindings.items() if not calls)
@@ -138,6 +138,8 @@ def main():
     parser.add_argument("--no-default-features", action="store_true")
     parser.add_argument("--target", help="explicit Rust compilation target")
     parser.add_argument("--offline", action="store_true", help="resolve dependencies from Cargo's cache")
+    parser.add_argument("--case", action="append", default=[],
+                        help="run only oracles matching this glob; report the other oracles as skipped")
     parser.add_argument("--inventory-only", action="store_true", help="discover arithmetic without running checks")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="write the complete report to stdout")
@@ -153,7 +155,9 @@ def main():
     missing = [(site, regimes) for site, regimes in result.get("gaps", ()) if regimes]
     branches = result.get("branch_gaps", [])
     unbound = result.get("unbound_checks", [])
-    failed = [name for name, status in result.get("checks", {}).items() if status != "passed"]
+    failed = [name for name, status in result.get("checks", {}).items() if status == "failed"]
+    skipped = [name for name, status in result.get("checks", {}).items() if status == "skipped"]
+    passing = sum(status == "passed" for status in result.get("checks", {}).values())
     if args.json:
         if "gaps" in result:
             result["gaps"] = [{"site": dataclasses.asdict(site), "regimes": regimes}
@@ -181,10 +185,10 @@ def main():
                 print(f"check has no resolved call into a workspace library: {name}")
             for name in failed:
                 print(f"failed check: {name}")
-            print(f"{len(result['checks']) - len(failed)} passing checks, "
-                  f"{len(failed)} failures, {len(missing)} sites with coverage gaps, "
+            print(f"{passing} passing checks, {len(failed)} failures, {len(skipped)} skipped checks, "
+                  f"{len(missing)} sites with coverage gaps, "
                   f"{len(branches)} comparisons with unreached outcomes")
-    return int(bool(missing or branches or unbound or failed))
+    return int(bool(missing or branches or unbound or failed or skipped))
 
 
 if __name__ == "__main__":
