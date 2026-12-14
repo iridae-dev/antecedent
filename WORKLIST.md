@@ -855,7 +855,7 @@ Status: `[ ]` · Depends on: X-3 · Blocks: none
 - Extends: `python/antecedent/provider_composition.py`, `python/src/*_api.rs`.
 - Where: those files and `python/antecedent/_native.pyi`.
 - Done when: a Python test composes with a closed form and the stub conformance test passes.
-- Notes: none.
+- Notes: `PreparedProviderComposition.closed_form` and `into_closed_form_composition` are on the Python surface, and `test_a_composition_reads_the_closed_form_the_law_was_verified_against` reads a verified form and expects the origin-preserving refusal. Pytest and the stub conformance test have not been run, so this stays open.
 
 ### X-7 Provider plan identity set by overwriting
 Status: `[b]` · Depends on: none · Blocks: none
@@ -913,13 +913,14 @@ Status: `[ ]` · Depends on: X-2 · Blocks: none
 
 
 ### X-13 The premise and the method of a provider interval on its result
-Status: `[ ]` · Depends on: X-4 · Blocks: none
+Status: `[b]` · Depends on: X-4 · Blocks: none
 - What: the interval of a provider contrast assumes each law is the law of its quantity and is model-based. `FirstOrderInterval` cannot carry that premise as an obligation, nor its simulation error, without a new public field on a released struct; today the premise travels on the unit statement and `provider_origins()`, and the simulation error on `ProviderIntervalSimulation`. The published method is `IntervalMethod::DeclaredLawQuantile`; the coverage tables carry it as `estimator_grid_not_measured` until a record measures it (AL-5).
 - Why: where a premise can be assumed, name it as an obligation; a result states what its interval is.
 - Extends: `FirstOrderInterval`, `IntervalMethod`, `PreparedProviderComposition::interval_in`, Python `FirstOrderInterval`.
 - Where: those items.
 - Done when: a result of a provider interval names the premise and its method on the result, by a route that keeps the released struct (a wrapper result or a variant, per the 3.x policy), with Python parity.
-- Notes: needs an owner decision on the shape.
+- Notes: the shape is a wrapper, `ProviderInterval`, around the released `FirstOrderInterval`. The method is `declared_law_quantile`. The premise kind is `provider_law_is_the_law_of_its_quantity`.
+- Done: `interval_in` returns that wrapper. `suite_engineering_09` `provider_composition_interval` passed, including the replay and the method and premise assertions. The Python class forwards the interval fields and names the method and premise. Pytest has not been run, so this is not yet `[p]` or `[x]`.
 
 ### X-14 Model-based central interval of a provider law
 Status: `[ ]` · Depends on: X-4, P-12 · Blocks: none

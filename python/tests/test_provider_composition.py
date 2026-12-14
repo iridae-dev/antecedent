@@ -307,8 +307,51 @@ def test_what_an_executed_law_cannot_honour_is_refused_not_ignored():
     assert abs(interval.upper - 3.48) < 0.06
     assert interval.standard_error == 0.0
     assert interval.calibration["status"] == "not_measured"
+    assert interval.method == "declared_law_quantile"
+    assert interval.premise == "provider_law_is_the_law_of_its_quantity"
+    assert interval.interval.point == interval.point
     error = refused(lambda: composition.interval(contrast, 1.5))
     assert error.details == (reason_details.mechanism_composition.INTERVAL_INVALID,)
+
+
+def test_a_composition_reads_the_closed_form_the_law_was_verified_against():
+    # Y | x ~ Normal(0.5 + 2 x, 0.5^2). The composition reports the residual standard deviation.
+    form = pl.ClosedForm.linear_gaussian(
+        intercept=0.5, coefficients=[2.0], residual_variance=0.25
+    )
+    named = provider_declaration(closed_form_digest=form.digest())
+    law = pl.verify_provider_law(
+        named,
+        NormalLaw(),
+        plan=pl.ProbePlan(points_per_parent=5, draws=2048, seed=17, probe_range=(-2.0, 2.0)),
+        closed_form=form,
+    )
+    composition = compose(law)
+    read = composition.closed_form("Y")
+    assert isinstance(read, pc.LinearGaussianForm)
+    assert read.intercept == 0.5
+    assert read.sigma == 0.5
+    assert read.coefficients == (("X", 2.0),)
+    error = refused(composition.into_closed_form_composition)
+    expect(
+        error,
+        "mechanism_composition_incoherent",
+        reason_details.mechanism_composition.PROVIDER_LAW_ORIGIN_NOT_PRESERVED,
+    )
+
+    without = compose(verified())
+    error = refused(lambda: without.closed_form("Y"))
+    expect(
+        error,
+        "route_not_supported",
+        reason_details.mechanism_composition.PROVIDER_LAW_CLOSED_FORM_ABSENT,
+    )
+    error = refused(without.into_closed_form_composition)
+    expect(
+        error,
+        "route_not_supported",
+        reason_details.mechanism_composition.PROVIDER_LAW_CLOSED_FORM_ABSENT,
+    )
 
 
 def test_a_counterfactual_needs_a_declared_coupling():

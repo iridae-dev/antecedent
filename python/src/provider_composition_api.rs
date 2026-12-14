@@ -13,14 +13,15 @@ use antecedent::analysis::mechanism_composition::{
     ProviderLawOperation, ProviderLawOrigin,
 };
 use antecedent::contract::{ExternalTrustState, ProviderObjectIdentity};
+use antecedent::scientific::MechanismForm;
 use antecedent::{MechanismCompositionRefusal, StudyBuilder};
 use pyo3::prelude::*;
 use serde_json::{Map, Value as Json, json};
 
 use crate::measurement_model_api::{flag, list, member, object, parse, text};
 use crate::mechanism_composition_api::{
-    parse_admission, parse_contrast, parse_declaration, parse_dependence, parse_interventions,
-    parse_mechanism, refusal_json,
+    PreparedCompositionHandle, parse_admission, parse_contrast, parse_declaration,
+    parse_dependence, parse_interventions, parse_mechanism, refusal_json,
 };
 use crate::provider_law_api::PyVerifiedProviderLaw;
 use crate::transport_common::execution_context;
@@ -50,6 +51,27 @@ fn identity_json(identity: &ProviderObjectIdentity) -> Json {
         "snapshot_id": identity.snapshot_id,
         "request_id": identity.request_id,
     })
+}
+
+fn form_json(form: &MechanismForm) -> String {
+    match form {
+        MechanismForm::LinearGaussian { intercept, sigma, coefficients } => json!({
+            "kind": "linear_gaussian",
+            "intercept": intercept,
+            "sigma": sigma,
+            "coefficients": coefficients,
+        })
+        .to_string(),
+        MechanismForm::Tabular { levels, rows } => json!({
+            "kind": "tabular",
+            "levels": levels,
+            "rows": rows.iter().map(|row| json!({
+                "parent_levels": &row.parent_levels,
+                "probabilities": &row.probabilities,
+            })).collect::<Vec<_>>(),
+        })
+        .to_string(),
+    }
 }
 
 fn origin_json(origin: &ProviderLawOrigin) -> Json {
@@ -300,8 +322,38 @@ impl PreparedProviderCompositionHandle {
         crate::catch_ffi(|| {
             Ok(match self.inner.interval_in(&contrast, level, &ctx) {
                 Ok(interval) => {
-                    (Some(crate::mechanism_composition_api::interval_json(&interval)), None)
+                    let mut wire: Json = serde_json::from_str(
+                        &crate::mechanism_composition_api::interval_json(&interval),
+                    )
+                    .unwrap_or_else(|_| json!({}));
+                    if let Json::Object(fields) = &mut wire {
+                        fields.insert("method".into(), json!(interval.method.as_str()));
+                        fields.insert("premise".into(), json!(interval.premise.kind()));
+                    }
+                    (Some(wire.to_string()), None)
                 }
+                Err(refusal) => refused(&refusal),
+            })
+        })
+    }
+
+    /// The closed form the law of `variable` was verified against, as JSON.
+    fn closed_form(&self, variable: &str) -> PyResult<Refused<String>> {
+        crate::catch_ffi(|| {
+            Ok(match self.inner.closed_form(variable) {
+                Ok(form) => (Some(form_json(&form)), None),
+                Err(refusal) => refused(&refusal),
+            })
+        })
+    }
+
+    /// The composition rebuilt from closed forms alone. Refused when a law has no verified
+    /// form, and refused when every law has one because the result would carry no provider
+    /// identity.
+    fn into_closed_form_composition(&self) -> PyResult<Refused<PreparedCompositionHandle>> {
+        crate::catch_ffi(|| {
+            Ok(match self.inner.into_closed_form_composition() {
+                Ok(inner) => (Some(PreparedCompositionHandle { inner }), None),
                 Err(refusal) => refused(&refusal),
             })
         })

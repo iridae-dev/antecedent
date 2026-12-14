@@ -53,8 +53,8 @@ use antecedent_contract::{
 };
 use antecedent_core::execution::{AdmissionError, AdmissionLease};
 use antecedent_core::{
-    CancellationToken, CanonicalWriter, CausalRng, ExecutionContext, Intervention, StreamDomain,
-    Value, VariableId,
+    CancellationToken, CanonicalWriter, CausalRng, ExecutionContext, IntervalMethod, Intervention,
+    SemanticDigest, StreamDomain, Value, VariableId,
 };
 use antecedent_design::operation_vocabulary::{capability_of, operation_of};
 use antecedent_graph::{Dag, DenseNodeId};
@@ -67,8 +67,8 @@ use antecedent_model::{
     infer_noise_column_rng, sample_interventional, sample_observational,
 };
 use antecedent_stats::result_law::{
-    AlignmentKey, DrawsLaw, EmpiricalSettings, LinearFunctional, Operation, QuantileBracket,
-    QuantileStatement, ResultLawError,
+    AlignmentKey, DrawsLaw, EmpiricalSettings, LinearFunctional, ObligationRef, Operation,
+    QuantileBracket, QuantileStatement, ResultLawError,
 };
 
 use super::{
@@ -88,6 +88,9 @@ const QUESTION_TAG: &str = "antecedent.provider_composition.operation.v1";
 
 /// Tag of the question the interval of a contrast asks.
 const INTERVAL_QUESTION_TAG: &str = "antecedent.provider_composition.interval.v1";
+
+/// The premise of a provider interval: each provider law is the law of its quantity.
+pub const PROVIDER_INTERVAL_PREMISE: &str = "provider_law_is_the_law_of_its_quantity";
 
 /// Stream key of the draws of a composed run.
 const DRAW_STREAM: u64 = 0x5052_4f56_4452_4157;
@@ -379,6 +382,42 @@ impl ProviderIntervalSimulation {
     pub const fn upper_bracket(&self) -> Option<(f64, f64)> {
         self.upper
     }
+}
+
+/// The result of a provider interval.
+///
+/// [`Self::interval`] is the released [`super::FirstOrderInterval`]. The premise and the method
+/// are named here because that struct has no field for either. Field access on this result
+/// reads the released interval.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProviderInterval {
+    /// The released interval: median, zero parameter standard error, bounds, level, calibration.
+    pub interval: super::FirstOrderInterval,
+    /// `declared_law_quantile`: the central interval of a declared law.
+    pub method: IntervalMethod,
+    /// Each provider law is the law of its quantity. The verification receipt does not test it.
+    pub premise: ObligationRef,
+    /// Simulation error of the quantiles. Exact when the bounds are a declared quantile.
+    pub simulation: ProviderIntervalSimulation,
+}
+
+impl std::ops::Deref for ProviderInterval {
+    type Target = super::FirstOrderInterval;
+
+    fn deref(&self) -> &Self::Target {
+        &self.interval
+    }
+}
+
+fn interval_premise() -> ObligationRef {
+    ObligationRef::new(
+        SemanticDigest::from_bytes(
+            CanonicalWriter::new("antecedent.provider_interval.premise")
+                .text(PROVIDER_INTERVAL_PREMISE)
+                .finish(),
+        ),
+        PROVIDER_INTERVAL_PREMISE,
+    )
 }
 
 /// The interval of a model-based central interval: no parameter variance is represented, so the
@@ -1752,9 +1791,9 @@ impl PreparedProviderComposition {
     /// `standard_error`, the first-order parameter standard error, is zero, and it carries no
     /// coverage claim (the calibration slot is `not_measured`). The premise that each law is the
     /// law of its quantity is the provider's and is not tested by the verification receipt,
-    /// which shows the law coherent with its declaration only. The error of the simulated
-    /// quantiles is simulation error and is reported by
-    /// [`Self::interval_with_simulation_error_in`].
+    /// which shows the law coherent with its declaration only. The result names that premise,
+    /// the method `declared_law_quantile`, and the simulation error of the quantiles. The
+    /// released interval is [`ProviderInterval::interval`].
     ///
     /// # Errors
     /// `invalid_argument` for a level outside `(0, 1)`; a contrast with no arm; an unknown
@@ -1767,8 +1806,15 @@ impl PreparedProviderComposition {
         contrast: &MeanContrast,
         level: f64,
         ctx: &ExecutionContext,
-    ) -> Result<super::FirstOrderInterval, MechanismCompositionRefusal> {
-        self.interval_with_simulation_error_in(contrast, level, ctx).map(|(interval, _)| interval)
+    ) -> Result<ProviderInterval, MechanismCompositionRefusal> {
+        self.interval_with_simulation_error_in(contrast, level, ctx).map(
+            |(interval, simulation)| ProviderInterval {
+                interval,
+                method: IntervalMethod::DeclaredLawQuantile,
+                premise: interval_premise(),
+                simulation,
+            },
+        )
     }
 
     /// The interval of [`Self::interval_in`] with the simulation error of its quantiles: the

@@ -39,6 +39,12 @@ What is decided here, and what is not:
   estimation uncertainty of the laws' parameters (``standard_error`` is zero) and its calibration
   slot is ``not_measured``. A law that declares neither the operations a draw needs nor a quantile
   is refused, naming the assumption that would supply a distribution.
+* **Closed form.** :meth:`~PreparedProviderComposition.closed_form` returns the closed form a law
+  was verified against, with the residual standard deviation and one named coefficient per parent.
+  Rebuilding the composition from those forms alone
+  (:meth:`~PreparedProviderComposition.into_closed_form_composition`) is refused: a closed-form
+  composition carries no provider, version, snapshot or request identity, so its results would
+  read as native.
 * **Identity.** :attr:`~PreparedProviderComposition.plan_identity` follows the declaration and
   receipt digests of every law and the plan; :attr:`~PreparedProviderComposition.identity` also
   follows the numbers of every linear mechanism. Draws never enter an identity.
@@ -73,15 +79,20 @@ from .mechanism_composition import (
     Mechanism,
     MechanismCompositionRefusal,
     MechanismDeclaration,
+    PreparedMechanismComposition,
     _first_order_interval,
+    _prepared,
 )
 from .provider_law import ProviderIdentity, VerifiedProviderLaw
 
 __all__ = [
+    "LinearGaussianForm",
     "PreparedProviderComposition",
     "ProviderLawOrigin",
     "ProviderLawPlacement",
     "ProviderMonteCarloMean",
+    "TabularForm",
+    "TabularFormRow",
     "compose_with_provider_laws",
 ]
 
@@ -155,6 +166,64 @@ def _origin(wire: Mapping[str, Any]) -> ProviderLawOrigin:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class LinearGaussianForm:
+    """The linear-Gaussian closed form a provider law was verified against.
+
+    ``sigma`` is the residual standard deviation. ``coefficients`` names each parent in the
+    declared order.
+    """
+
+    intercept: float
+    sigma: float
+    coefficients: tuple[tuple[str, float], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class TabularFormRow:
+    """One parent configuration of a finite closed form, and the probability of each level."""
+
+    parent_levels: tuple[tuple[str, str], ...]
+    probabilities: tuple[tuple[str, float], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class TabularForm:
+    """The finite conditional table a provider law was verified against."""
+
+    levels: tuple[str, ...]
+    rows: tuple[TabularFormRow, ...]
+
+
+def _closed_form(wire: Mapping[str, Any]) -> LinearGaussianForm | TabularForm:
+    kind = wire["kind"]
+    if kind == "linear_gaussian":
+        return LinearGaussianForm(
+            intercept=float(wire["intercept"]),
+            sigma=float(wire["sigma"]),
+            coefficients=tuple(
+                (str(name), float(value)) for name, value in wire["coefficients"]
+            ),
+        )
+    if kind == "tabular":
+        return TabularForm(
+            levels=tuple(str(level) for level in wire["levels"]),
+            rows=tuple(
+                TabularFormRow(
+                    parent_levels=tuple(
+                        (str(name), str(level)) for name, level in row["parent_levels"]
+                    ),
+                    probabilities=tuple(
+                        (str(level), float(probability))
+                        for level, probability in row["probabilities"]
+                    ),
+                )
+                for row in wire["rows"]
+            ),
+        )
+    raise CausalTypeError(f"unknown closed form kind {kind!r}")
+
+
 @dataclass(repr=False, frozen=True, slots=True)
 class ProviderMonteCarloMean(ScientificResult):
     """An interventional mean estimated by drawing through the composed model.
@@ -168,6 +237,53 @@ class ProviderMonteCarloMean(ScientificResult):
     draws: int
     providers: tuple[ProviderLawOrigin, ...]
     plan_identity: str
+
+
+@dataclass(frozen=True, slots=True)
+class ProviderInterval:
+    """A provider interval: the released first-order interval, plus what that struct cannot carry.
+
+    ``method`` is ``declared_law_quantile``. ``premise`` is
+    ``provider_law_is_the_law_of_its_quantity``: each provider law is taken as the law of its
+    quantity, and the verification receipt does not test that. ``interval`` is the released
+    interval unchanged.
+    """
+
+    interval: FirstOrderInterval
+    method: str
+    premise: str
+
+    @property
+    def point(self) -> float:
+        return self.interval.point
+
+    @property
+    def standard_error(self) -> float:
+        return self.interval.standard_error
+
+    @property
+    def lower(self) -> float:
+        return self.interval.lower
+
+    @property
+    def upper(self) -> float:
+        return self.interval.upper
+
+    @property
+    def level(self) -> float:
+        return self.interval.level
+
+    @property
+    def calibration(self) -> Mapping[str, Any]:
+        return self.interval.calibration
+
+
+def _provider_interval(wire: Mapping[str, Any]) -> ProviderInterval:
+    return ProviderInterval(
+        interval=_first_order_interval(wire),
+        method=str(wire["method"]),
+        premise=str(wire["premise"]),
+    )
 
 
 class PreparedProviderComposition:
@@ -341,13 +457,15 @@ class PreparedProviderComposition:
         *,
         draws: int | None = None,
         execution: Execution | None = None,
-    ) -> FirstOrderInterval:
+    ) -> ProviderInterval:
         """The model-based central interval of the law of a contrast at ``level``.
 
         The point is the median of the law. ``draws`` is the number of rows per arm when the
         bounds come from draws (default: the execution context's); a count is part of the
         interval's identity. No estimation uncertainty of the provider laws' parameters is
-        represented, and the calibration slot is ``not_measured``.
+        represented, and the calibration slot is ``not_measured``. The result names the method
+        ``declared_law_quantile`` and the premise that each provider law is the law of its
+        quantity.
 
         Raises:
             MechanismCompositionRefusal: ``external_capability_missing``
@@ -375,7 +493,37 @@ class PreparedProviderComposition:
                 cancel=controls.cancel,
             )
         )
-        return _first_order_interval(json.loads(payload))
+        return _provider_interval(json.loads(payload))
+
+    def closed_form(self, variable: str) -> LinearGaussianForm | TabularForm:
+        """The closed form the law of ``variable`` was verified against.
+
+        A linear form names each parent and gives the residual standard deviation. A finite
+        table names the output levels and one probability row per parent configuration. The
+        form belongs to the law only when verification presented it and the provider agreed
+        with it at the probe points. No form is fitted to the law's draws.
+
+        Raises:
+            MechanismCompositionRefusal: a variable that is not a provider law, or a law
+                whose declaration carries no closed form (``route_not_supported``,
+                ``mechanism_composition.provider_law_closed_form_absent``).
+        """
+        payload = _unwrap(self._handle.closed_form(_name(variable, "variable")))
+        return _closed_form(json.loads(payload))
+
+    def into_closed_form_composition(self) -> PreparedMechanismComposition:
+        """Rebuild this composition from the closed forms the laws were verified against.
+
+        Raises:
+            MechanismCompositionRefusal: a law with no verified closed form
+                (``route_not_supported``,
+                ``mechanism_composition.provider_law_closed_form_absent``). When every law
+                has one, ``mechanism_composition_incoherent``
+                (``mechanism_composition.provider_law_origin_not_preserved``): a closed-form
+                composition carries no provider, version, snapshot or request identity.
+        """
+        handle = _unwrap(self._handle.into_closed_form_composition())
+        return _prepared(handle)
 
 
 def compose_with_provider_laws(

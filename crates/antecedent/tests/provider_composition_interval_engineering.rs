@@ -15,7 +15,8 @@
 use std::sync::Arc;
 
 use antecedent::analysis::mechanism_composition::{
-    PreparedProviderComposition, ProviderCompositionRequest, ProviderLawInput,
+    PROVIDER_INTERVAL_PREMISE, PreparedProviderComposition, ProviderCompositionRequest,
+    ProviderLawInput,
 };
 use antecedent::{
     DependenceInput, DisturbanceCoupling, LawExecutor, MechanismCompositionRefusal, MechanismInput,
@@ -302,6 +303,9 @@ fn the_interval_follows_the_level_and_the_draw_count_and_the_run_replays() {
     let first = composition.interval_in(&one_arm, 0.95, &ctx()).unwrap();
     let again = composition.interval_in(&one_arm, 0.95, &ctx()).unwrap();
     assert_eq!(first, again, "a seeded run repeats bit for bit");
+    assert_eq!(first.method, antecedent_core::IntervalMethod::DeclaredLawQuantile);
+    assert_eq!(first.premise.kind(), PROVIDER_INTERVAL_PREMISE);
+    assert_eq!(first.interval.point, first.point);
 
     // A wider level widens the interval of the same law: z(0.995) = 2.576 against 1.960.
     let wider = composition.interval_in(&one_arm, 0.99, &ctx()).unwrap();
