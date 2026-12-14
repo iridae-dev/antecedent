@@ -6,6 +6,8 @@ import re
 import shutil
 import subprocess
 
+from triage import rank_warning
+
 
 WARNING = "WARNING: NumericalStabilitySanitizer:"
 PASS_FLAGS = [
@@ -23,18 +25,33 @@ def diagnostics(stderr):
     return [WARNING + block.strip("\n") for block in stderr.split(WARNING)[1:]]
 
 
-def streamed_diagnostics(lines):
-    """Read one runtime warning at a time from a test binary's diagnostic log."""
+def streamed_diagnostics(lines, unit_tests=False):
+    """Read runtime warnings incrementally, attributing serial test output when requested."""
+    test_start = re.compile(r"^test ([\w:]+) \.\.\. (.*)")
     event = []
+    test = ""
     for line in lines:
-        if WARNING in line:
+        start = test_start.match(line) if unit_tests else None
+        if start:
             if event:
-                yield "".join(event).rstrip("\n")
-            event = [line[line.index(WARNING):]]
+                yield test, "".join(event).rstrip("\n")
+                event.clear()
+            test = start[1]
+            line = start[2] + "\n"
+        offset = line.find(WARNING)
+        if offset != -1:
+            if event:
+                warning = "".join(event).rstrip("\n")
+                yield (test, warning) if unit_tests else warning
+            event = [line[offset:]]
+        elif event and unit_tests and line.strip() in {"ok", "FAILED", "ignored"}:
+            yield test, "".join(event).rstrip("\n")
+            event.clear()
         elif event:
             event.append(line)
     if event:
-        yield "".join(event).rstrip("\n")
+        warning = "".join(event).rstrip("\n")
+        yield (test, warning) if unit_tests else warning
 
 
 def preflight(clang, root, work, rustc_version, target):
@@ -76,22 +93,30 @@ fn main() {
     return executable
 
 
-def summarize_diagnostics(findings, root, keep_example=False):
+def summarize_diagnostics(findings, root):
     """Group repeated runtime warnings without treating them as output errors."""
+    return group_diagnostics(((case, event) for case, events in sorted(findings.items())
+                              for event in events), root)
+
+
+def group_diagnostics(events, root, keep_example=False):
     location_pattern = re.compile(rf"(?:{re.escape(str(root))}/|(?<![/\w]))(crates/[^:\n]+?\.rs:\d+:\d+)")
     groups = {}
-    for case, events in sorted(findings.items()):
-        for event in events:
-            headline, _, body = event.partition("\n")
-            kind = headline.removeprefix(WARNING).strip()
-            kind = kind.partition(" to address ")[0]
-            location = next((match[1] for match in location_pattern.finditer(body)), None)
-            entry = groups.setdefault((location, kind), {
-                "location": location, "kind": kind, "count": 0, "cases": set(),
-            })
-            if keep_example and "example" not in entry:
-                entry["example"] = event
-            entry["count"] += 1
+    for case, event in events:
+        headline, _, body = event.partition("\n")
+        kind = headline.removeprefix(WARNING).strip()
+        kind = kind.partition(" to address ")[0]
+        location = next((match[1] for match in location_pattern.finditer(body)), None)
+        entry = groups.setdefault((location, kind), {
+            "location": location, "kind": kind, "count": 0, "cases": set(),
+        })
+        if keep_example:
+            priority, _ = rank_warning(kind, event)
+            rank = (priority, not bool(case))
+            if rank < entry.get("rank", (float("inf"), True)):
+                entry.update(example=event, test=case, rank=rank)
+        entry["count"] += 1
+        if case:
             entry["cases"].add(case)
     return [{**item, "cases": sorted(item["cases"])}
             for item in sorted(groups.values(), key=lambda item: (item["location"] or "", item["kind"]))]

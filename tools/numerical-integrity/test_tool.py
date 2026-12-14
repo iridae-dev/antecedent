@@ -10,9 +10,10 @@ from unittest.mock import patch
 
 from checks import SourceCoverage, branch_gaps, check_references, gaps, read_faer_report, unit_coverage
 from run import Site, oracle_packages, read_inventory
-from shadow import PASS_FLAGS, WARNING, diagnostics, preflight, streamed_diagnostics, summarize_diagnostics
+from shadow import PASS_FLAGS, WARNING, diagnostics, group_diagnostics, preflight, streamed_diagnostics, summarize_diagnostics
 from shadow_link import instrument_test
 from shadow_split import build_preparation_pass, llvm_tools
+from triage import batch_replays, triage
 
 
 def site(kind="comparison"):
@@ -128,6 +129,30 @@ class NumericalIntegrityTests(unittest.TestCase):
             self.assertEqual(linked, [str(auxiliary), str(cache / source.name), "-o", str(output)])
             self.assertEqual(json.loads((cache / f"test-{output.name}.json").read_text()),
                              {output.name: {"with_shadow_ir": ["test_body"]}})
+
+    def test_batch_triage_prefers_a_representable_loss_and_reuses_the_build(self):
+        lines = [
+            "test changed_branch ... " + WARNING + " floating-point comparison results depend on precision\n",
+            "    #0 0x0 in fixture::branch crates/fixture/src/lib.rs:52:10\n",
+            "ok\n",
+            "test lost_value ... " + WARNING + " inconsistent shadow results while checking return value\n",
+            "double precision (native): dec: 0.0 hex: 0x0p+0\n",
+            "shadow truncated to double : dec: 0.0 hex: 0x0.0000000000001p-1022\n",
+            "    #0 0x0 in fixture::reduction crates/fixture/src/lib.rs:32:4\n",
+            "ok\n",
+        ]
+        groups = group_diagnostics(streamed_diagnostics(lines, unit_tests=True), Path('/fixture'), keep_example=True)
+        for group in groups:
+            group.update(cases=["fixture"], replay_library="fixture")
+        report = {"packages": ["fixture"], "unit_test_baseline": {
+            "unit_tests": {"fixture": "passed"}, "shadow_review_leads": groups,
+        }}
+        ranked = triage(report)
+        self.assertEqual([(row["test"], row["priority"]) for row in ranked],
+                         [("lost_value", 1), ("changed_branch", 2)])
+        commands = batch_replays(ranked, "clang", 2)
+        self.assertEqual(len(commands), 1)
+        self.assertTrue(commands[0].endswith("-p fixture --unit-test lost_value --unit-test changed_branch"))
 
     def test_shadow_scope_discovers_new_oracle_files(self):
         with tempfile.TemporaryDirectory() as work:

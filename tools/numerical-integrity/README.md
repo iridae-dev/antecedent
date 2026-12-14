@@ -125,6 +125,20 @@ workspace archive and the test executable's own LLVM code. The resulting
 report includes source reach, grouped warnings by test binary, and missed
 instrumentation. The tests keep their original inputs and assertions.
 
+```sh
+python3 tools/numerical-integrity/run.py --shadow-clang clang --shadow-unit-tests --json > unit-shadow.json
+python3 tools/numerical-integrity/triage.py unit-shadow.json
+python3 tools/numerical-integrity/triage.py unit-shadow.json --replays 25
+```
+
+The triage command ranks finite values lost, rounded-to-zero results, and
+branch changes ahead of other warnings. It retains a representative stack
+and the exact existing test name when available. `--replays` batches the
+selected tests by Cargo package so one build can replay several related
+warnings. A ranked warning is a lead to check against an independent
+mathematical expectation, and the fix queue records confirmed failures.
+
+
 faer and the other dependency crates are compiled normally. A faer residual
 check certifies the boundary result against its stated tolerance. It provides
 no shadow propagation through faer internals. Treat a diagnostic from a path

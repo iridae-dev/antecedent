@@ -250,9 +250,11 @@ def collect(args, work):
             required=not args.shadow_unit_tests,
         )
         baseline, unit_boundaries = unit_coverage(
-            unit.stdout, ROOT, work, workspace_sites, args.check_faer, args.shadow_unit_tests,
+            unit.stdout, ROOT, work, workspace_sites, args.check_faer, args.shadow_unit_tests, args.unit_test,
         )
         if args.shadow_unit_tests:
+            result["shadow_clang"] = shadow_clang
+            result["package_libraries"] = {package: library for package, (library, _) in libraries.items()}
             baseline["build_exit_code"] = unit.returncode
             baseline["libraries_without_test_binaries"] = sorted(
                 {library for library, _ in libraries.values()} - baseline["unit_tests"].keys()
@@ -282,6 +284,8 @@ def main():
                         help="run with LLVM NSan using a compatible x86_64 Linux Clang runtime")
     parser.add_argument("--shadow-unit-tests", action="store_true",
                         help="run Cargo-discovered workspace unit tests under NSan")
+    parser.add_argument("--unit-test", action="append", default=[],
+                        help="replay an exact test name in the shadow workload; may be repeated")
     parser.add_argument("--check-faer", action="store_true",
                         help="check the shared faer adapters with binary128 residuals")
     parser.add_argument("--inventory-only", action="store_true", help="discover arithmetic without running checks")
@@ -293,6 +297,8 @@ def main():
         parser.error("--inventory-only does not run oracle cases or the unit-test baseline")
     if args.shadow_unit_tests and not args.shadow_clang:
         parser.error("--shadow-unit-tests requires --shadow-clang")
+    if args.unit_test and not args.shadow_unit_tests:
+        parser.error("--unit-test requires --shadow-unit-tests")
     if args.shadow_unit_tests and args.case:
         parser.error("--case only selects standalone checks")
     try:
