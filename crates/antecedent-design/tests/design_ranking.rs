@@ -208,6 +208,12 @@ fn net_values_are_three_twentieths_and_one_fortieth_in_any_input_order() {
     // Permutation-invariant canonical order and identity.
     assert_eq!(ranking, other);
     assert_eq!(ranking.identity(), other.identity());
+    let mut reordered = ranking.clone();
+    reordered.source_digests.reverse();
+    reordered.source_digests.push(reordered.source_digests[0].clone());
+    assert_eq!(ranking.identity(), reordered.identity());
+    reordered.source_digests.push("another-source".into());
+    assert_ne!(ranking.identity(), reordered.identity());
     assert_eq!(ranking.entries.iter().map(|e| e.rank).collect::<Vec<_>>(), vec![0, 1]);
 }
 

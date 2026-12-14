@@ -238,7 +238,7 @@ pub struct EvsiReport {
     pub decision_contract_identity: String,
     /// Utility unit.
     pub utility_unit: String,
-    /// Terminal action identities (sorted); identical before and after information.
+    /// Terminal action identities in problem order; identical before and after information.
     pub action_ids: Vec<String>,
     /// Index of the Bayes action under the current belief, in problem order.
     pub bayes_action: usize,
@@ -1235,11 +1235,7 @@ fn assemble(
     EvsiReport {
         decision_contract_identity: request.decision_contract_identity.clone(),
         utility_unit: request.utility_unit.clone(),
-        action_ids: {
-            let mut ids = request.action_ids.clone();
-            ids.sort();
-            ids
-        },
+        action_ids: request.action_ids.clone(),
         bayes_action: first.map_or(0, |e| e.bayes_action),
         prior_expected_utility: first.map_or(0.0, |e| e.prior_expected_utility),
         evpi: first.map_or(0.0, |e| e.evpi),

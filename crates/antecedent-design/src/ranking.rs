@@ -339,7 +339,10 @@ impl RankingRecord {
                 hasher.word(0);
             }
         }
-        hasher.opt_word(self.rng_seed).texts(&self.source_digests);
+        let mut source_digests = self.source_digests.clone();
+        source_digests.sort();
+        source_digests.dedup();
+        hasher.opt_word(self.rng_seed).texts(&source_digests);
         let mut entries: Vec<&EvsiRankRow> = self.entries.iter().collect();
         entries.sort_by(|a, b| a.semantic_id.cmp(&b.semantic_id));
         hasher.word(entries.len() as u64);
