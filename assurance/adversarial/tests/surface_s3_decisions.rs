@@ -1133,6 +1133,25 @@ fn belief_study(bayesian: bool) -> Study {
     builder.refute(RefuteSuite::None).bootstrap_replicates(0).build().unwrap()
 }
 
+#[test]
+fn design_ranking_compiler_requires_a_parameter_posterior() {
+    use antecedent::analysis::design_ranking::{DesignRankingError, compile_for_study};
+
+    let request = engine_rows_request(
+        [0.0, 1.0],
+        [0.5, 0.5],
+        Some(vec![0.5, 0.5]),
+        vec![vec![0.9, 0.1], vec![0.1, 0.9]],
+    );
+    let ctx = ExecutionContext::for_tests(1);
+    let plan = compile_for_study(&belief_study(true), request.clone(), &ctx).unwrap();
+    assert!(plan.lowered().unwrap().evidence().decision().unwrap().information_value().is_some());
+    assert!(matches!(
+        compile_for_study(&belief_study(false), request, &ctx),
+        Err(DesignRankingError::Compile(_))
+    ));
+}
+
 /// Act pays `-0.5 + effect`, wait pays zero.
 fn affine_problem() -> DecisionProblem<usize, f64> {
     let utility = AffineUtility::new(vec![0.0, -0.5], vec![0.0, 1.0]).unwrap();

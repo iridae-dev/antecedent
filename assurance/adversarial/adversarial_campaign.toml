@@ -99,6 +99,24 @@ runner = "rust"
 test = "selective_recalculation_cancellation_does_not_replace_the_live_fit"
 
 [[cases]]
+id = "surface.gaussian_reconciliation_preserves_coherence"
+kind = "invalid"
+runner = "rust"
+test = "gaussian_reconciliation_checks_names_and_preserves_coherence"
+
+[[cases]]
+id = "surface.design_ranking_compiler_requires_parameter_posterior"
+kind = "invalid"
+runner = "rust"
+test = "design_ranking_compiler_requires_a_parameter_posterior"
+
+[[cases]]
+id = "surface.prior_sensitivity_checks_the_grid_mode"
+kind = "invalid"
+runner = "rust"
+test = "prior_sensitivity_uses_the_declared_grid_and_refuses_other_prior_modes"
+
+[[cases]]
 id = "identity.relevant_change_breaks_digest"
 kind = "changing"
 runner = "rust"

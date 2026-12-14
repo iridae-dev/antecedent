@@ -31,8 +31,8 @@ use antecedent_prob::{
 };
 use antecedent_stats::{CompiledDesign, GlmFamily};
 use antecedent_validate::{
-    Multiplicity, PosteriorPredictiveCheck, PriorPredictiveCheck, StalenessBaseline, StalenessPlan,
-    StalenessPolicy, assess_exported_baseline,
+    Multiplicity, PosteriorPredictiveCheck, PriorPredictiveCheck, PriorSensitivity,
+    StalenessBaseline, StalenessPlan, StalenessPolicy, assess_exported_baseline,
 };
 use libfuzzer_sys::fuzz_target;
 
@@ -181,6 +181,35 @@ fn posterior_predictive(r: &mut Reader) {
     let mut estimator = BayesianGComputationAte::conjugate();
     estimator.n_draws = 1 + r.count(40);
     estimator.seed = u64::from(r.byte());
+    let sensitivity = PriorSensitivity {
+        scales: Arc::from([1.0, r.wild()]),
+        ..PriorSensitivity::standard_grid()
+    };
+    let identification = IdentificationStatus::NonparametricallyIdentified;
+    let mut workspace = BayesianGCompWorkspace::default();
+    let result = if r.flag() {
+        PriorSensitivity::evaluate(
+            &sensitivity,
+            &estimator,
+            &problem,
+            identification,
+            &mut workspace,
+            &ctx,
+        )
+    } else {
+        PriorSensitivity::evaluate_in_force(
+            &sensitivity,
+            &estimator,
+            &problem,
+            identification,
+            &mut workspace,
+            &ctx,
+        )
+    };
+    if let Ok((summary, posteriors)) = result {
+        assert_eq!(summary.effect_means.len(), sensitivity.scales.len());
+        assert_eq!(posteriors.len(), sensitivity.scales.len());
+    }
     let Ok(posterior) = estimator.fit(
         &problem,
         IdentificationStatus::NonparametricallyIdentified,

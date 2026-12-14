@@ -1468,6 +1468,50 @@ fn bayes_problem(
     admitted("a prepared problem", estimator.prepare(&data, &estimand, &query))
 }
 
+#[test]
+fn prior_sensitivity_uses_the_declared_grid_and_refuses_other_prior_modes() {
+    use antecedent_validate::PriorSensitivity;
+
+    let estimator = bayes_estimator();
+    let problem = bayes_problem(&estimator, &[var(2)]);
+    let status = IdentificationStatus::NonparametricallyIdentified;
+    let ctx = ExecutionContext::for_tests(2);
+    let grid =
+        PriorSensitivity { scales: Arc::from([2.0, 5.0]), ..PriorSensitivity::standard_grid() };
+    let mut workspace = BayesianGCompWorkspace::default();
+    let (direct, posteriors) =
+        PriorSensitivity::evaluate(&grid, &estimator, &problem, status, &mut workspace, &ctx)
+            .unwrap();
+    let (routed, _) = PriorSensitivity::evaluate_in_force(
+        &grid,
+        &estimator,
+        &problem,
+        status,
+        &mut workspace,
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(posteriors.len(), 2);
+    let bits = |values: &[f64]| values.iter().map(|value| value.to_bits()).collect::<Vec<_>>();
+    assert_eq!(bits(&direct.effect_means), bits(&routed.effect_means));
+    let alphas = PriorSensitivity::standard_alpha_grid();
+    assert!(
+        PriorSensitivity::evaluate(&alphas, &estimator, &problem, status, &mut workspace, &ctx)
+            .is_err()
+    );
+    assert!(
+        PriorSensitivity::evaluate_in_force(
+            &alphas,
+            &estimator,
+            &problem,
+            status,
+            &mut workspace,
+            &ctx
+        )
+        .is_err()
+    );
+}
+
 /// The prior and posterior predictive checks take their observation family from the estimator
 /// (the conjugate backend always fits the Gaussian likelihood), run 200 simulations and take
 /// their seed from the execution context; a prior check reports the simulations it was asked

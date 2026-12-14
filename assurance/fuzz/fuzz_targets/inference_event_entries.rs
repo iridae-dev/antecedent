@@ -22,6 +22,7 @@ use antecedent::analysis::compact_export::{
     CompactExport, ExportInput, ExportQuery, ExportSpec, InputSupport, TermSpec, evaluate_export,
     evaluate_export_with_refusal,
 };
+use antecedent::analysis::declared_law::reconcile_gaussian;
 use antecedent::analysis::events::{
     Arrival, EventBelief, EventForecastRequest, EventHistory, EventHypothesis, EventObservation,
     EventSource, EventWindow, HawkesParameters, MarkPrototype, MarkedArrival, MarkedFitSpec,
@@ -37,6 +38,9 @@ use antecedent::analysis::inverse_sources::{
     TransportDeclaration, TransportedInputPolicy, TransportedResponse, TransportedRoute,
 };
 use antecedent::analysis::mnar_fixed_shift::PreparedMnarFixedShift;
+use antecedent::analysis::nowcast::{
+    ErrorCovarianceDeclaration, ReconciliationDeclaration, StructureRow,
+};
 use antecedent::analysis::recalc_receipt::{
     RecalcRequest, RecalcSession, UtilitySpec, execute_with_receipt,
 };
@@ -1136,12 +1140,56 @@ fn recalculate_effect(r: &mut Reader<'_>) {
     }
 }
 
+fn reconcile_declared_law(r: &mut Reader<'_>) {
+    let quantities: Vec<_> = ["total", "a", "b"]
+        .into_iter()
+        .map(|name| {
+            ScientificQuantityWire::from(&ScientificQuantity {
+                variable_id: name.into(),
+                variable_name: name.into(),
+                role: QuantityRole::Outcome,
+                units: "units".into(),
+                population_id: "population".into(),
+                regime_id: "observational".into(),
+                horizon: 0,
+                functional_id: "outcome".into(),
+                conditioning: Vec::new(),
+                transform_id: "identity".into(),
+            })
+        })
+        .collect();
+    let variance = r.wild();
+    let wire = serde_json::json!({
+        "quantities": quantities, "mean": [r.unit(), r.unit(), r.unit()],
+        "covariance": [variance, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+        "reading": "observational", "subject": "outcome", "basis": "predictive",
+    });
+    let plan = ReconciliationDeclaration {
+        bottom: vec!["a".into(), if r.byte() % 3 == 0 { "absent" } else { "b" }.into()],
+        aggregates: vec![StructureRow::sum_of("total", &["a", "b"])],
+        covariance: ErrorCovarianceDeclaration::Identity,
+        draws: 8,
+        seed: u64::from(r.byte()),
+    };
+    if let Ok(result) =
+        reconcile_gaussian(&wire.to_string(), &plan, &ExecutionContext::production_default(0))
+    {
+        assert_eq!(result.draws().len(), plan.draws);
+        for row in result.draws().values().chunks_exact(3) {
+            assert!(
+                (row[0] - (row[1] + row[2])).abs()
+                    < 1e-8 * (1.0 + row[0].abs() + row[1].abs() + row[2].abs())
+            );
+        }
+    }
+}
+
 fuzz_target!(|data: &[u8]| {
     let Some((&selector, rest)) = data.split_first() else {
         return;
     };
     let mut r = Reader(rest);
-    match selector % 25 {
+    match selector % 26 {
         0 => adaptive_entries(&mut r),
         1 => choice_entries(&mut r),
         2 => choice_ranking_entries(&mut r),
@@ -1172,6 +1220,7 @@ fuzz_target!(|data: &[u8]| {
                 &ExecutionContext::production_default(0),
             );
         }
-        _ => recalculate_effect(&mut r),
+        24 => recalculate_effect(&mut r),
+        _ => reconcile_declared_law(&mut r),
     }
 });

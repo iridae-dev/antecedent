@@ -1549,6 +1549,11 @@ fn design_ranking_composition(r: &mut Reader) {
                 wire_posterior.clone_from(&posterior);
             }
         }
+        let bayesian = r.byte() % 2 == 0;
+        if let Some(study) = dose_study(r, bayesian) {
+            let _ =
+                antecedent::analysis::design_ranking::compile_for_study(&study, wire.clone(), &ctx);
+        }
         let _ = antecedent::analysis::design_ranking::evaluate(wire, &ctx);
     }
 }

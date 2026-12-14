@@ -60,6 +60,41 @@ fn quantity(variable: &str) -> ScientificQuantity {
     }
 }
 
+#[test]
+fn gaussian_reconciliation_checks_names_and_preserves_coherence() {
+    use antecedent::analysis::declared_law::reconcile_gaussian;
+    use antecedent::analysis::nowcast::{
+        ErrorCovarianceDeclaration, ReconciliationDeclaration, StructureRow,
+    };
+    use antecedent_io_core::quantity_wire::ScientificQuantityWire;
+
+    let quantities: Vec<_> = ["total", "a", "b"]
+        .into_iter()
+        .map(|name| ScientificQuantityWire::from(&quantity(name)))
+        .collect();
+    let law = serde_json::json!({
+        "quantities": quantities, "mean": [4.0, 1.0, 2.0],
+        "covariance": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+        "reading": "observational", "subject": "outcome", "basis": "predictive",
+    })
+    .to_string();
+    let mut plan = ReconciliationDeclaration {
+        bottom: vec!["a".into(), "b".into()],
+        aggregates: vec![StructureRow::sum_of("total", &["a", "b"])],
+        covariance: ErrorCovarianceDeclaration::Identity,
+        draws: 16,
+        seed: 7,
+    };
+    let ctx = ExecutionContext::for_tests(0);
+    let result = reconcile_gaussian(&law, &plan, &ctx).unwrap();
+    assert_eq!(result.draws().len(), 16);
+    for row in result.draws().values().chunks_exact(3) {
+        assert!((row[0] - (row[1] + row[2])).abs() < 1e-9, "{row:?}");
+    }
+    plan.bottom[1] = "unknown".into();
+    assert!(reconcile_gaussian(&law, &plan, &ctx).is_err());
+}
+
 fn claim(value: f64) -> ClaimEnvelope {
     ClaimEnvelope::new(
         digest(1),

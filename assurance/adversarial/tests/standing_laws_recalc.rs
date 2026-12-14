@@ -8,8 +8,7 @@
 use std::collections::BTreeMap;
 
 use antecedent::analysis::recalc_receipt::{
-    RecalcRequest, RecalcRequestCode, RecalcRunError, RecalcSession, UtilitySpec,
-    execute_with_receipt,
+    self, RecalcRequest, RecalcRequestCode, RecalcRunError, RecalcSession, UtilitySpec,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_core::recalc::{
@@ -46,18 +45,18 @@ fn selective_recalculation_cancellation_does_not_replace_the_live_fit() {
     };
     let ctx = ExecutionContext::for_tests(37);
     let mut session = RecalcSession::new();
-    let first = execute_with_receipt(&mut session, &request, &ctx).unwrap();
+    let first = recalc_receipt::execute_with_receipt(&mut session, &request, &ctx).unwrap();
     assert!((first.law.ate - 2.0).abs() < 1e-8);
     let retained = session.identities().clone();
     request.utility.cost = 3.0;
     let cancelled = ExecutionContext::for_tests(37);
     cancelled.cancellation.cancel();
     assert!(matches!(
-        execute_with_receipt(&mut session, &request, &cancelled),
+        recalc_receipt::execute_with_receipt(&mut session, &request, &cancelled),
         Err(RecalcRunError::Request(RecalcRequestCode::Cancelled))
     ));
     assert_eq!(session.identities(), &retained);
-    let retried = execute_with_receipt(&mut session, &request, &ctx).unwrap();
+    let retried = recalc_receipt::execute_with_receipt(&mut session, &request, &ctx).unwrap();
     assert_eq!(first.law.ate.to_bits(), retried.law.ate.to_bits());
     assert_eq!(retried.receipt.totals().fold_fits, 0);
     assert_eq!(retried.receipt.totals().decisions, 1);
