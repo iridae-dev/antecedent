@@ -47,12 +47,12 @@ The Antecedent 3.2.0 benchmark reference records latency, process memory, and al
 | Workload | Observed measurements | Detailed results |
 | --- | --- | --- |
 | Randomized survival, 512 subjects per arm | The complete RMST point route takes **2.23 ms**. Prepared estimation with a 399-draw simultaneous band takes **16.04 ms**. The isolated native band requests **19.87 MB** cumulatively. | [Survival stages and allocations](survival-results.md) |
-| Binary IV bounds, 20,000 rows | Prepared point bounds take **5.17 ms**. Prepared inference with 200 row-bootstrap replicates takes **555 ms**, and 400 Bayesian endpoint draws take **1 s**. | [IV results](capability-gap-results.md#binary-instrumental-variable-bounds) |
+| Binary IV bounds, 20,000 rows | The full Rust route takes **1.33 ms** for point bounds, **58.0 ms** with 200 row-bootstrap replicates, and **143.5 ms** with 400 Bayesian endpoint draws. | [IV results](capability-gap-results.md#binary-instrumental-variable-bounds) |
 | Two-period longitudinal IPW, 800 subjects | The full route takes **39 ms**. The separate preparation call takes **28.9 ms**, and the isolated cumulative-weight kernel takes **7.78 µs**. | [Longitudinal results](capability-gap-results.md#longitudinal-regimes) |
 | Rank the next study after an experiment | Public ranking takes **1.27 ms**. Materializing the retained report takes **25.19 ms**. The tutorial also includes a quadrature check. | [Retained experiment workflow](tutorial-results.md#experiment-to-next-study) |
 | Reassess a causal graph after assumptions change | The April staleness check takes **27.79 ms**. Graph stability takes **56.41 ms** for the 200 April replicates. | [Graph-repair workflow](tutorial-results.md#when-assumptions-change) |
 | Observational analysis with missing outcomes | The imputed alternative takes **1.61 s**, while the weighted complete-case estimate takes **124.01 ms**. | [Observational workflow](tutorial-results.md#observational-study) |
-| Complete Parquet-to-ATE analysis, 10,000 rows | With full refutation, the median is **1,220.7 ms**, with **1,141.9 ms** in the native validation timer. With refutation disabled, the median is **78.9 ms**. The native point-estimate stage takes about **0.45 ms** in either case. In the separate native per-refuter benchmark on the same input, nonparametric sensitivity takes about **628 ms**, equivalent to **85%** of the separately measured native preset time. | [Public validation comparison](#what-changes-when-validation-is-included) · [Per-refuter measurements](#individual-refutations) |
+| Complete Parquet-to-ATE analysis, 10,000 rows | The full Rust route with 199 bootstrap replicates and 14 refutations takes **564.8 ms** and requests **291.1 MB** cumulatively. On the preceding build it took **749.8 ms** and requested **1,090.9 MB**. Peak additional live heap is **2.85 MB** in both runs. | [Full routes and smoother kernels](#individual-refutations) |
 | Prepared Gaussian ATE, 10,000 rows and 400 draws | With 3 columns, the native timer records **0.15 ms** and the complete prepared call takes **2.85 ms**. With 32 columns, the corresponding medians are **8.15 ms** and **14.34 ms**. | [Bayesian inference](#bayesian-inference) |
 | Gaussian HMC ATE, 1,024 rows | The complete cold call takes **49.3 ms**. The prepared native timer records **32.85 ms**. The draw floor raises the request from 400 to 3,000 draws per chain, and the fit publishes **12,000 draws**. | [Bayesian inference](#bayesian-inference) |
 | PCMCI discovery | Partial correlation appeared in **98%** of sampled stacks on the 500-row discovery profile. | [PCMCI profile](3.2.0-follow-up.md#discovery-response-curves-and-other-public-routes) |
@@ -63,7 +63,7 @@ The Antecedent 3.2.0 benchmark reference records latency, process memory, and al
 | Graph posterior sampling and diagnostic memory | The wide suite went from **1,154 to 82.8 MiB** peak RSS. Structure MCMC took **11.44 s** on both builds. | [Paired sampler results](mcmc-performance.md) |
 | Cyclic artifact consumption | The in-process load and recompute takes **1.18 ms**. The same small scenario including a new Python process takes **877 ms**. | [Artifact reuse](#capability-compositions) · [Complete process measurements](#complete-public-examples) |
 
-The reference host was an Apple M1 Max with 64 GiB RAM on macOS 26.5.2 arm64. The native source was **ddc24cabb2**, built with Rust 1.97.1. Python used CPython 3.12.0 and a release-optimized development extension with LTO disabled. The kernel Criterion suite uses the Cargo bench profile with ThinLTO. Development runs may carry refusal annotations where the release build requires current assurance evidence. The raw report retains those records. Historical runs specify their own revisions and build settings. Each suite reports its timing boundaries and observed ranges.
+The reference host was an Apple M1 Max with 64 GiB RAM on macOS 26.5.2 arm64. The original reference used source **ddc24cabb2** and Rust 1.97.1. The updated refutation and binary IV measurements use **a14483ea52**. Each paired comparison identifies its baseline. Python used CPython 3.12.0 and a release-optimized development extension with LTO disabled. The kernel Criterion suite uses the Cargo bench profile with ThinLTO. Development runs may carry refusal annotations where the release build requires current assurance evidence. The raw report retains those records. Historical runs specify their own revisions and build settings. Each suite reports its timing boundaries and observed ranges.
 
 ## Kernels
 
@@ -112,7 +112,7 @@ Static PAG compilation records **54.55 MiB** of cumulative allocation and **0.10
 
 ## Public workflows and memory
 
-The 10,000-row cases use seven fresh worker processes and one execution thread. Timed operations exclude worker startup and fixture setup. Peak RSS includes both. Artifact save measures encoding and buffered writing. Replay reads the file, checks identity, and executes the sealed program again. Both paths verified the same **179,198-byte** study and claim.
+The original public-workflow reference at `ddc24cabb2` uses seven fresh worker processes and one execution thread for the 10,000-row cases. Timed operations exclude worker startup and fixture setup. Peak RSS includes both. Artifact save measures encoding and buffered writing. Replay reads the file, checks identity, and executes the sealed program again. Both paths verified the same **179,198-byte** study and claim.
 
 | Workload | Median (min–max), ms | Median peak RSS MiB |
 | --- | ---: | ---: |
@@ -128,7 +128,7 @@ At 100,000 rows, a **1 MiB** engine budget refused the projected read in one att
 
 ### What changes when validation is included
 
-Same fixture bytes, estimator, seed, thread budget, and **199 completed bootstrap replicates**. Each input path ran four passes in full / none / none / full order with four fresh workers per pass. The point estimate (**2.00121879**) and bootstrap standard error (**0.00916678**) agreed in every run. Full validation performed **14 refutations**. Each stage column is the median of that stage's samples.
+This Python comparison uses source `ddc24cabb2`. Both validation settings use the same fixture bytes, estimator, seed, thread budget, and **199 completed bootstrap replicates**. The updated 3.2.0 Rust route timings are in [Individual refutations](#individual-refutations). Each input path ran four passes in full / none / none / full order with four fresh workers per pass. The point estimate (**2.00121879**) and bootstrap standard error (**0.00916678**) agreed in every run. Full validation performed **14 refutations**. Each stage column is the median of that stage's samples.
 
 | Input | Refutation | Complete call, median (min–max), ms | Native estimate, ms | Native uncertainty, ms | Native validation, ms |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -141,7 +141,7 @@ An additional full-suite check alternated Parquet / owned table / owned table / 
 
 ## Scientific units
 
-The [registered matrix recipes](../../assurance/support/generated/matrix_recipes.toml) key a scientific unit by query, graph class, structure source, inference and validation. A unit can admit several algorithms. For example, ridge DML and OLS share a frequentist ATE unit with validation disabled. Logit Laplace and Gaussian HMC share a Bayesian unit. The dataset, dimensions, chosen estimator or backend, and actual work make those benchmark rows distinct. The unit IDs below were read from the executed results on the reference build.
+The [registered matrix recipes](../../assurance/support/generated/matrix_recipes.toml) key a scientific unit by query, graph class, structure source, inference and validation. A unit can admit several algorithms. For example, ridge DML and OLS share a frequentist ATE unit with validation disabled. Logit Laplace and Gaussian HMC share a Bayesian unit. The dataset, dimensions, chosen estimator or backend, and actual work make those benchmark rows distinct. The unit IDs and timings below were read from the executed results on `ddc24cabb2`.
 
 | Measured fixture | Scientific unit ID | Algorithm and effort | Native route median |
 | --- | --- | --- | ---: |
@@ -154,7 +154,22 @@ The [registered matrix recipes](../../assurance/support/generated/matrix_recipes
 
 ### Individual refutations
 
-The native benchmark runs each of the 14 built-in full-suite validators on the same binary-treatment OLS input as the Parquet-to-ATE fixture. It reuses estimator and propensity workspaces in preset order and checks every report against the complete preset, including exact bits of the refuted estimate and statistic. The OLS fit and its 199-replicate bootstrap happen before timing. The 2,500- and 5,000-row inputs are prefixes of the 10,000-row input. Each cell has seven samples. The preset total is independently timed, alternating its order relative to the per-validator pass.
+The paired 10,000-row measurements cover the exact leave-one-out smoother and the full public Rust ATE routes with 199 bootstrap replicates and all 14 refutations. The Parquet route includes opening the file and materializing the three projected columns. The kernel measures predictions for both targets at bandwidth 0.3.
+
+The paired runs compare `662e8c865c` with `a14483ea52` on an Apple M1 Max using release-optimized Rust 1.97.1 development libraries with LTO disabled. Each operation has eight timings and eight separate allocator observations per build. Measurements ran on one execution thread in before / updated / updated / before order.
+
+| Operation | Before, ms (min–max) | Updated, ms (min–max) | Allocation calls, before → updated | Cumulative allocated bytes, before → updated | Peak additional live bytes, before → updated |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Exact smoother, one covariate | 573.007 (570.638–584.476) | 439.493 (434.737–441.746) | 10,004 → 6 | 800,320,048 → 480,048 | 320,000 → 320,048 |
+| Exact smoother, three covariates | 636.209 (632.256–646.782) | 611.851 (610.556–613.565) | 10,004 → 5 | 800,320,048 → 400,048 | 320,000 → 320,000 |
+| Full ATE and refutation, resident table | 749.740 (746.975–758.700) | 565.951 (562.473–580.194) | 29,940 → 19,942 | 1,088,481,381 → 288,641,381 | 2,603,055 → 2,603,055 |
+| Full ATE and refutation, Parquet | 749.756 (746.359–754.045) | 564.798 (561.136–575.505) | 30,949 → 20,951 | 1,090,896,346 → 291,056,346 | 2,852,247 → 2,852,247 |
+
+Prediction bits matched in 216 differential configurations. The paired full routes produced matching point estimates, intervals, and all 14 refutation reports. [Raw paired timings, allocation observations, and scientific fingerprints](refuter-iv-samples-a14483ea52.json)
+
+#### Per-validator breakdown on the earlier reference build
+
+The `ddc24cabb2` native benchmark runs each of the 14 built-in full-suite validators on the same binary-treatment OLS input as the Parquet-to-ATE fixture. It reuses estimator and propensity workspaces in preset order and checks every report against the complete preset, including exact bits of the refuted estimate and statistic. The OLS fit and its 199-replicate bootstrap happen before timing. The 2,500- and 5,000-row inputs are prefixes of the 10,000-row input. Each cell has seven samples. The preset total is independently timed, alternating its order relative to the per-validator pass.
 
 | Report | Replicates recorded at 10,000 rows | Median at 2,500, ms | Median at 5,000, ms | Median (min–max) at 10,000, ms |
 | --- | ---: | ---: | ---: | ---: |
