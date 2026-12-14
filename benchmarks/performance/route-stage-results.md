@@ -9,7 +9,7 @@
 | [Predictive assessment](#predictive-assessment) | **0.016 ms** for one Gaussian CRPS call and **14.417 ms** for 1,024 held-out cases with two predictors, two scores and diagnostics. |
 | [Hawkes](#hawkes-event-processes) | **0.068 ms** for the prepared likelihood on 405 events. The history-to-decision route took **6.995 ms** at 256 paths and **24.809 ms** at 1,024. |
 
-Each public latency cell reports the median and minimum–maximum of seven calls after a checked warmup. Imports, fixture construction, and verification after the call are outside timing. Each stage and size has its own process. The transport fixture uses the public entry point’s default thread policy. The other fixtures request one thread. Peak worker RSS is a high-water mark that includes Python, imports, setup, warmup, and all calls. Use the native allocation tables for operation-level heap traffic. The exact build, all timings, fixture sizes, artifact identities, and recorded checks are in the raw samples. An em dash marks a fixed-size operation shown once. The raw samples retain both passes for those operations.
+Each public latency cell reports the median and minimum–maximum of seven calls after a checked warmup. Imports, fixture construction, and verification after the call are outside timing. Each stage and size has its own process. The transport fixture uses the public entry point’s default thread policy. The other fixtures request one thread. Peak worker RSS is a high-water mark that includes Python, imports, setup, warmup, and all calls. The native allocation tables record operation-level heap traffic. The exact build, all timings, fixture sizes, artifact identities, and recorded checks are in the raw samples. An em dash marks a fixed-size operation shown once. The raw samples retain both passes for those operations.
 
 ## Transport
 
@@ -28,9 +28,9 @@ The exact composition uses two experimental sources and four supplied binary law
 | Complete empirical point | 1.295 (1.193–1.474) | 10.515 (5.448–15.505) | 109.3 / 117.0 |
 | Complete empirical interval (40 bootstraps) | 1.721 (1.644–2.001) | 6.928 (4.952–9.202) | 110.7 / 117.1 |
 
-For the exact route, preparation and prepared execution are both material at this scale. The verified replay of the **70,420-byte** result takes about as long as running the route from the resident source laws. The typed 100-row fixture brings prepared point execution down to **0.468 ms**. With an interval it uses **0.809 ms**, and a complete interval call takes **1.721 ms**.
+The exact route takes **2.960 ms** from resident source laws. Verifying and replaying its **70,420-byte** result takes **3.100 ms**. On the 100-row empirical fixture, prepared point execution takes **0.468 ms**, prepared interval execution takes **0.809 ms**, and the complete interval call takes **1.721 ms**.
 
-The native timings isolate classical identification at **17.06 and 34.07 µs** on three and six nodes, catalog search at **20.87 and 46.34 µs** across one and four regimes, and exact evaluation at **40.35 and 201.39 µs** on different 8-cell and 64-cell fixtures. The native statistical evaluator takes **9.79 µs** without bootstrap and **277.59 µs** for 19 replicates. The separate native transport allocation probe records **17,557 allocations**, **2,273,001 allocated bytes**, and **54,873 peak additional live bytes**. These native fixtures provide independent targets for optimization. [Native timings and allocator measurements](native-results.md#algorithm-and-scientific-unit-timings)
+The native timings isolate classical identification at **17.06 and 34.07 µs** on three and six nodes, catalog search at **20.87 and 46.34 µs** across one and four regimes, and exact evaluation at **40.35 and 201.39 µs** on different 8-cell and 64-cell fixtures. The native statistical evaluator takes **9.79 µs** without bootstrap and **277.59 µs** for 19 replicates. The separate native transport allocation probe records **17,557 allocations**, **2,273,001 allocated bytes**, and **54,873 peak additional live bytes**. [Native timings and allocator measurements](native-results.md#algorithm-and-scientific-unit-timings)
 
 ## Decisions
 
@@ -80,7 +80,7 @@ The history has **405 events** from a one-type synthetic process observed over 6
 | Execute paired worlds and evaluate the contract | 5.544 (5.337–5.819) | 21.563 (21.428–22.110) | 111.8 / 112.6 |
 | Complete route from event history to decision | 6.995 (6.822–7.121) | 24.809 (24.405–26.104) | 113.4 / 117.2 |
 
-Prepared paired-world execution takes **5.538 ms** at 256 paths and **21.818 ms** at 1,024. Direct simulation takes **0.539 ms** and **1.999 ms** at those sizes. Start with the paired-world computation when investigating this route. The two paired-world timings use independent workers. Their difference includes measurement variability and cannot serve as a timing for the contract alone.
+Prepared paired-world execution takes **5.538 ms** at 256 paths and **21.818 ms** at 1,024. Direct simulation takes **0.539 ms** and **1.999 ms** at those sizes. Paired-world execution with and without contract evaluation is measured in independent workers, with overlapping ranges at both path counts.
 
 ### Native timing and allocation
 
@@ -98,14 +98,14 @@ The native probe uses the same 405 timestamps, four-hour horizon, and parameters
 | Execute paired worlds, 1,024 paths | 17507.75 (17213.50–17850.50) | 389,205 | 17,684,475 | 47,960 |
 | Execute paired worlds and decide, 1,024 paths | 17610.33 (17448.71–17799.88) | 389,267 | 17,736,626 | 82,664 |
 
-At 1,024 paths, the native paired-world call reports **389,205 allocations** and **17.68 MB of cumulative heap traffic**, with only **46.8 KiB** of additional live heap at its peak. The comparable forecast simulation uses **166.3 KiB of cumulative heap traffic**. Repeated allocations inside the paired-world computation are an optimization candidate even though its live peak is small.
+At 1,024 paths, the native paired-world call reports **389,205 allocations** and **17.68 MB of cumulative heap traffic**, with **46.8 KiB** of additional live heap at its peak. The comparable forecast simulation uses **166.3 KiB of cumulative heap traffic**.
 
 ## Coverage boundaries
 
-| Area | Remaining measurement gap in this reference |
+| Area | Coverage boundary |
 | --- | --- |
 | Transport | Native provider-specific hotspots and scaling across heterogeneous sources. |
 | Decisions | Allocations for contract evaluation, replay, and study-to-decision, plus larger trade-off and multi-study compositions. |
-| Predictive assessment | Batched scoring, uncertainty and diagnostics measured separately, with native allocation counts and additional outcome/dependence families. |
-| Event processes | Marked and multitype Hawkes, recursive refits, and profiling the integrator and grid refinement inside paired-world execution. |
+| Predictive assessment | This suite covers Gaussian forecasts. The [predictive-law results](capability-gap-results.md#predictive-laws) separately record batched Brier and ensemble CRPS scoring, Bartlett variance and native allocations. |
+| Event processes | Marked and multitype Hawkes, recursive refits, and separate integrator and grid-refinement timings within paired-world execution. |
 | Host coverage | These measurements describe one CPU and OS. The full report links to specialist historical GPU evidence with its own build and workload. |

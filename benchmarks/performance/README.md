@@ -1,8 +1,8 @@
 # Antecedent performance results
 
-This reference measures where time and memory go in Antecedent, from complete studies and decisions down to individual algorithms and kernels. The 3.2.0 tip results connect complete public routes to specific scientific procedures, implementations and allocation profiles. Use the [capability coverage audit](coverage.md) to find the measured stages and remaining gaps. Separate compiler, refutation, data-ingress, and historical studies are also linked on this page.
+The Antecedent 3.2.0 benchmark reference records latency, process memory, and allocation activity for complete workflows, scientific procedures, compiler stages, algorithms, and kernels. The reports give input sizes, measured stages, timings and ranges, and scientific output checks. The [coverage audit](coverage.md) records which parts of each capability have published measurements.
 
-| Reference suite | Published cells | What you can compare |
+| Reference suite | Published cells | Measurement scope |
 | --- | ---: | --- |
 | [Capability benchmarks](capability-gap-results.md) | 112 | Eleven audited capability families with public route stages, native operation timings, and allocation measurements |
 | [Native scaling sweeps](native-scaling-results.md) | 1,907 | Thirteen operations across input sizes, shapes, sparsity, layout, and workspace policy, with timings and native allocator counts |
@@ -23,9 +23,9 @@ This reference measures where time and memory go in Antecedent, from complete st
 | Algorithm implementation | A particular evaluator, estimator, sampler, or numerical strategy on fixed inputs | Native and portable conditional correlation, posterior evaluators, NUTS variants, and exact versus reweighted prior sensitivity |
 | Kernel | One bounded computation with fixture setup outside timing | Gather across working sets, weighted reduction, covariance, standardization, pairwise L1, and contingency accumulation |
 
-## Find the results by capability
+## Results by capability
 
-| Capability | Start with the measured breakdown |
+| Capability | Measurements |
 | --- | --- |
 | Bayesian inference and posterior operations | [Compile, fit, sample, diagnose, and evaluate](#bayesian-inference) |
 | Validation and sensitivity | [Complete estimates and individual refuters](#individual-refutations) |
@@ -42,28 +42,28 @@ This reference measures where time and memory go in Antecedent, from complete st
 | Policy and intervention programs | [Programmable policies](tutorial-results.md#programmable-policies) · [Joint program fit and replay](tutorial-results.md#joint-interventions) · [Bayesian panel to new experiment](tutorial-results.md#beyond-marketing-mix) |
 | Compiler and kernels | [Native scaling sweeps](native-scaling-results.md) · [Lowering and plan handling](#compiler-and-plan-handling) · [Kernel timings](#kernels) · [Allocator counts](native-results.md#allocation-measurements) |
 
-## What moves end-to-end performance
+## Measured latency and memory across workloads
 
-| Composition | Measured cost | Optimization implication |
+| Workload | Observed measurements | Detailed results |
 | --- | --- | --- |
-| Randomized survival, 512 subjects per arm | The complete RMST point route takes **2.23 ms**. Prepared estimation with a 399-draw simultaneous band takes **16.04 ms**. The isolated native band requests **19.87 MB** cumulatively. | Prioritize the subject resampling and band construction before optimizing point estimation. [Survival stages and allocations](survival-results.md) |
-| Binary IV bounds, 20,000 rows | Prepared point bounds take **5.17 ms**. Prepared inference with 200 row-bootstrap replicates takes **555 ms**, and 400 Bayesian endpoint draws take **1 s**. | Investigate the repeated sharp-bound solve and keep sampling cost visible. [IV results](capability-gap-results.md#binary-instrumental-variable-bounds) |
-| Two-period longitudinal IPW, 800 subjects | The full route takes **39 ms**, preparation **28.9 ms**, and the cumulative-weight kernel **7.78 µs**. | Investigate history preparation first on this workload. [Longitudinal results](capability-gap-results.md#longitudinal-regimes) |
-| Rank the next study after an experiment | Public ranking takes **1.27 ms**. Materializing the retained report takes **25.19 ms**. | Profile result construction separately from the study ranking. The tutorial also includes its own quadrature check. [Retained experiment workflow](tutorial-results.md#experiment-to-next-study) |
-| Reassess a causal graph after assumptions change | April staleness takes **27.79 ms**. Graph stability takes **56.41 ms** for the 200 April replicates. | Track staleness, graph rediscovery, and bootstrap separately. [Graph-repair workflow](tutorial-results.md#when-assumptions-change) |
-| Observational analysis with missing outcomes | The tutorial’s imputed alternative takes **1.61 s**, while the weighted complete-case estimate takes **124.01 ms**. | Profile imputation and estimation as distinct scientific procedures. [Observational workflow](tutorial-results.md#observational-study) |
-| Complete Parquet-to-ATE analysis, 10,000 rows | **1,220.7 ms** with full refutation, **78.9 ms** with refutation disabled. The native validation timer records **1,141.9 ms** in the full run. | Start with nonparametric sensitivity. It takes about **628 ms** in the [per-refuter benchmark](#individual-refutations), roughly **85%** of the native preset total on the same input. The public point estimate takes about **0.45 ms**. |
-| Prepared Gaussian ATE, 10,000 rows and 400 draws | With 3 columns, the native call takes **0.15 ms** of **2.85 ms** end to end. At 32 columns it takes **8.15 ms** of **14.34 ms**. | Investigate preparation and result construction for narrow calls, and native estimation on wider designs. The native timer puts a ceiling on savings from faster numerical kernels in the narrow fixture. |
-| Gaussian HMC ATE, 1,024 rows | The complete cold call takes **49.3 ms** and the native call takes about **33 ms**, publishing **12,000 draws**. | Compare actual draws and diagnostics on every rerun. The 400-draw request would substantially understate this workload's effort. |
-| PCMCI discovery | Partial correlation appeared in **98%** of sampled stacks on the 500-row discovery profile. | Shared CI products and reusable standardized columns can affect the complete discovery call. [PCMCI profile](3.2.0-follow-up.md#discovery-response-curves-and-other-public-routes) |
-| Panel projection and full public panel fit | The separate unbalanced Sun–Abraham projection-through-Gram fixture fell from **131.692 to 100.290 ms**. The smaller public Sun–Abraham workload moved from **11.530 to 11.434 ms**. | Keep the small public fit and larger projection fixture as independent controls. Profile a whole fit at the larger scale to establish the impact of its faster Gram stage. [Panel evidence](3.2.0-review.md#fixed-effects-and-sensitivity-probes) |
-| Compilation in two 256-row routes | Static adjustment takes **43 µs** to compile and **222 µs** for a study run. Mechanism-refit attribution takes **16 µs** to compile and **2.21 ms** for a study run. | The compile-only cost is substantial at the scale of the static call. Refits dominate at the scale of the construction call. [Same-fixture route timing](native-results.md#compiler-and-execution-on-identical-route-fixtures) |
-| Partial-correlation workspace, 64 queries × 3 conditioners | A warm workspace cuts requested bytes from **722,920 to 562,600** and allocation calls from **15 to 8**. The pre-sized gather and weighted-sum controls each allocate **zero bytes**. | The residual allocations in the warmed CI path are a concrete target for tracing. Keep these allocation measurements separate from Criterion latency. [Kernel allocation results](native-results.md#allocation-measurements) |
-| Native propensity bootstrap, 800 rows | **3,386 allocations** and **4.21 MB allocated** across a 51-fit call, with **118 KB** peak additional live heap. | Reuse work buffers to reduce allocation traffic. Peak memory alone hides that churn. [Allocation and work counters](native-results.md#allocation-measurements) |
-| Graph posterior sampling and diagnostic memory | The wide suite went from **1,154 to 82.8 MiB** peak RSS. Structure MCMC took **11.44 s** on both builds. | Keep a memory baseline even where elapsed time is flat. [Paired sampler results](mcmc-performance.md) |
-| Cyclic artifact consumption | The in-process load and recompute takes **1.18 ms**. The same small scenario including a new Python process takes **877 ms**. | Worker startup dominates one-artifact-per-process latency in this fixture. |
+| Randomized survival, 512 subjects per arm | The complete RMST point route takes **2.23 ms**. Prepared estimation with a 399-draw simultaneous band takes **16.04 ms**. The isolated native band requests **19.87 MB** cumulatively. | [Survival stages and allocations](survival-results.md) |
+| Binary IV bounds, 20,000 rows | Prepared point bounds take **5.17 ms**. Prepared inference with 200 row-bootstrap replicates takes **555 ms**, and 400 Bayesian endpoint draws take **1 s**. | [IV results](capability-gap-results.md#binary-instrumental-variable-bounds) |
+| Two-period longitudinal IPW, 800 subjects | The full route takes **39 ms**. The separate preparation call takes **28.9 ms**, and the isolated cumulative-weight kernel takes **7.78 µs**. | [Longitudinal results](capability-gap-results.md#longitudinal-regimes) |
+| Rank the next study after an experiment | Public ranking takes **1.27 ms**. Materializing the retained report takes **25.19 ms**. The tutorial also includes a quadrature check. | [Retained experiment workflow](tutorial-results.md#experiment-to-next-study) |
+| Reassess a causal graph after assumptions change | The April staleness check takes **27.79 ms**. Graph stability takes **56.41 ms** for the 200 April replicates. | [Graph-repair workflow](tutorial-results.md#when-assumptions-change) |
+| Observational analysis with missing outcomes | The imputed alternative takes **1.61 s**, while the weighted complete-case estimate takes **124.01 ms**. | [Observational workflow](tutorial-results.md#observational-study) |
+| Complete Parquet-to-ATE analysis, 10,000 rows | With full refutation, the median is **1,220.7 ms**, with **1,141.9 ms** in the native validation timer. With refutation disabled, the median is **78.9 ms**. The native point-estimate stage takes about **0.45 ms** in either case. In the separate native per-refuter benchmark on the same input, nonparametric sensitivity takes about **628 ms**, equivalent to **85%** of the separately measured native preset time. | [Public validation comparison](#what-changes-when-validation-is-included) · [Per-refuter measurements](#individual-refutations) |
+| Prepared Gaussian ATE, 10,000 rows and 400 draws | With 3 columns, the native timer records **0.15 ms** and the complete prepared call takes **2.85 ms**. With 32 columns, the corresponding medians are **8.15 ms** and **14.34 ms**. | [Bayesian inference](#bayesian-inference) |
+| Gaussian HMC ATE, 1,024 rows | The complete cold call takes **49.3 ms**. The prepared native timer records **32.85 ms**. The draw floor raises the request from 400 to 3,000 draws per chain, and the fit publishes **12,000 draws**. | [Bayesian inference](#bayesian-inference) |
+| PCMCI discovery | Partial correlation appeared in **98%** of sampled stacks on the 500-row discovery profile. | [PCMCI profile](3.2.0-follow-up.md#discovery-response-curves-and-other-public-routes) |
+| Panel projection and full public panel fit | The unbalanced Sun–Abraham projection-through-Gram fixture fell from **131.692 to 100.290 ms**. On a separate, smaller fixture, public fit time fell from **11.530 to 11.434 ms**. | [Panel evidence](3.2.0-review.md#fixed-effects-and-sensitivity-probes) |
+| Compilation in two 256-row routes | Static adjustment takes **43 µs** to compile and **222 µs** for a study run. Mechanism-refit attribution takes **16 µs** to compile and **2.21 ms** for a study run. Each entry point is timed independently. | [Same-fixture route timing](native-results.md#compiler-and-execution-on-identical-route-fixtures) |
+| Partial-correlation workspace, 64 queries × 3 conditioners | A warm workspace cuts requested bytes from **722,920 to 562,600** and allocation calls from **15 to 8**. The pre-sized gather and weighted-sum controls each allocate **zero bytes**. | [Kernel allocation results](native-results.md#allocation-measurements) |
+| Native propensity bootstrap, 800 rows | The 51-fit call makes **3,386 allocations** and requests **4.21 MB** cumulatively, with **118 KB** peak additional live heap. | [Allocation and work counters](native-results.md#allocation-measurements) |
+| Graph posterior sampling and diagnostic memory | The wide suite went from **1,154 to 82.8 MiB** peak RSS. Structure MCMC took **11.44 s** on both builds. | [Paired sampler results](mcmc-performance.md) |
+| Cyclic artifact consumption | The in-process load and recompute takes **1.18 ms**. The same small scenario including a new Python process takes **877 ms**. | [Artifact reuse](#capability-compositions) · [Complete process measurements](#complete-public-examples) |
 
-The reference host was an Apple M1 Max with 64 GiB RAM on macOS 26.5.2 arm64. The native source was **ddc24cabb2**, built with Rust 1.97.1. Python used CPython 3.12.0 and a release-optimized development extension with LTO disabled. The kernel Criterion suite uses the Cargo bench profile with ThinLTO. Development runs may carry refusal annotations where the release build requires current assurance evidence. The raw report retains those records. Historical runs specify their own revisions and build settings. Read ranges and stage boundaries before comparing across suites.
+The reference host was an Apple M1 Max with 64 GiB RAM on macOS 26.5.2 arm64. The native source was **ddc24cabb2**, built with Rust 1.97.1. Python used CPython 3.12.0 and a release-optimized development extension with LTO disabled. The kernel Criterion suite uses the Cargo bench profile with ThinLTO. Development runs may carry refusal annotations where the release build requires current assurance evidence. The raw report retains those records. Historical runs specify their own revisions and build settings. Each suite reports its timing boundaries and observed ranges.
 
 ## Kernels
 
@@ -89,7 +89,7 @@ Each cell has 30 Criterion samples, a one-second warmup, and a two-second target
 | Shared predictors, 4,000 × 14, 132 queries, portable mode | 3.420 ms | 3.415 ms–3.430 ms |
 | Unconditioned correlation, 127 × 256, 16 queries | 9.10 µs | 9.10 µs–9.13 µs |
 
-The 32 KiB and 64 MiB gather cells sustained roughly **2.45 billion** and **603 million** gathered elements per second. The 132-query partial-correlation batch returned similar timing in native and portable modes on this host. The 64-query, six-conditioner cell had a wide interval, so use a longer rerun before judging small changes there.
+The 32 KiB and 64 MiB gather cells sustained roughly **2.45 billion** and **603 million** gathered elements per second. The 132-query partial-correlation batch returned similar timing in native and portable modes on this host. The 64-query, six-conditioner cell had a wide interval.
 
 ## Compiler and plan handling
 
@@ -108,7 +108,7 @@ Medians and ranges below are from nine runs per workload. Allocation counts and 
 | Open and replay compiled study, 512 × 8 | 1.308 (1.148–1.702) | 4,562 | 1.87 | 0.32 |
 | Compile mixed-graph response, 128 nodes | 0.070 (0.069–0.079) | 1,011 | 0.12 | 0.05 |
 
-The static PAG case takes substantially more time than the resident linear compile, while its transient live peak is smaller. Its allocation count and cumulative bytes show churn that peak alone would miss. The compile-only route study covers static adjustment, temporal, mediation, attribution, graph posterior, graphless and construction. Its recorded candidate estimates span **7.88–44.27 µs** on smaller fixtures with an already-built study. [Compiled-route evidence and expression lowering](compiler-efficiency.md)
+Static PAG compilation records **54.55 MiB** of cumulative allocation and **0.10 MiB** of additional live memory at peak. Resident linear compilation records **26.89 MiB** and **26.81 MiB** on those two measures. The compile-only route study covers static adjustment, temporal, mediation, attribution, graph posterior, graphless and construction. Its recorded candidate estimates span **7.88–44.27 µs** on smaller fixtures with an already-built study. [Compiled-route evidence and expression lowering](compiler-efficiency.md)
 
 ## Public workflows and memory
 
@@ -137,7 +137,7 @@ Same fixture bytes, estimator, seed, thread budget, and **199 completed bootstra
 | Owned table | full | 812.736 (806.754–1,620.676) | 0.437 | 14.363 | 735.658 |
 | Owned table | none | 75.792 (74.968–77.247) | 0.449 | 14.343 | 0.006 |
 
-An additional full-suite check alternated Parquet / owned table / owned table / Parquet, two fresh workers per pass. The median complete calls took **1,218.7 ms** and **1,624.0 ms**, with **1,139.8 ms** and **1,548.0 ms** in native validation. The effect, bootstrap standard error and refutation count agreed in all eight runs. The faster input reversed between the two experiments, and most of the gap in each was in validation. Use the separately timed projected read to study data decode. Differences between complete Parquet and resident calls cannot be attributed entirely to decoding.
+An additional full-suite check alternated Parquet / owned table / owned table / Parquet, two fresh workers per pass. The median complete calls took **1,218.7 ms** and **1,624.0 ms**, with **1,139.8 ms** and **1,548.0 ms** in native validation. The effect, bootstrap standard error and refutation count agreed in all eight runs. The faster input reversed between the two experiments, and most of the gap in each was in validation. The projected read measures decoding separately. Both complete-call measurements include validation and inference.
 
 ## Scientific units
 
@@ -174,7 +174,7 @@ The native benchmark runs each of the 14 built-in full-suite validators on the s
 | sensitivity.partial_linear | 7 | 0.240 | 0.494 | 0.989 (0.953–1.164) |
 | sensitivity.evalue | 0 | 0.066 | 0.134 | 0.254 (0.244–0.326) |
 
-The exact nonparametric leave-one-out smoother is the main cost for this full suite. At 10,000 rows it takes **628.1 ms** of a separately measured **736.4 ms** native preset. Its time nearly quadruples at each doubling from 2,500 to 10,000 rows, while the bootstrap check roughly doubles. That makes the exact smoother the first place to profile or improve for this suite. The bootstrap check is a distant second at **38.3 ms**. E-value, linear and partial-linear sensitivity, and overlap checks together offer far less leverage on this complete ATE fixture. These measurements isolate the built-in checks after fitting; the public analysis additionally pays for data handling, uncertainty and result publication. [Smoother and exact-versus-neighborhood implementation](../../crates/antecedent-validate/src/sensitivity.rs)
+The exact nonparametric leave-one-out smoother has the highest median of the 14 checks. At 10,000 rows its median is **628.1 ms**, and the separately measured native preset has a median of **736.4 ms**. Its time nearly quadruples at each doubling from 2,500 to 10,000 rows, while the bootstrap check roughly doubles. The bootstrap check is the next longest at **38.3 ms**. Each E-value, linear sensitivity, partial-linear sensitivity, and overlap check takes less than **2 ms**. These measurements cover the built-in checks after fitting. The public analysis also includes data handling, uncertainty and result publication. [Smoother and exact-versus-neighborhood implementation](../../crates/antecedent-validate/src/sensitivity.rs)
 
 ## Bayesian inference
 
@@ -223,7 +223,7 @@ The prepared cyclic and panel suite retained these sampler diagnostics and compl
 | Independent panel | 60.08 → 55.55 | 1.0891 | 89.8 | 49.1 | Passed |
 | Spatial panel | 306.17 → 304.33 | 1.0864 | 26.4 | 20.4 | Passed |
 
-All corresponding serialized posteriors matched. The paired sampler profile identifies sparse LU as a major cost on cyclic likelihoods, and repeated power and response computations on these small panels. The spatial marginal appeared in just **1%** of sampled stacks on the six-group fixture. A later suite found effectively flat whole-fit times while binary diagnostic kernels improved substantially. In these cases panel mechanism work and actual posterior draws provide more leverage than the diagnostic microbenchmark. [Prepared sampler results and draw fingerprints](sampler-compilation.md) · [Bayesian and panel profiles](3.2.0-follow-up.md#bayesian-computation-and-diagnostics) · [Later replay](3.2.0-review.md#prepared-bayesian-sampling)
+All corresponding serialized posteriors matched. The paired sampler profile identifies sparse LU as a major cost on cyclic likelihoods, and repeated power and response computations on these small panels. The spatial marginal appeared in just **1%** of sampled stacks on the six-group fixture. A later suite found effectively flat whole-fit times while binary diagnostic kernels improved substantially. [Prepared sampler results and draw fingerprints](sampler-compilation.md) · [Bayesian and panel profiles](3.2.0-follow-up.md#bayesian-computation-and-diagnostics) · [Later replay](3.2.0-review.md#prepared-bayesian-sampling)
 
 ## Capability compositions
 
@@ -243,7 +243,7 @@ The capability probes include 24 measured cells across 13 cases. Wall times are 
 | Cyclic artifact consumption | 5,477 bytes, 3 worlds | 1.183 | — |
 | Fresh-process cyclic artifact consumption | Same artifact and worlds | 877.128 | — |
 
-A prepared cyclic query takes about **0.10 ms** on the tiny fit fixture. Refreshing its observations and fitting again takes **1.66 ms**. The 96- and 600-row posterior sampler cases above cover more substantial solver work. The native DML prepared timer records roughly **0.32 ms** of the **3.10 ms** public median, so optimizing that native portion alone has limited leverage on the small fixture.
+A prepared cyclic query takes about **0.10 ms** on the tiny fit fixture. Refreshing its observations and fitting again takes **1.66 ms**. The posterior sampler cases above use 96 and 600 rows. Prepared DML has a native median of roughly **0.32 ms** and a public median of **3.10 ms** on the measured fixture.
 
 ### Complete public examples
 

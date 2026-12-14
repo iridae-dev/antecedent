@@ -20,7 +20,7 @@
 
 The number of configurations measures the resolution of these sweeps. It counts sizes, layouts, and implementation choices for the operations above. Coverage of complete scientific workflows is tracked separately in the main report.
 
-## Where the curves change
+## Timings and allocations by input configuration
 
 The rows below compare focused slices of the full sweep. Each latency is the median per call over seven timing batches. The range goes from the smallest to the largest batch mean. The allocation columns are recorded from a separate call with counting enabled. Counters track heap traffic, incremental live bytes, and calls through the Rust allocator. A reused workspace may already own memory at entry. Buffer construction and verification are outside timing. Resetting preallocated outputs is included where the operation label says so.
 
@@ -57,7 +57,7 @@ Reusing the partial-correlation workspace on 4,096 rows and 64 three-conditioner
 
 ## Measurement contract
 
-These are standalone repeat-call measurements on resident inputs. Each configuration runs a checked fixture, warms and calibrates the operation, and records the iteration count and raw nanoseconds for each of its seven batches. Repetitions within each batch amortize timer overhead. The minimum target for a calibrated batch is approximate, and longer calls use one iteration. Very small differences need dedicated reruns. This suite is a scaling scan with seeded input and fixture checks, separate from the confidence intervals in the Criterion baseline.
+These are standalone repeat-call measurements on resident inputs. Each configuration runs a checked fixture, warms and calibrates the operation, and records the iteration count and raw nanoseconds for each of its seven batches. Repetitions within each batch amortize timer overhead. The minimum target for a calibrated batch is approximate, and longer calls use one iteration. The reported spread is the observed batch range. The Criterion baseline reports confidence intervals from its own runs.
 
 The native build uses Rust 1.97.1, release optimization, development features, and LTO disabled. Heap traffic from the Rust allocator excludes fixture allocation and storage already held in the input or workspace. Configuration rows test deterministically generated numeric answers or structural reachability properties. The observable implementation axis represents differing dispatch or algorithm behavior, such as a scalar gather control or native versus portable partial correlation.
 

@@ -6,7 +6,7 @@ These cases were built from **ddc24cabb2** plus the benchmark harness, with Rust
 
 ## Compiler and execution on identical route fixtures
 
-The three operations below use the same prebuilt 256-row study input within each family and one execution thread. The mechanism-refit construction fixture requests eight bootstrap replicates. Study run follows the public route. The compiled-execution entry point includes its own compilation as needed. These elapsed times are independent measurements and should not be subtracted as if they were nested timers.
+The three operations below use the same prebuilt 256-row study input within each family and one execution thread. The mechanism-refit construction fixture requests eight bootstrap replicates. Study run follows the public route. The compiled-execution entry point includes its own compilation as needed. Each entry point is timed independently.
 
 | Route family | Compile | Study run | Compiled-execution entry |
 | --- | ---: | ---: | ---: |

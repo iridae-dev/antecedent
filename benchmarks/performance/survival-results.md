@@ -22,7 +22,7 @@ The ordinary RMST contrast is **0.25** time units and the ordinary cause-one cum
 | Aalen–Johansen with fixed censoring weights | 1.721 (1.507–1.928) | 3.396 (1.767–4.615) | 1.638 (1.496–2.086) | 149.4 |
 | Aalen–Johansen with a 399-draw simultaneous band | 9.088 (8.834–9.397) | 19.258 (18.869–27.338) | 60.229 (59.769–60.722) | 146.3 |
 
-At 512 subjects per arm, the full resident-table RMST point route takes **2.231 ms**, including **1.042 ms** median for the separate prepare-only call. Prepared point execution takes **1.376 ms** and the 399-draw route with scalar intervals and a simultaneous band takes **16.040 ms**. The corresponding 299-draw pointwise cell omits the band. The two interval cells use different resampling counts.
+At 512 subjects per arm, the full resident-table RMST point route takes **2.231 ms**. The separately timed prepare-only call has a median of **1.042 ms**. Prepared point execution takes **1.376 ms** and the 399-draw route with scalar intervals and a simultaneous band takes **16.040 ms**. The corresponding 299-draw pointwise cell omits the band. The two interval cells use different resampling counts.
 
 All **399** requested subject replicates were valid in the 512-per-arm RMST band cell. The point estimate encodes to **12,050 bytes**. The stored-result check is timed separately from the analysis. Worker RSS includes Python and fixture setup and describes the complete worker footprint.
 
@@ -43,6 +43,6 @@ The point rows instantiate the underlying product-limit and Aalen–Johansen ris
 | Aalen–Johansen, pointwise interval | 6,088.92 | 20,790 | 17,352,336 | 40,440 |
 | Aalen–Johansen, simultaneous band | 8,154.92 | 27,802 | 23,175,312 | 39,000 |
 
-The native RMST band allocates **19.87 MB cumulatively**, with a **38.1 KiB** additional live-heap peak. The point risk-set call allocates **47,752 bytes**. The full route makes the resampling cost visible, and the native heap counters identify where allocation churn enters.
+The native RMST band allocates **19.87 MB cumulatively**, with a **38.1 KiB** additional live-heap peak. The point risk-set call allocates **47,752 bytes**.
 
-The fixture fixes the event grid at four points and keeps both arms supported through the horizon. It establishes row-count scaling for these variants. A dense set of distinct event times, stratified fitted censoring, and estimation of censoring weights need separate results.
+The fixture fixes the event grid at four points and keeps both arms supported through the horizon. It establishes row-count scaling for these variants. Coverage is limited to the four-point event grid and the censoring and weighting variants listed above.

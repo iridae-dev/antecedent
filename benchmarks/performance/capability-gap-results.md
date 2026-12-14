@@ -1,27 +1,27 @@
 # Capability benchmarks on Antecedent 3.2.0
 
-Measured 11 operation families at the public workflow, scientific operation and native implementation levels. These results contain **77 public stages and 35 native operations**. Each family uses a fixed checked fixture. Separate rows reflect a different method, computation, or route boundary.
+This report records **77 public stages and 35 native operations** across 11 capability families. The measurements cover complete workflows, scientific procedures, and individual algorithms and kernels on checked fixtures.
 
 [Public raw samples and result checks](capability-gap-samples-ddc24cabb2.json) · [Native raw timing and allocation samples](capability-gap-native-ddc24cabb2.csv) · [Coverage audit](coverage.md) · [Reproduce these workloads](reproduce.md#audit-driven-capability-benchmarks)
 
-## What the measurements say
+## Selected workflow and native measurements
 
-| Composition | What matters on this fixture |
+| Workload | Observed measurements |
 | --- | --- |
-| Binary IV bounds | Prepared point bounds take **5.17 ms**. Requesting the 200-replicate bootstrap takes **555 ms** and drawing 400 Bayesian endpoints takes **1 s**. The native resampling and posterior-draw probes reproduce this ordering. Track repeated response-type solves before tuning column extraction. |
-| Longitudinal IPW | The full route takes **39 ms**, preparation takes **28.9 ms**, and the isolated cumulative-weight kernel takes **7.78 µs**. The two-period fixture points first to preparation and work outside the weight loop. |
-| Fuzzy discontinuity | The checked full route takes **4.11 ms** and the robust-bias-corrected native fit takes **24.8 µs**. Optimizing that fit alone has limited leverage on the observed route. |
-| Observation recovery | Exact prepared evaluation takes **284 µs**. Sampled BCa takes **668 ms**. Native BCa takes **286 ms** and requests **151 MB** through 1.63 million allocations, with **568 KB** peak additional live memory. That makes allocation traffic a concrete place to investigate. The two calls answer different inference contracts. |
-| Adaptive monitoring | The complete three-look route takes **1.76 ms**, boundary integration takes **1.02 ms**, and exporting the monitored result takes **5.71 ms**. Profile boundary construction and publishing separately. |
-| Decision reliability | Complete ranking with reliability takes **10.5 ms**. Native ranking takes **34.5 µs** and reliability assessment takes **926 µs**. Keep the confidence calculation visible when benchmarking the ranking route. |
+| Binary IV bounds | Prepared point bounds take **5.17 ms**. The 200-replicate bootstrap takes **555 ms** and 400 Bayesian endpoint draws take **1 s**. The native aggregation and point solve takes **2.31 ms**, the bootstrap **494 ms**, and Bayesian endpoint draws **1.01 s**. |
+| Longitudinal IPW | The full two-period route takes **39 ms**. The separate preparation call takes **28.9 ms**, and the isolated cumulative-weight kernel takes **7.78 µs**. |
+| Fuzzy discontinuity | The checked full route takes **4.11 ms** and the robust-bias-corrected native fit takes **24.8 µs**. |
+| Observation recovery | Exact prepared evaluation takes **284 µs**. Sampled BCa takes **668 ms**. Native BCa takes **286 ms** and requests **151 MB** through 1.63 million allocations, with **568 KB** peak additional live memory. |
+| Adaptive monitoring | The complete three-look route takes **1.76 ms**, boundary integration takes **1.02 ms**, and exporting the monitored result takes **5.71 ms**. |
+| Decision reliability | Complete ranking with reliability takes **10.5 ms**. Native ranking takes **34.5 µs** and reliability assessment takes **926 µs**. |
 
-## How to read the results
+## Measurement method
 
 The measured production source is `ddc24cabb2d8545c3b8f313bdb0db2292bc41cb5`. The host was an Apple M1 Max with 64 GiB RAM running macOS 26.5.2 arm64. Public calls used CPython 3.12.0 and the release-optimized development extension. Native probes linked the release-optimized Rust 1.97.1 development libraries with LTO disabled. Development mode permits timing fixtures that depend on the development admission path.
 
 Public timing reports the median and minimum–maximum of seven checked calls after one checked warmup in a separate worker per stage. RSS is that worker’s lifetime high-water mark, including setup and warmup. It describes the process footprint. Artifact sizes and scientific units are in the raw checks where the product exposes them.
 
-Native timing reports median and minimum–maximum per operation across seven calibrated batches, including destruction of the output. The allocator observes one additional operation through result construction. Allocated bytes are cumulative Rust allocator requests and peak extra live bytes are measured above the live baseline. Persistent workspace, prepared inputs, and allocations outside the Rust allocator can be absent from these figures. Three calibration calls follow the checked warmup. Compare stage boundaries before relating a native timer to a route.
+Native timing reports median and minimum–maximum per operation across seven calibrated batches, including destruction of the output. The allocator observes one additional operation through result construction. Allocated bytes are cumulative Rust allocator requests and peak extra live bytes are measured above the live baseline. Persistent workspace, prepared inputs, and allocations outside the Rust allocator can be absent from these figures. Three calibration calls follow the checked warmup. Public calls and isolated native operations are timed independently.
 
 ## Response derivatives
 

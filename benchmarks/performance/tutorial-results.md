@@ -39,7 +39,7 @@ The application fixture uses 160 resident rows. It includes a typed refusal and 
 | Export result | 1.134 (1.117–1.633) | 20.3 |
 | Verify artifact as consumer | 2.099 (1.946–2.310) | 132.8 |
 
-Executing and reading the first claim takes **55.409 ms** inside the tutorial, including host conversion and any first-use Python work. The native result records a median **0.152 ms**. Keep the two boundaries visible when looking for service latency.
+Executing and reading the first claim takes **55.409 ms** inside the tutorial, including host conversion and any first-use Python work. The native result records a median **0.152 ms**.
 
 <a id="beyond-marketing-mix"></a>
 
@@ -85,7 +85,7 @@ The 512-draw retained law moves from a contrast near 0.961 to 1.166 after the ne
 | Rank next studies | 1.266 (1.144–1.312) | 5.5 |
 | Check against independent quadrature | 66.461 (65.334–67.011) | 17.0 |
 
-The independent quadrature check takes **66.461 ms**, versus **1.266 ms** for the public next-study call. Materializing the retained report takes **25.194 ms**. Treat the quadrature as verification work when interpreting runtime of the full tutorial.
+The independent quadrature check takes **66.461 ms**, versus **1.266 ms** for the public next-study call. Materializing the retained report takes **25.194 ms**. The full tutorial timing includes the independent quadrature verification.
 
 <a id="joint-interventions"></a>
 
@@ -220,7 +220,7 @@ Two 4,000-row snapshots move the estimated effect from −0.791 to −0.364. The
 | Compare structural readings | 47.683 (27.306–97.025) | 353.5 |
 | Build evidence repair plan | 20.913 (15.033–25.504) | 326.9 |
 
-The April staleness check takes **27.794 ms**. Bootstrap graph stability takes **51.835 ms** and **56.409 ms** on the two snapshots. Those stages are independent places to profile when the full workflow is slow.
+The April staleness check takes **27.794 ms**. Bootstrap graph stability takes **51.835 ms** and **56.409 ms** on the two snapshots.
 
 ## Where the tutorial coverage stops
 
