@@ -439,6 +439,58 @@ mod tests {
     }
 
     #[test]
+    fn posterior_moments_keep_representable_extreme_means_and_sds() {
+        let huge = 1e308_f64;
+        let large = 1e155_f64;
+        let mut draws: Vec<_> =
+            (0..20).map(|i| Some(vec![huge, if i % 2 == 0 { large } else { -large }])).collect();
+        draws.extend([None, Some(vec![0.0]), Some(vec![f64::NAN, 1.0])]);
+        let summary = summarize_posterior(&draws, 2, 23);
+        assert_eq!((summary.draws_ok, summary.draws_failed), (20, 3));
+        let constant = summary.quantities[0].unwrap();
+        assert_eq!(constant.mean.to_bits(), huge.to_bits());
+        assert_eq!(constant.sd.to_bits(), 0.0_f64.to_bits());
+        assert_eq!(constant.interval.map(f64::to_bits), [huge.to_bits(); 2]);
+        assert_eq!(constant.band.unwrap().map(f64::to_bits), [huge.to_bits(); 2]);
+
+        let spread = summary.quantities[1].unwrap();
+        assert_eq!(spread.mean.to_bits(), 0.0_f64.to_bits());
+        assert!((spread.sd / large - (20.0_f64 / 19.0).sqrt()).abs() < 1e-15);
+        assert_eq!(spread.interval.map(f64::to_bits), [-large, large].map(f64::to_bits));
+        assert!(spread.band.unwrap().iter().all(|bound| bound.is_finite()));
+        assert_eq!(
+            summary.critical_value.map(f64::to_bits),
+            Some(antecedent_stats::NORMAL_Q975.to_bits())
+        );
+    }
+
+    #[test]
+    fn posterior_uses_the_finite_standardized_ratio_when_a_deviation_overflows() {
+        let mut draws = vec![Some(vec![f64::MAX]); 20];
+        draws[0] = Some(vec![-f64::MAX]);
+        let summary = summarize_posterior(&draws, 1, 20);
+        let quantity = summary.quantities[0].unwrap();
+        assert!((quantity.mean / f64::MAX - 0.9).abs() < 1e-15);
+        assert!((quantity.sd / f64::MAX - 0.2_f64.sqrt()).abs() < 1e-15);
+        assert!(quantity.interval.iter().all(|bound| bound.is_finite()));
+        let maximum = summary.critical_value.unwrap();
+        assert!((maximum - 19.0 / 20.0_f64.sqrt()).abs() < 1e-14);
+        assert!(quantity.band.is_none());
+        assert_eq!(summary.draws_ok, 20);
+    }
+
+    #[test]
+    fn posterior_withholds_only_a_quantity_with_an_unrepresentable_sd() {
+        let draws: Vec<_> = (0..20)
+            .map(|i| Some(vec![if i % 2 == 0 { f64::MAX } else { -f64::MAX }, f64::from(i)]))
+            .collect();
+        let summary = summarize_posterior(&draws, 2, 20);
+        assert!(summary.quantities[0].is_none());
+        assert!(summary.quantities[1].unwrap().band.is_some());
+        assert_eq!((summary.draws_ok, summary.draws_failed), (20, 0));
+    }
+
+    #[test]
     fn majority_failed_replicates_withhold_uncertainty_and_keep_counts() {
         let mut draws: Vec<Option<Vec<f64>>> = (0..20).map(|i| Some(vec![f64::from(i)])).collect();
         draws.resize(100, None);
@@ -533,14 +585,16 @@ pub struct PosteriorQuantity {
     pub sd: f64,
     /// Equal-tailed 95% credible interval.
     pub interval: [f64; 2],
-    /// Simultaneous 95% credible band over the block, containing the interval.
+    /// Simultaneous 95% credible band over the block, containing the interval when its bounds
+    /// are representable.
     pub band: Option<[f64; 2]>,
 }
 
 /// Posterior summary of a block of quantities.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PosteriorSummary {
-    /// One summary per quantity; `None` when the quantity has too few finite draws.
+    /// One summary per quantity; `None` when there are too few finite draws or its standard
+    /// deviation cannot be represented.
     pub quantities: Vec<Option<PosteriorQuantity>>,
     /// Critical value of the simultaneous band (at least the pointwise normal quantile).
     pub critical_value: Option<f64>,
@@ -548,6 +602,49 @@ pub struct PosteriorSummary {
     pub draws_ok: u32,
     /// Draws without.
     pub draws_failed: u32,
+}
+
+/// Keep the usual ordered formulas when finite. Rescale only after overflow.
+fn posterior_mean_and_sd(values: &[f64]) -> Option<(f64, f64)> {
+    let count = values.len() as f64;
+    let mut mean = values.iter().sum::<f64>() / count;
+    if !mean.is_finite() {
+        // Scale by a power of two big enough to bound every partial sum. Clamping to the
+        // sample range only corrects final rounding outside the mathematical mean's bounds.
+        let divisor = values.len().next_power_of_two() as f64;
+        let scaled_sum = antecedent_kernels::numeric::CompensatedSum::of(
+            values.iter().map(|value| value / divisor),
+        );
+        let low = values.iter().copied().fold(f64::INFINITY, f64::min);
+        let high = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        mean = (scaled_sum / (count / divisor)).clamp(low, high);
+    }
+
+    let sd =
+        (values.iter().map(|value| (value - mean).powi(2)).sum::<f64>() / (count - 1.0)).sqrt();
+    if sd.is_finite() {
+        return Some((mean, sd));
+    }
+
+    // Center at the same mean. If a centered value itself overflows, halve the operands
+    // before forming differences, then restore their scale after taking the square root.
+    let half = values.iter().any(|value| !(value - mean).is_finite());
+    let difference = |value| if half { 0.5 * value - 0.5 * mean } else { value - mean };
+    let scale = values.iter().map(|&value| difference(value).abs()).fold(0.0, f64::max);
+    let scaled_squares =
+        values.iter().map(|&value| (difference(value) / scale).powi(2)).sum::<f64>();
+    let sd = scale * (scaled_squares / (count - 1.0)).sqrt();
+    let sd = if half { 2.0 * sd } else { sd };
+    sd.is_finite().then_some((mean, sd))
+}
+
+fn standardized_posterior_deviation(value: f64, mean: f64, sd: f64) -> f64 {
+    let difference = value - mean;
+    if difference.is_finite() {
+        difference.abs() / sd
+    } else {
+        2.0 * ((0.5 * value - 0.5 * mean).abs() / sd)
+    }
 }
 
 /// Summarize posterior draws (one vector per draw) of `width` quantities: mean, standard
@@ -572,10 +669,7 @@ pub fn summarize_posterior(
                 return None;
             }
             let mut column: Vec<f64> = complete.iter().map(|draw| draw[k]).collect();
-            let mean = column.iter().sum::<f64>() / column.len() as f64;
-            let sd = (column.iter().map(|value| (value - mean).powi(2)).sum::<f64>()
-                / (column.len() - 1) as f64)
-                .sqrt();
+            let (mean, sd) = posterior_mean_and_sd(&column)?;
             column.sort_by(f64::total_cmp);
             let interval = [quantile_sorted(&column, 0.025), quantile_sorted(&column, 0.975)];
             Some((mean, sd, interval))
@@ -588,7 +682,7 @@ pub fn summarize_posterior(
                 .filter_map(|k| {
                     moments[k]
                         .filter(|(_, sd, _)| *sd > 0.0)
-                        .map(|(mean, sd, _)| (draw[k] - mean).abs() / sd)
+                        .map(|(mean, sd, _)| standardized_posterior_deviation(draw[k], mean, sd))
                 })
                 .reduce(f64::max)
         })
@@ -602,7 +696,8 @@ pub fn summarize_posterior(
                 sd,
                 interval,
                 band: critical_value
-                    .map(|c| [(mean - c * sd).min(interval[0]), (mean + c * sd).max(interval[1])]),
+                    .map(|c| [(mean - c * sd).min(interval[0]), (mean + c * sd).max(interval[1])])
+                    .filter(|bounds| bounds.iter().all(|bound| bound.is_finite())),
             })
         })
         .collect();
