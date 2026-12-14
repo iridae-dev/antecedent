@@ -2,15 +2,16 @@
 """Site inventories: the production functions where identity or standing is decided.
 
 Two inventories sit side by side in assurance/identity, each listing production functions
-(sites) and the checks that cover them on production code:
+(sites) and the checks named as evidence for them:
 
-* `identity` (`identity_sites.toml`): every place a collection is canonicalized into an
+* `identity` (`identity_sites.toml`): records where a collection is canonicalized into an
   identity, the collections it canonicalizes and how (`ordered`, `set`, `multiset`);
-* `standing` (`standing_sites.toml`): every place a claim's standing is set, transformed,
+* `standing` (`standing_sites.toml`): records where a claim's standing is set, transformed,
   composed, carried or restored, the standing facets it touches and what it does to them.
 
     python3 assurance/identity/site_inventory.py check [identity|standing]  # sites resolve, checks exist
-    python3 assurance/identity/site_inventory.py summary identity|standing  # counts by status and class
+    python3 assurance/identity/site_inventory.py summary identity|standing  # counts by evidence and class
+    python3 assurance/identity/site_inventory.py audit identity|standing [site-id]  # evidence and follow-up
 
 A site's `item` must name a Rust item in its `file` (scripts/rust_items.py locators). A
 `checked` site names at least one check, each of which must exist (assurance/formal_index.py):
@@ -39,11 +40,12 @@ from pathlib import Path
 
 from _repo import REPO_ROOT, load_toml
 from formal_index import Index
+import site_coverage as coverage
 
 STATUSES = {"checked", "listed"}
 CLASSES = {"ordered", "set", "multiset"}
 FACETS = {
-    "kind", "identification", "domains", "support", "trust", "calibration", "revalidation", "obligations",
+    "kind", "identification", "domains", "support", "trust", "statement", "calibration", "revalidation", "obligations",
 }
 ACTIONS = {"set", "transform", "compose", "carry", "restore", "check"}
 COLLECTION_KEYS = {"name", "class", "canonical", "concern"}
@@ -131,6 +133,9 @@ def validate(root: Path, inventory: Inventory, data: dict, index: Index | None =
         for check in site["checks"]:
             if problem := index.problem(check, inventory.kinds):
                 errors.append(f"{sid}: check {check!r} {problem}")
+    if not errors:
+        pinned = load_toml(root / coverage.DIRECTORY / "site_bindings.toml")
+        errors += coverage.evidence_errors(sites, pinned[inventory.name], index)
     return errors
 
 
@@ -141,8 +146,19 @@ def load(root: Path, inventory: Inventory) -> dict:
 def errors(root: Path = REPO_ROOT, names: tuple[str, ...] = tuple(INVENTORIES)) -> list[str]:
     """Every problem of the named inventories, each prefixed with its inventory."""
     index = Index(root)
-    return [f"{name} sites: {error}" for name in names
-            for error in validate(root, INVENTORIES[name], load(root, INVENTORIES[name]), index)]
+    try:
+        candidates = coverage.discover(root, index)
+        review = load_toml(root / coverage.DIRECTORY / "site_candidates.toml")
+        problems = []
+        for name in names:
+            data = load(root, INVENTORIES[name])
+            found = validate(root, INVENTORIES[name], data, index)
+            if not found:
+                found = coverage.reconcile(name, data["sites"], candidates[name], review[name], index)
+            problems += [f"{name} sites: {error}" for error in found]
+        return problems
+    except (ValueError, KeyError, OSError) as exc:
+        return [f"cannot reconcile site inventories: {exc}"]
 
 
 def check(root: Path = REPO_ROOT, names: tuple[str, ...] = tuple(INVENTORIES)) -> int:
@@ -152,9 +168,8 @@ def check(root: Path = REPO_ROOT, names: tuple[str, ...] = tuple(INVENTORIES)) -
     if not problems:
         for name in names:
             sites = load(root, INVENTORIES[name])["sites"]
-            checked = sum(site["status"] == "checked" for site in sites)
-            print(f"site_inventory: {name}: {len(sites)} sites resolve; {checked} checked "
-                  f"({100 * checked // len(sites)}%), {len(sites) - checked} listed")
+            print(f"site_inventory: {name}: {len(sites)} sites resolve, evidence bindings current")
+            print(f"open candidates and exclusions: {candidate_counts(root, name)}")
     return 1 if problems else 0
 
 
@@ -166,8 +181,39 @@ def _count(sites: list[dict], key) -> dict[str, int]:
     return dict(sorted(out.items()))
 
 
+def candidate_counts(root, name):
+    review = load_toml(root / coverage.DIRECTORY / "site_candidates.toml")[name]
+    return {reason: sum(map(len, files.values())) for reason, files in review.items()}
+
+
+def audit(name, sid=None, root=REPO_ROOT):
+    index = Index(root)
+    pinned = load_toml(root / coverage.DIRECTORY / "site_bindings.toml")[name]
+    sites = load(root, INVENTORIES[name])["sites"]
+    if sid and not any(s["id"] == sid for s in sites):
+        print(f"unknown {name} site {sid}", file=sys.stderr)
+        return 1
+    for site in sites:
+        if sid and sid != site["id"]:
+            continue
+        binding, checks = coverage.evidence(site, index)
+        print(f'{site["id"]}  {site["file"]} {site["item"]}')
+        print(f"  property: {coverage.property_of(site)}")
+        for selector, scope in checks.items():
+            print(f"  {scope}: {selector}")
+        print(f"  limit and follow-up: {coverage.follow_up(site, checks)}")
+        if pinned.get(site["id"]) != binding:
+            print(f'  changed binding: "{site["id"]}" = "{binding}"')
+    return 0
+
+
 def summary(name: str, root: Path = REPO_ROOT) -> int:
     sites = load(root, INVENTORIES[name])["sites"]
+    index = Index(root)
+    print(f"open candidates and exclusions: {candidate_counts(root, name)}")
+    labels = [set(scope.split(" / ")[0].split(" laws ")[0]
+                  for scope in coverage.evidence(site, index)[1].values()) for site in sites]
+    print(f"evidence by site (overlap allowed): {_count(labels, lambda labels: labels)}")
     print(f"sites by status: {_count(sites, lambda s: [s['status']])}")
     if name == "identity":
         collections = [c for s in sites for c in s["collections"]]
@@ -187,6 +233,8 @@ def main(argv: list[str]) -> int:
     names = argv[1:2]
     if argv[:1] == ["check"] and (not names or names[0] in INVENTORIES):
         return check(names=tuple(names) or tuple(INVENTORIES))
+    if argv[:1] == ["audit"] and names and names[0] in INVENTORIES:
+        return audit(names[0], argv[2] if len(argv) == 3 else None)
     if argv[:1] == ["summary"] and names and names[0] in INVENTORIES:
         return summary(names[0])
     print(__doc__, file=sys.stderr)
