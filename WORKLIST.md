@@ -1448,13 +1448,14 @@ Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - Done: every `DistributionArtifact` constructor in these files carries evidence. A compiled panel fit cannot name the ledger observations it was fitted on, so that law is `LawEvidence::undeclared`. A prior or an experiment that already names row digests declares that set, and conditioning unions it with the experiment rows. Projection adds no observations.
 
 ### C-21 Producers: bridge and transport decisions
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: `antecedent-io-core/src/{bridge_distribution (2), bridge_joint_outcomes, bridge_posterior_interval, bridge_trial_interval}.rs` and `analysis/bridge_transport_decision.rs`.
 - Why: as C-20.
 - Extends: C-19.
 - Where: as listed; `source_law_meaning`, `compile_bridge_transport_decision` (B-3).
 - Done when: as C-20.
 - Notes: about 6 sites.
+- Done: an identity or declared affine map, and a measurement correction whose rates were declared, keep the source law's evidence. A trial-level line or an estimated correction names a validation, replicate, or provider sample that is not a ledger digest in hand, so that table is undeclared. Posterior and trial intervals and the transport decision follow the same rule.
 
 ### C-22 Producers: arrival, policy and decision claims
 Status: `[ ]` · Depends on: C-19 · Blocks: C-42

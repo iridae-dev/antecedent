@@ -75,6 +75,7 @@ use antecedent_core::{
     CanonicalWriter, CausalRng, ContractIdentities, SemanticDigest, derive_stream,
 };
 use antecedent_kernels::{sample_gamma, standard_normal};
+use antecedent_stats::result_law::LawEvidence;
 use std::sync::Arc;
 
 use crate::distribution_artifact::{
@@ -880,6 +881,9 @@ fn shared_trial_bootstrap_source_limited(
         check_cancelled(cancel).map_err(|error| *error)?;
         values.push(samples.next(&mut rng));
     }
+    // Resampled from the validation trials. Their only name here is the free-text
+    // dependence label, not a ledger digest, so the bootstrap cannot declare the
+    // set it rests on. An empty set would say it rests on no observations.
     DistributionArtifact::new(shared_trial_metadata(contract, evidence, draws, seed)?, values)
         .map_err(|_| {
             draws_unusable(
@@ -887,6 +891,7 @@ fn shared_trial_bootstrap_source_limited(
                 "the generated trial bootstrap table failed distribution validation",
             )
         })
+        .map(|artifact| artifact.with_evidence(LawEvidence::undeclared()))
 }
 
 /// Refit both coefficients in each validation-study bootstrap replicate.
@@ -1246,16 +1251,43 @@ fn bridged_table(
     metadata.identity.quantities[column] = ScientificQuantityWire::from(&contract.target.quantity);
     metadata.calibration = DistributionCalibration::NotMeasured;
     metadata.trust = DistributionTrust::Unverified;
-    DistributionArtifact::new(metadata, table).map_err(|error| {
-        draws_unusable(
-            "target",
-            if matches!(error, crate::IoError::Convert(_)) {
-                "the target quantity repeats a coordinate of the draw table"
-            } else {
-                "the bridged draw table is not a valid distribution"
-            },
-        )
-    })
+    DistributionArtifact::new(metadata, table)
+        .map_err(|error| {
+            draws_unusable(
+                "target",
+                if matches!(error, crate::IoError::Convert(_)) {
+                    "the target quantity repeats a coordinate of the draw table"
+                } else {
+                    "the bridged draw table is not a valid distribution"
+                },
+            )
+        })
+        .map(|artifact| artifact.with_evidence(bridged_evidence(contract, source)))
+}
+
+/// Evidence the bridged table can carry without inventing a ledger digest.
+///
+/// An identity or a declared affine map, including a declared coefficient
+/// variance, adds no observations, so the table rests on the source law's
+/// evidence. A measurement correction whose rates were declared, rather than
+/// estimated, is the same. A trial-level line is fitted on the validation
+/// trials, and an estimated correction rests on a named validation, replicate,
+/// or provider sample. Those names are not ledger digests this function holds,
+/// so the table cannot state the set it rests on.
+fn bridged_evidence(contract: &BridgeContract, source: &DistributionArtifact) -> LawEvidence {
+    use antecedent_contract::bridge::BridgeMapping;
+    use antecedent_core::measurement_model::ParameterEvidence;
+    match &contract.mapping {
+        BridgeMapping::Identity | BridgeMapping::Affine { .. } => source.evidence().clone(),
+        BridgeMapping::MeasurementCorrection(model)
+            if matches!(model.evidence, ParameterEvidence::Declared { .. }) =>
+        {
+            source.evidence().clone()
+        }
+        // Trial-level lines, estimated corrections, and any mapping this crate
+        // does not yet know how to name: the sample is not a ledger digest here.
+        _ => LawEvidence::undeclared(),
+    }
 }
 
 #[cfg(test)]

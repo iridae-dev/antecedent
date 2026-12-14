@@ -2008,6 +2008,7 @@ mod reference_tests {
         DistributionProvenance, DistributionTrust, DrawAlignment,
     };
     use antecedent_stats::normal_ppf;
+    use antecedent_stats::result_law::LawEvidence;
 
     use super::super::bridge_transport_premise_assessment::BridgeTransportPremiseAssessmentRequest;
 
@@ -2079,6 +2080,7 @@ mod reference_tests {
                 0.2 + 0.3 * normal_ppf(((i * 487) % ROWS) as f64 / ROWS as f64 + 0.5 / ROWS as f64),
             );
         }
+        // A declared quantile grid. It was not fitted on a ledger row.
         let artifact = DistributionArtifact::new(
             DistributionMetadata {
                 version: 1,
@@ -2094,7 +2096,9 @@ mod reference_tests {
             },
             table,
         )
-        .unwrap();
+        .unwrap()
+        .with_evidence(LawEvidence::none());
+        assert_eq!(artifact.evidence(), &LawEvidence::none());
         (artifact, source)
     }
 
@@ -2286,6 +2290,7 @@ mod reference_tests {
             Verdict::UniquelyOptimal("risk-sensitive".into())
         );
         assert!((result.bridge.inspect().mean - mean(&mapped)).abs() < 1e-9);
+        assert_eq!(result.bridge.distribution().evidence(), &LawEvidence::none());
         // The independent consumer reproduces the decision from the sealed bytes.
         let bytes = plan.export(&result, "bridge-reference", &ctx).unwrap();
         let replay =

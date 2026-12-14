@@ -161,7 +161,8 @@ impl JointOutcomeMap {
         metadata.calibration = DistributionCalibration::NotMeasured;
         metadata.trust = DistributionTrust::Unverified;
         Ok(JointOutcomeImage {
-            distribution: DistributionArtifact::new(metadata, values)?,
+            distribution: DistributionArtifact::new(metadata, values)?
+                .with_evidence(source.evidence().clone()),
             identity: SemanticDigest::from_bytes(identity.finish()),
         })
     }

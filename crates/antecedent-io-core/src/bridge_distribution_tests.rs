@@ -13,12 +13,13 @@ use antecedent_contract::bridge::{
 };
 use antecedent_contract::propagation_chain::{ChainReading, TableConstruction};
 use antecedent_contract::{ClaimKind, QuantityRole, ScientificQuantity};
-use antecedent_core::ExecutionContext;
 use antecedent_core::measurement_model::{
     ArmBinding, BinaryArmRates, ErrorStructure, MeasurementBinding, MeasurementKind,
     MeasurementModel, MeasurementParameters, MeasurementRoute, MeasurementVariable,
     ParameterEvidence, RepresentationVersion,
 };
+use antecedent_core::{ExecutionContext, SemanticDigest};
+use antecedent_stats::result_law::LawEvidence;
 use antecedent_stats::{normal_ppf, student_t_ppf};
 
 use super::*;
@@ -597,8 +598,12 @@ fn a_measurement_correction_draws_its_rates_and_agrees_with_the_delta_method() {
         &partner(ROWS, 0.2, 0.3),
         DistributionMeaningWire::CausalFunctionalPosterior,
         DrawAlignment::Joint,
-    );
+    )
+    .with_evidence(LawEvidence::declared(vec![SemanticDigest::from_bytes([5; 32])]));
     let bridged = bridge_draws(&correction_contract(), &input, None, 13).expect("correction");
+    // The rates were estimated from a named validation sample, not a ledger digest.
+    assert_eq!(bridged.distribution().evidence(), &LawEvidence::undeclared());
+    assert_ne!(bridged.distribution().evidence(), input.evidence());
     let (mean, variance) = moments(&bridged.mapped_column());
     // 0.31 recorded at sensitivity 0.9 and specificity 0.8 is 11/70 latent.
     let truth = 11.0 / 70.0;
@@ -967,10 +972,13 @@ fn fixed_affine_bridge_preserves_sampling_replicates_and_their_meaning() {
         (ValueKind::Bootstrap, DistributionMeaningWire::Bootstrap),
         (ValueKind::EstimatorSampling, DistributionMeaningWire::EstimatorSampling),
     ] {
-        let source = table(&[1.0, 2.0, 4.0], &[2.0, 5.0, 8.0], meaning, DrawAlignment::Joint);
+        let evidence = LawEvidence::declared(vec![SemanticDigest::from_bytes([4; 32])]);
+        let source = table(&[1.0, 2.0, 4.0], &[2.0, 5.0, 8.0], meaning, DrawAlignment::Joint)
+            .with_evidence(evidence.clone());
         let declaration =
             contract(BridgeMapping::Affine { intercept: 1.0, slope: 2.0 }, kind, None, None);
         let bridge = bridge_draws(&declaration, &source, None, 7).unwrap();
+        assert_eq!(bridge.distribution().evidence(), &evidence);
         assert_eq!(bridge.distribution().draws(), &[3.0, 2.0, 5.0, 5.0, 9.0, 8.0]);
         assert_eq!(bridge.distribution().semantic(), meaning);
         assert_eq!(bridge.alignment_identity(), source.alignment_identity().unwrap());
@@ -1008,7 +1016,10 @@ fn fitted_trial_bridge_pairs_the_source_mean_with_its_own_bootstrap_refit() {
     });
     let seed = 515;
     let source = shared_trial_bootstrap_source(&declaration, 199, seed).unwrap();
+    assert_eq!(source.evidence(), &LawEvidence::undeclared());
+    assert_ne!(source.evidence(), &LawEvidence::none());
     let mapped = bridge_draws(&declaration, &source, None, seed).unwrap();
+    assert_eq!(mapped.distribution().evidence(), &LawEvidence::undeclared());
     let mut rng = CausalRng::from_seed(derive_stream(seed, BRIDGE_DRAWS_STREAM));
     let mut squared_reference = Vec::new();
     // Fitting OLS with an intercept sends the surrogate centroid to the terminal centroid.
@@ -1101,7 +1112,10 @@ fn joint_coefficient_posterior_interval_contains_the_exact_weighted_mass() {
     meta.shape = [4, 3];
     meta.weights = Some(vec![1., 2., 3., 2.]);
     let values = vec![0., 0., 0., 1., 1., 2., 2., 0., -1., 3., 0., 3.];
-    let source = DistributionArtifact::new(meta.clone(), values.clone()).unwrap();
+    let evidence = LawEvidence::declared(vec![SemanticDigest::from_bytes([6; 32])]);
+    let source = DistributionArtifact::new(meta.clone(), values.clone())
+        .unwrap()
+        .with_evidence(evidence.clone());
     let ctx = ExecutionContext::for_tests(87);
     let declaration = PosteriorAffineBridge {
         contract: bridge.clone(),
@@ -1110,6 +1124,7 @@ fn joint_coefficient_posterior_interval_contains_the_exact_weighted_mass() {
         domain: FixedBridgeDomain(ValueInterval { low: 0., high: 3. }),
     };
     let result = declaration.interval_kernel(&source, 0.5, &ctx).unwrap();
+    assert_eq!(result.posterior.evidence(), &evidence);
     // Posterior atoms after transformation are 0 (mass 4/8), 4 (2/8), and 12 (2/8).
     assert_eq!(result.endpoints.map(f64::to_bits), [0.0_f64, 4.0].map(f64::to_bits));
     assert_eq!(result.attained_mass.to_bits(), 0.75_f64.to_bits());
@@ -1175,6 +1190,8 @@ fn whole_trial_bootstrap_interval_refits_both_sources_before_taking_quantiles() 
             release_design: None,
         };
         let result = experiment.construct_kernel(&ctx).unwrap();
+        assert_eq!(result.bootstrap.evidence(), &LawEvidence::undeclared());
+        assert_ne!(result.bootstrap.evidence(), &LawEvidence::none());
         let mut rng = CausalRng::from_seed(derive_stream(323, BRIDGE_DRAWS_STREAM));
         let mut external_rng = CausalRng::from_seed(derive_stream(323, 0xa1ff_1e02_0001));
         let mut reference = Vec::new();
