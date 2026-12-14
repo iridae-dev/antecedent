@@ -347,12 +347,109 @@ mechanism, transport, structure choice and forecast.
   oracle only, an executed reference with stored outputs, and never a source to translate.
   A permissively licensed reference is preferred.
 - The pinned references are `hierarchicalforecast` (Python) for minimum-trace
-  reconciliation, MAPIE (Python) for conformal intervals, and the R package `sensitivity`
-  for the budget's Shapley effects. Reconciliation is compared on reconciled means and
-  covariances, or on reconciled draws, under the same structure and covariance estimator.
-  Split and conformalized-quantile intervals are compared on interval endpoints over a fixed
-  calibration set. Shapley effects are compared on a fixed design. Each reference's version
-  is fixed in the reference environment's lock.
+  reconciliation, MAPIE (Python) for conformal intervals, statsmodels 0.14.4 for the
+  nowcast's Kalman smoother, and the R package `sensitivity` for the budget's Shapley
+  effects. Reconciliation is compared on reconciled means and covariances, or on reconciled
+  draws, under the same structure and covariance estimator. Split and conformalized-quantile
+  intervals are compared on interval endpoints over a fixed calibration set. The nowcast is
+  compared on filtered means, smoothed means, the target mean and covariance and the
+  log-likelihood, and against the hand-derived local level. Shapley effects are compared on
+  a fixed design. Each reference's version is fixed in the reference environment's lock.
+  The `sensitivity` comparison is not yet executed.
+
+## Methods, premises and references
+
+These six capabilities are specified here. A pinned reference is an oracle. Where none is
+named, the hand-value is the check.
+
+### Nowcast
+
+The method is the Kalman filter and smoother of a declared linear-Gaussian state-space model.
+A missing value is skipped. A window aggregate, a sum, a mean or an end-of-window value, is
+observed at the last period of its window. The result is the Gaussian law of the declared
+linear reads of the state given every observation that carried information.
+
+The premises are that the parameters are declared and fixed, that a ragged edge is missing at
+random given the observed past, and that the model is the one declared. This route does not
+estimate parameters.
+
+The reference is statsmodels 0.14.4 on the same matrices, together with the hand-derived
+local-level conditioning. Agreement is numerical. It is not a coverage claim.
+
+### Temporal counterfactuals
+
+The method replays inferred disturbances under a changed intervention. The disturbances are
+held fixed, and the overlay is the only difference between the factual path and the alternate
+path. For a state-space model the disturbances are the initial state, the state shocks and the
+observation noise, and the overlay is a fix, a shift, an input shift or an offset replacement.
+A nonlinear step uses the declared coupling. An event path replays the inferred point process
+under the changed intervention.
+
+The premise is the coupling. A rank-preserving coupling on a nonlinear mechanism carries that
+premise as an obligation. No data test establishes the coupling.
+
+The hand-value is the empty overlay. It reproduces every observed coordinate that carried
+information, to rounding. A coordinate the data contradict is not rewritten to the
+observation: the replay returns the value the model determines. The same identity is required
+of an event path and of a nonlinear step: an unchanged intervention returns the observed path.
+
+### Regime-aware predictive laws
+
+The method forecasts through a discovery proposal. The predictive law is the mixture of the
+within-regime laws weighted by the proposal's uncertainty over membership. Where the proposal
+is a change point, the mixture is also weighted by the uncertainty over the change location.
+
+The premise is that the regimes are a proposal. A forecast through them does not give them
+standing, and a membership or a change location is not treated as known.
+
+The hand-value is two regimes with membership probabilities `p` and `1 - p` and within-regime
+means `m1` and `m0`. The predictive mean is `p m1 + (1 - p) m0`. The law that uses only the
+modal regime is a different claim.
+
+### Selection-aware stacking
+
+The method treats the component weights as the declared functional of the validation sample.
+The stacked law at the fitted weights is the mixture of the components. An interval for a
+functional of that mixture resamples the validation rows that chose the weights. The interval
+that treats the fitted weights as fixed is a different claim.
+
+The premises are that the validation rows are disjoint from every component's fit, that the
+selector is the one declared, and that weights carried into another population remain under
+that obligation or are refit where the target has validation rows.
+
+The hand-value is two exchangeable candidates and a selector that keeps the one with the
+larger validation mean. The interval that conditions on the chosen candidate is that
+candidate's interval. The selection-aware interval also covers which candidate was chosen, and
+on this design it is wider.
+
+### Surrogate index
+
+The method extends the trial-level linear surrogate. The regressor is one continuous
+surrogate or several surrogates. The response is the long-term outcome. Ordinary least squares
+on the validation observations supplies the index, and the index is applied only inside the
+range those observations covered. The minimum number of trials and the coefficient of
+determination required of the trial-level map still apply when the index is that map.
+
+The premise of standing is validation evidence that shares no observation with the fit. The
+ledger's overlap check decides that. The index is not a causal effect unless the surrogate
+assumption is carried as an obligation.
+
+The hand-value has two parts. A validation source that shares an observation with the fit
+yields no standing. One surrogate and a linear map reduce to the existing trial-level slope.
+
+### Uncertainty budget
+
+The method is the Shapley attribution of the variance of a composed result across the layers
+that are present: measurement, mechanism, transport, structure choice and forecast. The
+interaction remainder is stated. A layer that contributed no draws has no share.
+
+The premises are that the draws are the aligned draws of the result the budget is reported
+with, and that the budget is a value, not an interval and not a coverage claim.
+
+The hand-value is additivity: the shares and the interaction remainder sum to the total
+variance within the stated tolerance. The external reference is the R package `sensitivity`
+on a fixed design. That comparison is not yet executed, so the hand-value is the check until
+it is.
 - Calibration claims come only from coverage measurement. A scoped assessment, a coherence
   check or an uncertainty budget is verified as a value and never earns a calibration
   claim.

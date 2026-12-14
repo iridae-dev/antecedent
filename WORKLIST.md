@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 105 | 0 | 40 | 9 | 8 | 1 | 70 | 4 | 3 |
+| Items | 104 | 0 | 40 | 9 | 8 | 1 | 71 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1203,12 +1203,13 @@ Status: `[x]` · Depends on: P-13 · Blocks: none
 - Notes: none.
 
 ### P-26 Method records for the new capabilities
-Status: `[ ]` · Depends on: none · Blocks: none
+Status: `[x]` · Depends on: none · Blocks: none
 - What: the method, premises and pinned external reference of each capability that has none in ADR 0049: the nowcast state-space route, temporal counterfactuals, regime-aware laws, selection-aware stacking, the surrogate index and the budget.
 - Why: roadmap step 1 "For each capability under Predictive laws, the method, its premises, and the pinned external reference".
 - Extends: `adr/0049-predictive-laws.md` (written into the record that owns the subject, in place); D2 holds three pins.
 - Where: ADR 0049.
 - Done when: each capability has a method, premises and a pinned reference or a hand-value statement.
+- Done: ADR 0049 "Methods, premises and references" records each of the six. The nowcast is pinned to statsmodels 0.14.4 and the hand-derived local level. Temporal counterfactuals, regime-aware laws, selection-aware stacking and the surrogate index state a hand-value. The budget states the additivity hand-value; the R `sensitivity` comparison remains unexecuted.
 - Notes: decided D2 pins only reconciliation, conformal and Shapley.
 
 ### P-27 One compiled study across operations
