@@ -458,7 +458,10 @@ mod tests {
         let invariant = StudyInvariant::decode(&opened.invariant).unwrap().unwrap();
         let mut recipe: Continuation = from_cbor(&invariant.continuation).unwrap();
         recipe.preparation.as_mut().unwrap().declaration = Some(r#"{"window":[0,4]}"#.into());
-        let result = recipe.prepare(&invariant, &opened.bodies[SOURCE_ROWS], &ctx);
+        let witness: SourceWitnessWire = from_cbor(&opened.bodies[SOURCE_ROWS]).unwrap();
+        let storage =
+            witness.to_storage(&recipe.schema.variable_names(), &Default::default()).unwrap();
+        let result = recipe.prepare(&invariant, storage, &ctx);
         assert!(result.is_err_and(|error| error.to_string().contains("reconstructed contract")));
     }
 
