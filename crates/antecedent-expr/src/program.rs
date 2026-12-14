@@ -9,9 +9,9 @@ use crate::{
 };
 use antecedent_core::{RegimeId, VariableId};
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, HashSet},
     fmt,
-    sync::Arc,
+    sync::{Arc, OnceLock},
 };
 
 /// Semantic declaration for one expression variable.
@@ -119,6 +119,7 @@ struct ProgramInner {
     mapping: ProgramMapping,
     free_variables: Arc<[VariableId]>,
     factor_requirements: Arc<[FactorRequirement]>,
+    evaluator: OnceLock<Result<Arc<CompiledEvaluator>, EvalError>>,
 }
 
 /// Immutable owner of an arena, schema, source/executable roots, and checked analyses.
@@ -149,9 +150,8 @@ impl FunctionalProgram {
         }
         validate_arena(&arena, &schema, limits.max_depth)?;
         let mapping = ProgramMapping { source, executable };
-        let compiled =
-            arena.compile(executable).map_err(|_| ProgramError::InvalidReference("executable"))?;
-        let free_variables: Arc<[VariableId]> = Arc::from(compiled.free_vars());
+        let free_variables =
+            crate::simplify::free_vars(&arena, executable, &mut Default::default());
         let factor_requirements = collect_requirements(&arena, executable);
         Ok(Self(Arc::new(ProgramInner {
             arena,
@@ -159,6 +159,7 @@ impl FunctionalProgram {
             mapping,
             free_variables,
             factor_requirements,
+            evaluator: OnceLock::new(),
         })))
     }
     /// Owned expression arena, exposed read-only.
@@ -186,12 +187,17 @@ impl FunctionalProgram {
     pub fn factor_requirements(&self) -> &[FactorRequirement] {
         &self.0.factor_requirements
     }
-    /// Compile an evaluator bound to this program's arena and executable root.
+    /// Bind an evaluator to this program's arena and executable root.
+    /// The immutable instruction plan is lowered once, on first use. Provider
+    /// bindings belong to the returned evaluator.
     pub fn compile(&self) -> Result<ProgramEvaluator, EvalError> {
-        let evaluator = self.0.arena.compile(self.0.mapping.executable)?;
+        let evaluator = self
+            .0
+            .evaluator
+            .get_or_init(|| self.0.arena.compile(self.0.mapping.executable).map(Arc::new));
         Ok(ProgramEvaluator {
             program: self.clone(),
-            evaluator,
+            evaluator: evaluator.as_ref().map(Arc::clone).map_err(Clone::clone)?,
             dense_binding: DenseBindingCache::default(),
         })
     }
@@ -201,7 +207,7 @@ impl FunctionalProgram {
 #[derive(Clone, Debug)]
 pub struct ProgramEvaluator {
     program: FunctionalProgram,
-    evaluator: CompiledEvaluator,
+    evaluator: Arc<CompiledEvaluator>,
     dense_binding: DenseBindingCache,
 }
 impl ProgramEvaluator {
@@ -343,7 +349,9 @@ fn check_tables(
     }
 }
 fn collect_requirements(a: &CausalExprArena, root: ExprId) -> Arc<[FactorRequirement]> {
-    let mut seen = BTreeSet::new();
+    // The arena interns every factor field as part of the node identity. A visited
+    // distribution id is therefore already unique as a factor requirement.
+    let mut seen = HashSet::new();
     let mut stack = vec![root];
     let mut out = Vec::new();
     while let Some(id) = stack.pop() {
@@ -359,11 +367,11 @@ fn collect_requirements(a: &CausalExprArena, root: ExprId) -> Arc<[FactorRequire
                 population,
                 regime,
             } => out.push(FactorRequirement {
-                variables: Arc::from(a.var_set(*variables)),
-                conditioned_on: Arc::from(a.var_set(*conditioned_on)),
-                intervention: Arc::from(a.intervention_assignments(*intervention)),
+                variables: Arc::clone(&a.var_sets[variables.raw() as usize]),
+                conditioned_on: Arc::clone(&a.var_sets[conditioned_on.raw() as usize]),
+                intervention: Arc::clone(&a.interventions[intervention.raw() as usize]),
                 domain: *domain,
-                population: Arc::from(a.population(*population)),
+                population: Arc::clone(&a.populations[population.raw() as usize]),
                 regime: *regime,
             }),
             ExprNode::Kernel { body, .. }
@@ -375,13 +383,7 @@ fn collect_requirements(a: &CausalExprArena, root: ExprId) -> Arc<[FactorRequire
             ExprNode::Contrast { left, right, .. } => stack.extend([*left, *right]),
         }
     }
-    let mut unique = Vec::new();
-    for item in out {
-        if !unique.contains(&item) {
-            unique.push(item);
-        }
-    }
-    Arc::from(unique)
+    Arc::from(out)
 }
 
 #[cfg(test)]
@@ -426,6 +428,46 @@ mod tests {
         assert!(!program.free_variables().contains(&VariableId::from_raw(1)));
         assert_eq!(program.factor_requirements()[0].domain, DomainRef::Interventional);
         assert!(program.compile().is_ok());
+    }
+
+    #[test]
+    fn functional_program_lowers_once_and_preserves_factor_order() {
+        use crate::execution_counts::count_static_work;
+
+        let (mut arena, first) = distribution_arena();
+        let x = VariableId::from_raw(0);
+        let x_set = arena.intern_var_set([x]);
+        let empty = arena.empty_var_set();
+        let no_intervention = arena.empty_intervention_set();
+        let second =
+            arena.intern_distribution(x_set, empty, no_intervention, DomainRef::Observational);
+        let list = arena.intern_list([first, second, first]);
+        let root = arena.intern(ExprNode::Product(list));
+        let schema = ProgramSchema::new([
+            (VariableId::from_raw(1), ProgramVariable { name: Arc::from("outcome") }),
+            (x, ProgramVariable { name: Arc::from("treatment") }),
+        ]);
+
+        let (program, construction) = count_static_work(|| {
+            FunctionalProgram::new(arena, schema, root, root, ProgramLimits::default()).unwrap()
+        });
+        assert_eq!(construction.program_compilations, 0);
+        assert_eq!(program.free_variables(), &[x, VariableId::from_raw(1)]);
+        let factors = program.factor_requirements();
+        assert_eq!(factors.len(), 2);
+        // Existing lookup order visits the final occurrence of `first` first.
+        assert_eq!(&*factors[0].variables, &[VariableId::from_raw(1)]);
+        assert_eq!(&*factors[1].variables, &[x]);
+        assert!(Arc::ptr_eq(
+            &factors[1].variables,
+            &program.arena().var_sets[x_set.raw() as usize]
+        ));
+
+        let (a, first_compile) = count_static_work(|| program.compile().unwrap());
+        let (b, second_compile) = count_static_work(|| program.clone().compile().unwrap());
+        assert_eq!(first_compile.program_compilations, 1);
+        assert_eq!(second_compile.program_compilations, 0);
+        assert!(Arc::ptr_eq(&a.evaluator, &b.evaluator));
     }
 
     #[test]

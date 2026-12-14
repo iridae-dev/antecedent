@@ -364,23 +364,9 @@ fn free_var_step(
 ) -> Arc<[VariableId]> {
     let mut vars: Vec<VariableId> = match arena.node(id) {
         ExprNode::Distribution { variables, conditioned_on, intervention, .. } => {
-            let mut vars: Vec<VariableId> = arena.var_set(*variables).to_vec();
-            // `conditioned_on` variables bound by the accompanying `intervention` set
-            // are do(·)-fixed, not free — mirrors `eval::compute_free_vars`'s
-            // `Distribution` arm (`eval.rs`), which this function must agree with:
-            // both feed the "does the body depend on the summed variable" check in
-            // `rewrite_sum_out`/`rewrite_integral_out` above, and a discrepancy there
-            // was previously masking ill-formed estimands. A symbolic coordinate is free.
-            let assignments = arena.intervention_assignments(*intervention);
-            for &v in arena.var_set(*conditioned_on) {
-                if !assignments.iter().any(|a| a.variable == v && !a.is_symbolic()) {
-                    vars.push(v);
-                }
-            }
-            vars.extend(assignments.iter().filter(|a| a.is_symbolic()).map(|a| a.variable));
-            vars
+            return distribution_free_vars(arena, *variables, *conditioned_on, *intervention);
         }
-        ExprNode::Kernel { .. } => children[0].to_vec(),
+        ExprNode::Kernel { .. } => return Arc::clone(&children[0]),
         ExprNode::Product(_) => {
             let mut vars = Vec::new();
             for child in children {
@@ -401,6 +387,32 @@ fn free_var_step(
             children[0].iter().copied().filter(|v| *v != function.variable()).collect()
         }
     };
+    vars.sort_unstable();
+    vars.dedup();
+    Arc::from(vars)
+}
+
+/// Free coordinates of a factor. A fixed intervention removes its conditioning
+/// coordinate, while a symbolic intervention introduces a free coordinate.
+pub(crate) fn distribution_free_vars(
+    arena: &CausalExprArena,
+    variables: crate::VarSetId,
+    conditioned_on: crate::VarSetId,
+    intervention: crate::InterventionSetId,
+) -> Arc<[VariableId]> {
+    let conditioning = arena.var_set(conditioned_on);
+    let assignments = arena.intervention_assignments(intervention);
+    if conditioning.is_empty() && assignments.is_empty() {
+        return Arc::clone(&arena.var_sets[variables.raw() as usize]);
+    }
+    let mut vars = arena.var_set(variables).to_vec();
+    vars.extend(
+        conditioning
+            .iter()
+            .copied()
+            .filter(|v| !assignments.iter().any(|a| a.variable == *v && !a.is_symbolic())),
+    );
+    vars.extend(assignments.iter().filter(|a| a.is_symbolic()).map(|a| a.variable));
     vars.sort_unstable();
     vars.dedup();
     Arc::from(vars)

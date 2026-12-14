@@ -95,10 +95,6 @@ impl CausalExprArena {
 }
 
 impl CompiledEvaluator {
-    pub(crate) fn free_vars(&self) -> &[VariableId] {
-        &self.free_vars[self.root]
-    }
-
     pub(crate) fn evaluate_program(
         &self,
         arena: &CausalExprArena,
@@ -680,8 +676,14 @@ fn compute_density_vars(ops: &[EvalOp], arena: &CausalExprArena) -> Vec<Arc<[Var
     let mut out: Vec<Arc<[VariableId]>> = Vec::with_capacity(ops.len());
     for op in ops {
         let mut vars: Vec<VariableId> = match op {
-            EvalOp::Distribution { variables, .. } => arena.var_set(*variables).to_vec(),
-            EvalOp::Kernel { body } => out[*body].to_vec(),
+            EvalOp::Distribution { variables, .. } => {
+                out.push(Arc::clone(&arena.var_sets[variables.raw() as usize]));
+                continue;
+            }
+            EvalOp::Kernel { body } => {
+                out.push(Arc::clone(&out[*body]));
+                continue;
+            }
             EvalOp::Product { children } => {
                 children.iter().flat_map(|&c| out[c].iter().copied()).collect()
             }
@@ -689,7 +691,10 @@ fn compute_density_vars(ops: &[EvalOp], arena: &CausalExprArena) -> Vec<Arc<[Var
                 let bound = arena.var_set(*variables);
                 out[*body].iter().copied().filter(|v| !bound.contains(v)).collect()
             }
-            EvalOp::Ratio { numerator, .. } => out[*numerator].to_vec(),
+            EvalOp::Ratio { numerator, .. } => {
+                out.push(Arc::clone(&out[*numerator]));
+                continue;
+            }
             EvalOp::Expectation { .. } | EvalOp::Contrast { .. } => Vec::new(),
         };
         vars.sort_by_key(|v| v.raw());
@@ -704,25 +709,24 @@ fn compute_density_vars(ops: &[EvalOp], arena: &CausalExprArena) -> Vec<Arc<[Var
 /// Slots are emitted post-order by `compile_rec`, so every child index is
 /// smaller than its parent's and a single forward pass suffices.
 ///
-/// The `Distribution` arm must agree with `simplify::free_vars` (see the
-/// comment there): `conditioned_on` variables bound by the accompanying
-/// `intervention` set are do(·)-fixed, not free.
+/// Distribution slots use the same free-coordinate rule as simplification.
 fn compute_free_vars(ops: &[EvalOp], arena: &CausalExprArena) -> Vec<Arc<[VariableId]>> {
     let mut out: Vec<Arc<[VariableId]>> = Vec::with_capacity(ops.len());
     for op in ops {
         let mut vars: Vec<VariableId> = match op {
             EvalOp::Distribution { variables, conditioned_on, intervention, .. } => {
-                let mut vars = arena.var_set(*variables).to_vec();
-                let bound = arena.intervention_assignments(*intervention);
-                for &v in arena.var_set(*conditioned_on) {
-                    if !bound.iter().any(|a| a.variable == v && !a.is_symbolic()) {
-                        vars.push(v);
-                    }
-                }
-                vars.extend(bound.iter().filter(|a| a.is_symbolic()).map(|a| a.variable));
-                vars
+                out.push(crate::simplify::distribution_free_vars(
+                    arena,
+                    *variables,
+                    *conditioned_on,
+                    *intervention,
+                ));
+                continue;
             }
-            EvalOp::Kernel { body } => out[*body].to_vec(),
+            EvalOp::Kernel { body } => {
+                out.push(Arc::clone(&out[*body]));
+                continue;
+            }
             EvalOp::Product { children } => {
                 children.iter().flat_map(|&c| out[c].iter().copied()).collect()
             }
