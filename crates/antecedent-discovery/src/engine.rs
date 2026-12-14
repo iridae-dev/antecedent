@@ -155,6 +155,14 @@ pub(crate) struct LaggedSearch<'a> {
     pub compiled: &'a CompiledConstraints,
 }
 
+/// The original CI test or its frame-bound analytic session. Only full-frame
+/// batch requests use it, so masked and per-query significance routes are untouched.
+#[derive(Clone, Copy)]
+struct BatchSearch<'a> {
+    lagged: LaggedSearch<'a>,
+    ci: &'a (dyn ConditionalIndependence + Sync),
+}
+
 /// One PC1 conditioning level for `target`: its current parents and the conditioning size.
 struct ParentLevel<'a> {
     target: VariableId,
@@ -320,10 +328,6 @@ impl PcmciEngine {
     /// # Errors
     ///
     /// Data or CI failures.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "PC1 levels in one loop: batch or sequential test, record outcomes, prune, re-rank; every step reads the surviving parents"
-    )]
     pub fn select_parents(
         &self,
         frame: &LaggedFrame,
@@ -333,6 +337,26 @@ impl PcmciEngine {
         workspace: &mut DiscoveryWorkspace,
         ctx: &ExecutionContext,
     ) -> Result<(Vec<(VariableId, Lag)>, u64), DiscoveryError> {
+        self.select_parents_in(
+            BatchSearch { lagged: LaggedSearch { frame, variables, compiled }, ci: &*self.ci },
+            target,
+            workspace,
+            ctx,
+        )
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        reason = "PC1 batch and scalar tests share the same rankings and level state"
+    )]
+    fn select_parents_in(
+        &self,
+        search: BatchSearch<'_>,
+        target: VariableId,
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<(ParentSet, u64), DiscoveryError> {
+        let LaggedSearch { frame, variables, compiled } = search.lagged;
         self.constraints.validate_temporal_ci_options()?;
         let mut parents = self.constraints.candidate_sources(variables, target);
         parents.retain(|&(src, slag)| {
@@ -370,7 +394,6 @@ impl PcmciEngine {
                     SignificanceMethod::BlockShuffle { .. }
                 );
             if use_batch {
-                let search = LaggedSearch { frame, variables, compiled };
                 let level = ParentLevel { target, parents: &parents, cond_size };
                 ci_tests +=
                     self.pc_parent_level_batch(search, &level, &mut min_stat, workspace, ctx)?;
@@ -455,13 +478,13 @@ impl PcmciEngine {
     /// One PC1 conditioning level: batch every remaining candidate on a fully-valid frame.
     fn pc_parent_level_batch(
         &self,
-        search: LaggedSearch<'_>,
+        search: BatchSearch<'_>,
         level: &ParentLevel<'_>,
         min_stat: &mut [f64],
         workspace: &mut DiscoveryWorkspace,
         ctx: &ExecutionContext,
     ) -> Result<u64, DiscoveryError> {
-        let LaggedSearch { frame, .. } = search;
+        let LaggedSearch { frame, .. } = search.lagged;
         let ParentLevel { target, parents, cond_size } = *level;
         if ctx.cancellation.is_cancelled() {
             return Err(DiscoveryError::Cancelled);
@@ -498,7 +521,7 @@ impl PcmciEngine {
             .as_ref()
             .ok_or(DiscoveryError::Unsupported { message: "CI test used before prepare()" })?;
         let results = crate::ci::run_ci_batch_or_untestable(
-            &*self.ci,
+            search.ci,
             prepared,
             &req,
             &mut workspace.ci,
@@ -523,7 +546,7 @@ impl PcmciEngine {
                 link,
                 (statistic, p_value),
                 &combo,
-                search.compiled,
+                search.lagged.compiled,
                 self.constraints.alpha,
                 &mut min_stat[pi],
                 workspace,
@@ -678,8 +701,8 @@ impl PcmciEngine {
         // A cached keep mask belongs to the frame it was built from: a reused workspace meets
         // frames of the same shape whose validity differs, so none outlives its frame.
         workspace.keep_cache.clear();
-        // : prepare CI once for the lagged frame (unmasked fast path).
-        if frame.is_fully_valid() {
+        // Prepare CI once for the lagged frame (unmasked fast path).
+        let frame_session = if frame.is_fully_valid() {
             let cols: Vec<&[f64]> = (0..frame.ncols()).map(|i| frame.column(i)).collect();
             workspace.prepared_ci = Some(crate::ci::prepare_ci(
                 &*engine.ci,
@@ -687,17 +710,28 @@ impl PcmciEngine {
                 engine.constraints.significance,
                 ctx,
             )?);
+            if matches!(engine.constraints.significance, SignificanceMethod::Analytic) {
+                engine.ci.frame_parcorr_session(cols, ctx)
+            } else {
+                None
+            }
         } else {
             workspace.prepared_ci = None;
-        }
+            None
+        };
+        let search = BatchSearch {
+            lagged: LaggedSearch { frame, variables: &search_vars, compiled: &compiled },
+            ci: frame_session
+                .as_ref()
+                .map_or(&*engine.ci as &(dyn ConditionalIndependence + Sync), |cache| cache),
+        };
 
         let (all_parents, iterations, mut ci_tests) =
-            engine.select_parents_all(frame, &search_vars, &compiled, workspace, ctx, threads)?;
+            engine.select_parents_all_in(search, workspace, ctx, threads)?;
 
         let mut scored = Vec::new();
         // MCI conditioning that overflows the column cap is refused (`refuse_truncated_mci`),
         // so a successful run never carries a truncated test.
-        let search = LaggedSearch { frame, variables: &search_vars, compiled: &compiled };
         let (mci_tests, _) =
             engine.mci_all(search, &all_parents, &mut scored, workspace, ctx, threads)?;
         ci_tests += mci_tests;
@@ -742,6 +776,22 @@ impl PcmciEngine {
         ctx: &ExecutionContext,
         threads: u32,
     ) -> Result<(Vec<TargetParents>, Vec<DiscoveryIteration>, u64), DiscoveryError> {
+        self.select_parents_all_in(
+            BatchSearch { lagged: LaggedSearch { frame, variables, compiled }, ci: &*self.ci },
+            workspace,
+            ctx,
+            threads,
+        )
+    }
+
+    fn select_parents_all_in(
+        &self,
+        search: BatchSearch<'_>,
+        workspace: &mut DiscoveryWorkspace,
+        ctx: &ExecutionContext,
+        threads: u32,
+    ) -> Result<(Vec<TargetParents>, Vec<DiscoveryIteration>, u64), DiscoveryError> {
+        let variables = search.lagged.variables;
         if threads <= 1 || variables.len() <= 1 {
             let mut all_parents = Vec::with_capacity(variables.len());
             // One record per variable, so graph-sized, not data-sized.
@@ -751,8 +801,7 @@ impl PcmciEngine {
                 if ctx.cancellation.is_cancelled() {
                     return Err(DiscoveryError::Cancelled);
                 }
-                let (parents, tests) =
-                    self.select_parents(frame, target, variables, compiled, workspace, ctx)?;
+                let (parents, tests) = self.select_parents_in(search, target, workspace, ctx)?;
                 ci_tests += tests;
                 iterations.push(DiscoveryIteration {
                     label: Arc::from(format!("pc_parents:{target}")),
@@ -780,14 +829,14 @@ impl PcmciEngine {
                 prepared_ci: prepared_ci.clone(),
                 ..DiscoveryWorkspace::default()
             };
-            self.select_parents(frame, target, variables, compiled, &mut local_ws, inner).map(
-                |(parents, tests)| ParentSelectOut {
+            self.select_parents_in(search, target, &mut local_ws, inner).map(|(parents, tests)| {
+                ParentSelectOut {
                     target,
                     parents,
                     tests,
                     sepsets: std::mem::take(&mut local_ws.sepsets),
-                },
-            )
+                }
+            })
         })?;
 
         let mut all_parents = Vec::with_capacity(n);
@@ -808,7 +857,7 @@ impl PcmciEngine {
 
     fn mci_all(
         &self,
-        search: LaggedSearch<'_>,
+        search: BatchSearch<'_>,
         all_parents: &[TargetParents],
         scored: &mut Vec<ScoredLink>,
         workspace: &mut DiscoveryWorkspace,
@@ -874,14 +923,14 @@ impl PcmciEngine {
     /// memory-derived column capacity (0 unless a hard memory limit is set).
     fn mci_batch_for_target(
         &self,
-        search: LaggedSearch<'_>,
+        search: BatchSearch<'_>,
         target: VariableId,
         parents: &[(VariableId, Lag)],
         all_parents: &[TargetParents],
         workspace: &mut DiscoveryWorkspace,
         ctx: &ExecutionContext,
     ) -> Result<(Vec<ScoredLink>, u64), DiscoveryError> {
-        let LaggedSearch { frame, variables, compiled } = search;
+        let LaggedSearch { frame, variables, compiled } = search.lagged;
         if ctx.cancellation.is_cancelled() {
             return Err(DiscoveryError::Cancelled);
         }
@@ -948,7 +997,7 @@ impl PcmciEngine {
             .as_ref()
             .ok_or(DiscoveryError::Unsupported { message: "CI test used before prepare()" })?;
         let results = crate::ci::run_ci_batch_or_untestable(
-            &*self.ci,
+            search.ci,
             prepared,
             &req,
             &mut workspace.ci,

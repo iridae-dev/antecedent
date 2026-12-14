@@ -98,3 +98,20 @@ comparisons and cache invalidation after graph edits.
 | Stress 60-node PAG | 2.925 µs | 1.211 µs | 2.942 µs | 1.212 µs |
 | Circle diamond fallback | 908.74 ns | 613.59 ns | 972.63 ns | 606.99 ns |
 | Directed lattice and path enumeration | 2.258 ms | 2.235 ms | 2.249 ms | 2.260 ms |
+
+## PCMCI cross-batch reuse
+
+The distributed CI batches borrow one immutable lagged frame. The serial and
+four-worker benchmarks produced the same retained-link statistics, p-values,
+separating sets, and CI counts across builds as encoded in `PCMCI_BITS`
+(SHA-256 `1acad6a80cef9257f541087ba317267b0562a0b203e854e2d9285919a130eb0d`).
+The candidate passed all 18 partial-correlation kernel tests and 58 PCMCI
+family tests. Finite admission limits select the ordinary route.
+
+The fixture uses 10,003 rows, 16 variables, and two lags. The table shows
+Criterion point estimates from 15 samples per run.
+
+| Workers | Baseline 1 | Candidate 1 | Baseline 2 | Candidate 2 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 502.90 ms | 252.49 ms | 485.75 ms | 260.67 ms |
+| 4 | 156.99 ms | 68.98 ms | 135.47 ms | 69.32 ms |

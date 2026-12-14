@@ -344,6 +344,16 @@ pub struct CiBatchResult {
 /// Numeric kernels live in `antecedent-stats`; discovery owns the algorithm surface and
 /// re-exports this trait.
 pub trait ConditionalIndependenceTest {
+    /// Optional exact, frame-bound cache for the analytic partial-correlation route.
+    #[doc(hidden)]
+    fn frame_parcorr_session<'a>(
+        &self,
+        _columns: Vec<&'a [f64]>,
+        _ctx: &ExecutionContext,
+    ) -> Option<super::PartialCorrelationSession<'a>> {
+        None
+    }
+
     /// Optional borrow-scoped cross-products for repeated analytic queries.
     /// Tests with different nulls or statistics retain the ordinary route.
     fn covariance_session<'a>(
