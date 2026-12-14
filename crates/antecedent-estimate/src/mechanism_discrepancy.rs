@@ -97,7 +97,8 @@ pub const Z_POWER_80: f64 = 0.841_621;
 /// Smallest accepted `alpha`, and `1 - ` the largest accepted `power`.
 const LEVEL_FLOOR: f64 = 1e-12;
 
-/// Residual sum of squares at or below this fraction of `y'y` counts as an exact fit.
+/// Residual sum of squares at or below this fraction of centered outcome variation
+/// counts as an exact fit.
 const EXACT_FIT_TOLERANCE: f64 = 1e-12;
 
 /// Relative tolerance of summary symmetry and of `X'X[0,0] = n`.
@@ -593,11 +594,13 @@ fn ols(c: &Canonical) -> Result<Ols, EstimationError> {
     let inverse = antecedent_kernels::chol_inverse(&lower, p);
     let residual_df = c.n - p;
     let rss = (c.yty - dot(&beta, &c.xty)).max(0.0);
-    if rss <= EXACT_FIT_TOLERANCE * c.yty {
+    let mean = c.xty[0] / count(c.n);
+    let centered_outcome = (-mean).mul_add(c.xty[0], c.yty).max(0.0);
+    if rss <= EXACT_FIT_TOLERANCE * centered_outcome || rss <= 32.0 * f64::EPSILON * c.yty {
         return Err(refuse(
             reason_code!("invalid_argument"),
             antecedent_core::reason_details::mechanism_discrepancy::DEGENERATE_COVARIANCE,
-            "a population fits its mechanism exactly, so its sampling variance is not estimable",
+            "the legacy summary cannot resolve residual variance above its rounding floor, or the mechanism is an exact fit",
         ));
     }
     let sigma2 = rss / count(residual_df);
@@ -607,6 +610,87 @@ fn ols(c: &Canonical) -> Result<Ols, EstimationError> {
             reason_code!("invalid_argument"),
             antecedent_core::reason_details::mechanism_discrepancy::NON_FINITE_VALUE,
             "the fit overflows at the supplied scale",
+        ));
+    }
+    Ok(Ols { beta, covariance, residual_df, sigma2 })
+}
+
+fn ols_from_rows(c: &Canonical, sample: &PopulationSample) -> Result<Ols, EstimationError> {
+    let ordinary = ols(c);
+    if let Ok(fit) = &ordinary
+        && fit.sigma2 * count(fit.residual_df) > 1e-8 * c.yty
+    {
+        return ordinary;
+    }
+
+    let p = c.names.len();
+    let n = c.n;
+    let _lease = crate::util::admit_bound_array::<f64>(n, p.saturating_add(1))?;
+    let center = |values: &[f64], dest: &mut Vec<f64>| -> f64 {
+        let start = dest.len();
+        let anchor = values[0];
+        dest.extend(values.iter().map(|value| value - anchor));
+        let offset = antecedent_kernels::numeric::mean(&dest[start..]);
+        dest[start..].iter_mut().for_each(|value| *value -= offset);
+        anchor + offset
+    };
+    let mut design = vec![1.0; n];
+    let mut means = Vec::with_capacity(p - 1);
+    for parent in &c.measurement.parents {
+        let index = sample
+            .measurement
+            .parents
+            .iter()
+            .position(|value| value == parent)
+            .expect("canonical parents come from the validated measurement");
+        means.push(center(&sample.parent_values[index], &mut design));
+    }
+    let mut outcome = Vec::with_capacity(n);
+    let outcome_mean = center(&sample.outcome, &mut outcome);
+    let (fit, mut root) = antecedent_stats::FaerBackend
+        .least_squares_with_information_root(
+            &design,
+            n,
+            p,
+            &outcome,
+            &mut antecedent_stats::LeastSquaresWorkspace::default(),
+        )
+        .map_err(|error| {
+            if matches!(error, antecedent_stats::StatsError::RankDeficient { .. }) {
+                refuse(
+                    reason_code!("invalid_argument"),
+                    antecedent_core::reason_details::mechanism_discrepancy::RANK_DEFICIENT_DESIGN,
+                    "the design (intercept and parents) is rank deficient in a population",
+                )
+            } else {
+                EstimationError::from(error)
+            }
+        })?;
+    if fit.rss <= EXACT_FIT_TOLERANCE * dot(&outcome, &outcome) {
+        return Err(refuse(
+            reason_code!("invalid_argument"),
+            antecedent_core::reason_details::mechanism_discrepancy::DEGENERATE_COVARIANCE,
+            "a population fits its mechanism exactly, so its sampling variance is not estimable",
+        ));
+    }
+    let residual_df = n - p;
+    let sigma2 = fit.rss / count(residual_df);
+    let mut beta = fit.coefficients;
+    beta[0] += outcome_mean - dot(&beta[1..], &means);
+    for (column, &mean) in means.iter().enumerate() {
+        for j in 0..p {
+            root[j] -= mean * root[(column + 1) * p + j];
+        }
+    }
+    let covariance = (0..p)
+        .flat_map(|i| (0..p).map(move |j| (i, j)))
+        .map(|(i, j)| sigma2 * dot(&root[i * p..(i + 1) * p], &root[j * p..(j + 1) * p]))
+        .collect::<Vec<_>>();
+    if beta.iter().chain(&covariance).any(|value| !value.is_finite()) {
+        return Err(refuse(
+            reason_code!("invalid_argument"),
+            antecedent_core::reason_details::mechanism_discrepancy::NON_FINITE_VALUE,
+            "the fit overflows in the original measurement units",
         ));
     }
     Ok(Ols { beta, covariance, residual_df, sigma2 })
@@ -755,9 +839,12 @@ pub fn test_mechanism_discrepancy(
             ));
         }
     }
-    let s = summarize_population(source)?;
-    let t = summarize_population(target)?;
-    test_mechanism_discrepancy_from_summaries(&s, &t, options)
+    let s = canonicalize(&summarize_population(source)?)?;
+    let t = canonicalize(&summarize_population(target)?)?;
+    check_comparable(&s.measurement, &t.measurement)?;
+    let fit_s = ols_from_rows(&s, source)?;
+    let fit_t = ols_from_rows(&t, target)?;
+    compare_mechanism_fits(&source.label, &target.label, &s, &t, &fit_s, &fit_t, options)
 }
 
 /// Run the diagnostic on two populations' sufficient statistics (what a portable artifact
@@ -786,6 +873,18 @@ pub fn test_mechanism_discrepancy_from_summaries(
     let t = canonicalize(target)?;
     let fit_s = ols(&s)?;
     let fit_t = ols(&t)?;
+    compare_mechanism_fits(&source.label, &target.label, &s, &t, &fit_s, &fit_t, options)
+}
+
+fn compare_mechanism_fits(
+    source: &str,
+    target: &str,
+    s: &Canonical,
+    t: &Canonical,
+    fit_s: &Ols,
+    fit_t: &Ols,
+    options: &DiscrepancyOptions,
+) -> Result<MechanismDiscrepancyResult, EstimationError> {
     let p = s.names.len();
     let compared: Vec<usize> = (usize::from(!options.compare_intercept)..p).collect();
     if compared.is_empty() {
@@ -795,17 +894,17 @@ pub fn test_mechanism_discrepancy_from_summaries(
             "the node has no parents and the intercept is not compared",
         ));
     }
-    let statistic = joint_wald(&compared, p, &fit_s, &fit_t)?;
+    let statistic = joint_wald(&compared, p, fit_s, fit_t)?;
     let df = compared.len();
     let p_value = chi_square_sf(statistic, df);
     let factor = normal_upper_quantile(options.alpha * 0.5)
         + normal_upper_quantile((1.0 - options.power).min(0.5));
-    let rows = coefficient_rows(&s.names, &compared, &fit_s, &fit_t, options, factor);
+    let rows = coefficient_rows(&s.names, &compared, fit_s, fit_t, options, factor);
     Ok(MechanismDiscrepancyResult {
         null: MECHANISM_DISCREPANCY_NULL,
         informs_selection_on: vec![s.measurement.node.clone()],
-        source: population_fit(&source.label, &s, &fit_s),
-        target: population_fit(&target.label, &t, &fit_t),
+        source: population_fit(source, s, fit_s),
+        target: population_fit(target, t, fit_t),
         compare_intercept: options.compare_intercept,
         coefficient_names: s.names.clone(),
         test: DiscrepancyTest { statistic, degrees_of_freedom: df, p_value },
@@ -827,7 +926,49 @@ pub fn test_mechanism_discrepancy_from_summaries(
         inference_claim: MECHANISM_DISCREPANCY_INFERENCE_CLAIM,
         coefficients: rows,
         measurement: s.measurement.clone(),
-        source_summary: stored_summary(&source.label, &s),
-        target_summary: stored_summary(&target.label, &t),
+        source_summary: stored_summary(source, s),
+        target_summary: stored_summary(target, t),
     })
+}
+
+#[cfg(test)]
+mod location_tests {
+    use super::*;
+
+    #[test]
+    fn large_response_offset_does_not_turn_measured_noise_into_an_exact_fit() {
+        let sample = |slope, shift| {
+            let x = [-1.0, -1.0, 1.0, 1.0];
+            PopulationSample {
+                label: format!("slope {slope}"),
+                measurement: MechanismMeasurement {
+                    node: "y".to_string(),
+                    node_unit: "unit".to_string(),
+                    parents: vec![ParentSpec { name: "x".to_string(), unit: "unit".to_string() }],
+                    protocol_id: "same".to_string(),
+                },
+                outcome: x
+                    .iter()
+                    .zip([-1.0, 1.0, -1.0, 1.0])
+                    .map(|(&x, noise)| shift + slope * x + noise)
+                    .collect(),
+                parent_values: vec![x.to_vec()],
+                unit_ids: Vec::new(),
+            }
+        };
+        let options = DiscrepancyOptions {
+            compare_intercept: false,
+            alpha: 0.05,
+            power: 0.8,
+            dependence: SampleDependence::Independent,
+        };
+        for shift in [0.0, 1e6, 1e8] {
+            let result =
+                test_mechanism_discrepancy(&sample(2.0, shift), &sample(3.0, shift), &options)
+                    .unwrap();
+            assert!((result.source.residual_variance - 2.0).abs() < 1e-12);
+            assert!((result.target.residual_variance - 2.0).abs() < 1e-12);
+            assert!((result.test.statistic - 1.0).abs() < 1e-12);
+        }
+    }
 }
