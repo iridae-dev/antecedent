@@ -2,9 +2,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::ci::block_shuffle::{
-    add_one_pvalue, null_reaches_observed, permutation_null_exceedances, query_stream_salt,
-};
+use crate::ci::block_shuffle::{add_one_pvalue, permutation_null_exceedances, query_stream_salt};
 use crate::ci::gsquared::ensure_permutation_support;
 use crate::ci::types::{
     CiBatchRequest, CiBatchResult, CiResult, CiWorkspace, ConditionalIndependenceTest,
@@ -127,8 +125,10 @@ impl ConditionalIndependenceTest for KnnDependence {
                         &mut null_dists,
                         ctx,
                     )?;
-                    let null = -null_dists[..n].iter().sum::<f64>() / n as f64;
-                    Ok::<_, StatsError>(null_reaches_observed(null, stat))
+                    let null = negative_mean_distance(&null_dists[..n])?;
+                    // Distance statistics carry the data's units. Tolerate
+                    // rounding near ties without applying a fixed-length floor.
+                    Ok::<_, StatsError>(null >= stat || stat - null <= 1e-12 * stat.abs())
                 },
             )?;
             debug_assert_eq!(workspace.knn.index_builds, builds_before);
@@ -225,7 +225,22 @@ fn knn_stat_from_index(
     }
     let idx = knn.index.as_ref().ok_or(StatsError::Shape { message: "missing kNN index" })?;
     idx.kth_self_distances_of_donors_within(k, &mut knn.distances, ctx)?;
-    let mean = knn.distances.iter().sum::<f64>() / n as f64;
+    negative_mean_distance(&knn.distances)
+}
+
+pub(super) fn negative_mean_distance(distances: &[f64]) -> Result<f64, StatsError> {
+    let n = distances.len();
+    let mean = distances.iter().sum::<f64>() / n as f64;
+    let mean = if mean.is_finite() {
+        mean
+    } else {
+        antecedent_kernels::numeric::recover_finite_mean(distances.iter().copied(), n, mean)
+    };
+    if !mean.is_finite() {
+        return Err(StatsError::Backend(
+            "kNN mean neighbor distance exceeds the numeric range".into(),
+        ));
+    }
     Ok(-mean)
 }
 
