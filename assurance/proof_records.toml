@@ -1634,7 +1634,7 @@ theorems = [
 
 [[records]]
 id = "composition.admission_rule"
-proposition = "Projection into kernel facts agrees with declaration admission for all groups. A sequence succeeds exactly when each group admits its input and only the final step may return a report. Successful sequences retain input obligations and never raise standing. A valid reading and regime remain compatible after each step."
+proposition = "Projection into kernel facts agrees with declaration admission for all groups. A sequence succeeds exactly when each group admits its input and only the final step may return a report. Successful sequences retain input obligations and never raise standing. A valid reading and regime remain compatible after each step. Law prefixes with equal kernel facts and equal regime zero tests admit the same continuations for fixed output facts."
 scope = "Declaration admission and abstract effects in Composition.lean. Both interval groups, assess, decide and attribute return reports. Output capabilities are parameters of each selected method. This does not prove which form a production method produces."
 trusted = [
     "the Lean 4 kernel",
@@ -1675,6 +1675,10 @@ theorems = [
     "Antecedent.Composition.rejected_stops",
     "Antecedent.Composition.terminal_stops",
     "Antecedent.Composition.run_iff_legal",
+    "Antecedent.Composition.advance_shape",
+    "Antecedent.Composition.continuation_iff",
+    "Antecedent.Composition.run_append_law",
+    "Antecedent.Composition.replace_prefix",
     "Antecedent.Composition.admitted_yields",
     "Antecedent.Composition.apply_standing",
     "Antecedent.Composition.apply_obligations",

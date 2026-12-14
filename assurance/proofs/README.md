@@ -114,6 +114,12 @@ model-based interval group. `unmet_empty_iff` relates the ordered checks and the
 supplies to declaration admission. `run_iff_legal` rules out skipping a refusal or
 feeding a terminal report into the next operation. The empty sequence returns its
 input law. The proof covers arbitrary lengths given the output facts at each step.
+`replace_prefix` permits replacing any law-producing prefix by another with the
+same admission facts and regime zero test. This preserves legality for every
+fixed continuation, even with different histories and obligations. It says
+nothing about equality of numerical results. The native test
+`same_shape_admission_ignores_unit_evidence_and_values` varies declaration
+identity and Gaussian values across the production specification groups.
 
 `AntecedentRust/Admission.lean` proves agreement for the translated default kernel
 and the model-based interval check **if the Rust facts represent the declaration**.

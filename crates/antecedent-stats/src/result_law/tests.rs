@@ -1844,3 +1844,32 @@ fn unit_trail_retains_every_occurrence_and_uses_declared_effects() {
         assert_eq!(trail.entries(), expected);
     }
 }
+
+#[test]
+fn same_shape_admission_ignores_unit_evidence_and_values() {
+    for origin in [OperationOrigin::Form, OperationOrigin::ModelBacked] {
+        for scheduled in [false, true] {
+            let make = |seed| {
+                let declaration = if scheduled {
+                    interventional_with(seed, seed)
+                } else {
+                    declaration_with(seed)
+                };
+                DeclaredLaw::new(gauss_law(f64::from(seed), 1.0), declaration, origin.clone())
+                    .unwrap()
+            };
+            let (left, right) = (make(1), make(80));
+            assert_ne!(left.identity(), right.identity());
+            for op in TableOperation::ALL {
+                for group in op.specification().groups {
+                    assert_eq!(
+                        admit_group(op, group.name, &left),
+                        admit_group(op, group.name, &right),
+                        "{op:?} {}",
+                        group.name
+                    );
+                }
+            }
+        }
+    }
+}

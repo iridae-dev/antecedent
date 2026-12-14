@@ -466,4 +466,44 @@ theorem resulting_kinds (ops : List (Group × OutputFacts)) (d : Decl)
   rw [sequence_obligations ops d h]
   simp
 
+/-- A producer can be replaced without inspecting its history. Roll-forward
+also needs the regime's zero test to determine the next reading. -/
+def SameShape (a b : Decl) : Prop :=
+  factsOf a = factsOf b ∧ (a.regime = 0 ↔ b.regime = 0)
+
+theorem advance_shape (g : Group) (out : OutputFacts) (a b : Decl) (h : SameShape a b) :
+    SameShape (advance g a out) (advance g b out) := by
+  obtain ⟨facts, hz⟩ := h
+  have hr := congrArg KFacts.readingInterventional facts
+  change decide (a.reading = .interventional) = decide (b.reading = .interventional) at hr
+  cases hg : g.op <;>
+    simp [SameShape, factsOf, advance, apply, nextReading, nextRegime, hg, hz, hr]
+
+theorem continuation_iff (xs : List (Group × OutputFacts)) (a b : Decl) (h : SameShape a b) :
+    Legal xs a ↔ Legal xs b := by
+  induction xs generalizing a b with
+  | nil => simp [Legal]
+  | cons p xs ih =>
+    obtain ⟨g, out⟩ := p
+    have same : accepts g a = accepts g b := by unfold accepts; rw [h.1]
+    simp only [Legal, ← accepts_iff, same, ih _ _ (advance_shape g out a b h)]
+
+theorem run_append_law (xs ys : List (Group × OutputFacts)) (a b : Decl)
+    (h : run xs a = .law b) : run (xs ++ ys) a = run ys b := by
+  induction xs generalizing a with
+  | nil => simp [run] at h; subst a; rfl
+  | cons p xs ih =>
+    obtain ⟨g, out⟩ := p
+    cases hs : step g a out with
+    | refused => simp [run, hs] at h
+    | terminal report => cases xs <;> simp [run, hs] at h
+    | law next => simp [run, hs] at h ⊢; exact ih next h
+
+theorem replace_prefix (xs ys tail : List (Group × OutputFacts)) (a b x y : Decl)
+    (hx : run xs a = .law x) (hy : run ys b = .law y) (shape : SameShape x y) :
+    run (xs ++ tail) a ≠ .refused ↔ run (ys ++ tail) b ≠ .refused := by
+  rw [run_append_law xs tail a x hx, run_append_law ys tail b y hy,
+      run_iff_legal, run_iff_legal]
+  exact continuation_iff tail x y shape
+
 end Antecedent.Composition
