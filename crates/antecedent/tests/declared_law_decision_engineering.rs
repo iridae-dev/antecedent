@@ -371,8 +371,8 @@ fn an_unregistered_producer_reaches_the_decision_by_its_declaration() {
     )
     .unwrap();
     // The aligned rows give mean squares (1 + 9)/2 and (4 + 16)/2.
-    assert_eq!(result.actions[0].expected_utility, 5.0);
-    assert_eq!(result.actions[1].expected_utility, 10.0);
+    assert_eq!(result.actions[0].expected_utility.to_bits(), 5.0_f64.to_bits());
+    assert_eq!(result.actions[1].expected_utility.to_bits(), 10.0_f64.to_bits());
     assert_eq!(result.verdict, Verdict::UniquelyOptimal("B".into()));
 }
 
