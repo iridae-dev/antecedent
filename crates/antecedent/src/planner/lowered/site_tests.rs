@@ -294,17 +294,7 @@ fn target_match_does_not_authorize_an_identification_without_the_consumed_factor
     let plan = compile_static_plan();
     let linear = plan.linear.as_ref().unwrap();
     let proof = linear.program.identification();
-    let mut parts =
-        antecedent_identify::CompiledProductParts::new(proof.outcome(), proof.claim_class());
-    parts.world_obligations = proof.world_obligations().to_vec();
-    parts.assembled = proof.assembled_obligation().cloned();
-    assert!(!proof.required_factors().is_empty());
-    let incompatible = antecedent_identify::CompiledIdentificationProduct::retain_for_target(
-        &linear.identification.identification,
-        parts,
-        linear.program.target(),
-    )
-    .unwrap();
+    let incompatible = without_factors(&plan);
     let program = plan.lowered().unwrap();
     incompatible.validate_target(linear.program.target()).unwrap();
     assert_eq!(
@@ -312,6 +302,123 @@ fn target_match_does_not_authorize_an_identification_without_the_consumed_factor
         Some("quantity_semantics_mismatch"),
     );
     program.require_consumed_identification(proof).unwrap();
+}
+
+fn without_factors(
+    plan: &crate::planner::plan::PhysicalExecutionPlan,
+) -> antecedent_identify::CompiledIdentificationProduct {
+    let linear = plan.linear.as_ref().unwrap();
+    let proof = linear.program.identification();
+    let mut parts =
+        antecedent_identify::CompiledProductParts::new(proof.outcome(), proof.claim_class());
+    parts.world_obligations = proof.world_obligations().to_vec();
+    parts.assembled = proof.assembled_obligation().cloned();
+    assert!(!proof.required_factors().is_empty());
+    antecedent_identify::CompiledIdentificationProduct::retain_for_target(
+        &linear.identification.identification,
+        parts,
+        linear.program.target(),
+    )
+    .unwrap()
+}
+
+#[test]
+fn static_linear_layers_agree_with_the_sealed_operation() {
+    let plan = compile_static_plan();
+    let linear = plan.linear.as_ref().unwrap();
+    let sealed = &linear.program;
+    let program = plan.lowered().unwrap();
+    assert_eq!(program.depth(), LoweringDepth::Complete);
+    let ProblemTarget::Target(target) = program.scientific().target() else {
+        panic!("the static linear route requires one target");
+    };
+    assert_eq!(target, sealed.target());
+    assert_eq!(target.inference(), InferenceSelection::Frequentist);
+    let TargetForm::Contrast(contrast) = target.form() else {
+        panic!("binary ATE requires a contrast");
+    };
+    let worlds = contrast.worlds().worlds();
+    assert_eq!(worlds.len(), 2);
+    for (world, level) in worlds.iter().zip([0.0, 1.0]) {
+        assert_eq!(world.binding().population(), &TargetPopulation::AllObserved);
+        assert_eq!(world.binding().outcome().outcome(), VariableId::from_raw(1));
+        assert_eq!(world.time(), &TimeFrame::static_decision());
+        let action = Intervention::set(VariableId::from_raw(0), Value::f64(level));
+        assert_eq!(world.action(), &WorldAction::at_decision([action]).unwrap());
+    }
+    assert_eq!(program.scientific().source_digest(), Some(sealed.source_digest()));
+    let product = program.retained_identification().unwrap().product.as_ref().unwrap();
+    assert_eq!(product, sealed.identification());
+    assert_eq!(product.assumptions(), &linear.identification.identification.required_assumptions);
+    assert_eq!(product.world_obligations().len(), 2);
+    assert!(product.assembled_is_identified_claim());
+    assert!(product.is_identified_claim());
+    let statistical = program.statistical();
+    assert_eq!(statistical.operators(), sealed.operators());
+    assert_eq!(
+        statistical.identifier().unwrap().as_str(),
+        plan.logical.record.identifier.as_deref().unwrap()
+    );
+    assert_eq!(
+        statistical.estimator().unwrap().as_str(),
+        plan.logical.record.estimator.as_deref().unwrap()
+    );
+    assert_eq!(program.evidence().composition(), Composition::Single);
+    let [source] = program.evidence().sources() else {
+        panic!("a supplied DAG and this table have one source");
+    };
+    assert_eq!(source.digest(), Some(sealed.source_digest()));
+    assert_eq!(program.physical().design(), statistical.design());
+    // install appends the projection and scan after the sealed physical operators.
+    let [select, scan] = program
+        .physical()
+        .operators()
+        .strip_prefix(sealed.physical_operators())
+        .expect("sealed physical operators")
+    else {
+        panic!("expected projection and scan");
+    };
+    assert_eq!(select.effect(), antecedent_core::PhysicalEffect::Select);
+    assert_eq!(scan.effect(), antecedent_core::PhysicalEffect::Scan);
+}
+
+#[test]
+fn static_linear_handoff_replays_lean_cases() {
+    let plan = compile_static_plan();
+    let sealed = plan.compiled_linear_program().unwrap().identification();
+    let incomplete = without_factors(&plan);
+    let changed_query =
+        AverageEffectQuery::with_levels(VariableId::from_raw(0), VariableId::from_raw(1), 0.0, 2.0);
+    let changed_target = crate::planner::linear_gaussian_scientific_problem_in_units(
+        &changed_query,
+        false,
+        "unspecified",
+    )
+    .unwrap();
+    let cases = include_str!("handoff_cases.txt");
+    assert_eq!(cases.lines().count(), 8);
+    for row in cases.lines() {
+        let flags: Vec<bool> = row.split_whitespace().map(|s| s.parse().unwrap()).collect();
+        let &[missing, changed, dropped, accepted] = flags.as_slice() else {
+            panic!("invalid Lean handoff case {row}");
+        };
+        let mut program = plan.lowered().unwrap().clone();
+        if missing {
+            let IdentificationLayer::Retained(retained) = &mut program.identification else {
+                panic!("expected retained linear identification");
+            };
+            Arc::make_mut(retained).product = None;
+        }
+        if changed {
+            program.scientific.target = ProblemTarget::Target(changed_target.clone());
+        }
+        let consumed = if dropped { &incomplete } else { sealed };
+        let result = program.require_consumed_identification(consumed);
+        assert_eq!(result.is_ok(), accepted, "{row}");
+        if let Err(error) = result {
+            assert_eq!(error.reason_code(), Some("quantity_semantics_mismatch"), "{row}");
+        }
+    }
 }
 
 fn layer_digest(layer: &IdentificationLayer) -> [u8; 32] {

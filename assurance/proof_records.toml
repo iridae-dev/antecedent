@@ -1698,3 +1698,90 @@ rust_items = [
         "fn:admits#0",
     ] },
 ]
+
+[[records]]
+id = "compiler.static_linear_semantics"
+proposition = "For complete static linear lowering in the model, the five local relations imply that the observed call uses the requested target, source, resolved method and licensed functional. It carries every premise and never raises identification standing. Only graph identification licenses an observational identification claim. Every resolved input with an identified point functional has a model witness."
+scope = "One supplied graph, one observation source and a retained linear effect. Opaque field identities, exact product comparison and membership of scoped premise identifiers. The observation ends at the physical call before numerical evaluation. The fixture theorem checks eight Lean handoff cases. The native site tests run separately."
+trusted = [
+    "the Lean 4 kernel",
+    "the resolved request and licensed functional supplied by identification are scientifically valid",
+    "the modeled fields and boundary relations correspond to the production representations",
+]
+limitations = [
+    "No proof of the Rust adapters, graph search, digest construction, execution, numerical correctness, or refusal completeness.",
+    "The finite handoff replay changes target, product presence and factors on one compiled plan. It does not cover every Rust product.",
+]
+operations = [
+    "antecedent::analysis::lowering::static_effect::lower",
+    "antecedent::planner::lowered::LoweredProgram::require_consumed_identification",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = [
+    "assurance/proofs/Antecedent/Compiler/Semantics.lean",
+    "assurance/proofs/Antecedent/Compiler/HandoffCases.lean",
+    "assurance/proofs/Antecedent/Compiler/Replay.lean",
+    "crates/antecedent/src/planner/lowered/handoff_cases.txt",
+]
+model_items = [
+    { file = "crates/antecedent/src/analysis/lowering/mod.rs", items = ["fn:install#0"] },
+    { file = "crates/antecedent/src/planner/lowered/linear_gaussian.rs", items = ["fn:linear_gaussian_scientific_problem_in_units#0"] },
+    { file = "crates/antecedent/src/analysis/lowering/static_effect.rs", items = ["fn:lower#0", "fn:identification_layer#0", "fn:physical_operators#0"] },
+    { file = "crates/antecedent/src/analysis/lowering/decision.rs", items = ["fn:evidence_program#0"] },
+    { file = "crates/antecedent/src/analysis/compiled_linear.rs", items = ["fn:retain_linear_gaussian#0", "fn:required_factors#0", "fn:world_obligations#0"] },
+    { file = "crates/antecedent/src/planner/lowered.rs", items = ["impl:LoweredProgram#0/fn:validate_identification_target#0", "impl:LoweredProgram#0/fn:require_consumed_identification#0"] },
+    { file = "crates/antecedent-identify/src/compiled_product/product.rs", items = ["impl:CompiledIdentificationProduct#0/fn:validate_target#0", "impl:PartialEq for CompiledIdentificationProduct#0/fn:eq#0"] },
+]
+theorems = [
+    "Antecedent.Compiler.graph_only",
+    "Antecedent.Compiler.handoff_iff",
+    "Antecedent.Compiler.preservation",
+    "Antecedent.Compiler.admits",
+    "Antecedent.Compiler.rejects_failure",
+    "Antecedent.Compiler.rejects_target",
+    "Antecedent.Compiler.rejects_factors",
+    "Antecedent.Compiler.rejects_lost_premise",
+    "Antecedent.Compiler.rejects_stronger",
+    "Antecedent.Compiler.fixture_agrees",
+]
+
+[[records]]
+id = "compiler.identified_claim"
+proposition = "The linear compiler maps identification status to the specified outcome and claim class. The product predicate accepts the resulting pair as observationally identified exactly for nonparametric identification."
+scope = "All six statuses of identification_claim and all 18 input pairs of states_identified_claim, translated separately by Charon and Aeneas and composed by matching the enum variants."
+trusted = [
+    "the Lean 4 kernel",
+    "Charon and Aeneas translate the production enum matches faithfully",
+    "the two extractions refer to the same Rust enum variants by name. LinearClaim omits duplicate discriminant instance registrations for three enums. Neither function reads a numeric discriminant.",
+]
+limitations = ["The predicate receives a single outcome and class. Construction, world coverage and the assembled obligation are outside this check."]
+operations = [
+    "antecedent_identify::compiled_product::validate::states_identified_claim",
+    "antecedent::analysis::compiled_linear::identification_claim",
+]
+
+[[records.checks]]
+kind = "verified_implementation"
+tool = "lean+aeneas"
+files = [
+    "assurance/proofs/rust/AntecedentRust/Compiler.lean",
+    "assurance/proofs/rust/AntecedentRust/LinearClaim.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/LinearClaim/Types.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/LinearClaim/Funs.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Compiler/Types.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Compiler/Funs.lean",
+]
+theorems = [
+    "AntecedentRust.Compiler.states_identified_spec",
+    "AntecedentRust.LinearClaim.linear_claim_spec",
+    "AntecedentRust.LinearClaim.observational_iff",
+]
+rust_items = [
+    { file = "crates/antecedent-core/src/identification.rs", items = ["enum:IdentificationStatus#0"] },
+    { file = "crates/antecedent/src/analysis/compiled_linear.rs", items = ["fn:identification_claim#0"] },
+    { file = "crates/antecedent-identify/src/compiled_product/types.rs", items = ["enum:IdentificationOutcome#0", "enum:IdentificationClaimClass#0"] },
+    { file = "crates/antecedent-identify/src/compiled_product/validate.rs", items = ["fn:states_identified_claim#0"] },
+]

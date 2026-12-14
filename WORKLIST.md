@@ -23,6 +23,7 @@
    - [5.12 Builds and checks in order (V)](#512-builds-and-checks-in-order-v)
    - [5.13 After the prior release locks (AL)](#513-after-the-prior-release-locks-al)
    - [5.14 Compiler correctness (CC)](#514-compiler-correctness-cc)
+   - [5.15 Formal compiler correctness (FC)](#515-formal-compiler-correctness-fc)
 6. [Appendices](#6-appendices)
    - A. Scope check against the roadmap (deliverables, between releases, retroactive reach)
    - B. Roadmap exit conditions and the items that cover them
@@ -494,9 +495,9 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 94 | 0 | 40 | 9 | 8 | 1 | 81 | 4 | 3 |
+| Items | 107 | 0 | 50 | 9 | 10 | 2 | 81 | 4 | 3 |
 
-Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
+Items: 246 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12.
 
 
 ## 4. Decisions
@@ -3032,6 +3033,140 @@ Status: [b][p] · Depends on: CC-6 · Blocks: none
   refusals, with no identification or fitting during cheap inspection.
 - **Done when.** The accepted, refused, deferred, and refreshed cases report the work they
   actually retain or execute.
+
+### 5.15 Formal compiler correctness (FC)
+
+ADR 0022 makes the compiled scientific contract inspectable and repeatable. This work extends
+the roadmap's formal checks on state and composition (S and F) to the transformations between
+compiler layers. The goal is that every observable outcome of an admitted execution is allowed
+by the resolved study. An incomplete answer or a typed refusal has meaning too. A successful
+compile alone cannot justify a stronger claim. The scope of each theorem names the outcomes
+it covers. Scientific verification still determines support (section 2.3).
+
+FC-1 supplies the specification. FC-2, FC-4, FC-5, FC-9 and FC-6 connect the first static
+linear route to it. FC-3, FC-7, FC-8, FC-10 and FC-11 extend coverage where applicable.
+FC-12 starts with that route. Dependencies on CC below mean the named acceptance cases for
+the route under proof. The other route families can proceed independently.
+
+For each item register the proposition, trusted inputs, limitations and Rust counterparts in
+`assurance/proof_records.toml` and `assurance/operation_records.toml`. Bind modeled items
+separately from translated code. Follow S-3 and F-1–F-4 for separate specification,
+implementation, bounded and finite replay evidence. Run `lake build` in `assurance/proofs`,
+`python3 scripts/operation_records.py check` and the relevant production tests (W-1).
+After commit earn each record with `python3 assurance/proofs.py run <id>` and check it with
+`python3 assurance/proofs.py check` (AL-4). Keep minimized counterexamples (S-13, F-7).
+No gate reads this worklist.
+
+#### FC-1 Scientific semantics of the five compiler layers
+Status: [b][a] · Depends on: none · Blocks: FC-2, FC-3, FC-4, FC-5, FC-7, FC-8, FC-9, FC-12
+
+- What: define the resolved static linear effect request, scientific problem, retained identification, statistical consumer, evidence decision and physical execution in Lean. Give each boundary a local relation and define permitted observations independently of the intermediate layers.
+- Why: CC-1 and CC-3 need a common statement of which quantity and authority survive a successful lowering.
+- Extends: ADR 0022, `LoweredProgram` in `crates/antecedent/src/planner/lowered.rs`, `analysis/lowering/static_effect.rs` and the identification order in `assurance/proofs/Antecedent/Standing.lean`.
+- Where: new `assurance/proofs/Antecedent/Compiler/Semantics.lean` for the relations missing from the individual S and F specifications. Import it from `Antecedent.lean`.
+- Done when: prove composition for arbitrary admitted chains in this fragment, exhibit an admitted example and reject changed targets, dropped factors, lost premises and stronger standing. Register `compiler.static_linear_semantics` as a specification proof. State what is assumed about identification, numerical execution and Rust.
+- Production acceptance: follow the split in `identity.static_graph_and_law_identities`. Translate the finite claim decisions. Prove agreement on every enum variant. Exercise the arena, source digest, data table and retained product through `Study::compile` and the real consumer check. Run `bash scripts/test.sh dev -p antecedent --features development --lib -E 'test(planner::lowered::site_tests) | test(site_only_graph_identification_is_an_identified_linear_claim)'`. The unmodified handoff must pass and each nonempty combination of missing product, changed intervention and lost factors must refuse with `quantity_semantics_mismatch`.
+- Scope: a supplied DAG, one table, a resolved method and a licensed point functional. The observation ends at the physical call. The numerical fit, calculation of the identifying functional and completeness of the Rust admission checks remain outside this theorem. FC-2 covers consumer eligibility and the other entry points.
+- Checked locally: both Lean packages build. The axiom audit passes for the ten specification and fixture theorems and the three implementation theorems. `compiler.identified_claim` composes the translations of `compiled_linear::identification_claim` and `compiled_product::validate::states_identified_claim`. Re-extraction reproduces the four generated files. The development selection passes all 14 tests. The default release support gate refuses this cell pending scientific verification. Earn both formal receipts from a clean commit before marking [x].
+
+#### FC-2 Checked identification consumption
+Status: [ ] · Depends on: FC-1, CC-1 · Blocks: FC-4, FC-6, FC-12
+
+- What: isolate the production decision that a sealed estimator consumes the retained product for the requested target. Check worlds, assembled obligations, functional, factors and premises, including estimator eligibility.
+- Why: a matching target alone can admit a product missing a required factor (CC-1).
+- Extends: `LoweredProgram::{validate_identification_target,require_consumed_identification}` and `antecedent-identify/src/compiled_product/product.rs`.
+- Where: `analysis/lowering/mod.rs::install`, prepared rebind and replay. Follow F-2 for Charon/Aeneas extraction and F-4 for adapter replay.
+- Done when: prove the pure Rust decision equivalent to the Lean rule in `compiler.identification_consumption`. Replay the positive case and each single-field mismatch before fit at all three boundaries. Distinguish search exhaustion, non-identification, missing premises and unsupported consumption. List unverified input construction.
+
+#### FC-3 Executable expression simplification
+Status: [ ] · Depends on: FC-1, CC-4 · Blocks: FC-12 for expression routes
+
+- What: give the identified-functional IR a failing evaluation semantics with scoped provider calls. Prove successful simplification preserves the result or typed error and origin.
+- Why: reassociation, binder merging and ratio cancellation can change the first failure or hide a missing cell.
+- Extends: `crates/antecedent-expr/src/simplify.rs` and its generic and dense evaluation tests.
+- Where: model `apply_local_rules`, `rewrite_binder` and the child walk. Start with singleton products and empty binders. Record assumptions on arithmetic and providers.
+- Done when: prove local and recursive preservation in `compiler.expression_simplification_preserves_evaluation`. Replay nested scopes, zero weights, overflow, zero denominators and missing cells. Reject a regrouping mutation. Keep historical evaluator selection confined to CC-4 replay.
+
+#### FC-4 Execution respects resolved choices
+Status: [ ] · Depends on: FC-1, FC-2, CC-3 · Blocks: FC-6, FC-10, FC-12
+
+- What: classify each choice as frozen, supplied at execution or constrained by an explicit deferral. Prove dispatch consumes exactly the admitted choices.
+- Why: a second default resolution can silently substitute another estimator or inference rule.
+- Extends: `planner/binding.rs`, `StudyExecutionBinding`, `LoweringDepth` and the CC-3 route audit.
+- Where: `analysis/execute/dispatch.rs::require_plan_for_study` and `analysis/prepared/sealed/`. Check per-atom choices when their deferred work becomes concrete.
+- Done when: earn `compiler.execution_respects_sealed_choices`. Fresh, prepared and continuation cases agree for explicit and default choices. Mutate identifier, estimator, inference, missingness, validation, folds and resampling separately. Each forbidden substitution refuses before dispatch.
+
+#### FC-5 Adequacy of identity for each consumer
+Status: [ ] · Depends on: FC-1, W-2 · Blocks: FC-6, FC-12
+
+- What: record what equality of canonical representations permits each consumer to reuse. Prove the relevant semantic fields agree for target, identification, statistical program, fit, score, physical commitments and replay separately.
+- Why: `identity.canonical_framing_injective` proves framing properties. CC-3 and CC-6 also need coverage of the fields selected by the writer.
+- Extends: `assurance/identity/identity_sites.toml`, `Framing.lean`, S-10, W-9 and W-11.
+- Where: pair writers in `planner/lowered.rs` with their consumers, including `with_physical_schedule` and the prepared caches. Work before hashing and state the digest assumption.
+- Done when: register scoped `compiler.identity_*_adequate` proofs. Each omitted field is justified for that use. Test permitted schedule changes and mutations of every relevant dependency, including a writer dropping one field.
+
+#### FC-6 Refresh refines a clean execution
+Status: [ ] · Depends on: FC-2, FC-4, FC-5, FC-9, S-5, CC-6 · Blocks: FC-11, FC-12
+
+- What: validate proposed reuse for identification, design, fit, score, inference and authority against the dependencies of each stage.
+- Why: individually valid cache entries can still describe different snapshots.
+- Extends: `PreparedReuse.lean`, `Revalidation.lean`, S-11 and the existing recalculation walk.
+- Where: `analysis/prepared/lifecycle.rs` and `base_reuse.rs`. Check the proposed schedule independently of the planner that selected it.
+- Done when: `compiler.refresh_refines_clean_execution` proves equivalence under the route's numerical contract and atomic publication on success. Compare with clean runs after each CC-6 dependency change, check actual stage counts, cancel at each publication boundary and retry.
+
+#### FC-7 Posterior mass and disposition
+Status: [ ] · Depends on: FC-1, CC-5 · Blocks: FC-12 for posterior routes
+
+- What: give every original atom a weight and disposition. Prove grouping duplicates preserves mass and only a declared policy permits renormalization.
+- Why: a deferred, unidentified or exhausted atom silently omitted from the denominator can turn an envelope into a point claim.
+- Extends: `analysis/lowering/graph_posterior.rs`, the shared scalar mixer and CC-5 execution cases.
+- Where: model exact additive mass first. Replay tabular, temporal, DBN, class and response executors in `analysis/execute/` with the same cases.
+- Done when: `compiler.posterior_mass_preserved` accounts for every atom, reports the mass used and excludes forbidden point claims. Dropping a duplicate or deferred atom fails replay. State floating-point limits separately.
+
+#### FC-8 Decision evidence at each port
+Status: [ ] · Depends on: FC-1, F-1–F-4, S-6, CC-2 · Blocks: FC-12 for decision routes
+
+- What: prove admission for each action and outcome respects reading, regime, population, coordinates, coupling and bound ignorability and positivity premises.
+- Why: predictive evidence cannot acquire intervention authority through composition or reload.
+- Extends: `Composition.lean`, `ArtifactAuthority.lean`, S-15 and the translated composition kernel.
+- Where: `crates/antecedent-design/src/law_demand.rs` and the direct, composed, robust and retained consumers in CC-2.
+- Done when: earn `compiler.decision_inputs_admitted`. All input forms agree on matched and mismatched cases. Withdrawing evidence invalidates current use while historical verification still succeeds. F-7 mutations must be detected.
+
+#### FC-9 Physical alternative and resource admission
+Status: [ ] · Depends on: FC-1, CC-7 · Blocks: FC-6, FC-12
+
+- What: verify a checker for the planner's candidate, including logical operator coverage, encoded width, checked workspace arithmetic, batches, copies and passes.
+- Why: an admissible estimate for one design says nothing about a different executable schedule.
+- Extends: `planner/plan.rs`, `analysis/lowering/mod.rs::install` and CC-7 quote tests.
+- Where: begin with resident and streamed linear alternatives, including fold workspace. State the cost model separately from instrumentation.
+- Done when: `compiler.physical_plan_admission` proves accepted schedules fit the model. Exercise overflow, both sides of each threshold and streamed fallback. Compare independent quotes and execution facts. Exclude planner optimality and unmodeled allocator costs.
+
+#### FC-10 Deterministic work and continuation
+Status: [ ] · Depends on: FC-4, CC-8 · Blocks: FC-12 for deterministic guarantees
+
+- What: prove logical stream assignment, exactly-once contribution, prescribed reduction order and checkpoint continuation independent of permitted worker schedules.
+- Why: deterministic execution is part of the observable contract where promised.
+- Extends: `OrderedCheckpoint.lean` and `execution.ordered_checkpoint_prefix`.
+- Where: RNG factory and indexed workers under `crates/antecedent-core/src/execution/`, covering folds, chains, draws and replicates.
+- Done when: `compiler.schedule_independence` proves the schedule property under explicit kernel assumptions. CC-8 bitwise checks pass across workers, supported batches and cancellation/retry. A worker-index seed or duplicate contribution fails.
+
+#### FC-11 Faithful receipts and inspection
+Status: [ ] · Depends on: FC-6, CC-9 · Blocks: FC-12 for reporting guarantees
+
+- What: define observable stage events and prove reports project the retained, recomputed, deferred and refused work. Cheap inspection must have no identify or fit event.
+- Why: a report can be internally consistent yet describe work that never ran.
+- Extends: S-3 trace discipline, `analysis/contract/reasoning.rs` and `planner/plan_view.rs`.
+- Where: compare independent execution events with plan inspection, refresh witnesses and receipts. Include sharp RD and deferred preparation.
+- Done when: earn `compiler.receipt_faithfulness`. Replay accepted, refused, deferred, cancelled and refreshed traces against production. A fabricated cache hit or wrong refusal stage fails.
+
+#### FC-12 Route-level preservation and coverage inventory
+Status: [ ] · Depends on: FC-1, FC-2, FC-4, FC-5, FC-6, FC-9 and applicable FC-3, FC-7, FC-8, FC-10, FC-11 · Blocks: none
+
+- What: compose the local results for a named executable route. Inventory pass inputs, outputs, permitted differences, deferrals, assumptions, production sites, records and mutation cases.
+- Why: a collection of local results leaves gaps whenever the next pass consumes something different from the preceding pass's guarantee.
+- Extends: `assurance/operation_records.toml`, the W-16 route inventory and identity-site coverage pattern. Derive coverage from existing records where possible (D16).
+- Where: start with complete static linear effects in `assurance/proofs/Antecedent/Compiler/`. Check coverage against actual lowering and dispatch sites, separately from scientific support.
+- Done when: `compiler.static_linear_preservation` composes admitted execution back to the study. List every assumed adapter and uncovered outcome. Removing a pass mapping or weakening a required check fails coverage or replay. Publish the exact route and evidence kinds, with numerical kernels, external providers and the Rust toolchain explicitly scoped.
 
 ## 6. Appendices
 

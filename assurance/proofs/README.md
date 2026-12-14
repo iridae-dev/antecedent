@@ -107,6 +107,28 @@ opaque (`--opaque`) and modelled by hand in `Extracted/<Kernel>/FunsExternal.lea
 `extract.sh` keeps across retranslation; the model is a trusted item of the record.
 `EXTRACT_ONLY=<Kernel>` retranslates one kernel.
 
+## Static linear compiler checks
+
+[`Compiler/Semantics.lean`](Antecedent/Compiler/Semantics.lean) relates a resolved study
+to the target, identification, statistical, evidence and physical layers. Its observation
+is the scientific call before fitting. The model assumes a licensed functional. The
+implementation records name exactly which production decisions have translations.
+
+The native tests compile a binary effect on a supplied DAG. One checks the five layers
+against the requested worlds and the sealed operation. The other replays every combination
+of three changes to the handoff. Lean checks the fixture against its decision function.
+Run the native tests separately from the proof build.
+
+```bash
+# From the repository root
+bash scripts/test.sh dev -p antecedent --features development --lib -E 'test(planner::lowered::site_tests) | test(site_only_graph_identification_is_an_identified_linear_claim)'
+# Regenerate only when the Lean cases change
+cd assurance/proofs
+lake build Antecedent.Compiler.HandoffCases
+lake env lean --run CompilerCases.lean > ../../crates/antecedent/src/planner/lowered/handoff_cases.txt
+lake build
+```
+
 ## Stateful parts as transition systems
 
 `Antecedent/LedgerMachine.lean` specifies the evidence ledger as a transition system: a state,

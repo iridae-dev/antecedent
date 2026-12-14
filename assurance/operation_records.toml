@@ -4409,3 +4409,90 @@ limitations = [
     "The supply of a failed check is named by the specification, not by this function.",
 ]
 empty = { premises = "a failed check is the result, not a separate refusal token", obligations = "this function does not carry obligations" }
+
+[[operations]]
+id = "antecedent::analysis::lowering::static_effect::lower"
+file = "crates/antecedent/src/analysis/lowering/static_effect.rs"
+item = "fn:lower#0"
+tests = [
+    "unit:crates/antecedent/src/planner/lowered/site_tests.rs::static_linear_layers_agree_with_the_sealed_operation",
+]
+generated = ["implementation", "justification"]
+inputs = ["resolved effect query and plan", "table, graph and identification"]
+output = "A lowered program or a compile error."
+premises = [
+    { premise = "the input is a supported effect query with data", refused_with = "not_lowered_by" },
+]
+transformation = "Attach the scientific target, retained identification, statistical operators, evidence and physical design of the resolved effect."
+justification = [
+    { record = "compiler.static_linear_semantics", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.graph_only", "Antecedent.Compiler.handoff_iff", "Antecedent.Compiler.preservation", "Antecedent.Compiler.admits", "Antecedent.Compiler.rejects_failure", "Antecedent.Compiler.rejects_target", "Antecedent.Compiler.rejects_factors", "Antecedent.Compiler.rejects_lost_premise", "Antecedent.Compiler.rejects_stronger", "Antecedent.Compiler.fixture_agrees"], model_assumptions = ["the Lean 4 kernel", "the resolved request and licensed functional supplied by identification are scientifically valid", "the modeled fields and boundary relations correspond to the production representations"] },
+    { kind = "test", test = "unit:crates/antecedent/src/planner/lowered/site_tests.rs::static_linear_layers_agree_with_the_sealed_operation" },
+]
+implementation = { visibility = "crate", bound_by = ["compiler.static_linear_semantics"] }
+obligations = [
+    { obligation = "the functional retains its premises", carried_in = "identification" },
+]
+limitations = [
+    "The model covers complete single-source static linear calls. The actual Rust lowering is exercised on a supplied DAG.",
+]
+
+[[operations]]
+id = "antecedent::planner::lowered::LoweredProgram::require_consumed_identification"
+file = "crates/antecedent/src/planner/lowered.rs"
+item = "impl:LoweredProgram#0/fn:require_consumed_identification#0"
+tests = [
+    "unit:crates/antecedent/src/planner/lowered/site_tests.rs::static_linear_handoff_replays_lean_cases",
+]
+generated = ["implementation", "justification"]
+inputs = ["lowered program", "the product the sealed estimator consumes"]
+output = "Acceptance or a quantity semantics mismatch."
+premises = [
+    { premise = "the retained identification matches the consumed product", refused_with = "quantity_semantics_mismatch" },
+]
+transformation = "Validate a bound target and compare the retained product with the estimator input."
+justification = [
+    { record = "compiler.static_linear_semantics", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.graph_only", "Antecedent.Compiler.handoff_iff", "Antecedent.Compiler.preservation", "Antecedent.Compiler.admits", "Antecedent.Compiler.rejects_failure", "Antecedent.Compiler.rejects_target", "Antecedent.Compiler.rejects_factors", "Antecedent.Compiler.rejects_lost_premise", "Antecedent.Compiler.rejects_stronger", "Antecedent.Compiler.fixture_agrees"], model_assumptions = ["the Lean 4 kernel", "the resolved request and licensed functional supplied by identification are scientifically valid", "the modeled fields and boundary relations correspond to the production representations"] },
+    { kind = "test", test = "unit:crates/antecedent/src/planner/lowered/site_tests.rs::static_linear_handoff_replays_lean_cases" },
+]
+implementation = { visibility = "crate", bound_by = ["compiler.static_linear_semantics"] }
+obligations = []
+limitations = [
+    "The model's target is bound. The Rust comparison and target validator are covered by finite tests.",
+]
+empty = { obligations = "The check returns success or an error without producing a claim." }
+
+[[operations]]
+id = "antecedent_identify::compiled_product::validate::states_identified_claim"
+file = "crates/antecedent-identify/src/compiled_product/validate.rs"
+item = "fn:states_identified_claim#0"
+generated = ["implementation", "justification"]
+inputs = ["identification outcome", "identification claim class"]
+output = "Whether the pair asserts observational identification."
+premises = []
+transformation = "Require both the identified outcome and the identified-claim class."
+justification = [
+    { record = "compiler.identified_claim", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Compiler.states_identified_spec", "AntecedentRust.LinearClaim.linear_claim_spec", "AntecedentRust.LinearClaim.observational_iff"], scope = "All six statuses of identification_claim and all 18 input pairs of states_identified_claim, translated separately by Charon and Aeneas and composed by matching the enum variants." },
+]
+implementation = { visibility = "crate", bound_by = ["compiler.identified_claim"] }
+obligations = []
+limitations = ["World coverage and premises are checked by the caller."]
+empty = { premises = "Total on every outcome and class.", obligations = "A Boolean classification carries no obligations." }
+
+[[operations]]
+id = "antecedent::analysis::compiled_linear::identification_claim"
+file = "crates/antecedent/src/analysis/compiled_linear.rs"
+item = "fn:identification_claim#0"
+generated = ["implementation", "justification"]
+inputs = ["identification status"]
+output = "The outcome and claim class for a linear identification product."
+premises = []
+transformation = "Map graph identification to an identified claim, restrictions to model-conditional identification and the remaining statuses to unidentified."
+justification = [
+    { record = "compiler.identified_claim", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Compiler.states_identified_spec", "AntecedentRust.LinearClaim.linear_claim_spec", "AntecedentRust.LinearClaim.observational_iff"], scope = "All six statuses of identification_claim and all 18 input pairs of states_identified_claim, translated separately by Charon and Aeneas and composed by matching the enum variants." },
+]
+implementation = { visibility = "crate", bound_by = ["compiler.identified_claim"] }
+obligations = []
+limitations = [
+    "The status is given. Constructing the graph proof and binding each world are separate operations.",
+]
+empty = { premises = "Total on every status.", obligations = "The caller attaches premises and world obligations." }
