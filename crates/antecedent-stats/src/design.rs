@@ -304,43 +304,47 @@ impl CompiledDesign {
                 return Err(StatsError::Shape { message: "covariate length mismatch" });
             }
         }
+        let ncols = 2 + covariates.len();
+        let size = nrows
+            .checked_mul(ncols)
+            .ok_or(StatsError::Shape { message: "design size overflow" })?;
         let selection: Arc<[usize]> = if row_selection.is_empty() {
-            Arc::from((0..nrows).collect::<Vec<_>>())
+            (0..nrows).collect()
         } else if row_selection.len() == nrows {
-            Arc::from(row_selection.to_vec())
+            Arc::from(row_selection)
         } else {
             return Err(StatsError::Shape { message: "row_selection length mismatch" });
         };
-        let ncols = 2 + covariates.len();
-        let mut matrix = vec![0.0; nrows * ncols];
-        record_physical(PhysicalEvent::Allocation, 1);
-        record_physical(PhysicalEvent::AllocatedBytes, (nrows * ncols * 8) as u64);
-        // col 0: intercept
-        for r in 0..nrows {
-            matrix[r] = 1.0;
-        }
-        // col 1: treatment
-        matrix[nrows..2 * nrows].copy_from_slice(&treatment[..nrows]);
-        record_physical(PhysicalEvent::Copy, (2 + covariates.len()) as u64);
-        record_physical(PhysicalEvent::CopiedBytes, (nrows * (2 + covariates.len()) * 8) as u64);
+        let mut matrix: Arc<[f64]> = std::iter::repeat_n(0.0, size).collect();
+        let dest = Arc::get_mut(&mut matrix).expect("new design has one owner");
+        dest[..nrows].fill(1.0);
+        dest[nrows..2 * nrows].copy_from_slice(treatment);
         let mut roles = vec![DesignColumnRole::Intercept, DesignColumnRole::Treatment];
         for (i, (id, col)) in covariates.iter().enumerate() {
             let base = (2 + i) * nrows;
-            matrix[base..base + nrows].copy_from_slice(&col[..nrows]);
+            dest[base..base + nrows].copy_from_slice(col);
             roles.push(DesignColumnRole::Covariate(*id));
         }
-        // Shared ownership copies the matrix/outcome buffers; source row indices
-        // are copied into a Vec and then the retained Arc allocation above.
-        record_physical(PhysicalEvent::Copy, 4);
-        record_physical(PhysicalEvent::CopiedBytes, (nrows * (ncols + 3) * 8) as u64);
-        record_physical(PhysicalEvent::Allocation, 4);
-        record_physical(PhysicalEvent::AllocatedBytes, (nrows * (ncols + 3) * 8) as u64);
+        record_physical(
+            PhysicalEvent::Copy,
+            (ncols + usize::from(!row_selection.is_empty())) as u64,
+        );
+        record_physical(
+            PhysicalEvent::CopiedBytes,
+            (size_of_val(&matrix[nrows..]) + size_of_val(outcome) + size_of_val(row_selection))
+                as u64,
+        );
+        record_physical(PhysicalEvent::Allocation, 3);
+        record_physical(
+            PhysicalEvent::AllocatedBytes,
+            (size_of_val(&*matrix) + size_of_val(outcome) + size_of_val(&*selection)) as u64,
+        );
         Ok(Self {
             nrows,
             ncols,
-            matrix: Arc::from(matrix),
+            matrix,
             columns: DesignColumnMap::from_roles(roles),
-            outcome: Arc::from(outcome.to_vec()),
+            outcome: Arc::from(outcome),
             row_selection: selection,
             contrasts: Vec::new(),
             smooths: Vec::new(),
