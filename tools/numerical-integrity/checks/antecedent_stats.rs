@@ -355,3 +355,19 @@ fn overflow__poisson_log_mass_preserves_finite_deviance() {
         );
     }
 }
+
+#[test]
+fn overflow__population_moments_of_a_finite_constant_are_finite() {
+    use antecedent_stats::divergence::mean_var;
+    let value = power_of_two(1023);
+    assert_eq!(mean_var(&[value; 2]), (value, 0.0));
+}
+
+#[test]
+fn cancellation__population_moments_preserve_adjacent_variance() {
+    use antecedent_stats::divergence::mean_var;
+    let base = power_of_two(52);
+    let (_, shifted) = mean_var(&[base, base.next_up()]);
+    // The two observations are exactly a unit apart. Variance equals 1/4.
+    assert_eq!(shifted.to_bits(), 0.25_f64.to_bits());
+}
