@@ -1147,6 +1147,19 @@ impl TemporalCounterfactualArtifact {
             Self::from_bytes_within(bytes, expected, ctx, max_bytes)
         })
     }
+
+    /// Why this artifact is not converted to a declared law.
+    ///
+    /// The result is the factual outcome and the outcome under each named action history for the
+    /// same unit, with a receipt that both histories were evaluated at one exogenous draw. The
+    /// draw is stored as a digest, and the claim is a point for that fixed population. A declared
+    /// law needs the draw values to be a sample, and treating the unit outcomes as that sample
+    /// drops the paired histories and the shared-draw receipt the contrast is identified by.
+    #[must_use]
+    pub const fn declared_law_reason() -> &'static str {
+        "a temporal counterfactual seals paired point outcomes under named action histories and \
+         a receipt that both histories used one exogenous draw, stored as a digest"
+    }
 }
 
 /// One selective execution of the fixed-population row: the report an artifact of the same
@@ -1157,6 +1170,19 @@ pub struct SelectiveTemporalReport {
     pub report: TemporalCounterfactualReportWire,
     /// Stage identities, how each was obtained (declared, computed or reused) and the work.
     pub execution: TemporalExecution,
+}
+
+impl SelectiveTemporalReport {
+    /// Why this report is not converted to a declared law.
+    ///
+    /// The outcomes are the same paired points as [`TemporalCounterfactualArtifact`], and the
+    /// execution records which stages reused the abduction. That stage receipt is not a
+    /// coordinate of a law.
+    #[must_use]
+    pub const fn declared_law_reason() -> &'static str {
+        "a selective temporal report keeps the paired point outcomes and the stage receipt that \
+         says which abduction was reused"
+    }
 }
 
 /// Execute `request` on a selective executor that retains abductions across calls.
@@ -1226,6 +1252,11 @@ mod error_text_tests {
             Error::ResultMismatch("mean").to_string(),
             "stored temporal counterfactual does not replay: mean"
         );
+        assert_eq!(super::TEMPORAL_COUNTERFACTUAL_INFERENCE_CLAIM, "point_only");
+        assert!(
+            super::TemporalCounterfactualArtifact::declared_law_reason().contains("exogenous draw")
+        );
+        assert!(super::SelectiveTemporalReport::declared_law_reason().contains("stage receipt"));
     }
 
     #[test]

@@ -893,6 +893,19 @@ impl GeneralTemporalCounterfactualArtifact {
             Self::from_bytes(bytes, expected, ctx)
         })
     }
+
+    /// Why this artifact is not converted to a declared law.
+    ///
+    /// The result is each unit's factual trajectory and its final outcome under every named
+    /// action history, with one exogenous-draw digest shared across those histories, and the mean
+    /// under each history. The claim is a point. The horizon, the latent-confounding declaration,
+    /// and the named histories are what replay checks. A declared law of the final outcomes drops
+    /// the trajectory, the per-history digest, and the pairing of one draw across every history.
+    #[must_use]
+    pub const fn declared_law_reason() -> &'static str {
+        "a general temporal counterfactual seals each unit's trajectory and its point outcome \
+         under every named history, with one shared exogenous-draw digest"
+    }
 }
 
 #[cfg(test)]
@@ -1029,6 +1042,10 @@ mod tests {
         assert_eq!(
             refusal.detail,
             antecedent_core::reason_details::temporal_counterfactual::UNPAIRED_HISTORIES
+        );
+        assert_eq!(GENERAL_TEMPORAL_COUNTERFACTUAL_INFERENCE_CLAIM, "point_only");
+        assert!(
+            GeneralTemporalCounterfactualArtifact::declared_law_reason().contains("named history")
         );
     }
 }

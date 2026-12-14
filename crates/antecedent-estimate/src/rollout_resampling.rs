@@ -166,6 +166,36 @@ impl DesignEffect {
         self.interval = quantity.interval;
         self.band = quantity.band;
     }
+
+    /// Why a design effect is not converted to a declared law.
+    ///
+    /// The effect keeps which contrast it is — cohort, calendar period, event time, or treated
+    /// unit — and the treated and comparison counts, beside the point, its interval, and the
+    /// simultaneous band over effects of the same kind. A declared law of the point has nowhere
+    /// to put that place in the design or the band the effect shares with the others of its kind.
+    #[must_use]
+    pub const fn declared_law_reason() -> &'static str {
+        "a rollout design effect keeps the cohort, period, event time, or treated unit, and the \
+         treated and comparison counts, beside the point, its interval, and the simultaneous \
+         band over effects of the same kind"
+    }
+}
+
+impl ReplicateSummary {
+    /// Why a replicate summary is not converted to a declared law.
+    ///
+    /// The summary is the interquartile standard error of each refit, a normal interval centered
+    /// on the original point, and a sup-t band over the vector that contains that interval,
+    /// together with how many refits failed. A draws law keeps finite successful rows only, so
+    /// the failure count that withholds the error is gone. A moments or Gaussian law replaces
+    /// the interquartile error and the joint band. Repeated-sampling coverage of these intervals
+    /// is not measured.
+    #[must_use]
+    pub const fn declared_law_reason() -> &'static str {
+        "a whole-procedure replicate summary is the interquartile standard error centered on the \
+         original point, a normal interval, and a sup-t band that contains that interval, with \
+         the count of refits that failed"
+    }
 }
 
 /// The weight of each of `units` sampling units in one replicate.
@@ -470,6 +500,8 @@ mod tests {
         assert!((se / (2.0 * (1.2e308 / NORMAL_IQR)) - 1.0).abs() < 1e-15);
         assert!(quantity.interval.is_none() && quantity.band.is_none());
         assert!(summary.critical_value.is_some());
+        assert!(ReplicateSummary::declared_law_reason().contains("interquartile"));
+        assert!(DesignEffect::declared_law_reason().contains("simultaneous"));
         assert_eq!((summary.replicates_ok, summary.replicates_failed), (20, 0));
         assert!(interquartile_se(-f64::MAX, f64::MAX).is_infinite());
     }
@@ -478,9 +510,12 @@ mod tests {
     fn posterior_keeps_sd_when_the_squared_gaps_underflow() {
         let draws: Vec<_> =
             (0..20).map(|i| Some(vec![if i % 2 == 0 { 1e-200 } else { -1e-200 }])).collect();
-        let quantity = summarize_posterior(&draws, 1, 20).quantities[0].unwrap();
+        let summary = summarize_posterior(&draws, 1, 20);
+        let quantity = summary.quantities[0].unwrap();
         assert!((quantity.sd / 1e-200 - (20.0_f64 / 19.0).sqrt()).abs() < 1e-15);
         assert!(quantity.band.is_some());
+        assert!(PosteriorSummary::declared_law_reason().contains("equal-tailed"));
+        assert!(quantity.interval[0] < quantity.mean && quantity.mean < quantity.interval[1]);
     }
 
     #[test]
@@ -685,6 +720,20 @@ pub struct PosteriorSummary {
     pub draws_ok: u32,
     /// Draws without.
     pub draws_failed: u32,
+}
+
+impl PosteriorSummary {
+    /// Why a posterior summary is not converted to a declared law.
+    ///
+    /// The summary is the mean, the standard deviation, the equal-tailed interval, and a
+    /// simultaneous band widened so that it contains that interval, with the count of incomplete
+    /// draws. The draws are not kept. A Gaussian law has neither the equal-tailed endpoints nor
+    /// that widening, and a draws law cannot be rebuilt from the summary.
+    #[must_use]
+    pub const fn declared_law_reason() -> &'static str {
+        "a posterior summary keeps the mean, standard deviation, equal-tailed interval, and a \
+         simultaneous band widened to contain that interval, and does not keep the draws"
+    }
 }
 
 /// Keep the usual ordered formulas when finite. Rescale only after overflow.

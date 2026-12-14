@@ -1518,13 +1518,14 @@ Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - Done: a cyclic composition unions source evidence and is undeclared when any source is. An event path projected to a fixed-width draws law stays undeclared: `EventLaw` stores paths, weights, and `EventLawMeaning`, not ledger identities, and the program identity is not that set.
 
 ### C-28 Law-bearing types no producer item names
-Status: `[ ]` · Depends on: C-4, C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-4, C-19 · Blocks: C-42
 - What: bootstrap and rollout resampling (`antecedent-estimate/src/rollout_resampling.rs`, `temporal_response/bootstrap.rs`), `cross_world_execution_artifact.rs`, `temporal_counterfactual_artifact.rs`, `temporal_counterfactual_general_artifact.rs`, `propagation_chain_record/wire.rs` (all in `antecedent-io-core/src` except the first two) declare a law or convert to one; the wire spellings of `LawMeaning` and `DistributionMeaningWire` map to the one vocabulary with their bytes unchanged.
 - Why: composition done 1.
 - Extends: C-4, C-19.
 - Where: as listed.
 - Done when: each type declares a law, converts to one, or is listed with its scientific reason.
 - Notes: none.
+- Done: each type states why it is not a declared law. A chain source keeps the legacy meaning spelling, which leaves the reading unstated and a sampling source's basis unstated. Bootstrap and rollout resampling keep draw rows whose dependence label is not a ledger digest. Cross-world and temporal counterfactual artifacts keep path or world records that are not a fixed-width law; a projection would drop the path. Wire bytes of the legacy spellings are unchanged.
 
 ### C-29 Effect estimates with a sampling or posterior law
 Status: `[ ]` · Depends on: C-19 · Blocks: C-42

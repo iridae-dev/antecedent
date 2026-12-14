@@ -45,6 +45,21 @@ pub(super) struct SurfaceBootstrap {
 }
 
 impl SurfaceBootstrap {
+    /// Why these replicates are not converted to a declared law.
+    ///
+    /// The same vectors are a circular-block bootstrap of the fit or a Bayesian-bootstrap
+    /// posterior of the surface. This struct does not record which, so a declaration would have
+    /// to choose a basis the replicates do not state. Each replicate is the coefficients and the
+    /// resampled design-column means of every horizon, split by that horizon's column count, and
+    /// [`Self::horizon_fit`] re-evaluates the surface from that split. A flat draws law drops the
+    /// split. Cancellation is retained so a truncated run is not published as a completed resample.
+    #[must_use]
+    pub(super) const fn declared_law_reason() -> &'static str {
+        "surface replicates are a block bootstrap or a Bayesian-bootstrap posterior, without \
+         recording which, and each replicate keeps every horizon's coefficients and design-column \
+         means split by that horizon's column count"
+    }
+
     pub(super) fn horizon_fit<'a>(&self, flat: &'a [f64], h: usize) -> (&'a [f64], &'a [f64]) {
         let mut off = 0;
         for (i, &p) in self.ncols.iter().enumerate() {
@@ -382,6 +397,18 @@ fn finish_surface_draws(
         return None;
     }
     Some(SurfaceBootstrap { draws, ncols, cancelled })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SurfaceBootstrap;
+
+    #[test]
+    fn surface_replicates_keep_the_horizon_split_a_draws_law_would_drop() {
+        let reason = SurfaceBootstrap::declared_law_reason();
+        assert!(reason.contains("column count"));
+        assert!(reason.contains("Bayesian-bootstrap"));
+    }
 }
 
 /// Unbiased sample SD of column `cell` across `draws`.
