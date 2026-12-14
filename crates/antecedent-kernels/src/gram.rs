@@ -73,7 +73,8 @@ pub fn equilibrate_into(a: &[f64], scales: &[f64], n: usize, out: &mut [f64]) {
 }
 
 /// Divide by two positive scales without losing a representable result to the scale product.
-fn divide_by_scale_pair(value: f64, left: f64, right: f64) -> f64 {
+#[must_use]
+pub fn divide_by_scale_pair(value: f64, left: f64, right: f64) -> f64 {
     let product = left * right;
     if product.is_finite() && product > 0.0 {
         value / product

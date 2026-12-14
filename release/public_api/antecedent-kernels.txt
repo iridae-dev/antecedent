@@ -333,6 +333,7 @@ pub fn antecedent_kernels::fill_standard_normal(rng: &mut antecedent_core::execu
 pub fn antecedent_kernels::gauss_jordan_solve(a: &mut [f64], rhs: &mut [f64], n: usize, nrhs: usize) -> bool
 pub fn antecedent_kernels::gaussian_log_density(values: &[f64], mean: &[f64], sigma: f64, out: &mut [f64]) -> core::result::Result<(), antecedent_kernels::GaussianDensityError>
 pub fn antecedent_kernels::gaussian_log_density_common_mean(values: &[f64], mean: f64, sigma: f64, out: &mut [f64]) -> core::result::Result<(), antecedent_kernels::GaussianDensityError>
+pub fn antecedent_kernels::gram::divide_by_scale_pair(value: f64, left: f64, right: f64) -> f64
 pub fn antecedent_kernels::gram::gauss_jordan_solve_with_pivot(a: &mut [f64], rhs: &mut [f64], n: usize, nrhs: usize) -> core::option::Option<f64>
 pub fn antecedent_kernels::gram::invert_square(a_in: &[f64], n: usize) -> core::option::Option<alloc::vec::Vec<f64>>
 pub fn antecedent_kernels::gram::symmetric_scales(a: &[f64], n: usize) -> alloc::vec::Vec<f64>
