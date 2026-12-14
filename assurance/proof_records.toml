@@ -1819,40 +1819,41 @@ rust_items = [
 ]
 
 [[records]]
-id = "statement_standing.source_required"
-proposition = "Every measured, exact or model-conditional statement has either a new measurement of its own or the identical label and record of a source followed solely by preserving operations with at most one input and no intervening independent standing."
-scope = "A left fold over all Composition.Group values and arbitrary finite trails. The native forward-fold comparison checks the production backward search, output provenance and ordered blockers through length three over the three effects, four labels, input counts zero through two and both final record choices."
+id = "composition.unit_evidence"
+proposition = "Appending unit evidence retains the ordered projection exactly. Only unary preserving steps preserve applicability. Local rational error inequalities imply the composed bound and an unavailable ordinary transfer loses the bound."
+scope = "Arbitrary finite trails and binary plans. Native tests exercise the trail only, across every declared group."
 trusted = [
     "the Lean 4 kernel",
-    "the caller supplies genuine independent records and correct operation groups and arities",
+    "the planner supplies complete occurrences, correct unit identities, records, groups and arities",
 ]
 limitations = [
-    "The theorem models labels and record equality. Diagnostics and the production backward search have finite test evidence only.",
-    "The theorem does not validate coverage measurements or establish that a caller supplied a complete trail.",
+    "The transfer and join inequalities are hypotheses. No proof of statistical premises, floating arithmetic, confidence accounting or terminal reset.",
+    "Rust record lookup and planner completeness are outside the trail model. The bound proof is mathematical only.",
 ]
 operations = [
-    "antecedent_stats::result_law::standing::TrailEntry::new",
-    "antecedent_stats::result_law::standing::StandingTrail::composed",
+    "antecedent_stats::result_law::standing::UnitTrail::record",
 ]
 
 [[records.checks]]
 kind = "machine_checked_proof"
 tool = "lean"
 files = [
-    "assurance/proofs/Antecedent/StatementStanding.lean",
+    "assurance/proofs/Antecedent/UnitEvidence.lean",
     "assurance/proofs/Antecedent/Composition.lean",
     "crates/antecedent-stats/src/result_law/tests.rs",
+    "crates/antecedent-stats/src/result_law/specification.rs",
 ]
 model_items = [
     { file = "crates/antecedent-stats/src/result_law/standing.rs", items = [
-        "impl:TrailEntry#0/fn:new#0",
-        "impl:StandingTrail#0/fn:composed#0",
-        "impl:StandingTrail#0/fn:responsible_from#0",
+        "impl:UnitTrail#0/fn:record#0",
+        "impl:UnitTrail#0/fn:entries#0",
     ] },
 ]
 theorems = [
-    "Antecedent.StatementStanding.preserves_iff",
-    "Antecedent.StatementStanding.composed_backed",
+    "Antecedent.UnitEvidence.preserves_iff",
+    "Antecedent.UnitEvidence.retained",
+    "Antecedent.UnitEvidence.propagated",
+    "Antecedent.UnitEvidence.missing_transfer",
 ]
 
 [[records]]

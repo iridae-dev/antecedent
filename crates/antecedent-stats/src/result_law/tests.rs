@@ -1808,157 +1808,31 @@ fn a_family_indexed_by_state_becomes_a_law_when_a_state_law_is_supplied() {
     assert!(matches!(family.at(&table_state), Err(DeclarationError::StateLaw { .. })));
 }
 
-fn entry(
-    operation: u8,
-    effect: StandingEffect,
-    standing: OwnStanding,
-    inputs: usize,
-) -> TrailEntry {
-    TrailEntry::new(digest(operation), effect, standing, inputs)
-}
-
-// A composed statement is measured only with its own record or through preserving operations
-// from a measured statement; every part measured does not make the whole measured.
 #[test]
-fn a_composed_statement_is_measured_only_by_its_own_record_or_a_preserving_chain() {
-    let measured = |record: u8| OwnStanding::Measured(digest(record));
-    // The statement has a record of its own, whatever the path.
-    let trail =
-        StandingTrail::new().then(entry(1, StandingEffect::Breaks, OwnStanding::NotMeasured, 1));
-    assert_eq!(
-        trail.composed(Some(digest(9))),
-        ComposedStanding::Measured { record: digest(9), origin: StandingOrigin::OwnRecord }
-    );
-    // A measured statement mapped by two preserving operations stays measured, by that record.
-    let chain = StandingTrail::new()
-        .then(entry(1, StandingEffect::Breaks, measured(8), 1))
-        .then(entry(2, StandingEffect::Preserves, OwnStanding::NotMeasured, 1))
-        .then(entry(3, StandingEffect::Preserves, OwnStanding::NotMeasured, 1));
-    assert_eq!(
-        chain.composed(None),
-        ComposedStanding::Measured {
-            record: digest(8),
-            origin: StandingOrigin::Preserved { through: vec![digest(2), digest(3)] }
-        }
-    );
-    // One operation that breaks makes the statement unmeasured and is named.
-    let broken = StandingTrail::new()
-        .then(entry(1, StandingEffect::Breaks, measured(8), 1))
-        .then(entry(2, StandingEffect::Breaks, OwnStanding::NotMeasured, 1))
-        .then(entry(3, StandingEffect::Preserves, OwnStanding::NotMeasured, 1));
-    assert_eq!(
-        broken.composed(None),
-        ComposedStanding::NotMeasured(NotMeasured::Operations(vec![Responsible {
-            operation: digest(2),
-            effect: StandingEffect::Breaks
-        }]))
-    );
-    // Both parts are measured and the combining operation claims to preserve; with two inputs
-    // it cannot, so the whole is unmeasured and the combination is named.
-    let combine = entry(3, StandingEffect::Preserves, OwnStanding::NotMeasured, 2);
-    assert_eq!(combine.effect(), StandingEffect::Breaks);
-    let whole = StandingTrail::new()
-        .then(entry(1, StandingEffect::Breaks, measured(1), 1))
-        .then(entry(2, StandingEffect::Breaks, measured(2), 1))
-        .then(combine);
-    assert_eq!(
-        whole.composed(None),
-        ComposedStanding::NotMeasured(NotMeasured::Operations(vec![Responsible {
-            operation: digest(3),
-            effect: StandingEffect::Breaks
-        }]))
-    );
-    // An operation that forbids measurement is named as such; a trail with no measured source
-    // says so; exact and model-conditional statements carry through preserving operations.
-    let forbidden = StandingTrail::new()
-        .then(entry(1, StandingEffect::Breaks, measured(8), 1))
-        .then(entry(2, StandingEffect::Unmeasurable, OwnStanding::NotMeasured, 1));
-    assert_eq!(
-        forbidden.composed(None),
-        ComposedStanding::NotMeasured(NotMeasured::Operations(vec![Responsible {
-            operation: digest(2),
-            effect: StandingEffect::Unmeasurable
-        }]))
-    );
-    assert_eq!(
-        StandingTrail::new()
-            .then(entry(1, StandingEffect::Preserves, OwnStanding::NotMeasured, 1))
-            .composed(None),
-        ComposedStanding::NotMeasured(NotMeasured::NoMeasuredSource)
-    );
-    assert_eq!(
-        StandingTrail::new()
-            .then(entry(1, StandingEffect::Breaks, OwnStanding::Exact, 1))
-            .then(entry(2, StandingEffect::Preserves, OwnStanding::NotMeasured, 1))
-            .composed(None),
-        ComposedStanding::Exact
-    );
-    assert_eq!(
-        StandingTrail::new()
-            .then(entry(1, StandingEffect::Breaks, OwnStanding::ModelConditional, 1))
-            .composed(None),
-        ComposedStanding::ModelConditional
-    );
-}
-
-// An independent forward fold. Production searches backwards for the last anchor and
-// collects a suffix. Here each new step replaces, preserves or invalidates the result.
-#[test]
-fn standing_trails_match_forward_fold_through_three_steps() {
-    fn visit(trail: StandingTrail, expected: ComposedStanding, depth: u8) {
-        use ComposedStanding::{Exact, Measured, ModelConditional, NotMeasured as Absent};
-        use StandingEffect::{Breaks, Preserves, Unmeasurable};
-        assert_eq!(trail.composed(None), expected, "{trail:?}");
-        assert_eq!(
-            trail.composed(Some(digest(99))),
-            Measured { record: digest(99), origin: StandingOrigin::OwnRecord }
-        );
-        if depth == 3 {
-            return;
-        }
-        let operation = digest(depth);
-        for effect in [Breaks, Preserves, Unmeasurable] {
+fn unit_trail_retains_every_occurrence_and_uses_declared_effects() {
+    let mut trail = UnitTrail::default();
+    let mut expected = Vec::new();
+    for op in TableOperation::ALL {
+        for (group, spec) in op.specification().groups.iter().enumerate() {
             for inputs in 0..=2 {
-                let actual = if inputs == 2 && effect == Preserves { Breaks } else { effect };
-                for own in [
-                    OwnStanding::NotMeasured,
-                    OwnStanding::Exact,
-                    OwnStanding::ModelConditional,
-                    OwnStanding::Measured(digest(depth + 10)),
+                for measurement in [
+                    UnitMeasurement::Missing,
+                    UnitMeasurement::Pending(digest(2)),
+                    UnitMeasurement::Outside(digest(3), digest(4)),
+                    UnitMeasurement::Inside(digest(5)),
                 ] {
-                    let step = TrailEntry::new(operation, effect, own, inputs);
-                    assert_eq!(step.effect(), actual);
-                    let next = match own {
-                        OwnStanding::Exact => Exact,
-                        OwnStanding::ModelConditional => ModelConditional,
-                        OwnStanding::Measured(record) => {
-                            Measured { record, origin: StandingOrigin::OwnRecord }
-                        }
-                        OwnStanding::NotMeasured if actual != Preserves => {
-                            let mut reasons = match &expected {
-                                Absent(NotMeasured::Operations(previous)) => previous.clone(),
-                                _ => Vec::new(),
-                            };
-                            reasons.push(Responsible { operation, effect: actual });
-                            Absent(NotMeasured::Operations(reasons))
-                        }
-                        OwnStanding::NotMeasured => match expected.clone() {
-                            Measured { record, origin } => {
-                                let mut through = match origin {
-                                    StandingOrigin::OwnRecord => Vec::new(),
-                                    StandingOrigin::Preserved { through } => through,
-                                };
-                                through.push(operation);
-                                Measured { record, origin: StandingOrigin::Preserved { through } }
-                            }
-                            other => other,
-                        },
-                    };
-                    visit(trail.clone().then(step), next, depth + 1);
+                    let mut effect = spec.effect.standing;
+                    if inputs != 1 && effect == StandingEffect::Preserves {
+                        effect = StandingEffect::Breaks;
+                    }
+                    let unit = digest(group as u8);
+                    expected.push(TrailEntry { unit, operation: op, group, measurement, effect });
+                    assert_eq!(trail.record(unit, op, group, inputs, measurement), expected.last());
+                    assert_eq!(trail.entries(), expected);
                 }
             }
         }
+        assert!(trail.record(digest(1), op, usize::MAX, 1, UnitMeasurement::Missing).is_none());
+        assert_eq!(trail.entries(), expected);
     }
-
-    visit(StandingTrail::new(), ComposedStanding::NotMeasured(NotMeasured::NoMeasuredSource), 0);
 }

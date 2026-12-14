@@ -32,7 +32,7 @@ RESTORE = re.compile(r"^(?:(?:decode|restore|deserialize|from_wire|from_bytes)(?
 LABEL = r"(?:ClaimKind|IdentificationStatus|DomainStatus|ProviderTrust|CalibrationStanding|SupportStatus|StandingEffect)"
 DEMAND = re.compile(r"\b(?:ClaimDemand|TerminalSpec|ParentSpec|MeasuredIntervalProgram|PointProgram)\s*\{")
 CHANGE = re.compile(
-    rf"\b(?:ClaimEnvelope|ClaimStanding|StatementStanding|ComposedStanding|{LABEL})\b"
+    rf"\b(?:ClaimEnvelope|ClaimStanding|UnitMeasurement|{LABEL})\b"
 )
 TEST = re.compile(r"#\s*\[\s*(?:test|cfg\s*\(\s*test\s*\))\s*\]")
 ROUTES = "crates/antecedent/tests/standing_demand.rs"
@@ -174,7 +174,7 @@ KEY_TEST = ("unit:crates/antecedent-io-core/src/identity/canonical_tests.rs::"
 TRUST_TEST = ("unit:crates/antecedent-contract/src/provider_trust.rs::"
               "trust_wire_matches_the_declared_vocabulary_under_single_ascii_edits")
 TRAIL_TEST = ("unit:crates/antecedent-stats/src/result_law/tests.rs::"
-              "standing_trails_match_forward_fold_through_three_steps")
+              "unit_trail_retains_every_occurrence_and_uses_declared_effects")
 DIRECTORY = Path("assurance/identity")
 
 
@@ -247,7 +247,7 @@ def evidence(site, index):
                 scope[ref] = "eight trust spellings and every single ASCII insertion, substitution and deletion"
                 continue
             if ref == TRAIL_TEST:
-                scope[ref] = "forward fold through length 3, 36 entries per step, both final record choices"
+                scope[ref] = "all declared groups, four measurement states, arities zero to two"
                 continue
             if target.startswith(ROUTES + "::"):
                 scope[ref] = "source scan" if "reads_every_construction_form" not in ref else "scanner fixture"
@@ -313,7 +313,7 @@ def follow_up(site, checks):
     if TRUST_TEST in checks:
         return "Parser and encoder only. Verify each artifact independently validates authority for its label."
     if TRAIL_TEST in checks:
-        return "The model proves labels. Extend the finite Rust comparison for longer provenance and blocker lists."
+        return "Verify planner completeness and record selection separately."
     if DEMAND_TEST in checks:
         return "Source-level declarations only. Compare against execution and restored publication per route."
     if "facets" in site:

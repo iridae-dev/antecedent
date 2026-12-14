@@ -3506,7 +3506,7 @@ Law-carrying types:
 
 | Type | Location | Notes |
 |------|----------|-------|
-| `ResultLaw` (7 forms: Moments, Gaussian, Mixture, Table, LocationScale, Product, Draws), `LawDeclaration`, `DeclaredLaw`, `LawSet`, `StateIndexedLaw`, `StandingTrail` | `crates/antecedent-stats/src/result_law/` | the declared law |
+| `ResultLaw` (7 forms: Moments, Gaussian, Mixture, Table, LocationScale, Product, Draws), `LawDeclaration`, `DeclaredLaw`, `LawSet`, `StateIndexedLaw`, `UnitTrail` | `crates/antecedent-stats/src/result_law/` | the declared law |
 | `DistributionArtifact` | `antecedent-io-core/src/distribution_artifact.rs:303` | no evidence field |
 | `DistributionMeaningWire` (7 variants) | `antecedent-io-core/src/quantity_wire.rs:128` | wire spelling |
 | `LawArtifact`, `SourceLawRecord`, `OfferedLaw`, `DrawPlan` | `antecedent-design/src/law_carriage.rs` | parallel (C-16) |

@@ -38,7 +38,7 @@
 //!
 //! A [`LawSet`] is an indexed family of declared laws that declares only member-quantifying
 //! operations; a [`StateIndexedLaw`] is a family indexed by an initial state that becomes a law
-//! once a state law is supplied. A [`StandingTrail`] records what each contributing operation
+//! once a state law is supplied. A [`UnitTrail`] records what each contributing operation
 //! does to the standing of a statement; standing attaches to statements, never to the law.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -95,10 +95,7 @@ pub use specification::{
     OutputOperations, OutputStanding, PremiseSpec, ReadingChange, SpecGroup, TableOperation, admit,
     admit_group,
 };
-pub use standing::{
-    ComposedStanding, NotMeasured, OwnStanding, Responsible, StandingEffect, StandingOrigin,
-    StandingTrail, TrailEntry,
-};
+pub use standing::{StandingEffect, TrailEntry, UnitMeasurement, UnitTrail};
 pub use state_family::{INITIAL_STATE_KIND, StateIndexedLaw};
 pub use support::{
     COVARIANCE_TOLERANCE, LinearFunctional, PROBABILITY_SUM_TOLERANCE, SINGULARITY_TOLERANCE,

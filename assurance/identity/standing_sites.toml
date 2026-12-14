@@ -4185,37 +4185,15 @@ checks = ["adversarial:composition.sequences_replayed"]
 note = "Declared statement effect is Unmeasurable."
 
 [[sites]]
-id = "stats.result_law.TrailEntry.new"
+id = "stats.result_law.UnitTrail.record"
 file = "crates/antecedent-stats/src/result_law/standing.rs"
-item = "impl:TrailEntry#0/fn:new#0"
+item = "impl:UnitTrail#0/fn:record#0"
 facets = ["statement"]
 action = "transform"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent-stats/src/result_law/tests.rs::standing_trails_match_forward_fold_through_three_steps", "assurance:statement_standing.source_required"]
-note = "A multi-input operation cannot carry a measurement from a component."
-
-[[sites]]
-id = "stats.result_law.StandingTrail.composed"
-file = "crates/antecedent-stats/src/result_law/standing.rs"
-item = "impl:StandingTrail#0/fn:composed#0"
-facets = ["statement"]
-action = "compose"
-released = false
-status = "checked"
-checks = ["unit:crates/antecedent-stats/src/result_law/tests.rs::standing_trails_match_forward_fold_through_three_steps", "assurance:statement_standing.source_required"]
-note = "Only an independent record or an uninterrupted preserving suffix justifies measurement."
-
-[[sites]]
-id = "stats.result_law.StandingTrail.responsible_from"
-file = "crates/antecedent-stats/src/result_law/standing.rs"
-item = "impl:StandingTrail#0/fn:responsible_from#0"
-facets = ["statement"]
-action = "transform"
-released = false
-status = "checked"
-checks = ["unit:crates/antecedent-stats/src/result_law/tests.rs::standing_trails_match_forward_fold_through_three_steps", "assurance:statement_standing.source_required"]
-note = "Ordered blockers after the anchor explain the absence of standing."
+checks = ["unit:crates/antecedent-stats/src/result_law/tests.rs::unit_trail_retains_every_occurrence_and_uses_declared_effects", "assurance:composition.unit_evidence"]
+note = "Each occurrence retains its own measurement and declared effect."
 
 [[sites]]
 id = "facade.demand.analysis.claim_decision_programs.compile_contract_decision"

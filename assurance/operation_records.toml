@@ -4504,49 +4504,24 @@ limitations = [
 empty = { premises = "Total on every status.", obligations = "The caller attaches premises and world obligations." }
 
 [[operations]]
-id = "antecedent_stats::result_law::standing::TrailEntry::new"
+id = "antecedent_stats::result_law::standing::UnitTrail::record"
 file = "crates/antecedent-stats/src/result_law/standing.rs"
-item = "impl:TrailEntry#0/fn:new#0"
+item = "impl:UnitTrail#0/fn:record#0"
 tests = [
-    "unit:crates/antecedent-stats/src/result_law/tests.rs::standing_trails_match_forward_fold_through_three_steps",
+    "unit:crates/antecedent-stats/src/result_law/tests.rs::unit_trail_retains_every_occurrence_and_uses_declared_effects",
 ]
 generated = ["implementation", "justification"]
-inputs = [
-    "the operation digest, declared effect, independent label and number of inputs",
-]
-output = "the recorded operation and its effective standing effect"
+inputs = ["unit identity, operation, group index, input count and unit measurement"]
+output = "Appended occurrence or None for unknown group"
 premises = []
-transformation = "A preserving effect becomes a break on more than one input. All other effects and independent labels are retained."
+transformation = "Read the declared effect, restrict preservation to unary steps and retain each occurrence unchanged."
 justification = [
-    { record = "statement_standing.source_required", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.StatementStanding.preserves_iff", "Antecedent.StatementStanding.composed_backed"], model_assumptions = ["the Lean 4 kernel", "the caller supplies genuine independent records and correct operation groups and arities"] },
-    { kind = "test", test = "unit:crates/antecedent-stats/src/result_law/tests.rs::standing_trails_match_forward_fold_through_three_steps" },
+    { record = "composition.unit_evidence", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.UnitEvidence.preserves_iff", "Antecedent.UnitEvidence.retained", "Antecedent.UnitEvidence.propagated", "Antecedent.UnitEvidence.missing_transfer"], model_assumptions = ["the Lean 4 kernel", "the planner supplies complete occurrences, correct unit identities, records, groups and arities"] },
+    { kind = "test", test = "unit:crates/antecedent-stats/src/result_law/tests.rs::unit_trail_retains_every_occurrence_and_uses_declared_effects" },
 ]
-implementation = { public_path = "antecedent_stats::result_law::TrailEntry::new", bound_by = ["statement_standing.source_required"] }
+implementation = { public_path = "antecedent_stats::result_law::UnitTrail::record", bound_by = ["composition.unit_evidence"] }
 obligations = []
 limitations = [
-    "The caller supplies actual effects, input counts and independent evidence. The forward-fold comparison covers trails through length three.",
+    "Native tests cover groups and arities zero to two. The caller supplies the unit identity and its evidence.",
 ]
-empty = { premises = "total over typed inputs", obligations = "computes a label without changing the declaration or its obligations" }
-
-[[operations]]
-id = "antecedent_stats::result_law::standing::StandingTrail::composed"
-file = "crates/antecedent-stats/src/result_law/standing.rs"
-item = "impl:StandingTrail#0/fn:composed#0"
-tests = [
-    "unit:crates/antecedent-stats/src/result_law/tests.rs::standing_trails_match_forward_fold_through_three_steps",
-]
-generated = ["implementation", "justification"]
-inputs = ["the ordered trail", "an optional independent record at the final coordinate"]
-output = "the composed label with origin or ordered blockers"
-premises = []
-transformation = "An independent final measurement wins. Otherwise only a preserving suffix can carry the last independent label. A missing source or blockers leave the statement unmeasured."
-justification = [
-    { record = "statement_standing.source_required", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.StatementStanding.preserves_iff", "Antecedent.StatementStanding.composed_backed"], model_assumptions = ["the Lean 4 kernel", "the caller supplies genuine independent records and correct operation groups and arities"] },
-    { kind = "test", test = "unit:crates/antecedent-stats/src/result_law/tests.rs::standing_trails_match_forward_fold_through_three_steps" },
-]
-implementation = { public_path = "antecedent_stats::result_law::StandingTrail::composed", bound_by = ["statement_standing.source_required"] }
-obligations = []
-limitations = [
-    "The caller supplies actual effects, input counts and independent evidence. The forward-fold comparison covers trails through length three.",
-]
-empty = { premises = "total over typed inputs", obligations = "computes a label without changing the declaration or its obligations" }
+empty = { premises = "total over typed inputs", obligations = "retains evidence without discharging obligations" }

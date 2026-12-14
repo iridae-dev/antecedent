@@ -125,7 +125,9 @@ still refuse a concrete request after its declaration passes.
 and deduplicates concrete obligations, so `resulting_kinds` gives the membership
 property used for comparison. Neither proves discharge. Standing here measures
 what can carry forward from the input. An operation's own evidence is handled
-separately in `StatementStanding.lean`.
+separately in `UnitEvidence.lean`. It proves ordered retention and a conditional rational
+error bound for arbitrary step and join trees. Transfer and join inequalities are
+hypotheses. This does not verify statistical premises or a Rust error implementation.
 
 ## Static linear compiler checks
 

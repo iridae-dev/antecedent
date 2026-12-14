@@ -6,7 +6,7 @@ Use these commands from the repository root.
 python3 assurance/identity/site_inventory.py check
 python3 assurance/identity/site_inventory.py summary identity
 python3 assurance/identity/site_inventory.py summary standing
-python3 assurance/identity/site_inventory.py audit standing stats.result_law.StandingTrail.composed
+python3 assurance/identity/site_inventory.py audit standing stats.result_law.UnitTrail.record
 python3 scripts/test_site_inventory.py
 ```
 
@@ -77,15 +77,12 @@ before copying the new binding. The initial bindings preserve the baseline for
 drift detection. They do not certify its relevance or capture every transitive
 dependency. The assurance ledger separately records which checks were run.
 
-## Statement standing
+## Unit evidence
 
-`StatementStanding.lean` uses each composition group's declared effect. It proves
-that every label above unmeasured has a matching source with a preserving suffix
-or an independent final record. The production implementation searches backward.
-A native test compares its full diagnostics to a forward fold on every trail of
-length zero through three over 36 entry combinations and both final-record choices.
-The operation table replay checks the group-to-effect mapping. The caller still
-has to supply truthful records, effects and input counts.
+The trail retains unit occurrences, including missing and out-of-design observations.
+The Rust test uses every specification group and arities zero through two.
+The Lean model proves retention for arbitrary lengths. Neither checks the planner's
+choice of unit or the truth of a supplied record.
 
 ## Reusing identities after the collection review
 
