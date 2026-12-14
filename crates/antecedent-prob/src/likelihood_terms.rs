@@ -656,6 +656,34 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "paired terminal logistic likelihood timing"]
+    fn binary_logit_terminal_benchmark() {
+        use super::{binary_logit_log_value, logit_terms};
+        use std::{hint::black_box, time::Instant};
+
+        let rows: Vec<_> = (0..3000)
+            .map(|r| (f64::from((r * 73 + 19) % 151 < 69), (f64::from(r) * 0.41).sin() * 3.5, 1.0))
+            .collect();
+        let base = || rows.iter().map(|&(y, eta, w)| logit_terms(y, eta, w).log_value).sum::<f64>();
+        let candidate =
+            || rows.iter().map(|&(y, eta, w)| binary_logit_log_value(y, eta, w)).sum::<f64>();
+        assert_eq!(base().to_bits(), candidate().to_bits());
+        let alternatives: [(&str, &dyn Fn() -> f64); 2] =
+            [("base", &base), ("candidate", &candidate)];
+        for round in 0..12 {
+            for i in [round % 2, 1 - round % 2] {
+                let (name, evaluate) = alternatives[i];
+                let started = Instant::now();
+                for _ in 0..400 {
+                    black_box(black_box(evaluate)());
+                }
+                let elapsed = started.elapsed().as_nanos();
+                println!("LOGIT_TERMINAL {name} {round} {elapsed} {:016x}", evaluate().to_bits());
+            }
+        }
+    }
+
+    #[test]
     fn review_zero_weight_rows_equal_deleted_rows() {
         for family in [
             BayesLikelihood::GaussianIdentity,
