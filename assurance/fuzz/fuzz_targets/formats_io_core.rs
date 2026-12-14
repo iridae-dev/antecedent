@@ -16,6 +16,7 @@ use antecedent_io_core::compact_export::{CompactExport, ExportLimits};
 use antecedent_io_core::compiled_study::{self, StudyInvariant};
 use antecedent_io_core::frozen_scores_artifact::{FrozenScoreTable, FrozenScoresIntakeLimits};
 use antecedent_io_core::patient_surrogate::StoredPatientSurrogate;
+use antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifact;
 use antecedent_io_core::staleness_artifact::StalenessBaselineWire;
 use antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact;
 use antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifact;
@@ -36,7 +37,7 @@ fuzz_target!(|data: &[u8]| {
         return;
     };
     let ctx = ExecutionContext::production_default(0);
-    match selector % 9 {
+    match selector % 10 {
         0 => {
             let limits = ExportLimits::default();
             if let Ok(export) = CompactExport::consume(body, &limits, "") {
@@ -104,9 +105,18 @@ fuzz_target!(|data: &[u8]| {
             }
             let _ = TemporalCounterfactualArtifact::from_bytes_within(body, None, &ctx, 1 << 16);
         }
-        _ => {
+        8 => {
             let _ = StructuralTransportCertificateWire::consume(body, SidLimits::default(), &ctx);
             let _ = read_bounded_transport_artifact(body, &ctx);
+        }
+        _ => {
+            if let Ok(receipt) = RecalcReceiptArtifact::from_bytes_within(body, None, 1 << 20) {
+                let bytes = receipt.to_bytes("fuzz").expect("a validated receipt is encodable");
+                let replay = RecalcReceiptArtifact::from_bytes(&bytes, Some(receipt.receipt_identity()))
+                    .expect("the encoded receipt retains its identity");
+                assert_eq!(receipt.plan_identity(), replay.plan_identity());
+            }
+            let _ = RecalcReceiptArtifact::from_bytes_expecting_in(body, None, &retained(body), &ctx);
         }
     }
 });
