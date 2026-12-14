@@ -123,7 +123,10 @@ selected packages under NSan in place of the standalone checks. With no `-p`, it
 all workspace library packages. The linker instruments a copy of each linked
 workspace archive and the test executable's own LLVM code. The resulting
 report includes source reach, grouped warnings by test binary, and missed
-instrumentation. The tests keep their original inputs and assertions.
+instrumentation. The tests keep their original inputs and assertions. Use `--unit-timeout`
+with a per-binary limit in seconds when a runner has a fixed time budget.
+Warnings already emitted by a timed-out binary remain in the report. Its
+coverage is collected if a valid LLVM profile is available.
 
 ```sh
 python3 tools/numerical-integrity/run.py --shadow-clang clang --shadow-unit-tests --json > unit-shadow.json

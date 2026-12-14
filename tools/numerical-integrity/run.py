@@ -250,7 +250,8 @@ def collect(args, work):
             required=not args.shadow_unit_tests,
         )
         baseline, unit_boundaries = unit_coverage(
-            unit.stdout, ROOT, work, workspace_sites, args.check_faer, args.shadow_unit_tests, args.unit_test,
+            unit.stdout, ROOT, work, workspace_sites, args.check_faer, args.shadow_unit_tests,
+            args.unit_test, args.unit_timeout,
         )
         if args.shadow_unit_tests:
             result["shadow_clang"] = shadow_clang
@@ -284,6 +285,8 @@ def main():
                         help="run with LLVM NSan using a compatible x86_64 Linux Clang runtime")
     parser.add_argument("--shadow-unit-tests", action="store_true",
                         help="run Cargo-discovered workspace unit tests under NSan")
+    parser.add_argument("--unit-timeout", type=float, metavar="SECONDS",
+                        help="retain warnings and continue when one shadow test binary reaches its time limit")
     parser.add_argument("--unit-test", action="append", default=[],
                         help="replay an exact test name in the shadow workload; may be repeated")
     parser.add_argument("--check-faer", action="store_true",
@@ -299,6 +302,8 @@ def main():
         parser.error("--shadow-unit-tests requires --shadow-clang")
     if args.unit_test and not args.shadow_unit_tests:
         parser.error("--unit-test requires --shadow-unit-tests")
+    if args.unit_timeout is not None and (not args.shadow_unit_tests or not 0 < args.unit_timeout < float("inf")):
+        parser.error("--unit-timeout requires --shadow-unit-tests and a positive finite duration")
     if args.shadow_unit_tests and args.case:
         parser.error("--case only selects standalone checks")
     try:
@@ -395,7 +400,7 @@ def main():
                         print(f"{lead['location'] or '(no workspace frame)'} {lead['kind']} "
                               f"({lead['count']} reports from unit tests)")
                 for crate in baseline_failures:
-                    print(f"existing unit tests failed in {crate}")
+                    print(f"existing unit tests in {crate}: {baseline['unit_tests'][crate]}")
                 for crate, reason in baseline["unavailable_profiles"].items():
                     print(f"unit test profile unavailable for {crate}: {reason}")
             if args.details:

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -142,6 +143,24 @@ class NumericalIntegrityTests(unittest.TestCase):
                 linked = instrument_test(command, cache, {}, None)
             self.assertEqual(linked, [str(auxiliary), str(cache / source.name), str(cache / second.name),
                                       "-o", str(output)])
+
+    def test_shadow_unit_timeout_preserves_warnings_without_a_profile(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            binary = folder / "fixture"
+            binary.write_text(f"#!{sys.executable}\n"
+                              "import time\n"
+                              f"print('test math::slow ... {WARNING} inconsistent shadow results', flush=True)\n"
+                              "time.sleep(30)\n")
+            binary.chmod(0o700)
+            artifact = json.dumps({"reason": "compiler-artifact", "executable": str(binary),
+                                   "profile": {"test": True}, "target": {"kind": ["lib"], "name": "fixture"},
+                                   "manifest_path": str(folder / "Cargo.toml")})
+            with patch("checks.llvm_tools", return_value=("fixture", [None, None])):
+                report, _ = unit_coverage(artifact, folder, folder, [site()], shadow=True, shadow_timeout=0.5)
+            self.assertEqual(report["unit_tests"], {"fixture": "timed_out"})
+            self.assertIn("fixture", report["unavailable_profiles"])
+            self.assertEqual(report["shadow_review_leads"][0]["test"], "math::slow")
 
     def test_batch_triage_prefers_a_representable_loss_and_reuses_the_build(self):
         lines = [

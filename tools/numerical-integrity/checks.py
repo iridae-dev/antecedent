@@ -210,7 +210,8 @@ def profile_coverage(profdata, cov, binary, profile, root):
     return SourceCoverage(json.loads(exported.stdout), root)
 
 
-def unit_coverage(artifacts, root, work, sites, check_faer=False, shadow=False, selected_tests=()):
+def unit_coverage(artifacts, root, work, sites, check_faer=False, shadow=False,
+                  selected_tests=(), shadow_timeout=None):
     """Measure library unit-test reach without counting it as binary64 verification."""
     _, (profdata, cov) = llvm_tools(root)
     results = {}
@@ -244,18 +245,26 @@ def unit_coverage(artifacts, root, work, sites, check_faer=False, shadow=False, 
             if selected_tests:
                 command.extend(["--exact", *selected_tests])
             log = profile.with_suffix(".shadow.log")
+            print(f"Running shadow unit tests in {name}", file=sys.stderr, flush=True)
             with log.open("w") as stream:
-                test = subprocess.run(command, cwd=manifest.parent, env=runtime_options(env),
-                                      text=True, stdout=stream, stderr=subprocess.STDOUT, check=False)
+                try:
+                    test = subprocess.run(command, cwd=manifest.parent, env=runtime_options(env),
+                                          text=True, stdout=stream, stderr=subprocess.STDOUT, check=False,
+                                          timeout=shadow_timeout)
+                    status = "passed" if test.returncode == 0 else "failed"
+                except subprocess.TimeoutExpired:
+                    status = "timed_out"
+                    print(f"Shadow unit tests in {name} reached the {shadow_timeout:g}s limit",
+                          file=sys.stderr, flush=True)
             with log.open(errors="replace") as stream:
                 leads = group_diagnostics(streamed_diagnostics(stream, unit_tests=True), root, keep_example=True)
             with log.open("rb") as stream:
                 stream.seek(max(0, log.stat().st_size - 4000))
                 tail = stream.read().decode(errors="replace")
             log.unlink()
-            if selected_tests and "test result: ok. 0 passed; 0 failed; 0 ignored" in tail:
+            if status == "passed" and selected_tests and "test result: ok. 0 passed; 0 failed; 0 ignored" in tail:
                 continue
-            if test.returncode:
+            if status == "failed":
                 print(tail, file=sys.stderr, end="")
             for lead in leads:
                 key = lead["location"], lead["kind"]
@@ -268,9 +277,10 @@ def unit_coverage(artifacts, root, work, sites, check_faer=False, shadow=False, 
                                     replay_library=name)
         else:
             test = run(command, manifest.parent, env=env, capture=True, required=False)
+            status = "passed" if test.returncode == 0 else "failed"
             if test.returncode:
                 print(test.stdout, file=sys.stderr, end="")
-        results[name] = "passed" if test.returncode == 0 else "failed"
+        results[name] = status
         if report.is_file():
             boundaries[f"unit::{name}"] = read_faer_report(report)
         if not profile.is_file():
