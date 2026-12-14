@@ -88,9 +88,8 @@ def collect(args, work):
     command = ["cargo", "check" if args.inventory_only else "build", "--locked", "--lib"]
     if not args.inventory_only:
         command.append("--message-format=json-render-diagnostics")
-        inherited = env.get("CARGO_ENCODED_RUSTFLAGS")
-        flags = inherited.split("\x1f") if inherited else env.pop("RUSTFLAGS", "").split()
-        env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join([*flags, "-C", "instrument-coverage"])
+        env["ANTECEDENT_NUMERIC_COVERAGE"] = "1"
+        env["LLVM_PROFILE_FILE"] = str(work / "build-%p-%m.profraw")
     for package in selected:
         command.extend(["-p", package])
     if args.offline:

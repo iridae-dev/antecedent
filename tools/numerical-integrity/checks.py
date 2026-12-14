@@ -29,7 +29,6 @@ class SourceCoverage:
 
     def __init__(self, report, root):
         self.segments = {}
-        self.branches = defaultdict(list)
         for data in report["data"]:
             for entry in data["files"]:
                 path = Path(entry["filename"])
@@ -41,27 +40,12 @@ class SourceCoverage:
                     (line, col): bool(count) if has_count and not is_gap else None
                     for line, col, count, has_count, _, is_gap in entry["segments"]
                 }
-                self.branches[str(path)].extend(entry.get("branches", ()))
         self.positions = {file: sorted(records) for file, records in self.segments.items()}
 
     def reached(self, site):
         positions = self.positions.get(site.file, ())
         i = bisect_right(positions, (site.line, site.column)) - 1
         return i >= 0 and self.segments[site.file][positions[i]] is True
-
-    def unreached_branches(self, sites):
-        """Unvisited alternatives of an instrumented binary64 comparison."""
-        by_file = defaultdict(list)
-        for site in sites:
-            if site.kind == "comparison":
-                by_file[site.file].append(site)
-        for file, branches in sorted(self.branches.items()):
-            for line, col, end_line, end_col, yes, no, *_ in branches:
-                if yes and no:
-                    continue
-                if any((line, col) <= (s.line, s.column) <= (end_line, end_col)
-                       for s in by_file[file]):
-                    yield (file, line, col, bool(yes), bool(no))
 
 
 def library_artifacts(stdout, root):
@@ -142,6 +126,7 @@ CANDIDATE_REGIMES = {
     "cast": {"ordinary", "boundary"},
     "negate": {"ordinary", "boundary"},
     "representation": {"ordinary", "boundary", "nonfinite"},
+    "reduction": {"ordinary", "overflow", "underflow", "cancellation"},
     "math-call": {"ordinary", "overflow", "underflow", "boundary"},
     "linear-algebra": {"ordinary", "overflow", "underflow", "cancellation", "boundary"},
     "external-call": {"ordinary"},

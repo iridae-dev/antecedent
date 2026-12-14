@@ -16,6 +16,7 @@ use rustc_hir::{AssignOpKind, BinOpKind, Expr, ExprKind, UnOp};
 use rustc_interface::interface;
 use rustc_middle::ty::{FloatTy, Ty, TyCtxt, TyKind, TypeckResults};
 use rustc_span::Span;
+use rustc_span::hygiene::{ExpnKind, MacroKind};
 
 fn binary64(ty: Ty<'_>) -> bool {
     ty.walk().any(|arg| {
@@ -49,6 +50,28 @@ impl<'tcx> Scan<'tcx> {
         match name.as_str() {
             "faer" | "faer_traits" | "dyn_stack" if touches_float => Some("linear-algebra"),
             "libm" | "statrs" if touches_float => Some("math-call"),
+            "alloc" => None,
+            "std" | "core" => {
+                let item = self.tcx.item_name(def);
+                let path = self.tcx.def_path_str(def);
+                if (path.contains("::arch::") || path.contains("::intrinsics::"))
+                    && (touches_float
+                        || item.as_str().ends_with("_pd")
+                        || item.as_str().ends_with("_sd"))
+                {
+                    return Some("math-call");
+                }
+                if !touches_float {
+                    return None;
+                }
+                match item.as_str() {
+                    "sum" | "product" => Some("reduction"),
+                    "from_bits" | "from_le_bytes" | "from_be_bytes" | "from_ne_bytes" => {
+                        Some("representation")
+                    }
+                    _ => None,
+                }
+            }
             crate_name if crate_name.starts_with("antecedent_") => None,
             _ if touches_float => Some("external-call"),
             _ => None,
@@ -158,7 +181,14 @@ impl Callbacks for Inventory {
         let crate_name = tcx.crate_name(LOCAL_CRATE).to_string();
         let mut output = format!("crate\t{crate_name}\n");
         for owner in tcx.hir_body_owners() {
-            let span = tcx.def_span(owner).source_callsite();
+            let span = tcx.def_span(owner);
+            if matches!(
+                span.ctxt().outer_expn_data().kind,
+                ExpnKind::Macro(MacroKind::Derive, _)
+            ) {
+                continue;
+            }
+            let span = span.source_callsite();
             let Some((file, line, byte)) = location(tcx, &self.root, span) else {
                 continue;
             };
@@ -199,6 +229,16 @@ impl Callbacks for Inventory {
 fn main() {
     let mut args: Vec<_> = std::env::args().collect();
     args.remove(0);
+    let library = args.windows(2).any(|pair| {
+        pair[0] == "--crate-type"
+            && pair[1]
+                .split(',')
+                .any(|kind| matches!(kind, "lib" | "rlib" | "cdylib"))
+    });
+    let enabled = library && std::env::var_os("ANTECEDENT_NUMERIC_COVERAGE").is_some();
+    if enabled {
+        args.extend(["-C".into(), "instrument-coverage".into()]);
+    }
     let root = std::env::var_os("ANTECEDENT_NUMERIC_ROOT").expect("inventory workspace root");
     let output = std::env::var_os("ANTECEDENT_NUMERIC_INVENTORY").expect("inventory output");
     run_compiler(
