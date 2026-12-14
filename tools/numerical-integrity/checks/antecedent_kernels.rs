@@ -1,7 +1,4 @@
-#![allow(
-    non_snake_case,
-    reason = "The double underscore separates the regime from the case name."
-)]
+#![allow(non_snake_case, reason = "The double underscore separates the regime from the case name.")]
 
 use antecedent_kernels::numeric::{mean, sigmoid};
 use antecedent_kernels::welford::Welford;
@@ -53,4 +50,55 @@ fn boundary__welford_variance_of_adjacent_values() {
         // The ordinates differ by exactly one. The two centered squares sum to 1/2.
         assert_eq!(moments.m2().to_bits(), 0.5_f64.to_bits());
     }
+}
+
+fn sd_of_symmetric_dyadic_triples(exponents: std::ops::RangeInclusive<i32>) {
+    for exponent in exponents {
+        let scale = if exponent < -1022 {
+            f64::from_bits(1 << (exponent + 1074))
+        } else {
+            f64::from_bits(u64::try_from(exponent + 1023).unwrap() << 52)
+        };
+        // Mean 0, sum of squares 2s², divisor 2.
+        assert_eq!(
+            antecedent_kernels::numeric::sample_std(&[-scale, 0.0, scale]).to_bits(),
+            scale.to_bits(),
+            "scale = 2^{exponent}"
+        );
+    }
+}
+
+#[test]
+fn underflow__sample_sd_recovers_unsquarable_gaps() {
+    sd_of_symmetric_dyadic_triples(-1074..=-512);
+}
+
+#[test]
+fn ordinary__sample_sd_of_dyadic_triples() {
+    sd_of_symmetric_dyadic_triples(-511..=510);
+}
+
+#[test]
+fn overflow__sample_sd_recovers_unsquarable_gaps() {
+    sd_of_symmetric_dyadic_triples(511..=1023);
+}
+
+#[test]
+fn ordinary__cholesky_exact_known_factor() {
+    use antecedent_kernels::cholesky_spd_into;
+    let a = [4.0, 6.0, 6.0, 25.0];
+    let mut l = [0.0; 4];
+    cholesky_spd_into(&a, 2, &mut l).unwrap();
+    // L = [[2,0],[3,4]], and multiplying L by Lᵀ over the integers gives A.
+    assert_eq!(l, [2.0, 0.0, 3.0, 4.0]);
+}
+
+#[test]
+fn boundary__cholesky_detects_exact_singularity() {
+    use antecedent_kernels::{CholeskyError, cholesky_spd_into};
+    let mut l = [0.0; 4];
+    assert!(matches!(
+        cholesky_spd_into(&[1.0; 4], 2, &mut l),
+        Err(CholeskyError::NotPositiveDefinite { index: 1 })
+    ));
 }
