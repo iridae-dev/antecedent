@@ -407,7 +407,7 @@ What it delivers:
 - **Premises and refusals.** A missing premise is supplied by derivation, by a test, by an assumption carried as a named obligation, by evidence, or not at all. Refusals fall into scientific, engineering defect, resource and standing classes, and the existing refusals are classified the same way.
 - **One table of operations.** Transport, condition, roll forward, nowcast, aggregate, reconcile, stack or combine, intervene, counterfactual, interval, assess, decide and attribute are each specified once: what the operation requires of its inputs and what it does to the reading, regime, obligations and standing of its output. The existing implementations of each accept and emit declared laws. Decision is the terminal operation, and its outcome guard is a predicate on the declaration.
 - **The plan as a graph of operations.** A composition is compiled as a graph, run as one study and replayed from one artifact. Existing chain identities and artifacts do not change.
-- **Units.** An operation is a unit at each input shape its specification admits. A chain is not a unit. A unit from an earlier release that named a chain is restated as the operations it chains. Its verification carries to each operation at the input shape its tests exercised.
+- **Units.** An operation is a unit at each input shape its specification admits. A chain is not a unit. A unit from an earlier release that named a chain is restated as the operations it chains. Carry verification only for the operation outputs independently checked at the exercised shapes.
 - **Standing and the measurement trail.** Each statement has its own standing, and no operation raises it. A result, a prepared study or a plan returns each contributing operation's existing measurement record and whether the computation lies inside that record's design. Nothing states or implies that individually calibrated operations make a composition calibrated. Where existing records support them, further error diagnostics for a composition, such as composed error and a conformal reset, are added and never required. A measurement record is a method's calibration record, not a measurement of the user's quantity.
 - **Python.** The same capabilities, in Python idiom.
 
@@ -418,7 +418,7 @@ The proof targets:
 - Each operation's specification is checked against the Lean rule by replaying generated compositions on production code: every pair of operations, and longer compositions generated only from specifications that are reachable. Deliberately introduced faults are caught, and minimized counterexamples are kept as regression tests. This fills the composition area of the trace replay under [Scientific state and contracts](#32-scientific-state-and-contracts).
 - The structural properties the rule relies on are proved for the operations that have them: aggregation is an exact linear map, reconciliation is a projection onto the coherent laws and fixes every coherent law, a conformal interval's guarantee depends only on ranks under its premise, and conditioning and reweighting are the only operations that can amplify incoming error.
 
-What 3.2 does not prove is that each operation's numerical output is the right law. Independent verification through consuming routes establishes that in 3.2, and its formal proof is in 3.4.
+What 3.2 does not prove is that each operation's numerical output is the right law. In 3.2 independent verification checks the method and tests demonstrate handling of admitted shapes. The numerical proof is in 3.4.
 
 The adversarial properties:
 
