@@ -43,12 +43,14 @@ class NumericalIntegrityTests(unittest.TestCase):
             )
             subprocess.run(
                 [driver, rustc, "--edition", "2024", "--crate-type", "lib", "--emit", "metadata",
-                 "--out-dir", folder, source],
+                 "--cfg", 'feature="example"', "--out-dir", folder, source],
                 env={**os.environ, "ANTECEDENT_NUMERIC_ROOT": work,
                      "ANTECEDENT_NUMERIC_INVENTORY": work}, check=True,
             )
+            _, sites, configurations = read_inventory(folder)
+            self.assertEqual(configurations, {"fixture": [{"target": "host", "features": ("example",)}]})
             self.assertEqual(
-                {(site.routine, site.kind) for site in read_inventory(folder)[1]},
+                {(site.routine, site.kind) for site in sites},
                 {("numeric", "add-sub"), ("new_fallback", "comparison"),
                  ("new_fallback", "mul-div"), ("new_fallback", "add-sub")},
             )
@@ -59,7 +61,7 @@ class NumericalIntegrityTests(unittest.TestCase):
             row = "crate\tfixture\nsite\tfixture\tguard\tlib.rs\t1\t0\tlib.rs\t3\t5\t3\t9\tcomparison\n"
             for process in ("first", "second"):
                 (folder / f"{process}.tsv").write_text(row)
-            self.assertEqual(read_inventory(folder), (["fixture"], [site()]))
+            self.assertEqual(read_inventory(folder), (["fixture"], [site()], {}))
 
     def test_no_credit_for_absent_or_zero_count_regions(self):
         absent = SourceCoverage({"data": []}, Path("/fixture"))

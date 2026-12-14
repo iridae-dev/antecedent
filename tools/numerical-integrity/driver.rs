@@ -179,12 +179,16 @@ struct Inventory {
     root: PathBuf,
     output: PathBuf,
     collect_references: bool,
+    features: BTreeSet<String>,
+    target: String,
 }
 
 impl Callbacks for Inventory {
     fn after_analysis<'tcx>(&mut self, _: &interface::Compiler, tcx: TyCtxt<'tcx>) -> Compilation {
         let crate_name = tcx.crate_name(LOCAL_CRATE).to_string();
-        let mut output = format!("crate\t{crate_name}\n");
+        let features = self.features.iter().cloned().collect::<Vec<_>>().join(",");
+        let mut output =
+            format!("crate\t{crate_name}\nconfig\t{crate_name}\t{}\t{features}\n", self.target);
         for owner in tcx.hir_body_owners() {
             let span = tcx.def_span(owner);
             if matches!(span.ctxt().outer_expn_data().kind, ExpnKind::Macro(MacroKind::Derive, _)) {
@@ -259,6 +263,15 @@ fn main() {
             "coverage-options=branch".into(),
         ]);
     }
+    let features = args
+        .windows(2)
+        .filter(|pair| pair[0] == "--cfg")
+        .filter_map(|pair| pair[1].strip_prefix("feature=\"")?.strip_suffix('"').map(str::to_owned))
+        .collect();
+    let target = args
+        .windows(2)
+        .find(|pair| pair[0] == "--target")
+        .map_or_else(|| "host".to_owned(), |pair| pair[1].clone());
     let root = std::env::var_os("ANTECEDENT_NUMERIC_ROOT").expect("inventory workspace root");
     let output = std::env::var_os("ANTECEDENT_NUMERIC_INVENTORY").expect("inventory output");
     run_compiler(
@@ -267,6 +280,8 @@ fn main() {
             root: root.into(),
             output: output.into(),
             collect_references: std::env::var_os("ANTECEDENT_NUMERIC_REFERENCES").is_some(),
+            features,
+            target,
         },
     );
 }

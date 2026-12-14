@@ -35,12 +35,16 @@ class Site:
 
 def read_inventory(directory):
     crates = set()
+    configs = collections.defaultdict(set)
     sites = set()
     for path in directory.glob("*.tsv"):
         for row in path.read_text().splitlines():
             record, *fields = row.split("\t")
             if record == "crate" and len(fields) == 1:
                 crates.add(fields[0])
+            elif record == "config" and len(fields) == 3:
+                crate, target, features = fields
+                configs[crate].add((target, tuple(features.split(",")) if features else ()))
             elif record == "site" and len(fields) == 11:
                 crate, routine, owner_file, owner_line, byte, file, line, col, end, end_col, kind = fields
                 sites.add(Site(crate, routine, owner_file, int(owner_line), int(byte),
@@ -49,7 +53,11 @@ def read_inventory(directory):
                 raise ValueError(f"{path}: invalid inventory record {row!r}")
     if not crates or not sites:
         raise ValueError("the compiler emitted no binary64 inventory")
-    return sorted(crates), sorted(sites)
+    ordered = {
+        crate: [{"target": target, "features": features} for target, features in sorted(entries)]
+        for crate, entries in sorted(configs.items())
+    }
+    return sorted(crates), sorted(sites), ordered
 
 
 def execute(command, *, env=None, capture=False):
@@ -64,7 +72,7 @@ def packages(requested, offline):
     metadata = json.loads(execute(command, capture=True).stdout)
     members = set(metadata["workspace_members"])
     libraries = {
-        pkg["name"]: target["name"]
+        pkg["name"]: (target["name"], sorted(pkg["features"]))
         for pkg in metadata["packages"] if pkg["id"] in members
         for target in pkg["targets"] if set(target["kind"]) & {"lib", "cdylib", "rlib"}
     }
@@ -109,8 +117,8 @@ def collect(args, work):
         "RUSTC_WORKSPACE_WRAPPER": str(driver),
     }
     build = execute(command, capture=not args.inventory_only, env=build_env)
-    crates, sites = read_inventory(directory)
-    missing = set(selected.values()) - set(crates)
+    crates, sites, configs = read_inventory(directory)
+    missing = {library for library, _ in selected.values()} - set(configs)
     if missing:
         raise ValueError(f"compiler did not report requested libraries: {', '.join(sorted(missing))}")
     result = {
@@ -120,6 +128,13 @@ def collect(args, work):
         "features": args.features,
         "default_features": not args.no_default_features,
         "crates": crates,
+        "compiler_configurations": configs,
+        "features_not_enabled": {
+            package: sorted(set(declared) - {
+                feature for config in configs[library] for feature in config["features"]
+            })
+            for package, (library, declared) in selected.items()
+        },
         "sites": sites,
     }
     if not args.inventory_only:

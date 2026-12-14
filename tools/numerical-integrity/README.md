@@ -23,8 +23,10 @@ command is independent of CI, benchmarks and assurance records.
   comparisons, methods, reductions and numeric library calls. It resolves
   private functions and compiled macro bodies. It traces calls made by the
   oracles through their test helpers and reports their direct library endpoints.
-- The report lists each compiled crate, target and features and every discovered
-  site. A Cargo package selection also builds its dependency libraries.
+- The report lists each compiled crate, the target and feature sets passed to
+  the compiler, and every discovered site. It also names declared features of
+  selected packages that were inactive in the run. A Cargo package selection
+  also builds its dependency libraries.
   Use `--features` and `--no-default-features` to enumerate other configurations.
   A non-host target can be inventoried with `--target ... --inventory-only`.
 - Source gaps show sites that no passing oracle reached. Regime gaps show
