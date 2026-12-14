@@ -983,17 +983,16 @@ impl super::Study {
                             .cloned()
                     })
                 });
-                let checked = match checked {
-                    Some(checked) => checked,
-                    None => {
-                        let checked = self
-                            .prepare_static_identification_in(&plan, Some(ctx))?
-                            .ok_or_else(|| CausalError::Compile {
-                                message: "linear compilation omitted identification".into(),
-                            })?;
-                        super::report_identify_compute(ctx);
-                        std::sync::Arc::new(checked)
-                    }
+                let checked = if let Some(checked) = checked {
+                    checked
+                } else {
+                    let checked = self
+                        .prepare_static_identification_in(&plan, Some(ctx))?
+                        .ok_or_else(|| CausalError::Compile {
+                            message: "linear compilation omitted identification".into(),
+                        })?;
+                    super::report_identify_compute(ctx);
+                    std::sync::Arc::new(checked)
                 };
                 let operation = crate::analysis::compiled_linear::CompiledLinearExecution::compile(
                     self,
