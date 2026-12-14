@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::{context, panel_error};
 use antecedent::analysis::joint_panel::designs::{
-    JointDesignProof, JointDesignResult, PreparedJointDesign, replay_joint_design_artifact,
+    JointDesignProof, JointDesignResult, NativeJointIdentification, PreparedJointDesign,
+    replay_joint_design_artifact,
 };
 use antecedent::estimate::joint_design::compiled::JointDesignInference;
 use pyo3::{prelude::*, types::PyBytes};
@@ -444,21 +445,32 @@ impl PyNativeJointDesignResult {
         self.inner.program_identity().to_hex()
     }
     fn report(&self, py: Python<'_>) -> PyResult<String> {
+        #[derive(serde::Serialize)]
+        struct Report<'a, Law> {
+            calibration: &'static str,
+            dependency: String,
+            identification: &'a NativeJointIdentification,
+            law: &'a Law,
+            measurement: serde_json::Value,
+            source_dependency: String,
+            support: &'static str,
+        }
+
         crate::detach_catch(py, || {
             // The deprecated `support` and `calibration` keys stay until 4.0. Support is the
             // prepared design's (`unit_support` on its plan view); `measurement` replaces
             // `calibration`.
             #[allow(deprecated)]
             let (support, calibration) = (self.inner.support(), self.inner.calibration());
-            serde_json::to_string(&serde_json::json!({
-                "identification": self.inner.prepared().identification(),
-                "law": self.inner.law(),
-                "dependency": self.inner.dependency_identity().to_hex(),
-                "source_dependency": self.inner.prepared().dependency().to_hex(),
-                "support": support,
-                "calibration": calibration,
-                "measurement": crate::measurement_api::measurement_value(&self.inner.measurement()),
-            }))
+            serde_json::to_string(&Report {
+                calibration,
+                dependency: self.inner.dependency_identity().to_hex(),
+                identification: self.inner.prepared().identification(),
+                law: self.inner.law(),
+                measurement: crate::measurement_api::measurement_value(&self.inner.measurement()),
+                source_dependency: self.inner.prepared().dependency().to_hex(),
+                support,
+            })
             .map_err(|e| crate::value_err(e.to_string()))
         })
     }

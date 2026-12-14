@@ -68,41 +68,44 @@ fn synth(n: usize, p: usize, noise: f64) -> (TimeSeriesData, Vec<VariableId>) {
     (data, vars)
 }
 
-fn pcmci_config() -> Pcmci {
+fn pcmci_config(max_lag: Lag, max_cond_size: usize) -> Pcmci {
     Pcmci::new().with_fdr(false).with_constraints(DiscoveryConstraints {
-        temporal: TemporalConstraints { max_lag: Lag::from_raw(2), min_lag: Lag::from_raw(1) },
-        max_cond_size: 1,
+        temporal: TemporalConstraints { max_lag, min_lag: Lag::from_raw(1) },
+        max_cond_size,
         alpha: 0.05,
         ..DiscoveryConstraints::default()
     })
 }
 
 fn bench_pcmci(c: &mut Criterion) {
-    let (data, vars) = synth(500, 4, 0.0);
-    let pcmci = pcmci_config();
-    let mut ws = DiscoveryWorkspace::default();
-    let ctx = ExecutionContext::for_tests(1);
-
-    c.bench_function("pcmci_n500_p4_lag2", |b| {
-        b.iter(|| {
-            let _ = black_box(
-                pcmci
-                    .run_kernel(
-                        black_box(&data),
-                        black_box(&vars),
-                        black_box(&mut ws),
-                        black_box(&ctx),
-                    )
-                    .expect("PCMCI benchmark must return a complete result"),
-            );
+    for (name, n, p, lag, max_cond_size, noise) in
+        [("pcmci_n500_p4_lag2", 500, 4, 2, 1, 0.0), ("pcmci_n2000_p24_lag3", 2_000, 24, 3, 2, 0.8)]
+    {
+        let (data, vars) = synth(n, p, noise);
+        let pcmci = pcmci_config(Lag::from_raw(lag), max_cond_size);
+        let mut ws = DiscoveryWorkspace::default();
+        let ctx = ExecutionContext::for_tests(1);
+        c.bench_function(name, |b| {
+            b.iter(|| {
+                let _ = black_box(
+                    pcmci
+                        .run_kernel(
+                            black_box(&data),
+                            black_box(&vars),
+                            black_box(&mut ws),
+                            black_box(&ctx),
+                        )
+                        .expect("PCMCI benchmark must return a complete result"),
+                );
+            });
         });
-    });
+    }
 }
 
 fn bench_pcmci_target_parallel_scaling(c: &mut Criterion) {
     // Larger target count so target-wise parallelism is meaningful.
     let (data, vars) = synth(400, 8, 0.0);
-    let pcmci = pcmci_config();
+    let pcmci = pcmci_config(Lag::from_raw(2), 1);
     let expected = pcmci
         .run_kernel(
             &data,
@@ -178,7 +181,7 @@ fn bench_pcmci_target_parallel_scaling(c: &mut Criterion) {
 
 fn bench_pcmci_wide(c: &mut Criterion) {
     let (data, vars) = synth(10_003, 16, 0.2);
-    let pcmci = pcmci_config();
+    let pcmci = pcmci_config(Lag::from_raw(2), 1);
     let mut group = c.benchmark_group("pcmci_wide_n10003_p16");
     for threads in [1, 4] {
         let mut ctx = ExecutionContext::for_tests(1);
