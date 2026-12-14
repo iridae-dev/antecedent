@@ -87,6 +87,9 @@ pub const PREDICTIVE_ASSESSMENT_CAVEATS: [&str; 3] = [
 ];
 
 const ARTIFACT_KIND: &str = crate::artifact_kinds::PREDICTIVE_ASSESSMENT;
+const SCOPE_ARTIFACT_KIND: &str = crate::artifact_kinds::PREDICTIVE_ASSESSMENT_SCOPE;
+const SCOPE_SECTION: &str = "predictive_assessment_scope";
+const SCOPE_RECORD_VERSION: u16 = 1;
 const META_SECTION: &str = "predictive_assessment_meta";
 const NUMBERS_SECTION: &str = "predictive_assessment_numbers";
 const KEYS_SECTION: &str = "predictive_assessment_keys";
@@ -372,6 +375,54 @@ fn scope_of(wire: &ScopeWire) -> Result<ScopedAssessment, Error> {
         return Err(Error::IdentityMismatch { field: "scope" });
     }
     Ok(record)
+}
+
+/// The sealed scope record of one assessment: version, feature marker and the scope wire.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ScopeRecordDocument {
+    version: u16,
+    feature: String,
+    record: ScopeWire,
+}
+
+/// Feature marker of a scope record written beside an assessment artifact.
+pub const PREDICTIVE_ASSESSMENT_SCOPE_FEATURE: &str = "predictive_assessment_scope_v1";
+
+fn encode_scope_record(scope: &ScopedAssessment, artifact_id: &str) -> Result<Vec<u8>, Error> {
+    let document = ScopeRecordDocument {
+        version: SCOPE_RECORD_VERSION,
+        feature: PREDICTIVE_ASSESSMENT_SCOPE_FEATURE.to_owned(),
+        record: scope_wire(scope),
+    };
+    crate::artifact_codec::encode_sectioned(
+        &crate::ArtifactContainer {
+            kind: SCOPE_ARTIFACT_KIND,
+            note: "predictive_assessment_scope_record",
+            max_bytes: None,
+            artifact_id,
+            library_version: env!("CARGO_PKG_VERSION"),
+        },
+        SCOPE_SECTION,
+        &document,
+        &[],
+    )
+}
+
+fn decode_scope_record(bytes: &[u8], ceiling: usize) -> Result<ScopedAssessment, Error> {
+    let (document, _payloads) =
+        crate::artifact_codec::decode_sectioned::<Error, ScopeRecordDocument>(
+            SCOPE_ARTIFACT_KIND,
+            ceiling,
+            SCOPE_SECTION,
+            &[],
+            SCOPE_RECORD_VERSION,
+            bytes,
+        )?;
+    if document.feature != PREDICTIVE_ASSESSMENT_SCOPE_FEATURE {
+        return Err(Error::UnsupportedSemantics("feature marker"));
+    }
+    scope_of(&document.record)
 }
 
 /// The CBOR metadata section.
@@ -1286,11 +1337,45 @@ pub struct PredictiveAssessmentArtifact {
 impl PredictiveAssessmentArtifact {
     /// The scope record the artifact carries: bound to the laws, population, horizon,
     /// quantity and scores it names. `None` for an artifact written without one; such an
-    /// assessment attests nothing for a use that names a law until it is bound by a retained
-    /// scope digest.
+    /// assessment attests nothing for a use that names a law until an explicit scope record
+    /// is supplied to [`Self::bind_scope_record`].
     #[must_use]
     pub fn scope(&self) -> Option<&ScopedAssessment> {
         self.scope.as_ref()
+    }
+
+    /// Seal the scope of the replayed laws as its own artifact.
+    ///
+    /// Writing the record does not bind this artifact. An artifact that carries no scope
+    /// stays unbound until those bytes are passed to [`Self::bind_scope_record`].
+    ///
+    /// # Errors
+    /// An empty id or an encoding failure.
+    pub fn export_scope_record(&self, artifact_id: &str) -> Result<Vec<u8>, Error> {
+        let scope = ScopedAssessment::of_spec(&self.spec, self.identity());
+        encode_scope_record(&scope, artifact_id)
+    }
+
+    /// Bind this artifact to a scope record that names exactly the replayed laws.
+    ///
+    /// The record is rebuilt from the replayed laws, targets and scores. A record for
+    /// another assessment, population, horizon, quantity or scoring rule is refused, and
+    /// this artifact's stored scope is left unchanged.
+    ///
+    /// # Errors
+    /// A corrupt record, another artifact kind, or a scope that is not the replayed one.
+    pub fn bind_scope_record(
+        &self,
+        bytes: &[u8],
+        ctx: &ExecutionContext,
+    ) -> Result<ScopedAssessment, Error> {
+        let (ceiling, _lease) = crate::artifact_budget::admit_artifact_read(ctx, bytes)?;
+        let stored = decode_scope_record(bytes, ceiling)?;
+        let rebuilt = ScopedAssessment::of_spec(&self.spec, self.identity());
+        if stored != rebuilt {
+            return Err(Error::IdentityMismatch { field: "scope" });
+        }
+        Ok(rebuilt)
     }
 
     /// Assess `spec` (in its canonical case order) and seal the answer with its

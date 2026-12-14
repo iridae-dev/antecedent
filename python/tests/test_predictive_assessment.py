@@ -1308,3 +1308,17 @@ def test_a_consumed_assessment_keeps_its_scope_and_binds_only_to_the_retained_di
     bound = consumed.bind_scope(scored.scope().digest)
     assert bound.scope().bound
     assert scope_split(assessment=bound, assessment_predictor="m").assessment is not None
+
+
+def test_a_scope_record_binds_only_the_assessment_it_names():
+    scored = scope_assessment()
+    before = scored.scope().digest
+    record = scored.export_scope_record()
+    assert scored.scope().bound and scored.scope().digest == before
+    consumed = pa.consume_predictive_assessment_artifact(bytes(scored.export()), scored.identity)
+    bound = consumed.bind_scope_record(record)
+    assert bound.scope().bound and bound.scope().digest == before
+    foreign = scope_assessment(model="other").export_scope_record()
+    wrong = refused_assessment(lambda: consumed.bind_scope_record(foreign))
+    assert wrong.detail == reason_details.predictive_assessment.WRONG_CONTRACT
+    assert consumed.scope().digest == before

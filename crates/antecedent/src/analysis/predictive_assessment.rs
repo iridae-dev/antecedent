@@ -455,8 +455,9 @@ pub(crate) fn retain_predictive_replicates(
 /// the population, horizon and quantity they are about and the scoring rules computed. An
 /// assessment made by [`Self::assess`] is bound to those law identities, and so is one consumed
 /// from an artifact that carries its scope. One consumed from an artifact written without a
-/// scope is not: it attests nothing for a use that names a law until the consumer binds it to a
-/// scope digest it retained ([`Self::bind_scope`]).
+/// scope is not: it attests nothing for a use that names a law until the consumer supplies the
+/// scope record artifact ([`Self::bind_scope_record`]) or the scope digest it retained
+/// ([`Self::bind_scope`]). Exporting the record does not bind it.
 #[derive(Clone, Debug)]
 pub struct PreparedPredictiveAssessment {
     artifact: PredictiveAssessmentArtifact,
@@ -574,6 +575,43 @@ impl PreparedPredictiveAssessment {
             ));
         }
         self.scope = rebuilt;
+        Ok(self)
+    }
+
+    /// Seal the scope of the replayed laws as its own artifact.
+    ///
+    /// The assessment this is called on stays as it was: an unbound assessment stays unbound
+    /// until [`Self::bind_scope_record`] is given the bytes.
+    ///
+    /// # Errors
+    /// An empty id or an encoding failure.
+    pub fn export_scope_record(
+        &self,
+        artifact_id: &str,
+    ) -> Result<Vec<u8>, PredictiveAssessmentRefusal> {
+        self.artifact
+            .export_scope_record(artifact_id)
+            .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error))
+    }
+
+    /// Bind an assessment consumed from an artifact to an explicit scope record.
+    ///
+    /// The record must be the scope of these replayed laws. A record for another law,
+    /// population, horizon, quantity or scoring rule is refused, and this assessment stays
+    /// unbound when it was unbound.
+    ///
+    /// # Errors
+    /// A corrupt record, or a record that is not the scope of this assessment.
+    pub fn bind_scope_record(
+        mut self,
+        bytes: &[u8],
+        ctx: &ExecutionContext,
+    ) -> Result<Self, PredictiveAssessmentRefusal> {
+        let scope = self
+            .artifact
+            .bind_scope_record(bytes, ctx)
+            .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error))?;
+        self.scope = scope;
         Ok(self)
     }
 
@@ -1148,7 +1186,8 @@ pub fn consume_predictive_assessment_artifact(
         .map(|artifact| {
             // An artifact that carries its scope attests for exactly the law, population,
             // horizon, quantity and scores it names. One written without a scope attests
-            // nothing for a use that names a law until it is bound to a retained scope digest.
+            // nothing for a use that names a law. Replaying the laws does not supply a scope;
+            // only an explicit scope record or a retained scope digest does.
             let scope = artifact
                 .scope()
                 .cloned()

@@ -404,8 +404,10 @@ from it.
 
 `PredictiveAssessment.scope()` states which laws, population, horizon, quantity and scores an
 assessment is evidence about. `attest(predictor, law_identity, target, score=...)` checks a use
-against it, and a consumed assessment is unbound until `bind_scope(digest)` is given the digest the
-producer retained. An assessment offered to an interval is attested about the law and never
+against it. An artifact that stores its scope is bound on consumption. An older artifact stays
+unbound until `bind_scope_record` is given the scope record of those laws, or `bind_scope(digest)`
+is given the digest the producer retained; writing the record does not bind it. An assessment
+offered to an interval is attested about the law and never
 changes the interval's standing.
 
 ## Graph posteriors over ADMGs

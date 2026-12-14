@@ -142,6 +142,7 @@ pub const KIND_INVENTORY: &[KindRow] = &[
     row("period_refresh_ledger_v1", "io", None, None),
     row("period_refresh_summary_v1", "io", Some(RETAINED_SUMMARY), None),
     row("predictive_assessment_v1", "io", None, None),
+    row("predictive_assessment_scope_v1", "io", None, None),
     row("sampled_counterfactual_transport_v1", "io", None, None),
     row("temporal_dependent_interval_internal", "io", None, None),
     row("temporal_initial_state_marginalization", "io", None, None),

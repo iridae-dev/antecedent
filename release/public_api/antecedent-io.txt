@@ -6594,6 +6594,7 @@ pub const antecedent_io::predictive_assessment_artifact::PREDICTIVE_ASSESSMENT_A
 pub const antecedent_io::predictive_assessment_artifact::PREDICTIVE_ASSESSMENT_ARTIFACT_VERSION: u16
 pub const antecedent_io::predictive_assessment_artifact::PREDICTIVE_ASSESSMENT_CAVEATS: [&str; 3]
 pub const antecedent_io::predictive_assessment_artifact::PREDICTIVE_ASSESSMENT_INTERVAL: &str
+pub const antecedent_io::predictive_assessment_artifact::PREDICTIVE_ASSESSMENT_SCOPE_FEATURE: &str
 pub const antecedent_io::recovery_artifact::RECOVERY_ARTIFACT_FEATURE: &str
 pub const antecedent_io::recovery_artifact::RECOVERY_ARTIFACT_VERSION: u32
 pub const antecedent_io::recovery_artifact::RECOVERY_POINT_ONLY: &str
@@ -10009,6 +10010,8 @@ pub fn <antecedent_io::period_refresh_artifact::PeriodRefreshSummaryWire>::fn de
 pub fn <antecedent_io::period_refresh_artifact::PeriodRefreshSummaryWire>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
 pub fn <antecedent_io::period_refresh_artifact::PeriodRefreshSummaryWire>::fn verify(&self) -> core::result::Result<(), antecedent_io_core::error::IoError>
 pub fn <antecedent_io::period_refresh_artifact::PriorWire>::fn digest(&self) -> alloc::string::String
+pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn bind_scope_record(&self, bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::predictive_assessment::scope::ScopedAssessment, antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifactError>
+pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn export_scope_record(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifactError>
 pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn from_bytes(bytes: &[u8], expected: core::option::Option<&antecedent_validate::predictive_assessment::identity::AssessmentIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifactError>
 pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn from_bytes_expecting(bytes: &[u8], expected: core::option::Option<&antecedent_validate::predictive_assessment::identity::AssessmentIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifactError>
 pub fn <antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifact>::fn from_bytes_with_limits(bytes: &[u8], expected: core::option::Option<&antecedent_validate::predictive_assessment::identity::AssessmentIdentity>, limits: antecedent_io::predictive_assessment_artifact::PredictiveAssessmentConsumeLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io::predictive_assessment_artifact::PredictiveAssessmentArtifactError>

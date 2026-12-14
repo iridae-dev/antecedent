@@ -11656,6 +11656,17 @@ class PredictiveAssessmentHandle:
     def bind_scope(
         self, retained_digest: str
     ) -> tuple[PredictiveAssessmentHandle | None, str | None]: ...
+    def export_scope_record(
+        self, artifact_id: str
+    ) -> tuple[bytes | None, str | None]: ...
+    def bind_scope_record(
+        self,
+        record: bytes,
+        *,
+        seed: int = 0,
+        cancel: Any = None,
+        memory_limit_bytes: int | None = None,
+    ) -> tuple[PredictiveAssessmentHandle | None, str | None]: ...
     def export(self, artifact_id: str) -> tuple[bytes | None, str | None]: ...
     def score_interval(
         self,

@@ -262,3 +262,65 @@ fn rolling_assessment_rejects_an_early_origin_fit_leak() {
         "invalid_argument"
     );
 }
+
+#[test]
+fn an_older_artifact_stays_unbound_until_its_scope_record_binds_it() {
+    use antecedent::analysis::predictive_assessment::{AssessmentUse, predictor_law_identity};
+    use antecedent_io::predictive_assessment_artifact::{
+        decode_parts_for_test, encode_parts_for_test,
+    };
+
+    let l = ledger();
+    let keys = observation_keys_from_ledger(&l.ledger, l.test).unwrap();
+    let prepared =
+        PreparedPredictiveAssessment::assess(&spec_over(keys, FitDeclaration::NotFitted), &ctx())
+            .unwrap();
+    let bytes = prepared.export("predictive-assessment-facade").unwrap();
+    let (mut meta, numbers, key_bytes) = decode_parts_for_test(&bytes).unwrap();
+    meta.scope = None;
+    let old = encode_parts_for_test(&meta, &numbers, &key_bytes, "old").unwrap();
+    let consumed = consume_predictive_assessment_artifact(
+        &old,
+        Some(prepared.identity()),
+        PredictiveAssessmentConsumeLimits::default(),
+        &ctx(),
+    )
+    .unwrap();
+    assert!(!consumed.scope().is_bound());
+    let law = predictor_law_identity(&consumed.spec().predictors[0]).unwrap();
+    let claim =
+        AssessmentUse { law_identity: &law, target: &target(), score: Some(ScoreKind::Crps) };
+    let unbound = consumed.attest("standard_normal", &claim).unwrap_err();
+    assert_eq!(
+        unbound.detail,
+        antecedent_core::reason_details::predictive_assessment::SCOPE_UNBOUND
+    );
+
+    let record = consumed.export_scope_record("scope").unwrap();
+    assert!(!consumed.scope().is_bound(), "writing the record does not scope the assessment");
+    let foreign = other_assessment().export_scope_record("foreign").unwrap();
+    let refused = consumed.clone().bind_scope_record(&foreign, &ctx()).unwrap_err();
+    assert_eq!(
+        refused.detail,
+        antecedent_core::reason_details::predictive_assessment::WRONG_CONTRACT
+    );
+    assert!(!consumed.scope().is_bound());
+
+    let bound = consumed.bind_scope_record(&record, &ctx()).unwrap();
+    assert!(bound.scope().is_bound());
+    assert_eq!(bound.scope().digest(), prepared.scope().digest());
+    bound.attest("standard_normal", &claim).unwrap();
+}
+
+fn other_assessment() -> PreparedPredictiveAssessment {
+    let keys = (200..204_u32)
+        .map(|i| {
+            antecedent_validate::predictive_assessment::ObservationKey::from_key(
+                "other",
+                &i.to_le_bytes(),
+            )
+        })
+        .collect();
+    PreparedPredictiveAssessment::assess(&spec_over(keys, FitDeclaration::NotFitted), &ctx())
+        .unwrap()
+}

@@ -604,6 +604,31 @@ impl PredictiveAssessmentHandle {
         }
     }
 
+    /// Seal the scope of the replayed laws. The assessment stays as it was.
+    fn export_scope_record(&self, py: Python<'_>, artifact_id: &str) -> Refused<Py<PyBytes>> {
+        match self.inner.export_scope_record(artifact_id) {
+            Ok(bytes) => (Some(PyBytes::new(py, &bytes).unbind()), None),
+            Err(refusal) => (None, Some(refusal_json(&refusal))),
+        }
+    }
+
+    /// Bind an assessment to an explicit scope record of these replayed laws.
+    #[pyo3(signature = (record, *, seed=0, cancel=None, memory_limit_bytes=None))]
+    fn bind_scope_record(
+        &self,
+        record: &[u8],
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+    ) -> Refused<PredictiveAssessmentHandle> {
+        let memory_limit_bytes = memory_limit_bytes.map(crate::bridge::Limit::get);
+        let ctx = execution_context(seed, memory_limit_bytes, cancel);
+        match self.inner.clone().bind_scope_record(record, &ctx) {
+            Ok(inner) => (Some(PredictiveAssessmentHandle { inner }), None),
+            Err(refusal) => (None, Some(refusal_json(&refusal))),
+        }
+    }
+
     /// Write the `predictive_assessment_v1` artifact.
     fn export(&self, py: Python<'_>, artifact_id: &str) -> Refused<Py<PyBytes>> {
         match self.inner.export(artifact_id) {

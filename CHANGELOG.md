@@ -6,6 +6,8 @@ Changes since 3.1.0.
 
 ### Added
 
+- **A scope record for an older predictive assessment.** `PreparedPredictiveAssessment::export_scope_record` seals the scope of the replayed laws as `predictive_assessment_scope_v1`. Consuming an assessment artifact written without a scope leaves the assessment unbound, and exporting the record does not bind it. `bind_scope_record` binds only a record that names those replayed laws, their population, horizon, quantity and scores; another record is `predictive_assessment.wrong_contract` and the assessment stays unbound. Python: `PredictiveAssessment.export_scope_record` and `PredictiveAssessment.bind_scope_record(record, execution=)`.
+
 - **Refusal classifications.** The reason registry classifies every code as scientific, engineering, resource, or standing. Detail overrides record why the default changes. Rust exposes `reason_code::class_of` and `reason_details::class_of`. Reason codes and artifact encodings keep their existing spellings.
 
 - **Operation output specifications.** The generated composition matrix follows the declared output form and model backing of each reference method. Rust exhaustive matches on `ReadingChange` need an arm for `Observational`. Code constructing `Effect` must supply the output law, coordinate change, obligation and meaning fields.

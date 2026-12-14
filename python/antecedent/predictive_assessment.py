@@ -1148,9 +1148,11 @@ class AssessmentScope:
 
     An assessment is evidence about the laws it assessed, for the target and scoring rules it
     names, and about nothing else. ``digest`` is the value to retain to bind a consumed
-    assessment later (:meth:`PredictiveAssessment.bind_scope`); an artifact stores its scope under
-    its seal, so a consumed assessment is bound; ``bound`` is false only for one read from an
-    artifact written before the scope was stored, until it is bound.
+    assessment later (:meth:`PredictiveAssessment.bind_scope`). An artifact stores its scope under
+    its seal, so a consumed assessment is bound. ``bound`` is false for one read from an artifact
+    written before the scope was stored, until :meth:`PredictiveAssessment.bind_scope_record` is
+    given the scope record or :meth:`PredictiveAssessment.bind_scope` is given the retained digest.
+    Writing the record does not bind the assessment.
     """
 
     assessment: str
@@ -1194,6 +1196,40 @@ class PredictiveAssessment(ScientificResult):
                 ``predictive_assessment.scope_law_mismatch`` for another digest.
         """
         handle = _unwrap(self._handle.bind_scope(_name(retained_digest, "retained_digest")))
+        return PredictiveAssessment(handle)
+
+    def export_scope_record(self, artifact_id: str = "predictive-assessment-scope") -> bytes:
+        """Seal the scope of the replayed laws as its own artifact.
+
+        The assessment this is called on stays as it was. An assessment consumed from an
+        artifact written without a scope stays unbound until :meth:`bind_scope_record`.
+        """
+        return bytes(_unwrap(self._handle.export_scope_record(_name(artifact_id, "artifact_id"))))
+
+    def bind_scope_record(
+        self, record: bytes, *, execution: Execution | None = None
+    ) -> PredictiveAssessment:
+        """Bind an assessment consumed from an older artifact to an explicit scope record.
+
+        The record must name these replayed laws, their population, horizon, quantity and
+        scores. A record for another assessment is refused, and an unbound assessment stays
+        unbound.
+
+        Raises:
+            PredictiveAssessmentRefusal: ``predictive_assessment.wrong_contract`` for a record
+                that is not the scope of this assessment.
+        """
+        if not isinstance(record, (bytes, bytearray, memoryview)):
+            raise CausalTypeError("scope record must be bytes")
+        controls = resolve_execution(execution)
+        handle = _unwrap(
+            controls._call(
+                self._handle.bind_scope_record,
+                bytes(record),
+                seed=controls.seed,
+                **native_controls(controls, cancel="cancel", memory="memory_limit_bytes"),
+            )
+        )
         return PredictiveAssessment(handle)
 
     def attest(

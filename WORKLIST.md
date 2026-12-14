@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 106 | 0 | 40 | 9 | 8 | 1 | 69 | 4 | 3 |
+| Items | 105 | 0 | 40 | 9 | 8 | 1 | 70 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1193,12 +1193,13 @@ Status: `[ ]` · Depends on: none · Blocks: none
 - Notes: not started.
 
 ### P-25 Scope record artifact for assessments consumed from older artifacts
-Status: `[ ]` · Depends on: P-13 · Blocks: none
+Status: `[x]` · Depends on: P-13 · Blocks: none
 - What: assessments consumed from older artifacts stay unbound; a scope record artifact binds them.
 - Why: not started; done 3.
 - Extends: `PredictiveAssessmentMeta` scope field.
 - Where: `antecedent-io/src/predictive_assessment_artifact.rs`.
 - Done when: an older artifact can be consumed with an explicit scope record and is never silently treated as scoped.
+- Done: `export_scope_record` seals `predictive_assessment_scope_v1` for the replayed laws and does not bind the assessment. Consuming an artifact with no stored scope leaves it unbound (`scope_unbound` on a law-bound use). `bind_scope_record` binds only a record of those laws; another record is `predictive_assessment.wrong_contract` and the assessment stays unbound. Python: `PredictiveAssessment.export_scope_record` and `bind_scope_record`.
 - Notes: none.
 
 ### P-26 Method records for the new capabilities

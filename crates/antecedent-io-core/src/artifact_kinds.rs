@@ -95,6 +95,7 @@ mod tests {
             "mechanism_discrepancy_v1",
             "nonlinear_mediation_v1",
             "predictive_assessment_v1",
+            "predictive_assessment_scope_v1",
             "observation_query_v1",
             "sampled_counterfactual_transport_v1",
             "sequential_evaluation_v1",
