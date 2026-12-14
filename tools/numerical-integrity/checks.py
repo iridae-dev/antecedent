@@ -29,6 +29,7 @@ class SourceCoverage:
 
     def __init__(self, report, root):
         self.segments = {}
+        self.branches = defaultdict(list)
         for data in report["data"]:
             for entry in data["files"]:
                 path = Path(entry["filename"])
@@ -40,6 +41,7 @@ class SourceCoverage:
                     (line, col): bool(count) if has_count and not is_gap else None
                     for line, col, count, has_count, _, is_gap in entry["segments"]
                 }
+                self.branches[str(path)].extend(entry.get("branches", ()))
         self.positions = {file: sorted(records) for file, records in self.segments.items()}
 
     def reached(self, site):
@@ -100,7 +102,7 @@ def run_checks(tool, root, work, artifacts, target):
                 raise ValueError(f"{source.name}::{name}: expected a binary64 regime prefix")
             profile = work / f"{source.stem}-{name.replace('::', '-')}.profraw"
             env = {**os.environ, "LLVM_PROFILE_FILE": str(profile)}
-            completed = run([binary, name, "--exact", "--include-ignored", "--format", "terse"],
+            completed = run([binary, name, "--exact", "--format", "terse"],
                             root, env=env, capture=True, required=False)
             key = f"{source.stem}::{name}"
             if completed.returncode or "1 passed; 0 failed" not in completed.stdout:
@@ -139,4 +141,32 @@ def gaps(sites, coverage):
         (site, sorted(regime for regime in CANDIDATE_REGIMES[site.kind]
                       if not any(run.reached(site) for run in coverage.get(regime, ()))))
         for site in sites
+    ]
+
+def branch_gaps(sites, coverage):
+    """Report uncovered outcomes of instrumented conditions with floating-point comparisons."""
+    comparisons = defaultdict(set)
+    for site in sites:
+        if site.kind == "comparison":
+            comparisons[site.file].add((site.line, site.column))
+    comparisons = {file: sorted(points) for file, points in comparisons.items()}
+    counters = {}
+    for runs in coverage.values():
+        for run in runs:
+            for file, branches in run.branches.items():
+                points = comparisons.get(file, ())
+                for line, col, end_line, end_col, yes, no, *_ in branches:
+                    start = line, col
+                    end = end_line, end_col
+                    at = bisect_right(points, end)
+                    if at == 0 or points[at - 1] < start:
+                        continue
+                    key = file, line, col, end_line, end_col
+                    seen_yes, seen_no = counters.get(key, (False, False))
+                    counters[key] = (seen_yes or yes > 0, seen_no or no > 0)
+    return [
+        {"file": file, "line": line, "column": col, "end_line": end, "end_column": end_col,
+         "missing": [outcome for outcome, seen in zip(("true", "false"), outcomes) if not seen]}
+        for (file, line, col, end, end_col), outcomes in sorted(counters.items())
+        if not all(outcomes)
     ]

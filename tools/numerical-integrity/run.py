@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 
-from checks import gaps, run_checks
+from checks import branch_gaps, gaps, run_checks
 
 
 TOOL = Path(__file__).resolve().parent
@@ -89,6 +89,7 @@ def collect(args, work):
     if not args.inventory_only:
         command.append("--message-format=json-render-diagnostics")
         env["ANTECEDENT_NUMERIC_COVERAGE"] = "1"
+        env["RUSTC_BOOTSTRAP"] = "1"
         env["LLVM_PROFILE_FILE"] = str(work / "build-%p-%m.profraw")
     for package in selected:
         command.extend(["-p", package])
@@ -124,6 +125,7 @@ def collect(args, work):
         outcome, coverage = run_checks(TOOL, ROOT, work, build.stdout, args.target)
         result["checks"] = outcome
         result["gaps"] = gaps(sites, coverage)
+        result["branch_gaps"] = branch_gaps(sites, coverage)
     return result
 
 
@@ -145,6 +147,7 @@ def main():
         return 2
     sites = result["sites"]
     missing = [(site, regimes) for site, regimes in result.get("gaps", ()) if regimes]
+    branches = result.get("branch_gaps", [])
     failed = [name for name, status in result.get("checks", {}).items() if status != "passed"]
     if args.json:
         if "gaps" in result:
@@ -162,11 +165,15 @@ def main():
             for site, regimes in missing:
                 print(f"{site.file}:{site.line}:{site.column} {site.routine} "
                       f"[{site.kind}] missing {', '.join(regimes)}")
+            for branch in branches:
+                print(f"{branch['file']}:{branch['line']}:{branch['column']} "
+                      f"unreached comparison outcome: {', '.join(branch['missing'])}")
             for name in failed:
                 print(f"failed check: {name}")
             print(f"{len(result['checks']) - len(failed)} passing checks, "
-                  f"{len(failed)} failures, {len(missing)} sites with coverage gaps")
-    return int(bool(missing or failed))
+                  f"{len(failed)} failures, {len(missing)} sites with coverage gaps, "
+                  f"{len(branches)} comparisons with unreached outcomes")
+    return int(bool(missing or branches or failed))
 
 
 if __name__ == "__main__":

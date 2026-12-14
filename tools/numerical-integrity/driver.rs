@@ -237,7 +237,12 @@ fn main() {
     });
     let enabled = library && std::env::var_os("ANTECEDENT_NUMERIC_COVERAGE").is_some();
     if enabled {
-        args.extend(["-C".into(), "instrument-coverage".into()]);
+        args.extend([
+            "-C".into(),
+            "instrument-coverage".into(),
+            "-Z".into(),
+            "coverage-options=branch".into(),
+        ]);
     }
     let root = std::env::var_os("ANTECEDENT_NUMERIC_ROOT").expect("inventory workspace root");
     let output = std::env::var_os("ANTECEDENT_NUMERIC_INVENTORY").expect("inventory output");
