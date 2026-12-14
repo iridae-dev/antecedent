@@ -131,7 +131,7 @@ impl ResampledLeastSquares {
         if rank < p || rcond? < 1e-5 || ctx.cancellation.is_cancelled() {
             return None;
         }
-        let anchor = solve_equilibrated(&factor, y, &scales, scope, &mut scratch).ok()?;
+        let anchor = solve_equilibrated(&factor, x, y, &scales, scope, &mut scratch).ok()?;
         let mut residuals = vec![0.0; n];
         let rss = write_residuals(x, n, p, y, &anchor, &mut residuals);
         let rms = (rss / n as f64).sqrt();

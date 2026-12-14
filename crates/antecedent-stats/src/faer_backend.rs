@@ -129,16 +129,17 @@ fn full_fit(
     rank: usize,
     rcond: Option<f64>,
     workspace: &mut LeastSquaresWorkspace,
-) -> LeastSquaresFit {
+) -> Result<LeastSquaresFit, StatsError> {
     prepare_workspace(workspace, nrows, ncols);
     let rss = write_residuals(design, nrows, ncols, y, &coefficients, &mut workspace.residuals);
-    LeastSquaresFit {
+    check_residual_rss(rss)?;
+    Ok(LeastSquaresFit {
         coefficients,
         residuals: workspace.residuals[..nrows].to_vec(),
         rank,
         rss,
         diagnostics: FitDiagnostics::new(rank, rcond, "faer", workspace.grow_count),
-    }
+    })
 }
 
 /// Default `faer` backend.
@@ -159,7 +160,7 @@ impl DenseLinearAlgebra for FaerBackend {
             || {
                 let (coefficients, rank, rcond) = solve_full_rank(x_colmajor, nrows, ncols, y)?;
                 let fit =
-                    full_fit(x_colmajor, nrows, ncols, y, coefficients, rank, rcond, workspace);
+                    full_fit(x_colmajor, nrows, ncols, y, coefficients, rank, rcond, workspace)?;
                 crate::fit_counts::completed_solve();
                 Ok(fit)
             },
@@ -183,7 +184,7 @@ impl DenseLinearAlgebra for FaerBackend {
                     shared.scratch = FactorScratch::new();
                     let (coefficients, rank, rcond) = solved?;
                     let fit =
-                        full_fit(design, nrows, ncols, y, coefficients, rank, rcond, workspace);
+                        full_fit(design, nrows, ncols, y, coefficients, rank, rcond, workspace)?;
                     crate::fit_counts::completed_solve();
                     Ok(fit)
                 },
@@ -216,6 +217,7 @@ impl DenseLinearAlgebra for FaerBackend {
                     residuals[row] = y[row] - predicted;
                 }
                 let rss = residuals.iter().map(|residual| residual * residual).sum();
+                check_residual_rss(rss)?;
                 crate::fit_counts::completed_solve();
                 Ok(LeastSquaresFit {
                     coefficients,
@@ -322,6 +324,7 @@ fn solve_row_scaled(
         qr.rb(),
         q_coeff.as_ref(),
         (&perm_forward, &perm_inverse),
+        |row, col| (x_colmajor[col * nrows + row] * row_scale[row]) / scales[col],
         y,
         &scales,
         scope,
@@ -381,6 +384,7 @@ impl FaerBackend {
                         residual * residual
                     })
                     .sum();
+                check_residual_rss(rss)?;
                 crate::fit_counts::completed_solve();
                 Ok((coefficients, rss))
             },
@@ -452,31 +456,27 @@ impl FaerBackend {
                     )?;
                     let (rank, rcond) = factored.rank_and_rcond(nrows);
                     if rank == ncols {
-                        let coefficients =
-                            solve_equilibrated(&factored, y, &scales, scope, &mut scratch)?;
+                        let coefficients = solve_equilibrated(
+                            &factored,
+                            x_colmajor,
+                            y,
+                            &scales,
+                            scope,
+                            &mut scratch,
+                        )?;
                         drop(factored);
-                        prepare_workspace(workspace, nrows, ncols);
-                        let rss = write_residuals(
+                        let fit = full_fit(
                             x_colmajor,
                             nrows,
                             ncols,
                             y,
-                            &coefficients,
-                            &mut workspace.residuals,
-                        );
-                        crate::fit_counts::completed_solve();
-                        return Ok(LeastSquaresFit {
                             coefficients,
-                            residuals: workspace.residuals[..nrows].to_vec(),
                             rank,
-                            rss,
-                            diagnostics: FitDiagnostics::new(
-                                rank,
-                                rcond,
-                                "faer",
-                                workspace.grow_count,
-                            ),
-                        });
+                            rcond,
+                            workspace,
+                        )?;
+                        crate::fit_counts::completed_solve();
+                        return Ok(fit);
                     }
                 }
                 let fit = min_norm_on_column_major(
@@ -640,7 +640,7 @@ fn solve_full_rank_in(
     if rank < ncols {
         return Err(StatsError::RankDeficient { rank, ncols });
     }
-    let coefficients = solve_equilibrated(&factored, y, &scales, scope, scratch)?;
+    let coefficients = solve_equilibrated(&factored, x, y, &scales, scope, scratch)?;
     Ok((coefficients, rank, rcond))
 }
 
@@ -693,7 +693,8 @@ impl SharedDesignLeastSquares<'_> {
                     message: "least squares requires finite design and outcome values",
                 });
             }
-            let coefficients = solve_equilibrated(factored, y, scales, scope, &mut self.scratch)?;
+            let coefficients =
+                solve_equilibrated(factored, self.design, y, scales, scope, &mut self.scratch)?;
             let (rank, rcond) = factored.rank_and_rcond(nrows);
             return Ok((coefficients, rank, rcond));
         }
@@ -709,7 +710,8 @@ impl SharedDesignLeastSquares<'_> {
         if rank < ncols {
             return Err(StatsError::RankDeficient { rank, ncols });
         }
-        let coefficients = solve_equilibrated(&factored, y, &scales, scope, &mut self.scratch)?;
+        let coefficients =
+            solve_equilibrated(&factored, self.design, y, &scales, scope, &mut self.scratch)?;
         self.factor = Some((scales, factored));
         Ok((coefficients, rank, rcond))
     }
@@ -919,6 +921,7 @@ pub(crate) fn factor_equilibrated(
 /// Solve the equilibrated system and divide the coefficients by `scales`.
 pub(crate) fn solve_equilibrated(
     factored: &ScopedQr,
+    design: &[f64],
     y: &[f64],
     scales: &[f64],
     scope: FaerScope,
@@ -928,11 +931,22 @@ pub(crate) fn solve_equilibrated(
         factored.matrix.as_ref(),
         factored.q_coeff.as_ref(),
         (&factored.perm_forward, &factored.perm_inverse),
+        |row, col| design[col * y.len() + row] / scales[col],
         y,
         scales,
         scope,
         scratch,
     )
+}
+
+fn check_residual_rss(rss: f64) -> Result<(), StatsError> {
+    if rss.is_finite() {
+        Ok(())
+    } else {
+        Err(StatsError::Backend(
+            "least-squares residual sum of squares exceeds the numeric range".into(),
+        ))
+    }
 }
 
 /// Write `y - Xβ` into `residuals` and return the residual sum of squares.
@@ -1133,16 +1147,26 @@ fn pivoted_qr_in_place(
 
 /// Solve from the original in-place factor. faer reads the implicit-unit
 /// lower trapezoid for Householder application and the upper triangle for R.
+#[allow(clippy::too_many_arguments, reason = "shares the original factor with scaled refinement")]
 fn solve_pivoted(
     qr: MatRef<'_, f64>,
     q_coeff: MatRef<'_, f64>,
     permutation: (&[usize], &[usize]),
+    equilibrated_entry: impl Fn(usize, usize) -> f64,
     y: &[f64],
     scales: &[f64],
     scope: FaerScope,
     scratch: &mut FactorScratch,
 ) -> Result<Vec<f64>, StatsError> {
-    let mut rhs = Mat::<f64>::from_fn(y.len(), 1, |row, _| y[row]);
+    let magnitude = y.iter().map(|value| value.abs()).fold(0.0, f64::max);
+    let scale = if magnitude > 0.0 && !(1e-150..=1e150).contains(&magnitude) {
+        #[allow(clippy::cast_possible_truncation, reason = "validated finite binary exponent")]
+        let exponent = magnitude.log2().floor().clamp(-1022.0, 1023.0) as i32;
+        2.0_f64.powi(exponent)
+    } else {
+        1.0
+    };
+    let mut rhs = Mat::<f64>::from_fn(y.len(), 1, |row, _| y[row] / scale);
     let par = scope.parallelism();
     let (nrows, ncols) = qr.shape();
     let required =
@@ -1151,17 +1175,50 @@ fn solve_pivoted(
     let buffer = scratch.buffer_mut()?;
     let (forward, inverse) = permutation;
     let perm = faer::perm::PermRef::new_checked(forward, inverse, ncols);
-    solve_lstsq_in_place_with_conj(
-        qr,
-        q_coeff,
-        qr,
-        perm,
-        Conj::No,
-        rhs.as_mut(),
-        par,
-        MemStack::new(buffer),
-    );
-    Ok((0..scales.len()).map(|col| rhs[(col, 0)] / scales[col]).collect())
+    let mut solve = |rhs: MatMut<'_, f64>| {
+        solve_lstsq_in_place_with_conj(
+            qr,
+            q_coeff,
+            qr,
+            perm,
+            Conj::No,
+            rhs,
+            par,
+            MemStack::new(&mut *buffer),
+        );
+    };
+    solve(rhs.as_mut());
+    if scale != 1.0 {
+        // On very large exact fits a rounding-sized coefficient error can lead
+        // to an unrepresentable raw RSS. Refine in the same scaled system.
+        let mut correction = Mat::<f64>::from_fn(nrows, 1, |row, _| {
+            (0..ncols).fold(y[row] / scale, |residual, col| {
+                (-equilibrated_entry(row, col)).mul_add(rhs[(col, 0)], residual)
+            })
+        });
+        solve(correction.as_mut());
+        for col in 0..ncols {
+            rhs[(col, 0)] += correction[(col, 0)];
+        }
+    }
+    let coefficients: Vec<_> = (0..scales.len())
+        .map(|col| {
+            let ratio = scale / scales[col];
+            if scale == 1.0 {
+                rhs[(col, 0)] / scales[col]
+            } else if ratio.is_normal() {
+                rhs[(col, 0)] * ratio
+            } else {
+                (rhs[(col, 0)] * scale) / scales[col]
+            }
+        })
+        .collect();
+    if coefficients.iter().any(|value| !value.is_finite()) {
+        return Err(StatsError::Backend(
+            "least-squares coefficients exceed the numeric range".into(),
+        ));
+    }
+    Ok(coefficients)
 }
 
 fn buffer_fits(buffer: Option<&MemBuffer>, required: StackReq, bytes: u64) -> bool {
@@ -1764,5 +1821,36 @@ mod tests {
             assert!((got - want).abs() < 1e-10, "{got} vs {want}");
         }
         assert!(fit.rss < 1e-18, "rss {}", fit.rss);
+    }
+}
+
+#[cfg(test)]
+mod scale_tests {
+    use super::*;
+
+    #[test]
+    fn faer_solves_an_extreme_response_without_overflowing_the_qr_rhs() {
+        let fit = FaerBackend
+            .least_squares(
+                &[2.0, 2.0],
+                2,
+                1,
+                &[1.4e308, 1.4e308],
+                &mut LeastSquaresWorkspace::default(),
+            )
+            .unwrap();
+        assert_eq!(fit.coefficients, [7e307]);
+        assert_eq!(fit.rss, 0.0);
+        assert!(
+            FaerBackend
+                .least_squares(
+                    &[1e-310, 1e-310],
+                    2,
+                    1,
+                    &[1.0, 1.0],
+                    &mut LeastSquaresWorkspace::default(),
+                )
+                .is_err()
+        );
     }
 }
