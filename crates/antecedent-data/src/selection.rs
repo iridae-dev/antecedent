@@ -38,28 +38,39 @@ impl TabularData {
         out: &mut Vec<bool>,
     ) -> Result<(), DataError> {
         let n = self.row_count();
-        out.clear();
-        out.resize(n, true);
-        let keep = out;
+        let mut parts = Vec::new();
         if let Some(mask) = self.storage().analysis_mask().filter(|mask| !mask.is_all_valid()) {
             record_physical(PhysicalEvent::Scan, 1);
-            for (i, slot) in keep.iter_mut().enumerate() {
-                *slot = mask.is_valid(i);
-            }
+            parts.push(mask);
         }
-        for &id in ids {
+        let columns = ids.iter().try_for_each(|&id| {
             let validity = self.column(id)?.validity();
-            if validity.is_all_valid() {
-                continue;
+            if !validity.is_all_valid() {
+                record_physical(PhysicalEvent::Scan, 1);
+                parts.push(validity);
             }
-            record_physical(PhysicalEvent::Scan, 1);
-            for (i, slot) in keep.iter_mut().enumerate() {
-                if *slot && !validity.is_valid(i) {
-                    *slot = false;
-                }
+            Ok::<_, DataError>(())
+        });
+
+        out.clear();
+        let combined;
+        let keep = match parts.as_slice() {
+            [] => None,
+            [only] => Some(*only),
+            _ => {
+                combined = ValidityBitmap::intersection(n, &parts)?;
+                Some(&combined)
+            }
+        };
+        out.resize(n, true);
+        if let Some(keep) = keep {
+            for row in keep.iter_invalid() {
+                out[row] = false;
             }
         }
-        if !keep.iter().any(|k| *k) {
+        // Expose the intersection up through the first failing column, as before.
+        columns?;
+        if !out.iter().any(|k| *k) {
             return Err(DataError::EmptySelection {
                 context: "complete-case mask after validity/analysis filtering",
             });

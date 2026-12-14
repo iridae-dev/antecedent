@@ -1,5 +1,7 @@
 //! Memoized recursive branches of the ID identification algorithm.
 
+use antecedent_graph::admg::DistrictMembers;
+
 use super::{
     Arc, BitSet, DistCtx, ExprNode, Factor, HedgeCertificate, IdOutcome, IdQuery, IdRun,
     IdentificationError, Law, PreparedAdmg, SubproblemKey, c_component_expression, dist_marginal,
@@ -82,7 +84,7 @@ fn id_body(
     }
 
     // Line 4 / 5–7: C-components of G[V\X]
-    let comps = run.prepared.c_components(&v_minus_x);
+    let comps = run.prepared.admg().district_members_within(&v_minus_x);
     if comps.is_empty() {
         // Not a published line, and unreachable: every entry point enforces
         // ∅ ≠ Y, Y ∩ X = ∅, and each line preserves Y ⊆ V \ X (line 2 keeps
@@ -99,12 +101,17 @@ fn id_body(
         run.derivation
             .push("general.id.line4", format!("C-component factorization ({} parts)", comps.len()));
         let mut factors = Vec::with_capacity(comps.len());
-        for s_i in &comps {
+        let mut s_i = BitSet::with_len(v.bit_len());
+        for members in comps.iter() {
+            s_i.clear();
+            for &node in members {
+                s_i.insert(node);
+            }
             let mut x_i = v.clone();
-            x_i.difference_with(s_i);
+            x_i.difference_with(&s_i);
             let outcome = id_recurse_shared(
                 run,
-                IdQuery { y: s_i, x: &x_i, v, dist, assign: assign.clone() },
+                IdQuery { y: &s_i, x: &x_i, v, dist, assign: assign.clone() },
             )?;
             let expr = match &*outcome {
                 IdOutcome::Expr(e) => Some(*e),
@@ -128,9 +135,10 @@ fn id_body(
     }
 
     // Single C-component S of G[V\X]
-    let s = &comps[0];
+    let s = &v_minus_x;
+    let g_comps = run.prepared.admg().district_members_within(v);
     // Line 5: C(G) = {G} → FAIL
-    if run.prepared.is_single_c_component(v) {
+    if g_comps.len() <= 1 {
         run.derivation.push("general.id.line5", "hedge: G is a single C-component");
         // A certificate names real variables or is not issued: a node without
         // a variable identity fails the call rather than being given a made-up id.
@@ -140,7 +148,7 @@ fn id_body(
         return Ok(Arc::new(IdOutcome::Fail(hedge)));
     }
 
-    id_lines_5_to_7(run, IdQuery { y, x, v, dist, assign }, s)
+    id_lines_5_to_7(run, IdQuery { y, x, v, dist, assign }, s, &g_comps)
 }
 
 /// Lines 6–7 dispatch for the single-C-component case (line 5 handled above).
@@ -148,12 +156,17 @@ fn id_lines_5_to_7(
     run: &mut IdRun<'_, '_>,
     query: IdQuery<'_>,
     s: &BitSet,
+    g_comps: &DistrictMembers,
 ) -> Result<Arc<IdOutcome>, IdentificationError> {
     let IdQuery { y, x, v, dist, assign } = query;
-    // Districts of G (on V)
-    let g_comps = run.prepared.c_components(v);
+    let mut containing = BitSet::with_len(v.bit_len());
+    if let Some(members) = s.iter().next().and_then(|node| g_comps.of(node)) {
+        for &node in members {
+            containing.insert(node);
+        }
+    }
     // Line 6: S ∈ C(G) — emit the C-factor of the *current* distribution.
-    if g_comps.iter().any(|c| c.equal_set(s)) {
+    if containing.equal_set(s) {
         run.derivation.push("general.id.line6", "S is a C-component of G; factorize current dist");
         let expr = match dist {
             DistCtx::Marginal => c_component_expression(run.prepared, s, y, v, run.arena, &assign)?,
@@ -174,7 +187,8 @@ fn id_lines_5_to_7(
     // P′ = ∏_{Vi∈S′} P(vi | v_π^{(i-1)} ∩ S′, v_π^{(i-1)} \ S′), the C-factor
     // of the current distribution — its factors keep conditioning on
     // topological predecessors *outside* S' (Tian's telescope).
-    if let Some(s_prime) = g_comps.iter().find(|c| s.is_subset_of(c) && !c.equal_set(s)) {
+    if s.is_subset_of(&containing) {
+        let s_prime = &containing;
         run.derivation
             .push("general.id.line7", "recurse into containing C-component S' against Q[S']");
         let mut x2 = x.clone();

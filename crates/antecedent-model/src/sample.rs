@@ -250,10 +250,47 @@ pub fn evaluate_node(
     values: &mut ValueBatchMut<'_>,
     ws: &mut MechanismWorkspace,
 ) -> Result<(), ModelError> {
+    evaluate_node_impl(eval, gather, NodeParents::Gathered(parents), noise, values, ws)
+}
+
+/// Evaluate one node with its parent values already present in the world.
+/// Linear replay borrows disjoint columns. Other mechanisms gather only after
+/// the overlay has determined that the mechanism needs its parents.
+///
+/// # Errors
+/// As for [`evaluate_node`].
+#[doc(hidden)]
+pub fn evaluate_node_from_world(
+    eval: NodeEvaluation<'_>,
+    gather: &ParentGatherPlan,
+    parent_buf: &mut Vec<f64>,
+    noise: NodeNoise<'_>,
+    values: &mut ValueBatchMut<'_>,
+    ws: &mut MechanismWorkspace,
+) -> Result<(), ModelError> {
+    evaluate_node_impl(eval, gather, NodeParents::InWorld(parent_buf), noise, values, ws)
+}
+
+enum NodeParents<'a> {
+    Gathered(ParentBatch<'a>),
+    InWorld(&'a mut Vec<f64>),
+}
+
+fn evaluate_node_impl(
+    eval: NodeEvaluation<'_>,
+    gather: &ParentGatherPlan,
+    parents: NodeParents<'_>,
+    noise: NodeNoise<'_>,
+    values: &mut ValueBatchMut<'_>,
+    ws: &mut MechanismWorkspace,
+) -> Result<(), ModelError> {
     let NodeEvaluation { model, overlay, ctx } = eval;
     let node = gather.child;
     let idx = node.as_usize();
-    let n_rows = parents.n_rows;
+    let n_rows = match &parents {
+        NodeParents::Gathered(batch) => batch.n_rows,
+        NodeParents::InWorld(_) => values.n_rows,
+    };
     if let Some(v) = overlay.hard_set[idx] {
         values.column_mut(idx)?.fill(v);
         return Ok(());
@@ -262,33 +299,82 @@ pub fn evaluate_node(
     if let Some(assign) = program.filter(|p| p.kind() == ProgramKind::Assign) {
         return apply_node_program(assign, values, idx, &mut ws.program_scratch, ctx);
     }
-    {
-        let out = values.column_mut(idx)?;
-        if let Some(policy) = &overlay.stochastic[idx] {
-            let rng = match noise {
-                NodeNoise::Draw(rng) => rng,
-                NodeNoise::Column { policy_rng, .. } => policy_rng,
-            };
-            sample_stochastic(policy, n_rows, rng, out)?;
+    // Keep the output shape check ahead of policy and soft-override validation.
+    values.column_mut(idx)?;
+    if let Some(policy) = &overlay.stochastic[idx] {
+        let rng = match noise {
+            NodeNoise::Draw(rng) => rng,
+            NodeNoise::Column { policy_rng, .. } => policy_rng,
+        };
+        sample_stochastic(policy, n_rows, rng, values.column_mut(idx)?)?;
+    } else {
+        let existing = model.mechanisms.get(node);
+        let owned;
+        let slot = if let Some(soft) = &overlay.soft[idx] {
+            refuse_cross_family_soft(existing, soft)?;
+            owned = soft_to_slot(soft, gather.n_parents())?;
+            &owned
         } else {
-            let existing = model.mechanisms.get(node);
-            let owned;
-            let slot = if let Some(soft) = &overlay.soft[idx] {
-                refuse_cross_family_soft(existing, soft)?;
-                owned = soft_to_slot(soft, gather.n_parents())?;
-                &owned
-            } else {
-                existing
-            };
-            match noise {
-                NodeNoise::Draw(rng) => sample_column(slot, parents, rng, out, ws)?,
-                NodeNoise::Column { noise, .. } => {
-                    evaluate_column(slot, parents, noise, out, ws)?;
+            existing
+        };
+        match (parents, noise, slot) {
+            (
+                NodeParents::InWorld(_),
+                NodeNoise::Column { noise, .. },
+                MechanismSlot::LinearGaussian { intercept, coeffs, .. }
+                | MechanismSlot::HierarchicalLinear { intercept, coeffs, .. }
+                | MechanismSlot::Bvar { intercept, coeffs, .. },
+            ) => {
+                if noise.len() < n_rows {
+                    return Err(ModelError::Shape { message: "evaluate buffers too short".into() });
+                }
+                if coeffs.len() != gather.n_parents() {
+                    return Err(ModelError::Shape {
+                        message: "linear gaussian coeff length != n_parents".into(),
+                    });
+                }
+                let (before, child_and_after) = values.values.split_at_mut(idx * n_rows);
+                let (out, after) = child_and_after.split_at_mut(n_rows);
+                let columns: Vec<_> = gather
+                    .parents
+                    .iter()
+                    .map(|parent| {
+                        let parent = parent.as_usize();
+                        let (data, column) = if parent < idx {
+                            (&*before, parent)
+                        } else {
+                            (&*after, parent - idx - 1)
+                        };
+                        &data[column * n_rows..(column + 1) * n_rows]
+                    })
+                    .collect();
+                crate::mechanism::evaluate_linear_with_noise(
+                    *intercept, coeffs, &columns, noise, out,
+                );
+            }
+            (parents, noise, slot) => {
+                let parents = match parents {
+                    NodeParents::Gathered(batch) => batch,
+                    NodeParents::InWorld(buf) => {
+                        let len = gather.n_parents().saturating_mul(n_rows);
+                        if buf.len() < len {
+                            buf.resize(len, 0.0);
+                        }
+                        gather.gather(values.values, n_rows, buf);
+                        ParentBatch { n_rows, n_parents: gather.n_parents(), values: &buf[..len] }
+                    }
+                };
+                let out = values.column_mut(idx)?;
+                match noise {
+                    NodeNoise::Draw(rng) => sample_column(slot, parents, rng, out, ws)?,
+                    NodeNoise::Column { noise, .. } => {
+                        evaluate_column(slot, parents, noise, out, ws)?
+                    }
                 }
             }
         }
-        apply_shift(out, overlay.shifts[idx]);
     }
+    apply_shift(values.column_mut(idx)?, overlay.shifts[idx]);
     if let Some(transform) = program {
         apply_node_program(transform, values, idx, &mut ws.program_scratch, ctx)?;
     }
@@ -1138,6 +1224,47 @@ mod tests {
     use antecedent_data::{OwnedColumn, OwnedColumnarStorage, TabularData};
     use antecedent_graph::{Dag, DenseNodeId};
     use std::sync::Arc;
+
+    #[test]
+    fn replay_borrows_ordered_parents_and_preserves_coefficient_order() {
+        let v = DenseNodeId::from_raw;
+        let mut graph = Dag::with_variables(3);
+        graph.insert_directed(v(2), v(1)).unwrap();
+        graph.insert_directed(v(0), v(1)).unwrap();
+        let model = CompiledCausalModel::compile(graph).unwrap();
+        let mut slots = vec![MechanismSlot::Vacant; 3];
+        let gather = model.parent_gathers.iter().find(|g| g.n_parents() == 2).unwrap().clone();
+        slots[gather.child.as_usize()] = MechanismSlot::LinearGaussian {
+            intercept: -0.5,
+            coeffs: Arc::from([1.125, -2.0]),
+            sigma: 1.0,
+        };
+        let model = model.with_mechanisms(crate::CompiledMechanismStore { slots: slots.into() });
+        let view = ModelView::observational(&model);
+        let eval = NodeEvaluation { model: &model, overlay: &view.overlay, ctx: None };
+        let mut borrowed = [0.0; 9];
+        for (&parent, input) in gather.parents.iter().zip([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]) {
+            let start = 3 * parent.as_usize();
+            borrowed[start..start + 3].copy_from_slice(&input);
+        }
+        let noise = [-0.0, 0.125, -0.75];
+        let mut rng = CausalRng::from_seed(99);
+        let mut ws = MechanismWorkspace::default();
+        let mut parent_buf = Vec::new();
+        evaluate_node_from_world(
+            eval,
+            &gather,
+            &mut parent_buf,
+            NodeNoise::Column { noise: &noise, policy_rng: &mut rng },
+            &mut ValueBatchMut::new(3, 3, &mut borrowed).unwrap(),
+            &mut ws,
+        )
+        .unwrap();
+        let start = 3 * gather.child.as_usize();
+        let actual: [f64; 3] = borrowed[start..start + 3].try_into().unwrap();
+        assert_eq!(actual.map(f64::to_bits), [-7.375, -8.125, -9.875].map(f64::to_bits));
+        assert!(parent_buf.is_empty());
+    }
 
     fn fitted_chain() -> CompiledCausalModel {
         let n = 30usize;

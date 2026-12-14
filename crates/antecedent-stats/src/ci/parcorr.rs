@@ -2,7 +2,9 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::execution::AdmissionLease;
 use antecedent_core::{ExecutionContext, KernelPolicy, StreamDomain};
+use antecedent_kernels::parcorr::FrameParCorr;
 use antecedent_kernels::{
     KernelImpl, ParCorrMode, ParCorrQuery, partial_correlation_batch, select_impl,
 };
@@ -164,17 +166,9 @@ impl PartialCorrelation {
     }
 }
 
-impl ConditionalIndependenceTest for PartialCorrelation {
-    fn covariance_session<'a>(
-        &self,
-        columns: &'a [&'a [f64]],
-        ctx: &ExecutionContext,
-    ) -> Option<super::CovarianceCiSession<'a>> {
-        super::CovarianceCiSession::prepare(columns, ctx)
-    }
-
-    fn test_batch(
-        &self,
+impl PartialCorrelation {
+    fn batch(
+        frame: Option<&FrameParCorr<'_>>,
         prepared: &PreparedCiTest,
         request: &CiBatchRequest<'_>,
         workspace: &mut CiWorkspace,
@@ -191,14 +185,19 @@ impl ConditionalIndependenceTest for PartialCorrelation {
             .map(|q| ParCorrQuery { x: q.x, y: q.y, z_start: q.z_start, z_len: q.z_len })
             .collect();
         let mode = parcorr_mode(&ctx.kernel_policy);
-        partial_correlation_batch(
-            request.columns,
-            &queries,
-            request.z_flat,
-            &mut workspace.stats[..nq],
-            &mut workspace.parcorr,
-            mode,
-        )
+        let scores = &mut workspace.stats[..nq];
+        if let Some(frame) = frame {
+            frame.batch(&queries, request.z_flat, scores, &mut workspace.parcorr, mode)
+        } else {
+            partial_correlation_batch(
+                request.columns,
+                &queries,
+                request.z_flat,
+                scores,
+                &mut workspace.parcorr,
+                mode,
+            )
+        }
         .map_err(|_| StatsError::Shape { message: "partial correlation output length" })?;
 
         let mut results = Vec::with_capacity(nq);
@@ -216,6 +215,69 @@ impl ConditionalIndependenceTest for PartialCorrelation {
             )?);
         }
         Ok(CiBatchResult { results })
+    }
+}
+
+/// Exact cross-batch reuse for analytic partial correlation on one immutable frame.
+#[doc(hidden)]
+pub struct PartialCorrelationSession<'a> {
+    frame: FrameParCorr<'a>,
+    _lease: AdmissionLease,
+}
+
+impl ConditionalIndependenceTest for PartialCorrelationSession<'_> {
+    fn test_batch(
+        &self,
+        prepared: &PreparedCiTest,
+        request: &CiBatchRequest<'_>,
+        workspace: &mut CiWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<CiBatchResult, StatsError> {
+        let bound = self.frame.columns();
+        let same_columns = bound.len() == request.columns.len()
+            && bound.iter().zip(request.columns).all(|(&left, &right)| std::ptr::eq(left, right));
+        let frame = (same_columns
+            && matches!(prepared.plan.significance, SignificanceMethod::Analytic))
+        .then_some(&self.frame);
+        PartialCorrelation::batch(frame, prepared, request, workspace, ctx)
+    }
+
+    fn attainable_p(&self) -> super::types::AttainableP {
+        PartialCorrelation.attainable_p()
+    }
+}
+
+impl ConditionalIndependenceTest for PartialCorrelation {
+    fn covariance_session<'a>(
+        &self,
+        columns: &'a [&'a [f64]],
+        ctx: &ExecutionContext,
+    ) -> Option<super::CovarianceCiSession<'a>> {
+        super::CovarianceCiSession::prepare(columns, ctx)
+    }
+
+    fn frame_parcorr_session<'a>(
+        &self,
+        columns: Vec<&'a [f64]>,
+        ctx: &ExecutionContext,
+    ) -> Option<PartialCorrelationSession<'a>> {
+        // Keep the constrained-memory path's admission and refusal behavior.
+        if ctx.memory_limit_bytes().is_some() {
+            return None;
+        }
+        let bytes = FrameParCorr::cache_bytes(columns.first()?.len(), columns.len())? as u64;
+        let lease = ctx.acquire_admission(0, bytes).ok()?;
+        Some(PartialCorrelationSession { frame: FrameParCorr::new(columns)?, _lease: lease })
+    }
+
+    fn test_batch(
+        &self,
+        prepared: &PreparedCiTest,
+        request: &CiBatchRequest<'_>,
+        workspace: &mut CiWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<CiBatchResult, StatsError> {
+        Self::batch(None, prepared, request, workspace, ctx)
     }
 
     fn attainable_p(&self) -> super::types::AttainableP {

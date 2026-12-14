@@ -212,15 +212,20 @@ fn observational_marginal(
     // On a DAG, C-components are singletons and this reduces to the usual Markov product
     // (conditioning on extra predecessors is redundant given pa(Vi)). On an ADMG with
     // bidirected edges, ∏ P(vi | pa(vi)) is not the observational joint.
-    let comps = prepared.c_components(v);
+    let comps = prepared.admg().district_members_within(v);
     let factors = if comps.is_empty() {
         markov_product(prepared, v, arena, assign)?
     } else if comps.len() == 1 {
-        q_component_product(prepared, &comps[0], v, arena, assign)?
+        q_component_product(prepared, v, v, arena, assign)?
     } else {
         let mut parts = Vec::with_capacity(comps.len());
-        for s in &comps {
-            parts.push(q_component_product(prepared, s, v, arena, assign)?);
+        let mut component = BitSet::with_len(v.bit_len());
+        for district in comps.iter() {
+            component.clear();
+            for &node in district {
+                component.insert(node);
+            }
+            parts.push(q_component_product(prepared, &component, v, arena, assign)?);
         }
         product_of(arena, parts).ok_or(IdentificationError::InvariantViolated {
             message: "general ID: observational marginal has no C-component factors",

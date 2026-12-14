@@ -130,5 +130,40 @@ fn bench_conditioned_parcorr(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, bench_parcorr, bench_parcorr_shared, bench_conditioned_parcorr);
+fn bench_unconditioned_wide(c: &mut Criterion) {
+    let n = 127;
+    let p = 256;
+    let columns: Vec<Vec<_>> =
+        (0..p).map(|j| (0..n).map(|i| ((i * (j + 3)) as f64 * 0.37).sin()).collect()).collect();
+    let cols: Vec<_> = columns.iter().map(Vec::as_slice).collect();
+    let queries: Vec<_> =
+        (1..=16).map(|y| ParCorrQuery { x: 0, y, z_start: 0, z_len: 0 }).collect();
+    let mut ws = ParCorrWorkspace::default();
+    let mut out = vec![None; queries.len()];
+    let mut run = || {
+        partial_correlation_batch(
+            black_box(&cols),
+            &queries,
+            &[],
+            &mut out,
+            &mut ws,
+            ParCorrMode::Portable,
+        )
+        .unwrap();
+    };
+    run();
+    c.bench_function("parcorr_unconditioned_n127_p256_q16", |b| b.iter(&mut run));
+    println!(
+        "PARCORR_BITS unconditioned {:?}",
+        out.iter().map(|score| score.map(f64::to_bits)).collect::<Vec<_>>()
+    );
+}
+
+criterion_group!(
+    benches,
+    bench_parcorr,
+    bench_parcorr_shared,
+    bench_conditioned_parcorr,
+    bench_unconditioned_wide
+);
 criterion_main!(benches);

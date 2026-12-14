@@ -26,7 +26,7 @@ pub use covariance_session::CovarianceCiSession;
 pub use factory::ci_from_name;
 pub use gsquared::{GSquared, RegressionCi};
 pub use pairwise_mv::PairwiseMultivariateCi;
-pub use parcorr::PartialCorrelation;
+pub use parcorr::{PartialCorrelation, PartialCorrelationSession};
 pub use parcorr_variants::{
     BlockTest, MultivariatePartialCorrelation, RobustPartialCorrelation, WeightedPartialCorrelation,
 };

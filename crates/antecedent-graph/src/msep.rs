@@ -455,6 +455,50 @@ const ROOT: usize = usize::MAX;
 /// Parent of a state not reached.
 const UNSEEN: usize = usize::MAX - 1;
 
+/// Packed adjacency shared by queries over an immutable ordering of PAG marks.
+pub(crate) struct TripleIndex {
+    /// Per node, its neighbours with the mark at the node: state `start[v] + i` is `v`
+    /// entered from `slots[start[v] + i].0`.
+    start: Vec<usize>,
+    slots: Vec<(DenseNodeId, Endpoint)>,
+    /// For slot `start[v] + i` naming neighbour `w`, the state `w` entered from `v`.
+    onward: Vec<usize>,
+    origins: Vec<usize>,
+}
+
+impl TripleIndex {
+    pub(crate) fn new(pag: &Pag) -> Self {
+        let n = pag.node_count();
+        let mut start = Vec::with_capacity(n + 1);
+        let mut slots = Vec::new();
+        for v in 0..n {
+            start.push(slots.len());
+            slots.extend(pag.neighbors(DenseNodeId::from_index(v)).map(|(w, at_v, _)| (w, at_v)));
+        }
+        start.push(slots.len());
+        let mut onward = vec![0; slots.len()];
+        let mut origins = vec![0; slots.len()];
+        for v in 0..n {
+            for slot in start[v]..start[v + 1] {
+                let w = slots[slot].0.as_usize();
+                let back = (start[w]..start[w + 1])
+                    .find(|&s| slots[s].0.as_usize() == v)
+                    .expect("adjacency lists are symmetric");
+                onward[slot] = back;
+                origins[slot] = v;
+            }
+        }
+        Self { start, slots, onward, origins }
+    }
+}
+
+#[derive(Default)]
+struct TripleWalkScratch {
+    parent: Vec<usize>,
+    /// BFS queue retained until the next walk so it also lists reached states.
+    reached: Vec<usize>,
+}
+
 /// Shortest simple `x`–`y` path whose every interior triple passes a [`TripleRule`].
 ///
 /// A state is a node together with the neighbour it was entered from, so the triple test
@@ -467,12 +511,7 @@ const UNSEEN: usize = usize::MAX - 1;
 /// prefixes, each pruned by the shortest walk that avoids the prefix.
 struct TripleSearch<'g> {
     pag: &'g Pag,
-    /// Per node, its neighbours with the mark at the node: state `start[v] + i` is `v`
-    /// entered from `slots[start[v] + i].0`.
-    start: Vec<usize>,
-    slots: Vec<(DenseNodeId, Endpoint)>,
-    /// For slot `start[v] + i` naming neighbour `w`, the state `w` entered from `v`.
-    onward: Vec<usize>,
+    index: &'g TripleIndex,
     in_z: Vec<bool>,
     /// In `z`, or a definite directed ancestor of a node of `z`.
     collider_open: Vec<bool>,
@@ -484,23 +523,6 @@ struct TripleSearch<'g> {
 impl<'g> TripleSearch<'g> {
     fn new(pag: &'g Pag, z: &[DenseNodeId]) -> Self {
         let n = pag.node_count();
-        let mut start = Vec::with_capacity(n + 1);
-        let mut slots = Vec::new();
-        for v in 0..n {
-            start.push(slots.len());
-            slots.extend(pag.neighbors(DenseNodeId::from_index(v)).map(|(w, at_v, _)| (w, at_v)));
-        }
-        start.push(slots.len());
-        let mut onward = vec![0; slots.len()];
-        for v in 0..n {
-            for slot in start[v]..start[v + 1] {
-                let w = slots[slot].0.as_usize();
-                let back = (start[w]..start[w + 1])
-                    .find(|&s| slots[s].0.as_usize() == v)
-                    .expect("adjacency lists are symmetric");
-                onward[slot] = back;
-            }
-        }
         let mut in_z = vec![false; n];
         for &v in z {
             in_z[v.as_usize()] = true;
@@ -523,12 +545,12 @@ impl<'g> TripleSearch<'g> {
             ancestors_of_z(|at_a, at_b| at_a == Endpoint::Tail && at_b == Endpoint::Arrow);
         let possibly_open =
             ancestors_of_z(|at_a, at_b| at_a != Endpoint::Arrow && at_b != Endpoint::Tail);
-        Self { pag, start, slots, onward, in_z, collider_open, possibly_open }
+        Self { pag, index: pag.triple_index(), in_z, collider_open, possibly_open }
     }
 
     /// Node a state stands at.
     fn node_of(&self, state: usize) -> usize {
-        self.start.partition_point(|&s| s <= state) - 1
+        self.index.origins[state]
     }
 
     /// Whether a path may pass `pred — v — succ`, where `at_pred` and `at_succ` are the
@@ -571,17 +593,19 @@ impl<'g> TripleSearch<'g> {
         root: Result<DenseNodeId, usize>,
         y: DenseNodeId,
         banned: &[bool],
-        parent: &mut Vec<usize>,
+        scratch: &mut TripleWalkScratch,
     ) -> Option<Vec<DenseNodeId>> {
-        parent.clear();
-        parent.resize(self.slots.len(), UNSEEN);
-        let mut queue = std::collections::VecDeque::new();
+        let TripleWalkScratch { parent, reached } = scratch;
+        parent.resize(self.index.slots.len(), UNSEEN);
+        for state in reached.drain(..) {
+            parent[state] = UNSEEN;
+        }
         let walk_to = |parent: &[usize], mut state: usize| {
             let mut walk = Vec::new();
             loop {
                 walk.push(DenseNodeId::from_index(self.node_of(state)));
                 if parent[state] == ROOT {
-                    walk.push(self.slots[state].0);
+                    walk.push(self.index.slots[state].0);
                     break;
                 }
                 state = parent[state];
@@ -591,44 +615,46 @@ impl<'g> TripleSearch<'g> {
         };
         match root {
             Ok(x) => {
-                for slot in self.start[x.as_usize()]..self.start[x.as_usize() + 1] {
-                    let w = self.slots[slot].0;
+                for slot in self.index.start[x.as_usize()]..self.index.start[x.as_usize() + 1] {
+                    let w = self.index.slots[slot].0;
                     if banned[w.as_usize()] {
                         continue;
                     }
-                    let state = self.onward[slot];
+                    let state = self.index.onward[slot];
                     if parent[state] != UNSEEN {
                         continue;
                     }
                     parent[state] = ROOT;
+                    reached.push(state);
                     if w == y {
                         return Some(walk_to(parent.as_slice(), state));
                     }
-                    queue.push_back(state);
                 }
             }
             Err(state) => {
                 parent[state] = ROOT;
-                queue.push_back(state);
+                reached.push(state);
             }
         }
-        while let Some(state) = queue.pop_front() {
+        let mut next_in_queue = 0;
+        while let Some(&state) = reached.get(next_in_queue) {
+            next_in_queue += 1;
             let v = self.node_of(state);
-            let (pred, at_pred) = self.slots[state];
-            for slot in self.start[v]..self.start[v + 1] {
-                let (succ, at_succ) = self.slots[slot];
+            let (pred, at_pred) = self.index.slots[state];
+            for slot in self.index.start[v]..self.index.start[v + 1] {
+                let (succ, at_succ) = self.index.slots[slot];
                 if succ == pred || banned[succ.as_usize()] {
                     continue;
                 }
-                let next = self.onward[slot];
+                let next = self.index.onward[slot];
                 if parent[next] != UNSEEN || !self.passes(rule, (pred, v, succ), at_pred, at_succ) {
                     continue;
                 }
                 parent[next] = state;
+                reached.push(next);
                 if succ == y {
                     return Some(walk_to(parent.as_slice(), next));
                 }
-                queue.push_back(next);
             }
         }
         None
@@ -646,12 +672,12 @@ impl<'g> TripleSearch<'g> {
         x: DenseNodeId,
         y: DenseNodeId,
         budget: &mut Budget,
+        scratch: &mut TripleWalkScratch,
     ) -> Result<Option<Vec<DenseNodeId>>, GraphError> {
         let n = self.in_z.len();
         let mut banned = vec![false; n];
         banned[x.as_usize()] = true;
-        let mut parent = Vec::new();
-        let Some(walk) = self.shortest_walk(rule, Ok(x), y, &banned, &mut parent) else {
+        let Some(walk) = self.shortest_walk(rule, Ok(x), y, &banned, scratch) else {
             return Ok(None);
         };
         let mut seen = vec![false; n];
@@ -666,7 +692,7 @@ impl<'g> TripleSearch<'g> {
                 &mut prefix,
                 y,
                 limit,
-                (banned.as_mut_slice(), seen.as_mut_slice()),
+                (banned.as_mut_slice(), seen.as_mut_slice(), scratch),
                 budget,
             )? {
                 return Ok(Some(path));
@@ -683,7 +709,7 @@ impl<'g> TripleSearch<'g> {
         prefix: &mut Vec<DenseNodeId>,
         y: DenseNodeId,
         limit: usize,
-        (banned, seen): (&mut [bool], &mut [bool]),
+        (banned, seen, scratch): (&mut [bool], &mut [bool], &mut TripleWalkScratch),
         budget: &mut Budget,
     ) -> Result<Option<Vec<DenseNodeId>>, GraphError> {
         budget.spend()?;
@@ -693,16 +719,15 @@ impl<'g> TripleSearch<'g> {
         let root = match pred {
             None => Ok(v),
             Some(pred) => {
-                let slot = (self.start[v.as_usize()]..self.start[v.as_usize() + 1])
-                    .find(|&s| self.slots[s].0 == pred)
+                let slot = (self.index.start[v.as_usize()]..self.index.start[v.as_usize() + 1])
+                    .find(|&s| self.index.slots[s].0 == pred)
                     .expect("consecutive prefix nodes are adjacent");
                 Err(slot)
             }
         };
         // `v` itself may be revisited by a walk, which is then not simple.
         banned[v.as_usize()] = pred.is_none();
-        let mut parent = Vec::new();
-        let walk = self.shortest_walk(rule, root, y, banned, &mut parent);
+        let walk = self.shortest_walk(rule, root, y, banned, scratch);
         banned[v.as_usize()] = true;
         let Some(walk) = walk else {
             return Ok(None);
@@ -717,13 +742,13 @@ impl<'g> TripleSearch<'g> {
             path.extend(walk);
             return Ok(Some(path));
         }
-        for slot in self.start[v.as_usize()]..self.start[v.as_usize() + 1] {
-            let (succ, at_succ) = self.slots[slot];
+        for slot in self.index.start[v.as_usize()]..self.index.start[v.as_usize() + 1] {
+            let (succ, at_succ) = self.index.slots[slot];
             if banned[succ.as_usize()] {
                 continue;
             }
             if let (Some(pred), Err(root)) = (pred, root)
-                && !self.passes(rule, (pred, v.as_usize(), succ), self.slots[root].1, at_succ)
+                && !self.passes(rule, (pred, v.as_usize(), succ), self.index.slots[root].1, at_succ)
             {
                 continue;
             }
@@ -732,7 +757,8 @@ impl<'g> TripleSearch<'g> {
                 return Ok(Some(prefix.clone()));
             }
             banned[succ.as_usize()] = true;
-            let found = self.deepen(rule, prefix, y, limit, (&mut *banned, &mut *seen), budget)?;
+            let found =
+                self.deepen(rule, prefix, y, limit, (&mut *banned, &mut *seen, scratch), budget)?;
             banned[succ.as_usize()] = false;
             prefix.pop();
             if found.is_some() {
@@ -792,14 +818,17 @@ impl Pag {
             max_paths,
             max_len,
         };
-        if let Some(path) = search.shortest_path(TripleRule::DefiniteActive, x, y, &mut budget)? {
+        let mut scratch = TripleWalkScratch::default();
+        if let Some(path) =
+            search.shortest_path(TripleRule::DefiniteActive, x, y, &mut budget, &mut scratch)?
+        {
             debug_assert!(
                 self.path_is_definite_status(&path) && self.path_active_on_edges(&path, z)
             );
             return Ok(MarkDecision::Connected(path));
         }
         Ok(search
-            .shortest_path(TripleRule::PossiblyActive, x, y, &mut budget)?
+            .shortest_path(TripleRule::PossiblyActive, x, y, &mut budget, &mut scratch)?
             .map_or(MarkDecision::Separated, MarkDecision::Open))
     }
 
@@ -993,6 +1022,33 @@ impl Pag {
 mod pag_msep_tests {
     use super::*;
     use crate::pag::Pag;
+
+    #[test]
+    fn class_separation_refreshes_packed_adjacency_after_mutation() {
+        let v = DenseNodeId::from_raw;
+        let mut graph = Pag::with_variables(3);
+        graph.insert_directed(v(0), v(1)).unwrap();
+        graph.insert_directed(v(1), v(2)).unwrap();
+        assert_eq!(
+            graph.m_separation_status(v(0), v(2), &[], 64, 16).unwrap(),
+            PagSeparation::Connected,
+        );
+        let original = graph.clone();
+        graph.remove_edge(v(1), v(2)).unwrap();
+        assert_eq!(
+            graph.m_separation_status(v(0), v(2), &[], 64, 16).unwrap(),
+            PagSeparation::Separated,
+        );
+        graph.insert_directed(v(2), v(1)).unwrap();
+        assert_eq!(
+            graph.m_separation_status(v(0), v(2), &[], 64, 16).unwrap(),
+            PagSeparation::Separated,
+        );
+        assert_eq!(
+            original.m_separation_status(v(0), v(2), &[], 64, 16).unwrap(),
+            PagSeparation::Connected,
+        );
+    }
 
     #[test]
     fn endpoint_in_z_is_not_m_separated() {
@@ -1382,7 +1438,13 @@ mod pag_msep_tests {
         let mut banned = vec![false; 6];
         banned[3] = true;
         let walk = search
-            .shortest_walk(TripleRule::DefiniteActive, Ok(v(3)), v(0), &banned, &mut Vec::new())
+            .shortest_walk(
+                TripleRule::DefiniteActive,
+                Ok(v(3)),
+                v(0),
+                &banned,
+                &mut TripleWalkScratch::default(),
+            )
             .unwrap();
         assert!(walk.len() > 6, "the only qualifying walk repeats a node: {walk:?}");
         assert!(matches!(

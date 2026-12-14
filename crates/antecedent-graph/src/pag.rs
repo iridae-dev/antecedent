@@ -10,6 +10,7 @@ use crate::admg::Admg;
 use crate::directed::StaticLabels;
 use crate::error::GraphError;
 use crate::marked_storage::{self, AdjEntry};
+use crate::msep::TripleIndex;
 use crate::types::{DenseNodeId, Endpoint, MarkedEdge, MiddleMark, NodeRef};
 use crate::workspace::GraphWorkspace;
 
@@ -38,6 +39,18 @@ impl PartialEq for ClassMembersCache {
 
 impl Eq for ClassMembersCache {}
 
+/// The packed adjacency depends on the ordered marks, never on a query's conditioning set.
+#[derive(Clone, Default)]
+struct TripleIndexCache(OnceLock<Arc<TripleIndex>>);
+
+impl PartialEq for TripleIndexCache {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for TripleIndexCache {}
+
 /// How to reverse one [`Pag::set_marks_undoable`]: the edge's previous marks and its
 /// positions in the adjacency lists of its two endpoints.
 #[derive(Clone, Copy, Debug)]
@@ -57,15 +70,36 @@ pub(crate) struct DescendantMemo {
 }
 
 /// Static PAG over variables .
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Pag {
     nodes: Vec<NodeRef>,
     static_labels: StaticLabels,
     adj: Vec<Vec<AdjEntry>>,
     members: ClassMembersCache,
+    triple_index: TripleIndexCache,
+}
+
+impl std::fmt::Debug for Pag {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Pag")
+            .field("nodes", &self.nodes)
+            .field("static_labels", &self.static_labels)
+            .field("adj", &self.adj)
+            .field("members", &self.members)
+            .finish()
+    }
 }
 
 impl Pag {
+    pub(crate) fn triple_index(&self) -> &TripleIndex {
+        self.triple_index.0.get_or_init(|| Arc::new(TripleIndex::new(self)))
+    }
+
+    fn invalidate_caches(&mut self) {
+        self.members.0.take();
+        self.triple_index.0.take();
+    }
+
     /// Empty PAG.
     #[must_use]
     pub fn empty() -> Self {
@@ -74,6 +108,7 @@ impl Pag {
             static_labels: StaticLabels::default(),
             adj: Vec::new(),
             members: ClassMembersCache::default(),
+            triple_index: TripleIndexCache::default(),
         }
     }
 
@@ -185,7 +220,7 @@ impl Pag {
         self.static_labels.claim(node)?;
         self.nodes.push(node);
         self.adj.push(Vec::new());
-        self.members.0.take();
+        self.invalidate_caches();
         Ok(DenseNodeId::from_raw(id))
     }
 
@@ -215,7 +250,7 @@ impl Pag {
         if edge.a == edge.b {
             return Err(GraphError::InvalidEndpoints { message: "Pag rejects self-loops" });
         }
-        self.members.0.take();
+        self.invalidate_caches();
         marked_storage::insert_marked_finish(&mut self.adj, edge)
     }
 
@@ -319,7 +354,7 @@ impl Pag {
         }
         let previous =
             marked_storage::edge_between(&self.adj, a, b).expect("edge present after has_edge");
-        self.members.0.take();
+        self.invalidate_caches();
         marked_storage::set_marks_finish(&mut self.adj, a, b, at_a, at_b, previous)
     }
 
@@ -348,7 +383,7 @@ impl Pag {
         let previous =
             marked_storage::edge_between(&self.adj, a, b).expect("edge present at its slot");
         undo.push(MarksUndo { previous, slots: (slot_a, slot_b) });
-        self.members.0.take();
+        self.invalidate_caches();
         marked_storage::set_marks_finish(&mut self.adj, a, b, at_a, at_b, previous)
     }
 
@@ -367,7 +402,7 @@ impl Pag {
             }
             list.insert(slot.min(list.len()), entry);
         }
-        self.members.0.take();
+        self.invalidate_caches();
     }
 
     /// Mark an existing edge as an `x-x` conflict ([`Endpoint::Conflict`]–[`Endpoint::Conflict`]).
@@ -390,7 +425,7 @@ impl Pag {
         if self.edge_between(a, b).is_none() {
             return Err(GraphError::UnknownNode { id: a.raw() });
         }
-        self.members.0.take();
+        self.invalidate_caches();
         marked_storage::remove_edge(&mut self.adj, a, b);
         Ok(())
     }

@@ -5,10 +5,12 @@
 #[deprecated(since = "3.1.0")] pub fn <antecedent_graph::TemporalAdmg>::fn unroll_window(&self, periods: u32) -> core::result::Result<antecedent_graph::UnrolledTemporalAdmg, antecedent_graph::GraphError>
 #[deprecated(since = "3.1.0")] pub fn <antecedent_graph::TemporalCpdag>::fn children_iter(&self, id: antecedent_graph::DenseNodeId) -> impl core::iter::traits::iterator::Iterator<Item = antecedent_graph::DenseNodeId> + '_
 #[deprecated(since = "3.1.0")] pub fn antecedent_graph::completion::audit_finite_mag_equivalence(graphs: &[antecedent_graph::Pag]) -> core::option::Option<bool>
+#[doc(hidden)] pub fn <antecedent_graph::Admg>::fn district_members_within(&self, nodes: &antecedent_graph::BitSet) -> antecedent_graph::admg::DistrictMembers
 #[doc(hidden)] pub fn <antecedent_graph::TemporalPagCompletionSampler>::fn next_with_window(&mut self) -> core::option::Option<(antecedent_graph::TemporalPagCompletion, antecedent_graph::TemporalPagWindow)>
 #[doc(hidden)] pub fn <antecedent_graph::TemporalPagWindow>::fn admit(self, graph: &antecedent_graph::TemporalPag, budget: &mut antecedent_core::intervention::TemporalBudget, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_graph::UnfoldedTemporalPag, antecedent_graph::GraphError>
 #[doc(hidden)] pub fn antecedent_graph::completion::mags_markov_equivalent(g: &antecedent_graph::Pag, h: &antecedent_graph::Pag) -> bool
 #[doc(hidden)] pub struct antecedent_graph::TemporalPagWindow
+#[doc(hidden)] pub struct antecedent_graph::admg::DistrictMembers
 #[non_exhaustive] pub enum antecedent_graph::CyclicNextAttempt
 #[non_exhaustive] pub enum antecedent_graph::DagOperation
 #[non_exhaustive] pub enum antecedent_graph::GraphError
@@ -1206,6 +1208,10 @@ pub fn <antecedent_graph::UnrolledTemporalAdmg>::fn is_admitted(&self) -> bool
 pub fn <antecedent_graph::UnrolledTemporalAdmg>::fn locate(&self, coordinate: antecedent_core::ids::VariableId) -> core::option::Option<(antecedent_core::ids::VariableId, u32)>
 pub fn <antecedent_graph::UnrolledTemporalAdmg>::fn periods(&self) -> u32
 pub fn <antecedent_graph::UnrolledTemporalAdmg>::fn variables(&self) -> &[antecedent_core::ids::VariableId]
+pub fn <antecedent_graph::admg::DistrictMembers>::fn is_empty(&self) -> bool
+pub fn <antecedent_graph::admg::DistrictMembers>::fn iter(&self) -> impl core::iter::traits::exact_size::ExactSizeIterator<Item = &[antecedent_graph::DenseNodeId]>
+pub fn <antecedent_graph::admg::DistrictMembers>::fn len(&self) -> usize
+pub fn <antecedent_graph::admg::DistrictMembers>::fn of(&self, node: antecedent_graph::DenseNodeId) -> core::option::Option<&[antecedent_graph::DenseNodeId]>
 pub fn <antecedent_graph::bipartite::BipartiteCausalGraph>::fn acyclification(&self) -> &antecedent_graph::Dag
 pub fn <antecedent_graph::bipartite::BipartiteCausalGraph>::fn b_separates(&self, x: usize, y: usize, conditioning: &[usize]) -> core::result::Result<antecedent_graph::bipartite::BSeparation, antecedent_graph::GraphError>
 pub fn <antecedent_graph::bipartite::BipartiteCausalGraph>::fn equation_clusters(&self) -> &[usize]
@@ -1341,6 +1347,7 @@ pub struct antecedent_graph::UnfoldedTemporalPag
 pub struct antecedent_graph::UnfoldedTemporalPag has private fields
 pub struct antecedent_graph::UnrolledTemporalAdmg
 pub struct antecedent_graph::UnrolledTemporalAdmg has private fields
+pub struct antecedent_graph::admg::DistrictMembers has private fields
 pub struct antecedent_graph::bipartite::BSeparation
 pub struct antecedent_graph::bipartite::BipartiteCausalGraph
 pub struct antecedent_graph::bipartite::BipartiteCausalGraph has private fields

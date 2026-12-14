@@ -88,6 +88,19 @@ fn bench_msep(c: &mut Criterion) {
 
     let pag_s = sparse_pag(100);
     let pag_t = stress_pag(60);
+    for (name, graph, end) in [("sparse", &pag_s, 99), ("stress", &pag_t, 59)] {
+        for z in [&[][..], &[DenseNodeId::from_raw(29)][..]] {
+            let result = graph.m_separation(
+                DenseNodeId::from_raw(0),
+                DenseNodeId::from_raw(end),
+                z,
+                128,
+                128,
+            );
+            println!("PAG_BITS {name} {z:?} {result:?}");
+        }
+    }
+
     // Diameter of the sparse chain is 100 nodes. The class-wide query decides it by
     // reachability; the budget bounds only the exact search a repeated node triggers.
     c.bench_function("msep_pag_sparse_100", |b| {
@@ -151,6 +164,8 @@ fn directed_lattice(layers: u32) -> (Pag, DenseNodeId, DenseNodeId) {
 
 fn bench_pag_class(c: &mut Criterion) {
     let (g, z, x, y) = circle_diamond();
+    println!("PAG_BITS diamond {:?}", g.m_separation(x, y, &z, 256, 8));
+
     c.bench_function("msep_pag_class_fallback_circle_diamond", |b| {
         b.iter(|| {
             let status =

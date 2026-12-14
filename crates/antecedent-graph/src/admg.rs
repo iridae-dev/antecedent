@@ -22,6 +22,44 @@ pub enum CopyLabels {
     },
 }
 
+/// Ordered districts of one induced graph, with all members packed into a single buffer.
+#[doc(hidden)]
+pub struct DistrictMembers {
+    offsets: Vec<usize>,
+    nodes: Vec<DenseNodeId>,
+    labels: Vec<u32>,
+}
+
+impl DistrictMembers {
+    /// Number of districts.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.offsets.len() - 1
+    }
+
+    /// Whether the induced graph has no districts.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// Districts in minimum-member order, with members in dense order.
+    pub fn iter(&self) -> impl ExactSizeIterator<Item = &[DenseNodeId]> {
+        self.offsets.windows(2).map(|pair| &self.nodes[pair[0]..pair[1]])
+    }
+
+    /// The district of one active node.
+    #[must_use]
+    pub fn of(&self, node: DenseNodeId) -> Option<&[DenseNodeId]> {
+        let label = *self.labels.get(node.as_usize())?;
+        if label == u32::MAX {
+            return None;
+        }
+        let index = label as usize;
+        Some(&self.nodes[self.offsets[index]..self.offsets[index + 1]])
+    }
+}
+
 /// ADMG: directed edges and bidirected (latent-confounder) edges; no directed cycles.
 ///
 /// Directed nodes and edges are the shared directed core a [`Dag`](crate::Dag)
@@ -618,6 +656,30 @@ impl Admg {
         self.directed.topological_order_polled(poll)
     }
 
+    /// Compute the ordered induced districts without allocating one graph-sized bitset
+    /// per district. Labels use the same traversal as [`Self::district_components_within`].
+    #[doc(hidden)]
+    #[must_use]
+    pub fn district_members_within(&self, nodes: &BitSet) -> DistrictMembers {
+        let mut labels = Vec::new();
+        let count = self.districts_into(Some(nodes), &mut labels, &mut Vec::new()) as usize;
+        let mut offsets = vec![0; count + 1];
+        for node in nodes.iter() {
+            offsets[labels[node.as_usize()] as usize + 1] += 1;
+        }
+        for district in 0..count {
+            offsets[district + 1] += offsets[district];
+        }
+        let mut packed = vec![DenseNodeId::from_raw(0); offsets[count]];
+        let mut next = offsets[..count].to_vec();
+        for node in nodes.iter() {
+            let at = &mut next[labels[node.as_usize()] as usize];
+            packed[*at] = node;
+            *at += 1;
+        }
+        DistrictMembers { offsets, nodes: packed, labels }
+    }
+
     /// Districts (bidirected-connected components) of the subgraph induced by `nodes`.
     ///
     /// Unlike [`Self::districts`], only edges with both endpoints in `nodes` connect, so
@@ -760,6 +822,27 @@ mod tests {
             b.insert(DenseNodeId::from_raw(m));
         }
         b
+    }
+
+    #[test]
+    fn packed_districts_match_ordered_bitsets_and_leave_out_inactive_nodes() {
+        let v = DenseNodeId::from_raw;
+        let mut graph = Admg::with_variables(7);
+        for (a, b) in [(0, 3), (3, 5), (1, 4), (4, 6)] {
+            graph.insert_bidirected(v(a), v(b)).unwrap();
+        }
+        let mut active = BitSet::full(7);
+        active.remove(v(3));
+        let packed = graph.district_members_within(&active);
+        let ordinary = graph.district_components_within(&active);
+        assert!(packed.of(v(3)).is_none());
+        assert_eq!(packed.len(), ordinary.len());
+        for (members, bits) in packed.iter().zip(ordinary) {
+            assert_eq!(members, bits.to_dense_ids());
+            for &node in members {
+                assert_eq!(packed.of(node), Some(members));
+            }
+        }
     }
 
     #[test]

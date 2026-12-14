@@ -1,6 +1,5 @@
 use super::gcomp::{add_modifier_mean_uncertainty, random_intercept_gls_whiten};
 use super::*;
-use crate::gcomp::GcompContrast;
 use crate::overlap::OverlapPolicy;
 use crate::serial_dependence::SerialDependence;
 use antecedent_core::IdentificationStatus;
@@ -27,17 +26,32 @@ fn gaussian_gcomp_contrast_is_treatment_coef_times_level_gap() {
         0.0, 1.0, 0.0, // treatment (overwritten by do())
         0.2, 0.4, 0.6, // covariate
     ];
-    let ate = GcompContrast {
+    let evaluator = GCompAteEvaluator {
         family: GlmFamily::GaussianIdentity,
-        x_colmajor: &matrix,
+        matrix: Arc::from(matrix),
         nrows: 3,
         ncols: 3,
-        t_col: 1,
+        treatment_col: 1,
         active: 1.0,
-        control: 0.0,
-    }
-    .mean_contrast(&beta);
-    assert!((ate - 2.5).abs() < 1e-15);
+        control: -0.5,
+    };
+    let draws = antecedent_prob::PosteriorDraws::from_column_major(
+        antecedent_prob::PosteriorSchema::coefficients(3),
+        1,
+        beta.to_vec(),
+    )
+    .unwrap();
+    let mut output = antecedent_prob::EffectBatch::default();
+    evaluator
+        .evaluate_batch(
+            &evaluator.compile().unwrap(),
+            draws.batch(0, 1).unwrap(),
+            &mut output,
+            &mut antecedent_prob::PosteriorEvalWorkspace::default(),
+            &ExecutionContext::for_tests(1),
+        )
+        .unwrap();
+    assert_eq!(output.values[0].to_bits(), (1.5 * beta[1]).to_bits());
 }
 
 fn linear_scm_table(n: usize) -> (TabularData, VariableId, VariableId, VariableId) {
