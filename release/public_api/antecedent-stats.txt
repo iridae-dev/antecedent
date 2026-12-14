@@ -7492,6 +7492,7 @@ pub fn antecedent_stats::result_law::jointly_usable(a: &antecedent_stats::result
 pub fn antecedent_stats::result_law::probability_greater(law: &antecedent_stats::result_law::ResultLaw, i: usize, j: usize, settings: &antecedent_stats::result_law::EmpiricalSettings, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::result_law::Comparison, antecedent_stats::result_law::ResultLawError>
 pub fn antecedent_stats::result_law::require_declared(law: &antecedent_stats::result_law::ResultLaw, operation: antecedent_stats::result_law::Operation) -> core::result::Result<(), antecedent_stats::result_law::ResultLawError>
 pub fn antecedent_stats::special::beta_quantile(p: f64, a: f64, b: f64) -> f64
+pub fn antecedent_stats::special::gamma_p(a: f64, x: f64) -> f64
 pub fn antecedent_stats::special::student_t_ppf(p: f64, df: f64) -> f64
 pub fn antecedent_stats::special::student_t_sf(t: f64, df: f64) -> f64
 pub fn antecedent_stats::stacking::admit_density_matrix(ctx: &antecedent_core::execution::context::ExecutionContext, units: usize, candidates: usize) -> core::result::Result<antecedent_core::execution::admission::AdmissionLease, antecedent_stats::stacking::StackingError>

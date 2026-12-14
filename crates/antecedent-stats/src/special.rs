@@ -645,17 +645,35 @@ pub fn chi_square_sf(statistic: f64, df: usize) -> f64 {
     gamma_q(f64::from(u32::try_from(df).unwrap_or(u32::MAX)) * 0.5, statistic * 0.5)
 }
 
-/// Shapes at or above this evaluate the incomplete gamma by [`gamma_q_uniform_expansion`]:
+/// Shapes at or above this evaluate the incomplete gamma by [`gamma_uniform_expansion`]:
 /// the series and the fraction need `O(sqrt(a))` terms near `x = a` (and once `x / (a + n)`
 /// rounds to 1 the series stops shrinking), while the expansion is accurate to below `1e-18`
 /// from here on.
 const GAMMA_UNIFORM_EXPANSION_FROM: f64 = 1.0e10;
 
+/// Regularized lower incomplete gamma `P(a, x)`.
+#[must_use]
+pub fn gamma_p(a: f64, x: f64) -> f64 {
+    if !a.is_finite() || a <= 0.0 || x.is_nan() {
+        return f64::NAN;
+    }
+    if x == f64::INFINITY {
+        return 1.0;
+    }
+    if a >= GAMMA_UNIFORM_EXPANSION_FROM {
+        return gamma_uniform_expansion(a, x, false);
+    }
+    gamma_p_split(a, x)
+}
+
 /// Regularized upper incomplete gamma `Q(a, x)`.
 #[must_use]
 pub fn gamma_q(a: f64, x: f64) -> f64 {
+    if x == f64::INFINITY && a.is_finite() && a > 0.0 {
+        return 0.0;
+    }
     if a >= GAMMA_UNIFORM_EXPANSION_FROM {
-        return gamma_q_uniform_expansion(a, x);
+        return gamma_uniform_expansion(a, x, true);
     }
     if x < a + 1.0 {
         (1.0 - gamma_p_series(a, x)).clamp(0.0, 1.0)
@@ -691,23 +709,30 @@ fn gamma_q_split(a: f64, x: f64) -> f64 {
 /// [`deviance_ratio_slope`]) so the removable singularity at `x = a` does not cancel. Against
 /// exact Poisson sums at shapes from 50 to 3200 the remainder stayed below `8e-4 a^(-3/2)`,
 /// below `1e-18` for `a >= 1e10`.
-fn gamma_q_uniform_expansion(a: f64, x: f64) -> f64 {
+fn gamma_uniform_expansion(a: f64, x: f64, upper: bool) -> f64 {
     if x.is_nan() || a.is_infinite() {
         return f64::NAN;
     }
-    if x <= 0.0 {
-        return 1.0;
-    }
-    if x == f64::INFINITY {
-        return 0.0;
-    }
     let r = (x - a) / a;
+    // At these shapes either tail has already rounded to an endpoint this far
+    // from the mean. This also avoids a lost r+1 or a cancelled deviance ratio.
+    if r <= -0.5 {
+        return if upper { 1.0 } else { 0.0 };
+    }
+    if r >= 0.5 {
+        return if upper { 0.0 } else { 1.0 };
+    }
     let chi = deviance_ratio_slope(r);
     let root = (1.0 + r * chi).sqrt();
     let sqrt_a = a.sqrt();
     let w = r * sqrt_a * root;
     let correction = chi / ((root + 1.0) * root) / sqrt_a;
-    (antecedent_kernels::norm_sf(w) + antecedent_kernels::norm_pdf(w) * correction).clamp(0.0, 1.0)
+    let delta = antecedent_kernels::norm_pdf(w) * correction;
+    if upper {
+        (antecedent_kernels::norm_sf(w) + delta).clamp(0.0, 1.0)
+    } else {
+        (antecedent_kernels::norm_cdf(w) - delta).clamp(0.0, 1.0)
+    }
 }
 
 /// Lower regularized incomplete gamma `P(a, x)` by series expansion.
@@ -1215,7 +1240,7 @@ mod tests {
             (3200.0, 3250.0, 0.188_022_662_928_500_28),
         ];
         for (a, x, expected) in cases {
-            let got = gamma_q_uniform_expansion(a, x);
+            let got = gamma_uniform_expansion(a, x, true);
             let bound = 8e-4 * f64::powf(a, -1.5);
             assert!((got - expected).abs() <= bound, "Q({a}, {x}) = {got}, exact {expected}");
         }

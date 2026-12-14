@@ -28,7 +28,7 @@
     reason = "counts convert to f64 for the closed-form special functions"
 )]
 
-use antecedent_stats::{gamma_q, ln_beta, ln_gamma, regularized_incomplete_beta};
+use antecedent_stats::{gamma_q, ln_beta, ln_gamma, regularized_incomplete_beta, special::gamma_p};
 
 use crate::conjugate_moment_match::{BetaHyperparameters, GammaHyperparameters};
 use crate::error::ProbError;
@@ -238,7 +238,14 @@ impl BetaBinomialPosterior {
     pub fn credible_interval(&self, level: f64) -> Result<(f64, f64), ProbError> {
         check_level(level)?;
         let tail = 0.5 * (1.0 - level);
-        Ok((self.quantile(tail)?, self.quantile(1.0 - tail)?))
+        let upper = 1.0 - tail;
+        if upper < 1.0 {
+            return Ok((self.quantile(tail)?, self.quantile(upper)?));
+        }
+        let post = self.posterior_kernel();
+        let reflected =
+            invert_cdf(|x| regularized_incomplete_beta(x, post.beta, post.alpha), 0.0, 1.0, tail);
+        Ok((self.quantile(tail)?, 1.0 - reflected))
     }
 
     /// `ln p(k | n, prior)`: the log marginal likelihood of the observed binomial count.
@@ -474,58 +481,124 @@ impl GammaPoissonPosterior {
         }
     }
 
+    /// Represent the posterior rate as a finite scale times a number in [1, 2].
+    fn rate_parts(&self) -> (f64, f64) {
+        let rate = self.prior.rate + self.exposure;
+        if rate.is_finite() {
+            return (rate, 1.0);
+        }
+        if !self.exposure.is_finite() {
+            return (f64::NAN, 1.0);
+        }
+        let scale = self.prior.rate.max(self.exposure);
+        (scale, self.prior.rate / scale + self.exposure / scale)
+    }
+
+    fn gamma_argument(&self, x: f64) -> f64 {
+        let (scale, units) = self.rate_parts();
+        (x * scale) * units
+    }
+
     /// Posterior mean.
     #[must_use]
     pub fn mean(&self) -> f64 {
-        self.posterior_kernel().mean()
+        let post = self.posterior_kernel();
+        if post.rate.is_finite() {
+            return post.mean();
+        }
+        let (scale, units) = self.rate_parts();
+        (post.shape / units) / scale
     }
 
     /// Posterior variance.
     #[must_use]
     pub fn variance(&self) -> f64 {
-        self.posterior_kernel().variance()
+        let post = self.posterior_kernel();
+        if (post.rate * post.rate).is_normal() {
+            return post.variance();
+        }
+        let (scale, units) = self.rate_parts();
+        (self.mean() / units) / scale
     }
 
     /// Posterior CDF `P(λ ≤ x)`.
     #[must_use]
     pub fn cdf(&self, x: f64) -> f64 {
-        let post = self.posterior_kernel();
-        if x.is_nan() {
-            return f64::NAN;
-        }
         if x <= 0.0 {
             return 0.0;
         }
-        1.0 - gamma_q(post.shape, post.rate * x)
+        if x == f64::INFINITY {
+            return 1.0;
+        }
+        let shape = self.posterior_kernel().shape;
+        let argument = self.gamma_argument(x);
+        let ordinary = 1.0 - gamma_q(shape, argument);
+        if ordinary >= 1e-8 { ordinary } else { gamma_p(shape, argument) }
     }
 
     /// Posterior quantile at probability `p`.
     ///
     /// # Errors
     ///
-    /// `p` outside `(0, 1)`.
+    /// `p` outside `(0, 1)`, or an unavailable posterior rate or quantile.
     pub fn quantile(&self, p: f64) -> Result<f64, ProbError> {
         check_probability(p)?;
         let post = self.posterior_kernel();
-        let mut hi = post.mean() + 10.0 * post.variance().sqrt() + 1.0 / post.rate;
-        for _ in 0..200 {
-            if self.cdf(hi) >= p {
-                break;
-            }
-            hi *= 2.0;
+        if !(1e-8..=1.0 - 1e-8).contains(&p) {
+            return self.tail_quantile(if p > 0.5 { 1.0 - p } else { p }, p > 0.5);
         }
-        Ok(invert_cdf(|x| self.cdf(x), 0.0, hi, p))
+        let mut hi = post.mean() + 10.0 * post.variance().sqrt() + 1.0 / post.rate;
+        if hi.is_normal() && hi <= f64::MAX / 2.0 && (post.rate * post.rate).is_normal() {
+            for _ in 0..200 {
+                if self.cdf(hi) >= p {
+                    return Ok(invert_cdf(|x| self.cdf(x), 0.0, hi, p));
+                }
+                hi *= 2.0;
+                if hi > f64::MAX / 2.0 {
+                    break;
+                }
+            }
+        }
+        self.tail_quantile(if p > 0.5 { 1.0 - p } else { p }, p > 0.5)
+    }
+
+    fn tail_quantile(&self, mass: f64, upper: bool) -> Result<f64, ProbError> {
+        let shape = self.posterior_kernel().shape;
+        let reached = |x: f64| {
+            let argument = self.gamma_argument(x);
+            if upper { gamma_q(shape, argument) <= mass } else { gamma_p(shape, argument) >= mass }
+        };
+        let mut lo = 0;
+        let mut hi = f64::MAX.to_bits();
+        if !reached(f64::MAX) {
+            return Err(ProbError::Numerical {
+                message: "Gamma posterior quantile is outside the representable range".into(),
+            });
+        }
+        // Positive floats have the same ordering as their bit patterns.
+        // This brackets deep tails and subnormals in at most 63 evaluations.
+        while hi - lo > 1 {
+            let mid = lo + (hi - lo) / 2;
+            if reached(f64::from_bits(mid)) {
+                hi = mid;
+            } else {
+                lo = mid;
+            }
+        }
+        Ok(f64::from_bits(hi))
     }
 
     /// Equal-tailed credible interval at `level`.
     ///
     /// # Errors
     ///
-    /// `level` outside `(0, 1)`.
+    /// `level` outside `(0, 1)`, or an unavailable posterior rate or quantile.
     pub fn credible_interval(&self, level: f64) -> Result<(f64, f64), ProbError> {
         check_level(level)?;
         let tail = 0.5 * (1.0 - level);
-        Ok((self.quantile(tail)?, self.quantile(1.0 - tail)?))
+        let upper =
+            if tail < 1e-8 { self.tail_quantile(tail, true)? } else { self.quantile(1.0 - tail)? };
+        Ok((self.quantile(tail)?, upper))
     }
 
     /// `ln p(y | prior)`: the log marginal likelihood of the observed counts.
@@ -583,14 +656,7 @@ impl GammaPoissonPosterior {
                 message: "predictive rate unavailable after training exposure overflow".into(),
             });
         }
-        // Keep the posterior's rounded rate when available. Otherwise reconstruct
-        // it in units of its largest finite term before taking the ratio.
-        let (scale, rate_units) = if post.rate.is_finite() {
-            (post.rate, 1.0)
-        } else {
-            let scale = self.prior.rate.max(self.exposure);
-            (scale, self.prior.rate / scale + self.exposure / scale)
-        };
+        let (scale, rate_units) = self.rate_parts();
         let ratio = (exposure / scale) / rate_units;
         let log_ratio = if ratio.is_normal() {
             ratio.ln()
@@ -617,14 +683,33 @@ impl GammaPoissonPosterior {
     /// Posterior predictive mean count over `exposure`.
     #[must_use]
     pub fn predictive_mean(&self, exposure: f64) -> f64 {
-        exposure * self.mean()
+        let raw = exposure * self.mean();
+        if raw.is_normal() || exposure == 0.0 {
+            return raw;
+        }
+        let (scale, units) = self.rate_parts();
+        let shape = self.posterior_kernel().shape;
+        let ratio = (exposure / scale) / units;
+        if ratio.is_normal() {
+            shape * ratio
+        } else if exposure > 0.0 {
+            (exposure.ln() + shape.ln() - scale.ln() - units.ln()).exp()
+        } else {
+            raw
+        }
     }
 
     /// Posterior predictive variance of the count over `exposure`.
     #[must_use]
     pub fn predictive_variance(&self, exposure: f64) -> f64 {
         let post = self.posterior_kernel();
-        exposure * post.shape / post.rate * (1.0 + exposure / post.rate)
+        let raw = exposure * post.shape / post.rate * (1.0 + exposure / post.rate);
+        if raw.is_normal() || exposure == 0.0 {
+            raw
+        } else {
+            let (scale, units) = self.rate_parts();
+            self.predictive_mean(exposure) * (1.0 + (exposure / scale) / units)
+        }
     }
 
     /// The largest count a tabulated predictive mass function covers by default: the
@@ -726,6 +811,31 @@ mod tests {
             })
             .sum();
         assert!((total - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn gamma_posterior_keeps_tails_and_an_overflowing_combined_rate() {
+        let exponential = GammaPoissonPosterior::from_totals(
+            GammaHyperparameters { shape: 1.0, rate: 1.0 },
+            0,
+            0.0,
+        )
+        .unwrap();
+        assert!((exponential.cdf(1e-20) / 1e-20 - 1.0).abs() < 1e-12);
+        assert!((exponential.quantile(1e-20).unwrap() / 1e-20 - 1.0).abs() < 1e-12);
+        assert_eq!(exponential.cdf(f64::INFINITY), 1.0);
+        assert!(exponential.credible_interval(1.0_f64.next_down()).is_ok());
+
+        let combined = GammaPoissonPosterior::from_totals(
+            GammaHyperparameters { shape: 2.0, rate: 1e308 },
+            0,
+            1e308,
+        )
+        .unwrap();
+        assert!((combined.mean() / 1e-308 - 1.0).abs() < 1e-12);
+        assert!((combined.cdf(1e-308) - 0.593_994_150_290_161_9).abs() < 1e-12);
+        assert!((combined.quantile(0.5).unwrap() / 8.391_734_950_083_3e-309 - 1.0).abs() < 1e-12);
+        assert!((combined.predictive_mean(1e308) - 1.0).abs() < 1e-12);
     }
 
     #[test]
