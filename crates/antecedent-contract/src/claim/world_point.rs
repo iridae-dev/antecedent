@@ -105,7 +105,8 @@ pub enum CheckedWorldPointError {
     /// Composed claims hold an obligation id under different bindings. The message
     /// opens with the registered detail `checked_claim_composition.obligation_conflict`.
     #[error(
-        "checked_claim_composition.obligation_conflict: composed claims hold an obligation id under different bindings"
+        "{}: composed claims hold an obligation id under different bindings",
+        antecedent_core::reason_details::checked_claim_composition::OBLIGATION_CONFLICT
     )]
     ObligationConflict,
     /// The declared target is not a linear world contrast.

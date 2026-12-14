@@ -43,7 +43,7 @@ pub const MAX_COMBINATION_SOURCES: usize = 64;
 pub const MAX_TEXT_BYTES: usize = 256;
 
 macro_rules! refuse {
-    ($kind:ident, $code:literal, $detail:literal, $($message:tt)+) => {
+    ($kind:ident, $code:literal, $detail:expr, $($message:tt)+) => {
         LedgerError {
             kind: RefusalKind::$kind,
             code: antecedent_core::reason_code!($code),
@@ -55,25 +55,25 @@ macro_rules! refuse {
 }
 
 macro_rules! double_counted {
-    ($detail:literal, $($message:tt)+) => {
+    ($detail:expr, $($message:tt)+) => {
         refuse!(DoubleCounted, "evidence_double_counted", $detail, $($message)+)
     };
 }
 
 macro_rules! overlap_unknown {
-    ($detail:literal, $($message:tt)+) => {
+    ($detail:expr, $($message:tt)+) => {
         refuse!(OverlapUnknown, "evidence_overlap_unknown", $detail, $($message)+)
     };
 }
 
 macro_rules! retired {
-    ($detail:literal, $($message:tt)+) => {
+    ($detail:expr, $($message:tt)+) => {
         refuse!(SourceRetired, "evidence_source_withdrawn", $detail, $($message)+)
     };
 }
 
 macro_rules! invalid {
-    ($detail:literal, $($message:tt)+) => {
+    ($detail:expr, $($message:tt)+) => {
         refuse!(InvalidArgument, "invalid_argument", $detail, $($message)+)
     };
 }
@@ -387,8 +387,11 @@ impl EvidenceLedger {
 
     fn require_known(&self, id: SourceId) -> Result<&EvidenceSource, LedgerError> {
         self.source(id).ok_or_else(|| {
-            invalid!("evidence_ledger.unknown_source", "source {id} is not in the ledger")
-                .with_sources([id])
+            invalid!(
+                antecedent_core::reason_details::evidence_ledger::UNKNOWN_SOURCE,
+                "source {id} is not in the ledger"
+            )
+            .with_sources([id])
         })
     }
 
@@ -437,7 +440,7 @@ impl EvidenceLedger {
         let (origins, expected) = self.rolling_error_declaration(id)?;
         if expected != content || origins.len() != rows {
             return Err(invalid!(
-                "evidence_ledger.lineage_rows_mismatch",
+                antecedent_core::reason_details::evidence_ledger::LINEAGE_ROWS_MISMATCH,
                 "the error rows do not match the sample registered by source {id}"
             )
             .with_sources([id]));
@@ -468,7 +471,7 @@ impl EvidenceLedger {
         match &source.declaration.lineage {
             Lineage::RollingErrors { origins, content } => Ok((origins, *content)),
             _ => Err(invalid!(
-                "evidence_ledger.invalid_declaration",
+                antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                 "source {id} does not declare rolling error origins"
             )
             .with_sources([id])),
@@ -487,7 +490,7 @@ impl EvidenceLedger {
             match (training.effective.known(), test.effective.known()) {
                 (_, Some([])) => {
                     return Err(invalid!(
-                        "evidence_ledger.invalid_declaration",
+                        antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                         "rolling error row {index} has an empty test source"
                     )
                     .with_sources(sources));
@@ -496,14 +499,14 @@ impl EvidenceLedger {
                     let shared = intersection_count(training, test);
                     if shared > 0 {
                         return Err(double_counted!(
-                            "evidence_ledger.shared_observations",
+                            antecedent_core::reason_details::evidence_ledger::SHARED_OBSERVATIONS,
                             "rolling error row {index} shares {shared} observation(s) with its training source"
                         ).with_sources(sources));
                     }
                 }
                 _ => {
                     return Err(overlap_unknown!(
-                        "evidence_ledger.overlap_unknown",
+                        antecedent_core::reason_details::evidence_ledger::OVERLAP_UNKNOWN,
                         "training and test observations must be declared for rolling error row {index}"
                     ).with_sources(sources));
                 }
@@ -668,7 +671,7 @@ impl EvidenceLedger {
         match self.loss_of(id) {
             None => Ok(source),
             Some((member, Loss::Permanent)) => Err(retired!(
-                "evidence_ledger.source_withdrawn",
+                antecedent_core::reason_details::evidence_ledger::SOURCE_WITHDRAWN,
                 "source {member} (needed by {id}) is withdrawn; remove it or register evidence that does not rest on it"
             )
             .with_sources([member])),
@@ -682,7 +685,7 @@ impl EvidenceLedger {
                     _ => "use its successor".to_owned(),
                 };
                 Err(retired!(
-                    "evidence_ledger.source_superseded",
+                    antecedent_core::reason_details::evidence_ledger::SOURCE_SUPERSEDED,
                     "source {member} (needed by {id}) was superseded, replaced or updated; {successor}"
                 )
                 .with_sources([member]))
@@ -696,7 +699,7 @@ impl EvidenceLedger {
     ) -> Result<CanonicalSource, LedgerError> {
         if !text_ok(&declaration.label) {
             return Err(invalid!(
-                "evidence_ledger.invalid_declaration",
+                antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                 "a source label must be non-empty"
             ));
         }
@@ -706,7 +709,7 @@ impl EvidenceLedger {
             rows.sort_unstable();
             if rows.windows(2).any(|w| w[0] == w[1]) {
                 return Err(double_counted!(
-                    "evidence_ledger.duplicate_row",
+                    antecedent_core::reason_details::evidence_ledger::DUPLICATE_ROW,
                     "an observation appears more than once inside one source; declare each observation once"
                 ));
             }
@@ -714,46 +717,45 @@ impl EvidenceLedger {
         // Identity is the declaration as written. Its encoding sorts parent lists, so a
         // reorder does not change it. The stored list is sorted afterwards for the
         // repeated-input check.
-        let as_written = declaration.clone();
+        let mut as_written = declaration.clone();
         // Lineage: parents exist, are usable and are not repeated.
         match &mut declaration.lineage {
             Lineage::DerivedFromUsedData { inputs } => {
                 if inputs.is_empty() {
                     return Err(invalid!(
-                        "evidence_ledger.invalid_declaration",
+                        antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                         "a derived source names the sources it was built from"
                     ));
                 }
                 inputs.sort_unstable();
                 if inputs.windows(2).any(|w| w[0] == w[1]) {
                     return Err(double_counted!(
-                        "evidence_ledger.repeated_source",
+                        antecedent_core::reason_details::evidence_ledger::REPEATED_SOURCE,
                         "a source is listed more than once among the inputs"
                     ));
                 }
             }
-            Lineage::RollingErrors { origins, .. } => {
+            Lineage::RollingErrors { origins, .. }
                 if origins.is_empty()
                     || declaration.kind != SourceKind::ObservationSet
                     || declaration.observations != ObservationBasis::Undeclared
-                    || declaration.transport.is_some()
-                {
-                    return Err(invalid!(
-                        "evidence_ledger.invalid_declaration",
-                        "a rolling error set declares at least one pair of training and test sources, with observations resolved from its lineage"
-                    ));
-                }
+                    || declaration.transport.is_some() =>
+            {
+                return Err(invalid!(
+                    antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
+                    "a rolling error set declares at least one pair of training and test sources, with observations resolved from its lineage"
+                ));
             }
             Lineage::PriorPlusLikelihood { prior, likelihood } => {
                 if prior == likelihood {
                     return Err(double_counted!(
-                        "evidence_ledger.repeated_source",
+                        antecedent_core::reason_details::evidence_ledger::REPEATED_SOURCE,
                         "the prior and the likelihood are the same source"
                     ));
                 }
                 if self.require_known(*prior)?.declaration.kind != SourceKind::Prior {
                     return Err(invalid!(
-                        "evidence_ledger.invalid_declaration",
+                        antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                         "the prior of a prior-plus-likelihood source must have kind prior"
                     ));
                 }
@@ -764,11 +766,20 @@ impl EvidenceLedger {
         for parent in &parents {
             self.require_usable(*parent)?;
         }
-        // Transport provenance.
+        Self::canonicalize_transport(&mut declaration)?;
+        // The ledger registers transport populations and assumptions as sets.
+        // Bind the normalized declaration while preserving the original lineage.
+        as_written.transport.clone_from(&declaration.transport);
+        let effective = self.resolve_effective(&declaration)?;
+        let id = as_written.identity();
+        Ok(CanonicalSource { declaration, id, effective })
+    }
+
+    fn canonicalize_transport(declaration: &mut SourceDeclaration) -> Result<(), LedgerError> {
         if let Some(transport) = &mut declaration.transport {
             if declaration.kind == SourceKind::ObservationSet {
                 return Err(invalid!(
-                    "evidence_ledger.invalid_declaration",
+                    antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                     "raw observations are not transported; transport a claim or model"
                 ));
             }
@@ -782,7 +793,7 @@ impl EvidenceLedger {
                 || !text_ok(&transport.target_population)
             {
                 return Err(invalid!(
-                    "evidence_ledger.invalid_declaration",
+                    antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                     "a transport identity names its source populations, target population and assumptions"
                 ));
             }
@@ -792,20 +803,18 @@ impl EvidenceLedger {
             // rather than late and under another code.
             if transport.assumptions.is_empty() {
                 return Err(invalid!(
-                    "evidence_ledger.invalid_declaration",
+                    antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                     "a transport identity states at least one invariance or selection assumption"
                 ));
             }
             if transport.source_populations.contains(&transport.target_population) {
                 return Err(invalid!(
-                    "evidence_ledger.invalid_declaration",
+                    antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                     "a transport target population is not one of its source populations"
                 ));
             }
         }
-        let effective = self.resolve_effective(&declaration)?;
-        let id = as_written.identity();
-        Ok(CanonicalSource { declaration, id, effective })
+        Ok(())
     }
 
     /// Resolve observations through lineage, refusing rows that contradict it.
@@ -821,7 +830,7 @@ impl EvidenceLedger {
         };
         let mismatch = || {
             invalid!(
-                "evidence_ledger.lineage_rows_mismatch",
+                antecedent_core::reason_details::evidence_ledger::LINEAGE_ROWS_MISMATCH,
                 "the declared observations contradict the declared lineage"
             )
         };
@@ -917,7 +926,7 @@ impl EvidenceLedger {
         sorted.sort_unstable();
         if let Some(window) = sorted.windows(2).find(|w| w[0] == w[1]) {
             return Err(double_counted!(
-                "evidence_ledger.repeated_source",
+                antecedent_core::reason_details::evidence_ledger::REPEATED_SOURCE,
                 "source {} is listed more than once; each source counts once per result",
                 window[0]
             )
@@ -938,19 +947,31 @@ impl EvidenceLedger {
         );
         let error = match reentry {
             ReentryKind::Duplicate => {
-                double_counted!("evidence_ledger.reentry_duplicate", "{base}")
+                double_counted!(
+                    antecedent_core::reason_details::evidence_ledger::REENTRY_DUPLICATE,
+                    "{base}"
+                )
             }
             ReentryKind::Transform => {
-                double_counted!("evidence_ledger.reentry_transform", "{base}")
+                double_counted!(
+                    antecedent_core::reason_details::evidence_ledger::REENTRY_TRANSFORM,
+                    "{base}"
+                )
             }
             ReentryKind::PriorPlusLikelihood => {
-                double_counted!("evidence_ledger.reentry_prior_plus_likelihood", "{base}")
+                double_counted!(
+                    antecedent_core::reason_details::evidence_ledger::REENTRY_PRIOR_PLUS_LIKELIHOOD,
+                    "{base}"
+                )
             }
             ReentryKind::DerivedFromUsedData => {
-                double_counted!("evidence_ledger.reentry_derived_from_used_data", "{base}")
+                double_counted!(antecedent_core::reason_details::evidence_ledger::REENTRY_DERIVED_FROM_USED_DATA, "{base}")
             }
             ReentryKind::SharedObservations => {
-                double_counted!("evidence_ledger.shared_observations", "{base}")
+                double_counted!(
+                    antecedent_core::reason_details::evidence_ledger::SHARED_OBSERVATIONS,
+                    "{base}"
+                )
             }
         };
         error.with_sources([a, b])
@@ -958,7 +979,7 @@ impl EvidenceLedger {
 
     fn unknown_overlap(a: SourceId, b: SourceId, reason: &str) -> LedgerError {
         overlap_unknown!(
-            "evidence_ledger.overlap_unknown",
+            antecedent_core::reason_details::evidence_ledger::OVERLAP_UNKNOWN,
             "the observations behind {a} and {b} are not known ({reason}); independence is not assumed. Declare the row-level observations, supply a covariance with cross terms, or request an assumption range"
         )
         .with_sources([a, b])
@@ -1008,7 +1029,7 @@ impl EvidenceLedger {
 
     fn native_and_transported(a: SourceId, b: SourceId, shared: u64) -> LedgerError {
         double_counted!(
-            "evidence_ledger.native_and_transported",
+            antecedent_core::reason_details::evidence_ledger::NATIVE_AND_TRANSPORTED,
             "native source and transported claim ({a}, {b}) rest on {shared} common observation(s): the same source cannot count as native target data and as transported evidence"
         )
         .with_sources([a, b])
@@ -1051,7 +1072,7 @@ impl EvidenceLedger {
     ) -> Result<CheckedCombination, LedgerError> {
         if !text_ok(&request.label) {
             return Err(invalid!(
-                "evidence_ledger.invalid_declaration",
+                antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                 "a result label must be non-empty"
             ));
         }
@@ -1084,11 +1105,14 @@ impl EvidenceLedger {
             return Ok(());
         };
         let replaced_record = self.result(replaced).ok_or_else(|| {
-            invalid!("evidence_ledger.unknown_result", "result {replaced} is not in the ledger")
+            invalid!(
+                antecedent_core::reason_details::evidence_ledger::UNKNOWN_RESULT,
+                "result {replaced} is not in the ledger"
+            )
         })?;
         if matches!(replaced_record.status, ResultStatus::Replaced { .. }) {
             return Err(invalid!(
-                "evidence_ledger.unknown_result",
+                antecedent_core::reason_details::evidence_ledger::UNKNOWN_RESULT,
                 "result {replaced} was already replaced by a recomputation"
             ));
         }
@@ -1103,7 +1127,7 @@ impl EvidenceLedger {
     ) -> Result<(), LedgerError> {
         if sources.len() < 2 {
             return Err(invalid!(
-                "evidence_ledger.operation_arity",
+                antecedent_core::reason_details::evidence_ledger::OPERATION_ARITY,
                 "pooling combines at least two sources"
             ));
         }
@@ -1135,7 +1159,7 @@ impl EvidenceLedger {
                     || rho_lo <= lower_bound
                 {
                     return Err(invalid!(
-                        "evidence_ledger.invalid_declaration",
+                        antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                         "an assumption range needs finite bounds with lo < hi inside the positive definite interval (-1/(k-1), 1)"
                     ));
                 }
@@ -1155,7 +1179,7 @@ impl EvidenceLedger {
     ) -> Result<(), LedgerError> {
         if likelihood.is_empty() {
             return Err(invalid!(
-                "evidence_ledger.operation_arity",
+                antecedent_core::reason_details::evidence_ledger::OPERATION_ARITY,
                 "borrowing needs at least one likelihood-bearing source"
             ));
         }
@@ -1165,7 +1189,7 @@ impl EvidenceLedger {
         for prior in priors.iter() {
             if self.require_known(*prior)?.declaration.kind != SourceKind::Prior {
                 return Err(invalid!(
-                    "evidence_ledger.invalid_declaration",
+                    antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                     "a borrowed prior must have kind prior"
                 )
                 .with_sources([*prior]));
@@ -1181,7 +1205,7 @@ impl EvidenceLedger {
             match ledger.reentry_between(sa, sb) {
                 ReentryKind::SharedObservations | ReentryKind::PriorPlusLikelihood => {
                     double_counted!(
-                        "evidence_ledger.reentry_prior_plus_likelihood",
+                        antecedent_core::reason_details::evidence_ledger::REENTRY_PRIOR_PLUS_LIKELIHOOD,
                         "prior {a} and likelihood {b} share {shared} observation(s): the data would inform the estimate once as prior and once as likelihood"
                     )
                     .with_sources([a, b])
@@ -1201,13 +1225,13 @@ impl EvidenceLedger {
     ) -> Result<(), LedgerError> {
         if transported.is_empty() {
             return Err(invalid!(
-                "evidence_ledger.operation_arity",
+                antecedent_core::reason_details::evidence_ledger::OPERATION_ARITY,
                 "transport carries at least one transported claim"
             ));
         }
         if let Some(id) = transported.iter().find(|id| native.contains(id)) {
             return Err(double_counted!(
-                "evidence_ledger.native_and_transported",
+                antecedent_core::reason_details::evidence_ledger::NATIVE_AND_TRANSPORTED,
                 "source {id} is listed as both native and transported"
             )
             .with_sources([*id]));
@@ -1218,7 +1242,7 @@ impl EvidenceLedger {
         for id in transported.iter() {
             if self.require_known(*id)?.declaration.transport.is_none() {
                 return Err(invalid!(
-                    "evidence_ledger.transport_identity_missing",
+                    antecedent_core::reason_details::evidence_ledger::TRANSPORT_IDENTITY_MISSING,
                     "a transported claim carries its transport identity (source populations, selection diagram, assumptions)"
                 )
                 .with_sources([*id]));
@@ -1227,7 +1251,7 @@ impl EvidenceLedger {
         for id in native.iter() {
             if self.require_known(*id)?.declaration.transport.is_some() {
                 return Err(invalid!(
-                    "evidence_ledger.transported_as_native",
+                    antecedent_core::reason_details::evidence_ledger::TRANSPORTED_AS_NATIVE,
                     "a claim carrying a transport identity is not native target data"
                 )
                 .with_sources([*id]));
@@ -1244,7 +1268,10 @@ impl EvidenceLedger {
 
     fn check_reuse(&self, of: ResultId, facts: &mut CombinationFacts) -> Result<(), LedgerError> {
         let original = self.result(of).ok_or_else(|| {
-            invalid!("evidence_ledger.unknown_result", "result {of} is not in the ledger")
+            invalid!(
+                antecedent_core::reason_details::evidence_ledger::UNKNOWN_RESULT,
+                "result {of} is not in the ledger"
+            )
         })?;
         // The class after any pending reclassification, as `require_valid` reads it: a result
         // a combination just replaced, or one resting on it, is not citable before the
@@ -1252,7 +1279,7 @@ impl EvidenceLedger {
         let class = self.standing(of).unwrap_or(Revalidation::Withdrawn);
         if original.status != ResultStatus::Valid || class != Revalidation::StillValid {
             return Err(retired!(
-                "evidence_ledger.result_not_valid",
+                antecedent_core::reason_details::evidence_ledger::RESULT_NOT_VALID,
                 "result {of} is {}; recompute it before citing it again",
                 class.as_str()
             ));
@@ -1277,7 +1304,7 @@ impl EvidenceLedger {
     ) -> Result<(), LedgerError> {
         if sources.is_empty() || !text_ok(stage) {
             return Err(invalid!(
-                "evidence_ledger.operation_arity",
+                antecedent_core::reason_details::evidence_ledger::OPERATION_ARITY,
                 "repeated use names the sources and the later stage that uses them again"
             ));
         }
@@ -1286,7 +1313,7 @@ impl EvidenceLedger {
         let mass = self.mass_account(&ids)?;
         if let Some(&first) = mass.unknown_sources.first() {
             return Err(overlap_unknown!(
-                "evidence_ledger.overlap_unknown",
+                antecedent_core::reason_details::evidence_ledger::OVERLAP_UNKNOWN,
                 "the observations behind {first} are not known, so their repeated use cannot be accounted; declare the row-level observations"
             )
             .with_sources([first]));
@@ -1325,7 +1352,7 @@ impl EvidenceLedger {
         let id = ResultId::from_digest(finish(&writer));
         if self.result_index.contains_key(&id) {
             return Err(invalid!(
-                "evidence_ledger.duplicate_result",
+                antecedent_core::reason_details::evidence_ledger::DUPLICATE_RESULT,
                 "this combination is already registered as result {id}"
             ));
         }
@@ -1355,7 +1382,7 @@ impl EvidenceLedger {
                     Overlap::Independent => {}
                     Overlap::SharedObservations { shared } => {
                         return Err(double_counted!(
-                            "evidence_ledger.diagonal_covariance_shared_rows",
+                            antecedent_core::reason_details::evidence_ledger::DIAGONAL_COVARIANCE_SHARED_ROWS,
                             "the declared covariance has no cross terms but sources {a} and {b} share {shared} observation(s); supply the cross covariance"
                         )
                         .with_sources([a, b]));
@@ -1373,7 +1400,10 @@ impl EvidenceLedger {
     /// An unknown result, or one that is stale, withdrawn or replaced.
     pub fn require_valid(&self, id: ResultId) -> Result<&ResultRecord, LedgerError> {
         let record = self.result(id).ok_or_else(|| {
-            invalid!("evidence_ledger.unknown_result", "result {id} is not in the ledger")
+            invalid!(
+                antecedent_core::reason_details::evidence_ledger::UNKNOWN_RESULT,
+                "result {id} is not in the ledger"
+            )
         })?;
         // The class after any pending reclassification: a reuse of a result a combination
         // just replaced is not valid even before the standings are walked.
@@ -1382,7 +1412,7 @@ impl EvidenceLedger {
             Ok(record)
         } else {
             Err(retired!(
-                "evidence_ledger.result_not_valid",
+                antecedent_core::reason_details::evidence_ledger::RESULT_NOT_VALID,
                 "result {id} is {}: its evidence changed after it was registered",
                 class.as_str()
             ))
@@ -1422,7 +1452,7 @@ impl EvidenceLedger {
         self.require_valid(result)?;
         if !kind.is_model_or_claim() {
             return Err(invalid!(
-                "evidence_ledger.invalid_declaration",
+                antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                 "a result is turned into a fitted model or an external claim"
             ));
         }
@@ -1559,7 +1589,7 @@ impl EvidenceLedger {
     fn check_new_source(&self, source: &CanonicalSource) -> Result<(), LedgerError> {
         if self.source_index.contains_key(&source.id) {
             return Err(double_counted!(
-                "evidence_ledger.duplicate_source",
+                antecedent_core::reason_details::evidence_ledger::DUPLICATE_SOURCE,
                 "source {} is already in the ledger; the same evidence is not added twice",
                 source.id
             )
@@ -1583,7 +1613,7 @@ impl EvidenceLedger {
         match (retire, &existing.status) {
             (Retire::Withdraw, SourceStatus::Withdrawn { .. }) => {
                 return Err(retired!(
-                    "evidence_ledger.source_withdrawn",
+                    antecedent_core::reason_details::evidence_ledger::SOURCE_WITHDRAWN,
                     "source {target} is already withdrawn"
                 )
                 .with_sources([target]));
@@ -1591,7 +1621,7 @@ impl EvidenceLedger {
             (Retire::Withdraw, _) | (_, SourceStatus::Active) => {}
             (_, _) => {
                 return Err(retired!(
-                    "evidence_ledger.source_superseded",
+                    antecedent_core::reason_details::evidence_ledger::SOURCE_SUPERSEDED,
                     "source {target} was already retired ({}); change its successor instead",
                     existing.status.as_str()
                 )
@@ -1602,7 +1632,7 @@ impl EvidenceLedger {
             && !text_ok(reason)
         {
             return Err(invalid!(
-                "evidence_ledger.invalid_declaration",
+                antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                 "a withdrawal states its reason"
             ));
         }
@@ -1618,27 +1648,27 @@ impl EvidenceLedger {
             .any(|p| *p == target || self.lineage_closure(*p).contains(&target))
         {
             return Err(invalid!(
-                "evidence_ledger.invalid_declaration",
+                antecedent_core::reason_details::evidence_ledger::INVALID_DECLARATION,
                 "a replacement cannot be derived from the source it retires"
             ));
         }
         let kind = existing.declaration.kind;
         if retire == Retire::Supersede && !kind.is_model_or_claim() {
             return Err(invalid!(
-                "evidence_ledger.supersede_kind_mismatch",
+                antecedent_core::reason_details::evidence_ledger::SUPERSEDE_KIND_MISMATCH,
                 "only a fitted model or an external claim is superseded; replace or update other evidence"
             ));
         }
         if canonical.declaration.kind != kind {
             return Err(match retire {
                 Retire::Supersede => invalid!(
-                    "evidence_ledger.supersede_kind_mismatch",
+                    antecedent_core::reason_details::evidence_ledger::SUPERSEDE_KIND_MISMATCH,
                     "a {} cannot supersede a {}",
                     canonical.declaration.kind.as_str(),
                     kind.as_str()
                 ),
                 _ => invalid!(
-                    "evidence_ledger.kind_mismatch",
+                    antecedent_core::reason_details::evidence_ledger::KIND_MISMATCH,
                     "a {} cannot stand in for a {}",
                     canonical.declaration.kind.as_str(),
                     kind.as_str()
@@ -1650,14 +1680,14 @@ impl EvidenceLedger {
                 (Some(old), Some(new)) => {
                     if !is_subset(old, new) {
                         return Err(invalid!(
-                            "evidence_ledger.update_drops_rows",
+                            antecedent_core::reason_details::evidence_ledger::UPDATE_DROPS_ROWS,
                             "an update only adds observations; use replace to correct or drop them"
                         ));
                     }
                 }
                 _ => {
                     return Err(overlap_unknown!(
-                        "evidence_ledger.overlap_unknown",
+                        antecedent_core::reason_details::evidence_ledger::OVERLAP_UNKNOWN,
                         "an update cannot be verified as monotone while either observation set is unknown"
                     )
                     .with_sources([target]));
@@ -1666,7 +1696,7 @@ impl EvidenceLedger {
         }
         if self.source_index.contains_key(&canonical.id) {
             return Err(double_counted!(
-                "evidence_ledger.duplicate_source",
+                antecedent_core::reason_details::evidence_ledger::DUPLICATE_SOURCE,
                 "source {} is already in the ledger",
                 canonical.id
             )

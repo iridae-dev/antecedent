@@ -63,6 +63,26 @@ fn expect_refusal(error: &LedgerError, code: &str, detail: &str) {
     assert_eq!(error.detail, detail, "{error}");
 }
 
+#[test]
+fn transport_repetition_preserves_the_registered_source_identity() {
+    let ordinary = identity("target");
+    let mut repeated = ordinary.clone();
+    repeated.source_populations.push(ordinary.source_populations[0].clone());
+    repeated.assumptions.push(ordinary.assumptions[0].clone());
+
+    assert_ne!(ordinary.digest(), repeated.digest());
+    let register = |transport| {
+        EvidenceLedger::new()
+            .add_source(
+                SourceDeclaration::new("trial", SourceKind::ExternalClaim)
+                    .with_observations(obs(0..5))
+                    .with_transport(transport),
+            )
+            .unwrap()
+    };
+    assert_eq!(register(ordinary), register(repeated));
+}
+
 /// Disjoint native and transported rows combine (30 + 60 = 90 slots, 90 distinct observations,
 /// one transport identity: the digest of the declared identity); a transported claim that
 /// shares ten native rows is the same evidence counted twice and is refused.
