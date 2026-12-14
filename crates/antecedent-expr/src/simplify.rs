@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::sync::Arc;
 
-use crate::{CausalExprArena, DerivationMeta, ExprId, ExprNode, VarSetId};
+use crate::{CausalExprArena, ExprId, ExprNode, VarSetId};
 
 /// Errors surfaced by the crate's simplify entry points when they detect an ill-formed estimand instead of
 /// silently rewriting it.
@@ -20,7 +20,7 @@ use crate::{CausalExprArena, DerivationMeta, ExprId, ExprNode, VarSetId};
 /// is malformed: that variable contributes a bare `|support(v)|` factor (`SumOut`)
 /// or an unweighted integration measure (`IntegralOut`). Rather than guess,
 /// `simplify` fails unsupported and reports the offending variables. The check runs
-/// before nested binders are merged, so merging can never launder a dead binder.
+/// independently at each scope, including the body of a nested binder.
 #[derive(Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum SimplifyError {
@@ -90,7 +90,7 @@ fn simplify_rec(
         return Ok(cached);
     }
     let rebuilt = rebuild_children(arena, id, memo, free_memo)?;
-    let simplified = apply_rules_fixpoint(arena, rebuilt, free_memo)?;
+    let simplified = apply_local_rules(arena, rebuilt, free_memo)?;
     memo.insert(id, simplified);
     Ok(simplified)
 }
@@ -125,10 +125,9 @@ fn rebuild_children(
         ExprNode::IntegralOut { variables, .. } => {
             arena.intern(ExprNode::IntegralOut { variables, expr: simplified_children[0] })
         }
-        ExprNode::Ratio { .. } => arena.intern(ExprNode::Ratio {
-            numerator: simplified_children[0],
-            denominator: simplified_children[1],
-        }),
+        // The evaluator hands the ratio's source node to the provider when
+        // its denominator is zero. Keep that node and both original operands.
+        ExprNode::Ratio { .. } => id,
         ExprNode::Expectation { function, .. } => {
             arena.intern(ExprNode::Expectation { function, distribution: simplified_children[0] })
         }
@@ -138,48 +137,37 @@ fn rebuild_children(
             op,
         }),
     };
+    if rebuilt != id && let Some(origin) = arena.derivation(id).cloned() {
+        arena.set_derivation_if_absent(rebuilt, origin);
+    }
     Ok(rebuilt)
 }
 
-fn apply_rules_fixpoint(
-    arena: &mut CausalExprArena,
-    mut id: ExprId,
-    free_memo: &mut FreeMemo,
-) -> Result<ExprId, SimplifyError> {
-    // Local rules only; children are already simplified.
-    loop {
-        let next = apply_local_rules(arena, id, free_memo)?;
-        if next == id {
-            return Ok(id);
-        }
-        id = next;
-    }
-}
-
 fn apply_local_rules(
-    arena: &mut CausalExprArena,
+    arena: &CausalExprArena,
     id: ExprId,
     free_memo: &mut FreeMemo,
 ) -> Result<ExprId, SimplifyError> {
     match arena.node(id).clone() {
         ExprNode::SumOut { variables, expr } => {
-            rewrite_sum_out(arena, id, variables, expr, free_memo)
+            rewrite_binder(arena, id, variables, expr, free_memo, BinderKind::Sum)
         }
         ExprNode::IntegralOut { variables, expr } => {
-            rewrite_integral_out(arena, id, variables, expr, free_memo)
+            rewrite_binder(arena, id, variables, expr, free_memo, BinderKind::Integral)
         }
-        ExprNode::Product(list) => Ok(rewrite_product(arena, id, list)),
-        ExprNode::Ratio { numerator, denominator } => {
-            Ok(rewrite_ratio(arena, id, numerator, denominator))
-        }
+        ExprNode::Product(list) => match arena.list(list) {
+            [only] => Ok(*only),
+            // Grouping and order affect rounded multiplication, provider errors,
+            // and which missing cells are suppressed by an exact zero.
+            _ => Ok(id),
+        },
+        // Keep each ratio boundary so evaluation checks every denominator
+        // and reports non-finite intermediate quotients at their original site.
         _ => Ok(id),
     }
 }
 
-/// The two marginalization binders that share the [`rewrite_binder`] rewrite:
-/// discrete `SumOut` and continuous `IntegralOut`. Each variant carries the
-/// node constructor, dead-variable error, and simplification tags that differ
-/// between the two otherwise-identical rewrites.
+/// The two marginalization binders distinguish dead-variable errors.
 #[derive(Clone, Copy)]
 enum BinderKind {
     Sum,
@@ -187,13 +175,6 @@ enum BinderKind {
 }
 
 impl BinderKind {
-    fn merge_tag(self) -> &'static str {
-        match self {
-            BinderKind::Sum => "simplify.merge_sum_out",
-            BinderKind::Integral => "simplify.merge_integral_out",
-        }
-    }
-
     fn dead_error(self, variables: Vec<VariableId>) -> SimplifyError {
         match self {
             BinderKind::Sum => SimplifyError::DeadSumOut { variables },
@@ -201,27 +182,10 @@ impl BinderKind {
         }
     }
 
-    fn make_node(self, variables: VarSetId, expr: ExprId) -> ExprNode {
-        match self {
-            BinderKind::Sum => ExprNode::SumOut { variables, expr },
-            BinderKind::Integral => ExprNode::IntegralOut { variables, expr },
-        }
-    }
-
-    /// Destructure `node` when it is this binder, yielding its `(variables, expr)`.
-    fn match_inner(self, node: &ExprNode) -> Option<(VarSetId, ExprId)> {
-        match (self, node) {
-            (BinderKind::Sum, ExprNode::SumOut { variables, expr })
-            | (BinderKind::Integral, ExprNode::IntegralOut { variables, expr }) => {
-                Some((*variables, *expr))
-            }
-            _ => None,
-        }
-    }
 }
 
 fn rewrite_binder(
-    arena: &mut CausalExprArena,
+    arena: &CausalExprArena,
     id: ExprId,
     variables: VarSetId,
     expr: ExprId,
@@ -242,102 +206,10 @@ fn rewrite_binder(
         // too and cannot be merged away.
         return Err(kind.dead_error(dead));
     }
-    if let Some((inner_v, inner_e)) = kind.match_inner(arena.node(expr)) {
-        let merged: Vec<VariableId> = arena
-            .var_set(variables)
-            .iter()
-            .copied()
-            .chain(arena.var_set(inner_v).iter().copied())
-            .collect();
-        let union = arena.intern_var_set(merged);
-        let node = kind.make_node(union, inner_e);
-        return Ok(intern_derived(arena, node, kind.merge_tag()));
-    }
+    // Providers supply support and quadrature for each declared variable set.
+    // There is no guarantee that a joint rule reproduces nesting, accumulation
+    // order, or the errors from either scoped call.
     Ok(id)
-}
-
-fn rewrite_sum_out(
-    arena: &mut CausalExprArena,
-    id: ExprId,
-    variables: VarSetId,
-    expr: ExprId,
-    free_memo: &mut FreeMemo,
-) -> Result<ExprId, SimplifyError> {
-    rewrite_binder(arena, id, variables, expr, free_memo, BinderKind::Sum)
-}
-
-fn rewrite_integral_out(
-    arena: &mut CausalExprArena,
-    id: ExprId,
-    variables: VarSetId,
-    expr: ExprId,
-    free_memo: &mut FreeMemo,
-) -> Result<ExprId, SimplifyError> {
-    rewrite_binder(arena, id, variables, expr, free_memo, BinderKind::Integral)
-}
-
-fn rewrite_product(arena: &mut CausalExprArena, id: ExprId, list: crate::ExprListId) -> ExprId {
-    let children = arena.list(list).to_vec();
-    if children.len() == 1 {
-        return children[0];
-    }
-    let mut flat: Vec<ExprId> = Vec::with_capacity(children.len());
-    let mut flattened = false;
-    for c in &children {
-        if let ExprNode::Product(inner) = arena.node(*c) {
-            flat.extend_from_slice(arena.list(*inner));
-            flattened = true;
-        } else {
-            flat.push(*c);
-        }
-    }
-    flat.sort_unstable();
-    let sorted_changed = flat.as_slice() != children.as_slice();
-    if flattened || sorted_changed {
-        if flat.len() == 1 {
-            return flat[0];
-        }
-        let list_id = arena.intern_list(flat);
-        let rule =
-            if flattened { "simplify.flatten_product" } else { "simplify.canonical_product" };
-        return intern_derived(arena, ExprNode::Product(list_id), rule);
-    }
-    id
-}
-
-fn rewrite_ratio(
-    arena: &mut CausalExprArena,
-    id: ExprId,
-    numerator: ExprId,
-    denominator: ExprId,
-) -> ExprId {
-    // (a/b)/c → a/(b*c)
-    if let ExprNode::Ratio { numerator: a, denominator: b } = arena.node(numerator).clone() {
-        let bc = {
-            let mut kids = vec![b, denominator];
-            kids.sort_unstable();
-            let list = arena.intern_list(kids);
-            arena.intern(ExprNode::Product(list))
-        };
-        return intern_derived(
-            arena,
-            ExprNode::Ratio { numerator: a, denominator: bc },
-            "simplify.ratio_assoc_left",
-        );
-    }
-    // Keep a/(b/c) nested: (a*c)/b would be defined at c=0 even
-    // though the original expression has a zero denominator. Positivity is
-    // not guaranteed by the expression arena or every provider.
-    id
-}
-
-fn intern_derived(arena: &mut CausalExprArena, node: ExprNode, rule: &str) -> ExprId {
-    let before = arena.len();
-    let id = arena.intern(node);
-    if arena.len() > before {
-        arena.set_derivation_if_absent(id, DerivationMeta::rule(rule, None));
-    }
-    id
 }
 
 /// Variables of `a` that are not in `b` (both sorted), in order.
@@ -552,7 +424,7 @@ mod tests {
     }
 
     #[test]
-    fn merge_nested_sum_out() {
+    fn nested_sum_out_retains_the_provider_scopes() {
         let mut a = CausalExprArena::new();
         let empty = a.empty_var_set();
         let empty_i = a.empty_intervention_set();
@@ -562,17 +434,7 @@ mod tests {
         let dist = a.intern_distribution(vars12, empty, empty_i, DomainRef::Observational);
         let inner = a.intern(ExprNode::SumOut { variables: v2, expr: dist });
         let outer = a.intern(ExprNode::SumOut { variables: v1, expr: inner });
-        let s = simplify(&mut a, outer).unwrap();
-        match a.node(s) {
-            ExprNode::SumOut { variables, expr } => {
-                assert_eq!(
-                    a.var_set(*variables),
-                    &[VariableId::from_raw(1), VariableId::from_raw(2)]
-                );
-                assert_eq!(*expr, dist);
-            }
-            other => panic!("expected merged SumOut, got {other:?}"),
-        }
+        assert_eq!(simplify(&mut a, outer), Ok(outer));
     }
 
     #[test]
@@ -687,7 +549,7 @@ mod tests {
         // k / Σ_{v1,v2} k has an empty numerator binder.
         let found = marginal_conditional(&a, joint, den).unwrap();
         assert!(found.numerator_summed.is_empty());
-        // Nested binders (as built before merging) and kernel wrappers are peeled.
+        // The recognizer handles nested binders and kernel wrappers.
         let inner = a.intern(ExprNode::SumOut { variables: s2, expr: joint });
         let s1 = a.intern_var_set([v(1)]);
         let nested = a.intern(ExprNode::SumOut { variables: s1, expr: inner });
@@ -701,14 +563,14 @@ mod tests {
         let other = a.intern_distribution(all, empty, none, DomainRef::Interventional);
         let other_den = a.intern(ExprNode::SumOut { variables: s12, expr: other });
         assert!(marginal_conditional(&a, num, other_den).is_none());
-        // The merged form the simplifier produces still matches.
+        // Validation leaves the nested form available to the recognizer.
         let simplified = simplify(&mut a, nested).unwrap();
         assert_eq!(marginal_conditional(&a, num, simplified).unwrap().joint, joint);
     }
 
     #[test]
-    fn product_simplifies_to_canonical_flattened_sorted_form() {
-        // Singleton collapses and nested products flatten into sorted form.
+    fn product_simplification_keeps_evaluation_order_and_grouping() {
+        // A singleton has only one result and one provider call.
         {
             let mut a = CausalExprArena::new();
             let empty = a.empty_var_set();
@@ -729,20 +591,10 @@ mod tests {
                 let list_outer = a.intern_list([p_inner, d1]);
                 a.intern(ExprNode::Product(list_outer))
             };
-            let s = simplify(&mut a, nest).unwrap();
-            match a.node(s) {
-                ExprNode::Product(list) => {
-                    let kids = a.list(*list);
-                    assert_eq!(kids.len(), 3);
-                    let mut sorted = kids.to_vec();
-                    sorted.sort_unstable();
-                    assert_eq!(kids, sorted.as_slice());
-                }
-                other => panic!("expected product, got {other:?}"),
-            }
+            assert_eq!(simplify(&mut a, nest), Ok(nest));
         }
 
-        // Operand order does not matter.
+        // Products report their first hard refusal in operand order.
         {
             let mut a = CausalExprArena::new();
             let empty = a.empty_var_set();
@@ -759,7 +611,8 @@ mod tests {
                 let list = a.intern_list([d2, d1]);
                 a.intern(ExprNode::Product(list))
             };
-            assert_eq!(simplify(&mut a, p1).unwrap(), simplify(&mut a, p2).unwrap());
+            assert_eq!(simplify(&mut a, p1), Ok(p1));
+            assert_eq!(simplify(&mut a, p2), Ok(p2));
         }
     }
 
@@ -779,7 +632,7 @@ mod tests {
     }
 
     #[test]
-    fn ratio_assoc_left() {
+    fn simplification_keeps_nested_ratio_boundaries() {
         let mut a = CausalExprArena::new();
         let empty = a.empty_var_set();
         let empty_i = a.empty_intervention_set();
@@ -791,21 +644,7 @@ mod tests {
         let dc = a.intern_distribution(v2, empty, empty_i, DomainRef::Observational);
         let ab = a.intern(ExprNode::Ratio { numerator: da, denominator: db });
         let nested = a.intern(ExprNode::Ratio { numerator: ab, denominator: dc });
-        let s = simplify(&mut a, nested).unwrap();
-        match a.node(s) {
-            ExprNode::Ratio { numerator, denominator } => {
-                assert_eq!(*numerator, da);
-                match a.node(*denominator) {
-                    ExprNode::Product(list) => {
-                        let kids = a.list(*list);
-                        assert_eq!(kids.len(), 2);
-                        assert!(kids.contains(&db) && kids.contains(&dc));
-                    }
-                    other => panic!("expected product denom, got {other:?}"),
-                }
-            }
-            other => panic!("expected ratio, got {other:?}"),
-        }
+        assert_eq!(simplify(&mut a, nested).unwrap(), nested);
     }
 
     #[test]
