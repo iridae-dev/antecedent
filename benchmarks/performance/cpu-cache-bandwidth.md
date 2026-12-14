@@ -164,3 +164,24 @@ SHA-256 `005afec761d531208942810f7bd6a575cf74c1cac7c1441768bb22349cd5b944`.
 | Hedge control | 4.004 µs | 3.309 µs | 3.226 µs | 3.404 µs |
 
 The table shows Criterion point estimates from 15 samples per run.
+
+## Native nuisance-forest partitioning
+
+The ignored `cache_bandwidth_native_forest` benchmark fits four seeded trees
+on 8,003 rows and 32 predictors, with missing predictor values. The exported
+portable models and all predictions matched, for both native random forest
+and the extra-trees control (`FOREST_BITS` SHA-256
+`614cfb2284538deb84cc38cf47a515b90aa5ec308ff5c6e255f6aa09e5afb304`).
+All ten forest tests passed, including presorted split and cross-fit
+equivalence.
+
+| Fit | Baseline 1 | Updated 1 | Baseline 2 | Updated 2 | Baseline 3 | Updated 3 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Presorted random forest | 156.999 ms | 145.629 ms | 155.783 ms | 144.286 ms | 156.679 ms | 146.212 ms |
+| Extra trees control | 10.587 ms | 10.684 ms | 10.532 ms | 10.645 ms | 10.514 ms | 11.590 ms |
+
+Each point is the median of seven fits. Run order was baseline 1, updated 1,
+updated 2, baseline 2, baseline 3, updated 3. These repeats followed an
+initial run with compiler contention, where fit timing ranges overlapped.
+Membership recording is compiled out for extra trees because they have no
+presorted feature lists.

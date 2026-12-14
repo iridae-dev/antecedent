@@ -307,9 +307,12 @@ fn grow_tree(data: &Grow<'_>, rng: &mut CausalRng) -> Vec<PredictionNode> {
             nodes[work.index] = leaf_node(mean_of(&work.rows, data.y));
             continue;
         };
-        let (left_rows, right_rows) = partition_rows(data, &work.rows, &split);
-        let (left_ordered, right_ordered) =
-            partition_ordered(data, &work.ordered, &split, &mut goes_left);
+        let (left_rows, right_rows) = if work.ordered.is_empty() {
+            partition_rows::<false>(data, &work.rows, &split, &mut [])
+        } else {
+            partition_rows::<true>(data, &work.rows, &split, &mut goes_left)
+        };
+        let (left_ordered, right_ordered) = partition_ordered(&work.ordered, &goes_left);
         if left_rows.is_empty() || right_rows.is_empty() {
             nodes[work.index] = leaf_node(mean_of(&work.rows, data.y));
             continue;
@@ -357,22 +360,9 @@ fn presort(data: &Grow<'_>, sample: &[usize]) -> Vec<Vec<usize>> {
 /// Split every ordered list by the chosen cut. A stable partition keeps each
 /// child's list in the order a fresh stable sort of the child's rows gives.
 fn partition_ordered(
-    data: &Grow<'_>,
     ordered: &[Vec<usize>],
-    split: &Split,
-    goes_left: &mut [bool],
+    goes_left: &[bool],
 ) -> (Vec<Vec<usize>>, Vec<Vec<usize>>) {
-    if ordered.is_empty() {
-        return (Vec::new(), Vec::new());
-    }
-    let cut = data.column(split.feature);
-    // Every row in any list belongs to this node; one that is not finite in the
-    // cut column goes right, as in `partition_rows`.
-    for list in ordered {
-        for &row in list {
-            goes_left[row] = cut[row].is_finite() && cut[row] <= split.threshold;
-        }
-    }
     let mut left = Vec::with_capacity(ordered.len());
     let mut right = Vec::with_capacity(ordered.len());
     for list in ordered {
@@ -581,13 +571,23 @@ impl Grow<'_> {
     }
 }
 
-fn partition_rows(data: &Grow<'_>, rows: &[usize], split: &Split) -> (Vec<usize>, Vec<usize>) {
+fn partition_rows<const RECORD_MEMBERSHIP: bool>(
+    data: &Grow<'_>,
+    rows: &[usize],
+    split: &Split,
+    goes_left: &mut [bool],
+) -> (Vec<usize>, Vec<usize>) {
     let column = data.column(split.feature);
     let mut left = Vec::new();
     let mut right = Vec::new();
     for &row in rows {
         let value = column[row];
-        if value.is_finite() && value <= split.threshold {
+        let left_member = value.is_finite() && value <= split.threshold;
+        if RECORD_MEMBERSHIP {
+            // Every row in every ordered list belongs to this node.
+            goes_left[row] = left_member;
+        }
+        if left_member {
             left.push(row);
         } else {
             right.push(row);
@@ -816,6 +816,51 @@ mod tests {
         }
     }
 
+    #[test]
+    #[ignore = "release timing and cross-build portable forest replay"]
+    fn cache_bandwidth_native_forest() {
+        use std::time::Instant;
+
+        let (n, p) = (8003, 32);
+        let mut random = 17_u64;
+        let x: Vec<_> = (0..n * p)
+            .map(|i| {
+                random = random.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                if i % 313 == 0 { f64::NAN } else { (random >> 48) as f64 / 65536.0 }
+            })
+            .collect();
+        let y: Vec<_> = (0..n)
+            .map(|i| if x[i].is_finite() { x[i] + (i % 7) as f64 * 0.025 } else { 0.0 })
+            .collect();
+        let view = DesignView::from_column_major(&x, n, p).unwrap();
+        let ctx = ExecutionContext::for_tests(43);
+        for extra in [false, true] {
+            let forest = ForestLearner::new(spec(4, 4, extra), PredictionTask::Regression);
+            let run = || forest.fit(view, TargetView::new(&y), None, &ctx).unwrap();
+            let warmup = run();
+            let mut digest =
+                antecedent_core::CanonicalWriter::new("antecedent.bench.native_forest");
+            digest.text(&serde_json::to_string(&warmup.portable().unwrap()).unwrap());
+            let mut predictions = vec![0.0; n];
+            warmup.predict(view, &mut predictions, &ctx).unwrap();
+            for value in predictions {
+                digest.word(value.to_bits());
+            }
+            println!(
+                "FOREST_BITS {extra} {}",
+                antecedent_core::SemanticDigest::from_bytes(digest.finish())
+            );
+            let mut samples = Vec::new();
+            for _ in 0..7 {
+                let started = Instant::now();
+                let result = std::hint::black_box(run());
+                samples.push(started.elapsed().as_nanos());
+                drop(result);
+            }
+            println!("FOREST_TIMES {extra} {samples:?}");
+        }
+    }
+
     fn step_design(n: usize) -> (Vec<f64>, Vec<f64>) {
         let mut x = vec![0.0; n * 2];
         let mut y = vec![0.0; n];
@@ -955,7 +1000,8 @@ mod tests {
                 nodes[work.index] = leaf_node(mean_of(&work.rows, data.y));
                 continue;
             };
-            let (left_rows, right_rows) = partition_rows(data, &work.rows, &split);
+            let (left_rows, right_rows) =
+                partition_rows::<false>(data, &work.rows, &split, &mut []);
             let left = nodes.len();
             nodes.push(leaf_node(0.0));
             let right = nodes.len();
