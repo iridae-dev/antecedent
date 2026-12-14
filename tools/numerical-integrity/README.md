@@ -118,6 +118,13 @@ manifest. Console output groups repeated warnings by their workspace stack locat
 and diagnostic kind. Review a warning alongside an independent output check before
 adding it to the prioritized findings.
 
+Use `--shadow-unit-tests` to run the library unit tests Cargo discovers for the
+selected packages under NSan in place of the standalone checks. With no `-p`, it uses
+all workspace library packages. The linker instruments a copy of each linked
+workspace archive and the test executable's own LLVM code. The resulting
+report includes source reach, grouped warnings by test binary, and missed
+instrumentation. The tests keep their original inputs and assertions.
+
 faer and the other dependency crates are compiled normally. A faer residual
 check certifies the boundary result against its stated tolerance. It provides
 no shadow propagation through faer internals. Treat a diagnostic from a path

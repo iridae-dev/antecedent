@@ -10,7 +10,8 @@ from unittest.mock import patch
 
 from checks import SourceCoverage, branch_gaps, check_references, gaps, read_faer_report, unit_coverage
 from run import Site, oracle_packages, read_inventory
-from shadow import PASS_FLAGS, WARNING, diagnostics, preflight, summarize_diagnostics
+from shadow import PASS_FLAGS, WARNING, diagnostics, preflight, streamed_diagnostics, summarize_diagnostics
+from shadow_link import instrument_test
 from shadow_split import build_preparation_pass, llvm_tools
 
 
@@ -101,8 +102,32 @@ class NumericalIntegrityTests(unittest.TestCase):
         stderr = "old line\nWARNING: NumericalStabilitySanitizer: comparison results depend on precision\nstack\n"
         self.assertEqual(len(diagnostics(stderr)), 1)
         self.assertIn("stack", diagnostics(stderr)[0])
+        self.assertEqual(list(streamed_diagnostics(stderr.splitlines(keepends=True))), diagnostics(stderr))
         with self.assertRaisesRegex(ValueError, "requires an x86_64 Linux GNU host"):
             preflight("clang", Path.cwd(), Path.cwd(), "host: aarch64-apple-darwin", None)
+
+    def test_shadow_link_replaces_only_the_rust_test_object(self):
+        with tempfile.TemporaryDirectory() as work:
+            directory = Path(work)
+            output = directory / "workspace_test-aabb"
+            source = directory / f"{output.name}.workspace_test.hash-cgu.0.rcgu.o"
+            auxiliary = directory / f"{output.name}.startup.rcgu.o"
+            ir = output.with_suffix(".ll")
+            ir.touch()
+            cache = directory / "shadow"
+            cache.mkdir()
+
+            def compile_module(input_ir, destination, tools, plugin):
+                self.assertEqual(input_ir, ir)
+                destination.touch()
+                return {"with_shadow_ir": ["test_body"]}
+
+            command = [str(auxiliary), str(source), "-o", str(output)]
+            with patch("shadow_link.split_module", side_effect=compile_module):
+                linked = instrument_test(command, cache, {}, None)
+            self.assertEqual(linked, [str(auxiliary), str(cache / source.name), "-o", str(output)])
+            self.assertEqual(json.loads((cache / f"test-{output.name}.json").read_text()),
+                             {output.name: {"with_shadow_ir": ["test_body"]}})
 
     def test_shadow_scope_discovers_new_oracle_files(self):
         with tempfile.TemporaryDirectory() as work:

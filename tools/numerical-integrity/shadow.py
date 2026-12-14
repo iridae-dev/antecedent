@@ -23,6 +23,20 @@ def diagnostics(stderr):
     return [WARNING + block.strip("\n") for block in stderr.split(WARNING)[1:]]
 
 
+def streamed_diagnostics(lines):
+    """Read one runtime warning at a time from a test binary's diagnostic log."""
+    event = []
+    for line in lines:
+        if WARNING in line:
+            if event:
+                yield "".join(event).rstrip("\n")
+            event = [line[line.index(WARNING):]]
+        elif event:
+            event.append(line)
+    if event:
+        yield "".join(event).rstrip("\n")
+
+
 def preflight(clang, root, work, rustc_version, target):
     host = next(line.removeprefix("host: ") for line in rustc_version.splitlines()
                 if line.startswith("host: "))
@@ -62,21 +76,21 @@ fn main() {
     return executable
 
 
-def summarize_diagnostics(findings, root):
+def summarize_diagnostics(findings, root, keep_example=False):
     """Group repeated runtime warnings without treating them as output errors."""
-    location_pattern = re.compile(r"(crates/[^:\n]+?\.rs:\d+:\d+)")
+    location_pattern = re.compile(rf"(?:{re.escape(str(root))}/|(?<![/\w]))(crates/[^:\n]+?\.rs:\d+:\d+)")
     groups = {}
-    prefix = f"{root}/"
     for case, events in sorted(findings.items()):
         for event in events:
             headline, _, body = event.partition("\n")
             kind = headline.removeprefix(WARNING).strip()
             kind = kind.partition(" to address ")[0]
-            location = next((match[1] for line in body.splitlines() if prefix in line
-                             for match in location_pattern.finditer(line.split(prefix, 1)[1])), None)
+            location = next((match[1] for match in location_pattern.finditer(body)), None)
             entry = groups.setdefault((location, kind), {
                 "location": location, "kind": kind, "count": 0, "cases": set(),
             })
+            if keep_example and "example" not in entry:
+                entry["example"] = event
             entry["count"] += 1
             entry["cases"].add(case)
     return [{**item, "cases": sorted(item["cases"])}

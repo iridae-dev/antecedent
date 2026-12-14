@@ -6,6 +6,7 @@ import collections
 import dataclasses
 import json
 import os
+import shlex
 from pathlib import Path
 import subprocess
 import sys
@@ -63,8 +64,8 @@ def read_inventory(directory):
     return sorted(crates), sorted(sites), ordered
 
 
-def execute(command, *, env=None, capture=False):
-    return subprocess.run(command, cwd=ROOT, env=env, check=True, text=True,
+def execute(command, *, env=None, capture=False, required=True):
+    return subprocess.run(command, cwd=ROOT, env=env, check=required, text=True,
                           stdout=subprocess.PIPE if capture else sys.stderr)
 
 
@@ -122,7 +123,8 @@ def collect(args, work):
     tools = llvm_tools(shadow_clang) if shadow_clang else None
     plugin = build_preparation_pass(work, tools) if tools else None
     libraries = packages(args.package, args.offline)
-    workspace_shadow = shadow_clang and not args.package
+    run_oracles = not (args.inventory_only or args.shadow_unit_tests)
+    workspace_shadow = shadow_clang and run_oracles and not args.package
     selected = oracle_packages(libraries, TOOL) if workspace_shadow else libraries
     options = cargo_options(args)
     directory = work / "inventory"
@@ -133,9 +135,10 @@ def collect(args, work):
         ["rustc", "--edition", "2024", "-C", "rpath=yes", str(TOOL / "driver.rs"), "-o", str(driver)],
         env={**env, "RUSTC_BOOTSTRAP": "1"},
     )
-    command = ["cargo", "check" if args.inventory_only else "build", "--locked", "--lib"]
-    if not args.inventory_only:
+    command = ["cargo", "build" if run_oracles else "check", "--locked", "--lib"]
+    if run_oracles:
         command.append("--message-format=json-render-diagnostics")
+    if run_oracles or args.shadow_unit_tests:
         env["ANTECEDENT_NUMERIC_COVERAGE"] = "1"
         env["RUSTC_BOOTSTRAP"] = "1"
         if args.check_faer:
@@ -152,7 +155,10 @@ def collect(args, work):
         "CARGO_TARGET_DIR": str(work / "target"),
         "RUSTC_WORKSPACE_WRAPPER": str(driver),
     }
-    build = execute(command, capture=not args.inventory_only, env=build_env)
+    inventory_env = {name: value for name, value in build_env.items()
+                     if not name.startswith("ANTECEDENT_NUMERIC_SHADOW_")
+                     and name not in {"ANTECEDENT_NUMERIC_COVERAGE", "ANTECEDENT_NUMERIC_CHECK_FAER"}}
+    build = execute(command, capture=run_oracles, env=build_env if run_oracles else inventory_env)
     crates, sites, configs = read_inventory(directory)
     missing = {library for library, _ in selected.values()} - set(configs)
     if missing:
@@ -191,9 +197,9 @@ def collect(args, work):
             "site_count": len(workspace_sites),
             "sites_outside_oracle_build": [dataclasses.asdict(site) for site in outside],
         }
-    if shadow_clang:
+    if shadow_clang and run_oracles:
         modules = instrument_archives(ROOT, work / "target", build.stdout, tools, plugin)
-    if not args.inventory_only:
+    if run_oracles:
         outcome, bindings, findings, coverage, failed_coverage, boundaries, shadow_findings = run_checks(
             TOOL, ROOT, work, build.stdout, args.target, driver, args.case, args.check_faer, shadow_clang,
         )
@@ -215,26 +221,49 @@ def collect(args, work):
         result["routine_regime_gaps"] = regimes
         result["source_coverage_by_crate"] = counts
         result["branch_gaps"] = branch_gaps(sites, coverage)
-        if args.baseline_unit_coverage:
-            unit_inventory = work / "unit-inventory"
-            unit_inventory.mkdir()
-            unit_env = {**build_env, "ANTECEDENT_NUMERIC_INVENTORY": str(unit_inventory)}
-            if shadow_clang:
+    if args.baseline_unit_coverage or args.shadow_unit_tests:
+        unit_inventory = work / "unit-inventory"
+        unit_inventory.mkdir()
+        unit_env = {**build_env, "ANTECEDENT_NUMERIC_INVENTORY": str(unit_inventory)}
+        if shadow_clang:
+            unit_env["CARGO_TARGET_DIR"] = str(work / "unit-target")
+            if args.shadow_unit_tests:
+                cache = work / "unit-shadow"
+                cache.mkdir()
+                linker = work / "shadow-linker"
+                linker.write_text("#!/bin/sh\nexec " + shlex.join(
+                    [sys.executable, str(TOOL / "shadow_link.py")],
+                ) + ' "$@"\n')
+                linker.chmod(0o700)
+                unit_env.update(CARGO_INCREMENTAL="0", CARGO_PROFILE_TEST_DEBUG="line-tables-only",
+                                ANTECEDENT_NUMERIC_SHADOW_LINKER=str(linker),
+                                ANTECEDENT_NUMERIC_SHADOW_CACHE=str(cache),
+                                ANTECEDENT_NUMERIC_SHADOW_PLUGIN=str(plugin))
+            else:
                 unit_env.pop("ANTECEDENT_NUMERIC_SHADOW_CLANG")
                 unit_env.pop("ANTECEDENT_NUMERIC_SHADOW_IR")
-                unit_env["CARGO_TARGET_DIR"] = str(work / "unit-target")
-            unit = execute(
-                ["cargo", "test", "--no-run", "--locked", "--lib",
-                 "--message-format=json-render-diagnostics", *package_options(libraries), *options],
-                capture=True,
-                env=unit_env,
+        unit = execute(
+            ["cargo", "test", "--no-run", "--locked", "--lib",
+             "--message-format=json-render-diagnostics", *package_options(libraries), *options],
+            capture=True,
+            env=unit_env,
+            required=not args.shadow_unit_tests,
+        )
+        baseline, unit_boundaries = unit_coverage(
+            unit.stdout, ROOT, work, workspace_sites, args.check_faer, args.shadow_unit_tests,
+        )
+        if args.shadow_unit_tests:
+            baseline["build_exit_code"] = unit.returncode
+            baseline["libraries_without_test_binaries"] = sorted(
+                {library for library, _ in libraries.values()} - baseline["unit_tests"].keys()
             )
-            baseline, unit_boundaries = unit_coverage(
-                unit.stdout, ROOT, work, workspace_sites, args.check_faer,
-            )
-            result["unit_test_baseline"] = baseline
-            if args.check_faer:
-                result["faer_boundaries"].update(unit_boundaries)
+            baseline["shadow_instrumentation"] = {
+                name: report for file in sorted(cache.glob("*.json"))
+                for name, report in json.loads(file.read_text()).items()
+            }
+        result["unit_test_baseline"] = baseline
+        if args.check_faer:
+            result.setdefault("faer_boundaries", {}).update(unit_boundaries)
     return result
 
 
@@ -251,6 +280,8 @@ def main():
                         help="also measure reach from existing unit tests, without oracle credit")
     parser.add_argument("--shadow-clang", metavar="CLANG",
                         help="run with LLVM NSan using a compatible x86_64 Linux Clang runtime")
+    parser.add_argument("--shadow-unit-tests", action="store_true",
+                        help="run Cargo-discovered workspace unit tests under NSan")
     parser.add_argument("--check-faer", action="store_true",
                         help="check the shared faer adapters with binary128 residuals")
     parser.add_argument("--inventory-only", action="store_true", help="discover arithmetic without running checks")
@@ -260,6 +291,10 @@ def main():
     args = parser.parse_args()
     if args.inventory_only and (args.case or args.baseline_unit_coverage or args.check_faer or args.shadow_clang):
         parser.error("--inventory-only does not run oracle cases or the unit-test baseline")
+    if args.shadow_unit_tests and not args.shadow_clang:
+        parser.error("--shadow-unit-tests requires --shadow-clang")
+    if args.shadow_unit_tests and args.case:
+        parser.error("--case only selects standalone checks")
     try:
         with tempfile.TemporaryDirectory(prefix="antecedent-binary64-") as work:
             result = collect(args, Path(work))
@@ -298,7 +333,7 @@ def main():
             if features:
                 print(f"{package} features outside this run: {', '.join(features)}")
         if not args.inventory_only:
-            for crate, counts in result["source_coverage_by_crate"].items():
+            for crate, counts in result.get("source_coverage_by_crate", {}).items():
                 print(f"{counts['source_sites_reached']:7}/{counts['sites']} source sites reached in {crate}")
             if "shadow" in result:
                 shadow = result["shadow"]
@@ -333,6 +368,26 @@ def main():
                 for crate, counts in baseline["source_coverage_by_crate"].items():
                     print(f"{counts['source_sites_reached']:7}/{counts['sites']} "
                           f"source sites reached by existing unit tests in {crate}")
+                if args.shadow_unit_tests:
+                    shadow_modules = baseline["shadow_instrumentation"]
+                    unit_leads = baseline["shadow_review_leads"]
+                    print(f"{len(shadow_modules)} unit-workload LLVM modules and {len(unit_leads)} shadow leads")
+                    if baseline["build_exit_code"]:
+                        print(f"unit-workload build exited with status {baseline['build_exit_code']}")
+                    for library in baseline["libraries_without_test_binaries"]:
+                        print(f"no unit test binary emitted for {library}")
+                    print(f"{len(baseline['unreached_sites'])} source sites unreached, "
+                          f"{len(baseline['branch_gaps'])} comparisons with unreached outcomes")
+                    if args.details:
+                        for site in baseline["unreached_sites"]:
+                            print(f"{site['file']}:{site['line']}:{site['column']} {site['routine']} "
+                                  f"[{site['kind']}] unreached by unit tests")
+                        for branch in baseline["branch_gaps"]:
+                            print(f"{branch['file']}:{branch['line']}:{branch['column']} "
+                                  f"unreached comparison outcome: {', '.join(branch['missing'])}")
+                    for lead in unit_leads:
+                        print(f"{lead['location'] or '(no workspace frame)'} {lead['kind']} "
+                              f"({lead['count']} reports from unit tests)")
                 for crate in baseline_failures:
                     print(f"existing unit tests failed in {crate}")
                 for crate, reason in baseline["unavailable_profiles"].items():
@@ -352,17 +407,24 @@ def main():
                 print(f"check has no resolved call into a workspace library: {name}")
             for name in failed:
                 print(f"failed check: {name}")
-            print(f"{passing} passing checks, {len(failed)} failures, {len(skipped)} skipped checks, "
-                  f"{len(unreached) - len(failure_only)} source sites unreached, "
-                  f"{len(failure_only)} source sites reached only by failing checks, "
-                  f"{len(regimes)} routines with unobserved candidate regimes, "
-                  f"{len(branches)} comparisons with unreached outcomes")
+            if "checks" in result:
+                print(f"{passing} passing checks, {len(failed)} failures, {len(skipped)} skipped checks, "
+                      f"{len(unreached) - len(failure_only)} source sites unreached, "
+                      f"{len(failure_only)} source sites reached only by failing checks, "
+                      f"{len(regimes)} routines with unobserved candidate regimes, "
+                      f"{len(branches)} comparisons with unreached outcomes")
     faer_gaps = args.check_faer and (not faer or faer["failed"] or faer["unchecked"])
     shadow_gaps = any(module.get("instrumentation_gaps") or "error" in module
                       for module in result.get("shadow", {}).get("instrumentation", {}).values())
+    baseline = result.get("unit_test_baseline", {})
+    unit_shadow_gaps = any(module.get("instrumentation_gaps") or "error" in module
+                           for module in baseline.get("shadow_instrumentation", {}).values())
     workspace_gaps = result.get("workspace_inventory", {}).get("sites_outside_oracle_build")
     return int(bool(shadow_gaps or workspace_gaps or unreached or regimes or branches or unbound or failed or skipped
                     or baseline_failures or result.get("unit_test_baseline", {}).get("unavailable_profiles")
+                    or unit_shadow_gaps or baseline.get("shadow_review_leads")
+                    or baseline.get("unreached_sites") or baseline.get("branch_gaps")
+                    or baseline.get("build_exit_code")
                     or faer_gaps or result.get("shadow", {}).get("findings")))
 
 
