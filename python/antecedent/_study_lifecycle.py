@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import inspect
 from collections.abc import Callable, Mapping
 from dataclasses import fields, is_dataclass
@@ -16,15 +17,18 @@ from ._columns import (
     guard_identifiers,
     resolve_columns,
 )
-from ._freeze import freeze
+from ._freeze import _ATOMIC_TYPES, _map_tuple, freeze
 from .errors import CausalValueError
 
 
 def retain(value: Any) -> Any:
     """Detach request collections, including fields of frozen query dataclasses."""
+    kind = type(value)
+    if kind in _ATOMIC_TYPES:
+        return value
+    if kind is tuple:
+        return _map_tuple(value, retain)
     if is_dataclass(value) and not isinstance(value, type):
-        import copy
-
         result = copy.copy(value)
         for field in fields(value):
             object.__setattr__(result, field.name, retain(getattr(value, field.name)))
@@ -38,9 +42,12 @@ def retain(value: Any) -> Any:
 
 def replay_declaration(value: Any) -> Any:
     """Copy retained declarations into constructor mappings without flattening types."""
+    kind = type(value)
+    if kind in _ATOMIC_TYPES:
+        return value
+    if kind is tuple:
+        return _map_tuple(value, replay_declaration)
     if is_dataclass(value) and not isinstance(value, type):
-        import copy
-
         result = copy.copy(value)
         for field in fields(value):
             object.__setattr__(result, field.name, replay_declaration(getattr(value, field.name)))

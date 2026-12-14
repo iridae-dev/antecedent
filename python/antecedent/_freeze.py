@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import copy
 import weakref
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import fields, is_dataclass
 from types import MappingProxyType
 from typing import Any
@@ -26,6 +26,14 @@ _ATOMIC_TYPES = frozenset((type(None), bool, int, float, complex, str, bytes))
 _RETAINED: dict[int, list[Any]] = {}
 
 
+def _map_tuple(value: tuple[Any, ...], transform: Callable[[Any], Any]) -> tuple[Any, ...]:
+    for index, item in enumerate(value):
+        updated = transform(item)
+        if updated is not item:
+            return (*value[:index], updated, *(transform(other) for other in value[index + 1 :]))
+    return value
+
+
 def freeze(value: Any) -> Any:
     """Return an immutable copy of mappings, lists and tuples."""
     # Report schemas have many absent fields and scalar leaves. Exact types
@@ -37,7 +45,9 @@ def freeze(value: Any) -> Any:
         return value
     if kind is dict:
         return MappingProxyType({key: freeze(item) for key, item in value.items()})
-    if kind is list or kind is tuple:
+    if kind is tuple:
+        return _map_tuple(value, freeze)
+    if kind is list:
         return tuple(freeze(item) for item in value)
     if is_dataclass(value) and not isinstance(value, type):
         detached = copy.copy(value)

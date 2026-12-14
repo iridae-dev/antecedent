@@ -1269,13 +1269,23 @@ fn posterior_draws(
     // The exact panel score plus the central-difference gradient of the prior.
     let posterior_score = |x: &[f64]| -> Result<Vec<f64>, PanelError> {
         let mut gradient = log_likelihood_score(data, x, ctx)?;
+        let linear = likelihood::layout(data).base;
+        let decoded = likelihood::decode(data, x);
         let mut work = x.to_vec();
         for (j, slot) in gradient.iter_mut().enumerate() {
+            // Linear coordinates enter the prior directly. Perturbing one finite
+            // coefficient leaves the decoded lag weights and scales unchanged.
+            let prior_at = |values: &[f64]| match &decoded {
+                Some(parameters) if j < linear && values[j].is_finite() => {
+                    decoded_log_prior(data, values, parameters, prior)
+                }
+                _ => log_prior(data, values, prior),
+            };
             let step = 1e-5 * (1.0 + x[j].abs());
             work[j] = x[j] + step;
-            let high = log_prior(data, &work, prior);
+            let high = prior_at(&work);
             work[j] = x[j] - step;
-            let low = log_prior(data, &work, prior);
+            let low = prior_at(&work);
             work[j] = x[j];
             *slot += (high - low) / (2.0 * step);
         }
