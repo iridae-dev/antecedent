@@ -43,6 +43,23 @@ antecedent-expr = { path = "/path/to/antecedent/crates/antecedent-expr" }
 
 Build with `cargo build --offline --release` and run the executable directly.
 
+### Paired expression rerun
+
+The before and after executables were built with the same harness lockfile.
+They ran back-to-back while independent builds were active on the machine,
+so treat elapsed differences as diagnostic. The lowering counts are exact.
+
+| Factors | Before construction (µs) | After construction (µs) | Before evaluator compile (µs) | After evaluator compile (µs) | After lowering calls (construction / evaluator compile) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 512 | 379 | 97 | 100 | 50 | 0 / 1 |
+| 2,048 | 4,173 | 391 | 442 | 198 | 0 / 1 |
+| 8,192 | 136,128 | 1,674 | 2,256 | 755 | 0 / 1 |
+
+The largest base cell varied substantially from the earlier run. Record a quiet
+pair before using these figures as a speedup estimate. Raw samples are in
+[paired before](compiler-expression-paired-before.txt) and
+[after](compiler-expression-after.txt).
+
 ## Study compilation
 
 The existing `user_path` compile-only cases time an already-built study.
