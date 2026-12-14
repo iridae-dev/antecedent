@@ -13,10 +13,10 @@ Records, schemas, tools and suites use those two names.
 
 ## One record per executable unit
 
-- A unit is anything the compiler can execute and publish: a support-matrix cell, a
-  graphless row, a capability outside the matrix, a construction variant that has its own
-  check (declared on `support::Construction`), and a program family's unit (ADR 0032). The
-  set is derived from code, and no list of units is hand-maintained.
+- Derive units from executable operations and admitted shapes (ADR 0032). A matrix
+  cell, graphless row or program family can expose several units. Its existence creates
+  no record for the combination. Independent verification belongs to the method, with
+  evidence of handling for the applicable shapes.
 - The unit index (`assurance/unit_index.json`, generated) holds one entry per unit:
   - `claim`: the statement of what it publishes, composed from operation statements (ADR
     0034);
@@ -30,13 +30,15 @@ Records, schemas, tools and suites use those two names.
 
 ## Links come from execution
 
-- Every result carries its unit id. A supported result without one is refused.
+- Each contributing operation identifies its unit. A composed result retains all
+  occurrences. A missing required unit identity cannot be replaced by a plan id.
 - A verification test or measurement probe run with the evidence trace records the unit
   ids it executed. Current verification standing uses the exact Nix record's publication
   receipt. The generated `assurance/evidence_links.json` preserves structural,
   measurement and historical observations.
-- A test backs the units of the results it is handed. A test that loops over cells backs
-  every cell it asserts on.
+- A test backs the unit outputs it checks independently. Receiving a composed result
+  establishes reachability only for its contributors. A final assertion alone cannot
+  confer credit on each intermediate unit.
 - A test that executes several units without being handed their results names the ones it
   asserts about with `evidence_unit!`. That declaration is the only hand-written link, and
   it sits next to the assertion.
