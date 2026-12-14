@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate and inspect Antecedent's typed binary64 arithmetic inventory."""
+"""Discover binary64 arithmetic and run Antecedent's standalone numerical checks."""
 
 import argparse
 import collections
@@ -138,7 +138,7 @@ def collect(args, work):
         "sites": sites,
     }
     if not args.inventory_only:
-        outcome, bindings, findings, coverage = run_checks(
+        outcome, bindings, findings, coverage, failed_coverage = run_checks(
             TOOL, ROOT, work, build.stdout, args.target, driver, args.case,
         )
         result["checks"] = outcome
@@ -146,6 +146,9 @@ def collect(args, work):
         result["oracle_references"] = bindings
         result["unbound_checks"] = sorted(test for test, calls in bindings.items() if not calls)
         unreached, regimes, counts = gaps(sites, coverage)
+        result["sites_reached_only_on_failure"] = [
+            site for site in unreached if any(run.reached(site) for run in failed_coverage)
+        ]
         result["unreached_sites"] = unreached
         result["routine_regime_gaps"] = regimes
         result["source_coverage_by_crate"] = counts
@@ -188,15 +191,21 @@ def main():
         return 2
     sites = result["sites"]
     unreached = result.get("unreached_sites", [])
+    failure_only = result.get("sites_reached_only_on_failure", [])
     regimes = result.get("routine_regime_gaps", [])
     branches = result.get("branch_gaps", [])
     unbound = result.get("unbound_checks", [])
     failed = [name for name, status in result.get("checks", {}).items() if status == "failed"]
     skipped = [name for name, status in result.get("checks", {}).items() if status == "skipped"]
+    baseline_failures = sorted(
+        crate for crate, status in result.get("unit_test_baseline", {}).get("unit_tests", {}).items()
+        if status != "passed"
+    )
     passing = sum(status == "passed" for status in result.get("checks", {}).values())
     if args.json:
         if "unreached_sites" in result:
             result["unreached_sites"] = [dataclasses.asdict(site) for site in unreached]
+            result["sites_reached_only_on_failure"] = [dataclasses.asdict(site) for site in failure_only]
         result["sites"] = [dataclasses.asdict(site) for site in sites]
         print(json.dumps(result, indent=2))
     else:
@@ -205,6 +214,9 @@ def main():
         print(f"{len(sites)} binary64 sites in {len(routines)} bodies across {len(result['crates'])} crates")
         for kind, count in sorted(counts.items()):
             print(f"{count:7} {kind}")
+        for package, features in result["features_not_enabled"].items():
+            if features:
+                print(f"{package} features outside this run: {', '.join(features)}")
         if not args.inventory_only:
             for crate, counts in result["source_coverage_by_crate"].items():
                 print(f"{counts['source_sites_reached']:7}/{counts['sites']} source sites reached in {crate}")
@@ -213,13 +225,13 @@ def main():
                 for crate, counts in baseline["source_coverage_by_crate"].items():
                     print(f"{counts['source_sites_reached']:7}/{counts['sites']} "
                           f"source sites reached by existing unit tests in {crate}")
-                for crate, status in baseline["unit_tests"].items():
-                    if status != "passed":
-                        print(f"existing unit tests failed in {crate}")
+                for crate in baseline_failures:
+                    print(f"existing unit tests failed in {crate}")
             if args.details:
+                only_failure = set(failure_only)
                 for site in unreached:
-                    print(f"{site.file}:{site.line}:{site.column} {site.routine} "
-                          f"[{site.kind}] unreached by passing checks")
+                    status = "reached only by failing checks" if site in only_failure else "unreached"
+                    print(f"{site.file}:{site.line}:{site.column} {site.routine} [{site.kind}] {status}")
                 for routine in regimes:
                     print(f"{routine['file']} {routine['routine']} "
                           f"unobserved regimes: {', '.join(routine['candidate_regimes_unobserved'])}")
@@ -231,10 +243,11 @@ def main():
             for name in failed:
                 print(f"failed check: {name}")
             print(f"{passing} passing checks, {len(failed)} failures, {len(skipped)} skipped checks, "
-                  f"{len(unreached)} source sites unreached, "
+                  f"{len(unreached) - len(failure_only)} source sites unreached, "
+                  f"{len(failure_only)} source sites reached only by failing checks, "
                   f"{len(regimes)} routines with unobserved candidate regimes, "
                   f"{len(branches)} comparisons with unreached outcomes")
-    return int(bool(unreached or regimes or branches or unbound or failed or skipped))
+    return int(bool(unreached or regimes or branches or unbound or failed or skipped or baseline_failures))
 
 
 if __name__ == "__main__":

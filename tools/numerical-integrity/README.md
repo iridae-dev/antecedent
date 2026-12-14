@@ -29,7 +29,8 @@ command is independent of CI, benchmarks and assurance records.
   also builds its dependency libraries.
   Use `--features` and `--no-default-features` to enumerate other configurations.
   A non-host target can be inventoried with `--target ... --inventory-only`.
-- Source gaps show sites that no passing oracle reached. Regime gaps show
+- Source gaps show sites that no passing oracle reached. The report identifies
+  which of those sites were reached by a failing oracle. Regime gaps show
   candidate regimes without an observed relevant site in the routine. This
   allows an underflow fallback to be reached only on underflow inputs, without
   requiring ordinary inputs to reach that fallback. Candidate regimes are

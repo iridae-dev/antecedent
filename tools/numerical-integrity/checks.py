@@ -113,6 +113,7 @@ def run_checks(tool, root, work, artifacts, target, driver, patterns):
         raise ValueError(f"cannot run checks for {target} on {host}; use --inventory-only")
     libraries, search_dirs = library_artifacts(artifacts, root)
     coverage = defaultdict(list)
+    failure_coverage = []
     outcomes = {}
     bindings = {}
     failures = {}
@@ -158,12 +159,14 @@ def run_checks(tool, root, work, artifacts, target, driver, patterns):
                 outcomes[key] = "failed"
                 failures[key] = completed.stdout
                 print(completed.stdout, file=sys.stderr, end="")
+                if profile.is_file():
+                    failure_coverage.append(profile_coverage(profdata, cov, binary, profile, root))
                 continue
             outcomes[key] = "passed"
             coverage[regime].append(profile_coverage(profdata, cov, binary, profile, root))
     if patterns and not any(status != "skipped" for status in outcomes.values()):
         raise ValueError(f"no standalone checks matched: {', '.join(patterns)}")
-    return outcomes, bindings, failures, coverage
+    return outcomes, bindings, failures, coverage, failure_coverage
 
 
 def profile_coverage(profdata, cov, binary, profile, root):

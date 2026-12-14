@@ -128,6 +128,8 @@ fn cancellation__ridge_preserves_a_small_penalty_on_a_null_direction() {
 }
 
 fn cusum_against_exact_prefixes(origin: f64) {
+    let mut mismatches = 0;
+    let mut first_mismatch = None;
     for n in [4_usize, 8, 16, 32, 64] {
         for seed in 0..64_u64 {
             let mut rng = seed + 1;
@@ -152,9 +154,20 @@ fn cusum_against_exact_prefixes(origin: f64) {
             let expected = maximum as f64 / count as f64;
             let input: Vec<_> = offsets.iter().map(|&offset| origin + offset as f64).collect();
             let got = max_abs_cusum(&input);
-            assert_eq!(got.to_bits(), expected.to_bits(), "n={n} seed={seed}, {offsets:?}");
+            if got.to_bits() != expected.to_bits() {
+                mismatches += 1;
+                first_mismatch.get_or_insert_with(|| {
+                    format!("n={n} seed={seed}, {offsets:?}: got {got}, expected {expected}")
+                });
+            }
         }
     }
+    assert_eq!(
+        mismatches,
+        0,
+        "first of {mismatches} mismatches with origin {origin}: {}",
+        first_mismatch.as_deref().unwrap_or("")
+    );
 }
 
 #[test]
