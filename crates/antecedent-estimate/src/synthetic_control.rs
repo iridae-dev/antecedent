@@ -153,8 +153,10 @@ pub fn fit_augmented_synthetic_control(
     })
 }
 
-fn project_simplex(values: &[f64]) -> Vec<f64> {
-    let mut sorted = values.to_vec();
+/// Project onto the probability simplex in place, using the caller's sort buffer.
+pub(crate) fn project_simplex(values: &mut [f64], sorted: &mut Vec<f64>) {
+    sorted.clear();
+    sorted.extend_from_slice(values);
     sorted.sort_by(|left, right| right.total_cmp(left));
     let mut cumulative = 0.0;
     let mut theta = 0.0;
@@ -166,7 +168,9 @@ fn project_simplex(values: &[f64]) -> Vec<f64> {
             break;
         }
     }
-    values.iter().map(|value| (*value - theta).max(0.0)).collect()
+    for value in values {
+        *value = (*value - theta).max(0.0);
+    }
 }
 
 fn demean(values: &[f64]) -> Vec<f64> {
@@ -230,39 +234,41 @@ fn fit_weights_with_limit(
     if !step.is_finite() {
         return Err("synthetic control weight step is not finite".into());
     }
-    let gradient = |weights: &[f64]| -> Vec<f64> {
+    let gradient = |weights: &[f64], row: &mut [f64]| -> Vec<f64> {
         let mut gradient = vec![0.0; n_donors];
-        for period in 0..n_pre {
-            let residual = donors
-                .iter()
-                .zip(weights)
-                .map(|(donor, weight)| value(donor[period], period) * *weight)
-                .sum::<f64>()
-                - value(target[period], period);
-            for (index, donor) in donors.iter().enumerate() {
-                gradient[index] += 2.0 * value(donor[period], period) * residual / n_pre as f64;
+        for (period, &target) in target.iter().enumerate() {
+            // Both the fitted residual and its gradient use this same normalized row.
+            for (slot, donor) in row.iter_mut().zip(donors) {
+                *slot = value(donor[period], period);
+            }
+            let residual = row.iter().zip(weights).map(|(x, weight)| x * weight).sum::<f64>()
+                - value(target, period);
+            for (slot, &x) in gradient.iter_mut().zip(row.iter()) {
+                *slot += 2.0 * x * residual / n_pre as f64;
             }
         }
         gradient
     };
     let mut weights = vec![1.0 / n_donors as f64; n_donors];
     let mut momentum = weights.clone();
+    let mut projected = Vec::with_capacity(n_donors);
+    let mut sorted = Vec::with_capacity(n_donors);
+    let mut normalized_row = vec![0.0; n_donors];
     let mut time = 1.0_f64;
+    let mut momentum_is_current = true;
     let mut converged = false;
     for _ in 0..iterations {
-        let current_gradient = gradient(&weights);
+        let current_gradient = gradient(&weights, &mut normalized_row);
         if current_gradient.iter().any(|v| !v.is_finite()) {
             return Err("synthetic control weight gradient is not finite".into());
         }
         // Certify stationarity at the returned weights, independent of the
         // optimization step or accelerated iterate movement.
-        let projected = project_simplex(
-            &weights
-                .iter()
-                .zip(&current_gradient)
-                .map(|(weight, gradient)| *weight - *gradient)
-                .collect::<Vec<_>>(),
+        projected.clear();
+        projected.extend(
+            weights.iter().zip(&current_gradient).map(|(weight, gradient)| *weight - *gradient),
         );
+        project_simplex(&mut projected, &mut sorted);
         let stationarity = projected
             .iter()
             .zip(&weights)
@@ -272,38 +278,41 @@ fn fit_weights_with_limit(
             converged = true;
             break;
         }
-        let grad = gradient(&momentum);
-        if grad.iter().any(|v| !v.is_finite()) {
-            return Err("synthetic control weight gradient is not finite".into());
-        }
-        let next = project_simplex(
-            &momentum
-                .iter()
-                .zip(&grad)
-                .map(|(weight, gradient)| *weight - step * *gradient)
-                .collect::<Vec<_>>(),
+        // The initial and restarted momentum are exact copies of the current
+        // weights, so the pure gradient at that point has already been checked.
+        let grad = if momentum_is_current {
+            current_gradient
+        } else {
+            let grad = gradient(&momentum, &mut normalized_row);
+            if grad.iter().any(|v| !v.is_finite()) {
+                return Err("synthetic control weight gradient is not finite".into());
+            }
+            grad
+        };
+        projected.clear();
+        projected.extend(
+            momentum.iter().zip(&grad).map(|(weight, gradient)| *weight - step * *gradient),
         );
+        project_simplex(&mut projected, &mut sorted);
         // Restart if momentum points uphill at an active simplex boundary.
         let restart: f64 = momentum
             .iter()
-            .zip(&next)
+            .zip(&projected)
             .zip(&weights)
             .map(|((m, new), old)| (m - new) * (new - old))
             .sum();
         let next_time = 0.5 * (1.0 + (1.0 + 4.0 * time * time).sqrt());
-        momentum = if restart > 0.0 {
+        momentum_is_current = restart > 0.0;
+        if momentum_is_current {
             time = 1.0;
-            next.clone()
+            momentum.copy_from_slice(&projected);
         } else {
-            let accelerated = next
-                .iter()
-                .zip(&weights)
-                .map(|(new, old)| new + (time - 1.0) / next_time * (new - old))
-                .collect();
+            for ((slot, new), old) in momentum.iter_mut().zip(&projected).zip(&weights) {
+                *slot = new + (time - 1.0) / next_time * (new - old);
+            }
             time = next_time;
-            accelerated
-        };
-        weights = next;
+        }
+        std::mem::swap(&mut weights, &mut projected);
     }
     if !converged {
         return Err("synthetic control weight iteration did not meet its stopping criterion".into());
