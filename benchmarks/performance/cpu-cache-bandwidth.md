@@ -137,6 +137,38 @@ Criterion point estimates from 15 samples per run.
 | 1 | 502.90 ms | 252.49 ms | 485.75 ms | 260.67 ms |
 | 4 | 156.99 ms | 68.98 ms | 135.47 ms | 69.32 ms |
 
+The 3.2.0 paired run against `7c70d4c0be` expands the serial fixture to 24 variables. It also measures 20-test partial-correlation batches within one already-populated frame. The experimental frame shares each column's mean and centered sum of squares. Each unconditioned pair still reduces its own centered cross-product in the original order. The CPU clock measures the thread running the serial search. Allocation measurements use separate passes.
+
+| Complete native PCMCI search | Baseline CPU ms (min–max) | Experiment CPU ms (min–max) | Allocations | Requested kB | Peak live kB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 500 rows, 4 variables, 2 lags | 2.032 (1.883–2.116) | 1.917 (1.846–2.258) | 551 → 551 | 295.73 → 295.89 | 191.54 → 191.70 |
+| 2,000 rows, 24 variables, 3 lags | 761.116 (736.774–799.428) | 758.090 (737.946–795.242) | 10,551 → 10,551 | 10,378.41 → 10,379.76 | 4,263.16 → 4,264.50 |
+
+| Partial-correlation batch, 2,000 rows | Baseline CPU µs (min–max) | Experiment CPU µs (min–max) | Allocations | Requested kB | Peak live kB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| No conditioning columns | 200.297 (188.137–252.243) | 54.919 (54.875–54.935) | 0 → 0 | 0.00 → 0.00 | 0.00 → 0.00 |
+| One conditioning column | 221.679 (220.973–224.765) | 273.410 (261.663–480.810) | 7 → 7 | 32.16 → 32.16 | 32.16 → 32.16 |
+| Two conditioning columns | 243.297 (233.541–256.378) | 305.726 (274.555–330.526) | 7 → 7 | 32.16 → 32.16 | 32.16 → 32.16 |
+
+The 500-row and 2,000-row Rust fixtures execute 96 and 6,624 tests and retain 0 and 144 links respectively. The wider public Python search uses an independently generated series with 6,633 tests and 145 links. Concurrent compilation widened the observed public wall times.
+
+| Public 2,000 × 24 series | Baseline wall ms (min–max) | Experiment wall ms (min–max) | Peak traced Python heap KiB |
+| --- | ---: | ---: | ---: |
+| Python input through native graph construction | 1,239.088 (795.793–1,956.739) | 990.379 (798.180–1,593.936) | 5.52 → 4.58 |
+
+The first experiment cut the unconditioned-batch CPU time and increased both conditioned-batch times. The wider native search recorded nearly the same CPU time.
+
+In the isolation run, extracting only the final correlation normalization increased the CPU time of one residual Pearson reduction over 2,000 rows from **14.13 µs** to **17.03 µs**. Disassembly shows the ARM64 compiler replacing the original two-lane compensated variance reduction with scalar arithmetic. Zipping the input slices restored a vectorized loop and recorded **14.19 µs** against **14.20 µs** in the second isolation run. The helper-only variant retains identical cache code and output fingerprints.
+
+| Complete serial search after restoring vectorization | Original CPU ms (min–max) | Revised CPU ms (min–max) |
+| --- | ---: | ---: |
+| 500 rows, 4 variables, 2 lags | 2.619 (2.505–3.000) | 2.524 (2.416–2.700) |
+| 2,000 rows, 24 variables, 3 lags | 862.459 (824.619–891.389) | 807.762 (791.542–858.082) |
+
+The revised code at `aa467f79b8` was about 6% faster on the wider native search by the median. Both conditioned-batch medians in that paired probe were still about 5–6% higher, with overlapping ranges. The wider search retained 10,551 native allocations and requested 1,344 additional bytes. The review branch retains the existing correlation implementation and adds the wider Criterion fixture.
+
+The native search fingerprint covers separating sets, retained links and exact statistics and p-values, adjusted values where requested, and CI tests per iteration and in total. The public fingerprint covers reported links, graph edges, and CI count. The paired run also checks missing rows, FDR adjustment, and one- and four-worker results. Timing samples and additional allocation windows are in the [raw records](pcmci-retained-samples-7e253eb7c4.json).
+
 ## HMC posterior publication
 
 Run the ignored `cache_bandwidth_hmc_publication` unit benchmark with

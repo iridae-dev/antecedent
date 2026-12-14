@@ -99,7 +99,29 @@ The 512-draw retained law moves from a contrast near 0.961 to 1.166 after the ne
 | Rank next studies | 1.266 (1.144–1.312) | 5.5 |
 | Check against independent quadrature | 66.461 (65.334–67.011) | 17.0 |
 
-The independent quadrature check takes **66.461 ms**, versus **1.266 ms** for the public next-study call. Materializing the retained report takes **25.194 ms**. The full tutorial timing includes the independent quadrature verification.
+The independent quadrature check takes **66.461 ms** in the reference tutorial run. The public next-study call takes **1.266 ms** after the retained law and updated decision are available.
+
+The paired 3.2.0 experiment at `7e253eb7c4` measures the same randomized 32-cluster design with 512 retained draws. The native report serializes the fitted law directly to JSON. Native rows below use the Rust allocator. The separate public rows use Python's traced heap.
+
+| Native operation | Baseline CPU ms (min–max) | Updated CPU ms (min–max) | Allocations | Requested kB | Peak live kB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Construct and encode report, 512 draws | 0.366 (0.335–0.461) | 0.270 (0.245–0.322) | 4,219 → 2,607 | 582.12 → 414.56 | 281.61 → 225.41 |
+| Encode retained artifact, 512 draws | 0.063 (0.060–0.066) | 0.067 (0.061–0.074) | 23 → 23 | 33.66 → 33.66 | 17.28 → 17.28 |
+| Verify and replay, 512 draws | 0.156 (0.143–0.159) | 0.159 (0.147–0.254) | 1,425 → 1,425 | 97.84 → 97.84 | 62.43 → 62.43 |
+| Construct and encode report, 8,192 draws | 1.303 (1.251–1.627) | 0.889 (0.836–1.088) | 11,902 → 2,610 | 2,236.90 → 1,332.07 | 1,429.12 → 638.47 |
+| Encode retained artifact, 8,192 draws | 0.782 (0.722–1.024) | 0.810 (0.707–1.105) | 27 → 27 | 525.18 → 525.18 | 263.04 → 263.04 |
+| Verify and replay, 8,192 draws | 1.830 (1.646–2.032) | 1.823 (1.691–2.072) | 16,789 → 16,789 | 1,203.76 → 1,203.76 | 922.59 → 922.59 |
+
+| Public operation | Baseline ms (min–max) | Updated ms (min–max) | Peak traced Python heap KiB |
+| --- | ---: | ---: | ---: |
+| First report after fitting in a fresh interpreter | 34.712 (32.038–48.063) | 35.112 (28.833–41.636) | 167.04 → 167.04 |
+| Warm report, including Python JSON decoding | 2.292 (1.907–3.781) | 1.533 (1.276–1.936) | 175.41 → 175.41 |
+| Decode JSON in Python | 0.373 (0.345–1.419) | 0.395 (0.374–0.723) | 134.74 → 134.74 |
+| Export retained artifact | 1.906 (1.167–3.779) | 1.157 (1.112–1.764) | 154.98 → 154.98 |
+| Verify and replay the artifact | 0.728 (0.584–0.991) | 0.825 (0.280–2.435) | 2.23 → 2.23 |
+| Complete in-process experiment and next-study workflow | 122.281 (114.655–257.105) | 95.545 (86.948–114.635) | 257.69 → 257.69 |
+
+The first report records 0.609 → 0.632 ms of thread CPU and 2,004 → 1,978 minor page faults per process at the median. The warm public report records 0.792 → 0.580 ms of thread CPU. The complete workflow records 99.53 → 96.82 ms of thread CPU and includes the independent quadrature check. Concurrent compilation widened the observed wall times. The decoded report, exact artifact bytes, verified replay, and scientific workflow fingerprint agree across builds. Nested keys in the private JSON string follow the serializer's declaration order after the change. [Paired fixture details and samples](pcmci-retained-samples-7e253eb7c4.json)
 
 <a id="joint-interventions"></a>
 
