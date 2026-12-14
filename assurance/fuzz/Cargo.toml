@@ -547,3 +547,17 @@ path = "../adversarial/tests/surface_provider_routes.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "compiled_observation_routes"
+path = "../adversarial/tests/surface_observation_routes.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "compiled_cyclic_routes"
+path = "../adversarial/tests/surface_cyclic_routes.rs"
+test = false
+doc = false
+bench = false

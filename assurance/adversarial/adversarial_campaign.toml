@@ -6956,3 +6956,39 @@ id = "surface.provider_composition_rejects_an_invalid_interval_level"
 kind = "invalid"
 runner = "rust"
 test = "provider_composition_rejects_an_invalid_interval_level"
+
+[[cases]]
+id = "surface.joint_measured_observation_requires_an_explicit_dependence_premise"
+kind = "invalid"
+runner = "rust"
+test = "joint_measured_observation_requires_an_explicit_dependence_premise"
+
+[[cases]]
+id = "surface.law_plan_refresh_recomputes_the_changed_forecast_and_its_aggregate_only"
+kind = "changing"
+runner = "rust"
+test = "law_plan_refresh_recomputes_the_changed_forecast_and_its_aggregate_only"
+
+[[cases]]
+id = "surface.cyclic_action_world_decision_refuses_two_actions_bound_to_one_world"
+kind = "invalid"
+runner = "rust"
+test = "cyclic_action_world_decision_refuses_two_actions_bound_to_one_world"
+
+[[cases]]
+id = "surface.cyclic_posterior_action_decision_refuses_a_changed_execution_seed"
+kind = "invalid"
+runner = "rust"
+test = "cyclic_posterior_action_decision_refuses_a_changed_execution_seed"
+
+[[cases]]
+id = "surface.cyclic_target_feedback_decision_refuses_a_changed_execution_seed"
+kind = "invalid"
+runner = "rust"
+test = "cyclic_target_feedback_decision_refuses_a_changed_execution_seed"
+
+[[cases]]
+id = "surface.joint_component_posterior_decision_propagates_the_child_seed_refusal"
+kind = "invalid"
+runner = "rust"
+test = "joint_component_posterior_decision_propagates_the_child_seed_refusal"
