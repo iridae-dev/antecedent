@@ -590,8 +590,10 @@ pub(super) struct ModelRun<'a> {
 ///
 /// # Errors
 ///
-/// A non-rollout target, a caller-supplied history (the history is the data's last rows), a
-/// series shorter than the history, or a rollout failure.
+/// A non-rollout target, a supplied history whose length is not a whole number of model
+/// steps, a series shorter than the history, or a rollout failure. An empty history starts
+/// at the last rows of the fitted series. A supplied history replaces that tail: steps before
+/// time zero, most recent first, `n_rows` values per model node.
 pub(super) fn rollout_on_unfolding(
     fitted: &crate::gcm::FittedGcm,
     _data: &TabularData,
@@ -609,41 +611,67 @@ pub(super) fn rollout_on_unfolding(
             "a simulation on a time series is a temporal rollout of the fitted dynamics"
         ));
     };
-    if !history.is_empty() {
-        return Err(crate::unsupported_reason!(
-            "option_not_applicable",
-            "the rollout of a fitted TemporalDag starts from the last rows of the series; omit \
-             the history"
-        ));
+    let nodes = fitted.model.n_nodes();
+    let width = nodes.checked_mul(*n_rows).ok_or_else(|| CausalError::Resource {
+        message: "rollout history size overflow".into(),
+    })?;
+    if !history.is_empty() && (width == 0 || history.len() % width != 0) {
+        return Err(CausalError::Compile {
+            message: "supplied rollout history does not match the model and the row count".into(),
+        });
     }
     let mut steps = aligned.lag_assignments(*n_steps);
     steps.extend(schedule.steps.iter().cloned());
     let sequence = InterventionSequence::new(steps);
-    let observed = observed.ok_or_else(|| CausalError::Compile {
-        message: "temporal rollout lost its observed source history".into(),
-    })?;
     let mut budget = shared_budget.cloned().unwrap_or_else(|| {
         antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits())
     });
-    let history = aligned.observed_initial_history(
-        observed,
-        *n_rows,
-        (*window).max(aligned.history()),
-        &mut budget,
-        ctx,
-    )?;
+    let supplied = if history.is_empty() {
+        None
+    } else {
+        let mut batches = Vec::with_capacity(history.len() / width);
+        let mut available = Vec::with_capacity(history.len());
+        for step in history.chunks(width) {
+            available.extend(step.iter().map(|value| value.is_finite()));
+            batches.push(antecedent_model::ValueBatch {
+                n_rows: *n_rows,
+                n_nodes: nodes,
+                values: Arc::from(step),
+            });
+        }
+        Some((batches, available))
+    };
+    let observed_history = if supplied.is_some() {
+        None
+    } else {
+        let observed = observed.ok_or_else(|| CausalError::Compile {
+            message: "temporal rollout lost its observed source history".into(),
+        })?;
+        Some(aligned.observed_initial_history(
+            observed,
+            *n_rows,
+            (*window).max(aligned.history()),
+            &mut budget,
+            ctx,
+        )?)
+    };
+    let (initial_history, available): (&[_], &[_]) = match (&supplied, &observed_history) {
+        (Some((batches, available)), _) => (batches, available),
+        (None, Some(observed)) => (&observed.batches, &observed.available),
+        (None, None) => unreachable!("an empty history reads the fitted series"),
+    };
     let plan = crate::gcm::TemporalPlan {
         sequence: &sequence,
         n_steps: *n_steps,
         n_rows: *n_rows,
         window: (*window).max(aligned.history()),
-        initial_history: &history.batches,
+        initial_history,
     };
     let mut rng = antecedent_core::CausalRng::from_seed(*seed);
     Ok(SimulationOutcome::Temporal(crate::gcm::sample_temporal_policy_with_history_availability(
         &fitted.model,
         &plan,
-        &history.available,
+        available,
         &mut rng,
         ctx,
     )?))

@@ -287,3 +287,63 @@ fn temporal_rollout_keeps_live_callback_bound_to_its_compiled_owner() {
         .join()
         .unwrap();
 }
+
+#[test]
+fn temporal_rollout_uses_a_supplied_history_instead_of_the_fitted_tail() {
+    use antecedent::analysis::structure_route::SimulationOutcome;
+    use antecedent_core::{InterventionSequence, SimulateQuery, SimulationTarget};
+
+    antecedent::support::caller_thread()
+        .stack_size(16 * 1024 * 1024)
+        .spawn(|| {
+            let x: Vec<f64> = (0..40).map(|i| (f64::from(i) * 0.37).sin()).collect();
+            let y: Vec<f64> = (0_usize..40)
+                .map(|i| 0.8 * x[i.saturating_sub(1)] + (i as f64 * 1.13).sin() * 0.1)
+                .collect();
+            let data = series(&x, &y);
+            let mut graph = TemporalDag::empty();
+            let lagged =
+                ensure_lagged(&mut graph, VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
+            let outcome =
+                ensure_lagged(&mut graph, VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+            graph.insert_directed(lagged, outcome).unwrap();
+            let ctx = ExecutionContext::for_tests(13);
+            let run = |history: Arc<[f64]>| {
+                let query =
+                    CausalQuery::Simulate(SimulateQuery::new(SimulationTarget::TemporalRollout {
+                        schedule: InterventionSequence::new(Vec::new()),
+                        n_rows: 1,
+                        n_steps: 1,
+                        window: 1,
+                        history,
+                        seed: 9,
+                    }));
+                Study::series(data.clone())
+                    .graph(graph.clone())
+                    .query(query)
+                    .inference(InferenceMode::Frequentist)
+                    .refute(RefuteSuite::None)
+                    .build()
+                    .unwrap()
+                    .prepare(&ctx)
+                    .unwrap()
+                    .estimate_series(&data, &ctx)
+                    .unwrap()
+            };
+            let fitted = run(Arc::from([]));
+            let SimulationOutcome::Temporal(path) = &fitted.simulation().unwrap().outcome else {
+                panic!("temporal rollout expected");
+            };
+            let mut supplied = vec![0.0; path.n_nodes];
+            supplied[0] = 7.0;
+            let from_history = run(Arc::from(supplied));
+            let SimulationOutcome::Temporal(path) = &from_history.simulation().unwrap().outcome
+            else {
+                panic!("temporal rollout expected");
+            };
+            assert_eq!(path.column(0, 2).unwrap(), &[7.0]);
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+}
