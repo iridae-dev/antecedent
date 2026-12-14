@@ -2849,10 +2849,12 @@ Status: `[ ]` · Depends on: V-10 · Blocks: none
   owed fuzz and adversarial records on the stable commit. Use `scripts/producer_closure.py` to
   identify entries that still need direct producers. Regenerate surface standing from the
   earned records.
-- **Producer gaps.** Add direct coverage for the measured-observation and aggregate law-plan
-  executors, the bounded component posterior and three cyclic decision executors, provider-law
-  reverification and provider-composition intervals, and composite, static and temporal
-  recalculation. The observational-policy executor also needs a fuzz input.
+- **Producer code.** Four registered fuzz targets supply the previously missing inputs for
+  twelve entry groups. Eleven new campaign cases cover joint measured observations, aggregate
+  law-plan refresh, the shared component-posterior entry, three cyclic decision entries,
+  provider-law reverification, provider-composition intervals, and composite, static and temporal
+  recalculation. The observational-policy entry gains the missing fuzz producer. Compilation and
+  campaign execution are pending. Producer registration does not earn an assurance record.
 - **Scope.** Verification and measurement record runs belong to a later pass.
 
 ### 5.13 After the prior release locks (AL)

@@ -13,6 +13,7 @@ const FORMATS: &[FormatStanding] = &[
     FormatStanding { kind: "compact_runtime_export_v1", surface: "format:compact_runtime_export_v1", missing: &["surface format:compact_runtime_export_v1: fuzz flagged", "surface format:compact_runtime_export_v1: adversarial flagged"] },
     FormatStanding { kind: "compiled_study_v1", surface: "format:compiled_study_v1", missing: &["surface format:compiled_study_v1: fuzz flagged", "surface format:compiled_study_v1: adversarial flagged"] },
     FormatStanding { kind: "composition_bundle_v1", surface: "format:composition_bundle_v1", missing: &["surface format:composition_bundle_v1: adversarial flagged"] },
+    FormatStanding { kind: "cross_world_execution_v1", surface: "format:cross_world_execution_v1", missing: &["surface format:cross_world_execution_v1: fuzz flagged", "surface format:cross_world_execution_v1: adversarial flagged"] },
     FormatStanding { kind: "cyclic_equilibrium", surface: "format:cyclic_equilibrium", missing: &["surface format:cyclic_equilibrium: fuzz flagged", "surface format:cyclic_equilibrium: adversarial flagged"] },
     FormatStanding { kind: "decision_contract_v1", surface: "format:decision_contract_v1", missing: &["surface format:decision_contract_v1: fuzz flagged", "surface format:decision_contract_v1: adversarial flagged"] },
     FormatStanding { kind: "decision_reliability_v1", surface: "format:decision_reliability_v1", missing: &["surface format:decision_reliability_v1: fuzz flagged"] },
