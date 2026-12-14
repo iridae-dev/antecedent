@@ -214,7 +214,13 @@ impl TargetOverlap {
             support_fraction: n_support as f64 / n,
             kish_ess: ess,
             ess_fraction: ess / n,
-            max_weight_share: if mass > 0.0 { max / mass } else { 0.0 },
+            max_weight_share: if mass.is_infinite() && max.is_finite() {
+                1.0 / weights.iter().map(|w| w / max).sum::<f64>()
+            } else if mass > 0.0 {
+                max / mass
+            } else {
+                0.0
+            },
         }
     }
 
@@ -560,6 +566,12 @@ mod tests {
             weight: ExternalPriorWeight::power(0.5).unwrap(),
             ess: None,
         }
+    }
+
+    #[test]
+    fn overlap_share_is_scale_free_even_when_total_weight_overflows() {
+        let expected = TargetOverlap::from_weights(&[1.0; 8]);
+        assert_eq!(TargetOverlap::from_weights(&[1e308; 8]), expected);
     }
 
     #[test]

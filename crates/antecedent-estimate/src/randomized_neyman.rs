@@ -114,7 +114,13 @@ pub fn weighted_itt(
         let count = rows.len() as f64;
         let spread: f64 =
             rows.iter().zip(&a).map(|(&i, ai)| (ai * (outcomes[i] - mean)).powi(2)).sum::<f64>();
-        (mean, spread * count / (count - 1.0) / (mass * mass))
+        let mass_sq = mass * mass;
+        let corrected = spread * count / (count - 1.0);
+        if mean.is_finite() && corrected.is_finite() && mass_sq.is_finite() && mass_sq > 0.0 {
+            (mean, corrected / mass_sq)
+        } else {
+            rescaled_arm_mean_variance(rows, &a, outcomes, arm_probability, weights)
+        }
     };
     let (m1, v1) = arm_mean_variance(&treated_rows);
     let (m0, v0) = arm_mean_variance(&control_rows);
@@ -128,6 +134,43 @@ pub fn weighted_itt(
         zero_weight_rows,
         effective_sample_size: antecedent_kernels::kish_ess(&used_weights),
     })
+}
+
+#[cold]
+fn rescaled_arm_mean_variance(
+    rows: &[usize],
+    arm_weights: &[f64],
+    outcomes: &[f64],
+    arm_probability: &[f64],
+    weights: &[f64],
+) -> (f64, f64) {
+    let max = arm_weights.iter().copied().fold(0.0_f64, f64::max);
+    let scaled: Vec<_> = if max.is_finite() {
+        arm_weights.iter().map(|w| w / max).collect()
+    } else {
+        // Division by a very small assignment probability can overflow even
+        // before summing the arm. Normalize the ratios on the log scale first.
+        let mut logs: Vec<_> =
+            rows.iter().map(|&i| weights[i].ln() - arm_probability[i].ln()).collect();
+        let max_log = logs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        for weight in &mut logs {
+            *weight = (*weight - max_log).exp();
+        }
+        logs
+    };
+    let mass: f64 = scaled.iter().sum();
+    let outcomes: Vec<_> = rows.iter().map(|&i| outcomes[i]).collect();
+    let mean = antecedent_kernels::scalar::weighted_mean(&outcomes, &scaled)
+        .ok()
+        .flatten()
+        .unwrap_or(f64::NAN);
+    let spread: f64 = outcomes
+        .iter()
+        .zip(scaled)
+        .map(|(&y, w)| antecedent_kernels::scalar::weighted_deviation(w / mass, y, mean).powi(2))
+        .sum();
+    let n = rows.len() as f64;
+    (mean, spread * (n / (n - 1.0)))
 }
 
 /// Minimum treated and control units within every block for a blocked interval.
@@ -497,6 +540,20 @@ mod tests {
         )
     )]
     use super::*;
+
+    #[test]
+    fn weighted_itt_recovers_the_same_variance_under_large_common_weight_scales() {
+        let outcomes = [2.0, 2.25, 0.0, 0.25];
+        let treated = [true, true, false, false];
+        let expected = weighted_itt(&outcomes, &treated, &[0.5; 4], &[1.0; 4]).unwrap();
+        assert_eq!(expected.variance, 0.03125);
+        for (probability, weight) in [(0.5, 4e153), (0.5, 1e308), (1e-300, 1e100)] {
+            assert_eq!(
+                weighted_itt(&outcomes, &treated, &[probability; 4], &[weight; 4]),
+                Some(expected)
+            );
+        }
+    }
 
     fn allocation(size: usize, rep: usize) -> Vec<usize> {
         let mut state = rep as u64 + 0xD35A_7100_0000_0001;

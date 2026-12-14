@@ -106,9 +106,11 @@ impl BayesianDidEstimate {
 
 /// Mean, sd and equal-tailed 95% interval of posterior draws.
 pub(crate) fn summarize(draws: &[f64]) -> (f64, f64, f64, f64) {
-    let n = draws.len() as f64;
-    let mean = draws.iter().sum::<f64>() / n;
-    let sd = (draws.iter().map(|d| (d - mean).powi(2)).sum::<f64>() / (n - 1.0).max(1.0)).sqrt();
+    let (mean, sd) = crate::rollout_resampling::ordered_mean_and_sd(
+        draws.iter().copied(),
+        draws.len(),
+        draws.len().saturating_sub(1).max(1),
+    );
     let mut sorted = draws.to_vec();
     sorted.sort_by(f64::total_cmp);
     let q = |p: f64| {

@@ -19,8 +19,8 @@ pub fn mean_and_se(values: &[f64]) -> Option<(f64, f64)> {
     if values.iter().any(|v| !v.is_finite()) {
         return None;
     }
-    let (mean, scaled, scale) = mean_and_scaled_variance(values)?;
-    let se = (scaled / values.len() as f64).sqrt() * scale;
+    let (mean, scaled, scale, half) = mean_and_scaled_variance(values)?;
+    let se = restore_mean_se(scaled, scale, half, values.len());
     se.is_finite().then_some((mean, se))
 }
 
@@ -36,20 +36,26 @@ pub fn mean_and_sample_variance(values: &[f64]) -> Option<(f64, f64)> {
     if values.len() < 2 {
         return None;
     }
-    let (mean, scaled, scale) = mean_and_scaled_variance(values)?;
+    let (mean, scaled, scale, half) = mean_and_scaled_variance(values)?;
+    let scaled = if half { 4.0 * scaled } else { scaled };
     Some((mean, scaled * scale * scale))
 }
 
 /// Mean, and the variance as `scaled · scale²` (so a standard error can take its square root
 /// before the scale is applied and stay representable); `None` for fewer than two values.
-fn mean_and_scaled_variance(values: &[f64]) -> Option<(f64, f64, f64)> {
+fn mean_and_scaled_variance(values: &[f64]) -> Option<(f64, f64, f64, bool)> {
     if values.len() < 2 {
         return None;
     }
     let n = values.len() as f64;
     let mean = values.iter().sum::<f64>() / n;
-    let (scaled, scale) = centered_variance(values, mean, n);
-    Some((mean, scaled, scale))
+    let mean = if mean.is_finite() {
+        mean
+    } else {
+        antecedent_kernels::numeric::recover_finite_mean(values.iter().copied(), values.len(), mean)
+    };
+    let (scaled, scale, half) = centered_variance(values, mean, n);
+    Some((mean, scaled, scale, half))
 }
 
 /// Deviations beyond these magnitudes square to a subnormal or overflow, so the sum of squares
@@ -68,21 +74,33 @@ const SCALED_ABOVE: f64 = 1e140;
 /// bit of `Σd²` and the result is bit-identical to the plain two-pass sum. The result is
 /// clamped at zero (the correction can only round to a tiny negative for a constant sample).
 /// Returns the variance divided by `scale²` and the scale.
-fn centered_variance(values: &[f64], mean: f64, n: f64) -> (f64, f64) {
-    let widest = values.iter().fold(0.0_f64, |m, v| m.max((v - mean).abs()));
+fn centered_variance(values: &[f64], mean: f64, n: f64) -> (f64, f64, bool) {
+    let mut widest = values.iter().fold(0.0_f64, |m, v| m.max((v - mean).abs()));
+    let half = widest.is_infinite() && mean.is_finite() && values.iter().all(|v| v.is_finite());
+    let difference = |v| if half { 0.5 * v - 0.5 * mean } else { v - mean };
+    if half {
+        widest = values.iter().map(|&v| difference(v).abs()).fold(0.0, f64::max);
+    }
     // Scale to keep the squares normal; 1 (no scaling) in the ordinary range.
     let scale =
         if widest > 0.0 && !(SCALED_BELOW..=SCALED_ABOVE).contains(&widest) { widest } else { 1.0 };
     let (mut squares, mut total) = (0.0_f64, 0.0_f64);
     for v in values {
-        let d = (v - mean) / scale;
+        let d = difference(*v) / scale;
         squares += d * d;
         total += d;
     }
     // Not `f64::max(0.0)`: that would turn a NaN variance into a confident zero.
     let corrected = squares - total * total / n;
     let corrected = if corrected < 0.0 { 0.0 } else { corrected };
-    (corrected / (n - 1.0), scale)
+    (corrected / (n - 1.0), scale, half)
+}
+
+fn restore_mean_se(scaled: f64, scale: f64, half: bool, n: usize) -> f64 {
+    let se = (scaled / n as f64).sqrt() * scale;
+    // For finite inputs the sample SE is bounded by the maximum observation magnitude.
+    // Halving only for overflowing gaps leaves headroom for the square root.
+    if half { (2.0 * se).min(f64::MAX) } else { se }
 }
 
 /// Standard error of the mean of independent scores (an influence-function SE):
@@ -94,15 +112,26 @@ fn centered_variance(values: &[f64], mean: f64, n: f64) -> (f64, f64) {
 /// [`mean_and_se`] for the refusing form that returns `None` instead.
 #[must_use]
 pub fn iid_se(values: &[f64]) -> f64 {
-    let Some((_, scaled, scale)) = mean_and_scaled_variance(values) else {
+    let Some((_, scaled, scale, half)) = mean_and_scaled_variance(values) else {
         return f64::NAN;
     };
-    (scaled / values.len() as f64).sqrt() * scale
+    restore_mean_se(scaled, scale, half, values.len())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recover_mean_and_se_when_sums_or_centered_differences_overflow() {
+        assert_eq!(mean_and_se(&[1e308; 20]), Some((1e308, 0.0)));
+        assert_eq!(mean_and_se(&[-f64::MAX, f64::MAX]), Some((0.0, f64::MAX)));
+        assert_eq!(iid_se(&[-f64::MAX, f64::MAX]).to_bits(), f64::MAX.to_bits());
+        let draws = [f64::MAX, f64::MAX, -f64::MAX];
+        let (mean, se) = mean_and_se(&draws).unwrap();
+        assert!((mean / f64::MAX - 1.0 / 3.0).abs() < 1e-15);
+        assert!((se / f64::MAX - 2.0 / 3.0).abs() < 1e-15);
+    }
 
     #[test]
     fn mean_and_se_matches_hand_value() {

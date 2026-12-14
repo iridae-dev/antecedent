@@ -845,13 +845,13 @@ pub(crate) fn diagnostic(probabilities: &[f64], weights: &[f64]) -> TransportOve
 fn kish_effective_sample_size(weights: &[f64]) -> f64 {
     let sum: f64 = weights.iter().sum();
     let sum_sq: f64 = weights.iter().map(|weight| weight * weight).sum();
-    if sum_sq > 0.0 { sum * sum / sum_sq } else { 0.0 }
+    crate::overlap::diagnostic_ess(weights.iter().copied(), sum, sum_sq)
 }
 
 fn signed_weight_effective_sample_size(weights: &[f64]) -> f64 {
     let absolute_sum: f64 = weights.iter().map(|weight| weight.abs()).sum();
     let sum_sq: f64 = weights.iter().map(|weight| weight * weight).sum();
-    if sum_sq > 0.0 { absolute_sum * absolute_sum / sum_sq } else { 0.0 }
+    crate::overlap::diagnostic_ess(weights.iter().map(|weight| weight.abs()), absolute_sum, sum_sq)
 }
 
 #[path = "transport_weighted_target.rs"]

@@ -358,6 +358,10 @@ pub(crate) fn fitted_propensity(design: &[f64], coefficients: &[f64]) -> f64 {
 }
 
 /// Running sums of one weight vector: all rows and each arm.
+///
+/// Both streamed callers reject external sampling weights. Their fitted probabilities are
+/// clamped away from zero and one by `clamped_mean`, and the sensitivity grid only clips
+/// farther inward, so inverse weights are below `2e9` and their raw sums fit.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct WeightSums {
     pub(crate) sum: f64,
@@ -387,7 +391,7 @@ impl WeightSums {
 
     /// Kish effective sample size `(Σw)² / Σw²` of a weight vector; zero without weight.
     pub(crate) fn ess(sum: f64, sum_sq: f64) -> f64 {
-        if sum_sq > 0.0 { (sum * sum) / sum_sq } else { 0.0 }
+        if sum_sq > 0.0 { antecedent_kernels::scalar::kish_ratio(sum, sum_sq) } else { 0.0 }
     }
 
     pub(crate) fn extreme_count(&self) -> u32 {

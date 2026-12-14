@@ -348,7 +348,8 @@ pub fn summarize_replicates(
                 return None;
             }
             column.sort_by(f64::total_cmp);
-            let se = (quantile_sorted(&column, 0.75) - quantile_sorted(&column, 0.25)) / NORMAL_IQR;
+            let se =
+                interquartile_se(quantile_sorted(&column, 0.25), quantile_sorted(&column, 0.75));
             (se.is_finite() && se > 0.0).then_some(se)
         })
         .collect();
@@ -358,7 +359,7 @@ pub fn summarize_replicates(
             let mut largest: Option<f64> = None;
             for k in 0..width {
                 if let Some(se) = standard_errors[k] {
-                    let t = (draw[k] - point[k]).abs() / se;
+                    let t = standardized_deviation(draw[k], point[k], se);
                     largest = Some(largest.map_or(t, |current| current.max(t)));
                 }
             }
@@ -373,14 +374,45 @@ pub fn summarize_replicates(
             let se = standard_errors[k];
             ReplicateQuantity {
                 standard_error: se,
-                interval: se.map(|se| [point[k] - z * se, point[k] + z * se]),
+                interval: se
+                    .map(|se| [point[k] - z * se, point[k] + z * se])
+                    .filter(|bounds| bounds.iter().all(|bound| bound.is_finite())),
                 band: se
                     .zip(critical_value)
-                    .map(|(se, critical)| [point[k] - critical * se, point[k] + critical * se]),
+                    .map(|(se, critical)| [point[k] - critical * se, point[k] + critical * se])
+                    .filter(|bounds| bounds.iter().all(|bound| bound.is_finite())),
             }
         })
         .collect();
     ReplicateSummary { quantities, critical_value, requested, replicates_ok, replicates_failed }
+}
+
+fn interquartile_se(lower: f64, upper: f64) -> f64 {
+    let difference = upper - lower;
+    if !difference.is_infinite() || !lower.is_finite() || !upper.is_finite() {
+        return difference / NORMAL_IQR;
+    }
+
+    // The endpoints have opposite signs. Divide the half-range first, so that
+    // representable SEs do not depend on representing the full difference.
+    let se = 2.0 * ((0.5 * upper - 0.5 * lower) / NORMAL_IQR);
+
+    // Check the overflow midpoint before rounding the ratio. In units of
+    // 2^1024, the cutoff in the numerator is IQR * (1 - 2^-54). The two
+    // scaled terms have an error-free sum, and the IQR factor is in [1, 2).
+    const INV_TWO_POW_1024: f64 = f64::from_bits(1 << 50);
+    const HALF_BELOW_ONE: f64 = 1.0 / (1_u64 << 54) as f64;
+    let a = upper * INV_TWO_POW_1024;
+    let b = -lower * INV_TWO_POW_1024;
+    let rounded = a + b;
+    let residual = (a.max(b) - rounded) + a.min(b);
+    if rounded > NORMAL_IQR
+        || (rounded.to_bits() == NORMAL_IQR.to_bits() && residual >= -NORMAL_IQR * HALF_BELOW_ONE)
+    {
+        f64::INFINITY
+    } else {
+        se.min(f64::MAX)
+    }
 }
 
 // The simultaneous band must contain the pointwise normal interval, even when the
@@ -427,6 +459,29 @@ pub fn quantile_sorted(sorted: &[f64], probability: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn frequentist_iqr_reaches_a_finite_se_when_the_range_overflows() {
+        let draws: Vec<_> =
+            (0..20).map(|i| Some(vec![if i % 2 == 0 { 1.2e308 } else { -1.2e308 }])).collect();
+        let summary = summarize_replicates(&[0.0], &draws, 20);
+        let quantity = summary.quantities[0];
+        let se = quantity.standard_error.unwrap();
+        assert!((se / (2.0 * (1.2e308 / NORMAL_IQR)) - 1.0).abs() < 1e-15);
+        assert!(quantity.interval.is_none() && quantity.band.is_none());
+        assert!(summary.critical_value.is_some());
+        assert_eq!((summary.replicates_ok, summary.replicates_failed), (20, 0));
+        assert!(interquartile_se(-f64::MAX, f64::MAX).is_infinite());
+    }
+
+    #[test]
+    fn posterior_keeps_sd_when_the_squared_gaps_underflow() {
+        let draws: Vec<_> =
+            (0..20).map(|i| Some(vec![if i % 2 == 0 { 1e-200 } else { -1e-200 }])).collect();
+        let quantity = summarize_posterior(&draws, 1, 20).quantities[0].unwrap();
+        assert!((quantity.sd / 1e-200 - (20.0_f64 / 19.0).sqrt()).abs() < 1e-15);
+        assert!(quantity.band.is_some());
+    }
 
     #[test]
     fn quantile_preserves_ordinary_rounding_and_handles_extreme_finite_endpoints() {
@@ -634,50 +689,34 @@ pub struct PosteriorSummary {
 
 /// Keep the usual ordered formulas when finite. Rescale only after overflow.
 fn posterior_mean_and_sd(values: &[f64]) -> Option<(f64, f64)> {
-    let count = values.len() as f64;
-    let mut mean = values.iter().sum::<f64>() / count;
-    if !mean.is_finite() {
-        // Scale by a power of two big enough to bound every partial sum. Clamping to the
-        // sample range only corrects final rounding outside the mathematical mean's bounds.
-        let divisor = values.len().next_power_of_two() as f64;
-        let scaled_sum = antecedent_kernels::numeric::CompensatedSum::of(
-            values.iter().map(|value| value / divisor),
-        );
-        let low = values.iter().copied().fold(f64::INFINITY, f64::min);
-        let high = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-        mean = (scaled_sum / (count / divisor)).clamp(low, high);
-    }
-
-    let sd =
-        (values.iter().map(|value| (value - mean).powi(2)).sum::<f64>() / (count - 1.0)).sqrt();
-    if sd.is_finite() {
-        return Some((mean, sd));
-    }
-
-    // Center at the same mean. If a centered value itself overflows, halve the operands
-    // before forming differences, then restore their scale after taking the square root.
-    let half = values.iter().any(|value| !(value - mean).is_finite());
-    let difference = |value| if half { 0.5 * value - 0.5 * mean } else { value - mean };
-    let scale = values.iter().map(|&value| difference(value).abs()).fold(0.0, f64::max);
-    let scaled_squares =
-        values.iter().map(|&value| (difference(value) / scale).powi(2)).sum::<f64>();
-    let sd = scale * (scaled_squares / (count - 1.0)).sqrt();
-    let sd = if half { 2.0 * sd } else { sd };
-    // Below this guard even the largest possible sample SD is below f64::MAX.
-    // Near the top bin, rounded scaling can cross the overflow midpoint in either direction.
-    let cutoff_scale = if half { 0.25 * f64::MAX } else { 0.5 * f64::MAX };
-    if scale >= cutoff_scale {
-        let centered = values.iter().map(|&value| difference(value));
-        if antecedent_kernels::numeric::squared_norm_overflows_f64(centered, values.len() - 1, half)
-        {
-            return None;
-        }
-        return Some((mean, sd.min(f64::MAX)));
-    }
+    let (mean, sd) = ordered_mean_and_sd(values.iter().copied(), values.len(), values.len() - 1);
     sd.is_finite().then_some((mean, sd))
 }
 
-fn standardized_posterior_deviation(value: f64, mean: f64, sd: f64) -> f64 {
+/// Ordered moments shared by rollout summaries. Each caller supplies its own
+/// degrees of freedom and retains its own uncertainty and admission rules.
+pub(crate) fn ordered_mean_and_sd(
+    values: impl Iterator<Item = f64> + Clone,
+    count: usize,
+    denominator: usize,
+) -> (f64, f64) {
+    let mean = values.clone().sum::<f64>() / count as f64;
+    let mean = if mean.is_finite() {
+        mean
+    } else {
+        antecedent_kernels::numeric::recover_finite_mean(values.clone(), count, mean)
+    };
+    let sd = (values.clone().map(|value| (value - mean).powi(2)).sum::<f64>() / denominator as f64)
+        .sqrt();
+    let sd = if sd.is_finite() && sd != 0.0 {
+        sd
+    } else {
+        antecedent_kernels::numeric::recover_centered_sd(values, mean, denominator, sd)
+    };
+    (mean, sd)
+}
+
+pub(crate) fn standardized_deviation(value: f64, mean: f64, sd: f64) -> f64 {
     let difference = value - mean;
     if difference.is_finite() {
         difference.abs() / sd
@@ -721,7 +760,7 @@ pub fn summarize_posterior(
                 .filter_map(|k| {
                     moments[k]
                         .filter(|(_, sd, _)| *sd > 0.0)
-                        .map(|(mean, sd, _)| standardized_posterior_deviation(draw[k], mean, sd))
+                        .map(|(mean, sd, _)| standardized_deviation(draw[k], mean, sd))
                 })
                 .reduce(f64::max)
         })

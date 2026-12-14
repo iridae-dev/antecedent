@@ -106,12 +106,32 @@ fn unmasked<T>(result: Result<T, crate::view::ViewError>) -> T {
     result.expect("posterior reduction passes no mask, so the length check cannot fail")
 }
 
+fn posterior_sd_needs_recovery(sd: f64, view: F64VectorView<'_>) -> bool {
+    if sd != 0.0 {
+        return !sd.is_finite();
+    }
+    let draws = view.as_slice().expect("a draw column is contiguous");
+    crate::numeric::zero_sd_may_have_underflowed(draws.iter().copied(), draws[0])
+}
+
 fn reduce_scalar(view: F64VectorView<'_>, op: PosteriorReduceOp) -> Option<f64> {
     match op {
         PosteriorReduceOp::Mean => unmasked(scalar::masked_mean(view, None)),
         PosteriorReduceOp::Variance => unmasked(scalar::masked_variance(view, None)),
         PosteriorReduceOp::Std => {
-            sample_sd(unmasked(scalar::masked_variance(view, None))?, view.len())
+            let sd = sample_sd(unmasked(scalar::masked_variance(view, None))?, view.len())?;
+            if !posterior_sd_needs_recovery(sd, view) {
+                Some(sd)
+            } else {
+                let mean = unmasked(scalar::masked_mean(view, None))?;
+                let draws = view.as_slice().expect("a draw column is contiguous");
+                Some(crate::numeric::recover_centered_sd(
+                    draws.iter().copied(),
+                    mean,
+                    draws.len() - 1,
+                    sd,
+                ))
+            }
         }
         PosteriorReduceOp::Min | PosteriorReduceOp::Max => {
             unreachable!("extremes are reduced on the raw slice before dispatch")
@@ -124,7 +144,19 @@ fn reduce_portable(view: F64VectorView<'_>, op: PosteriorReduceOp) -> Option<f64
         PosteriorReduceOp::Mean => unmasked(portable::masked_mean(view, None)),
         PosteriorReduceOp::Variance => unmasked(portable::masked_variance(view, None)),
         PosteriorReduceOp::Std => {
-            sample_sd(unmasked(portable::masked_variance(view, None))?, view.len())
+            let sd = sample_sd(unmasked(portable::masked_variance(view, None))?, view.len())?;
+            if !posterior_sd_needs_recovery(sd, view) {
+                Some(sd)
+            } else {
+                let mean = unmasked(portable::masked_mean(view, None))?;
+                let draws = view.as_slice().expect("a draw column is contiguous");
+                Some(crate::numeric::recover_centered_sd(
+                    draws.iter().copied(),
+                    mean,
+                    draws.len() - 1,
+                    sd,
+                ))
+            }
         }
         PosteriorReduceOp::Min | PosteriorReduceOp::Max => reduce_scalar(view, op),
     }
@@ -133,6 +165,21 @@ fn reduce_portable(view: F64VectorView<'_>, op: PosteriorReduceOp) -> Option<f64
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reductions_recover_finite_moments_in_both_policies() {
+        let draws: Vec<_> = (0..20).map(|i| if i % 2 == 0 { 1e154 } else { -1e154 }).collect();
+        let tiny = [-1e-200, 1e-200];
+        for policy in [KernelPolicy::scalar_only(), KernelPolicy::default_policy()] {
+            let var = reduce_posterior_draws(&draws, PosteriorReduceOp::Variance, &policy).unwrap();
+            assert!((var / 1e308 - 1.0).abs() < 1e-15);
+            let sd = reduce_posterior_draws(&draws, PosteriorReduceOp::Std, &policy).unwrap();
+            assert!((sd / 1e154 - (20.0_f64 / 19.0).sqrt()).abs() < 1e-15);
+            let sd = reduce_posterior_draws(&tiny, PosteriorReduceOp::Std, &policy).unwrap();
+            assert!((sd / 1e-200 - 2.0_f64.sqrt()).abs() < 1e-15);
+        }
+    }
+
     use antecedent_core::KernelPolicy;
 
     #[test]

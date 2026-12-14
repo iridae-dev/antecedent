@@ -1179,6 +1179,11 @@ pub(super) fn summarize_scalar_draws(
         ));
     }
     let mean = values.iter().sum::<f64>() / values.len() as f64;
+    let mean = if mean.is_finite() {
+        mean
+    } else {
+        antecedent_kernels::numeric::recover_finite_mean(values.iter().copied(), values.len(), mean)
+    };
     let sd = antecedent_stats::sample_std(values);
     let mut sorted = values.to_vec();
     sorted.sort_by(f64::total_cmp);

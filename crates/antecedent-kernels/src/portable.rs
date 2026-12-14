@@ -38,7 +38,12 @@ pub fn masked_mean(
             return Ok(None);
         }
         let sum: f64 = slice.iter().sum();
-        return Ok(Some(sum / slice.len() as f64));
+        let mean = sum / slice.len() as f64;
+        return Ok(Some(if mean.is_finite() {
+            mean
+        } else {
+            crate::numeric::recover_finite_mean(slice.iter().copied(), slice.len(), mean)
+        }));
     }
     crate::scalar::masked_mean(x, mask)
 }
@@ -60,15 +65,24 @@ pub fn masked_variance(
         }
         let n = slice.len() as f64;
         let mean = slice.iter().sum::<f64>() / n;
-        let var = slice
+        let mean = if mean.is_finite() {
+            mean
+        } else {
+            crate::numeric::recover_finite_mean(slice.iter().copied(), slice.len(), mean)
+        };
+        let squares = slice
             .iter()
             .map(|v| {
                 let d = v - mean;
                 d * d
             })
-            .sum::<f64>()
-            / n;
-        return Ok(Some(var));
+            .sum::<f64>();
+        let var = squares / n;
+        return Ok(Some(if var.is_finite() && (var != 0.0 || squares == 0.0) {
+            var
+        } else {
+            crate::numeric::recover_centered_variance(slice.iter().copied(), mean, slice.len(), var)
+        }));
     }
     crate::scalar::masked_variance(x, mask)
 }

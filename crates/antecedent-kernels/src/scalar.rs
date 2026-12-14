@@ -39,6 +39,16 @@ pub fn masked_sum(x: F64VectorView<'_>, mask: Option<BitMaskView<'_>>) -> Result
     Ok(acc)
 }
 
+fn included_values(
+    x: F64VectorView<'_>,
+    mask: Option<BitMaskView<'_>>,
+) -> impl Iterator<Item = f64> + Clone {
+    (0..x.len()).filter(move |&i| mask.is_none_or(|m| m.get(i))).map(move |i| {
+        // SAFETY: the range yields only indices below x.len().
+        unsafe { x.get_unchecked(i) }
+    })
+}
+
 /// Masked mean. Returns `Ok(None)` when no valid observations.
 ///
 /// # Errors
@@ -59,7 +69,16 @@ pub fn masked_mean(
         acc += unsafe { x.get_unchecked(i) };
         n += 1;
     }
-    if n == 0 { Ok(None) } else { Ok(Some(acc / n as f64)) }
+    if n == 0 {
+        return Ok(None);
+    }
+    let mean = acc / n as f64;
+    let mean = if mean.is_finite() {
+        mean
+    } else {
+        crate::numeric::recover_finite_mean(included_values(x, mask), n, mean)
+    };
+    Ok(Some(mean))
 }
 
 /// Population variance with optional mask. Returns `Ok(None)` when `n == 0`.
@@ -85,7 +104,14 @@ pub fn masked_variance(
         acc += d * d;
         n += 1;
     }
-    if n == 0 { Ok(None) } else { Ok(Some(acc / n as f64)) }
+    let variance = acc / n as f64;
+    // If every rounded square is zero, their exact average still rounds to zero.
+    let variance = if variance.is_finite() && (variance != 0.0 || acc == 0.0) {
+        variance
+    } else {
+        crate::numeric::recover_centered_variance(included_values(x, mask), mean, n, variance)
+    };
+    Ok(Some(variance))
 }
 
 /// Gather values at `indices` into `out` (`out.len()` must equal `indices.len()`).
@@ -305,15 +331,43 @@ pub fn kish_ess(weights: &[f64]) -> f64 {
     }
     // The ratio is scale-free. Rescaling also handles a sum of squares that
     // rounded to zero, unless the weights carry no mass at all.
-    let scale = weights.iter().fold(0.0_f64, |m, w| m.max(w.abs()));
+    rescaled_kish_ess(weights.iter().copied())
+}
+
+/// Scale-free Kish reduction for callers whose direct ordered sums overflowed.
+#[doc(hidden)]
+#[cold]
+#[must_use]
+pub fn rescaled_kish_ess(weights: impl Iterator<Item = f64> + Clone) -> f64 {
+    let scale = weights.clone().map(f64::abs).fold(0.0_f64, f64::max);
     if scale == 0.0 {
         return 0.0;
     }
-    let (s, q) = weights.iter().fold((0.0_f64, 0.0_f64), |(s, q), &w| {
+    let (s, q) = weights.fold((0.0_f64, 0.0_f64), |(s, q), w| {
         let u = w / scale;
         (s + u, q + u * u)
     });
     (s * s) / q
+}
+
+/// Kish ESS from a positive finite sum of squares without squaring an overflowing mass.
+#[doc(hidden)]
+#[must_use]
+pub fn kish_ratio(sum: f64, sum_sq: f64) -> f64 {
+    let squared_sum = sum * sum;
+    if squared_sum.is_infinite() && sum.is_finite() && sum_sq.is_finite() {
+        (sum / sum_sq.sqrt()).powi(2)
+    } else {
+        squared_sum / sum_sq
+    }
+}
+
+/// Scale a centered finite value without first overflowing the difference.
+#[doc(hidden)]
+#[must_use]
+pub fn weighted_deviation(weight: f64, value: f64, center: f64) -> f64 {
+    let difference = value - center;
+    if difference.is_finite() { weight * difference } else { weight * value - weight * center }
 }
 
 /// Weighted sum `Σ w_i x_i` (non-finite / negative weights treated as 0).
@@ -350,12 +404,90 @@ pub fn weighted_mean(x: &[f64], weights: &[f64]) -> Result<Option<f64>, ViewErro
         sw += ww;
         sx += ww * xi;
     }
-    if sw <= 0.0 { Ok(None) } else { Ok(Some(sx / sw)) }
+    if sw <= 0.0 {
+        Ok(None)
+    } else if (sw.is_finite() && sx.is_finite()) || x.iter().any(|value| !value.is_finite()) {
+        Ok(Some(sx / sw))
+    } else {
+        Ok(Some(rescaled_weighted_mean(x, weights)))
+    }
+}
+
+#[cold]
+fn rescaled_weighted_mean(x: &[f64], weights: &[f64]) -> f64 {
+    let scale = weights.iter().map(|&w| sanitize_weight(w)).fold(0.0_f64, f64::max);
+    let weights = || weights.iter().map(|&w| sanitize_weight(w));
+    let mass: f64 = weights().map(|w| w / scale).sum();
+    let weighted_products =
+        || weights().zip(x).map(|(w, &value)| rescaled_weighted_product(w, value, scale));
+    let sum = crate::numeric::compensated_sum_or_plain(weighted_products());
+    if sum.is_finite() {
+        return sum / mass;
+    }
+
+    // The scaled-weight products fit individually. Recover their mean with the
+    // shared headroom reduction and undo the count normalization.
+    let x_scale = x
+        .iter()
+        .zip(weights())
+        .filter(|&(_, w)| w > 0.0)
+        .map(|(&value, _)| value.abs())
+        .fold(0.0_f64, f64::max);
+    let mean = crate::numeric::recover_finite_mean(weighted_products(), x.len(), sum);
+    (mean * (x.len() as f64 / mass)).clamp(-x_scale, x_scale)
+}
+
+fn rescaled_weighted_product(weight: f64, value: f64, scale: f64) -> f64 {
+    let fraction = weight / scale;
+    if fraction.is_normal() || weight == 0.0 {
+        return fraction * value;
+    }
+    // Preserve a small weight's contribution when the large observation would
+    // bring it back into range, but dividing the weight first would lose it.
+    let scaled_value = value / scale;
+    if scaled_value.is_normal() || value == 0.0 {
+        return weight * scaled_value;
+    }
+    // A subnormal fraction with an overflowing scaled value has a tiny
+    // absolute weight. Move an exact power of two between operands.
+    let shift = f64::from_bits((1023 + 512) << 52);
+    ((weight * shift) / scale) * (value / shift)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extreme_strided_moments_respect_the_selection_mask() {
+        let huge = 1e308_f64;
+        let data = [huge, 0.0, f64::NAN, 0.0, huge, 0.0, huge];
+        let view = F64VectorView::strided(&data, 4, 2).unwrap();
+        let mask = BitMaskView::new(&[0b1101], 4).unwrap();
+        assert_eq!(masked_mean(view, Some(mask)).unwrap().map(f64::to_bits), Some(huge.to_bits()));
+        assert_eq!(
+            masked_variance(view, Some(mask)).unwrap().map(f64::to_bits),
+            Some(0.0_f64.to_bits())
+        );
+        assert!(masked_mean(view, None).unwrap().unwrap().is_nan());
+    }
+
+    #[test]
+    fn weighted_mean_retains_finite_results_after_weight_or_product_overflow() {
+        assert_eq!(weighted_mean(&[2.0, 4.0], &[1e308; 2]).unwrap(), Some(3.0));
+        assert_eq!(weighted_mean(&[1e308; 2], &[1.0; 2]).unwrap(), Some(1e308));
+        let x = [f64::MAX, f64::MAX, -f64::MAX, -f64::MAX, 1e-200];
+        assert_eq!(weighted_mean(&x, &[1e308; 5]).unwrap(), Some(2e-201));
+        assert_eq!(weighted_mean(&[1e308, -1e308], &[1e308; 2]).unwrap(), Some(0.0));
+        assert_eq!(weighted_mean(&[1e100, 1.0, -1e100], &[1e308; 3]).unwrap(), Some(1.0 / 3.0));
+        assert_eq!(
+            weighted_mean(&[0.0, 0.0, f64::MAX], &[f64::MAX, f64::MAX, f64::from_bits(4)]).unwrap(),
+            Some(f64::from_bits(2))
+        );
+        assert!(weighted_mean(&[f64::INFINITY], &[1.0]).unwrap().unwrap().is_infinite());
+        assert_eq!(weighted_mean(&[f64::INFINITY], &[0.0]).unwrap(), None);
+        assert!(weighted_mean(&[2.0, 4.0, f64::NAN], &[1.0, 1.0, 0.0]).unwrap().unwrap().is_nan());
+    }
 
     #[test]
     fn kish_ess_hand_values_and_zero_guard() {

@@ -333,7 +333,7 @@ impl OverlapReport {
         };
         let (ess, extreme_weight_count) = match weights {
             Some(w) if !w.is_empty() => {
-                let (e, c) = weight_summary(w);
+                let (e, c, _) = weight_summary(w);
                 (Some(e), c)
             }
             _ => (None, 0),
@@ -360,12 +360,12 @@ impl OverlapReport {
     }
 }
 
-fn weight_summary(weights: &[f64]) -> (f64, u32) {
+fn weight_summary(weights: &[f64]) -> (f64, u32, bool) {
     let sum: f64 = weights.iter().sum();
     let sum_sq: f64 = weights.iter().map(|x| x * x).sum();
-    let ess = if sum_sq > 0.0 { (sum * sum) / sum_sq } else { 0.0 };
+    let ess = diagnostic_ess(weights.iter().copied(), sum, sum_sq);
     let extreme = weights.iter().filter(|&&x| x > 10.0).count();
-    (ess, u32::try_from(extreme).unwrap_or(u32::MAX))
+    (ess, u32::try_from(extreme).unwrap_or(u32::MAX), !sum_sq.is_finite())
 }
 
 fn arm_ess(weights: &[f64], treatment: &[f64], treated: bool) -> f64 {
@@ -379,7 +379,29 @@ fn arm_ess(weights: &[f64], treatment: &[f64], treated: bool) -> f64 {
         sum += w;
         sum_sq += w * w;
     }
-    if sum_sq > 0.0 { (sum * sum) / sum_sq } else { 0.0 }
+    let arm_weights = weights
+        .iter()
+        .zip(treatment)
+        .filter(move |&(_, &t)| TreatmentArm::is_treated_indicator(t) == treated)
+        .map(|(&w, _)| w);
+    diagnostic_ess(arm_weights, sum, sum_sq)
+}
+
+// Preserve the callers' ordered finite reductions. Only revisit the weights
+// when their original sums cannot evaluate the scale-free ratio.
+pub(crate) fn diagnostic_ess(
+    weights: impl Iterator<Item = f64> + Clone,
+    sum: f64,
+    sum_sq: f64,
+) -> f64 {
+    let squared_sum = sum * sum;
+    if squared_sum.is_finite() && sum_sq.is_finite() && sum_sq > 0.0 {
+        return squared_sum / sum_sq;
+    }
+    if (sum != 0.0 || sum_sq != 0.0) && weights.clone().all(f64::is_finite) {
+        return antecedent_kernels::scalar::rescaled_kish_ess(weights);
+    }
+    if sum_sq > 0.0 { squared_sum / sum_sq } else { 0.0 }
 }
 
 /// Rebuild estimand-specific observed-arm weights at a clip threshold.
@@ -430,11 +452,28 @@ fn clip_sensitivity_grid(
         }
         let rebuilt =
             observed_ipw_weights(treatment, propensities, target, thr, observation_weights);
-        let (ess, extreme) = weight_summary(&rebuilt);
+        let (ess, extreme, check_weight_overflow) = weight_summary(&rebuilt);
+        let rescaled = observation_weights
+            .filter(|weights| {
+                check_weight_overflow
+                    && rebuilt.iter().any(|w| w.is_infinite())
+                    && weights.iter().all(|w| w.is_finite())
+            })
+            .map(|weights| {
+                // Implicit observation weights of one participate in the same scaling.
+                let default = if weights.len() < rebuilt.len() { 1.0_f64 } else { 0.0_f64 };
+                let scale = weights.iter().map(|w| w.abs()).fold(default, f64::max);
+                let mut scaled: Vec<_> = weights.iter().map(|w| w / scale).collect();
+                scaled.resize(rebuilt.len(), 1.0 / scale);
+                observed_ipw_weights(treatment, propensities, target, thr, Some(&scaled))
+            });
+        let (ess, ess_weights) = rescaled.as_ref().map_or((ess, rebuilt.as_slice()), |scaled| {
+            (weight_summary(scaled).0, scaled.as_slice())
+        });
         thresholds.push(thr);
         ess_vals.push(ess);
-        treated_ess.push(arm_ess(&rebuilt, treatment, true));
-        control_ess.push(arm_ess(&rebuilt, treatment, false));
+        treated_ess.push(arm_ess(ess_weights, treatment, true));
+        control_ess.push(arm_ess(ess_weights, treatment, false));
         extreme_counts.push(extreme);
     }
     ClipSensitivity {
@@ -577,6 +616,21 @@ mod tests {
     }
 
     #[test]
+    fn overlap_ess_is_finite_after_squares_or_applied_weights_overflow() {
+        let t = [0.0, 0.0, 1.0, 1.0];
+        let e = [0.5; 4];
+        let weights = [8e153; 4];
+        assert_eq!(weight_summary(&weights), (4.0, 4, true));
+        for w in [8e153, 1e308] {
+            let sensitivity = clip_sensitivity_grid(&e, &t, IpwTarget::Custom, 0.05, Some(&[w; 4]));
+            assert_eq!(sensitivity.ess.as_ref(), &[4.0; 3]);
+            assert_eq!(sensitivity.treated_ess.as_ref(), &[2.0; 3]);
+            assert_eq!(sensitivity.control_ess.as_ref(), &[2.0; 3]);
+            assert_eq!(sensitivity.extreme_weight_counts.as_ref(), &[4; 3]);
+        }
+    }
+
+    #[test]
     fn custom_clip_grid_includes_observation_weights() {
         let e = [0.05_f64, 0.2, 0.4, 0.7, 0.95];
         let t = [0.0, 1.0, 0.0, 1.0, 1.0];
@@ -590,7 +644,7 @@ mod tests {
         for (w, &o) in est.iter_mut().zip(&ow) {
             *w *= o;
         }
-        let (ess_prod, extreme_prod) = weight_summary(&est);
+        let (ess_prod, extreme_prod, _) = weight_summary(&est);
         let report = OverlapReport::from_propensities(
             &e,
             Some(&est),
@@ -609,7 +663,7 @@ mod tests {
         assert_eq!(sens.extreme_weight_counts[idx], extreme_prod);
         // Without observation weights the Custom grid would disagree.
         let bare = observed_ipw_weights(&t, &e, IpwTarget::Custom, clip, None);
-        let (ess_bare, _) = weight_summary(&bare);
+        let (ess_bare, _, _) = weight_summary(&bare);
         assert!((ess_bare - ess_prod).abs() > 1e-6);
     }
 

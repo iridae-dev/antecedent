@@ -52,7 +52,53 @@ pub fn mean(values: &[f64]) -> f64 {
     if values.is_empty() {
         return f64::NAN;
     }
-    compensated_sum_or_plain(values.iter().copied()) / values.len() as f64
+    let mean = compensated_sum_or_plain(values.iter().copied()) / values.len() as f64;
+    if mean.is_finite() {
+        mean
+    } else {
+        recover_finite_mean(values.iter().copied(), values.len(), mean)
+    }
+}
+
+/// Recover a finite mean after the caller's original reduction overflows.
+///
+/// The iterator must contain `count` values. If an input is non-finite, return the
+/// caller's original result so its non-finite propagation rule is preserved.
+#[doc(hidden)]
+#[cold]
+#[must_use]
+pub fn recover_finite_mean(values: impl Iterator<Item = f64>, count: usize, original: f64) -> f64 {
+    if count == 0 {
+        return original;
+    }
+    let divisor = 2.0 * count.next_power_of_two() as f64;
+    let subnormal_cutoff = f64::MIN_POSITIVE * divisor;
+    let (mut low, mut high) = (f64::INFINITY, f64::NEG_INFINITY);
+    let mut sum = CompensatedSum::default();
+    let mut tiny = CompensatedSum::default();
+    for value in values {
+        if !value.is_finite() {
+            return original;
+        }
+        low = low.min(value);
+        high = high.max(value);
+        if value.abs() < subnormal_cutoff {
+            // Keep the terms that scaling could round into subnormals. They
+            // can survive in the mean if the large terms cancel.
+            tiny.add(value);
+        } else {
+            sum.add(value / divisor);
+        }
+    }
+    let sum = sum.total();
+    let count = count as f64;
+    let restored = sum * divisor;
+    let mean = if restored.is_finite() {
+        (restored + tiny.total()) / count
+    } else {
+        sum / (count / divisor)
+    };
+    mean.clamp(low, high)
 }
 
 /// Dot product `Σ aᵢ bᵢ`, summed left to right with no sanitising (a `NaN` propagates).
@@ -121,12 +167,115 @@ pub fn sample_std(values: &[f64]) -> f64 {
         return f64::NAN;
     }
     let nf = n as f64;
-    let mean = compensated_sum_or_plain(values.iter().copied()) / nf;
+    let mean = mean(values);
     let ss = compensated_sum_or_plain(values.iter().map(|v| {
         let d = v - mean;
         d * d
     }));
-    (ss / (nf - 1.0)).sqrt()
+    let sd = (ss / (nf - 1.0)).sqrt();
+    if sd.is_finite() && sd != 0.0 {
+        sd
+    } else {
+        recover_centered_sd(values.iter().copied(), mean, n - 1, sd)
+    }
+}
+
+/// Test a zero spread before rescanning for underflow. At 2^-450 or above, the
+/// smallest distinct gap around the reference (or a center sufficiently close
+/// to the first value) has a square that survives division by any slice length.
+#[inline]
+pub(crate) fn zero_sd_may_have_underflowed(
+    values: impl Iterator<Item = f64>,
+    reference: f64,
+) -> bool {
+    const MIN_ORDINARY_MAGNITUDE: f64 = f64::from_bits(573 << 52); // 2^-450
+    reference.abs() < MIN_ORDINARY_MAGNITUDE
+        && values.fold(false, |different, value| different | (value != reference))
+}
+
+/// Scale centered gaps before squaring when the caller's sum has overflowed or
+/// underflowed to zero. A genuinely non-finite input keeps the original result.
+#[doc(hidden)]
+#[cold]
+#[must_use]
+pub fn recover_centered_sd(
+    values: impl Iterator<Item = f64> + Clone,
+    mean: f64,
+    denominator: usize,
+    original: f64,
+) -> f64 {
+    if original == 0.0 && !zero_sd_may_have_underflowed(values.clone(), mean) {
+        return original;
+    }
+    let Some((scaled, scale, half)) = scaled_centered_squares(values.clone(), mean, denominator)
+    else {
+        return original;
+    };
+    let sd = scale * scaled.sqrt();
+    let sd = if half { 2.0 * sd } else { sd };
+    if sd >= 0.5 * f64::MAX {
+        let centered = values.map(|v| centered_gap(v, mean, half));
+        if squared_norm_overflows_f64(centered, denominator, half) {
+            return f64::INFINITY;
+        }
+        return sd.min(f64::MAX);
+    }
+    sd
+}
+
+#[cold]
+pub(crate) fn recover_centered_variance(
+    values: impl Iterator<Item = f64> + Clone,
+    mean: f64,
+    denominator: usize,
+    original: f64,
+) -> f64 {
+    let Some((scaled, scale, half)) = scaled_centered_squares(values.clone(), mean, denominator)
+    else {
+        return original;
+    };
+    let scaled = if half { 4.0 * scaled } else { scaled };
+    let variance = (scaled * scale) * scale;
+    if variance >= 0.5 * f64::MAX {
+        let centered = values.map(|v| centered_gap(v, mean, half));
+        if squared_sum_overflows_f64(centered, denominator, half, SquaredSumBoundary::Variance) {
+            return f64::INFINITY;
+        }
+        return variance.min(f64::MAX);
+    }
+    variance
+}
+
+fn centered_gap(value: f64, mean: f64, half: bool) -> f64 {
+    if half { 0.5 * value - 0.5 * mean } else { value - mean }
+}
+
+fn scaled_centered_squares(
+    values: impl Iterator<Item = f64> + Clone,
+    mean: f64,
+    denominator: usize,
+) -> Option<(f64, f64, bool)> {
+    if !mean.is_finite() || denominator == 0 {
+        return None;
+    }
+    let mut scale = 0.0_f64;
+    for value in values.clone() {
+        if !value.is_finite() {
+            return None;
+        }
+        scale = scale.max((value - mean).abs());
+    }
+    let half = scale.is_infinite();
+    if half {
+        scale =
+            values.clone().map(|value| centered_gap(value, mean, true).abs()).fold(0.0, f64::max);
+    }
+    if scale == 0.0 {
+        return Some((0.0, 0.0, false));
+    }
+    let squares =
+        values.map(|value| (centered_gap(value, mean, half) / scale).powi(2)).sum::<f64>();
+    Some((squares / denominator as f64, scale, half))
 }
 
 /// `softplus(x) = ln(1 + e^x)` without overflow: `x + ln_1p(e^{-x})` for `x > 0`,
@@ -313,23 +462,44 @@ pub fn midranks_with_order_into(
 #[doc(hidden)]
 #[cold]
 #[inline(never)]
-#[allow(clippy::cast_possible_truncation, reason = "split each product into word limbs")]
 pub fn squared_norm_overflows_f64(
     gaps: impl Iterator<Item = f64>,
     denominator: usize,
     half_inputs: bool,
 ) -> bool {
+    squared_sum_overflows_f64(gaps, denominator, half_inputs, SquaredSumBoundary::StandardDeviation)
+}
+
+enum SquaredSumBoundary {
+    StandardDeviation,
+    Variance,
+}
+
+#[cold]
+#[allow(clippy::cast_possible_truncation, reason = "split each product into word limbs")]
+fn squared_sum_overflows_f64(
+    gaps: impl Iterator<Item = f64>,
+    denominator: usize,
+    half_inputs: bool,
+    boundary: SquaredSumBoundary,
+) -> bool {
     assert!(denominator > 0, "squared norm needs a positive denominator");
     const SQUARE_EXPONENT_OFFSET: usize = 2148;
     const BOUNDARY_END: usize = 2048 + SQUARE_EXPONENT_OFFSET;
-    // Halving a norm quarters its squared boundary. Multiplying the threshold by
-    // the denominator requires at most one more machine word.
-    let half_shift = 2 * usize::from(half_inputs);
-    let low_bit = 1940 + SQUARE_EXPONENT_OFFSET - half_shift;
-    let high_begin = 1995 + SQUARE_EXPONENT_OFFSET - half_shift;
-    let high_end = BOUNDARY_END - half_shift;
+    // Halving the residuals quarters the sum of squares. A denominator adds
+    // at most one machine word to the largest possible boundary.
+    let exponent_offset = SQUARE_EXPONENT_OFFSET - 2 * usize::from(half_inputs);
+    let (begin, end) = match boundary {
+        SquaredSumBoundary::StandardDeviation => (1995, 2048),
+        SquaredSumBoundary::Variance => (970, 1024),
+    };
+    let high_begin = begin + exponent_offset;
+    let high_end = end + exponent_offset;
     let mut remaining = [0_u64; (BOUNDARY_END + usize::BITS as usize).div_ceil(64)];
-    remaining[low_bit / 64] = 1 << (low_bit % 64);
+    if let SquaredSumBoundary::StandardDeviation = boundary {
+        let low_bit = 1940 + exponent_offset;
+        remaining[low_bit / 64] = 1 << (low_bit % 64);
+    }
     remaining[high_begin / 64] = u64::MAX << (high_begin % 64);
     remaining[high_end / 64] = (1 << (high_end % 64)) - 1;
     if denominator != 1 {
@@ -380,6 +550,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn sums_and_squares_overflow_or_underflow_before_their_moments() {
+        let huge = 1e308_f64;
+        let ordinary = 1e155_f64;
+        let tiny = 1e-200_f64;
+        assert_eq!(mean(&[huge; 20]).to_bits(), huge.to_bits());
+        let max = f64::MAX;
+        assert_eq!(mean(&[max, max, -max, -max, f64::from_bits(19)]).to_bits(), 4);
+        assert_eq!(mean(&[huge, huge, -huge, -huge, 5.0]).to_bits(), 1.0_f64.to_bits());
+        assert_eq!(sample_std(&[huge; 20]).to_bits(), 0.0_f64.to_bits());
+        assert!((sample_std(&[ordinary, -ordinary]) / ordinary - 2.0_f64.sqrt()).abs() < 1e-15);
+        assert!((sample_std(&[tiny, -tiny]) / tiny - 2.0_f64.sqrt()).abs() < 1e-15);
+        assert!(mean(&[huge, f64::INFINITY]).is_infinite());
+        assert!(sample_std(&[huge, f64::INFINITY]).is_nan());
+    }
+
+    #[test]
     fn exact_norm_overflow_boundary_respects_denominator_and_input_scale() {
         for (bits, count, expected) in
             [(0x7fef_43a7_29f8_5afb, 22, false), (0x7fef_3092_ece5_bc36, 20, true)]
@@ -396,6 +582,20 @@ mod tests {
         }
         assert!(!squared_norm_overflows_f64([f64::MAX; 2].into_iter(), 2, false));
         assert!(squared_norm_overflows_f64([f64::MAX; 2].into_iter(), 1, false));
+    }
+
+    #[test]
+    fn exact_variance_boundary_recovers_finite_and_refuses_overflow() {
+        for (a, b, expected) in [
+            (0x5fe5_7aad_82b5_1646, 0x5ff3_ea95_ba0f_9689, f64::MAX),
+            (0x5fdf_f4c0_d01c_2356, 0x5ff5_2b8f_81f1_64d0, f64::INFINITY),
+        ] {
+            let (a, b) = (f64::from_bits(a), f64::from_bits(b));
+            assert_eq!(
+                recover_centered_variance([a, -a, b, -b].into_iter(), 0.0, 4, f64::INFINITY),
+                expected
+            );
+        }
     }
 
     #[test]

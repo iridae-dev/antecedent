@@ -143,17 +143,30 @@ impl TransportAdjustment {
         Ok(Self { unit_effects, target_weights })
     }
 
-    /// Importance-weighted mean and variance of `unit_effects`.
-    #[must_use]
-    pub fn weighted_moments(&self) -> (f64, f64) {
-        let mass: f64 = self.target_weights.iter().sum();
-        let mean = self
+    fn weighted_mean(&self, mass: f64) -> f64 {
+        let sum = self
             .unit_effects
             .iter()
             .zip(self.target_weights.iter())
-            .map(|(&e, &w)| w * e)
-            .sum::<f64>()
-            / mass;
+            .map(|(&effect, &weight)| weight * effect)
+            .sum::<f64>();
+        if mass.is_finite() && sum.is_finite() {
+            sum / mass
+        } else {
+            antecedent_kernels::scalar::weighted_mean(&self.unit_effects, &self.target_weights)
+                .ok()
+                .flatten()
+                .unwrap_or(f64::NAN)
+        }
+    }
+
+    /// Importance-weighted mean and variance of `unit_effects`.
+    ///
+    /// An unrepresentable variance is positive infinity.
+    #[must_use]
+    pub fn weighted_moments(&self) -> (f64, f64) {
+        let mass: f64 = self.target_weights.iter().sum();
+        let mean = self.weighted_mean(mass);
         let var = self
             .unit_effects
             .iter()
@@ -164,6 +177,11 @@ impl TransportAdjustment {
             })
             .sum::<f64>()
             / mass;
+        let var = if mass.is_finite() && var.is_finite() {
+            var
+        } else {
+            self.scaled_central_variance(mass, mean, false)
+        };
         (mean, var.max(REWEIGHT_VAR_FLOOR))
     }
 
@@ -171,11 +189,12 @@ impl TransportAdjustment {
     /// `Σ w²(e − ē)² / (Σ w)²` (absolute effect units).
     ///
     /// This is the uncertainty the reweight adds to the transported mean; it is
-    /// large when weights concentrate on a few heterogeneous units.
+    /// large when weights concentrate on a few heterogeneous units. An unrepresentable
+    /// variance is positive infinity and is refused when constructing the reweighted prior.
     #[must_use]
     pub fn reweighted_mean_variance(&self) -> f64 {
-        let (mean, _) = self.weighted_moments();
         let mass: f64 = self.target_weights.iter().sum();
+        let mean = self.weighted_mean(mass);
         let num: f64 = self
             .unit_effects
             .iter()
@@ -185,7 +204,36 @@ impl TransportAdjustment {
                 w * w * d * d
             })
             .sum();
-        num / (mass * mass)
+        let mass_sq = mass * mass;
+        if num.is_finite() && mass_sq.is_finite() && mass_sq > 0.0 {
+            num / mass_sq
+        } else {
+            self.scaled_central_variance(mass, mean, true)
+        }
+    }
+
+    #[cold]
+    fn scaled_central_variance(&self, mass: f64, mean: f64, sampling: bool) -> f64 {
+        let (scale, mass) = if mass.is_finite() {
+            (1.0, mass)
+        } else {
+            let max = self.target_weights.iter().copied().fold(0.0_f64, f64::max);
+            (max, self.target_weights.iter().map(|w| w / max).sum())
+        };
+        self.unit_effects
+            .iter()
+            .zip(self.target_weights.iter())
+            .map(|(&effect, &weight)| {
+                let factor = if sampling {
+                    (weight / scale) / mass
+                } else {
+                    // Form the square roots before dividing: tiny positive weights can
+                    // still contribute to a finite scatter in large effect units.
+                    (weight.sqrt() / scale.sqrt()) / mass.sqrt()
+                };
+                antecedent_kernels::scalar::weighted_deviation(factor, effect, mean).powi(2)
+            })
+            .sum()
     }
 
     /// Kish effective sample size for diagnostics.
@@ -605,6 +653,26 @@ mod refused_tests {
 mod tests {
     use super::*;
     use crate::external_prior::ExternalPriorWeight;
+
+    #[test]
+    fn transport_moments_keep_scientific_units_under_extreme_weight_scales() {
+        for weight in [8e153, 1e308, 1e-300] {
+            let adj = TransportAdjustment::new(vec![2.0, 4.0], vec![weight; 2]).unwrap();
+            let (mean, var) = adj.weighted_moments();
+            assert!((mean - 3.0).abs() <= 4.0 * f64::EPSILON);
+            assert!((var - 1.0).abs() <= 4.0 * f64::EPSILON);
+            assert!((adj.reweighted_mean_variance() - 0.5).abs() <= 4.0 * f64::EPSILON);
+        }
+        let adj = TransportAdjustment::new(vec![-1e308, 1e308], vec![1e-310, 1.0]).unwrap();
+        let (mean, var) = adj.weighted_moments();
+        assert_eq!(mean, 1e308);
+        assert!((var / 4e306 - 1.0).abs() < 1e-12);
+        assert!((adj.reweighted_mean_variance() / 4e-4 - 1.0).abs() < 1e-12);
+
+        let enormous = TransportAdjustment::new(vec![-f64::MAX, f64::MAX], vec![1.0; 2]).unwrap();
+        assert!(enormous.weighted_moments().1.is_infinite());
+        assert!(enormous.reweighted_mean_variance().is_infinite());
+    }
 
     fn gauss(mean: f64, var: f64) -> PriorSet {
         let mut p = PriorSet::new();

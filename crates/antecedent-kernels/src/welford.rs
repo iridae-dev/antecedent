@@ -147,7 +147,7 @@ impl Welford {
     /// Kish effective sample size `mass² / Σw²`; `None` when empty.
     #[must_use]
     pub fn effective_sample_size(&self) -> Option<f64> {
-        (self.mass_sq > 0.0).then(|| self.mass * self.mass / self.mass_sq)
+        (self.mass_sq > 0.0).then(|| crate::scalar::kish_ratio(self.mass, self.mass_sq))
     }
 
     /// Unbiased variance under *reliability-weight* semantics,
@@ -279,6 +279,14 @@ mod tests {
         assert!((w.mean() - 1e8).abs() < 1e-6);
         assert!((w.sample_variance().unwrap() - 2.5).abs() < 1e-9);
         assert!((w.stderr_of_mean() - (2.5_f64 / 5.0).sqrt()).abs() < 1e-12);
+    }
+
+    #[test]
+    fn effective_sample_size_does_not_square_a_mass_that_would_overflow() {
+        let mut acc = Welford::new();
+        acc.try_push_weighted(8e153, 0.0).unwrap();
+        acc.try_push_weighted(8e153, 0.0).unwrap();
+        assert!((acc.effective_sample_size().unwrap() - 2.0).abs() <= 2.0 * f64::EPSILON);
     }
 
     #[test]

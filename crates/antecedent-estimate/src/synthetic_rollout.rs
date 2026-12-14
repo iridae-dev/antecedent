@@ -37,8 +37,8 @@ use antecedent_core::{ExecutionContext, SyntheticPanelMethod};
 
 use crate::EstimationError;
 use crate::rollout_resampling::{
-    DesignEffect, DesignEffectKind, ROLLOUT_LEVEL, resample_draws, simultaneous_critical_value,
-    uniform_index,
+    DesignEffect, DesignEffectKind, ROLLOUT_LEVEL, ordered_mean_and_sd, resample_draws,
+    simultaneous_critical_value, standardized_deviation, uniform_index,
 };
 use crate::synthetic_control::{project_simplex, scaled_synthetic_residual, synthetic_pre_rmse};
 
@@ -1251,17 +1251,18 @@ fn attach_placebo(
             if complete.len() < 2 {
                 return None;
             }
-            let mean = complete.iter().map(|draw| draw[k]).sum::<f64>() / complete.len() as f64;
-            let variance = complete.iter().map(|draw| (draw[k] - mean).powi(2)).sum::<f64>()
-                / complete.len() as f64;
-            (variance > 0.0 && variance.is_finite()).then(|| (mean, variance.sqrt()))
+            let values = complete.iter().map(|draw| draw[k]);
+            let (mean, sd) = ordered_mean_and_sd(values, complete.len(), complete.len());
+            (sd > 0.0 && sd.is_finite()).then_some((mean, sd))
         })
         .collect();
     let mut maxima: Vec<f64> = complete
         .iter()
         .filter_map(|draw| {
             (1..width)
-                .filter_map(|k| moments[k].map(|(mean, se)| (draw[k] - mean).abs() / se))
+                .filter_map(|k| {
+                    moments[k].map(|(mean, se)| standardized_deviation(draw[k], mean, se))
+                })
                 .reduce(f64::max)
         })
         .collect();
@@ -1269,10 +1270,12 @@ fn attach_placebo(
     let apply = |effect: &mut DesignEffect, moment: Option<(f64, f64)>, band: bool| {
         if let Some((_, se)) = moment {
             effect.standard_error = Some(se);
-            effect.interval = Some([effect.estimate - z * se, effect.estimate + z * se]);
+            let interval = [effect.estimate - z * se, effect.estimate + z * se];
+            effect.interval = interval.iter().all(|bound| bound.is_finite()).then_some(interval);
             if band {
-                effect.band =
-                    critical_value.map(|c| [effect.estimate - c * se, effect.estimate + c * se]);
+                effect.band = critical_value
+                    .map(|c| [effect.estimate - c * se, effect.estimate + c * se])
+                    .filter(|bounds| bounds.iter().all(|bound| bound.is_finite()));
             }
         }
     };
@@ -1291,6 +1294,22 @@ fn attach_placebo(
 #[cfg(test)]
 mod numerical_regressions {
     use super::*;
+
+    #[test]
+    fn placebo_recovers_population_sd_when_squares_overflow() {
+        let draws: Vec<_> =
+            (0..20).map(|i| Some(vec![if i % 2 == 0 { 1e155 } else { -1e155 }])).collect();
+        let mut fit = MultiUnitSyntheticFit {
+            overall: DesignEffect::point(DesignEffectKind::Overall, 0.0),
+            units: Vec::new(),
+            donors: 3,
+            placebo: None,
+        };
+        let report = attach_placebo(&mut fit, &draws, 20);
+        assert_eq!(fit.overall.standard_error.map(f64::to_bits), Some(1e155_f64.to_bits()));
+        assert!(fit.overall.interval.is_some());
+        assert_eq!((report.replicates_ok, report.replicates_failed), (20, 0));
+    }
 
     #[test]
     fn conformal_fit_reports_a_representable_pre_treatment_rmse() {
