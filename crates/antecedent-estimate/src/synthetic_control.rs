@@ -308,20 +308,60 @@ fn fit_weights_with_limit(
     if !converged {
         return Err("synthetic control weight iteration did not meet its stopping criterion".into());
     }
-    let rmse = ((0..n_pre)
-        .map(|period| {
-            let residual = donors
-                .iter()
-                .zip(&weights)
-                .map(|(donor, weight)| donor[period] * *weight)
-                .sum::<f64>()
-                - target[period];
-            residual * residual
-        })
-        .sum::<f64>()
-        / n_pre as f64)
-        .sqrt();
+    let rmse = synthetic_pre_rmse(target, donors, &weights)
+        .ok_or("synthetic control pre-treatment RMSE overflowed finite precision")?;
     Ok((weights, rmse))
+}
+
+/// Scale the original operands before subtraction if the raw residual is too large to represent.
+pub(crate) fn scaled_synthetic_residual(
+    target: &[f64],
+    donors: &[Vec<f64>],
+    weights: &[f64],
+    period: usize,
+    scale: f64,
+) -> f64 {
+    let fitted: f64 =
+        donors.iter().zip(weights).map(|(donor, weight)| (donor[period] * scale) * *weight).sum();
+    target[period] * scale - fitted
+}
+
+/// Retain the ordered sum of squares when finite, and avoid overflow when only its square root
+/// is representable. The callers supply non-empty aligned series and fitted simplex weights.
+pub(crate) fn synthetic_pre_rmse(
+    target: &[f64],
+    donors: &[Vec<f64>],
+    weights: &[f64],
+) -> Option<f64> {
+    let periods = 0..target.len();
+    let count = target.len() as f64;
+    let residual =
+        |period, scale| scaled_synthetic_residual(target, donors, weights, period, scale);
+    let rmse =
+        (periods.clone().map(|period| residual(period, 1.0).powi(2)).sum::<f64>() / count).sqrt();
+    if rmse.is_finite() {
+        return Some(rmse);
+    }
+
+    let largest = |scale| {
+        periods.clone().try_fold(0.0_f64, |largest, period| {
+            let value = residual(period, scale);
+            value.is_finite().then_some(largest.max(value.abs()))
+        })
+    };
+    // A residual can itself overflow even when its RMS across many periods fits in f64.
+    // Scale the operands by a power of two only when the original subtraction overflows.
+    let (prescale, scale) = match largest(1.0) {
+        Some(scale) => (1.0, scale),
+        None => (0.25, largest(0.25)?),
+    };
+    if scale == 0.0 {
+        return Some(0.0);
+    }
+    let mean_square =
+        periods.map(|period| (residual(period, prescale) / scale).powi(2)).sum::<f64>() / count;
+    let rmse = (mean_square.sqrt() * scale) / prescale;
+    rmse.is_finite().then_some(rmse)
 }
 
 fn placebo_ratio(gap: f64, pre_rmse: f64) -> f64 {
@@ -782,6 +822,35 @@ mod tests {
         )
     )]
     use super::*;
+
+    #[test]
+    fn placebo_ranks_stay_correct_when_the_pre_fit_residual_square_overflows() {
+        let large = 2.0_f64.powi(600);
+        let small = 2.0_f64.powi(-610);
+        let outcomes = [large, 0.0, 1.0, -large, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, small];
+        let units: Vec<String> = ["a", "b", "c", "treated"]
+            .into_iter()
+            .flat_map(|unit| std::iter::repeat_n(unit.to_string(), 3))
+            .collect();
+        let periods = [1, 2, 3].repeat(4);
+        let result = fit_synthetic_control(&outcomes, &units, &periods, "treated", 3).unwrap();
+        assert_eq!(result.effect.to_bits(), small.to_bits());
+        // The two nonzero placebo gaps are ±1 and have RMSE large / sqrt(2). Both ratios
+        // exceed the treated ratio small * sqrt(2).
+        assert_eq!(result.placebo_rank.to_bits(), 0.75_f64.to_bits());
+    }
+
+    #[test]
+    fn rmse_can_fit_when_a_residual_does_not() {
+        let target = [f64::MAX, 0.0, 0.0, 0.0];
+        let donor = vec![-f64::MAX, 0.0, 0.0, 0.0];
+        assert_eq!(
+            synthetic_pre_rmse(&target, std::slice::from_ref(&donor), &[1.0]).map(f64::to_bits),
+            Some(f64::MAX.to_bits())
+        );
+        assert!(synthetic_pre_rmse(&target[..1], &[vec![donor[0]]], &[1.0]).is_none());
+    }
+
     #[test]
     fn synthetic_weights_refuse_iteration_exhaustion_without_losing_valid_solutions() {
         use super::fit_weights;

@@ -411,12 +411,32 @@ pub fn quantile_sorted(sorted: &[f64], probability: f64) -> f64 {
     let lower = position.floor() as usize;
     let upper = position.ceil() as usize;
     let fraction = position - lower as f64;
-    sorted[lower] + fraction * (sorted[upper] - sorted[lower])
+    let left = sorted[lower];
+    let right = sorted[upper];
+    let difference = right - left;
+    if difference.is_infinite() && left.is_finite() && right.is_finite() {
+        // Opposite-sign finite endpoints can overflow their difference, even though
+        // the interpolated result lies between the endpoints.
+        let half_left = 0.5 * left;
+        let half_right = 0.5 * right;
+        return 2.0 * (half_left + fraction * (half_right - half_left));
+    }
+    left + fraction * difference
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn quantile_preserves_ordinary_rounding_and_handles_extreme_finite_endpoints() {
+        assert_eq!(quantile_sorted(&[0.1, 0.3], 0.75).to_bits(), 0.25_f64.to_bits());
+        let sample = [-f64::MAX, f64::MAX];
+        assert_eq!(quantile_sorted(&sample, 0.5).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(quantile_sorted(&sample, 0.25).to_bits(), (-f64::MAX / 2.0).to_bits());
+        assert_eq!(quantile_sorted(&sample, 0.0).to_bits(), sample[0].to_bits());
+        assert_eq!(quantile_sorted(&sample, 1.0).to_bits(), sample[1].to_bits());
+    }
 
     #[test]
     fn majority_failed_replicates_withhold_uncertainty_and_keep_counts() {

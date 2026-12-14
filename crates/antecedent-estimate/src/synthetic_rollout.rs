@@ -40,6 +40,7 @@ use crate::rollout_resampling::{
     DesignEffect, DesignEffectKind, ROLLOUT_LEVEL, resample_draws, simultaneous_critical_value,
     uniform_index,
 };
+use crate::synthetic_control::{scaled_synthetic_residual, synthetic_pre_rmse};
 
 /// Semantic operation tag of the placebo-variance resample.
 const PLACEBO_OPERATION: u64 = 0x5359_4e52_0001;
@@ -796,13 +797,9 @@ pub fn conformal_synthetic_control_for(
     let donor_pre: Vec<Vec<f64>> = donors.iter().map(|u| series(*u, &pre)).collect();
     let target_pre = series(unit, &pre);
     let warm = fit_simplex(&target_pre, &donor_pre, None).map_err(|()| optimizer_refusal())?;
-    let pre_rmse = (pre
-        .iter()
-        .enumerate()
-        .map(|(i, _)| (target_pre[i] - synthetic(&donor_pre, &warm, i)).powi(2))
-        .sum::<f64>()
-        / pre.len() as f64)
-        .sqrt();
+    let pre_rmse = synthetic_pre_rmse(&target_pre, &donor_pre, &warm).ok_or_else(|| {
+        refused("synthetic rollout pre-treatment RMSE overflowed finite precision")
+    })?;
     let scale = pre_rmse.max(1e-8 * (1.0 + target_pre.iter().map(|v| v.abs()).fold(0.0, f64::max)));
     let mut unbounded = 0usize;
     let mut periods = Vec::with_capacity(post.len());
@@ -904,21 +901,57 @@ fn conformal_p(
     warm: &[f64],
 ) -> Result<f64, EstimationError> {
     let weights = fit_simplex(target, donors, Some(warm)).map_err(|()| optimizer_refusal())?;
-    Ok(conformal_p_at(target, donors, post, &weights))
+    conformal_p_at(target, donors, post, &weights)
 }
 
 /// The conformal p-value of `target` given the simplex `weights` already fit to it.
-fn conformal_p_at(target: &[f64], donors: &[Vec<f64>], post: usize, weights: &[f64]) -> f64 {
+fn conformal_p_at(
+    target: &[f64],
+    donors: &[Vec<f64>],
+    post: usize,
+    weights: &[f64],
+) -> Result<f64, EstimationError> {
     let n = target.len();
-    let residuals: Vec<f64> =
+    let mut residuals: Vec<f64> =
         (0..n).map(|t| (target[t] - synthetic(donors, weights, t)).abs()).collect();
-    let statistic = |shift: usize| -> f64 {
-        (n - post..n).map(|position| residuals[(position + n - shift) % n]).sum()
+    let rank = |residuals: &[f64], unit: f64| {
+        let statistic = |shift: usize| -> f64 {
+            (n - post..n).map(|position| residuals[(position + n - shift) % n]).sum()
+        };
+        let observed = statistic(0);
+        if !observed.is_finite() {
+            return None;
+        }
+        let tolerance = 1e-12 * (unit + observed.abs());
+        let at_least = (0..n).filter(|shift| statistic(*shift) >= observed - tolerance).count();
+        Some(at_least as f64 / n as f64)
     };
-    let observed = statistic(0);
-    let tolerance = 1e-12 * (1.0 + observed.abs());
-    let at_least = (0..n).filter(|shift| statistic(*shift) >= observed - tolerance).count();
-    at_least as f64 / n as f64
+    let prescale = if residuals.iter().all(|r| r.is_finite()) {
+        if let Some(p) = rank(&residuals, 1.0) {
+            return Ok(p);
+        }
+        1.0
+    } else {
+        for (t, residual) in residuals.iter_mut().enumerate() {
+            *residual = scaled_synthetic_residual(target, donors, weights, t, 0.25).abs();
+        }
+        0.25
+    };
+    // Rank the same blocks in normalized units when their original sums overflow.
+    // Scale the absolute part of the tie tolerance by the same factor.
+    let numerical_refusal =
+        || refused("conformal synthetic-control residuals overflowed finite precision");
+    if residuals.iter().any(|r| !r.is_finite()) {
+        return Err(numerical_refusal());
+    }
+    let scale = residuals.iter().copied().fold(0.0_f64, f64::max);
+    if scale == 0.0 {
+        return Ok(1.0);
+    }
+    for residual in &mut residuals {
+        *residual /= scale;
+    }
+    rank(&residuals, prescale / scale).ok_or_else(numerical_refusal)
 }
 
 /// `target` with `theta` subtracted from every period from `from` on.
@@ -945,7 +978,7 @@ fn conformal_p_refit(
             let weights = refit
                 .fit(theta, Some(warm), SIMPLEX_ITERATIONS)
                 .map_err(|()| optimizer_refusal())?;
-            Ok(conformal_p_at(adjusted, donors, post, &weights))
+            conformal_p_at(adjusted, donors, post, &weights)
         }
         None => conformal_p(adjusted, donors, post, warm),
     }
@@ -1267,5 +1300,50 @@ fn attach_placebo(
         replicates_ok,
         replicates_failed: requested.saturating_sub(replicates_ok),
         critical_value,
+    }
+}
+
+#[cfg(test)]
+mod numerical_regressions {
+    use super::*;
+
+    #[test]
+    fn conformal_fit_reports_a_representable_pre_treatment_rmse() {
+        let large = 2.0_f64.powi(600);
+        let units: Vec<Arc<str>> = ["a", "b", "c", "treated"]
+            .into_iter()
+            .flat_map(|unit| std::iter::repeat_n(Arc::from(unit), 3))
+            .collect();
+        let result = conformal_synthetic_control_for(
+            &SyntheticRolloutPanel {
+                outcome: &[0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, large, large, 1.0],
+                units: &units,
+                periods: &[1, 2, 3].repeat(4),
+            },
+            "treated",
+            3,
+            0.5,
+            ConformalIntervals::All,
+            &ExecutionContext::production(11, 1),
+        )
+        .unwrap();
+        assert_eq!(result.overall.estimate.to_bits(), 1.0_f64.to_bits());
+        assert_eq!(result.pre_treatment_rmse.to_bits(), large.to_bits());
+    }
+
+    #[test]
+    fn conformal_block_ranks_handle_overflow_without_losing_ties() {
+        let donors = vec![vec![0.0; 4]; 2];
+        let weights = [0.5, 0.5];
+        let large = 2.0_f64.powi(1023);
+        assert_eq!(
+            conformal_p_at(&[large; 4], &donors, 2, &weights).unwrap().to_bits(),
+            1.0_f64.to_bits()
+        );
+        let target = [0.0, large, large, large];
+        assert_eq!(
+            conformal_p_at(&target, &donors, 2, &weights).unwrap().to_bits(),
+            0.5_f64.to_bits()
+        );
     }
 }
