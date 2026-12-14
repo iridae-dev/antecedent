@@ -1428,14 +1428,14 @@ Status: `[?]` · Depends on: O2 · Blocks: none
 - Notes: none.
 
 ### C-19 Evidence carried on stored distributions
-Status: `[b]` · Depends on: C-1, C-3, C-8 · Blocks: C-20, C-21, C-22, C-23, C-24, C-25, C-26, C-27, C-28, C-29
+Status: `[x]` · Depends on: C-1, C-3, C-8 · Blocks: C-20, C-21, C-22, C-23, C-24, C-25, C-26, C-27, C-28, C-29
 - What: the distribution artifact carries the evidence of its law, and the producers that build one declare it, so assessment, conformal calibration, reconciliation and stacking decide overlap from the ledger for them. No new wire field moves a stored identity.
 - Why: a law with undeclared evidence cannot be assessed, calibrated, reconciled or stacked (every overlap check is undecidable); roadmap "The stored distribution artifact carries its evidence".
 - Extends: `antecedent-io-core/src/distribution_artifact.rs`, `law_carriage.rs`; evidence references on the declaration.
 - Where: the `DistributionArtifact::new` and `new_within` call sites (appendix C.1); how evidence is added without moving identity is for the design review (C-1).
 - Done when: the artifact carries evidence; a stored artifact from before reads with an explicit "undeclared" marker; the producer items C-20 to C-27 declare theirs.
 - Notes: 41 files and about 48 call sites outside tests (per-site test-or-production status unverified).
-- Done: `DistributionArtifact` carries `LawEvidence` in the optional section `distribution.evidence`. The section is outside `DistributionIdentity`. An artifact that does not declare evidence keeps its previous bytes, and a stored artifact with no section reads as `LawEvidence::undeclared`, distinct from a declared empty set. `artifact_of_law` and `law_of_artifact` pass that evidence through. Producers declare at C-20 to C-27, so this item stays `[b]` until they do.
+- Done: `DistributionArtifact` carries `LawEvidence` in the optional section `distribution.evidence`. The section is outside `DistributionIdentity`. An artifact that does not declare evidence keeps its previous bytes, and a stored artifact with no section reads as `LawEvidence::undeclared`, distinct from a declared empty set. `artifact_of_law` and `law_of_artifact` pass that evidence through. C-20 to C-27 declare theirs or list why the observations cannot be named.
 
 ### C-20 Producers: joint panel
 Status: `[x]` · Depends on: C-19 · Blocks: C-42
@@ -1508,13 +1508,14 @@ Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - Done: a terminal that is a map of a source law keeps that law's evidence. A scenario or inverse query whose observations are not ledger identities in hand stays undeclared. A declared search with no observations uses the empty set.
 
 ### C-27 Producers: events and cyclic evidence
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: `analysis/events/dynamics.rs` and `analysis/cyclic_evidence/composition.rs`.
 - Why: as C-20; event laws return `EventLaw`.
 - Extends: C-19; P-7.
 - Where: as listed.
 - Done when: as C-20.
 - Notes: none.
+- Done: a cyclic composition unions source evidence and is undeclared when any source is. An event path projected to a fixed-width draws law stays undeclared: `EventLaw` stores paths, weights, and `EventLawMeaning`, not ledger identities, and the program identity is not that set.
 
 ### C-28 Law-bearing types no producer item names
 Status: `[ ]` · Depends on: C-4, C-19 · Blocks: C-42
