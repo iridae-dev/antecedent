@@ -676,6 +676,38 @@ fn has_lag_edge(lmask: &LagMask, p: usize, max_lag: u32, lag: u32, from: usize, 
     lmask.bit(lag_bit(p, max_lag, lag, from, to))
 }
 
+fn validate_dbn_lag_mask(
+    mask: &LagMask,
+    n_vars: usize,
+    max_lag: u32,
+    converter: &str,
+) -> Result<(), DiscoveryError> {
+    let bits = if max_lag == 0 {
+        Some(0)
+    } else {
+        n_vars.checked_mul(n_vars).and_then(|block| block.checked_mul(max_lag as usize))
+    };
+    let bits = bits
+        .filter(|&count| count.checked_sub(1).is_none_or(|last| u32::try_from(last).is_ok()))
+        .ok_or_else(|| {
+            DiscoveryError::data_msg(format!(
+                "{converter}: lagged edge bits of the template exceed u32 index space"
+            ))
+        })?;
+    // Heap masks have no trailing zero words and inline masks have just four words.
+    // Looking for the highest set bit therefore takes bounded work without visiting edges.
+    let words = mask.words();
+    if let Some(word) = words.iter().rposition(|&value| value != 0) {
+        let bit = word.saturating_mul(64).saturating_add(63 - words[word].leading_zeros() as usize);
+        if bit >= bits {
+            return Err(DiscoveryError::data_msg(format!(
+                "{converter}: lagged mask sets bit {bit} outside the {bits}-bit template"
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// Build a [`TemporalDag`](antecedent_graph::TemporalDag) from contemporaneous + lag masks (DBN template atom).
 ///
 /// Contemporaneous edges use lag 0 → lag 0; lag-`ℓ` edges use source lag `ℓ`
@@ -683,7 +715,7 @@ fn has_lag_edge(lmask: &LagMask, p: usize, max_lag: u32, lag: u32, from: usize, 
 ///
 /// # Errors
 ///
-/// Invalid contemporaneous DAG or graph mutation failures.
+/// Invalid contemporaneous DAG, a lag mask outside the template, or graph mutation failures.
 pub fn temporal_dag_from_dbn_atoms(
     cmask: impl Into<AdjacencyMask>,
     lmask: impl Into<LagMask>,
@@ -729,6 +761,7 @@ pub fn temporal_dag_from_dbn_atoms_cancellable(
     if cancelled() {
         return Ok(None);
     }
+    validate_dbn_lag_mask(&lmask, n_vars, max_lag, "temporal_dag_from_dbn_atoms")?;
     let mut g = TemporalDag::empty();
     if n_vars == 0 {
         return Ok(Some(g));
@@ -819,7 +852,8 @@ fn ensure_lagged<G: LaggedGraph>(
 ///
 /// # Errors
 ///
-/// Variable-count mismatch or a graph mutation the `TemporalCpdag` rejects.
+/// Variable-count mismatch, a lag mask outside the template, or a graph mutation the
+/// `TemporalCpdag` rejects.
 pub fn temporal_cpdag_from_dbn_atoms(
     cmask: impl Into<AdjacencyMask>,
     lmask: impl Into<LagMask>,
@@ -849,6 +883,7 @@ pub fn temporal_cpdag_from_dbn_atoms_cancellable(
             "temporal_cpdag_from_dbn_atoms: variables length != n_vars",
         ));
     }
+    validate_dbn_lag_mask(&lmask, n_vars, max_lag, "temporal_cpdag_from_dbn_atoms")?;
     let mut graph = TemporalCpdag::empty();
     if n_vars == 0 {
         return Ok(Some(graph));
@@ -904,7 +939,8 @@ pub fn temporal_cpdag_from_dbn_atoms_cancellable(
 ///
 /// # Errors
 ///
-/// Variable-count mismatch or a graph mutation the `TemporalPag` rejects.
+/// Variable-count mismatch, a lag mask outside the template, or a graph mutation the
+/// `TemporalPag` rejects.
 pub fn temporal_pag_from_dbn_atoms(
     cmask: impl Into<AdjacencyMask>,
     lmask: impl Into<LagMask>,
@@ -944,6 +980,7 @@ pub fn temporal_pag_from_dbn_atoms_cancellable(
             "temporal_pag_from_dbn_atoms: variables length != n_vars",
         ));
     }
+    validate_dbn_lag_mask(&lmask, n_vars, max_lag, "temporal_pag_from_dbn_atoms")?;
     let mut graph = TemporalPag::empty();
     if n_vars == 0 {
         return Ok(Some(graph));
@@ -1362,6 +1399,88 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    #[test]
+    fn temporal_template_converters_refuse_out_of_range_lag_bits() {
+        let variables = [0, 1, 2, 3].map(VariableId::from_raw);
+        for (n_vars, max_lag, bits) in
+            [(0, 1, 0), (2, 0, 0), (2, 1, 4), (4, 4, 64), (3, 9, 81), (4, 16, 256)]
+        {
+            let vars = &variables[..n_vars];
+            let valid =
+                if bits > 0 { LagMask::EMPTY.with_bit(bits - 1, true) } else { LagMask::EMPTY };
+            let expected_edges = usize::from(bits > 0);
+            assert_eq!(
+                temporal_dag_from_dbn_atoms(0u64, &valid, n_vars, max_lag, vars)
+                    .unwrap()
+                    .edges()
+                    .count(),
+                expected_edges
+            );
+            assert_eq!(
+                temporal_cpdag_from_dbn_atoms(0u64, &valid, n_vars, max_lag, vars)
+                    .unwrap()
+                    .edges()
+                    .len(),
+                expected_edges
+            );
+            assert_eq!(
+                temporal_pag_from_dbn_atoms(0u64, &valid, 0u64, n_vars, max_lag, vars)
+                    .unwrap()
+                    .edges()
+                    .len(),
+                expected_edges
+            );
+
+            let invalid = valid.with_bit(bits, true);
+            let errors = [
+                (
+                    "temporal_dag_from_dbn_atoms",
+                    temporal_dag_from_dbn_atoms(0u64, &invalid, n_vars, max_lag, vars).unwrap_err(),
+                ),
+                (
+                    "temporal_cpdag_from_dbn_atoms",
+                    temporal_cpdag_from_dbn_atoms(0u64, &invalid, n_vars, max_lag, vars)
+                        .unwrap_err(),
+                ),
+                (
+                    "temporal_pag_from_dbn_atoms",
+                    temporal_pag_from_dbn_atoms(0u64, &invalid, 0u64, n_vars, max_lag, vars)
+                        .unwrap_err(),
+                ),
+            ];
+            for (converter, error) in errors {
+                let DiscoveryError::Data(antecedent_data::DataError::InvalidArgument { message }) =
+                    error
+                else {
+                    panic!("expected invalid lag mask, got {error:?}");
+                };
+                assert_eq!(
+                    message,
+                    format!(
+                        "{converter}: lagged mask sets bit {bits} outside the {bits}-bit template"
+                    )
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn temporal_template_converters_refuse_unaddressable_lag_layouts() {
+        let variables = [0, 1].map(VariableId::from_raw);
+        let errors = [
+            temporal_dag_from_dbn_atoms(0u64, 0u64, 2, u32::MAX, &variables).unwrap_err(),
+            temporal_cpdag_from_dbn_atoms(0u64, 0u64, 2, u32::MAX, &variables).unwrap_err(),
+            temporal_pag_from_dbn_atoms(0u64, 0u64, 0u64, 2, u32::MAX, &variables).unwrap_err(),
+        ];
+        for error in errors {
+            assert!(
+                error
+                    .to_string()
+                    .ends_with("lagged edge bits of the template exceed u32 index space")
+            );
+        }
     }
 
     use super::*;
