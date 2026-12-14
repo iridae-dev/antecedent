@@ -492,7 +492,7 @@ trusted = [
 limitations = [
     "The identity inventory resolves references and flags source candidates. Open candidates are unverified. A pinned selector establishes neither reachability nor a proof of a site's property.",
     "The bound is three nodes and variables below four; larger graphs are covered by generated cases only.",
-    "The graph-posterior atom wire (PosteriorAtomGraphWire::Static), the transport selection graph (TransportIdentityWire.selection_graph) and the static CPDAG and PAG wires still name nodes by dense index; they are listed in the inventory.",
+    "The DAG and ADMG bound does not cover posterior atoms, transport selection nodes, CPDAG or PAG encodings. These have separate production tests. CPDAG and PAG use label order and transport records explicit node membership.",
 ]
 
 operations = [

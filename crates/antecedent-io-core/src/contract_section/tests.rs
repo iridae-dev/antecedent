@@ -391,6 +391,7 @@ fn decoded_payloads_outside_canonical_form_are_refused_at_verification() {
     })));
     let transport = |selection_targets: Vec<u32>| TransportIdentityWire {
         selection_graph: None,
+        selection_nodes: None,
         selection_targets,
         trial: None,
         selection_probability: None,
