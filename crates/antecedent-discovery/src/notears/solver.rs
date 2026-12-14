@@ -21,6 +21,7 @@ pub(crate) struct NotearsWorkspace {
     pub free_grad: Vec<f64>,
     pub free_idx: Vec<usize>,
     pub acyclicity: AcyclicityWorkspace,
+    acyclic_support: bool,
     /// L-BFGS history: `s` and `y` rings (each entry length = `n_free`).
     pub s_hist: Vec<Vec<f64>>,
     pub y_hist: Vec<Vec<f64>>,
@@ -49,7 +50,6 @@ impl NotearsWorkspace {
         grow(&mut self.grad_prev, n_free);
         grow(&mut self.dir, n_free);
         grow(&mut self.alpha_buf, m_hist);
-        self.acyclicity.prepare(d);
         if self.s_hist.len() < m_hist {
             self.s_hist.resize_with(m_hist, Vec::new);
             self.y_hist.resize_with(m_hist, Vec::new);
@@ -60,12 +60,68 @@ impl NotearsWorkspace {
             grow(&mut self.y_hist[k], n_free);
         }
     }
+
+    fn evaluate_acyclicity(&mut self, d: usize, with_gradient: bool) -> Result<f64, &'static str> {
+        let w = &self.w[..d * d];
+        if self.acyclic_support && within_safe_exponential_range(w, d) {
+            // A topological permutation makes W∘W strictly triangular. Every positive
+            // power has zero diagonal, and no allowed edge has a path in reverse.
+            if with_gradient {
+                grow(&mut self.acyclicity.grad, w.len());
+                for (gradient, &weight) in self.acyclicity.grad.iter_mut().zip(w) {
+                    // The dense gradient also retains the weight's sign on zero.
+                    *gradient = 0.0 * weight;
+                }
+            }
+            return Ok(0.0);
+        }
+        let h = h_of_w(w, d, &mut self.acyclicity)?;
+        if with_gradient {
+            grad_h(w, d, &mut self.acyclicity);
+        }
+        Ok(h)
+    }
 }
 
 fn grow(v: &mut Vec<f64>, n: usize) {
     if v.len() < n {
         v.resize(n, 0.0);
     }
+}
+
+fn support_is_acyclic(frozen: &[bool], d: usize, free_idx: &[usize]) -> bool {
+    if free_idx.len() > d * (d - 1) / 2 {
+        return false;
+    }
+    let mut indegree = vec![0; d];
+    for &idx in free_idx {
+        indegree[idx % d] += 1;
+    }
+    let mut ready: Vec<_> = (0..d).filter(|&node| indegree[node] == 0).collect();
+    let mut visited = 0;
+    while let Some(node) = ready.pop() {
+        visited += 1;
+        for (next, &blocked) in frozen[node * d..(node + 1) * d].iter().enumerate() {
+            if !blocked {
+                indegree[next] -= 1;
+                if indegree[next] == 0 {
+                    ready.push(next);
+                }
+            }
+        }
+    }
+    visited == d
+}
+
+fn within_safe_exponential_range(w: &[f64], d: usize) -> bool {
+    // Bound the 1-norm of W∘W in the same column order as the dense calculation.
+    // At this norm its Taylor terms and squarings are bounded in exact arithmetic
+    // by exp(256), leaving headroom for rounding and the factor of two in grad_h.
+    // Larger or non-finite trials use the dense evaluator's original numerical checks.
+    (0..d).all(|j| {
+        let squared_column_sum = w[j..].iter().step_by(d).map(|&v| v * v).sum::<f64>();
+        squared_column_sum <= 256.0
+    })
 }
 
 /// Solver knobs (copied from [`super::Notears`] at run time).
@@ -150,6 +206,7 @@ pub(crate) fn solve_notears(
         }
     }
     let n_free = ws.free_idx.len();
+    ws.acyclic_support = support_is_acyclic(frozen, d, &ws.free_idx);
     ws.prepare(d, n_free, cfg.lbfgs_m);
 
     // Precompute G = X^T X / n  (d×d).
@@ -176,7 +233,7 @@ pub(crate) fn solve_notears(
                 return Err(SolveFailure::Cancelled);
             }
             lbfgs_minimize_al(d, cfg, (alpha, rho), ws, cancelled)?;
-            h_val = h_of_w(&ws.w[..d * d], d, &mut ws.acyclicity)?;
+            h_val = ws.evaluate_acyclicity(d, false)?;
             if !h_val.is_finite() {
                 return Err("NOTEARS acyclicity h(W) non-finite".into());
             }
@@ -275,7 +332,7 @@ fn al_value_and_grad(
     }
     l1 *= lambda;
 
-    let h = h_of_w(&ws.w[..d2], d, &mut ws.acyclicity)?;
+    let h = ws.evaluate_acyclicity(d, true)?;
     let al = ls + l1 + 0.5 * rho * h * h + alpha * h;
     if !al.is_finite() {
         return Err("NOTEARS augmented-Lagrangian objective non-finite");
@@ -288,7 +345,6 @@ fn al_value_and_grad(
 
     // AL: (ρ h + α) ∇h  — added before the L1 term so the subgradient below sees the full
     // smooth gradient at each coordinate.
-    grad_h(&ws.w[..d2], d, &mut ws.acyclicity);
     let coeff = rho * h + alpha;
     for i in 0..d2 {
         ws.grad[i] += coeff * ws.acyclicity.grad[i];
@@ -591,5 +647,49 @@ mod tests {
         let mut ws = NotearsWorkspace::default();
         let err = solve_notears(&x, n, d, &frozen, &SolverConfig::default(), &mut ws, &|| false);
         assert!(err.is_err());
+    }
+
+    #[test]
+    fn acyclic_support_uses_the_effective_edge_mask() {
+        let d = 4;
+        // 3 → 0 → 2 → 1, plus 3 → 2. A topological order differs from storage order.
+        let mut free = vec![2, 9, 12, 14];
+        let mut frozen = vec![true; d * d];
+        for &idx in &free {
+            frozen[idx] = false;
+        }
+        assert!(support_is_acyclic(&frozen, d, &free));
+        assert!(support_is_acyclic(&[true; 1], 1, &[]));
+
+        free.push(7); // 1 → 3 closes a cycle.
+        frozen[7] = false;
+        assert!(!support_is_acyclic(&frozen, d, &free));
+        assert!(!support_is_acyclic(&[false], 1, &[0]));
+    }
+
+    #[test]
+    fn acyclic_evaluation_matches_dense_bits_and_refusals() {
+        let d = 4;
+        let mut dense = NotearsWorkspace::default();
+        let mut fast = NotearsWorkspace { acyclic_support: true, ..Default::default() };
+        for weight in [-2.0, -0.0, 0.0, 15.0, 16.0, 32.0, 1e100, f64::MAX, f64::NAN] {
+            // 3 → 0 → 2 → 1. The large finite trial can overflow a path product.
+            dense.w = vec![0.0; d * d];
+            dense.w[12] = weight;
+            dense.w[2] = weight;
+            dense.w[9] = -1.5;
+            fast.w.clone_from(&dense.w);
+            let expected = dense.evaluate_acyclicity(d, true).map(f64::to_bits);
+            assert_eq!(fast.evaluate_acyclicity(d, false).map(f64::to_bits), expected);
+            assert_eq!(fast.evaluate_acyclicity(d, true).map(f64::to_bits), expected);
+            if expected.is_ok() {
+                let bits =
+                    |grad: &[f64]| grad.iter().map(|value| value.to_bits()).collect::<Vec<_>>();
+                assert_eq!(
+                    bits(&fast.acyclicity.grad[..d * d]),
+                    bits(&dense.acyclicity.grad[..d * d])
+                );
+            }
+        }
     }
 }
