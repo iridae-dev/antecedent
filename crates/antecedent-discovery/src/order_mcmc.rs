@@ -45,10 +45,10 @@ pub(crate) const fn order_dp_max_nodes() -> usize {
 
 /// Order MCMC over topological orders and compatible forward edges.
 ///
-/// Each step costs a `2^n`-state dynamic program (the topological-order correction), so it
-/// doubles with every variable; the program is run for as many nodes as its work budget allows
-/// (`ORDER_DP_MAX_STATES` states). A graph on more nodes is not refused: it is sampled by
-/// [`StructureMcmc`], which has no such program, with the same schedule, temperatures and
+/// The topological-order correction is memoized by DAG. On a cache miss, count each weakly
+/// connected component by subset dynamic programming and multiply by the ways to interleave their
+/// orders. A connected `n`-node DAG needs `2^n` states. Above the budget of `ORDER_DP_MAX_STATES`
+/// states for that worst case, [`StructureMcmc`] takes over with the same schedule, temperatures and
 /// diagnostics gate; the posterior is tagged `order_mcmc_via_structure_mcmc` and its diagnostics
 /// carry a note saying so. Cap the parents of any node with
 /// `GraphPrior::constraints.max_parents`.
@@ -256,7 +256,7 @@ impl OrderMcmc {
         let (n_chains, n_warmup, n_draws, thin) = schedule.as_usize();
         let n_params = n_directed_edges(n);
 
-        let (traces, sample_masks, rejected, scores, chains_moved) =
+        let (sample_masks, rejected, scores, chains_moved) =
             run_parallel_mask_chains(ctx, n_chains, n_draws, n_params, |chain, inner| {
                 let mut rng = inner.rng.stream_for(StreamDomain::McmcOrder, chain as u64);
                 let target = SharedTarget(std::rc::Rc::new(std::cell::RefCell::new(
@@ -301,7 +301,7 @@ impl OrderMcmc {
                     &mut replicas,
                     &ladder,
                 )?;
-                Ok((run.traces, run.samples, run.rejected, run.scores, run.moved))
+                Ok(run)
             })?;
         if ctx.cancellation.is_cancelled() {
             return Err(DiscoveryError::Cancelled);
@@ -312,7 +312,6 @@ impl OrderMcmc {
         FinishMaskPosterior {
             n,
             schedule: &schedule,
-            traces: &traces,
             scores: &scores,
             sample_masks: &sample_masks,
             rejected,
@@ -449,19 +448,6 @@ impl<T: ChainTarget> MaskChain for OrderWalker<T> {
         self.mask = self.pending_mask.clone();
         self.cur = score;
         std::mem::swap(&mut self.terms, &mut self.pending_terms);
-    }
-
-    fn record(&self, row: &mut [f64]) {
-        let mut p = 0usize;
-        for i in 0..self.n {
-            for j in 0..self.n {
-                if i == j {
-                    continue;
-                }
-                row[p] = if self.mask.has_edge(self.n, i, j) { 1.0 } else { 0.0 };
-                p += 1;
-            }
-        }
     }
 
     fn sample(&self) -> AdjacencyMask {
@@ -616,7 +602,6 @@ fn log_topological_order_count(mask: &AdjacencyMask, n: usize) -> f64 {
 /// returned.
 #[derive(Default)]
 struct OrderCountScratch {
-    parents: Vec<usize>,
     ways: Vec<u64>,
     /// Counts by graph, for graphs on `memo_nodes` nodes.
     memo: std::collections::HashMap<AdjacencyMask, f64>,
@@ -632,8 +617,8 @@ impl OrderCountScratch {
         if let Some(&known) = self.memo.get(mask) {
             return known;
         }
-        let Self { parents, ways, memo, .. } = self;
-        let value = count_topological_orders(mask, n, parents, ways);
+        let Self { ways, memo, .. } = self;
+        let value = count_topological_orders(mask, n, ways);
         // The memo holds at most as many graphs as the subset DP has states, which bounds its
         // memory by the same budget; when it is full it starts over, and a graph that is not
         // remembered is counted again.
@@ -655,21 +640,71 @@ impl SharedOrderCounts {
     }
 }
 
-fn count_topological_orders(
-    mask: &AdjacencyMask,
-    n: usize,
-    parents: &mut Vec<usize>,
-    ways: &mut Vec<u64>,
-) -> f64 {
-    debug_assert!(n <= order_dp_max_nodes(), "the subset DP is bounded by its state budget");
-    let states = 1usize << n;
-    // Per node, its parents as a subset index of the `n` nodes.
-    parents.clear();
-    parents.extend((0..n).map(|node| {
-        crate::adjacency_mask::parent_bits(mask, n, node)
-            .set_bits()
-            .fold(0usize, |subset, p| subset | (1 << p))
-    }));
+fn count_topological_orders(mask: &AdjacencyMask, n: usize, ways: &mut Vec<u64>) -> f64 {
+    const MAX_NODES: usize = order_dp_max_nodes();
+    debug_assert!(n <= MAX_NODES, "the subset DP is bounded by its state budget");
+    if n < 2 {
+        return 0.0;
+    }
+    let mut parents = [0; MAX_NODES];
+    let mut neighbors = [0; MAX_NODES];
+    for bit in mask.set_bits() {
+        let bit = bit as usize;
+        let from = bit / (n - 1);
+        let to = bit % (n - 1);
+        let to = to + usize::from(to >= from);
+        parents[to] |= 1 << from;
+        neighbors[from] |= 1 << to;
+        neighbors[to] |= 1 << from;
+    }
+    let all = (1usize << n) - 1;
+    let mut remaining = all;
+    let mut placed = 0;
+    let mut count = 1u64;
+    let mut local_index = [0; MAX_NODES];
+    let mut local_parents = [0; MAX_NODES];
+    while remaining != 0 {
+        let mut frontier = remaining & remaining.wrapping_neg();
+        let mut component = frontier;
+        while frontier != 0 {
+            let node = frontier.trailing_zeros() as usize;
+            frontier &= frontier - 1;
+            let undiscovered = neighbors[node] & !component;
+            component |= undiscovered;
+            frontier |= undiscovered;
+        }
+        if component == all {
+            return (count_subset_orders(&parents[..n], ways).max(1) as f64).ln();
+        }
+        remaining &= !component;
+        let size = component.count_ones() as usize;
+        if size > 1 {
+            let mut members = component;
+            for local in &mut local_index[..size] {
+                *local = members.trailing_zeros() as usize;
+                members &= members - 1;
+            }
+            for (local, &node) in local_index[..size].iter().enumerate() {
+                local_parents[local] = local_index[..size]
+                    .iter()
+                    .enumerate()
+                    .filter(|&(_, &parent)| parents[node] & (1 << parent) != 0)
+                    .fold(0, |mask, (parent, _)| mask | (1 << parent));
+            }
+            count *= count_subset_orders(&local_parents[..size], ways);
+        }
+        // Insert this component's ordered vertices into the already ordered ones.
+        // Through 16 nodes the final product is bounded by 16!, with room for
+        // every intermediate product in the integer binomial recurrence as well.
+        let interleavings = (1..=size).fold(1u64, |c, i| c * (placed + i) as u64 / i as u64);
+        count *= interleavings;
+        placed += size;
+    }
+    (count.max(1) as f64).ln()
+}
+
+fn count_subset_orders(parents: &[usize], ways: &mut Vec<u64>) -> u64 {
+    let states = 1usize << parents.len();
     ways.clear();
     ways.resize(states, 0);
     ways[0] = 1;
@@ -688,7 +723,7 @@ fn count_topological_orders(
             }
         }
     }
-    (ways[states - 1].max(1) as f64).ln()
+    ways[states - 1]
 }
 
 #[cfg(test)]
@@ -730,6 +765,29 @@ mod tests {
                 let digest = SemanticDigest::from_bytes(record.finish());
                 println!("ORDER_COUNT {case} {round} {elapsed} {digest}");
             }
+        }
+    }
+
+    #[test]
+    fn component_order_counts_match_the_full_subset_dp() {
+        let n = 5;
+        let edges = (0..n).flat_map(|i| (i + 1..n).map(move |j| (i, j))).collect::<Vec<_>>();
+        let mut component_scratch = Vec::new();
+        let mut full_scratch = Vec::new();
+        for graph in 0..1usize << edges.len() {
+            let mut mask = AdjacencyMask::EMPTY;
+            let mut parents = [0; 5];
+            for (edge, &(from, to)) in edges.iter().enumerate() {
+                if graph & (1 << edge) != 0 {
+                    mask = set_edge(mask, n, from, to, true);
+                    parents[to] |= 1 << from;
+                }
+            }
+            let expected = (count_subset_orders(&parents, &mut full_scratch) as f64).ln();
+            assert_eq!(
+                count_topological_orders(&mask, n, &mut component_scratch).to_bits(),
+                expected.to_bits()
+            );
         }
     }
 
@@ -790,7 +848,7 @@ mod tests {
         let (draws, thin) = (6_000usize, 5usize);
         let n_params = n_directed_edges(n);
         let ladder = [1.0, 0.5];
-        let (_, samples, _, _, _) =
+        let (samples, _, _, _) =
             run_parallel_mask_chains(&ctx, 4, draws, n_params, |chain, inner| {
                 let mut rng = inner.rng.stream_for(StreamDomain::McmcOrder, chain as u64);
                 let mut replicas: Vec<_> = ladder
@@ -820,7 +878,7 @@ mod tests {
                     n_params,
                 };
                 let run = run_tempered_mask_chain(&plan, inner, &mut rng, &mut replicas, &ladder)?;
-                Ok((run.traces, run.samples, run.rejected, run.scores, run.moved))
+                Ok(run)
             })
             .unwrap();
         crate::test_tables::assert_rooted_forest_law(

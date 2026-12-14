@@ -16,16 +16,8 @@ use crate::graph_posterior::{
     mcmc_graph_diagnostics, publish_graph_posterior,
 };
 
-/// One chain: flat edge-indicator trace, sampled states, constraint-invalid proposals, and the
-/// log target at each kept draw, and whether the chain's cold state changed at any step of the
-/// run (start walk and warmup included).
-///
-/// `S` is an [`AdjacencyMask`] for structure and order MCMC, and a contemporaneous/lag
-/// pair for the DBN posterior. The three samplers used to each spell this tuple.
-type ChainOutput<S> = (Vec<f64>, Vec<S>, u64, Vec<f64>, bool);
-
-/// Merged `(traces, per-chain samples, rejected proposals, log targets, every chain moved)`.
-type MaskChainMerge<S> = (Vec<f64>, Vec<Vec<S>>, u64, Vec<f64>, bool);
+/// Merged per-chain samples, rejected proposals, log targets, and whether every chain moved.
+type MaskChainMerge<S> = (Vec<Vec<S>>, u64, Vec<f64>, bool);
 
 /// Shared MCMC schedule knobs for mask-based graph samplers.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -67,27 +59,23 @@ impl GraphMcmcSchedule {
     }
 }
 
-/// Merge per-chunk worker outputs into global edge-indicator traces and samples.
+/// Collect states in chain order; edge indicators are read from their masks during diagnostics.
 pub(crate) fn merge_chain_outputs<S>(
     n_draws: usize,
-    n_params: usize,
-    chains: impl IntoIterator<Item = ChainOutput<S>>,
+    chains: impl IntoIterator<Item = MaskChainOutput<S>>,
 ) -> MaskChainMerge<S> {
-    let mut traces = Vec::new();
     let mut sample_masks = Vec::new();
     let mut scores = Vec::new();
     let mut rejected = 0u64;
     let mut all_moved = true;
-    for (local_traces, local_samples, local_rej, local_scores, local_moved) in chains {
-        all_moved &= local_moved;
-        debug_assert_eq!(local_traces.len(), n_draws * n_params);
-        debug_assert_eq!(local_scores.len(), n_draws);
-        rejected += local_rej;
-        traces.extend_from_slice(&local_traces);
-        scores.extend_from_slice(&local_scores);
-        sample_masks.push(local_samples);
+    for chain in chains {
+        all_moved &= chain.moved;
+        debug_assert_eq!(chain.scores.len(), n_draws);
+        rejected += chain.rejected;
+        scores.extend_from_slice(&chain.scores);
+        sample_masks.push(chain.samples);
     }
-    (traces, sample_masks, rejected, scores, all_moved)
+    (sample_masks, rejected, scores, all_moved)
 }
 
 /// Run one worker per chain and merge their outputs.
@@ -103,10 +91,10 @@ pub(crate) fn run_parallel_mask_chains<S, F>(
 ) -> Result<MaskChainMerge<S>, DiscoveryError>
 where
     S: Send,
-    F: Fn(usize, &ExecutionContext) -> Result<ChainOutput<S>, DiscoveryError> + Sync,
+    F: Fn(usize, &ExecutionContext) -> Result<MaskChainOutput<S>, DiscoveryError> + Sync,
 {
-    // Every chain keeps a trace and a score per draw, and the merge copies them once more;
-    // both are leased before any chain starts.
+    // Keep the existing per-edge admission bound so the set of schedules admitted by
+    // this runner stays the same.
     let bytes = n_chains
         .checked_mul(n_draws)
         .and_then(|cells| cells.checked_mul(n_params.saturating_add(1)))
@@ -122,7 +110,7 @@ where
     // One call per chain index. `map_indexed` assigns chain `i` the stream the worker
     // opens for `i`, and a panic in `worker` propagates with its payload.
     let outputs = ctx.map_indexed(n_chains, |chain, inner| worker(chain, inner))?;
-    Ok(merge_chain_outputs(n_draws, n_params, outputs))
+    Ok(merge_chain_outputs(n_draws, outputs))
 }
 
 /// Schedule for one [`MaskChain`] worker.
@@ -180,7 +168,6 @@ pub(crate) trait MaskChain {
         false
     }
     fn commit(&mut self, score: f64);
-    fn record(&self, row: &mut [f64]);
     fn sample(&self) -> Self::Sample;
 }
 
@@ -216,7 +203,6 @@ fn mask_step(
 
 /// Traces, retained samples, and invalid proposals from one chain.
 pub(crate) struct MaskChainOutput<S> {
-    pub traces: Vec<f64>,
     pub samples: Vec<S>,
     pub rejected: u64,
     /// Log target (before tempering) of the state recorded at each kept draw.
@@ -403,7 +389,6 @@ pub(crate) fn run_tempered_mask_chain<C: MaskChain>(
     }
     // `holder[k]` is the replica currently at temperature `ladder[k]`.
     let mut holder: Vec<usize> = (0..replicas.len()).collect();
-    let mut traces = vec![0.0f64; plan.n_draws * plan.n_params];
     let mut scores = vec![0.0f64; plan.n_draws];
     let mut samples = Vec::new();
     let mut rejected = 0u64;
@@ -462,13 +447,12 @@ pub(crate) fn run_tempered_mask_chain<C: MaskChain>(
             && kept < plan.n_draws
         {
             let cold = &replicas[holder[0]];
-            cold.record(&mut traces[kept * plan.n_params..(kept + 1) * plan.n_params]);
             scores[kept] = cold.current_score();
             samples.push(cold.sample());
             kept += 1;
         }
     }
-    Ok(MaskChainOutput { traces, samples, rejected, scores, moved })
+    Ok(MaskChainOutput { samples, rejected, scores, moved })
 }
 
 /// Diagnostics from edge-indicator traces, then optional publish gate.
@@ -481,7 +465,7 @@ pub(crate) fn run_tempered_mask_chain<C: MaskChain>(
 /// split R̂ and bulk ESS, each aligned with the trace parameters).
 pub(crate) fn diagnostics_from_traces(
     schedule: &GraphMcmcSchedule,
-    traces: &[f64],
+    indicator: &impl Fn(usize, usize, usize) -> bool,
     scores: &[f64],
     n_params: usize,
     chains_moved: bool,
@@ -489,7 +473,7 @@ pub(crate) fn diagnostics_from_traces(
     refuse_msg: &'static str,
 ) -> Result<(InferenceDiagnostics, GraphChainSummary), DiscoveryError> {
     let (n_chains, _, n_draws, _) = schedule.as_usize();
-    let mut summary = graph_chain_summary(traces, n_chains, n_draws, n_params);
+    let mut summary = graph_chain_summary(indicator, n_chains, n_draws, n_params);
     // The kept draws of a chain on a posterior the data decide never change, so movement is
     // judged over the whole run: every chain's state changed at some step, warmup included.
     summary.all_chains_moved |= chains_moved;
@@ -513,7 +497,7 @@ pub(crate) fn diagnostics_from_traces(
         ));
     }
     let mcse_ok = mcse_max <= MAX_EDGE_MCSE;
-    let agreement = graph_chain_agreement(traces, scores, n_chains, n_draws, n_params);
+    let agreement = graph_chain_agreement(indicator, scores, n_chains, n_draws, n_params);
     push_gate_notes(&mut diagnostics, &summary, mcse_ok, &agreement);
     if !mcse_ok || !agreement.agrees() {
         diagnostics.converged = false;
@@ -608,7 +592,6 @@ pub(crate) fn aggregate_mask_posterior(
 pub(crate) struct FinishMaskPosterior<'a> {
     pub n: usize,
     pub schedule: &'a GraphMcmcSchedule,
-    pub traces: &'a [f64],
     /// Log target at each kept draw, chain-major (one value per draw).
     pub scores: &'a [f64],
     pub sample_masks: &'a [Vec<AdjacencyMask>],
@@ -625,9 +608,12 @@ pub(crate) struct FinishMaskPosterior<'a> {
 
 impl FinishMaskPosterior<'_> {
     pub fn run(self) -> Result<GraphPosterior, DiscoveryError> {
+        let bits: Vec<u32> =
+            self.param_edges.iter().map(|&(i, j)| crate::edge_bit(self.n, i, j)).collect();
+        let indicator = |c: usize, d: usize, p: usize| self.sample_masks[c][d].bit(bits[p]);
         let (diagnostics, summary) = diagnostics_from_traces(
             self.schedule,
-            self.traces,
+            &indicator,
             self.scores,
             self.n_params,
             self.chains_moved,
@@ -675,14 +661,18 @@ mod tests {
     fn worker_partition_respects_nondivisible_thread_limit() {
         let workers = AtomicUsize::new(0);
         let ctx = ExecutionContext::production(0, 2);
-        let (traces, samples, _, _, _) = run_parallel_mask_chains(&ctx, 5, 4, 1, |chain, _| {
+        let (samples, _, _, _) = run_parallel_mask_chains(&ctx, 5, 4, 1, |chain, _| {
             workers.fetch_add(1, Ordering::Relaxed);
-            Ok((vec![chain as f64; 4], vec![chain as u64; 4], 0, vec![0.0; 4], true))
+            Ok(MaskChainOutput {
+                samples: vec![chain as u64; 4],
+                rejected: 0,
+                scores: vec![0.0; 4],
+                moved: true,
+            })
         })
         .unwrap();
         assert_eq!(workers.load(Ordering::Relaxed), 5);
         assert_eq!(samples[3], vec![3, 3, 3, 3]);
-        assert_eq!(traces.len(), 20);
         assert_eq!(samples.len(), 5);
         assert!(samples.iter().all(|chain| chain.len() == 4));
     }
@@ -700,17 +690,18 @@ mod tests {
                 traces[c * n_draws + d] = f64::from(u8::from(high));
             }
         }
-        let summary = graph_chain_summary(&traces, n_chains, n_draws, 1);
+        let indicator = |c: usize, d: usize, _: usize| traces[c * n_draws + d] > 0.0;
+        let summary = graph_chain_summary(&indicator, n_chains, n_draws, 1);
         assert!(summary.mcse[0] > MAX_EDGE_MCSE, "mcse={}", summary.mcse[0]);
 
         let schedule = GraphMcmcSchedule { n_chains: 2, n_warmup: 0, n_draws: 50, thin: 1 };
         let scores = vec![0.0; n_chains * n_draws];
         assert!(
-            diagnostics_from_traces(&schedule, &traces, &scores, 1, false, true, "refused")
+            diagnostics_from_traces(&schedule, &indicator, &scores, 1, false, true, "refused")
                 .is_err()
         );
         let (d, _) =
-            diagnostics_from_traces(&schedule, &traces, &scores, 1, false, false, "refused")
+            diagnostics_from_traces(&schedule, &indicator, &scores, 1, false, false, "refused")
                 .unwrap();
         assert!(!d.converged);
         assert!(d.notes.iter().any(|n| n.starts_with("edge_mcse_max=")));
@@ -721,14 +712,15 @@ mod tests {
     #[test]
     fn decided_posterior_passes_only_when_the_chains_moved_during_the_run() {
         let (n_chains, n_draws) = (4usize, 200usize);
-        let traces = vec![1.0; n_chains * n_draws];
+        let indicator = |_: usize, _: usize, _: usize| true;
         let scores = vec![-3.5; n_chains * n_draws];
         let schedule = GraphMcmcSchedule { n_chains: 4, n_warmup: 100, n_draws: 200, thin: 1 };
         let (d, _) =
-            diagnostics_from_traces(&schedule, &traces, &scores, 1, true, true, "refused").unwrap();
+            diagnostics_from_traces(&schedule, &indicator, &scores, 1, true, true, "refused")
+                .unwrap();
         assert!(d.converged);
         assert!(
-            diagnostics_from_traces(&schedule, &traces, &scores, 1, false, true, "refused")
+            diagnostics_from_traces(&schedule, &indicator, &scores, 1, false, true, "refused")
                 .is_err()
         );
     }

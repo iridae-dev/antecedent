@@ -234,7 +234,7 @@ impl StructureMcmc {
         let (n_chains, n_warmup, n_draws, thin) = schedule.as_usize();
         let n_params = pairs.len();
 
-        let (traces, sample_masks, rejected, scores, chains_moved) =
+        let (sample_masks, rejected, scores, chains_moved) =
             run_parallel_mask_chains(ctx, n_chains, n_draws, n_params, |chain, inner| {
                 let mut rng = inner.rng.stream_for(StreamDomain::McmcStructure, chain as u64);
                 let target = SharedTarget(std::rc::Rc::new(std::cell::RefCell::new(
@@ -262,7 +262,7 @@ impl StructureMcmc {
                     &mut replicas,
                     &ladder,
                 )?;
-                Ok((run.traces, run.samples, run.rejected, run.scores, run.moved))
+                Ok(run)
             })?;
         if ctx.cancellation.is_cancelled() {
             return Err(DiscoveryError::Cancelled);
@@ -271,7 +271,6 @@ impl StructureMcmc {
         FinishMaskPosterior {
             n,
             schedule: &schedule,
-            traces: &traces,
             scores: &scores,
             sample_masks: &sample_masks,
             rejected,
@@ -660,12 +659,6 @@ impl<T: ChainTarget> MaskChain for StructureWalker<'_, T> {
         std::mem::swap(&mut self.terms, &mut self.pending_terms);
     }
 
-    fn record(&self, row: &mut [f64]) {
-        for (p, &(i, j)) in self.pairs.iter().enumerate() {
-            row[p] = if self.mask.has_edge(self.n, i, j) { 1.0 } else { 0.0 };
-        }
-    }
-
     fn sample(&self) -> AdjacencyMask {
         self.mask.clone()
     }
@@ -859,7 +852,7 @@ mod tests {
         let ctx = ExecutionContext::for_tests(23);
         let (draws, thin) = (10_000usize, 10usize);
         let ladder = [1.0, 0.5];
-        let (_, samples, _, _, _) =
+        let (samples, _, _, _) =
             run_parallel_mask_chains(&ctx, 4, draws, pairs.len(), |chain, inner| {
                 let mut rng = inner.rng.stream_for(StreamDomain::McmcStructure, chain as u64);
                 let mut replicas: Vec<_> = ladder
@@ -885,7 +878,7 @@ mod tests {
                     n_params: pairs.len(),
                 };
                 let run = run_tempered_mask_chain(&plan, inner, &mut rng, &mut replicas, &ladder)?;
-                Ok((run.traces, run.samples, run.rejected, run.scores, run.moved))
+                Ok(run)
             })
             .unwrap();
         crate::test_tables::assert_rooted_forest_law(
@@ -1287,7 +1280,7 @@ mod tests {
         let ctx = ExecutionContext::for_tests(31);
         let (draws, thin) = (400usize, 5usize);
         let ladder = [1.0, 0.5];
-        let (_, samples, _, _, _) =
+        let (samples, _, _, _) =
             run_parallel_mask_chains(&ctx, 2, draws, pairs.len(), |chain, inner| {
                 let mut rng = inner.rng.stream_for(StreamDomain::McmcStructure, chain as u64);
                 let mut replicas: Vec<_> = ladder
@@ -1313,7 +1306,7 @@ mod tests {
                     n_params: pairs.len(),
                 };
                 let run = run_tempered_mask_chain(&plan, inner, &mut rng, &mut replicas, &ladder)?;
-                Ok((run.traces, run.samples, run.rejected, run.scores, run.moved))
+                Ok(run)
             })
             .unwrap();
         let mut wide = false;
