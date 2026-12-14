@@ -365,25 +365,60 @@ impl FaerBackend {
         }
         let coefficients = solve_equilibrated(&factor, design, y, &scales, scope, &mut scratch)?;
         let fit = full_fit(design, nrows, ncols, y, coefficients, rank, rcond, workspace)?;
-        let mut root = Mat::<f64>::identity(ncols, ncols);
-        faer::linalg::triangular_solve::solve_upper_triangular_in_place(
-            factor.matrix.as_ref().get(..ncols, ..),
-            root.as_mut(),
-            scope.parallelism(),
-        );
-        let mut original = Vec::with_capacity(ncols * ncols);
-        for (row, scale) in scales.into_iter().enumerate() {
-            for col in 0..ncols {
-                original.push(root[(factor.perm_inverse[row], col)] / scale);
-            }
-        }
-        if original.iter().any(|value| !value.is_finite()) {
-            return Err(StatsError::Backend(
-                "least-squares inverse information root exceeds the numeric range".into(),
-            ));
-        }
+        let original = factor.information_root(&scales, scope)?;
         crate::fit_counts::completed_solve();
         Ok((fit, original))
+    }
+
+    /// Compute inverse information from the equilibrated faer QR factor.
+    ///
+    /// # Errors
+    ///
+    /// Invalid or rank-deficient design, or unrepresentable inverse information.
+    #[doc(hidden)]
+    pub fn least_squares_inverse_information(
+        &self,
+        design: &[f64],
+        nrows: usize,
+        ncols: usize,
+    ) -> Result<Vec<f64>, StatsError> {
+        if ncols == 0 || nrows < ncols {
+            return Err(StatsError::RankDeficient { rank: nrows.min(ncols), ncols });
+        }
+        let cells = nrows
+            .checked_mul(ncols)
+            .ok_or(StatsError::Shape { message: "design size overflows" })?;
+        let design =
+            design.get(..cells).ok_or(StatsError::Shape { message: "X buffer too short" })?;
+        if design.iter().any(|value| !value.is_finite()) {
+            return Err(StatsError::Shape { message: "information design must be finite" });
+        }
+        let scope = serial_scope();
+        let mut scratch = FactorScratch::new();
+        let mut scales = Vec::new();
+        write_column_scales(design, nrows, ncols, &mut scales);
+        let factor = factor_equilibrated(design, nrows, ncols, &scales, scope, &mut scratch)?;
+        let (rank, _) = factor.rank_and_rcond(nrows);
+        if rank < ncols {
+            return Err(StatsError::RankDeficient { rank, ncols });
+        }
+        let root = factor.information_root(&scales, scope)?;
+        let root = MatRef::<f64>::from_row_major_slice(&root, ncols, ncols);
+        let mut inverse = vec![0.0; ncols * ncols];
+        faer::linalg::matmul::matmul(
+            MatMut::from_row_major_slice_mut(&mut inverse, ncols, ncols),
+            faer::Accum::Replace,
+            root,
+            root.transpose(),
+            1.0,
+            scope.parallelism(),
+        );
+        if inverse.iter().any(|value| !value.is_finite()) {
+            return Err(StatsError::Backend(
+                "least-squares inverse information exceeds the numeric range".into(),
+            ));
+        }
+        Ok(inverse)
     }
 
     /// Solve full-rank least squares when only the coefficients are consumed.
@@ -812,6 +847,28 @@ pub(crate) struct ScopedQr {
 }
 
 impl ScopedQr {
+    fn information_root(&self, scales: &[f64], scope: FaerScope) -> Result<Vec<f64>, StatsError> {
+        let ncols = scales.len();
+        let mut root = Mat::<f64>::identity(ncols, ncols);
+        faer::linalg::triangular_solve::solve_upper_triangular_in_place(
+            self.matrix.as_ref().get(..ncols, ..),
+            root.as_mut(),
+            scope.parallelism(),
+        );
+        let mut original = Vec::with_capacity(ncols * ncols);
+        for (row, scale) in scales.iter().enumerate() {
+            for col in 0..ncols {
+                original.push(root[(self.perm_inverse[row], col)] / scale);
+            }
+        }
+        if original.iter().any(|value| !value.is_finite()) {
+            return Err(StatsError::Backend(
+                "least-squares inverse information root exceeds the numeric range".into(),
+            ));
+        }
+        Ok(original)
+    }
+
     /// Numerical rank and `min|R_ii| / max|R_ii|` from the leading triangle.
     ///
     /// The tolerance is `sqrt(nrows) · ε · max|R_ii|`, the same rule as

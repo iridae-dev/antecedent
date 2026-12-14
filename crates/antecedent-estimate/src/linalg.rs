@@ -135,6 +135,12 @@ pub(crate) fn solve_spd_with(a: &[f64], b: &[f64], n: usize, jitter: Jitter) -> 
 #[must_use]
 pub(crate) fn xtx_inverse_qr(x_colmajor: &[f64], nrows: usize, ncols: usize) -> Option<Vec<f64>> {
     xtx_inverse_qr_ordered::<true>(x_colmajor, nrows, ncols)
+        .filter(|inverse| (0..ncols).all(|column| inverse[column * ncols + column] > 0.0))
+        .or_else(|| {
+            antecedent_stats::FaerBackend
+                .least_squares_inverse_information(x_colmajor, nrows, ncols)
+                .ok()
+        })
 }
 
 #[allow(
@@ -266,6 +272,12 @@ fn xtx_inverse_qr_ordered<const PAIRED: bool>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn inverse_information_recovers_a_subnormal_bread_for_large_predictors() {
+        let inverse = xtx_inverse_qr(&[1e154, 1e154], 2, 1).unwrap();
+        assert!((inverse[0] / 5e-309 - 1.0).abs() < 1e-14);
+    }
 
     #[test]
     fn paired_information_qr_matches_single_column_updates() {
