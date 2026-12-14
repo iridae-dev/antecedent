@@ -116,16 +116,15 @@ class SiteInventoryTest(unittest.TestCase):
                 for kind in found[name].values():
                     self.assertTrue(any(f"unregistered {kind}" in e for e in errors))
 
-    def test_wrappers_cannot_replace_the_actual_route_builder(self):
-        data = sites.load(self.root, sites.INVENTORIES["standing"])
-        routes = coverage.route_sites(self.index)
-        key = ("crates/antecedent/src/analysis/bridge_transport_decision.rs",
-               "impl:CompiledBridgeTransportDecision#0/fn:compile#0")
-        self.assertIn(key, routes)
-        rows = [s for s in data["sites"] if (s["file"], s["item"]) != key]
-        errors = coverage.reconcile("standing", rows, {}, {}, self.index)
-        self.assertEqual(len(errors), 1)
-        self.assertIn("route missing", errors[0])
+    def test_new_demand_needs_no_route_row_but_transformations_still_need_review(self):
+        key = ("crates/antecedent/src/new.rs", "fn:lower#0")
+        def reconcile(kind):
+            return coverage.reconcile("standing", [], {key: kind}, {}, self.index)
+        self.assertEqual(reconcile("demand"), [])
+        self.assertIn("unregistered transformation", reconcile("transformation")[0])
+        body = "ClaimDemand { kind }; claim.kind = ClaimKind::Point;"
+        self.assertEqual(coverage.standing_mechanism(type("Node", (), {"name": "lower"}),
+                                                     "fn lower()", body), "transformation")
 
     def test_replacing_a_test_body_under_the_same_name_invalidates_evidence(self):
         with TemporaryDirectory() as tmp:

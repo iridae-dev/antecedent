@@ -45,12 +45,11 @@ every alternative framing API. Existing registered items remain checked even
 when they fall outside the scan. Extend the vocabulary and negative fixtures
 when introducing a new representation of these rules.
 
-The independent `ROUTES` table in `standing_demand.rs` has a stronger rule.
-Every demand owner must resolve to a registered standing site with the publication
-test. Its Rust syntax visitor compares actual constructions against the table,
-including the enclosing type when two methods have the same name. The scan
-checks a source declaration. Runtime publication and restoration need their
-own evidence.
+The Rust syntax visitor in `standing_demand.rs` discovers facade constructors directly.
+It checks constraints from the construction form, terminal functional and program
+family. Adding another producer does not require a publication row. This structural
+check cannot establish equality with executed or restored claims. Independent
+semantic checks remain in the inventory.
 
 ## Reviewing the evidence
 

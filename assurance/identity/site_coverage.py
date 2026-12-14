@@ -9,7 +9,6 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections import defaultdict
 from pathlib import Path
 
 from formal_index import Index
@@ -35,7 +34,7 @@ CHANGE = re.compile(
     rf"\b(?:ClaimEnvelope|ClaimStanding|UnitMeasurement|{LABEL})\b"
 )
 TEST = re.compile(r"#\s*\[\s*(?:test|cfg\s*\(\s*test\s*\))\s*\]")
-ROUTES = "crates/antecedent/tests/standing_demand.rs"
+DEMAND_SCAN = "crates/antecedent/tests/standing_demand.rs"
 
 
 def identity_mechanism(node, head, body):
@@ -66,8 +65,6 @@ def identity_mechanism(node, head, body):
 
 
 def standing_mechanism(node, head, body):
-    if DEMAND.search(body):
-        return "demand"
     output = head.partition("->")[2]
     if RESTORE.fullmatch(node.name) and (
             CHANGE.search(output) or "Self" in output and CHANGE.search(node.locator)):
@@ -76,6 +73,8 @@ def standing_mechanism(node, head, body):
             or re.search(rf"\.(?:kind|standing|support|trust|identification)\s*=\s*{LABEL}::", body)
             or re.search(rf"->\s*{LABEL}\b", head) and re.search(rf"\b{LABEL}::[A-Z]", body)):
         return "transformation"
+    if DEMAND.search(body):
+        return "demand"
     return None
 
 
@@ -124,41 +123,6 @@ def unit_items(index, selector):
                 re.fullmatch(r"#\s*\[\s*test\s*\]", src.skel[a:b]) for a, b in node.attrs)]
 
 
-def route_sites(index):
-    """Join the independently stated route table to enclosing production items.
-
-    The Rust syn test is responsible for matching each literal and checking its
-    publication. Require unique owners here so a forwarding wrapper cannot stand
-    in for the function that actually sets the demand.
-    """
-    src = index.parsed(ROUTES)
-    if src is None:
-        raise ValueError(f"{ROUTES}: cannot parse route table")
-    table = src.by_locator["const:ROUTES#0"]
-    rows = src.kept[table.start:table.end]
-    pattern = re.compile(r'\(\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*"([^"]+)",?\s*\)')
-    routes = defaultdict(list)
-    for file, method, form, publication in pattern.findall(rows):
-        rel = "crates/antecedent/src/" + file
-        source = index.parsed(rel)
-        owner, _, fn = method.rpartition("::")
-        hits = []
-        if source:
-            for loc, node in source.by_locator.items():
-                if node.kind != "fn" or node.name != fn or not _production(source, node):
-                    continue
-                if owner and not loc.startswith(f"impl:{owner}#"):
-                    continue
-                if re.search(rf"\b{re.escape(form)}\s*\{{", source.skel[node.head_end:node.end]):
-                    hits.append(loc)
-        if len(hits) != 1:
-            raise ValueError(f"{rel}: {method} does not resolve uniquely to a {form} construction")
-        routes[rel, hits[0]].append((form, publication))
-    if not routes or rows.count('"') != 8 * sum(map(len, routes.values())):
-        raise ValueError(f"{ROUTES}: cannot read all route rows")
-    return routes
-
-
 # Each open match carries a concrete next step. It receives no coverage credit.
 FOLLOW_UP = {
     "labelled_graph": "Check the wire under variable relabelling and graph edge permutations.",
@@ -166,9 +130,9 @@ FOLLOW_UP = {
     "canonical_form": "Compare the canonical order and duplicate policy with an independent collection model.",
     "restoration": "Trace restored facets to retained evidence and test refusal of a stronger restored label.",
     "transformation": "Trace emitted facets and check them against the independent input-to-output rule.",
-    "demand": "Join the demand to the route table and verify its publication.",
+    "demand": "Check publication independently of the demand.",
 }
-DEMAND_TEST = f"unit:{ROUTES}::every_claim_demand_states_the_kind_its_route_publishes"
+DEMAND_TEST = f"unit:{DEMAND_SCAN}::demand_constructions_respect_their_program_form"
 KEY_TEST = ("unit:crates/antecedent-io-core/src/identity/canonical_tests.rs::"
             "decoded_identity_keys_match_set_iteration_through_length_five")
 TRUST_TEST = ("unit:crates/antecedent-contract/src/provider_trust.rs::"
@@ -182,9 +146,12 @@ def reconcile(name, sites, discovered, review, index):
     errors = []
     registered = {(s["file"], s["item"]): s for s in sites}
     if name == "standing":
-        for key in route_sites(index):
-            if DEMAND_TEST not in registered.get(key, {}).get("checks", []):
-                errors.append(f"{key}: route missing standing site or publication check")
+        # The syntax visitor evaluates all facade constructors. It grants no
+        # semantic credit to transformations or to similarly named wire types.
+        if problem := index.problem(DEMAND_TEST):
+            errors.append(f"demand scan: {problem}")
+        discovered = {key: kind for key, kind in discovered.items()
+                      if kind != "demand" or not key[0].startswith("crates/antecedent/src/")}
     pending = {}
     for kind, files in review.items():
         if kind not in FOLLOW_UP and kind != "excluded":
@@ -249,7 +216,7 @@ def evidence(site, index):
             if ref == TRAIL_TEST:
                 scope[ref] = "all declared groups, four measurement states, arities zero to two"
                 continue
-            if target.startswith(ROUTES + "::"):
+            if target.startswith(DEMAND_SCAN + "::"):
                 scope[ref] = "source scan" if "reads_every_construction_form" not in ref else "scanner fixture"
                 continue
             direct = bool(re.search(rf"\b{re.escape(node.name)}\s*\(", body))
@@ -315,7 +282,7 @@ def follow_up(site, checks):
     if TRAIL_TEST in checks:
         return "Verify planner completeness and record selection separately."
     if DEMAND_TEST in checks:
-        return "Source-level declarations only. Compare against execution and restored publication per route."
+        return "Source-level form only. Check actual publication and restoration independently."
     if "facets" in site:
         if site["action"] == "restore":
             return FOLLOW_UP["restoration"]

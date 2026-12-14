@@ -1022,10 +1022,10 @@ runner = "facade"
 test = "site_bootstrap_slot_is_keyed_by_the_route_and_set_only_by_records"
 
 [[cases]]
-id = "standing.claim_demand_states_its_publication"
+id = "standing.demand_respects_form"
 kind = "invalid"
 runner = "facade"
-test = "every_claim_demand_states_the_kind_its_route_publishes"
+test = "demand_constructions_respect_their_program_form"
 
 [[cases]]
 id = "standing.terminal_demand_follows_its_functional"
@@ -2690,25 +2690,32 @@ new = "    if true {"
 caught_by = ["standing.facade.bootstrap_slot_only_from_records"]
 
 [[mutations]]
+id = "interval_program_demands_bounds"
+file = "crates/antecedent/src/analysis/compiled_count_fitted_interval.rs"
+old = "claim: ClaimKind::Point,"
+new = "claim: ClaimKind::Bounds,"
+caught_by = ["standing.demand_respects_form"]
+
+[[mutations]]
 id = "association_route_demands_a_point"
 file = "crates/antecedent/src/analysis/temporal_linear_prediction.rs"
 old = "kind: Some(ClaimKind::Associational)"
 new = "kind: Some(ClaimKind::Point)"
-caught_by = ["standing.claim_demand_states_its_publication", "standing.associational_program_demands_no_causal_claim"]
+caught_by = ["standing.associational_program_demands_no_causal_claim"]
 
 [[mutations]]
 id = "identified_set_decision_demands_a_point"
 file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
 old = "claim: Some(antecedent_contract::ClaimKind::Bounds)"
 new = "claim: Some(antecedent_contract::ClaimKind::Point)"
-caught_by = ["standing.claim_demand_states_its_publication", "standing.terminal_demand_follows_its_functional"]
+caught_by = ["standing.terminal_demand_follows_its_functional"]
 
 [[mutations]]
 id = "choice_model_demands_a_point"
 file = "crates/antecedent/src/analysis/preference_learning_programs.rs"
 old = "claim: Some(antecedent_contract::ClaimKind::Associational),"
 new = "claim: Some(antecedent_contract::ClaimKind::Point),"
-caught_by = ["standing.claim_demand_states_its_publication", "standing.terminal_demand_follows_its_functional", "standing.associational_program_demands_no_causal_claim"]
+caught_by = ["standing.terminal_demand_follows_its_functional", "standing.associational_program_demands_no_causal_claim"]
 
 [[mutations]]
 id = "restricted_linear_claim_reads_as_identified"
