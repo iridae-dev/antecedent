@@ -660,7 +660,7 @@ def test_a_receipt_over_the_execution_byte_ceiling_is_a_resource_refusal() -> No
             )
         )
     assert caught.value.reason_code == "execution_resource_limit"
-    assert caught.value.detail == "recalc_receipt.limits_exceeded"
+    assert caught.value.detail == reason_details.recalc_receipt.LIMITS_EXCEEDED
     # The same receipt under the default ceiling is consumed; truncation stays a serialization
     # error, not a resource refusal.
     assert require_success(RecalcReceipt.consume(blob)).identity == out.receipt.identity
@@ -684,7 +684,7 @@ def test_a_receipt_the_memory_limit_cannot_hold_while_it_decodes_is_a_resource_r
             )
         )
     assert caught.value.reason_code == "execution_resource_limit"
-    assert caught.value.detail == "recalc_receipt.limits_exceeded"
+    assert caught.value.detail == reason_details.recalc_receipt.LIMITS_EXCEEDED
     roomy = Execution(seed=SEED, limits=ResourceLimits(memory_bytes=64 * len(blob)))
     assert require_success(RecalcReceipt.consume(blob, execution=roomy)).identity == (
         out.receipt.identity

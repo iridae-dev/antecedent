@@ -78,7 +78,9 @@ fn composition_error(error: CheckedWorldPointError) -> PyErr {
                 crate::value_err(error.to_string()),
                 antecedent::reason::reason_code!("invalid_argument"),
             ),
-            Some("checked_claim_composition.obligation_conflict"),
+            Some(
+                antecedent::reason::reason_details::checked_claim_composition::OBLIGATION_CONFLICT,
+            ),
         ),
         CheckedWorldPointError::Cancelled => {
             crate::CausalCancelledError::new_err(error.to_string())

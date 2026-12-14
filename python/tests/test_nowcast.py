@@ -521,4 +521,4 @@ def test_rolling_reconciliation_refuses_overlap_at_the_training_origin():
     assert accepted.law_identity != unchecked.law_identity
     with pytest.raises(NowcastRefusal) as refusal:
         forecast.reconcile(declared, ledger=ledger, rolling_errors=leaked)
-    assert refusal.value.details == ("evidence_ledger.shared_observations",)
+    assert refusal.value.details == (reason_details.evidence_ledger.SHARED_OBSERVATIONS,)

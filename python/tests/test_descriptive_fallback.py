@@ -457,9 +457,8 @@ def test_each_obligation_record_carries_the_schema_fields_of_its_obligation():
     assert len(rows) == len(needs.obligations) > 0
     schema = host.schema()["$defs"]["evidence_obligation"]
     for row, owed in zip(rows, needs.obligations, strict=True):
-        assert set(row) == set(schema["properties"])
-        assert set(schema["required"]) <= set(row)
-        assert row == {
+        assert set(schema["required"]) <= set(row) <= set(schema["properties"])
+        expected = {
             "id": owed.id,
             "kind": owed.kind,
             "scope": owed.scope,
@@ -469,6 +468,9 @@ def test_each_obligation_record_carries_the_schema_fields_of_its_obligation():
             "proof_step": owed.proof_step,
             "satisfiable_by_study": owed.satisfiable_by_study,
         }
+        if owed.coordinate is not None:
+            expected["coordinate"] = owed.coordinate.to_dict()
+        assert row == expected
         if owed.kind == "establish_assumption":
             assert row["satisfiable_by_study"] is False
 

@@ -60,6 +60,13 @@ ALLOWLIST: dict[str, str] = {
     "antecedent.execution.native_controls:cancel": "names the native keyword for cancellation",
     "antecedent.execution.native_controls:on_progress": "names the native keyword for progress",
     # --- scientific seeds: declared fields of a spec, request or record ---------------------
+    "antecedent.declared_law.DeclaredLaw.decide:seed": (
+        "declared draw stream used to construct the decision's outcome law"
+    ),
+    "antecedent.declared_law.DeclaredLaw.to_distribution:seed": (
+        "declared draw stream used to construct the retained distribution"
+    ),
+    "antecedent.law_plan.DecideNode:seed": "draw stream encoded in the decision node declaration",
     "antecedent.design.planning.Simulation:seed": "declared simulation stream of the planned trial",
     "antecedent.design.planning.SimulatedCharacteristics:seed": "stream recorded on the result",
     "antecedent.design._declarations.SignalSpec:rng_seed": "declared Monte Carlo stream of a value",

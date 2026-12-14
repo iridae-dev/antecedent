@@ -113,7 +113,7 @@ def test_a_mean_that_disagrees_with_the_sampler_is_refused_naming_the_probe():
         pl.verify_provider_law(declaration(), Normal(bias=0.5), plan=PLAN)
     refusal = caught.value
     assert refusal.code == "external_verification_failed"
-    assert refusal.detail == "external_object_verification.failed_probe"
+    assert refusal.detail == reason_details.external_object_verification.FAILED_PROBE
     assert refusal.offending.startswith("moments")
     assert "X=" in refusal.offending
     assert refusal.expected is not None and refusal.supplied is not None
@@ -130,7 +130,7 @@ def test_a_provider_that_raises_surfaces_as_the_provider_failure_refusal():
         pl.verify_provider_law(declaration(), Raising(), plan=PLAN)
     refusal = caught.value
     assert refusal.code == "callback_provider_unavailable"
-    assert refusal.detail == "callback_protocol.provider_failed"
+    assert refusal.detail == reason_details.callback_protocol.PROVIDER_FAILED
     assert refusal.offending == "sample"
     assert "the model server went away" in refusal.supplied
 
@@ -142,7 +142,7 @@ def test_a_provider_missing_a_declared_method_is_the_provider_failure_refusal():
 
     with pytest.raises(ExternalRefusal) as caught:
         pl.verify_provider_law(declaration(), OnlyMean(), plan=PLAN)
-    assert caught.value.detail == "callback_protocol.provider_failed"
+    assert caught.value.detail == reason_details.callback_protocol.PROVIDER_FAILED
     assert caught.value.offending == "sample"
 
 
@@ -153,7 +153,7 @@ def test_a_provider_returning_the_wrong_shape_is_refused():
 
     with pytest.raises(ExternalRefusal) as caught:
         pl.verify_provider_law(declaration(), Short(), plan=PLAN)
-    assert caught.value.detail == "callback_protocol.provider_failed"
+    assert caught.value.detail == reason_details.callback_protocol.PROVIDER_FAILED
     assert "values for" in caught.value.supplied
 
 
@@ -165,14 +165,14 @@ def test_a_closed_form_is_presented_and_checked_against_the_provider():
     # The form has to be presented: the declaration names it by digest only.
     with pytest.raises(ExternalRefusal) as caught:
         pl.verify_provider_law(named, Normal(), plan=PLAN)
-    assert caught.value.detail == "external_object_verification.missing_probe"
+    assert caught.value.detail == reason_details.external_object_verification.MISSING_PROBE
     assert caught.value.offending == "closed_form_agreement"
     assert "closed_form" in (caught.value.remedy or "")
 
     # A form whose digest is not the declared one is another identity.
     with pytest.raises(ExternalRefusal) as caught:
         pl.verify_provider_law(named, Normal(), plan=PLAN, closed_form=form(2.0))
-    assert caught.value.detail == "provider_transport.identity_mismatch"
+    assert caught.value.detail == reason_details.provider_transport.IDENTITY_MISMATCH
     assert caught.value.expected == form(0.5).digest()
     assert caught.value.supplied == form(2.0).digest()
 
@@ -180,7 +180,7 @@ def test_a_closed_form_is_presented_and_checked_against_the_provider():
     wrong = declaration(closed_form_digest=form(2.0).digest())
     with pytest.raises(ExternalRefusal) as caught:
         pl.verify_provider_law(wrong, Normal(), plan=PLAN, closed_form=form(2.0))
-    assert caught.value.detail == "external_object_verification.failed_probe"
+    assert caught.value.detail == reason_details.external_object_verification.FAILED_PROBE
     assert caught.value.offending.startswith("closed_form_agreement")
     assert "X=" in caught.value.offending
 
@@ -216,7 +216,7 @@ def test_arguments_are_validated_as_typed_errors():
 # --- laws that answer every operation ---------------------------------------------------------
 
 _NORMAL = NormalDist()
-_FAILED_PROBE = "external_object_verification.failed_probe"
+_FAILED_PROBE = reason_details.external_object_verification.FAILED_PROBE
 
 
 def _inverse_normal(levels) -> np.ndarray:
@@ -477,7 +477,7 @@ def test_a_changed_declaration_is_not_this_law_and_cannot_be_reverified_as_it():
     with pytest.raises(ExternalRefusal) as caught:
         law.reverify(Normal(), declaration=other, plan=PLAN)
     assert caught.value.reason_code == "external_binding_mismatch"
-    assert caught.value.detail == "provider_transport.identity_mismatch"
+    assert caught.value.detail == reason_details.provider_transport.IDENTITY_MISMATCH
     assert caught.value.expected == law.declaration_digest
     assert caught.value.supplied == other.digest()
 
