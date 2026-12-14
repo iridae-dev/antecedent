@@ -213,6 +213,7 @@ def unit_coverage(artifacts, root, work, sites, check_faer=False):
     """Measure library unit-test reach without counting it as binary64 verification."""
     _, (profdata, cov) = llvm_tools(root)
     results = {}
+    unavailable_profiles = {}
     boundaries = {}
     covered = []
     for line in artifacts.splitlines():
@@ -242,8 +243,13 @@ def unit_coverage(artifacts, root, work, sites, check_faer=False):
             boundaries[f"unit::{name}"] = read_faer_report(report)
         if test.returncode:
             print(test.stdout, file=sys.stderr, end="")
-        if profile.is_file():
+        if not profile.is_file():
+            unavailable_profiles[name] = "test binary emitted no coverage profile"
+            continue
+        try:
             covered.append(profile_coverage(profdata, cov, binary, profile, root))
+        except subprocess.CalledProcessError as error:
+            unavailable_profiles[name] = f"{Path(error.cmd[0]).name} exited with {error.returncode}"
     if not results:
         raise ValueError("the baseline build emitted no workspace library unit tests")
     totals = defaultdict(lambda: {"sites": 0, "source_sites_reached": 0})
@@ -252,6 +258,7 @@ def unit_coverage(artifacts, root, work, sites, check_faer=False):
         if any(coverage.reached(site) for coverage in covered):
             totals[site.crate]["source_sites_reached"] += 1
     return {"unit_tests": dict(sorted(results.items())),
+            "unavailable_profiles": dict(sorted(unavailable_profiles.items())),
             "source_coverage_by_crate": dict(sorted(totals.items()))}, boundaries
 
 

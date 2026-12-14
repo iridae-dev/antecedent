@@ -331,6 +331,8 @@ def main():
                           f"source sites reached by existing unit tests in {crate}")
                 for crate in baseline_failures:
                     print(f"existing unit tests failed in {crate}")
+                for crate, reason in baseline["unavailable_profiles"].items():
+                    print(f"unit test profile unavailable for {crate}: {reason}")
             if args.details:
                 only_failure = set(failure_only)
                 for site in unreached:
@@ -356,7 +358,8 @@ def main():
                       for module in result.get("shadow", {}).get("instrumentation", {}).values())
     workspace_gaps = result.get("workspace_inventory", {}).get("sites_outside_oracle_build")
     return int(bool(shadow_gaps or workspace_gaps or unreached or regimes or branches or unbound or failed or skipped
-                    or baseline_failures or faer_gaps or result.get("shadow", {}).get("findings")))
+                    or baseline_failures or result.get("unit_test_baseline", {}).get("unavailable_profiles")
+                    or faer_gaps or result.get("shadow", {}).get("findings")))
 
 
 if __name__ == "__main__":

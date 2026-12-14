@@ -1,12 +1,14 @@
 """Run locally with python3 -m unittest discover -s tools/numerical-integrity."""
 
+import json
 import os
 from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from checks import SourceCoverage, branch_gaps, check_references, gaps, read_faer_report
+from checks import SourceCoverage, branch_gaps, check_references, gaps, read_faer_report, unit_coverage
 from run import Site, oracle_packages, read_inventory
 from shadow import PASS_FLAGS, WARNING, diagnostics, preflight, summarize_diagnostics
 from shadow_split import build_preparation_pass, llvm_tools
@@ -134,6 +136,28 @@ class NumericalIntegrityTests(unittest.TestCase):
             self.assertEqual([event["status"] for event in events], ["failed", "unchecked"])
             self.assertEqual(events[0]["columns"], 3)
             self.assertEqual(events[1]["location"], ["faer_backend.rs", 20, 2])
+
+    def test_corrupt_unit_profile_keeps_other_units_in_report(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = Path(work)
+            entries = []
+            for name in ("broken", "working"):
+                (folder / f"unit-{name}.profraw").touch()
+                entries.append(json.dumps({
+                    "reason": "compiler-artifact", "executable": str(folder / name),
+                    "profile": {"test": True}, "target": {"kind": ["lib"], "name": name},
+                    "manifest_path": str(folder / "Cargo.toml"),
+                }))
+            with (patch("checks.llvm_tools", return_value=("host", ("llvm-profdata", "llvm-cov"))),
+                  patch("checks.run", return_value=subprocess.CompletedProcess([], 0, "")),
+                  patch("checks.profile_coverage", side_effect=[
+                      subprocess.CalledProcessError(1, ["llvm-profdata"]),
+                      SourceCoverage(profile(1, (1, 0)), Path("/fixture")),
+                  ])):
+                result, _ = unit_coverage("\n".join(entries), folder, folder, [site()])
+        self.assertEqual(result["unavailable_profiles"], {"broken": "llvm-profdata exited with 1"})
+        self.assertEqual(result["unit_tests"], {"broken": "passed", "working": "passed"})
+        self.assertEqual(result["source_coverage_by_crate"]["fixture"]["source_sites_reached"], 1)
 
     def test_inventory_removes_duplicate_compiler_rows(self):
         with tempfile.TemporaryDirectory() as work:
