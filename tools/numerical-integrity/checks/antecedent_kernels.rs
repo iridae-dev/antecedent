@@ -242,3 +242,17 @@ fn cancellation__pearson_correlation_is_translation_invariant() {
         }
     }
 }
+
+#[test]
+fn cancellation__binomial_mode_mass_preserves_the_next_draw_interval() {
+    use antecedent_core::CausalRng;
+    use antecedent_kernels::sample_binomial;
+    let trials = 1_u64 << 45;
+    let mut rng = CausalRng::from_seed(267);
+    let uniform = rng.clone().next_f64();
+    // Closed-form binomial masses evaluated with 100 decimal digits.
+    let after_one = 0.367_879_441_171_447_55;
+    let after_two = 0.551_819_161_757_171_3;
+    assert!(uniform > after_one && uniform < after_two);
+    assert_eq!(sample_binomial(&mut rng, trials, 2.0_f64.powi(-45)), 2);
+}

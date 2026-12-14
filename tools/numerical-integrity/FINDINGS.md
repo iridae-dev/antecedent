@@ -1,6 +1,6 @@
 # Prioritized numerical findings
 
-This queue covers every independently confirmed failure from the current on-demand discovery runs. It contains 21 fix items from 29 failing checks. The remaining 34 checks passed, as did 22 faer boundary checks. No production arithmetic was changed in this pass.
+This queue covers every independently confirmed failure from the current on-demand discovery runs. It contains 22 fix items from 30 failing checks. The remaining 34 checks passed, as did 22 faer boundary checks. No production arithmetic was changed in this pass.
 
 ## Fix queue
 
@@ -27,6 +27,7 @@ This queue covers every independently confirmed failure from the current on-dema
 | 19 | Gaussian log density in [special.rs](../../crates/antecedent-kernels/src/special.rs) | Scale `2^-1074` produces `-∞` one standard deviation from the mean and `NaN` at the mean. Opposite observations and means at `±2^1023` also give `-∞` for a finite density at two standard deviations. |
 | 20 | Population moments in [divergence.rs](../../crates/antecedent-stats/src/divergence.rs) | Identical observations at `2^1023` produce infinite mean and variance. Two adjacent observations starting at `2^52` produce variance `0.5` for `0.25`, affecting the moments used by attribution and distribution change. |
 | 21 | Pearson correlation in [parcorr.rs](../../crates/antecedent-kernels/src/parcorr.rs) | Adding the exactly representable offset `2^52` changes a valid correlation from `0.9733285267845752` to `0.9486832980505138`. Both kernel modes agree on the wrong shifted result. |
+| 22 | Binomial mode mass in [count_draws.rs](../../crates/antecedent-kernels/src/count_draws.rs) | For `n = 2^45` and `p = 2^-45`, rounded log-factorial subtraction inflates `P(X = 1)` from about `0.36787944117144755` to `0.389994311759242`. The seed-267 draw returns `1`, although its uniform input lies in the mass allocated to `2` by the sampler’s mode-first order. |
 
 The order favors widely reused kernels and loss of valid probabilities. The Gamma posterior recovery guard, sample standard deviation recovery guards, adjacent-value Welford case, and faer outputs retained passing independent checks for their original diagnostic cases. Repeated shadow warnings are leads for additional probes. They do not determine the queue by themselves.
 
@@ -57,5 +58,6 @@ Use `python3 tools/numerical-integrity/run.py -p <package> --case '<glob>'` for 
 | 19 | `antecedent-kernels` | `*gaussian_log_density*` |
 | 20 | `antecedent-stats` | `*population_moments*` |
 | 21 | `antecedent-kernels` | `*pearson_correlation*` |
+| 22 | `antecedent-kernels` | `*binomial_mode_mass*` |
 
 The exact arithmetic checks are portable. The Linux shadow run measures the current oracle build and reports unvisited workspace sites and instrumentation gaps separately. Untested features, branches, and input regimes remain open coverage.
