@@ -1039,6 +1039,43 @@ fn law_plan_rolls_transported_state_over_an_additive_schedule() {
     assert_eq!(replay.export().unwrap(), bytes);
 }
 
+#[test]
+fn a_forecast_without_an_initial_state_is_indexed_by_that_state() {
+    let context = ctx();
+    let state = fitted_transport_plan()
+        .compile(&context)
+        .unwrap()
+        .execute(&context)
+        .unwrap()
+        .output()
+        .law()
+        .clone();
+    let declaration = RollForwardDeclaration {
+        state_columns: vec!["x".into(), "y".into()],
+        steps: 2,
+        transition: vec![1.0, 0.0, 0.0, 1.0],
+        innovation_covariance: vec![1.0, 0.0, 0.0, 1.0],
+        schedule: None,
+    };
+    let family = declaration.without_initial_state(&state, &context).unwrap();
+    let marginal = family.at(&state).unwrap();
+    let mut plan = fitted_transport_plan();
+    plan.nodes.push(LawPlanNode {
+        id: "forecast".into(),
+        operation: LawPlanOperation::RollForward { input: plan.output.clone(), declaration },
+    });
+    plan.output = "forecast".into();
+    let output = plan.compile(&context).unwrap().execute(&context).unwrap().output().law().clone();
+    for (left, right) in marginal.law().mean().unwrap().iter().zip(output.law().mean().unwrap()) {
+        near(*left, right);
+    }
+    for (left, right) in
+        marginal.law().covariance().unwrap().iter().zip(output.law().covariance().unwrap())
+    {
+        near(*left, right);
+    }
+}
+
 fn fit_candidate(id: &str, population: &str, evidence: SourceId, shift: f64) -> LawPlanNode {
     let source = fitted_transport_plan().nodes.remove(0);
     let LawPlanOperation::FittedGaussian { mut declaration } = source.operation else {

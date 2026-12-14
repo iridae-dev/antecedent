@@ -25925,6 +25925,7 @@ pub fn <antecedent::analysis::law_plan::ModelIntervalBounds>::const fn level(&se
 pub fn <antecedent::analysis::law_plan::ModelIntervalBounds>::const fn lower(&self) -> antecedent_stats::result_law::mixture::CertifiedQuantile
 pub fn <antecedent::analysis::law_plan::ModelIntervalBounds>::const fn upper(&self) -> antecedent_stats::result_law::mixture::CertifiedQuantile
 pub fn <antecedent::analysis::law_plan::ModelIntervalBounds>::fn column(&self) -> &str
+pub fn <antecedent::analysis::law_plan::RollForwardDeclaration>::fn without_initial_state(&self, template: &antecedent_stats::result_law::declared::DeclaredLaw, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::result_law::state_family::StateIndexedLaw, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
 pub fn <antecedent::analysis::learned_joint_scope::LearnedJointRefusal>::fn text(&self) -> alloc::string::String
 pub fn <antecedent::analysis::longitudinal_arrival_adapter::LongitudinalArrivalPlan>::fn identity(&self) -> core::result::Result<alloc::string::String, alloc::string::String>
 pub fn <antecedent::analysis::longitudinal_joint_sensitivity::CompiledLongitudinalJointSensitivity>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::longitudinal_joint_sensitivity::LongitudinalSensitivityArtifact, antecedent::analysis::longitudinal_joint_sensitivity::JointSensitivityError>

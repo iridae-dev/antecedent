@@ -10,8 +10,8 @@ use antecedent_model::statespace::{
     StateSpaceModel, predictive_law,
 };
 use antecedent_stats::result_law::{
-    ColumnCoordinate, Coordinates, DeclaredLaw, LawDeclaration, LawParts, OperationOrigin, Reading,
-    Regime, TableOperation,
+    ColumnCoordinate, Coordinates, DeclaredLaw, GaussianLaw, LawDeclaration, LawParts,
+    OperationOrigin, Reading, Regime, ResultLaw, StateIndexedLaw, TableOperation,
 };
 use serde::{Deserialize, Serialize};
 
@@ -210,6 +210,66 @@ impl RollForwardDeclaration {
         DeclaredLaw::new(result.law(), declaration, OperationOrigin::Form)
             .map_err(|error| invalid(error.to_string()))
     }
+
+    /// The forecast when no initial state is supplied: the family `s -> N(c + A s, V)`.
+    ///
+    /// `template` supplies the coordinates and the Gaussian basis. Its mean and covariance
+    /// are not the initial state. Supplying a state law to [`StateIndexedLaw::at`] is what
+    /// turns the family into one law.
+    ///
+    /// # Errors
+    /// The declaration is refused, `template` is not a Gaussian of the state dimension, or
+    /// the state equation cannot be rolled.
+    pub fn without_initial_state(
+        &self,
+        template: &DeclaredLaw,
+        ctx: &ExecutionContext,
+    ) -> Result<StateIndexedLaw, NowcastRefusal> {
+        let ResultLaw::Gaussian(gaussian) = template.law() else {
+            return Err(refusal(
+                antecedent_core::reason_code!("uncertainty_representation_insufficient"),
+                details::OPERATION_UNDECLARED,
+                "a state-indexed forecast needs the Gaussian basis of its coordinates",
+            ));
+        };
+        let n = gaussian.dimension();
+        let zero = GaussianLaw::new(vec![0.0; n], &vec![0.0; n * n], gaussian.basis())
+            .map_err(|error| invalid(error.to_string()))?;
+        let origin = DeclaredLaw::new(
+            ResultLaw::Gaussian(zero),
+            template.declaration().clone(),
+            template.origin().clone(),
+        )
+        .map_err(|error| invalid(error.to_string()))?;
+        let residual_law = self.execute(&origin, ctx)?;
+        let ResultLaw::Gaussian(residual) = residual_law.law().clone() else {
+            return Err(invalid("a linear rollout without an initial state is Gaussian"));
+        };
+        let loading = matrix_power(&self.transition, n, self.steps)?;
+        StateIndexedLaw::new(residual_law.declaration().clone(), residual, loading, n)
+            .map_err(|error| invalid(error.to_string()))
+    }
+}
+
+fn matrix_power(matrix: &[f64], n: usize, steps: usize) -> Result<Vec<f64>, NowcastRefusal> {
+    let mut power = vec![0.0; n * n];
+    for index in 0..n {
+        power[index * n + index] = 1.0;
+    }
+    for _ in 0..steps {
+        let mut next = vec![0.0; n * n];
+        for row in 0..n {
+            for col in 0..n {
+                let mut sum = 0.0;
+                for k in 0..n {
+                    sum += power[row * n + k] * matrix[k * n + col];
+                }
+                next[row * n + col] = sum;
+            }
+        }
+        power = next;
+    }
+    Ok(power)
 }
 
 fn model_error(error: ModelError) -> NowcastRefusal {
