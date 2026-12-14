@@ -67,8 +67,10 @@ fn sampled(
     let (mut s1, mut s2, mut s4) = (0.0, 0.0, 0.0);
     let mut lo = f64::INFINITY;
     let mut hi = f64::NEG_INFINITY;
+    let conditional = LatentConditional::new(models, outcome).unwrap();
     for _ in 0..n {
-        sweep(data, outcome, observations, models, initial_variance, &mut rng).unwrap();
+        sweep(data, outcome, observations, models, &conditional, initial_variance, &mut rng)
+            .unwrap();
         let y = data[&outcome][row];
         lo = lo.min(y);
         hi = hi.max(y);
