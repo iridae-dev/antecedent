@@ -378,7 +378,7 @@ fn lower_effect(
         // worlds (a callback action, a schedule outside the horizon, a zero horizon);
         // it lowers to the typed contrast functional of this query.
         Err(_) => super::query_functional(
-            cx.study,
+            cx.identity,
             FunctionalKind::InterventionContrast,
             Some(query.outcome),
         ),
@@ -462,7 +462,7 @@ fn lower_mediation(
     let dag = temporal_cache(&identification);
     let class = class_cache(&identification);
     let functional =
-        super::query_functional(cx.study, FunctionalKind::PathSpecific, Some(query.outcome));
+        super::query_functional(cx.identity, FunctionalKind::PathSpecific, Some(query.outcome));
     // One theorem target per requested horizon. A class has one target per completion
     // and horizon, and lowers to the typed path-specific functional of the query.
     let target = match dag {
@@ -516,7 +516,7 @@ fn lower_mediation(
 /// A proof the plan was offered from an earlier compile of the same study is kept, not derived again.
 /// A window that does not identify is left to execution, which reports the refusal.
 fn window_identification(cx: &LoweringContext<'_>) -> Result<IdentificationLayer, CausalError> {
-    let offered = super::plan_retained_execution_proof(cx.study, cx.plan)
+    let offered = super::retained_execution_proof(cx.plan, || cx.identity.retention_key())
         .filter(|proof| {
             matches!(
                 proof,
@@ -530,7 +530,7 @@ fn window_identification(cx: &LoweringContext<'_>) -> Result<IdentificationLayer
         None => cx.study.retain_window_mediation_identification(cx.plan, cx.ctx)?,
     };
     let retained = window.and_then(|window| {
-        super::RetainedIdentification::new(None, Vec::new(), super::retention_key(cx.study))
+        super::RetainedIdentification::new(None, Vec::new(), cx.identity.retention_key())
             .ok()
             .map(|retained| retained.with_execution_proof(window))
     });
@@ -547,7 +547,7 @@ fn window_identification(cx: &LoweringContext<'_>) -> Result<IdentificationLayer
 fn cross_world_identification(
     cx: &LoweringContext<'_>,
 ) -> Result<IdentificationLayer, CausalError> {
-    let offered = super::plan_retained_execution_proof(cx.study, cx.plan)
+    let offered = super::retained_execution_proof(cx.plan, || cx.identity.retention_key())
         .filter(|proof| {
             matches!(
                 proof,
@@ -561,7 +561,7 @@ fn cross_world_identification(
         None => cx.study.retain_cross_world_identification(cx.plan, cx.ctx)?,
     };
     let retained = proof.and_then(|proof| {
-        super::RetainedIdentification::new(None, Vec::new(), super::retention_key(cx.study))
+        super::RetainedIdentification::new(None, Vec::new(), cx.identity.retention_key())
             .ok()
             .map(|retained| retained.with_execution_proof(proof))
     });
@@ -589,7 +589,7 @@ fn lower_mediation_window(
         cx,
         TemporalLowering {
             target: super::query_functional(
-                cx.study,
+                cx.identity,
                 FunctionalKind::PathSpecific,
                 Some(query.outcome),
             ),
@@ -636,7 +636,7 @@ fn lower_cross_world(cx: &LoweringContext<'_>) -> Result<LoweredProgram, CausalE
     assemble(
         cx,
         TemporalLowering {
-            target: super::query_functional(cx.study, kind, outcome),
+            target: super::query_functional(cx.identity, kind, outcome),
             envelope: is_class(cx.study),
             identification: cross_world_identification(cx)?,
             models,
@@ -757,8 +757,8 @@ fn assemble(
     };
     let claim = ClaimDemand { uncertainty, kind: Some(kind) };
     let scientific = ScientificProblem {
-        runtime_query: super::has_runtime_callback(&study.query).then(|| study.query.clone()),
-        identity_scope: if super::has_runtime_callback(&study.query) {
+        runtime_query: cx.identity.has_runtime_callback().then(|| study.query.clone()),
+        identity_scope: if cx.identity.has_runtime_callback() {
             crate::planner::lowered::ProgramIdentityScope::RuntimeCallbackDeclarationOnly
         } else {
             crate::planner::lowered::ProgramIdentityScope::Semantic
@@ -888,7 +888,7 @@ fn response_target(
         }
     };
     let functional = super::query_functional(
-        cx.study,
+        cx.identity,
         kind,
         query.functional.primary_pair().map(|(_, outcome)| outcome),
     );

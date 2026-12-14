@@ -1,6 +1,6 @@
 //! Canonical digests of a study's query and of the inputs its identification reads.
 //!
-//! [`query_digest`] keys a typed functional target: two queries of one functional
+//! The canonical query digest keys a typed functional target: two queries of one functional
 //! kind (different interventions, levels, conditioning or evaluation points) get
 //! different lowered identities. Every field is written through the query's own
 //! canonical encoding, which writes set-valued inputs in a canonical order.
@@ -9,6 +9,8 @@
 //! installs a retained product only into a study whose key matches.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
+
+use std::cell::OnceCell;
 
 use antecedent_core::{CanonicalEncode, CanonicalWriter, CausalQuery, VariableId};
 use antecedent_data::TableView;
@@ -22,7 +24,8 @@ use crate::analysis::builder::DataInput;
 #[cfg(feature = "fuzzing")]
 #[must_use]
 pub fn fuzz_query_digest_identities(study: &Study) -> (Option<[u8; 32]>, [u8; 32], bool) {
-    (retention_key(study), query_digest(&study.query), has_runtime_callback(&study.query))
+    let identity = CompileIdentity::new(study);
+    (identity.retention_key(), identity.query_digest(), identity.has_runtime_callback())
 }
 
 #[cfg(test)]
@@ -36,10 +39,15 @@ const MECHANISM_LINEAGE_TAG: &str = "antecedent.mechanism_lineage.v1";
 const MECHANISM_STRUCTURE_TAG: &str = "antecedent.mechanism_structure.v1";
 
 /// Canonical digest of `query`.
+#[cfg(test)]
 pub(crate) fn query_digest(query: &CausalQuery) -> [u8; 32] {
+    query_identity(query).0
+}
+
+fn query_identity(query: &CausalQuery) -> ([u8; 32], bool) {
     let mut writer = CanonicalWriter::new(QUERY_DIGEST_TAG);
     query.encode(&mut writer);
-    writer.finish()
+    (writer.finish(), writer.has_runtime_callback())
 }
 
 /// Whether the encoded query contains a runtime callback, including nested expressions.
@@ -47,6 +55,35 @@ pub(crate) fn has_runtime_callback(query: &CausalQuery) -> bool {
     let mut writer = CanonicalWriter::new(QUERY_DIGEST_TAG);
     query.encode(&mut writer);
     writer.has_runtime_callback()
+}
+
+/// Lazily derive the identities used throughout one compile of an immutable study.
+pub(crate) struct CompileIdentity<'study> {
+    pub(super) study: &'study Study,
+    query: OnceCell<([u8; 32], bool)>,
+    retention: OnceCell<Option<[u8; 32]>>,
+}
+
+impl<'study> CompileIdentity<'study> {
+    pub(crate) const fn new(study: &'study Study) -> Self {
+        Self { study, query: OnceCell::new(), retention: OnceCell::new() }
+    }
+
+    fn query(&self) -> ([u8; 32], bool) {
+        *self.query.get_or_init(|| query_identity(&self.study.query))
+    }
+
+    pub(super) fn query_digest(&self) -> [u8; 32] {
+        self.query().0
+    }
+
+    pub(super) fn has_runtime_callback(&self) -> bool {
+        self.query().1
+    }
+
+    pub(super) fn retention_key(&self) -> Option<[u8; 32]> {
+        *self.retention.get_or_init(|| retention_key_from(self.study, self.query()))
+    }
 }
 
 /// Digest of every study input identification reads: the query (with its effect
@@ -59,13 +96,17 @@ pub(crate) fn has_runtime_callback(query: &CausalQuery) -> bool {
 ///
 /// `None` when an input has no canonical encoding (a graph whose identity wire
 /// cannot be built). Such a study never reuses a retained product.
-#[allow(clippy::too_many_lines)] // one pass over every identity-bearing input of the study
 pub(crate) fn retention_key(study: &Study) -> Option<[u8; 32]> {
-    if has_runtime_callback(&study.query) {
+    retention_key_from(study, query_identity(&study.query))
+}
+
+#[allow(clippy::too_many_lines)] // one pass over every identity-bearing input of the study
+fn retention_key_from(study: &Study, (digest, callback): ([u8; 32], bool)) -> Option<[u8; 32]> {
+    if callback {
         return None;
     }
     let mut writer = CanonicalWriter::new(RETENTION_KEY_TAG);
-    writer.bytes(&query_digest(&study.query));
+    writer.bytes(&digest);
     data(&mut writer, &study.data);
     // The supplied structure of any class. A graph-posterior study holds a
     // placeholder here that an atom study rebinds, so it is written when it has an

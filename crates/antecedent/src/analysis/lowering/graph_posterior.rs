@@ -107,7 +107,7 @@ pub(super) fn lower(cx: &LoweringContext<'_>) -> Result<LoweredProgram, CausalEr
         record.identifier.as_deref().and_then(|name| name.parse::<IdentifierId>().ok());
     let estimator = record.estimator.as_deref().and_then(|name| name.parse::<EstimatorId>().ok());
     let family = atom_family(posterior);
-    let target = problem_target(study, cell, family, &record.query_variables);
+    let target = problem_target(cx.identity, cell, family, &record.query_variables);
     let deferred = deferred_atom_operations(study, posterior);
     let identification = if cell == GraphPosteriorCell::CrossWorld {
         IdentificationLayer::PerExecution { reason: CROSS_WORLD_IDENTIFIES_PER_EXECUTION }
@@ -138,8 +138,8 @@ pub(super) fn lower(cx: &LoweringContext<'_>) -> Result<LoweredProgram, CausalEr
         query_variables: &record.query_variables,
     })?;
     let scientific = ScientificProblem {
-        runtime_query: super::has_runtime_callback(&study.query).then(|| study.query.clone()),
-        identity_scope: if super::has_runtime_callback(&study.query) {
+        runtime_query: cx.identity.has_runtime_callback().then(|| study.query.clone()),
+        identity_scope: if cx.identity.has_runtime_callback() {
             crate::planner::lowered::ProgramIdentityScope::RuntimeCallbackDeclarationOnly
         } else {
             crate::planner::lowered::ProgramIdentityScope::Semantic
@@ -292,13 +292,14 @@ fn query_variables(query: &CausalQuery, recorded: &Arc<[VariableId]>) -> Arc<[Va
 /// callback intervention, a zero horizon, a schedule outside its horizon) and the
 /// cross-world queries take the typed functional of the query instead.
 fn problem_target(
-    study: &Study,
+    identity: &super::CompileIdentity<'_>,
     cell: GraphPosteriorCell,
     family: GraphFamily,
     recorded: &[VariableId],
 ) -> ProblemTarget {
+    let study = identity.study;
     let functional =
-        |kind: FunctionalKind| super::query_functional(study, kind, recorded.get(1).copied());
+        |kind: FunctionalKind| super::query_functional(identity, kind, recorded.get(1).copied());
     let fallback = match &study.query {
         CausalQuery::Counterfactual(_) => FunctionalKind::Counterfactual,
         CausalQuery::NestedCounterfactual(_) | CausalQuery::PathSpecific(_) => {

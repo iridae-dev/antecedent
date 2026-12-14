@@ -169,7 +169,7 @@ fn lower_search(cx: &LoweringContext<'_>) -> Result<LoweredProgram, CausalError>
     assemble(
         cx,
         CellProgram {
-            target: super::query_functional(study, FunctionalKind::StructureSearch, None),
+            target: super::query_functional(cx.identity, FunctionalKind::StructureSearch, None),
             identification,
             realization: RealizationChoice::Override { realization, posterior },
             models,

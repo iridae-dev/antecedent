@@ -551,7 +551,11 @@ fn runtime_callback_plans_expose_declaration_scope_and_never_reuse_proofs() {
         assert!(sealed.require_program(&second_plan).is_err());
         assert!(plan_retained_static(&second_study, &first_plan).is_none());
         assert!(plan_retained_static(&first_study, &second_plan).is_none());
-        offer_retained_identification(&second_study, Some(&first_plan), &mut second_plan);
+        offer_retained_identification(
+            &crate::analysis::lowering::CompileIdentity::new(&second_study),
+            Some(&first_plan),
+            &mut second_plan,
+        );
         assert!(!std::ptr::eq(first_plan.lowered().unwrap(), second_plan.lowered().unwrap()));
         // Both live policies still execute and use their own callback.
         let policy_mean = |study: &Study| {

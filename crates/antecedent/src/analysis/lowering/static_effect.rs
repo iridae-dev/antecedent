@@ -230,13 +230,13 @@ pub(super) fn lower(cx: &LoweringContext<'_>) -> Result<LoweredProgram, CausalEr
 
     let target = match linear {
         Some(linear) => ProblemTarget::Target(linear.program.target().clone()),
-        None => problem_target(study, query, data.schema())
-            .unwrap_or_else(|_| unportable_target(study, query)),
+        None => problem_target(cx.identity, query, data.schema())
+            .unwrap_or_else(|_| unportable_target(cx.identity, query)),
     };
     let source_digest = linear.map(|linear| linear.program.source_digest());
     let scientific = ScientificProblem {
-        runtime_query: super::has_runtime_callback(&study.query).then(|| study.query.clone()),
-        identity_scope: if super::has_runtime_callback(&study.query) {
+        runtime_query: cx.identity.has_runtime_callback().then(|| study.query.clone()),
+        identity_scope: if cx.identity.has_runtime_callback() {
             crate::planner::lowered::ProgramIdentityScope::RuntimeCallbackDeclarationOnly
         } else {
             crate::planner::lowered::ProgramIdentityScope::Semantic
@@ -344,10 +344,11 @@ pub(super) fn lower(cx: &LoweringContext<'_>) -> Result<LoweredProgram, CausalEr
 
 /// Layer one for a route that retained no linear operation.
 fn problem_target(
-    study: &Study,
+    identity: &super::CompileIdentity<'_>,
     query: EffectQuery<'_>,
     schema: &CausalSchema,
 ) -> Result<ProblemTarget, CausalError> {
+    let study = identity.study;
     let family = graph_family(study);
     let inference = match study.settings.inference {
         InferenceMode::Frequentist => InferenceSelection::Frequentist,
@@ -370,14 +371,14 @@ fn problem_target(
         )?),
         // A law over the outcomes, not a functional of one outcome: no world form states it.
         EffectQuery::Distribution(query) => super::query_functional(
-            study,
+            identity,
             FunctionalKind::InterventionalDistribution,
             query.outcomes.first().copied(),
         ),
         // A population-level cross-world mean (or a per-unit counterfactual of each DAG
         // completion): no world-indexed contrast states it, so it lowers to its typed functional.
         EffectQuery::Counterfactual(query) => super::query_functional(
-            study,
+            identity,
             FunctionalKind::Counterfactual,
             query.outcomes.first().copied(),
         ),
@@ -427,7 +428,10 @@ fn problem_target(
 
 /// Layer one for a query whose worlds the target algebra refuses (a callback action
 /// or another non-portable intervention): its typed functional, keyed by the query.
-fn unportable_target(study: &Study, query: EffectQuery<'_>) -> ProblemTarget {
+fn unportable_target(
+    identity: &super::CompileIdentity<'_>,
+    query: EffectQuery<'_>,
+) -> ProblemTarget {
     let (kind, outcome) = match query {
         EffectQuery::Average(query) | EffectQuery::Conditional(query) => {
             (FunctionalKind::InterventionContrast, Some(query.outcome))
@@ -442,7 +446,7 @@ fn unportable_target(study: &Study, query: EffectQuery<'_>) -> ProblemTarget {
             (FunctionalKind::Counterfactual, query.outcomes.first().copied())
         }
     };
-    super::query_functional(study, kind, outcome)
+    super::query_functional(identity, kind, outcome)
 }
 
 /// Graph family the target is stated under. A co-determined tier background states

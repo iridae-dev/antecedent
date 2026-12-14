@@ -158,7 +158,7 @@ fn lower_selected(
         cx,
         CellProgram {
             target: super::query_functional(
-                study,
+                cx.identity,
                 FunctionalKind::Association,
                 Some(query.outcome),
             ),

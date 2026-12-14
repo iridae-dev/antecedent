@@ -900,7 +900,8 @@ impl super::Study {
             physical_context.set_memory_limit(None);
         }
         let mut plan = self.compile_with_route(&input, &physical_context)?;
-        crate::analysis::lowering::offer_retained_identification(self, previous, &mut plan);
+        let identity = crate::analysis::lowering::CompileIdentity::new(self);
+        crate::analysis::lowering::offer_retained_identification(&identity, previous, &mut plan);
         if let RouteInput::StaticAteDag { data, query, .. } = input
             && crate::analysis::compiled_linear::can_retain(self, query)
             && self.resolve_static_ids().1 == EstimatorId::LinearAdjustmentAte
@@ -939,7 +940,7 @@ impl super::Study {
                 .map(std::sync::Arc::new),
             };
         }
-        crate::analysis::lowering::attach(self, input, &mut plan, goal, swapped, ctx)?;
+        crate::analysis::lowering::attach(&identity, input, &mut plan, goal, swapped, ctx)?;
         Ok(plan)
     }
 
