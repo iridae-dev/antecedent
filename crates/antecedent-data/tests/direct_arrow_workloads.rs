@@ -332,6 +332,70 @@ fn wide_adjusted_table_has_one_identity_across_arrow_parquet_and_ipc_routes() {
     assert_ne!(other.storage().content_digest(), digest, "one changed value is a new identity");
 }
 
+#[test]
+#[ignore = "focused release measurement of complete cases and file materialization"]
+fn cache_bandwidth_wide_nullable_table() {
+    let nrows = 200_003;
+    let ncols = 32;
+    let mut random = lcg(19);
+    let names: Vec<_> = (0..ncols).map(|column| format!("v{column}")).collect();
+    let fields =
+        names.iter().map(|name| Field::new(name, DataType::Float64, true)).collect::<Vec<_>>();
+    let arrays = (0..ncols)
+        .map(|column| {
+            Arc::new(Float64Array::from_iter((0..nrows).map(|row| {
+                let value = random();
+                ((row + column * 13) % 211 != 0).then_some(value)
+            }))) as ArrayRef
+        })
+        .collect();
+    let batch = RecordBatch::try_new(Arc::new(Schema::new(fields)), arrays).unwrap();
+    let source = tabular_from_record_batch(&batch).unwrap().data;
+    let expected_digest = source.storage().content_digest();
+    let ids = ids(&source);
+    let mut keep = Vec::new();
+    source.complete_case_mask_into(&ids, &mut keep).unwrap();
+    let mut mask_samples = Vec::new();
+    for _ in 0..15 {
+        let start = Instant::now();
+        source.complete_case_mask_into(&ids, &mut keep).unwrap();
+        mask_samples.push(start.elapsed().as_nanos());
+    }
+    let mask_bits: Vec<u8> = keep.iter().copied().map(u8::from).collect();
+    assert!(keep.iter().any(|&value| value));
+    assert!(keep.iter().any(|&value| !value));
+    println!("DATA_BITS complete_cases {}", blake3::hash(&mask_bits));
+    println!("DATA_TIMES complete_cases {mask_samples:?}");
+
+    let scratch = Scratch::new("cache-bandwidth");
+    let path = scratch.0.join("nullable.arrow");
+    write_ipc(&path, &batch);
+    let table = TableFile::open(&path).unwrap();
+    let plan = table.plan_columns(&names, ReadOptions::with_chunk_rows(8192)).unwrap();
+    let ctx = ExecutionContext::for_tests(1).with_admission(AdmissionPool::fixed(1, 1 << 30));
+    let warmup = table.materialize(&plan, &ctx).unwrap();
+    assert_eq!(warmup.data().storage().content_digest(), expected_digest);
+    drop(warmup);
+    let mut file_samples = Vec::new();
+    let mut peaks = Vec::new();
+    for _ in 0..7 {
+        let start = Instant::now();
+        let (table, peak) = counting::peak_above_start(|| table.materialize(&plan, &ctx).unwrap());
+        file_samples.push(start.elapsed().as_nanos());
+        peaks.push(peak);
+        assert_eq!(table.data().storage().content_digest(), expected_digest);
+        println!(
+            "DATA_BITS file {:?} {:?} {:?} {}",
+            table.receipt().identity(),
+            table.snapshot_digest(),
+            table.row_range_identity(1..nrows - 1).unwrap(),
+            table.held_bytes(),
+        );
+    }
+    println!("DATA_TIMES materialize {file_samples:?}");
+    println!("DATA_PEAK materialize {peaks:?}");
+}
+
 fn series_columns(rows: usize, seed: u64, variables: usize) -> Vec<(String, Vec<f64>)> {
     let mut next = lcg(seed);
     (0..variables).map(|v| (format!("v{v}"), (0..rows).map(|_| next()).collect())).collect()

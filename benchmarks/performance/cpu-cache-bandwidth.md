@@ -59,3 +59,16 @@ point estimates from the same ABBA protocol and 15 samples per run.
 | 100,003 | 205.21 ms | 193.11 ms | 199.39 ms | 190.78 ms |
 
 The largest design improved in both runs. The smaller designs had mixed timings.
+
+## Nullable-table preparation
+
+Run the ignored `cache_bandwidth_wide_nullable_table` test from
+`direct_arrow_workloads` with `--ignored --nocapture`. The table has
+200,003 rows and 32 nullable float columns. Compare the `DATA_BITS` lines
+before comparing wall time. The complete-case mask is hashed in row order
+and matched in all four runs (SHA-256 of its output line
+`4ef62f40e6ffdd35bfa27f8c226bd806e4406e66236933fa26ffff92407bf0ad`).
+
+| Operation | Baseline 1 | Candidate 1 | Baseline 2 | Candidate 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Complete-case mask, median of 15 calls | 5.691 ms | 0.061 ms | 5.559 ms | 0.064 ms |
