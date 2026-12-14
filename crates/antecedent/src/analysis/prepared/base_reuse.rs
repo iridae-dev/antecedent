@@ -150,7 +150,7 @@ pub(crate) fn within<T>(fits: &Arc<BaseFits>, body: impl FnOnce() -> T) -> T {
 }
 
 /// The inputs of one fit, hashed.
-pub(crate) struct FitKey(blake3::Hasher);
+pub(crate) struct FitKey(blake3::Hasher, Option<antecedent_core::CancellationToken>);
 
 impl FitKey {
     /// One input, through its `Debug` rendering (a structural rendering of the value).
@@ -228,6 +228,7 @@ impl FitKey {
     /// The numerical settings of `ctx`: every setting a fit reads. Cancellation, progress, the
     /// shared admission pool and the refusal log steer whether work runs and are left out.
     pub(crate) fn context(&mut self, ctx: &ExecutionContext) -> &mut Self {
+        self.1 = Some(ctx.cancellation.clone());
         self.debug("parallelism", &ctx.parallelism)
             .debug("determinism", &ctx.determinism)
             .debug("rng", &ctx.rng)
@@ -281,23 +282,34 @@ where
     let Some(fits) = ACTIVE.with(|active| active.borrow().clone()) else {
         return compute();
     };
-    let key = digest(site, key);
-    if let Some(value) = fits.get::<T>(site, &key) {
+    let inputs = fit_inputs(site, key);
+    let key = *inputs.0.finalize().as_bytes();
+    let cancelled =
+        || inputs.1.as_ref().is_some_and(antecedent_core::CancellationToken::is_cancelled);
+    if !cancelled()
+        && let Some(value) = fits.get::<T>(site, &key)
+    {
         #[cfg(test)]
         SERVED.with(|served| served.set(served.get() + 1));
         return Ok(value);
     }
     let value = compute()?;
-    fits.insert(site, key, value.clone());
+    if !cancelled() {
+        fits.insert(site, key, value.clone());
+    }
     Ok(value)
 }
 
 /// The digest of `site`'s inputs, hashed as [`reuse`] hashes them.
 fn digest(site: &'static str, key: impl FnOnce(&mut FitKey)) -> [u8; 32] {
-    let mut inputs = FitKey(blake3::Hasher::new());
+    *fit_inputs(site, key).0.finalize().as_bytes()
+}
+
+fn fit_inputs(site: &'static str, key: impl FnOnce(&mut FitKey)) -> FitKey {
+    let mut inputs = FitKey(blake3::Hasher::new(), None);
     inputs.bytes("site", site.as_bytes());
     key(&mut inputs);
-    *inputs.0.finalize().as_bytes()
+    inputs
 }
 
 /// The identity of the fit `site` runs on `key`'s inputs: the digest [`reuse`] keys it by, or
@@ -323,13 +335,17 @@ pub(crate) fn reuse_values<E>(
         return compute();
     };
     let key = digest("cell_refit.values", key);
-    if let Some(values) = fits.get_values(&key) {
+    if !ctx.cancellation.is_cancelled()
+        && let Some(values) = fits.get_values(&key)
+    {
         #[cfg(test)]
         SERVED_VALUES.with(|served| served.set(served.get() + 1));
         return Ok(values);
     }
     let values = compute()?;
-    fits.insert_values(key, &values, ctx.memory_limit_bytes());
+    if !ctx.cancellation.is_cancelled() {
+        fits.insert_values(key, &values, ctx.memory_limit_bytes());
+    }
     Ok(values)
 }
 
@@ -370,6 +386,57 @@ mod tests {
                 Ok(input * 2)
             },
         )
+    }
+
+    #[test]
+    fn cancellation_keeps_existing_fits_and_never_retains_partial_work() {
+        let fits = Arc::new(BaseFits::default());
+        let stable = ExecutionContext::for_tests(1);
+        let cancelled = ExecutionContext::for_tests(2);
+        within(&fits, || {
+            let first = reuse(
+                "test.execution",
+                |key| {
+                    key.context(&stable);
+                },
+                || Ok::<u32, ()>(10),
+            );
+            assert_eq!(first, Ok(10));
+            let partial = reuse(
+                "test.execution",
+                |key| {
+                    key.context(&cancelled);
+                },
+                || {
+                    cancelled.cancellation.cancel();
+                    Ok::<_, ()>(2)
+                },
+            );
+            assert_eq!(partial, Ok(2));
+            assert_eq!(fits.kept(), 1);
+            assert_eq!(
+                reuse(
+                    "test.execution",
+                    |key| {
+                        key.context(&stable);
+                    },
+                    || Err::<u32, _>(())
+                ),
+                Ok(10)
+            );
+            let retry = ExecutionContext::for_tests(2);
+            assert_eq!(
+                reuse(
+                    "test.execution",
+                    |key| {
+                        key.context(&retry);
+                    },
+                    || Ok::<_, ()>(20)
+                ),
+                Ok(20)
+            );
+            assert_eq!(fits.kept(), 2);
+        });
     }
 
     #[test]
@@ -460,7 +527,7 @@ mod tests {
             arena
         };
         let digest = |arena: &CausalExprArena| {
-            let mut key = FitKey(blake3::Hasher::new());
+            let mut key = FitKey(blake3::Hasher::new(), None);
             key.arena("arena", arena);
             *key.0.finalize().as_bytes()
         };
