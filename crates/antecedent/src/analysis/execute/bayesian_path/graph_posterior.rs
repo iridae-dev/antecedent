@@ -162,9 +162,10 @@ fn mix_graph_posterior_bayesian_envelope(
         identification.status,
         mixed.policy,
         PosteriorMassSummary {
-            unidentified: unidentified_mass.max(posterior.unidentified_mass),
-            unevaluable: posterior.unevaluable_mass,
-            subsampled: subsample_drop.mass.max(posterior.subsampled_out_mass),
+            unidentified: mixed.mixture.unidentified_mass.max(posterior.unidentified_mass),
+            unevaluable: posterior.unevaluable_mass.max(mixed.mixture.unevaluable_mass),
+            subsampled: mixed.mixture.subsampled_out_mass.max(posterior.subsampled_out_mass),
+            full_scope: mixed.mixture.full_mass_scope,
             ..PosteriorMassSummary::default()
         },
     );
@@ -454,9 +455,10 @@ fn mix_graph_posterior_targeted_atoms(
         identification.status,
         mixed.policy,
         PosteriorMassSummary {
-            unidentified: unidentified_mass,
-            unevaluable: refused_mass,
-            subsampled: subsampled_out_mass,
+            unidentified: mixed.mixture.unidentified_mass,
+            unevaluable: mixed.mixture.unevaluable_mass,
+            subsampled: mixed.mixture.subsampled_out_mass,
+            full_scope: mixed.mixture.full_mass_scope,
             ..PosteriorMassSummary::default()
         },
     );
@@ -549,8 +551,10 @@ fn mix_graph_posterior_frequentist_atoms(
         identification.status,
         mixed.policy,
         PosteriorMassSummary {
-            unidentified: unidentified_mass,
-            subsampled: subsampled_out_mass,
+            unidentified: mixed.mixture.unidentified_mass,
+            unevaluable: mixed.mixture.unevaluable_mass,
+            subsampled: mixed.mixture.subsampled_out_mass,
+            full_scope: mixed.mixture.full_mass_scope,
             ..PosteriorMassSummary::default()
         },
     );

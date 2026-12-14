@@ -2,7 +2,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::atom_mix::append_unidentified_atoms;
+use super::atom_mix::bind_structural_atom_weights;
 use super::completion_fit_memo::{CompletionFitKey, CompletionFitMemo};
 use super::response_path::{
     graph_posterior_response_supported, mix_response_values, mix_support_reports,
@@ -923,7 +923,7 @@ struct ClassResponseCollected {
 fn collect_class_response_atoms(
     identified: &CachedGraphPosteriorIdentification,
     evals: &[ClassAtomResponseEval],
-) -> ClassResponseCollected {
+) -> Result<ClassResponseCollected, CausalError> {
     let mut atoms = Vec::new();
     let mut weighted = Vec::new();
     let mut identified_weight = 0.0;
@@ -976,7 +976,7 @@ fn collect_class_response_atoms(
                     contributing.push(estimand.clone());
                     if primary_estimand.is_none() {
                         primary_estimand = Some(estimand.clone());
-                        primary_identification = Some(proofs.identification_for(eval.key));
+                        primary_identification = Some(proofs.identification_for(eval.key)?);
                     }
                 }
                 any_partial |= eval.partial;
@@ -1000,7 +1000,7 @@ fn collect_class_response_atoms(
     if !scores_complete {
         atom_scores.clear();
     }
-    ClassResponseCollected {
+    Ok(ClassResponseCollected {
         atoms,
         weighted,
         identified_weight,
@@ -1012,7 +1012,7 @@ fn collect_class_response_atoms(
         primary_estimand,
         atom_scores,
         single_class_needs_joint_scores,
-    }
+    })
 }
 
 /// Mixed response of the evaluated class atoms, with the joint-IF SE when one is supported.
@@ -1161,8 +1161,8 @@ fn mix_class_posterior_responses(
         primary_estimand,
         atom_scores,
         single_class_needs_joint_scores,
-    } = collect_class_response_atoms(identified, evals);
-    append_unidentified_atoms(&mut atoms, &identified.graphs);
+    } = collect_class_response_atoms(identified, evals)?;
+    bind_structural_atom_weights(&mut atoms, &identified.graphs);
 
     let total = identified.graphs.total_weight();
     let identified_mass = if total > 0.0 { identified_weight / total } else { 0.0 };
@@ -1405,7 +1405,7 @@ mod nested_weight_tests {
     #[test]
     fn collector_uses_nested_weights_and_ignores_zero_mass_partial_atom() {
         let (cache, mut evals, query, _) = fixture();
-        let collected = collect_class_response_atoms(&cache, &evals);
+        let collected = collect_class_response_atoms(&cache, &evals).unwrap();
         assert_eq!(collected.weighted.len(), 2);
         assert_eq!(collected.contributing.len(), 2);
         assert!(!collected.any_partial);
@@ -1418,7 +1418,7 @@ mod nested_weight_tests {
         );
         assert!(mixed.mixed_if_se.is_some());
         evals[2].atom_scores.pop();
-        let incomplete = collect_class_response_atoms(&cache, &evals);
+        let incomplete = collect_class_response_atoms(&cache, &evals).unwrap();
         assert!(incomplete.atom_scores.is_empty());
         let mixed = mix_class_posterior_responses(&cache, &evals, 0.0, &query, 4, 0.95).unwrap();
         assert!(mixed.mixed_if_se.is_none());

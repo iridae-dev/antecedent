@@ -1243,6 +1243,9 @@ pub struct MixtureAtomView {
     weight: f64,
     samples: usize,
     identified: Option<bool>,
+    identified_weight: Option<f64>,
+    unidentified_weight: Option<f64>,
+    search_bounded: bool,
     status: Option<IdentificationStatus>,
     estimand: Option<EstimandView>,
     completions: usize,
@@ -1300,11 +1303,21 @@ impl MixtureAtomView {
     }
 
     fn facts(&self) -> Fact {
+        let disposition = match (self.identified, self.search_bounded) {
+            (_, true) => "bounded_search",
+            (Some(true), false) => "identified",
+            (Some(false), false) => "unidentified",
+            (None, false) if self.identified_weight.is_some() => "mixed_sample_identification",
+            (None, false) => "deferred",
+        };
         fact!({
             "key": self.key,
             "weight": self.weight,
             "samples": self.samples,
             "identified": self.identified,
+            "disposition": disposition,
+            "identified_weight": self.identified_weight,
+            "unidentified_weight": self.unidentified_weight,
             "status": self.status.map(IdentificationStatus::as_str),
             "estimand": self.estimand.as_ref().map(EstimandView::facts),
             "completions": self.completions,
@@ -1329,6 +1342,7 @@ pub struct MixtureView {
 /// Per-key identification a graph-posterior product retained for one atom.
 struct AtomIdentification {
     status: IdentificationStatus,
+    search_bounded: bool,
     estimand: Option<EstimandView>,
     completions: usize,
     envelope_identified_weight: Option<f64>,
@@ -1355,6 +1369,9 @@ impl MixtureView {
                             atom.key,
                             AtomIdentification {
                                 status: atom.identification.status,
+                                search_bounded: antecedent_identify::search_truncated(
+                                    &atom.identification,
+                                ),
                                 estimand: Some(EstimandView::of(&atom.estimand)),
                                 completions: 0,
                                 envelope_identified_weight: None,
@@ -1366,6 +1383,9 @@ impl MixtureView {
                             atom.key,
                             AtomIdentification {
                                 status: atom.identification.status,
+                                search_bounded: antecedent_identify::search_truncated(
+                                    &atom.identification,
+                                ),
                                 estimand: atom.invariant.as_ref().map(EstimandView::of),
                                 completions: atom.cases.len(),
                                 envelope_identified_weight: Some(atom.identified_weight),
@@ -1380,6 +1400,9 @@ impl MixtureView {
                             atom.key,
                             AtomIdentification {
                                 status: atom.identification.status,
+                                search_bounded: antecedent_identify::search_truncated(
+                                    &atom.identification,
+                                ),
                                 estimand: Some(EstimandView::of(&atom.estimand)),
                                 completions: 0,
                                 envelope_identified_weight: None,
@@ -1394,6 +1417,9 @@ impl MixtureView {
                             atom.key,
                             AtomIdentification {
                                 status: atom.identification.status,
+                                search_bounded: antecedent_identify::search_truncated(
+                                    &atom.identification,
+                                ),
                                 estimand: atom.invariant.as_ref().map(EstimandView::of),
                                 completions: atom.envelope.envelope.cases.len(),
                                 envelope_identified_weight: Some(atom.identified_weight),
@@ -1416,10 +1442,17 @@ impl MixtureView {
                 let atom: &mut MixtureAtomView = &mut atoms[slot];
                 atom.weight += weight;
                 atom.samples += 1;
-                atom.identified = match (atom.identified, flag) {
-                    (Some(left), Some(right)) => Some(left || right),
-                    (left, right) => left.or(right),
-                };
+                if let Some(flag) = flag {
+                    if atom.identified != Some(flag) {
+                        atom.identified = None;
+                    }
+                    let mass = if flag {
+                        &mut atom.identified_weight
+                    } else {
+                        &mut atom.unidentified_weight
+                    };
+                    *mass.get_or_insert(0.0) += weight;
+                }
                 return;
             }
             index.insert(key, atoms.len());
@@ -1429,6 +1462,9 @@ impl MixtureView {
                 weight,
                 samples: 1,
                 identified: flag,
+                identified_weight: flag.map(|value| if value { weight } else { 0.0 }),
+                unidentified_weight: flag.map(|value| if value { 0.0 } else { weight }),
+                search_bounded: retained.is_some_and(|atom| atom.search_bounded),
                 status: retained.map(|atom| atom.status),
                 estimand: retained.and_then(|atom| atom.estimand.clone()),
                 completions: retained.map_or(0, |atom| atom.completions),
