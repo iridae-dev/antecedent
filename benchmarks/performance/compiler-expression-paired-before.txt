@@ -1,3 +1,3 @@
-512 factors, construction us [374, 375, 377, 379, 380, 390, 952], evaluator compile us [97, 98, 99, 100, 101, 104, 119], lowering counts [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]
-2048 factors, construction us [3768, 3840, 3860, 4173, 4181, 4192, 4362], evaluator compile us [395, 415, 441, 442, 444, 454, 826], lowering counts [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]
-8192 factors, construction us [110744, 122602, 134711, 136128, 144080, 149725, 152694], evaluator compile us [1636, 1798, 1927, 2256, 2790, 3379, 14566], lowering counts [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]
+512 factors, construction us [302, 304, 307, 309, 309, 312, 356], evaluator compile us [79, 81, 82, 82, 83, 86, 89], lowering counts [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]
+2048 factors, construction us [3002, 3007, 3015, 3067, 3070, 3074, 3093], evaluator compile us [315, 315, 317, 328, 357, 362, 368], lowering counts [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]
+8192 factors, construction us [42179, 42453, 42687, 42701, 42713, 43034, 43138], evaluator compile us [1228, 1254, 1264, 1277, 1343, 1356, 1358], lowering counts [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1], [1, 1]]

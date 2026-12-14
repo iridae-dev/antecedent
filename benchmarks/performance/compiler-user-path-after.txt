@@ -1,0 +1,97 @@
+user_path threads=1 (record this; production default is capped available_parallelism)
+USER_PATH_BITS dag_ate_frequentist rows=256 threads=1 digest=6e57bf76eea927c9ee5ea8a51aba94395e9416708e0077ecf162d5b6883a5d5b
+USER_PATH_ASSURANCE dag_ate_frequentist would_refuse=[WouldRefuse { code: "not_supported", detail: "the selected route has no current verification pass", missing: ["flagged: AverageEffect/Dag/explicit/Frequentist/none: current verification execution link owed", "measurement flagged: the measurement record of matrix:AverageEffect/Dag/explicit/Frequentist/none is not current", "surface records not current for 2 entry surface(s) reaching this unit: entry:StaticAteDag, entry:study (python3 scripts/surfaces.py report --owed)"] }, WouldRefuse { code: "not_supported", detail: "support cell SupportCell { query: AverageEffect, graph_class: Dag, structure: Explicit, inference: Frequentist, validation: None }", missing: ["flagged: AverageEffect/Dag/explicit/Frequentist/none: current verification execution link owed"] }]
+user_path dag_ate_frequentist: n=256 threads=1 wall_ns=Some(672250) copies=1 bytes_borrowed=None identify_cache_hits=1 ate=2.0005204845157216
+user_path dag_ate_frequentist stages_ns=[("identify", 2458), ("estimate_point", 304750), ("uncertainty", 175417), ("validate", 12875)] bootstrap_requested=Some(8) bootstrap_ok=Some(8) draws=None early_stopped=false cancelled=false
+user_path dag_ate_frequentist elapsed=8.198791ms
+USER_PATH_BITS dag_ate_bayesian_laplace rows=256 threads=1 digest=5a81d006f8d81e96bab723d7f91a6f222a5dcff261789c864aeca80577e6817d
+USER_PATH_ASSURANCE dag_ate_bayesian_laplace would_refuse=[WouldRefuse { code: "not_supported", detail: "the selected route has no current verification pass", missing: ["flagged: AverageEffect/Dag/explicit/Bayesian/none: current verification execution link owed", "measurement flagged: the measurement record of matrix:AverageEffect/Dag/explicit/Bayesian/none is not current", "surface records not current for 2 entry surface(s) reaching this unit: entry:StaticAteDag, entry:study (python3 scripts/surfaces.py report --owed)"] }, WouldRefuse { code: "not_supported", detail: "support cell SupportCell { query: AverageEffect, graph_class: Dag, structure: Explicit, inference: Bayesian, validation: None }", missing: ["flagged: AverageEffect/Dag/explicit/Bayesian/none: current verification execution link owed"] }]
+user_path dag_ate_bayesian_laplace: n=256 threads=1 wall_ns=Some(450458) copies=1 bytes_borrowed=None identify_cache_hits=1 ate=1.9957322080218662
+user_path dag_ate_bayesian_laplace stages_ns=[("identify", 2292), ("estimate_point", 440250), ("uncertainty", 41), ("validate", 333)] bootstrap_requested=None bootstrap_ok=None draws=Some(16) early_stopped=false cancelled=false
+USER_PATH_BITS intervention_level rows=256 threads=1 digest=dd63ef29e329d423f497553b71440ff49af58ea5a3628d3cef9e37bfd0e249d4
+USER_PATH_ASSURANCE intervention_level would_refuse=[WouldRefuse { code: "not_supported", detail: "the selected route has no current verification pass", missing: ["flagged: InterventionResponse/Dag/explicit/Frequentist/none: current verification execution link owed", "measurement flagged: the measurement record of matrix:InterventionResponse/Dag/explicit/Frequentist/none is not current", "surface records not current for 2 entry surface(s) reaching this unit: entry:StaticResponseDag, entry:study (python3 scripts/surfaces.py report --owed)"] }, WouldRefuse { code: "not_supported", detail: "support cell SupportCell { query: InterventionResponse, graph_class: Dag, structure: Explicit, inference: Frequentist, validation: None }", missing: ["flagged: InterventionResponse/Dag/explicit/Frequentist/none: current verification execution link owed"] }]
+user_path intervention_level: n=256 threads=1 wall_ns=Some(499333) copies=1 bytes_borrowed=None identify_cache_hits=1 ate=2.3142029755939024
+user_path intervention_level stages_ns=[] bootstrap_requested=None bootstrap_ok=None draws=None early_stopped=false cancelled=false
+USER_PATH_BITS kennedy_curve rows=256 threads=1 digest=d8ed5d9300fe2c91e526250e6999452053d39ca067e6d629cb265c6f4a14b724
+USER_PATH_ASSURANCE kennedy_curve would_refuse=[WouldRefuse { code: "not_supported", detail: "the selected route has no current verification pass", missing: ["flagged: ResponseCurve/Dag/explicit/Frequentist/none: current verification execution link owed", "measurement flagged: the measurement record of matrix:ResponseCurve/Dag/explicit/Frequentist/none is not current", "surface records not current for 2 entry surface(s) reaching this unit: entry:StaticResponseDag, entry:study (python3 scripts/surfaces.py report --owed)"] }, WouldRefuse { code: "not_supported", detail: "support cell SupportCell { query: ResponseCurve, graph_class: Dag, structure: Explicit, inference: Frequentist, validation: None }", missing: ["flagged: ResponseCurve/Dag/explicit/Frequentist/none: current verification execution link owed"] }]
+user_path kennedy_curve: n=256 threads=1 wall_ns=Some(489625) copies=1 bytes_borrowed=None identify_cache_hits=1 ate=NaN
+user_path kennedy_curve stages_ns=[] bootstrap_requested=None bootstrap_ok=None draws=None early_stopped=false cancelled=false
+USER_PATH_BITS graph_posterior_mixture rows=256 threads=1 digest=60f828aa6a80132bfef1f5dc4dcc05efe9176e15e42a5284bee70a411cb8b95d
+USER_PATH_ASSURANCE graph_posterior_mixture would_refuse=[WouldRefuse { code: "not_supported", detail: "the selected route has no current verification pass", missing: ["flagged: AverageEffect/Dag/graph_posterior/Frequentist/none: current verification execution link owed", "measurement flagged: the measurement record of matrix:AverageEffect/Dag/graph_posterior/Frequentist/none is not current", "surface records not current for 1 entry surface(s) reaching this unit: entry:study (python3 scripts/surfaces.py report --owed)"] }, WouldRefuse { code: "not_supported", detail: "support cell SupportCell { query: AverageEffect, graph_class: Dag, structure: GraphPosterior, inference: Frequentist, validation: None }", missing: ["flagged: AverageEffect/Dag/graph_posterior/Frequentist/none: current verification execution link owed"] }]
+user_path graph_posterior_mixture: n=256 threads=1 wall_ns=Some(325125) copies=1 bytes_borrowed=None identify_cache_hits=1 ate=NaN
+user_path graph_posterior_mixture stages_ns=[] bootstrap_requested=Some(8) bootstrap_ok=None draws=None early_stopped=false cancelled=false
+USER_PATH_STRUCTURE_BITS graph_posterior_mixture digest=8af150f5327e9bfcee3f042709b724f88cd7da70408b9a1fb86df2f44f859c08
+USER_PATH_BITS temporal_pulse rows=256 threads=1 digest=6442d44bc45521a40f3fad860765cf78d1c1a269f2c37e81da017ea670e53c82
+USER_PATH_ASSURANCE temporal_pulse would_refuse=[WouldRefuse { code: "not_supported", detail: "the selected route has no current verification pass", missing: ["flagged: PulseEffect/TemporalDag/explicit/Frequentist/none: current verification execution link owed", "measurement flagged: the measurement record of matrix:PulseEffect/TemporalDag/explicit/Frequentist/none is not current", "surface records not current for 1 entry surface(s) reaching this unit: entry:study (python3 scripts/surfaces.py report --owed)"] }, WouldRefuse { code: "not_supported", detail: "support cell SupportCell { query: PulseEffect, graph_class: TemporalDag, structure: Explicit, inference: Frequentist, validation: None }", missing: ["flagged: PulseEffect/TemporalDag/explicit/Frequentist/none: current verification execution link owed"] }]
+user_path temporal_pulse: n=256 threads=1 wall_ns=Some(297292) copies=1 bytes_borrowed=None identify_cache_hits=1 ate=0.8
+user_path temporal_pulse stages_ns=[] bootstrap_requested=Some(8) bootstrap_ok=Some(8) draws=None early_stopped=false cancelled=false
+recipe coordinates=4320 with_recipe=3006 supported_cells=3006 construction_units=240
+route_family static_adjustment: n=256 route=Ok(Some("\"StaticAteDag\""))
+route_family temporal: n=256 route=Ok(Some("\"TemporalEffectDag\""))
+route_family mediation: n=256 route=Ok(Some("\"StaticMediationDag\""))
+route_family gcm_attribution: n=256 route=Ok(Some("\"GcmAttributeDag\""))
+route_family graph_posterior: n=256 route=Ok(Some("\"GraphPosteriorAverageEffect\""))
+route_family graphless: n=256 route=Ok(Some("\"AssociationStatic\""))
+route_family construction: n=256 route=Ok(Some("\"GcmAttributeDag\""))
+Benchmarking route_family/static_adjustment/compile
+Benchmarking route_family/static_adjustment/compile: Warming up for 300.00 ms
+Benchmarking route_family/static_adjustment/compile: Collecting 10 samples in estimated 1.0020 s (22k iterations)
+Benchmarking route_family/static_adjustment/compile: Analyzing
+route_family/static_adjustment/compile
+                        time:   [43.368 µs 44.267 µs 44.857 µs]
+Benchmarking route_family/temporal/compile
+Benchmarking route_family/temporal/compile: Warming up for 300.00 ms
+Benchmarking route_family/temporal/compile: Collecting 10 samples in estimated 1.0000 s (32k iterations)
+Benchmarking route_family/temporal/compile: Analyzing
+route_family/temporal/compile
+                        time:   [27.541 µs 27.911 µs 28.311 µs]
+Found 2 outliers among 10 measurements (20.00%)
+  1 (10.00%) low mild
+  1 (10.00%) high severe
+Benchmarking route_family/mediation/compile
+Benchmarking route_family/mediation/compile: Warming up for 300.00 ms
+Benchmarking route_family/mediation/compile: Collecting 10 samples in estimated 1.0011 s (29k iterations)
+Benchmarking route_family/mediation/compile: Analyzing
+route_family/mediation/compile
+                        time:   [31.068 µs 32.562 µs 34.533 µs]
+Benchmarking route_family/gcm_attribution/compile
+Benchmarking route_family/gcm_attribution/compile: Warming up for 300.00 ms
+Benchmarking route_family/gcm_attribution/compile: Collecting 10 samples in estimated 1.0008 s (60k iterations)
+Benchmarking route_family/gcm_attribution/compile: Analyzing
+route_family/gcm_attribution/compile
+                        time:   [15.357 µs 16.029 µs 16.785 µs]
+Found 1 outliers among 10 measurements (10.00%)
+  1 (10.00%) high severe
+Benchmarking route_family/graph_posterior/compile
+Benchmarking route_family/graph_posterior/compile: Warming up for 300.00 ms
+Benchmarking route_family/graph_posterior/compile: Collecting 10 samples in estimated 1.0007 s (38k iterations)
+Benchmarking route_family/graph_posterior/compile: Analyzing
+route_family/graph_posterior/compile
+                        time:   [26.728 µs 27.423 µs 28.427 µs]
+Benchmarking route_family/graphless/compile
+Benchmarking route_family/graphless/compile: Warming up for 300.00 ms
+Benchmarking route_family/graphless/compile: Collecting 10 samples in estimated 1.0002 s (139k iterations)
+Benchmarking route_family/graphless/compile: Analyzing
+route_family/graphless/compile
+                        time:   [7.0804 µs 7.8756 µs 8.8219 µs]
+Found 1 outliers among 10 measurements (10.00%)
+  1 (10.00%) high severe
+Benchmarking route_family/construction/compile
+Benchmarking route_family/construction/compile: Warming up for 300.00 ms
+Benchmarking route_family/construction/compile: Collecting 10 samples in estimated 1.0000 s (54k iterations)
+Benchmarking route_family/construction/compile: Analyzing
+route_family/construction/compile
+                        time:   [15.599 µs 16.238 µs 17.019 µs]
+Found 1 outliers among 10 measurements (10.00%)
+  1 (10.00%) high mild
+
+Benchmarking compiler_overhead/compiled_compile/n_256
+Benchmarking compiler_overhead/compiled_compile/n_256: Warming up for 300.00 ms
+Benchmarking compiler_overhead/compiled_compile/n_256: Collecting 10 samples in estimated 1.0016 s (26k iterations)
+Benchmarking compiler_overhead/compiled_compile/n_256: Analyzing
+compiler_overhead/compiled_compile/n_256
+                        time:   [49.008 µs 52.351 µs 55.960 µs]
+Found 1 outliers among 10 measurements (10.00%)
+  1 (10.00%) low mild
+
+compiler_overhead n=256 bootstrap=8 raw_fit=484.625µs compiled_run=748µs

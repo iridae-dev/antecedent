@@ -45,20 +45,19 @@ Build with `cargo build --offline --release` and run the executable directly.
 
 ### Paired expression rerun
 
-The before and after executables were built with the same harness lockfile.
-They ran back-to-back while independent builds were active on the machine,
-so treat elapsed differences as diagnostic. The lowering counts are exact.
+The before and after executables ran back-to-back with the same harness
+lockfile. The machine was also running an independent build. The separately
+recorded before samples put the 8,192-factor construction median at 41.6 ms
+and the paired before samples put it at 42.7 ms.
 
 | Factors | Before construction (µs) | After construction (µs) | Before evaluator compile (µs) | After evaluator compile (µs) | After lowering calls (construction / evaluator compile) |
 | ---: | ---: | ---: | ---: | ---: | ---: |
-| 512 | 379 | 97 | 100 | 50 | 0 / 1 |
-| 2,048 | 4,173 | 391 | 442 | 198 | 0 / 1 |
-| 8,192 | 136,128 | 1,674 | 2,256 | 755 | 0 / 1 |
+| 512 | 309 | 75 | 82 | 42 | 0 / 1 |
+| 2,048 | 3,067 | 284 | 328 | 132 | 0 / 1 |
+| 8,192 | 42,701 | 1,287 | 1,277 | 552 | 0 / 1 |
 
-The largest base cell varied substantially from the earlier run. Record a quiet
-pair before using these figures as a speedup estimate. Raw samples are in
-[paired before](compiler-expression-paired-before.txt) and
-[after](compiler-expression-after.txt).
+Raw samples are in [paired before](compiler-expression-paired-before.txt)
+and [after](compiler-expression-after.txt).
 
 ## Structural compiler and artifact workloads
 
@@ -86,6 +85,27 @@ rustc --edition 2024 -C opt-level=3 -C lto=thin -C codegen-units=1 \
 /tmp/compiler-route-probe
 ```
 
+The paired runs used the same fixture source and release settings. Raw samples
+are in [before](compiler-routes-before.txt) and [after](compiler-routes-after.txt).
+
+| Workload | Median time before → after (ms) | Allocated before → after (MiB) | Peak extra live before → after (MiB) |
+| --- | ---: | ---: | ---: |
+| `resident_linear_100000x32` | 4.805 → 3.948 | 54.073 → 26.888 | 50.701 → 26.813 |
+| `aipw_batch_deferred_16` | 7.662 → 5.617 | 9.057 → 6.764 | 0.816 → 0.868 |
+| `cpdag_posterior_1_samples_one_structure` | 0.034 → 0.031 | 0.048 → 0.048 | 0.016 → 0.016 |
+| `cpdag_posterior_64_samples_one_structure` | 1.131 → 0.040 | 2.318 → 0.050 | 0.554 → 0.016 |
+| `static_pag_256_nodes` | 93.078 → 93.322 | 54.728 → 54.673 | 0.109 → 0.109 |
+| `dag_wire_reverse_chain_4096_nodes` | 47.007 → 0.469 | 0.782 → 1.071 | 0.466 → 0.755 |
+| `longitudinal_history_20000x8` | 10.205 → 7.397 | 18.480 → 0.008 | 14.481 → 0.008 |
+| `portable_study_save_512x8` | 1.605 → 1.620 | 1.963 → 1.746 | 0.393 → 0.361 |
+| `portable_study_open_512x8` | 1.287 → 1.339 | 2.127 → 1.866 | 0.350 → 0.318 |
+| `mixed_latent_free_response_128_nodes` | 0.107 → 0.073 | 0.151 → 0.120 | 0.052 → 0.052 |
+
+The temporal history digest and portable study identity matched byte for byte.
+The DAG and AIPW cases used more peak temporary memory. Portable save and
+open each allocated less memory, with slightly higher median elapsed times
+in this pair. Static PAG compilation was essentially flat.
+
 ## Study compilation
 
 The existing `user_path` compile-only cases time an already-built study.
@@ -99,3 +119,22 @@ USER_PATH_N=256 USER_PATH_THREADS=1 target/release/deps/user_path-<hash> \
   --bench 'route_family/.*/compile$|compiler_overhead/compiled_compile' \
   --sample-size 20 --warm-up-time 0.3 --measurement-time 1 --noplot
 ```
+
+The baseline and candidate were recorded in separate runs while other builds
+were active. The point estimates below describe those runs. Use the structural
+probe and its exact allocation counts for memory comparisons. All seven
+scientific result and structure fingerprints emitted by the benchmark matched.
+
+| Criterion case | Before estimate (µs) | After estimate (µs) |
+| --- | ---: | ---: |
+| `route_family/static_adjustment/compile` | 68.694 | 44.267 |
+| `route_family/temporal/compile` | 48.081 | 27.911 |
+| `route_family/mediation/compile` | 60.390 | 32.562 |
+| `route_family/gcm_attribution/compile` | 28.912 | 16.029 |
+| `route_family/graph_posterior/compile` | 60.413 | 27.423 |
+| `route_family/graphless/compile` | 14.847 | 7.876 |
+| `route_family/construction/compile` | 39.307 | 16.238 |
+| `compiler_overhead/compiled_compile/n_256` | 112.950 | 52.351 |
+
+Full Criterion output, including confidence intervals, is in
+[before](compiler-user-path-before.txt) and [after](compiler-user-path-after.txt).
