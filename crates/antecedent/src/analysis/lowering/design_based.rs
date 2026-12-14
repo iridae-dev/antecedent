@@ -189,7 +189,7 @@ pub(super) fn lower(cx: &LoweringContext<'_>) -> Result<LoweredProgram, CausalEr
     let offered = plan
         .lowered()
         .and_then(LoweredProgram::retained_identification)
-        .filter(|retained| retained.key.is_some() && retained.key == super::retention_key(study));
+        .filter(|retained| retained.key.is_some() && retained.key == cx.identity.retention_key());
     let caches = match offered {
         Some(retained) => retained.caches.to_vec(),
         None => study.identify_caches(plan, cx.ctx)?,
@@ -202,14 +202,14 @@ pub(super) fn lower(cx: &LoweringContext<'_>) -> Result<LoweredProgram, CausalEr
             IdentificationLayer::Retained(Arc::new(RetainedIdentification::new(
                 Some(retain_product(&cell.identification, &cell.target)?),
                 caches,
-                super::retention_key(study),
+                cx.identity.retention_key(),
             )?))
         };
     let design = design_shape(cx, input, cell.width);
     let statistical = statistical_program(study, identifier, estimator, design, &cell)?;
     let scientific = ScientificProblem {
-        runtime_query: super::has_runtime_callback(&study.query).then(|| study.query.clone()),
-        identity_scope: if super::has_runtime_callback(&study.query) {
+        runtime_query: cx.identity.has_runtime_callback().then(|| study.query.clone()),
+        identity_scope: if cx.identity.has_runtime_callback() {
             crate::planner::lowered::ProgramIdentityScope::RuntimeCallbackDeclarationOnly
         } else {
             crate::planner::lowered::ProgramIdentityScope::Semantic
@@ -283,14 +283,26 @@ fn not_lowered(cx: &LoweringContext<'_>) -> CausalError {
 /// What every design lowering reads beside its own query.
 struct DesignEnv<'a> {
     study: &'a Study,
+    identity: &'a super::CompileIdentity<'a>,
     data: &'a TabularData,
     inference: InferenceSelection,
     caches: &'a [IdentificationCache],
 }
 
 impl<'a> DesignEnv<'a> {
-    fn new(study: &'a Study, data: &'a TabularData, caches: &'a [IdentificationCache]) -> Self {
-        Self { study, data, inference: inference_selection(&study.settings.inference), caches }
+    fn new(
+        identity: &'a super::CompileIdentity<'a>,
+        data: &'a TabularData,
+        caches: &'a [IdentificationCache],
+    ) -> Self {
+        let study = identity.study;
+        Self {
+            study,
+            identity,
+            data,
+            inference: inference_selection(&study.settings.inference),
+            caches,
+        }
     }
 }
 
@@ -306,49 +318,48 @@ fn design_cell(
     input: RouteInput<'_>,
     caches: &[IdentificationCache],
 ) -> Result<DesignCell, CausalError> {
-    let study = cx.study;
     match input {
         RouteInput::TransportMixed { data, query, class } => {
-            TransportRoute { query, class }.design_cell(&DesignEnv::new(study, data, caches))
+            TransportRoute { query, class }.design_cell(&DesignEnv::new(cx.identity, data, caches))
         }
         RouteInput::InterferenceDag { data, query, .. } => {
-            query.design_cell(&DesignEnv::new(study, data, caches))
+            query.design_cell(&DesignEnv::new(cx.identity, data, caches))
         }
         RouteInput::RandomizedEffect { data, query } => {
-            query.design_cell(&DesignEnv::new(study, data, caches))
+            query.design_cell(&DesignEnv::new(cx.identity, data, caches))
         }
         RouteInput::PolicyValue { data, query } => {
-            query.design_cell(&DesignEnv::new(study, data, caches))
+            query.design_cell(&DesignEnv::new(cx.identity, data, caches))
         }
         RouteInput::PanelDid { data, query } => {
-            query.design_cell(&DesignEnv::new(study, data, caches))
+            query.design_cell(&DesignEnv::new(cx.identity, data, caches))
         }
         RouteInput::SyntheticControl { data, query } => {
-            query.design_cell(&DesignEnv::new(study, data, caches))
+            query.design_cell(&DesignEnv::new(cx.identity, data, caches))
         }
         RouteInput::ContinuousDoseResponse { data, query } => {
-            query.design_cell(&DesignEnv::new(study, data, caches))
+            query.design_cell(&DesignEnv::new(cx.identity, data, caches))
         }
         RouteInput::LocalPolynomialRatio { data, query } => {
-            query.design_cell(&DesignEnv::new(study, data, caches))
+            query.design_cell(&DesignEnv::new(cx.identity, data, caches))
         }
         RouteInput::Survival { data, query } => {
-            query.design_cell(&DesignEnv::new(study, data, caches))
+            query.design_cell(&DesignEnv::new(cx.identity, data, caches))
         }
         RouteInput::LongitudinalRegime { data, query } => {
-            query.design_cell(&DesignEnv::new(study, data, caches))
+            query.design_cell(&DesignEnv::new(cx.identity, data, caches))
         }
         RouteInput::SequentialContrast { data, query } => {
-            query.design_cell(&DesignEnv::new(study, data, caches))
+            query.design_cell(&DesignEnv::new(cx.identity, data, caches))
         }
         RouteInput::HistoryMatch { data, query } => {
-            query.design_cell(&DesignEnv::new(study, data, caches))
+            query.design_cell(&DesignEnv::new(cx.identity, data, caches))
         }
         RouteInput::TemporalDesign { data, query } => {
-            query.design_cell(&DesignEnv::new(study, data, caches))
+            query.design_cell(&DesignEnv::new(cx.identity, data, caches))
         }
         RouteInput::IvBounds { data, query } => {
-            query.design_cell(&DesignEnv::new(study, data, caches))
+            query.design_cell(&DesignEnv::new(cx.identity, data, caches))
         }
         _ => Err(not_lowered(cx)),
     }
@@ -481,7 +492,7 @@ impl DesignLowering for InterferenceQuery {
             models.push(slot(ModelRole::Propensity, "supplied_exposure_probability", &[], None));
         }
         Ok(DesignCell::new(
-            functional(env.study, FunctionalKind::ExposureContrast, outcome),
+            functional(env.identity, FunctionalKind::ExposureContrast, outcome),
             identification,
             models,
             WidthSource::NotDesignBased(
@@ -522,7 +533,7 @@ impl DesignLowering for RandomizedEffectQuery {
         );
         let ancova = !query.ancova_covariates.is_empty();
         Ok(DesignCell::new(
-            functional(env.study, FunctionalKind::AssignmentContrast, query.outcome),
+            functional(env.identity, FunctionalKind::AssignmentContrast, query.outcome),
             identification,
             vec![slot(ModelRole::Outcome, method, &covariates, Some(query.outcome))],
             // An ANCOVA fit is the design [1 | assignment | covariates], quoted from the
@@ -579,7 +590,7 @@ impl DesignLowering for PolicyValueQuery {
             models.push(slot(ModelRole::Nuisance, &constraints.program_family(), &[], None));
         }
         Ok(DesignCell::new(
-            functional(env.study, FunctionalKind::PolicyValue, query.outcome),
+            functional(env.identity, FunctionalKind::PolicyValue, query.outcome),
             identification,
             models,
             WidthSource::NotDesignBased("a weighted policy value score fits no design matrix"),
@@ -635,7 +646,7 @@ impl DesignLowering for PanelDidQuery {
             ResampleUnit::Cluster
         };
         Ok(DesignCell::new(
-            functional(env.study, FunctionalKind::EffectOnTreated, query.outcome),
+            functional(env.identity, FunctionalKind::EffectOnTreated, query.outcome),
             identification,
             models,
             WidthSource::NotDesignBased(
@@ -680,7 +691,7 @@ impl DesignLowering for SyntheticControlQuery {
             },
         });
         Ok(DesignCell::new(
-            functional(env.study, FunctionalKind::EffectOnTreated, query.outcome),
+            functional(env.identity, FunctionalKind::EffectOnTreated, query.outcome),
             identification,
             vec![slot(ModelRole::Outcome, family, &[], Some(query.outcome))],
             WidthSource::NotDesignBased(
@@ -708,7 +719,7 @@ impl DesignLowering for ContinuousDoseResponseQuery {
         let query = self;
         let (identification, _) = CheckedContinuousDoseOperation::design_identification(query);
         let target = if query.target_doses.is_empty() {
-            functional(env.study, FunctionalKind::PolicyValue, query.outcome)
+            functional(env.identity, FunctionalKind::PolicyValue, query.outcome)
         } else {
             let binding = binding(env.data, TargetPopulation::AllObserved, "row", query.outcome)?;
             let worlds = query
@@ -842,7 +853,7 @@ impl DesignLowering for SurvivalQuery {
             })
         });
         Ok(DesignCell::new(
-            functional(env.study, FunctionalKind::SurvivalContrast, query.duration),
+            functional(env.identity, FunctionalKind::SurvivalContrast, query.duration),
             identification,
             models,
             WidthSource::NotDesignBased("arm product-limit estimators fit no design matrix"),
@@ -903,7 +914,7 @@ impl DesignLowering for LongitudinalRegimeQuery {
             };
         let folds = query.fold_ids.iter().collect::<BTreeSet<_>>().len();
         Ok(DesignCell::new(
-            functional(env.study, FunctionalKind::RegimeValue, query.outcome),
+            functional(env.identity, FunctionalKind::RegimeValue, query.outcome),
             identification,
             models,
             WidthSource::NotDesignBased(
@@ -1013,7 +1024,7 @@ impl DesignLowering for HistoryMatchQuery {
             ]
         };
         Ok(DesignCell::new(
-            functional(env.study, FunctionalKind::HistoryMatch, query.outcome),
+            functional(env.identity, FunctionalKind::HistoryMatch, query.outcome),
             identification,
             models,
             WidthSource::NotDesignBased(if bayesian {
@@ -1033,7 +1044,7 @@ impl DesignLowering for IvBoundsQuery {
         let mut inputs = vec![query.treatment, query.instrument];
         inputs.extend(query.weight);
         Ok(DesignCell::new(
-            functional(env.study, FunctionalKind::IdentifiedSet, query.outcome),
+            functional(env.identity, FunctionalKind::IdentifiedSet, query.outcome),
             identification,
             vec![slot(
                 ModelRole::Outcome,
@@ -1058,7 +1069,7 @@ impl DesignLowering for TemporalDesignQuery {
         let (identification, _) = CheckedTemporalDesignOperation::design_identification(query);
         let (kind, claim) = temporal_functional(&query.assignment);
         Ok(DesignCell::new(
-            functional(env.study, kind, query.outcome),
+            functional(env.identity, kind, query.outcome),
             identification,
             temporal_models(query),
             WidthSource::NotDesignBased(
@@ -1315,8 +1326,12 @@ fn assignment_resample_unit(assignment_unit: &str) -> ResampleUnit {
 
 /// The typed functional `kind` on `outcome`, keyed by the canonical digest of the
 /// study's query so two designs of one kind lower to different programs.
-fn functional(study: &Study, kind: FunctionalKind, outcome: VariableId) -> ProblemTarget {
-    super::query_functional(study, kind, Some(outcome))
+fn functional(
+    identity: &super::CompileIdentity<'_>,
+    kind: FunctionalKind,
+    outcome: VariableId,
+) -> ProblemTarget {
+    super::query_functional(identity, kind, Some(outcome))
 }
 
 fn slot(

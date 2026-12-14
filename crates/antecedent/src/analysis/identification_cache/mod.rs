@@ -78,10 +78,22 @@ where
     T: Send,
     F: Fn(usize, &ExecutionContext) -> Result<T, CausalError> + Sync,
 {
+    map_posterior_positions(posterior.n_graphs(), ctx, f)
+}
+
+fn map_posterior_positions<T, F>(
+    positions: usize,
+    ctx: &ExecutionContext,
+    f: F,
+) -> Result<Vec<T>, CausalError>
+where
+    T: Send,
+    F: Fn(usize, &ExecutionContext) -> Result<T, CausalError> + Sync,
+{
     if ctx.cancellation.is_cancelled() {
         return Err(CausalError::Cancelled { stage: crate::analysis::stage::STAGE_IDENTIFY });
     }
-    ctx.map_indexed(posterior.n_graphs(), |i, inner| {
+    ctx.map_indexed(positions, |i, inner| {
         if inner.cancellation.is_cancelled() {
             return Err(CausalError::Cancelled { stage: crate::analysis::stage::STAGE_IDENTIFY });
         }
@@ -109,8 +121,7 @@ fn collect_graph_posterior_atoms<A>(
     let mut flags = Vec::with_capacity(posterior.n_graphs());
     let mut keys = Vec::with_capacity(posterior.n_graphs());
     let mut atoms = Vec::new();
-    let mut atom_masks: std::collections::HashMap<u64, AdjacencyMask> =
-        std::collections::HashMap::new();
+    let mut atom_masks = std::collections::HashMap::new();
 
     for i in 0..posterior.n_graphs() {
         if ctx.cancellation.is_cancelled() {
@@ -125,10 +136,10 @@ fn collect_graph_posterior_atoms<A>(
         weights.push(posterior.weights()[i]);
         let first_for_key = match atom_masks.entry(key) {
             Entry::Vacant(slot) => {
-                slot.insert(mask.clone());
+                slot.insert(mask);
                 true
             }
-            Entry::Occupied(slot) if slot.get() == mask => false,
+            Entry::Occupied(slot) if *slot.get() == mask => false,
             Entry::Occupied(_) => {
                 return Err(CausalError::Compile {
                     message: "graph posterior reuses one graph key for different adjacency masks"

@@ -2,6 +2,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use std::sync::Arc;
+
 use antecedent_core::execution_attempt::{PhysicalEvent, record_physical};
 use antecedent_core::{
     AverageEffectQuery, Intervention, PopulationRegistry, TargetPopulation, VariableId,
@@ -584,15 +586,24 @@ pub fn treatment_contrast(
 
 /// A source-ordered cohort, constructed once after all role restrictions.
 pub(crate) struct SelectedRows {
-    pub(crate) indices: Vec<usize>,
+    pub(crate) indices: Arc<[usize]>,
     source_len: usize,
 }
 impl SelectedRows {
     pub(crate) fn from_mask(mask: &[bool]) -> Self {
-        Self {
-            indices: mask.iter().enumerate().filter_map(|(i, &keep)| keep.then_some(i)).collect(),
-            source_len: mask.len(),
-        }
+        let count = mask.iter().filter(|&&keep| keep).count();
+        let indices = if count == mask.len() {
+            (0..count).collect()
+        } else {
+            let mut rows: Arc<[usize]> = std::iter::repeat_n(0, count).collect();
+            let dest = Arc::get_mut(&mut rows).expect("new row selection has one owner");
+            let selected = mask.iter().enumerate().filter_map(|(i, &keep)| keep.then_some(i));
+            for (slot, index) in dest.iter_mut().zip(selected) {
+                *slot = index;
+            }
+            rows
+        };
+        Self { indices, source_len: mask.len() }
     }
     fn copy_into(&self, values: &[f64], output: &mut [f64]) -> Result<(), EstimationError> {
         if values.len() != self.source_len || output.len() != self.indices.len() {
@@ -604,7 +615,7 @@ impl SelectedRows {
         if self.indices.len() == self.source_len {
             output.copy_from_slice(values);
         } else {
-            for (slot, &row) in output.iter_mut().zip(&self.indices) {
+            for (slot, &row) in output.iter_mut().zip(self.indices.iter()) {
                 *slot = values[row];
             }
         }
@@ -672,10 +683,11 @@ pub(crate) fn direct_adjustment_design(
     mask: &[bool],
 ) -> Result<antecedent_stats::CompiledDesign, EstimationError> {
     use antecedent_data::ColumnView;
+    use antecedent_data::design_layout::zeroed_shared;
     use antecedent_stats::{
         CompiledDesign, DesignColumnMap, DesignColumnRole, StandardizationRecord,
     };
-    use std::sync::Arc;
+
     let column = |id| -> Result<&[f64], EstimationError> {
         match data.column(id)? {
             ColumnView::Float64(c) => Ok(c.values.as_slice()),
@@ -701,46 +713,34 @@ pub(crate) fn direct_adjustment_design(
     }
     let nrows = selected.indices.len();
     let ncols = columns.len() + 1;
-    let mut matrix = vec![
-        0.0;
-        nrows
-            .checked_mul(ncols)
-            .ok_or_else(|| EstimationError::data_msg("design size overflow"))?
-    ];
+    let size = nrows
+        .checked_mul(ncols)
+        .ok_or_else(|| EstimationError::data_msg("design size overflow"))?;
+    let mut matrix = zeroed_shared(size);
     record_physical(PhysicalEvent::Allocation, 1);
-    record_physical(PhysicalEvent::AllocatedBytes, size_of_val(matrix.as_slice()) as u64);
-    matrix[..nrows].fill(1.0);
-    for (dest, (_, values)) in matrix[nrows..].chunks_exact_mut(nrows).zip(&columns) {
+    record_physical(PhysicalEvent::AllocatedBytes, size_of_val(&*matrix) as u64);
+    let dest = Arc::get_mut(&mut matrix).expect("new design has one owner");
+    dest[..nrows].fill(1.0);
+    for (dest, (_, values)) in dest[nrows..].chunks_exact_mut(nrows).zip(&columns) {
         selected.copy_into(values, dest)?;
     }
-    let mut y = vec![0.0; nrows];
-    record_physical(PhysicalEvent::Allocation, 1);
-    record_physical(PhysicalEvent::AllocatedBytes, size_of_val(y.as_slice()) as u64);
-    selected.copy_into(column(outcome)?, &mut y)?;
-    let roles =
-        std::iter::once(DesignColumnRole::Intercept).chain(columns.iter().map(|(role, _)| *role));
-    // Vec-to-Arc ownership transfer copies payloads into their shared allocation.
-    record_physical(PhysicalEvent::Copy, 3);
-    record_physical(
-        PhysicalEvent::CopiedBytes,
-        (size_of_val(matrix.as_slice())
-            + size_of_val(y.as_slice())
-            + size_of_val(selected.indices.as_slice())) as u64,
-    );
-    record_physical(PhysicalEvent::Allocation, 3);
+    let mut y = zeroed_shared(nrows);
+    record_physical(PhysicalEvent::Allocation, 2);
     record_physical(
         PhysicalEvent::AllocatedBytes,
-        (size_of_val(matrix.as_slice())
-            + size_of_val(y.as_slice())
-            + size_of_val(selected.indices.as_slice())) as u64,
+        (size_of_val(&*y) + size_of_val(&*selected.indices)) as u64,
     );
+    selected
+        .copy_into(column(outcome)?, Arc::get_mut(&mut y).expect("new outcome has one owner"))?;
+    let roles =
+        std::iter::once(DesignColumnRole::Intercept).chain(columns.iter().map(|(role, _)| *role));
     Ok(CompiledDesign {
         nrows,
         ncols,
-        matrix: Arc::from(matrix),
-        outcome: Arc::from(y),
+        matrix,
+        outcome: y,
         columns: DesignColumnMap::from_roles(roles),
-        row_selection: Arc::from(selected.indices),
+        row_selection: selected.indices,
         contrasts: Vec::new(),
         smooths: Vec::new(),
         standardization: StandardizationRecord::default(),
@@ -802,7 +802,21 @@ mod direct_design_tests {
         let y = VariableId::from_raw(1);
         let z = VariableId::from_raw(2);
         for mask in [[true, true, true, true], [true, false, true, false]] {
-            let actual = direct_adjustment_design(&data, t, y, &[z], &[], &mask).unwrap();
+            let attempt = antecedent_core::execution_attempt::observe_execution(|| {
+                direct_adjustment_design(&data, t, y, &[z], &[], &mask)
+            });
+            let actual = attempt.result.unwrap();
+            let column_bytes = (actual.nrows * size_of::<f64>()) as u64;
+            assert_eq!(attempt.report.physical(PhysicalEvent::Copy), Some(3));
+            assert_eq!(attempt.report.physical(PhysicalEvent::CopiedBytes), Some(3 * column_bytes));
+            assert_eq!(attempt.report.physical(PhysicalEvent::Allocation), Some(3));
+            let buffers = size_of_val(&*actual.matrix)
+                + size_of_val(&*actual.outcome)
+                + size_of_val(&*actual.row_selection);
+            assert_eq!(
+                attempt.report.physical(PhysicalEvent::AllocatedBytes),
+                Some(buffers as u64)
+            );
             let rows: Vec<_> =
                 mask.iter().enumerate().filter_map(|(i, &keep)| keep.then_some(i)).collect();
             let ts = data.float64_masked(t, &mask).unwrap();

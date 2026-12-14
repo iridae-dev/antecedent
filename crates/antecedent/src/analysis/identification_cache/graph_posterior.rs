@@ -2,20 +2,20 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ExecutionContext, Intervention, ResponseQuery, Value,
 };
-use antecedent_discovery::GraphPosterior;
 use antecedent_discovery::adjacency_mask::dag_from_adjacency_mask;
+use antecedent_discovery::{GraphPosterior, GraphPosteriorAtomKind};
 use antecedent_expr::IdentifiedEstimand;
 use antecedent_identify::{IdentificationEnvelope, IdentificationResult, IdentificationStatus};
 use antecedent_prob::{GraphIdentFlag, WeightedGraphSamples};
 
 use super::{
     collect_graph_posterior_atoms, collect_mask_atoms, identify_unique_adjacency_masks,
-    map_posterior_graphs,
+    map_posterior_graphs, map_posterior_positions,
 };
 use crate::error::CausalError;
 
@@ -366,7 +366,34 @@ fn class_envelope_outcome<T>(outcome: Result<T, CausalError>) -> Result<Option<T
     }
 }
 
-/// Identify every CPDAG/PAG posterior atom with the existing class ATE envelope.
+/// Representatives in first encounter order and the representative slot for every sample.
+fn class_graph_positions(
+    posterior: &GraphPosterior,
+    ctx: &ExecutionContext,
+) -> Result<(Vec<usize>, Vec<usize>), CausalError> {
+    let marks =
+        posterior.mark_atoms().filter(|_| posterior.atom_kind() == GraphPosteriorAtomKind::Pag);
+    let mut positions = HashMap::new();
+    let mut representatives = Vec::new();
+    let mut sample_slots = Vec::with_capacity(posterior.n_graphs());
+    for (index, adjacency) in posterior.atoms().iter().enumerate() {
+        if ctx.cancellation.is_cancelled() {
+            return Err(CausalError::Cancelled { stage: crate::analysis::stage::STAGE_IDENTIFY });
+        }
+        // A PAG's public graph key records adjacency only. The class theorem also
+        // reads the circle endpoints, so those belong to this compile-local key.
+        let marks = marks.map(|marks| &marks[index]);
+        let slot = positions.entry((adjacency, marks)).or_insert_with(|| {
+            let slot = representatives.len();
+            representatives.push(index);
+            slot
+        });
+        sample_slots.push(*slot);
+    }
+    Ok((representatives, sample_slots))
+}
+
+/// Identify distinct CPDAG/PAG structures with the existing class ATE envelope.
 fn build_class_graph_posterior_identification_cache(
     posterior: &GraphPosterior,
     query: &AverageEffectQuery,
@@ -380,14 +407,15 @@ fn build_class_graph_posterior_identification_cache(
     };
 
     crate::analysis::execute::report_identify_compute(ctx);
-    let resolved = map_posterior_graphs(posterior, ctx, |i, inner| {
+    let (representatives, sample_slots) = class_graph_positions(posterior, ctx)?;
+    let mut resolved = map_posterior_positions(representatives.len(), ctx, |slot, inner| {
+        let i = representatives[slot];
         let mask = &posterior.atoms()[i];
-        let mark = posterior.mark_atom(i);
         let key = posterior.graph_keys()[i];
         let cached = match posterior.atom_kind() {
             antecedent_discovery::GraphPosteriorAtomKind::Cpdag => {
                 let Ok(cpdag) = cpdag_from_adjacency_mask(mask, posterior.n_vars()) else {
-                    return Ok(None);
+                    return Ok((GraphIdentFlag::Unidentified, None));
                 };
                 class_envelope_outcome(identify_cpdag_in_context(
                     DEFAULT_PAG_IDENTIFIER_ID,
@@ -404,8 +432,10 @@ fn build_class_graph_posterior_identification_cache(
                 })
             }
             antecedent_discovery::GraphPosteriorAtomKind::Pag => {
-                let Ok(pag) = pag_from_adjacency_mask(mask, &mark, posterior.n_vars()) else {
-                    return Ok(None);
+                let empty = antecedent_discovery::AdjacencyMask::EMPTY;
+                let mark = posterior.mark_atoms().map_or(&empty, |marks| &marks[i]);
+                let Ok(pag) = pag_from_adjacency_mask(mask, mark, posterior.n_vars()) else {
+                    return Ok((GraphIdentFlag::Unidentified, None));
                 };
                 class_envelope_outcome(identify_pag_in_context(
                     DEFAULT_PAG_IDENTIFIER_ID,
@@ -423,20 +453,17 @@ fn build_class_graph_posterior_identification_cache(
             }
             _ => Ok(None),
         }?;
-        Ok(cached)
+        // Envelope-level GraphDependent still carries identified completion mass.
+        // Only atoms with zero identified completion weight are posterior-unidentified.
+        Ok(match cached.filter(|cached| cached.identified_weight > 0.0) {
+            Some(cached) => (GraphIdentFlag::Identified, Some(cached)),
+            None => (GraphIdentFlag::Unidentified, None),
+        })
     })?;
-    let mut resolved = resolved.into_iter();
     let (graphs, class_atoms) =
-        collect_graph_posterior_atoms(posterior, ctx, |_, first_for_key| {
-            let Some(cached) = resolved.next().flatten() else {
-                return Ok((GraphIdentFlag::Unidentified, None));
-            };
-            // Envelope-level GraphDependent still carries identified completion mass.
-            // Only atoms with zero identified completion weight are posterior-unidentified.
-            let identified = cached.identified_weight > 0.0;
-            let flag =
-                if identified { GraphIdentFlag::Identified } else { GraphIdentFlag::Unidentified };
-            Ok((flag, (first_for_key && identified).then_some(cached)))
+        collect_graph_posterior_atoms(posterior, ctx, |i, first_for_key| {
+            let (flag, cached) = &mut resolved[sample_slots[i]];
+            Ok((*flag, if first_for_key { cached.take() } else { None }))
         })?;
     Ok(CachedGraphPosteriorIdentification {
         graphs,
@@ -621,6 +648,25 @@ mod tests {
         )
         .unwrap()
         .with_atom_kind(antecedent_discovery::GraphPosteriorAtomKind::Cpdag)
+    }
+
+    #[test]
+    fn class_positions_group_repeated_samples_and_distinguish_pag_circle_marks() {
+        let posterior = class_posterior();
+        let ctx = ExecutionContext::for_tests(81);
+        let (representatives, slots) = class_graph_positions(&posterior, &ctx).unwrap();
+        assert_eq!(representatives, [0]);
+        assert_eq!(slots, [0, 0]);
+
+        let circle = set_edge(AdjacencyMask::EMPTY, posterior.n_vars(), 0, 1, true);
+        let posterior = posterior
+            .with_atom_kind(GraphPosteriorAtomKind::Pag)
+            .with_mark_atoms([AdjacencyMask::EMPTY, circle])
+            .unwrap();
+        assert_eq!(posterior.graph_keys()[0], posterior.graph_keys()[1]);
+        let (representatives, slots) = class_graph_positions(&posterior, &ctx).unwrap();
+        assert_eq!(representatives, [0, 1]);
+        assert_eq!(slots, [0, 1]);
     }
 
     #[test]

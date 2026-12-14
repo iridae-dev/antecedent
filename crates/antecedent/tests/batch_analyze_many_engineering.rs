@@ -183,6 +183,30 @@ fn prepared_batch_estimate_shares_nuisances_and_matches_per_query_fits() {
     }
 }
 
+#[test]
+fn batch_sizing_keeps_the_default_linear_claim_identical_to_solo_compilation() {
+    let (data, graph) = two_by_two(500, 48);
+    let query = ate(T1, Y1);
+    let ctx = ExecutionContext::for_tests(48);
+    let batch = BatchStudy::new(data.clone(), graph.clone())
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .prepare_deferred(std::slice::from_ref(&query), &ctx)
+        .unwrap();
+    let solo = Study::tabular(data)
+        .graph(graph)
+        .query(query)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+        .compile(&ctx)
+        .unwrap();
+    let member = batch.plans()[0].plan();
+    assert!(member.compiled_linear_program().is_some());
+    assert_eq!(member.lowered_program_identity(), solo.lowered_program_identity());
+}
+
 fn cells(interventions: Vec<Intervention>) -> ResponseQuery {
     ResponseQuery::new(ResponseFunctional::InterventionResponse {
         outcome: VariableId::from_raw(Y1),
@@ -980,7 +1004,7 @@ fn checked_aipw_point_observer_cancellation_precedes_bootstrap_work() {
 }
 
 #[test]
-fn rebound_batch_executes_without_compiling_its_checked_programs_again() {
+fn rebound_batch_reuses_checked_programs_without_lowering_unused_evaluators() {
     use antecedent_core::execution_attempt::{Operation, observe_with_context};
     let (data, graph) = two_by_two(500, 79);
     let (other, _) = two_by_two(420, 80);
@@ -988,9 +1012,13 @@ fn rebound_batch_executes_without_compiling_its_checked_programs_again() {
     let ctx = ExecutionContext::for_tests(79);
     let prepared = deferred_batch(&data, &graph, &queries, &ctx);
     let first = observe_with_context(&ctx, || prepared.execute_retained(&ctx));
-    let compiled_once = first.report.counts(Operation::ProgramCompilation).attempted;
-    assert_eq!(compiled_once, queries.len() as u64, "first execution compiles each member");
+    assert_eq!(
+        first.report.counts(Operation::ProgramCompilation).attempted,
+        0,
+        "AIPW execution checks its expression without lowering an unused evaluator"
+    );
     let completed = first.result.unwrap();
+    assert_eq!(completed.prepared().retained_score_table_count(), queries.len());
 
     let rebound = completed.prepared().rebind_data(other.clone(), &ctx).unwrap();
     assert_eq!(rebound.materialized_plan_count(), 0);

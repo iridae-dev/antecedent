@@ -5,14 +5,15 @@
 //! SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_core::{CausalQuery, Determinism, ExecutionContext, KernelPolicy};
-use antecedent_data::{TableView, TabularData};
+use antecedent_data::{OwnedColumnarStorage, TableView, TabularData};
 use antecedent_io::catalog_role::SOURCE_ROWS;
 use antecedent_io::{
     CausalQueryWire, DagWire, ExecutionIdentityWire, IoError, RetainedArtifactIdentity, SchemaWire,
     causal_query_from_wire, causal_query_to_wire, dag_from_wire, dag_to_wire, execution_digest,
     execution_identity_from_context, from_cbor, schema_from_wire, schema_to_wire, to_cbor,
 };
-use antecedent_io_core::source_witness::{SourceWitnessLimits, SourceWitnessWire};
+use antecedent_io_core::compiled_study::VerifiedSourceBody;
+use antecedent_io_core::source_witness::SourceWitnessWire;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -82,15 +83,12 @@ impl Continuation {
     fn prepare(
         &self,
         invariant: &StudyInvariant,
-        source: &[u8],
+        storage: OwnedColumnarStorage,
         ctx: &ExecutionContext,
     ) -> Result<PreparedStudy, IoError> {
         if self.version != CONTINUATION_VERSION {
             return Err(IoError::UnsupportedVersion { version: self.version.into() });
         }
-        let witness: SourceWitnessWire = from_cbor(source)?;
-        let storage =
-            witness.to_storage(&self.schema.variable_names(), &SourceWitnessLimits::default())?;
         if storage.content_digest() != self.source {
             return Err(refused("resolved source does not match the study invariant"));
         }
@@ -250,11 +248,20 @@ impl PreparedStudy {
             data_snapshot: claim_contract.identities.data_snapshot,
             continuation: to_cbor(&continuation)?,
         };
-        continuation.prepare(&invariant, &source, &continuation.context()?)?;
+        let replay_context = continuation.context()?;
+        let (source, storage) = VerifiedSourceBody::rebuild(StudyBody {
+            role: SOURCE_ROWS.into(),
+            bytes: source,
+            external_uri: source_uri.map(str::to_owned),
+            required: true,
+            summary_only: false,
+            names: names.clone(),
+        })?;
+        continuation.prepare(&invariant, storage, &replay_context)?;
         let unit = result.unit().map(|unit| (unit.kind(), unit.record_id()));
         let claim = antecedent_io_core::encode_analysis_result_artifact_with_unit(
             &body,
-            names.clone(),
+            names,
             "compiled-study-claim",
             Some(&claim_contract),
             None,
@@ -264,15 +271,7 @@ impl PreparedStudy {
         let mut claim_bytes = Vec::new();
         claim.write_to(&mut claim_bytes)?;
         let invariant = invariant.encode()?;
-        let bodies = [StudyBody {
-            role: SOURCE_ROWS.into(),
-            bytes: source,
-            external_uri: source_uri.map(str::to_owned),
-            required: true,
-            summary_only: false,
-            names,
-        }];
-        write(StudyParts { invariant: &invariant, bodies: &bodies, claim: Some(&claim_bytes) })
+        source.write(&invariant, Some(&claim_bytes))
     }
 }
 
@@ -289,9 +288,13 @@ pub fn open(
     resolve: &dyn Fn(&str) -> Option<Vec<u8>>,
     caller_supplied: bool,
 ) -> Result<OpenedStudy, IoError> {
-    let opened =
-        antecedent_io::compiled_study::open(bytes, expected_identity, resolve, caller_supplied)?;
-    replay(opened)
+    let (opened, source) = antecedent_io::compiled_study::open_with_source(
+        bytes,
+        expected_identity,
+        resolve,
+        caller_supplied,
+    )?;
+    replay(opened, source)
 }
 
 /// Open and replay a compiled study under a separately retained invariant identity.
@@ -304,9 +307,13 @@ pub fn open_expecting(
     resolve: &dyn Fn(&str) -> Option<Vec<u8>>,
     caller_supplied: bool,
 ) -> Result<OpenedStudy, IoError> {
-    let opened =
-        antecedent_io::compiled_study::open_expecting(bytes, retained, resolve, caller_supplied)?;
-    replay(opened)
+    let (opened, source) = antecedent_io::compiled_study::open_expecting_with_source(
+        bytes,
+        retained,
+        resolve,
+        caller_supplied,
+    )?;
+    replay(opened, source)
 }
 
 /// Open a compiled study after checking its original bytes against a retained container identity.
@@ -328,7 +335,10 @@ pub fn open_retained(
     })
 }
 
-fn replay(mut opened: OpenedStudy) -> Result<OpenedStudy, IoError> {
+fn replay(
+    mut opened: OpenedStudy,
+    storage: Option<OwnedColumnarStorage>,
+) -> Result<OpenedStudy, IoError> {
     let Some(invariant) = StudyInvariant::decode(&opened.invariant)? else { return Ok(opened) };
     if invariant.continuation.is_empty() {
         return Ok(opened);
@@ -362,9 +372,9 @@ fn replay(mut opened: OpenedStudy) -> Result<OpenedStudy, IoError> {
     {
         return Ok(opened);
     }
-    let Some(source) = opened.bodies.get(SOURCE_ROWS) else { return Ok(opened) };
+    let Some(storage) = storage else { return Ok(opened) };
     let ctx = recipe.context()?;
-    let prepared = recipe.prepare(&invariant, source, &ctx)?;
+    let prepared = recipe.prepare(&invariant, storage, &ctx)?;
     let result = prepared.estimate_retained(&ctx).map_err(|error| map_causal(&error))?;
     let estimate = result.estimate.as_effect().map(|estimate| estimate.ate);
     if estimate.map(f64::to_bits) != Some(recipe.estimate_bits) {
@@ -448,7 +458,10 @@ mod tests {
         let invariant = StudyInvariant::decode(&opened.invariant).unwrap().unwrap();
         let mut recipe: Continuation = from_cbor(&invariant.continuation).unwrap();
         recipe.preparation.as_mut().unwrap().declaration = Some(r#"{"window":[0,4]}"#.into());
-        let result = recipe.prepare(&invariant, &opened.bodies[SOURCE_ROWS], &ctx);
+        let witness: SourceWitnessWire = from_cbor(&opened.bodies[SOURCE_ROWS]).unwrap();
+        let storage =
+            witness.to_storage(&recipe.schema.variable_names(), &Default::default()).unwrap();
+        let result = recipe.prepare(&invariant, storage, &ctx);
         assert!(result.is_err_and(|error| error.to_string().contains("reconstructed contract")));
     }
 

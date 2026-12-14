@@ -82,8 +82,10 @@ pub(crate) use temporal::{contrast_frame, contrast_outcome, target_contrast};
 pub use design_based::fuzz_design_based_lowering;
 #[cfg(feature = "fuzzing")]
 pub use query_digest::fuzz_query_digest_identities;
-pub(crate) use query_digest::has_runtime_callback;
-use query_digest::{query_digest, retention_key};
+#[cfg(test)]
+use query_digest::query_digest;
+use query_digest::retention_key;
+pub(crate) use query_digest::{CompileIdentity, has_runtime_callback};
 
 use crate::Study;
 use crate::analysis::IdentificationCache;
@@ -109,10 +111,31 @@ const RD_IDENTIFIES_PER_EXECUTION: &str =
 const IDENTIFICATION_REFUSED_AT_COMPILE: &str = "identification refused at compile; preparation \
                                                   identifies and reports the same refusal";
 
+/// An identification source available before physical planning.
+#[derive(Clone, Copy, Default)]
+pub(crate) enum CompileReuse<'a> {
+    #[default]
+    Fresh,
+    Previous(&'a PhysicalExecutionPlan),
+    Swapped(&'a RetainedIdentification),
+    Batch(&'a super::batch::BatchIdentification),
+}
+
+/// Checked identification supplied by a caller in the same compile attempt.
+pub(crate) enum CompileProof<'a> {
+    /// Identify for the current route or reuse an offered compatible plan.
+    Route,
+    /// Reuse a proof authorized by estimator-swap admission.
+    Swapped(&'a RetainedIdentification),
+    /// The checked static claim already selected before physical design compilation.
+    Static(Arc<CachedStaticIdentification>),
+}
+
 /// Everything a route lowering reads.
 pub(crate) struct LoweringContext<'a> {
     /// The study being compiled.
     pub(crate) study: &'a Study,
+    identity: &'a CompileIdentity<'a>,
     /// The cell the study compiles as.
     pub(crate) cell: RouteCell,
     /// The parsed route. `None` for a graph-posterior study.
@@ -121,36 +144,38 @@ pub(crate) struct LoweringContext<'a> {
     pub(crate) plan: &'a PhysicalExecutionPlan,
     /// What compile was asked to produce.
     pub(crate) goal: &'a CompileGoal,
-    /// Existing proof authorized by estimator-swap admission.
-    swapped: Option<&'a RetainedIdentification>,
+    proof: CompileProof<'a>,
     /// Compile context.
     pub(crate) ctx: &'a ExecutionContext,
 }
 
-/// Lower the parsed route `input` for `goal` and attach the program to `plan`.
+/// Lower the parsed route `input` for `goal` and return the completed plan.
+/// A failed lowering drops the owned candidate without exposing partial changes.
 ///
 /// # Errors
 ///
 /// The route's lowering refuses, the statistical program cannot supply the
 /// carrier a decision goal demands, or compile was cancelled.
 pub(crate) fn attach(
-    study: &Study,
+    identity: &CompileIdentity<'_>,
     input: RouteInput<'_>,
-    plan: &mut PhysicalExecutionPlan,
+    plan: PhysicalExecutionPlan,
     goal: &CompileGoal,
-    swapped: Option<&RetainedIdentification>,
+    proof: CompileProof<'_>,
     ctx: &ExecutionContext,
-) -> Result<(), CausalError> {
+) -> Result<PhysicalExecutionPlan, CausalError> {
+    let study = identity.study;
     let lowered = lower(&LoweringContext {
         study,
+        identity,
         cell: RouteCell::of(&input),
         input: Some(input),
-        plan: &*plan,
+        plan: &plan,
         goal,
-        swapped,
+        proof,
         ctx,
     })?;
-    install(study, plan, lowered, ctx)
+    install(identity, plan, lowered, ctx)
 }
 
 /// Offer only the old lowered carrier to a freshly quoted plan. Lowering rebuilds
@@ -158,7 +183,7 @@ pub(crate) fn attach(
 /// identity checks decide whether the proof can be reused. No old linear state,
 /// scores, physical admission, or fitted operation is transferred.
 pub(crate) fn offer_retained_identification(
-    study: &Study,
+    identity: &CompileIdentity<'_>,
     previous: Option<&PhysicalExecutionPlan>,
     fresh: &mut PhysicalExecutionPlan,
 ) {
@@ -171,7 +196,7 @@ pub(crate) fn offer_retained_identification(
     let Some(retained) = lowered.retained_identification() else {
         return;
     };
-    if retained.key.is_some() && retained.key == retention_key(study) {
+    if retained.key.is_some() && retained.key == identity.retention_key() {
         fresh.lowered.clone_from(&previous.lowered);
     }
 }
@@ -179,13 +204,16 @@ pub(crate) fn offer_retained_identification(
 /// Re-lower compatible numerical options without deriving a new causal proof.
 pub(crate) fn reconfigure_retained(
     study: &Study,
-    plan: &mut PhysicalExecutionPlan,
+    plan: PhysicalExecutionPlan,
     ctx: &ExecutionContext,
-) -> Result<(), CausalError> {
+) -> Result<PhysicalExecutionPlan, CausalError> {
     let retained = plan.lowered().and_then(LoweredProgram::retained_identification).ok_or(
         CausalError::Unsupported { message: "configured refresh requires retained identification" },
     )?;
-    if retained.key.is_none() || retained.key != retention_key(study) || retained.product.is_some()
+    let identity = CompileIdentity::new(study);
+    if retained.key.is_none()
+        || retained.key != identity.retention_key()
+        || retained.product.is_some()
     {
         return Err(CausalError::Unsupported {
             message: "configured refresh cannot change retained identification inputs",
@@ -204,7 +232,7 @@ pub(crate) fn reconfigure_retained(
     let input = study.route_input_classified().ok_or(CausalError::Unsupported {
         message: "configured refresh requires a retained static route",
     })?;
-    attach(study, input, plan, &CompileGoal::Estimate, None, ctx)
+    attach(&identity, input, plan, &CompileGoal::Estimate, CompileProof::Route, ctx)
 }
 
 /// Lower a graph-posterior study for `goal` and attach the program to `plan`. The program
@@ -217,28 +245,30 @@ pub(crate) fn reconfigure_retained(
 /// lowering refuses, the statistical program cannot supply the carrier a
 /// decision goal demands, or compile was cancelled.
 pub(crate) fn attach_graph_posterior(
-    study: &Study,
-    plan: &mut PhysicalExecutionPlan,
+    identity: &CompileIdentity<'_>,
+    plan: PhysicalExecutionPlan,
     goal: &CompileGoal,
     ctx: &ExecutionContext,
-) -> Result<(), CausalError> {
+) -> Result<PhysicalExecutionPlan, CausalError> {
+    let study = identity.study;
     let cell = GraphPosteriorCell::classify(study).ok_or(CausalError::Unsupported {
         message: "graph-posterior compile has no route cell for this data and query",
     })?;
     let lowered = lower(&LoweringContext {
         study,
+        identity,
         cell: RouteCell::GraphPosterior(cell),
         input: None,
-        plan: &*plan,
+        plan: &plan,
         goal,
-        swapped: None,
+        proof: CompileProof::Route,
         ctx,
     })?;
     let lowered = match study.one_shot_route_input() {
         Some(input) => lowered.with_graphless_routes(graphless_routes::select(study, input)),
         None => lowered,
     };
-    install(study, plan, lowered, ctx)
+    install(identity, plan, lowered, ctx)
 }
 
 /// The cell `study` executes as now, when it classifies as one.
@@ -280,27 +310,25 @@ pub(crate) fn refuse_reentry(ctx: &ExecutionContext) -> Result<(), CausalError> 
 /// Every route that reads a table also declares its projection and scan, sized from
 /// the rows, the columns the route projects and the real design width.
 fn install(
-    study: &Study,
-    plan: &mut PhysicalExecutionPlan,
+    identity: &CompileIdentity<'_>,
+    mut plan: PhysicalExecutionPlan,
     lowered: LoweredProgram,
     ctx: &ExecutionContext,
-) -> Result<(), CausalError> {
-    let mut candidate = plan.clone();
-    let staged = &mut candidate;
+) -> Result<PhysicalExecutionPlan, CausalError> {
+    let study = identity.study;
     let design = lowered.physical().design();
-    if design.source() == WidthSource::Quoted && staged.linear.is_none() && !staged.streams_design()
-    {
-        match staged.requote(design, ctx) {
+    if design.source() == WidthSource::Quoted && plan.linear.is_none() && !plan.streams_design() {
+        match plan.requote(design, ctx) {
             // The resident design does not fit. A nuisance-model route that reduces in
             // closed form streams its rows instead.
             Err(error @ CausalError::Resource { .. }) => {
                 match (
-                    crate::analysis::streamed_route::streamed_estimator(study, staged),
+                    crate::analysis::streamed_route::streamed_estimator(study, &plan),
                     design.rows(),
                     design.columns(),
                 ) {
                     (Some(estimator), Some(rows), Some(columns)) => {
-                        staged.bind_streamed_nuisance_views(
+                        plan.bind_streamed_nuisance_views(
                             estimator,
                             columns.max(1),
                             rows.max(1),
@@ -316,19 +344,19 @@ fn install(
     let demand = scan_demand(study, &lowered);
     // A plan that streams its design reads batches and keeps the Gram; it never holds the
     // dense copies the resident scan declares.
-    let scan = if staged.streams_design() {
+    let scan = if plan.streams_design() {
         scan::ScanPlan::streamed(demand, scan::STREAMED_BATCH_ROWS as u64)?
     } else {
         scan::ScanPlan::resident(demand)?
     };
     let operators = scan.operators()?;
     let capabilities = study.declared_capabilities().collect();
-    let lowered =
-        lowered.with_physical_operators(operators).with_binding(retention_key(study), capabilities);
-    staged.lowered = Some(Arc::new(lowered));
-    staged.quote_route_memory(ctx)?;
-    *plan = candidate;
-    Ok(())
+    let lowered = lowered
+        .with_physical_operators(operators)
+        .with_binding(identity.retention_key(), capabilities);
+    plan.lowered = Some(Arc::new(lowered));
+    plan.quote_route_memory(ctx)?;
+    Ok(plan)
 }
 
 /// What the route reads from the study's data: its rows, the distinct columns the query
@@ -381,25 +409,28 @@ pub(crate) fn retain_identification(
     if cx.ctx.cancellation.is_cancelled() {
         return Err(CausalError::Cancelled { stage: crate::analysis::stage::STAGE_IDENTIFY });
     }
-    if let Some(swapped) = cx.swapped {
+    if let CompileProof::Swapped(swapped) = cx.proof {
         let mut rebound = swapped.clone();
-        rebound.key = retention_key(cx.study);
+        rebound.key = cx.identity.retention_key();
         rebound.product = product;
         return Ok(IdentificationLayer::Retained(Arc::new(rebound)));
     }
     if let Some(retained) = cx.plan.lowered().and_then(LoweredProgram::retained_identification)
         && retained.key.is_some()
-        && retained.key == retention_key(cx.study)
+        && retained.key == cx.identity.retention_key()
         && retained.product.as_ref().map(CompiledIdentificationProduct::identity)
             == product.as_ref().map(CompiledIdentificationProduct::identity)
     {
         return Ok(IdentificationLayer::Retained(Arc::new(retained.clone())));
     }
-    let caches = cx.study.identify_caches(cx.plan, cx.ctx)?;
+    let caches = match &cx.proof {
+        CompileProof::Static(cache) => vec![IdentificationCache::Static(Arc::clone(cache))],
+        _ => cx.study.identify_caches(cx.plan, cx.ctx)?,
+    };
     Ok(IdentificationLayer::Retained(Arc::new(RetainedIdentification::new(
         product,
         caches,
-        retention_key(cx.study),
+        cx.identity.retention_key(),
     )?)))
 }
 
@@ -421,12 +452,12 @@ pub(crate) fn identification_refused_with(failure: IdentificationResult) -> Iden
 
 /// The typed functional `kind` of the study's query on `outcome`, keyed by the
 /// query's canonical digest so two queries of one kind lower to different programs.
-pub(crate) fn query_functional(
-    study: &Study,
+fn query_functional(
+    identity: &CompileIdentity<'_>,
     kind: FunctionalKind,
     outcome: Option<VariableId>,
 ) -> ProblemTarget {
-    ProblemTarget::QueryFunctional { kind, outcome, query: query_digest(&study.query) }
+    ProblemTarget::QueryFunctional { kind, outcome, query: identity.query_digest() }
 }
 
 /// The identification product `plan`'s lowered program retained for `study`, picked
@@ -450,8 +481,15 @@ pub(crate) fn plan_retained_execution_proof<'plan>(
     study: &Study,
     plan: &'plan PhysicalExecutionPlan,
 ) -> Option<&'plan crate::planner::lowered::RetainedExecutionProof> {
+    retained_execution_proof(plan, || retention_key(study))
+}
+
+fn retained_execution_proof(
+    plan: &PhysicalExecutionPlan,
+    retention_key: impl FnOnce() -> Option<[u8; 32]>,
+) -> Option<&crate::planner::lowered::RetainedExecutionProof> {
     let retained = plan.lowered()?.retained_identification()?;
-    if Some(retained.key?) != retention_key(study) {
+    if Some(retained.key?) != retention_key() {
         return None;
     }
     retained.execution_proof()

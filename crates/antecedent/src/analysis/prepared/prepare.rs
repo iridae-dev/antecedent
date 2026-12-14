@@ -76,7 +76,7 @@ impl Study {
         self.require_declared_capabilities(ctx)?;
         antecedent_estimate::prepare::with_preparation_budget(
             crate::planner::PhysicalExecutionPlan::preparation_budget(ctx),
-            || self.prepare_metered(ctx, true, None, None),
+            || self.prepare_metered(ctx, true, Default::default()),
         )
     }
 
@@ -87,7 +87,27 @@ impl Study {
     pub fn prepare_deferred(&self, ctx: &ExecutionContext) -> Result<PreparedStudy, CausalError> {
         antecedent_estimate::prepare::with_preparation_budget(
             PhysicalExecutionPlan::preparation_budget(ctx),
-            || self.prepare_metered(ctx, false, None, None),
+            || self.prepare_metered(ctx, false, Default::default()),
+        )
+    }
+
+    /// Prepare a batch member using the identification obtained for its shared design.
+    pub(crate) fn prepare_batch_member(
+        &self,
+        ctx: &ExecutionContext,
+        materialized: bool,
+        identification: Option<&crate::analysis::batch::BatchIdentification>,
+    ) -> Result<PreparedStudy, CausalError> {
+        if materialized {
+            self.require_declared_capabilities(ctx)?;
+        }
+        let reuse = identification.map_or(
+            crate::analysis::lowering::CompileReuse::Fresh,
+            crate::analysis::lowering::CompileReuse::Batch,
+        );
+        antecedent_estimate::prepare::with_preparation_budget(
+            PhysicalExecutionPlan::preparation_budget(ctx),
+            || self.prepare_metered(ctx, materialized, reuse),
         )
     }
 
@@ -100,7 +120,13 @@ impl Study {
     ) -> Result<PreparedStudy, CausalError> {
         antecedent_estimate::prepare::with_preparation_budget(
             PhysicalExecutionPlan::preparation_budget(ctx),
-            || self.prepare_metered(ctx, false, Some(previous), None),
+            || {
+                self.prepare_metered(
+                    ctx,
+                    false,
+                    crate::analysis::lowering::CompileReuse::Previous(previous),
+                )
+            },
         )
     }
 
@@ -114,7 +140,13 @@ impl Study {
     ) -> Result<PreparedStudy, CausalError> {
         antecedent_estimate::prepare::with_preparation_budget(
             PhysicalExecutionPlan::preparation_budget(ctx),
-            || self.prepare_metered(ctx, false, Some(plan), None),
+            || {
+                self.prepare_metered(
+                    ctx,
+                    false,
+                    crate::analysis::lowering::CompileReuse::Previous(plan),
+                )
+            },
         )
     }
 
@@ -125,7 +157,13 @@ impl Study {
     ) -> Result<PreparedStudy, CausalError> {
         antecedent_estimate::prepare::with_preparation_budget(
             PhysicalExecutionPlan::preparation_budget(ctx),
-            || self.prepare_metered(ctx, false, None, Some(proof)),
+            || {
+                self.prepare_metered(
+                    ctx,
+                    false,
+                    crate::analysis::lowering::CompileReuse::Swapped(proof),
+                )
+            },
         )
     }
 
@@ -134,12 +172,11 @@ impl Study {
         &self,
         ctx: &ExecutionContext,
         materialized: bool,
-        previous: Option<&PhysicalExecutionPlan>,
-        swapped: Option<&crate::planner::lowered::RetainedIdentification>,
+        reuse: crate::analysis::lowering::CompileReuse<'_>,
     ) -> Result<PreparedStudy, CausalError> {
         let mut base = self.clone();
         base.settings.refute = crate::analysis::builder::RefuteSuite::None;
-        let mut handle = base.prepare_metered(ctx, materialized, previous, swapped)?;
+        let mut handle = base.prepare_metered(ctx, materialized, reuse)?;
         handle.analysis.settings.refute = self.settings.refute;
         handle.program_cache = std::sync::OnceLock::new();
         handle.contract_cache = std::sync::OnceLock::new();
@@ -174,29 +211,25 @@ impl Study {
         &self,
         ctx: &ExecutionContext,
         materialized: bool,
-        previous: Option<&PhysicalExecutionPlan>,
-        swapped: Option<&crate::planner::lowered::RetainedIdentification>,
+        reuse: crate::analysis::lowering::CompileReuse<'_>,
     ) -> Result<PreparedStudy, CausalError> {
-        if let DataInput::Tabular(data) = &self.data {
-            crate::analysis::contract::verify_temporal_panel_binding(self, data)?;
-        }
+        let panel = crate::analysis::execute::CheckedPanelBinding::new(self)?;
         // A functional query under cheap or full validation is prepared as the same query at
         // validation none: its program is the one every refit re-executes, and the handle keeps
         // the requested suite so each estimate validates (see `functional_validation`).
         if crate::analysis::functional_validation::requested(self) {
-            return self.prepare_functional_base(ctx, materialized, previous, swapped);
+            return self.prepare_functional_base(ctx, materialized, reuse);
         }
         ensure_prepared_supported(self)?;
         if let DataInput::Tabular(table) = &self.data {
             self.refuse_unread_sampling_weights_for_route(table)?;
         }
-        let plan = Arc::new(self.compile_with_retained_identification(
+        let plan = Arc::new(panel.compile(
             &crate::analysis::lowering::CompileGoal::Estimate,
             ctx,
-            previous,
-            swapped,
+            reuse,
         )?);
-        if let Some(proof) = swapped
+        if let crate::analysis::lowering::CompileReuse::Swapped(proof) = reuse
             && !plan
                 .lowered()
                 .and_then(crate::planner::lowered::LoweredProgram::retained_identification)

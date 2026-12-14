@@ -86,17 +86,30 @@ fn cpdag_mark_str(edge: MarkedEdge) -> &'static str {
 /// Every constructor that builds a graph from parsed names (as opposed to
 /// user-supplied names checked elsewhere) must uphold this invariant.
 /// Node names identify nodes, so each must be non-empty and appear once.
-fn require_unique_names(names: &[String]) -> PyResult<()> {
-    let mut seen = std::collections::HashSet::with_capacity(names.len());
-    for name in names {
+fn validate_names<'a>(
+    names: &'a [String],
+    mut insert: impl FnMut(&'a str, usize) -> bool,
+) -> PyResult<()> {
+    for (i, name) in names.iter().enumerate() {
         if name.is_empty() {
             return Err(crate::value_err("node names must be non-empty"));
         }
-        if !seen.insert(name.as_str()) {
+        if !insert(name, i) {
             return Err(crate::value_err(format!("duplicate node name {name:?}")));
         }
     }
     Ok(())
+}
+
+fn require_unique_names(names: &[String]) -> PyResult<()> {
+    let mut seen = std::collections::HashSet::with_capacity(names.len());
+    validate_names(names, |name, _| seen.insert(name))
+}
+
+fn index_names(names: &[String]) -> PyResult<std::collections::HashMap<&str, usize>> {
+    let mut index = std::collections::HashMap::with_capacity(names.len());
+    validate_names(names, |name, i| index.insert(name, i).is_none())?;
+    Ok(index)
 }
 
 fn check_names_len(names: &[String], node_count: usize) -> PyResult<()> {
@@ -246,14 +259,23 @@ impl Dag {
         edges: Vec<(String, String)>,
     ) -> PyResult<Self> {
         crate::catch_ffi(|| {
-            require_unique_names(&names)?;
+            let index = index_names(&names)?;
             let n = u32::try_from(names.len()).map_err(|_| crate::value_err("too many nodes"))?;
-            let mut dag = RustDag::with_variables(n);
+            let resolve = |name: &str| {
+                index.get(name).copied().ok_or_else(|| unknown_node(name)).and_then(dense_id)
+            };
+            let mut resolved = Vec::with_capacity(edges.len());
             for (from, to) in &edges {
-                let f = resolve_name_index(&names, from)?;
-                let t = resolve_name_index(&names, to)?;
-                dag.insert_directed(f, t).map_err(py_err)?;
+                match resolve(from).and_then(|from| resolve(to).map(|to| (from, to))) {
+                    Ok(edge) => resolved.push(edge),
+                    Err(error) => {
+                        // A bad earlier edge takes precedence over a later unknown name.
+                        RustDag::from_indexed_edges(n, &resolved).map_err(py_err)?;
+                        return Err(error);
+                    }
+                }
             }
+            let dag = RustDag::from_indexed_edges(n, &resolved).map_err(py_err)?;
             Ok(Self { dag, names })
         })
     }

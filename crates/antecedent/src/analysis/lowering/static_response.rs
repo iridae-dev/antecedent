@@ -86,7 +86,7 @@ pub(super) fn lower(cx: &LoweringContext<'_>) -> Result<LoweredProgram, CausalEr
     let assumptions = cache
         .as_ref()
         .map_or_else(AssumptionSet::new, |cache| cache.identification.required_assumptions.clone());
-    let key = super::query_digest(&study.query);
+    let key = cx.identity.query_digest();
     // A query whose worlds are not portable (for example a callback intervention)
     // lowers to its typed functional rather than a target that misstates it.
     let target = response_target(
@@ -381,8 +381,8 @@ pub(super) fn assemble(
         record.identifier.as_deref().and_then(|name| name.parse::<IdentifierId>().ok());
     let estimator = record_estimator(cx);
     let scientific = ScientificProblem {
-        runtime_query: super::has_runtime_callback(&study.query).then(|| study.query.clone()),
-        identity_scope: if super::has_runtime_callback(&study.query) {
+        runtime_query: cx.identity.has_runtime_callback().then(|| study.query.clone()),
+        identity_scope: if cx.identity.has_runtime_callback() {
             crate::planner::lowered::ProgramIdentityScope::RuntimeCallbackDeclarationOnly
         } else {
             crate::planner::lowered::ProgramIdentityScope::Semantic

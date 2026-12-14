@@ -29,6 +29,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use antecedent_core::route_memory::RouteMemoryProfile;
+use antecedent_data::OwnedColumnarStorage;
 use serde::{Deserialize, Serialize};
 
 use crate::catalog_role::{self, RETAINED_SUMMARY, SOURCE_ROWS};
@@ -312,6 +313,48 @@ fn admit_catalog_role<'a>(roles: &mut BTreeSet<&'a str>, role: &'a str) -> Resul
 /// An empty invariant, an unknown or repeated role, a source that does not
 /// rebuild, or a container encoding failure.
 pub fn write(parts: StudyParts<'_>) -> Result<WrittenStudy, IoError> {
+    write_parts(parts, None)
+}
+
+/// A source body whose exact bytes were checked and whose table was rebuilt.
+#[doc(hidden)]
+pub struct VerifiedSourceBody {
+    body: StudyBody,
+    digest: [u8; 32],
+    rows: u64,
+    columns: u64,
+}
+
+impl VerifiedSourceBody {
+    /// Validate the same source bytes that will be written and return their table for replay.
+    ///
+    /// # Errors
+    /// The role, CBOR witness, names, contents or table shape are invalid.
+    pub fn rebuild(body: StudyBody) -> Result<(Self, OwnedColumnarStorage), IoError> {
+        if body.role != SOURCE_ROWS || body.names.is_empty() {
+            return Err(refused("source rows need their variable names"));
+        }
+        let witness: SourceWitnessWire = from_cbor(&body.bytes)?;
+        let storage = witness.to_storage(&body.names, &SourceWitnessLimits::default())?;
+        let digest = storage.content_digest();
+        let (rows, columns) = source_shape(&witness)?;
+        Ok((Self { body, digest, rows, columns }, storage))
+    }
+
+    /// Write the already verified source beside the invariant and claim.
+    ///
+    /// # Errors
+    /// The invariant, placement or container could not be written.
+    pub fn write(&self, invariant: &[u8], claim: Option<&[u8]>) -> Result<WrittenStudy, IoError> {
+        let parts = StudyParts { invariant, bodies: std::slice::from_ref(&self.body), claim };
+        write_parts(parts, Some(self))
+    }
+}
+
+fn write_parts(
+    parts: StudyParts<'_>,
+    verified_source: Option<&VerifiedSourceBody>,
+) -> Result<WrittenStudy, IoError> {
     if parts.invariant.is_empty() {
         return Err(refused("a compiled study needs its writer output"));
     }
@@ -334,10 +377,17 @@ pub fn write(parts: StudyParts<'_>) -> Result<WrittenStudy, IoError> {
             if body.names.is_empty() {
                 return Err(refused("source rows need their variable names"));
             }
-            let witness = from_cbor(&body.bytes)?;
-            let digest = witness_content_digest(&witness, &body.names)?;
-            let (row_count, column_count) = source_shape(&witness)?;
-            (Some(antecedent_core::to_hex(&digest)), Some(row_count), Some(column_count))
+            let (digest, rows, columns) = if let Some(verified) =
+                verified_source.filter(|source| std::ptr::eq(body, &source.body))
+            {
+                (verified.digest, verified.rows, verified.columns)
+            } else {
+                let witness = from_cbor(&body.bytes)?;
+                let digest = witness_content_digest(&witness, &body.names)?;
+                let (rows, columns) = source_shape(&witness)?;
+                (digest, rows, columns)
+            };
+            (Some(antecedent_core::to_hex(&digest)), Some(rows), Some(columns))
         } else if !body.names.is_empty() {
             return Err(refused("variable names belong to source rows"));
         } else {
@@ -427,7 +477,10 @@ fn entry_bytes(
     }
 }
 
-fn accept_bytes(entry: &EntryWire, bytes: &[u8]) -> Result<Option<(u64, u64)>, IoError> {
+fn accept_bytes(
+    entry: &EntryWire,
+    bytes: &[u8],
+) -> Result<Option<(OwnedColumnarStorage, (u64, u64))>, IoError> {
     let length = u64::try_from(bytes.len()).map_err(|_| IoError::TooLarge)?;
     if length != entry.length || antecedent_core::blake3_hex(bytes) != entry.digest {
         return Err(refused(format!("corrupt body for role `{}`", entry.role)));
@@ -439,13 +492,14 @@ fn accept_bytes(entry: &EntryWire, bytes: &[u8]) -> Result<Option<(u64, u64)>, I
         let Some(digest) = antecedent_core::digest_from_hex(declared) else {
             return Err(refused("source content digest is not 32 bytes"));
         };
-        let witness = from_cbor(bytes)?;
-        check_content_digest(witness_content_digest(&witness, &entry.names)?, &digest)?;
+        let witness: SourceWitnessWire = from_cbor(bytes)?;
+        let storage = witness.to_storage(&entry.names, &SourceWitnessLimits::default())?;
+        check_content_digest(storage.content_digest(), &digest)?;
         let (rows, columns) = source_shape(&witness)?;
         if entry.rows != Some(rows) || entry.columns != Some(columns) {
             return Err(refused("source shape does not match the catalog"));
         }
-        return Ok(Some((rows, columns)));
+        return Ok(Some((storage, (rows, columns))));
     }
     if entry.content_digest.is_some() {
         return Err(refused(format!("role `{}` declares a source content digest", entry.role)));
@@ -506,7 +560,7 @@ fn open_bound_study(
     invariant: &[u8],
     resolve: &dyn Fn(&str) -> Option<Vec<u8>>,
     caller_supplied: bool,
-) -> Result<OpenedStudy, IoError> {
+) -> Result<(OpenedStudy, Option<OwnedColumnarStorage>), IoError> {
     let catalog_bytes = section_data(artifact, CATALOG_SECTION)
         .ok_or_else(|| refused("compiled study has no catalog"))?;
     let catalog: CatalogWire = from_cbor(catalog_bytes)?;
@@ -529,6 +583,7 @@ fn open_bound_study(
     let mut bodies = BTreeMap::new();
     let mut summary_only = false;
     let mut callback = false;
+    let mut source = None;
     let mut source_dimensions = None;
     for entry in &catalog.entries {
         if entry.summary_only {
@@ -540,7 +595,8 @@ fn open_bound_study(
             callback = true;
         }
         if let Some(resolved) = entry_bytes(artifact, entry, resolve)? {
-            if let Some(dimensions) = accept_bytes(entry, &resolved)? {
+            if let Some((storage, dimensions)) = accept_bytes(entry, &resolved)? {
+                source = Some(storage);
                 source_dimensions = Some(dimensions);
             }
             bodies.insert(entry.role.clone(), resolved);
@@ -557,19 +613,22 @@ fn open_bound_study(
     } else {
         None
     };
-    Ok(OpenedStudy {
-        resumable: false,
-        unresolved,
-        layer5_bytes,
-        estimate: None,
-        claim,
-        refit_refused,
-        callback_requires_caller: callback,
-        callback_live,
-        invariant: invariant.to_vec(),
-        source_names,
-        bodies,
-    })
+    Ok((
+        OpenedStudy {
+            resumable: false,
+            unresolved,
+            layer5_bytes,
+            estimate: None,
+            claim,
+            refit_refused,
+            callback_requires_caller: callback,
+            callback_live,
+            invariant: invariant.to_vec(),
+            source_names,
+            bodies,
+        },
+        source,
+    ))
 }
 
 /// Admit `bytes` only when `retained` is the invariant's artifact identity.
@@ -587,6 +646,20 @@ pub fn open_expecting(
     resolve: &dyn Fn(&str) -> Option<Vec<u8>>,
     caller_supplied: bool,
 ) -> Result<OpenedStudy, IoError> {
+    open_expecting_with_source(bytes, retained, resolve, caller_supplied).map(|(opened, _)| opened)
+}
+
+/// Open under the retained invariant and return the validated source for estimator replay.
+///
+/// # Errors
+/// As [`open_expecting`].
+#[doc(hidden)]
+pub fn open_expecting_with_source(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    resolve: &dyn Fn(&str) -> Option<Vec<u8>>,
+    caller_supplied: bool,
+) -> Result<(OpenedStudy, Option<OwnedColumnarStorage>), IoError> {
     let artifact = EncodedArtifact::read_from(bytes)?;
     let invariant = invariant_section(&artifact)?;
     bind_retained_artifact(invariant, retained).map_err(invariant_identity_refusal)?;
@@ -611,6 +684,20 @@ pub fn open(
     resolve: &dyn Fn(&str) -> Option<Vec<u8>>,
     caller_supplied: bool,
 ) -> Result<OpenedStudy, IoError> {
+    open_with_source(bytes, expected_identity, resolve, caller_supplied).map(|(opened, _)| opened)
+}
+
+/// Open under the named invariant and return the validated source for estimator replay.
+///
+/// # Errors
+/// As [`open`].
+#[doc(hidden)]
+pub fn open_with_source(
+    bytes: &[u8],
+    expected_identity: &str,
+    resolve: &dyn Fn(&str) -> Option<Vec<u8>>,
+    caller_supplied: bool,
+) -> Result<(OpenedStudy, Option<OwnedColumnarStorage>), IoError> {
     let artifact = EncodedArtifact::read_from(bytes)?;
     validate_container(&artifact)?;
     let invariant = invariant_section(&artifact)?;

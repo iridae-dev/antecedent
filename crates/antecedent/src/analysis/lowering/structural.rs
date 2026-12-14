@@ -127,7 +127,7 @@ fn lower_mediation(
         None,
     )
     .map_or_else(
-        |_| super::query_functional(study, FunctionalKind::PathSpecific, Some(query.outcome)),
+        |_| super::query_functional(cx.identity, FunctionalKind::PathSpecific, Some(query.outcome)),
         ProblemTarget::Target,
     );
     let adjustment: &[VariableId] = match cache.as_ref() {
@@ -246,7 +246,7 @@ fn lower_structural(
     assemble(
         cx,
         CellProgram {
-            target: super::query_functional(study, kind, Some(outcome)),
+            target: super::query_functional(cx.identity, kind, Some(outcome)),
             identification,
             realization: RealizationChoice::Override { realization, posterior },
             models,

@@ -101,6 +101,27 @@ fn mixed_admg(study: &super::Study) -> Result<Admg, CausalError> {
         .ok_or_else(|| CausalError::Compile { message: "mixed graph required".into() })
 }
 
+/// A study whose immutable data/query pair passed temporal panel validation.
+pub(crate) struct CheckedPanelBinding<'study>(&'study super::Study);
+
+impl<'study> CheckedPanelBinding<'study> {
+    pub(crate) fn new(study: &'study super::Study) -> Result<Self, CausalError> {
+        if let DataInput::Tabular(data) = &study.data {
+            crate::analysis::contract::verify_temporal_panel_binding(study, data)?;
+        }
+        Ok(Self(study))
+    }
+
+    pub(crate) fn compile(
+        self,
+        goal: &crate::analysis::lowering::CompileGoal,
+        ctx: &ExecutionContext,
+        reuse: crate::analysis::lowering::CompileReuse<'_>,
+    ) -> Result<PhysicalExecutionPlan, CausalError> {
+        self.0.compile_with_checked_panel(goal, ctx, reuse)
+    }
+}
+
 impl super::Study {
     /// Compile logical plan only (inspectable semantics).
     ///
@@ -146,7 +167,7 @@ impl super::Study {
         input: &RouteInput<'_>,
         ctx: &ExecutionContext,
     ) -> Result<LogicalAnalysisPlan, CausalError> {
-        let mut plan = match *input {
+        let plan = match *input {
             RouteInput::StaticResponseDag { data, query: q, graph } => {
                 self.compile_logical_response_dag(data, q, graph)
             }
@@ -160,7 +181,7 @@ impl super::Study {
                 self.compile_logical_codetermined_joint_route(data, q, admg)
             }
             RouteInput::MixedAdmgResponse { data, query: q } => {
-                self.compile_logical_mixed_admg_response(data, q)
+                self.compile_mixed_response_record(data, q).map(|(plan, _)| plan)
             }
             RouteInput::StaticAteDag { data, query: q, graph } => {
                 self.compile_logical_ate_dag(data, q, graph)
@@ -347,6 +368,13 @@ impl super::Study {
                 message: "unsupported data/graph/query combination",
             }),
         }?;
+        self.bind_design_columns_hint(plan)
+    }
+
+    fn bind_design_columns_hint(
+        &self,
+        mut plan: LogicalAnalysisPlan,
+    ) -> Result<LogicalAnalysisPlan, CausalError> {
         let schema = match &self.data {
             DataInput::Tabular(data) => data.schema(),
             DataInput::Temporal(data) | DataInput::Event(data) => data.schema(),
@@ -869,20 +897,25 @@ impl super::Study {
         goal: &crate::analysis::lowering::CompileGoal,
         ctx: &ExecutionContext,
     ) -> Result<PhysicalExecutionPlan, CausalError> {
-        self.compile_with_retained_identification(goal, ctx, None, None)
+        CheckedPanelBinding::new(self)?.compile(goal, ctx, Default::default())
     }
 
     /// Requote every physical input while offering a compatible causal proof to lowering.
-    pub(crate) fn compile_with_retained_identification(
+    fn compile_with_checked_panel(
         &self,
         goal: &crate::analysis::lowering::CompileGoal,
         ctx: &ExecutionContext,
-        previous: Option<&PhysicalExecutionPlan>,
-        swapped: Option<&crate::planner::lowered::RetainedIdentification>,
+        reuse: crate::analysis::lowering::CompileReuse<'_>,
     ) -> Result<PhysicalExecutionPlan, CausalError> {
-        if let DataInput::Tabular(data) = &self.data {
-            crate::analysis::contract::verify_temporal_panel_binding(self, data)?;
-        }
+        use crate::analysis::lowering::{CompileProof, CompileReuse};
+        let previous = match reuse {
+            CompileReuse::Previous(plan) => Some(plan),
+            _ => None,
+        };
+        let swapped = match reuse {
+            CompileReuse::Swapped(proof) => Some(proof),
+            _ => None,
+        };
         crate::analysis::lowering::refuse_reentry(ctx)?;
         if ctx.cancellation.is_cancelled() {
             return Err(CausalError::Cancelled { stage: "compile" });
@@ -900,11 +933,19 @@ impl super::Study {
             physical_context.set_memory_limit(None);
         }
         let mut plan = self.compile_with_route(&input, &physical_context)?;
-        crate::analysis::lowering::offer_retained_identification(self, previous, &mut plan);
-        if let RouteInput::StaticAteDag { data, query, .. } = input
-            && crate::analysis::compiled_linear::can_retain(self, query)
-            && self.resolve_static_ids().1 == EstimatorId::LinearAdjustmentAte
-        {
+        let identity = crate::analysis::lowering::CompileIdentity::new(self);
+        crate::analysis::lowering::offer_retained_identification(&identity, previous, &mut plan);
+        let mut proof = match reuse {
+            CompileReuse::Swapped(proof) => CompileProof::Swapped(proof),
+            CompileReuse::Batch(batch) => {
+                batch.select(self, &input, &plan).map_or(CompileProof::Route, |cache| {
+                    super::report_identify_compute(ctx);
+                    CompileProof::Static(cache)
+                })
+            }
+            _ => CompileProof::Route,
+        };
+        if checked_linear && let RouteInput::StaticAteDag { data, query, .. } = input {
             // A branch on new rows whose retained identification was accepted rebinds the
             // retained checked operation to them; it does not identify the claim again.
             let retained = previous.and_then(|previous| previous.linear.as_ref()).filter(|_| {
@@ -922,25 +963,49 @@ impl super::Study {
             };
             plan.linear = match rebound {
                 Some(rebound) => Some(std::sync::Arc::new(rebound?)),
-                None => crate::analysis::compiled_linear::CompiledLinearExecution::compile(
-                    self,
-                    data,
-                    query,
-                    &mut plan,
-                    swapped.and_then(|proof| {
-                        proof
-                            .caches()
-                            .iter()
-                            .find_map(crate::analysis::IdentificationCache::static_cache)
-                            .cloned()
-                    }),
-                    ctx,
-                )?
-                .map(std::sync::Arc::new),
+                None => {
+                    let checked = match &proof {
+                        CompileProof::Static(cache) => Some(std::sync::Arc::clone(cache)),
+                        _ => retained.map(|linear| std::sync::Arc::clone(&linear.identification)),
+                    }
+                    .or_else(|| {
+                        swapped.and_then(|proof| {
+                            proof
+                                .caches()
+                                .iter()
+                                .find_map(crate::analysis::IdentificationCache::static_cache)
+                                .cloned()
+                        })
+                    });
+                    let checked = match checked {
+                        Some(checked) => checked,
+                        None => {
+                            let checked = self
+                                .prepare_static_identification_in(&plan, Some(ctx))?
+                                .ok_or_else(|| CausalError::Compile {
+                                    message: "linear compilation omitted identification".into(),
+                                })?;
+                            super::report_identify_compute(ctx);
+                            std::sync::Arc::new(checked)
+                        }
+                    };
+                    let operation =
+                        crate::analysis::compiled_linear::CompiledLinearExecution::compile(
+                            self,
+                            data,
+                            query,
+                            &mut plan,
+                            std::sync::Arc::clone(&checked),
+                            ctx,
+                        )?;
+                    if swapped.is_none() {
+                        proof = CompileProof::Static(checked);
+                    }
+                    operation.map(std::sync::Arc::new)
+                }
             };
         }
-        crate::analysis::lowering::attach(self, input, &mut plan, goal, swapped, ctx)?;
-        Ok(plan)
+        crate::analysis::lowering::attach(&identity, input, plan, goal, proof, ctx)
     }
 
     fn compile_with_route(
@@ -957,8 +1022,9 @@ impl super::Study {
             RouteInput::ConditionalMixed { data, query: q } => {
                 self.compile_physical_conditional_mixed(data, q, ctx)
             }
-            RouteInput::MixedAdmgResponse { .. } => {
-                self.compile_physical_mixed_response(input, ctx)
+            RouteInput::MixedAdmgResponse { data, query } => {
+                let (logical, dag) = self.compile_mixed_response_record(data, query)?;
+                self.bind_design_columns_hint(logical)?.compile_physical_with_graphs(ctx, None, dag)
             }
             RouteInput::TemporalEffectDag { graph, .. }
             | RouteInput::TemporalCrossWorldDag { graph, .. }
@@ -1045,24 +1111,6 @@ impl super::Study {
             | RouteInput::TemporalCrossWorldClass { .. } => {
                 self.compile_logical_from(input, ctx)?.compile_physical(ctx)
             }
-        }
-    }
-
-    fn compile_physical_mixed_response(
-        &self,
-        input: &RouteInput<'_>,
-        ctx: &ExecutionContext,
-    ) -> Result<PhysicalExecutionPlan, CausalError> {
-        let admg = mixed_admg(self)?;
-        if admg_has_bidirected(&admg) {
-            self.compile_logical_from(input, ctx)?.compile_physical(ctx)
-        } else {
-            let dag = admg_without_latents_to_dag(&admg)?;
-            self.compile_logical_from(input, ctx)?.compile_physical_with_graphs(
-                ctx,
-                None,
-                Some(dag),
-            )
         }
     }
 

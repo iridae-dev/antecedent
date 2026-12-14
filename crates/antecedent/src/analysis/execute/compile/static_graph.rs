@@ -89,25 +89,27 @@ impl super::super::Study {
         )
     }
 
-    pub(super) fn compile_logical_mixed_admg_response(
+    pub(super) fn compile_mixed_response_record(
         &self,
         data: &TabularData,
         q: &ResponseQuery,
-    ) -> Result<LogicalAnalysisPlan, CausalError> {
+    ) -> Result<(LogicalAnalysisPlan, Option<Dag>), CausalError> {
         let admg = mixed_admg(self)?;
         if admg_has_bidirected(&admg) {
-            compile_logical_admg_response(data, q, self.validation_suite_id(), self)
+            let logical = compile_logical_admg_response(data, q, self.validation_suite_id(), self)?;
+            Ok((logical, None))
         } else {
             let dag = admg_without_latents_to_dag(&admg)?;
             let (identifier, estimator) = self.resolve_response_ids(q);
-            compile_logical_static_response(StaticResponseCompileInput {
+            let logical = compile_logical_static_response(StaticResponseCompileInput {
                 data,
                 graph: &dag,
                 query: q,
                 validation_suite: self.validation_suite_id(),
                 identifier,
                 estimator,
-            })
+            })?;
+            Ok((logical, Some(dag)))
         }
     }
 

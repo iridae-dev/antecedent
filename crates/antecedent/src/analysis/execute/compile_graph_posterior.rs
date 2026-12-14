@@ -39,9 +39,9 @@ impl super::Study {
         previous: Option<&PhysicalExecutionPlan>,
     ) -> Result<PhysicalExecutionPlan, CausalError> {
         let mut plan = self.compile_graph_posterior_record(ctx)?;
-        crate::analysis::lowering::offer_retained_identification(self, previous, &mut plan);
-        crate::analysis::lowering::attach_graph_posterior(self, &mut plan, goal, ctx)?;
-        Ok(plan)
+        let identity = crate::analysis::lowering::CompileIdentity::new(self);
+        crate::analysis::lowering::offer_retained_identification(&identity, previous, &mut plan);
+        crate::analysis::lowering::attach_graph_posterior(&identity, plan, goal, ctx)
     }
 
     /// The physical plan of the study's graph-posterior cell, before lowering.

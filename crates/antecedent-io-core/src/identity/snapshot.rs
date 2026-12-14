@@ -313,9 +313,46 @@ pub fn longitudinal_history_digest(
     {
         return Err(IoError::Convert("invalid longitudinal history dimensions".into()));
     }
-    let body = serde_json::json!({"version":1,"periods":periods,"subject_ids":subject_ids,"actions":actions,"probabilities":probabilities});
-    let bytes = serde_json::to_vec(&body).map_err(|e| IoError::Convert(e.to_string()))?;
-    Ok(antecedent_core::blake3_hex(&bytes))
+    stream_json_digest(&LongitudinalHistoryDigest {
+        actions,
+        periods,
+        probabilities,
+        subject_ids,
+        version: 1,
+    })
+}
+
+// Field order is the existing JSON object's canonical key order. Serializing borrowed
+// slices avoids allocating a Value for every cell or a second full JSON buffer.
+#[derive(Serialize)]
+struct LongitudinalHistoryDigest<'a> {
+    actions: &'a [bool],
+    periods: usize,
+    probabilities: &'a [f64],
+    subject_ids: &'a [String],
+    version: u8,
+}
+
+#[derive(Serialize)]
+struct LongitudinalObservationDigest<'a> {
+    censoring_probabilities: &'a [f64],
+    kind: &'static str,
+    observation_history: Option<&'a [bool]>,
+    outcome_observed: &'a [bool],
+    periods: usize,
+    subject_ids: &'a [String],
+    version: u8,
+}
+
+fn stream_json_digest(body: &impl Serialize) -> Result<String, IoError> {
+    use std::io::Write;
+    let mut hasher = blake3::Hasher::new();
+    {
+        let mut writer = std::io::BufWriter::new(&mut hasher);
+        serde_json::to_writer(&mut writer, body).map_err(|e| IoError::Convert(e.to_string()))?;
+        writer.flush().map_err(|e| IoError::Convert(e.to_string()))?;
+    }
+    Ok(hasher.finalize().to_hex().to_string())
 }
 
 /// Digest the observation process of subject-major longitudinal histories: the
@@ -341,9 +378,15 @@ pub fn longitudinal_observation_digest(
     {
         return Err(IoError::Convert("invalid longitudinal observation dimensions".into()));
     }
-    let body = serde_json::json!({"version":1,"kind":"observation","periods":periods,"subject_ids":subject_ids,"censoring_probabilities":censoring_probabilities,"outcome_observed":outcome_observed,"observation_history":observation_history});
-    let bytes = serde_json::to_vec(&body).map_err(|e| IoError::Convert(e.to_string()))?;
-    Ok(antecedent_core::blake3_hex(&bytes))
+    stream_json_digest(&LongitudinalObservationDigest {
+        censoring_probabilities,
+        kind: "observation",
+        observation_history,
+        outcome_observed,
+        periods,
+        subject_ids,
+        version: 1,
+    })
 }
 
 /// Whether the declared observation process of a longitudinal query equals the one
@@ -432,4 +475,44 @@ pub fn temporal_sequential_binding_matches(
         && binding["second_column"].as_str() == Some(second_treatment)
         && baseline.iter().all(|name| declared_baseline.contains(name))
         && intermediate.iter().all(|name| declared_intermediate.contains(name))
+}
+
+#[cfg(test)]
+mod longitudinal_digest_tests {
+    use super::*;
+
+    #[test]
+    fn streamed_panel_digests_match_existing_wire_bytes() {
+        let ids = [String::from("a\n\""), String::from("β")];
+        let probabilities = [-0.0, 0.125, f64::MIN_POSITIVE, f64::from_bits(1)];
+        let actions = [true, false, false, true];
+        let observed = [true, false];
+        let legacy = |value| antecedent_core::blake3_hex(&serde_json::to_vec(&value).unwrap());
+        let history = serde_json::json!({
+            "version": 1, "periods": 2, "subject_ids": ids,
+            "actions": actions, "probabilities": probabilities,
+        });
+        assert_eq!(
+            longitudinal_history_digest(2, &ids, &actions, &probabilities).unwrap(),
+            legacy(history)
+        );
+        for observation_history in [None, Some(actions.as_slice())] {
+            let observation = serde_json::json!({
+                "version": 1, "kind": "observation", "periods": 2, "subject_ids": ids,
+                "censoring_probabilities": probabilities, "outcome_observed": observed,
+                "observation_history": observation_history,
+            });
+            assert_eq!(
+                longitudinal_observation_digest(
+                    2,
+                    &ids,
+                    &probabilities,
+                    &observed,
+                    observation_history
+                )
+                .unwrap(),
+                legacy(observation)
+            );
+        }
+    }
 }
