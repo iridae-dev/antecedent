@@ -6,7 +6,8 @@
 
 use std::sync::OnceLock;
 
-use antecedent_kernels::{median_sorted, midranks_into, norm_inv, quantile_type7_sorted};
+use antecedent_kernels::numeric::midranks_with_order_into;
+use antecedent_kernels::{median_sorted, norm_inv, quantile_type7_sorted};
 
 /// Per-parameter MCMC diagnostics (Vehtari / Stan style).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -256,23 +257,23 @@ fn diagnostics_one(
         bits if bits == 1.0_f64.to_bits() => Some(count),
         _ => None,
     });
-    let mut sorted = match zeroes {
+    let mut order = Vec::new();
+    let (mut sorted, z_rank) = match zeroes {
         Some(zeroes) => {
             let mut sorted = vec![1.0; s];
             sorted[..zeroes].fill(0.0);
-            sorted
+            (sorted, binary_ranks(&raw, zeroes, false))
         }
         None => {
-            let mut sorted = raw.clone();
-            sorted.sort_by(f64::total_cmp);
-            sorted
+            let z_rank = rank_normalize(&raw, ranks, &mut order);
+            // The median and tail cutoffs use the same total order as the ranks.
+            let sorted = order.iter().map(|&i| raw[i]).collect::<Vec<_>>();
+            (sorted, z_rank)
         }
     };
     let med = median_sorted(&sorted);
     let q05 = quantile_type7_sorted(&sorted, 0.05);
     let q95 = quantile_type7_sorted(&sorted, 0.95);
-    let z_rank = zeroes
-        .map_or_else(|| rank_normalize(&raw, ranks), |zeroes| binary_ranks(&raw, zeroes, false));
     let rhat_rank = split_rhat_on_segments(&z_rank, m, half);
     let z_fold = match zeroes {
         // With a zero median the folded draws are the original binary draws.
@@ -287,7 +288,7 @@ fn diagnostics_one(
             for (dst, &value) in sorted.iter_mut().zip(&raw) {
                 *dst = (value - med).abs();
             }
-            Some(rank_normalize(&sorted, ranks))
+            Some(rank_normalize(&sorted, ranks, &mut order))
         }
     };
     let rhat_folded = z_fold.as_deref().map_or(rhat_rank, |z| split_rhat_on_segments(z, m, half));
@@ -356,11 +357,12 @@ fn rank_score(rank: f64, denom: f64) -> f64 {
     clippy::cast_sign_loss,
     reason = "cached midranks range from 1 through the bounded sample length; the cast selects the integral ranks"
 )]
-fn rank_normalize(x: &[f64], scores: &OnceLock<Vec<f64>>) -> Vec<f64> {
+fn rank_normalize(x: &[f64], scores: &OnceLock<Vec<f64>>, order: &mut Vec<usize>) -> Vec<f64> {
     const MAX_CACHED_RANKS: usize = 16_384;
     let s = x.len();
     let mut ranks = vec![0.0; s];
-    midranks_into(x, &mut ranks).expect("rank buffer is allocated to the sample length");
+    midranks_with_order_into(x, &mut ranks, order, |_| {})
+        .expect("rank buffer is allocated to the sample length");
     let denom = s as f64 + 0.25;
     if s <= MAX_CACHED_RANKS {
         // Untied draws have integral ranks. Odd-sized ties share those entries, while
@@ -585,7 +587,7 @@ mod tests {
                 for (low_count, flip) in [(zeroes, false), (n - zeroes, true)] {
                     let reference: Vec<_> =
                         x.iter().map(|&v| if flip { 1.0 - v } else { v }).collect();
-                    let expected = rank_normalize(&reference, &OnceLock::new());
+                    let expected = rank_normalize(&reference, &OnceLock::new(), &mut Vec::new());
                     let actual = binary_ranks(&x, low_count, flip);
                     assert!(actual.iter().zip(expected).all(|(a, b)| a.to_bits() == b.to_bits()));
                 }
