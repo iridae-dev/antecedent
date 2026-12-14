@@ -706,7 +706,7 @@
 "design.obligation_adapters.support_obligations" = "91346fdb55168712309a4010d8635a8af606458c3439696eca935bed35e3a83f"
 "design.preference_choice_model.interval_calibration" = "da6bd0cbc1fac04d7edfafbe7c2bc615c20e259bd77ba7ec594bc2c96d79f88b"
 "design.repair_artifact.Rebuilt.rebuild" = "ee5000394f5d6f98578ef442a63df53c87a058c8e34f78d56d260c6716cca3ce"
-"design.sensitivity_decision.scenario_law" = "a9f3859a9187a34079311c14c144b310f0c0716ad6f1ed51c6362674019039e8"
+"design.sensitivity_decision.scenario_law" = "479294b1a79758cdcc4ef38fd3b3cf1eaa114e431f90ec3f2af98c405303100f"
 "design.transported_bridge.TransportedSurrogateBridge.derive" = "8979ba24f0e18f113c7a339bf2b40e76a474a596763e84c52aab809bc523de77"
 "estimate.dose_grid_functional.build_report" = "d46a9ed7c58939c47e74bdea5a9c1bc1d7e639647b255a7d631e908b869ab6ca"
 "estimate.envelope.aggregate_effect_envelope" = "52ee0f247d7f9281a04d01721b930db8757b620e5f50ecaf024a80b21ec9409c"
