@@ -17,6 +17,44 @@ Use [Cargo's target inventory](../../scripts/bench_targets.py) to locate other
 Rust benchmarks, and the [hot-path index](../../docs/hot_paths.md) for workspace
 reuse and allocation contracts.
 
+## Tutorial workflows and native scaling
+
+The [tutorial results](tutorial-results.md) use the example programs at the recorded
+3.2.0 tip with their existing assertions and inference settings. Run from the
+repository root in the public workflow Python environment. The observational
+tutorial uses the built-in synthetic stand-in, so this run needs no data download.
+Run timing and heap passes sequentially on an idle host.
+
+```sh
+for tutorial in application_component experiment_to_next_study joint_intervention_program \
+  observational_study programmable_policies replay_and_current_decisions \
+  research_from_day_zero when_assumptions_change; do
+  python benchmarks/performance/tutorial_workflows.py "$tutorial" \
+    --output "/tmp/antecedent-$tutorial.json"
+done
+python benchmarks/performance/tutorial_workflows.py beyond_marketing_mix \
+  --repeats 3 --heap-repeats 1 --output /tmp/antecedent-marketing-mix.json
+```
+
+The [survival results](survival-results.md) share their synthetic input shape and seed
+between the public stage runner and native sweep. Run the public stages separately.
+
+```sh
+for scale in 1 4 16; do
+  python benchmarks/performance/route_stages.py survival --scale "$scale"     --output "/tmp/antecedent-survival-$scale.json"
+done
+```
+
+The [native sweep](native-scaling-results.md) runs seven calibrated timing batches
+and a separate allocator observation per input configuration. Pass a family name
+such as `partial_correlation` or `linear_algebra` to select a smaller sweep.
+
+```sh
+CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 \
+  cargo run --release --locked -p antecedent --features development,file-source \
+  --example native_scaling -- all > /tmp/antecedent-native-scaling.csv
+```
+
 ## Transport, decisions, predictive assessment, and Hawkes
 
 The [stage results](route-stage-results.md) pin the 3.2.0 development build.

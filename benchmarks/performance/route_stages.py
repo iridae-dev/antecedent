@@ -50,9 +50,7 @@ def transport(stage, scale):
         )
         catalog = tr.EvidenceCatalog(
             environments=[
-                tr.Environment(
-                    name, [tr.VariableCoordinate(v, "binary") for v in ("x", "y")]
-                )
+                tr.Environment(name, [tr.VariableCoordinate(v, "binary") for v in ("x", "y")])
                 for name in ("source", "target")
             ],
             regimes=[
@@ -112,9 +110,7 @@ def transport(stage, scale):
             "sources": 1,
         }
         if stage == "empirical_prepare":
-            return Stage(
-                prepare, lambda value: check_empirical(ant.estimate(value)), fixture
-            )
+            return Stage(prepare, lambda value: check_empirical(ant.estimate(value)), fixture)
         if stage.endswith("_prepared"):
             study = prepare()
             return Stage(lambda: ant.estimate(study), check_empirical, fixture)
@@ -181,9 +177,7 @@ def transport(stage, scale):
     result = ant.estimate(prepared)
     check_curve(result)
     if stage == "exact_prepare":
-        return Stage(
-            compile_study, lambda value: check_curve(ant.estimate(value)), fixture
-        )
+        return Stage(compile_study, lambda value: check_curve(ant.estimate(value)), fixture)
     if stage == "exact_prepared_execute":
         return Stage(lambda: ant.estimate(prepared), check_curve, fixture)
     if stage == "exact_complete":
@@ -194,17 +188,13 @@ def transport(stage, scale):
     if stage == "exact_export":
 
         def check_export(value):
-            require(
-                fingerprint(value) == fingerprint(artifact), "transport bytes changed"
-            )
+            require(fingerprint(value) == fingerprint(artifact), "transport bytes changed")
             return {"bytes": len(bytes(value)), "sha256": fingerprint(value)}
 
         return Stage(result.export, check_export, fixture)
 
     def verify():
-        return ant.load(
-            artifact, expected=artifact.expectation, retained_identity=identity
-        )
+        return ant.load(artifact, expected=artifact.expectation, retained_identity=identity)
 
     def check_replay(value):
         checks = check_curve(value)
@@ -378,9 +368,7 @@ def decisions(stage, scale):
     if stage == "export":
 
         def check_export(value):
-            require(
-                fingerprint(value) == fingerprint(artifact), "decision bytes changed"
-            )
+            require(fingerprint(value) == fingerprint(artifact), "decision bytes changed")
             return {"bytes": len(bytes(value)), "sha256": fingerprint(value)}
 
         return Stage(evaluated.export, check_export, fixture)
@@ -415,9 +403,7 @@ def predictive(stage, scale):
     )
     fit = pa.FitDeclaration.fitted_on(pa.keys("training", range(64)))
     predictors = [
-        pa.Predictor(
-            name, [pa.Gaussian(m + delta, 1.0) for m in means], target, fit=fit
-        )
+        pa.Predictor(name, [pa.Gaussian(m + delta, 1.0) for m in means], target, fit=fit)
         for name, delta in (("primary", 0.0), ("shifted", 0.5))
     ]
     execution = ant.Execution(seed=11, threads=1)
@@ -439,9 +425,7 @@ def predictive(stage, scale):
         shifted = result.report.predictor("shifted")
         require(primary.overlap.label == "held_out_verified", "held-out status changed")
         score = primary.score("crps").mean
-        require(
-            0 < score < shifted.score("crps").mean, "expected score ranking changed"
-        )
+        require(0 < score < shifted.score("crps").mean, "expected score ranking changed")
         return {"crps": score, "expected_identity": result.identity.digest}
 
     if stage == "gaussian_score":
@@ -461,9 +445,7 @@ def predictive(stage, scale):
     if stage == "export":
 
         def check_export(value):
-            require(
-                fingerprint(value) == fingerprint(artifact), "assessment bytes changed"
-            )
+            require(fingerprint(value) == fingerprint(artifact), "assessment bytes changed")
             return {"bytes": len(bytes(value)), "sha256": fingerprint(value)}
 
         return Stage(assessed.export, check_export, fixture)
@@ -523,9 +505,7 @@ def hawkes(stage, scale):
         found = value.paths()
         require(len(found) == n_paths, "forecast path count changed")
         require(
-            all(
-                CUTOFF <= event["time"] < CUTOFF + 4 for path in found for event in path
-            ),
+            all(CUTOFF <= event["time"] < CUTOFF + 4 for path in found for event in path),
             "forecast event fell outside its horizon",
         )
         return {
@@ -543,9 +523,7 @@ def hawkes(stage, scale):
         expected = -0.4 * CUTOFF
         for time_at in times:
             excitation *= math.exp(previous - time_at)
-            expected += math.log(0.4 + 0.35 * excitation) - 0.35 * (
-                -math.expm1(time_at - CUTOFF)
-            )
+            expected += math.log(0.4 + 0.35 * excitation) - 0.35 * (-math.expm1(time_at - CUTOFF))
             excitation += 1
             previous = time_at
 
@@ -643,7 +621,135 @@ def hawkes(stage, scale):
     return Stage(run, check_worlds, dict(fixture, steps=16, worlds=2))
 
 
+def survival(stage, scale):
+    import antecedent as ant
+    import numpy as np
+    from antecedent.observation import IndependentGiven
+    from antecedent.outcomes import require_success
+    from antecedent.survival import CompetingRisksOutcome, KnownCensoringSurvival, SurvivalOutcome
+
+    arm_rows = 128 * scale
+    arm = np.repeat([0.0, 1.0], arm_rows)
+    slot = np.tile(np.arange(arm_rows) % 8, 2)
+    first = (slot == 0) | ((arm == 0) & (slot == 1))
+    other = slot == 2
+    duration = np.select([first, other], [1.0, 2.0], default=3.0)
+    competing = stage.startswith("incidence")
+    code = np.select([first, other], [1, 2 if competing else 1], default=0)
+    delayed = stage.endswith("entry")
+    weighted = stage.endswith("ipcw")
+    data = {"duration": duration, "event": code, "arm": arm}
+    if delayed:
+        data["entry"] = np.where(slot >= 6, 1.5, 0.0)
+    options = dict(
+        tau=3.0,
+        randomized=True,
+        observation_assumption=IndependentGiven(()),
+        delayed_entry="entry" if delayed else None,
+    )
+    if weighted:
+        p = np.tile([1.0, 0.8, 0.7, 0.6], (len(arm), 1))
+        options["known_censoring"] = KnownCensoringSurvival.from_matrix((0.0, 1.0, 2.0, 3.0), p)
+    query = (
+        CompetingRisksOutcome("duration", "event", "arm", target_cause=1, **options)
+        if competing
+        else SurvivalOutcome("duration", "event", "arm", **options)
+    )
+    bootstrap = 399 if stage.endswith("band") else 299 if stage.endswith("interval") else 0
+    run_options = dict(
+        query=query,
+        inference=ant.Frequentist(bootstrap=bootstrap),
+        execution=ant.Execution(seed=17, threads=1),
+    )
+    fixture = {
+        "rows_per_arm": arm_rows,
+        "horizon": 3.0,
+        "bootstrap": bootstrap,
+        "endpoint": "cumulative_incidence" if competing else "rmst",
+        "delayed_entry": delayed,
+        "caller_supplied_weights": weighted,
+    }
+
+    def prepare():
+        return ant.prepare(data, **run_options)
+
+    def verify(outcome):
+        estimate = require_success(outcome).survival
+        risk_at_one = 0.75 if delayed else 1.0
+        f0, f1 = 0.25, 0.125
+        if competing:
+            value = estimate.incidence_difference
+            expected = (f1 - f0) / risk_at_one
+        else:
+            value = estimate.rmst_difference
+
+            def mean(fraction):
+                survival_at_one = 1.0 - fraction / risk_at_one
+                return 1.0 + survival_at_one * (2.0 - 0.125 / (1.0 - fraction))
+
+            expected = mean(f1) - mean(f0)
+        require(math.isclose(value, expected, abs_tol=1e-10), "planted contrast changed")
+        band = estimate.difference_band
+        if bootstrap:
+            require(estimate.bootstrap_replicates_ok == bootstrap, "incomplete subject bootstrap")
+        require(bool(band) == stage.endswith("band"), "unexpected band status")
+        return {
+            "contrast": value,
+            "replicates_ok": estimate.bootstrap_replicates_ok,
+            "has_band": band is not None,
+            "grid_points": len(estimate.times),
+            "scientific_unit": outcome.measurement.unit,
+        }
+
+    if stage.endswith("prepare"):
+        return Stage(prepare, lambda prepared: verify(ant.estimate(prepared)), fixture)
+    if stage.endswith("complete"):
+        return Stage(lambda: ant.analyze(data, **run_options), verify, fixture)
+    prepared = prepare()
+    if stage.endswith("export") or stage.endswith("consume"):
+        outcome = ant.estimate(prepared)
+        artifact = outcome.export()
+        if stage.endswith("export"):
+
+            def check_export(value):
+                require(fingerprint(value) == fingerprint(artifact), "result bytes changed")
+                return {"bytes": len(bytes(value)), "sha256": fingerprint(value)}
+
+            return Stage(outcome.export, check_export, fixture)
+
+        retained = ant.artifacts.artifact_identity(artifact)
+
+        def consume():
+            return ant.load(artifact, expected=artifact.expectation, retained_identity=retained)
+
+        def check_consume(loaded):
+            value = require_success(loaded)
+            require(value.answer == outcome.answer, "restored survival answer changed")
+            return {"bytes": len(bytes(artifact)), "artifact_identity": retained}
+
+        return Stage(consume, check_consume, dict(fixture, bytes=len(bytes(artifact))))
+    return Stage(lambda: ant.estimate(prepared), verify, fixture)
+
+
 CASES = {
+    "survival": (
+        survival,
+        (
+            "rmst_prepare",
+            "rmst_point",
+            "rmst_complete",
+            "rmst_entry",
+            "rmst_ipcw",
+            "rmst_interval",
+            "rmst_band",
+            "rmst_export",
+            "rmst_consume",
+            "incidence_point",
+            "incidence_entry",
+            "incidence_ipcw",
+            "incidence_band",
+        ),
+    ),
     "transport": (
         transport,
         (

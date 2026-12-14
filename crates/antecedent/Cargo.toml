@@ -280,6 +280,11 @@ name = "event_process_probe"
 path = "../../benchmarks/performance/event_process_probe.rs"
 required-features = ["development"]
 
+[[example]]
+name = "native_scaling"
+path = "../../benchmarks/performance/native_scaling.rs"
+required-features = ["development"]
+
 [[bench]]
 name = "staged_handle"
 harness = false

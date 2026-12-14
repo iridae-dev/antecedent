@@ -1,6 +1,19 @@
 # Antecedent performance results
 
-The December 14, 2026 reference run covers [kernels](#kernels), [the compiler](#compiler-and-plan-handling), [native algorithms and allocation probes](native-results.md), [public workflows and memory](#public-workflows-and-memory), [scientific units and refuters](#scientific-units), [Bayesian inference](#bayesian-inference), and [capability compositions](#capability-compositions). Earlier measurements extend coverage to samplers, discovery, temporal and panel models, neural learners, transport, and other routes. [Raw tip reference samples](reference-run-ddc24cabb2.json) · [Reproduce the measurements](reproduce.md) · [Detailed investigations](investigations.md)
+This reference measures where time and memory go in Antecedent, from complete studies and decisions down to individual algorithms and kernels. **The 3.2.0 tip reports 2,267 cells across the suites below.** Each cell is one workload and configuration. Use the [capability coverage audit](coverage.md) to find what is measured and see the remaining gaps. Separate compiler, refutation, data-ingress, and historical studies are also linked on this page.
+
+| Reference suite | Published cells | What you can compare |
+| --- | ---: | --- |
+| [Native scaling sweeps](native-scaling-results.md) | 1,907 | Thirteen operations across input sizes, shapes, sparsity, layout, and workspace policy, with timings and native allocator counts |
+| [Route-stage results](route-stage-results.md) | 69 | Transport, decisions, predictive assessment, and Hawkes, including dedicated native Hawkes allocation runs |
+| [Survival and competing risks](survival-results.md) | 39 | Native risk sets and resampling linked to prepared, full-call and artifact timings on matched inputs |
+| [Workflow examples](tutorial-results.md) | 105 | 9 example programs and their observed operations, with process RSS and traced Python-visible heap |
+| [Native routes and algorithms](native-results.md) | 85 | Compile, execute, and estimate across capabilities on checked fixtures |
+| [Criterion kernel reference](#kernels) | 17 | Stable kernel controls and confidence intervals |
+| [Public capability cells](#capability-compositions) | 24 | Estimation, discovery, causal models, and artifacts |
+| [Complete example processes](#complete-public-examples) | 21 | Startup-inclusive application latency and peak RSS |
+
+[Raw tip reference samples](reference-run-ddc24cabb2.json) · [Reproduce the measurements](reproduce.md) · [Detailed investigations](investigations.md)
 
 | Measurement level | What is timed | Representative evidence |
 | --- | --- | --- |
@@ -9,8 +22,6 @@ The December 14, 2026 reference run covers [kernels](#kernels), [the compiler](#
 | Algorithm implementation | A particular evaluator, estimator, sampler, or numerical strategy on fixed inputs | Native and portable conditional correlation, posterior evaluators, NUTS variants, and exact versus reweighted prior sensitivity |
 | Kernel | One bounded computation with fixture setup outside timing | Gather across working sets, weighted reduction, covariance, standardization, pairwise L1, and contingency accumulation |
 
-The tip run includes **17 kernel timing cells**, **85 timed native algorithm and route cells**, **24 public capability cells**, and **21 executable public examples**. Memory evidence spans process peaks, workspace reuse, allocation traffic, live-byte peaks, and constrained admission. The [route-stage supplement](route-stage-results.md) adds **60 public stage and size cells** for Transport, Decisions, Predictive Assessment, and Hawkes, plus **9 native Hawkes timing and allocation cells**.
-
 ## Find the results by capability
 
 | Capability | Start with the measured breakdown |
@@ -18,17 +29,23 @@ The tip run includes **17 kernel timing cells**, **85 timed native algorithm and
 | Bayesian inference and posterior operations | [Compile, fit, sample, diagnose, and evaluate](#bayesian-inference) |
 | Validation and sensitivity | [Complete estimates and individual refuters](#individual-refutations) |
 | Transport | [Identify, prepare, evaluate, bootstrap, encode, and replay](route-stage-results.md#transport) |
-| Decisions and design | [Bind, evaluate, compile, execute, and replay a decision](route-stage-results.md#decisions) · [Native EVSI and inverse decisions](native-results.md#algorithm-and-scientific-unit-timings) |
+| Decisions and design | [Experimental update and study ranking](tutorial-results.md#experiment-to-next-study) · [Bind, evaluate, compile, execute, and replay a decision](route-stage-results.md#decisions) · [Native EVSI and inverse decisions](native-results.md#algorithm-and-scientific-unit-timings) |
 | Predictive assessment | [Score one case, assess held-out forecasts, and replay](route-stage-results.md#predictive-assessment) |
 | Event processes | [Hawkes likelihood, fit, simulation, and a decision across paired worlds](route-stage-results.md#hawkes-event-processes) |
-| Discovery, identification, and causal estimators | [Native algorithm and scientific-unit results](native-results.md#algorithm-and-scientific-unit-timings) · [Additional capability results](#results-by-capability-family) |
+| Discovery, identification, and causal estimators | [Graph staleness and repair](tutorial-results.md#when-assumptions-change) · [Native algorithm and scientific-unit results](native-results.md#algorithm-and-scientific-unit-timings) · [Additional capability results](#results-by-capability-family) |
 | Data, artifacts, and retained state | [Parquet, resident inputs, state updates, artifact I/O, and memory](#public-workflows-and-memory) |
-| Compiler and kernels | [Lowering and plan handling](#compiler-and-plan-handling) · [Kernel timings](#kernels) · [Allocator counts](native-results.md#allocation-measurements) |
+| Survival and competing risks | [Risk sets, confidence intervals, simultaneous bands and artifact handling](survival-results.md) |
+| Policy and intervention programs | [Programmable policies](tutorial-results.md#programmable-policies) · [Joint program fit and replay](tutorial-results.md#joint-interventions) · [Bayesian panel to new experiment](tutorial-results.md#beyond-marketing-mix) |
+| Compiler and kernels | [Native scaling sweeps](native-scaling-results.md) · [Lowering and plan handling](#compiler-and-plan-handling) · [Kernel timings](#kernels) · [Allocator counts](native-results.md#allocation-measurements) |
 
 ## What moves end-to-end performance
 
 | Composition | Measured cost | Optimization implication |
 | --- | --- | --- |
+| Randomized survival, 512 subjects per arm | The complete RMST point route takes **2.23 ms**. Prepared estimation with a 399-draw simultaneous band takes **16.04 ms**. The isolated native band requests **19.87 MB** cumulatively. | Prioritize the subject resampling and band construction before optimizing point estimation. [Survival stages and allocations](survival-results.md) |
+| Rank the next study after an experiment | Public ranking takes **1.27 ms**. Materializing the retained report takes **25.19 ms**. | Profile result construction separately from the study ranking. The tutorial also includes its own quadrature check. [Retained experiment workflow](tutorial-results.md#experiment-to-next-study) |
+| Reassess a causal graph after assumptions change | April staleness takes **27.79 ms**. Graph stability takes **56.41 ms** for the 200 April replicates. | Track staleness, graph rediscovery, and bootstrap separately. [Graph-repair workflow](tutorial-results.md#when-assumptions-change) |
+| Observational analysis with missing outcomes | The tutorial’s imputed alternative takes **1.61 s**, while the weighted complete-case estimate takes **124.01 ms**. | Profile imputation and estimation as distinct scientific procedures. [Observational workflow](tutorial-results.md#observational-study) |
 | Complete Parquet-to-ATE analysis, 10,000 rows | **1,220.7 ms** with full refutation, **78.9 ms** with refutation disabled. The native validation timer records **1,141.9 ms** in the full run. | Start with nonparametric sensitivity. It takes about **628 ms** in the [per-refuter benchmark](#individual-refutations), roughly **85%** of the native preset total on the same input. The public point estimate takes about **0.45 ms**. |
 | Prepared Gaussian ATE, 10,000 rows and 400 draws | With 3 columns, the native call takes **0.15 ms** of **2.85 ms** end to end. At 32 columns it takes **8.15 ms** of **14.34 ms**. | Investigate preparation and result construction for narrow calls, and native estimation on wider designs. The native timer puts a ceiling on savings from faster numerical kernels in the narrow fixture. |
 | Gaussian HMC ATE, 1,024 rows | The complete cold call takes **49.3 ms** and the native call takes about **33 ms**, publishing **12,000 draws**. | Compare actual draws and diagnostics on every rerun. The 400-draw request would substantially understate this workload's effort. |
