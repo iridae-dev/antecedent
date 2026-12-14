@@ -63,6 +63,24 @@ fn fixture(case: &str) -> PagIdentificationProblem {
     }
 }
 
+#[test]
+fn problem_identity_canonicalizes_edge_order_and_endpoints() {
+    let problem = fixture("marginal_beyond_adjustment");
+    assert!(problem.graph.edges.len() >= 2);
+    let mut reordered = problem.clone();
+    reordered.graph.edges.reverse();
+    for edge in &mut reordered.graph.edges {
+        std::mem::swap(&mut edge.a, &mut edge.b);
+        std::mem::swap(&mut edge.at_a, &mut edge.at_b);
+    }
+    assert_eq!(problem.identity().unwrap(), reordered.identity().unwrap());
+    reordered.graph.edges[0].at_a = match reordered.graph.edges[0].at_a {
+        antecedent_io::EndpointWire::Arrow => antecedent_io::EndpointWire::Circle,
+        _ => antecedent_io::EndpointWire::Arrow,
+    };
+    assert_ne!(problem.identity().unwrap(), reordered.identity().unwrap());
+}
+
 fn atom(mask: usize, size: usize) -> Vec<usize> {
     (0..size).map(|i| (mask >> (size - i - 1)) & 1).collect()
 }
