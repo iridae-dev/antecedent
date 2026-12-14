@@ -555,10 +555,13 @@ impl GammaPoissonPosterior {
         let denom = post.rate + exposure;
         let rate_fraction = post.rate / denom;
         let exposure_fraction = exposure / denom;
+        // Beyond the exact integer range of binary64, even adding a count of
+        // one may leave the shape unchanged before the log-gamma subtraction.
         if rate_fraction.is_normal()
             && exposure_fraction.is_normal()
             && rate_fraction < 1.0
             && exposure_fraction < 1.0
+            && post.shape < 9_007_199_254_740_992.0
         {
             return Ok(ln_gamma(y + post.shape) - ln_gamma(post.shape) - ln_gamma(y + 1.0)
                 + post.shape * rate_fraction.ln()
@@ -594,12 +597,9 @@ impl GammaPoissonPosterior {
         } else {
             exposure.ln() - scale.ln() - rate_units.ln()
         };
-        // At zero counts the combinatorial term is exactly zero regardless of shape.
-        let log_coefficient = if y == 0.0 {
-            0.0
-        } else {
-            ln_gamma(y + post.shape) - ln_gamma(post.shape) - ln_gamma(y + 1.0)
-        };
+        // For y > 0, the beta ratio avoids subtracting two nearly equal log-gammas.
+        // At y = 0 the combinatorial term is exactly zero regardless of shape.
+        let log_coefficient = if y == 0.0 { 0.0 } else { -ln_beta(post.shape, y) - y.ln() };
         Ok(log_coefficient
             - weighted_log1p_exp(post.shape, log_ratio)
             - weighted_log1p_exp(y, -log_ratio))
@@ -798,6 +798,26 @@ mod tests {
         .unwrap();
         let log_p = concentrated.predictive_log_pmf(0, 1e-100).unwrap();
         assert!((log_p / -1e-108 - 1.0).abs() < 5e-13);
+    }
+
+    #[test]
+    fn predictive_gamma_pmf_keeps_the_count_coefficient_at_large_shapes() {
+        let concentrated = GammaPoissonPosterior::from_totals(
+            GammaHyperparameters { shape: 1e300, rate: 1e308 },
+            0,
+            0.0,
+        )
+        .unwrap();
+        // This negative binomial is near Poisson(1), so P(Y = 1) is near exp(-1).
+        assert!((concentrated.predictive_log_pmf(1, 1e8).unwrap() + 1.0).abs() < 5e-13);
+
+        let shape = 9_007_199_254_740_992.0;
+        let half =
+            GammaPoissonPosterior::from_totals(GammaHyperparameters { shape, rate: 1.0 }, 0, 0.0)
+                .unwrap();
+        let log_p = half.predictive_log_pmf(1, 1.0).unwrap();
+        let expected = (shape * 0.5).ln() - shape * std::f64::consts::LN_2;
+        assert!((log_p - expected).abs() <= 1.0);
     }
 
     #[test]

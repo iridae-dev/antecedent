@@ -329,6 +329,14 @@ fn factor_design_gram<const SCALED: bool>(
         if SCALED && l[i * p + i] == 0.0 {
             return None;
         }
+        // The first diagonal is the original column norm. Classify its overflow
+        // midpoint before accepting or rejecting the rounded rescaling.
+        if SCALED && i == 0 && l[0] >= 0.5 * f64::MAX {
+            if crate::numeric::squared_norm_overflows_f64(column(0).iter().copied(), 1, false) {
+                return None;
+            }
+            l[0] = l[0].min(f64::MAX);
+        }
     }
     l.iter().all(|v| v.is_finite()).then_some(l)
 }
@@ -385,6 +393,14 @@ mod tests {
         assert!(design_gram_cholesky(&[w, w], 2, 1).is_none());
         assert!(design_gram_cholesky(&[1.0, 1.0, w, w], 2, 2).is_none());
         assert!(design_gram_cholesky(&[f64::INFINITY], 1, 1).is_none());
+    }
+
+    #[test]
+    fn design_gram_factor_classifies_the_first_diagonal_overflow_midpoint() {
+        let below = [f64::from_bits(0x7fd6_2aa2_22e8_419c), f64::from_bits(0x7fee_04f3_e490_ff47)];
+        let above = [f64::from_bits(0x7fe8_11a9_621c_0fa0), f64::from_bits(0x7fe5_1667_fdc1_b1ef)];
+        assert!(design_gram_cholesky(&below, 2, 1).unwrap()[0].is_finite());
+        assert!(design_gram_cholesky(&above, 2, 1).is_none());
     }
 
     #[test]
