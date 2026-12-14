@@ -341,17 +341,24 @@ pub fn kernel_two_sample_with_permutations(
     // Separate, salted stream from the permutation shuffle below so bandwidth selection
     // and the null distribution don't share draws.
     let mut bandwidth_rng = CausalRng::from_seed(rng_seed ^ 0xB4E5_1C7A_9D02_33F1);
-    let bandwidth = rbf_bandwidth_median_heuristic(a, b, &mut bandwidth_rng);
     let mut pooled = Vec::with_capacity(a.len() + b.len());
     pooled.extend_from_slice(a);
     pooled.extend_from_slice(b);
+    let mut bandwidth = rbf_pooled_bandwidth(&pooled, &mut bandwidth_rng);
+    if !bandwidth.is_finite() {
+        // The sampled pairwise differences exceeded the range. One binary
+        // downscale is enough to represent every finite-coordinate gap.
+        pooled.iter_mut().for_each(|value| *value *= 0.5);
+        let mut bandwidth_rng = CausalRng::from_seed(rng_seed ^ 0xB4E5_1C7A_9D02_33F1);
+        bandwidth = rbf_pooled_bandwidth(&pooled, &mut bandwidth_rng);
+    }
     let na = a.len();
     let n = pooled.len();
     if n > MMD_GRAM_CACHE_MAX_POOLED {
         let capacity = MMD_GRAM_CACHE_MAX_POOLED * MMD_GRAM_CACHE_MAX_POOLED / (2 * n);
         let (observed, ge) =
             tiled_permutation_test(&pooled, na, bandwidth, rng_seed, n_perm, capacity);
-        return Ok(PermutationTestResult::new(observed, ge, n_perm));
+        return finite_mmd_permutation_result(observed, ge, n_perm);
     }
     let gram = pooled_rbf_gram(&pooled, bandwidth);
     // Observed and null statistics take the same route so their fp rounding agrees.
@@ -371,7 +378,18 @@ pub fn kernel_two_sample_with_permutations(
             ge += 1;
         }
     }
-    Ok(PermutationTestResult::new(observed, ge, n_perm))
+    finite_mmd_permutation_result(observed, ge, n_perm)
+}
+
+fn finite_mmd_permutation_result(
+    observed: f64,
+    exceedances: usize,
+    permutations: usize,
+) -> Result<PermutationTestResult, StatsError> {
+    if !observed.is_finite() {
+        return Err(StatsError::Backend("RBF MMD statistic is not finite".into()));
+    }
+    Ok(PermutationTestResult::new(observed, exceedances, permutations))
 }
 
 /// Side of the kernel tile the batched statistic evaluates at a time.
@@ -590,10 +608,15 @@ fn draw_index(rng: &mut CausalRng, n: usize) -> usize {
 /// `(i, j)` pair enumeration can alias with periodicity in structured / time-ordered
 /// input — exactly what `kernel_two_sample` is documented to be used on — and bias the
 /// estimated median away from the true one.
+#[cfg(test)]
 fn rbf_bandwidth_median_heuristic(a: &[f64], b: &[f64], rng: &mut CausalRng) -> f64 {
     let mut pooled = Vec::with_capacity(a.len() + b.len());
     pooled.extend_from_slice(a);
     pooled.extend_from_slice(b);
+    rbf_pooled_bandwidth(&pooled, rng)
+}
+
+fn rbf_pooled_bandwidth(pooled: &[f64], rng: &mut CausalRng) -> f64 {
     let n = pooled.len();
     if n < 2 {
         return 1.0;
@@ -701,7 +724,8 @@ fn mmd2_from_gram(k: &[f64], n: usize, ia: &[usize], ib: &[usize]) -> f64 {
 
 #[inline]
 fn rbf(x: f64, y: f64, bandwidth: f64) -> f64 {
-    let d = (x - y) / bandwidth;
+    let gap = x - y;
+    let d = if gap.is_finite() { gap / bandwidth } else { 2.0 * ((0.5 * x - 0.5 * y) / bandwidth) };
     (-0.5 * d * d).exp()
 }
 
@@ -824,6 +848,16 @@ pub fn max_abs_cusum(series: &[f64]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extreme_equal_cohorts_do_not_produce_a_false_mmd_rejection() {
+        for scale in [1.0_f64, f64::MAX] {
+            let cohort = [-scale, scale].repeat(6);
+            let result = kernel_two_sample_with_permutations(&cohort, &cohort, 42, 99).unwrap();
+            assert!(result.statistic.abs() < 1e-14);
+            assert_eq!(result.p_value.to_bits(), 1.0_f64.to_bits());
+        }
+    }
 
     #[test]
     fn type7_quantile_matches_hand_interpolation_and_boundaries() {
