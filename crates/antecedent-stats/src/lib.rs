@@ -2,6 +2,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg_attr(antecedent_numerical_integrity, feature(f128))]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

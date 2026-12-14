@@ -114,7 +114,7 @@ antecedent-test-support = { path = "crates/antecedent-test-support" }
 antecedent-validate = { version = "3.2.0", path = "crates/antecedent-validate" }
 
 [workspace.lints.rust]
-unexpected_cfgs = { level = "warn", check-cfg = ['cfg(antecedent_trace_attribution)'] }
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(antecedent_trace_attribution)', 'cfg(antecedent_numerical_integrity)'] }
 missing_docs = "warn"
 
 [workspace.lints.clippy]

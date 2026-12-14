@@ -357,6 +357,14 @@ pub fn form_xtx_measured(
     let x = faer::MatRef::from_column_major_slice(&x_colmajor[..nrows * ncols], nrows, ncols);
     let out = faer::MatMut::from_row_major_slice_mut(&mut xtx[..ncols * ncols], ncols, ncols);
     faer::linalg::matmul::matmul(out, faer::Accum::Replace, x.transpose(), x, 1.0, par);
+    #[cfg(antecedent_numerical_integrity)]
+    crate::faer_backend::numerical_integrity::product(
+        "measured_gram",
+        x.transpose(),
+        x,
+        faer::MatRef::from_row_major_slice(&xtx[..ncols * ncols], ncols, ncols),
+        false,
+    );
     for i in 0..ncols {
         for j in i + 1..ncols {
             xtx[j * ncols + i] = xtx[i * ncols + j];
