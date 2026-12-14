@@ -132,6 +132,7 @@ This gives you a way to inspect the basis and limits of an answer, not proof tha
 - The [migration guide](docs/migration.md) gives the exact old and new forms from 2.4 to 3.0.
 - [Migrate from 3.0 to 3.1](docs/migration-3.1.md) covers compiled declarations, study resume, and the refusals a 3.1 caller reads.
 - The [documentation home](docs/index.md) covers tutorials, guides, concepts and reference. The [roadmap](ROADMAP.md) describes future work.
+- See [Benchmarking and performance](benchmarks/performance/README.md) for reproducible kernel, compiler, workflow and memory measurements.
 - See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute; commits require Developer Certificate of Origin sign-off.
 
 ## License

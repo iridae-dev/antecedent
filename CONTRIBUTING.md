@@ -3,7 +3,9 @@
 This page takes you from a clone to a pull request that CI accepts: what to install, how to
 build, which checks to run for which kind of change, and how commits are signed.
 [Development](docs/development.md) is the full reference for every gate, the record procedures and
-the release procedure; [test performance](docs/guides/test-performance.md) covers focused test runs.
+the release procedure. [Benchmarking and profiling](benchmarks/performance/README.md) covers
+runtime and memory measurements. [Test performance](docs/guides/test-performance.md) covers
+focused test runs.
 
 ## License
 

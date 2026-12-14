@@ -270,6 +270,11 @@ path = "../../examples/rust/intrinsic_influence.rs"
 name = "feedback_three_questions"
 path = "../../examples/rust/feedback_three_questions.rs"
 
+[[example]]
+name = "compiler_route_probe"
+path = "../../benchmarks/performance/compiler_route_probe.rs"
+required-features = ["development"]
+
 [[bench]]
 name = "staged_handle"
 harness = false
