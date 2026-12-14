@@ -1505,6 +1505,28 @@ fn check_decision_matrix_case(acceptance: &mut CompiledAcceptance) {
     });
     plan.output = "decision".into();
     let result = plan.compile(&context).unwrap().execute(&context).unwrap();
+    let low = result.nodes()[1].law();
+    let high = result.nodes()[2].law();
+    assert_eq!(low.declaration().reading().kind().name(), "interventional");
+    let low_schedule = low
+        .declaration()
+        .coordinates()
+        .column(0)
+        .unwrap()
+        .quantity()
+        .regime
+        .schedule()
+        .expect("an intervention is a regime schedule");
+    let high_schedule = high
+        .declaration()
+        .coordinates()
+        .column(0)
+        .unwrap()
+        .quantity()
+        .regime
+        .schedule()
+        .unwrap();
+    assert_ne!(low_schedule, high_schedule);
     acceptance.check_output(
         &["intervene", "decide"],
         acceptance.observed_predictive_model_fixture(),

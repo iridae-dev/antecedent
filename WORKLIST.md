@@ -493,7 +493,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|
-| Items | 101 | 0 | 40 | 9 | 8 | 1 | 74 | 4 | 3 |
+| Items | 100 | 0 | 40 | 9 | 8 | 1 | 75 | 4 | 3 |
 
 Items: 223 in total. By group: S 17, X 15, P 27, C 62, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 9, AL 5.
 
@@ -1047,12 +1047,13 @@ Status: `[ ]` · Depends on: C-38 · Blocks: P-18, P-27
 - Notes: selection-aware uncertainty is P-18.
 
 ### P-9 Intervene
-Status: `[ ]` · Depends on: C-38 · Blocks: P-10
+Status: `[x]` · Depends on: C-38 · Blocks: P-10
 - What: intervention expressed on a declared law (overlays, composed `law(interventions)`, event release); the intervention enters the regime coordinate and its schedule (D10).
 - Why: roadmap "Intervene".
 - Extends: `antecedent-model/src/overlay.rs`, `compose/gaussian.rs`, `crates/antecedent/src/analysis/events/release.rs`.
 - Where: as listed.
 - Done when: intervene accepts and emits declared laws; a missing declared operation is a typed refusal.
+- Done: a law-plan intervention emits a declared interventional law whose regime schedule is the digest of the assigned values. Two different assignments have different schedules. A law that does not declare `intervention law` is refused with `reconciliation.operation_undeclared`, premise `intervention_law`, supply assume. Event-count laws remain `EventLaw` (P-7).
 - Notes: none.
 
 ### P-10 Latent soft-intervention forecast in mixture form
