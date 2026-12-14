@@ -1410,13 +1410,14 @@ Status: `[x]` · Depends on: C-1, C-8 · Blocks: none
 - Done: each remaining type is listed at the type. `DrawPlan` is an execution request, not a law. `SourceLawRecord` and `LawArtifact` keep the source operation set as lineage so a stored sample is not granted the source CDF. `OfferedLaw` stays the sum of one law, a differing set, and a state-indexed family until an operation asks for one case. Gaussian, Bernoulli, finite real, empirical sample and joint sample already convert through `forecast_law_to_result_law`. Categorical and joint finite stay case statements because the ordered scalar table would invent an order or drop atom tuples. Point-evaluated stays scorable only: it is the density and distribution function at one observed outcome.
 
 ### C-17 One outcome guard
-Status: `[ ]` · Depends on: C-4 · Blocks: F-6, P-14
+Status: `[x]` · Depends on: C-4 · Blocks: F-6, P-14
 - What: four `DemandSource` implementations carry their own outcome guard: `MeanDemand`, `ArtifactDemand` (`antecedent-design/src/decision_evaluation.rs`, `answers_outcome_law`), `LawDemand` (`law_demand.rs`) and `ChainLawDemand` (facade, `propagation_chain_decision.rs`). The chain's reads the reading label. One predicate on the declaration serves all four.
 - Why: roadmap "its outcome guard is a predicate on the declaration"; gap 3 and 5.
 - Extends: `LawDemand`'s guard and `outcome_input_requirement` / `ReadingRequirement::outcome_input`.
 - Where: as listed.
 - Done when: one predicate; an observational law offered as an action's outcome is refused naming the assumption, or carries it; the chain's behavior for existing identities is unchanged (O4, B-4).
 - Notes: adversarial property in F-6.
+- Done: `answers_outcome_input` is the predicate. Declarations and facets go through `outcome_input_admission` and `ReadingRequirement::admits_facets`. A stored chain answers only as a predictive carrier (`stored_chain_answers_outcome`); the regime text on a coordinate is not read, so existing chain identities keep their answer. An observational law does not pass an interventional outcome input.
 
 ### C-18 Scope types and the accessor
 Status: `[?]` · Depends on: O2 · Blocks: none

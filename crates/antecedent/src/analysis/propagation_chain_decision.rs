@@ -216,7 +216,10 @@ fn prepare_chain_decision(
                     "every action input must match a retained chain law coordinate",
                 ));
             }
-            if input.functional_id == "outcome" && chain.plan().reading != ChainReading::Predictive
+            if input.functional_id == "outcome"
+                && !antecedent_design::law_demand::stored_chain_answers_outcome(
+                    chain.plan().reading.as_str(),
+                )
             {
                 return Err(ChainDecisionError::Coordinate(
                     "outcome risk requires a predictive law; posterior parameter draws are insufficient",
@@ -926,14 +929,12 @@ impl DemandSource for ChainLawDemand<'_> {
     }
     /// Whether the chain's output draws may be read as an outcome law.
     ///
-    /// This establishes that the chain declares a predictive reading: its draws carry the
-    /// disturbance of the outcome rather than only the uncertainty of a parameter. It does not
-    /// establish which intervention the chain's draws were produced under, nor that the
-    /// outcome is ignorable given a conditioning set: the chain's inputs and its recorded
-    /// assumptions say that, and the check of an action's regime is the one the chain's own
-    /// coordinates make when the demand binds its columns.
+    /// `stored_chain_answers_outcome` is the one outcome predicate's stored-chain entry. A
+    /// predictive carrier is the compatibility answer of a record that does not state a reading.
+    /// The regime text on a coordinate is not an argument: matching the action's regime label
+    /// does not make an observational law interventional.
     fn answers_outcome_law(&self) -> bool {
-        self.chain.record().reading == ChainReading::Predictive.as_str()
+        antecedent_design::law_demand::stored_chain_answers_outcome(&self.chain.record().reading)
     }
     fn weights(&self) -> Option<&[f64]> {
         self.weights.as_deref()

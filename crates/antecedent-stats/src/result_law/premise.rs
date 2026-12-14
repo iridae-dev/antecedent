@@ -12,7 +12,7 @@ use antecedent_core::SemanticDigest;
 
 use super::coordinates::Regime;
 use super::error::Operation;
-use super::reading::{Basis, ReadingKind, Subject};
+use super::reading::{Basis, LawFacets, ReadingKind, Subject};
 
 /// How a missing premise can be supplied, in the order of preference.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
@@ -139,6 +139,11 @@ pub enum Premise {
         /// The reading the law declares.
         found: ReadingKind,
     },
+    /// The record does not state this facet. A coordinate's regime label is not a substitute.
+    Unstated {
+        /// `reading`, `subject`, or `basis`.
+        facet: &'static str,
+    },
     /// The law's regime is not the regime the requirement names.
     Regime,
     /// The law's disturbance coupling is not the one the requirement names.
@@ -224,11 +229,80 @@ impl ReadingRequirement {
 
     /// The input of a decision for an action in `regime`: a law of an outcome, with its
     /// disturbance (predictive basis), under the intervention the action names.
+    ///
+    /// The regime is the intervention schedule on the declaration's columns. A label carried
+    /// on a coordinate, and a reading the record does not state, do not meet it.
     #[must_use]
     pub fn outcome_input(regime: Regime) -> Self {
         Self::interventional(Some(regime))
             .with_subject(Subject::Outcome)
             .with_bases([Basis::Predictive])
+    }
+
+    /// Whether `facets` meet this requirement.
+    ///
+    /// A facet the record does not state is unmet. A requirement that names a regime or a
+    /// coupling is unmet from facets alone: those are coordinates of a declaration, and a
+    /// regime label is not read here.
+    ///
+    /// # Errors
+    /// The first unmet premise and how it could be supplied.
+    pub fn admits_facets(&self, facets: &LawFacets) -> Result<(), Unmet> {
+        let Some(reading) = facets.reading else {
+            let supply = match self.kind {
+                ReadingKind::Interventional | ReadingKind::Counterfactual => Supply::Assume,
+                ReadingKind::Observational => Supply::None,
+            };
+            return Err(Unmet { premise: Premise::Unstated { facet: "reading" }, supply });
+        };
+        let found = reading.kind();
+        if found != self.kind {
+            let supply = match (found, self.kind) {
+                (
+                    ReadingKind::Observational,
+                    ReadingKind::Interventional | ReadingKind::Counterfactual,
+                )
+                | (ReadingKind::Interventional, ReadingKind::Counterfactual) => Supply::Assume,
+                _ => Supply::None,
+            };
+            return Err(Unmet {
+                premise: Premise::Reading { required: self.kind, found },
+                supply,
+            });
+        }
+        if let Some(required) = self.subject {
+            let Some(found) = facets.subject else {
+                return Err(Unmet {
+                    premise: Premise::Unstated { facet: "subject" },
+                    supply: Supply::None,
+                });
+            };
+            if found != required {
+                return Err(Unmet {
+                    premise: Premise::Subject { required, found },
+                    supply: Supply::None,
+                });
+            }
+        }
+        if !self.bases.is_empty() {
+            let Some(found) = facets.basis else {
+                return Err(Unmet {
+                    premise: Premise::Unstated { facet: "basis" },
+                    supply: Supply::None,
+                });
+            };
+            if !self.bases.contains(&found) {
+                let supply = if found.is_parameter_law() { Supply::Assume } else { Supply::None };
+                return Err(Unmet { premise: Premise::Basis { found }, supply });
+            }
+        }
+        if self.regime.is_some() {
+            return Err(Unmet { premise: Premise::Regime, supply: Supply::Assume });
+        }
+        if self.coupling.is_some() {
+            return Err(Unmet { premise: Premise::Coupling, supply: Supply::Assume });
+        }
+        Ok(())
     }
 
     /// The same requirement for the regime `regime`.
