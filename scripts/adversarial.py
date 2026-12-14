@@ -103,6 +103,21 @@ def _case_files(root: Path, runner: str, name: str) -> tuple[Path, ...]:
                  if name in text and rx.search(text))
 
 
+def _replay_errors(cases: list[dict], runners: dict) -> list[str]:
+    """When the campaign accompanies formal records it must exercise every replay runner."""
+    errors = []
+    selected = {(case.get("runner"), case.get("test")) for case in cases}
+    for rid, replay in formal_receipts.REPLAYS.items():
+        runner = "facade" if replay.facade else "rust"
+        for name in replay.tests:
+            if (runner, name.split("::")[-1]) not in selected:
+                errors.append(f"{rid}: missing {runner} replay case {name}")
+    facade = runners.get("facade", {}).get("command", [])
+    if not any(facade[i:i+2] == ["--features", "development"] for i in range(len(facade))):
+        errors.append("facade replay requires the development feature")
+    return errors
+
+
 def validate(root: Path, campaign: dict) -> list[str]:
     errors: list[str] = []
     runners = campaign.get("runners", {})
@@ -117,6 +132,8 @@ def validate(root: Path, campaign: dict) -> list[str]:
             errors.append(f"{case['id']}: unknown runner {case.get('runner')!r}")
         elif not _case_files(root, case["runner"], case["test"]):
             errors.append(f"{case['id']}: test {case['test']} is not declared for runner {case['runner']}")
+    if (root / "assurance/proof_records.toml").is_file():
+        errors.extend(_replay_errors(cases, runners))
     for kind in ("preserving", "changing", "invalid"):
         if not any(c.get("kind") == kind for c in cases):
             errors.append(f"no {kind} case: the campaign needs positive and negative cases")

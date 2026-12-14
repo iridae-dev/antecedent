@@ -107,6 +107,26 @@ opaque (`--opaque`) and modelled by hand in `Extracted/<Kernel>/FunsExternal.lea
 `extract.sh` keeps across retranslation; the model is a trusted item of the record.
 `EXTRACT_ONLY=<Kernel>` retranslates one kernel.
 
+## Composition admission and execution
+
+`Antecedent/Composition.lean` distinguishes the thirteen default operations and the
+model-based interval group. `unmet_empty_iff` relates the ordered checks and their
+supplies to declaration admission. `run_iff_legal` rules out skipping a refusal or
+feeding a terminal report into the next operation. The empty sequence returns its
+input law. The proof covers arbitrary lengths given the output facts at each step.
+
+`AntecedentRust/Admission.lean` proves agreement for the translated default kernel
+and the model-based interval check **if the Rust facts represent the declaration**.
+The finite replay exercises that projection and the selected output forms. It
+cannot establish the adapter hypothesis for arbitrary Rust inputs. A method can
+still refuse a concrete request after its declaration passes.
+
+`sequence_obligations` describes the history of declared kinds. Production sorts
+and deduplicates concrete obligations, so `resulting_kinds` gives the membership
+property used for comparison. Neither proves discharge. Standing here measures
+what can carry forward from the input. An operation's own evidence is handled
+separately in `StatementStanding.lean`.
+
 ## Static linear compiler checks
 
 [`Compiler/Semantics.lean`](Antecedent/Compiler/Semantics.lean) relates a resolved study
@@ -158,6 +178,30 @@ assurance workspace, not in the engineering lane:
 ```bash
 cargo test --manifest-path assurance/adversarial/Cargo.toml --test ledger_machine_replay
 ```
+
+## Finite replay receipts
+
+The formal runner rebuilds each selected generator in the commit archive,
+compares its bytes with the checked-in fixture, and runs an exact Rust test
+selection. The receipt records the tool versions, runner, features, names and
+pass count. A missing test or ignored result fails that record independently.
+The campaign exercises the same tests. Its case results alone do not attest
+fixture regeneration.
+
+| Record | Generator | Bound |
+| --- | --- | --- |
+| `ledger.machine_traces` | `LedgerTraces.lean` | Five alphabets and prefixes in the proof record |
+| `state.operation_traces` | `AreaTraces.lean` | Every one- and two-step word after each of four prefixes |
+| `composition.declaration_traces` | `CompositionTraces.lean` | 14 groups on 126 declarations, all pairs and reachable triples |
+| `compiler.handoff_traces` | `CompilerCases.lean` | The static linear case file and sealed operation comparison |
+
+The composition generator writes one edge per group and declaration. The
+Rust test expands the graph, compares every outcome and observes each carried
+declaration before compression. `composition_methods.tsv` separately pins
+request-time checks, coordinates, alignment and method metadata, including
+methods outside the first-method fixtures. Review these entries against the
+rule whenever a method changes. Updating the Rust matrix alone cannot change
+the independent expectations.
 
 ## Retained artifact admission
 

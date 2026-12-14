@@ -239,6 +239,24 @@ runner = "rust"
 test = "generated_composition_sequences_replay_on_production_admission"
 
 [[cases]]
+id = "composition.oracle_rejects_mutations"
+kind = "invalid"
+runner = "rust"
+test = "composition_oracle_rejects_mutations"
+
+[[cases]]
+id = "compiler.static_linear_handoff"
+kind = "bound"
+runner = "facade"
+test = "static_linear_handoff_replays_lean_cases"
+
+[[cases]]
+id = "compiler.static_linear_layers"
+kind = "bound"
+runner = "facade"
+test = "static_linear_layers_agree_with_the_sealed_operation"
+
+[[cases]]
 id = "claims.relay_weakening_accepted"
 kind = "preserving"
 runner = "rust"

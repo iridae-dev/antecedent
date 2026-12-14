@@ -1,9 +1,11 @@
 """Regression checks for formal pass currency and campaign outcome attribution."""
 
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import _paths  # noqa: F401
 import adversarial
@@ -84,18 +86,23 @@ class FormalReceiptsTest(unittest.TestCase):
     def test_trace_replay_is_not_a_model_proof_and_binds_its_files(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            rid = "ledger.machine_traces"
+            replay = formal_receipts.REPLAYS[rid]
+            generator = f"assurance/proofs/{replay.generator}"
+            scope = {"name": "parents", "alphabet": ["one", "two"], "length": 1,
+                     "prefix": ["seed"], "records": [[-1, -1, "ok"], [0, 0, "ok"], [0, 1, "ok"]]}
             contents = {
                 "tools/evidence-analyzer/pin.toml": 'release = "test"\ncommit = "test"\n',
+                replay.fixture: json.dumps({"scopes": [scope]}),
+                replay.runner: "".join(f"#[test]\nfn {name}() {{}}\n" for name in replay.tests),
             }
-            for relative in formal_receipts.RECIPE_FILES:
-                contents[relative] = "recipe"
-            trace = "assurance/proofs/traces/ledger_machine_traces.json"
-            replay = "assurance/adversarial/tests/ledger_machine_replay.rs"
-            contents[trace] = '{"scopes":[{"name":"parents","alphabet":[1,2,3],"length":2}]}'
-            contents[replay] = (
-                "fn the_trace_file_lists_every_sequence_of_its_scopes() {}\n"
-                "fn the_production_ledger_follows_every_enumerated_sequence() {}\n"
-            )
+            for relative in (*formal_receipts.RECIPE_FILES, *formal_receipts.RUST_FILES,
+                             *replay.adapters, generator, "crates/library/src/lib.rs", ".cargo/config.toml",
+                             "assurance/adversarial/Cargo.toml", "assurance/adversarial/Cargo.lock",
+                             "assurance/proofs/toolchain.toml", "assurance/proofs/Antecedent.lean",
+                             "assurance/proofs/lean-toolchain", "assurance/proofs/lakefile.toml",
+                             "assurance/proofs/lake-manifest.json", "assurance/proofs/Antecedent/Proof.lean"):
+                contents[relative] = "build input"
             for relative, body in contents.items():
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -103,37 +110,78 @@ class FormalReceiptsTest(unittest.TestCase):
             check = {
                 "kind": "trace_replay",
                 "tool": "replay",
-                "files": [trace],
-                "replay_test": replay,
-                "scopes": [{"name": "parents", "alphabet": 3, "length": 2}],
+                "files": [generator, replay.fixture, *replay.adapters],
+                "replay_test": replay.runner,
+                "scopes": [{"name": "parents", "alphabet": 2, "length": 1, "prefix": 1}],
             }
-            record = {
-                "id": "ledger.machine_traces",
-                "proposition": "replay",
-                "scope": "the file",
-                "trusted": ["the replay"],
-                "limitations": ["finite"],
-                "operations": ["crate::apply"],
-                "checks": [check],
-            }
-            self.assertEqual(proofs._trace_replay_errors(root, record["id"], check), [])
-            proved = dict(check, theorems=["Antecedent.LedgerMachine.inv_empty"],
-                          model_items=[{"file": replay, "items": ["x"]}])
-            self.assertIn("not a proof", " ".join(proofs._trace_replay_errors(root, record["id"], proved)))
+            record = {"id": rid, "checks": [check]}
+            self.assertEqual(proofs._trace_replay_errors(root, rid, check), [])
+            proved = dict(check, theorems=["Antecedent.LedgerMachine.inv_empty"])
+            self.assertIn("not a proof", " ".join(proofs._trace_replay_errors(root, rid, proved)))
+            wrong = dict(check, replay_test="assurance/adversarial/tests/composition_replay.rs")
+            self.assertIn("wrong replay target", " ".join(proofs._trace_replay_errors(root, rid, wrong)))
+            scope["records"].pop(0)
+            (root / replay.fixture).write_text(json.dumps({"scopes": [scope]}), encoding="utf-8")
+            self.assertIn("prefix", " ".join(proofs._trace_replay_errors(root, rid, check)))
+            (root / replay.fixture).write_text(contents[replay.fixture], encoding="utf-8")
             checker = formal_receipts.evidence.Checker(root)
+            run = {"lean": "test", "cargo": "test", "selection": replay.selection()}
             formal_receipts.publish(root, [
-                formal_receipts.manifest(record, "c" * 40, {"replay": "test"}, checker)
+                formal_receipts.manifest(record, "c" * 40, {"replay": json.dumps(run)}, checker)
             ])
             self.assertEqual(formal_receipts.check(root, [record]), [])
             (root / "README.md").write_text("unrelated", encoding="utf-8")
             self.assertEqual(formal_receipts.check(root, [record]), [])
-            (root / trace).write_text(
-                '{"scopes":[{"name":"parents","alphabet":[1,2],"length":2}]}', encoding="utf-8"
-            )
-            self.assertIn(f"file:{trace}", " ".join(formal_receipts.check(root, [record])))
-            (root / trace).write_text(contents[trace], encoding="utf-8")
-            (root / replay).write_text(contents[replay] + "fn extra() {}\n", encoding="utf-8")
-            self.assertIn(f"file:{replay}", " ".join(formal_receipts.check(root, [record])))
+            for relative in (generator, replay.fixture, *replay.adapters, replay.runner,
+                             "crates/library/src/lib.rs", "assurance/adversarial/Cargo.lock"):
+                with self.subTest(relative=relative):
+                    (root / relative).write_text("changed", encoding="utf-8")
+                    self.assertIn("input_changed", " ".join(formal_receipts.check(root, [record])))
+                    (root / relative).write_text(contents[relative], encoding="utf-8")
+            run["selection"]["passed"] = 0
+            self.assertFalse(formal_receipts.replay_matches(rid, json.dumps(run)))
+
+    def test_replays_require_regeneration_and_every_selected_rust_test(self):
+        for rid, replay in formal_receipts.REPLAYS.items():
+            with self.subTest(rid=rid), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                fixture = root / replay.fixture
+                fixture.parent.mkdir(parents=True, exist_ok=True)
+                fixture.write_text("current", encoding="utf-8")
+
+                def invoke(cmd, cwd):
+                    if cmd[:2] in (["lake", "exe"], ["lake", "env"]) and "--version" not in cmd:
+                        Path(cmd[-1]).write_text("current", encoding="utf-8")
+                    if cmd[:2] == ["cargo", "test"]:
+                        self.assertIn("--exact", cmd)
+                        self.assertEqual(tuple(cmd[-len(replay.tests):]), replay.tests)
+                        if replay.facade:
+                            self.assertEqual(cwd, root)
+                            self.assertIn("--lib", cmd)
+                            self.assertEqual(cmd[cmd.index("--features") + 1], "development")
+                        else:
+                            self.assertEqual(cwd, root / "assurance/adversarial")
+                            self.assertEqual(cmd[cmd.index("--test") + 1], Path(replay.runner).stem)
+                        return output
+                    return "tool version"
+
+                with patch.object(proofs, "_invoke", side_effect=invoke):
+                    lines = "".join(f"test {test} ... ok\n" for test in replay.tests)
+                    summary = f"test result: ok. {len(replay.tests)} passed; 0 failed; 0 ignored;"
+                    output = lines + summary
+                    run = proofs._replay_phase(root, rid)
+                    self.assertTrue(formal_receipts.replay_matches(rid, run))
+                    for output in ("test result: ok. 0 passed; 0 failed; 0 ignored;",
+                                   lines.replace(replay.tests[0], "other") + summary,
+                                   lines.replace("... ok", "... ignored", 1) + summary,
+                                   lines + summary.replace("0 ignored", "1 ignored")):
+                        with self.assertRaisesRegex(ValueError, "observed"):
+                            proofs._replay_phase(root, rid)
+                    fixture.write_text("stale", encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "stale generated fixture"):
+                        proofs._replay_phase(root, rid)
+                record = {"id": rid, "checks": [{"kind": "trace_replay"}]}
+                self.assertEqual(proofs._record_failures(record, {"lean": "proved"}, {}), [f"replay:{rid}"])
 
     def test_lean_lint_handles_nested_comments_and_strings(self):
         source = '''/- /- sorry -/ still comment -/

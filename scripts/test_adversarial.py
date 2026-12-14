@@ -50,11 +50,17 @@ class AdversarialCheckTest(unittest.TestCase):
         def no_catcher(c):
             c["mutations"][0]["caught_by"] = []
 
+        def missing_replay(c):
+            c["cases"] = [case for case in c["cases"] if case["id"] != "compiler.static_linear_handoff"]
+
+        def missing_development(c):
+            c["runners"]["facade"]["command"].remove("development")
+
         def no_negative(c):
             c["cases"] = [case for case in c["cases"] if case["kind"] != "invalid"]
 
         for edit in (kind, runner, test, duplicate, no_mutations, absent_text, unknown_catcher,
-                     no_catcher, no_negative):
+                     no_catcher, no_negative, missing_replay, missing_development):
             with self.subTest(edit.__name__):
                 broken = copy.deepcopy(self.campaign)
                 edit(broken)
