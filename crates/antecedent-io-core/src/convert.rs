@@ -221,13 +221,12 @@ pub fn dag_from_wire(wire: &DagWire) -> Result<Dag, IoError> {
 /// As [`dag_from_wire`]; a bound of `limits` exceeded is refused.
 pub fn dag_from_wire_with_limits(wire: &DagWire, limits: &GraphLimits) -> Result<Dag, IoError> {
     check_graph_budget_within(wire.node_count, wire.edges.len(), limits)?;
-    let mut dag = Dag::with_variables(wire.node_count);
-    for &(from, to) in &wire.edges {
-        dag.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to))
-            .map_err(|e| IoError::Convert(e.to_string()))?;
-    }
-    dag.validate().map_err(|e| IoError::Convert(e.to_string()))?;
-    Ok(dag)
+    let edges: Vec<_> = wire
+        .edges
+        .iter()
+        .map(|&(from, to)| (DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)))
+        .collect();
+    Dag::from_indexed_edges(wire.node_count, &edges).map_err(|e| IoError::Convert(e.to_string()))
 }
 
 pub(crate) fn endpoint_to_wire(e: Endpoint) -> EndpointWire {

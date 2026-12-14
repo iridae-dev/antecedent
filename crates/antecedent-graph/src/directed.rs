@@ -543,22 +543,30 @@ impl DirectedCore {
     /// back to [`Self::try_insert`], which is what reports [`GraphError::UnknownNode`].
     /// A self-loop fails the acyclicity check, matching one-edge insertion on a DAG.
     pub(crate) fn accepts_new_edges(&self, edges: &[(DenseNodeId, DenseNodeId)]) -> bool {
+        edges.is_empty() || self.with_checked_new_edges(edges).is_some()
+    }
+
+    /// The updated core after a single cycle check, when all edges are new and legal.
+    pub(crate) fn with_checked_new_edges(
+        &self,
+        edges: &[(DenseNodeId, DenseNodeId)],
+    ) -> Option<Self> {
         let n = self.children.len();
         let mut seen = std::collections::HashSet::with_capacity(edges.len());
         for &(from, to) in edges {
             if from.as_usize() >= n || to.as_usize() >= n {
-                return false;
+                return None;
             }
             if !seen.insert((from, to)) || self.has_edge(from, to) {
-                return false;
+                return None;
             }
         }
-        if edges.is_empty() {
-            return true;
-        }
         let mut trial = self.clone();
+        if edges.is_empty() {
+            return Some(trial);
+        }
         trial.push_edges(edges);
-        trial.topological_order().is_some()
+        crate::algo::is_dag(trial.parent_adj(), trial.child_adj()).then_some(trial)
     }
 
     /// Append edges. The caller has already accepted them with [`Self::accepts_new_edges`]

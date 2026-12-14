@@ -135,6 +135,20 @@ impl Dag {
         Ok(g)
     }
 
+    /// Build a static DAG from dense endpoints, preserving the caller's edge order.
+    ///
+    /// # Errors
+    /// The first unknown endpoint, duplicate edge, or cycle that inserting the
+    /// same edges one at a time would report.
+    pub fn from_indexed_edges(
+        node_count: u32,
+        edges: &[(DenseNodeId, DenseNodeId)],
+    ) -> Result<Self, GraphError> {
+        let mut dag = Self::with_variables(node_count);
+        dag.insert_directed_edges(edges)?;
+        Ok(dag)
+    }
+
     /// Insert already-resolved directed edges.
     ///
     /// When every edge is new and the result is acyclic, they are appended after
@@ -144,8 +158,11 @@ impl Dag {
         &mut self,
         edges: &[(DenseNodeId, DenseNodeId)],
     ) -> Result<(), GraphError> {
-        if self.directed.accepts_new_edges(edges) {
-            self.directed.push_edges(edges);
+        if edges.is_empty() {
+            return Ok(());
+        }
+        if let Some(directed) = self.directed.with_checked_new_edges(edges) {
+            self.directed = directed;
             return Ok(());
         }
         for &(from, to) in edges {
