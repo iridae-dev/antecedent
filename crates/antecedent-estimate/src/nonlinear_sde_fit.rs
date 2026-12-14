@@ -269,36 +269,14 @@ fn cholesky(a: &[f64], n: usize) -> Option<Vec<f64>> {
 
 fn cholesky_solve(l: &[f64], n: usize, b: &[f64]) -> Vec<f64> {
     let mut y = vec![0.0; n];
-    for i in 0..n {
-        let mut sum = b[i];
-        for k in 0..i {
-            sum -= l[i * n + k] * y[k];
-        }
-        y[i] = sum / l[i * n + i];
-    }
     let mut x = vec![0.0; n];
-    for i in (0..n).rev() {
-        let mut sum = y[i];
-        for k in i + 1..n {
-            sum -= l[k * n + i] * x[k];
-        }
-        x[i] = sum / l[i * n + i];
-    }
+    antecedent_kernels::chol_solve_into(l, n, b, &mut y, &mut x);
     x
 }
 
 fn spd_inverse(a: &[f64], n: usize) -> Option<Vec<f64>> {
     let l = cholesky(a, n)?;
-    let mut inverse = vec![0.0; n * n];
-    for j in 0..n {
-        let mut e = vec![0.0; n];
-        e[j] = 1.0;
-        let column = cholesky_solve(&l, n, &e);
-        for i in 0..n {
-            inverse[i * n + j] = column[i];
-        }
-    }
-    Some(inverse)
+    Some(antecedent_kernels::chol_inverse(&l, n))
 }
 
 /// Eigenvalues of a symmetric matrix by cyclic Jacobi rotations.

@@ -225,37 +225,15 @@ fn cholesky(a: &[f64], d: usize) -> Option<Vec<f64>> {
 /// Solve `L Lᵀ x = b`.
 fn cholesky_solve(l: &[f64], d: usize, b: &[f64]) -> Vec<f64> {
     let mut y = vec![0.0; d];
-    for i in 0..d {
-        let mut sum = b[i];
-        for k in 0..i {
-            sum -= l[i * d + k] * y[k];
-        }
-        y[i] = sum / l[i * d + i];
-    }
     let mut x = vec![0.0; d];
-    for i in (0..d).rev() {
-        let mut sum = y[i];
-        for k in i + 1..d {
-            sum -= l[k * d + i] * x[k];
-        }
-        x[i] = sum / l[i * d + i];
-    }
+    antecedent_kernels::chol_solve_into(l, d, b, &mut y, &mut x);
     x
 }
 
 /// Inverse and log-determinant of a symmetric positive-definite matrix.
 fn invert_spd(a: &[f64], d: usize) -> Option<(Vec<f64>, f64)> {
     let l = cholesky(a, d)?;
-    let mut inverse = vec![0.0; d * d];
-    let mut unit = vec![0.0; d];
-    for column in 0..d {
-        unit.fill(0.0);
-        unit[column] = 1.0;
-        let solved = cholesky_solve(&l, d, &unit);
-        for (row, value) in solved.into_iter().enumerate() {
-            inverse[row * d + column] = value;
-        }
-    }
+    let inverse = antecedent_kernels::chol_inverse(&l, d);
     let log_det = 2.0 * (0..d).map(|i| l[i * d + i].ln()).sum::<f64>();
     Some((inverse, log_det))
 }
