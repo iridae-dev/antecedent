@@ -269,7 +269,15 @@ impl ParticleFilterState {
                 .map(|(particle, _)| particle)
                 .reduce(|first, second| {
                     let midpoint = f64::midpoint(first, second);
-                    if y <= midpoint { first.min(second) } else { first.max(second) }
+                    if y < midpoint {
+                        first.min(second)
+                    } else if y > midpoint {
+                        first.max(second)
+                    } else if (y - first).abs() <= (y - second).abs() {
+                        first
+                    } else {
+                        second
+                    }
                 });
             if let Some(reference) = reference {
                 for ((updated, &particle), &prior) in self
@@ -321,14 +329,26 @@ impl ParticleFilterState {
 }
 
 /// Half the difference of the squared standardized distances from the observation.
+#[allow(clippy::float_cmp, reason = "exact equality identifies identical particle predictions")]
 fn relative_gaussian_penalty(y: f64, particle: f64, reference: f64, sd: f64) -> f64 {
+    if particle == reference {
+        return 0.0;
+    }
     let midpoint = f64::midpoint(particle, reference);
-    if particle == reference || y == midpoint {
+    let offset = y - midpoint;
+    let (offset, half) = if offset == 0.0 {
+        // A rounded midpoint can equal an endpoint for adjacent floats.
+        // Recover twice the offset before dividing by the observation scale.
+        ((y - particle) + (y - reference), 0.5_f64)
+    } else {
+        (offset, 1.0_f64)
+    };
+    if offset == 0.0 {
         return 0.0;
     }
     let distance = ((particle - reference) / sd).abs();
-    let offset = ((y - midpoint) / sd).abs();
-    let penalty = distance * offset;
+    let standardized_offset = (offset / sd).abs();
+    let penalty = (half * distance) * standardized_offset;
     if penalty.is_normal() {
         return penalty;
     }
@@ -340,7 +360,8 @@ fn relative_gaussian_penalty(y: f64, particle: f64, reference: f64, sd: f64) -> 
             (0.5 * left - 0.5 * right).abs().ln() + std::f64::consts::LN_2
         }
     };
-    (log_gap(particle, reference) + log_gap(y, midpoint) - 2.0 * sd.ln()).exp()
+    let log_offset = if offset.is_finite() { offset.abs().ln() } else { log_gap(y, midpoint) };
+    (log_gap(particle, reference) + log_offset + half.ln() - 2.0 * sd.ln()).exp()
 }
 
 /// Normalize log-weights into a caller-owned buffer.
@@ -423,6 +444,15 @@ mod tests {
         let best = usize::from(multiple.particles()[1] > multiple.particles()[0]);
         assert_eq!(multiple.log_weights()[best], 0.0);
         assert!(multiple.log_weights()[1 - best] < -1e150);
+    }
+
+    #[test]
+    fn relative_penalty_distinguishes_adjacent_particles_at_the_rounded_midpoint() {
+        let at_observation = 1.0_f64;
+        let other = at_observation.next_up();
+        let sigma = other - at_observation;
+        let penalty = relative_gaussian_penalty(at_observation, other, at_observation, sigma);
+        assert_eq!(penalty.to_bits(), 0.5_f64.to_bits());
     }
 
     #[test]
