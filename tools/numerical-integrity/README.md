@@ -135,7 +135,8 @@ The triage command ranks finite values lost, rounded-to-zero results, and
 branch changes ahead of other warnings. It retains a representative stack
 and the exact existing test name when available. `--replays` batches the
 selected tests by Cargo package so one build can replay several related
-warnings. A ranked warning is a lead to check against an independent
+warnings. Pass several JSON reports from the same commit to combine their
+warnings into one queue. A ranked warning is a lead to check against an independent
 mathematical expectation, and the fix queue records confirmed failures.
 
 

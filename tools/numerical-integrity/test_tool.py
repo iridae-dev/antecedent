@@ -13,7 +13,7 @@ from run import Site, oracle_packages, read_inventory
 from shadow import PASS_FLAGS, WARNING, diagnostics, group_diagnostics, preflight, streamed_diagnostics, summarize_diagnostics
 from shadow_link import instrument_test
 from shadow_split import build_preparation_pass, llvm_tools
-from triage import batch_replays, triage
+from triage import batch_replays, triage, triage_batches
 
 
 def site(kind="comparison"):
@@ -166,6 +166,9 @@ class NumericalIntegrityTests(unittest.TestCase):
         commands = batch_replays(ranked, "clang", 2)
         self.assertEqual(len(commands), 1)
         self.assertTrue(commands[0].endswith("-p fixture --unit-test lost_value --unit-test changed_branch"))
+        merged = triage_batches([report, report])
+        self.assertEqual(len(merged), 2)
+        self.assertEqual([row["occurrences"] for row in merged], [2, 2])
 
     def test_shadow_scope_discovers_new_oracle_files(self):
         with tempfile.TemporaryDirectory() as work:

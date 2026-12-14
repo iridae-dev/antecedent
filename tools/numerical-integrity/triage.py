@@ -3,6 +3,7 @@
 
 import argparse
 from collections import defaultdict
+from itertools import chain
 import csv
 import json
 from pathlib import Path
@@ -73,8 +74,28 @@ def triage(report):
                        "binaries": lead["cases"],
                        "warning": lead["kind"], "occurrences": lead["count"], "replay": shlex.join(command),
                        "example": example})
-    return sorted(groups, key=lambda group: (group["priority"], not group["location"],
-                                             group["location"] or group["function"], group["test"]))
+    return sorted(groups, key=rank_order)
+
+
+def rank_order(lead):
+    return (lead["priority"], not lead["location"], lead["location"] or lead["function"], lead["test"])
+
+
+def triage_batches(reports):
+    unique = {}
+    for report in reports:
+        for lead in triage(report):
+            place = lead["location"] or lead["function"] or lead["package"] or tuple(lead["binaries"])
+            key = place, lead["warning"]
+            earlier = unique.get(key)
+            if earlier is None:
+                unique[key] = lead
+                continue
+            representative = min((lead, earlier), key=lambda row: (row["priority"], not row["test"]))
+            unique[key] = {**representative,
+                           "occurrences": lead["occurrences"] + earlier["occurrences"],
+                           "binaries": sorted(set(lead["binaries"]) | set(earlier["binaries"]))}
+    return sorted(unique.values(), key=rank_order)
 
 
 def batch_replays(ranked, clang, limit):
@@ -96,19 +117,20 @@ def batch_replays(ranked, clang, limit):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("report", type=Path, help="JSON from a --shadow-unit-tests run")
+    parser.add_argument("reports", type=Path, nargs="+", help="JSON from one or more --shadow-unit-tests runs")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="retain representative warning stacks")
     output.add_argument("--replays", metavar="COUNT", type=int, help="print package-batched exact replays")
     args = parser.parse_args()
-    report = json.loads(args.report.read_bytes())
-    ranked = triage(report)
+    reports = (json.loads(path.read_bytes()) for path in args.reports)
+    first = next(reports)
+    ranked = triage_batches(chain((first,), reports))
     if args.json:
         print(json.dumps(ranked, indent=2))
     elif args.replays is not None:
         if args.replays <= 0:
             parser.error("--replays requires a positive count")
-        commands = batch_replays(ranked, report.get("shadow_clang", "clang"), args.replays)
+        commands = batch_replays(ranked, first.get("shadow_clang", "clang"), args.replays)
         print(*commands, sep="\n")
     else:
         writer = csv.writer(sys.stdout, delimiter="\t", lineterminator="\n")
