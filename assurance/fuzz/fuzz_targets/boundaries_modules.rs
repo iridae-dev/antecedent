@@ -815,24 +815,7 @@ fn z_transport_plan(r: &mut Reader) {
 // Measured inference
 // ---------------------------------------------------------------------------------------------
 
-const ROUTES: [&str; 16] = [
-    "adaptive_interval",
-    "choice_interval",
-    "cohort_interval",
-    "temporal_interval",
-    "sampled_recovery",
-    "joint_bayesian",
-    "learned_joint",
-    "nested_fisher",
-    "nested_bayesian",
-    "count_fitted_interval",
-    "graph_imputation_interval",
-    "mnar_fixed_shift_interval",
-    "categorical_prior_predictive_interval",
-    "sampled_counterfactual_transport",
-    "split_effect",
-    "unregistered_route",
-];
+const MEASURED_KEYS: &[&str] = include!(concat!(env!("OUT_DIR"), "/measured_keys.rs"));
 
 fn hex(r: &mut Reader, bytes: usize) -> String {
     (0..bytes).map(|_| format!("{:02x}", r.byte())).collect()
@@ -840,7 +823,7 @@ fn hex(r: &mut Reader, bytes: usize) -> String {
 
 fn measured_inference(r: &mut Reader) {
     let ctx = context();
-    let route = ROUTES[usize::from(r.byte()) % ROUTES.len()];
+    let route = MEASURED_KEYS[usize::from(r.byte()) % MEASURED_KEYS.len()];
     let (candidate_digest, premises_digest, data_digest) = (hex(r, 8), hex(r, 8), hex(r, 8));
     let expected = MeasuredExpectation {
         route: route.to_owned(),

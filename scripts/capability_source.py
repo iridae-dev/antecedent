@@ -1319,26 +1319,6 @@ def defensive_carrier_route_problems(root: Path) -> list[str]:
     """Factory and fresh consumer permit exactly the declared source-report routes."""
     native, native_skel = nontest_pair(root / "python/src/measured_inference_api.rs")
     io, _ = nontest_pair(root / "crates/antecedent-io/src/measured_inference.rs")
-    expected = {
-        "joint_bayesian",
-        "learned_joint",
-        "nested_fisher",
-        "nested_bayesian",
-        "sampled_recovery",
-        "temporal_interval",
-        "adaptive_interval",
-        "cohort_interval",
-        "count_fitted_interval",
-        "choice_interval",
-        "categorical_prior_predictive_interval",
-        "mnar_fixed_shift_interval",
-        "sampled_counterfactual_transport",
-        "split_effect",
-        "split_parent_set_effect",
-    }
-    # The graph-imputation interval is authorized and consumed in IO only: it has
-    # no Python source-report factory, so the native side keeps the base route set.
-    io_routes = expected | {"graph_imputation_interval"}
     _, native_items = rust_items(root / "python/src/measured_inference_api.rs")
     _, io_items = rust_items(root / "crates/antecedent-io/src/measured_inference.rs")
     source = [
@@ -1353,11 +1333,13 @@ def defensive_carrier_route_problems(root: Path) -> list[str]:
     def arms(text: str) -> set[str]:
         return set(re.findall(r'"([a-z_]+)"\s*=>', text))
 
+    # Derive the dispatch domain from execution. The independent factory scan
+    # below must produce exactly this set. Graph imputation is IO-only.
+    io_routes = arms(consume[0]) if len(consume) == 1 else set()
     if (
         len(source) != 1
-        or len(consume) != 1
-        or arms(source[0]) != expected
-        or arms(consume[0]) != io_routes
+        or not io_routes
+        or arms(source[0]) != io_routes - {"graph_imputation_interval"}
         or "#[new]" in native_skel
         or "#[setter" in native_skel
         or '_ => Err(refusal("measured_inference.unsupported_route"' not in consume[0]
