@@ -1244,7 +1244,8 @@ mod tests {
             action("A", vec![same_label.clone()], square()),
             action("B", vec![same_label], square()),
         ]);
-        let source = LawDemand::new(&ctx(), vec![law], DrawPlan { draws: 4, seed: 1 }).unwrap();
+        let context = ctx();
+        let source = LawDemand::new(&context, vec![law], DrawPlan { draws: 4, seed: 1 }).unwrap();
         let Err(LawDemandRefusal::OutcomeInput(refusal)) = source.check_inputs(&problem) else {
             panic!("a matching regime label is not an interventional reading");
         };
