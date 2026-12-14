@@ -1261,6 +1261,95 @@ pub struct SimulationPayload {
     pub mechanisms: Arc<[MechanismAssignment]>,
 }
 
+/// The terminal step of a rollout as a declared law.
+///
+/// Rows of the step are the draws and nodes are the coordinates. An empty schedule is the
+/// observed regime. A schedule is part of the regime. `None` when the terminal step is empty
+/// or not finite.
+pub fn declared_temporal_law(
+    path: &crate::gcm::TemporalPath,
+    schedule: Option<&antecedent_core::InterventionSequence>,
+) -> Option<antecedent_stats::result_law::DeclaredLaw> {
+    use antecedent_core::{CanonicalEncode, CanonicalWriter, SemanticDigest};
+    use antecedent_stats::result_law::{
+        AlignmentKey, Basis, ColumnCoordinate, Coordinates, DeclaredLaw, DrawsLaw, LawDeclaration,
+        LawEvidence, LawParts, OperationOrigin, ProviderSource, QuantityCoordinates, Reading,
+        Regime, ResultLaw, Subject, VariableRole,
+    };
+
+    let step = path.steps.last()?;
+    if step.n_rows == 0 || step.n_nodes == 0 {
+        return None;
+    }
+    let mut values = Vec::with_capacity(step.n_rows.saturating_mul(step.n_nodes));
+    for row in 0..step.n_rows {
+        for node in 0..step.n_nodes {
+            let value = *step.column(node).ok()?.get(row)?;
+            if !value.is_finite() {
+                return None;
+            }
+            values.push(value);
+        }
+    }
+    let draws = DrawsLaw::new(values, step.n_nodes, None, AlignmentKey::Unaligned).ok()?;
+    let schedule_digest = schedule.filter(|schedule| !schedule.is_empty()).map(|schedule| {
+        let mut writer = CanonicalWriter::new("antecedent.temporal_rollout.schedule.v1");
+        writer.word(schedule.steps.len() as u64);
+        for step in schedule.steps.iter() {
+            step.intervention.encode(&mut writer);
+            step.temporal.encode(&mut writer);
+        }
+        SemanticDigest::from_bytes(writer.finish())
+    });
+    let regime = match schedule_digest {
+        Some(digest) => Regime::with_schedule(digest),
+        None => Regime::observed(),
+    };
+    let tag = |name: &str, word: u64| {
+        let mut writer = CanonicalWriter::new(name);
+        writer.word(word);
+        SemanticDigest::from_bytes(writer.finish())
+    };
+    let quantity = QuantityCoordinates {
+        population: tag("antecedent.temporal_rollout.population.v1", 1),
+        regime,
+        horizon: tag("antecedent.temporal_rollout.horizon.v1", path.steps.len() as u64),
+        functional: tag("antecedent.temporal_rollout.functional.v1", 1),
+        units: tag("antecedent.temporal_rollout.units.v1", 1),
+    };
+    let columns = (0..step.n_nodes)
+        .map(|node| {
+            ColumnCoordinate::new(quantity)
+                .with_variable(format!("node{node}"))
+                .with_role(VariableRole::Outcome)
+        })
+        .collect();
+    let coordinates = Coordinates::per_column(columns).ok()?;
+    let identity = {
+        let mut writer = CanonicalWriter::new("antecedent.temporal_rollout.law.v1");
+        writer.word(path.n_rows as u64).word(path.n_nodes as u64).word(path.steps.len() as u64);
+        if let Some(digest) = schedule_digest {
+            writer.presence(true).bytes(digest.as_bytes());
+        } else {
+            writer.presence(false);
+        }
+        SemanticDigest::from_bytes(writer.finish())
+    };
+    let mechanism = tag("antecedent.temporal_rollout.mechanism.v1", 1);
+    let declaration = LawDeclaration::new(LawParts {
+        declaration: identity,
+        coordinates,
+        provider: mechanism,
+        source: ProviderSource::Native { mechanism_version: mechanism },
+        reading: if regime.is_observed() { Reading::Observational } else { Reading::Interventional },
+        subject: Subject::Outcome,
+        basis: Basis::Predictive,
+        evidence: LawEvidence::undeclared(),
+    })
+    .ok()?;
+    DeclaredLaw::new(ResultLaw::Draws(draws), declaration, OperationOrigin::Form).ok()
+}
+
 // ---------------------------------------------------------------------------
 // Execution
 // ---------------------------------------------------------------------------

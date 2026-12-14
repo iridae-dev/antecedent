@@ -336,12 +336,74 @@ fn temporal_rollout_uses_a_supplied_history_instead_of_the_fitted_tail() {
             };
             let mut supplied = vec![0.0; path.n_nodes];
             supplied[0] = 7.0;
-            let from_history = run(Arc::from(supplied));
+            let from_history = run(Arc::from(supplied.clone()));
             let SimulationOutcome::Temporal(path) = &from_history.simulation().unwrap().outcome
             else {
                 panic!("temporal rollout expected");
             };
             assert_eq!(path.column(0, 2).unwrap(), &[7.0]);
+            let SimulationOutcome::Temporal(rolled) = &from_history.simulation().unwrap().outcome
+            else {
+                panic!("temporal rollout expected");
+            };
+            let law = antecedent::analysis::structure_route::declared_temporal_law(rolled, None)
+                .expect("a declared rollout law");
+            assert_eq!(law.law().as_draws().unwrap().values()[2], 7.0);
+            assert!(law
+                .declaration()
+                .coordinates()
+                .column(2)
+                .unwrap()
+                .quantity()
+                .regime
+                .is_observed());
+            assert_eq!(law.declaration().reading().kind().name(), "observational");
+
+            use antecedent_core::{Intervention, SequencedIntervention, TemporalPolicy, Value};
+            let schedule = antecedent_core::InterventionSequence::new([SequencedIntervention::new(
+                Intervention::set(VariableId::from_raw(0), Value::f64(1.0)),
+                TemporalPolicy::sustained(0, 0),
+            )]);
+            let scheduled = {
+                let query =
+                    CausalQuery::Simulate(SimulateQuery::new(SimulationTarget::TemporalRollout {
+                        schedule: schedule.clone(),
+                        n_rows: 1,
+                        n_steps: 1,
+                        window: 1,
+                        history: Arc::from(supplied),
+                        seed: 9,
+                    }));
+                Study::series(data.clone())
+                    .graph(graph.clone())
+                    .query(query)
+                    .inference(InferenceMode::Frequentist)
+                    .refute(RefuteSuite::None)
+                    .build()
+                    .unwrap()
+                    .prepare(&ctx)
+                    .unwrap()
+                    .estimate_series(&data, &ctx)
+                    .unwrap()
+            };
+            let SimulationOutcome::Temporal(rolled) = &scheduled.simulation().unwrap().outcome else {
+                panic!("temporal rollout expected");
+            };
+            let scheduled_law = antecedent::analysis::structure_route::declared_temporal_law(
+                rolled,
+                Some(&schedule),
+            )
+            .unwrap();
+            assert!(scheduled_law
+                .declaration()
+                .coordinates()
+                .column(0)
+                .unwrap()
+                .quantity()
+                .regime
+                .schedule()
+                .is_some());
+            assert_eq!(scheduled_law.declaration().reading().kind().name(), "interventional");
         })
         .unwrap()
         .join()

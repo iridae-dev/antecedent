@@ -1024,7 +1024,7 @@ Status: `[ ]` · Depends on: C-38 · Blocks: P-16, P-17, P-19
 - Extends: `antecedent-model/src/statespace/forecast.rs`, `antecedent-model/src/temporal_rollout.rs`, `crates/antecedent/src/analysis/execute/structural_route.rs` (temporal rollout branch).
 - Where: those files; `TemporalPath` returns draws with no declaration today.
 - Done when: rollout returns a declared law with its regime and intervention schedule coordinates (D10); a forecast runs in a population with no fitted series; specification declared.
-- Progress: the law plan can use a retained Gaussian law as the initial state for an explicitly declared linear state equation, including a finite additive intervention schedule without fitted history. `RollForwardDeclaration::without_initial_state` returns the family indexed by state, and supplying that state law recovers the rollout. A fitted temporal graph accepts a supplied history in place of the series tail. The legacy path is still a `TemporalPath` of draws with no declaration.
+- Progress: the law plan can use a retained Gaussian law as the initial state for an explicitly declared linear state equation, including a finite additive intervention schedule without fitted history. `RollForwardDeclaration::without_initial_state` returns the family indexed by state, and supplying that state law recovers the rollout. A fitted temporal graph accepts a supplied history in place of the series tail. `declared_temporal_law` turns that path's terminal step into a declared law whose regime carries the intervention schedule. The stored simulation answer is still the path.
 - Notes: outputs are private forms today.
 
 ### P-7 Aggregate and event forecasts
