@@ -1498,13 +1498,14 @@ Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - Done: a conditioned law unions the parent evidence with the observation rows it can name. Imputation and a joint response that hold no ledger digests stay undeclared. A declared model with no observations uses the empty set.
 
 ### C-26 Producers: robust, inverse, design and composition terminals
-Status: `[ ]` · Depends on: C-19 · Blocks: C-42
+Status: `[x]` · Depends on: C-19 · Blocks: C-42
 - What: `antecedent-design/src/{composition_boundary, decision_eval, decision_robust_artifact/scenario_carrier, inverse_forward_source, inverse_query_artifact, program_search (2), sensitivity_decision}.rs` and facade `analysis/{composition_decision_terminal}.rs`, `analysis/execute/compile_robust.rs`.
 - Why: as C-20.
 - Extends: C-19.
 - Where: as listed.
 - Done when: as C-20.
 - Notes: none.
+- Done: a terminal that is a map of a source law keeps that law's evidence. A scenario or inverse query whose observations are not ledger identities in hand stays undeclared. A declared search with no observations uses the empty set.
 
 ### C-27 Producers: events and cyclic evidence
 Status: `[ ]` · Depends on: C-19 · Blocks: C-42

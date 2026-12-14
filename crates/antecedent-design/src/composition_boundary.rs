@@ -570,8 +570,11 @@ impl DecisionInput {
                 metadata.calibration = DistributionCalibration::NotMeasured;
             }
             metadata.trust = resolved.trust;
+            // Trust and calibration are labels on the same law. They do not change
+            // the observations it rests on.
             DistributionArtifact::new(metadata, artifact.draws().to_vec())
                 .map_err(BoundaryError::Artifact)?
+                .with_evidence(artifact.evidence().clone())
         } else {
             artifact.clone()
         };

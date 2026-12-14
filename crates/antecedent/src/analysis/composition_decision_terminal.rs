@@ -609,6 +609,7 @@ mod site_tests {
         DistributionCalibration, DistributionMetadata, DistributionProvenance, DistributionTrust,
         DrawAlignment,
     };
+    use antecedent_stats::result_law::LawEvidence;
 
     fn quantity() -> ScientificQuantity {
         ScientificQuantity {
@@ -655,6 +656,8 @@ mod site_tests {
             draws,
         )
         .expect("source law")
+        // The draws are the supplied law. They were not fitted to a ledger source.
+        .with_evidence(LawEvidence::none())
     }
 
     fn contract(id: &str) -> DecisionContract {

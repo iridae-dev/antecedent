@@ -393,7 +393,7 @@ fn build_table_with(
                 });
             }
             if quantity.functional_id == "outcome"
-                && !meaning.answers_interventional_outcome_threshold()
+                && !crate::law_demand::meaning_answers_outcome_input(meaning)
             {
                 return Err(DecisionEvalError::MeaningMismatch {
                     action: action.id.clone(),
@@ -1264,6 +1264,7 @@ mod tests {
         DistributionIdentity, DistributionMetadata, DistributionProvenance, DistributionTrust,
     };
     use antecedent_io_core::quantity_wire::DistributionMeaningWire;
+    use antecedent_stats::result_law::LawEvidence;
 
     use super::*;
     use crate::decision_contract::{
@@ -1302,6 +1303,7 @@ mod tests {
         )
         .unwrap();
         let draws = vec![1.0, 4.0, 3.0, 1.0, 2.0, 2.0, 0.5, 6.0, 3.0, 3.0];
+        // The draws are the supplied law. They were not fitted to a ledger source.
         let artifact = DistributionArtifact::new(
             DistributionMetadata {
                 version: 1,
@@ -1317,7 +1319,8 @@ mod tests {
             },
             draws,
         )
-        .unwrap();
+        .unwrap()
+        .with_evidence(LawEvidence::none());
         let action = |id: &str, column: usize| DecisionAction {
             id: id.into(),
             kind: ActionKind::Intervention,

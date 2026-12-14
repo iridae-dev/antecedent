@@ -84,6 +84,7 @@ use antecedent_io_core::mechanism_composition_artifact::{
     CompositionQueryWire, CompositionResultWire,
 };
 use antecedent_io_core::quantity_wire::DistributionMeaningWire;
+use antecedent_stats::result_law::LawEvidence;
 use serde::{Deserialize, Serialize};
 
 use crate::cohort_decision_input::cohort_mean_source;
@@ -787,6 +788,12 @@ fn finite_law(
         },
         values,
     )
+    // The finite law is the pushforward of the composed mechanisms. The response
+    // carries the composition's premises digest, not the ledger identities those
+    // mechanisms were fitted on. Treating that digest as evidence would invent a
+    // ledger identity. An empty set would claim the law rests on no observations,
+    // which is false when a mechanism was estimated. The evidence stays undeclared.
+    .map(|law| law.with_evidence(LawEvidence::undeclared()))
     .map_err(|error| encoding(&error))
 }
 
