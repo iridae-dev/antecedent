@@ -2,7 +2,7 @@
 
 The comparison starts at `1d70898e03b1afe6cf7b3ce4643c9494a271e01c`. Both versions
 use the same benchmark source, Rust toolchain, build profile, features, input data,
-seeds, and thread limits. Compile before timing. Use the saved baseline and candidate
+seeds, and thread limits. Compile before timing. Use the saved baseline and updated
 executables in alternating order and keep the original measurements.
 
 ## Exact-output checks
@@ -27,11 +27,11 @@ The CI output matched for all five recorded cases (SHA-256
 ## Recorded comparisons
 
 Darwin arm64, rustc 1.97.1, Cargo benchmark profile with `development`
-enabled. Runs alternated baseline 1, candidate 1, candidate 2, baseline 2.
+enabled. Runs alternated baseline 1, updated 1, updated 2, baseline 2.
 Other builds were active on the host. The values in brackets are the
 Criterion lower estimate, point estimate, and upper estimate for each run.
 
-| Case | Baseline 1 | Candidate 1 | Baseline 2 | Candidate 2 |
+| Case | Baseline 1 | Updated 1 | Baseline 2 | Updated 2 |
 | --- | ---: | ---: | ---: | ---: |
 | Counterfactual, full retention, 2 worlds × 1M units (ms) | [8.7107, 8.7410, 8.7716] | [5.7374, 5.9947, 6.5774] | [8.8127, 8.8445, 8.8927] | [5.7471, 5.7593, 5.7724] |
 | Unconditioned partial correlation, 127 rows × 256 columns, 16 queries (µs) | [43.809, 43.877, 43.952] | [8.9762, 8.9915, 9.0078] | [43.395, 43.463, 43.546] | [9.1093, 9.6333, 10.290] |
@@ -52,7 +52,7 @@ All 384 logit contrast draws matched (SHA-256 of the three output lines
 Both builds used 32 design columns and 128 draws. The table shows Criterion
 point estimates from the same ABBA protocol and 15 samples per run.
 
-| Rows | Baseline 1 | Candidate 1 | Baseline 2 | Candidate 2 |
+| Rows | Baseline 1 | Updated 1 | Baseline 2 | Updated 2 |
 | ---: | ---: | ---: | ---: | ---: |
 | 400 | 726.17 µs | 723.23 µs | 735.93 µs | 759.00 µs |
 | 20,003 | 35.563 ms | 34.478 ms | 37.418 ms | 38.487 ms |
@@ -69,7 +69,7 @@ before comparing wall time. The complete-case mask is hashed in row order
 and matched in all four runs (SHA-256 of its output line
 `4ef62f40e6ffdd35bfa27f8c226bd806e4406e66236933fa26ffff92407bf0ad`).
 
-| Operation | Baseline 1 | Candidate 1 | Baseline 2 | Candidate 2 |
+| Operation | Baseline 1 | Updated 1 | Baseline 2 | Updated 2 |
 | --- | ---: | ---: | ---: | ---: |
 | Complete-case mask, median of 15 calls | 5.691 ms | 0.061 ms | 5.559 ms | 0.064 ms |
 | IPC materialization, median of 7 calls | 162.342 ms | 140.016 ms | 140.984 ms | 139.563 ms |
@@ -82,7 +82,7 @@ The IPC fixture timed file materialization independently of complete-case
 selection. Timing variability makes the wall-clock effect of eliminating the
 sealing copy inconclusive on this fixture. The measured allocation peak was
 effectively flat and reflects concurrent builder and decoding allocations.
-The candidate also passed all ten regular `direct_arrow_workloads` tests.
+The updated implementation also passed all ten regular `direct_arrow_workloads` tests.
 
 ## PAG m-separation
 
@@ -92,7 +92,7 @@ indeterminate answers (SHA-256
 All 11 PAG m-separation unit tests passed, including exhaustive small-graph
 comparisons and cache invalidation after graph edits.
 
-| Case | Baseline 1 | Candidate 1 | Baseline 2 | Candidate 2 |
+| Case | Baseline 1 | Updated 1 | Baseline 2 | Updated 2 |
 | --- | ---: | ---: | ---: | ---: |
 | Sparse 100-node PAG | 4.737 µs | 1.685 µs | 4.864 µs | 1.678 µs |
 | Stress 60-node PAG | 2.925 µs | 1.211 µs | 2.942 µs | 1.212 µs |
@@ -105,13 +105,13 @@ The distributed CI batches borrow one immutable lagged frame. The serial and
 four-worker benchmarks produced the same retained-link statistics, p-values,
 separating sets, and CI counts across builds as encoded in `PCMCI_BITS`
 (SHA-256 `1acad6a80cef9257f541087ba317267b0562a0b203e854e2d9285919a130eb0d`).
-The candidate passed all 18 partial-correlation kernel tests and 58 PCMCI
+The updated implementation passed all 18 partial-correlation kernel tests and 58 PCMCI
 family tests. Finite admission limits select the ordinary route.
 
 The fixture uses 10,003 rows, 16 variables, and two lags. The table shows
 Criterion point estimates from 15 samples per run.
 
-| Workers | Baseline 1 | Candidate 1 | Baseline 2 | Candidate 2 |
+| Workers | Baseline 1 | Updated 1 | Baseline 2 | Updated 2 |
 | ---: | ---: | ---: | ---: | ---: |
 | 1 | 502.90 ms | 252.49 ms | 485.75 ms | 260.67 ms |
 | 4 | 156.99 ms | 68.98 ms | 135.47 ms | 69.32 ms |
@@ -127,7 +127,7 @@ matched across builds (`HMC_PACK_BITS` SHA-256
 `a5fcb330ee9d712dcee22dab9f8303854f685812404ed8ca8ba167d8bc675fd0`).
 Ten diagnostics tests and 38 HMC-family tests also passed.
 
-| Draws per chain | Baseline 1 | Candidate 1 | Baseline 2 | Candidate 2 |
+| Draws per chain | Baseline 1 | Updated 1 | Baseline 2 | Updated 2 |
 | ---: | ---: | ---: | ---: | ---: |
 | 1,024 | 39.958 ms | 39.463 ms | 40.790 ms | 40.109 ms |
 | 1,025, plus residual variance | 38.538 ms | 36.929 ms | 38.385 ms | 37.777 ms |
