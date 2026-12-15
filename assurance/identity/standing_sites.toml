@@ -3688,3 +3688,14 @@ released = false
 status = "checked"
 checks = ["unit:crates/antecedent/src/analysis/execute/execute_helpers_parametric.rs::projected_graph_status_uses_normalized_mass_and_estimands"]
 note = "The check varies valid weight scales, matching versus disagreeing estimands, an empty contributor set and a malformed sample shape. The contract projection calls this selector. It does not prove that cached estimands or graph labels correspond to the retained scientific problem."
+
+[[sites]]
+id = "facade.lowering.graph_posterior.unidentified_mass"
+file = "crates/antecedent/src/analysis/lowering/graph_posterior.rs"
+item = "fn:unidentified_mass#0"
+facets = ["identification"]
+action = "transform"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/lowering/graph_posterior.rs::retained_unidentified_fraction_is_scale_invariant"]
+note = "The check constructs retained graph-posterior caches at three scales and checks their unidentified fraction. Lowering uses it to choose an envelope. The other posterior cache variants delegate to the same validated normalization but are not independently constructed in this test."

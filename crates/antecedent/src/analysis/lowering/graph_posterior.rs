@@ -260,11 +260,15 @@ fn unidentified_mass(identification: &IdentificationLayer) -> f64 {
     retained
         .caches()
         .iter()
-        .map(|cache| match cache {
-            IdentificationCache::GraphPosterior(cache) => cache.graphs.unidentified_mass(),
-            IdentificationCache::DbnPosterior(cache) => cache.graphs.unidentified_mass(),
-            IdentificationCache::TemporalClassPosterior(cache) => cache.graphs.unidentified_mass(),
-            _ => 0.0,
+        .map(|cache| {
+            let graphs = match cache {
+                IdentificationCache::GraphPosterior(cache) => &cache.graphs,
+                IdentificationCache::DbnPosterior(cache) => &cache.graphs,
+                IdentificationCache::TemporalClassPosterior(cache) => &cache.graphs,
+                _ => return 0.0,
+            };
+            // Invalid retained samples cannot justify a point-only program.
+            graphs.normalized().map_or(1.0, |samples| samples.unidentified_mass())
         })
         .fold(0.0, f64::max)
 }
@@ -918,4 +922,38 @@ fn model_slots(query: &CausalQuery, family: &Arc<str>, recorded: &[VariableId]) 
 
 fn declaration_error(error: antecedent_core::DeclarationError) -> CausalError {
     CausalError::Compile { message: error.to_string() }
+}
+
+#[cfg(test)]
+mod unidentified_mass_tests {
+    use super::*;
+    use crate::analysis::identification_cache::CachedGraphPosteriorIdentification;
+    use crate::planner::lowered::RetainedIdentification;
+    use antecedent_prob::{GraphIdentFlag, WeightedGraphSamples};
+
+    #[test]
+    fn retained_unidentified_fraction_is_scale_invariant() {
+        for scale in [1e-20, 1.0, 1e20] {
+            let graphs = WeightedGraphSamples::new(
+                vec![scale, scale],
+                vec![GraphIdentFlag::Identified, GraphIdentFlag::Unidentified],
+                vec![1, 2],
+            )
+            .unwrap();
+            let cache = CachedGraphPosteriorIdentification {
+                graphs,
+                atoms: Arc::from([]),
+                class_atoms: Arc::from([]),
+            };
+            let retained = RetainedIdentification::new(
+                None,
+                vec![IdentificationCache::GraphPosterior(Arc::new(cache))],
+                None,
+            )
+            .unwrap();
+            let layer = IdentificationLayer::Retained(Arc::new(retained));
+            assert_eq!(unidentified_mass(&layer), 0.5);
+            assert!(unidentified_mass(&layer) > POSTERIOR_MASS_TOLERANCE);
+        }
+    }
 }
