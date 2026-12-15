@@ -1,6 +1,6 @@
 # Fixed assertion review for FA-7 and FA-8
 
-This review covers the 142 identity and 156 standing sites selected from the earlier inventories. Look up each ID in the corresponding [identity](identity_sites.toml) or [standing](standing_sites.toml) inventory for its production item and current test selectors. The same ID can occur in both inventories.
+This review covers the 142 identity and 156 standing sites selected from the earlier inventories. Look up each ID in the corresponding [identity](identity_sites.toml) or [standing](standing_sites.toml) review for its production item. Run `python3 assurance/identity/site_inventory.py audit KIND ID` for current links. Historical review text is not execution evidence. The same ID can occur in both inventories.
 
 Each control names a distinction the assertion must catch. These are finite checks. A control describes the expected failure and does not imply a source mutation was run. Unless a row explicitly checks rejection, input validity is a premise. Digest comparisons additionally assume no collision. The registered tests define the exact fixtures. A profile establishes entry only.
 

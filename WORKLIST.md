@@ -3475,55 +3475,55 @@ Status: [x] · Depends on: FA-2 · Blocks: FC-12
 - FA-7 and FA-8 reconciliation. Linked 84 additional checks across 21 identity and 59 standing sites. Exact profiles confirm entry for every added link at its updated digest. This supersedes the earlier scanner counts. Of the original 142 identity and 156 standing rows, 3 and 125 respectively still have only fixed assertions in the unit selector scan. The inventory totals are 24 and 126. The [scope report](assurance/identity/fixed_assertion_review.md) separates exhaustive comparisons from examples.
 
 #### FA-9 Formal limitation inventory and enforcement
-Status: [ ] · Depends on: FA-2, FA-3, FA-7, FA-8 · Blocks: FA-10–18, FC-12
+Status: [~] · Depends on: FA-2, FA-3, FA-7, FA-8 · Blocks: FA-10–18, FC-12
 
 - What: reconcile proof scope, trust, limitations, operation evidence, site bindings, collection concerns, exclusions, replay bounds and the complete fixed assertion review. Track each property against its source and evidence.
 - Why: a resolved selector or executed adapter cannot establish its property's full domain.
 - Extends: FA-2 discovery, FA-5 receipts and FC-12 coverage. Keep the FA-7 and FA-8 closure baselines.
 - Where: extend Assurance inventory and proof checks with structured dispositions and a machine-readable report. No check parses this worklist.
 - Done when: each obligation is resolved with evidence, explicitly bounded, assigned to open work, externally assumed or justified inapplicable. Reject missing, stale, misclassified and orphaned rows, including assignments to closed work. Show future work separately and check unrelated receipt stability.
-- Progress: pending reconciliation against live sources.
+- Progress: Source reconciliation and snapshot validation are in progress.
 - Declared runtime reads from the conformance, migration and compiler engineering tests for dependency fingerprinting. All 53 fingerprint and exact execution regression tests passed.
 - Exact LLVM profiles can now discover production entry directly from Rust tests without any site-to-test registry. The reverse lookup checks the named test and item signatures. Execution alone grants no assertion or verification credit.
 - ADR 0029 now separates scientific review from operation evidence. Removed seven review-derived justifications and their producer links. Each operation retains separate tests or formal checks. Compiler units and output evidence continue to come from ADRs 0031 and 0032.
 - Discovery now joins site evidence, fixed reviews (including shared suffixes), collection concerns, exclusions, proof and operation limitations, campaign cases and controls. Six inventory tests pass. Disposition reconciliation and gate integration remain open.
 
 #### FA-10 Scientific identity verification depth
-Status: [ ] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 assurance
+Status: [~] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 assurance
 
 - What: verify the scientific equivalence relation for every applicable writer, starting with example-only selectors and the full historical review. Follow inputs through compilation and restoration where construction matters.
 - Why: canonical framing cannot detect a missing dependency or reassigned coordinate.
 - Extends: FA-3, FA-7, FC-5 consumer adequacy and FC-6 refresh.
 - Where: identity inventory, shared collection laws, production adapters, bounded harnesses and scientific association proofs. Prefer pre-hash representations and retain the digest assumption.
 - Done when: independently check permutations, order, ties, multiplicity, empty collections, graph labels and isolated nodes, simultaneous changes, numerical policies, roles, coordinates and round trips where applicable. Detect omitted fields and wrong normalization. Repair defects, document reconstruction and demonstrate changed selectors reach the intended writers.
-- Progress: pending review of the live inventory.
+- Progress: Independent comparisons cover selected families. Review of remaining families is open.
 - Used checked graph indices and unstable key sorting in the comparison tests. Three comparator controls and both instrumented identity suites passed. Clippy reports only two existing match-arm warnings in compiled_product.
 - Exact tests passed for combinations of column coordinates, observation assignments including signed zero and NaN bits at the digest layer, and simultaneous block and cluster associations. These checks do not authorize nonfinite observations.
 - Production graph comparisons cover all 13 ordered partitions on three labels, node subsets, skeleton edits, isolated nodes, storage reordering and duplicate rejection. Recovery rejects unfolded nodes before signature construction. All four checks passed under exact execution.
 - Independently checked permutation generation through length five, including the empty input. Both controls detect disagreement with independent keys when a comparator erases multiplicity or keeps set order. All three targeted tests passed.
 
 #### FA-11 Standing preservation verification depth
-Status: [ ] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
+Status: [~] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
 
 - What: check every applicable action and facet across construction, transformation, composition, carry, restoration and refusal.
 - Why: a default or a missing dependency can silently strengthen a result despite a correct local transition.
 - Extends: FA-8, identification consumption (FC-2), posterior disposition (FC-7), decision evidence (FC-8) and inspection (FC-11).
 - Where: standing sites and the production claim, support, calibration, trust, domain, obligation, statement and revalidation adapters. Derive compositions from compiled units and declared laws.
 - Done when: independently enumerate tractable transitions and generate combinations of conflicting or missing evidence, propagation, weakening, persistence, invalidation and legitimate recomputation. Exercise compiled and restored outputs. Detect elevated standing, lost premises and stale authority. Record bounds and execution evidence for each applicable family.
-- Progress: pending review of the live inventory.
+- Progress: Transition and restoration checks cover selected facets. Cross-facet verification remains open.
 - The bridge and strict and lossless converters exercised six obligation kinds by four assumption statuses. Checked bound source records, invalid identifier refusals and digest-keyed fallback provenance. Both strengthened comparisons passed under exact instrumentation.
 - Profiled all 192 parent and derived status pairs across three domain axes. Exercised mean and sampling capabilities at two provider trust levels and checked calibration and native-data standing. Both production comparisons passed.
 - Executed the real loader after replacing the contract section with resealed alternatives for each of the three domain fields. Replay, host projection, retained binding and lossy projection all refused to restore the altered standing.
 
 #### FA-12 Executed property-specific negative controls
-Status: [ ] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
+Status: [~] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 
 - What: link reviewed properties to executed faults in their production implementations and comparators.
 - Why: a self-comparison or a vacuous adapter can pass every generated example.
 - Extends: FA-5, FA-8, the adversarial campaign and FC-12 mutation cases.
 - Where: existing mutation runner, isolated disposable checkouts, counterexamples and evidence bindings. Share controls only for common properties and implementations, checking adapters separately.
 - Done when: pass each baseline and fail the intended assertion for omissions, order, duplicates, associations, graph nodes, weakened admission, elevation, lost obligations, restoration and self-comparison. Reject compile errors, timeouts, unrelated failures and skipped controls. Minimize survivors, repair gaps, rerun and bind the selection, configuration and source. No unexplained survivors.
-- Progress: pending production controls.
+- Progress: Direct controls and schema runs are underway. Missing runners and surviving controls remain open.
 - Corrected the claim-domain oracle after the zero-total-mass counterexample. Default and 2,000-case baselines passed and removing incomplete-search refusal failed the intended assertion. Six additional executed controls detected identity spelling, ordering, repeated assumptions, double adjustment, lost bridge obligations and removal misread as recomputation. Graph-label control still needs its required Kani catcher.
 - The direct and schemata mutation paths require all declared catchers to execute. Incomplete runs and Lean compilation failures cannot earn detection credit. All 21 adversarial runner tests passed. Production controls remain in progress.
 
