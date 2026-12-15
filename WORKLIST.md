@@ -3437,6 +3437,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified the last five model candidates including paired tabular levels, covariance transposition, fitted coordinates and the pre-fix sorted v2 golden. Nine focused model tests passed. Exact file and item comparison accounts for all 292 candidates, with 882 registered sites and 28 unchanged exclusions. Instrumented execution and receipt replay are in progress.
 - The merged mediation regression now borrows its shared range. All six sensitivity checks passed including ordinary bit equivalence and extreme scales.
 - Reconciled fixed-shift admission with representable pooled scales. The independent single-outlier estimate passed, genuinely overflowing dispersion is refused, and constant arms contribute zero scatter even at the largest finite value. All five focused tests passed.
+- Formatted the scenario migration golden after rerunning it with the 122 focused library tests. Its evidence binding is unchanged.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

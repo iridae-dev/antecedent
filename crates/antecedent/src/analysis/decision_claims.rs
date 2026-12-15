@@ -1225,7 +1225,10 @@ mod digest_tests {
     #[test]
     fn scenario_digest_migrates_v1_and_tracks_weight_and_probabilities() {
         let base = scenario(Some(0.5), [0.25, 0.75]);
-        assert_eq!(scenario_digest(&base), "1eb5fbefa31876b8bcd427897b6137701f15206988edad5226730cae82f7edb0");
+        assert_eq!(
+            scenario_digest(&base),
+            "1eb5fbefa31876b8bcd427897b6137701f15206988edad5226730cae82f7edb0"
+        );
         // The v1 identity omitted type and label contents; v2 intentionally migrates it.
         assert_ne!(
             scenario_digest(&base),
