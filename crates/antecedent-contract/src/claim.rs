@@ -1412,7 +1412,7 @@ mod tests {
         // Independent specification: each gate requires its own inputs. Restrictions and
         // advertised operations are descriptive, not substitutes for replay or binding.
         for bits in 0u8..128 {
-            let flag = |n| bits & (1u8 << n) != 0;
+            let flag = |n| bits & (1u8 << n) != 0u8;
             let unresolved: Vec<Arc<str>> =
                 if flag(2) { vec![] } else { vec![Arc::from("missing")] };
             let operations: Vec<Arc<str>> = if flag(5) { vec![Arc::from("claim")] } else { vec![] };
