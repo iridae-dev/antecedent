@@ -4,7 +4,7 @@
 
 use super::gpdc::{
     GPDC_FACTOR_CACHE, ResidualNull, ensure_residual_information, residual_dcor_permutation_result,
-    standardized_z, validate_length_scale, validate_ridge,
+    scaled_gpdc_target, standardized_z, validate_length_scale, validate_ridge,
 };
 use crate::ci::block_shuffle::query_stream_salt;
 use crate::ci::types::{
@@ -197,10 +197,11 @@ impl ConditionalIndependenceTest for GpdcNystrom {
                 };
                 Some(&fits[at].1)
             };
-            let [rx, ry] =
-                nystrom_residuals(fit, [request.columns[q.x], request.columns[q.y]], ctx)?;
-            ensure_residual_information(request.columns[q.x], &rx)?;
-            ensure_residual_information(request.columns[q.y], &ry)?;
+            let x = scaled_gpdc_target(request.columns[q.x]);
+            let y = scaled_gpdc_target(request.columns[q.y]);
+            let [rx, ry] = nystrom_residuals(fit, [&x, &y], ctx)?;
+            ensure_residual_information(&x, &rx)?;
+            ensure_residual_information(&y, &ry)?;
             results.push(residual_dcor_permutation_result(
                 &rx,
                 &ry,
