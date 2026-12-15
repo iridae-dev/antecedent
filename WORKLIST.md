@@ -65,6 +65,7 @@ it through.
 | Mark | Meaning |
 |------|---------|
 | `[ ]` | Not started |
+| `[~]` | In progress, with completed checks and remaining scope recorded under the item |
 | `[w]` | Written, never compiled |
 | `[b]` | Compiles and its engineering tests pass |
 | `[r]` | Reached through the compiler as a registered unit, composing with other operations |
@@ -493,9 +494,9 @@ worklist and not re-run are marked "(recorded, not re-run)".
 A combined mark counts under each mark it contains. Method:
 `grep -c '^Status:.*\[<mark>\]' WORKLIST.md` per mark, over item lines only.
 
-| Mark | `[ ]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
-|---|---|---|---|---|---|---|---|---|---|
-| Items | 110 | 0 | 56 | 9 | 10 | 8 | 81 | 4 | 3 |
+| Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Items | 93 | 2 | 0 | 58 | 9 | 10 | 8 | 94 | 4 | 3 |
 
 Items: 255 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 8.
 
@@ -3374,22 +3375,26 @@ Status: [b][a] · Depends on: none · Blocks: W-11 revalidation and FC-12
 - Progress: The loader scan and its six tests pass. Compiled study opening checks the invariant before validation. Distribution and both scope entry points now offer retained-byte forms before their semantic checks. The facade tests reject a different artifact, a changed distribution snapshot and a correctly retained record belonging to another parent. A historical assessment remains unbound until a matching scope is supplied.
 
 #### FA-7 Check the equivalence relation at each scientific identity encoding
-Status: [ ] · Depends on: FA-2 · Blocks: FC-5, FC-12
+Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 
 - What: identify the declarations whose order, multiplicity, role or graph labelling defines scientific equality. For each family state what may vary without changing meaning and which changes must distinguish two inputs.
 - Why: `Identity.lean` proves permutation equivalence including multiplicity and separation of adjacent roles. `Framing.lean` also proves ordered, set and multiset laws. Neither chooses the relevant fields for a particular encoder. Counting callers of a writer or decoder cannot measure this gap.
 - Extends: W-2, W-3, W-9, FA-3 and `identity.static_graph_and_law_identities`. Share a check for adapters that delegate unchanged. Include a decoded form if it reconstructs the canonical value.
 - Where: use the transport, exact-law and labelled-graph checks in `assurance/adversarial/tests` as examples. Compare the production wire with an independent representation of the scientific object, including paired coordinates and distinct roles.
 - Done when: each applicable family has both directions checked within its recorded scope. Exercise an irrelevant permutation, a relevant change, moving an element across roles and the applicable duplicate rule. For ordered inputs swap unequal elements. A dropped field or sorting a key apart from its value fails. Report assumptions about valid inputs and hash collisions separately.
+- Completed checks include Lean proofs of whole-pair membership, key reassignment, labelled edge reindexing, unordered endpoint equality and edge-role separation. The Rust prior test enumerates 820 keyed inputs and 40 positional inputs. The campaign caught independent sorting of masses. Decoded graph tests pass after correcting endpoint bounds, and the selection graph test checks six dense orders. Graph legality and collision freedom remain separate assumptions.
+- The shared comparator passed 61 core and 393 contract tests. A self-comparison mutant failed. Constrained fixtures require separately admitted changes. IO and facade adapters, paired-coordinate comparisons, candidate review and proof receipts remain in progress. The retention test now varies the selection diagram through the shared study configuration. Its 85 cases still need a clean rerun.
 
 #### FA-8 Verify the property behind each site selector
-Status: [ ] · Depends on: FA-2 · Blocks: FC-12
+Status: [~] · Depends on: FA-2 · Blocks: FC-12
 
 - What: resolve unconfirmed paths between the production item and its test. Review each fixed example for missing distinctions, then add a generated comparison, scoped exhaustive check or proof where feasible.
 - Why: a pinned selector detects changes. It cannot establish that the expected answer is independent or that the test reaches the registered code.
 - Extends: FA-2 site bindings, FA-7 additions, W-3 and S-10. Prioritize consumers that authorize reuse, release a claim or restore evidence.
 - Where: for each row in the two inventories identify the constructor, varied inputs, independent expected value and asserted observation. Bind shared helpers as well as direct tests.
 - Done when: each applicable row has a demonstrated route, documented bound and property-specific negative control or an explicit reviewed limitation. Report remaining fixed examples separately. Replacing the comparator with a self-comparison must fail the negative control.
+- The exact-test diagnostic uses the existing Cargo target and coverage tools. Four diagnostic controls and 27 trace receipt tests pass. Profiles confirmed the prior, posterior, horizon and temporal support checks. Misdirected selectors surfaced in discovery, recovery and standing. Review the remaining misses and distinguish helper-only checks from producer checks before refreshing bindings.
+- Completed checks include the 128-case claim acceptance table, a detected dropped binding predicate and the response label table. Normalization now checks graph sample shape and preserves marginals. Planner, projection and lowering changes address scale-dependent identification. Remaining work includes checking other mass consumers, replaying affected selectors, reviewing fixed examples and refreshing formal receipts.
 
 ## 6. Appendices
 

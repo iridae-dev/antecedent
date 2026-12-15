@@ -557,7 +557,7 @@ mod tests {
                 if let Ok(diagram) = diagram {
                     let mut writer = CanonicalWriter::new("site");
                     variable_set(&mut writer, diagram.selection_targets());
-                    candidate.selection_diagram = Some(diagram);
+                    Arc::make_mut(&mut candidate.config).selection_diagram = Some(diagram);
                     let retained = retention_key(&candidate).unwrap();
                     assert_ne!(retained, absent);
                     admitted.push((mask, writer.finish(), retained));
