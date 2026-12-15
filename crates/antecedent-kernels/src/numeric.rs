@@ -113,6 +113,103 @@ pub fn dot(a: &[f64], b: &[f64]) -> f64 {
     a.iter().zip(b).map(|(x, y)| x * y).sum()
 }
 
+/// Floor of the exact product `a * b`.
+///
+/// Equals `(a * b).floor()` unless the rounding error of the f64 product crosses
+/// an integer. Callers that also need the fractional part should keep
+/// `a * b - floor` when this returns that same floor, so ordinary positions stay
+/// bit-identical.
+#[inline]
+#[must_use]
+pub fn floor_exact_product(a: f64, b: f64) -> f64 {
+    let hi = a * b;
+    if !hi.is_finite() {
+        return hi.floor();
+    }
+    let lo = a.mul_add(b, -hi);
+    if lo == 0.0 {
+        return hi.floor();
+    }
+    let base = hi.floor();
+    let frac = hi - base;
+    if lo > 0.0 && lo >= 1.0 - frac {
+        base + 1.0
+    } else if lo < 0.0 && lo < -frac {
+        base - 1.0
+    } else {
+        base
+    }
+}
+
+/// Round-half-away-from-zero of the exact product `a * b`.
+///
+/// Equals `(a * b).round()` unless the exact product lies on the other side of
+/// the half-integer tie that the f64 product landed on.
+#[inline]
+#[must_use]
+pub fn round_exact_product(a: f64, b: f64) -> f64 {
+    let hi = a * b;
+    if !hi.is_finite() {
+        return hi.round();
+    }
+    let lo = a.mul_add(b, -hi);
+    if lo == 0.0 {
+        return hi.round();
+    }
+    let base = hi.floor();
+    let frac = hi - base;
+    if (frac - 0.5).abs() > lo.abs() {
+        return hi.round();
+    }
+    let delta = (hi - (base + 0.5)) + lo;
+    if delta > 0.0 || (delta == 0.0 && hi >= 0.0) { base + 1.0 } else { base }
+}
+
+/// Whether centering `values` at `mean` lost the spread in `centered_ss`.
+///
+/// False for ordinary samples, including an exactly constant column. True when
+/// the centered sum of squares underflowed, or the mean is so large beside the
+/// spread (`2^40` standard deviations) that `x - mean` cannot represent it.
+#[must_use]
+pub fn centering_lost(values: &[f64], mean: f64, centered_ss: f64) -> bool {
+    if values.is_empty() || !mean.is_finite() || !centered_ss.is_finite() {
+        return false;
+    }
+    if centered_ss == 0.0 {
+        #[allow(
+            clippy::float_cmp,
+            reason = "exact inequality distinguishes a constant column from one whose spread underflowed"
+        )]
+        return values.iter().any(|value| value.is_finite() && *value != mean);
+    }
+    if !centered_ss.is_normal() {
+        return true;
+    }
+    let sd = (centered_ss / values.len() as f64).sqrt();
+    mean.abs() * 2f64.powi(-40) > sd
+}
+
+/// `left - factor * right`, using the original subtraction unless it cancelled.
+///
+/// The threshold is `2^40` times the result: ordinary elimination, which loses
+/// a few bits, keeps the two-rounding `left - factor * right`. A result that
+/// small beside the product is recomputed with a fused multiply-add.
+#[inline]
+#[must_use]
+pub fn cancel_axpy(left: f64, factor: f64, right: f64) -> f64 {
+    let product = factor * right;
+    let updated = left - product;
+    if product.is_finite()
+        && updated.is_finite()
+        && (product == 0.0 || updated.abs() >= product.abs() * 2f64.powi(-40))
+    {
+        updated
+    } else {
+        let recovered = (-factor).mul_add(right, left);
+        if recovered.is_finite() { recovered } else { updated }
+    }
+}
+
 /// Neumaier compensated accumulator.
 ///
 /// A running `f64` total drops a unit that sits next to a shift larger than the
@@ -855,5 +952,51 @@ mod tests {
             ulps_between(naive_sum(&forward), naive_sum(&reverse)) > 4,
             "the series must actually cancel; naive order would not be a test"
         );
+    }
+
+    #[test]
+    fn exact_product_floor_and_round_match_f64_off_a_tie() {
+        for (a, b) in [(0.2, 10.0), (0.5, 7.0), (1.0 / 3.0, 100.0), (0.975, 8.0)] {
+            let product = a * b;
+            assert_eq!(floor_exact_product(a, b).to_bits(), product.floor().to_bits(), "{a}*{b}");
+            assert_eq!(round_exact_product(a, b).to_bits(), product.round().to_bits(), "{a}*{b}");
+        }
+    }
+
+    #[test]
+    fn round_exact_product_breaks_the_spurious_half_tie() {
+        // 0.975 * 20 rounds to the f64 tie 19.5. The exact product is just below it,
+        // so half-away rounding of the f64 product selects 20 and the exact product selects 19.
+        let hi = 0.975_f64 * 20.0;
+        assert_eq!(hi.to_bits(), 19.5_f64.to_bits());
+        assert_eq!(hi.round().to_bits(), 20.0_f64.to_bits());
+        assert_eq!(round_exact_product(0.975, 20.0).to_bits(), 19.0_f64.to_bits());
+        assert_eq!(floor_exact_product(0.975, 20.0).to_bits(), 19.0_f64.to_bits());
+    }
+
+    #[test]
+    fn centering_lost_is_false_for_an_ordinary_or_constant_sample() {
+        let ordinary: [f64; 3] = [1.0, 2.0, 4.0];
+        let mean: f64 = 7.0 / 3.0;
+        let ss: f64 = ordinary.iter().map(|v| (v - mean).powi(2)).sum();
+        assert!(!centering_lost(&ordinary, mean, ss));
+        assert!(!centering_lost(&[3.0, 3.0, 3.0], 3.0, 0.0));
+        let shift = 2.0_f64.powi(50);
+        let shifted = [shift, shift + 1.0, shift + 2.0];
+        let shifted_mean = shifted.iter().sum::<f64>() / 3.0;
+        let shifted_ss = shifted.iter().map(|v| (v - shifted_mean).powi(2)).sum::<f64>();
+        assert!(centering_lost(&shifted, shifted_mean, shifted_ss));
+    }
+
+    #[test]
+    fn cancel_axpy_keeps_an_ordinary_subtraction_and_recovers_a_cancelled_one() {
+        assert_eq!(cancel_axpy(5.0, 2.0, 1.5).to_bits(), (5.0_f64 - 2.0 * 1.5).to_bits());
+        let factor = 0.1_f64;
+        let right = 0.1_f64;
+        let product = factor * right;
+        assert_eq!((product - product).to_bits(), 0.0_f64.to_bits());
+        let recovered = cancel_axpy(product, factor, right);
+        assert_ne!(recovered.to_bits(), 0.0_f64.to_bits());
+        assert!(recovered.abs() < 1e-16, "{recovered}");
     }
 }

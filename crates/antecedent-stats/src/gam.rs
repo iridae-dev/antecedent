@@ -1783,6 +1783,18 @@ mod tests {
     }
 
     #[test]
+    fn an_interior_knot_tie_stays_in_the_span_that_ends_there() {
+        let knots = [0.0, 0.0, 0.0, 0.0, 1.325, 2.4, 3.0, 3.0, 3.0, 3.0];
+        let (span, values) = cubic_bspline_nonzeros(1.325, &knots);
+        assert_eq!(span, 3);
+        assert!(values.iter().all(|value| value.is_finite()));
+        assert!((values.iter().sum::<f64>() - 1.0).abs() < 1e-12);
+        let (interior, interior_values) = cubic_bspline_nonzeros(1.8, &knots);
+        assert_eq!(interior, 4);
+        assert!((interior_values.iter().sum::<f64>() - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
     fn review_custom_unclamped_knots_preserve_boundary_basis() {
         let knots: Vec<_> = (0..12).map(f64::from).collect();
         let (_, actual) = cubic_bspline_nonzeros(8.0, &knots);

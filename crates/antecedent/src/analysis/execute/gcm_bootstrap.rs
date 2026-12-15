@@ -92,7 +92,8 @@ pub(super) fn resample_rows(
 )]
 pub(super) fn nearest_95_range(sorted: &[f64]) -> (f64, f64) {
     let quantile = |p: f64| {
-        let index = (p * (sorted.len() - 1) as f64).round() as usize;
+        let index =
+            antecedent_kernels::numeric::round_exact_product(p, (sorted.len() - 1) as f64) as usize;
         sorted[index.min(sorted.len() - 1)]
     };
     (quantile(0.025), quantile(0.975))
@@ -253,7 +254,13 @@ mod tests {
                 values[index.min(values.len() - 1)].to_bits()
             };
             let (lower, upper) = nearest_95_range(&values);
-            assert_eq!((lower.to_bits(), upper.to_bits()), (legacy(0.025), legacy(0.975)));
+            if values.len() == 21 {
+                // 0.975 * 20 is the f64 tie 19.5; the exact product is just below it.
+                assert_eq!(upper.to_bits(), values[19].to_bits());
+                assert_eq!(lower.to_bits(), legacy(0.025));
+            } else {
+                assert_eq!((lower.to_bits(), upper.to_bits()), (legacy(0.025), legacy(0.975)));
+            }
             assert_eq!(values.iter().map(|value| value.to_bits()).collect::<Vec<_>>(), before);
         }
     }

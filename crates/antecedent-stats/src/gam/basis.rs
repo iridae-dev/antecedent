@@ -54,10 +54,18 @@ pub(super) fn cubic_bspline_nonzeros(x: f64, knots: &[f64]) -> (usize, [f64; CUB
     let right = knots[knots.len() - CUBIC_ORDER];
     let xx = x.max(left).min(right);
 
-    // Find knot span.
+    // Find knot span. A strict inequality is the ordinary f64 comparison.
+    // A point that lands on an interior knot stays in the span that ends
+    // there: the stored breakpoint can be the rounding of a slightly larger
+    // exact knot, and ejecting the point selects the next span. The right
+    // domain endpoint is left to the boundary branch below.
     let mut span = CUBIC_DEGREE;
     for i in CUBIC_DEGREE..(knots.len() - CUBIC_ORDER) {
-        if xx >= knots[i] && xx < knots[i + 1] {
+        let lo = knots[i];
+        let hi = knots[i + 1];
+        let on_rounded_breakpoint =
+            xx.to_bits() == hi.to_bits() && xx > lo && hi.to_bits() != right.to_bits();
+        if (xx >= lo && xx < hi) || on_rounded_breakpoint {
             span = i;
             break;
         }
@@ -85,7 +93,10 @@ pub(super) fn cubic_bspline_nonzeros(x: f64, knots: &[f64]) -> (usize, [f64; CUB
         right[j] = knots[span + j] - xx;
         let mut saved = 0.0;
         for r in 0..j {
-            let temp = ndu[r][j - 1] / (right[r + 1] + left[j - r]);
+            let denom = right[r + 1] + left[j - r];
+            // A repeated knot, or a gap that rounded away, contributes a zero
+            // term. A positive gap divides exactly as before.
+            let temp = if denom == 0.0 { 0.0 } else { ndu[r][j - 1] / denom };
             ndu[r][j] = saved + right[r + 1] * temp;
             saved = left[j - r] * temp;
         }

@@ -1044,6 +1044,40 @@ fn pearson_scale(family: GlmFamily, mu: f64) -> Option<f64> {
 
 /// Sample correlation of two equally long slices (0 when either is constant).
 fn correlation(a: &[f64], b: &[f64]) -> f64 {
+    let naive = correlation_naive(a, b);
+    let n = a.len() as f64;
+    if n == 0.0 {
+        return naive;
+    }
+    let (ma, mb) = (a.iter().sum::<f64>() / n, b.iter().sum::<f64>() / n);
+    let (saa, sbb) = centered_squares(a, ma, b, mb);
+    if !antecedent_kernels::numeric::centering_lost(a, ma, saa)
+        && !antecedent_kernels::numeric::centering_lost(b, mb, sbb)
+    {
+        return naive;
+    }
+    let (origin_a, origin_b) = (a[0], b[0]);
+    if !origin_a.is_finite() || !origin_b.is_finite() {
+        return naive;
+    }
+    let shifted_a: Vec<f64> = a.iter().map(|value| value - origin_a).collect();
+    let shifted_b: Vec<f64> = b.iter().map(|value| value - origin_b).collect();
+    let shifted = correlation_naive(&shifted_a, &shifted_b);
+    if shifted.is_finite() { shifted } else { naive }
+}
+
+fn centered_squares(a: &[f64], ma: f64, b: &[f64], mb: f64) -> (f64, f64) {
+    let (mut saa, mut sbb) = (0.0, 0.0);
+    for (x, y) in a.iter().zip(b) {
+        let dx = x - ma;
+        let dy = y - mb;
+        saa += dx * dx;
+        sbb += dy * dy;
+    }
+    (saa, sbb)
+}
+
+fn correlation_naive(a: &[f64], b: &[f64]) -> f64 {
     let n = a.len() as f64;
     let (ma, mb) = (a.iter().sum::<f64>() / n, b.iter().sum::<f64>() / n);
     let (mut sab, mut saa, mut sbb) = (0.0, 0.0, 0.0);
@@ -1263,4 +1297,26 @@ fn serial_discrepancy(
         tempering_kappa: tempering_kappa_from_notes(&posterior.diagnostics.notes)
             .or(tempered.then_some(1.0)),
     })
+}
+
+#[cfg(test)]
+mod correlation_bits {
+    use super::correlation;
+
+    #[test]
+    fn ordinary_columns_match_the_naive_quotient() {
+        let a = [1.0, 2.0, 3.0, 4.0];
+        let b = [1.0, 3.0, 2.0, 5.0];
+        let n = 4.0;
+        let (ma, mb) = (a.iter().sum::<f64>() / n, b.iter().sum::<f64>() / n);
+        let (mut sab, mut saa, mut sbb) = (0.0, 0.0, 0.0);
+        for (x, y) in a.iter().zip(b) {
+            let (dx, dy) = (x - ma, y - mb);
+            sab += dx * dy;
+            saa += dx * dx;
+            sbb += dy * dy;
+        }
+        let naive = sab / (saa * sbb).sqrt();
+        assert_eq!(correlation(&a, &b).to_bits(), naive.to_bits());
+    }
 }

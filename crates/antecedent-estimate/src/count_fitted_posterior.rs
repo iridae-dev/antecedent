@@ -424,14 +424,23 @@ impl CountFittedModel {
         }
         values.sort_by(f64::total_cmp);
         let quantile = |p: f64| {
-            let h = p * (values.len() - 1) as f64;
+            let k = (values.len() - 1) as f64;
+            let h = p * k;
+            let naive_floor = h.floor();
+            let exact_floor = antecedent_kernels::numeric::floor_exact_product(p, k);
             #[allow(
                 clippy::cast_possible_truncation,
                 clippy::cast_sign_loss,
                 reason = "h is within [0, len - 1]"
             )]
-            let lo = h.floor() as usize;
-            let fraction = h - lo as f64;
+            let lo = exact_floor as usize;
+            let fraction = if exact_floor.to_bits() == naive_floor.to_bits() {
+                h - naive_floor
+            } else {
+                let err = p.mul_add(k, -h);
+                let frac = (h - exact_floor) + err;
+                if (0.0..1.0).contains(&frac) { frac } else { h - naive_floor }
+            };
             values[lo] + fraction * (values[(lo + 1).min(values.len() - 1)] - values[lo])
         };
         let (lower_p, upper_p) = ((1.0 - level) / 2.0, 1.0 - (1.0 - level) / 2.0);

@@ -982,10 +982,14 @@ fn matmul3(a: [[f64; 3]; 3], b: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
     std::array::from_fn(|i| std::array::from_fn(|j| (0..3).map(|k| a[i][k] * b[k][j]).sum()))
 }
 
-fn inverse_3x3(a: [[f64; 3]; 3]) -> Option<[[f64; 3]; 3]> {
-    let det = a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1])
+fn det3(a: [[f64; 3]; 3]) -> f64 {
+    a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1])
         - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
-        + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]);
+        + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0])
+}
+
+fn inverse_3x3(a: [[f64; 3]; 3]) -> Option<[[f64; 3]; 3]> {
+    let det = det3(a);
     // Scale-free singularity: |det(G)| / ∏_j G_jj = |det(R)| for the column
     // correlation of the weighted local design. G_jj is the squared magnitude of
     // design column j, so the ratio is invariant under affine dose rescaling
@@ -993,6 +997,15 @@ fn inverse_3x3(a: [[f64; 3]; 3]) -> Option<[[f64; 3]; 3]> {
     // `EPS * 64 * max(|a_ij|, 1)^3` is unit-dependent: continuous doses with
     // sd ≈ 1000 look singular and are refused as treatment_support_too_discrete.
     let scale = a[0][0].abs() * a[1][1].abs() * a[2][2].abs();
+    // A determinant that still has more than eight decimals relative to the
+    // column scales uses the expression above, so ordinary grams stay bit-identical.
+    if det.is_finite() && scale > 0.0 && det.abs() > scale * 1e-8 {
+        return inverse_from_det(a, det, scale);
+    }
+    inverse_3x3_scaled(a).or_else(|| inverse_from_det(a, det, scale))
+}
+
+fn inverse_from_det(a: [[f64; 3]; 3], det: f64, scale: f64) -> Option<[[f64; 3]; 3]> {
     if !det.is_finite() || scale <= 0.0 || det.abs() <= f64::EPSILON * scale * 64.0 {
         return None;
     }
@@ -1012,6 +1025,38 @@ fn inverse_3x3(a: [[f64; 3]; 3]) -> Option<[[f64; 3]; 3]> {
         }
     }
     Some(out)
+}
+
+/// Inverse after scaling each row by a power of two, so a Gram whose entries
+/// sit near the overflow boundary does not produce a spurious determinant.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the row exponent is clamped to [-600, 600] before it is cast"
+)]
+fn inverse_3x3_scaled(a: [[f64; 3]; 3]) -> Option<[[f64; 3]; 3]> {
+    let mut scales = [1.0; 3];
+    let mut scaled = a;
+    for row in 0..3 {
+        let magnitude = a[row].iter().map(|value| value.abs()).fold(0.0, f64::max);
+        if !(magnitude.is_finite() && magnitude > 0.0) {
+            return None;
+        }
+        let shift = magnitude.log2().floor().clamp(-600.0, 600.0);
+        scales[row] = 2.0_f64.powi(shift as i32);
+        for value in &mut scaled[row] {
+            *value /= scales[row];
+        }
+    }
+    // A = D S with D diagonal. inv(A) = inv(S) inv(D), so column j is divided by D_jj.
+    let scale = scaled[0][0].abs() * scaled[1][1].abs() * scaled[2][2].abs();
+    let inv = inverse_from_det(scaled, det3(scaled), scale)?;
+    let mut out = inv;
+    for row in &mut out {
+        for (value, scale) in row.iter_mut().zip(scales) {
+            *value /= scale;
+        }
+    }
+    out.iter().flatten().all(|value| value.is_finite()).then_some(out)
 }
 
 #[cfg(test)]

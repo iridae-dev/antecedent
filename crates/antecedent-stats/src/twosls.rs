@@ -517,7 +517,16 @@ fn first_stage_diagnostics(
     let f_statistic = if df1 == 0 || df2 == 0 {
         f64::NAN
     } else if full_rss > 0.0 {
-        ((restricted_rss - full_rss) / df1 as f64) / (full_rss / df2 as f64)
+        let statistic = ((restricted_rss - full_rss) / df1 as f64) / (full_rss / df2 as f64);
+        let cancelled = !statistic.is_finite()
+            || full_rss <= (restricted_rss - full_rss).abs() * 2f64.powi(-40);
+        if cancelled {
+            let ratio = restricted_rss / full_rss;
+            let stable = (ratio - 1.0) * (df2 as f64 / df1 as f64);
+            if stable.is_finite() { stable } else { f64::INFINITY }
+        } else {
+            statistic
+        }
     } else {
         f64::INFINITY
     };

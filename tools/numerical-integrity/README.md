@@ -1,10 +1,5 @@
 # Binary64 numerical integrity
 
-The [prioritized findings](FINDINGS.md) record confirmed numerical failures
-and their replays. The [Linux amd64 review](reviews/2026-12-15-linux-amd64/README.md)
-records the ranked warnings, replay commands, and coverage gaps from the
-development NSan run.
-
 Run from any directory with Python 3 and the workspace Rust toolchain.
 Install its compiler and LLVM tooling components if needed.
 

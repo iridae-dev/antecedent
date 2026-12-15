@@ -188,6 +188,23 @@ pub fn effective_rows(scores: &[f64]) -> f64 {
     if n < 3 {
         return n as f64;
     }
+    let (mean, gamma0, gamma1) = lag_moments(scores);
+    let rows = rows_from_lag(n, gamma0, gamma1);
+    if !rows.is_finite() || !antecedent_kernels::numeric::centering_lost(scores, mean, gamma0) {
+        return rows;
+    }
+    let origin = scores[0];
+    if !origin.is_finite() {
+        return rows;
+    }
+    let shifted: Vec<f64> = scores.iter().map(|score| score - origin).collect();
+    let (_, gamma0, gamma1) = lag_moments(&shifted);
+    let shifted_rows = rows_from_lag(n, gamma0, gamma1);
+    if shifted_rows.is_finite() { shifted_rows } else { rows }
+}
+
+fn lag_moments(scores: &[f64]) -> (f64, f64, f64) {
+    let n = scores.len();
     let mean = scores.iter().sum::<f64>() / n as f64;
     let (mut gamma0, mut gamma1) = (0.0, 0.0);
     for (t, &s) in scores.iter().enumerate() {
@@ -197,6 +214,10 @@ pub fn effective_rows(scores: &[f64]) -> f64 {
             gamma1 += d * (scores[t + 1] - mean);
         }
     }
+    (mean, gamma0, gamma1)
+}
+
+fn rows_from_lag(n: usize, gamma0: f64, gamma1: f64) -> f64 {
     if !gamma0.is_finite() || !gamma1.is_finite() {
         return f64::NAN;
     }
@@ -1143,6 +1164,32 @@ mod tests {
                 state
             })
             .collect()
+    }
+
+    #[test]
+    fn effective_rows_matches_the_naive_reading_off_a_large_offset() {
+        let scores: Vec<f64> = (0..40).map(|t| (f64::from(t) * 0.17).sin()).collect();
+        let n = scores.len();
+        let mean = scores.iter().sum::<f64>() / n as f64;
+        let (mut gamma0, mut gamma1) = (0.0, 0.0);
+        for (t, &s) in scores.iter().enumerate() {
+            let d = s - mean;
+            gamma0 += d * d;
+            if t + 1 < n {
+                gamma1 += d * (scores[t + 1] - mean);
+            }
+        }
+        let r1 = (gamma1 / gamma0).clamp(0.0, 0.99);
+        let naive = n as f64 * (1.0 - r1) / (1.0 + r1);
+        assert_eq!(effective_rows(&scores).to_bits(), naive.to_bits());
+
+        let shift = 2.0_f64.powi(40);
+        let shifted: Vec<f64> = scores.iter().map(|s| s + shift).collect();
+        let recovered = effective_rows(&shifted);
+        // At 2^40 the unit in the last place is about 2^-12, so the recovered
+        // count matches the unshifted reading only to that resolution.
+        assert!((recovered - naive).abs() < 1e-4, "{recovered} vs {naive}");
+        assert!(recovered < 10.0, "a non-constant series must not fall back to n");
     }
 
     #[test]

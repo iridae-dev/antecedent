@@ -51,7 +51,9 @@ impl PreparedRefit<'_> {
                     clippy::cast_sign_loss,
                     reason = "the subset fraction lies in (0, 1), and the saturating cast is clamped into [1, n]"
                 )]
-                let width = ((fraction * n as f64).round() as usize).clamp(1, n);
+                let width = (antecedent_kernels::numeric::round_exact_product(fraction, n as f64)
+                    as usize)
+                    .clamp(1, n);
                 let start = unbiased_index(rng, n);
                 let weights: Arc<[f64]> =
                     (0..n).map(|t| if (t + n - start) % n < width { 1.0 } else { 0.0 }).collect();
@@ -464,7 +466,9 @@ impl PreparedRefit<'_> {
                 clippy::cast_sign_loss,
                 reason = "the subset fraction lies in (0, 1), and the saturating cast is clamped into [1, n]"
             )]
-            let width = ((fraction * n as f64).round() as usize).clamp(1, n);
+            let width = (antecedent_kernels::numeric::round_exact_product(fraction, n as f64)
+                as usize)
+                .clamp(1, n);
             let start = unbiased_index(rng, n);
             let map: Vec<usize> = (0..width).map(|i| (start + i) % n).collect();
             let mut budget =
@@ -530,7 +534,9 @@ impl PreparedRefit<'_> {
                 clippy::cast_sign_loss,
                 reason = "the subset fraction lies in (0, 1), and the saturating cast is clamped into [1, n]"
             )]
-            let width = ((fraction * n as f64).round() as usize).clamp(1, n);
+            let width = (antecedent_kernels::numeric::round_exact_product(fraction, n as f64)
+                as usize)
+                .clamp(1, n);
             let start = unbiased_index(rng, n);
             let map: Vec<usize> = (0..width).map(|i| (start + i) % n).collect();
             let mut budget =

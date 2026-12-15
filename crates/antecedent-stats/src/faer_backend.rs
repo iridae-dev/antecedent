@@ -214,11 +214,23 @@ impl DenseLinearAlgebra for FaerBackend {
                 let residuals = &mut workspace.residuals[..nrows];
                 for row in 0..nrows {
                     let mut predicted = 0.0;
+                    let mut max_term = 0.0_f64;
                     for column in 0..ncols {
-                        predicted += (x_colmajor[column * nrows + row] * row_scale[row])
+                        let term = (x_colmajor[column * nrows + row] * row_scale[row])
                             * coefficients[column];
+                        predicted += term;
+                        max_term = max_term.max(term.abs());
                     }
-                    residuals[row] = y[row] - predicted;
+                    residuals[row] = stable_residual(y[row], predicted, max_term, || {
+                        let mut acc = antecedent_kernels::numeric::CompensatedSum::default();
+                        for column in 0..ncols {
+                            acc.add(
+                                (x_colmajor[column * nrows + row] * row_scale[row])
+                                    * coefficients[column],
+                            );
+                        }
+                        acc.total()
+                    });
                 }
                 let rss = residuals.iter().map(|residual| residual * residual).sum();
                 check_residual_rss(rss)?;
@@ -1100,10 +1112,43 @@ fn residual_at(
     row: usize,
 ) -> f64 {
     let mut predicted = 0.0;
+    let mut max_term = 0.0_f64;
     for column in 0..ncols {
-        predicted += design[column * nrows + row] * coefficients[column];
+        let term = design[column * nrows + row] * coefficients[column];
+        predicted += term;
+        max_term = max_term.max(term.abs());
     }
-    y[row] - predicted
+    stable_residual(y[row], predicted, max_term, || {
+        let mut acc = antecedent_kernels::numeric::CompensatedSum::default();
+        for column in 0..ncols {
+            acc.add(design[column * nrows + row] * coefficients[column]);
+        }
+        acc.total()
+    })
+}
+
+/// `y - predicted`, keeping that subtraction unless it cancelled past `2^-40` of the
+/// largest term. The compensated prediction is consulted only on that path, so an
+/// ordinary residual is bit-identical to the left-to-right difference.
+fn stable_residual(
+    y: f64,
+    predicted: f64,
+    max_term: f64,
+    compensated: impl FnOnce() -> f64,
+) -> f64 {
+    let residual = y - predicted;
+    if residual.is_finite()
+        && predicted.is_finite()
+        && (max_term == 0.0 || residual.abs() >= max_term * 2f64.powi(-40))
+    {
+        return residual;
+    }
+    let better = compensated();
+    if better.to_bits() == predicted.to_bits() {
+        return residual;
+    }
+    let recovered = y - better;
+    if recovered.is_finite() { recovered } else { residual }
 }
 
 /// Minimum-norm coefficients of a column-major design, viewed in place.
