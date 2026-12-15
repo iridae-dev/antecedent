@@ -15,4 +15,7 @@ import Antecedent.ArtifactAuthority
 import Antecedent.Composition
 import Antecedent.Compiler.Replay
 import Antecedent.Compiler.Expression
+import Antecedent.Compiler.IdentificationConsumption
+import Antecedent.Compiler.PosteriorMass
+import Antecedent.Compiler.DecisionInputs
 import Antecedent.UnitEvidence

@@ -4456,15 +4456,16 @@ generated = ["implementation", "justification"]
 inputs = ["lowered program", "the product the sealed estimator consumes"]
 output = "Acceptance or a quantity semantics mismatch."
 premises = [
-    { premise = "the retained identification matches the consumed product", refused_with = "quantity_semantics_mismatch" },
+    { premise = "the retained identification matches the consumed product", refused_with = "quantity_semantics_mismatch", item = "fn:consumption_error#0" },
 ]
 transformation = "Validate a bound target and compare the retained product with the estimator input."
 justification = [
     { record = "compiler.static_linear_semantics", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.observed_claim", "Antecedent.Compiler.admission_sound", "Antecedent.Compiler.admission_relations", "Antecedent.Compiler.graph_only", "Antecedent.Compiler.handoff_iff", "Antecedent.Compiler.preservation", "Antecedent.Compiler.admits", "Antecedent.Compiler.rejects_failure", "Antecedent.Compiler.rejects_target", "Antecedent.Compiler.rejects_factors", "Antecedent.Compiler.rejects_lost_premise", "Antecedent.Compiler.rejects_stronger", "Antecedent.Compiler.fixture_agrees"], model_assumptions = ["the Lean 4 kernel", "the resolved request and licensed functional supplied by identification are scientifically valid", "the modeled fields and boundary relations correspond to the production representations"] },
     { record = "compiler.handoff_traces", kind = "trace_replay", tool = "replay", binds = "none", names = ["planner::lowered::site_tests::static_linear_handoff_replays_lean_cases", "planner::lowered::site_tests::static_linear_layers_agree_with_the_sealed_operation"] },
+    { record = "compiler.identification_consumption", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.consumption_positive", "Antecedent.Compiler.consumption_rejects_binding", "Antecedent.Compiler.consumption_rejects_target", "Antecedent.Compiler.consumption_rejects_form", "Antecedent.Compiler.consumption_rejects_world", "Antecedent.Compiler.consumption_rejects_assembled", "Antecedent.Compiler.consumption_rejects_handoff", "Antecedent.Compiler.consumption_rejects_search", "Antecedent.Compiler.consumption_rejects_timeout", "Antecedent.Compiler.consumption_rejects_nonidentification", "Antecedent.Compiler.consumption_search_before_nonidentification", "Antecedent.Compiler.consumption_rejects_unsupported", "Antecedent.Compiler.consumption_rejects_status", "Antecedent.Compiler.consumption_rejects_missing_premises", "Antecedent.Compiler.consumption_rejects_factor", "Antecedent.Compiler.consumption_rejects_functional", "Antecedent.Compiler.consumption_rejects_estimator", "Antecedent.Compiler.consumption_rejects_ineligible", "Antecedent.Compiler.when_unbound", "Antecedent.Compiler.when_target", "Antecedent.Compiler.when_world", "Antecedent.Compiler.when_assembled", "Antecedent.Compiler.when_search", "Antecedent.Compiler.when_nonidentification", "Antecedent.Compiler.when_missing_premises", "Antecedent.Compiler.when_unsupported", "Antecedent.Compiler.accepted_when"], model_assumptions = ["the Lean 4 kernel", "the fact record is the projection of the retained product, the requested target, and the sealed estimator"] },
     { kind = "test", test = "unit:crates/antecedent/src/planner/lowered/site_tests.rs::static_linear_handoff_replays_lean_cases" },
 ]
-implementation = { visibility = "crate", bound_by = ["compiler.static_linear_semantics"] }
+implementation = { visibility = "crate", bound_by = ["compiler.identification_consumption", "compiler.static_linear_semantics"] }
 obligations = []
 limitations = [
     "The model's target is bound. The Rust comparison and target validator are covered by finite tests.",
@@ -4482,8 +4483,9 @@ premises = []
 transformation = "Require both the identified outcome and the identified-claim class."
 justification = [
     { record = "compiler.identified_claim", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Compiler.states_identified_spec", "AntecedentRust.LinearClaim.linear_claim_spec", "AntecedentRust.LinearClaim.observational_iff"], scope = "All six statuses of identification_claim and all 18 input pairs of states_identified_claim, translated separately by Charon and Aeneas and composed by matching the enum variants." },
+    { record = "compiler.identification_consumption_translation", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.IdentificationConsumption.consumption_decision_spec"], scope = "Every fact record. Outcome and claim class are matched across the two extractions. The translation does not include the code that builds the facts." },
 ]
-implementation = { visibility = "crate", bound_by = ["compiler.identified_claim"] }
+implementation = { visibility = "crate", bound_by = ["compiler.identification_consumption_translation", "compiler.identified_claim"] }
 obligations = []
 limitations = ["World coverage and premises are checked by the caller."]
 empty = { premises = "Total on every outcome and class.", obligations = "A Boolean classification carries no obligations." }
@@ -4553,3 +4555,202 @@ limitations = [
     "The model covers keyed declarations. Native comparisons enumerate unannotated lists up to length three over three keys and three masses.",
 ]
 empty = { premises = "typed class prior", obligations = "representation only" }
+
+[[operations]]
+id = "antecedent::analysis::execute::posterior_mass::account"
+file = "crates/antecedent/src/analysis/execute/posterior_mass.rs"
+item = "fn:account#0"
+generated = ["implementation", "justification"]
+inputs = ["original posterior atoms, each with a weight and a disposition"]
+output = "The exact total, each disposition's mass, and the mass a published point used."
+premises = []
+transformation = "Group atoms that share a structure key and publish a point only under the declared conditional policy."
+justification = [
+    { record = "compiler.posterior_mass_preserved", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.PosteriorMass.posterior_mass_preserved", "Antecedent.Compiler.PosteriorMass.group_preserves_mass", "Antecedent.Compiler.PosteriorMass.group_preserves_buckets", "Antecedent.Compiler.PosteriorMass.buckets_partition", "Antecedent.Compiler.PosteriorMass.renormalization_requires_policy", "Antecedent.Compiler.PosteriorMass.deferred_excludes_point", "Antecedent.Compiler.PosteriorMass.bounded_excludes_point", "Antecedent.Compiler.PosteriorMass.drop_duplicate_fails_replay", "Antecedent.Compiler.PosteriorMass.drop_deferred_fails_replay", "Antecedent.Compiler.PosteriorMass.replay_accepts"], model_assumptions = ["the Lean 4 kernel", "the rational model matches the Rust account and replay functions", "a retained sample ensemble that passes the lowering check is the original posterior, in order"] },
+]
+implementation = { visibility = "crate", bound_by = ["compiler.posterior_mass_preserved"] }
+obligations = []
+limitations = [
+    "Floating-point executor sums are outside this equality. Overflow of the rational carrier is refused.",
+]
+empty = { premises = "The operation returns a typed verdict. It does not itself raise a reason code.", obligations = "Nothing unmet is carried out. A refusal stops the caller." }
+
+[[operations]]
+id = "antecedent::analysis::execute::posterior_mass::replay"
+file = "crates/antecedent/src/analysis/execute/posterior_mass.rs"
+item = "fn:replay#0"
+generated = ["implementation", "justification"]
+inputs = ["the original atoms and the published account"]
+output = "Acceptance, or refusal when a positive duplicate or deferred atom was dropped."
+premises = []
+transformation = "Compare the published account with the account of the original atoms."
+justification = [
+    { record = "compiler.posterior_mass_preserved", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.PosteriorMass.posterior_mass_preserved", "Antecedent.Compiler.PosteriorMass.group_preserves_mass", "Antecedent.Compiler.PosteriorMass.group_preserves_buckets", "Antecedent.Compiler.PosteriorMass.buckets_partition", "Antecedent.Compiler.PosteriorMass.renormalization_requires_policy", "Antecedent.Compiler.PosteriorMass.deferred_excludes_point", "Antecedent.Compiler.PosteriorMass.bounded_excludes_point", "Antecedent.Compiler.PosteriorMass.drop_duplicate_fails_replay", "Antecedent.Compiler.PosteriorMass.drop_deferred_fails_replay", "Antecedent.Compiler.PosteriorMass.replay_accepts"], model_assumptions = ["the Lean 4 kernel", "the rational model matches the Rust account and replay functions", "a retained sample ensemble that passes the lowering check is the original posterior, in order"] },
+]
+implementation = { visibility = "crate", bound_by = ["compiler.posterior_mass_preserved"] }
+obligations = []
+limitations = ["The replay checks the rational account. It does not refit the posterior."]
+empty = { premises = "The operation returns a typed verdict. It does not itself raise a reason code.", obligations = "Nothing unmet is carried out. A refusal stops the caller." }
+
+[[operations]]
+id = "antecedent::analysis::lowering::graph_posterior::lower"
+file = "crates/antecedent/src/analysis/lowering/graph_posterior.rs"
+item = "fn:lower#0"
+generated = ["implementation", "justification"]
+inputs = ["the graph posterior and its original atoms"]
+output = "A lowered program that accounts for every original atom, or a refusal of a point before a value exists."
+premises = []
+transformation = "List every original atom with its weight and disposition before a point claim is published."
+justification = [
+    { record = "compiler.posterior_mass_preserved", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.PosteriorMass.posterior_mass_preserved", "Antecedent.Compiler.PosteriorMass.group_preserves_mass", "Antecedent.Compiler.PosteriorMass.group_preserves_buckets", "Antecedent.Compiler.PosteriorMass.buckets_partition", "Antecedent.Compiler.PosteriorMass.renormalization_requires_policy", "Antecedent.Compiler.PosteriorMass.deferred_excludes_point", "Antecedent.Compiler.PosteriorMass.bounded_excludes_point", "Antecedent.Compiler.PosteriorMass.drop_duplicate_fails_replay", "Antecedent.Compiler.PosteriorMass.drop_deferred_fails_replay", "Antecedent.Compiler.PosteriorMass.replay_accepts"], model_assumptions = ["the Lean 4 kernel", "the rational model matches the Rust account and replay functions", "a retained sample ensemble that passes the lowering check is the original posterior, in order"] },
+]
+implementation = { visibility = "crate", bound_by = ["compiler.posterior_mass_preserved"] }
+obligations = []
+limitations = ["Flags are used only when the retained ensemble is the original list."]
+empty = { premises = "The operation returns a typed verdict. It does not itself raise a reason code.", obligations = "Nothing unmet is carried out. A refusal stops the caller." }
+
+[[operations]]
+id = "antecedent::planner::lowered::LoweredProgram::validate_identification_target"
+file = "crates/antecedent/src/planner/lowered.rs"
+item = "impl:LoweredProgram#0/fn:validate_identification_target#0"
+generated = ["implementation", "justification"]
+inputs = ["the lowered program and the retained identification product"]
+output = "Acceptance, or a quantity-semantics mismatch before fit."
+premises = []
+transformation = "Build the consumption facts and require the pure decision to accept them."
+justification = [
+    { record = "compiler.static_linear_semantics", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.observed_claim", "Antecedent.Compiler.admission_sound", "Antecedent.Compiler.admission_relations", "Antecedent.Compiler.graph_only", "Antecedent.Compiler.handoff_iff", "Antecedent.Compiler.preservation", "Antecedent.Compiler.admits", "Antecedent.Compiler.rejects_failure", "Antecedent.Compiler.rejects_target", "Antecedent.Compiler.rejects_factors", "Antecedent.Compiler.rejects_lost_premise", "Antecedent.Compiler.rejects_stronger", "Antecedent.Compiler.fixture_agrees"], model_assumptions = ["the Lean 4 kernel", "the resolved request and licensed functional supplied by identification are scientifically valid", "the modeled fields and boundary relations correspond to the production representations"] },
+    { record = "compiler.identification_consumption", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.consumption_positive", "Antecedent.Compiler.consumption_rejects_binding", "Antecedent.Compiler.consumption_rejects_target", "Antecedent.Compiler.consumption_rejects_form", "Antecedent.Compiler.consumption_rejects_world", "Antecedent.Compiler.consumption_rejects_assembled", "Antecedent.Compiler.consumption_rejects_handoff", "Antecedent.Compiler.consumption_rejects_search", "Antecedent.Compiler.consumption_rejects_timeout", "Antecedent.Compiler.consumption_rejects_nonidentification", "Antecedent.Compiler.consumption_search_before_nonidentification", "Antecedent.Compiler.consumption_rejects_unsupported", "Antecedent.Compiler.consumption_rejects_status", "Antecedent.Compiler.consumption_rejects_missing_premises", "Antecedent.Compiler.consumption_rejects_factor", "Antecedent.Compiler.consumption_rejects_functional", "Antecedent.Compiler.consumption_rejects_estimator", "Antecedent.Compiler.consumption_rejects_ineligible", "Antecedent.Compiler.when_unbound", "Antecedent.Compiler.when_target", "Antecedent.Compiler.when_world", "Antecedent.Compiler.when_assembled", "Antecedent.Compiler.when_search", "Antecedent.Compiler.when_nonidentification", "Antecedent.Compiler.when_missing_premises", "Antecedent.Compiler.when_unsupported", "Antecedent.Compiler.accepted_when"], model_assumptions = ["the Lean 4 kernel", "the fact record is the projection of the retained product, the requested target, and the sealed estimator"] },
+]
+implementation = { visibility = "crate", bound_by = ["compiler.identification_consumption", "compiler.static_linear_semantics"] }
+obligations = []
+limitations = [
+    "Constructing the facts from the product is not part of the translated decision.",
+]
+empty = { premises = "The operation returns a typed verdict. It does not itself raise a reason code.", obligations = "Nothing unmet is carried out. A refusal stops the caller." }
+
+[[operations]]
+id = "antecedent_design::law_demand::admit_action_outcome"
+file = "crates/antecedent-design/src/law_demand.rs"
+item = "fn:admit_action_outcome#0"
+generated = ["implementation", "justification"]
+inputs = ["an action port and the law offered as its outcome"]
+output = "Admission, or the unmet premise the port refuses."
+premises = []
+transformation = "Apply one predicate: the decide check plus regime, population, coordinates, and one coupling for a cross-world port."
+justification = [
+    { record = "compiler.decision_inputs_admitted", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.DecisionInputs.present_keeps", "Antecedent.Compiler.DecisionInputs.forms_agree", "Antecedent.Compiler.DecisionInputs.observational_without_bridge", "Antecedent.Compiler.DecisionInputs.decide_does_not_raise", "Antecedent.Compiler.DecisionInputs.licensed_does_not_raise", "Antecedent.Compiler.DecisionInputs.admitted_respects", "Antecedent.Compiler.DecisionInputs.interventional_uses_decide_kernel", "Antecedent.Compiler.DecisionInputs.withdrawal_invalidates_current_use", "Antecedent.Compiler.DecisionInputs.bridge_matches", "Antecedent.Compiler.DecisionInputs.bare_observational_mismatches", "Antecedent.Compiler.DecisionInputs.positivity_missing_mismatches", "Antecedent.Compiler.DecisionInputs.population_mismatches", "Antecedent.Compiler.DecisionInputs.regime_mismatches", "Antecedent.Compiler.DecisionInputs.coordinate_mismatches", "Antecedent.Compiler.DecisionInputs.native_matches", "Antecedent.Compiler.DecisionInputs.coupling_matches", "Antecedent.Compiler.DecisionInputs.coupling_mismatches", "Antecedent.Compiler.DecisionInputs.standing_is_the_input", "Antecedent.Compiler.DecisionInputs.forms_match_the_bridge", "Antecedent.Compiler.DecisionInputs.forms_reject_the_bare_observation"], model_assumptions = ["the Lean 4 kernel", "Antecedent.Composition.admits and admitsBool are the decide rule, and AntecedentRust.Admission.admits_declaration shows the translated kernel implements admitsBool when the Rust facts are the declaration", "Antecedent.ArtifactAuthority.withdrawal_blocks_current_reuse_and_replay_holds is the current-use and replay distinction"] },
+]
+implementation = { visibility = "crate", bound_by = ["compiler.decision_inputs_admitted"] }
+obligations = []
+limitations = [
+    "A facet or a retained distribution artifact cannot state a counterfactual coupling, so those carriers refuse a coupled port a declaration accepts.",
+]
+empty = { premises = "The operation returns a typed verdict. It does not itself raise a reason code.", obligations = "Nothing unmet is carried out. A refusal stops the caller." }
+
+[[operations]]
+id = "antecedent_design::law_demand::carried_decision_standing"
+file = "crates/antecedent-design/src/law_demand.rs"
+item = "fn:carried_decision_standing#0"
+generated = ["implementation", "justification"]
+inputs = ["the standing rank of the input law"]
+output = "The same rank. Decide does not raise it."
+premises = []
+transformation = "Return the input rank."
+justification = [
+    { record = "compiler.decision_inputs_admitted", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.DecisionInputs.present_keeps", "Antecedent.Compiler.DecisionInputs.forms_agree", "Antecedent.Compiler.DecisionInputs.observational_without_bridge", "Antecedent.Compiler.DecisionInputs.decide_does_not_raise", "Antecedent.Compiler.DecisionInputs.licensed_does_not_raise", "Antecedent.Compiler.DecisionInputs.admitted_respects", "Antecedent.Compiler.DecisionInputs.interventional_uses_decide_kernel", "Antecedent.Compiler.DecisionInputs.withdrawal_invalidates_current_use", "Antecedent.Compiler.DecisionInputs.bridge_matches", "Antecedent.Compiler.DecisionInputs.bare_observational_mismatches", "Antecedent.Compiler.DecisionInputs.positivity_missing_mismatches", "Antecedent.Compiler.DecisionInputs.population_mismatches", "Antecedent.Compiler.DecisionInputs.regime_mismatches", "Antecedent.Compiler.DecisionInputs.coordinate_mismatches", "Antecedent.Compiler.DecisionInputs.native_matches", "Antecedent.Compiler.DecisionInputs.coupling_matches", "Antecedent.Compiler.DecisionInputs.coupling_mismatches", "Antecedent.Compiler.DecisionInputs.standing_is_the_input", "Antecedent.Compiler.DecisionInputs.forms_match_the_bridge", "Antecedent.Compiler.DecisionInputs.forms_reject_the_bare_observation"], model_assumptions = ["the Lean 4 kernel", "Antecedent.Composition.admits and admitsBool are the decide rule, and AntecedentRust.Admission.admits_declaration shows the translated kernel implements admitsBool when the Rust facts are the declaration", "Antecedent.ArtifactAuthority.withdrawal_blocks_current_reuse_and_replay_holds is the current-use and replay distinction"] },
+]
+implementation = { visibility = "crate", bound_by = ["compiler.decision_inputs_admitted"] }
+obligations = []
+limitations = [
+    "The rank is the composition standing, not a measurement of identification strength.",
+]
+empty = { premises = "The operation returns a typed verdict. It does not itself raise a reason code.", obligations = "Nothing unmet is carried out. A refusal stops the caller." }
+
+[[operations]]
+id = "antecedent_design::law_demand::decide_over_laws"
+file = "crates/antecedent-design/src/law_demand.rs"
+item = "fn:decide_over_laws#0"
+generated = ["implementation", "justification"]
+inputs = ["declared laws offered to a decision"]
+output = "The decision, or the refusal of an outcome the port does not admit."
+premises = []
+transformation = "Admit each action outcome through the one port predicate, then decide."
+justification = [
+    { record = "compiler.decision_inputs_admitted", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.DecisionInputs.present_keeps", "Antecedent.Compiler.DecisionInputs.forms_agree", "Antecedent.Compiler.DecisionInputs.observational_without_bridge", "Antecedent.Compiler.DecisionInputs.decide_does_not_raise", "Antecedent.Compiler.DecisionInputs.licensed_does_not_raise", "Antecedent.Compiler.DecisionInputs.admitted_respects", "Antecedent.Compiler.DecisionInputs.interventional_uses_decide_kernel", "Antecedent.Compiler.DecisionInputs.withdrawal_invalidates_current_use", "Antecedent.Compiler.DecisionInputs.bridge_matches", "Antecedent.Compiler.DecisionInputs.bare_observational_mismatches", "Antecedent.Compiler.DecisionInputs.positivity_missing_mismatches", "Antecedent.Compiler.DecisionInputs.population_mismatches", "Antecedent.Compiler.DecisionInputs.regime_mismatches", "Antecedent.Compiler.DecisionInputs.coordinate_mismatches", "Antecedent.Compiler.DecisionInputs.native_matches", "Antecedent.Compiler.DecisionInputs.coupling_matches", "Antecedent.Compiler.DecisionInputs.coupling_mismatches", "Antecedent.Compiler.DecisionInputs.standing_is_the_input", "Antecedent.Compiler.DecisionInputs.forms_match_the_bridge", "Antecedent.Compiler.DecisionInputs.forms_reject_the_bare_observation"], model_assumptions = ["the Lean 4 kernel", "Antecedent.Composition.admits and admitsBool are the decide rule, and AntecedentRust.Admission.admits_declaration shows the translated kernel implements admitsBool when the Rust facts are the declaration", "Antecedent.ArtifactAuthority.withdrawal_blocks_current_reuse_and_replay_holds is the current-use and replay distinction"] },
+]
+implementation = { public_path = "antecedent_design::law_demand::decide_over_laws", bound_by = ["compiler.decision_inputs_admitted"] }
+obligations = []
+limitations = ["Numerical utility is outside the admission predicate."]
+empty = { premises = "The operation returns a typed verdict. It does not itself raise a reason code.", obligations = "Nothing unmet is carried out. A refusal stops the caller." }
+
+[[operations]]
+id = "antecedent_design::law_demand::declare_ignorability"
+file = "crates/antecedent-design/src/law_demand.rs"
+item = "fn:declare_ignorability#0"
+generated = ["implementation", "justification"]
+inputs = ["an observational law and the regimes of its columns"]
+output = "The law carrying ignorability and positivity bound to that population, those regimes, and that conditioning."
+premises = []
+transformation = "Build both obligations from one digest of the parent law, the regimes, and the conditioning."
+justification = [
+    { record = "compiler.decision_inputs_admitted", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.DecisionInputs.present_keeps", "Antecedent.Compiler.DecisionInputs.forms_agree", "Antecedent.Compiler.DecisionInputs.observational_without_bridge", "Antecedent.Compiler.DecisionInputs.decide_does_not_raise", "Antecedent.Compiler.DecisionInputs.licensed_does_not_raise", "Antecedent.Compiler.DecisionInputs.admitted_respects", "Antecedent.Compiler.DecisionInputs.interventional_uses_decide_kernel", "Antecedent.Compiler.DecisionInputs.withdrawal_invalidates_current_use", "Antecedent.Compiler.DecisionInputs.bridge_matches", "Antecedent.Compiler.DecisionInputs.bare_observational_mismatches", "Antecedent.Compiler.DecisionInputs.positivity_missing_mismatches", "Antecedent.Compiler.DecisionInputs.population_mismatches", "Antecedent.Compiler.DecisionInputs.regime_mismatches", "Antecedent.Compiler.DecisionInputs.coordinate_mismatches", "Antecedent.Compiler.DecisionInputs.native_matches", "Antecedent.Compiler.DecisionInputs.coupling_matches", "Antecedent.Compiler.DecisionInputs.coupling_mismatches", "Antecedent.Compiler.DecisionInputs.standing_is_the_input", "Antecedent.Compiler.DecisionInputs.forms_match_the_bridge", "Antecedent.Compiler.DecisionInputs.forms_reject_the_bare_observation"], model_assumptions = ["the Lean 4 kernel", "Antecedent.Composition.admits and admitsBool are the decide rule, and AntecedentRust.Admission.admits_declaration shows the translated kernel implements admitsBool when the Rust facts are the declaration", "Antecedent.ArtifactAuthority.withdrawal_blocks_current_reuse_and_replay_holds is the current-use and replay distinction"] },
+]
+implementation = { public_path = "antecedent_design::law_demand::declare_ignorability", bound_by = ["compiler.decision_inputs_admitted"] }
+obligations = []
+limitations = ["The obligations record the assumption. They do not prove it is true."]
+empty = { premises = "The operation returns a typed verdict. It does not itself raise a reason code.", obligations = "Nothing unmet is carried out. A refusal stops the caller." }
+
+[[operations]]
+id = "antecedent_design::law_demand::outcome_input_admission"
+file = "crates/antecedent-design/src/law_demand.rs"
+item = "fn:outcome_input_admission#0"
+generated = ["implementation", "justification"]
+inputs = ["the outcome input and the law offered for it"]
+output = "Admission under the same predicate as an action outcome."
+premises = []
+transformation = "Delegate to the action-outcome predicate."
+justification = [
+    { record = "compiler.decision_inputs_admitted", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.DecisionInputs.present_keeps", "Antecedent.Compiler.DecisionInputs.forms_agree", "Antecedent.Compiler.DecisionInputs.observational_without_bridge", "Antecedent.Compiler.DecisionInputs.decide_does_not_raise", "Antecedent.Compiler.DecisionInputs.licensed_does_not_raise", "Antecedent.Compiler.DecisionInputs.admitted_respects", "Antecedent.Compiler.DecisionInputs.interventional_uses_decide_kernel", "Antecedent.Compiler.DecisionInputs.withdrawal_invalidates_current_use", "Antecedent.Compiler.DecisionInputs.bridge_matches", "Antecedent.Compiler.DecisionInputs.bare_observational_mismatches", "Antecedent.Compiler.DecisionInputs.positivity_missing_mismatches", "Antecedent.Compiler.DecisionInputs.population_mismatches", "Antecedent.Compiler.DecisionInputs.regime_mismatches", "Antecedent.Compiler.DecisionInputs.coordinate_mismatches", "Antecedent.Compiler.DecisionInputs.native_matches", "Antecedent.Compiler.DecisionInputs.coupling_matches", "Antecedent.Compiler.DecisionInputs.coupling_mismatches", "Antecedent.Compiler.DecisionInputs.standing_is_the_input", "Antecedent.Compiler.DecisionInputs.forms_match_the_bridge", "Antecedent.Compiler.DecisionInputs.forms_reject_the_bare_observation"], model_assumptions = ["the Lean 4 kernel", "Antecedent.Composition.admits and admitsBool are the decide rule, and AntecedentRust.Admission.admits_declaration shows the translated kernel implements admitsBool when the Rust facts are the declaration", "Antecedent.ArtifactAuthority.withdrawal_blocks_current_reuse_and_replay_holds is the current-use and replay distinction"] },
+]
+implementation = { public_path = "antecedent_design::law_demand::outcome_input_admission", bound_by = ["compiler.decision_inputs_admitted"] }
+obligations = []
+limitations = ["Stored chains do not bind an intervention regime."]
+empty = { premises = "The operation returns a typed verdict. It does not itself raise a reason code.", obligations = "Nothing unmet is carried out. A refusal stops the caller." }
+
+[[operations]]
+id = "antecedent_expr::CausalExprArena::simplify"
+file = "crates/antecedent-expr/src/lib.rs"
+item = "impl:CausalExprArena#0/fn:simplify#0"
+generated = ["implementation", "justification"]
+inputs = ["one expression, one assignment, and one provider"]
+output = "The simplified expression, or the same typed failure and its origin."
+premises = []
+transformation = "Rebuild each entered node from simplified children and apply the local rules."
+justification = [
+    { record = "compiler.expression_simplification_preserves_evaluation", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.Expression.local_preservation", "Antecedent.Compiler.Expression.recursive_preservation", "Antecedent.Compiler.Expression.regrouping_changes_the_failure", "Antecedent.Compiler.Expression.merging_binders_changes_the_provider_call", "Antecedent.Compiler.Expression.dead_binder_is_refused"], model_assumptions = ["the Lean 4 kernel", "multiplication has a left unit and exact zero annihilates a factor", "addition has a right unit", "a missing cell is deferred, and an exact zero in the same product drops it; any other failure is returned at the first operand that raises it", "a scope restores the assignment it found, including when the body fails", "the tree rewrite agrees with arena memoization because it is a pure function of the node"] },
+]
+implementation = { public_path = "antecedent_expr::CausalExprArena::simplify", bound_by = ["compiler.expression_simplification_preserves_evaluation"] }
+obligations = []
+limitations = ["The Lean statement is a model. It is not a proof about the Rust evaluator."]
+empty = { premises = "The operation returns a typed verdict. It does not itself raise a reason code.", obligations = "Nothing unmet is carried out. A refusal stops the caller." }
+
+[[operations]]
+id = "antecedent_identify::compiled_product::validate::consumption_decision"
+file = "crates/antecedent-identify/src/compiled_product/validate.rs"
+item = "fn:consumption_decision#0"
+generated = ["implementation", "justification"]
+inputs = ["the consumption facts of one retained product and one sealed estimator"]
+output = "Accepted, or one distinct verdict for binding, target, worlds, search, non-identification, premises, or eligibility."
+premises = []
+transformation = "Match the facts in guard order against the consumption rule."
+justification = [
+    { record = "compiler.identification_consumption", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Compiler.consumption_positive", "Antecedent.Compiler.consumption_rejects_binding", "Antecedent.Compiler.consumption_rejects_target", "Antecedent.Compiler.consumption_rejects_form", "Antecedent.Compiler.consumption_rejects_world", "Antecedent.Compiler.consumption_rejects_assembled", "Antecedent.Compiler.consumption_rejects_handoff", "Antecedent.Compiler.consumption_rejects_search", "Antecedent.Compiler.consumption_rejects_timeout", "Antecedent.Compiler.consumption_rejects_nonidentification", "Antecedent.Compiler.consumption_search_before_nonidentification", "Antecedent.Compiler.consumption_rejects_unsupported", "Antecedent.Compiler.consumption_rejects_status", "Antecedent.Compiler.consumption_rejects_missing_premises", "Antecedent.Compiler.consumption_rejects_factor", "Antecedent.Compiler.consumption_rejects_functional", "Antecedent.Compiler.consumption_rejects_estimator", "Antecedent.Compiler.consumption_rejects_ineligible", "Antecedent.Compiler.when_unbound", "Antecedent.Compiler.when_target", "Antecedent.Compiler.when_world", "Antecedent.Compiler.when_assembled", "Antecedent.Compiler.when_search", "Antecedent.Compiler.when_nonidentification", "Antecedent.Compiler.when_missing_premises", "Antecedent.Compiler.when_unsupported", "Antecedent.Compiler.accepted_when"], model_assumptions = ["the Lean 4 kernel", "the fact record is the projection of the retained product, the requested target, and the sealed estimator"] },
+    { record = "compiler.identification_consumption_translation", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.IdentificationConsumption.consumption_decision_spec"], scope = "Every fact record. Outcome and claim class are matched across the two extractions. The translation does not include the code that builds the facts." },
+]
+implementation = { visibility = "crate", bound_by = ["compiler.identification_consumption", "compiler.identification_consumption_translation"] }
+obligations = []
+limitations = [
+    "The function does not build the facts. That projection is unverified input construction.",
+]
+empty = { premises = "The operation returns a typed verdict. It does not itself raise a reason code.", obligations = "Nothing unmet is carried out. A refusal stops the caller." }

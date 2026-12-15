@@ -564,10 +564,11 @@ def _skeleton(src: Sources, op_id: str) -> dict:
         if op_id not in record.get("operations", []):
             continue
         for check in record["checks"]:
-            for binding in check.get("rust_items", []):
-                for locator in binding["items"]:
-                    if locator.rsplit("/", 1)[-1].startswith(f"fn:{name}#"):
-                        file, item = binding["file"], locator
+            for field in ("rust_items", "model_items"):
+                for binding in check.get(field, []):
+                    for locator in binding["items"]:
+                        if locator.rsplit("/", 1)[-1].startswith(f"fn:{name}#"):
+                            file, item = binding["file"], locator
     return {"id": op_id, "file": file, "item": item, "inputs": [], "output": "", "premises": [],
             "transformation": "", "justification": [], "implementation": {}, "obligations": [],
             "limitations": [], "generated": []}

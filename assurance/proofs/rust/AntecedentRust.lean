@@ -6,3 +6,4 @@ import AntecedentRust.Framing
 import AntecedentRust.Admission
 import AntecedentRust.Compiler
 import AntecedentRust.LinearClaim
+import AntecedentRust.IdentificationConsumption

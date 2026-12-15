@@ -3207,16 +3207,17 @@ Status: [b][a] · Depends on: none · Blocks: FC-2, FC-3, FC-4, FC-5, FC-7, FC-8
 - Checked locally: both Lean packages build. The axiom audit passes for the 13 specification and fixture theorems and the three implementation theorems. `compiler.identified_claim` composes the translations of `compiled_linear::identification_claim` and `compiled_product::validate::states_identified_claim`. Re-extraction reproduces the four generated files. The development selection passes all 14 tests. The default release support gate refuses this cell pending scientific verification. Earn both formal receipts and the FA-5 handoff replay receipt from a clean commit before marking [x].
 
 #### FC-2 Checked identification consumption
-Status: [ ] · Depends on: FC-1, CC-1, FA-1 · Blocks: FC-4, FC-6, FC-12
+Status: [b][a] · Depends on: FC-1, CC-1, FA-1 · Blocks: FC-4, FC-6, FC-12
 
 - What: isolate the production decision that a sealed estimator consumes the retained product for the requested target. Check worlds, assembled obligations, functional, factors and premises, including estimator eligibility.
 - Why: a matching target alone can admit a product missing a required factor (CC-1).
 - Extends: `LoweredProgram::{validate_identification_target,require_consumed_identification}` and `antecedent-identify/src/compiled_product/product.rs`.
 - Where: `analysis/lowering/mod.rs::install`, prepared rebind and replay. Follow F-2 for Charon/Aeneas extraction and F-4 for adapter replay.
 - Done when: prove the pure Rust decision equivalent to the Lean rule in `compiler.identification_consumption`. Replay the positive case and each single-field mismatch before fit at all three boundaries. Distinguish search exhaustion, non-identification, missing premises and unsupported consumption. List unverified input construction.
+- Progress: `consumption_decision` is proved equal to `identificationConsumption`, and the accepted case and each single-field mismatch replay before fit at install, prepared rebind, and replay. Search exhaustion, non-identification, missing premises, and unsupported consumption are separate verdicts. The records are `compiler.identification_consumption` and `compiler.identification_consumption_translation`. Fact construction is listed as unverified input construction. The receipts are unearned, so the mark stays short of [x].
 
 #### FC-3 Executable expression simplification
-Status: [b] · Depends on: FC-1, CC-4 · Blocks: FC-12 for expression routes
+Status: [b][a] · Depends on: FC-1, CC-4 · Blocks: FC-12 for expression routes
 
 - What: give the identified-functional IR a failing evaluation semantics with scoped provider calls. Prove successful simplification preserves the result or typed error and origin.
 - Why: reassociation, binder merging and ratio cancellation can change the first failure or hide a missing cell.
@@ -3224,7 +3225,7 @@ Status: [b] · Depends on: FC-1, CC-4 · Blocks: FC-12 for expression routes
 - Where: model `apply_local_rules`, `rewrite_binder` and the child walk. Start with singleton products and empty binders. Record assumptions on arithmetic and providers.
 - Done when: prove local and recursive preservation in `compiler.expression_simplification_preserves_evaluation`. Replay nested scopes, zero weights, overflow, zero denominators and missing cells. Reject a regrouping mutation. Keep historical evaluator selection confined to CC-4 replay.
 - Regression coverage: empty sums and integrals evaluate their body directly in both evaluators. Lean proves preservation without an empty-support assumption on providers. The replay uses a provider that rejects empty support and quadrature queries and compares the wrapped and simplified expressions. All 114 expression library tests pass.
-- Progress: `Antecedent.Compiler.Expression` builds. `local_preservation` and `recursive_preservation` hold in the model, and regrouping or merging binders changes the outcome. The expression crate replay passed, including nested scopes, a zero weight, overflow, a zero denominator, a missing cell, and the regrouping mutation. There is no historical evaluator selector in `antecedent-expr`; dense and generic evaluation are one semantics. The record is `assurance/proofs/records/fc3_expression_simplification.toml` and is not registered. `compiler.expression_simplification_preserves_evaluation` is unearned, so the mark stays short of [a] and [x].
+- Progress: `Antecedent.Compiler.Expression` builds. `local_preservation` and `recursive_preservation` hold in the model, and regrouping or merging binders changes the outcome. The expression crate replay passed, including nested scopes, a zero weight, overflow, a zero denominator, a missing cell, and the regrouping mutation. There is no historical evaluator selector in `antecedent-expr`; dense and generic evaluation are one semantics. The record `compiler.expression_simplification_preserves_evaluation` is registered. Its receipt is unearned, so the mark stays short of [x].
 
 #### FC-4 Execution respects resolved choices
 Status: [ ] · Depends on: FC-1, FC-2, CC-3 · Blocks: FC-6, FC-10, FC-12
@@ -3254,22 +3255,25 @@ Status: [ ] · Depends on: FC-2, FC-4, FC-5, FC-9, S-5, CC-6 · Blocks: FC-11, F
 - Done when: `compiler.refresh_refines_clean_execution` proves equivalence under the route's numerical contract and atomic publication on success. Compare with clean runs after each CC-6 dependency change, check actual stage counts, cancel at each publication boundary and retry.
 
 #### FC-7 Posterior mass and disposition
-Status: [ ] · Depends on: FC-1, CC-5 · Blocks: FC-12 for posterior routes
+Status: [b][a] · Depends on: FC-1, CC-5 · Blocks: FC-12 for posterior routes
 
 - What: give every original atom a weight and disposition. Prove grouping duplicates preserves mass and only a declared policy permits renormalization.
 - Why: a deferred, unidentified or exhausted atom silently omitted from the denominator can turn an envelope into a point claim.
 - Extends: `analysis/lowering/graph_posterior.rs`, the shared scalar mixer and CC-5 execution cases.
 - Where: model exact additive mass first. Replay tabular, temporal, DBN, class and response executors in `analysis/execute/` with the same cases.
 - Done when: `compiler.posterior_mass_preserved` accounts for every atom, reports the mass used and excludes forbidden point claims. Dropping a duplicate or deferred atom fails replay. State floating-point limits separately.
+- Progress: Exact rational mass accounts for every original atom. Grouping preserves that mass, and a smaller denominator exists only under the declared conditional policy. The five executor replays and the drop tests passed. Floating-point addition is stated separately and is not a hypothesis of the equality. A retained sample list is not always the original posterior in the same order, so flags are used only when the ensemble is that list. The record is registered. Its receipt is unearned, so the mark stays short of [x].
 
 #### FC-8 Decision evidence at each port
-Status: [ ] · Depends on: FC-1, F-1–F-4, S-6, CC-2, FA-4 · Blocks: FC-12 for decision routes
+Status: [b][a] · Depends on: FC-1, F-1–F-4, S-6, CC-2, FA-4 · Blocks: FC-12 for decision routes
 
 - What: prove admission for each action and outcome respects reading, regime, population, coordinates, coupling and bound ignorability and positivity premises.
 - Why: predictive evidence cannot acquire intervention authority through composition or reload.
 - Extends: `Composition.lean`, `ArtifactAuthority.lean`, S-15 and the translated composition kernel.
 - Where: `crates/antecedent-design/src/law_demand.rs` and the direct, composed, robust and retained consumers in CC-2.
 - Done when: earn `compiler.decision_inputs_admitted`. All input forms agree on matched and mismatched cases. Withdrawing evidence invalidates current use while historical verification still succeeds. F-7 mutations must be detected.
+- Correction: a facet record and a retained distribution artifact cannot state a counterfactual coupling. They refuse a coupled port that a declaration accepts. The forms agree on the ports they can all state. Acceptance of a coupled counterfactual is not shared by those two carriers, so that case stays open.
+- Progress: One predicate admits an action outcome. The Lean module builds with kernel `decide`, not `native_decide`. Direct, composed, robust, and retained tests passed, including withdrawal of current use with historical replay. An observational law is refused as an interventional outcome, and standing stays at the input rank. The mutation campaign was not run. The record is registered and its receipt is unearned. The mark stays short of [x].
 
 #### FC-9 Physical alternative and resource admission
 Status: [ ] · Depends on: FC-1, CC-7 · Blocks: FC-6, FC-12

@@ -1747,6 +1747,7 @@ limitations = [
 operations = [
     "antecedent::analysis::lowering::static_effect::lower",
     "antecedent::planner::lowered::LoweredProgram::require_consumed_identification",
+    "antecedent::planner::lowered::LoweredProgram::validate_identification_target",
 ]
 
 [[records.checks]]
@@ -1978,4 +1979,311 @@ theorems = [
 model_items = [
     { file = "crates/antecedent/src/class_prior.rs", items = ["impl:ClassPrior#0/fn:identity_wire#0"] },
     { file = "crates/antecedent-io-core/src/identity/graph.rs", items = ["fn:dag_identity#0", "fn:admg_identity#0", "impl:LabelOrder#0/fn:of#0", "impl:LabelOrder#0/fn:map_pair#0", "impl:LabelOrder#0/fn:remap_sorted#0", "fn:canonical_label_order#0", "fn:canonical_pair#0", "fn:sort_identity_pairs#0"] },
+]
+
+[[records]]
+id = "compiler.expression_simplification_preserves_evaluation"
+proposition = "In the model, successful simplification preserves evaluation. The child walk rebuilds each entered node from simplified children and then applies the local rules. A singleton product is its factor. An empty sum or integral is its body, without a support or quadrature query. A ratio is not entered, so the node named by a zero denominator or an overflowing quotient stays put. A binder with a variable that is not free is refused. Replacing a scoped product by the product of the scopes, or merging two scoped calls into one joint call, changes the outcome."
+scope = "One expression tree, one assignment, and one provider. Outcomes are an exact scalar, including a distinguished nonzero tiny denominator, or a typed failure that names its node. The local theorem is Antecedent.Compiler.Expression.local_preservation. The child-walk theorem is Antecedent.Compiler.Expression.recursive_preservation. The regrouping and merged-binder counterexamples are in the same module. Rust replays the same situations on the generic evaluator and the dense fast path: nested scopes, a zero weight suppressing a missing cell, an overflowing quotient, a zero denominator and its expression origin, and a missing cell under a singleton product. Those replays are tests, not this proof."
+trusted = [
+    "the Lean 4 kernel",
+    "multiplication has a left unit and exact zero annihilates a factor",
+    "addition has a right unit",
+    "a missing cell is deferred, and an exact zero in the same product drops it; any other failure is returned at the first operand that raises it",
+    "a scope restores the assignment it found, including when the body fails",
+    "the tree rewrite agrees with arena memoization because it is a pure function of the node",
+]
+limitations = [
+    "This is a proof about the model. It is not a proof about the Rust evaluator, the arena, or extended floating-point arithmetic.",
+    "Cancellation scales, quadrature weights, dense indexing, and hoisting are outside the model. A quadrature weight is applied only after the body succeeds, so a zero weight there does not hide a missing cell; the Rust integral does the same. The counting measure is what the model folds.",
+    "Production MissingTableEntry and NonFiniteRatio do not carry an expression id. The model names the node for every failure. The generic evaluator passes that id into zero_denominator, and the replay checks it. The dense fast path calls zero_denominator on the table provider, so the replay checks that path by the typed error.",
+    "Symbolic interventions, populations, regimes, and an expectation parameter that is not a density variable are outside the model.",
+    "No historical evaluator is selected. The dense path is a fast path of the same semantics. CC-4 replay was not given a selector.",
+]
+operations = [
+    "antecedent_expr::CausalExprArena::simplify",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = [
+    "assurance/proofs/Antecedent/Compiler/Expression.lean",
+    "crates/antecedent-expr/src/simplify.rs",
+    "crates/antecedent-expr/src/eval.rs",
+    "crates/antecedent-expr/src/dense_eval.rs",
+]
+model_items = [
+    { file = "crates/antecedent-expr/src/simplify.rs", items = [
+        "fn:simplify#0",
+        "fn:simplify_rec#0",
+        "fn:rebuild_children#0",
+        "fn:apply_local_rules#0",
+        "fn:rewrite_binder#0",
+    ] },
+    { file = "crates/antecedent-expr/src/lib.rs", items = [
+        "impl:CausalExprArena#0/fn:simplify#0",
+    ] },
+]
+theorems = [
+    "Antecedent.Compiler.Expression.local_preservation",
+    "Antecedent.Compiler.Expression.recursive_preservation",
+    "Antecedent.Compiler.Expression.regrouping_changes_the_failure",
+    "Antecedent.Compiler.Expression.merging_binders_changes_the_provider_call",
+    "Antecedent.Compiler.Expression.dead_binder_is_refused",
+]
+
+[[records]]
+id = "compiler.identification_consumption"
+proposition = "A sealed estimator consumes the retained product for the requested target only when the product is bound to that target, its worlds and assembled obligation cover the target, it is the retained product, the search finished, the outcome is an identified claim under the licensed nonparametric back-door functional, every premise and factor is present, the functional matches, and the estimator is the eligible linear adjustment. Search exhaustion, a finished non-identification, a missing premise, and unsupported consumption are different verdicts."
+scope = "The pure decision on one fact record for the static linear route: one supplied graph, one table, a resolved method, and a licensed nonparametric back-door functional. Concrete single-field flips of an accepted record, and the same verdict whenever an earlier guard has already passed. The observation is the verdict, before numerical fitting."
+trusted = [
+    "the Lean 4 kernel",
+    "the fact record is the projection of the retained product, the requested target, and the sealed estimator",
+]
+limitations = [
+    "This proof is about the decision rule. It is not a proof that the Rust function implements the rule.",
+    "Unverified input construction: target_structure classifies validate_target; the fact builder compares the target digest, world identifiers, assembled obligation, product equality, bounded-search diagnostics, assumption sets, factor names and variables, arena, derivation, estimand method, adjustment set and expression, and the estimator and identifier strings. None of that projection is translated.",
+    "with_target_digest stamps a digest without the structural check. Production retention uses bind_target. The fixture uses the stamp so a missing assembled obligation can be offered to the decision.",
+    "World labels are not part of the scientific-target digest. A relabelled contrast is the same target and fails the world-identifier check.",
+    "The equality of the extracted function is a separate record. Neither record has a receipt.",
+]
+operations = [
+    "antecedent_identify::compiled_product::validate::consumption_decision",
+    "antecedent::planner::lowered::LoweredProgram::validate_identification_target",
+    "antecedent::planner::lowered::LoweredProgram::require_consumed_identification",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["assurance/proofs/Antecedent/Compiler/IdentificationConsumption.lean"]
+model_items = [
+    { file = "crates/antecedent-identify/src/compiled_product/validate.rs", items = [
+        "enum:Consumption#0",
+        "struct:ConsumptionFacts#0",
+        "fn:consumption_decision#0",
+    ] },
+    { file = "crates/antecedent-identify/src/compiled_product/product.rs", items = [
+        "enum:TargetStructure#0",
+        "impl:CompiledIdentificationProduct#0/fn:target_structure#0",
+        "impl:CompiledIdentificationProduct#0/fn:validate_target#0",
+    ] },
+    { file = "crates/antecedent/src/planner/lowered.rs", items = [
+        "impl:LoweredProgram#0/fn:validate_identification_target#0",
+        "impl:LoweredProgram#0/fn:require_consumed_identification#0",
+        "impl:LoweredProgram#0/fn:require_linear_admission#0",
+    ] },
+    { file = "crates/antecedent/src/analysis/lowering/mod.rs", items = ["fn:install#0"] },
+    { file = "crates/antecedent/src/analysis/prepared/operations.rs", items = [
+        "impl:CheckedLinearOperation#0/fn:rebind_with_context#0",
+        "impl:CheckedLinearOperation#0/fn:replay_consumed_identification#0",
+    ] },
+]
+theorems = [
+    "Antecedent.Compiler.consumption_positive",
+    "Antecedent.Compiler.consumption_rejects_binding",
+    "Antecedent.Compiler.consumption_rejects_target",
+    "Antecedent.Compiler.consumption_rejects_form",
+    "Antecedent.Compiler.consumption_rejects_world",
+    "Antecedent.Compiler.consumption_rejects_assembled",
+    "Antecedent.Compiler.consumption_rejects_handoff",
+    "Antecedent.Compiler.consumption_rejects_search",
+    "Antecedent.Compiler.consumption_rejects_timeout",
+    "Antecedent.Compiler.consumption_rejects_nonidentification",
+    "Antecedent.Compiler.consumption_search_before_nonidentification",
+    "Antecedent.Compiler.consumption_rejects_unsupported",
+    "Antecedent.Compiler.consumption_rejects_status",
+    "Antecedent.Compiler.consumption_rejects_missing_premises",
+    "Antecedent.Compiler.consumption_rejects_factor",
+    "Antecedent.Compiler.consumption_rejects_functional",
+    "Antecedent.Compiler.consumption_rejects_estimator",
+    "Antecedent.Compiler.consumption_rejects_ineligible",
+    "Antecedent.Compiler.when_unbound",
+    "Antecedent.Compiler.when_target",
+    "Antecedent.Compiler.when_world",
+    "Antecedent.Compiler.when_assembled",
+    "Antecedent.Compiler.when_search",
+    "Antecedent.Compiler.when_nonidentification",
+    "Antecedent.Compiler.when_missing_premises",
+    "Antecedent.Compiler.when_unsupported",
+    "Antecedent.Compiler.accepted_when",
+]
+
+[[records]]
+id = "compiler.identification_consumption_translation"
+proposition = "The production function consumption_decision, as Charon and Aeneas translate it, returns the verdict of identificationConsumption on the same facts."
+scope = "Every fact record. Outcome and claim class are matched across the two extractions. The translation does not include the code that builds the facts."
+trusted = [
+    "the Lean 4 kernel",
+    "Charon and Aeneas translate the production match faithfully",
+    "duplicate discriminant registrations for the shared outcome and claim enums are omitted; the function only pattern-matches",
+]
+limitations = [
+    "This is a proof about the translated function. It does not prove that production builds the facts correctly.",
+    "Unverified input construction is the same projection listed on compiler.identification_consumption.",
+]
+operations = [
+    "antecedent_identify::compiled_product::validate::consumption_decision",
+    "antecedent_identify::compiled_product::validate::states_identified_claim",
+]
+
+[[records.checks]]
+kind = "verified_implementation"
+tool = "lean+aeneas"
+files = [
+    "assurance/proofs/rust/AntecedentRust/IdentificationConsumption.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/IdentificationConsumption/Types.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/IdentificationConsumption/Funs.lean",
+]
+theorems = [
+    "AntecedentRust.IdentificationConsumption.consumption_decision_spec",
+]
+rust_items = [
+    { file = "crates/antecedent-identify/src/compiled_product/validate.rs", items = [
+        "enum:Consumption#0",
+        "struct:ConsumptionFacts#0",
+        "fn:consumption_decision#0",
+        "fn:states_identified_claim#0",
+    ] },
+    { file = "crates/antecedent-identify/src/compiled_product/types.rs", items = [
+        "enum:IdentificationOutcome#0",
+        "enum:IdentificationClaimClass#0",
+    ] },
+]
+
+[[records]]
+id = "compiler.posterior_mass_preserved"
+proposition = "Every original graph-posterior atom has a weight and a disposition. Grouping samples that share a structure key preserves the total and each disposition's mass. A point whose denominator is a proper subset of that total exists only under the declared conditional-on-identified policy, and the denominator is the reported mass used. Deferred mass and bounded-search mass stay in the account and exclude that point. Dropping a positive-weight duplicate or deferred atom makes replay fail."
+scope = "Finite lists of atoms with exact rational weights. The five executor replays are the tabular, temporal, DBN, class, and response entries, on one shared case table. Lowering accounts for every original posterior atom and does not publish a point before a value exists."
+trusted = [
+    "the Lean 4 kernel",
+    "the rational model matches the Rust account and replay functions",
+    "a retained sample ensemble that passes the lowering check is the original posterior, in order",
+]
+limitations = [
+    "Floating-point addition is not this theorem. Executor f64 sums are limited by POSTERIOR_MASS_TOLERANCE (1e-12), stated as floatMassLimit. No equality above assumes it.",
+    "The Rust carrier uses i128 rationals. A weight or sum that overflows that carrier is refused, not wrapped. The Lean statement has no overflow.",
+    "No translation of the Rust executors. Numerical fitting, identification search, and the scientific content of a disposition are outside the equality.",
+]
+operations = [
+    "antecedent::analysis::execute::posterior_mass::account",
+    "antecedent::analysis::execute::posterior_mass::replay",
+    "antecedent::analysis::lowering::graph_posterior::lower",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = [
+    "assurance/proofs/Antecedent/Compiler/PosteriorMass.lean",
+]
+model_items = [
+    { file = "crates/antecedent/src/analysis/execute/posterior_mass.rs", items = [
+        "fn:account#0",
+        "fn:replay#0",
+        "fn:group_atoms#0",
+        "enum:Disposition#0",
+        "enum:Policy#0",
+        "enum:Point#0",
+    ] },
+    { file = "crates/antecedent/src/analysis/lowering/graph_posterior.rs", items = [
+        "fn:lower#0",
+        "fn:account_original_mass#0",
+        "fn:original_mass_atoms#0",
+    ] },
+    { file = "crates/antecedent/src/analysis/execute/atom_mix.rs", items = [
+        "fn:mix_atom_evals#0",
+    ] },
+    { file = "crates/antecedent/src/analysis/execute/execute_helpers_envelope.rs", items = [
+        "fn:mix_graph_posterior_atoms_with#0",
+        "fn:replay_tabular_posterior_mass#0",
+    ] },
+    { file = "crates/antecedent/src/analysis/execute/temporal_class_posterior.rs", items = [
+        "fn:replay_temporal_posterior_mass#0",
+    ] },
+    { file = "crates/antecedent/src/analysis/execute/dbn_route_posterior.rs", items = [
+        "fn:replay_dbn_posterior_mass#0",
+    ] },
+    { file = "crates/antecedent/src/analysis/execute/class_posterior.rs", items = [
+        "fn:replay_class_posterior_mass#0",
+    ] },
+    { file = "crates/antecedent/src/analysis/execute/response_path/graph_posterior.rs", items = [
+        "fn:replay_response_posterior_mass#0",
+    ] },
+]
+theorems = [
+    "Antecedent.Compiler.PosteriorMass.posterior_mass_preserved",
+    "Antecedent.Compiler.PosteriorMass.group_preserves_mass",
+    "Antecedent.Compiler.PosteriorMass.group_preserves_buckets",
+    "Antecedent.Compiler.PosteriorMass.buckets_partition",
+    "Antecedent.Compiler.PosteriorMass.renormalization_requires_policy",
+    "Antecedent.Compiler.PosteriorMass.deferred_excludes_point",
+    "Antecedent.Compiler.PosteriorMass.bounded_excludes_point",
+    "Antecedent.Compiler.PosteriorMass.drop_duplicate_fails_replay",
+    "Antecedent.Compiler.PosteriorMass.drop_deferred_fails_replay",
+    "Antecedent.Compiler.PosteriorMass.replay_accepts",
+]
+
+[[records]]
+id = "compiler.decision_inputs_admitted"
+proposition = "Admission of an action outcome is one predicate. A single-world port is the composition decide check on reading, subject and basis, and it also requires the action's regime, population and other coordinates. A cross-world port requires one disturbance coupling and does not become an interventional decide check. An observational law is admitted only when ignorability and positivity are both bound to that population, those regimes and that conditioning. The standing rank is not raised. Direct, composed, robust and retained presentations of the same declaration agree. Withdrawing the evidence refuses current use, and the stored declaration still answers the port."
+scope = "The decision port in Antecedent.Compiler.DecisionInputs, importing the composition rule and artifact authority. Single-world reading, subject and basis are admits and admitsBool for decide, the check the translated admission kernel implements. Concrete digests, distribution-meaning reconstruction and numerical utility are outside this model. The native tests compare the production predicate on direct, composed, facet and retained-draw presentations."
+trusted = [
+    "the Lean 4 kernel",
+    "Antecedent.Composition.admits and admitsBool are the decide rule, and AntecedentRust.Admission.admits_declaration shows the translated kernel implements admitsBool when the Rust facts are the declaration",
+    "Antecedent.ArtifactAuthority.withdrawal_blocks_current_reuse_and_replay_holds is the current-use and replay distinction",
+]
+limitations = [
+    "The translated kernel is not imported here. The rust package depends on this package, so this module uses admitsBool rather than the Aeneas translation. Equality of the kernel with admitsBool remains AntecedentRust.Admission.admits_spec and admits_declaration.",
+    "A distribution artifact has no counterfactual meaning, and law_of_artifact does not restore obligation refs. A retained draw of a counterfactual declaration is not a coupled port. Facets do not carry a coupling identity, so a cross-world facet port is refused. Direct and composed declarations that carry the coupling agree with each other.",
+    "Ignorability and positivity are not a proof that the assumption is true. Identification of the coupling, numerical utility and the scientific content of the law are outside this predicate.",
+    "Standing here is the composition rank. The decide specification preserves it. This does not measure identification strength of a fitted estimate.",
+]
+operations = [
+    "antecedent_design::law_demand::admit_action_outcome",
+    "antecedent_design::law_demand::outcome_input_admission",
+    "antecedent_design::law_demand::declare_ignorability",
+    "antecedent_design::law_demand::carried_decision_standing",
+    "antecedent_design::law_demand::decide_over_laws",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = [
+    "assurance/proofs/Antecedent/Compiler/DecisionInputs.lean",
+    "assurance/proofs/Antecedent/Composition.lean",
+    "assurance/proofs/Antecedent/ArtifactAuthority.lean",
+]
+model_items = [
+    { file = "crates/antecedent-design/src/law_demand.rs", items = [
+        "fn:admit_action_outcome#0",
+        "fn:outcome_input_admission#0",
+        "fn:declare_ignorability#0",
+        "fn:carried_decision_standing#0",
+        "fn:decide_over_laws#0",
+    ] },
+]
+theorems = [
+    "Antecedent.Compiler.DecisionInputs.present_keeps",
+    "Antecedent.Compiler.DecisionInputs.forms_agree",
+    "Antecedent.Compiler.DecisionInputs.observational_without_bridge",
+    "Antecedent.Compiler.DecisionInputs.decide_does_not_raise",
+    "Antecedent.Compiler.DecisionInputs.licensed_does_not_raise",
+    "Antecedent.Compiler.DecisionInputs.admitted_respects",
+    "Antecedent.Compiler.DecisionInputs.interventional_uses_decide_kernel",
+    "Antecedent.Compiler.DecisionInputs.withdrawal_invalidates_current_use",
+    "Antecedent.Compiler.DecisionInputs.bridge_matches",
+    "Antecedent.Compiler.DecisionInputs.bare_observational_mismatches",
+    "Antecedent.Compiler.DecisionInputs.positivity_missing_mismatches",
+    "Antecedent.Compiler.DecisionInputs.population_mismatches",
+    "Antecedent.Compiler.DecisionInputs.regime_mismatches",
+    "Antecedent.Compiler.DecisionInputs.coordinate_mismatches",
+    "Antecedent.Compiler.DecisionInputs.native_matches",
+    "Antecedent.Compiler.DecisionInputs.coupling_matches",
+    "Antecedent.Compiler.DecisionInputs.coupling_mismatches",
+    "Antecedent.Compiler.DecisionInputs.standing_is_the_input",
+    "Antecedent.Compiler.DecisionInputs.forms_match_the_bridge",
+    "Antecedent.Compiler.DecisionInputs.forms_reject_the_bare_observation",
 ]
