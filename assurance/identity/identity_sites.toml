@@ -15281,3 +15281,93 @@ name = "training clamp records"
 class = "ordered"
 canonical = "training row order, fixed clamp values, and baseline clamp variable identities"
 concern = ""
+
+[[sites]]
+id = "antecedent.discovered_transport_estimate.identity_of.collection"
+file = "crates/antecedent/src/analysis/discovered_transport_estimate.rs"
+item = "fn:identity_of#0"
+feeds = "member estimates in discovered_transport_estimate identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/discovered_transport_estimate.rs::fa7_estimate_member_level_binding"]
+note = "64 raw combinations. Admission and artifact replay are outside this bound."
+[[sites.collections]]
+name = "member estimates"
+canonical = "Level and target sequences, member index and mean positions, and answer endpoints stay distinct."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.discovered_transport_temporal.report_identity.collection"
+file = "crates/antecedent/src/analysis/discovered_transport_temporal.rs"
+item = "fn:report_identity#0"
+feeds = "temporal report targets in discovered_transport_temporal identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/discovered_transport_temporal.rs::fa7_temporal_report_roles"]
+note = "32 variants of two real temporal DAG envelopes. The raw target set is varied at report finalization. No PAG completion claim."
+[[sites.collections]]
+name = "temporal report targets"
+canonical = "Finish normalizes target membership and binds the envelope and optional result."
+concern = ""
+class = "set"
+
+[[sites]]
+id = "antecedent.discovered_transport_trial.confidence_set_input_identity.collection"
+file = "crates/antecedent/src/analysis/discovered_transport_trial.rs"
+item = "fn:confidence_set_input_identity#0"
+feeds = "confidence evidence in discovered_transport_trial identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/discovered_transport_trial.rs::fa7_confidence_evidence_population_roles"]
+note = "Sixteen confidence input combinations, 170 binary trial inputs and 32 variants of a real trial proof. Mutated proofs exercise encoding only."
+[[sites.collections]]
+name = "confidence evidence"
+canonical = "Source and target populations label ordered schema and row data."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.discovered_transport_trial.trial_identity.collection"
+file = "crates/antecedent/src/analysis/discovered_transport_trial.rs"
+item = "fn:trial_identity#0"
+feeds = "binary trial in discovered_transport_trial identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/discovered_transport_trial.rs::fa7_trial_identity_binary_sequences"]
+note = "Sixteen confidence input combinations, 170 binary trial inputs and 32 variants of a real trial proof. Mutated proofs exercise encoding only."
+[[sites.collections]]
+name = "binary trial"
+canonical = "Treatment and outcome values remain paired in each row."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.discovered_transport_trial.TrialCompatibilityProof.collection"
+file = "crates/antecedent/src/analysis/discovered_transport_trial.rs"
+item = "impl:TrialCompatibilityProof#0/fn:identity#0"
+feeds = "trial proof in discovered_transport_trial identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/discovered_transport_trial.rs::fa7_trial_report_member_roles"]
+note = "Sixteen confidence input combinations, 170 binary trial inputs and 32 variants of a real trial proof. Mutated proofs exercise encoding only."
+[[sites.collections]]
+name = "trial proof"
+canonical = "Each member index binds the decision, path and directed edges."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.discovered_transport.fa7.snapshot"
+file = "crates/antecedent/src/analysis/discovered_transport_estimate.rs"
+item = "fn:snapshot_identity#0"
+feeds = "Discovered transport regime snapshot identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/discovered_transport_estimate.rs::fa7_snapshot_keeps_columns_rows_and_missingness"]
+note = "Five equal-length two-column snapshots compare independent variable-aligned ordered optional bit keys, including column exchange, row exchange and missing-versus-zero. The caller obtains columns from one TabularData via RegimeSample; framing relies on common row count and option tags. Does not establish behavior for malformed unequal column lengths; hash collision resistance is assumed."
+[[sites.collections]]
+name = "variables and column rows"
+class = "ordered"
+canonical = "supplied variable order, retaining each variable's optional row values"
+concern = ""

@@ -1811,4 +1811,88 @@ mod tests {
             TransportEvidence { target_sampling: TargetSampling::ConvenienceSample, ..evidence };
         assert_ne!(base, ask(1, [0.0, 1.0], &sampling));
     }
+
+    #[cfg(test)]
+    #[test]
+    fn fa7_estimate_member_level_binding() {
+        let mut seen = std::collections::BTreeSet::new();
+        for m in 0..64 {
+            let mut levels = vec![0., 1.];
+            let mut targets = vec![VariableId::from_raw(1), VariableId::from_raw(2)];
+            if m & 1 != 0 {
+                levels.reverse();
+            }
+            if m & 2 != 0 {
+                targets.reverse();
+            }
+            let mut wire = EstimateWire {
+                format: String::new(),
+                report_identity: vec![],
+                selection_targets: vec![],
+                levels: levels.clone(),
+                members: (0..2)
+                    .map(|i| MemberWire {
+                        index: i,
+                        expression: format!("e{i}"),
+                        outcome: 1,
+                        means: vec![0.1, 0.2],
+                        artifact: vec![],
+                    })
+                    .collect(),
+                kind: String::new(),
+                identity: vec![],
+            };
+            if m & 4 != 0 {
+                wire.members.reverse();
+            }
+            if m & 8 != 0 {
+                wire.members[0].means.reverse();
+            }
+            let mut answer = TransportAnswer {
+                kind: AnswerKind::StructuralRange,
+                levels: levels
+                    .iter()
+                    .map(|&level| LevelAnswer { level, low: level, high: level + 0.1 })
+                    .collect(),
+                contrast: None,
+                expressions_agree: false,
+                interval: None,
+                interval_reason: None,
+            };
+            if m & 16 != 0 {
+                answer.levels[0].low -= 0.01;
+            }
+            if m & 32 != 0 {
+                answer.levels[0].high += 0.01;
+            }
+            assert!(seen.insert(identity_of(&[0; 32], &levels, &targets, &wire, &answer)));
+        }
+    }
+    #[test]
+    fn fa7_snapshot_keeps_columns_rows_and_missingness() {
+        let x = VariableId::from_raw(0);
+        let y = VariableId::from_raw(1);
+        let cases = [
+            (vec![Some(1.0_f64), None], vec![Some(2.0), Some(3.0)]),
+            (vec![Some(2.0), Some(3.0)], vec![Some(1.0), None]),
+            (vec![None, Some(1.0)], vec![Some(2.0), Some(3.0)]),
+            (vec![Some(1.0), Some(0.0)], vec![Some(2.0), Some(3.0)]),
+            (vec![Some(1.0), None], vec![Some(3.0), Some(2.0)]),
+        ];
+        let key = |(a, b): &(Vec<Option<f64>>, Vec<Option<f64>>)| {
+            (
+                a.iter().map(|x| x.map(f64::to_bits)).collect::<Vec<_>>(),
+                b.iter().map(|x| x.map(f64::to_bits)).collect::<Vec<_>>(),
+            )
+        };
+        let digest = |(a, b): &(Vec<Option<f64>>, Vec<Option<f64>>)| {
+            let columns = [(x, a.clone()), (y, b.clone())].into_iter().collect();
+            snapshot_identity("p", RegimeId::from_raw(0), &[x, y], &columns)
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
 }

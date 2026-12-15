@@ -694,6 +694,48 @@ mod question_tests {
         )
     }
 
+    #[cfg(test)]
+    #[test]
+    fn fa7_temporal_report_roles() {
+        let mut cases = Vec::new();
+        for m in 0..32 {
+            let v = VariableId::from_raw;
+            let mut graph = antecedent_graph::TemporalDag::empty();
+            let t = graph.add_lagged(v(0), antecedent_core::Lag::CONTEMPORANEOUS).unwrap();
+            let y = graph.add_lagged(v(1), antecedent_core::Lag::CONTEMPORANEOUS).unwrap();
+            if m & 1 != 0 {
+                graph.insert_directed(t, y).unwrap();
+            }
+            let ctx = ExecutionContext::for_tests(1);
+            let envelope = across(
+                TemporalClass::Dag(&graph),
+                0,
+                4,
+                TemporalHorizon { horizon_steps: 1, history: None },
+                &[],
+                &query("t"),
+                &ctx,
+            )
+            .unwrap();
+            let mut targets = vec![v(0), v(1)];
+            if m & 2 != 0 {
+                targets.reverse();
+            }
+            if m & 4 != 0 {
+                targets.push(v(1));
+            }
+            if m & 8 != 0 {
+                targets.push(v(2));
+            }
+            let report = finish(envelope, [1; 32], (m & 16 != 0).then_some([2; 32]), &targets);
+            cases.push((m & 25, report.identity));
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+    }
     #[test]
     fn the_temporal_envelope_question_binds_every_input() {
         let horizon = TemporalHorizon { horizon_steps: 1, history: None };

@@ -19,18 +19,6 @@
 "impl:Canonical for EffectWidthField<'_>#0/fn:encode#0" = "Environment grams retain environment, sample count and Gram matrix together. Measure columns retain variable, cross-products and optional variance. Compare aligned pair reorderings and changes to individual matrices and variables, including cross-field reassociation."
 "impl:Canonical for PlanSpecField<'_>#0/fn:encode#0" = "The plan emits candidates in list order before the SID limits and budget. Candidate fields delegate to transport_candidate. Compare candidate permutations and changes against planner tie and output ordering, plus field omissions."
 
-[identity.collection."crates/antecedent/src/analysis/discovered_transport_estimate.rs"]
-"fn:identity_of#0" = "Transport estimate hashes ordered levels, targets, members and level-aligned answers. Compare member index/means and answer endpoints under independently indexed permutations and field changes."
-"fn:snapshot_identity#0" = "Snapshot hashes each variable followed by that column’s optional row values without explicit column length. Trace equal column-length admission. Check variable/column pairing, missingness and possible boundary collisions."
-
-[identity.collection."crates/antecedent/src/analysis/discovered_transport_temporal.rs"]
-"fn:report_identity#0" = "Temporal report binds structure/result, selection targets, member edge roles and verdicts. Compare target and member permutations, swap directed/bidirected/confounded roles and test temporal lag changes."
-
-[identity.collection."crates/antecedent/src/analysis/discovered_transport_trial.rs"]
-"fn:confidence_set_input_identity#0" = "Source and target population roles precede ordered schema columns and complete evidence rows. Exchange source/target, swap values within a row and reorder columns with matching IDs under valid evidence."
-"fn:trial_identity#0" = "Treatment/outcome ids precede ordered binary [treatment,outcome] trial rows. Swap unequal rows and reverse a row pair. Test multiplicity and assess whether trial row order is meaningful."
-"impl:TrialCompatibilityProof#0/fn:identity#0" = "Proof retains original report, alpha, counts, source trial and ordered member indices with directed edges. Permute complete member/index pairs and change a decision or edge, checking replayed proof semantics."
-
 [identity.collection."crates/antecedent/src/analysis/fallback.rs"]
 "impl:Canonical for EvidenceRequestIdentity<'_>#0/fn:encode#0" = "Evidence request writes ordered candidates and optional value studies, source IDs, costs and Monte Carlo fields. Compare candidate/study index and source/reuse roles, presence and cost/seed changes independently."
 
