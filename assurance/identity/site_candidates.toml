@@ -4,8 +4,6 @@
 
 # Compare the canonical order and duplicate policy with an independent collection model.
 [identity.canonical_form]
-[identity.canonical_form."crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"]
-"impl:<T:Canonical>Canonical for Multiset<'_,T>#0/fn:encode#0" = "Digest-sorted encoded items retain multiplicity and original item bytes. Compare permutations, duplicate counts and changed items against a counted multiset. Include hash-collision assumption."
 
 [identity.canonical_form."crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"]
 "impl:Canonical for LogById<'_>#0/fn:encode#0" = "Logs sort by ID with original index as tie-break and retain duplicate IDs. Trace duplicate-ID validation and compare reordered unique logs and changed keyed records."
@@ -27,9 +25,6 @@
 
 [identity.collection."crates/antecedent/src/analysis/batch.rs"]
 "impl:crate::analysis::supplied_identity::Canonical for RetargetRequestIdentity<'_>#0/fn:encode#0" = "Retarget request encodes ordered named claims with query indices/weights/dependencies and ordered contrasts. Check indexed claim/weight and dependency roles. Test ordering and moving a coefficient across contrasts."
-
-[identity.collection."crates/antecedent/src/analysis/bridge_transport_premise_assessment.rs"]
-"impl:CompiledBridgeTransportPremiseAssessment#1/fn:calibration_construction#0" = "Calibration construction frames surrogate grid values in order with assessment settings. Check grid ordering and duplicates against accepted calibration request and distinguish a changed point."
 
 [identity.collection."crates/antecedent/src/analysis/categorical_treatment.rs"]
 "impl:crate::analysis::supplied_identity::Canonical for DeclaredIdentity<'_>#0/fn:encode#0" = "Adjustment columns retain names and row vectors in order. Optional weights and cluster fields use separate presence tags. Compare aligned column changes and role-separated optional data."
@@ -96,16 +91,6 @@
 
 [identity.collection."crates/antecedent/src/analysis/joint_panel/source.rs"]
 "fn:adapt_group#0" = "Joint-panel adaptation hashes unit, series snapshot and masked row indices while reading named channels. Compare role/channel alignment, mask row membership and unit/interval changes through adapted group."
-
-[identity.collection."crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"]
-"fn:encode_block#0" = "First and second parameter sequences index separate covariance-matrix axes. Permute each axis together with its matrix and compare to independently keyed cells. Swapping an axis alone must differ."
-"fn:encode_dependence#0" = "Joint dependence pairs ordered parameters with a covariance. Cross-covariance emits ordered blocks. Compare parameter/matrix permutations and first/second roles against independent labelled matrices, including block order."
-"fn:encode_descriptor#0" = "Descriptor writes parent and latent lists together with variable, form, support and context. Trace canonical constructor. Vary parent and latent membership, role and aligned descriptor fields independently."
-"fn:encode_diagram#0" = "Selection diagram writes source/target populations and selection nodes in supplied order. Trace canonical diagram ordering and duplicates. Compare population-role swaps and node changes with an independent labelled diagram."
-"fn:encode_form#0" = "Linear coefficients are paired with parents. Table rows and level coordinates remain ordered. Compare coefficient-parent associations and table coordinates with an independent model, including reordered pairs and unequal row swaps."
-"fn:encode_spec#0" = "Calls spec.canonical before encoding mechanisms, edges, invariances, diagrams and dependence. Independently construct equivalent and changed models, including covariance coordinate remapping and duplicate admission."
-"fn:encode_uncertainty#0" = "Uncertainty writes ordered parameter terms and their covariance as separate sequences. Compare simultaneous parameter and covariance-axis permutations and detect sorting only one side."
-"impl:Canonical for ContrastInput#0/fn:encode#0" = "Writes canonical bridge specification and indexed level names/values. Contrast arms remain ordered for diagnostics. Compare paired labels/values and ordered unequal arms, with duplicates and field-change controls."
 
 [identity.collection."crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"]
 "fn:encode_model#0" = "Model writes positional state/action data and stopping boundaries, and support overrides via SetOf. Compare indexed vectors and stopping order with a keyed override model. Move a history or flag between roles."

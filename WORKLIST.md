@@ -3424,6 +3424,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Extended the participant check to admit a repeated historical record and verify that multiplicity affects identity. Both participant regressions passed.
 - Verified four file and catalog sites. Eight checks exercise lossless OS paths, dataset order, schema fields, same-stamp replacement and binding roles. Rebuild non-UTF-8 identities from original paths. UTF-8 bytes stay unchanged. 63 candidates remain.
 - Reproduced an admitted typed transport changing digest when tied invariances reversed. Sharing the full declaration order with composition fixes the permutation while retaining distinct IDs and repeats. Re-derive reverse-tied v2 receipts. 62 candidates remain.
+- Verified ten bridge sites with counted multisets, ordered contrast arms, parameter and covariance reindexing, diagrams, descriptors, dependence blocks and accepted calibration points. 52 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

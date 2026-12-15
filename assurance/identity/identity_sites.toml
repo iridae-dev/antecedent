@@ -14786,3 +14786,163 @@ name = "Invariance declarations"
 class = "multiset"
 canonical = "Sort by variable, coordinate, source, target and assumption id, retaining repeats."
 concern = ""
+
+[[sites]]
+id = "antecedent.discretized_bridge.fa7.block"
+file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
+item = "fn:encode_block#0"
+feeds = "Discretized bridge cross-covariance block identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs::fa7_cross_block_retains_axis_roles_and_cells"]
+note = "Five raw blocks compare independent role, ordered parameter and bit-exact row-major cell keys, including row permutations with and without remapped cells and first/second axis reversal. Canonicalization and validation occur upstream; hash collision resistance is assumed."
+[[sites.collections]]
+name = "axis parameters and covariance cells"
+class = "ordered"
+canonical = "supplied first and second axes and row-major cells at this encoder"
+concern = ""
+
+[[sites]]
+id = "antecedent.bridge_premise.fa7.calibration_construction"
+file = "crates/antecedent/src/analysis/bridge_transport_premise_assessment.rs"
+item = "impl:CompiledBridgeTransportPremiseAssessment#1/fn:calibration_construction#0"
+feeds = "Bridge transport premise assessment calibration construction"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/bridge_transport_premise_assessment.rs::fa7_calibration_grid_binds_accepted_points_and_excludes_trials"]
+note = "Four accepted grids compare independent ordered bit keys; unsorted and repeated grid points are refused, trial data changes leave construction unchanged, and margin changes distinguish it. Other premise and fit settings are fixed; hash collision resistance is assumed."
+[[sites.collections]]
+name = "surrogate evaluation grid"
+class = "ordered"
+canonical = "strictly increasing admitted grid coordinates"
+concern = ""
+
+[[sites]]
+id = "antecedent.discretized_bridge.fa7.multiset"
+file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
+item = "impl:<T:Canonical>Canonical for Multiset<'_,T>#0/fn:encode#0"
+feeds = "Discretized bridge unordered declaration identities"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs::fa7_multiset_retains_counts_and_item_associations"]
+note = "Enumerates lists up to length three over three paired name/count values and compares all digests with independently counted multisets. Assumes item digest collision resistance; tests one concrete canonical item type."
+[[sites.collections]]
+name = "declarations"
+class = "multiset"
+canonical = "item-digest sorted, preserving multiplicity"
+concern = ""
+
+[[sites]]
+id = "antecedent.discretized_bridge.fa7.contrast"
+file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
+item = "impl:Canonical for ContrastInput#0/fn:encode#0"
+feeds = "Discretized bridge contrast identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs::fa7_contrast_preserves_arm_order_and_intervention_pairs"]
+note = "Six raw contrasts compare independent ordered arm and counted intervention-pair keys, including permutations, reassociations and duplicates. Bridge and outcome remain fixed; admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "contrast arms"
+class = "ordered"
+canonical = "request order with weight retained on each arm"
+concern = ""
+[[sites.collections]]
+name = "interventions per arm"
+class = "multiset"
+canonical = "variable and level pairs, sorted while preserving multiplicity"
+concern = ""
+
+[[sites]]
+id = "antecedent.discretized_bridge.fa7.dependence"
+file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
+item = "fn:encode_dependence#0"
+feeds = "Discretized bridge posterior dependence identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs::fa7_dependence_retains_parameter_cells_and_block_order"]
+note = "Seven raw dependence inputs compare independent variant, ordered parameter/covariance and cross-block role/cell representations, including parameter and block permutations. Canonicalization and validation occur upstream; hash collision resistance is assumed."
+[[sites.collections]]
+name = "joint parameters and cross blocks"
+class = "ordered"
+canonical = "supplied parameter and block order at this encoder"
+concern = ""
+
+[[sites]]
+id = "antecedent.discretized_bridge.fa7.descriptor"
+file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
+item = "fn:encode_descriptor#0"
+feeds = "Discretized bridge mechanism descriptor identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs::fa7_descriptor_retains_parent_latent_context_and_variable_roles"]
+note = "Seven raw descriptors compare independent variable, parent, latent, population and intercept keys, including cross-role movement. Other fields fixed; canonicalization and admission occur upstream; hash collision resistance is assumed."
+[[sites.collections]]
+name = "parents and latent declarations"
+class = "ordered"
+canonical = "supplied parent and latent order at this encoder"
+concern = ""
+
+[[sites]]
+id = "antecedent.discretized_bridge.fa7.form"
+file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
+item = "fn:encode_form#0"
+feeds = "Discretized bridge mechanism form identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs::fa7_form_retains_parent_coefficients_and_tabular_coordinates"]
+note = "Six raw forms compare separately represented coefficient pairs and ordered table rows and cells, including permutations and reassociation. Canonicalization and validation occur upstream; hash collision resistance is assumed."
+[[sites.collections]]
+name = "coefficients, levels and table rows"
+class = "ordered"
+canonical = "supplied coefficient-pair, level and row order at this encoder"
+concern = ""
+
+[[sites]]
+id = "antecedent.discretized_bridge.fa7.diagram"
+file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
+item = "fn:encode_diagram#0"
+feeds = "Discretized bridge selection-diagram identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs::fa7_diagram_preserves_population_roles_and_node_coordinates"]
+note = "Six raw diagrams compare independent ordered node/target coordinates and population roles, including node and coordinate swaps and repeats. Canonicalization and admission occur upstream; hash collision resistance is assumed."
+[[sites.collections]]
+name = "selection nodes and their targets"
+class = "ordered"
+canonical = "supplied node and target order at this encoder"
+concern = ""
+
+[[sites]]
+id = "antecedent.discretized_bridge.fa7.spec"
+file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
+item = "fn:encode_spec#0"
+feeds = "Discretized bridge composed specification identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs::fa7_spec_canonicalizes_joint_parameter_axes_with_their_covariances"]
+note = "Four raw joint covariance specifications compare independent parameter-pair cell maps, including simultaneous axis permutation, unmatched permutation and changed cells. Additional controls compare mechanism order and multiplicity. Raw duplicate and incomplete specifications may be refused downstream; hash collision resistance is assumed. Other specification fields remain fixed."
+[[sites.collections]]
+name = "joint parameter covariance"
+class = "ordered"
+canonical = "parameter-sorted coordinates with covariance rows and columns permuted together"
+concern = ""
+[[sites.collections]]
+name = "mechanism declarations"
+class = "multiset"
+canonical = "variable-sorted declarations preserving duplicates"
+concern = ""
+
+[[sites]]
+id = "antecedent.discretized_bridge.fa7.uncertainty"
+file = "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"
+item = "fn:encode_uncertainty#0"
+feeds = "Discretized bridge mechanism uncertainty identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs::fa7_uncertainty_keeps_parameter_and_covariance_coordinates"]
+note = "Four raw ordered parameter/covariance inputs compare independent bit-exact keys, including simultaneous and unmatched permutations and a changed cell. Meaning is fixed; canonical remapping and admission occur upstream; hash collision resistance is assumed."
+[[sites.collections]]
+name = "parameters and covariance"
+class = "ordered"
+canonical = "supplied parameter order and row-major covariance at this encoder"
+concern = ""
