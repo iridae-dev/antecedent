@@ -3445,6 +3445,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-12
 - FA-7 and FA-8 account for the 142 identity and 156 standing rows. Identity: 138 strengthened and 4 defects fixed, including training identity, whose selector now enters the writer. Standing: 117 strengthened, 27 already sufficient, and 12 defects fixed. The four rows that had been left on a facade test now enter `refused_on_handle`, `intent_effects`, `bind_retained_claim`, and `construct_bridged_claim_interval`. Hash collision resistance and the inputs each constructor admits stay assumptions.
 - FA-8 validation exposed two parallel rollback tests sharing the same temporary directory. Gave the free-target spill case its own directory so the write test cannot remove its fixtures.
 - FA-8 review. Reused the contract partition validator before deriving claim kind and identification standing. Added out-of-range mass and graphless support controls. Exact tests entered all five changed I/O sites and all 16 sites with stale evidence after lint cleanup. Static source checks remain separate from execution evidence.
+- FA-7 review. Restored the original label before swapping two CPDAG variable positions so an order-insensitive variable encoder would fail independently of relabelling. The exact test entered both the variable writer and the complete skeleton identity.
 
 ## 6. Appendices
 

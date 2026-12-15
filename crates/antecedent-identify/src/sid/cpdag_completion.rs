@@ -994,6 +994,8 @@ mod tests {
         };
         assert_eq!(hash(&base), hash(&role_changed));
         assert_ne!(hash(&base), hash(&relabelled));
+        // Isolate positional order from the label change above.
+        relabelled.variables[3] = base.variables[3];
         relabelled.variables.swap(0, 1);
         assert_ne!(hash(&base), hash(&relabelled));
         assert_ne!(base.cpdag_identity(), relabelled.cpdag_identity());
