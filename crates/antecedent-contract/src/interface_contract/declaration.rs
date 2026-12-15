@@ -1144,7 +1144,7 @@ mod identity_collection_review {
                 }
                 port.evidence = match evidence {
                     0 => EvidenceBasis::Undeclared,
-                    1 => EvidenceBasis::Declared(Default::default()),
+                    1 => EvidenceBasis::Declared(std::collections::BTreeSet::default()),
                     _ => EvidenceBasis::Declared(
                         [SourceId::from_digest(SemanticDigest::from_bytes([1; 32]))]
                             .into_iter()

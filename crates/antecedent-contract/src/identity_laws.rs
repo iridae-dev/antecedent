@@ -198,7 +198,7 @@ mod shared_writer_checks {
         );
         assert_ne!(
             write(&EvidenceBasis::Undeclared),
-            write(&EvidenceBasis::Declared(Default::default()))
+            write(&EvidenceBasis::Declared(std::collections::BTreeSet::default()))
         );
     }
 

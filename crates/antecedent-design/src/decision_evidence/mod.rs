@@ -1538,18 +1538,17 @@ mod identity_collection_review {
                     let mut e = fixture();
                     if let Some(DesignDetails::Switchback { realized_assignment, .. }) =
                         &mut e.design_details
+                        && assignment == 1
                     {
-                        if assignment == 1 {
-                            realized_assignment.reverse();
-                        }
+                        realized_assignment.reverse();
                     }
                     if means == 1 {
                         std::mem::swap(&mut e.treated_means, &mut e.control_means);
                     }
-                    if covariance == 1 {
-                        if let Dependence::Joint { treated, control } = &mut e.dependence {
-                            std::mem::swap(treated, control);
-                        }
+                    if covariance == 1
+                        && let Dependence::Joint { treated, control } = &mut e.dependence
+                    {
+                        std::mem::swap(treated, control);
                     }
                     assert!(ids.insert(e.estimate_identity()));
                 }
@@ -1637,7 +1636,7 @@ mod identity_collection_review {
                     match e.design_details.as_mut().unwrap() {
                         DesignDetails::MatchedPairs { realized_assignment, .. }
                         | DesignDetails::TemporalExcursion { realized_assignment, .. } => {
-                            realized_assignment.reverse()
+                            realized_assignment.reverse();
                         }
                         DesignDetails::TemporalRegime {
                             observed_minimum_probabilities, ..

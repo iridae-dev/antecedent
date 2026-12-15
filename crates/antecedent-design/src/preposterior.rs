@@ -1493,7 +1493,7 @@ mod tests {
             .unwrap()
             .log_likelihood(2f64.powi(512), 1, &[0.0], &mut out)
             .unwrap();
-        assert_eq!(out[0], -2f64.powi(1023));
+        assert_eq!(out[0].to_bits(), (-2f64.powi(1023)).to_bits());
     }
     use super::*;
 

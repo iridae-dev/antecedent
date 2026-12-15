@@ -898,7 +898,7 @@ mod semantic_id_tests {
             for mut code in 0..3_usize.pow(length) {
                 let values = (0..length)
                     .map(|_| {
-                        let raw = (code % 3) as u32;
+                        let raw = u32::try_from(code % 3).expect("remainder is below three");
                         code /= 3;
                         variable(raw)
                     })

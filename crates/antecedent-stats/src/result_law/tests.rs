@@ -1833,7 +1833,7 @@ fn unit_trail_retains_every_occurrence_and_uses_declared_effects() {
                     if inputs != 1 && effect == StandingEffect::Preserves {
                         effect = StandingEffect::Breaks;
                     }
-                    let unit = digest(group as u8);
+                    let unit = digest(u8::try_from(group).expect("group fits in u8"));
                     expected.push(TrailEntry { unit, operation: op, group, measurement, effect });
                     assert_eq!(trail.record(unit, op, group, inputs, measurement), expected.last());
                     assert_eq!(trail.entries(), expected);
@@ -1923,8 +1923,10 @@ fn site_law_declaration_obligation_set_and_evidence_roles() {
                     }
                 }
                 for i in obligations {
-                    declaration = declaration
-                        .with_obligation(ObligationRef::new(digest(70 + i as u8), "support"));
+                    declaration = declaration.with_obligation(ObligationRef::new(
+                        digest(70 + u8::try_from(i).expect("index is below two")),
+                        "support",
+                    ));
                 }
                 let mut writer = CanonicalWriter::new("law-declaration-test");
                 declaration.encode(&mut writer);

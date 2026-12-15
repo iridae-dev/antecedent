@@ -299,7 +299,7 @@ pub(crate) fn weighted_pearson_against_fixed(
     let my = fixed.mean;
     let mut cxx = 0.0;
     let mut cxy = 0.0;
-    if fixed.scale == 1.0 {
+    if fixed.scale.to_bits() == 1.0_f64.to_bits() {
         for i in 0..n {
             let w = sanitize_weight(weights[i]);
             let dx = x[i] - mx;

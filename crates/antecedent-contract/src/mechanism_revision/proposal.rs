@@ -1156,7 +1156,7 @@ mod identity_collection_review {
                 for reverse in [false, true] {
                     let mut proposals: Vec<_> = (0..2)
                         .filter(|i| mask & (1 << i) != 0)
-                        .map(|i| proposal(i as u8 + 1))
+                        .map(|i| proposal(u8::try_from(i).expect("index is below two") + 1))
                         .collect();
                     if reverse {
                         proposals.reverse();

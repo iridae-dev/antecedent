@@ -275,6 +275,13 @@ mod association_tests {
             ResultLaw::Mixture(split).content_digest(),
             ResultLaw::Mixture(combined).content_digest()
         );
+        assert_legacy_normalization_and_limits(&component, &build);
+    }
+
+    fn assert_legacy_normalization_and_limits(
+        component: &impl Fn(f64) -> GaussianLaw,
+        build: &impl Fn([usize; 3], bool) -> (MixtureLaw, BTreeMap<(u64, u64), u32>),
+    ) {
         // The legacy left-to-right normalizer for this valid order differs from the
         // new normalizer; retained historical bytes must not be reconstructed from it.
         let legacy_total = [0.7_f64, 0.2, 0.1].iter().sum::<f64>();

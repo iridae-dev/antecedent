@@ -1198,13 +1198,13 @@ mod identity_collection_review {
         for a in &statuses {
             for b in &statuses {
                 for reverse in [false, true] {
-                    cases.push((a.clone(), b.clone(), reverse));
+                    cases.push((*a, *b, reverse));
                 }
             }
         }
         assert_injective(
             &cases,
-            |(a, b, _)| (a.clone(), b.clone()),
+            |(a, b, _)| (*a, *b),
             |(a, b, reverse)| {
                 let mut values = vec![
                     MechanismVersion {
@@ -1212,14 +1212,14 @@ mod identity_collection_review {
                         declaration: mechanism(),
                         parents: vec![],
                         operation: RevisionOperation::Introduce,
-                        status: a.clone(),
+                        status: *a,
                     },
                     MechanismVersion {
                         id: ids[1],
                         declaration: mechanism(),
                         parents: vec![],
                         operation: RevisionOperation::Introduce,
-                        status: b.clone(),
+                        status: *b,
                     },
                 ];
                 if *reverse {

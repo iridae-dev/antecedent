@@ -371,7 +371,9 @@ mod identity_collection_review {
                                 }
                             }
                             for i in conditions {
-                                column = column.with_conditioning(digest(i as u8 + 5));
+                                column = column.with_conditioning(digest(
+                                    u8::try_from(i).expect("index is below two") + 5,
+                                ));
                             }
                             if transform == 1 {
                                 column = column.with_transform(digest(9));

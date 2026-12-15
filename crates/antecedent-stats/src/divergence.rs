@@ -949,7 +949,7 @@ mod tests {
     #[test]
     fn population_moments_preserve_nearby_large_observations() {
         let origin = 2.0_f64.powi(52);
-        assert_eq!(mean_var(&[origin, origin + 1.0]).1, 0.25);
+        assert_eq!(mean_var(&[origin, origin + 1.0]).1.to_bits(), 0.25_f64.to_bits());
         let large = 2.0_f64.powi(1023);
         assert_eq!(mean_var(&[large, large]), (large, 0.0));
     }
@@ -957,15 +957,18 @@ mod tests {
     #[test]
     fn cusum_preserves_fractional_mean_after_large_shift() {
         let origin = 2.0_f64.powi(52);
-        assert_eq!(max_abs_cusum(&[origin, origin, origin, origin + 1.0]), 0.75);
+        assert_eq!(
+            max_abs_cusum(&[origin, origin, origin, origin + 1.0]).to_bits(),
+            0.75_f64.to_bits()
+        );
         for a in -2..=2 {
             for b in -2..=2 {
                 for c in -2..=2 {
                     for d in -2..=2 {
                         let values = [a, b, c, d].map(f64::from);
                         assert_eq!(
-                            max_abs_cusum(&values.map(|x| x + origin)),
-                            max_abs_cusum(&values)
+                            max_abs_cusum(&values.map(|x| x + origin)).to_bits(),
+                            max_abs_cusum(&values).to_bits()
                         );
                     }
                 }

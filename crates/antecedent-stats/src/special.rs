@@ -269,7 +269,7 @@ pub fn beta_quantile(p: f64, a: f64, b: f64) -> f64 {
     let (mut low, mut high) = (0.0_f64, 1.0_f64);
     for _ in 0..1075 {
         let mid = 0.5 * (low + high);
-        if mid == low || mid == high {
+        if mid.to_bits() == low.to_bits() || mid.to_bits() == high.to_bits() {
             break;
         }
         if regularized_incomplete_beta(mid, a, b) < p {
@@ -1167,7 +1167,7 @@ mod tests {
         let a = 2.0_f64.powi(1023);
         let actual = ln_beta(a, a);
         let expected = -a * std::f64::consts::LN_2 * 2.0;
-        assert_eq!(actual, expected);
+        assert_eq!(actual.to_bits(), expected.to_bits());
     }
 
     #[test]
@@ -1196,7 +1196,7 @@ mod tests {
 
     #[test]
     fn student_t_extreme_cauchy_tail_remains_representable() {
-        assert_eq!(student_t_sf(2.0, f64::from_bits(1)), 0.5);
+        assert_eq!(student_t_sf(2.0, f64::from_bits(1)).to_bits(), 0.5_f64.to_bits());
         let t = 1e163;
         let expected = 1.0 / (std::f64::consts::PI * t);
         assert!((student_t_sf(t, 1.0) / expected - 1.0).abs() < 1e-12);

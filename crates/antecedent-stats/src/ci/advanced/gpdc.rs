@@ -559,7 +559,7 @@ mod narrow_kernel_tests {
         for scale in [1e-200, 1e200] {
             let values = [-scale, scale];
             let scaled = scaled_gpdc_target(&values);
-            assert_eq!(scaled[0], -scaled[1]);
+            assert_eq!(scaled[0].to_bits(), (-scaled[1]).to_bits());
             assert!(scaled[1] >= 1.0 && scaled[1] < 2.0);
         }
         let base = 1.25 * 2.0_f64.powi(600);
@@ -576,8 +576,11 @@ mod narrow_kernel_tests {
     #[test]
     fn narrow_rbf_keeps_ties_and_resolves_scale() {
         let ell = 1e-200;
-        assert_eq!(rbf_similarity(&[0.0], &[0.0], ell, ell * ell), 1.0);
-        assert_eq!(rbf_similarity(&[0.0], &[1.0], ell, ell * ell), 0.0);
-        assert_eq!(rbf_similarity(&[0.0], &[ell], ell, ell * ell), (-0.5_f64).exp());
+        assert_eq!(rbf_similarity(&[0.0], &[0.0], ell, ell * ell).to_bits(), 1.0_f64.to_bits());
+        assert_eq!(rbf_similarity(&[0.0], &[1.0], ell, ell * ell).to_bits(), 0.0_f64.to_bits());
+        assert_eq!(
+            rbf_similarity(&[0.0], &[ell], ell, ell * ell).to_bits(),
+            (-0.5_f64).exp().to_bits()
+        );
     }
 }

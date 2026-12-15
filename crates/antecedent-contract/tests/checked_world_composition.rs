@@ -463,11 +463,11 @@ fn preflight_returns_specific_errors_before_admission() {
 /// references are a set (order and repetition do not change it, a changed reference does).
 #[test]
 fn site_checked_world_point_parents_and_evidence() {
-    let (target, first, second, p0, p1) = fixture();
     use antecedent_contract::composition_claim_premises_identity;
     use antecedent_contract::obligation::{ObligationKind, ObligationRecord, ObligationScope};
     use antecedent_contract::reasoning::AssumptionSlot;
     use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
+    let (target, first, second, p0, p1) = fixture();
 
     // Premises retain the exact stored assumption sequence. Exercise that
     // encoder independently of composition, which checks parent agreement.
