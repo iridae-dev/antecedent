@@ -424,7 +424,7 @@ pub fn weighted_mean(x: &[f64], weights: &[f64]) -> Result<Option<f64>, ViewErro
     }
     if sw <= 0.0 {
         Ok(None)
-    } else if (sw.is_finite() && sx.is_finite()) || x.iter().any(|value| !value.is_finite()) {
+    } else if (sw.is_normal() && sx.is_finite()) || x.iter().any(|value| !value.is_finite()) {
         Ok(Some(sx / sw))
     } else {
         Ok(Some(rescaled_weighted_mean(x, weights)))
@@ -520,6 +520,12 @@ mod tests {
         assert!(weighted_mean(&[f64::INFINITY], &[1.0]).unwrap().unwrap().is_infinite());
         assert_eq!(weighted_mean(&[f64::INFINITY], &[0.0]).unwrap(), None);
         assert!(weighted_mean(&[2.0, 4.0, f64::NAN], &[1.0, 1.0, 0.0]).unwrap().unwrap().is_nan());
+    }
+
+    #[test]
+    fn weighted_mean_retains_subnormal_mass() {
+        let weight = f64::from_bits(1);
+        assert_eq!(weighted_mean(&[0.5], &[weight]).unwrap(), Some(0.5));
     }
 
     #[test]
