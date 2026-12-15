@@ -1149,7 +1149,7 @@ mod tests {
             let dir = TempDir::new(if caller_owns_first_target {
                 "existing-file-rollback"
             } else {
-                "failed-write"
+                "failed-spill-free-target"
             });
             let mut account = CapacityAccount::new(64);
             let first = account.admit(AccountedKind::Cache, payload(&[1, 2])).expect("first");
