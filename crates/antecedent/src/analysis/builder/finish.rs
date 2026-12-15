@@ -102,22 +102,14 @@ struct ChosenEstimator {
 }
 
 /// Refute phase: default-suite downgrade, then unknown-tier, panel, and class-prior supports.
-pub struct SettledRefute(ChosenEstimator);
+struct SettledRefute(ChosenEstimator);
 
 /// Support phase: matrix cell classification for this query.
-pub struct ClassifiedSupport {
+struct ClassifiedSupport {
     settled: SettledRefute,
     support_status: Option<CellStatus>,
     /// The unit whose decision `support_status` is: the cell, or a construction on it.
     support_unit: Option<crate::support::UnitRef>,
-}
-
-impl ClassifiedSupport {
-    /// The cell status this classification established, or none when the class is off the matrix.
-    #[must_use]
-    pub const fn support_status(&self) -> Option<CellStatus> {
-        self.support_status
-    }
 }
 
 /// Exposure phase: transport selection diagram or interference network bound to the unit table.
@@ -1677,8 +1669,7 @@ fn settle_refute(mut chosen: ChosenEstimator) -> Result<SettledRefute, CausalErr
     clippy::too_many_lines,
     reason = "one linear classification of the settled refute; splitting it scatters the support rules"
 )]
-/// Classify the matrix cell of a settled refute. A refused estimator is not supported, and a pulse on a static DAG is not applicable.
-pub fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalError> {
+fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalError> {
     let matrix_class = settled.0.classified.matrix_class;
     let structure = settled.0.classified.structure;
     let mut support_unit = None;
@@ -2282,52 +2273,6 @@ fn into_study(exposure: BoundExposure) -> Study {
         counterfactual_selection: None,
         interference,
     }
-}
-
-/// A frequentist query settled on a two-node DAG, for [`classify_support`].
-#[must_use]
-pub fn settled_for_support(
-    query: CausalQuery,
-    estimator: Option<EstimatorId>,
-    matrix_class: &'static str,
-) -> SettledRefute {
-    use antecedent_graph::Dag;
-    let data = antecedent_data::TabularData::from_f64_columns([
-        ("t", &[0.0, 1.0][..]),
-        ("y", &[1.0, 0.0][..]),
-    ])
-    .expect("two columns");
-    let declared = Declarations {
-        estimator,
-        estimator_spec: estimator.map(EstimatorSpec::Default),
-        ..Declarations::default()
-    };
-    let carry = Carry {
-        inspect_only: true,
-        data: DataInput::Tabular(data),
-        declared,
-        exposure: ExposureInputs::default(),
-        settings: InferenceSettings::omitted(RefuteSuite::None, 0),
-        execution: ExecutionSettings::default(),
-        refute_default_downgrade: None,
-        latency_bootstrap_not_applied: None,
-        lag_zero_average_effect: None,
-    };
-    SettledRefute(ChosenEstimator {
-        classified: ClassifiedGraph {
-            spine: Spine {
-                carry,
-                graph: AcceptedGraph::dag(Dag::with_variables(2)),
-                graph_posterior: None,
-                query,
-            },
-            structure: StructureSource::Explicit,
-            graph_class: GraphClass::Dag,
-            matrix_class,
-            selected: estimator,
-        },
-        identification_cache: None,
-    })
 }
 
 #[cfg(test)]

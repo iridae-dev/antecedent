@@ -377,29 +377,6 @@ fn masked_rows_are_not_units_the_study_observes() {
     )
     .unwrap_err();
     assert_eq!(refusal_of(&refused).0, "evidence_double_counted");
-
-    use antecedent::analysis::{BoundStudy, ledger_of};
-    let observations = |origin: &str, rows: &[u64]| {
-        let (ledger, sources) = ledger_of(
-            &[BoundStudy::rows_for_ledger(origin, rows)],
-            &ExecutionContext::for_tests(1),
-        )?;
-        let source = ledger.sources().iter().find(|source| source.id == sources[0]).unwrap();
-        Ok::<_, antecedent::analysis::PreferenceRouteError>(
-            source.effective.known().expect("known observations").as_ref().to_vec(),
-        )
-    };
-    assert_eq!(
-        observations("table", &[1, 2, 3]).unwrap(),
-        observations("table", &[3, 1, 2]).unwrap()
-    );
-    assert!(observations("table", &[1, 2, 3, 1]).is_err(), "a repeated row is refused");
-    assert_ne!(observations("table", &[1, 2, 3]).unwrap(), observations("table", &[2, 3]).unwrap());
-    assert_ne!(
-        observations("masked", &[0, 1]).unwrap(),
-        observations("masked", &[0, 1, 2]).unwrap()
-    );
-    assert_ne!(observations("ab", &[1]).unwrap(), observations("a", &[12]).unwrap());
 }
 
 #[test]

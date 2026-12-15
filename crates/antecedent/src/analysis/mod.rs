@@ -672,10 +672,7 @@ pub use batch_retarget::{
 // `BatchRetargetReport::simultaneous_interval`).
 #[doc(hidden)]
 pub use batch_retarget::max_t_critical_value;
-pub use builder::{
-    ClassifiedSupport, InterferenceSpec, RdConfig, RefuteSuite, SettledRefute, StudyBuilder,
-    TransportTrialSpec, classify_support, settled_for_support,
-};
+pub use builder::{InterferenceSpec, RdConfig, RefuteSuite, StudyBuilder, TransportTrialSpec};
 pub use candidate_screen_units::{ScreenSplitReceipt, ScreenUnits};
 pub(crate) use contract::assumption_label;
 pub use contract::{
@@ -706,7 +703,6 @@ pub use execute::{
     DecisionCompileRequest, DecisionDemand, INTERVENTIONAL_LAW, MissingCarrier, PublishedCarriers,
     ROBUST_OVER_IDENTIFIED_SET, ScoredDecision, score_decision,
 };
-pub use execute::{BoundStudy, PreferenceRouteError, ledger_of};
 pub use execute::{CompiledDecisionProgram, CompiledEvsiProgram};
 pub use latency::{
     ComputeBudget, INTERACTIVE_BOOTSTRAP, INTERACTIVE_ENVELOPE_ATOM_BYTES,

@@ -2583,50 +2583,6 @@ fn capability_preflight_and_build_agree_on_na_blockers() {
         err.blocker_id().as_ref().map(|blocker| blocker.id.as_ref()),
         Some("support.not_applicable")
     );
-    use antecedent::analysis::{classify_support, settled_for_support};
-    use antecedent::support::CellStatus;
-    use antecedent_core::{AverageEffectQuery, CausalQuery};
-    let established = classify_support(settled_for_support(
-        CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
-            VariableId::from_raw(0),
-            VariableId::from_raw(1),
-        )),
-        None,
-        "Dag",
-    ))
-    .unwrap();
-    assert_eq!(established.support_status(), Some(CellStatus::Supported));
-    let refused_estimator = classify_support(settled_for_support(
-        CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
-            VariableId::from_raw(0),
-            VariableId::from_raw(1),
-        )),
-        Some(EstimatorId::BayesianGcomp),
-        "Dag",
-    ))
-    .unwrap();
-    assert_eq!(refused_estimator.support_status(), Some(CellStatus::NotSupported));
-    let static_pulse = classify_support(settled_for_support(
-        CausalQuery::TemporalEffect(TemporalEffectQuery::pulse(
-            VariableId::from_raw(0),
-            VariableId::from_raw(1),
-            1.0,
-        )),
-        None,
-        "Dag",
-    ))
-    .unwrap();
-    assert!(matches!(static_pulse.support_status(), Some(CellStatus::NotApplicable { .. })));
-    let off_axis = classify_support(settled_for_support(
-        CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
-            VariableId::from_raw(0),
-            VariableId::from_raw(1),
-        )),
-        None,
-        "not-a-class",
-    ))
-    .unwrap();
-    assert_eq!(off_axis.support_status(), None);
 }
 
 #[test]

@@ -271,7 +271,6 @@ fn native_cohort_fit_program_digest_matches_the_shared_python_fixture() {
     .unwrap();
     assert_eq!(owned.lowered().identity().to_hex(), fixture.program_identity);
 
-    use antecedent::analysis::compiled_native_cohort_fit::FitInput;
     let wire = |id: &str, role: &str, functional: &str| ScientificQuantityWire {
         version: 1,
         variable_id: id.into(),
@@ -289,10 +288,15 @@ fn native_cohort_fit_program_digest_matches_the_shared_python_fixture() {
     let digest = |outcome: &[f64], ids: &[&str], columns: &[&[f64]]| {
         let modifiers: Vec<_> =
             ids.iter().copied().map(|id| wire(id, "covariate", "mean")).collect();
-        FitInput::from_borrowed(outcome, &[0.0, 0.0, 1.0], columns, &response_wire, &modifiers)
-            .compile()
-            .ok()
-            .map(|plan| plan.lowered().identity())
+        Study::compile_native_cohort_fit(
+            outcome,
+            &[0.0, 0.0, 1.0],
+            columns,
+            &response_wire,
+            &modifiers,
+        )
+        .ok()
+        .map(|plan| plan.lowered().identity())
     };
     let outcome = [0.0, 1.0, 2.0];
     let column = [1.0, 0.0, 0.0];

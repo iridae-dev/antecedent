@@ -7148,7 +7148,7 @@ item = "fn:ledger_of#0"
 feeds = "the row ledger the overlap judgement of studies reads (which pairs share observations, and how many)"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/tests/preference_decision_compiled_unit_keys.rs::projections_of_one_table_share_its_rows", "unit:crates/antecedent/tests/preference_decision_compiled_unit_keys_engineering.rs::masked_rows_are_not_units_the_study_observes"]
+checks = ["unit:crates/antecedent/src/analysis/execute/compile_preference/evidence.rs::site_ledger_of_rows_are_a_set_keyed_by_the_table", "unit:crates/antecedent/tests/preference_decision_compiled_unit_keys.rs::projections_of_one_table_share_its_rows", "unit:crates/antecedent/tests/preference_decision_compiled_unit_keys_engineering.rs::masked_rows_are_not_units_the_study_observes"]
 [[sites.collections]]
 name = "analysed rows of each study"
 class = "set"

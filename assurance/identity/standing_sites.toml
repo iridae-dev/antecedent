@@ -1926,7 +1926,7 @@ facets = ["support"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/identity_contract.rs::capability_preflight_and_build_agree_on_na_blockers"]
+checks = ["unit:crates/antecedent/src/analysis/builder/finish.rs::classify_support_keeps_the_cell_and_does_not_promote_a_refused_estimator", "unit:crates/antecedent/tests/identity_contract.rs::capability_preflight_and_build_agree_on_na_blockers"]
 
 [[sites]]
 id = "facade.execute.finish_identified_execute_with_context"

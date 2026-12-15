@@ -610,7 +610,7 @@ fn analysed_source_rows(study: &BoundStudy) -> Vec<u64> {
 
 /// The ledger of the studies' analysed rows, one observation set per study: each row is
 /// identified by the table it came from and its index there.
-pub fn ledger_of(
+fn ledger_of(
     studies: &[BoundStudy],
     ctx: &ExecutionContext,
 ) -> Result<(EvidenceLedger, Vec<SourceId>), PreferenceRouteError> {
@@ -1091,6 +1091,16 @@ mod tests {
             Some(source.effective.known()?.to_vec())
         };
         crate::identity_laws::set_laws(&[3_u64, 1, 2], |rows| digest("table", rows));
+        assert!(digest("table", &[1, 2, 3, 1]).is_none(), "repeated row was admitted");
+        let mut projected = bound_study("table", &[0, 2]);
+        projected.rows = 3;
+        projected.origin_rows = Some(vec![5, 6, 7].into());
+        let (ledger, sources) = ledger_of(&[projected], &ExecutionContext::for_tests(1)).unwrap();
+        let observed = ledger.sources().iter().find(|source| source.id == sources[0]).unwrap();
+        assert_eq!(
+            observed.effective.known().unwrap().as_ref(),
+            digest("table", &[5, 7]).unwrap().as_slice()
+        );
         // The row index is a fixed-width suffix of the table bytes. Pairs that collide
         // when joined as decimal text must stay distinct, and the base pair is repeated.
         let framed = [("ab", 1_u64), ("a", 12), ("a1", 2), ("a", 1), ("a:b", 0), ("ab", 1)];

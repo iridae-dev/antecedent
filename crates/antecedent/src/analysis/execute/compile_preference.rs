@@ -85,7 +85,6 @@ use antecedent_io::{execution_digest, execution_identity_from_context};
 pub use bind::BoundPreferenceContract;
 pub use design::DesignBootstrap;
 pub(crate) use evidence::EvidenceRows;
-pub use evidence::ledger_of;
 pub use evidence::{CrossStudyCovariance, RowProvenance, SharedEvidence, UnitKey};
 pub use joint::PreferenceJointLaw;
 pub use outcomes::{
@@ -117,8 +116,7 @@ use crate::planner::lowered::{
 };
 use crate::result::{StructuralResponseMixture, StructuralWeightBasis};
 use crate::{CausalError, PreparedStudy};
-use bind::BoundContract;
-pub use bind::BoundStudy;
+use bind::{BoundContract, BoundStudy};
 use structures::compile_structure;
 
 const STAGE_BIND: &str = "bind";

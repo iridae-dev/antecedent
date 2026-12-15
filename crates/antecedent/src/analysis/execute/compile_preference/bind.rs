@@ -55,7 +55,7 @@ struct StudyQuery {
 
 /// A study bound to the decision: its program binding and the coordinates it targets.
 #[derive(Clone, Debug)]
-pub struct BoundStudy {
+pub(super) struct BoundStudy {
     pub(super) binding: ProgramBinding,
     pub(super) coordinates: Vec<ScientificQuantity>,
     pub(super) schema: CausalSchema,
@@ -83,47 +83,6 @@ pub struct BoundStudy {
 }
 
 impl BoundStudy {
-    /// One study whose analysed rows are `rows` of the table `origin`.
-    #[must_use]
-    pub fn rows_for_ledger(origin: &str, rows: &[u64]) -> Self {
-        use antecedent_core::CausalSchemaBuilder;
-        Self {
-            binding: ProgramBinding {
-                graph_id: "graph".into(),
-                contract_id: "contract".into(),
-                treatment_id: "t".into(),
-                outcome_id: "y".into(),
-                population_id: "target".into(),
-                intervention_kind: "do".into(),
-                horizon: 0,
-                dose_grid: vec![0.0, 1.0],
-                dose_units: "dose".into(),
-                outcome_units: "score".into(),
-                functional_id: "mean".into(),
-                transform_id: "identity".into(),
-            },
-            coordinates: Vec::new(),
-            schema: CausalSchemaBuilder::new()
-                .continuous("t")
-                .treatment()
-                .continuous("y")
-                .outcome()
-                .build()
-                .expect("schema"),
-            causal_target: "target".into(),
-            causal_identification: "identified".into(),
-            snapshot: "snapshot".into(),
-            rows: rows.len(),
-            origin: origin.to_owned(),
-            origin_rows: None,
-            provenance_declared: true,
-            analysed: Some(Arc::from(
-                rows.iter().map(|row| usize::try_from(*row).expect("row")).collect::<Vec<_>>(),
-            )),
-            units: None,
-        }
-    }
-
     /// The response context the claim conversion reads: the compiler-derived binding, the
     /// data snapshot and the execution's seed.
     pub(super) fn context(&self, ctx: &ExecutionContext) -> NativeResponseContext {
