@@ -58,10 +58,24 @@ that the expected result is independent, and that rejected inputs cannot make
 the assertion vacuous. The audit reports a name in a test body only as a textual
 clue. Shadowing, delegation or an unexecuted branch can invalidate that clue.
 
-The shared Rust category laws operate on small fixtures. The core and IO helpers
-try permutations, and the contract helper caps permutations at five elements.
-The facade uses rotations and reversal. Ordered laws swap unequal elements.
-Check the helper for which repeated, dropped or refused variants it exercises.
+Run `python3 assurance/identity/site_execution.py /tmp/sites.jsonl` with
+the Rust toolchain's LLVM tools installed. Use `--crate` or `--selector` to
+limit a diagnostic run. The tool resolves Cargo targets from the same
+manifests as evidence links, then profiles each exact libtest case in
+isolation. It requires a hit in the named test function's signature and
+reports whether the registered production function's signature executed.
+A miss can indicate a bad selector or absent instrumentation. Constants
+and non-workspace tests require separate inspection. The binding in each
+row identifies the source review it accompanies. Rebuild on a stable tree
+before relying on the observation. This diagnostic grants no evidence credit.
+
+The shared collection comparator checks all admitted permutations of small
+fixtures and of their single deletions and repetitions. Its independent keys
+use fixture positions or labels shared by equal values. Ordered keys retain
+positions, multiset keys sort them, and set keys also eliminate repetition.
+An adapter that uses positions assumes distinct scientific elements.
+Inspect constructor refusals separately. A rejected repetition alone says
+nothing about how an encoder handles admitted duplicates.
 A law call does not establish that it covers each collection in a multi-field
 adapter. Fixed assertions and loops without an identified oracle are reported
 separately. For an assurance record the audit distinguishes exact `rust_items`

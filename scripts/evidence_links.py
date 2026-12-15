@@ -139,8 +139,12 @@ def workspace_features(crate: str) -> frozenset[str]:
             continue
         seen.add((owner, feature))
         cargo = parse_toml((ROOT / "crates" / owner / "Cargo.toml").read_text(encoding="utf-8"))
-        pending += [f for f in cargo.get("features", {}).get(feature, []) if "/" in f]
-        pending += [f"{owner}/{f}" for f in cargo.get("features", {}).get(feature, []) if "/" not in f]
+        for entry in cargo.get("features", {}).get(feature, []):
+            # A weak edge (dep?/feature) does not activate the optional dependency.
+            # Workspace test features do not select optional backends.
+            if "?/" in entry or entry.startswith("dep:"):
+                continue
+            pending.append(entry if "/" in entry else f"{owner}/{entry}")
     return frozenset(feature for owner, feature in seen if owner == crate)
 
 
@@ -194,18 +198,24 @@ def batches(targets: list[str], size: int) -> list[tuple[tuple[str, tuple[str, .
 def build(group: tuple[str, tuple[str, ...]], members: list[str], jobs: int | None = None) -> dict[str, str]:
     """Build one batch; target -> test executable. A target that fails to build is absent.
     `jobs` bounds the parallel compiler processes; it does not change what is built."""
+    return build_test_binaries(group, members, jobs, PROFILE, {
+        **clean_env(), "RUSTFLAGS": "--cfg antecedent_trace_attribution",
+        "ANTECEDENT_ATTRIBUTION_SNAPSHOT_ROOT": str(TRACES / "snapshots"),
+    })
+
+
+def build_test_binaries(group, members, jobs, profile, env) -> dict[str, str]:
+    """Compile the selected Cargo test targets with the caller's instrumentation."""
     crate, features = group
     executables: dict[str, str] = {}
     if members:
         names = {t.rpartition("/")[2]: t for t in members}
         selection = [arg for n in names for arg in (["--lib"] if n == "lib" else ["--test", n])]
         command = ["cargo", "test", "--locked", "--no-run", "--no-fail-fast", "--message-format=json-render-diagnostics",
-                   *PROFILE, *(["-j", str(jobs)] if jobs else []),
+                   *profile, *(["-j", str(jobs)] if jobs else []),
                    "-p", crate, *(["--features", ",".join(features)] if features else []), *selection]
         print(f"evidence links: building {len(members)} {crate} target(s) with {','.join(features)}", flush=True)
-        done = subprocess.run(command, cwd=ROOT, env={**clean_env(),
-                              "RUSTFLAGS": "--cfg antecedent_trace_attribution",
-                              "ANTECEDENT_ATTRIBUTION_SNAPSHOT_ROOT": str(TRACES / "snapshots")},
+        done = subprocess.run(command, cwd=ROOT, env=env,
                               capture_output=True, text=True, check=False)
         if done.returncode != 0:
             errors = [line for line in done.stderr.splitlines() if line.startswith("error")]
