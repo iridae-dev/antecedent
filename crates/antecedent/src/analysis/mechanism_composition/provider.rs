@@ -1145,6 +1145,14 @@ impl StudyBuilder {
     }
 }
 
+fn declare_sample(
+    declaration: &mut Declaration,
+    interventions: &[(&str, f64)],
+    n_rows: usize,
+) {
+    declaration.field("interventions", &SetOf(interventions)).field("rows", &n_rows);
+}
+
 fn operation_question(
     identity: &str,
     operation: &str,
@@ -1392,9 +1400,7 @@ impl PreparedProviderComposition {
     ) -> Result<ProviderComposedSample, MechanismCompositionRefusal> {
         let (scoped, publication) = self.enter(
             "sample_in",
-            |declaration| {
-                declaration.field("interventions", &SetOf(interventions)).field("rows", &n_rows);
-            },
+            |declaration| declare_sample(declaration, interventions, n_rows),
             ctx,
         )?;
         publication.finish(self.sample_run(interventions, n_rows, &scoped))
@@ -2059,14 +2065,29 @@ mod tests {
 
     #[test]
     fn operation_question_canonicalizes_declared_pair_sets() {
-        let question = |pairs: &[(&str, f64)]| {
-            operation_question("plan", "sample_in", |d| {
-                d.field("interventions", &SetOf(pairs)).field("rows", &10_usize);
-            })
-        };
-        let first = [("A", 1.0), ("B", 2.0)];
-        assert_eq!(question(&first), question(&[("B", 2.0), ("A", 1.0), ("A", 1.0)]));
-        assert_ne!(question(&first), question(&[("A", 1.0), ("B", 3.0)]));
+        // A mask over whole (variable, value) pairs distinguishes reassignments.
+        // This is the question before evaluation, which refuses repeated variables.
+        let alphabet = [("A", 1.0), ("A", 2.0), ("B", 1.0), ("B", 2.0)];
+        let mut cases = Vec::new();
+        for length in 0..=3 {
+            for mut word in 0..4_usize.pow(length) {
+                let mut pairs = Vec::new();
+                let mut mask = 0_u8;
+                for _ in 0..length {
+                    mask |= 1 << (word % 4);
+                    pairs.push(alphabet[word % 4]);
+                    word /= 4;
+                }
+                for rows in [9, 10] {
+                    let digest = operation_question("plan", "sample_in", |d| {
+                        declare_sample(d, &pairs, rows);
+                    });
+                    cases.push(((mask, rows), digest));
+                }
+            }
+        }
+        assert_eq!(cases.len(), 170);
+        crate::identity_laws::injective(&cases, |case| case.0, |case| Some(case.1));
     }
 
     fn arm(weight: f64, interventions: &[(&str, f64)]) -> ContrastArm {

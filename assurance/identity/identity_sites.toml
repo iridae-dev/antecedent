@@ -10731,13 +10731,29 @@ canonical = "as declared: the i-th label is the i-th unit's cluster"
 concern = ""
 
 [[sites]]
+id = "antecedent.mechanism_composition.provider.declare_sample"
+file = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
+item = "fn:declare_sample#0"
+feeds = "Sample interventions and row count in the provider operation question"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/mechanism_composition/provider.rs::operation_question_canonicalizes_declared_pair_sets"]
+note = "170 questions over two variables, two values, zero to three pairs and two row counts. Pair membership and count determine equality under collision freedom. Conflicting assignments are refused later at evaluation."
+[[sites.collections]]
+name = "intervention assignments"
+class = "set"
+canonical = "SetOf over whole variable and value pairs"
+concern = ""
+
+[[sites]]
 id = "antecedent.mechanism_composition.provider.PreparedProviderComposition.enter"
 file = "crates/antecedent/src/analysis/mechanism_composition/provider.rs"
 item = "impl:PreparedProviderComposition#0/fn:enter#0"
 feeds = "the question digest of one provider composition operation -> the lowered program identity the operation runs under; the plan identity inside it already follows the declaration and receipt of every law"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/provider_law_composition.rs::the_plan_identity_follows_the_declaration_and_the_receipt_and_nothing_else", "unit:crates/antecedent/src/analysis/mechanism_composition/provider.rs::operation_question_canonicalizes_declared_pair_sets"]
+checks = ["unit:crates/antecedent/tests/provider_law_composition.rs::a_verified_law_runs_under_observation_and_intervention_and_matches_the_hand_values"]
+note = "The execution test enters the provider and checks observed and intervened results. The separate declare_sample test compares question identity. The execution test alone cannot establish equality of all operation questions."
 [[sites.collections]]
 name = "interventions, factual row and parents (variable, value)"
 class = "set"
