@@ -1061,7 +1061,12 @@ mod tests {
 
     #[test]
     fn site_the_support_refutation_passes_only_a_supported_grid() {
-        use antecedent_core::SupportStatus;
+        use antecedent_core::{
+            AssumptionSet, CausalResponse, DerivativeWeighting, IdentificationStatus,
+            ResponseFunctional, ResponseIdentification, ResponseUncertainty, ResponseValue,
+            SupportRegion, SupportReport, SupportStatus,
+        };
+        use std::sync::Arc;
         let published = [0.5, -2.0, 1.0];
         let pass = super::support_report_of(SupportStatus::Supported, &published);
         assert!(pass.passed);
@@ -1081,12 +1086,6 @@ mod tests {
             let failure = report.failure_condition.expect("a failure names the summary");
             assert!(failure.contains(&format!("{status:?}")), "{failure}");
         }
-        use antecedent_core::{
-            AssumptionSet, CausalResponse, DerivativeWeighting, IdentificationStatus,
-            ResponseFunctional, ResponseIdentification, ResponseUncertainty, ResponseValue,
-            SupportRegion, SupportReport,
-        };
-        use std::sync::Arc;
         for status in [
             SupportStatus::Supported,
             SupportStatus::WeakOverlap,

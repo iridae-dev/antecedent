@@ -356,7 +356,9 @@ mod identity_cases {
                     let expected = studies
                         .iter()
                         .enumerate()
-                        .map(|(i, s)| ((i + 1) as u32, s.name.clone(), "target".to_owned()))
+                        .map(|(i, s)| {
+                            (u32::try_from(i + 1).unwrap(), s.name.clone(), "target".to_owned())
+                        })
                         .collect::<Vec<_>>();
                     assert_eq!(
                         bound

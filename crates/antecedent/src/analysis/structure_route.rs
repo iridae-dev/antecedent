@@ -1775,7 +1775,7 @@ mod ges_schedule_identity_tests {
             }
             let mut writer = CanonicalWriter::new("test");
             options.encode_canonical(&mut writer);
-            cases.push((m & 20, writer.finish()));
+            cases.push((m & 0b1_0100, writer.finish()));
         }
         for (a, x) in &cases {
             for (b, y) in &cases {

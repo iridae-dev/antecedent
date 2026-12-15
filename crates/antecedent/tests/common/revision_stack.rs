@@ -48,12 +48,11 @@ pub(super) fn diagonal(parameters: &[(ParameterTerm, f64)]) -> MechanismUncertai
     }
 }
 
-/// A fitted linear-Gaussian mechanism.
+/// A fitted linear-Gaussian mechanism with unit residual scale.
 pub(super) fn linear(
     variable: &str,
     population: &str,
     intercept: f64,
-    sigma: f64,
     parents: &[(&str, f64)],
     artifact: &str,
     evidence: SourceId,
@@ -71,7 +70,7 @@ pub(super) fn linear(
         },
         source: MechanismSource::FittedLinear {
             intercept,
-            sigma,
+            sigma: 1.0,
             coefficients: parents.iter().map(|(p, c)| ((*p).to_owned(), *c)).collect(),
         },
         output_support: Domain::Real,
@@ -141,8 +140,7 @@ pub(super) fn fixture() -> Fixture {
     Fixture { fit_x, ledger, fit0, fit1, valid, overlap_valid, overlap_fit }
 }
 
-/// `X ~ N(0, 1)`, `Y = slope * X + N(0, 1)` in population `pop`.
-
+/// Linear Y mechanism with diagonal uncertainty on the intercept and slope.
 pub(super) fn with_uncertainty(
     slope: f64,
     intercept: f64,
@@ -155,7 +153,6 @@ pub(super) fn with_uncertainty(
         "Y",
         population,
         intercept,
-        1.0,
         &[("X", slope)],
         artifact,
         evidence,
@@ -174,12 +171,12 @@ pub(super) fn stack_parts(
 ) -> (MechanismRevisionSession, Vec<StackCandidate>) {
     let build = |slope: f64, artifact: &str, evidence: SourceId| match uncertainty {
         Some(variance) => with_uncertainty(slope, 0.0, variance, "pop", artifact, evidence),
-        None => linear("Y", "pop", 0.0, 1.0, &[("X", slope)], artifact, evidence, None),
+        None => linear("Y", "pop", 0.0, &[("X", slope)], artifact, evidence, None),
     };
     let composition = StudyBuilder::mechanism_composition(
         request(
             vec![
-                linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None),
+                linear("X", "pop", 0.0, &[], "fit:X", fx.fit_x, None),
                 build(slopes.0, "fit:Y", fx.fit0),
             ],
             "pop",

@@ -976,6 +976,7 @@ mod tests {
     }
     #[test]
     fn fa7_population_registry_keeps_members_weights_and_parent_roles() {
+        type Case<'a> = (Vec<(&'a str, Vec<usize>)>, Vec<f64>, Vec<u32>);
         use antecedent_core::{DistributionRef, PopulationRegistry, VariableId};
         let cases = [
             (vec![("a", vec![0_usize, 2]), ("b", vec![1])], vec![0.25_f64, 0.75], vec![1_u32, 2]),
@@ -985,31 +986,25 @@ mod tests {
             (vec![("a", vec![0, 2]), ("b", vec![1])], vec![0.25, 0.75], vec![2, 1]),
             (vec![("a", vec![2, 0]), ("b", vec![1])], vec![0.25, 0.75], vec![1, 2]),
         ];
-        let key =
-            |(predicates, weights, parents): &(Vec<(&str, Vec<usize>)>, Vec<f64>, Vec<u32>)| {
-                let predicates = predicates
-                    .iter()
-                    .map(|(name, rows)| ((*name).to_owned(), rows.clone()))
-                    .collect::<std::collections::BTreeMap<_, _>>();
-                (
-                    predicates,
-                    weights.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
-                    parents.clone(),
-                )
-            };
-        let digest =
-            |(predicates, weights, parents): &(Vec<(&str, Vec<usize>)>, Vec<f64>, Vec<u32>)| {
-                let mut registry = PopulationRegistry::new();
-                for (name, rows) in predicates {
-                    registry.insert_predicate(*name, rows.clone());
-                }
-                registry.insert_distribution_with_dependence(
-                    DistributionRef::from_raw(7),
-                    weights.clone(),
-                    parents.iter().map(|x| VariableId::from_raw(*x)).collect::<Vec<_>>(),
-                );
-                population_registry(&registry).digest
-            };
+        let key = |(predicates, weights, parents): &Case<'_>| {
+            let predicates = predicates
+                .iter()
+                .map(|(name, rows)| ((*name).to_owned(), rows.clone()))
+                .collect::<std::collections::BTreeMap<_, _>>();
+            (predicates, weights.iter().map(|x| x.to_bits()).collect::<Vec<_>>(), parents.clone())
+        };
+        let digest = |(predicates, weights, parents): &Case<'_>| {
+            let mut registry = PopulationRegistry::new();
+            for (name, rows) in predicates {
+                registry.insert_predicate(*name, rows.clone());
+            }
+            registry.insert_distribution_with_dependence(
+                DistributionRef::from_raw(7),
+                weights.clone(),
+                parents.iter().map(|x| VariableId::from_raw(*x)).collect::<Vec<_>>(),
+            );
+            population_registry(&registry).digest
+        };
         for a in &cases {
             for b in &cases {
                 assert_eq!(key(a) == key(b), digest(a) == digest(b));

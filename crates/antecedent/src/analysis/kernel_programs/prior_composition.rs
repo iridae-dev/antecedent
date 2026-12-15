@@ -1239,6 +1239,7 @@ mod site_tests {
 
     #[test]
     fn fa7_conflict_signals_remain_aligned_to_sources() {
+        type Case<'a> = (Vec<&'a str>, Vec<(Option<f64>, Option<f64>)>);
         use super::{ConflictCompositionInput, ConflictPolicy, ConflictSignals};
         let cases = [
             (vec!["a", "b"], vec![(Some(0.1_f64), Some(0.2_f64)), (Some(0.3), None)]),
@@ -1247,7 +1248,7 @@ mod site_tests {
             (vec!["a", "b"], vec![(Some(0.1), None), (Some(0.3), None)]),
             (vec!["a", "a"], vec![(Some(0.1), Some(0.2)), (Some(0.3), None)]),
         ];
-        let key = |(ids, signals): &(Vec<&str>, Vec<(Option<f64>, Option<f64>)>)| {
+        let key = |(ids, signals): &Case<'_>| {
             (
                 ids.iter().map(|id| (*id).to_owned()).collect::<Vec<_>>(),
                 signals
@@ -1256,7 +1257,7 @@ mod site_tests {
                     .collect::<Vec<_>>(),
             )
         };
-        let digest = |(ids, signals): &(Vec<&str>, Vec<(Option<f64>, Option<f64>)>)| {
+        let digest = |(ids, signals): &Case<'_>| {
             let input = ConflictCompositionInput {
                 sources: ids.iter().map(|id| source(id, 0.5)).collect(),
                 baseline: prior(0.0),

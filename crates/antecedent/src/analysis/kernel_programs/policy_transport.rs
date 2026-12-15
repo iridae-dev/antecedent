@@ -999,10 +999,10 @@ mod site_tests {
         }
     }
 
-    #[test]
-    fn fa7_trial_identity_keeps_strata_law_mechanisms_and_arm_roles() {
-        use std::collections::BTreeMap;
-        let cases = [
+    type TrialCase<'a> = (Vec<usize>, Vec<&'a str>, Vec<f64>, Vec<(u8, bool)>, (usize, usize));
+
+    fn fa7_trial_cases() -> [TrialCase<'static>; 7] {
+        [
             (
                 vec![0, 1],
                 vec!["mild", "severe"],
@@ -1052,14 +1052,14 @@ mod site_tests {
                 vec![(0, false), (0, false)],
                 (1, 0),
             ),
-        ];
-        let key = |(strata, labels, law, rows, arms): &(
-            Vec<usize>,
-            Vec<&str>,
-            Vec<f64>,
-            Vec<(u8, bool)>,
-            (usize, usize),
-        )| {
+        ]
+    }
+
+    #[test]
+    fn fa7_trial_identity_keeps_strata_law_mechanisms_and_arm_roles() {
+        use std::collections::BTreeMap;
+        let cases = fa7_trial_cases();
+        let key = |(strata, labels, law, rows, arms): &TrialCase<'_>| {
             let mut counts = BTreeMap::new();
             for &r in rows {
                 *counts.entry(r).or_insert(0_u32) += 1;
@@ -1072,13 +1072,7 @@ mod site_tests {
                 *arms,
             )
         };
-        let digest = |(strata, labels, law, rows, arms): &(
-            Vec<usize>,
-            Vec<&str>,
-            Vec<f64>,
-            Vec<(u8, bool)>,
-            (usize, usize),
-        )| {
+        let digest = |(strata, labels, law, rows, arms): &TrialCase<'_>| {
             let rows = rows
                 .iter()
                 .map(|&(kind, shifted)| {

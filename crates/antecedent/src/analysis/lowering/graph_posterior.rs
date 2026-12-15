@@ -952,7 +952,7 @@ mod unidentified_mass_tests {
             )
             .unwrap();
             let layer = IdentificationLayer::Retained(Arc::new(retained));
-            assert_eq!(unidentified_mass(&layer), 0.5);
+            assert_eq!(unidentified_mass(&layer).to_bits(), 0.5_f64.to_bits());
             assert!(unidentified_mass(&layer) > POSTERIOR_MASS_TOLERANCE);
         }
     }

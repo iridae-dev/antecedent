@@ -1646,6 +1646,7 @@ mod question_tests {
     }
     #[test]
     fn fa7_sensitivity_law_rows_keep_parent_probability_and_source_roles() {
+        type Case = (Vec<(usize, f64)>, Vec<(usize, f64)>, Vec<(usize, f64)>);
         let cases = [
             (
                 vec![(0_usize, 0.2_f64), (1, 0.8)],
@@ -1657,21 +1658,13 @@ mod question_tests {
             (vec![(0, 0.2), (1, 0.8)], vec![(0, 0.4), (1, 0.6)], vec![(0, 0.3), (1, 0.7)]),
             (vec![(0, 0.2), (0, 0.2)], vec![(0, 0.3), (1, 0.7)], vec![(0, 0.4), (1, 0.6)]),
         ];
-        let key = |(kernel, source, target): &(
-            Vec<(usize, f64)>,
-            Vec<(usize, f64)>,
-            Vec<(usize, f64)>,
-        )| {
+        let key = |(kernel, source, target): &Case| {
             let bits = |rows: &Vec<(usize, f64)>| {
                 rows.iter().map(|(level, p)| (*level, p.to_bits())).collect::<Vec<_>>()
             };
             (bits(kernel), bits(source), bits(target))
         };
-        let digest = |(kernel, source, target): &(
-            Vec<(usize, f64)>,
-            Vec<(usize, f64)>,
-            Vec<(usize, f64)>,
-        )| {
+        let digest = |(kernel, source, target): &Case| {
             let mut s = spec(0.2);
             s.source_kernel = kernel
                 .iter()

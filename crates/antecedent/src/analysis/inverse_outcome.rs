@@ -966,6 +966,38 @@ mod tests {
         report.outcomes.iter().find(|o| o.label == label).map(|o| o.status).unwrap()
     }
 
+    type ForwardRows = BTreeMap<u64, (u64, u64, u64)>;
+    type ActionRows = BTreeMap<String, (u64, u64, BTreeMap<String, bool>)>;
+
+    fn paired_key(f: &ForwardEvaluation, actions: &[ActionSpec]) -> (ForwardRows, ActionRows) {
+        let band = f.interval.as_ref().unwrap();
+        let rows: BTreeMap<_, _> = (0..f.points.len())
+            .map(|i| {
+                (
+                    f.points[i][0].to_bits(),
+                    (f.mean[i].to_bits(), band.lower[i].to_bits(), band.upper[i].to_bits()),
+                )
+            })
+            .collect();
+        let actions: BTreeMap<_, _> = actions
+            .iter()
+            .map(|a| {
+                (
+                    a.label.clone(),
+                    (
+                        a.point[0].to_bits(),
+                        a.cost.to_bits(),
+                        a.constraints
+                            .iter()
+                            .map(|c| (c.name.clone(), c.satisfied))
+                            .collect::<BTreeMap<_, _>>(),
+                    ),
+                )
+            })
+            .collect();
+        (rows, actions)
+    }
+
     #[test]
     fn identity_tracks_paired_forward_rows_and_action_roles() {
         // Independent scientific key: maps each dose to its own response and bounds,
@@ -1024,34 +1056,7 @@ mod tests {
         moved_bounds.interval.as_mut().unwrap().lower[0] = 0.25;
         moved_bounds.interval.as_mut().unwrap().lower[1] = 2.25;
         cases.push((moved_bounds, actions.clone()));
-        let key = |f: &ForwardEvaluation, actions: &[ActionSpec]| {
-            let band = f.interval.as_ref().unwrap();
-            let rows: BTreeMap<_, _> = (0..f.points.len())
-                .map(|i| {
-                    (
-                        f.points[i][0].to_bits(),
-                        (f.mean[i].to_bits(), band.lower[i].to_bits(), band.upper[i].to_bits()),
-                    )
-                })
-                .collect();
-            let actions: BTreeMap<_, _> = actions
-                .iter()
-                .map(|a| {
-                    (
-                        a.label.clone(),
-                        (
-                            a.point[0].to_bits(),
-                            a.cost.to_bits(),
-                            a.constraints
-                                .iter()
-                                .map(|c| (c.name.clone(), c.satisfied))
-                                .collect::<BTreeMap<_, _>>(),
-                        ),
-                    )
-                })
-                .collect();
-            (rows, actions)
-        };
+
         for (f, a) in &cases {
             assert!(run(&at_least(3.0), f, a).is_ok());
         }
@@ -1060,7 +1065,7 @@ mod tests {
                 assert_eq!(
                     identity(3.0, TargetDirection::AtLeast, f, a, None, 1e-12)
                         == identity(3.0, TargetDirection::AtLeast, g, b, None, 1e-12),
-                    key(f, a) == key(g, b)
+                    paired_key(f, a) == paired_key(g, b)
                 );
             }
         }

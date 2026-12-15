@@ -728,7 +728,7 @@ mod question_tests {
                 targets.push(v(2));
             }
             let report = finish(envelope, [1; 32], (m & 16 != 0).then_some([2; 32]), &targets);
-            cases.push((m & 25, report.identity));
+            cases.push((m & 0b1_1001, report.identity));
         }
         for (a, x) in &cases {
             for (b, y) in &cases {

@@ -367,6 +367,7 @@ mod question_tests {
     }
     #[test]
     fn fa7_declared_columns_and_optional_rows_keep_associations() {
+        type Case<'a> = (Vec<(&'a str, Vec<f64>)>, Option<Vec<f64>>, Option<Vec<u32>>);
         use antecedent_io::vector_treatment_artifact::AdjustmentColumnRequest;
         let cases = [
             (vec![("X", vec![1.0_f64, 2.0]), ("Z", vec![3.0, 4.0])], None, None),
@@ -376,11 +377,7 @@ mod question_tests {
             (vec![("X", vec![1.0, 2.0]), ("Z", vec![3.0, 4.0])], Some(vec![1.0, 2.0]), None),
             (vec![("X", vec![1.0, 2.0]), ("Z", vec![3.0, 4.0])], None, Some(vec![1_u32, 2])),
         ];
-        let key = |(columns, weights, clusters): &(
-            Vec<(&str, Vec<f64>)>,
-            Option<Vec<f64>>,
-            Option<Vec<u32>>,
-        )| {
+        let key = |(columns, weights, clusters): &Case<'_>| {
             (
                 columns
                     .iter()
@@ -392,11 +389,7 @@ mod question_tests {
                 clusters.clone(),
             )
         };
-        let digest = |(columns, weights, clusters): &(
-            Vec<(&str, Vec<f64>)>,
-            Option<Vec<f64>>,
-            Option<Vec<u32>>,
-        )| {
+        let digest = |(columns, weights, clusters): &Case<'_>| {
             let mut r = request(1.0);
             r.adjustment = columns
                 .iter()

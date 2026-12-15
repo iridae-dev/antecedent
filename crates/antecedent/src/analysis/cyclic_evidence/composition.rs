@@ -315,8 +315,9 @@ fn joint_law_evidence<'a>(
     for origin in origins {
         let one = origin
             .and_then(|origin| digest_from_hex(&origin.evidence))
-            .map(|bytes| LawEvidence::declared(vec![SemanticDigest::from_bytes(bytes)]))
-            .unwrap_or_else(LawEvidence::undeclared);
+            .map_or_else(LawEvidence::undeclared, |bytes| {
+                LawEvidence::declared(vec![SemanticDigest::from_bytes(bytes)])
+            });
         evidence = Some(match evidence {
             None => one,
             Some(accumulated) => accumulated.union(&one),

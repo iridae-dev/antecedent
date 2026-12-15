@@ -397,6 +397,7 @@ mod question_tests {
     }
     #[test]
     fn fa7_prior_edges_and_tier_members_keep_scientific_associations() {
+        type Case = (Vec<(u32, u32, f64)>, Vec<Vec<u32>>);
         use crate::discovery::SoftTiers;
         let cases = [
             (vec![(0_u32, 1_u32, 0.2_f64), (1, 0, 0.8)], vec![vec![0_u32, 1], vec![2]]),
@@ -405,12 +406,12 @@ mod question_tests {
             (vec![(0, 1, 0.2), (1, 0, 0.8)], vec![vec![0, 2], vec![1]]),
             (vec![(0, 1, 0.2), (1, 0, 0.8)], vec![vec![0, 0, 1], vec![2]]),
         ];
-        let key = |(edges, tiers): &(Vec<(u32, u32, f64)>, Vec<Vec<u32>>)| {
+        let key = |(edges, tiers): &Case| {
             let edges =
                 edges.iter().map(|(from, to, p)| (*from, *to, p.to_bits())).collect::<Vec<_>>();
             (edges, tiers.clone())
         };
-        let digest = |(edges, tiers): &(Vec<(u32, u32, f64)>, Vec<Vec<u32>>)| {
+        let digest = |(edges, tiers): &Case| {
             let mut prior = GraphPrior::uniform();
             prior.edge_priors = Some(EdgePriors::new(
                 edges

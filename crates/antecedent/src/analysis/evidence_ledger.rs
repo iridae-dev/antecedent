@@ -1916,6 +1916,7 @@ mod question_tests {
 
     #[test]
     fn fa7_dependence_range_binds_ordered_studies_and_bound_roles() {
+        type Case = (Vec<(u8, f64, f64)>, f64, f64, Option<u8>);
         let cases = [
             (vec![(1_u8, 1.0, 0.5), (2, 2.0, 0.75)], 0.0, 0.5, None),
             (vec![(2, 2.0, 0.75), (1, 1.0, 0.5)], 0.0, 0.5, None),
@@ -1923,7 +1924,7 @@ mod question_tests {
             (vec![(1, 1.0, 0.5), (2, 2.0, 0.75)], -0.1, 0.5, None),
             (vec![(1, 1.0, 0.5), (2, 2.0, 0.75)], 0.0, 0.5, Some(9_u8)),
         ];
-        let key = |(rows, lo, hi, replaces): &(Vec<(u8, f64, f64)>, f64, f64, Option<u8>)| {
+        let key = |(rows, lo, hi, replaces): &Case| {
             (
                 rows.iter().map(|&(id, e, se)| (id, e.to_bits(), se.to_bits())).collect::<Vec<_>>(),
                 lo.to_bits(),
@@ -1931,7 +1932,7 @@ mod question_tests {
                 *replaces,
             )
         };
-        let digest = |(rows, lo, hi, replaces): &(Vec<(u8, f64, f64)>, f64, f64, Option<u8>)| {
+        let digest = |(rows, lo, hi, replaces): &Case| {
             let request = DependenceRangeRequest {
                 label: "range".into(),
                 studies: rows

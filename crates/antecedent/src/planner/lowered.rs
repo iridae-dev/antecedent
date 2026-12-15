@@ -2224,7 +2224,7 @@ mod identification_identity_tests {
             writer.finish()
         };
         let mut cases = vec![
-            digest(IdentificationLayer::PerExecution { reason: "same".into() }),
+            digest(IdentificationLayer::PerExecution { reason: "same" }),
             digest(IdentificationLayer::NotClaimed { refusal: Some("same".into()) }),
         ];
         for count in 0..=3 {

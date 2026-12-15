@@ -739,6 +739,7 @@ mod question_tests {
     }
     #[test]
     fn fa7_actions_keep_order_and_query_level_associations() {
+        type Action<'a> = (&'a str, f64, Vec<(&'a str, f64)>);
         let cases = [
             vec![
                 ("a", 1.0_f64, vec![("low", 0.0_f64), ("high", 1.0)]),
@@ -750,7 +751,7 @@ mod question_tests {
             vec![("a", 1.0, vec![("low", 1.0), ("high", 0.0)]), ("b", 2.0, vec![("low", 2.0)])],
             vec![("a", 1.0, vec![("low", 0.0), ("low", 0.0)]), ("b", 2.0, vec![("low", 2.0)])],
         ];
-        let key = |rows: &Vec<(&str, f64, Vec<(&str, f64)>)>| {
+        let key = |rows: &Vec<Action<'_>>| {
             rows.iter()
                 .map(|(id, value, levels)| {
                     (
@@ -764,7 +765,7 @@ mod question_tests {
                 })
                 .collect::<Vec<_>>()
         };
-        let digest = |rows: &Vec<(&str, f64, Vec<(&str, f64)>)>| {
+        let digest = |rows: &Vec<Action<'_>>| {
             let actions = rows
                 .iter()
                 .map(|(id, value, levels)| {

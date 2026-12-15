@@ -90,7 +90,9 @@ use antecedent_io::distribution_artifact::{
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
 use antecedent_stats::binomial_interval::{clopper_pearson, clopper_pearson_upper};
-use antecedent_stats::result_law::{Basis, LawEvidence, LawFacets};
+#[cfg(test)]
+use antecedent_stats::result_law::LawEvidence;
+use antecedent_stats::result_law::{Basis, LawFacets};
 
 pub use antecedent_design::accepted_preferences::{
     AcceptedPreferences, AcceptedPreferencesError, LearningOptions, PendingReview, PreferenceBasis,
@@ -1379,7 +1381,7 @@ pub fn experiment_mean_source(
 /// uncalibrated.
 ///
 /// Evidence stays undeclared. The sealed record holds draw columns and factor names. Ledger
-/// evidence is a [`LawEvidence`] cloned from a source artifact or a declared law, and this
+/// evidence is a [`antecedent_stats::result_law::LawEvidence`] cloned from a source artifact or a declared law, and this
 /// record carries neither, so overlap with the chain's sources stays undecidable. Factor names
 /// stay in the chain's own vocabulary.
 ///

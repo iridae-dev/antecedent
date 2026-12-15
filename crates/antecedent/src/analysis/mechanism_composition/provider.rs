@@ -1145,11 +1145,7 @@ impl StudyBuilder {
     }
 }
 
-fn declare_sample(
-    declaration: &mut Declaration,
-    interventions: &[(&str, f64)],
-    n_rows: usize,
-) {
+fn declare_sample(declaration: &mut Declaration, interventions: &[(&str, f64)], n_rows: usize) {
     declaration.field("interventions", &SetOf(interventions)).field("rows", &n_rows);
 }
 

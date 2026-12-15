@@ -308,15 +308,19 @@ fn fingerprint_collision() -> PreferenceRouteError {
     .into()
 }
 
-fn record_key<T: Eq + Clone>(
+fn record_key<T: Eq>(
     owners: &mut BTreeMap<u64, T>,
     key: u64,
     owner: T,
 ) -> Result<(), PreferenceRouteError> {
-    if owners.insert(key, owner.clone()).is_some_and(|existing| existing != owner) {
-        return Err(fingerprint_collision());
+    match owners.entry(key) {
+        std::collections::btree_map::Entry::Vacant(entry) => {
+            entry.insert(owner);
+            Ok(())
+        }
+        std::collections::btree_map::Entry::Occupied(entry) if entry.get() == &owner => Ok(()),
+        std::collections::btree_map::Entry::Occupied(_) => Err(fingerprint_collision()),
     }
-    Ok(())
 }
 
 /// Distinct items in first-draw order with their multiplicities.
@@ -784,6 +788,7 @@ mod site_tests {
         record_key(&mut keys, 7, (1, 2)).unwrap();
         record_key(&mut keys, 7, (1, 2)).unwrap();
         assert!(record_key(&mut keys, 7, (2, 1)).is_err());
+        assert_eq!(keys.get(&7), Some(&(1, 2)));
         assert!(
             enumerated(vec![
                 (AcceptedGraph::dag(Dag::with_variables(1)), 7),

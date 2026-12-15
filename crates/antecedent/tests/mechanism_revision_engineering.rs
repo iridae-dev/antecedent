@@ -77,8 +77,8 @@ fn model(
     artifact: &str,
 ) -> Vec<MechanismInput> {
     vec![
-        linear("X", "pop", 0.0, 1.0, &[], "fit:X", x_evidence, None),
-        linear("Y", "pop", 0.0, 1.0, &[("X", slope)], artifact, evidence, None),
+        linear("X", "pop", 0.0, &[], "fit:X", x_evidence, None),
+        linear("Y", "pop", 0.0, &[("X", slope)], artifact, evidence, None),
     ]
 }
 
@@ -152,7 +152,7 @@ fn a_refit_keeps_the_derivation_and_a_change_of_population_requires_reidentifica
     // re-identification.
     let pop_b =
         RevisionContext { population_id: "pop_b".into(), regime_id: "observational".into() };
-    let specialized = linear("Y", "pop_b", 0.0, 1.0, &[("X", 0.5)], "fit:Y:pop_b", fx.fit1, None);
+    let specialized = linear("Y", "pop_b", 0.0, &[("X", 0.5)], "fit:Y:pop_b", fx.fit1, None);
     let strict = RevisionOptions { require_derivation_reuse: true, ..RevisionOptions::default() };
     let composed = session
         .composition()
@@ -261,7 +261,7 @@ fn a_stack_on_held_out_rows_weights_the_alternatives_and_decides_over_the_struct
     let fx = fixture();
     let mut session =
         MechanismRevisionSession::introduce(prepared(1.0, fx.fit_x, fx.fit0)).unwrap();
-    let alternative = linear("Y", "pop", 0.0, 1.0, &[("X", -1.0)], "fit:Y:negative", fx.fit1, None);
+    let alternative = linear("Y", "pop", 0.0, &[("X", -1.0)], "fit:Y:negative", fx.fit1, None);
     let report = session.add_alternative("Y", alternative, &RevisionOptions::default()).unwrap();
     let alt = report.versions()[0];
     let current = session.version_of("Y").unwrap();
@@ -409,7 +409,7 @@ fn consume_mechanism_revision_artifact_expecting_binds_before_reading() {
 fn partial_pooling_shrinks_a_specialization_and_composes_again() {
     let fx = fixture();
     let parent_input = with_uncertainty(0.5, 0.2, 0.01, "pop", "fit:Y", fx.fit0);
-    let mut mechanisms = vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None)];
+    let mut mechanisms = vec![linear("X", "pop", 0.0, &[], "fit:X", fx.fit_x, None)];
     mechanisms.push(parent_input);
     let composition =
         StudyBuilder::mechanism_composition(request(mechanisms, "pop"), &ctx()).unwrap();
@@ -480,7 +480,7 @@ fn partial_pooling_shrinks_a_specialization_and_composes_again() {
     // The pooled parent is the numbers of a mechanism of a new composition.
     let recomposed = StudyBuilder::mechanism_composition(
         request(
-            vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None), pooled.parent_input()],
+            vec![linear("X", "pop", 0.0, &[], "fit:X", fx.fit_x, None), pooled.parent_input()],
             "pop",
         ),
         &ctx(),
@@ -508,7 +508,7 @@ fn partial_pooling_shrinks_a_specialization_and_composes_again() {
 fn a_context_fitted_on_evidence_shared_with_the_parent_is_counted_twice() {
     use antecedent_core::reason_details::mechanism_revision as detail;
     let fx = fixture();
-    let mut mechanisms = vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None)];
+    let mut mechanisms = vec![linear("X", "pop", 0.0, &[], "fit:X", fx.fit_x, None)];
     mechanisms.push(with_uncertainty(0.5, 0.2, 0.01, "pop", "fit:Y", fx.fit0));
     let composition =
         StudyBuilder::mechanism_composition(request(mechanisms, "pop"), &ctx()).unwrap();
@@ -553,7 +553,7 @@ fn a_context_fitted_on_evidence_shared_with_the_parent_is_counted_twice() {
 fn a_pooling_without_declared_exchangeability_or_with_shared_evidence_never_pools() {
     use antecedent_core::reason_details::mechanism_revision as detail;
     let fx = fixture();
-    let mut mechanisms = vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None)];
+    let mut mechanisms = vec![linear("X", "pop", 0.0, &[], "fit:X", fx.fit_x, None)];
     mechanisms.push(with_uncertainty(0.5, 0.2, 0.01, "pop", "fit:Y", fx.fit0));
     let composition =
         StudyBuilder::mechanism_composition(request(mechanisms, "pop"), &ctx()).unwrap();
@@ -1104,17 +1104,8 @@ mod value_of_information {
         let elsewhere = StudyBuilder::mechanism_composition(
             request(
                 vec![
-                    linear("X", "elsewhere", 0.0, 1.0, &[], "fit:X:elsewhere", fx.fit_x, None),
-                    linear(
-                        "Y",
-                        "elsewhere",
-                        0.0,
-                        1.0,
-                        &[("X", 1.0)],
-                        "fit:Y:elsewhere",
-                        fx.fit1,
-                        None,
-                    ),
+                    linear("X", "elsewhere", 0.0, &[], "fit:X:elsewhere", fx.fit_x, None),
+                    linear("Y", "elsewhere", 0.0, &[("X", 1.0)], "fit:Y:elsewhere", fx.fit1, None),
                 ],
                 "elsewhere",
             ),
@@ -1413,14 +1404,13 @@ fn joint_session(
         "Y",
         "pop",
         estimates[0].0,
-        1.0,
         &[("X", estimates[0].1)],
         "fit:Y",
         sources[0],
         Some(law()),
     );
     let composition = StudyBuilder::mechanism_composition(
-        request(vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None), first], "pop"),
+        request(vec![linear("X", "pop", 0.0, &[], "fit:X", fx.fit_x, None), first], "pop"),
         &ctx(),
     )
     .unwrap();
@@ -1432,7 +1422,6 @@ fn joint_session(
             "Y",
             &population,
             *intercept,
-            1.0,
             &[("X", *slope)],
             &format!("fit:Y:{i}"),
             sources[i],
@@ -1636,7 +1625,6 @@ fn an_extra_version_of_a_joint_member_fitted_on_unnamed_evidence_is_refused() {
                 "Y",
                 "pop",
                 0.1,
-                1.0,
                 &[("X", 0.3)],
                 "fit:Y:extra",
                 fx.valid,
