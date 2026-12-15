@@ -1595,11 +1595,26 @@ item = "impl:CanonicalEncode for SimulationTarget#0/fn:encode#0"
 feeds = "SimulationTarget digest"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_simulation_target_interventions"]
+checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_simulation_target_interventions", "unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_simulation_target_temporal_schedule_matches_ordered_pairs"]
 [[sites.collections]]
 name = "interventions / outcomes"
 class = "ordered"
 canonical = "encode_list / caller order: outcome order indexes returned values, and query role selection reads the first intervention; sequential intervention order is also retained"
+concern = ""
+
+[[sites]]
+id = "core.query.simulate.encode_schedule"
+file = "crates/antecedent-core/src/query/simulate.rs"
+item = "fn:encode_schedule#0"
+feeds = "Temporal rollout and counterfactual simulation target digests"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_simulation_target_temporal_schedule_matches_ordered_pairs"]
+note = "Compares both target variants on all schedules of length zero through three over two variables and two pulse times. This checks encoding only. Execution may refuse repeated or conflicting steps."
+[[sites.collections]]
+name = "intervention and temporal policy pairs"
+class = "ordered"
+canonical = "step count followed by each paired intervention and policy in supplied order"
 concern = ""
 
 [[sites]]
@@ -11023,8 +11038,8 @@ item = "fn:identity#0"
 feeds = "InverseOutcomeReport identity for the forward evaluation and enumerated actions"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/inverse_outcome.rs::identity_tracks_paired_forward_rows_and_action_roles"]
-note = "Within three distinct one-dimensional points, an independent map of point to response and interval and a map of label to action coordinates, cost and named constraints are compared against digest equality across six permutations and changed cases, including moving a constraint across actions; duplicate points, labels and constraint names are refused by classify. This compares hashes, not production pre-hash wire values; collision resistance is assumed. The fixture fixes support, assumptions and other scalar fields, which need separate independent checks."
+checks = ["unit:crates/antecedent/src/analysis/inverse_outcome.rs::identity_tracks_paired_forward_rows_and_action_roles", "unit:crates/antecedent/src/analysis/inverse_outcome.rs::site_inverse_report_retains_verbatim_assumption_sequence"]
+note = "Within three distinct one-dimensional points, an independent map of point to response and interval and a map of label to action coordinates, cost and named constraints are compared against digest equality across six permutations and changed cases, including moving a constraint across actions; duplicate points, labels and constraint names are refused by classify. This compares hashes, not production pre-hash wire values; collision resistance is assumed. The separate report test compares all 15 sequences of two declarations through length three. Support and other fixed scalar fields still need independent checks."
 [[sites.collections]]
 name = "forward points paired with mean, support and interval"
 class = "set"
@@ -11038,8 +11053,8 @@ concern = ""
 [[sites.collections]]
 name = "forward assumptions"
 class = "ordered"
-canonical = "as supplied"
-concern = "Scientific necessity of assumption order not yet established."
+canonical = "The report preserves the verbatim forward declaration sequence including repeats. Its identity distinguishes provenance changes even when feasibility is unchanged. Reordering can prevent reuse."
+concern = ""
 
 [[sites]]
 id = "counterfactual.factual_unit.digest"
@@ -11094,4 +11109,79 @@ concern = ""
 name = "covariance rows and columns"
 class = "ordered"
 canonical = "matrix indexed by partition positions; apply the same label permutation to both axes"
+concern = ""
+
+[[sites]]
+id = "design.expected_evidence.v2_digest"
+file = "crates/antecedent-design/src/study_candidate.rs"
+item = "impl:ExpectedEvidence#0/fn:v2_digest#0"
+feeds = "DurableStudyCandidate v2 expected-evidence identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/study_candidate.rs::expected_evidence_v2_tracks_role_sets_and_variable_levels"]
+note = "Five fixtures compare digest equality with independent role-specific sets and variable/value pairs: reordered inputs, swapped levels, changed conditioning and joint versus separate marginals. check_against rejects repeated assignment variables. Population and value variants are fixed; the fixture is bounded and assumes hash collision resistance."
+[[sites.collections]]
+name = "interventions, conditioning, measured and separate marginal variables"
+class = "set"
+canonical = "sorted and deduplicated separately for each role"
+concern = ""
+[[sites.collections]]
+name = "intervention variable and level pairs"
+class = "set"
+canonical = "sorted by variable and deduplicated; validated evidence refuses repeated assignment variables"
+concern = ""
+
+[[sites]]
+id = "stats.result_law.content.encode"
+file = "crates/antecedent-stats/src/result_law/identity.rs"
+item = "impl:CanonicalEncode for ResultLaw#0/fn:encode#0"
+feeds = "ResultLaw::content_digest for scientific law content"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-stats/src/result_law/identity.rs::mixture_normalization_and_identity_preserve_weight_component_pairs", "unit:crates/antecedent-stats/src/result_law/identity.rs::product_identity_tracks_factor_multiset_including_repeats", "unit:crates/antecedent-stats/src/result_law/identity.rs::table_support_and_draw_rows_keep_coordinate_order"]
+note = "Bounded comparisons use independent weighted-component and factor-count maps, three components or factors, plus ordered table and draw fixed examples. Other law forms, bases, aligned keys, higher dimensions and distributional interpretation remain to be independently reviewed. Zero-weight and split components remain represented, so equal distributions may have different identities. Digest comparisons assume collision resistance. Mixture and product numerical reductions and RNG mapping still follow input order and may differ in rounding or draws despite equal content identities."
+[[sites.collections]]
+name = "mixture weighted components"
+class = "multiset"
+canonical = "normalized weight paired with Gaussian component, sorted by part digest with repeats retained"
+concern = ""
+[[sites.collections]]
+name = "product factors"
+class = "multiset"
+canonical = "sorted by factor digest with repeats retained"
+concern = ""
+[[sites.collections]]
+name = "table support and probabilities; draw rows and weights"
+class = "ordered"
+canonical = "table points strictly increasing with paired probabilities; draw rows and weights retain declared alignment order"
+concern = ""
+
+[[sites]]
+id = "stats.result_law.mixture.normalize"
+file = "crates/antecedent-stats/src/result_law/mixture.rs"
+item = "impl:MixtureLaw#0/fn:new#0"
+feeds = "Normalized weight bits in ResultLaw mixture content identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-stats/src/result_law/identity.rs::mixture_normalization_and_identity_preserve_weight_component_pairs"]
+note = "Six permutations of three Gaussian components with weights 0.1, 0.2 and 0.7, a reassignment and tolerance checks. The stored pairing is checked before hashing. Component order can still affect seeded sampling."
+[[sites.collections]]
+name = "weights attached to Gaussian components"
+class = "multiset"
+canonical = "Sum in ascending weight order. Divide the original paired weights by that common denominator."
+concern = ""
+
+[[sites]]
+id = "design.study_candidate.write_variable_set"
+file = "crates/antecedent-design/src/study_candidate.rs"
+item = "fn:write_variable_set#0"
+feeds = "DurableStudyCandidate and ExpectedEvidence v2 identities"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/study_candidate.rs::variable_set_writer_matches_independent_membership_sets"]
+note = "All sequences through length four over three variable IDs are compared pairwise to independent membership sets, including permutations, repetitions and changed membership. Comparison is of digests, so collision resistance is assumed; caller role adequacy is separate."
+[[sites.collections]]
+name = "variables in one caller-supplied role"
+class = "set"
+canonical = "sorted and deduplicated"
 concern = ""

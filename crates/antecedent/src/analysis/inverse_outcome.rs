@@ -1201,6 +1201,31 @@ mod tests {
     }
 
     #[test]
+    fn site_inverse_report_retains_verbatim_assumption_sequence() {
+        let actions = grid_actions(&GRID);
+        let mut cases = Vec::new();
+        for length in 0..=3 {
+            for bits in 0..(1 << length) {
+                let declarations: Vec<String> = (0..length)
+                    .map(|i| if bits & (1 << i) == 0 { "exchangeability" } else { "positivity" })
+                    .map(String::from)
+                    .collect();
+                let mut forward = linear_forward(&GRID);
+                forward.assumptions.clone_from(&declarations);
+                let report = run(&at_least(3.0), &forward, &actions).unwrap();
+                assert_eq!(report.assumptions, declarations);
+                cases.push((declarations, report));
+            }
+        }
+        for (left, a) in &cases {
+            for (right, b) in &cases {
+                assert_eq!(a.feasible, b.feasible);
+                assert_eq!(a.identity == b.identity, left == right);
+            }
+        }
+    }
+
+    #[test]
     fn a_changed_assumption_or_forward_response_changes_the_identity_and_the_verdict() {
         let base = run(&at_least(3.0), &linear_forward(&GRID), &grid_actions(&GRID)).unwrap();
         let mut other = linear_forward(&GRID);
