@@ -1423,6 +1423,44 @@ mod identity_site_tests {
         }
     }
 
+    #[test]
+    fn fa7_transported_result_digest_preserves_values_points_and_premise_roles() {
+        let mut variants = vec![result()];
+        let mut changed = result();
+        std::mem::swap(&mut changed.source_contrast, &mut changed.target_contrast);
+        variants.push(changed);
+        for (x, y, weight, contrast) in [
+            (1.0, 2.0, 0.25, 0.5),
+            (2.0, 1.0, 0.25, 0.5),
+            (1.0, 2.0, 0.75, 0.5),
+            (1.0, 2.0, 0.25, 0.75),
+        ] {
+            let mut changed = result();
+            changed.unit_contrasts = vec![UnitContrastWire {
+                point: vec![("x".into(), x), ("y".into(), y)],
+                target_weight: weight,
+                contrast,
+            }];
+            variants.push(changed);
+        }
+        for (checked, declared) in [
+            (vec!["a".to_owned()], vec![]),
+            (vec![], vec!["a".to_owned()]),
+            (vec!["a".to_owned(), "a".to_owned()], vec![]),
+        ] {
+            let mut changed = result();
+            changed.derivation.checked = checked;
+            changed.derivation.declared = declared;
+            variants.push(changed);
+        }
+        for a in &variants {
+            for b in &variants {
+                // Direct wire objects are the independent ordered, role-labelled representation.
+                assert_eq!(result_digest(a) == result_digest(b), a == b);
+            }
+        }
+    }
+
     /// The identity of `request` after canonicalization, as the seal computes it.
     fn identity(
         request: &TransportedCounterfactualRequestWire,

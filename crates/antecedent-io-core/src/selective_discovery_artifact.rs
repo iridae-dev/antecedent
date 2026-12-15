@@ -943,3 +943,74 @@ mod retained_tests {
         assert!(refused.contains(RETAINED_ARTIFACT_REFUSAL), "{refused}");
     }
 }
+
+#[cfg(test)]
+mod identity_property_tests {
+    use super::*;
+
+    #[test]
+    fn fa7_selective_artifact_identity_keeps_component_and_receipt_pairs() {
+        let base = SelectiveDiscoveryMeta {
+            version: 1,
+            feature: "selective".into(),
+            required_features: vec![],
+            inference: "algorithmic".into(),
+            route: "route".into(),
+            components: vec![("a".into(), "x".into()), ("b".into(), "y".into())],
+            contract_identity: "contract".into(),
+            data_identity: "data".into(),
+            rows: 4,
+            variables: vec![0, 1],
+            receipts: vec![],
+            receipts_identity: "receipts".into(),
+            structure: StructureWire { class: "cpdag".into(), nodes: vec![], edges: vec![] },
+            graph_identity: "graph".into(),
+            result_identity: "result".into(),
+            search_incomplete: false,
+            orientation_conflict: false,
+            bounded_search_receipts: vec![("c1".into(), "m1".into()), ("c2".into(), "m2".into())],
+            work: WorkWire {
+                ci_tests_attempted: 0,
+                ci_tests_completed: 0,
+                ci_tests_reused: 0,
+                ci_tests_consumed: 0,
+                search_passes: 0,
+                orientation_runs: 0,
+                orientation_rounds: 0,
+                orientations_applied: 0,
+                score_evaluations: 0,
+                algorithm_executions: 0,
+            },
+            identity: String::new(),
+        };
+        let mut variants = vec![base.clone()];
+        let mut changed = base.clone();
+        changed.components.reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.components[0].1 = "y".into();
+        changed.components[1].1 = "x".into();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.components.push(("a".into(), "x".into()));
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.variables.reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.bounded_search_receipts.reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.bounded_search_receipts[0].1 = "m2".into();
+        changed.bounded_search_receipts[1].1 = "m1".into();
+        variants.push(changed);
+        for (i, a) in variants.iter().enumerate() {
+            for (j, b) in variants.iter().enumerate() {
+                // The bounded fixture deliberately gives each entry a distinct ordered,
+                // role-labelled projection; whole-wire receipt/structure contents are
+                // represented by their separately retained identities.
+                assert_eq!(compute_identity(a) == compute_identity(b), i == j);
+            }
+        }
+    }
+}

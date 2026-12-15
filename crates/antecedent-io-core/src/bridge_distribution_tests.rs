@@ -1331,3 +1331,65 @@ fn trial_bootstrap_publication_is_keyed_to_the_declared_release_design() {
         "release_design=independent_shifted_uniform_v1;source_design=equal_source_and_validation_counts;"
     ));
 }
+
+#[test]
+fn fa7_independent_trial_source_identity_matches_bounded_effect_multisets() {
+    use crate::bridge_trial_interval::{TrialBridgeExperiment, TrialMeanStudy};
+    let mut contract = trial_contract(ValueKind::Bootstrap);
+    contract.mapping = BridgeMapping::TrialLevelLinear(TrialLevelValidation {
+        trials: (0..24)
+            .map(|i| {
+                let x = f64::from(i) - 12.0;
+                TrialEffectPair {
+                    surrogate_effect: x,
+                    terminal_effect: 1.0 + 0.5 * x + x * x / 50.0,
+                }
+            })
+            .collect(),
+        min_trials: 3,
+        min_r_squared: 0.0,
+    });
+    contract.source_dependence =
+        Some(SourceMappingDependence::Independent { evidence: "separate".into() });
+    let original: Vec<f64> = (0..24).map(|i| f64::from(i) / 100.0).collect();
+    let mut reverse = original.clone();
+    reverse.reverse();
+    let mut duplicate = original.clone();
+    duplicate[1] = duplicate[0];
+    let mut negative_zero = original.clone();
+    negative_zero[0] = -0.0;
+    let variants = [
+        ("study", original.clone()),
+        ("study", reverse),
+        ("study", duplicate),
+        ("study", negative_zero),
+        ("other-study", original),
+    ];
+    let ctx = ExecutionContext::for_tests(31);
+    let mut results = Vec::new();
+    for (study, effects) in &variants {
+        let experiment = TrialBridgeExperiment {
+            contract: contract.clone(),
+            study: TrialMeanStudy::Independent {
+                study_id: (*study).into(),
+                surrogate_effects: effects.clone(),
+            },
+            replicates: 101,
+            level: 0.8,
+            seed: 323,
+            release_design: None,
+        };
+        results.push(experiment.construct_kernel(&ctx).unwrap().identity);
+    }
+    for (i, (a_study, a)) in variants.iter().enumerate() {
+        for (j, (b_study, b)) in variants.iter().enumerate() {
+            let mut left = a.clone();
+            let mut right = b.clone();
+            left.sort_by(f64::total_cmp);
+            right.sort_by(f64::total_cmp);
+            let expected = a_study == b_study
+                && left.iter().map(|v| v.to_bits()).eq(right.iter().map(|v| v.to_bits()));
+            assert_eq!(results[i] == results[j], expected);
+        }
+    }
+}

@@ -727,6 +727,73 @@ mod tests {
     use super::*;
 
     #[test]
+    fn fa7_patient_surrogate_identity_preserves_arm_and_patient_roles() {
+        let design = PatientSurrogateDesign {
+            trial_id: "trial".into(),
+            population: "adults".into(),
+            surrogate: "early".into(),
+            outcome: "late".into(),
+            surrogate_visit: 1,
+            outcome_visit: 2,
+            control: "control".into(),
+            treatment: "active".into(),
+            consistency_and_no_interference: true,
+            randomized_exchangeability: true,
+            complete_joint_follow_up: true,
+            monotone_surrogate: true,
+        };
+        let patient = |id: &str, treated, surrogate, outcome| ObservedSurrogatePatient {
+            id: id.into(),
+            treated,
+            surrogate,
+            outcome,
+        };
+        let mut variants = vec![PatientSurrogateRequest {
+            design: design.clone(),
+            evidence: PatientSurrogateEvidence::PopulationJointLaw {
+                evidence_id: "evidence".into(),
+                control_cells: [3, 0, 1, 0],
+                treatment_cells: [0, 0, 1, 3],
+            },
+        }];
+        let mut swapped = variants[0].clone();
+        if let PatientSurrogateEvidence::PopulationJointLaw {
+            control_cells, treatment_cells, ..
+        } = &mut swapped.evidence
+        {
+            std::mem::swap(control_cells, treatment_cells);
+        }
+        variants.push(swapped);
+        let first = patient("a", false, false, false);
+        let second = patient("b", true, true, true);
+        for rows in [
+            vec![first.clone(), second.clone()],
+            vec![second.clone(), first.clone()],
+            vec![patient("a", false, true, true), patient("b", true, false, false)],
+        ] {
+            variants.push(PatientSurrogateRequest {
+                design: design.clone(),
+                evidence: PatientSurrogateEvidence::CompletePatientSample { patients: rows },
+            });
+        }
+        let duplicate = PatientSurrogateRequest {
+            design: design.clone(),
+            evidence: PatientSurrogateEvidence::CompletePatientSample {
+                patients: vec![first.clone(), first.clone()],
+            },
+        };
+        let ctx = ExecutionContext::for_tests(0);
+        // Identity can name this declaration; execution refuses repeated patient IDs.
+        assert!(duplicate.identity(&ctx).is_ok());
+        assert!(duplicate.evaluate_kernel(&ctx).is_err());
+        for a in &variants {
+            for b in &variants {
+                assert_eq!(a.identity(&ctx).unwrap() == b.identity(&ctx).unwrap(), a == b);
+            }
+        }
+    }
+
+    #[test]
     fn a_small_memory_limit_refuses_an_oversized_artifact() {
         let ctx = ExecutionContext::production_default(0).with_memory_limit(Some(1024));
         assert!(StoredPatientSurrogate::decode_in(&[0_u8; 4096], &ctx).is_err());

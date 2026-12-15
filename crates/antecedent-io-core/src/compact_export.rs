@@ -1290,6 +1290,121 @@ mod identity_site_tests {
         CompactExport::build(spec).ok().map(|export| export.body().identity.clone())
     }
 
+    #[test]
+    fn fa7_compact_wire_fields_match_independent_bounded_representations() {
+        use crate::quantity_wire::QuantityConditionWire;
+        let condition = |variable: &str, value: &str| QuantityConditionWire {
+            variable_id: variable.into(),
+            value_id: value.into(),
+        };
+        let mut quantities = Vec::new();
+        for pairs in [
+            vec![],
+            vec![condition("a", "1")],
+            vec![condition("a", "2")],
+            vec![condition("a", "1"), condition("b", "2")],
+            vec![condition("b", "2"), condition("a", "1")],
+            vec![condition("a", "2"), condition("b", "1")],
+            vec![condition("a", "1"), condition("a", "1")],
+        ] {
+            let mut q = quantity("y", "outcome", "mmHg");
+            q.conditioning = pairs;
+            quantities.push(q);
+        }
+        let quantity_hash = |q: &ScientificQuantityWire| {
+            let mut writer = CanonicalWriter::new("test.compact.quantity");
+            hash_quantity(&mut writer, q);
+            writer.finish_hex()
+        };
+        for a in &quantities {
+            for b in &quantities {
+                // The raw wire preserves ordered pairs; validation of canonical admission
+                // is outside this low-level writer's scope.
+                assert_eq!(quantity_hash(a) == quantity_hash(b), a == b);
+            }
+        }
+        let supports = [
+            InputSupport::Range { lo: 0.0, hi: 1.0 },
+            InputSupport::Range { lo: 0.0, hi: 2.0 },
+            InputSupport::Levels { levels: vec![] },
+            InputSupport::Levels { levels: vec!["a".into(), "b".into()] },
+            InputSupport::Levels { levels: vec!["b".into(), "a".into()] },
+            InputSupport::Levels { levels: vec!["a".into(), "a".into()] },
+        ];
+        let support_hash = |support: &InputSupport| {
+            let mut writer = CanonicalWriter::new("test.compact.support");
+            hash_support(&mut writer, support);
+            writer.finish_hex()
+        };
+        for a in &supports {
+            for b in &supports {
+                assert_eq!(support_hash(a) == support_hash(b), a == b);
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_compact_data_and_premises_preserve_distinct_ordered_fields() {
+        let terms = [
+            (TermSpec::Intercept, 1.0, 0.04),
+            (TermSpec::Linear { quantity: "x".into() }, 2.0, 0.01),
+            (TermSpec::Power { quantity: "x".into(), degree: 2 }, -0.5, 0.0004),
+        ];
+        let base = CompactExport::build(spec(&terms, vec![dose()])).unwrap().body().clone();
+        let mut bodies = vec![base.clone()];
+        for i in 0..base.coefficients.len() {
+            let mut changed = base.clone();
+            changed.coefficients[i] += 0.125;
+            bodies.push(changed);
+        }
+        for i in 0..base.covariance.len() {
+            let mut changed = base.clone();
+            changed.covariance[i] += 0.25;
+            bodies.push(changed);
+        }
+        for a in &bodies {
+            for b in &bodies {
+                let expected_equal =
+                    a.coefficients == b.coefficients && a.covariance == b.covariance;
+                assert_eq!(a.data_digest() == b.data_digest(), expected_equal);
+                assert_eq!(a.premises_digest(), b.premises_digest());
+            }
+        }
+        let mut variants = vec![base.clone()];
+        let mut changed = base.clone();
+        changed.response.units = "seconds".into();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.inputs[0].support = InputSupport::Range { lo: 0.0, hi: 9.0 };
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.terms.swap(0, 1);
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.mask.push(MaskRegion {
+            id: "restricted".into(),
+            conditions: vec![MaskCondition {
+                quantity: "x".into(),
+                within: InputSupport::Range { lo: 2.0, hi: 3.0 },
+            }],
+        });
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.scope.point.push('!');
+        variants.push(changed);
+        for a in &variants {
+            for b in &variants {
+                let expected_equal = a.response == b.response
+                    && a.inputs == b.inputs
+                    && a.terms == b.terms
+                    && a.mask == b.mask
+                    && a.scope == b.scope;
+                assert_eq!(a.premises_digest() == b.premises_digest(), expected_equal);
+                assert_eq!(a.data_digest(), b.data_digest());
+            }
+        }
+    }
+
     /// Site `io_core.compact_export.CompactExport.build`: terms (with their coefficients and
     /// covariance rows), inputs and categorical levels are sets; a repeated term, input or
     /// level is refused.

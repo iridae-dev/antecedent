@@ -58,9 +58,6 @@
 [identity.canonical_form."crates/antecedent-io/src/vector_treatment_artifact.rs"]
 "fn:identity_of#0" = "Vector treatment identities encode an adjustment set, ordered design columns, paired contrast weights and result arrays. Check set permutation/duplicates, contrast name-weight pairing and coordinate/covariance reordering independently."
 
-[identity.canonical_form."crates/antecedent-io-core/src/bridge_trial_interval.rs"]
-"impl:TrialBridgeExperiment#0/fn:independent_source#0" = "Independent source snapshot sorts surrogate effects by total float order and retains multiplicity before hashing. Compare effect multisets, repeated effects, signed zero and different study roles."
-
 [identity.canonical_form."crates/antecedent-model/src/external_mechanism/registry.rs"]
 "impl:ExternalMechanismSpec#0/fn:identity#0" = "External mechanism sorts dependencies by name but reads, parameter names and Lipschitz bounds are positional. Test unique dependency admission and independent name/version/digest and input-bound pairings."
 
@@ -498,34 +495,6 @@
 
 [identity.collection."crates/antecedent-io/src/vector_treatment_artifact.rs"]
 "fn:data_digest#0" = "Vector data digest encodes outcome, then named adjustment and treatment columns with row arrays. Test same-role paired column permutations and moving a column between roles, with row alignment preserved."
-
-[identity.collection."crates/antecedent-io-core/src/adaptive_monitoring_contract_artifact.rs"]
-"fn:compute_identity#0" = "Adaptive monitoring identity frames boundary vectors, look sizes and evidence metadata. Reorder look-aligned boundary/spend values together versus apart. Alter an optional field."
-
-[identity.collection."crates/antecedent-io-core/src/cohort_decision/cohort_binding.rs"]
-"impl:CohortBinding#0/fn:digest#0" = "Cohort identity writes row ids, feature labels, typed columns and weights in aligned order. Compare aligned versus unaligned row/feature/column/weight permutations."
-
-[identity.collection."crates/antecedent-io-core/src/compact_export.rs"]
-"fn:hash_quantity#0" = "Fixed scalar quantity fields precede a counted variable-length conditioning-pair list. Compare conditioning pair order and duplicate policy and prevent key/value reassociation."
-"fn:hash_support#0" = "Categorical support writes a counted level list. Range and level branches have different tags. Test accepted duplicate and permutation behavior of levels and separation from ranges."
-"impl:CompactExportBody#0/fn:data_digest#0" = "Coefficient and covariance vectors are distinct ordered fields whose coordinates follow terms. Compare valid paired term/row/column permutations and isolated coefficient and covariance changes."
-"impl:CompactExportBody#0/fn:premises_digest#0" = "Premises digest writes ordered inputs, terms, mask regions and each region condition. Compare valid canonical input/term changes and mask/condition roles, including duplicates."
-
-[identity.collection."crates/antecedent-io-core/src/evidence_ledger_artifact.rs"]
-"fn:compute_identity#0" = "Ledger artifact identity encodes operations and syntheses as distinct counted sequences. Compare operation/synthesis order, repetitions and cross-role movement."
-"fn:write_synthesis#0" = "Synthesis writes six distinct numeric vectors, including estimate/variance and support/probability pairs. Compare role separation and matched versus mismatched pair permutations."
-
-[identity.collection."crates/antecedent-io-core/src/patient_surrogate.rs"]
-"impl:PatientSurrogateRequest#0/fn:identity#0" = "Patient surrogate hashes design and distinct population-cell versus patient-row evidence variants. Test arm/cell role swaps, patient row/ID pairing, duplicates and permutation expectations after validation."
-
-[identity.collection."crates/antecedent-io-core/src/propagation_chain_record/identity.rs"]
-"fn:identity_of#0" = "Propagation record identity writes ordered sources, stages, stage inputs, changes and joint outputs with deferred variant. Trace sealed versus draft domains and test role/order/duplicate semantics, including deferred table distinction."
-
-[identity.collection."crates/antecedent-io-core/src/selective_discovery_artifact.rs"]
-"fn:compute_identity#0" = "Artifact identity writes named component digests, variable ids and bounded-search receipt pairs. Compare name/digest and receipt pair associations, permutations and duplicate policy."
-
-[identity.collection."crates/antecedent-io-core/src/transported_counterfactual_artifact.rs"]
-"fn:result_digest#0" = "Transported result hashes target/source contrasts, ordered unit points and checked/declared derivation lists. Compare source/target and checked/declared role moves. Preserve point/value associations and duplicate rules."
 
 [identity.collection."crates/antecedent-learn/src/transported_effect.rs"]
 "impl:TargetCohort#0/fn:digest#0" = "Target cohort identity pairs population, row IDs, feature names, columns and row weights. Jointly reorder rows with weights/values and features with columns. Misalign one and test duplicates."

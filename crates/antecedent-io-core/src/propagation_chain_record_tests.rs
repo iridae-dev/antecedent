@@ -1680,3 +1680,56 @@ fn a_malformed_deferred_table_is_refused_before_the_rule_runs() {
         vec![ChainDeclaredBlockWire { first: 0, second: 1, terms: vec![0.01_f64.to_bits()] }];
     draft.plan().expect("plans");
 }
+
+#[test]
+fn fa7_propagation_identity_preserves_ordered_roles_and_draft_domain() {
+    let base = release_draft();
+    let mut variants = vec![base.clone()];
+    let mut changed = base.clone();
+    changed.sources.reverse();
+    variants.push(changed);
+    let mut changed = base.clone();
+    changed.stages.reverse();
+    variants.push(changed);
+    let mut changed = base.clone();
+    changed.stages[2].inputs.reverse();
+    variants.push(changed);
+    let mut changed = base.clone();
+    changed.sources[0].values.swap(0, 1);
+    variants.push(changed);
+    let mut changed = base.clone();
+    changed.sources.push(changed.sources[0].clone());
+    variants.push(changed);
+    let mut changed = base.clone();
+    changed.label.push('!');
+    variants.push(changed);
+    for (i, a) in variants.iter().enumerate() {
+        for (j, b) in variants.iter().enumerate() {
+            // Every fixture has a distinct ordered role-labelled representation;
+            // low-level identity deliberately does not validate graph admission.
+            assert_eq!(
+                propagation_chain_identity(a).unwrap() == propagation_chain_identity(b).unwrap(),
+                i == j
+            );
+        }
+    }
+    let deferred = ChainDeferredTableWire {
+        construction: "joint_draws".into(),
+        rows: 2,
+        seed: 1,
+        slots: vec!["effect".into(), "cost".into()],
+        declared_cross: vec![],
+        within_blocks: vec![],
+    };
+    let draft = PropagationChainDraftWire { record: base.clone(), deferred };
+    let mut swapped = draft.clone();
+    swapped.deferred.slots.reverse();
+    assert_ne!(
+        propagation_chain_draft_identity(&draft).unwrap(),
+        propagation_chain_draft_identity(&swapped).unwrap()
+    );
+    assert_ne!(
+        propagation_chain_identity(&base).unwrap(),
+        propagation_chain_draft_identity(&draft).unwrap()
+    );
+}

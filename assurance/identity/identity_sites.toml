@@ -12055,3 +12055,198 @@ name = "sources and their position-aligned conflict signals"
 class = "ordered"
 canonical = "count-prefixed and written in supplied order with fields kept together"
 concern = ""
+
+[[sites]]
+id = "io_core.fa7.adaptive.monitoring.contract.artifact.compute_identity"
+file = "crates/antecedent-io-core/src/adaptive_monitoring_contract_artifact.rs"
+item = "fn:compute_identity#0"
+feeds = "Adaptive monitoring identity frames boundary vectors, look sizes and evidence metadata. Reorder look-aligned boundary/spend values together versus apart. Alter an optional field."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/adaptive_monitoring_contract_artifact.rs::fa7_monitoring_identity_preserves_look_and_boundary_alignment"]
+note = "Low-level bounded metadata fixtures; does not establish artifact admission. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Look, critical value and spend vectors; optional boundary and evidence"
+class = "ordered"
+canonical = "Written in supplied order, with field roles retained."
+concern = ""
+
+[[sites]]
+id = "io_core.fa7.cohort.binding.digest"
+file = "crates/antecedent-io-core/src/cohort_decision/cohort_binding.rs"
+item = "impl:CohortBinding#0/fn:digest#0"
+feeds = "Cohort identity writes row ids, feature labels, typed columns and weights in aligned order. Compare aligned versus unaligned row/feature/column/weight permutations."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/cohort_decision/cohort_binding.rs::fa7_cohort_digest_tracks_row_feature_and_weight_associations"]
+note = "Sixteen row, feature and misalignment combinations; order is retained by snapshots. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Rows, feature columns and weights"
+class = "ordered"
+canonical = "Written in supplied order, with field roles retained."
+concern = ""
+
+[[sites]]
+id = "io_core.fa7.compact.export.hash_quantity"
+file = "crates/antecedent-io-core/src/compact_export.rs"
+item = "fn:hash_quantity#0"
+feeds = "Fixed scalar quantity fields precede a counted variable-length conditioning-pair list. Compare conditioning pair order and duplicate policy and prevent key/value reassociation."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/compact_export.rs::fa7_compact_wire_fields_match_independent_bounded_representations"]
+note = "Bounded low-level wire fixtures, including noncanonical examples; does not establish admission. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Quantity conditioning pairs"
+class = "ordered"
+canonical = "Written in supplied order, with field roles retained."
+concern = ""
+
+[[sites]]
+id = "io_core.fa7.compact.export.hash_support"
+file = "crates/antecedent-io-core/src/compact_export.rs"
+item = "fn:hash_support#0"
+feeds = "Categorical support writes a counted level list. Range and level branches have different tags. Test accepted duplicate and permutation behavior of levels and separation from ranges."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/compact_export.rs::fa7_compact_wire_fields_match_independent_bounded_representations"]
+note = "Bounded low-level support fixtures; does not establish admission. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Categorical levels and range"
+class = "ordered"
+canonical = "Written in supplied order, with field roles retained."
+concern = ""
+
+[[sites]]
+id = "io_core.fa7.compact.export.data_digest"
+file = "crates/antecedent-io-core/src/compact_export.rs"
+item = "impl:CompactExportBody#0/fn:data_digest#0"
+feeds = "Coefficient and covariance vectors are distinct ordered fields whose coordinates follow terms. Compare valid paired term/row/column permutations and isolated coefficient and covariance changes."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/compact_export.rs::fa7_compact_data_and_premises_preserve_distinct_ordered_fields"]
+note = "Individual coefficient and covariance mutations; no exhaustive term and matrix permutation proof. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Coefficients and covariance"
+class = "ordered"
+canonical = "Written in supplied order, with field roles retained."
+concern = ""
+
+[[sites]]
+id = "io_core.fa7.compact.export.premises_digest"
+file = "crates/antecedent-io-core/src/compact_export.rs"
+item = "impl:CompactExportBody#0/fn:premises_digest#0"
+feeds = "Premises digest writes ordered inputs, terms, mask regions and each region condition. Compare valid canonical input/term changes and mask/condition roles, including duplicates."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/compact_export.rs::fa7_compact_data_and_premises_preserve_distinct_ordered_fields"]
+note = "Bounded mutations of input, term, mask and scope; does not exhaust valid term permutations. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Inputs, terms and masks"
+class = "ordered"
+canonical = "Written in supplied order, with field roles retained."
+concern = ""
+
+[[sites]]
+id = "io_core.fa7.evidence.ledger.artifact.compute_identity"
+file = "crates/antecedent-io-core/src/evidence_ledger_artifact.rs"
+item = "fn:compute_identity#0"
+feeds = "Ledger artifact identity encodes operations and syntheses as distinct counted sequences. Compare operation/synthesis order, repetitions and cross-role movement."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/evidence_ledger_artifact.rs::fa7_ledger_wire_identity_keeps_operation_and_synthesis_roles"]
+note = "Eight metadata fixtures; operation details beyond kind and id are replay-derived; low-level fixture is not admission. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Operation and synthesis wires"
+class = "ordered"
+canonical = "Written in supplied order, with field roles retained."
+concern = ""
+
+[[sites]]
+id = "io_core.fa7.evidence.ledger.artifact.write_synthesis"
+file = "crates/antecedent-io-core/src/evidence_ledger_artifact.rs"
+item = "fn:write_synthesis#0"
+feeds = "Synthesis writes six distinct numeric vectors, including estimate/variance and support/probability pairs. Compare role separation and matched versus mismatched pair permutations."
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/evidence_ledger_artifact.rs::fa7_ledger_wire_identity_keeps_operation_and_synthesis_roles"]
+note = "Eight metadata fixtures; operation details beyond kind and id are replay-derived; low-level fixture is not admission. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Operation and synthesis wires"
+class = "ordered"
+canonical = "Written in supplied order, with field roles retained."
+concern = ""
+
+[[sites]]
+id = "io_core.fa7.patient.surrogate.identity"
+file = "crates/antecedent-io-core/src/patient_surrogate.rs"
+item = "impl:PatientSurrogateRequest#0/fn:identity#0"
+feeds = "Patient surrogate hashes design and distinct population-cell versus patient-row evidence variants. Test arm/cell role swaps, patient row/ID pairing, duplicates and permutation expectations after validation."
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/patient_surrogate.rs::fa7_patient_surrogate_identity_preserves_arm_and_patient_roles"]
+note = "Five cell and patient variants; duplicate identifiers are rejected by kernel evaluation, not identity alone. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Arm cells and patient rows"
+class = "ordered"
+canonical = "Written in supplied order, with field roles retained."
+concern = ""
+
+[[sites]]
+id = "io_core.fa7.identity.identity_of"
+file = "crates/antecedent-io-core/src/propagation_chain_record/identity.rs"
+item = "fn:identity_of#0"
+feeds = "Propagation record identity writes ordered sources, stages, stage inputs, changes and joint outputs with deferred variant. Trace sealed versus draft domains and test role/order/duplicate semantics, including deferred table distinction."
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/propagation_chain_record_tests.rs::fa7_propagation_identity_preserves_ordered_roles_and_draft_domain"]
+note = "Bounded draft fixtures and sealed/draft domain checks; does not establish graph admission. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Sources, stages, stage inputs and deferred table"
+class = "ordered"
+canonical = "Written in supplied order, with field roles retained."
+concern = ""
+
+[[sites]]
+id = "io_core.fa7.selective.discovery.artifact.compute_identity"
+file = "crates/antecedent-io-core/src/selective_discovery_artifact.rs"
+item = "fn:compute_identity#0"
+feeds = "Artifact identity writes named component digests, variable ids and bounded-search receipt pairs. Compare name/digest and receipt pair associations, permutations and duplicate policy."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/selective_discovery_artifact.rs::fa7_selective_artifact_identity_keeps_component_and_receipt_pairs"]
+note = "Seven low-level metadata fixtures; separate component ids stand for replayed contents. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Named components and receipt pairs"
+class = "ordered"
+canonical = "Written in supplied order, with field roles retained."
+concern = ""
+
+[[sites]]
+id = "io_core.fa7.transported.counterfactual.artifact.result_digest"
+file = "crates/antecedent-io-core/src/transported_counterfactual_artifact.rs"
+item = "fn:result_digest#0"
+feeds = "Transported result hashes target/source contrasts, ordered unit points and checked/declared derivation lists. Compare source/target and checked/declared role moves. Preserve point/value associations and duplicate rules."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/transported_counterfactual_artifact.rs::fa7_transported_result_digest_preserves_values_points_and_premise_roles"]
+note = "Bounded target/source, point and checked/declared role mutations. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Contrasts, points and derivation lists"
+class = "ordered"
+canonical = "Written in supplied order, with field roles retained."
+concern = ""
+
+[[sites]]
+id = "io_core.fa7.bridge.trial.interval.independent_source"
+file = "crates/antecedent-io-core/src/bridge_trial_interval.rs"
+item = "impl:TrialBridgeExperiment#0/fn:independent_source#0"
+feeds = "Independent source snapshot sorts surrogate effects by total float order and retains multiplicity before hashing. Compare effect multisets, repeated effects, signed zero and different study roles."
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/bridge_distribution_tests.rs::fa7_independent_trial_source_identity_matches_bounded_effect_multisets"]
+note = "Five constructed trial sources, including reversed order, multiplicity, signed zero and study id; floating equality is bitwise after total ordering. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Independent effects"
+class = "multiset"
+canonical = "Sorted by total float order with repeats retained."
+concern = ""

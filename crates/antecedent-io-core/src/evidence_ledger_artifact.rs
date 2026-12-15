@@ -1656,3 +1656,106 @@ mod memory_limit_tests {
         assert!(EvidenceLedgerArtifact::from_bytes_in(&bytes, None, &ctx).is_err());
     }
 }
+
+#[cfg(test)]
+mod identity_property_tests {
+    use super::*;
+
+    fn synthesis() -> SynthesisWire {
+        SynthesisWire {
+            result: "result".into(),
+            method: "method".into(),
+            sources: vec!["a".into(), "b".into()],
+            estimates: vec![1, 2],
+            variances: vec![3, 4],
+            covariance: vec![5, 6, 7, 8],
+            rho_lo: None,
+            rho_hi: None,
+            prior_mean: None,
+            prior_variance: None,
+            tau_support: vec![9, 10],
+            tau_probabilities: vec![11, 12],
+            values: vec![13, 14],
+        }
+    }
+
+    fn operation(kind: &str, id: &str) -> OperationWire {
+        OperationWire {
+            kind: kind.into(),
+            id: id.into(),
+            target: None,
+            source: None,
+            reason: None,
+            request: None,
+            effect: EffectWire {
+                created_source: None,
+                retired_source: None,
+                created_result: None,
+                replaced_result: None,
+                detected_overlaps: vec![],
+                revalidation: vec![],
+            },
+        }
+    }
+
+    #[test]
+    fn fa7_ledger_wire_identity_keeps_operation_and_synthesis_roles() {
+        let base = EvidenceLedgerMeta {
+            version: 1,
+            feature: "ledger".into(),
+            head: "head".into(),
+            state_digest: "state".into(),
+            identity: String::new(),
+            operations: vec![operation("add", "a"), operation("withdraw", "b")],
+            syntheses: vec![synthesis()],
+        };
+        let mut variants = vec![base.clone()];
+        let mut changed = base.clone();
+        changed.operations.reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.operations[0].id = "b".into();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.syntheses[0].sources.reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.syntheses[0].estimates.reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        let synth = &mut changed.syntheses[0];
+        std::mem::swap(&mut synth.tau_support, &mut synth.tau_probabilities);
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.syntheses.push(synthesis());
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.syntheses[0].rho_lo = Some(0);
+        variants.push(changed);
+        for a in &variants {
+            for b in &variants {
+                // The artifact identity intentionally records each operation's kind/id;
+                // its other stored fields are rederived on replay, not hashed here.
+                let a_ops: Vec<_> = a.operations.iter().map(|o| (&o.kind, &o.id)).collect();
+                let b_ops: Vec<_> = b.operations.iter().map(|o| (&o.kind, &o.id)).collect();
+                let expected_equal = a.version == b.version
+                    && a.feature == b.feature
+                    && a.head == b.head
+                    && a.state_digest == b.state_digest
+                    && a_ops == b_ops
+                    && a.syntheses == b.syntheses;
+                assert_eq!(compute_identity(a) == compute_identity(b), expected_equal);
+                assert_eq!(
+                    synthesis_hash(&a.syntheses[0]) == synthesis_hash(&b.syntheses[0]),
+                    a.syntheses[0] == b.syntheses[0]
+                );
+            }
+        }
+    }
+
+    fn synthesis_hash(value: &SynthesisWire) -> [u8; 32] {
+        let mut writer = CanonicalWriter::new("test.evidence.synthesis");
+        write_synthesis(&mut writer, value);
+        writer.finish()
+    }
+}

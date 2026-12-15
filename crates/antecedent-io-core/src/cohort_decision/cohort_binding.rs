@@ -311,3 +311,55 @@ impl CohortBinding {
         }
     }
 }
+
+#[cfg(test)]
+mod identity_property_tests {
+    use super::*;
+
+    #[test]
+    fn fa7_cohort_digest_tracks_row_feature_and_weight_associations() {
+        let build = |swap_rows: bool, swap_features: bool, misalign: u8| {
+            let mut ids = vec!["r0".to_owned(), "r1".to_owned()];
+            let mut numeric = vec![1.0, 2.0];
+            let mut category = vec!["a".to_owned(), "b".to_owned()];
+            let mut weights = vec![0.25, 0.75];
+            if swap_rows {
+                ids.reverse();
+                numeric.reverse();
+                category.reverse();
+                weights.reverse();
+            }
+            match misalign {
+                1 => numeric.reverse(),
+                2 => category.reverse(),
+                3 => weights.reverse(),
+                _ => {}
+            }
+            let mut features = vec!["age".to_owned(), "group".to_owned()];
+            let mut columns =
+                vec![CohortColumn::Numeric(numeric), CohortColumn::Categorical(category)];
+            if swap_features {
+                features.reverse();
+                columns.reverse();
+            }
+            CohortBinding::new("snapshot", "population", ids, features, columns, weights).unwrap()
+        };
+        let mut variants = Vec::new();
+        for rows in [false, true] {
+            for features in [false, true] {
+                for misalign in 0..4 {
+                    variants.push(build(rows, features, misalign));
+                }
+            }
+        }
+        for a in &variants {
+            for b in &variants {
+                // Row order and feature order are retained in the snapshot; comparing
+                // the validated object is independent of its production digest.
+                assert_eq!(a.digest() == b.digest(), a == b);
+            }
+        }
+        assert_ne!(build(false, false, 0).digest(), build(true, false, 0).digest());
+        assert_ne!(build(false, false, 0).digest(), build(false, true, 0).digest());
+    }
+}

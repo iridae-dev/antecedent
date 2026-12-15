@@ -1742,3 +1742,81 @@ mod retained_tests {
         assert!(AdaptiveMonitoringContractArtifact::from_bytes_in(&bytes, None, &ctx).is_err());
     }
 }
+
+#[cfg(test)]
+mod identity_property_tests {
+    use super::*;
+
+    #[test]
+    fn fa7_monitoring_identity_preserves_look_and_boundary_alignment() {
+        let base = MonitoringContractMeta {
+            version: 1,
+            feature: "monitor".into(),
+            contract_identity: "contract".into(),
+            paradigm: "frequentist".into(),
+            procedure: "procedure".into(),
+            cell_class: "supported".into(),
+            declaration: DeclarationWire {
+                label: "trial".into(),
+                assignment: "random".into(),
+                outcome: "binary".into(),
+                monitoring: "group".into(),
+                stopping: "rule".into(),
+                arm_labels: vec![],
+                assigned_arm: vec![],
+                policy_history: None,
+                assignment_probability_bits: None,
+                exposure: None,
+                availability: None,
+                outcome_bits: vec![],
+                interim_analyses: None,
+                stopping_rule: None,
+                probability_floor_bits: 0,
+            },
+            boundaries: Some(BoundaryWire {
+                critical_bits: vec![1, 2],
+                spend_increment_bits: vec![3, 4],
+            }),
+            evidence: EvidenceWire {
+                look_sizes: vec![5, 6],
+                declared_slots: 11,
+                distinct_observations: 6,
+                repeated_slots: 5,
+                state_digest: "state".into(),
+                reuse_result: "reuse".into(),
+                independent_pooling_detail: None,
+            },
+            participant_procedure: None,
+            participant_source: None,
+            identity: String::new(),
+        };
+        let mut variants = vec![base.clone()];
+        let mut changed = base.clone();
+        changed.boundaries.as_mut().unwrap().critical_bits.reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.boundaries.as_mut().unwrap().spend_increment_bits.reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.evidence.look_sizes.reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.boundaries.as_mut().unwrap().critical_bits.reverse();
+        changed.boundaries.as_mut().unwrap().spend_increment_bits.reverse();
+        changed.evidence.look_sizes.reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.boundaries = None;
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.evidence.independent_pooling_detail = Some("overlap".into());
+        variants.push(changed);
+        for (i, a) in variants.iter().enumerate() {
+            for (j, b) in variants.iter().enumerate() {
+                // The independent fixture distinguishes ordered look/boundary tuples and
+                // optional evidence; declaration contents are bound via contract_identity.
+                assert_eq!(compute_identity(a) == compute_identity(b), i == j);
+            }
+        }
+    }
+}
