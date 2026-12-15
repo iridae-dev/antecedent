@@ -513,19 +513,35 @@ pub fn normalize_log_weights_into(log_w: &[f64], out: &mut Vec<f64>) -> Result<(
     if log_w.is_empty() {
         return Err(LogWeightError::Empty);
     }
-    let mut max = f64::NEG_INFINITY;
-    for &lw in log_w {
-        if lw.is_nan() || lw == f64::INFINITY {
-            return Err(LogWeightError::Invalid);
+    // Independent maxima break the dependency chain. Signed zero ties
+    // are immaterial here: exp(+0) and exp(-0) both return exactly one.
+    let mut maxima = [f64::NEG_INFINITY; 4];
+    let (blocks, tail) = log_w.as_chunks::<4>();
+    let mut invalid = false;
+    for block in blocks {
+        for (m, &v) in maxima.iter_mut().zip(block) {
+            invalid |= v.is_nan() | (v == f64::INFINITY);
+            *m = m.max(v);
         }
-        max = max.max(lw);
+    }
+    let mut max = maxima.into_iter().fold(f64::NEG_INFINITY, f64::max);
+    for &v in tail {
+        invalid |= v.is_nan() | (v == f64::INFINITY);
+        max = max.max(v);
+    }
+    if invalid {
+        return Err(LogWeightError::Invalid);
     }
     if max == f64::NEG_INFINITY {
         return Err(LogWeightError::NoMass);
     }
-    out.extend(log_w.iter().map(|lw| (lw - max).exp()));
-    // The maximum contributes exactly 1, so the sum is at least 1.
-    let sum: f64 = out.iter().sum();
+    // Keep the original ordered sum while the exponential is in a register.
+    let mut sum = -0.0;
+    out.extend(log_w.iter().map(|lw| {
+        let w = (lw - max).exp();
+        sum += w;
+        w
+    }));
     for w in out.iter_mut() {
         *w /= sum;
     }
