@@ -1396,4 +1396,151 @@ mod site_tests {
             },
         );
     }
+
+    fn fa7_digest(value: &impl super::Canonical) -> [u8; 32] {
+        let mut writer = antecedent_core::CanonicalWriter::new("fa7.sequential.field");
+        value.encode(&mut writer);
+        writer.finish()
+    }
+
+    #[test]
+    fn fa7_log_keys_keep_trajectory_steps_and_duplicate_id_order() {
+        use std::collections::BTreeMap;
+        let cases = [
+            vec![("a", 0_usize, 1.0_f64), ("b", 1, 2.0)],
+            vec![("b", 1, 2.0), ("a", 0, 1.0)],
+            vec![("a", 1, 1.0), ("b", 0, 2.0)],
+            vec![("a", 0, 1.0), ("a", 1, 2.0)],
+            vec![("a", 1, 2.0), ("a", 0, 1.0)],
+            vec![("a", 0, 1.0), ("a", 0, 1.0)],
+        ];
+        let key = |rows: &Vec<(&str, usize, f64)>| {
+            let mut out = BTreeMap::<String, Vec<(usize, u64)>>::new();
+            for &(id, action, utility) in rows {
+                out.entry(id.into()).or_default().push((action, utility.to_bits()));
+            }
+            out
+        };
+        let digest = |rows: &Vec<(&str, usize, f64)>| {
+            let logs = rows
+                .iter()
+                .map(|&(id, action, utility)| LoggedTrajectory {
+                    id: id.into(),
+                    steps: vec![LoggedStep {
+                        action,
+                        observation: None,
+                        assignment_probability: 1.0,
+                    }],
+                    outcome_utility: utility,
+                })
+                .collect::<Vec<_>>();
+            fa7_digest(&super::LogById(&logs))
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_boundary_states_are_counted_with_distinct_bound_roles() {
+        use std::collections::BTreeMap;
+        let cases = [
+            (vec![0, 1], Some(0.9), None),
+            (vec![1, 0], Some(0.9), None),
+            (vec![0, 0], Some(0.9), None),
+            (vec![0], Some(0.9), None),
+            (vec![0, 1], None, Some(0.9)),
+            (vec![0, 1], Some(0.8), None),
+        ];
+        let key = |(states, upper, lower): &(Vec<usize>, Option<f64>, Option<f64>)| {
+            let mut counts = BTreeMap::new();
+            for state in states {
+                *counts.entry(*state).or_insert(0_u32) += 1;
+            }
+            (counts, upper.map(f64::to_bits), lower.map(f64::to_bits))
+        };
+        let digest = |(states, upper, lower): &(Vec<usize>, Option<f64>, Option<f64>)| {
+            fa7_digest(&StoppingBoundary {
+                label: "stop".into(),
+                states: states.clone(),
+                upper: *upper,
+                lower: *lower,
+                stop_action: 0,
+            })
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_action_support_binds_histories_to_action_flags() {
+        use std::collections::BTreeMap;
+        let cases = [
+            (vec![true, false], vec![(0_usize, vec![true, false]), (1, vec![false, true])]),
+            (vec![true, false], vec![(1, vec![false, true]), (0, vec![true, false])]),
+            (vec![false, true], vec![(0, vec![true, false]), (1, vec![false, true])]),
+            (vec![true, false], vec![(0, vec![false, true]), (1, vec![true, false])]),
+            (vec![true, false], vec![(0, vec![true, false]), (0, vec![false, true])]),
+        ];
+        let key = |(defaults, rows): &(Vec<bool>, Vec<(usize, Vec<bool>)>)| {
+            (defaults.clone(), rows.iter().cloned().collect::<BTreeMap<_, _>>())
+        };
+        let digest = |(defaults, rows): &(Vec<bool>, Vec<(usize, Vec<bool>)>)| {
+            let mut support = ActionSupport::by_action(defaults.clone());
+            for (observation, flags) in rows {
+                support = support
+                    .with_history(HistoryKey::root().extended(0, *observation), flags.clone());
+            }
+            fa7_digest(&support)
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_contingent_policy_keeps_history_action_probability_pairs() {
+        use std::collections::BTreeMap;
+        let cases = [
+            vec![(0_usize, vec![(0_usize, 0.25_f64), (1, 0.75)]), (1, vec![(0, 1.0)])],
+            vec![(1, vec![(0, 1.0)]), (0, vec![(1, 0.75), (0, 0.25)])],
+            vec![(0, vec![(0, 0.75), (1, 0.25)]), (1, vec![(0, 1.0)])],
+            vec![(0, vec![(0, 1.0)]), (1, vec![(0, 0.25), (1, 0.75)])],
+            vec![(0, vec![(0, 1.0)]), (0, vec![(1, 1.0)])],
+        ];
+        let key = |rows: &Vec<(usize, Vec<(usize, f64)>)>| {
+            let mut out = BTreeMap::new();
+            for (history, dist) in rows {
+                let dist = dist.iter().map(|(a, p)| (*a, p.to_bits())).collect::<BTreeMap<_, _>>();
+                out.insert(*history, dist);
+            }
+            out
+        };
+        let digest = |rows: &Vec<(usize, Vec<(usize, f64)>)>| {
+            let mut policy = ContingentPolicy::new("v");
+            for (observation, dist) in rows {
+                policy = policy
+                    .decide_stochastic(HistoryKey::root().extended(0, *observation), dist.clone())
+                    .unwrap();
+            }
+            fa7_digest(&policy)
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+        assert!(
+            ContingentPolicy::new("v")
+                .decide_stochastic(HistoryKey::root(), vec![(0, 0.5), (0, 0.5)])
+                .is_err()
+        );
+    }
 }

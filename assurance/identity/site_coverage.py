@@ -181,7 +181,8 @@ HELPERS = {
     "antecedent": ("identity_laws", "set_laws set_laws_restricted multiset_laws ordered_laws ordered_array_laws ordered_swaps_laws injective all_distinct bit_exact bit_distinct_pairs"),
     "antecedent-core": ("identity_site_laws", "set_law set_law_restricted multiset_law ordered_law injective"),
     "antecedent-io-core": ("identity_site_laws", "set_laws set_laws_restricted multiset_laws ordered_laws"),
-    "antecedent-contract": ("identity_laws", "assert_set assert_set_restricted assert_canonical_set assert_multiset assert_ordered assert_injective"),
+    "antecedent-contract": ("identity_laws", "assert_set assert_set_restricted assert_canonical_set assert_multiset assert_ordered assert_injective "
+                            "assert_evidence_source_sets_and_presence assert_support_levels_order_and_variant_admission"),
 }
 
 

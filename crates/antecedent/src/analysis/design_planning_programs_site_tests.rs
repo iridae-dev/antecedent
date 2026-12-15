@@ -660,3 +660,195 @@ fn fa7_model_loglik_keeps_model_and_draw_coordinates() {
         }
     }
 }
+
+#[test]
+fn fa7_choice_posterior_keeps_variant_respondent_and_option_positions() {
+    let prior = HierarchicalChoicePrior {
+        shapes: vec![1.0, 2.0],
+        log_concentration_mean: 0.0,
+        log_concentration_sd: 1.0,
+    };
+    let rows = [
+        vec![],
+        vec![vec![1, 2]],
+        vec![vec![1, 2], vec![3, 4]],
+        vec![vec![3, 4], vec![1, 2]],
+        vec![vec![2, 1], vec![3, 4]],
+        vec![vec![1, 2], vec![1, 2]],
+    ];
+    let mut cases = rows
+        .into_iter()
+        .map(|respondents| {
+            let key = (1_u8, respondents.clone());
+            (key, ChoicePosterior::Hierarchical { prior: prior.clone(), respondents })
+        })
+        .collect::<Vec<_>>();
+    cases.push(((2, vec![]), ChoicePosterior::Pooled { alpha: vec![1.0, 2.0], seed: 0 }));
+    for (a, x) in &cases {
+        for (b, y) in &cases {
+            assert_eq!(a == b, fa7_digest(x) == fa7_digest(y));
+        }
+    }
+}
+
+#[test]
+fn fa7_effect_width_keeps_environment_and_measurement_coordinates() {
+    type Env = (u32, u64, Vec<f64>);
+    type Col = (u32, f64, Vec<f64>);
+    let cases: Vec<(Vec<Env>, Vec<Col>)> = vec![
+        (
+            vec![(0, 10, vec![1.0, 0.0, 0.0, 1.0]), (1, 20, vec![2.0, 0.0, 0.0, 2.0])],
+            vec![(2, 5.0, vec![6.0, 7.0]), (3, 8.0, vec![9.0, 10.0])],
+        ),
+        (
+            vec![(1, 20, vec![2.0, 0.0, 0.0, 2.0]), (0, 10, vec![1.0, 0.0, 0.0, 1.0])],
+            vec![(2, 5.0, vec![6.0, 7.0]), (3, 8.0, vec![9.0, 10.0])],
+        ),
+        (
+            vec![(0, 10, vec![2.0, 0.0, 0.0, 2.0]), (1, 20, vec![1.0, 0.0, 0.0, 1.0])],
+            vec![(2, 5.0, vec![6.0, 7.0]), (3, 8.0, vec![9.0, 10.0])],
+        ),
+        (
+            vec![(0, 10, vec![1.0, 0.0, 0.0, 1.0]), (1, 20, vec![2.0, 0.0, 0.0, 2.0])],
+            vec![(3, 8.0, vec![9.0, 10.0]), (2, 5.0, vec![6.0, 7.0])],
+        ),
+        (
+            vec![(0, 10, vec![1.0, 0.0, 0.0, 1.0]), (1, 20, vec![2.0, 0.0, 0.0, 2.0])],
+            vec![(2, 5.0, vec![9.0, 10.0]), (3, 8.0, vec![6.0, 7.0])],
+        ),
+    ];
+    let key = |(envs, cols): &(Vec<Env>, Vec<Col>)| {
+        (
+            envs.iter()
+                .map(|(id, n, m)| (*id, *n, m.iter().map(|v| v.to_bits()).collect::<Vec<_>>()))
+                .collect::<Vec<_>>(),
+            cols.iter()
+                .map(|(id, s, c)| {
+                    (*id, s.to_bits(), c.iter().map(|v| v.to_bits()).collect::<Vec<_>>())
+                })
+                .collect::<Vec<_>>(),
+        )
+    };
+    let digest = |(envs, cols): &(Vec<Env>, Vec<Col>)| {
+        let context = antecedent_design::EffectWidthContext {
+            xtx: Arc::from([1.0, 0.0, 0.0, 1.0]),
+            sigma2: 1.0,
+            treatment_col: 1,
+            n: 10,
+            intervention_design: None,
+            environment_grams: Some(
+                envs.iter()
+                    .map(|(id, n, m)| antecedent_design::EnvironmentGramSpec {
+                        environment: EnvironmentId::from_raw(*id),
+                        n: *n,
+                        sigma2: None,
+                        xtx: Arc::from(m.clone()),
+                    })
+                    .collect::<Vec<_>>()
+                    .into(),
+            ),
+            measure_columns: Some(
+                cols.iter()
+                    .map(|(id, s, c)| antecedent_design::MeasureColumnSpec {
+                        variable: VariableId::from_raw(*id),
+                        self_dot: *s,
+                        cross: Arc::from(c.clone()),
+                        sigma2_after: None,
+                    })
+                    .collect::<Vec<_>>()
+                    .into(),
+            ),
+        };
+        fa7_digest(&EffectWidthField(&context))
+    };
+    for a in &cases {
+        for b in &cases {
+            assert_eq!(key(a) == key(b), digest(a) == digest(b));
+        }
+    }
+}
+
+#[test]
+fn fa7_transport_plan_keeps_candidate_delta_and_limit_associations() {
+    let base = z_catalog(&["source", "target"]).unwrap();
+    let cases = [
+        (vec![("a", "source"), ("b", "target")], 1_usize),
+        (vec![("b", "target"), ("a", "source")], 1),
+        (vec![("a", "target"), ("b", "source")], 1),
+        (vec![("a", "source"), ("b", "target")], 2),
+        (vec![("a", "source"), ("a", "source")], 1),
+    ];
+    let key = |(candidates, max): &(Vec<(&str, &str)>, usize)| {
+        (
+            candidates
+                .iter()
+                .map(|(id, population)| ((*id).to_owned(), (*population).to_owned()))
+                .collect::<Vec<_>>(),
+            *max,
+        )
+    };
+    let digest = |(candidates, max): &(Vec<(&str, &str)>, usize)| {
+        let spec = ZTransportPlanSpec {
+            candidates: candidates
+                .iter()
+                .map(|(id, population)| measure(&base, id, population))
+                .collect(),
+            max_evaluated: *max,
+            identification_limits: SidLimits::default(),
+        };
+        let mut writer = antecedent_core::CanonicalWriter::new("fa7.design.plan");
+        PlanSpecField(&spec).encode(&mut writer);
+        writer.finish()
+    };
+    for a in &cases {
+        for b in &cases {
+            assert_eq!(key(a) == key(b), digest(a) == digest(b));
+        }
+    }
+}
+
+#[test]
+fn fa7_study_candidate_keeps_nested_level_assignments_and_dependency_roles() {
+    use antecedent_design::study_planner::StudyCost;
+    let cases = [
+        (vec![vec![(0_u32, 0_i64), (1, 1)], vec![(0, 1), (1, 0)]], "need", "avoid"),
+        (vec![vec![(0, 1), (1, 0)], vec![(0, 0), (1, 1)]], "need", "avoid"),
+        (vec![vec![(0, 1), (1, 1)], vec![(0, 0), (1, 0)]], "need", "avoid"),
+        (vec![vec![(1, 1), (0, 0)], vec![(0, 1), (1, 0)]], "need", "avoid"),
+        (vec![vec![(0, 0), (1, 1)], vec![(0, 1), (1, 0)]], "avoid", "need"),
+    ];
+    let digest = |(levels, required, conflict): &(Vec<Vec<(u32, i64)>>, &str, &str)| {
+        let levels: Vec<Arc<[InterventionAssignment]>> = levels
+            .iter()
+            .map(|row| {
+                row.iter()
+                    .map(|(variable, value)| InterventionAssignment {
+                        variable: v(*variable),
+                        value: Value::Int64(*value),
+                    })
+                    .collect::<Vec<_>>()
+                    .into()
+            })
+            .collect();
+        let candidate = StudyCandidate {
+            id: Arc::from("study"),
+            population: Arc::from("pop"),
+            interventions: vars(&[0, 1]),
+            measured: vars(&[2]),
+            levels: Some(levels.into()),
+            recruitment: Arc::from("sample"),
+            cost: StudyCost { units: 2, sample_budget: 10 },
+            requires: Arc::from([Arc::from(*required)]),
+            conflicts: Arc::from([Arc::from(*conflict)]),
+            feasibility_constraints: Arc::from([]),
+        };
+        let mut writer = antecedent_core::CanonicalWriter::new("fa7.design.study");
+        study_candidate(&candidate, &mut writer);
+        writer.finish()
+    };
+    for a in &cases {
+        for b in &cases {
+            assert_eq!(a == b, digest(a) == digest(b));
+        }
+    }
+}

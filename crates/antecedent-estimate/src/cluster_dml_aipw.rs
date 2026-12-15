@@ -1027,3 +1027,27 @@ mod digest_tests {
         assert_eq!(expected, "4f02b3c17b6ea0c01be8ccf7ee9bc04ad8b4ddbf245e1da7926766487b8e1f9f");
     }
 }
+
+#[cfg(test)]
+mod fa7_unit_digest_tests {
+    use super::unit_digest;
+    #[test]
+    fn fa7_cluster_digest_matches_bounded_membership_sets() {
+        let mut vectors = vec![vec![]];
+        for a in 0..3 {
+            vectors.push(vec![a]);
+            for b in 0..3 {
+                vectors.push(vec![a, b]);
+                for c in 0..3 {
+                    vectors.push(vec![a, b, c]);
+                }
+            }
+        }
+        for a in &vectors {
+            for b in &vectors {
+                let same = (0..3).all(|id| a.contains(&id) == b.contains(&id));
+                assert_eq!(unit_digest(a) == unit_digest(b), same);
+            }
+        }
+    }
+}

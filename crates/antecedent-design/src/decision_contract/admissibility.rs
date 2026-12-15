@@ -316,3 +316,64 @@ fn encode_support_rule(rule: &SupportRule) -> [u8; 32] {
         .word(u64::from(rule.weakest_allowed.severity()));
     out.finish()
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use crate::decision_contract::{DecisionCriterion, StructuralPolicy};
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn site_admissibility_rule_and_exclusion_multisets() {
+        let contract = DecisionContract {
+            actions: vec![],
+            utility_units: "u".into(),
+            criterion: DecisionCriterion::PosteriorExpectedUtility,
+            constraints: vec![],
+            target_population: "p".into(),
+            horizon: 0,
+            structural_policy: StructuralPolicy::ReportOnly,
+        };
+        let mut identities = BTreeMap::new();
+        for a in 0..3 {
+            for b in 0..3 {
+                for c in 0..3 {
+                    for d in 0..3 {
+                        for reverse in [false, true] {
+                            let mut rules = AdmissibilityRules::default();
+                            for (id, count) in [("a", a), ("b", b)] {
+                                for _ in 0..count {
+                                    rules.support_rules.push(SupportRule {
+                                        action_id: id.into(),
+                                        input: 0,
+                                        weakest_allowed: SupportStatus::Supported,
+                                    });
+                                }
+                            }
+                            for (id, count) in [("a", c), ("b", d)] {
+                                for _ in 0..count {
+                                    rules.declared_exclusions.push(DeclaredExclusion {
+                                        action_id: id.into(),
+                                        reason: "r".into(),
+                                    });
+                                }
+                            }
+                            if reverse {
+                                rules.support_rules.reverse();
+                                rules.declared_exclusions.reverse();
+                            }
+                            let id =
+                                AdmissibleDecisionContract { contract: contract.clone(), rules }
+                                    .identity_over("base");
+                            let key = (a, b, c, d);
+                            if let Some(old) = identities.insert(id, key) {
+                                assert_eq!(old, key);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(identities.len(), 81);
+    }
+}

@@ -424,12 +424,7 @@ fn static_linear_handoff_replays_lean_cases() {
     }
 }
 
-fn replay_adjusted_case(row: &str) {
-    use antecedent_identify::compiled_product::ProductRefusal;
-    use antecedent_identify::{
-        CompiledIdentificationProduct, CompiledProductParts, IdentificationClaimClass,
-    };
-    let (case, expected) = row.split_once(' ').unwrap();
+fn adjusted_case_study() -> (Study, VariableId) {
     let schema = CausalSchemaBuilder::new()
         .continuous("t")
         .treatment()
@@ -453,6 +448,16 @@ fn replay_adjusted_case(row: &str) {
         .bootstrap_replicates(0)
         .build()
         .unwrap();
+    (study, schema.id_of("z").unwrap())
+}
+
+fn replay_adjusted_case(row: &str) {
+    use antecedent_identify::compiled_product::ProductRefusal;
+    use antecedent_identify::{
+        CompiledIdentificationProduct, CompiledProductParts, IdentificationClaimClass,
+    };
+    let (case, expected) = row.split_once(' ').unwrap();
+    let (study, adjustment) = adjusted_case_study();
     let ctx = ExecutionContext::for_tests(1);
     let mut plan = study.compile(&ctx).unwrap();
     if case == "restricted" {
@@ -464,12 +469,7 @@ fn replay_adjusted_case(row: &str) {
     let proof = linear.program.identification();
     let target = linear.program.target();
     let mut source = linear.identification.identification.clone();
-    assert!(
-        proof
-            .required_factors()
-            .iter()
-            .any(|f| f.variables().contains(&schema.id_of("z").unwrap()))
-    );
+    assert!(proof.required_factors().iter().any(|f| f.variables().contains(&adjustment)));
     assert!(
         source
             .required_assumptions

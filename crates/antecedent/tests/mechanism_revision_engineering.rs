@@ -17,20 +17,15 @@ use antecedent::analysis::mechanism_revision::{
     consume_mechanism_revision_artifact_expecting,
 };
 use antecedent::{
-    DependenceInput, EvidenceLedgerSession, MechanismCompositionRequest, MechanismInput,
-    MechanismPoolingRequest, MechanismRefit, MechanismRevisionSession, MechanismSource,
-    PoolingMemberSpec, RevisionOptions, RevisionVerification, SourceRevision, StackCandidate,
-    StackValidation, StackingConfig, StudyBuilder,
+    MechanismInput, MechanismPoolingRequest, MechanismRefit, MechanismRevisionSession,
+    MechanismSource, PoolingMemberSpec, RevisionOptions, RevisionVerification, SourceRevision,
+    StackCandidate, StackValidation, StackingConfig, StudyBuilder,
 };
-use antecedent_contract::evidence_ledger::{
-    ObservationId, SourceDeclaration, SourceId, SourceKind,
-};
+use antecedent_contract::evidence_ledger::SourceId;
 use antecedent_contract::mechanism_revision::{
     EvidenceMembership, EvidenceRole, RevisionClass, RevisionContext,
 };
-use antecedent_contract::{
-    MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
-};
+use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{ExecutionContext, SemanticDigest};
 use antecedent_design::decision_structural::{AtomEvidence, StructuralVerdict};
 use antecedent_design::{
@@ -43,102 +38,19 @@ use antecedent_io_core::distribution_artifact::{
 use antecedent_io_core::quantity_wire::DistributionMeaningWire;
 use antecedent_model::compose::pooling::{ContinuityHandling, Exchangeability, TauTreatment};
 use antecedent_model::compose::{
-    ContrastArm, Domain, MeanContrast, MechanismForm, MechanismUncertainty, ParameterTerm,
-    SampleTable, UncertaintyMeaning,
+    ContrastArm, MeanContrast, MechanismForm, MechanismUncertainty, ParameterTerm, SampleTable,
+    UncertaintyMeaning,
 };
+
+use antecedent as facade;
+#[path = "common/revision_stack.rs"]
+mod revision_stack;
+use revision_stack::*;
 
 const TOL: f64 = 1e-9;
 
-fn ctx() -> ExecutionContext {
-    ExecutionContext::for_tests(5)
-}
-
 fn near(a: f64, b: f64) {
     assert!((a - b).abs() <= TOL, "{a} vs {b}");
-}
-
-fn quantity(variable: &str, population: &str) -> ScientificQuantity {
-    ScientificQuantity {
-        variable_id: variable.into(),
-        variable_name: variable.into(),
-        role: if variable == "X" { QuantityRole::Treatment } else { QuantityRole::Outcome },
-        units: "u".into(),
-        population_id: population.into(),
-        regime_id: "observational".into(),
-        horizon: 0,
-        functional_id: "realization".into(),
-        conditioning: Vec::new(),
-        transform_id: "identity".into(),
-    }
-}
-
-fn diagonal(parameters: &[(ParameterTerm, f64)]) -> MechanismUncertainty {
-    let k = parameters.len();
-    let mut covariance = vec![0.0; k * k];
-    for (i, (_, variance)) in parameters.iter().enumerate() {
-        covariance[i * k + i] = *variance;
-    }
-    MechanismUncertainty {
-        meaning: UncertaintyMeaning::SamplingDistribution,
-        parameters: parameters.iter().map(|(term, _)| term.clone()).collect(),
-        covariance,
-    }
-}
-
-/// A fitted linear-Gaussian mechanism.
-fn linear(
-    variable: &str,
-    population: &str,
-    intercept: f64,
-    sigma: f64,
-    parents: &[(&str, f64)],
-    artifact: &str,
-    evidence: SourceId,
-    uncertainty: Option<MechanismUncertainty>,
-) -> MechanismInput {
-    MechanismInput {
-        declaration: MechanismDeclaration {
-            output: quantity(variable, population),
-            parents: parents.iter().map(|(p, _)| quantity(p, population)).collect(),
-            conditioning_variable_ids: parents.iter().map(|(p, _)| (*p).to_owned()).collect(),
-            origin: MechanismOriginKind::Fitted,
-            artifact_id: artifact.into(),
-            evidence_id: evidence.to_hex(),
-            latent_causes: Vec::new(),
-        },
-        source: MechanismSource::FittedLinear {
-            intercept,
-            sigma,
-            coefficients: parents.iter().map(|(p, c)| ((*p).to_owned(), *c)).collect(),
-        },
-        output_support: Domain::Real,
-        parent_domains: parents.iter().map(|(p, _)| ((*p).to_owned(), Domain::Real)).collect(),
-        uncertainty,
-        latent_loadings: Vec::new(),
-    }
-}
-
-fn request(mechanisms: Vec<MechanismInput>, population: &str) -> MechanismCompositionRequest {
-    let mut edges = Vec::new();
-    for mechanism in &mechanisms {
-        for parent in &mechanism.declaration.parents {
-            edges.push((
-                parent.variable_id.clone(),
-                mechanism.declaration.output.variable_id.clone(),
-            ));
-        }
-    }
-    MechanismCompositionRequest {
-        target_population_id: population.into(),
-        target_regime_id: "observational".into(),
-        mechanisms,
-        edges,
-        admissions: Vec::new(),
-        dependence: DependenceInput::IndependentByDesign {
-            justification: "estimated from disjoint evidence".into(),
-        },
-        admit_declared_mechanisms: false,
-    }
 }
 
 fn slope() -> MeanContrast {
@@ -158,37 +70,6 @@ fn at_one() -> MeanContrast {
     }
 }
 
-struct Fixture {
-    fit_x: SourceId,
-    ledger: EvidenceLedgerSession,
-    fit0: SourceId,
-    fit1: SourceId,
-    valid: SourceId,
-    overlap_valid: SourceId,
-    overlap_fit: SourceId,
-}
-
-fn add(ledger: &mut EvidenceLedgerSession, label: &str, rows: std::ops::Range<u64>) -> SourceId {
-    ledger
-        .add_source(
-            SourceDeclaration::new(label, SourceKind::ObservationSet)
-                .with_observations(rows.map(|i| ObservationId::from_key("unit", &i.to_le_bytes()))),
-        )
-        .unwrap()
-}
-
-fn fixture() -> Fixture {
-    let mut ledger = StudyBuilder::evidence_ledger();
-    let fit0 = add(&mut ledger, "fit rows", 0..100);
-    let fit1 = add(&mut ledger, "second population rows", 100..200);
-    let valid = add(&mut ledger, "held-out rows", 200..300);
-    let fit_x = add(&mut ledger, "rows the root mechanism was fitted on", 400..500);
-    let overlap_valid = add(&mut ledger, "rows overlapping the held-out rows", 250..350);
-    let overlap_fit = add(&mut ledger, "rows overlapping both fits", 50..150);
-    Fixture { fit_x, ledger, fit0, fit1, valid, overlap_valid, overlap_fit }
-}
-
-/// `X ~ N(0, 1)`, `Y = slope * X + N(0, 1)` in population `pop`.
 fn model(
     slope: f64,
     x_evidence: SourceId,
@@ -196,8 +77,8 @@ fn model(
     artifact: &str,
 ) -> Vec<MechanismInput> {
     vec![
-        linear("X", "pop", 0.0, 1.0, &[], "fit:X", x_evidence, None),
-        linear("Y", "pop", 0.0, 1.0, &[("X", slope)], artifact, evidence, None),
+        linear("X", "pop", 0.0, &[], "fit:X", x_evidence, None),
+        linear("Y", "pop", 0.0, &[("X", slope)], artifact, evidence, None),
     ]
 }
 
@@ -271,7 +152,7 @@ fn a_refit_keeps_the_derivation_and_a_change_of_population_requires_reidentifica
     // re-identification.
     let pop_b =
         RevisionContext { population_id: "pop_b".into(), regime_id: "observational".into() };
-    let specialized = linear("Y", "pop_b", 0.0, 1.0, &[("X", 0.5)], "fit:Y:pop_b", fx.fit1, None);
+    let specialized = linear("Y", "pop_b", 0.0, &[("X", 0.5)], "fit:Y:pop_b", fx.fit1, None);
     let strict = RevisionOptions { require_derivation_reuse: true, ..RevisionOptions::default() };
     let composed = session
         .composition()
@@ -380,7 +261,7 @@ fn a_stack_on_held_out_rows_weights_the_alternatives_and_decides_over_the_struct
     let fx = fixture();
     let mut session =
         MechanismRevisionSession::introduce(prepared(1.0, fx.fit_x, fx.fit0)).unwrap();
-    let alternative = linear("Y", "pop", 0.0, 1.0, &[("X", -1.0)], "fit:Y:negative", fx.fit1, None);
+    let alternative = linear("Y", "pop", 0.0, &[("X", -1.0)], "fit:Y:negative", fx.fit1, None);
     let report = session.add_alternative("Y", alternative, &RevisionOptions::default()).unwrap();
     let alt = report.versions()[0];
     let current = session.version_of("Y").unwrap();
@@ -524,34 +405,11 @@ fn consume_mechanism_revision_artifact_expecting_binds_before_reading() {
     assert_eq!(refused.code(), "external_binding_mismatch", "{refused:?}");
 }
 
-fn with_uncertainty(
-    slope: f64,
-    intercept: f64,
-    variance: f64,
-    population: &str,
-    artifact: &str,
-    evidence: SourceId,
-) -> MechanismInput {
-    linear(
-        "Y",
-        population,
-        intercept,
-        1.0,
-        &[("X", slope)],
-        artifact,
-        evidence,
-        Some(diagonal(&[
-            (ParameterTerm::Intercept, variance),
-            (ParameterTerm::Coefficient("X".into()), variance),
-        ])),
-    )
-}
-
 #[test]
 fn partial_pooling_shrinks_a_specialization_and_composes_again() {
     let fx = fixture();
     let parent_input = with_uncertainty(0.5, 0.2, 0.01, "pop", "fit:Y", fx.fit0);
-    let mut mechanisms = vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None)];
+    let mut mechanisms = vec![linear("X", "pop", 0.0, &[], "fit:X", fx.fit_x, None)];
     mechanisms.push(parent_input);
     let composition =
         StudyBuilder::mechanism_composition(request(mechanisms, "pop"), &ctx()).unwrap();
@@ -622,7 +480,7 @@ fn partial_pooling_shrinks_a_specialization_and_composes_again() {
     // The pooled parent is the numbers of a mechanism of a new composition.
     let recomposed = StudyBuilder::mechanism_composition(
         request(
-            vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None), pooled.parent_input()],
+            vec![linear("X", "pop", 0.0, &[], "fit:X", fx.fit_x, None), pooled.parent_input()],
             "pop",
         ),
         &ctx(),
@@ -650,7 +508,7 @@ fn partial_pooling_shrinks_a_specialization_and_composes_again() {
 fn a_context_fitted_on_evidence_shared_with_the_parent_is_counted_twice() {
     use antecedent_core::reason_details::mechanism_revision as detail;
     let fx = fixture();
-    let mut mechanisms = vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None)];
+    let mut mechanisms = vec![linear("X", "pop", 0.0, &[], "fit:X", fx.fit_x, None)];
     mechanisms.push(with_uncertainty(0.5, 0.2, 0.01, "pop", "fit:Y", fx.fit0));
     let composition =
         StudyBuilder::mechanism_composition(request(mechanisms, "pop"), &ctx()).unwrap();
@@ -695,7 +553,7 @@ fn a_context_fitted_on_evidence_shared_with_the_parent_is_counted_twice() {
 fn a_pooling_without_declared_exchangeability_or_with_shared_evidence_never_pools() {
     use antecedent_core::reason_details::mechanism_revision as detail;
     let fx = fixture();
-    let mut mechanisms = vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None)];
+    let mut mechanisms = vec![linear("X", "pop", 0.0, &[], "fit:X", fx.fit_x, None)];
     mechanisms.push(with_uncertainty(0.5, 0.2, 0.01, "pop", "fit:Y", fx.fit0));
     let composition =
         StudyBuilder::mechanism_composition(request(mechanisms, "pop"), &ctx()).unwrap();
@@ -959,73 +817,6 @@ mod value_of_information {
             contrast: at_one(),
             uncertainty: StateUncertainty::PointOnly,
         }
-    }
-
-    /// The session and the two alternative candidates of slopes of `Y` on `X`.
-    fn stack_parts(
-        fx: &Fixture,
-        slopes: (f64, f64),
-        uncertainty: Option<f64>,
-    ) -> (MechanismRevisionSession, Vec<StackCandidate>) {
-        let build = |slope: f64, artifact: &str, evidence: SourceId| match uncertainty {
-            Some(variance) => with_uncertainty(slope, 0.0, variance, "pop", artifact, evidence),
-            None => linear("Y", "pop", 0.0, 1.0, &[("X", slope)], artifact, evidence, None),
-        };
-        let composition = StudyBuilder::mechanism_composition(
-            request(
-                vec![
-                    linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None),
-                    build(slopes.0, "fit:Y", fx.fit0),
-                ],
-                "pop",
-            ),
-            &ctx(),
-        )
-        .unwrap();
-        let mut session = MechanismRevisionSession::introduce(composition).unwrap();
-        let alt = session
-            .add_alternative(
-                "Y",
-                build(slopes.1, "fit:Y:alt", fx.fit1),
-                &RevisionOptions::default(),
-            )
-            .unwrap()
-            .versions()[0];
-        let current = session.version_of("Y").unwrap();
-        let first = session.composition().unwrap().clone();
-        let second = session.composition_with(&[alt], &ctx()).unwrap();
-        let candidates = vec![
-            StackCandidate { label: "first".into(), composition: first, version: Some(current) },
-            StackCandidate { label: "second".into(), composition: second, version: Some(alt) },
-        ];
-        (session, candidates)
-    }
-
-    /// A stack of two alternative slopes of `Y` on `X`, validated on rows at `X = 1`.
-    fn stack_slopes(
-        fx: &Fixture,
-        slopes: (f64, f64),
-        uncertainty: Option<f64>,
-        ys: Vec<f64>,
-    ) -> antecedent::StackedMechanismComposition {
-        let (session, candidates) = stack_parts(fx, slopes, uncertainty);
-        let n = ys.len();
-        session
-            .stack(
-                candidates,
-                StackValidation::Gaussian(SampleTable {
-                    variables: vec!["X".into(), "Y".into()],
-                    columns: vec![vec![1.0; n], ys],
-                }),
-                vec![
-                    EvidenceMembership::new(EvidenceRole::Fit, [fx.fit0, fx.fit1]),
-                    EvidenceMembership::new(EvidenceRole::Validation, [fx.valid]),
-                ],
-                &fx.ledger,
-                StackingConfig::new(60, 3),
-                &ctx(),
-            )
-            .unwrap()
     }
 
     fn belief(stacked: &antecedent::StackedMechanismComposition) -> StackedDecisionPrior {
@@ -1313,17 +1104,8 @@ mod value_of_information {
         let elsewhere = StudyBuilder::mechanism_composition(
             request(
                 vec![
-                    linear("X", "elsewhere", 0.0, 1.0, &[], "fit:X:elsewhere", fx.fit_x, None),
-                    linear(
-                        "Y",
-                        "elsewhere",
-                        0.0,
-                        1.0,
-                        &[("X", 1.0)],
-                        "fit:Y:elsewhere",
-                        fx.fit1,
-                        None,
-                    ),
+                    linear("X", "elsewhere", 0.0, &[], "fit:X:elsewhere", fx.fit_x, None),
+                    linear("Y", "elsewhere", 0.0, &[("X", 1.0)], "fit:Y:elsewhere", fx.fit1, None),
                 ],
                 "elsewhere",
             ),
@@ -1622,14 +1404,13 @@ fn joint_session(
         "Y",
         "pop",
         estimates[0].0,
-        1.0,
         &[("X", estimates[0].1)],
         "fit:Y",
         sources[0],
         Some(law()),
     );
     let composition = StudyBuilder::mechanism_composition(
-        request(vec![linear("X", "pop", 0.0, 1.0, &[], "fit:X", fx.fit_x, None), first], "pop"),
+        request(vec![linear("X", "pop", 0.0, &[], "fit:X", fx.fit_x, None), first], "pop"),
         &ctx(),
     )
     .unwrap();
@@ -1641,7 +1422,6 @@ fn joint_session(
             "Y",
             &population,
             *intercept,
-            1.0,
             &[("X", *slope)],
             &format!("fit:Y:{i}"),
             sources[i],
@@ -1845,7 +1625,6 @@ fn an_extra_version_of_a_joint_member_fitted_on_unnamed_evidence_is_refused() {
                 "Y",
                 "pop",
                 0.1,
-                1.0,
                 &[("X", 0.3)],
                 "fit:Y:extra",
                 fx.valid,

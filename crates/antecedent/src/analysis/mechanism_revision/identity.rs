@@ -528,4 +528,266 @@ mod tests {
         assert_ne!(digest(StackingConfig::new(10, 3)), digest(StackingConfig::new(11, 3)));
         assert_ne!(digest(StackingConfig::new(10, 3)), digest(StackingConfig::new(10, 4)));
     }
+
+    #[test]
+    fn fa7_validation_and_sample_axes() {
+        for finite in [true, false] {
+            crate::identity_laws::injective(
+                &(0..16).collect::<Vec<_>>(),
+                |m| *m,
+                |&m| {
+                    let mut vars = vec!["x".to_owned(), "y".to_owned()];
+                    if m & 1 != 0 {
+                        vars.reverse();
+                    }
+                    let mut rows = vec![vec![1, 2], vec![3, 4]];
+                    if m & 2 != 0 {
+                        rows.reverse();
+                    }
+                    if m & 4 != 0 {
+                        for r in &mut rows {
+                            r.reverse();
+                        }
+                    }
+                    if m & 8 != 0 {
+                        rows.push(rows[0].clone());
+                    }
+                    Some(question("test", |d| {
+                        if finite {
+                            let table = FiniteValidationRows::new(
+                                vars,
+                                rows.iter()
+                                    .map(|r| r.iter().map(ToString::to_string).collect())
+                                    .collect(),
+                            )
+                            .unwrap();
+                            d.field("table", &table);
+                        } else {
+                            let table = SampleTable {
+                                variables: vars,
+                                columns: (0..2)
+                                    .map(|i| rows.iter().map(|r| f64::from(r[i])).collect())
+                                    .collect(),
+                            };
+                            d.field("table", &table);
+                        }
+                    }))
+                },
+            );
+        }
+    }
+
+    #[test]
+    fn fa7_edge_and_contrast_roles() {
+        crate::identity_laws::injective(
+            &(0..16).collect::<Vec<_>>(),
+            |m| *m,
+            |&m| {
+                let end =
+                    |id: &str, mark| DiscoveredEndpoint { variable_id: id.into(), lag: 0, mark };
+                let edge = |to| DiscoveredEdge {
+                    a: end("x", DiscoveredMark::Tail),
+                    b: end(to, DiscoveredMark::Arrow),
+                    settled: true,
+                };
+                let mut v = DiscoveredStructureView {
+                    variables: vec!["x".into(), "y".into(), "z".into()],
+                    edges: vec![edge("y"), edge("z")],
+                    ..Default::default()
+                };
+                if m & 1 != 0 {
+                    v.variables.reverse();
+                }
+                if m & 2 != 0 {
+                    v.edges.reverse();
+                }
+                if m & 4 != 0 {
+                    v.edges[0].a.lag = 1;
+                }
+                if m & 8 != 0 {
+                    v.edges.push(v.edges[0].clone());
+                }
+                Some(question("test", |d| {
+                    d.field("view", &v);
+                }))
+            },
+        );
+        crate::identity_laws::injective(
+            &(0..16).collect::<Vec<_>>(),
+            |m| *m,
+            |&m| {
+                let mut c = contrast(1.);
+                c.arms[0].interventions.push(("z".into(), 2.));
+                c.arms.extend(contrast(-1.).arms);
+                if m & 1 != 0 {
+                    c.arms[0].interventions.reverse();
+                }
+                if m & 2 != 0 {
+                    c.arms[0].interventions[0].1 += 1.;
+                }
+                if m & 4 != 0 {
+                    c.arms.reverse();
+                }
+                if m & 8 != 0 {
+                    c.arms[0].weight *= 2.;
+                }
+                Some(question("test", |d| {
+                    d.field("contrast", &c);
+                }))
+            },
+        );
+    }
+
+    #[test]
+    fn fa7_pooling_roles() {
+        let version = |n| {
+            MechanismVersionId::from_digest(antecedent_core::SemanticDigest::from_bytes([n; 32]))
+        };
+        let member = |n| JointMemberSpec {
+            more_versions: vec![version(n), version(3)],
+            within: JointWithinSpec::Supplied(vec![1., 2.]),
+            evidence_dependence: None,
+        };
+        crate::identity_laws::injective(
+            &(0..16).collect::<Vec<_>>(),
+            |m| *m,
+            |&m| {
+                let mut v = member(1);
+                if m & 1 != 0 {
+                    v.more_versions.reverse();
+                }
+                if m & 2 != 0 {
+                    v.more_versions.push(version(3));
+                }
+                if m & 4 != 0 {
+                    v.within = JointWithinSpec::Supplied(vec![2., 1.]);
+                }
+                if m & 8 != 0 {
+                    v.evidence_dependence = Some("d".into());
+                }
+                Some(question("test", |d| {
+                    d.field("member", &v);
+                }))
+            },
+        );
+        let joint = |m: i32| {
+            let mut coords = vec![
+                ParameterId { mechanism: "x".into(), term: ParameterTerm::Intercept },
+                ParameterId { mechanism: "y".into(), term: ParameterTerm::Intercept },
+            ];
+            if m & 1 != 0 {
+                coords.reverse();
+            }
+            let mut members = vec![member(1), member(2)];
+            if m & 2 != 0 {
+                members.reverse();
+            }
+            if m & 4 != 0 {
+                members[0].more_versions.reverse();
+            }
+            JointPoolingSpec {
+                coordinates: Some(coords),
+                between: JointBetweenSpec::EstimatedReml,
+                covariance_id: format!("cov{}", m & 8),
+                members,
+            }
+        };
+        crate::identity_laws::injective(
+            &(0..16).collect::<Vec<_>>(),
+            |m| *m,
+            |&m| {
+                Some(question("test", |d| {
+                    d.field("joint", &joint(m));
+                }))
+            },
+        );
+        crate::identity_laws::injective(
+            &(0..16).collect::<Vec<_>>(),
+            |m| *m,
+            |&m| {
+                let unit = |n| PoolingMemberSpec {
+                    version: version(n),
+                    evidence: vec![],
+                    row_counts: vec![],
+                    log_sigma_standard_error: None,
+                };
+                let mut req = MechanismPoolingRequest {
+                    parent: unit(0),
+                    children: vec![unit(1), unit(2)],
+                    exchangeability: ModelExchangeability::ParentAndChildren,
+                    assumption_id: Some("a".into()),
+                    tau: TauTreatment::Reml,
+                    continuity: ContinuityHandling::Refuse,
+                    joint: None,
+                };
+                if m & 1 != 0 {
+                    req.children.reverse();
+                }
+                if m & 2 != 0 {
+                    std::mem::swap(&mut req.parent, &mut req.children[0]);
+                }
+                if m & 4 != 0 {
+                    req.children.push(unit(2));
+                }
+                if m & 8 != 0 {
+                    req.joint = Some(joint(0));
+                }
+                Some(question("test", |d| {
+                    d.field("request", &req);
+                }))
+            },
+        );
+    }
+}
+
+#[cfg(test)]
+use crate as facade;
+#[cfg(test)]
+#[path = "../../../tests/common/revision_stack.rs"]
+mod stack_fixture;
+
+#[cfg(test)]
+mod stack_tests {
+    use super::*;
+    #[test]
+    fn fa7_membership_binds_source_to_role() {
+        use antecedent_contract::mechanism_revision::EvidenceRole;
+        let fx = stack_fixture::fixture();
+        let mut ids = std::collections::BTreeSet::new();
+        for source in [fx.overlap_fit, fx.overlap_valid] {
+            for role in [EvidenceRole::Fit, EvidenceRole::Validation] {
+                let membership = EvidenceMembership::new(role, [source]);
+                assert!(ids.insert(question("test", |d| {
+                    d.field("membership", &membership);
+                })));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_stack_candidate_and_weight_roles() {
+        let fx = stack_fixture::fixture();
+        let mut cases = Vec::new();
+        for positive in [false, true] {
+            for reverse in [false, true] {
+                let ys = vec![1., -1., if positive { 1. } else { -1. }];
+                let mut stack = stack_fixture::stack_slopes(&fx, (1., -1.), None, ys);
+                let weights = stack.weights().weights();
+                assert_eq!(weights[0] > weights[1], positive);
+                // Exercise the raw writer with the same fitted weights after exchanging candidates.
+                if reverse {
+                    stack.candidates.reverse();
+                }
+                let id = question("test", |d| {
+                    d.field("stack", &stack);
+                });
+                cases.push(((positive, reverse), id));
+            }
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+    }
 }

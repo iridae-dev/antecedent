@@ -1941,6 +1941,69 @@ mod number_section_tests {
             Err(CategoricalTreatmentArtifactError::LimitsExceeded("replay rows"))
         ));
     }
+    #[test]
+    fn fa7_categorical_data_and_design_bind_rows_and_labels() {
+        let request = robust_request(60, CovarianceKindWire::Hc1);
+        let rows = super::CategoricalRowsRequest::default();
+        let base = super::data_digest(&request, &rows);
+        let mut variants = vec![request.clone()];
+        let mut changed = request.clone();
+        changed.outcome.swap(0, 1);
+        variants.push(changed);
+        let mut changed = request.clone();
+        changed.levels.swap(0, 1);
+        variants.push(changed);
+        let mut changed = request.clone();
+        changed.adjustment[0].values.swap(0, 1);
+        variants.push(changed);
+        let mut changed = request.clone();
+        changed.adjustment[0].name = "other".into();
+        variants.push(changed);
+        let mut aligned = request.clone();
+        aligned.outcome.swap(0, 1);
+        aligned.levels.swap(0, 1);
+        aligned.adjustment[0].values.swap(0, 1);
+        variants.push(aligned);
+        for (i, a) in variants.iter().enumerate() {
+            for (j, b) in variants.iter().enumerate() {
+                assert_eq!(super::data_digest(a, &rows) == super::data_digest(b, &rows), i == j);
+            }
+        }
+        let mut weighted = rows.clone();
+        weighted.sampling_weights = Some(vec![1.0; 60]);
+        assert_ne!(base, super::data_digest(&request, &weighted));
+        let mut clustered = rows;
+        clustered.cluster = Some(vec![1; 60]);
+        assert_ne!(base, super::data_digest(&request, &clustered));
+        assert_ne!(
+            super::data_digest(&request, &weighted),
+            super::data_digest(&request, &clustered)
+        );
+        let artifact = CategoricalTreatmentArtifact::seal(&request).unwrap();
+        let mut decl = Decl::from_meta(artifact.meta()).unwrap();
+        let replay = Replay::Rows {
+            outcome: request.outcome.clone(),
+            adjustment: request.adjustment.iter().map(|c| c.values.clone()).collect(),
+            levels: request.levels.clone(),
+        };
+        let identity =
+            super::identity_of(&decl, &replay, &[], Some(&base), &artifact.meta().result);
+        decl.adjustment.push("second".into());
+        let two = super::identity_of(&decl, &replay, &[], Some(&base), &artifact.meta().result);
+        decl.adjustment.reverse();
+        let reversed =
+            super::identity_of(&decl, &replay, &[], Some(&base), &artifact.meta().result);
+        assert_ne!(identity.digest, two.digest);
+        assert_eq!(two.adjustment_set_id, reversed.adjustment_set_id);
+        assert_ne!(two.design_id, reversed.design_id);
+        decl.adjustment.push("second".into());
+        let repeated =
+            super::identity_of(&decl, &replay, &[], Some(&base), &artifact.meta().result);
+        assert_ne!(two.adjustment_set_id, repeated.adjustment_set_id);
+        let mut duplicate = request.clone();
+        duplicate.adjustment.push(duplicate.adjustment[0].clone());
+        assert!(CategoricalTreatmentArtifact::seal(&duplicate).is_err());
+    }
 }
 
 #[cfg(test)]

@@ -795,3 +795,68 @@ fn wire_nodes(
     }
     Ok(nodes)
 }
+
+#[cfg(test)]
+mod fa7_tests {
+    use super::*;
+    use antecedent_data::{PanelUnit, TimeSeriesData, ValidityBitmap};
+
+    #[test]
+    fn fa7_adapted_group_binds_unit_series_cadence_and_mask_rows() {
+        let (_, request) = super::super::tests::fixture();
+        let unit = |id, missing: Option<usize>, interval| {
+            let a = vec![1.0; 8];
+            let b = vec![2.0; 8];
+            let y = vec![3.0; 8];
+            let z = vec![4.0; 8];
+            let season = vec![0.0; 8];
+            let series = TimeSeriesData::from_f64_columns(
+                [
+                    ("a", a.as_slice()),
+                    ("b", b.as_slice()),
+                    ("y", y.as_slice()),
+                    ("z", z.as_slice()),
+                    ("season", season.as_slice()),
+                ],
+                interval,
+            )
+            .unwrap();
+            let series = if let Some(row) = missing {
+                let mut keep = [true; 8];
+                keep[row] = false;
+                series.with_analysis_mask(ValidityBitmap::from_bools(&keep)).unwrap()
+            } else {
+                series
+            };
+            PanelUnit { unit_id: id, series }
+        };
+        let cases = [
+            (0_u32, None, 100_u64),
+            (1, None, 100),
+            (0, Some(3_usize), 100),
+            (0, Some(4), 100),
+            (0, None, 200),
+        ];
+        let digest = |(id, missing, interval): &(u32, Option<usize>, u64)| {
+            let mut writer = CanonicalWriter::new("fa7.panel.group");
+            let mut cadence = None;
+            let (_, accounting) = adapt_group(
+                &unit(*id, *missing, *interval),
+                &request,
+                PanelMissingPolicy::DropPeriods,
+                &ExecutionContext::for_tests(1),
+                &mut cadence,
+                &mut writer,
+            )
+            .unwrap();
+            (writer.finish(), accounting.masked_rows)
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(a == b, digest(a).0 == digest(b).0);
+            }
+        }
+        assert_eq!(digest(&cases[2]).1, vec![3]);
+        assert_eq!(digest(&cases[3]).1, vec![4]);
+    }
+}

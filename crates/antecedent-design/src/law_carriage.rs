@@ -25,11 +25,12 @@ use antecedent_io_core::distribution_artifact::{
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io_core::quantity_wire::DistributionMeaningWire;
+#[cfg(test)]
+use antecedent_stats::result_law::LawEvidence;
 use antecedent_stats::result_law::{
-    AlignmentKey, Coordinates, DeclarationError, DeclaredLaw, DrawsLaw, LawDeclaration,
-    LawEvidence, LawParts, LawSet, ObligationRef, Operation, OperationOrigin, OperationSet,
-    ProviderSource, Reading, ReadingKind, ResultLaw, ResultLawError, StateIndexedLaw, Supply,
-    Unmet, draws_identity,
+    AlignmentKey, Coordinates, DeclarationError, DeclaredLaw, DrawsLaw, LawDeclaration, LawParts,
+    LawSet, ObligationRef, Operation, OperationOrigin, OperationSet, ProviderSource, Reading,
+    ReadingKind, ResultLaw, ResultLawError, StateIndexedLaw, Supply, Unmet, draws_identity,
 };
 use thiserror::Error;
 

@@ -1,5 +1,7 @@
 //! Coordinates, horizons and interval admission for composed laws.
 
+use std::fmt::Write as _;
+
 use super::{
     ExternalRefusal, InputAlignment, InputRole, MEASURED_INTERVAL_LABEL, PropagationDependence,
     PropagationInput, PropagationOperation, PropagationPlan, PropagationRequest, PropagationRoute,
@@ -60,7 +62,7 @@ impl ComposedCoordinate {
         } else {
             let mut framed = String::from("!");
             for role in &self.roles {
-                framed.push_str(&format!("{}:{role}", role.len()));
+                write!(framed, "{}:{role}", role.len()).expect("writing to a String cannot fail");
             }
             framed
         };

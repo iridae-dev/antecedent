@@ -869,4 +869,155 @@ mod question_tests {
         assert_ne!(question(1, &["x", "y"]), question(2, &["x", "y"]));
         assert_ne!(question(1, &["x", "y"]), question(1, &["x", "z"]));
     }
+    #[test]
+    fn fa7_evidence_request_keeps_candidates_and_costs_together() {
+        use antecedent_design::{
+            DurableStudyCandidate, RepairLimits, RepairObjective, StudyCostDeclaration, StudyKind,
+            UnitRules,
+        };
+        let cases = [
+            vec![("a", 2_u64), ("b", 3)],
+            vec![("b", 3), ("a", 2)],
+            vec![("a", 3), ("b", 2)],
+            vec![("a", 2), ("a", 2)],
+        ];
+        let digest = |rows: &Vec<(&str, u64)>| {
+            let candidates = rows
+                .iter()
+                .map(|(label, cost)| DurableStudyCandidate {
+                    label: Arc::from(*label),
+                    kind: StudyKind::Observation,
+                    population: Arc::from(STUDY_POPULATION),
+                    interventions: Arc::from([]),
+                    measured: Arc::from([VariableId::from_raw(0)]),
+                    joint_measurement: true,
+                    sample_size: 10,
+                    recruitment: Arc::from("sample"),
+                    timing: Arc::from("baseline"),
+                    unit_rules: UnitRules {
+                        unit: Arc::from("person"),
+                        cluster: None,
+                        whole_cluster_sampling: false,
+                    },
+                    cost: StudyCostDeclaration {
+                        units: *cost,
+                        unit_label: Arc::from("usd"),
+                        sample_budget: 10,
+                    },
+                    feasible: true,
+                    feasibility_notes: Arc::from([]),
+                    expected_evidence: Arc::from([]),
+                    external_provider: None,
+                })
+                .collect();
+            let request = EvidencePlanRequest {
+                candidates,
+                objective: RepairObjective::MinimizeCost,
+                limits: RepairLimits::default(),
+                sensitivity: None,
+                value: None,
+            };
+            let mut writer = antecedent_core::CanonicalWriter::new("fa7.fallback.evidence");
+            EvidenceRequestIdentity(&request).encode(&mut writer);
+            writer.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(a == b, digest(a) == digest(b));
+            }
+        }
+    }
+    #[test]
+    fn fa7_evidence_value_keeps_study_reuse_source_and_seed_roles() {
+        use super::super::design_ranking::{
+            DecisionDeclWire, MonteCarloDeclWire, PriorDeclWire, ProviderDeclWire, SignalDeclWire,
+        };
+        use super::super::evidence_plan::{EvidenceValueRequest, StudyValueWire};
+        use antecedent_contract::{QuantityRole, ScientificQuantity};
+        use antecedent_design::{RepairLimits, RepairObjective};
+        use antecedent_io::quantity_wire::ScientificQuantityWire;
+        let quantity = |id: &str| {
+            ScientificQuantityWire::from(&ScientificQuantity {
+                variable_id: id.into(),
+                variable_name: id.into(),
+                role: QuantityRole::Outcome,
+                units: "unit".into(),
+                population_id: "target".into(),
+                regime_id: "observational".into(),
+                horizon: 0,
+                functional_id: "state".into(),
+                conditioning: vec![],
+                transform_id: "identity".into(),
+            })
+        };
+        let study = |label: &str, reused: &str| StudyValueWire {
+            label: label.into(),
+            signal: SignalDeclWire {
+                prior_id: "prior".into(),
+                state_quantity: quantity("state"),
+                observation_quantity: quantity("signal"),
+                rng_seed: 11,
+                evidence_lineage: vec!["lineage".into()],
+                conditional_independence: "iid_given_state".into(),
+                max_sample_size: None,
+                max_support: None,
+            },
+            provider: ProviderDeclWire::Binomial,
+            reused_observation_ids: vec![reused.into()],
+        };
+        let value = EvidenceValueRequest {
+            decision: DecisionDeclWire {
+                contract_identity: "contract".into(),
+                state_quantity: None,
+                utility_unit: "utility".into(),
+                action_ids: vec!["abstain".into(), "bet".into()],
+                intercepts: vec![0.0, -0.5],
+                slopes: vec![0.0, 1.0],
+                utility_table: None,
+                aligned_prior: None,
+                prior: PriorDeclWire::Draws { states: vec![0.25, 0.75] },
+            },
+            studies: vec![study("a", "reuse-a"), study("b", "reuse-b")],
+            cost_map: None,
+            require_net_value: false,
+            prior_observation_ids: vec!["prior-obs".into()],
+            source_digests: vec!["source".into()],
+            rng_seed: 5,
+            monte_carlo: Some(MonteCarloDeclWire {
+                min_batches: 4,
+                max_batches: 4,
+                batch_size: 4,
+                rank_uncertainty_threshold: 0.0,
+            }),
+        };
+        let digest = |value: &EvidenceValueRequest| {
+            let request = EvidencePlanRequest {
+                candidates: vec![],
+                objective: RepairObjective::MinimizeCost,
+                limits: RepairLimits::default(),
+                sensitivity: None,
+                value: Some(value.clone()),
+            };
+            let mut writer = antecedent_core::CanonicalWriter::new("fa7.fallback.value");
+            EvidenceRequestIdentity(&request).encode(&mut writer);
+            writer.finish()
+        };
+        let mut reordered = value.clone();
+        reordered.studies.swap(0, 1);
+        let mut reassociated = value.clone();
+        reassociated.studies[0].reused_observation_ids = vec!["reuse-b".into()];
+        reassociated.studies[1].reused_observation_ids = vec!["reuse-a".into()];
+        let mut roles = value.clone();
+        roles.prior_observation_ids = vec!["source".into()];
+        roles.source_digests = vec!["prior-obs".into()];
+        let mut seed = value.clone();
+        seed.rng_seed += 1;
+        let mut signal_seed = value.clone();
+        signal_seed.studies[0].signal.rng_seed += 1;
+        let mut batches = value.clone();
+        batches.monte_carlo.as_mut().unwrap().batch_size += 1;
+        let variants = [value, reordered, reassociated, roles, seed, signal_seed, batches];
+        let identities = variants.iter().map(digest).collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(identities.len(), variants.len());
+    }
 }

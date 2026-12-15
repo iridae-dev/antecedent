@@ -699,3 +699,115 @@ pub fn verify_observational_scenarios(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use antecedent_contract::quantity::QuantityRole;
+    use antecedent_io_core::distribution_artifact::{
+        DistributionCalibration, DistributionIdentity, DistributionMetadata,
+        DistributionProvenance, DistributionTrust, DrawAlignment,
+    };
+    use antecedent_io_core::quantity_wire::DistributionMeaningWire;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn site_scenario_condition_and_report_associations() {
+        let quantity = |id: &str| ScientificQuantity {
+            variable_id: id.into(),
+            variable_name: id.into(),
+            role: QuantityRole::Outcome,
+            units: "unit".into(),
+            population_id: "target".into(),
+            regime_id: "do(a=1)".into(),
+            horizon: 0,
+            functional_id: "outcome".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        };
+        let q = quantity("y");
+        let identity = DistributionIdentity::new(
+            DistributionMeaningWire::InterventionalPredictive,
+            std::slice::from_ref(&q),
+            DrawAlignment::Joint,
+            DistributionProvenance {
+                source_id: "source".into(),
+                provider_id: "provider".into(),
+                rng_id: "deterministic_exact".into(),
+                snapshot_id: "snapshot".into(),
+                causal_contract_id: "contract".into(),
+            },
+        )
+        .unwrap();
+        let law = DistributionArtifact::new(
+            DistributionMetadata {
+                version: 1,
+                identity,
+                axes: ["draw".into(), "quantity".into()],
+                shape: [2, 1],
+                weights: None,
+                supported: None,
+                calibration: DistributionCalibration::Exact,
+                trust: DistributionTrust::Unverified,
+                legacy_posterior: None,
+                legacy_bindings: None,
+            },
+            vec![1.0, 2.0],
+        )
+        .unwrap();
+        let mut ids = BTreeSet::new();
+        for order in 0..2 {
+            for conditions in 0..2 {
+                for reports in 0..2 {
+                    let condition = |lower| ScenarioCondition {
+                        coordinate: q.clone(),
+                        lower,
+                        upper: lower + 1.0,
+                    };
+                    let mut query = ObservationalScenarioQuery {
+                        outcome: q.clone(),
+                        event: OutcomeEvent::AtLeast(0.5),
+                        scenarios: vec![
+                            ScenarioCell { id: "a".into(), conditions: vec![condition(0.0)] },
+                            ScenarioCell { id: "b".into(), conditions: vec![condition(2.0)] },
+                        ],
+                    };
+                    if conditions == 1 {
+                        let other = query.scenarios[0].conditions.clone();
+                        query.scenarios[0].conditions = query.scenarios[1].conditions.clone();
+                        query.scenarios[1].conditions = other;
+                    }
+                    if order == 1 {
+                        query.scenarios.reverse();
+                    }
+                    let report = |id: &str, mass| ScenarioReport {
+                        id: id.into(),
+                        mass,
+                        joint_mass: 0.1,
+                        event_given_scenario: Some(0.5),
+                        scenario_given_event: 0.2,
+                        lift: None,
+                        scenario_draws: 2,
+                        joint_draws: 1,
+                    };
+                    let mut values = Values {
+                        event_mass: 0.5,
+                        covered: 0.3,
+                        effective_event_draws: 2.0,
+                        n_draws: 2,
+                        reports: vec![report("a", 0.2), report("b", 0.4)],
+                    };
+                    if reports == 1 {
+                        values.reports.reverse();
+                    }
+                    let identity = identity_of(&query, &law, &values);
+                    assert!(ids.insert(identity.clone()));
+                    let mut duplicate = query.clone();
+                    duplicate.scenarios.push(query.scenarios[0].clone());
+                    assert_ne!(identity, identity_of(&duplicate, &law, &values));
+                }
+            }
+        }
+        assert_eq!(ids.len(), 8);
+    }
+}

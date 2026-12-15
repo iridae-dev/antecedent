@@ -877,3 +877,19 @@ fn write_input(writer: &mut CanonicalWriter, input: &CallbackInput) {
         }
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use crate::identity_laws::{
+        assert_evidence_source_sets_and_presence, assert_support_levels_order_and_variant_admission,
+    };
+    #[test]
+    fn site_evidence_source_sets_and_presence() {
+        assert_evidence_source_sets_and_presence(write_evidence);
+    }
+    #[test]
+    fn site_support_levels_order_and_variant_admission() {
+        assert_support_levels_order_and_variant_admission(write_support);
+    }
+}

@@ -438,8 +438,8 @@ mod tests {
             }
         }
         let h = BetaHyperparameters::from_moments(0.5, f64::from_bits(1 << 48)).unwrap();
-        assert_eq!(h.alpha, 2f64.powi(1023));
-        assert_eq!(h.beta, 2f64.powi(1023));
+        assert_eq!(h.alpha.to_bits(), 2f64.powi(1023).to_bits());
+        assert_eq!(h.beta.to_bits(), 2f64.powi(1023).to_bits());
     }
 
     #[test]
@@ -453,8 +453,8 @@ mod tests {
         }
         for mean in [2f64.powi(600), 2f64.powi(-600)] {
             let h = GammaHyperparameters::from_moments(mean, mean).unwrap();
-            assert_eq!(h.shape, mean);
-            assert_eq!(h.rate, 1.0);
+            assert_eq!(h.shape.to_bits(), mean.to_bits());
+            assert_eq!(h.rate.to_bits(), 1.0_f64.to_bits());
         }
     }
 
@@ -467,9 +467,15 @@ mod tests {
             }
         }
         let small = 2f64.powi(-600);
-        assert_eq!(GammaHyperparameters { shape: small, rate: small }.variance(), 2f64.powi(600));
+        assert_eq!(
+            GammaHyperparameters { shape: small, rate: small }.variance().to_bits(),
+            2f64.powi(600).to_bits()
+        );
         let large = 2f64.powi(600);
-        assert_eq!(GammaHyperparameters { shape: large, rate: large }.variance(), 2f64.powi(-600));
+        assert_eq!(
+            GammaHyperparameters { shape: large, rate: large }.variance().to_bits(),
+            2f64.powi(-600).to_bits()
+        );
     }
 
     #[test]
@@ -487,16 +493,16 @@ mod tests {
         }
         for (shape, expected) in [(2f64.powi(600), 2f64.powi(-603)), (2f64.powi(-600), 0.25)] {
             let h = BetaHyperparameters { alpha: shape, beta: shape };
-            assert_eq!(h.mean(), 0.5);
-            assert_eq!(h.variance(), expected);
+            assert_eq!(h.mean().to_bits(), 0.5_f64.to_bits());
+            assert_eq!(h.variance().to_bits(), expected.to_bits());
         }
         for (alpha, beta) in [(2f64.powi(600), 2f64.powi(500)), (2f64.powi(500), 2f64.powi(600))] {
             let h = BetaHyperparameters { alpha, beta };
-            assert_eq!(h.variance(), 2f64.powi(-700));
+            assert_eq!(h.variance().to_bits(), 2f64.powi(-700).to_bits());
         }
         let h = BetaHyperparameters { alpha: 2f64.powi(1023), beta: 2f64.powi(1023) };
-        assert_eq!(h.mean(), 0.5);
-        assert_eq!(h.variance(), f64::from_bits(1 << 48));
+        assert_eq!(h.mean().to_bits(), 0.5_f64.to_bits());
+        assert_eq!(h.variance().to_bits(), f64::from_bits(1 << 48).to_bits());
     }
 
     #[test]

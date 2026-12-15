@@ -1871,4 +1871,90 @@ mod question_tests {
         assert_eq!(dependence_range_question(&range(0.5)), dependence_range_question(&range(0.5)));
         assert_ne!(dependence_range_question(&range(0.5)), dependence_range_question(&range(0.6)));
     }
+
+    #[test]
+    fn fa7_summary_identity_preserves_study_covariance_positions() {
+        let cases = [
+            vec![(1_u8, 1.0, 1.5), (2, 2.0, 2.5)],
+            vec![(2, 2.0, 2.5), (1, 1.0, 1.5)],
+            vec![(1, 2.0, 1.5), (2, 1.0, 2.5)],
+            vec![(1, 1.0, 2.5), (2, 2.0, 1.5)],
+            vec![(1, 1.0, 1.5), (1, 1.0, 1.5)],
+        ];
+        let key = |rows: &[(u8, f64, f64)]| {
+            rows.iter().map(|&(id, e, v)| (id, e.to_bits(), v.to_bits())).collect::<Vec<_>>()
+        };
+        let digest = |rows: &[(u8, f64, f64)]| {
+            let summaries = rows
+                .iter()
+                .map(|&(id, estimate, variance)| StudySummary {
+                    source: source(id),
+                    estimate,
+                    variance,
+                })
+                .collect::<Vec<_>>();
+            let mut writer = antecedent_core::CanonicalWriter::new("fa7.ledger.summaries");
+            summaries_identity(&mut writer, &summaries);
+            let direct = writer.finish();
+            let request = PoolingRequest { label: "pool".into(), summaries, replaces: None };
+            let question = pooling_question(
+                &request,
+                &PoolingDeclaration::DeclaredCovariance { covariance: vec![1.5, 0.1, 0.1, 2.5] },
+            );
+            (direct, question)
+        };
+        for a in &cases {
+            for b in &cases {
+                let expected = key(a) == key(b);
+                let (x, xq) = digest(a);
+                let (y, yq) = digest(b);
+                assert_eq!(expected, x == y);
+                assert_eq!(expected, xq == yq);
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_dependence_range_binds_ordered_studies_and_bound_roles() {
+        type Case = (Vec<(u8, f64, f64)>, f64, f64, Option<u8>);
+        let cases = [
+            (vec![(1_u8, 1.0, 0.5), (2, 2.0, 0.75)], 0.0, 0.5, None),
+            (vec![(2, 2.0, 0.75), (1, 1.0, 0.5)], 0.0, 0.5, None),
+            (vec![(1, 2.0, 0.5), (2, 1.0, 0.75)], 0.0, 0.5, None),
+            (vec![(1, 1.0, 0.5), (2, 2.0, 0.75)], -0.1, 0.5, None),
+            (vec![(1, 1.0, 0.5), (2, 2.0, 0.75)], 0.0, 0.5, Some(9_u8)),
+        ];
+        let key = |(rows, lo, hi, replaces): &Case| {
+            (
+                rows.iter().map(|&(id, e, se)| (id, e.to_bits(), se.to_bits())).collect::<Vec<_>>(),
+                lo.to_bits(),
+                hi.to_bits(),
+                *replaces,
+            )
+        };
+        let digest = |(rows, lo, hi, replaces): &Case| {
+            let request = DependenceRangeRequest {
+                label: "range".into(),
+                studies: rows
+                    .iter()
+                    .map(|&(id, estimate, standard_error)| StudyEstimate {
+                        source: source(id),
+                        estimate,
+                        standard_error,
+                    })
+                    .collect(),
+                rho_lo: *lo,
+                rho_hi: *hi,
+                replaces: replaces.map(|id| {
+                    ResultId::from_digest(antecedent_core::SemanticDigest::from_bytes([id; 32]))
+                }),
+            };
+            dependence_range_question(&request)
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
 }

@@ -517,6 +517,29 @@ mod tests {
     use antecedent_core::{DynamicRuleId, Lag, VariableId};
 
     #[test]
+    fn fa7_completion_digest_keeps_vertex_edge_and_endpoint_roles() {
+        let vertices = vec![(0, 0), (1, 0), (2, 1)];
+        let edge = ((0, 0), (1, 0), 1, 2, 0);
+        let other = ((1, 0), (2, 1), 2, 1, 0);
+        let cases = [
+            (1, vertices.clone(), vec![edge, other]),
+            (2, vertices.clone(), vec![edge, other]),
+            (1, vertices[..2].to_vec(), vec![edge]),
+            (1, vertices.clone(), vec![((0, 0), (1, 0), 2, 1, 0), other]),
+            (1, vertices.clone(), vec![edge, ((1, 0), (2, 1), 2, 1, 1)]),
+            (1, vertices.clone(), vec![edge, edge, other]),
+        ];
+        for a in &cases {
+            for b in &cases {
+                let digest = |(kind, v, e): &(u64, Vec<Coordinate>, Vec<EdgeRecord>)| {
+                    digest_stream(*kind, v.len(), e.len(), v.iter().copied(), e.iter().copied())
+                };
+                assert_eq!(digest(a) == digest(b), a == b);
+            }
+        }
+    }
+
+    #[test]
     fn fingerprints_use_semantic_coordinates_and_include_isolated_nodes() {
         let build = |reverse: bool, lag: u32, isolated: bool| {
             let mut graph = TemporalDag::empty();

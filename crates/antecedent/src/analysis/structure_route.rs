@@ -1735,6 +1735,56 @@ mod ges_schedule_identity_tests {
     }
 
     #[test]
+    fn fa7_regime_and_family_roles() {
+        use antecedent_model::{MechanismFamily as F, NodeFamilyConstraint, SelectionOptions};
+        crate::identity_laws::ordered_laws(&[0_u32, 1, 2], |ids| {
+            let mut s = DiscoverySpec::ges(params(), "parcorr");
+            s.regimes = Some(RegimeAssignment {
+                regimes: ids.iter().copied().map(antecedent_core::RegimeId::from_raw).collect(),
+            });
+            Some(s.configuration())
+        });
+        let mut cases = Vec::new();
+        for m in 0..32 {
+            let mut allowed = vec![F::Constant, F::LinearGaussian];
+            if m & 1 != 0 {
+                allowed.reverse();
+            }
+            if m & 2 != 0 {
+                allowed.push(F::Constant);
+            }
+            let mut node = NodeFamilyConstraint {
+                allowed: Some(allowed.into()),
+                excluded: Arc::from([]),
+                required: None,
+            };
+            if m & 4 != 0 {
+                node.excluded = Arc::from([F::Discrete]);
+            }
+            let mut options = SelectionOptions::default();
+            let a = VariableId::from_raw(0);
+            let b = VariableId::from_raw(1);
+            options.constraints = vec![(a, node), (b, NodeFamilyConstraint::default())];
+            if m & 8 != 0 {
+                options.constraints.reverse();
+            }
+            if m & 16 != 0 {
+                for (v, _) in &mut options.constraints {
+                    *v = if *v == a { b } else { a };
+                }
+            }
+            let mut writer = CanonicalWriter::new("test");
+            options.encode_canonical(&mut writer);
+            cases.push((m & 0b1_0100, writer.finish()));
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+    }
+
+    #[test]
     fn ges_schedule_changes_identity_and_refuses_a_historical_query() {
         // Captured from the previous compiled implementation with these options.
         let historical_hex = "db511fe8b5b11e0f1cfc943df8ab15ded030b27fdf976f5b00e38492192570fe";

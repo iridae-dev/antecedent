@@ -552,3 +552,53 @@ mod question_tests {
         assert_ne!(base, digest(&report(0.25, "identified", 0.6)));
     }
 }
+
+#[cfg(test)]
+use crate as facade;
+#[cfg(test)]
+#[path = "../../tests/common/transport_scenario_fixture.rs"]
+mod scenario_fixture;
+
+#[cfg(test)]
+mod prepared_identity_tests {
+    use super::scenario_fixture::{Z, prepare_scenarios, scenario};
+    use super::*;
+    #[test]
+    fn fa7_scenario_weights_follow_named_diagrams() {
+        let ctx = ExecutionContext::for_tests(1);
+        let mut cases = Vec::new();
+        for bits in 0..8 {
+            let mut rows = vec![scenario("direct", &[]), scenario("shift", &[Z])];
+            if bits & 1 != 0 {
+                rows.reverse();
+            }
+            rows[0].weight = Some(0.25);
+            rows[1].weight = Some(0.75);
+            if bits & 2 != 0 {
+                rows.reverse();
+            }
+            if bits & 4 != 0 {
+                let (l, r) = rows.split_at_mut(1);
+                std::mem::swap(&mut l[0].diagram, &mut r[0].diagram);
+            }
+            let prepared = prepare_scenarios(&ctx, rows);
+            let report = prepared.estimate(&ctx).unwrap();
+            let encode = |value: &dyn Canonical| {
+                let mut w = antecedent_core::CanonicalWriter::new("test");
+                value.encode(&mut w);
+                w.finish()
+            };
+            cases.push((
+                bits & 5,
+                encode(&PreparedIdentity(prepared.prepared())),
+                encode(&ReportIdentity(&report)),
+            ));
+        }
+        for (a, x, u) in &cases {
+            for (b, y, v) in &cases {
+                assert_eq!(a == b, x == y);
+                assert_eq!(a == b, u == v);
+            }
+        }
+    }
+}

@@ -1209,3 +1209,40 @@ mod retained_context_tests {
         ));
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn site_stacked_labels_weights_and_state_alignment() {
+        let mut ids = BTreeSet::new();
+        for labels in 0..2 {
+            for weights in 0..2 {
+                for states in 0..2 {
+                    for draws in 1..=2 {
+                        let mut l = vec!["a".to_owned(), "b".to_owned()];
+                        if labels == 1 {
+                            l.reverse();
+                        }
+                        let mut w = vec![0.25, 0.75];
+                        if weights == 1 {
+                            w.reverse();
+                        }
+                        let mut s = vec![1.0, 2.0];
+                        if states == 1 {
+                            s.reverse();
+                        }
+                        assert!(ids.insert(stacked_structures_identity(&l, &w, draws, &s)));
+                    }
+                }
+            }
+        }
+        let labels = vec!["a".to_owned(), "a".to_owned()];
+        assert_ne!(
+            stacked_structures_identity(&labels, &[0.25, 0.75], 1, &[1.0, 2.0]),
+            stacked_structures_identity(&["a".into(), "b".into()], &[0.25, 0.75], 1, &[1.0, 2.0])
+        );
+    }
+}

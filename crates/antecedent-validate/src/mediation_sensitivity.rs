@@ -454,13 +454,13 @@ mod tests {
                 sigma_mediator: denominator,
                 rho_tilde: 0.5,
             };
-            assert_eq!(s.acme(0.0).unwrap(), expected);
+            assert_eq!(s.acme(0.0).unwrap().to_bits(), expected.to_bits());
         }
         for effect in [-2.0, 0.25, 1.0] {
             for r in [-0.7_f64, 0.2, 0.8] {
                 let range = cross_world_noise_range(target.clone(), effect, r).unwrap();
                 let g = |x: f64| x / (1.0 - x * x).sqrt();
-                for point in range.tested {
+                for point in range.tested.iter() {
                     let old = effect * (1.0 - g(point.parameter) / g(r));
                     assert_eq!(point.target.to_bits(), old.to_bits());
                 }
@@ -473,12 +473,13 @@ mod tests {
             sigma_mediator: 1.0,
             rho_tilde: 0.0,
         };
-        assert_eq!(s.acme(0.0).unwrap(), 0.0);
+        assert_eq!(s.acme(0.0).unwrap().abs().to_bits(), 0.0_f64.to_bits());
         let tiny = f64::from_bits(1);
         let zero = cross_world_noise_range(target.clone(), 0.0, tiny).unwrap();
         assert!(zero.tested.iter().all(|p| p.target == 0.0));
         let range = cross_world_noise_range(target, tiny, tiny).unwrap();
-        let point = range.tested.iter().find(|p| p.parameter == 0.5).unwrap();
+        let point =
+            range.tested.iter().find(|p| p.parameter.to_bits() == 0.5_f64.to_bits()).unwrap();
         assert!((point.target + 1.0 / 3.0_f64.sqrt()).abs() < 1e-15);
     }
 

@@ -566,6 +566,32 @@ mod tests {
     }
 
     #[test]
+    fn fa7_law_set_identity_matches_bounded_distinct_membership() {
+        let pool = [gaussian(2, Regime::observed()), gaussian(3, Regime::observed()), draws(2)];
+        let mut cases = vec![vec![]];
+        for a in 0..3 {
+            cases.push(vec![a]);
+            for b in 0..3 {
+                cases.push(vec![a, b]);
+                for c in 0..3 {
+                    cases.push(vec![a, b, c]);
+                }
+            }
+        }
+        let actual: Vec<_> = cases
+            .iter()
+            .map(|case| set_identity(&case.iter().map(|&i| pool[i].clone()).collect::<Vec<_>>()))
+            .collect();
+        for (i, a) in cases.iter().enumerate() {
+            for (j, b) in cases.iter().enumerate() {
+                let same = (0..3).all(|member| a.contains(&member) == b.contains(&member));
+                assert_eq!(actual[i] == actual[j], same);
+            }
+        }
+        assert_eq!(actual[1], pool[0].identity());
+    }
+
+    #[test]
     fn laws_of_one_quantity_are_admitted_without_an_assumption() {
         let calibration = vec![gaussian(2, Regime::observed()); 3];
         let test = vec![gaussian(2, Regime::observed())];

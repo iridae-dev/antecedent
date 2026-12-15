@@ -40,7 +40,7 @@ fn run(value: Result<Json, String>) -> Refused<String> {
 
 #[pyfunction]
 fn declared_law_describe(wire_json: &str) -> Refused<String> {
-    run(describe_gaussian(wire_json).map(|value| value))
+    run(describe_gaussian(wire_json))
 }
 
 #[pyfunction]

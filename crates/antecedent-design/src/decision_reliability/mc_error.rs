@@ -313,7 +313,9 @@ pub(crate) fn series_stats(
             let (mean, variance) = welford(values);
             let squared_error = variance / n as f64;
             let (mean, standard_error) = if squared_error.is_normal()
-                || values.iter().all(|&x| x == values[0])
+                || values
+                    .iter()
+                    .all(|&x| x.partial_cmp(&values[0]) == Some(std::cmp::Ordering::Equal))
             {
                 (mean, squared_error.sqrt())
             } else {
@@ -792,7 +794,8 @@ mod tests {
     fn iid_standard_error_preserves_ordinary_bits_and_extreme_scales() {
         for offset in [-5.0, 0.0, 3.0] {
             for scale in [0.1, 1.0, 7.0] {
-                let values: Vec<_> = (0..64).map(|i| offset + scale * (i as f64 % 7.0)).collect();
+                let values: Vec<_> =
+                    (0..64).map(|i| offset + scale * (f64::from(i) % 7.0)).collect();
                 let (mean, variance) = welford(&values);
                 let stats = series_stats(
                     &values,

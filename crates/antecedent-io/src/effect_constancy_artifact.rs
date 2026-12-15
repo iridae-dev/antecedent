@@ -948,6 +948,28 @@ mod identity_coordinate_tests {
     use super::*;
     use std::collections::BTreeMap;
 
+    type PartitionKey = (BTreeMap<String, (String, u64, u64)>, BTreeMap<(String, String), u64>);
+
+    fn partition_key(p: &[PartitionEstimate], matrix: &[f64]) -> PartitionKey {
+        let rows: BTreeMap<_, _> = p
+            .iter()
+            .map(|row| {
+                (
+                    row.label.clone(),
+                    (row.coordinate.clone(), row.effect.to_bits(), row.standard_error.to_bits()),
+                )
+            })
+            .collect();
+        let cells: BTreeMap<_, _> = (0..p.len())
+            .flat_map(|i| {
+                (0..p.len()).map(move |j| {
+                    ((p[i].label.clone(), p[j].label.clone()), matrix[i * p.len() + j].to_bits())
+                })
+            })
+            .collect();
+        (rows, cells)
+    }
+
     #[test]
     fn identity_tracks_partition_and_covariance_coordinate_pairs() {
         let estimand = EffectEstimandIdentity {
@@ -997,32 +1019,7 @@ mod identity_coordinate_tests {
         let mut changed = cases[0].clone();
         changed.0[0].coordinate.push('x');
         cases.push(changed);
-        let key = |p: &[PartitionEstimate], matrix: &[f64]| {
-            let rows: BTreeMap<_, _> = p
-                .iter()
-                .map(|row| {
-                    (
-                        row.label.clone(),
-                        (
-                            row.coordinate.clone(),
-                            row.effect.to_bits(),
-                            row.standard_error.to_bits(),
-                        ),
-                    )
-                })
-                .collect();
-            let cells: BTreeMap<_, _> = (0..p.len())
-                .flat_map(|i| {
-                    (0..p.len()).map(move |j| {
-                        (
-                            (p[i].label.clone(), p[j].label.clone()),
-                            matrix[i * p.len() + j].to_bits(),
-                        )
-                    })
-                })
-                .collect();
-            (rows, cells)
-        };
+
         for (p, matrix) in &cases {
             assert!(
                 test_effect_constancy(
@@ -1046,7 +1043,7 @@ mod identity_coordinate_tests {
                     &ContrastFamily::AllPairs,
                     0.05,
                 );
-                assert_eq!(a == b, key(p, matrix) == key(q, other));
+                assert_eq!(a == b, partition_key(p, matrix) == partition_key(q, other));
             }
         }
         let mut repeated = partitions.clone();

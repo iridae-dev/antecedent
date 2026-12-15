@@ -151,7 +151,7 @@ fn report_identity(
                 MemberVerdict::MissingEvidence { reason } => (3, reason),
             },
         }),
-        |variable| variable.raw(),
+        VariableId::raw,
     )
 }
 

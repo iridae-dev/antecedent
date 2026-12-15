@@ -56,7 +56,7 @@ pub enum SourceError {
     /// Subject identity occurs more than once in the source.
     #[error("subject identities must be distinct across rows")]
     DuplicateSubject,
-    /// A retained value is non-finite, or its squares overflow the scale estimate.
+    /// A retained value or the pooled standard deviation is non-finite.
     #[error("observed outcome must be finite with a finite scale")]
     InvalidOutcome,
     /// One arm contains fewer than two observed outcomes, so it has no sample variance.
@@ -199,11 +199,16 @@ impl FixedShiftSource {
         for values in &arms {
             #[allow(clippy::cast_precision_loss, reason = "row counts are far below 2^52")]
             let count = values.len() as f64;
+            degrees += count - 1.0;
+            // A constant arm contributes degrees of freedom but no scatter, even
+            // when summing its identical outcomes would overflow or round.
+            if values.iter().all(|value| value.to_bits() == values[0].to_bits()) {
+                continue;
+            }
             let mean = values.iter().sum::<f64>() / count;
             let max_gap = values.iter().map(|v| (v - mean).abs()).fold(0.0_f64, f64::max);
             tight |= mean.is_finite() && max_gap > 0.0 && max_gap <= mean.abs() * f64::EPSILON;
             sum_squares += values.iter().map(|v| (v - mean).powi(2)).sum::<f64>();
-            degrees += count - 1.0;
         }
         let ordinary = (sum_squares / degrees).sqrt();
         if ordinary.is_finite() && ordinary > 0.0 && !tight {
@@ -593,9 +598,20 @@ mod tests {
         assert_eq!(build(f64::NAN, ok()).unwrap_err(), SourceError::InvalidShift);
         assert_eq!(build(f64::INFINITY, ok()).unwrap_err(), SourceError::InvalidShift);
         assert!(build(1.0e3, ok()).is_ok());
-        let mut overflow = ok();
-        overflow[0].outcome = Some(1.0e200);
-        assert_eq!(build(0.0, overflow).unwrap_err(), SourceError::InvalidOutcome);
+        let mut large = ok();
+        large[0].outcome = Some(1.0e200);
+        let sd = build(0.0, large).unwrap().pooled_outcome_sd();
+        // One dominant observation among 24 controls, with 50 pooled degrees of freedom.
+        assert!((sd / 1.0e200 - (23.0_f64 / (24.0 * 50.0)).sqrt()).abs() < 1e-14);
+        let mut overflow = rows((2, 2), (2, 2));
+        for (i, row) in overflow.iter_mut().enumerate() {
+            row.outcome = Some(if i % 2 == 0 { f64::MAX } else { -f64::MAX });
+        }
+        assert_eq!(build(0.0, overflow.clone()).unwrap_err(), SourceError::InvalidOutcome);
+        for row in &mut overflow {
+            row.outcome = Some(f64::MAX);
+        }
+        assert_eq!(build(0.0, overflow).unwrap_err(), SourceError::ConstantOutcome);
         assert_eq!(
             build(0.0, rows((30, 0), (40, 28))).unwrap_err(),
             SourceError::InsufficientObservations

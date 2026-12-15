@@ -1373,9 +1373,9 @@ mod tests {
             .unwrap();
             let slot =
                 slot_from_graph_samples(IdentificationStatus::GraphDependent, &graphs, false);
-            assert_eq!(slot.identified_mass, 0.5);
-            assert_eq!(slot.unidentified_mass, 0.5);
-            assert_eq!(slot.incomplete_search_mass, 0.0);
+            assert_eq!(slot.identified_mass.to_bits(), 0.5_f64.to_bits());
+            assert_eq!(slot.unidentified_mass.to_bits(), 0.5_f64.to_bits());
+            assert_eq!(slot.incomplete_search_mass.to_bits(), 0.0_f64.to_bits());
             assert!(slot.full_mass_scope);
             let capped =
                 slot_from_graph_samples(IdentificationStatus::GraphDependent, &graphs, true);
@@ -1394,9 +1394,9 @@ mod tests {
             &malformed,
             false,
         );
-        assert_eq!(slot.identified_mass, 0.0);
-        assert_eq!(slot.unidentified_mass, 0.0);
-        assert_eq!(slot.incomplete_search_mass, 1.0);
+        assert_eq!(slot.identified_mass.to_bits(), 0.0_f64.to_bits());
+        assert_eq!(slot.unidentified_mass.to_bits(), 0.0_f64.to_bits());
+        assert_eq!(slot.incomplete_search_mass.to_bits(), 1.0_f64.to_bits());
         assert!(!slot.full_mass_scope);
     }
 

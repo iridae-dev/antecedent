@@ -1246,6 +1246,71 @@ mod number_section_tests {
         }
     }
 
+    #[test]
+    fn fa7_vector_data_and_identity_keep_names_roles_and_coordinates() {
+        let request = robust_request(60, "hc1");
+        let mut variants = vec![request.clone()];
+        let mut changed = request.clone();
+        changed.treatments.reverse();
+        variants.push(changed);
+        let mut changed = request.clone();
+        changed.treatments[0].values.swap(0, 1);
+        variants.push(changed);
+        let mut changed = request.clone();
+        changed.outcome.swap(0, 1);
+        variants.push(changed);
+        let mut changed = request.clone();
+        changed.adjustment[0].name.push('!');
+        variants.push(changed);
+        let mut changed = request.clone();
+        changed.treatments[0].name.push('!');
+        variants.push(changed);
+        let mut moved = request.clone();
+        std::mem::swap(&mut moved.treatments[0].values, &mut moved.adjustment[0].values);
+        variants.push(moved);
+        let mut aligned = request.clone();
+        aligned.outcome.swap(0, 1);
+        for col in &mut aligned.treatments {
+            col.values.swap(0, 1);
+        }
+        aligned.adjustment[0].values.swap(0, 1);
+        variants.push(aligned);
+        for (i, a) in variants.iter().enumerate() {
+            for (j, b) in variants.iter().enumerate() {
+                assert_eq!(super::data_digest(a) == super::data_digest(b), i == j);
+            }
+        }
+        let artifact = VectorTreatmentArtifact::seal(&request).unwrap();
+        let result = &artifact.meta().result;
+        let make_declaration = || {
+            let mut declaration = Decl::from_meta(artifact.meta()).unwrap();
+            declaration.adjustment = vec!["a".into(), "b".into()];
+            declaration.contrasts = vec![super::ContrastWire {
+                name: "contrast".into(),
+                weights: vec![("t1".into(), 1.0), ("t2".into(), 2.0)],
+            }];
+            declaration
+        };
+        let declaration = make_declaration();
+        let id = |d: &Decl| super::identity_of(d, "rows", &[], None, result);
+        let first = id(&declaration);
+        let mut reordered = make_declaration();
+        reordered.adjustment.reverse();
+        reordered.contrasts[0].weights.reverse();
+        let second = id(&reordered);
+        assert_eq!(first.adjustment_set_id, second.adjustment_set_id);
+        assert_eq!(first.contrast_id, second.contrast_id);
+        assert_ne!(first.design_id, second.design_id); // Design columns remain ordered.
+        let mut changed = make_declaration();
+        changed.contrasts[0].weights[0].1 = 2.0;
+        changed.contrasts[0].weights[1].1 = 1.0;
+        assert_ne!(first.contrast_id, id(&changed).contrast_id);
+        let mut duplicate = make_declaration();
+        duplicate.adjustment.push("a".into());
+        assert_eq!(first.adjustment_set_id, id(&duplicate).adjustment_set_id);
+        assert_ne!(first.design_id, id(&duplicate).design_id);
+    }
+
     fn bits(sample: &[f64]) -> Vec<u64> {
         sample.iter().map(|value| value.to_bits()).collect()
     }

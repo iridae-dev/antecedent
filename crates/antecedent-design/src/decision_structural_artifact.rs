@@ -707,3 +707,73 @@ mod retained_tests {
         ));
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn site_structural_atom_id_contract_and_status_associations() {
+        let inner = |id: &str| DecisionResult {
+            method_provenance: None,
+            measurement_unit: None,
+            contract_identity: id.into(),
+            criterion: DecisionCriterion::PosteriorExpectedUtility,
+            criterion_label: "mean".into(),
+            actions: vec![],
+            verdict: Verdict::NoAdmissibleAction,
+            evpi: None,
+            n_draws: 0,
+            effective_draws: 0.0,
+            source: SourceReceipt {
+                provider_id: "p".into(),
+                snapshot_id: "s".into(),
+                rng_id: "r".into(),
+                causal_contract_id: "c".into(),
+            },
+            assumptions: vec![],
+        };
+        let mut ids = BTreeSet::new();
+        for order in 0..2 {
+            for association in 0..2 {
+                for status in 0..2 {
+                    let mut atoms =
+                        vec![
+                            AtomSummary {
+                                id: "a".into(),
+                                probability: None,
+                                status: AtomStatus::Evaluated(Box::new(inner(
+                                    if association == 0 { "x" } else { "y" },
+                                ))),
+                            },
+                            AtomSummary {
+                                id: "b".into(),
+                                probability: None,
+                                status: if status == 0 {
+                                    AtomStatus::Unidentified
+                                } else {
+                                    AtomStatus::Evaluated(Box::new(inner("x")))
+                                },
+                            },
+                        ];
+                    if order == 1 {
+                        atoms.reverse();
+                    }
+                    let result = StructuralDecisionResult {
+                        contract_identity: "base".into(),
+                        policy: StructuralPolicy::ReportOnly,
+                        atoms,
+                        actions: vec![],
+                        unidentified_mass: None,
+                        unevaluated_mass: None,
+                        evaluated_mass: None,
+                        verdict: StructuralVerdict::ReportOnly,
+                    };
+                    assert!(ids.insert(identity_binding(&result)));
+                }
+            }
+        }
+        assert_eq!(ids.len(), 8);
+    }
+}

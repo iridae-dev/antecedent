@@ -2111,4 +2111,58 @@ mod question_tests {
         assert_ne!(propagation(0.5, 1.0), propagation(0.6, 1.0));
         assert_ne!(propagation(0.5, 1.0), propagation(0.5, 2.0));
     }
+    #[test]
+    fn fa7_declared_inputs_keep_evidence_role_alignment_and_order() {
+        let cases = [
+            vec![
+                ("x", "e1", InputRole::SourceSampling, "a"),
+                ("y", "e2", InputRole::TargetSampling, "a"),
+            ],
+            vec![
+                ("y", "e2", InputRole::TargetSampling, "a"),
+                ("x", "e1", InputRole::SourceSampling, "a"),
+            ],
+            vec![
+                ("x", "e2", InputRole::SourceSampling, "a"),
+                ("y", "e1", InputRole::TargetSampling, "a"),
+            ],
+            vec![
+                ("x", "e1", InputRole::TargetSampling, "a"),
+                ("y", "e2", InputRole::SourceSampling, "a"),
+            ],
+            vec![
+                ("x", "e1", InputRole::SourceSampling, "b"),
+                ("y", "e2", InputRole::TargetSampling, "a"),
+            ],
+            vec![
+                ("x", "e1", InputRole::SourceSampling, "a"),
+                ("x", "e1", InputRole::SourceSampling, "a"),
+            ],
+        ];
+        let digest = |rows: &Vec<(&str, &str, InputRole, &str)>| {
+            let mut r = declared(0.5);
+            r.inputs = rows
+                .iter()
+                .map(|(id, evidence, role, alignment)| PropagationInput {
+                    id: (*id).into(),
+                    evidence_id: (*evidence).into(),
+                    role: *role,
+                    alignment: InputAlignment::Aligned { alignment_id: (*alignment).into() },
+                })
+                .collect();
+            composed_interval_question(&r, "normal", 10)
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(a == b, digest(a) == digest(b));
+            }
+        }
+        let a = declared(0.5);
+        let mut b = a.clone();
+        b.inputs[0].alignment = InputAlignment::IndependentMarginals;
+        assert_ne!(
+            composed_interval_question(&a, "normal", 10),
+            composed_interval_question(&b, "normal", 10)
+        );
+    }
 }

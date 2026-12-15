@@ -1088,3 +1088,77 @@ pub(super) fn operations_text(operations: &BTreeSet<ContractOperation>) -> Strin
     }
     if text.is_empty() { "none".to_owned() } else { text }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use crate::evidence_ledger::SourceId;
+    use crate::identity_laws::assert_injective;
+    use crate::quantity::QuantityRole;
+    use antecedent_core::SemanticDigest;
+
+    #[test]
+    fn site_produced_port_independent_fields_and_set_roles() {
+        let quantity = ScientificQuantity {
+            variable_id: "y".into(),
+            variable_name: "Y".into(),
+            role: QuantityRole::Outcome,
+            units: "unit".into(),
+            population_id: "pop".into(),
+            regime_id: "obs".into(),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        };
+        let cases: Vec<_> = (0_u8..64)
+            .flat_map(|mask| {
+                (0_u8..3).flat_map(move |evidence| {
+                    [false, true].into_iter().map(move |reverse| (mask, evidence, reverse))
+                })
+            })
+            .collect();
+        assert_injective(
+            &cases,
+            |(mask, evidence, _)| (*mask, *evidence),
+            |(mask, evidence, reverse)| {
+                let mut q = quantity.clone();
+                if mask & 1 != 0 {
+                    q.population_id = "other".into();
+                }
+                let support =
+                    if mask & 2 != 0 { SupportDomain::Binary } else { SupportDomain::Real };
+                let mut ops = vec![ContractOperation::Point];
+                if mask & 4 != 0 {
+                    ops.push(ContractOperation::Mean);
+                }
+                let mut port = ProducedPort::new("p", q, "sem", support, ops.clone());
+                if mask & 8 != 0 {
+                    port.calibration = CalibrationStatus::PointOnly;
+                }
+                if mask & 16 != 0 {
+                    port.measurement_models.insert("same".into());
+                }
+                if mask & 32 != 0 {
+                    port.provenance.insert("same".into());
+                }
+                port.evidence = match evidence {
+                    0 => EvidenceBasis::Undeclared,
+                    1 => EvidenceBasis::Declared(std::collections::BTreeSet::default()),
+                    _ => EvidenceBasis::Declared(
+                        [SourceId::from_digest(SemanticDigest::from_bytes([1; 32]))]
+                            .into_iter()
+                            .collect(),
+                    ),
+                };
+                if *reverse {
+                    ops.reverse();
+                    port.operations = ops.into_iter().chain([ContractOperation::Point]).collect();
+                }
+                let mut w = CanonicalWriter::new("produced_review");
+                write_produced(&mut w, &port);
+                Some(w.finish())
+            },
+        );
+    }
+}

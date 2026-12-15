@@ -912,6 +912,60 @@ mod tests {
     }
 
     #[test]
+    fn fa7_calibration_grid_binds_accepted_points_and_excludes_trials() {
+        let source = trial_rows("source", 0.0);
+        let target = trial_rows("target", 0.05);
+        let grids: [Vec<f64>; 4] =
+            [vec![-0.8, 0.0, 0.8], vec![-0.8, 0.0, 0.7], vec![-0.8, 0.8], vec![-0.7, 0.0, 0.8]];
+        let digest = |grid: &[f64]| {
+            CompiledBridgeTransportPremiseAssessment::compile(assessment_of(&source, &target, grid))
+                .unwrap()
+                .calibration_construction()
+        };
+        for a in &grids {
+            for b in &grids {
+                assert_eq!(
+                    a.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
+                        == b.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                    digest(a) == digest(b)
+                );
+            }
+        }
+        assert!(
+            CompiledBridgeTransportPremiseAssessment::compile(assessment_of(
+                &source,
+                &target,
+                &[0.0, -0.8, 0.8]
+            ))
+            .is_err()
+        );
+        assert!(
+            CompiledBridgeTransportPremiseAssessment::compile(assessment_of(
+                &source,
+                &target,
+                &[-0.8, 0.0, 0.0]
+            ))
+            .is_err()
+        );
+        let base = digest(&grids[0]);
+        let changed_trials = CompiledBridgeTransportPremiseAssessment::compile(assessment_of(
+            &trial_rows("source", 0.04),
+            &target,
+            &grids[0],
+        ))
+        .unwrap();
+        assert_eq!(base, changed_trials.calibration_construction());
+        let mut changed_margin = assessment_of(&source, &target, &grids[0]);
+        changed_margin.equivalence_margin = 0.3;
+        assert_ne!(
+            base,
+            CompiledBridgeTransportPremiseAssessment::compile(changed_margin)
+                .unwrap()
+                .calibration_construction()
+        );
+    }
+
+    #[test]
     fn site_bridge_transport_premise_assessment_question_orders_trials_and_binds_parts() {
         let grid = [-0.8, 0.0, 0.8];
         let target = trial_rows("target", 0.05);

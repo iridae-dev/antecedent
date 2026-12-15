@@ -1185,3 +1185,47 @@ mod retained_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod fa7_identity_tests {
+    use super::*;
+
+    #[test]
+    fn fa7_adaptive_result_binds_parameter_and_result_positions() {
+        let golden = include_bytes!("../tests/fixtures/adaptive_inference_result_v1.bin");
+        let meta = decode_meta(golden, usize::MAX).unwrap();
+        let mut variants = vec![meta.clone()];
+        let mut changed = meta.clone();
+        changed.spec.parameter_bits.push(1);
+        variants.push(changed);
+        let mut changed = meta.clone();
+        changed.value_bits.push(1);
+        variants.push(changed);
+        let mut changed = meta.clone();
+        changed.spec.parameter_bits.push(1);
+        changed.value_bits.push(1);
+        variants.push(changed);
+        let mut changed = meta.clone();
+        changed.spec.first_arm = Some(3);
+        variants.push(changed);
+        let mut changed = meta.clone();
+        changed.spec.second_arm = Some(3);
+        variants.push(changed);
+        for (i, a) in variants.iter().enumerate() {
+            for (j, b) in variants.iter().enumerate() {
+                assert_eq!(compute_identity(a) == compute_identity(b), i == j);
+            }
+        }
+        // The released encoding aliases absent and empty text; replay admits at most one.
+        let mut absent = meta.clone();
+        absent.unsupported_claim = None;
+        let mut empty = meta;
+        empty.unsupported_claim = Some(String::new());
+        assert_eq!(compute_identity(&absent), compute_identity(&empty));
+        absent.identity = compute_identity(&absent);
+        empty.identity = compute_identity(&empty);
+        let ctx = ExecutionContext::for_tests(11);
+        check(&absent, None, &ctx).expect("canonical v1 golden must replay");
+        assert!(check(&empty, Some(&absent.identity), &ctx).is_err());
+    }
+}

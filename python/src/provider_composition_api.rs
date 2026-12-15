@@ -350,7 +350,8 @@ impl PreparedProviderCompositionHandle {
     /// The composition rebuilt from closed forms alone. Refused when a law has no verified
     /// form, and refused when every law has one because the result would carry no provider
     /// identity.
-    fn into_closed_form_composition(&self) -> PyResult<Refused<PreparedCompositionHandle>> {
+    #[pyo3(name = "into_closed_form_composition")]
+    fn closed_form_composition(&self) -> PyResult<Refused<PreparedCompositionHandle>> {
         crate::catch_ffi(|| {
             Ok(match self.inner.into_closed_form_composition() {
                 Ok(inner) => (Some(PreparedCompositionHandle { inner }), None),

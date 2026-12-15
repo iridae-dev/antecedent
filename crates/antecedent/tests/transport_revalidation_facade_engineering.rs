@@ -37,7 +37,13 @@ fn quantity(variable: &str, population: &str) -> ScientificQuantity {
 }
 
 fn response(variable: &str, source: &str, target: &str, value: f64) -> TransportedResponse {
-    let declaration = TransportDeclaration {
+    let declaration = transport_declaration(variable, source, target);
+    TransportedResponse::declared_point(vec![quantity(variable, target)], vec![value], &declaration)
+        .unwrap()
+}
+
+fn transport_declaration(variable: &str, source: &str, target: &str) -> TransportDeclaration {
+    TransportDeclaration {
         route: TransportedRoute::Declared,
         source_identity: format!("transport:{variable}:{source}"),
         source_populations: vec![source.into()],
@@ -49,9 +55,42 @@ fn response(variable: &str, source: &str, target: &str, value: f64) -> Transport
         provider_id: "transport-provider".into(),
         snapshot_id: format!("snapshot:{variable}"),
         causal_contract_id: "contract-1".into(),
-    };
-    TransportedResponse::declared_point(vec![quantity(variable, target)], vec![value], &declaration)
-        .unwrap()
+    }
+}
+
+#[test]
+fn fa7_revalidation_separates_coordinate_and_value() {
+    use antecedent::analysis::transport_revalidation::response_coordinate;
+    let mut cases = Vec::new();
+    for bits in 0..8 {
+        let target = if bits & 1 == 0 { "clinic_b" } else { "clinic_c" };
+        let mut q = vec![quantity("x", target), quantity("y", target)];
+        let mut values = vec![0.25, 0.75];
+        if bits & 2 != 0 {
+            q.reverse();
+        }
+        if bits & 4 != 0 {
+            values.reverse();
+        }
+        let r = TransportedResponse::declared_point(
+            q,
+            values,
+            &transport_declaration("x", "trial", target),
+        )
+        .unwrap();
+        let scene = TransportSceneBuilder::new(target, digest(1))
+            .source("trial", digest(2))
+            .transported("x", &r, SceneCalibration::PointOnly, TrustStanding::NotApplicable)
+            .build()
+            .unwrap();
+        cases.push((bits, response_coordinate(&r).unwrap(), scene.claims[0].identity));
+    }
+    for (a, x, u) in &cases {
+        for (b, y, v) in &cases {
+            assert_eq!(a & 3 == b & 3, x == y);
+            assert_eq!(a == b, u == v);
+        }
+    }
 }
 
 /// Two transported claims (one per source population) and a decision resting on both.

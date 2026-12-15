@@ -905,4 +905,318 @@ mod site_tests {
             adaptive_bytes(&trial).ok()
         });
     }
+
+    #[test]
+    fn fa7_history_keeps_action_observation_pairs_in_temporal_order() {
+        let alphabet = [(0_usize, 0_usize), (0, 1), (1, 0), (1, 1)];
+        let mut cases = Vec::new();
+        for len in 0..=3_u32 {
+            for mut code in 0..alphabet.len().pow(len) {
+                let steps = (0..len)
+                    .map(|_| {
+                        let value = alphabet[code % alphabet.len()];
+                        code /= alphabet.len();
+                        value
+                    })
+                    .collect::<Vec<_>>();
+                let history = HistoryKey::from_steps(
+                    steps.iter().map(|&(action, observation)| HistoryStep { action, observation }),
+                );
+                let mut writer = CanonicalWriter::new("fa7.policy.history");
+                encode_history(&history, &mut writer);
+                cases.push((steps, writer.finish()));
+            }
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_alphabet_preserves_action_and_symbol_positions() {
+        let cases = [
+            vec![("a", vec!["x", "y"]), ("b", vec!["z"])],
+            vec![("b", vec!["z"]), ("a", vec!["x", "y"])],
+            vec![("a", vec!["y", "x"]), ("b", vec!["z"])],
+            vec![("a", vec!["z"]), ("b", vec!["x", "y"])],
+            vec![("a", vec!["x", "x"]), ("b", vec!["z"])],
+            vec![("a", vec!["x", "y"]), ("a", vec!["x", "y"])],
+        ];
+        let digest = |rows: &Vec<(&str, Vec<&str>)>| {
+            let alphabet = HistoryAlphabet {
+                actions: rows
+                    .iter()
+                    .map(|(label, symbols)| ActionAlphabet {
+                        label: (*label).into(),
+                        symbols: symbols.iter().map(|s| (*s).into()).collect(),
+                    })
+                    .collect(),
+            };
+            let mut writer = CanonicalWriter::new("fa7.policy.alphabet");
+            encode_alphabet(&alphabet, &mut writer);
+            writer.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(a == b, digest(a) == digest(b));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_mechanism_status_rows_are_a_counted_multiset() {
+        use std::collections::BTreeMap;
+        let alphabet = [(0_u8, 0_usize, false), (0, 0, true), (1, 0, false), (1, 1, true)];
+        let mut cases = Vec::new();
+        for len in 0..=3_u32 {
+            for mut code in 0..alphabet.len().pow(len) {
+                let mut key = BTreeMap::new();
+                let mut rows = Vec::new();
+                for _ in 0..len {
+                    let (kind, action, shifted) = alphabet[code % alphabet.len()];
+                    code /= alphabet.len();
+                    *key.entry((kind, action, shifted)).or_insert(0_u32) += 1;
+                    let mechanism = if kind == 0 {
+                        ModelMechanism::InitialState
+                    } else {
+                        ModelMechanism::Transition { action }
+                    };
+                    let status =
+                        if shifted { MechanismStatus::Shifted } else { MechanismStatus::Invariant };
+                    rows.push((mechanism, status));
+                }
+                let mut writer = CanonicalWriter::new("fa7.policy.mechanism-rows");
+                encode_mechanism_rows(&rows, &mut writer);
+                cases.push((key, writer.finish()));
+            }
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+    }
+
+    type TrialCase<'a> = (Vec<usize>, Vec<&'a str>, Vec<f64>, Vec<(u8, bool)>, (usize, usize));
+
+    fn fa7_trial_cases() -> [TrialCase<'static>; 7] {
+        [
+            (
+                vec![0, 1],
+                vec!["mild", "severe"],
+                vec![0.25, 0.75],
+                vec![(0, false), (1, true)],
+                (1, 0),
+            ),
+            (
+                vec![0, 1],
+                vec!["mild", "severe"],
+                vec![0.25, 0.75],
+                vec![(1, true), (0, false)],
+                (1, 0),
+            ),
+            (
+                vec![1, 0],
+                vec!["mild", "severe"],
+                vec![0.25, 0.75],
+                vec![(0, false), (1, true)],
+                (1, 0),
+            ),
+            (
+                vec![0, 1],
+                vec!["severe", "mild"],
+                vec![0.75, 0.25],
+                vec![(0, false), (1, true)],
+                (1, 0),
+            ),
+            (
+                vec![0, 1],
+                vec!["mild", "severe"],
+                vec![0.25, 0.75],
+                vec![(0, true), (1, false)],
+                (1, 0),
+            ),
+            (
+                vec![0, 1],
+                vec!["mild", "severe"],
+                vec![0.25, 0.75],
+                vec![(0, false), (1, true)],
+                (0, 1),
+            ),
+            (
+                vec![0, 1],
+                vec!["mild", "severe"],
+                vec![0.25, 0.75],
+                vec![(0, false), (0, false)],
+                (1, 0),
+            ),
+        ]
+    }
+
+    #[test]
+    fn fa7_trial_identity_keeps_strata_law_mechanisms_and_arm_roles() {
+        use std::collections::BTreeMap;
+        let cases = fa7_trial_cases();
+        let key = |(strata, labels, law, rows, arms): &TrialCase<'_>| {
+            let mut counts = BTreeMap::new();
+            for &r in rows {
+                *counts.entry(r).or_insert(0_u32) += 1;
+            }
+            (
+                strata.clone(),
+                labels.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>(),
+                law.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                counts,
+                *arms,
+            )
+        };
+        let digest = |(strata, labels, law, rows, arms): &TrialCase<'_>| {
+            let rows = rows
+                .iter()
+                .map(|&(kind, shifted)| {
+                    (
+                        if kind == 0 {
+                            TrialMechanism::StratumLaw
+                        } else {
+                            TrialMechanism::OutcomeGivenStratumAndArm
+                        },
+                        if shifted { MechanismStatus::Shifted } else { MechanismStatus::Invariant },
+                    )
+                })
+                .collect::<Vec<_>>();
+            let mut trial = trial_of(strata, &rows);
+            trial.stratum_labels = labels.iter().map(|s| (*s).to_owned()).collect();
+            trial.target_stratum_law = Some(law.clone());
+            trial.treatment_arm = arms.0;
+            trial.control_arm = arms.1;
+            adaptive_bytes(&trial).unwrap()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_target_utility_preserves_action_state_and_provenance_roles() {
+        type RawAction = (f64, Vec<f64>, Option<Vec<f64>>);
+        let a = (1.0, vec![1.0, 2.0], None);
+        let b = (2.0, vec![3.0, 4.0], Some(vec![5.0, 6.0]));
+        let cases: Vec<(&str, Vec<f64>, Vec<RawAction>)> = vec![
+            ("source", vec![7.0, 8.0], vec![a.clone(), b.clone()]),
+            ("source", vec![7.0, 8.0], vec![b.clone(), a.clone()]),
+            ("source", vec![8.0, 7.0], vec![a.clone(), b.clone()]),
+            ("other", vec![7.0, 8.0], vec![a.clone(), b.clone()]),
+            ("source", vec![7.0, 8.0], vec![(1.0, vec![3.0, 4.0], None), b.clone()]),
+            ("source", vec![7.0, 8.0], vec![a.clone(), a.clone()]),
+        ];
+        let key = |(source, terminal, actions): &(&str, Vec<f64>, Vec<RawAction>)| {
+            (
+                (*source).to_owned(),
+                terminal.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                actions
+                    .iter()
+                    .map(|(cost, immediate, delayed)| {
+                        (
+                            cost.to_bits(),
+                            immediate.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                            delayed
+                                .as_ref()
+                                .map(|v| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>()),
+                        )
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let digest = |(source, terminal, actions): &(&str, Vec<f64>, Vec<RawAction>)| {
+            let utility = TargetUtility {
+                provenance: antecedent_design::transported_policy::UtilityProvenance {
+                    source: (*source).into(),
+                    digest: "d".repeat(64),
+                },
+                terminal: terminal.clone(),
+                actions: actions
+                    .iter()
+                    .map(|(cost, immediate, delayed)| ActionUtility {
+                        cost: *cost,
+                        immediate: immediate.clone(),
+                        delayed: delayed.clone(),
+                    })
+                    .collect(),
+            };
+            let mut writer = CanonicalWriter::new("fa7.policy.utility");
+            encode_utility(&utility, &mut writer);
+            writer.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_model_keeps_state_action_boundary_and_support_roles() {
+        use std::collections::BTreeMap;
+        let base = model("source", "regime");
+        let mut renamed = base.clone();
+        renamed.label = "display only".into();
+        let mut states = base.clone();
+        states.states.swap(0, 1);
+        let mut initial = base.clone();
+        initial.initial = vec![0.25, 0.75];
+        let boundary = |label: &str, state| StoppingBoundary {
+            label: label.into(),
+            states: vec![state],
+            upper: Some(0.9),
+            lower: None,
+            stop_action: 0,
+        };
+        let mut boundaries = base.clone();
+        boundaries.stopping = vec![boundary("a", 0), boundary("b", 1)];
+        let mut swapped = boundaries.clone();
+        swapped.stopping.reverse();
+        let h0 = HistoryKey::from_steps([HistoryStep { action: 0, observation: 0 }]);
+        let h1 = HistoryKey::from_steps([HistoryStep { action: 0, observation: 1 }]);
+        let mut support_a = base.clone();
+        support_a.support = ActionSupport::everywhere(1)
+            .with_history(h0.clone(), vec![false])
+            .with_history(h1.clone(), vec![true]);
+        let mut support_b = base.clone();
+        support_b.support =
+            ActionSupport::everywhere(1).with_history(h1, vec![true]).with_history(h0, vec![false]);
+        let cases = [base, renamed, states, initial, boundaries, swapped, support_a, support_b];
+        let key = |m: &FiniteSequentialModel| {
+            let overrides = m
+                .support
+                .overrides()
+                .map(|(h, flags)| {
+                    (
+                        h.steps().iter().map(|s| (s.action, s.observation)).collect::<Vec<_>>(),
+                        flags.to_vec(),
+                    )
+                })
+                .collect::<BTreeMap<_, _>>();
+            (
+                m.states.clone(),
+                m.initial.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                m.actions.iter().map(|a| a.label.clone()).collect::<Vec<_>>(),
+                m.stopping.iter().map(|b| (b.label.clone(), b.states.clone())).collect::<Vec<_>>(),
+                overrides,
+            )
+        };
+        let digest = |m: &FiniteSequentialModel| {
+            let mut writer = CanonicalWriter::new("fa7.policy.model");
+            encode_model(m, &mut writer);
+            writer.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
 }

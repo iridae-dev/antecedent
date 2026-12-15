@@ -1001,3 +1001,56 @@ mod tests {
 #[cfg(test)]
 #[path = "transported_effect_premise_tests.rs"]
 mod premise_tests;
+
+#[cfg(test)]
+mod fa7_cohort_identity_tests {
+    use super::*;
+    #[test]
+    fn fa7_target_cohort_preserves_row_feature_and_weight_positions() {
+        let base = TargetCohort {
+            population_id: "target".into(),
+            row_ids: vec!["r0".into(), "r1".into()],
+            features: vec!["x".into(), "z".into()],
+            columns: vec![vec![1.0, 2.0], vec![3.0, 4.0]],
+            weights: vec![0.25, 0.75],
+        };
+        let mut variants = Vec::new();
+        for rows in [false, true] {
+            for features in [false, true] {
+                for misaligned in 0..4 {
+                    let mut value = base.clone();
+                    if rows {
+                        value.row_ids.reverse();
+                        value.weights.reverse();
+                        for column in &mut value.columns {
+                            column.reverse();
+                        }
+                    }
+                    if features {
+                        value.features.reverse();
+                        value.columns.reverse();
+                    }
+                    match misaligned {
+                        1 => value.weights.reverse(),
+                        2 => value.columns[0].reverse(),
+                        3 => value.columns.reverse(),
+                        _ => {}
+                    }
+                    assert!(value.validate().is_ok());
+                    variants.push(value);
+                }
+            }
+        }
+        for a in &variants {
+            for b in &variants {
+                assert_eq!(a.digest() == b.digest(), a == b);
+            }
+        }
+        let mut duplicate = base.clone();
+        duplicate.row_ids[1] = duplicate.row_ids[0].clone();
+        assert!(duplicate.validate().is_err());
+        duplicate = base;
+        duplicate.features[1] = duplicate.features[0].clone();
+        assert!(duplicate.validate().is_err());
+    }
+}

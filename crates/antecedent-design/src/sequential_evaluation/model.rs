@@ -841,3 +841,55 @@ impl FiniteSequentialModel {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+
+    #[test]
+    fn site_model_current_and_legacy_boundary_state_order() {
+        let mut model = FiniteSequentialModel {
+            label: "model".into(),
+            population: "p".into(),
+            regime: "r".into(),
+            period: "t".into(),
+            state_variable: "s".into(),
+            states: vec!["a".into(), "b".into()],
+            initial: vec![0.4, 0.6],
+            horizon: 1,
+            actions: vec![ActionSpec {
+                label: "stop".into(),
+                role: ActionRole::Commit,
+                utility_cost: 0.0,
+                resource_use: 0.0,
+                transition: vec![1.0, 0.0, 0.0, 1.0],
+                channel: None,
+                immediate_utility: vec![0.0, 0.0],
+                delayed: None,
+            }],
+            terminal_utility: vec![1.0, 2.0],
+            censoring: CensoringRule::Refuse,
+            resource_budget: None,
+            stopping: vec![StoppingBoundary {
+                label: "boundary".into(),
+                states: vec![0, 1],
+                upper: Some(0.9),
+                lower: None,
+                stop_action: 0,
+            }],
+            support: ActionSupport::everywhere(1),
+        };
+        let canonical = model.identity_hex();
+        let legacy = model.identity_hex_v1();
+        assert_eq!(canonical, legacy);
+        model.stopping[0].states.reverse();
+        assert_eq!(model.identity_hex(), canonical);
+        assert_ne!(model.identity_hex_v1(), legacy);
+        model.stopping[0].states.push(0);
+        assert_ne!(model.identity_hex(), canonical);
+        assert!(model.validate().is_err());
+        model.stopping[0].states.pop();
+        model.terminal_utility.reverse();
+        assert_ne!(model.identity_hex(), canonical);
+    }
+}

@@ -371,3 +371,37 @@ fn idempotency_key_is_bound_to_actual_first_attempt_payload() {
     ));
     assert_eq!(provider.calls, 2);
 }
+
+#[test]
+fn fa7_callback_coordinates_and_parameter_pairs() {
+    let mut cases = Vec::new();
+    for bits in 0..64 {
+        let mut r = request(1, CallbackPolicy::Deterministic);
+        let mut cols = vec![("a".to_owned(), vec![1.0, 2.0]), ("b".to_owned(), vec![3.0, 4.0])];
+        if bits & 1 != 0 {
+            cols.reverse();
+        }
+        if bits & 2 != 0 {
+            cols[0].1.reverse();
+        }
+        r.columns = cols.into();
+        if bits & 4 != 0 {
+            r.model_parameters.reverse();
+        }
+        if bits & 8 != 0 {
+            r.model_parameters[0].1 += 1.0;
+        }
+        if bits & 16 != 0 {
+            r.claim.quantities.reverse();
+        }
+        if bits & 32 != 0 {
+            r.contract.estimand.reverse();
+        }
+        cases.push((bits, r.digest()));
+    }
+    for (a, x) in &cases {
+        for (b, y) in &cases {
+            assert_eq!(a == b, x == y, "{a} versus {b}");
+        }
+    }
+}

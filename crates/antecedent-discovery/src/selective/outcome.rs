@@ -200,3 +200,88 @@ impl DiscoveryOutcome {
         Self::assemble(structure, result, NativeResult::TemporalCpdag(result.clone()))
     }
 }
+
+#[cfg(test)]
+mod fa7_result_identity_tests {
+    use super::*;
+    use crate::result::{
+        AlgorithmRecord, DiscoveryPerformanceRecord, EdgeEvidence, EvidenceSource, GraphEvidence,
+        LaggedLink,
+    };
+    use antecedent_core::{AssumptionSet, Lag, VariableId};
+    use std::sync::Arc;
+
+    #[test]
+    fn fa7_result_digest_preserves_evidence_and_separating_set_associations() {
+        let parent = |variable, lag| (VariableId::from_raw(variable), Lag::from_raw(lag));
+        let link = |source, target| LaggedLink {
+            source: VariableId::from_raw(source),
+            source_lag: Lag::from_raw(1),
+            target: VariableId::from_raw(target),
+            target_lag: Lag::CONTEMPORANEOUS,
+        };
+        let edge = |link, statistic| EdgeEvidence {
+            link,
+            statistic: Some(statistic),
+            p_value: Some(0.1),
+            adjusted_p_value: None,
+            interval: None,
+            separating_set: Some(Arc::from([parent(2, 1), parent(3, 2)])),
+            provenance: Arc::from([Arc::from("mci")]),
+        };
+        let a = edge(link(0, 1), 0.2);
+        let b = edge(link(1, 2), 0.4);
+        let mut base = DiscoveryResult {
+            evidence: GraphEvidence {
+                graph: (),
+                edge_evidence: Arc::from([a.clone(), b.clone()]),
+                links: Arc::from([]),
+                source: EvidenceSource::Expert,
+            },
+            review: (),
+            algorithm: AlgorithmRecord { id: Arc::from("test"), config: Arc::from("config") },
+            assumptions: AssumptionSet::new(),
+            iterations: vec![],
+            diagnostics: vec![],
+            performance: DiscoveryPerformanceRecord::default(),
+            sepsets: std::collections::HashMap::default(),
+        };
+        base.sepsets.insert(
+            (
+                VariableId::from_raw(0),
+                Lag::from_raw(1),
+                VariableId::from_raw(1),
+                Lag::CONTEMPORANEOUS,
+            ),
+            Arc::from([parent(2, 1), parent(3, 2)]),
+        );
+        let digest = |x: &DiscoveryResult<(), ()>| result_identity(x, [7; 32]);
+        let mut reordered = base.clone();
+        reordered.evidence.edge_evidence = Arc::from([b.clone(), a.clone()]);
+        assert_eq!(digest(&base), digest(&reordered));
+        let mut reassociated = base.clone();
+        let mut x = a.clone();
+        let mut y = b.clone();
+        std::mem::swap(&mut x.statistic, &mut y.statistic);
+        reassociated.evidence.edge_evidence = Arc::from([x, y]);
+        assert_ne!(digest(&base), digest(&reassociated));
+        let mut changed = base.clone();
+        let mut x = a.clone();
+        x.separating_set = Some(Arc::from([parent(3, 2), parent(2, 1)]));
+        changed.evidence.edge_evidence = Arc::from([x, b.clone()]);
+        assert_ne!(digest(&base), digest(&changed));
+        let mut changed = base.clone();
+        *changed.sepsets.values_mut().next().unwrap() = Arc::from([parent(3, 2), parent(2, 1)]);
+        assert_ne!(digest(&base), digest(&changed));
+        let mut duplicate = base.clone();
+        duplicate.evidence.edge_evidence = Arc::from([a.clone(), a.clone(), b]);
+        assert_ne!(digest(&base), digest(&duplicate));
+        let mut tied_a = a.clone();
+        tied_a.statistic = Some(0.7);
+        let mut ties = base.clone();
+        ties.evidence.edge_evidence = Arc::from([a.clone(), tied_a.clone()]);
+        let mut reversed_ties = base.clone();
+        reversed_ties.evidence.edge_evidence = Arc::from([tied_a, a]);
+        assert_ne!(digest(&ties), digest(&reversed_ties));
+    }
+}

@@ -1317,3 +1317,50 @@ fn write_design(w: &mut CanonicalWriter, design: &PlannedDesign) {
         }
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn site_design_stratum_pairs_looks_and_variant_roles() {
+        let encode = |design: &PlannedDesign| {
+            let mut w = CanonicalWriter::new("design-test");
+            write_design(&mut w, design);
+            w.finish()
+        };
+        let mut ids = BTreeSet::new();
+        for a in 0..4 {
+            for b in 0..4 {
+                let stratum = |i| StratumSpec {
+                    share: if i & 1 == 0 { 0.25 } else { 0.75 },
+                    within: if i & 2 == 0 { 1.0 } else { 2.0 },
+                };
+                assert!(ids.insert(encode(&PlannedDesign::Stratified {
+                    strata: vec![stratum(a), stratum(b)]
+                })));
+            }
+        }
+        for first in [0.25, 0.5] {
+            for second in [0.5, 1.0] {
+                for spending in [SpendingFunction::OBrienFlemingType, SpendingFunction::PocockType]
+                {
+                    assert!(ids.insert(encode(&PlannedDesign::GroupSequential {
+                        information_fractions: vec![first, second],
+                        spending
+                    })));
+                }
+            }
+        }
+        for design in [
+            PlannedDesign::Bernoulli,
+            PlannedDesign::Complete,
+            PlannedDesign::Interference { exposure: None },
+            PlannedDesign::OutcomeAdaptive { rule: None },
+            PlannedDesign::OutcomeAdaptive { rule: Some("x".into()) },
+        ] {
+            assert!(ids.insert(encode(&design)));
+        }
+    }
+}

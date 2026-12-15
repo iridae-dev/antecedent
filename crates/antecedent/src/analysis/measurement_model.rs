@@ -1429,4 +1429,27 @@ mod tests {
         );
         assert_ne!(base, model_estimate_question(&prevalence(4)));
     }
+
+    #[test]
+    fn fa7_classical_measurement_roles() {
+        crate::identity_laws::injective(
+            &(0..32).collect::<Vec<_>>(),
+            |m| *m,
+            |&m| {
+                let pair = |bit| if m & bit == 0 { vec![0., 1.] } else { vec![1., 0.] };
+                Some(model_estimate_question(&MeasurementInput::ClassicalLinear {
+                    outcome: pair(1),
+                    regressor: pair(2),
+                    covariates: pair(4),
+                    covariate_count: 1,
+                    replicate_counts: match m >> 3 {
+                        0 => None,
+                        1 => Some(vec![1, 2]),
+                        2 => Some(vec![2, 1]),
+                        _ => Some(vec![2, 2]),
+                    },
+                }))
+            },
+        );
+    }
 }

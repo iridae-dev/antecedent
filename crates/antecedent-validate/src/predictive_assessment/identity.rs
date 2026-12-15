@@ -343,3 +343,188 @@ pub(crate) fn whole_digest(
     writer.text(design).text(configuration);
     writer.finish_hex()
 }
+
+#[cfg(test)]
+mod fa7_law_tests {
+    use super::*;
+
+    fn make<'a>(
+        scores: &'a [ScoreKind],
+        levels: &'a [f64],
+        comparisons: &'a [(String, String)],
+    ) -> ConfigurationRef<'a> {
+        ConfigurationRef {
+            scores,
+            ensemble_crps: EnsembleCrpsForm::EmpiricalLaw,
+            pit_bins: 10,
+            reliability_bins: 10,
+            interval_levels: levels,
+            comparisons,
+            overlap_policy: OverlapPolicy::LabelOnly,
+        }
+    }
+
+    #[test]
+    fn fa7_observation_digest_preserves_case_key_and_outcome_associations() {
+        use super::super::law::ObservationKey;
+        let target = PredictiveTarget::new("y", Horizon::Contemporaneous, "cohort", "units");
+        let keys = [ObservationKey::from_key("case", &[0]), ObservationKey::from_key("case", &[1])];
+        let outcomes = [Outcome::Real(1.0), Outcome::Real(2.0)];
+        let base = observations_digest(&target, &keys, &outcomes, &[0, 1], false);
+        assert_ne!(base, observations_digest(&target, &keys, &outcomes, &[1, 0], false));
+        let reversed_keys = [keys[1], keys[0]];
+        let reversed_outcomes = [outcomes[1].clone(), outcomes[0].clone()];
+        assert_eq!(
+            base,
+            observations_digest(&target, &reversed_keys, &reversed_outcomes, &[1, 0], false)
+        );
+        assert_ne!(base, observations_digest(&target, &reversed_keys, &outcomes, &[0, 1], false));
+        assert_ne!(base, observations_digest(&target, &keys, &reversed_outcomes, &[0, 1], false));
+    }
+
+    #[test]
+    fn fa7_whole_and_configuration_identities_preserve_sequence_and_roles() {
+        let pairs = vec![("a".to_owned(), "one".to_owned()), ("b".to_owned(), "two".to_owned())];
+        let mut reversed = pairs.clone();
+        reversed.reverse();
+        let reassociated =
+            vec![("a".to_owned(), "two".to_owned()), ("b".to_owned(), "one".to_owned())];
+        let mut repeated = pairs.clone();
+        repeated.push(pairs[0].clone());
+        let cases = [pairs.clone(), reversed, reassociated, repeated];
+        for (i, a) in cases.iter().enumerate() {
+            for (j, b) in cases.iter().enumerate() {
+                assert_eq!(
+                    whole_digest("obs", a, "design", "configuration")
+                        == whole_digest("obs", b, "design", "configuration"),
+                    i == j
+                );
+            }
+        }
+        assert_ne!(
+            whole_digest("obs", &pairs, "design", "configuration"),
+            whole_digest("design", &pairs, "obs", "configuration")
+        );
+        let scores = [ScoreKind::Log, ScoreKind::Crps];
+        let reversed_scores = [ScoreKind::Crps, ScoreKind::Log];
+        let levels = [0.8, 0.9];
+        let reversed_levels = [0.9, 0.8];
+
+        let reverse_comparison =
+            vec![("one".to_owned(), "a".to_owned()), ("b".to_owned(), "two".to_owned())];
+        let baseline = configuration_digest(&make(&scores, &levels, &pairs));
+        assert_ne!(baseline, configuration_digest(&make(&reversed_scores, &levels, &pairs)));
+        assert_ne!(baseline, configuration_digest(&make(&scores, &reversed_levels, &pairs)));
+        assert_ne!(baseline, configuration_digest(&make(&scores, &levels, &reverse_comparison)));
+    }
+
+    #[test]
+    fn fa7_forecast_law_binds_joint_rows_and_support_probability_roles() {
+        let encode = |value: &ForecastLaw| {
+            let mut writer = CanonicalWriter::new("fa7.forecast");
+            law(&mut writer, value);
+            writer.finish()
+        };
+        let samples: [Vec<f64>; 4] = [
+            vec![0.0, -0.0, 1.0],
+            vec![1.0, -0.0, 0.0],
+            vec![0.0, 0.0, 1.0],
+            vec![0.0, -0.0, 1.0, 1.0],
+        ];
+        for a in &samples {
+            for b in &samples {
+                let mut x = a.clone();
+                let mut y = b.clone();
+                x.sort_by(f64::total_cmp);
+                y.sort_by(f64::total_cmp);
+                let expected = x.iter().map(|v| v.to_bits()).eq(y.iter().map(|v| v.to_bits()));
+                assert_eq!(
+                    encode(&ForecastLaw::EmpiricalSample { draws: a.clone() })
+                        == encode(&ForecastLaw::EmpiricalSample { draws: b.clone() }),
+                    expected
+                );
+            }
+        }
+        let joint = |draws| ForecastLaw::JointSample { dimension: 2, draws };
+        assert_eq!(
+            encode(&joint(vec![1.0, 2.0, 3.0, 4.0])),
+            encode(&joint(vec![3.0, 4.0, 1.0, 2.0]))
+        );
+        assert_ne!(
+            encode(&joint(vec![1.0, 2.0, 3.0, 4.0])),
+            encode(&joint(vec![1.0, 4.0, 3.0, 2.0]))
+        );
+        let finite = |support, probabilities| ForecastLaw::FiniteReal { support, probabilities };
+        assert_ne!(
+            encode(&finite(vec![1.0, 2.0], vec![0.25, 0.75])),
+            encode(&finite(vec![1.0, 2.0], vec![0.75, 0.25]))
+        );
+        assert_ne!(
+            encode(&finite(vec![1.0, 2.0], vec![0.25, 0.75])),
+            encode(&finite(vec![2.0, 1.0], vec![0.75, 0.25]))
+        );
+    }
+}
+
+#[cfg(test)]
+mod fa7_design_predictor_tests {
+    use super::super::design::resolve_design;
+    use super::super::law::ObservationKey;
+    use super::*;
+
+    #[test]
+    fn fa7_design_digest_tracks_resolved_time_and_cluster_roles() {
+        let keys = [
+            ObservationKey::from_key("case", &[0]),
+            ObservationKey::from_key("case", &[1]),
+            ObservationKey::from_key("case", &[2]),
+        ];
+        let design = ValidationDesign::Blocked { blocks: vec![1, 2, 1] };
+        let cluster = DependenceDeclaration::Cluster { labels: vec![4, 5, 4] };
+        let resolved = resolve_design(&design, Some(&cluster), &keys).unwrap();
+        let base = design_digest(&design, Some(&cluster), &resolved);
+        let reverse_keys = [keys[2], keys[1], keys[0]];
+        let reverse_design = ValidationDesign::Blocked { blocks: vec![1, 2, 1] };
+        let reverse_cluster = DependenceDeclaration::Cluster { labels: vec![4, 5, 4] };
+        let reverse =
+            resolve_design(&reverse_design, Some(&reverse_cluster), &reverse_keys).unwrap();
+        assert_eq!(base, design_digest(&reverse_design, Some(&reverse_cluster), &reverse));
+        let different = DependenceDeclaration::Cluster { labels: vec![5, 4, 4] };
+        let changed = resolve_design(&design, Some(&different), &keys).unwrap();
+        assert_ne!(base, design_digest(&design, Some(&different), &changed));
+        let serial =
+            DependenceDeclaration::Serial { time_index: vec![10, 11, 12], truncation_lag: 1 };
+        let temporal =
+            ValidationDesign::RollingOrigin { origins: vec![10, 11, 12], horizon_steps: 1 };
+        let resolved_time = resolve_design(&temporal, Some(&serial), &keys).unwrap();
+        assert_ne!(base, design_digest(&temporal, Some(&serial), &resolved_time));
+    }
+
+    #[test]
+    fn fa7_predictor_digest_tracks_case_law_and_fit_set_associations() {
+        let keys = [ObservationKey::from_key("fit", &[0]), ObservationKey::from_key("fit", &[1])];
+        let target = PredictiveTarget::new("y", Horizon::Contemporaneous, "cohort", "units");
+        let mut predictor = PredictorLaws {
+            name: "p".into(),
+            source: LawSource::Native { model: "model".into() },
+            target,
+            laws: vec![ForecastLaw::gaussian(0.0, 1.0), ForecastLaw::gaussian(1.0, 1.0)],
+            fit: FitDeclaration::FittedOn(vec![keys[0], keys[1]]),
+        };
+        let base = predictor_digest(&predictor, &[0, 1], false);
+        predictor.fit = FitDeclaration::FittedOn(vec![keys[1], keys[0], keys[1]]);
+        assert_eq!(base, predictor_digest(&predictor, &[0, 1], false));
+        predictor.laws.reverse();
+        assert_ne!(base, predictor_digest(&predictor, &[0, 1], false));
+        assert_eq!(base, predictor_digest(&predictor, &[1, 0], false));
+        predictor.fit = FitDeclaration::PerCase(vec![
+            FitDeclaration::FittedOn(vec![keys[0]]),
+            FitDeclaration::FittedOn(vec![keys[1]]),
+        ]);
+        let per_case = predictor_digest(&predictor, &[0, 1], false);
+        if let FitDeclaration::PerCase(ref mut fits) = predictor.fit {
+            fits.reverse();
+        }
+        assert_ne!(per_case, predictor_digest(&predictor, &[0, 1], false));
+    }
+}

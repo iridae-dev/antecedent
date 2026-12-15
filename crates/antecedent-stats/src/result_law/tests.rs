@@ -1833,7 +1833,7 @@ fn unit_trail_retains_every_occurrence_and_uses_declared_effects() {
                     if inputs != 1 && effect == StandingEffect::Preserves {
                         effect = StandingEffect::Breaks;
                     }
-                    let unit = digest(group as u8);
+                    let unit = digest(u8::try_from(group).expect("group fits in u8"));
                     expected.push(TrailEntry { unit, operation: op, group, measurement, effect });
                     assert_eq!(trail.record(unit, op, group, inputs, measurement), expected.last());
                     assert_eq!(trail.entries(), expected);
@@ -1872,4 +1872,70 @@ fn same_shape_admission_ignores_unit_evidence_and_values() {
             }
         }
     }
+}
+
+#[test]
+fn site_law_set_key_and_law_identity_associations() {
+    let mut ids = std::collections::BTreeMap::new();
+    for first in 0..2 {
+        for second in 0..2 {
+            for class in 0..2 {
+                for reverse in [false, true] {
+                    let mut members = vec![
+                        (digest(1), declared(gauss_law(0.0, 1.0), 10 + first)),
+                        (digest(2), declared(gauss_law(0.0, 1.0), 10 + second)),
+                    ];
+                    if reverse {
+                        members.reverse();
+                    }
+                    let set = LawSet::new(digest(90 + class), members).unwrap();
+                    let key = (first, second, class);
+                    if let Some(old) = ids.insert(set.identity(), key) {
+                        assert_eq!(old, key);
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(ids.len(), 8);
+    assert!(
+        LawSet::new(
+            digest(90),
+            vec![set_member(1, gauss_law(0.0, 1.0)), set_member(1, gauss_law(0.0, 1.0))]
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn site_law_declaration_obligation_set_and_evidence_roles() {
+    use antecedent_core::{CanonicalEncode, CanonicalWriter};
+    let mut ids = std::collections::BTreeMap::new();
+    for base in 0..2 {
+        for mask in 0..4 {
+            for reverse in [false, true] {
+                let mut declaration = declaration_with(10 + base);
+                let mut obligations: Vec<_> = (0..2).filter(|i| mask & (1 << i) != 0).collect();
+                if reverse {
+                    obligations.reverse();
+                    if let Some(first) = obligations.first().copied() {
+                        obligations.push(first);
+                    }
+                }
+                for i in obligations {
+                    declaration = declaration.with_obligation(ObligationRef::new(
+                        digest(70 + u8::try_from(i).expect("index is below two")),
+                        "support",
+                    ));
+                }
+                let mut writer = CanonicalWriter::new("law-declaration-test");
+                declaration.encode(&mut writer);
+                let key = (base, mask);
+                if let Some(old) = ids.insert(writer.finish(), key) {
+                    assert_eq!(old, key);
+                }
+            }
+        }
+    }
+    assert_eq!(ids.len(), 8);
 }

@@ -1011,3 +1011,223 @@ fn same_slot(a: &ScientificQuantity, b: &ScientificQuantity) -> bool {
         && a.population_id == b.population_id
         && a.regime_id == b.regime_id
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use crate::identity_laws::assert_injective;
+    use crate::quantity::QuantityCondition;
+
+    fn quantity(id: &str) -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: id.into(),
+            variable_name: id.into(),
+            role: QuantityRole::Outcome,
+            units: "unit".into(),
+            population_id: "pop".into(),
+            regime_id: "obs".into(),
+            horizon: 0,
+            functional_id: MECHANISM_VALUE_FUNCTIONAL.into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        }
+    }
+    fn mechanism() -> MechanismDeclaration {
+        MechanismDeclaration {
+            output: quantity("y"),
+            parents: vec![],
+            conditioning_variable_ids: vec![],
+            origin: MechanismOriginKind::Fitted,
+            artifact_id: "fit".into(),
+            evidence_id: "evidence".into(),
+            latent_causes: vec![],
+        }
+    }
+    fn version(n: u8) -> MechanismVersionId {
+        MechanismVersionId::from_digest(SemanticDigest::from_bytes([n; 32]))
+    }
+    fn word(write: impl FnOnce(&mut CanonicalWriter)) -> [u8; 32] {
+        let mut w = CanonicalWriter::new("revision_review");
+        write(&mut w);
+        w.finish()
+    }
+
+    #[test]
+    fn site_latent_peer_set_and_id() {
+        let mut cases = Vec::new();
+        for id in ["u", "v"] {
+            for mask in 0..4 {
+                let mut peers: Vec<_> = ["a", "b"]
+                    .into_iter()
+                    .enumerate()
+                    .filter_map(|(i, v)| (mask & (1 << i) != 0).then_some(v))
+                    .collect();
+                cases.push((id, peers.clone()));
+                peers.reverse();
+                if let Some(first) = peers.first().copied() {
+                    peers.push(first);
+                }
+                cases.push((id, peers));
+            }
+        }
+        assert_injective(
+            &cases,
+            |(id, peers)| {
+                let mut peers = peers.clone();
+                peers.sort_unstable();
+                peers.dedup();
+                (*id, peers)
+            },
+            |(id, peers)| {
+                Some(latent_digest(&LatentCauseDeclaration {
+                    latent_id: (*id).into(),
+                    shared_with_variable_ids: peers.iter().map(|p| (*p).into()).collect(),
+                }))
+            },
+        );
+    }
+
+    #[test]
+    fn site_quantity_condition_pair_set() {
+        let pairs = [("a", "1"), ("a", "2"), ("b", "1"), ("b", "2")];
+        let mut cases = Vec::new();
+        for i in 0..4 {
+            for j in 0..4 {
+                cases.push(vec![pairs[i], pairs[j]]);
+                cases.push(vec![pairs[j], pairs[i], pairs[i]]);
+            }
+        }
+        assert_injective(
+            &cases,
+            |pairs| {
+                let mut pairs = pairs.clone();
+                pairs.sort_unstable();
+                pairs.dedup();
+                pairs
+            },
+            |pairs| {
+                let mut q = quantity("y");
+                q.conditioning = pairs
+                    .iter()
+                    .map(|(variable, value)| QuantityCondition {
+                        variable_id: (*variable).into(),
+                        value_id: (*value).into(),
+                    })
+                    .collect();
+                Some(word(|w| write_quantity(w, &q)))
+            },
+        );
+    }
+
+    #[test]
+    fn site_revision_operation_parent_sets_and_roles() {
+        let ids = [version(1), version(2), version(3)];
+        crate::identity_laws::assert_set(&ids, |items| {
+            Some(word(|w| RevisionOperation::Merge { parents: items.to_vec() }.write(w)))
+        });
+        let operations = [
+            RevisionOperation::Introduce,
+            RevisionOperation::Retire,
+            RevisionOperation::Supersede { by: ids[0] },
+            RevisionOperation::Supersede { by: ids[1] },
+            RevisionOperation::Specialize {
+                context: RevisionContext { population_id: "a".into(), regime_id: "b".into() },
+            },
+            RevisionOperation::Specialize {
+                context: RevisionContext { population_id: "b".into(), regime_id: "a".into() },
+            },
+            RevisionOperation::Merge { parents: vec![ids[0]] },
+        ];
+        assert_injective(&operations, Clone::clone, |op| Some(word(|w| op.write(w))));
+    }
+
+    #[test]
+    fn site_mechanism_structure_independent_collection_roles() {
+        let mut cases = Vec::new();
+        for parent in [false, true] {
+            for conditioning in [false, true] {
+                for latent in [false, true] {
+                    for output in ["y", "z"] {
+                        cases.push((parent, conditioning, latent, output));
+                    }
+                }
+            }
+        }
+        assert_injective(
+            &cases,
+            |case| *case,
+            |(parent, conditioning, latent, output)| {
+                let mut m = mechanism();
+                m.output = quantity(output);
+                if *parent {
+                    m.parents.push(quantity("x"));
+                }
+                if *conditioning {
+                    m.conditioning_variable_ids.push("x".into());
+                }
+                if *latent {
+                    m.latent_causes.push(LatentCauseDeclaration {
+                        latent_id: "u".into(),
+                        shared_with_variable_ids: vec!["x".into()],
+                    });
+                }
+                Some(mechanism_structure_identity(&m))
+            },
+        );
+        let mut base = mechanism();
+        base.parents = vec![quantity("a"), quantity("b")];
+        base.conditioning_variable_ids = vec!["a".into(), "b".into()];
+        let mut repeated = base.clone();
+        repeated.parents.reverse();
+        repeated.parents.push(quantity("a"));
+        repeated.conditioning_variable_ids.reverse();
+        repeated.conditioning_variable_ids.push("a".into());
+        assert_eq!(mechanism_structure_identity(&base), mechanism_structure_identity(&repeated));
+    }
+
+    #[test]
+    fn site_lineage_key_status_and_supersession_associations() {
+        let ids = [version(1), version(2)];
+        let statuses = [
+            VersionStatus::Live,
+            VersionStatus::Retired,
+            VersionStatus::Superseded { by: version(3) },
+            VersionStatus::Superseded { by: version(4) },
+        ];
+        let mut cases = Vec::new();
+        for a in &statuses {
+            for b in &statuses {
+                for reverse in [false, true] {
+                    cases.push((*a, *b, reverse));
+                }
+            }
+        }
+        assert_injective(
+            &cases,
+            |(a, b, _)| (*a, *b),
+            |(a, b, reverse)| {
+                let mut values = vec![
+                    MechanismVersion {
+                        id: ids[0],
+                        declaration: mechanism(),
+                        parents: vec![],
+                        operation: RevisionOperation::Introduce,
+                        status: *a,
+                    },
+                    MechanismVersion {
+                        id: ids[1],
+                        declaration: mechanism(),
+                        parents: vec![],
+                        operation: RevisionOperation::Introduce,
+                        status: *b,
+                    },
+                ];
+                if *reverse {
+                    values.reverse();
+                }
+                let versions = values.into_iter().map(|item| (item.id, item)).collect();
+                Some(MechanismLineage { versions }.identity())
+            },
+        );
+    }
+}

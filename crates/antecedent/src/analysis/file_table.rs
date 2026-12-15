@@ -31,7 +31,7 @@ use antecedent_contract::rewrite_legality::{
 };
 use antecedent_core::ExecutionContext;
 
-use crate::analysis::supplied_identity::{Canonical, Declaration};
+use crate::analysis::supplied_identity::{Canonical, Declaration, encode_path};
 
 use super::lowering;
 use antecedent_data::OwnedColumn;
@@ -226,8 +226,8 @@ pub fn checked_projection(
     Ok(projected)
 }
 
-/// A table file by its format, its paths in order and its schema. The read refuses a file
-/// whose bytes changed since it was opened, so the paths name the rows the summary reads.
+/// A table file by its format, paths, schema and open-time metadata. The scan receipt,
+/// not this pre-scan identity, binds the actual projected contents.
 struct FileIdentity<'a>(&'a TableFile);
 
 impl Canonical for FileIdentity<'_> {
@@ -236,7 +236,7 @@ impl Canonical for FileIdentity<'_> {
         out.text(file.format().as_str());
         out.word(file.paths().len() as u64);
         for path in file.paths() {
-            out.text(&path.to_string_lossy());
+            encode_path(out, path);
         }
         out.word(file.columns().len() as u64);
         for column in file.columns() {
@@ -312,9 +312,9 @@ impl Canonical for CapacityOptionsIdentity<'_> {
                 out.presence(false);
             }
             Some(spill) => {
-                out.presence(true)
-                    .text(&spill.path.to_string_lossy())
-                    .presence(spill.pool.is_some());
+                out.presence(true);
+                encode_path(out, &spill.path);
+                out.presence(spill.pool.is_some());
             }
         }
         out.presence(options.cancellation.is_some());
@@ -894,5 +894,214 @@ mod question_tests {
             of(&base),
             of(&CapacityOptions::new(1024, 1 << 30, OutputRetention::FullReusable))
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn fa7_distinct_non_utf8_file_paths_do_not_alias() {
+        use std::{ffi::OsString, os::unix::ffi::OsStringExt, path::PathBuf};
+        let path =
+            |byte| PathBuf::from(OsString::from_vec(vec![b'f', byte, b'.', b'i', b'p', b'c']));
+        let left = path(0x80);
+        let right = path(0x81);
+        assert_eq!(left.to_string_lossy(), right.to_string_lossy());
+        let identity = |path: &std::path::Path| {
+            let mut writer = antecedent_core::CanonicalWriter::new("fa7.file.path");
+            encode_path(&mut writer, path);
+            writer.finish()
+        };
+        assert_ne!(identity(&left), identity(&right));
+        let mut old = antecedent_core::CanonicalWriter::new("fa7.file.path");
+        old.text("valid-utf8");
+        assert_eq!(
+            old.finish(),
+            identity(std::path::Path::new("valid-utf8")),
+            "existing UTF-8 framing stays unchanged"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn fa7_spill_options_preserve_path_bytes() {
+        use antecedent_io_core::capacity_account::SpillOptions;
+        use std::{ffi::OsString, os::unix::ffi::OsStringExt};
+        let identity = |byte| {
+            let path = OsString::from_vec(vec![b's', byte]).into();
+            let mut options = CapacityOptions::new(1024, 1 << 30, OutputRetention::DiskBacked);
+            options.spill = Some(SpillOptions { path, pool: None });
+            digest(|d| {
+                d.field("options", &CapacityOptionsIdentity(&options));
+            })
+        };
+        assert_ne!(identity(0x80), identity(0x81));
+    }
+
+    struct Fa7Scratch(std::path::PathBuf);
+    impl Fa7Scratch {
+        fn new() -> Self {
+            let nonce = std::time::SystemTime::now()
+                .duration_since(std::time::SystemTime::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos();
+            let path = std::env::temp_dir()
+                .join(format!("antecedent-fa7-file-{}-{nonce}", std::process::id()));
+            std::fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+    }
+    impl Drop for Fa7Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn fa7_file_digest(file: &TableFile) -> [u8; 32] {
+        let mut writer = antecedent_core::CanonicalWriter::new("fa7.file.identity");
+        FileIdentity(file).encode(&mut writer);
+        writer.finish()
+    }
+
+    fn fa7_set_file_time(path: &std::path::Path) {
+        let time =
+            std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_600_000_000);
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(path)
+            .unwrap()
+            .set_times(std::fs::FileTimes::new().set_modified(time))
+            .unwrap();
+    }
+
+    #[test]
+    fn fa7_dataset_identity_uses_sorted_file_paths() {
+        let root = Fa7Scratch::new();
+        let values = [1.0, 2.0];
+        let data = antecedent_data::TabularData::from_f64_columns([("x", &values[..])]).unwrap();
+        for name in ["b.parquet", "a.parquet"] {
+            let path = root.0.join(name);
+            write_table_file(
+                &path,
+                TableFileFormat::Parquet,
+                &data,
+                WriteOptions { rows_per_group: 2 },
+            )
+            .unwrap();
+            fa7_set_file_time(&path);
+        }
+        let first = TableFile::open(&root.0).unwrap();
+        assert_eq!(first.paths(), &[root.0.join("a.parquet"), root.0.join("b.parquet")]);
+        let again = TableFile::open(&root.0).unwrap();
+        assert_eq!(fa7_file_digest(&first), fa7_file_digest(&again));
+        std::fs::rename(root.0.join("a.parquet"), root.0.join("z.parquet")).unwrap();
+        let changed = TableFile::open(&root.0).unwrap();
+        assert_eq!(changed.paths(), &[root.0.join("b.parquet"), root.0.join("z.parquet")]);
+        assert_ne!(fa7_file_digest(&first), fa7_file_digest(&changed));
+    }
+
+    #[test]
+    fn fa7_schema_keeps_column_name_and_physical_type_associated() {
+        use antecedent_core::{
+            CausalSchemaBuilder, MeasurementSpec, SmallRoleSet, ValueType, VariableId,
+        };
+        use antecedent_data::{
+            Float64Column, Int64Column, OwnedColumn, OwnedColumnarStorage, TabularData,
+            ValidityBitmap,
+        };
+        let make = |swap: bool| {
+            let mut schema = CausalSchemaBuilder::new();
+            for (name, integer) in [("x", swap), ("y", !swap)] {
+                schema
+                    .add_variable(
+                        name,
+                        if integer { ValueType::Count } else { ValueType::Continuous },
+                        SmallRoleSet::empty(),
+                        None,
+                        None,
+                        MeasurementSpec::default(),
+                    )
+                    .unwrap();
+            }
+            let columns = (0..2)
+                .map(|i| {
+                    let id = VariableId::from_raw(i);
+                    let integer = if i == 0 { swap } else { !swap };
+                    if integer {
+                        OwnedColumn::Int64(
+                            Int64Column::new(id, vec![1_i64, 2], ValidityBitmap::all_valid(2))
+                                .unwrap(),
+                        )
+                    } else {
+                        OwnedColumn::Float64(
+                            Float64Column::new(id, vec![1.0, 2.0], ValidityBitmap::all_valid(2))
+                                .unwrap(),
+                        )
+                    }
+                })
+                .collect();
+            TabularData::new(
+                OwnedColumnarStorage::try_new(schema.build().unwrap(), columns, None, None)
+                    .unwrap(),
+            )
+        };
+        let root = Fa7Scratch::new();
+        let path = root.0.join("schema.ipc");
+        write_table_file(
+            &path,
+            TableFileFormat::ArrowIpcFile,
+            &make(false),
+            WriteOptions { rows_per_group: 2 },
+        )
+        .unwrap();
+        fa7_set_file_time(&path);
+        let first = TableFile::open(&path).unwrap();
+        write_table_file(
+            &path,
+            TableFileFormat::ArrowIpcFile,
+            &make(true),
+            WriteOptions { rows_per_group: 2 },
+        )
+        .unwrap();
+        fa7_set_file_time(&path);
+        let changed = TableFile::open(&path).unwrap();
+        assert_eq!(first.open_stamps(), changed.open_stamps());
+        let cols = |file: &TableFile| {
+            file.columns().iter().map(|c| (c.name.clone(), c.kind.clone())).collect::<Vec<_>>()
+        };
+        let before = cols(&first);
+        let after = cols(&changed);
+        assert_eq!(before[0].0, after[0].0);
+        assert_eq!(before[1].0, after[1].0);
+        assert_ne!(before[0].1, after[0].1);
+        assert_ne!(before[1].1, after[1].1);
+        assert_ne!(fa7_file_digest(&first), fa7_file_digest(&changed));
+    }
+
+    #[test]
+    fn fa7_same_stamp_replacement_needs_the_scan_content_identity() {
+        let root = Fa7Scratch::new();
+        let path = root.0.join("data.ipc");
+        let write = |values: &[f64]| {
+            let data = antecedent_data::TabularData::from_f64_columns([("x", values)]).unwrap();
+            write_table_file(
+                &path,
+                TableFileFormat::ArrowIpcFile,
+                &data,
+                WriteOptions { rows_per_group: 2 },
+            )
+            .unwrap();
+            fa7_set_file_time(&path);
+        };
+        write(&[1.0, 2.0]);
+        let first = TableFile::open(&path).unwrap();
+        let ctx = ExecutionContext::for_tests(1);
+        let plan = first.plan_all(ReadOptions::default()).unwrap();
+        let first_content = first.scan_identity(&plan, &ctx).unwrap().identity();
+        write(&[3.0, 4.0]);
+        let changed = TableFile::open(&path).unwrap();
+        assert_eq!(first.open_stamps(), changed.open_stamps());
+        assert_eq!(fa7_file_digest(&first), fa7_file_digest(&changed));
+        let plan = changed.plan_all(ReadOptions::default()).unwrap();
+        let changed_content = changed.scan_identity(&plan, &ctx).unwrap().identity();
+        assert_ne!(first_content, changed_content);
     }
 }

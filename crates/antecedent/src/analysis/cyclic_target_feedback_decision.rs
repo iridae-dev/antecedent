@@ -899,4 +899,32 @@ pub(crate) mod tests {
             compile(source_row, contract, 47),
         ]);
     }
+    #[test]
+    fn fa7_target_scope_distinguishes_fixed_clamps_from_resampled_baselines() {
+        let (base, contract) = fixture();
+        let scope = |request, seed| {
+            compile_cyclic_target_feedback_decision(
+                request,
+                contract.clone(),
+                &ExecutionContext::for_tests(seed),
+            )
+            .unwrap()
+            .decision_reliability_scope()
+            .unwrap()
+        };
+        let mut baseline = base.clone();
+        baseline.source.training[0].clamps[1].value = 0.6;
+        baseline.source.training[0].values[3] = 0.6;
+        let mut fixed = base.clone();
+        fixed.source.training[0].clamps[0].value = 0.6;
+        fixed.source.training[0].values[2] = 0.6;
+        let mut reordered = base.clone();
+        reordered.source.training.swap(0, 1);
+        let mut target = base.clone();
+        target.target.rows[0][0] = 0.7;
+        assert_eq!(scope(base.clone(), 47), scope(baseline, 47));
+        assert_eq!(scope(base.clone(), 47), scope(target, 48));
+        assert_ne!(scope(base.clone(), 47), scope(fixed, 47));
+        assert_ne!(scope(base, 47), scope(reordered, 47));
+    }
 }

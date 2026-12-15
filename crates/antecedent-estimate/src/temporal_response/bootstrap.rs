@@ -36,6 +36,10 @@ pub fn circular_block_positions_into(
 /// than collapsing to a single SE the way [`crate::util::bootstrap_se_with_scratch`] does. Failure
 /// accounting matches that helper: too few survivors, or more than
 /// [`BOOTSTRAP_MAX_FAILURE_FRAC`] soft failures, means no bootstrap SE is reported.
+///
+/// Replicates may come from a circular-block bootstrap or a Bayesian-bootstrap
+/// posterior. The basis is absent, so they cannot be promoted to a declared law.
+/// Flat draws would also lose the horizon split used by [`Self::horizon_fit`].
 pub(super) struct SurfaceBootstrap {
     /// `draws[r]` is flattened `[coefs_h, means_h]` per horizon in horizon order.
     pub(super) draws: Vec<Vec<f64>>,
@@ -45,21 +49,6 @@ pub(super) struct SurfaceBootstrap {
 }
 
 impl SurfaceBootstrap {
-    /// Why these replicates are not converted to a declared law.
-    ///
-    /// The same vectors are a circular-block bootstrap of the fit or a Bayesian-bootstrap
-    /// posterior of the surface. This struct does not record which, so a declaration would have
-    /// to choose a basis the replicates do not state. Each replicate is the coefficients and the
-    /// resampled design-column means of every horizon, split by that horizon's column count, and
-    /// [`Self::horizon_fit`] re-evaluates the surface from that split. A flat draws law drops the
-    /// split. Cancellation is retained so a truncated run is not published as a completed resample.
-    #[must_use]
-    pub(super) const fn declared_law_reason() -> &'static str {
-        "surface replicates are a block bootstrap or a Bayesian-bootstrap posterior, without \
-         recording which, and each replicate keeps every horizon's coefficients and design-column \
-         means split by that horizon's column count"
-    }
-
     pub(super) fn horizon_fit<'a>(&self, flat: &'a [f64], h: usize) -> (&'a [f64], &'a [f64]) {
         let mut off = 0;
         for (i, &p) in self.ncols.iter().enumerate() {
@@ -399,20 +388,25 @@ fn finish_surface_draws(
     Some(SurfaceBootstrap { draws, ncols, cancelled })
 }
 
+/// Unbiased sample SD of column `cell` across `draws`.
+pub(super) fn sample_std_cell(draws: &[Vec<f64>], cell: usize) -> f64 {
+    let column: Vec<f64> = draws.iter().map(|draw| draw[cell]).collect();
+    antecedent_stats::sample_std(&column)
+}
+
 #[cfg(test)]
 mod tests {
     use super::SurfaceBootstrap;
 
     #[test]
     fn surface_replicates_keep_the_horizon_split_a_draws_law_would_drop() {
-        let reason = SurfaceBootstrap::declared_law_reason();
-        assert!(reason.contains("column count"));
-        assert!(reason.contains("Bayesian-bootstrap"));
+        let surface = SurfaceBootstrap {
+            draws: vec![vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]],
+            ncols: vec![1, 2],
+            cancelled: false,
+        };
+        let draw = &surface.draws[0];
+        assert_eq!(surface.horizon_fit(draw, 0), (&[1.0][..], &[2.0][..]));
+        assert_eq!(surface.horizon_fit(draw, 1), (&[3.0, 4.0][..], &[5.0, 6.0][..]));
     }
-}
-
-/// Unbiased sample SD of column `cell` across `draws`.
-pub(super) fn sample_std_cell(draws: &[Vec<f64>], cell: usize) -> f64 {
-    let column: Vec<f64> = draws.iter().map(|draw| draw[cell]).collect();
-    antecedent_stats::sample_std(&column)
 }

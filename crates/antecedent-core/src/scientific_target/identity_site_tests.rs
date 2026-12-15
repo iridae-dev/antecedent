@@ -262,7 +262,7 @@ fn site_dose_time_surface_grid_alignment_and_admission() {
         let mut built = Vec::new();
         for (di, level) in [0.0, f64::from(*high)].into_iter().enumerate() {
             for (hi, horizon) in [1, *later].into_iter().enumerate() {
-                let id = world_id((di * 2 + hi) as u32);
+                let id = world_id(u32::try_from(di * 2 + hi).unwrap());
                 let time =
                     TimeFrame::temporal(horizon, HistoryWindow::max_lag(1), law.clone()).unwrap();
                 let action =

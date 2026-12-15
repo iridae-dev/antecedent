@@ -952,7 +952,8 @@ fn declared_observations(
         let Some(rows) = ledger.source(id).and_then(|source| source.effective.known()) else {
             return LawEvidence::undeclared();
         };
-        identities.extend(rows.iter().map(|row| row.digest()));
+        identities
+            .extend(rows.iter().map(antecedent_contract::evidence_ledger::ObservationId::digest));
     }
     LawEvidence::declared(identities)
 }
@@ -1789,6 +1790,44 @@ mod program_tests {
             law().enter_ranking(&scoped, &problem, &catalog, &[], 9).is_err(),
             "a ranking inside another program's dispatch is refused"
         );
+    }
+
+    #[test]
+    fn fa7_ranking_catalog_retains_candidate_and_regime_positions() {
+        let ctx = ExecutionContext::for_tests(5);
+        let problem = DecisionProblem::new(vec![0_usize, 1], Arc::new(Flat), vec![]);
+        let cases = [
+            (vec![("a", 10_u64, 1.0_f64), ("b", 20, 2.0)], vec![4_u8, 5]),
+            (vec![("b", 20, 2.0), ("a", 10, 1.0)], vec![4, 5]),
+            (vec![("a", 20, 2.0), ("b", 10, 1.0)], vec![4, 5]),
+            (vec![("a", 10, 1.0), ("b", 20, 2.0)], vec![5, 4]),
+        ];
+        let key = |(candidates, regimes): &(Vec<(&str, u64, f64)>, Vec<u8>)| {
+            (
+                candidates
+                    .iter()
+                    .map(|(id, size, cost)| ((*id).to_owned(), *size, cost.to_bits()))
+                    .collect::<Vec<_>>(),
+                regimes.clone(),
+            )
+        };
+        let digest = |(candidates, regimes): &(Vec<(&str, u64, f64)>, Vec<u8>)| {
+            let candidates = candidates
+                .iter()
+                .map(|(id, size, cost)| PanelFutureSample {
+                    sample_size: *size,
+                    ..sample(id, Some(*cost))
+                })
+                .collect::<Vec<_>>();
+            let regimes =
+                regimes.iter().map(|n| SemanticDigest::from_bytes([*n; 32])).collect::<Vec<_>>();
+            law().enter_ranking(&ctx, &problem, &candidates, &regimes, 9).unwrap().0
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
     }
 
     #[test]

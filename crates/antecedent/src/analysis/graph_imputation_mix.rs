@@ -252,15 +252,21 @@ mod tests {
                     if failed > 0 {
                         match result {
                             Err(MixError::Unavailable { failed_mass, reasons }) => {
-                                assert_eq!(failed_mass, f64::from(failed) / 4.0);
+                                assert_eq!(
+                                    failed_mass.to_bits(),
+                                    (f64::from(failed) / 4.0).to_bits()
+                                );
                                 assert_eq!(reasons, vec![(3, "fit failed".to_owned())]);
                             }
                             _ => panic!("a positive failed mass must refuse"),
                         }
                     } else {
                         let posterior = result.unwrap().posterior;
-                        assert_eq!(posterior.unidentified_mass, f64::from(unidentified) / 4.0);
-                        assert_eq!(posterior.unevaluable_mass, 0.0);
+                        assert_eq!(
+                            posterior.unidentified_mass.to_bits(),
+                            (f64::from(unidentified) / 4.0).to_bits()
+                        );
+                        assert_eq!(posterior.unevaluable_mass.to_bits(), 0.0_f64.to_bits());
                         assert_eq!(
                             posterior.identification,
                             if unidentified == 0 {

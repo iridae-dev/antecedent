@@ -979,3 +979,95 @@ mod ceiling_tests {
         assert!(MechanismDiscrepancyArtifact::from_bytes_within(&[0u8; 4096], None, &ctx).is_err());
     }
 }
+
+#[cfg(test)]
+mod fa7_identity_tests {
+    use super::*;
+
+    #[test]
+    fn fa7_measurement_and_evidence_preserve_coordinate_and_population_roles() {
+        let measurement = MechanismMeasurement {
+            node: "V".into(),
+            node_unit: "mg".into(),
+            protocol_id: "protocol".into(),
+            parents: vec![ParentSpec { name: "x".into(), unit: "cm".into() }],
+        };
+        let source = MechanismSummary {
+            label: "source".into(),
+            measurement: measurement.clone(),
+            n: 4,
+            xtx: vec![4.0, 6.0, 6.0, 14.0],
+            xty: vec![10.0, 19.0],
+            yty: 30.0,
+        };
+        let target = MechanismSummary {
+            label: "target".into(),
+            measurement,
+            n: 4,
+            xtx: vec![4.0, 6.0, 6.0, 14.0],
+            xty: vec![13.0, 26.0],
+            yty: 52.5,
+        };
+        let options = DiscrepancyOptions {
+            compare_intercept: false,
+            alpha: 0.05,
+            power: 0.8,
+            dependence: SampleDependence::Independent,
+        };
+        let result = test_mechanism_discrepancy_from_summaries(&source, &target, &options).unwrap();
+        let baseline = identity_of(&source, &target, &options, "independent", &result);
+        let swapped = identity_of(&target, &source, &options, "independent", &result);
+        assert_ne!(baseline.digest, swapped.digest);
+        assert_ne!(baseline.source_evidence_id, swapped.source_evidence_id);
+        assert_ne!(baseline.target_evidence_id, swapped.target_evidence_id);
+
+        let mut cases = Vec::new();
+        for m in 0..8 {
+            let mut measure = source.measurement.clone();
+            measure.parents.push(ParentSpec { name: "z".into(), unit: "s".into() });
+            if m & 1 != 0 {
+                measure.parents.reverse();
+            }
+            if m & 2 != 0 {
+                let (left, right) = measure.parents.split_at_mut(1);
+                std::mem::swap(&mut left[0].unit, &mut right[0].unit);
+            }
+            if m & 4 != 0 {
+                measure.parents.push(measure.parents[0].clone());
+            }
+            let mut writer = CanonicalWriter::new("test");
+            measurement_digest(&mut writer, &measure);
+            cases.push((m, writer.finish()));
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+        let mut variants = vec![source.clone()];
+        let mut changed = source.clone();
+        changed.xty.swap(0, 1);
+        variants.push(changed);
+        let mut changed = source.clone();
+        changed.xtx.swap(0, 1);
+        variants.push(changed);
+        let mut changed = source.clone();
+        changed.yty += 1.0;
+        variants.push(changed);
+        let mut changed = source.clone();
+        changed.label = "other".into();
+        variants.push(changed);
+        for (i, a) in variants.iter().enumerate() {
+            for (j, b) in variants.iter().enumerate() {
+                assert_eq!(evidence_digest("source", a) == evidence_digest("source", b), i == j);
+            }
+        }
+        assert_ne!(evidence_digest("source", &source), evidence_digest("target", &source));
+        let mut changed = source.clone();
+        changed.measurement.parents[0].name = "cm".into();
+        changed.measurement.parents[0].unit = "x".into();
+        let reassociated = identity_of(&changed, &target, &options, "independent", &result);
+        assert_ne!(baseline.measurement_id, reassociated.measurement_id);
+        assert_eq!(baseline.source_evidence_id, reassociated.source_evidence_id);
+    }
+}

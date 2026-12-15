@@ -265,10 +265,7 @@ impl ReadingRequirement {
                 | (ReadingKind::Interventional, ReadingKind::Counterfactual) => Supply::Assume,
                 _ => Supply::None,
             };
-            return Err(Unmet {
-                premise: Premise::Reading { required: self.kind, found },
-                supply,
-            });
+            return Err(Unmet { premise: Premise::Reading { required: self.kind, found }, supply });
         }
         if let Some(required) = self.subject {
             let Some(found) = facets.subject else {

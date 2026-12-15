@@ -1403,3 +1403,110 @@ pub fn evaluate_functional_on_input(
     }
     Ok(FunctionalValue { value, standard_error: None, source_mode: mode })
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use crate::decision_eval::MeanEstimate;
+    use antecedent_contract::quantity::QuantityRole;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn site_lineage_coordinate_status_and_source_roles() {
+        let quantity = |id: &str| ScientificQuantity {
+            variable_id: id.into(),
+            variable_name: id.into(),
+            role: QuantityRole::Outcome,
+            units: "unit".into(),
+            population_id: "pop".into(),
+            regime_id: "obs".into(),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        };
+        let mut ids = BTreeSet::new();
+        for order in 0..2 {
+            for statuses in 0..2 {
+                for provenance in 0..2 {
+                    for kind in 0..3 {
+                        let mut coordinates = vec![
+                            (quantity("a"), SupportStatus::Supported),
+                            (quantity("b"), SupportStatus::WeakOverlap),
+                        ];
+                        if order == 1 {
+                            coordinates.reverse();
+                        }
+                        if statuses == 1 {
+                            let a = coordinates[0].1;
+                            coordinates[0].1 = coordinates[1].1;
+                            coordinates[1].1 = a;
+                        }
+                        let (provider, snapshot) =
+                            if provenance == 0 { ("p", "s") } else { ("s", "p") };
+                        let source = if kind == 0 {
+                            InputSource::Mean(MeanSource {
+                                coordinates: vec![quantity("a")],
+                                means: vec![1.0],
+                                estimate: MeanEstimate::Posterior,
+                                provider_id: provider.into(),
+                                snapshot_id: snapshot.into(),
+                                causal_contract_id: "c".into(),
+                                rng_id: "r".into(),
+                            })
+                        } else if kind == 1 {
+                            InputSource::Scalar(ScalarClaim {
+                                coordinate: quantity("a"),
+                                value: 1.0,
+                                provider_id: provider.into(),
+                                snapshot_id: snapshot.into(),
+                                causal_contract_id: "c".into(),
+                            })
+                        } else {
+                            use antecedent_io_core::distribution_artifact::{
+                                DistributionIdentity, DistributionMetadata, DistributionProvenance,
+                                DrawAlignment,
+                            };
+                            use antecedent_io_core::quantity_wire::DistributionMeaningWire;
+                            let identity = DistributionIdentity::new(
+                                DistributionMeaningWire::InterventionalPredictive,
+                                &[quantity("a")],
+                                DrawAlignment::Joint,
+                                DistributionProvenance {
+                                    source_id: "source".into(),
+                                    provider_id: provider.into(),
+                                    rng_id: "r".into(),
+                                    snapshot_id: snapshot.into(),
+                                    causal_contract_id: "c".into(),
+                                },
+                            )
+                            .unwrap();
+                            let metadata = DistributionMetadata {
+                                version: 1,
+                                identity,
+                                axes: ["draw".into(), "quantity".into()],
+                                shape: [1, 1],
+                                weights: None,
+                                supported: None,
+                                calibration: DistributionCalibration::Exact,
+                                trust: DistributionTrust::NativeSupported,
+                                legacy_posterior: None,
+                                legacy_bindings: None,
+                            };
+                            InputSource::JointLaw(
+                                DistributionArtifact::new(metadata, vec![1.0]).unwrap(),
+                            )
+                        };
+                        assert!(ids.insert(lineage_digest(
+                            &source,
+                            &coordinates,
+                            ProviderKind::Native,
+                            DistributionTrust::NativeSupported
+                        )));
+                    }
+                }
+            }
+        }
+        assert_eq!(ids.len(), 24);
+    }
+}

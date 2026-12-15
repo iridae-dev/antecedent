@@ -53,6 +53,15 @@ class SiteInventoryTest(unittest.TestCase):
     def test_the_committed_inventories_resolve(self):
         self.assertEqual(sites.errors(self.root), [])
 
+    def test_shared_contract_writer_checks_bind_the_comparator(self):
+        data = sites.load(self.root, sites.INVENTORIES["identity"])
+        for role in ("callback", "transport"):
+            for field in ("evidence", "support"):
+                sid = f"contract.review.{role}_{field}"
+                site = next(row for row in data["sites"] if row["id"] == sid)
+                _, scope = coverage.evidence(site, self.index)
+                self.assertIn(f"finite fixture laws assert_{field}_", scope[site["checks"][0]])
+
     def test_broken_inventories_are_rejected(self):
         for name, inventory in sites.INVENTORIES.items():
             data = sites.load(self.root, inventory)

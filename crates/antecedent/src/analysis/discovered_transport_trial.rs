@@ -1330,6 +1330,90 @@ mod tests {
         .unwrap();
         (report, query, source, ctx)
     }
+
+    #[cfg(test)]
+    #[test]
+    fn fa7_trial_identity_binary_sequences() {
+        let mut seen = std::collections::BTreeSet::new();
+        for len in 0..=3 {
+            for key in 0..4u32.pow(len) {
+                let rows = (0..len)
+                    .map(|i| [((key >> (2 * i)) & 1) as u8, ((key >> (2 * i + 1)) & 1) as u8])
+                    .collect::<Vec<_>>();
+                for (x, y) in [(0, 1), (1, 0)] {
+                    assert!(seen.insert(trial_identity(x, y, &rows)));
+                }
+            }
+        }
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn fa7_trial_report_member_roles() {
+        let (report, query, source, _) = confidence_fixture(false);
+        let evidence = TransportEvidence::new(&source, &source);
+        let proof =
+            trial_compatibility_proof(&report, &query, &evidence, confidence_options()).unwrap();
+        assert!(proof.members.len() > 1);
+        let mut seen = std::collections::BTreeSet::new();
+        for m in 0..32 {
+            let mut p = proof.clone();
+            if m & 1 != 0 {
+                p.members.reverse();
+            }
+            if m & 2 != 0 {
+                p.members[0].retained ^= true;
+            }
+            if m & 4 != 0 {
+                p.members[0].directed_edges.push((0, 1));
+            }
+            if m & 8 != 0 {
+                p.members[0].has_directed_path ^= true;
+            }
+            if m & 16 != 0 {
+                p.alpha = 0.02;
+            }
+            assert!(seen.insert(p.identity()));
+        }
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn fa7_confidence_evidence_population_roles() {
+        let (report, query, _, ctx) = confidence_fixture(false);
+        let mut seen = std::collections::BTreeSet::new();
+        for m in 0..16 {
+            let make = |flag| {
+                let x = [0., 1., 0., 1.];
+                let mut y = [0., 0., 1., 1.];
+                if m & flag != 0 {
+                    y.reverse();
+                }
+                let mut columns = [("x", x.as_slice()), ("y", y.as_slice())];
+                if m & (flag << 1) != 0 {
+                    columns.reverse();
+                }
+                TabularData::from_f64_columns(columns).unwrap()
+            };
+            let source = make(1);
+            let target = make(4);
+            let mut e = TransportEvidence::new(&source, &target);
+            e.bootstrap_replicates = 64;
+            assert!(
+                seen.insert(
+                    confidence_set_input_identity(
+                        &report,
+                        &query,
+                        &e,
+                        confidence_options(),
+                        binary_support(),
+                        &ctx
+                    )
+                    .unwrap()
+                )
+            );
+        }
+    }
     fn confidence_options() -> TrialCompatibilityOptions {
         TrialCompatibilityOptions {
             alpha: 0.01,

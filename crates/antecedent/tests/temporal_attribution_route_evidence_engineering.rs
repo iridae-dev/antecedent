@@ -353,7 +353,7 @@ fn temporal_rollout_uses_a_supplied_history_instead_of_the_fitted_tail() {
             };
             let law = antecedent::analysis::structure_route::declared_temporal_law(rolled, None)
                 .expect("a declared rollout law");
-            assert_eq!(law.law().as_draws().unwrap().values()[2], 7.0);
+            assert_eq!(law.law().as_draws().unwrap().values()[2].to_bits(), 7.0_f64.to_bits());
             assert!(
                 law.declaration().coordinates().column(2).unwrap().quantity().regime.is_observed()
             );

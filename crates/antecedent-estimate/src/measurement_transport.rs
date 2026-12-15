@@ -875,6 +875,36 @@ mod tests {
         );
     }
 
+    #[cfg(test)]
+    #[test]
+    fn fa7_measurement_parameter_membership() {
+        let mut cases = Vec::new();
+        for m in 0..32 {
+            let source = model("clinic_a", if m & 4 == 0 { 0.8 } else { 0.9 }, 0.8);
+            let target = model("clinic_b", 0.9, if m & 8 == 0 { 0.7 } else { 0.8 });
+            let mut params: Vec<_> = BOTH
+                .into_iter()
+                .enumerate()
+                .filter(|(i, _)| m & (1 << i) != 0)
+                .map(|(_, x)| x)
+                .collect();
+            if m & 16 != 0 {
+                params.reverse();
+                if let Some(&v) = params.first() {
+                    params.push(v);
+                }
+            }
+            let PopulationErrorStructure::Invariant(d) = premise(&params) else { unreachable!() };
+            let id = receipt_identity(&source, &target, &TransportBasis::DeclaredInvariance(d));
+            assert_ne!(id, receipt_identity(&source, &target, &TransportBasis::Established));
+            cases.push((m & 15, id));
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+    }
     #[test]
     fn receipt_identity_moves_with_the_declared_parameters() {
         let source = model("clinic_a", 0.9, 0.8);

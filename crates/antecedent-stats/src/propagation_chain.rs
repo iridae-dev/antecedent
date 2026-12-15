@@ -1529,3 +1529,59 @@ mod pool_budget_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn site_stage_expression_terms_and_variant_roles() {
+        let encode = |op: &StageOp| {
+            let mut w = CanonicalWriter::new("stage-op-test");
+            op.encode(&mut w);
+            w.finish()
+        };
+        let atoms = [ExprTerm::Input(0), ExprTerm::Input(1), ExprTerm::Add, ExprTerm::Subtract];
+        let mut ids = BTreeSet::new();
+        for a in atoms {
+            for b in atoms {
+                assert!(ids.insert(encode(&StageOp::Expression(vec![a, b]))));
+            }
+        }
+        for op in [
+            StageOp::Expression(vec![]),
+            StageOp::Pool { dependent: false },
+            StageOp::Pool { dependent: true },
+            StageOp::Reweight { weights: vec![1.0, 2.0] },
+            StageOp::Reweight { weights: vec![2.0, 1.0] },
+        ] {
+            assert!(ids.insert(encode(&op)));
+        }
+    }
+
+    #[test]
+    fn site_stage_input_order_and_repetition() {
+        let encode = |inputs: Vec<usize>| {
+            let mut w = CanonicalWriter::new("stage-spec-test");
+            StageSpec {
+                inputs,
+                op: StageOp::Expression(vec![
+                    ExprTerm::Input(0),
+                    ExprTerm::Input(1),
+                    ExprTerm::Subtract,
+                ]),
+            }
+            .encode(&mut w);
+            w.finish()
+        };
+        let mut ids = BTreeSet::new();
+        for a in 0..3 {
+            for b in 0..3 {
+                assert!(ids.insert(encode(vec![a, b])));
+            }
+        }
+        assert!(ids.insert(encode(vec![0])));
+        assert!(ids.insert(encode(vec![0, 0, 0])));
+    }
+}

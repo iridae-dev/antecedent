@@ -467,3 +467,59 @@ pub fn check_joint_pooling_admission(
         _ => Err(refusals),
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use crate::identity_laws::assert_injective;
+
+    #[test]
+    fn site_joint_pooling_ordered_coordinates_and_member_versions() {
+        let version = |n| MechanismVersionId::from_digest(SemanticDigest::from_bytes([n; 32]));
+        let coords = [
+            JointPoolingCoordinate { variable: "x".into(), term: "a".into() },
+            JointPoolingCoordinate { variable: "y".into(), term: "b".into() },
+        ];
+        let mut cases = Vec::new();
+        for c in 0..2 {
+            for m in 0..2 {
+                for v in 0..2 {
+                    for b in 0..2 {
+                        let mut coordinates = coords.to_vec();
+                        if c == 1 {
+                            coordinates.reverse();
+                        }
+                        let mut versions =
+                            vec![vec![version(1), version(2)], vec![version(3), version(4)]];
+                        if m == 1 {
+                            versions.reverse();
+                        }
+                        if v == 1 {
+                            versions[0].reverse();
+                        }
+                        cases.push((
+                            (c, m, v, b),
+                            JointPoolingAdmission {
+                                admission: PoolingAdmission {
+                                    parent: version(5),
+                                    children: vec![version(6)],
+                                    evidence: vec![],
+                                    assumption_id: "a".into(),
+                                },
+                                coordinates,
+                                between: if b == 0 {
+                                    JointBetweenKind::Fixed
+                                } else {
+                                    JointBetweenKind::EstimatedDiagonal
+                                },
+                                covariance_id: "cov".into(),
+                                versions,
+                            },
+                        ));
+                    }
+                }
+            }
+        }
+        assert_injective(&cases, |(key, _)| *key, |(_, value)| Some(value.identity()));
+    }
+}

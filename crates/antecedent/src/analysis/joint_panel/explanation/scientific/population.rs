@@ -600,4 +600,19 @@ mod site_tests {
             released(&base, &two),
         ]);
     }
+    #[test]
+    fn fa7_released_graph_collision_never_defines_current_theorem_identity() {
+        let question = SemanticDigest::from_bytes([1; 32]);
+        let b = bindings(&[0.0, 1.0]);
+        let first = diagram(&[0, 1, 2], &[(0, 2), (1, 2)], &[0]);
+        let second = diagram(&[0, 1, 3], &[(0, 2), (1, 2)], &[0]);
+        assert_eq!(
+            released_transport_identity(question, &first, &b).unwrap(),
+            released_transport_identity(question, &second, &b).unwrap()
+        );
+        assert_ne!(
+            transport_identity(question, &first, &b).unwrap(),
+            transport_identity(question, &second, &b).unwrap()
+        );
+    }
 }

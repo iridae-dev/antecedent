@@ -1753,7 +1753,8 @@ mod selection_graph_model_tests {
                     }
                     let index = |variable| {
                         DenseNodeId::from_raw(
-                            order.iter().position(|&x| x == variable).unwrap() as u32
+                            u32::try_from(order.iter().position(|&x| x == variable).unwrap())
+                                .unwrap(),
                         )
                     };
                     graph.insert_directed(index(1), index(7)).unwrap();

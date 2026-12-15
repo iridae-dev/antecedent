@@ -1233,7 +1233,7 @@ mod posterior_status_ladder_tests {
                             full_scope: flags & 16 == 0,
                             truncated: flags & 32 != 0,
                         };
-                        let missing = flags & 48 != 0
+                        let missing = flags & 0b11_0000 != 0
                             || (flags & 15 != 0
                                 && mass_value > antecedent_core::POSTERIOR_MASS_TOLERANCE);
                         let expected = if missing || policy_floor == 4 {

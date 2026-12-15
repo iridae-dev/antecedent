@@ -1345,3 +1345,59 @@ pub fn require_paradigm(
         )),
     }
 }
+
+#[cfg(test)]
+mod fa7_discretization_identity_tests {
+    use super::*;
+    use crate::compose::{MechanismContext, PosteriorDependence};
+    #[test]
+    fn fa7_discretization_identity_binds_node_order_and_cardinalities() {
+        let spec = ComposedModelSpec {
+            target: MechanismContext { population: "p".into(), regime: "r".into() },
+            mechanisms: vec![],
+            edges: vec![],
+            invariances: vec![],
+            selection_diagrams: vec![],
+            dependence: PosteriorDependence::Unknown,
+            admit_declared_mechanisms: false,
+        };
+        let node = |name: &str, values: Vec<f64>| BridgeNode {
+            variable: name.into(),
+            parents: vec![],
+            coefficients: vec![],
+            intercept: 0.0,
+            sigma: 1.0,
+            edges: vec![],
+            values,
+            level_names: vec![],
+            mean_error: 0.0,
+            delta: vec![],
+        };
+        let nodes = vec![node("x", vec![0.0, 1.0]), node("y", vec![0.0, 1.0, 2.0])];
+        let digest = |nodes: &[BridgeNode]| {
+            identity_of(&spec, DiscretizationMethod::EqualProbabilityQuantile, nodes).unwrap()
+        };
+        let base = digest(&nodes);
+        let mut reversed = nodes.clone();
+        reversed.reverse();
+        assert_ne!(base, digest(&reversed));
+        let mut sizes = nodes.clone();
+        sizes[0].values.push(2.0);
+        sizes[1].values.pop();
+        assert_ne!(base, digest(&sizes));
+        let mut labels = nodes.clone();
+        labels[0].variable = "y".into();
+        labels[1].variable = "x".into();
+        assert_ne!(base, digest(&labels));
+        let mut changed_values = nodes;
+        changed_values[0].values[0] = 42.0;
+        assert_eq!(base, digest(&changed_values));
+        let mut other = spec.clone();
+        other.target.population = "other".into();
+        assert_ne!(
+            base,
+            identity_of(&other, DiscretizationMethod::EqualProbabilityQuantile, &changed_values)
+                .unwrap()
+        );
+    }
+}

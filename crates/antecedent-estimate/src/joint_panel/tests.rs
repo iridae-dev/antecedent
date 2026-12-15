@@ -477,3 +477,29 @@ fn resolved_scenario_columns_reproduce_the_identity_search() {
         }
     }
 }
+
+#[cfg(test)]
+#[test]
+fn fa7_panel_group_history_alignment() {
+    let (base, _, _) = fixture();
+    let mut seen = std::collections::HashSet::new();
+    for m in 0..32 {
+        let mut p = base.clone();
+        if m & 1 != 0 {
+            p.groups.swap(0, 1);
+        }
+        if m & 2 != 0 {
+            p.groups[0].history[0][0] += 1.;
+        }
+        if m & 4 != 0 {
+            p.groups[0].history[0][1] += 1.;
+        }
+        if m & 8 != 0 {
+            p.groups[0].channels[0][0] += 1.;
+        }
+        if m & 16 != 0 {
+            p.groups[0].channels[1][0] += 1.;
+        }
+        assert!(seen.insert(p.identity().unwrap()));
+    }
+}

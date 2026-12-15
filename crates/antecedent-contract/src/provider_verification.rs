@@ -758,6 +758,66 @@ mod tests {
     }
 
     #[test]
+    fn site_provider_contract_capabilities_and_utility_coordinate_roles() {
+        use crate::{UtilityMonotonicity, UtilityProviderContract};
+        let ExternalScientificObject::Law(base) = law() else { unreachable!() };
+        let mut second = base.quantities[0].clone();
+        second.variable_id = "schema:z".into();
+        let mut output = base.quantities[0].clone();
+        output.variable_id = "utility".into();
+        output.role = QuantityRole::Utility;
+        let mut cases = Vec::new();
+        for inputs in [false, true] {
+            for monotonicity in [false, true] {
+                for actions in [false, true] {
+                    for capabilities in [false, true] {
+                        cases.push((inputs, monotonicity, actions, capabilities));
+                    }
+                }
+            }
+        }
+        crate::identity_laws::assert_injective(
+            &cases,
+            |(inputs, monotonicity, actions, _)| (*inputs, *monotonicity, *actions),
+            |(inputs, monotonicity, actions, capabilities)| {
+                let mut input = vec![base.quantities[0].clone(), second.clone()];
+                let mut monotonic =
+                    vec![UtilityMonotonicity::Nondecreasing, UtilityMonotonicity::Nonincreasing];
+                let mut action = vec!["a".to_owned(), "b".to_owned()];
+                let mut caps =
+                    vec![ExternalCapability::EvaluateUtility, ExternalCapability::Sample];
+                if *inputs {
+                    input.reverse();
+                }
+                if *monotonicity {
+                    monotonic.reverse();
+                }
+                if *actions {
+                    action.reverse();
+                }
+                if *capabilities {
+                    caps.reverse();
+                }
+                let object = ExternalScientificObject::Utility(UtilityProviderContract {
+                    identity: identity("utility"),
+                    inputs: input,
+                    output: output.clone(),
+                    action_ids: action,
+                    stochastic: true,
+                    bounds: None,
+                    monotonicity: monotonic,
+                    capabilities: caps,
+                });
+                assert!(object.validate().is_ok());
+                Some(object.contract_digest())
+            },
+        );
+        let mut duplicate = base.clone();
+        duplicate.capabilities = vec![ExternalCapability::Mean, ExternalCapability::Mean];
+        assert!(ExternalScientificObject::Law(duplicate).validate().is_err());
+    }
+
+    #[test]
     fn one_receipt_covers_executions_and_objects_at_their_exact_requests() {
         let (first, second, typed) = (execution("r1"), execution("r2"), law());
         let probes = passing();

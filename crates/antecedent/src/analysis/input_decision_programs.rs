@@ -473,7 +473,8 @@ impl Canonical for In<'_, PriorSourceRef> {
             }
             Some(PriorArtifactBody::Path(path)) => {
                 // A path names its bytes; the program reads them when it executes.
-                variant(out, "path").text(&path.to_string_lossy());
+                variant(out, "path");
+                crate::analysis::supplied_identity::encode_path(out, path);
             }
         }
     }

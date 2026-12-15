@@ -621,4 +621,87 @@ mod site_tests {
         assert_eq!(kernel, cell);
         assert!((cell.evaluation.value - 0.796).abs() < 1e-12);
     }
+
+    #[test]
+    fn fa7_bridge_tracks_pair_multiset_target_set_and_modifier_order() {
+        use std::collections::{BTreeMap, BTreeSet};
+        let cases = [
+            (vec![(0.0, 0.1), (1.0, 0.9)], vec!["a", "b"], vec!["x", "y"]),
+            (vec![(1.0, 0.9), (0.0, 0.1)], vec!["b", "a", "a"], vec!["x", "y"]),
+            (vec![(0.0, 0.9), (1.0, 0.1)], vec!["a", "b"], vec!["x", "y"]),
+            (vec![(0.0, 0.1), (0.0, 0.1)], vec!["a", "b"], vec!["x", "y"]),
+            (vec![(0.0, 0.1), (1.0, 0.9)], vec!["a"], vec!["x", "y"]),
+            (vec![(0.0, 0.1), (1.0, 0.9)], vec!["a", "b"], vec!["y", "x"]),
+        ];
+        let key = |(trials, targets, modifiers): &(Vec<(f64, f64)>, Vec<&str>, Vec<&str>)| {
+            let mut counts = BTreeMap::new();
+            for &(a, b) in trials {
+                *counts.entry((a.to_bits(), b.to_bits())).or_insert(0_u32) += 1;
+            }
+            (
+                counts,
+                targets.iter().map(|x| (*x).to_owned()).collect::<BTreeSet<_>>(),
+                modifiers.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>(),
+            )
+        };
+        let digest = |(trials, targets, modifiers): &(Vec<(f64, f64)>, Vec<&str>, Vec<&str>)| {
+            let trials = trials.iter().map(|&(a, b)| pair(a, b)).collect::<Vec<_>>();
+            let targets = targets.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
+            let modifiers = modifiers.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
+            let mut writer = CanonicalWriter::new("fa7.surrogate.bridge");
+            encode_bridge(&bridge_of(&trials, &targets, &modifiers), &mut writer);
+            writer.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_claim_filters_alignment_but_preserves_evidence_and_assumption_roles() {
+        let cases = [
+            (vec!["e1", "e2"], vec!["o1"]),
+            (vec!["alignment:rows", "e1", "joint_draws", "e2"], vec!["o1"]),
+            (vec!["e2", "e1"], vec!["o1"]),
+            (vec!["e1", "e1", "e2"], vec!["o1"]),
+            (vec!["e1"], vec!["o1", "e2"]),
+        ];
+        let expected = [
+            (vec!["e1", "e2"], vec!["o1"]),
+            (vec!["e1", "e2"], vec!["o1"]),
+            (vec!["e2", "e1"], vec!["o1"]),
+            (vec!["e1", "e1", "e2"], vec!["o1"]),
+            (vec!["e1"], vec!["o1", "e2"]),
+        ];
+        let digest = |(evidence, obligations): &(Vec<&str>, Vec<&str>)| {
+            let records = obligations
+                .iter()
+                .map(|id| {
+                    ObligationRecord::new(
+                        *id,
+                        ObligationScope::Program,
+                        AssumptionSource::UserDeclared,
+                        ObligationKind::CheckNotRun,
+                        AssumptionStatus::Declared,
+                        "unresolved",
+                    )
+                })
+                .collect::<Vec<_>>();
+            let claim = claim_with(
+                &evidence.iter().map(|e| (*e).to_owned()).collect::<Vec<_>>(),
+                SlotAvailability::Available(AssumptionSlot::new(records)),
+                digest(10),
+            );
+            let mut writer = CanonicalWriter::new("fa7.surrogate.claim");
+            encode_claim(&claim, &mut writer);
+            writer.finish()
+        };
+        for i in 0..cases.len() {
+            for j in 0..cases.len() {
+                assert_eq!(expected[i] == expected[j], digest(&cases[i]) == digest(&cases[j]));
+            }
+        }
+    }
 }

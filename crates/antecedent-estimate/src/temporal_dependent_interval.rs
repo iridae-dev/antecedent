@@ -1426,3 +1426,32 @@ mod longer_horizon_tests {
         assert_eq!(long.coordinates().collect::<Vec<_>>(), vec![1, 0, 1, 1, 0, 0]);
     }
 }
+
+#[cfg(test)]
+#[test]
+fn fa7_dependent_replicate_pairs() {
+    let mut seen = std::collections::BTreeSet::new();
+    for m in 0..32 {
+        let mut rows = vec![
+            ReplicateRecord {
+                index: 0,
+                replicate_id: 1,
+                selection_digest: if m & 1 == 0 { 2 } else { 3 },
+                point: if m & 2 == 0 { None } else { Some(0.) },
+            },
+            ReplicateRecord {
+                index: 1,
+                replicate_id: 4,
+                selection_digest: 5,
+                point: Some(if m & 4 == 0 { 1. } else { 2. }),
+            },
+        ];
+        if m & 8 != 0 {
+            rows.reverse();
+        }
+        if m & 16 != 0 {
+            rows.push(rows[0]);
+        }
+        assert!(seen.insert(replicate_set_digest(1, 2, &rows)));
+    }
+}

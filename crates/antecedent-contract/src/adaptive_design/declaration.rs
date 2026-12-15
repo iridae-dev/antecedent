@@ -992,3 +992,81 @@ fn identity_of(declaration: &AdaptiveDesignDeclaration) -> SemanticDigest {
     }
     SemanticDigest::from_bytes(writer.finish())
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use crate::identity_laws::assert_injective;
+
+    #[test]
+    fn site_participant_source_order_and_row_associations() {
+        let atoms = [
+            ("a", 0_u32, 0_u32, Some(0_u32)),
+            ("b", 1, 1, Some(1)),
+            ("a", 1, 1, Some(1)),
+            ("b", 0, 0, Some(0)),
+            ("b", 1, 1, None),
+        ];
+        let cases: Vec<_> = (0..atoms.len())
+            .flat_map(|i| (0..atoms.len()).map(move |j| vec![atoms[i], atoms[j]]))
+            .collect();
+        assert_injective(&cases, Clone::clone, |rows| {
+            Some(
+                ParticipantAggregateSource {
+                    namespace: "ns".into(),
+                    snapshot: "snapshot".into(),
+                    responses: 1,
+                    rows: rows
+                        .iter()
+                        .map(|(id, index, arm, successes)| ParticipantSourceRow {
+                            participant_id: (*id).into(),
+                            enrolment_index: *index,
+                            arm: *arm,
+                            successes: *successes,
+                        })
+                        .collect(),
+                }
+                .identity(),
+            )
+        });
+        let contract = AdaptiveDesignContract {
+            declaration: AdaptiveDesignDeclaration {
+                label: "test".into(),
+                cell: ProcedureCell {
+                    assignment: AssignmentFamily::FixedRandomization,
+                    outcome: super::super::matrix::OutcomeStructure::SingleOutcome,
+                    monitoring: MonitoringStrategy::FinalAnalysisOnly,
+                    stopping: StoppingRuleKind::NoStopping,
+                },
+                arm_labels: vec!["a".into(), "b".into()],
+                assigned_arm: vec![0, 1],
+                policy_history: None,
+                assignment_probabilities: None,
+                exposure: None,
+                availability: None,
+                outcomes: vec![vec![0.0], vec![1.0]],
+                interim_analyses: None,
+                stopping_rule: None,
+                probability_floor: 0.1,
+            },
+            identity: SemanticDigest::from_bytes([0; 32]),
+            participant_source: None,
+        };
+        let row = |id: &str, index, arm, successes| ParticipantSourceRow {
+            participant_id: id.into(),
+            enrolment_index: index,
+            arm,
+            successes: Some(successes),
+        };
+        let source = ParticipantAggregateSource {
+            namespace: "ns".into(),
+            snapshot: "snapshot".into(),
+            responses: 1,
+            rows: vec![row("a", 0, 0, 0), row("b", 1, 1, 1)],
+        };
+        assert!(contract.clone().with_participant_source(source.clone()).is_ok());
+        let mut duplicate = source;
+        duplicate.rows[1].participant_id = "a".into();
+        assert!(contract.with_participant_source(duplicate).is_err());
+    }
+}

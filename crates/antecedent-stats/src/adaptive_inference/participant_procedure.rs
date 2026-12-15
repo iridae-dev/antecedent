@@ -1938,3 +1938,86 @@ mod empty_sequence_regression_tests {
         ));
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use crate::adaptive_inference::{BetaPrior, HistoricalPrior};
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn site_participant_arm_history_and_enrolment_associations() {
+        let mut ids = BTreeSet::new();
+        for arms in 0..2 {
+            for discount in 0..2 {
+                for schedule in 0..2 {
+                    let mut borrowing = BorrowingPlan::uniform(2, BetaPrior::UNIFORM);
+                    let history = |source: &str, d| HistoricalPrior {
+                        source: source.into(),
+                        successes: 2,
+                        trials: 4,
+                        discount: d,
+                    };
+                    borrowing.arms[0].historical.push(history(
+                        if arms == 0 { "a" } else { "b" },
+                        if discount == 0 { 0.25 } else { 0.75 },
+                    ));
+                    borrowing.arms[1].historical.push(history(
+                        if arms == 0 { "b" } else { "a" },
+                        if discount == 0 { 0.75 } else { 0.25 },
+                    ));
+                    let enrolment = if schedule == 0 { vec![20, 40] } else { vec![40, 20] };
+                    let declaration = ParticipantDeclaration {
+                        arms: 2,
+                        responses: Some(2),
+                        correlation: Some(0.0),
+                        correlation_prior: None,
+                        borrowing: Some(borrowing),
+                        enrolment: Some(enrolment),
+                        lag_looks: 0,
+                        min_exploration: Some(0.1),
+                        decisions: Some(DecisionRules {
+                            loss_threshold: 1e-12,
+                            futility: None,
+                            participant_cap: None,
+                        }),
+                        anytime: Some(AnytimeSettings { alpha: 0.05, tuning_samples: 100.0 }),
+                    };
+                    assert!(ids.insert(ParticipantSpec::new(declaration).unwrap().identity()));
+                }
+            }
+        }
+        assert_eq!(ids.len(), 8);
+    }
+    #[test]
+    fn site_participant_repeated_history_is_admitted_and_distinct() {
+        let history =
+            HistoricalPrior { source: "study".into(), successes: 2, trials: 4, discount: 0.5 };
+        let declaration = |repeated: bool| {
+            let mut borrowing = BorrowingPlan::uniform(2, BetaPrior::UNIFORM);
+            borrowing.arms[0].historical.push(history.clone());
+            if repeated {
+                borrowing.arms[0].historical.push(history.clone());
+            }
+            ParticipantDeclaration {
+                arms: 2,
+                responses: Some(2),
+                correlation: Some(0.0),
+                correlation_prior: None,
+                borrowing: Some(borrowing),
+                enrolment: Some(vec![20, 40]),
+                lag_looks: 0,
+                min_exploration: Some(0.1),
+                decisions: Some(DecisionRules {
+                    loss_threshold: 1e-12,
+                    futility: None,
+                    participant_cap: None,
+                }),
+                anytime: Some(AnytimeSettings { alpha: 0.05, tuning_samples: 100.0 }),
+            }
+        };
+        let single = ParticipantSpec::new(declaration(false)).unwrap();
+        let repeated = ParticipantSpec::new(declaration(true)).unwrap();
+        assert_ne!(single.identity(), repeated.identity());
+    }
+}

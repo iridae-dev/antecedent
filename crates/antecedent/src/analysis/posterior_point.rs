@@ -770,10 +770,8 @@ mod tests {
             &cases,
             |x| *x,
             |&(x, y)| {
-                let parent = |i| ParentSpec {
-                    name: format!("p{}", i & 1).into(),
-                    unit: format!("u{}", i >> 1).into(),
-                };
+                let parent =
+                    |i| ParentSpec { name: format!("p{}", i & 1), unit: format!("u{}", i >> 1) };
                 let m = MechanismSummary {
                     label: "source".into(),
                     measurement: MechanismMeasurement {

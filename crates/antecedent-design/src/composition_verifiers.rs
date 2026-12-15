@@ -1380,3 +1380,97 @@ mod identity_site_tests {
         assert_eq!(coordinate_id(&first), coordinate_id(&second));
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn site_coordinate_digest_set_membership_through_publisher() {
+        let quantity = |id: &str| ScientificQuantityWire {
+            version: 1,
+            variable_id: id.into(),
+            variable_name: id.into(),
+            role: "outcome".into(),
+            units: "unit".into(),
+            population_id: "pop".into(),
+            regime_id: "obs".into(),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        };
+        let source = [quantity("a"), quantity("b"), quantity("c")];
+        let mut identities = BTreeMap::new();
+        for mask in 0..8 {
+            for reverse in [false, true] {
+                let mut selected: Vec<_> =
+                    (0..3).filter(|i| mask & (1 << i) != 0).map(|i| source[i].clone()).collect();
+                if reverse {
+                    selected.reverse();
+                    if let Some(first) = selected.first().cloned() {
+                        selected.push(first);
+                    }
+                }
+                let ids = coordinate_ids(&selected);
+                let mut facts = BTreeMap::new();
+                publish_coordinates(&mut facts, &ids, true);
+                let digest = facts[FACT_QUANTITY_DIGEST].clone();
+                if let Some(old) = identities.insert(digest, mask) {
+                    assert_eq!(old, mask);
+                }
+            }
+        }
+        assert_eq!(identities.len(), 8);
+    }
+    #[test]
+    fn site_container_content_section_order_and_associations() {
+        let header = antecedent_io_core::ArtifactContainer {
+            kind: "review",
+            note: "",
+            max_bytes: None,
+            artifact_id: "id",
+            library_version: env!("CARGO_PKG_VERSION"),
+        };
+        let mut ids = std::collections::BTreeSet::new();
+        for order in 0..2 {
+            for values in 0..2 {
+                let mut sections = [
+                    ("a", if values == 0 { b"x" } else { b"y" }),
+                    ("b", if values == 0 { b"y" } else { b"x" }),
+                ];
+                if order == 1 {
+                    sections.reverse();
+                }
+                let sections: Vec<_> = sections
+                    .iter()
+                    .map(|(id, bytes)| antecedent_io_core::OutSection {
+                        id,
+                        content_type: "application/octet-stream",
+                        bytes: *bytes,
+                    })
+                    .collect();
+                let bytes = antecedent_io_core::encode_container(&header, &sections).unwrap();
+                assert!(ids.insert(content_identity("tag", &bytes, bytes.len()).unwrap()));
+            }
+        }
+        assert_eq!(ids.len(), 4);
+        let repeated = [
+            antecedent_io_core::OutSection {
+                id: "a",
+                content_type: "application/octet-stream",
+                bytes: b"x",
+            },
+            antecedent_io_core::OutSection {
+                id: "a",
+                content_type: "application/octet-stream",
+                bytes: b"y",
+            },
+        ];
+        match antecedent_io_core::encode_container(&header, &repeated) {
+            Err(_) => (),
+            Ok(bytes) => assert!(open(&bytes, bytes.len()).is_err()),
+        }
+    }
+}

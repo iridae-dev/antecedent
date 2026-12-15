@@ -906,4 +906,500 @@ mod site_tests {
         };
         multiset_laws(&[("X".to_owned(), 0), ("Y".to_owned(), 1)], interventions_of);
     }
+    #[test]
+    fn fa7_multiset_retains_counts_and_item_associations() {
+        let values = [("a", 1), ("b", 2), ("a", 2)];
+        let mut cases = vec![Vec::new()];
+        for _ in 0..3 {
+            let old = cases.clone();
+            for row in old {
+                for value in values {
+                    let mut next = row.clone();
+                    next.push(value);
+                    cases.push(next);
+                }
+            }
+        }
+        let key = |rows: &Vec<(&str, usize)>| {
+            let mut counts = BTreeMap::new();
+            for row in rows {
+                *counts.entry((row.0.to_owned(), row.1)).or_insert(0_usize) += 1;
+            }
+            counts
+        };
+        let digest = |rows: &Vec<(&str, usize)>| {
+            let levels = rows.iter().map(|(name, n)| Level(name, *n)).collect::<Vec<_>>();
+            let mut writer = CanonicalWriter::new("fa7.bridge.multiset");
+            Multiset(&levels).encode(&mut writer);
+            writer.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_contrast_preserves_arm_order_and_intervention_pairs() {
+        let bridge = tiny_bridge();
+        let cases = [
+            vec![(1.0_f64, vec![("X", 0_usize), ("Y", 1)]), (-1.0, vec![("X", 1)])],
+            vec![(1.0, vec![("Y", 1), ("X", 0)]), (-1.0, vec![("X", 1)])],
+            vec![(-1.0, vec![("X", 1)]), (1.0, vec![("X", 0), ("Y", 1)])],
+            vec![(1.0, vec![("X", 1), ("Y", 0)]), (-1.0, vec![("X", 1)])],
+            vec![(1.0, vec![("X", 0), ("X", 0)]), (-1.0, vec![("X", 1)])],
+            vec![(1.0, vec![("X", 0)]), (-1.0, vec![("X", 1)])],
+        ];
+        let key = |arms: &Vec<(f64, Vec<(&str, usize)>)>| {
+            arms.iter()
+                .map(|(weight, pairs)| {
+                    let mut counts = BTreeMap::new();
+                    for pair in pairs {
+                        *counts.entry((pair.0.to_owned(), pair.1)).or_insert(0_usize) += 1;
+                    }
+                    (weight.to_bits(), counts)
+                })
+                .collect::<Vec<_>>()
+        };
+        let digest = |arms: &Vec<(f64, Vec<(&str, usize)>)>| {
+            let contrast = DiscreteContrast {
+                outcome: "Y".into(),
+                arms: arms
+                    .iter()
+                    .map(|(weight, pairs)| DiscreteArm {
+                        weight: *weight,
+                        interventions: pairs
+                            .iter()
+                            .map(|(name, value)| ((*name).into(), *value))
+                            .collect(),
+                    })
+                    .collect(),
+            };
+            let mut writer = CanonicalWriter::new("fa7.bridge.contrast");
+            ContrastInput { bridge: bridge.clone(), contrast }.encode(&mut writer);
+            writer.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+    #[test]
+    fn fa7_form_retains_parent_coefficients_and_tabular_coordinates() {
+        let forms = [
+            MechanismForm::LinearGaussian {
+                intercept: 0.0,
+                sigma: 1.0,
+                coefficients: vec![("X".into(), 1.0), ("Z".into(), 2.0)],
+            },
+            MechanismForm::LinearGaussian {
+                intercept: 0.0,
+                sigma: 1.0,
+                coefficients: vec![("Z".into(), 2.0), ("X".into(), 1.0)],
+            },
+            MechanismForm::LinearGaussian {
+                intercept: 0.0,
+                sigma: 1.0,
+                coefficients: vec![("X".into(), 2.0), ("Z".into(), 1.0)],
+            },
+            MechanismForm::Tabular {
+                levels: vec!["a".into(), "b".into()],
+                rows: vec![
+                    TabularRow {
+                        parent_levels: vec![("X".into(), "0".into())],
+                        probabilities: vec![("a".into(), 0.25), ("b".into(), 0.75)],
+                    },
+                    TabularRow {
+                        parent_levels: vec![("X".into(), "1".into())],
+                        probabilities: vec![("a".into(), 0.75), ("b".into(), 0.25)],
+                    },
+                ],
+            },
+            MechanismForm::Tabular {
+                levels: vec!["a".into(), "b".into()],
+                rows: vec![
+                    TabularRow {
+                        parent_levels: vec![("X".into(), "1".into())],
+                        probabilities: vec![("a".into(), 0.75), ("b".into(), 0.25)],
+                    },
+                    TabularRow {
+                        parent_levels: vec![("X".into(), "0".into())],
+                        probabilities: vec![("a".into(), 0.25), ("b".into(), 0.75)],
+                    },
+                ],
+            },
+            MechanismForm::Tabular {
+                levels: vec!["a".into(), "b".into()],
+                rows: vec![
+                    TabularRow {
+                        parent_levels: vec![("X".into(), "0".into())],
+                        probabilities: vec![("a".into(), 0.75), ("b".into(), 0.25)],
+                    },
+                    TabularRow {
+                        parent_levels: vec![("X".into(), "1".into())],
+                        probabilities: vec![("a".into(), 0.25), ("b".into(), 0.75)],
+                    },
+                ],
+            },
+        ];
+        let digest = |form: &MechanismForm| {
+            let mut w = CanonicalWriter::new("fa7.bridge.form");
+            encode_form(form, &mut w);
+            w.finish()
+        };
+        let key = |form: &MechanismForm| match form {
+            MechanismForm::LinearGaussian { intercept, sigma, coefficients } => format!(
+                "linear:{:?}:{:?}:{:?}",
+                intercept.to_bits(),
+                sigma.to_bits(),
+                coefficients
+                    .iter()
+                    .map(|(name, value)| (name, value.to_bits()))
+                    .collect::<Vec<_>>()
+            ),
+            MechanismForm::Tabular { levels, rows } => format!(
+                "table:{:?}:{:?}",
+                levels,
+                rows.iter()
+                    .map(|row| (
+                        &row.parent_levels,
+                        row.probabilities
+                            .iter()
+                            .map(|(level, p)| (level, p.to_bits()))
+                            .collect::<Vec<_>>()
+                    ))
+                    .collect::<Vec<_>>()
+            ),
+        };
+        for a in &forms {
+            for b in &forms {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_diagram_preserves_population_roles_and_node_coordinates() {
+        let cases = [
+            ("source", "target", vec![("s", vec!["X", "Y"]), ("t", vec!["Z"])]),
+            ("target", "source", vec![("s", vec!["X", "Y"]), ("t", vec!["Z"])]),
+            ("source", "target", vec![("t", vec!["Z"]), ("s", vec!["X", "Y"])]),
+            ("source", "target", vec![("s", vec!["Y", "X"]), ("t", vec!["Z"])]),
+            ("source", "target", vec![("s", vec!["Z"]), ("t", vec!["X", "Y"])]),
+            ("source", "target", vec![("s", vec!["X", "Y"]), ("s", vec!["X", "Y"])]),
+        ];
+        let digest = |(source, target, nodes): &(&str, &str, Vec<(&str, Vec<&str>)>)| {
+            let diagram = SelectionDiagramDeclaration {
+                source_population: (*source).into(),
+                target_population: (*target).into(),
+                selection_nodes: nodes
+                    .iter()
+                    .map(|(name, vars)| SelectionNodeDeclaration {
+                        name: (*name).into(),
+                        points_into: vars.iter().map(|v| (*v).into()).collect(),
+                    })
+                    .collect(),
+            };
+            let mut w = CanonicalWriter::new("fa7.bridge.diagram");
+            encode_diagram(&diagram, &mut w);
+            w.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(a == b, digest(a) == digest(b));
+            }
+        }
+    }
+    #[test]
+    fn fa7_spec_canonicalizes_joint_parameter_axes_with_their_covariances() {
+        let cases = [
+            (vec!["X", "Y"], vec![1.0_f64, 0.25, 0.25, 2.0]),
+            (vec!["Y", "X"], vec![2.0, 0.25, 0.25, 1.0]),
+            (vec!["Y", "X"], vec![1.0, 0.25, 0.25, 2.0]),
+            (vec!["X", "Y"], vec![1.0, 0.5, 0.5, 2.0]),
+        ];
+        let key = |(parameters, covariance): &(Vec<&str>, Vec<f64>)| {
+            let mut cells = BTreeMap::new();
+            for i in 0..parameters.len() {
+                for j in 0..parameters.len() {
+                    cells.insert(
+                        (parameters[i].to_owned(), parameters[j].to_owned()),
+                        covariance[i * parameters.len() + j].to_bits(),
+                    );
+                }
+            }
+            cells
+        };
+        let digest = |(parameters, covariance): &(Vec<&str>, Vec<f64>)| {
+            let mut model = spec("pop", "observational", 0.0);
+            model.dependence = PosteriorDependence::Joint {
+                meaning: UncertaintyMeaning::Posterior,
+                parameters: parameters
+                    .iter()
+                    .map(|name| ParameterId {
+                        mechanism: (*name).into(),
+                        term: ParameterTerm::Intercept,
+                    })
+                    .collect(),
+                covariance: covariance.clone(),
+            };
+            let mut w = CanonicalWriter::new("fa7.bridge.spec");
+            encode_spec(&model, &mut w);
+            w.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+        let mut single = spec("pop", "observational", 0.0);
+        let mut repeated = single.clone();
+        repeated.mechanisms.push(descriptor("X", 0.0));
+        let mut a = CanonicalWriter::new("fa7.bridge.spec");
+        encode_spec(&single, &mut a);
+        let mut b = CanonicalWriter::new("fa7.bridge.spec");
+        encode_spec(&repeated, &mut b);
+        assert_ne!(a.finish(), b.finish());
+        single.mechanisms.push(descriptor("Y", 0.0));
+        let mut reversed = single.clone();
+        reversed.mechanisms.reverse();
+        let mut a = CanonicalWriter::new("fa7.bridge.spec");
+        encode_spec(&single, &mut a);
+        let mut b = CanonicalWriter::new("fa7.bridge.spec");
+        encode_spec(&reversed, &mut b);
+        assert_eq!(a.finish(), b.finish());
+    }
+    #[test]
+    fn fa7_uncertainty_keeps_parameter_and_covariance_coordinates() {
+        let cases = [
+            (
+                vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("X".into())],
+                vec![1.0_f64, 0.25, 0.25, 2.0],
+            ),
+            (
+                vec![ParameterTerm::Coefficient("X".into()), ParameterTerm::Intercept],
+                vec![2.0, 0.25, 0.25, 1.0],
+            ),
+            (
+                vec![ParameterTerm::Coefficient("X".into()), ParameterTerm::Intercept],
+                vec![1.0, 0.25, 0.25, 2.0],
+            ),
+            (
+                vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("X".into())],
+                vec![1.0, 0.5, 0.5, 2.0],
+            ),
+        ];
+        let key = |(parameters, covariance): &(Vec<ParameterTerm>, Vec<f64>)| {
+            (parameters.clone(), covariance.iter().map(|x| x.to_bits()).collect::<Vec<_>>())
+        };
+        let digest = |(parameters, covariance): &(Vec<ParameterTerm>, Vec<f64>)| {
+            let uncertainty = MechanismUncertainty {
+                meaning: UncertaintyMeaning::Posterior,
+                parameters: parameters.clone(),
+                covariance: covariance.clone(),
+            };
+            let mut w = CanonicalWriter::new("fa7.bridge.uncertainty");
+            encode_uncertainty(&uncertainty, &mut w);
+            w.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+    #[test]
+    fn fa7_cross_block_retains_axis_roles_and_cells() {
+        let intercept = ParameterTerm::Intercept;
+        let coefficient = ParameterTerm::Coefficient("P".into());
+        let cases = [
+            (
+                "X",
+                "Y",
+                vec![intercept.clone(), coefficient.clone()],
+                vec![intercept.clone()],
+                vec![1.0_f64, 2.0],
+            ),
+            (
+                "X",
+                "Y",
+                vec![coefficient.clone(), intercept.clone()],
+                vec![intercept.clone()],
+                vec![2.0, 1.0],
+            ),
+            (
+                "X",
+                "Y",
+                vec![coefficient.clone(), intercept.clone()],
+                vec![intercept.clone()],
+                vec![1.0, 2.0],
+            ),
+            (
+                "Y",
+                "X",
+                vec![intercept.clone()],
+                vec![intercept.clone(), coefficient.clone()],
+                vec![1.0, 2.0],
+            ),
+            (
+                "X",
+                "Y",
+                vec![intercept.clone(), coefficient.clone()],
+                vec![intercept.clone()],
+                vec![1.0, 3.0],
+            ),
+        ];
+        let key = |(first, second, rows, columns, values): &(
+            &str,
+            &str,
+            Vec<ParameterTerm>,
+            Vec<ParameterTerm>,
+            Vec<f64>,
+        )| {
+            (
+                (*first).to_owned(),
+                (*second).to_owned(),
+                rows.clone(),
+                columns.clone(),
+                values.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+            )
+        };
+        let digest = |(first, second, rows, columns, values): &(
+            &str,
+            &str,
+            Vec<ParameterTerm>,
+            Vec<ParameterTerm>,
+            Vec<f64>,
+        )| {
+            let block = CrossCovarianceBlock {
+                first: (*first).into(),
+                second: (*second).into(),
+                first_parameters: rows.clone(),
+                second_parameters: columns.clone(),
+                values: values.clone(),
+            };
+            let mut w = CanonicalWriter::new("fa7.bridge.block");
+            encode_block(&block, &mut w);
+            w.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+    #[test]
+    fn fa7_descriptor_retains_parent_latent_context_and_variable_roles() {
+        let cases = [
+            ("Y", "X", "U", "source", 1.0_f64),
+            ("Z", "X", "U", "source", 1.0),
+            ("Y", "Z", "U", "source", 1.0),
+            ("Y", "X", "V", "source", 1.0),
+            ("Y", "X", "U", "target", 1.0),
+            ("Y", "X", "U", "source", 2.0),
+            ("Y", "U", "X", "source", 1.0),
+        ];
+        let key = |(var, parent, latent, population, intercept): &(&str, &str, &str, &str, f64)| {
+            (
+                (*var).to_owned(),
+                (*parent).to_owned(),
+                (*latent).to_owned(),
+                (*population).to_owned(),
+                intercept.to_bits(),
+            )
+        };
+        let digest =
+            |(var, parent, latent, population, intercept): &(&str, &str, &str, &str, f64)| {
+                let mut d = descriptor(var, *intercept);
+                d.parents = vec![binding(parent)];
+                d.latents = vec![LatentDependence {
+                    latent: (*latent).into(),
+                    loading: Some(0.5),
+                    shared_with: vec!["Z".into()],
+                }];
+                d.context.population = (*population).into();
+                let mut w = CanonicalWriter::new("fa7.bridge.descriptor");
+                encode_descriptor(&d, &mut w);
+                w.finish()
+            };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+    #[test]
+    fn fa7_dependence_retains_parameter_cells_and_block_order() {
+        let block = |first: &str, second: &str, value: f64| CrossCovarianceBlock {
+            first: first.into(),
+            second: second.into(),
+            first_parameters: vec![ParameterTerm::Intercept],
+            second_parameters: vec![ParameterTerm::Intercept],
+            values: vec![value],
+        };
+        let cases = [
+            PosteriorDependence::Unknown,
+            PosteriorDependence::IndependentByDesign { justification: "separate".into() },
+            PosteriorDependence::Joint {
+                meaning: UncertaintyMeaning::Posterior,
+                parameters: vec![
+                    ParameterId { mechanism: "X".into(), term: ParameterTerm::Intercept },
+                    ParameterId { mechanism: "Y".into(), term: ParameterTerm::Intercept },
+                ],
+                covariance: vec![1.0, 0.25, 0.25, 2.0],
+            },
+            PosteriorDependence::Joint {
+                meaning: UncertaintyMeaning::Posterior,
+                parameters: vec![
+                    ParameterId { mechanism: "Y".into(), term: ParameterTerm::Intercept },
+                    ParameterId { mechanism: "X".into(), term: ParameterTerm::Intercept },
+                ],
+                covariance: vec![2.0, 0.25, 0.25, 1.0],
+            },
+            PosteriorDependence::CrossCovariance {
+                blocks: vec![block("X", "Y", 0.1), block("X", "Z", 0.2)],
+            },
+            PosteriorDependence::CrossCovariance {
+                blocks: vec![block("X", "Z", 0.2), block("X", "Y", 0.1)],
+            },
+            PosteriorDependence::CrossCovariance {
+                blocks: vec![block("Y", "X", 0.1), block("X", "Z", 0.2)],
+            },
+        ];
+        let key = |dep: &PosteriorDependence| match dep {
+            PosteriorDependence::Unknown => "unknown".to_owned(),
+            PosteriorDependence::IndependentByDesign { justification } => {
+                format!("independent:{justification:?}")
+            }
+            PosteriorDependence::Joint { meaning, parameters, covariance } => format!(
+                "joint:{meaning:?}:{parameters:?}:{:?}",
+                covariance.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
+            ),
+            PosteriorDependence::CrossCovariance { blocks } => format!(
+                "blocks:{:?}",
+                blocks
+                    .iter()
+                    .map(|b| (
+                        &b.first,
+                        &b.second,
+                        &b.first_parameters,
+                        &b.second_parameters,
+                        b.values.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
+                    ))
+                    .collect::<Vec<_>>()
+            ),
+        };
+        let digest = |dep: &PosteriorDependence| {
+            let mut w = CanonicalWriter::new("fa7.bridge.dependence");
+            encode_dependence(dep, &mut w);
+            w.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
 }

@@ -370,22 +370,6 @@ fn invalid_candidates_are_reported_and_never_searched() {
 
 #[test]
 fn candidate_order_does_not_change_the_report() {
-    let a = observation("a", &[T, Y, Z1], 5);
-    let b = observation("b", &[T, Y, Z2], 5);
-    let c = observation("c", &[T, Y, Z1, Z2], 20);
-    let forward = run(
-        &backdoor_family(),
-        &[a.clone(), b.clone(), c.clone()],
-        RepairObjective::MinimizeCost,
-        defaults(),
-    );
-    let backward = run(&backdoor_family(), &[c, b, a], RepairObjective::MinimizeCost, defaults());
-    assert_eq!(forward.outcomes, backward.outcomes);
-    assert_eq!(forward.ranked_sufficient, backward.ranked_sufficient);
-    assert_eq!(forward.receipt.explored, backward.receipt.explored);
-    let first = observation("first", &[T, Y, Z1, Z2], 20);
-    let mut second = first.clone();
-    second.label = Arc::from("second");
     struct LabelSensitive;
     impl RepairFamily for LabelSensitive {
         fn family_id(&self) -> &'static str {
@@ -416,6 +400,22 @@ fn candidate_order_does_not_change_the_report() {
             })
         }
     }
+    let a = observation("a", &[T, Y, Z1], 5);
+    let b = observation("b", &[T, Y, Z2], 5);
+    let c = observation("c", &[T, Y, Z1, Z2], 20);
+    let forward = run(
+        &backdoor_family(),
+        &[a.clone(), b.clone(), c.clone()],
+        RepairObjective::MinimizeCost,
+        defaults(),
+    );
+    let backward = run(&backdoor_family(), &[c, b, a], RepairObjective::MinimizeCost, defaults());
+    assert_eq!(forward.outcomes, backward.outcomes);
+    assert_eq!(forward.ranked_sufficient, backward.ranked_sufficient);
+    assert_eq!(forward.receipt.explored, backward.receipt.explored);
+    let first = observation("first", &[T, Y, Z1, Z2], 20);
+    let mut second = first.clone();
+    second.label = Arc::from("second");
     let forward = run(
         &LabelSensitive,
         &[first.clone(), second.clone()],

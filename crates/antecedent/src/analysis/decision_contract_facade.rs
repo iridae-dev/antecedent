@@ -601,4 +601,37 @@ mod question_tests {
         assert_eq!(question(&[utility(1.0)]), question(&[utility(1.0)]));
         assert_ne!(question(&[utility(1.0)]), question(&[utility(1.5)]));
     }
+    #[test]
+    fn fa7_adapted_atoms_keep_probability_and_evidence_with_ids() {
+        use antecedent_design::decision_structural::{AtomEvidence, StructuralAtom};
+        let cases = [
+            vec![("a", 0.25_f64, "missing-a"), ("b", 0.75, "missing-b")],
+            vec![("b", 0.75, "missing-b"), ("a", 0.25, "missing-a")],
+            vec![("a", 0.75, "missing-a"), ("b", 0.25, "missing-b")],
+            vec![("a", 0.25, "missing-b"), ("b", 0.75, "missing-a")],
+            vec![("a", 0.25, "missing-a"), ("a", 0.25, "missing-a")],
+        ];
+        let key = |rows: &Vec<(&str, f64, &str)>| {
+            rows.iter()
+                .map(|(id, p, evidence)| ((*id).to_owned(), p.to_bits(), (*evidence).to_owned()))
+                .collect::<Vec<_>>()
+        };
+        let digest = |rows: &Vec<(&str, f64, &str)>| {
+            let mut claims = adapted(StructuralPolicy::Maximin, None);
+            claims.atoms = rows
+                .iter()
+                .map(|(id, p, evidence)| StructuralAtom {
+                    id: (*id).into(),
+                    probability: Some(*p),
+                    evidence: AtomEvidence::Unevaluated((*evidence).into()),
+                })
+                .collect();
+            decision_question("fa7.adapted", &[("claims", &AdaptedIdentity(&claims))])
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
 }

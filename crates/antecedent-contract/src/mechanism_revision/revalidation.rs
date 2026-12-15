@@ -726,3 +726,87 @@ pub fn revalidate_mechanism_revision(
         .collect();
     Ok(MechanismRevisionRevalidation { claims, removed, graph })
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use crate::identity_laws::assert_injective;
+
+    #[test]
+    fn site_revalidation_claim_keys_classes_and_reason_tags() {
+        let graph =
+            revalidate(&CompositionGraph::new(), &CompositionGraph::new(), &BTreeMap::new())
+                .unwrap();
+        let mut cases = Vec::new();
+        for classes in 0..4 {
+            for reasons in 0..4 {
+                for reverse in [false, true] {
+                    let mut entries = Vec::new();
+                    for i in 0..2 {
+                        let key = if i == 0 { "a" } else { "b" };
+                        let reason = if reasons & (1 << i) == 0 {
+                            RevisionReason::ClaimAdded { claim: key.into() }
+                        } else {
+                            RevisionReason::ObservedStale { node: key.into() }
+                        };
+                        entries.push((
+                            key.to_owned(),
+                            RevisionClaimRevalidation {
+                                key: key.into(),
+                                class: if classes & (1 << i) == 0 {
+                                    Revalidation::Recompute
+                                } else {
+                                    Revalidation::Withdrawn
+                                },
+                                reasons: vec![reason],
+                                authority: PriorAuthority::NotRetained,
+                            },
+                        ));
+                    }
+                    if reverse {
+                        entries.reverse();
+                    }
+                    let value = MechanismRevisionRevalidation {
+                        claims: entries.into_iter().collect(),
+                        removed: vec![],
+                        graph: graph.clone(),
+                    };
+                    cases.push(((classes, reasons), value));
+                }
+            }
+        }
+        assert_injective(&cases, |(key, _)| *key, |(_, value)| Some(value.identity()));
+    }
+    #[test]
+    fn site_revalidation_binds_same_tag_payload_through_graph() {
+        let scene = MechanismRevisionScene {
+            lineage: MechanismLineage::new(),
+            claims: vec![RevisionClaim::new(
+                "x",
+                RevisionClaimKind::Result,
+                SemanticDigest::from_bytes([1; 32]),
+                SemanticDigest::from_bytes([2; 32]),
+                RevisionRoute::ModelConditional,
+            )],
+            evidence: BTreeMap::new(),
+            structure: None,
+        };
+        let run = |classes: &str| {
+            let effects = BTreeMap::from([(
+                "claim:x".into(),
+                ObservedEffect::Withdrawn { cause: format!("requires_reidentification:{classes}") },
+            )]);
+            revalidate_mechanism_revision(&scene, &scene, &EvidenceLedger::new(), &effects).unwrap()
+        };
+        let a = run("alpha");
+        let b = run("beta");
+        let ra = &a.claim("x").unwrap().reasons;
+        let rb = &b.claim("x").unwrap().reasons;
+        assert_eq!(ra.len(), 1);
+        assert_eq!(rb.len(), 1);
+        assert_eq!(ra[0].as_str(), rb[0].as_str());
+        assert_ne!(ra, rb);
+        assert_ne!(a.graph().identity(), b.graph().identity());
+        assert_ne!(a.identity(), b.identity());
+    }
+}

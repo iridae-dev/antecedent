@@ -1764,3 +1764,60 @@ mod node_digest_tests {
         assert_ne!(node_digest(&plain, false), node_digest(&reference("a", "d"), false));
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn site_bundle_node_digest_and_edge_associations() {
+        let mut ids = BTreeSet::new();
+        for nodes_order in 0..2 {
+            for nodes_digest in 0..2 {
+                for chain in 0..2 {
+                    for edges in 0..2 {
+                        let mut nodes = vec![
+                            BundleNode::embedded("a", NodeKind::Distribution, "id-a", vec![]),
+                            BundleNode::embedded("b", NodeKind::Distribution, "id-b", vec![]),
+                        ];
+                        if nodes_order == 1 {
+                            nodes.reverse();
+                        }
+                        let mut node_digests = vec!["n1".into(), "n2".into()];
+                        if nodes_digest == 1 {
+                            node_digests.reverse();
+                        }
+                        let mut digests = vec!["c1".into(), "c2".into()];
+                        if chain == 1 {
+                            digests.reverse();
+                        }
+                        let edge = if edges == 0 {
+                            BundleEdge {
+                                from: "a".into(),
+                                to: "b".into(),
+                                upstream_digest: "d".into(),
+                            }
+                        } else {
+                            BundleEdge {
+                                from: "b".into(),
+                                to: "a".into(),
+                                upstream_digest: "d".into(),
+                            }
+                        };
+                        let derived = Derived {
+                            order: vec![0, 1],
+                            parents: vec![vec![], vec![]],
+                            node_digests,
+                            digests,
+                            edges: vec![edge],
+                        };
+                        assert_eq!(nodes.len(), derived.node_digests.len());
+                        assert_eq!(nodes.len(), derived.digests.len());
+                        assert!(ids.insert(bundle_identity(&nodes, &derived)));
+                    }
+                }
+            }
+        }
+    }
+}

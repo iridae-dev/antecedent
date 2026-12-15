@@ -1531,6 +1531,32 @@ pub fn evaluate_temporal_law(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(test)]
+    #[test]
+    fn fa7_temporal_grid_and_coordinates() {
+        let (data, _, _) = super::super::tests::fixture();
+        let mut seen = std::collections::HashSet::new();
+        for m in 0..16 {
+            let mut s = specification();
+            s.varying.push(PanelMeanParameter::Intercept);
+            if m & 1 != 0 {
+                s.varying.reverse();
+            }
+            if m & 2 != 0 {
+                s.change_points[0] = 7;
+            }
+            if m & 4 != 0 {
+                s.smooth_knots[1] = 7;
+            }
+            if m & 8 != 0 {
+                s.smoothing[0] = 0.75;
+            }
+            assert!(seen.insert(s.identity(&data).unwrap()));
+            s.change_points.reverse();
+            assert!(s.identity(&data).is_err());
+        }
+    }
     fn specification() -> TemporalPanelSpec {
         TemporalPanelSpec {
             varying: vec![PanelMeanParameter::Interaction { id: "ab".into() }],

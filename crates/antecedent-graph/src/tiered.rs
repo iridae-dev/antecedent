@@ -397,3 +397,67 @@ mod tests {
         assert_eq!(sorted(&closure), sorted(&[id("era"), id("scale"), id("design")]));
     }
 }
+
+#[cfg(test)]
+mod fa7_identity_tests {
+    use super::*;
+    use antecedent_core::CausalSchemaBuilder;
+    #[test]
+    fn fa7_tiers_preserve_order_and_sort_variables_within_each_tier() {
+        let schema = CausalSchemaBuilder::new()
+            .continuous("a")
+            .finish()
+            .continuous("b")
+            .finish()
+            .continuous("c")
+            .finish()
+            .build()
+            .unwrap();
+        let variants = [
+            vec![vec!["a", "b"], vec!["c"]],
+            vec![vec!["b", "a"], vec!["c"]],
+            vec![vec!["c"], vec!["a", "b"]],
+            vec![vec!["a", "c"], vec!["b"]],
+        ];
+        let identities: Vec<_> = variants
+            .iter()
+            .map(|tiers| {
+                let bg =
+                    TieredBackground::from_named(&schema, tiers, WithinTier::CoDetermined).unwrap();
+                let mut writer = CanonicalWriter::new("fa7.tier");
+                bg.encode(&mut writer);
+                writer.finish()
+            })
+            .collect();
+        for (i, a) in variants.iter().enumerate() {
+            for (j, b) in variants.iter().enumerate() {
+                let expected = a.len() == b.len()
+                    && a.iter()
+                        .zip(b)
+                        .all(|(x, y)| x.len() == y.len() && x.iter().all(|v| y.contains(v)));
+                assert_eq!(identities[i] == identities[j], expected);
+            }
+        }
+        assert!(
+            TieredBackground::from_named(
+                &schema,
+                &[vec!["a", "a"], vec!["b"]],
+                WithinTier::CoDetermined
+            )
+            .is_err()
+        );
+        assert!(
+            TieredBackground::from_named(
+                &schema,
+                &[vec!["a"], vec!["a"]],
+                WithinTier::CoDetermined
+            )
+            .is_err()
+        );
+        let unknown =
+            TieredBackground::from_named(&schema, &variants[0], WithinTier::Unknown).unwrap();
+        let mut writer = CanonicalWriter::new("fa7.tier");
+        unknown.encode(&mut writer);
+        assert_ne!(identities[0], writer.finish());
+    }
+}

@@ -730,7 +730,7 @@ mod draw_precision_tests {
     fn summaries_preserve_ordinary_bits_and_handle_extreme_scales() {
         for offset in [-2.0, 0.0, 4.0] {
             for scale in [0.25, 1.0, 5.0] {
-                let values: Vec<_> = (0..20).map(|i| offset + scale * i as f64).collect();
+                let values: Vec<_> = (0..20).map(|i| offset + scale * f64::from(i)).collect();
                 let old_mean = values.iter().sum::<f64>() / values.len() as f64;
                 let old_sd = (values.iter().map(|v| (v - old_mean) * (v - old_mean)).sum::<f64>()
                     / (values.len() as f64 - 1.0))
@@ -752,8 +752,8 @@ mod draw_precision_tests {
             values: vec![large, large],
             point: vec![],
         };
-        assert_eq!(draws.mean(0), large);
-        assert_eq!(draws.standard_deviation(0), 0.0);
+        assert_eq!(draws.mean(0).to_bits(), large.to_bits());
+        assert_eq!(draws.standard_deviation(0).abs().to_bits(), 0.0_f64.to_bits());
         for scale in [2f64.powi(600), 2f64.powi(-600)] {
             let draws = ParameterDraws {
                 quantities: vec!["x".into()],
@@ -761,7 +761,7 @@ mod draw_precision_tests {
                 values: vec![-scale, 0.0, scale],
                 point: vec![],
             };
-            assert_eq!(draws.standard_deviation(0), scale);
+            assert_eq!(draws.standard_deviation(0).to_bits(), scale.to_bits());
         }
     }
 }
@@ -774,8 +774,8 @@ mod sufficient_precision_tests {
     fn cross_products_preserve_ordinary_bits_and_recover_cancellation() {
         for shift in [-1.0, 0.0, 2.0] {
             for scale in [0.25, 1.0, 5.0] {
-                let y: Vec<_> = (0..20).map(|i| shift + scale * (i as f64 + 1.0)).collect();
-                let x: Vec<_> = (0..20).map(|i| 0.25 + i as f64 * 0.1).collect();
+                let y: Vec<_> = (0..20).map(|i| shift + scale * (f64::from(i) + 1.0)).collect();
+                let x: Vec<_> = (0..20).map(|i| 0.25 + f64::from(i) * 0.1).collect();
                 let stats = GaussianSufficient::from_columns("y", &[("x", &x)], &y).unwrap();
                 let mut old = [0.0, 0.0];
                 for (&xi, &yi) in x.iter().zip(&y) {

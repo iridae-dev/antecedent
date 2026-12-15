@@ -37,7 +37,7 @@
 use std::collections::HashSet;
 
 use antecedent_contract::{ExternalRefusal, ScientificQuantity};
-use antecedent_core::{CanonicalWriter, IdentifiedSet, SupportStatus, VariableId};
+use antecedent_core::{CanonicalEncode, CanonicalWriter, IdentifiedSet, SupportStatus, VariableId};
 use antecedent_design::decision_adapters::{
     AdaptedClaims, AdaptedDecision, AdapterError, ClaimKind, ClaimProbability, IdentifiedUtility,
     SuppliedClaim, adapt_finite_scenarios, adapt_graph_dependent_claims, evaluate_adapted,
@@ -69,7 +69,9 @@ pub const NOT_ENUMERATED_ATOM: &str = "cpdag.not_enumerated";
 
 /// Domain tags of the three digests below. Each is a distinct stream, so a
 /// scenario digest cannot be replayed as a source or not-enumerated digest.
-const SCENARIO_DOMAIN: &str = "antecedent.decision_claims.scenario.v1";
+// v2 binds typed atom values and frames every atom and probability list.
+// Retained v1 scenario identities must be rebuilt from the original law.
+const SCENARIO_DOMAIN: &str = "antecedent.decision_claims.scenario.v2";
 const SOURCE_DOMAIN: &str = "antecedent.decision_claims.source.v1";
 const NOT_ENUMERATED_DOMAIN: &str = "antecedent.decision_claims.not_enumerated.v1";
 
@@ -319,12 +321,13 @@ fn scenario_digest(result: &ScenarioResult) -> String {
                 stream.word(u64::from(outcome.raw()));
             }
             stream.word(law.atoms.len() as u64);
-            for (atom, probability) in law.atoms.iter().zip(law.probabilities.iter()) {
+            for atom in law.atoms.iter() {
+                stream.word(atom.len() as u64);
                 for value in atom.iter() {
-                    stream.opt_real(value.as_f64());
+                    value.encode(&mut stream);
                 }
-                stream.real(*probability);
             }
+            stream.reals(&law.probabilities);
         }
         None => {
             stream.word(0);
@@ -1220,9 +1223,14 @@ mod digest_tests {
     }
 
     #[test]
-    fn scenario_digest_is_a_pinned_golden_vector_over_every_field() {
+    fn scenario_digest_migrates_v1_and_tracks_weight_and_probabilities() {
         let base = scenario(Some(0.5), [0.25, 0.75]);
         assert_eq!(
+            scenario_digest(&base),
+            "1eb5fbefa31876b8bcd427897b6137701f15206988edad5226730cae82f7edb0"
+        );
+        // The v1 identity omitted type and label contents; v2 intentionally migrates it.
+        assert_ne!(
             scenario_digest(&base),
             "38435ffb163f7d369d46455dcb9d602891c606f600935287741e083dcf1efe98"
         );
@@ -1242,5 +1250,128 @@ mod digest_tests {
             "762397853b4cdf4b1cff8ad840ecbdfeb94a650e258e4292c7ca4bfb0a6d8f71"
         );
         assert_ne!(not_enumerated_digest(3), not_enumerated_digest(4));
+    }
+
+    #[test]
+    fn fa7_scenario_law_rows_keep_atom_probability_associations() {
+        let values = [
+            vec![(0.0, 0.25), (1.0, 0.75)],
+            vec![(1.0, 0.75), (0.0, 0.25)],
+            vec![(0.0, 0.75), (1.0, 0.25)],
+            vec![(0.0, 0.5), (0.0, 0.5)],
+            vec![(0.0, 0.25)],
+            vec![(0.0, 0.25), (0.0, 0.25)],
+        ];
+        let key = |rows: &[(f64, f64)]| {
+            rows.iter().map(|&(v, p)| (v.to_bits(), p.to_bits())).collect::<Vec<_>>()
+        };
+        let digest = |rows: &[(f64, f64)]| {
+            let mut item = scenario(Some(0.5), [0.25, 0.75]);
+            let law = item.distribution.as_mut().unwrap();
+            law.atoms = rows
+                .iter()
+                .map(|&(v, _)| Arc::<[Value]>::from(vec![Value::Float64(v)]))
+                .collect::<Vec<_>>()
+                .into();
+            law.probabilities = rows.iter().map(|&(_, p)| p).collect::<Vec<_>>().into();
+            scenario_digest(&item)
+        };
+        for a in &values {
+            for b in &values {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_source_identity_keeps_scenario_records_and_upstream_roles() {
+        let record = |id: &str, status: &str, digest: &str| ScenarioDigest {
+            id: id.into(),
+            status: status.into(),
+            digest: digest.into(),
+        };
+        let cases = [
+            vec![],
+            vec![record("a", "identified", "d1")],
+            vec![record("a", "identified", "d1"), record("b", "unidentified", "d2")],
+            vec![record("b", "unidentified", "d2"), record("a", "identified", "d1")],
+            vec![record("a", "identified", "d2"), record("b", "unidentified", "d1")],
+            vec![record("a", "identified", "d1"), record("a", "identified", "d1")],
+        ];
+        let key = |rows: &[ScenarioDigest]| {
+            rows.iter()
+                .map(|s| (&s.id, &s.status, &s.digest))
+                .map(|(a, b, c)| (a.clone(), b.clone(), c.clone()))
+                .collect::<Vec<_>>()
+        };
+        let digest = |rows: &[ScenarioDigest]| {
+            source_identity("scenario_set", Some("cpdag"), "premises", "data", rows)
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+        assert_ne!(
+            digest(&cases[0]),
+            source_identity("scenario_set", Some("cpdag"), "data", "premises", &[])
+        );
+        assert_ne!(
+            digest(&cases[0]),
+            source_identity("scenario_set", None, "premises", "data", &[])
+        );
+    }
+
+    #[test]
+    fn fa7_admitted_unbound_label_changes_retained_scenario_identity() {
+        use antecedent_contract::QuantityRole;
+        let quantity = ScientificQuantity {
+            variable_id: "y".into(),
+            variable_name: "y".into(),
+            role: QuantityRole::Outcome,
+            units: "units".into(),
+            population_id: "target".into(),
+            regime_id: "do(x=1)".into(),
+            horizon: 0,
+            functional_id: "outcome".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        };
+        let binding = ScenarioClaimBinding::new(
+            vec![OutcomeBinding { outcome: VariableId::from_raw(3), quantity }],
+            "study",
+            "provider",
+            "contract",
+            "premises",
+            "data",
+        );
+        let make = |label: &str| {
+            let mut item = scenario(Some(0.5), [0.25, 0.75]);
+            let law = item.distribution.as_mut().unwrap();
+            law.outcomes = Arc::from([VariableId::from_raw(3), VariableId::from_raw(4)]);
+            law.atoms = vec![
+                Arc::<[Value]>::from(vec![Value::Float64(0.0), Value::Label(Arc::from(label))]),
+                Arc::<[Value]>::from(vec![Value::Float64(1.0), Value::Label(Arc::from("same"))]),
+            ]
+            .into();
+            item
+        };
+        let left = make("a");
+        let right = make("b");
+        assert!(law_artifact(left.distribution.as_ref().unwrap(), &binding).is_ok());
+        assert!(law_artifact(right.distribution.as_ref().unwrap(), &binding).is_ok());
+        let entry = |item: &ScenarioResult| ScenarioDigest {
+            id: item.name.to_string(),
+            status: item.status.into(),
+            digest: scenario_digest(item),
+        };
+        let retained = ClaimSource::new("transport_scenarios", None, &binding, vec![entry(&left)]);
+        let changed = ClaimSource::new("transport_scenarios", None, &binding, vec![entry(&right)]);
+        assert_ne!(retained.identity, changed.identity);
+        assert!(changed.verify(&retained).is_err());
+        let mut malformed = make("a");
+        malformed.distribution.as_mut().unwrap().probabilities = Arc::from([0.25]);
+        assert!(law_artifact(malformed.distribution.as_ref().unwrap(), &binding).is_err());
+        assert_ne!(scenario_digest(&left), scenario_digest(&malformed));
     }
 }

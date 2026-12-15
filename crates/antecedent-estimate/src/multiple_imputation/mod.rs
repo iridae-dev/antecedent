@@ -847,3 +847,49 @@ pub fn pool_fits(fits: &[ImputationFit]) -> Result<PooledEstimate, MultipleImput
          (Bayesian); the fits mix the two or report neither",
     ))
 }
+
+#[cfg(test)]
+#[test]
+fn fa7_imputation_associations() {
+    use antecedent_data::ImputationDomain as D;
+    let mut seen = std::collections::HashSet::new();
+    for m in 0..128 {
+        let mut a = ImputationAssumptions {
+            spec: ImputationSpec::default(),
+            unit: "row",
+            units: 10,
+            rows: 10,
+            design: None,
+            lags: 0,
+            variables: vec![
+                ImputedVariable { name: "a".into(), kind: VariableKind::Continuous, missing: 1 },
+                ImputedVariable { name: "b".into(), kind: VariableKind::Binary, missing: 2 },
+            ],
+            interactions: vec![("a".into(), "b".into()), ("c".into(), "d".into())],
+            domains: vec![("a".into(), D::Continuous), ("b".into(), D::Binary)],
+            binary_boundary_variables: vec![("b".into(), 0), ("d".into(), 1)],
+        };
+        if m & 1 != 0 {
+            a.variables.reverse();
+        }
+        if m & 2 != 0 {
+            a.variables[0].missing += 1;
+        }
+        if m & 4 != 0 {
+            a.interactions.reverse();
+        }
+        if m & 8 != 0 {
+            a.interactions[0].1 = "e".into();
+        }
+        if m & 16 != 0 {
+            a.domains.reverse();
+        }
+        if m & 32 != 0 {
+            a.binary_boundary_variables.reverse();
+        }
+        if m & 64 != 0 {
+            a.binary_boundary_variables[0].1 ^= 1;
+        }
+        assert!(seen.insert(a.digest()));
+    }
+}
