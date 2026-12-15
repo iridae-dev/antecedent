@@ -623,6 +623,51 @@ mod tests {
     }
 
     #[test]
+    fn fa7_receipts_bind_coordinate_statistic_and_interval_pairs() {
+        let a = StatisticReceipt {
+            coordinate: [1; 32],
+            statistic: 1.0,
+            p_value: 0.1,
+            df: 10.0,
+            interval: Some((0.5, 1.5)),
+        };
+        let b = StatisticReceipt {
+            coordinate: [2; 32],
+            statistic: 2.0,
+            p_value: 0.2,
+            df: 20.0,
+            interval: None,
+        };
+        let base = vec![a, b];
+        let reversed = vec![b, a];
+        assert_ne!(
+            StatisticStore::receipts_identity(&base),
+            StatisticStore::receipts_identity(&reversed)
+        );
+        let store = StatisticStore::seeded(&reversed).unwrap();
+        assert_eq!(store.receipts(), base);
+        assert!(StatisticStore::seeded(&[a, a]).is_err());
+        let mut reassociated = base.clone();
+        reassociated[0].statistic = 2.0;
+        reassociated[1].statistic = 1.0;
+        let mut interval_changed = base.clone();
+        interval_changed[0].interval = Some((1.5, 0.5));
+        let mut no_interval = base.clone();
+        no_interval[0].interval = None;
+        let mut duplicate = base.clone();
+        duplicate.push(a);
+        let cases = [base, reversed, reassociated, interval_changed, no_interval, duplicate];
+        for (i, x) in cases.iter().enumerate() {
+            for (j, y) in cases.iter().enumerate() {
+                assert_eq!(
+                    StatisticStore::receipts_identity(x) == StatisticStore::receipts_identity(y),
+                    i == j
+                );
+            }
+        }
+    }
+
+    #[test]
     fn selective_ci_preserves_arrangement_resolution_and_configured_sparse_budget() {
         let store = Arc::new(StatisticStore::new());
         let ci = SelectiveCi::new(Arc::new(PartialCorrelation), Arc::clone(&store), "parcorr");

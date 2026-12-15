@@ -14421,3 +14421,93 @@ name = "Index-addressed variables"
 class = "ordered"
 canonical = "Each retained index identifies its own variable label."
 concern = ""
+
+[[sites]]
+id = "antecedent_discovery.fa7.selective.identity.identity_of"
+file = "crates/antecedent-discovery/src/selective/identity.rs"
+item = "fn:identity_of#0"
+feeds = "Selective input identity binds variable IDs to columns, validity masks, weights and intervention data. Jointly permute variable/column roles and row/mask/weight positions, then misalign one component."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-discovery/src/selective/identity.rs::fa7_static_identity_binds_columns_rows_mask_and_weights"]
+note = "Five two-row valid tables and search-order swap; no temporal sampling fixture. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Variable/column, mask and weights"
+class = "ordered"
+canonical = "Named columns, masks and weights retain row positions."
+concern = ""
+
+[[sites]]
+id = "antecedent_discovery.fa7.selective.outcome.write_lagged_parents"
+file = "crates/antecedent-discovery/src/selective/outcome.rs"
+item = "fn:write_lagged_parents#0"
+feeds = "This helper frames supplied lagged parent pairs. Result_identity selects separating-set roles and sorting is not performed here. Review both separating-set callers for valid parent order and pair reassociation. Retain until bound there."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-discovery/src/selective/outcome.rs::fa7_result_digest_preserves_evidence_and_separating_set_associations"]
+note = "Two result-identity callers checked with order changes; fixture bypasses discovery admission. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Separating-set variable/lag pairs"
+class = "ordered"
+canonical = "Each variable keeps its lag within a separating set record."
+concern = ""
+
+[[sites]]
+id = "antecedent_discovery.fa7.selective.outcome.result_identity"
+file = "crates/antecedent-discovery/src/selective/outcome.rs"
+item = "fn:result_identity#0"
+feeds = "Evidence and link lists sort by link, sepset keys sort, while each sepset and diagnostic sequence is written separately. Compare keyed evidence association, tie handling, sepset element order and duplicates."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-discovery/src/selective/outcome.rs::fa7_result_digest_preserves_evidence_and_separating_set_associations"]
+note = "Direct generic result fixture tests keyed edge order and reassociation, equal-key tie order, duplicates and two separating-set callers; no full discovery run. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Evidence, separating sets and diagnostic records"
+class = "ordered"
+canonical = "Edge keys normalize order and equal keys retain tie order. Evidence and diagnostics retain their roles."
+concern = ""
+
+[[sites]]
+id = "antecedent_discovery.fa7.selective.populations.set_identity"
+file = "crates/antecedent-discovery/src/selective/populations.rs"
+item = "fn:set_identity#0"
+feeds = "Population results write population, data identity, result identity and optional receipt together in supplied order. Compare whole-record permutations and reassociation, including duplicate populations."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-discovery/src/selective/populations.rs::fa7_population_identity_binds_population_data_result_and_receipt"]
+note = "Five direct records including permutation, reassociation, repeated record and missing receipt; producer emits label order. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Population records"
+class = "ordered"
+canonical = "Population data and result identities remain paired with their receipts by position."
+concern = ""
+
+[[sites]]
+id = "antecedent_discovery.fa7.selective.store.receipts_identity"
+file = "crates/antecedent-discovery/src/selective/store.rs"
+item = "impl:StatisticStore#0/fn:receipts_identity#0"
+feeds = "Receipt identity takes a supplied ordered list and writes coordinate/statistic/p-value/df/interval tuples. Compare indexed receipt tuples and optional intervals. Trace receipts() ordering and duplicate policy."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-discovery/src/selective/store.rs::fa7_receipts_bind_coordinate_statistic_and_interval_pairs"]
+note = "Six direct lists, seeded store sorting and duplicate-coordinate refusal; reversed interval is low-level and not admitted. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Statistic receipt tuples"
+class = "ordered"
+canonical = "Store construction sorts by coordinate and rejects repeats. Each record binds statistic and interval."
+concern = ""
+
+[[sites]]
+id = "antecedent_discovery.fa7.selective.structure.identity"
+file = "crates/antecedent-discovery/src/selective/structure.rs"
+item = "impl:DiscoveredStructure#0/fn:identity#0"
+feeds = "Discovered structure identity writes graph class, nodes and marked endpoint edges. Permute graph declarations preserving labels, compare endpoint reversal/marks and isolated nodes."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-discovery/src/selective/structure.rs::fa7_structure_identity_separates_class_marks_and_isolated_nodes"]
+note = "Four canonical structures plus duplicate rejection; existing insertion-order test checks a real CPDAG. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Nodes and marked edges"
+class = "set"
+canonical = "Canonical structures distinguish nodes, edge marks and graph class."
+concern = ""

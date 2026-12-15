@@ -456,6 +456,35 @@ mod tests {
     }
 
     #[test]
+    fn fa7_structure_identity_separates_class_marks_and_isolated_nodes() {
+        let a = StructureNode { kind: 0, variable: 0, aux: 0 };
+        let b = StructureNode { kind: 0, variable: 1, aux: 0 };
+        let c = StructureNode { kind: 0, variable: 2, aux: 0 };
+        let edge = StructureEdge { a, b, at_a: Mark::Tail, at_b: Mark::Arrow, middle: 4 };
+        let make =
+            |class, nodes, edges| DiscoveredStructure::from_parts(class, nodes, edges).unwrap();
+        let base = make(StructureClass::Cpdag, vec![a, b], vec![edge]);
+        let reversed = make(
+            StructureClass::Cpdag,
+            vec![a, b],
+            vec![StructureEdge { at_a: Mark::Arrow, at_b: Mark::Tail, ..edge }],
+        );
+        let isolated = make(StructureClass::Cpdag, vec![a, b, c], vec![edge]);
+        let class = make(StructureClass::Pag, vec![a, b], vec![edge]);
+        for other in [&reversed, &isolated, &class] {
+            assert_ne!(base.identity(), other.identity());
+        }
+        assert!(
+            DiscoveredStructure::from_parts(StructureClass::Cpdag, vec![a, a, b], vec![edge])
+                .is_none()
+        );
+        assert!(
+            DiscoveredStructure::from_parts(StructureClass::Cpdag, vec![a, b], vec![edge, edge])
+                .is_none()
+        );
+    }
+
+    #[test]
     fn identity_ignores_insertion_order_and_sees_marks() {
         let mut forward = Cpdag::empty();
         let mut reverse = Cpdag::empty();

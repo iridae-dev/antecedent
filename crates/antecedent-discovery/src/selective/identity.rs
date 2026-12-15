@@ -201,6 +201,47 @@ mod tests {
     use super::*;
 
     #[test]
+    fn fa7_static_identity_binds_columns_rows_mask_and_weights() {
+        use antecedent_data::{OwnedColumnarStorage, ValidityBitmap};
+        use std::sync::Arc;
+        let table = |x: &[f64], y: &[f64], keep: u8, weights: Vec<f64>| {
+            let plain = TabularData::from_f64_columns([("x", x), ("y", y)]).unwrap();
+            let storage = plain.storage();
+            let mask = ValidityBitmap::from_bytes(vec![keep], 2).unwrap();
+            TabularData::new(
+                OwnedColumnarStorage::try_new(
+                    storage.schema().clone(),
+                    storage.columns().to_vec(),
+                    Some(mask),
+                    Some(Arc::from(weights)),
+                )
+                .unwrap(),
+            )
+        };
+        let variants = [
+            table(&[1.0, 2.0], &[3.0, 4.0], 1, vec![0.25, 0.75]),
+            table(&[2.0, 1.0], &[4.0, 3.0], 2, vec![0.75, 0.25]),
+            table(&[2.0, 1.0], &[3.0, 4.0], 1, vec![0.25, 0.75]),
+            table(&[1.0, 2.0], &[3.0, 4.0], 2, vec![0.25, 0.75]),
+            table(&[1.0, 2.0], &[3.0, 4.0], 1, vec![0.75, 0.25]),
+        ];
+        let variables = [VariableId::from_raw(0), VariableId::from_raw(1)];
+        for (i, a) in variants.iter().enumerate() {
+            for (j, b) in variants.iter().enumerate() {
+                assert_eq!(
+                    static_data_identity(a, &variables).unwrap().digest
+                        == static_data_identity(b, &variables).unwrap().digest,
+                    i == j
+                );
+            }
+        }
+        assert_ne!(
+            static_data_identity(&variants[0], &variables).unwrap().digest,
+            static_data_identity(&variants[0], &[variables[1], variables[0]]).unwrap().digest
+        );
+    }
+
+    #[test]
     fn column_digest_is_bit_exact_and_order_sensitive() {
         let a = column_digest(&[1.0, 2.0, 3.0]);
         assert_eq!(a, column_digest(&[1.0, 2.0, 3.0]));

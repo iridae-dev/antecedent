@@ -3417,6 +3417,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Regenerated operation evidence for mechanism premises and lineage after their site checks landed. All 160 operation records and 644 adversarial case declarations validated.
 - Verified 13 estimate sites, including 64 sampled regimes against both checked and ordinary writers, work exhaustion, overlap symmetry, panel history, temporal grids, imputation and recovery receipts. All 14 focused tests including the independent recovery golden passed. 90 candidates remain.
 - Verified four recovery and CPDAG sites. Mutating sealed plan roles broke the seal, budget changes left derivation identity unchanged, and edge insertion order normalized without losing labels or edge roles. Seven identification tests passed. 86 candidates remain.
+- Verified six discovery sites for tables, separating sets, keyed edge evidence, populations, statistic stores and marked structures. All seven discovery tests passed. 80 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

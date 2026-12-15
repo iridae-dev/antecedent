@@ -400,6 +400,51 @@ mod tests {
     }
 
     #[test]
+    fn fa7_population_identity_binds_population_data_result_and_receipt() {
+        use crate::selective::stages::{DiscoveryPlan, DiscoveryStage, StageInputs};
+        use crate::selective::work::WorkUnits;
+        let components = DiscoveryStage::ALL
+            .into_iter()
+            .flat_map(|stage| stage.own_components().iter().map(|name| (*name, [0; 32])))
+            .collect();
+        let inputs = StageInputs::new("test", components).unwrap();
+        let report = SelectiveRunReport {
+            plan: DiscoveryPlan::between(None, &inputs),
+            work: WorkUnits::default(),
+            outcome_changed: false,
+            retained_statistics: 0,
+        };
+        let make = |name: &str, tag| PopulationDiscovery {
+            population: name.into(),
+            data_identity: DataIdentity { rows: 1, columns: vec![], digest: [tag; 32] },
+            report: report.clone(),
+            structure_identity: [0; 32],
+            result_identity: [tag + 1; 32],
+            retained_statistics: 0,
+            receipts_identity: Some([tag + 2; 32]),
+            search_incomplete: false,
+            unresolved_edges: 0,
+        };
+        let a = make("a", 1);
+        let b = make("b", 4);
+        let base = vec![a.clone(), b.clone()];
+        let reversed = vec![b.clone(), a.clone()];
+        let mut reassociated = base.clone();
+        let (left, right) = reassociated.split_at_mut(1);
+        std::mem::swap(&mut left[0].result_identity, &mut right[0].result_identity);
+        let mut absent = base.clone();
+        absent[0].receipts_identity = None;
+        let mut duplicate = base.clone();
+        duplicate.push(a);
+        let cases = [base, reversed, reassociated, absent, duplicate];
+        for (i, x) in cases.iter().enumerate() {
+            for (j, y) in cases.iter().enumerate() {
+                assert_eq!(set_identity(x) == set_identity(y), i == j);
+            }
+        }
+    }
+
+    #[test]
     fn comparison_reports_absent_and_remarked_edges_as_differences() {
         let structures = vec![
             ("north".to_owned(), vec![edge(0, 1, Mark::Tail, Mark::Arrow)]),

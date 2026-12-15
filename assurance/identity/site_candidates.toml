@@ -11,9 +11,6 @@
 "impl:Canonical for LogById<'_>#0/fn:encode#0" = "Logs sort by ID with original index as tie-break and retain duplicate IDs. Trace duplicate-ID validation and compare reordered unique logs and changed keyed records."
 "impl:Canonical for StoppingBoundary#0/fn:encode#0" = "Stopping boundary sorts state indices without deduplicating, retaining bounds and stop action. Check duplicate rejection, permutation and moving an index against a counted state model. Vary bounds separately."
 
-[identity.canonical_form."crates/antecedent-discovery/src/selective/outcome.rs"]
-"fn:result_identity#0" = "Evidence and link lists sort by link, sepset keys sort, while each sepset and diagnostic sequence is written separately. Compare keyed evidence association, tie handling, sepset element order and duplicates."
-
 [identity.canonical_form."crates/antecedent-discovery/src/selective/scope.rs"]
 "impl:ScopeReceipt#0/fn:digest#0" = "Scope digest writes affected variables and fixed statements. Separating sets are sorted but duplicates remain. Trace input canonicalization and validity. Compare fixed-edge, justification and separator sets with duplicates."
 
@@ -173,21 +170,6 @@
 
 [identity.collection."crates/antecedent-design/src/transported_policy.rs"]
 "impl:TargetUtility#0/fn:identity_hex#0" = "Target utility writes provenance, terminal utility vector and action-indexed immediate/delayed values. Compare action/state coordinates and optional delayed roles, including unequal action swaps."
-
-[identity.collection."crates/antecedent-discovery/src/selective/identity.rs"]
-"fn:identity_of#0" = "Selective input identity binds variable IDs to columns, validity masks, weights and intervention data. Jointly permute variable/column roles and row/mask/weight positions, then misalign one component."
-
-[identity.collection."crates/antecedent-discovery/src/selective/outcome.rs"]
-"fn:write_lagged_parents#0" = "This helper frames supplied lagged parent pairs. Result_identity selects separating-set roles and sorting is not performed here. Review both separating-set callers for valid parent order and pair reassociation. Retain until bound there."
-
-[identity.collection."crates/antecedent-discovery/src/selective/populations.rs"]
-"fn:set_identity#0" = "Population results write population, data identity, result identity and optional receipt together in supplied order. Compare whole-record permutations and reassociation, including duplicate populations."
-
-[identity.collection."crates/antecedent-discovery/src/selective/store.rs"]
-"impl:StatisticStore#0/fn:receipts_identity#0" = "Receipt identity takes a supplied ordered list and writes coordinate/statistic/p-value/df/interval tuples. Compare indexed receipt tuples and optional intervals. Trace receipts() ordering and duplicate policy."
-
-[identity.collection."crates/antecedent-discovery/src/selective/structure.rs"]
-"impl:DiscoveredStructure#0/fn:identity#0" = "Discovered structure identity writes graph class, nodes and marked endpoint edges. Permute graph declarations preserving labels, compare endpoint reversal/marks and isolated nodes."
 
 [identity.collection."crates/antecedent-model/src/discretized_scm.rs"]
 "fn:identity_of#0" = "Discretized SCM identity binds premises then each derived node variable and support cardinality. Compare node order, label/cardinality reassociation and values already bound in premises."
