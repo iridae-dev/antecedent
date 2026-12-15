@@ -4,6 +4,10 @@
 
 #![allow(clippy::too_many_lines, reason = "one scenario per test")]
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use antecedent_contract::ScientificQuantity;
 use antecedent_core::SupportStatus;
 use antecedent_design::decision_transported_source::{
@@ -60,7 +64,7 @@ fn identity_site_receipt_lists_are_sets() {
         TransportedResponse::declared_point(vec![effect("clinic_b")], vec![2.0], &listed).unwrap();
     let receipt = response.receipt();
     let diagrams = ["diagram-1".to_owned(), "diagram-2".to_owned(), "diagram-3".to_owned()];
-    antecedent_design::identity_laws::set_laws(&diagrams, |items| {
+    identity_laws::set_laws(&diagrams, |items| {
         let mut varied = receipt.clone();
         varied.transport_identities = items.to_vec();
         Some(varied.canonical_identity())
@@ -81,7 +85,7 @@ fn identity_site_receipt_lists_are_sets() {
     dropped.assumptions.pop();
     assert_ne!(base, identity(&dropped));
     let populations = ["registry".to_owned(), "trial".to_owned(), "clinic".to_owned()];
-    antecedent_design::identity_laws::set_laws(&populations, |items| {
+    identity_laws::set_laws(&populations, |items| {
         let mut declaration = declaration();
         declaration.source_populations = items.to_vec();
         declaration.assumptions =
@@ -109,7 +113,7 @@ fn identity_site_merged_points_bind_member_values() {
         TransportedResponse::merge_points(members).unwrap().receipt().source_identity.clone()
     };
     let members = [member("r1", 2.0), member("r2", 1.0), member("r3", 0.5)];
-    antecedent_design::identity_laws::multiset_laws(&members, |items| {
+    identity_laws::multiset_laws(&members, |items| {
         TransportedResponse::merge_points(items)
             .ok()
             .map(|response| response.receipt().source_identity.clone())

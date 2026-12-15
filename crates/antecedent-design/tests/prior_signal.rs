@@ -7,6 +7,10 @@
 //! by largest remainder and each source contributes stratified quantiles
 //! `sorted[floor((2j + 1) * len / (2 * count))]`.
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use antecedent_design::preposterior::DecisionPrior;
 use antecedent_design::prior_signal::{
     CandidateSignalSource, NativeSignalFamily, PriorSignalRequest, PriorSourceInput,
@@ -224,7 +228,7 @@ fn source_order_does_not_change_the_prior_or_its_digest() {
     let other = adapt_prior_to_signal(&catalog(), &target(), &request(heavier, 4)).unwrap();
     assert_ne!(forward.diagnostics.source_digest, other.diagnostics.source_digest);
     let sources = two_sources();
-    antecedent_design::identity_laws::multiset_laws(&sources, |items| {
+    identity_laws::multiset_laws(&sources, |items| {
         adapt_prior_to_signal(&catalog(), &target(), &request(items.to_vec(), 4))
             .ok()
             .map(|result| result.diagnostics.source_digest)
@@ -232,7 +236,7 @@ fn source_order_does_not_change_the_prior_or_its_digest() {
     let ordered =
         [source("artifact-a", &[0.2, 0.4], 1.0, &[]), source("artifact-b", &[0.6, 0.8], 3.0, &[])];
     let asked = request(Vec::new(), 4);
-    antecedent_design::identity_laws::ordered_laws(&ordered, |items| {
+    identity_laws::ordered_laws(&ordered, |items| {
         let refs: Vec<&PriorSourceInput> = items.iter().collect();
         let (_, diagnostics) = antecedent_design::prior_signal::combine(&refs, &asked, 0);
         Some((diagnostics.source_ids, diagnostics.source_digest))

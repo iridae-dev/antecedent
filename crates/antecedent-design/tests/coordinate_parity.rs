@@ -23,6 +23,10 @@
 //! * Rust consumer of the Python-built files: `cargo test -p antecedent-design --test
 //!   coordinate_parity -- --ignored consume_python_fixtures`
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -246,7 +250,7 @@ fn design_ranking_chain_has_the_literal_order_stages_and_an_independent_root_dig
     let wire = seal_guess();
     let chain = wire.provenance_chain().unwrap();
 
-    antecedent_design::identity_laws::set_laws(&digests(), |items| {
+    identity_laws::set_laws(&digests(), |items| {
         let mut varied = wire.clone();
         varied.source_digests = items.to_vec();
         varied.provenance_chain().ok()

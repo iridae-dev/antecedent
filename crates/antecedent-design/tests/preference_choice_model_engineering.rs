@@ -3,6 +3,10 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use antecedent_core::reason_details;
 use antecedent_design::choice_record::{
     BeliefSource, ChoiceOption, ChoiceRecord, ChoiceRecordError, ChoiceRecordSet, OptionBelief,
@@ -486,7 +490,7 @@ fn a_fixed_seed_gives_the_same_estimate_and_record_order_does_not_matter() {
     let again = pooled_estimate(estimate_choice_model(&model, &reordered, quick()).unwrap());
     assert_eq!(again.identity, first.identity);
     let seeds = [21_u64, 7, 3];
-    antecedent_design::identity_laws::injective(
+    identity_laws::injective(
         &seeds,
         |seed| *seed,
         |seed| {
@@ -505,11 +509,7 @@ fn a_fixed_seed_gives_the_same_estimate_and_record_order_does_not_matter() {
         )
         .identity(None, CovarianceKind::Model)
     };
-    antecedent_design::identity_laws::injective(
-        &seeds,
-        |seed| *seed,
-        |seed| Some(identity_of(*seed, "records")),
-    );
+    identity_laws::injective(&seeds, |seed| *seed, |seed| Some(identity_of(*seed, "records")));
     assert_ne!(identity_of(21, "records"), identity_of(21, "other-records"));
     assert!(close(again.consistency, first.consistency, 1e-9));
     assert!(close(again.parameters[0].estimate, first.parameters[0].estimate, 1e-9));

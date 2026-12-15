@@ -11,6 +11,10 @@
     reason = "the test oracles index two-state arrays by state"
 )]
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use std::collections::BTreeMap;
 
 use antecedent_contract::evidence_ledger::EvidenceLedger;
@@ -1745,7 +1749,7 @@ fn identity_site_model_boundary_states_are_a_set() {
     assert_ne!(descending.identity_hex(), descending.identity_hex_v1());
     assert_ne!(ascending.identity_hex(), with_states(vec![1]).identity_hex());
     assert!(with_states(vec![1, 1]).validate().is_err());
-    antecedent_design::identity_laws::set_laws(&[0_usize, 1], |states| {
+    identity_laws::set_laws(&[0_usize, 1], |states| {
         let model = with_states(states.to_vec());
         model.validate().ok().map(|()| model.identity_hex())
     });
@@ -1810,7 +1814,7 @@ fn identity_site_policy_distribution_is_a_set() {
     assert_ne!(listed.identity_hex(), changed.identity_hex());
     assert!(decide(vec![(WAIT, 0.25), (WAIT, 0.75)]).is_err());
     let distribution = [(WAIT, 0.25), (INSPECT, 0.75)];
-    antecedent_design::identity_laws::set_laws_restricted(&distribution, |items| {
+    identity_laws::set_laws_restricted(&distribution, |items| {
         decide(items.to_vec()).ok().map(|policy| policy.identity_hex())
     });
 }

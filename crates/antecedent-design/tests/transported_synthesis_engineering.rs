@@ -2,6 +2,10 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use antecedent_contract::evidence_ledger::{
     ClaimClass, EvidenceLedger, Lineage, ObservationId, SourceDeclaration, SourceId, SourceKind,
     TransportIdentity,
@@ -496,7 +500,7 @@ fn identity_site_contributions_are_a_set_of_sources() {
         sorted
     });
     let order = [0_usize, 1, 2];
-    antecedent_design::identity_laws::set_laws(&order, |items| {
+    identity_laws::set_laws(&order, |items| {
         if items.iter().enumerate().any(|(i, item)| items[..i].contains(item)) {
             return None;
         }

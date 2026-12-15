@@ -7,6 +7,10 @@
 //! `1/4 - 1/10 = 3/20` and `1/8 - 1/10 = 1/40`, in that order. A noisy signal of accuracy
 //! 0.51 has `EVSI = 0.01`.
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -215,7 +219,7 @@ fn net_values_are_three_twentieths_and_one_fortieth_in_any_input_order() {
     reordered.source_digests.push("another-source".into());
     assert_ne!(ranking.identity(), reordered.identity());
     let sources = ["digest-a".to_owned(), "digest-b".to_owned(), "digest-c".to_owned()];
-    antecedent_design::identity_laws::set_laws(&sources, |items| {
+    identity_laws::set_laws(&sources, |items| {
         RankingRecord::from_evsi(&forward, items).ok().map(|record| record.identity())
     });
     assert_eq!(ranking.entries.iter().map(|e| e.rank).collect::<Vec<_>>(), vec![0, 1]);
@@ -410,7 +414,7 @@ fn structural_order_is_sufficiency_then_cost_then_budget_then_id() {
         candidate("cheap", true, 2, 99),
         candidate("repair", true, 3, 10),
     ];
-    antecedent_design::identity_laws::set_laws(&sample, |items| {
+    identity_laws::set_laws(&sample, |items| {
         if items.iter().enumerate().any(|(i, item)| {
             items[..i].iter().any(|earlier| earlier.semantic_id == item.semantic_id)
         }) {

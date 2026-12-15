@@ -3,6 +3,10 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use antecedent_design::decision_reliability::{
     CandidateCoupling, CandidateDraws, CandidateOrigin, DecisionDraws, DrawSegment, SourceParadigm,
     StreamId, StreamPurpose, WithinStreamDependence,
@@ -73,7 +77,7 @@ fn identity_site_decision_draws_are_keyed_by_candidate_id() {
     assert!(carrier(&repeated).validate().is_err());
     assert_eq!(carrier(&repeated).digest_hex(), carrier(&repeated_reversed).digest_hex());
     let listed = columns.clone();
-    antecedent_design::identity_laws::set_laws(&listed, |items| {
+    identity_laws::set_laws(&listed, |items| {
         if items
             .iter()
             .enumerate()

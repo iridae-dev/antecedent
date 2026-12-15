@@ -5,8 +5,9 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-#[doc(hidden)]
-pub mod identity_laws;
+#[cfg(test)]
+#[allow(dead_code, reason = "some laws are used only by integration fixtures")]
+mod identity_laws;
 
 pub mod accepted_preferences;
 mod accepted_preferences_artifact;

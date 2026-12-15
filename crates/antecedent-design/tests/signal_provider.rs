@@ -7,6 +7,10 @@
 //! `P(theta = 1 | y = 1) = (1/2 * 3/4) / (1/2) = 3/4` and
 //! `P(theta = 1 | y = 0) = (1/2 * 1/4) / (1/2) = 1/4`.
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use std::sync::Arc;
 
 use antecedent_contract::{
@@ -320,7 +324,7 @@ fn wrong_candidate_prior_sample_size_or_fingerprint_refuses() {
     repeated.evidence_lineage.push(req.evidence_lineage[0].clone());
     assert_eq!(provider.prepare(&repeated).unwrap_err(), SignalError::RequestFingerprintMismatch);
     let labels = ["lineage-b".to_owned(), "lineage-a".to_owned(), "lineage-c".to_owned()];
-    antecedent_design::identity_laws::multiset_laws(&labels, |items| {
+    identity_laws::multiset_laws(&labels, |items| {
         let mut varied = request("study-a", 1);
         varied.evidence_lineage = items.to_vec();
         Some(varied.fingerprint())

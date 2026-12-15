@@ -16,6 +16,10 @@
 
 #![allow(clippy::too_many_lines, reason = "one scenario per test")]
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use antecedent_contract::provider_transport::TransportedInputPolicy;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::measurement_model::{
@@ -161,7 +165,7 @@ fn composed_identity_is_order_invariant_and_follows_the_premises() {
     let d = accept(&gaussian_response([1.0, 2.75, 4.0])).unwrap();
     assert_ne!(a.origin().claim_digest, d.origin().claim_digest);
     let actions = base.actions.clone();
-    antecedent_design::identity_laws::set_laws(&actions, |items| {
+    identity_laws::set_laws(&actions, |items| {
         if items
             .iter()
             .enumerate()
@@ -173,7 +177,7 @@ fn composed_identity_is_order_invariant_and_follows_the_premises() {
         response.actions = items.to_vec();
         accept(&response).ok().map(|source| source.origin().source_identity.clone())
     });
-    antecedent_design::identity_laws::multiset_laws(&actions, |items| {
+    identity_laws::multiset_laws(&actions, |items| {
         let mut response = base.clone();
         response.actions = items.to_vec();
         Some(antecedent_design::inverse_forward_source::combined_identity(&response))

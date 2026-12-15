@@ -2,6 +2,10 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use std::sync::Arc;
 
 use antecedent_contract::{
@@ -671,7 +675,7 @@ fn ties_truncation_and_cancellation_are_reported() {
     assert!(report.candidates.iter().all(|c| c.rank_uncertain));
     assert!(!report.search.truncated);
     let ids = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
-    antecedent_design::identity_laws::set_laws(&ids, |items| {
+    identity_laws::set_laws(&ids, |items| {
         if items.iter().enumerate().any(|(i, id)| items[..i].iter().any(|earlier| earlier == id)) {
             return None;
         }

@@ -15,6 +15,10 @@
 //!   value `1/8 - 1/20 = 3/40`; by net value alone the cheaper study would rank first, but it
 //!   is insufficient, and sufficient studies rank before insufficient ones.
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use std::sync::Arc;
 
 use antecedent_contract::{
@@ -415,7 +419,7 @@ fn receipt_binds_failure_delta_derivation_cost_lineage_value_and_decision() {
     );
     let template = fx.repair.report.obligations[0].clone();
     let obligations = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
-    antecedent_design::identity_laws::multiset_laws(&obligations, |items| {
+    identity_laws::multiset_laws(&obligations, |items| {
         let mut repair = fx.repair.clone();
         repair.report.obligations = items
             .iter()
@@ -435,7 +439,7 @@ fn receipt_binds_failure_delta_derivation_cost_lineage_value_and_decision() {
     });
     let scored = fx.ranking.candidates[0].clone();
     let lineage = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
-    antecedent_design::identity_laws::multiset_laws(&lineage, |items| {
+    identity_laws::multiset_laws(&lineage, |items| {
         let mut row = scored.clone();
         row.request.evidence_lineage = items.to_vec();
         row.provider = None;
@@ -518,7 +522,7 @@ fn receipt_bundle_identity_is_invariant_to_proposal_order() {
     ranking.candidates.reverse();
     assert_eq!(ProposalBundle::build(&fx.repair, &ranking).unwrap().identity, fx.bundle.identity);
     let proposals = fx.bundle.proposals.clone();
-    antecedent_design::identity_laws::set_laws(&proposals, |items| {
+    identity_laws::set_laws(&proposals, |items| {
         if items.iter().enumerate().any(|(i, item)| {
             items[..i].iter().any(|earlier| earlier.candidate_id == item.candidate_id)
         }) {
@@ -526,7 +530,7 @@ fn receipt_bundle_identity_is_invariant_to_proposal_order() {
         }
         ProposalBundle::from_receipts(items.to_vec()).ok().map(|bundle| bundle.identity)
     });
-    antecedent_design::identity_laws::multiset_laws(&proposals, |items| {
+    identity_laws::multiset_laws(&proposals, |items| {
         let mut bundle = fx.bundle.clone();
         bundle.proposals = items.to_vec();
         Some(bundle.compute_identity())
@@ -552,7 +556,7 @@ fn receipt_bundle_assembly_refuses_empty_duplicate_and_foreign_receipts() {
         antecedent_core::reason_details::proposal_receipt::BUNDLE_INCONSISTENT
     );
     let proposals = fx.bundle.proposals.clone();
-    antecedent_design::identity_laws::multiset_laws(&proposals, |items| {
+    identity_laws::multiset_laws(&proposals, |items| {
         let mut bundle = fx.bundle.clone();
         bundle.proposals = items.to_vec();
         Some(bundle.compute_identity())
@@ -707,7 +711,7 @@ fn receipt_every_bound_digest_refuses_when_mutated() {
 fn receipt_identity_and_bundle_digests_bind() {
     let fx = backdoor();
     let values = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
-    antecedent_design::identity_laws::multiset_laws(&values, |items| {
+    identity_laws::multiset_laws(&values, |items| {
         Some(antecedent_design::proposal_receipt::sorted(items))
     });
     let mut bundle = fx.bundle.clone();

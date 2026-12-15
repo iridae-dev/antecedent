@@ -3,6 +3,10 @@
 //! The expected decision values are hand-enumerated from four equally likely rows:
 //! `risky = E[p * q] = (4 + 0 + 4 + 0) / 4 = 2` and `safe = max(3, 0) = 3`.
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use std::collections::BTreeMap;
 
 use antecedent_contract::ScientificQuantity;
@@ -508,7 +512,7 @@ fn bundle_identity_is_invariant_to_node_and_edge_declaration_order() {
         )
     };
     let pairs = [("mean", 1.0), ("cost", 2.0), ("bound", 3.0)];
-    antecedent_design::identity_laws::set_laws(&pairs, |items| Some(digest(items)));
+    identity_laws::set_laws(&pairs, |items| Some(digest(items)));
     assert_ne!(
         digest(&[("mean", 1.0), ("cost", 2.0), ("bound", 3.0)]),
         digest(&[("mean", 2.0), ("cost", 1.0), ("bound", 3.0)]),

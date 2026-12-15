@@ -3,6 +3,10 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use antecedent_core::{AssumptionSet, AverageEffectQuery, CausalQuery, VariableId};
 use antecedent_design::obligation_adapters::identification_failure_obligations;
 use antecedent_graph::{Admg, Dag, DenseNodeId};
@@ -45,7 +49,7 @@ fn site_identification_failure_obligations_read_observed_as_a_set() {
     // Observing a confounder changes what is owed.
     assert_ne!(run(&[v(0), v(1), v(2)]), base);
     let observed = [v(0), v(1), v(2)];
-    antecedent_design::identity_laws::set_laws(&observed, |items| {
+    identity_laws::set_laws(&observed, |items| {
         identification_failure_obligations(&failed(0, 1), &g, items, "pop", None).ok().map(|owed| {
             owed.into_iter().map(|obligation| obligation.provenance.proof_step).collect::<Vec<_>>()
         })

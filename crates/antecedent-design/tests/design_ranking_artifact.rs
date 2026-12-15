@@ -13,6 +13,10 @@
 //! Every "resealed" case recomputes the digest after the mutation, so only the independent
 //! recomputation (or a retained expectation) can refuse it.
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -310,7 +314,7 @@ fn seal_refuses_a_later_declaration_with_the_same_id() {
     assert!(matches!(error, DesignRankingArtifactError::InvalidWire("duplicate candidate")));
     let wire = seal_guess(frozen_candidates());
     let digests = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
-    antecedent_design::identity_laws::multiset_laws(&digests, |items| {
+    identity_laws::multiset_laws(&digests, |items| {
         let mut body = wire.clone();
         body.source_digests = items.to_vec();
         Some(body.canonical().source_digests)
@@ -337,7 +341,7 @@ fn reordered_candidates_preserve_identity_and_bytes() {
             items[..i].iter().any(|earlier| earlier.semantic_id == item.semantic_id)
         })
     };
-    antecedent_design::identity_laws::set_laws(&candidates, |items| {
+    identity_laws::set_laws(&candidates, |items| {
         if unique(items) {
             return None;
         }
@@ -346,7 +350,7 @@ fn reordered_candidates_preserve_identity_and_bytes() {
         body.digest.clear();
         body.compute_digest().ok()
     });
-    antecedent_design::identity_laws::set_laws(&candidates, |items| {
+    identity_laws::set_laws(&candidates, |items| {
         if unique(items) {
             return None;
         }
@@ -355,7 +359,7 @@ fn reordered_candidates_preserve_identity_and_bytes() {
         body.to_bytes("r").ok()
     });
     let digests = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
-    antecedent_design::identity_laws::multiset_laws(&digests, |items| {
+    identity_laws::multiset_laws(&digests, |items| {
         let mut body = forward.clone();
         body.source_digests = items.to_vec();
         Some(body.canonical().source_digests)
@@ -547,7 +551,7 @@ fn signal_checks_bind_the_update_mode_and_lineage_to_the_candidate() {
     repeated.request.evidence_lineage.push(first_lineage);
     assert!(antecedent_design::design_ranking_artifact::check_signal(&repeated).is_err());
     let lineage = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
-    antecedent_design::identity_laws::multiset_laws(&lineage, |items| {
+    identity_laws::multiset_laws(&lineage, |items| {
         let mut request = signal_request("cand", 1);
         request.evidence_lineage = items.to_vec();
         Some(antecedent_design::design_ranking_artifact::request_wire(&request).evidence_lineage)
@@ -691,14 +695,14 @@ fn stored_order_and_search_receipt_must_follow_from_the_values() {
     let error = consume_wire(&resealed(duplicated), &open()).unwrap_err();
     assert!(matches!(error, DesignRankingArtifactError::RankMismatch("search_receipt")));
     let digests = wire.source_digests.clone();
-    antecedent_design::identity_laws::set_laws(&digests, |items| {
+    identity_laws::set_laws(&digests, |items| {
         let mut edited = wire.clone();
         edited.source_digests = items.to_vec();
         edited.reseal_ranking().ok()?;
         Some(edited.ranking_identity)
     });
     let source_digests = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
-    antecedent_design::identity_laws::set_laws(&source_digests, |items| {
+    identity_laws::set_laws(&source_digests, |items| {
         let mut edited = wire.clone();
         edited.source_digests = items.to_vec();
         antecedent_design::design_ranking_artifact::rebuild_ranking(&edited)
@@ -1223,7 +1227,7 @@ fn retained_decision_state_is_checked_against_every_signal_after_reseal() {
     assert!(consume_wire(&wire, &open()).is_err());
     let sealed = seal_guess(frozen_candidates());
     let digests = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
-    antecedent_design::identity_laws::multiset_laws(&digests, |items| {
+    identity_laws::multiset_laws(&digests, |items| {
         let mut body = sealed.clone();
         body.source_digests = items.to_vec();
         Some(body.canonical().source_digests)

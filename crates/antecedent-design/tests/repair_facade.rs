@@ -5,6 +5,10 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use std::sync::Arc;
 
 use antecedent_contract::{
@@ -418,11 +422,11 @@ fn candidate_order_does_not_change_the_report() {
     assert_eq!(forward.outcomes, backward.outcomes);
     let family = backdoor_family();
     let sample = [a.clone(), c.clone()];
-    antecedent_design::identity_laws::set_laws(&[a.clone(), b.clone(), c.clone()], |items| {
+    identity_laws::set_laws(&[a.clone(), b.clone(), c.clone()], |items| {
         let (valid, _) = antecedent_design::repair::prepare(items, &[]);
         Some(valid.into_iter().map(|(id, _)| id.to_string()).collect::<Vec<_>>())
     });
-    antecedent_design::identity_laws::multiset_laws(&sample, |items| {
+    identity_laws::multiset_laws(&sample, |items| {
         let report = run(&family, items, RepairObjective::MinimizeCost, defaults());
         let artifact = antecedent_design::RepairReportArtifact::build(
             antecedent_design::RepairFamilyRef::Backdoor(&family),

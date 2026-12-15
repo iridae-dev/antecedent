@@ -3450,6 +3450,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-12
 - FA-7 and FA-8 review. Checked the ranking provenance chain against source digest reordering, repetition and deletion. The exact test entered the writer. See [the review](assurance/identity/fixed_assertion_review.md) for the 298 earlier rows and 23 additional sites. Across the inventories 29 identity and 144 standing sites still have only fixed assertions among unit selectors, including finite enumerations. Execution and mathematical scope are separate.
 - FA-8 review. Retargeted the weighted-slot mutant after the mass guard moved ahead of the status match. It still removes only the weighted disjunct and must be caught by the same two standing checks.
 - FA-7 and FA-8 receipts. Six records earned at 427df9a91d, including the bounded graph checks and the scientific association proofs. Seven records still require extraction after correcting the design library dependency on test-only code.
+- FA-7 and FA-8 build correction. The design library exposed a fixture adapter that imports a test-only core module, breaking default builds and LinearClaim extraction. Unit and integration tests now compile the same private source. The default library build and strict development Clippy passed. Exact profiles confirmed 64 links from 45 selectors before updating 43 bindings.
 
 ## 6. Appendices
 

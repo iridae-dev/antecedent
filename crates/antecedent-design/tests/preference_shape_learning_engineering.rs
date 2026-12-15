@@ -3,6 +3,10 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use antecedent_contract::ScientificQuantity;
 use antecedent_core::reason_details;
 use antecedent_design::accepted_preferences::{
@@ -290,7 +294,7 @@ fn value_relation_encoding_distinguishes_row_order_and_roles() {
         tolerance: 0.0,
     };
     let rows = [1.0, 4.0, 2.0];
-    antecedent_design::identity_laws::ordered_laws(&rows, |values| {
+    identity_laws::ordered_laws(&rows, |values| {
         let weights: Vec<f64> = (1..=values.len()).map(|index| index as f64).collect();
         Some(antecedent_design::preference_model::encode_value_relation(&relation(
             values, &weights,

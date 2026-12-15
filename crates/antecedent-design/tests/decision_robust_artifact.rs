@@ -3,6 +3,10 @@
 //! and external-callback receipts that never read as native verification.
 //! Expected values are the hand-set payoffs of each structure.
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use antecedent_contract::{CompositionStage, ScientificQuantity};
 use antecedent_core::SupportStatus;
 use antecedent_design::decision_artifact::{
@@ -603,7 +607,7 @@ fn robust_bytes_are_invariant_to_action_order() {
     loaded.replay(&reordered, &atoms, &claims).unwrap();
     let result = assess(&c, &atoms, &claims);
     let unsupported = ["g1".to_owned(), "g2".to_owned(), "g3".to_owned()];
-    antecedent_design::identity_laws::set_laws(&unsupported, |items| {
+    identity_laws::set_laws(&unsupported, |items| {
         let mut edited = result.clone();
         edited.unsupported_atoms = items.to_vec();
         Some(antecedent_design::decision_robust_artifact::result_wire(&edited))
@@ -883,7 +887,7 @@ fn identity_site_robust_receipts_are_a_set_and_structures_keep_their_order() {
     assert_eq!(ids, vec!["s1".to_owned(), "s2".to_owned()]);
     assert_eq!(swapped_ids, vec!["s2".to_owned(), "s1".to_owned()]);
     let receipts = [external("s1", attested()), external("s2", attested())];
-    antecedent_design::identity_laws::set_laws(&receipts, |items| {
+    identity_laws::set_laws(&receipts, |items| {
         if items
             .iter()
             .enumerate()

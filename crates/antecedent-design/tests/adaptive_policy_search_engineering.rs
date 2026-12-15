@@ -2,6 +2,10 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use antecedent_core::reason_details::adaptive_policy_search as details;
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_design::adaptive_policy::{AdaptivePolicyFamily, PolicyFeature, PolicyRule};
@@ -329,7 +333,7 @@ fn a_fixed_seed_replays_exactly_and_a_new_seed_changes_the_record() {
             stop: antecedent_design::adaptive_policy_search::SearchStop::SpreadConverged,
         };
     let listed = [family("a", vec![1.0, 0.0]), family("b", vec![0.0, 1.0])];
-    antecedent_design::identity_laws::ordered_laws(&listed, |families| {
+    identity_laws::ordered_laws(&listed, |families| {
         Some(antecedent_design::adaptive_policy_search::record_identity(
             problem, "source", families,
         ))
@@ -402,7 +406,7 @@ fn identity_site_prepared_search_families_are_ordered() {
     assert_ne!(listed, make(vec![threshold_family("t"), schedule_family(10, 0.0, 1.0)], 1));
     assert_ne!(listed, make(vec![schedule_family(10, 0.0, 1.0), threshold_family("u")], 0));
     let families = [schedule_family(10, 0.0, 1.0), threshold_family("t"), threshold_family("u")];
-    antecedent_design::identity_laws::ordered_laws(&families, |listed| {
+    identity_laws::ordered_laws(&families, |listed| {
         PreparedAdaptivePolicySearch::compile(
             listed.to_vec(),
             None,

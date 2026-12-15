@@ -4,6 +4,10 @@
 
 #![allow(clippy::too_many_lines, reason = "one scenario per test")]
 
+#[path = "../src/identity_laws.rs"]
+#[allow(dead_code, reason = "each fixture uses a subset of the shared laws")]
+mod identity_laws;
+
 use antecedent_contract::provider_transport::TransportedInputPolicy;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::measurement_model::{
@@ -845,7 +849,7 @@ fn identity_site_forward_origin_assumed_mechanisms_are_a_set() {
     assert_ne!(base, with(&["u"]));
     assert_ne!(base, with(&["u", "v", "w"]));
     let mechanisms = ["u".to_owned(), "v".to_owned(), "w".to_owned()];
-    antecedent_design::identity_laws::set_laws(&mechanisms, |items| {
+    identity_laws::set_laws(&mechanisms, |items| {
         let labels: Vec<&str> = items.iter().map(String::as_str).collect();
         Some(with(&labels))
     });
