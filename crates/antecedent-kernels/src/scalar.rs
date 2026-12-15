@@ -271,7 +271,7 @@ pub fn standardize_inplace(x: &mut [f64], eps: f64) -> (f64, f64) {
 
 /// Fill `out` (`n * n`) with pairwise L1 distances `|x_i - x_j|`.
 ///
-/// Deterministic fill: each unordered pair is computed once and mirrored. Tolerance class: `Exact` for finite inputs.
+/// Deterministic row-major fill. Tolerance class: `Exact` for finite inputs.
 /// On error `out` is left untouched.
 ///
 /// # Errors
@@ -281,6 +281,17 @@ pub fn pairwise_l1_fill(x: &[f64], out: &mut [f64]) -> Result<(), ViewError> {
     let n = x.len();
     if out.len() != n.saturating_mul(n) {
         return Err(shape("pairwise out must be n*n"));
+    }
+    // Streaming each row avoids a second, strided store stream. For
+    // finite inputs abs(x-y) and abs(y-x) agree even on overflow. Keep
+    // the original operand order for nonfinite pairs and NaN payloads.
+    if n >= 32 && x.iter().all(|v| v.is_finite()) {
+        for (row, &xi) in out.chunks_exact_mut(n).zip(x) {
+            for (slot, &xj) in row.iter_mut().zip(x) {
+                *slot = (xi - xj).abs();
+            }
+        }
+        return Ok(());
     }
     // |xi - xj| is symmetric exactly (negation is exact), so compute the upper triangle once
     // and mirror it.

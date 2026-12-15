@@ -91,3 +91,8 @@ distances. The input setup and output file writes are outside timing.
 | scatter | 511 | 141222 | 139574 |
 | scatter | 512 | 634583 | 172920 |
 | scatter | 768 | 508343 | 348795 |
+| scalar-pairs | 32 | 533 | 261 |
+| scalar-pairs | 129 | 7429 | 2896 |
+| scalar-pairs | 256 | 58777 | 9194 |
+| scalar-pairs | 511 | 130655 | 43477 |
+| scalar-pairs | 512 | 558678 | 41725 |
