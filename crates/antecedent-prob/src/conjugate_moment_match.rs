@@ -377,7 +377,12 @@ impl GammaHyperparameters {
     /// Variance `shape / rate²`.
     #[must_use]
     pub fn variance(&self) -> f64 {
-        self.shape / (self.rate * self.rate)
+        let squared_rate = self.rate * self.rate;
+        if squared_rate.is_normal() {
+            self.shape / squared_rate
+        } else {
+            (self.shape / self.rate) / self.rate
+        }
     }
 
     /// Prior-strength ESS under this module's convention: `shape − 1` (see
@@ -413,6 +418,20 @@ mod tests {
     use super::*;
 
     const TOL: f64 = 1e-9;
+
+    #[test]
+    fn gamma_variance_preserves_ordinary_bits_and_handles_extremes() {
+        for shape in [0.1, 0.5, 1.0, 3.0, 20.0] {
+            for rate in [0.2, 0.8, 2.0, 11.0] {
+                let h = GammaHyperparameters { shape, rate };
+                assert_eq!(h.variance().to_bits(), (shape / (rate * rate)).to_bits());
+            }
+        }
+        let small = 2f64.powi(-600);
+        assert_eq!(GammaHyperparameters { shape: small, rate: small }.variance(), 2f64.powi(600));
+        let large = 2f64.powi(600);
+        assert_eq!(GammaHyperparameters { shape: large, rate: large }.variance(), 2f64.powi(-600));
+    }
 
     #[test]
     fn beta_moments_preserve_ordinary_bits_and_handle_extremes() {
