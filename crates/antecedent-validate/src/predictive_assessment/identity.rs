@@ -463,3 +463,67 @@ mod fa7_law_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod fa7_design_predictor_tests {
+    use super::super::design::resolve_design;
+    use super::super::law::ObservationKey;
+    use super::*;
+
+    #[test]
+    fn fa7_design_digest_tracks_resolved_time_and_cluster_roles() {
+        let keys = [
+            ObservationKey::from_key("case", &[0]),
+            ObservationKey::from_key("case", &[1]),
+            ObservationKey::from_key("case", &[2]),
+        ];
+        let design = ValidationDesign::Blocked { blocks: vec![1, 2, 1] };
+        let cluster = DependenceDeclaration::Cluster { labels: vec![4, 5, 4] };
+        let resolved = resolve_design(&design, Some(&cluster), &keys).unwrap();
+        let base = design_digest(&design, Some(&cluster), &resolved);
+        let reverse_keys = [keys[2].clone(), keys[1].clone(), keys[0].clone()];
+        let reverse_design = ValidationDesign::Blocked { blocks: vec![1, 2, 1] };
+        let reverse_cluster = DependenceDeclaration::Cluster { labels: vec![4, 5, 4] };
+        let reverse =
+            resolve_design(&reverse_design, Some(&reverse_cluster), &reverse_keys).unwrap();
+        assert_eq!(base, design_digest(&reverse_design, Some(&reverse_cluster), &reverse));
+        let different = DependenceDeclaration::Cluster { labels: vec![5, 4, 4] };
+        let changed = resolve_design(&design, Some(&different), &keys).unwrap();
+        assert_ne!(base, design_digest(&design, Some(&different), &changed));
+        let serial =
+            DependenceDeclaration::Serial { time_index: vec![10, 11, 12], truncation_lag: 1 };
+        let temporal =
+            ValidationDesign::RollingOrigin { origins: vec![10, 11, 12], horizon_steps: 1 };
+        let resolved_time = resolve_design(&temporal, Some(&serial), &keys).unwrap();
+        assert_ne!(base, design_digest(&temporal, Some(&serial), &resolved_time));
+    }
+
+    #[test]
+    fn fa7_predictor_digest_tracks_case_law_and_fit_set_associations() {
+        let keys = [ObservationKey::from_key("fit", &[0]), ObservationKey::from_key("fit", &[1])];
+        let target = PredictiveTarget::new("y", Horizon::Contemporaneous, "cohort", "units");
+        let mut predictor = PredictorLaws {
+            name: "p".into(),
+            source: LawSource::Native { model: "model".into() },
+            target,
+            laws: vec![ForecastLaw::gaussian(0.0, 1.0), ForecastLaw::gaussian(1.0, 1.0)],
+            fit: FitDeclaration::FittedOn(vec![keys[0].clone(), keys[1].clone()]),
+        };
+        let base = predictor_digest(&predictor, &[0, 1], false);
+        predictor.fit =
+            FitDeclaration::FittedOn(vec![keys[1].clone(), keys[0].clone(), keys[1].clone()]);
+        assert_eq!(base, predictor_digest(&predictor, &[0, 1], false));
+        predictor.laws.reverse();
+        assert_ne!(base, predictor_digest(&predictor, &[0, 1], false));
+        assert_eq!(base, predictor_digest(&predictor, &[1, 0], false));
+        predictor.fit = FitDeclaration::PerCase(vec![
+            FitDeclaration::FittedOn(vec![keys[0].clone()]),
+            FitDeclaration::FittedOn(vec![keys[1].clone()]),
+        ]);
+        let per_case = predictor_digest(&predictor, &[0, 1], false);
+        if let FitDeclaration::PerCase(ref mut fits) = predictor.fit {
+            fits.reverse();
+        }
+        assert_ne!(per_case, predictor_digest(&predictor, &[0, 1], false));
+    }
+}

@@ -428,3 +428,89 @@ mod standing_tests {
         assert!(invalidated_stages(&BTreeSet::new(), "d", true).is_empty());
     }
 }
+
+#[cfg(test)]
+mod fa7_report_identity_tests {
+    use super::*;
+    #[test]
+    fn fa7_report_binds_ordered_findings_keys_and_reason_pairs() {
+        let first = StalenessFinding::threshold(
+            FindingKind::CovariateShift,
+            "x",
+            ("stat", 1.0),
+            ("limit", 0.5),
+            true,
+            Recommendation::Refresh,
+            vec![Stage::DataSnapshot, Stage::Graph],
+        )
+        .with("a", 1.0)
+        .with("b", 2.0);
+        let second = StalenessFinding::threshold(
+            FindingKind::SupportLoss,
+            "y",
+            ("stat", 2.0),
+            ("limit", 1.0),
+            false,
+            Recommendation::Reidentify,
+            vec![Stage::Query],
+        );
+        let report = StalenessReport {
+            recommendation: Recommendation::Refresh,
+            next_attempt: "refresh".into(),
+            evaluations: vec![first.clone(), second.clone()],
+            not_evaluated: vec![
+                ("check".into(), "reason".into()),
+                ("other".into(), "missing".into()),
+            ],
+            changed_keys: vec![Stage::DataSnapshot, Stage::Graph],
+            invalidated: vec![],
+            changed_classes: vec![],
+            invalidated_products: vec![],
+            plan_identity: "plan".into(),
+            old_snapshot: "old".into(),
+            new_snapshot: "new".into(),
+            baseline_identity: "baseline".into(),
+            policy_identity: "policy".into(),
+            new_rows: 4,
+            identity: String::new(),
+        };
+        let mut variants = vec![report.clone()];
+        let mut changed = report.clone();
+        changed.evaluations.reverse();
+        variants.push(changed);
+        let mut changed = report.clone();
+        changed.not_evaluated.reverse();
+        variants.push(changed);
+        let mut changed = report.clone();
+        changed.not_evaluated[0].1 = "missing".into();
+        changed.not_evaluated[1].1 = "reason".into();
+        variants.push(changed);
+        let mut changed = report.clone();
+        changed.changed_keys.reverse();
+        variants.push(changed);
+        let mut changed = report.clone();
+        changed.evaluations[0].keys.reverse();
+        variants.push(changed);
+        let mut changed = report.clone();
+        changed.evaluations[0].auxiliary.reverse();
+        variants.push(changed);
+        let mut changed = report.clone();
+        changed.evaluations[0].auxiliary[0].1 = 2.0;
+        changed.evaluations[0].auxiliary[1].1 = 1.0;
+        variants.push(changed);
+        let mut changed = report.clone();
+        changed.evaluations[0].p_value = Some(0.01);
+        variants.push(changed);
+        let mut changed = report.clone();
+        changed.evaluations[0].threshold = 0.6;
+        variants.push(changed);
+        let mut changed = report;
+        changed.evaluations[0].forces = Recommendation::Refuse;
+        variants.push(changed);
+        for (i, a) in variants.iter().enumerate() {
+            for (j, b) in variants.iter().enumerate() {
+                assert_eq!(a.compute_identity() == b.compute_identity(), i == j);
+            }
+        }
+    }
+}

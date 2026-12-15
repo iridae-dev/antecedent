@@ -30,7 +30,6 @@
 "fn:identity_of#0" = "Typed transport sorts invariances and selection-node targets and writes mechanism/disposition pairs and dependence blocks. Compare paired mechanisms, source/target roles, duplicate invariances and graph node membership."
 
 [identity.canonical_form."crates/antecedent-validate/src/predictive_assessment/identity.rs"]
-"fn:predictor_digest#0" = "Fit keys are sorted and deduplicated. Case-specific fits and laws are indexed by the same order and provenance may be bound. Compare reordered cases with aligned keys/laws, fit-key repeats, roles and provenance changes."
 
 # Identify the collection entering the digest and test its ordering and duplicate policy.
 
@@ -279,14 +278,10 @@
 [identity.collection."crates/antecedent-model/src/typed_mechanism_transport/admission.rs"]
 "fn:write_mechanism#0" = "A mechanism writes its parent list, scaling pairs and parameter/covariance vectors under named roles. Compare paired scaling coordinates and parent changes with valid parameter alignment."
 
-[identity.collection."crates/antecedent-validate/src/predictive_assessment/identity.rs"]
-"fn:design_digest#0" = "Fold, serial-time or cluster labels are emitted in resolved order and the dependence variant selects their roles. Compare aligned observation reorderings and role changes for each valid design."
-
 [identity.collection."crates/antecedent-validate/src/staleness/report.rs"]
-"impl:StalenessFinding#0/fn:write#0" = "Finding encodes ordered key labels and auxiliary name/value pairs with statistics and decisions. Compare keyed auxiliary pairs and key role/order. Change threshold, p-value and force separately."
-"impl:StalenessReport#0/fn:compute_identity#0" = "Staleness report writes ordered evaluations, not-evaluated reason pairs and changed keys. Trace producer canonical ordering, then test evaluation/reason/key role changes against independent report."
 
 # Check the wire under variable relabelling and graph edge permutations.
+
 [identity.labelled_graph]
 
 # These generic framing helpers do not decide the meaning or order of their inputs.

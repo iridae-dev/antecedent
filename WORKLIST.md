@@ -3412,6 +3412,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified ten design sites, including container section binding, bundle edges, policy histories, coordinate publication, rule counts and versioned boundary order. All 25 design site tests passed. 133 candidates remain.
 - Verified seven statistics sites, including participant history, propagation inputs, expression terms, coordinate normalization and keyed law membership. All seven focused tests passed. 126 candidates remain.
 - Verified nine finite SCM, sample split, weight, cluster, tier and cohort sites. All eight bounded tests passed. Explicit split rows retain multiplicity in the writer and reject duplicates during assignment. 117 candidates remain.
+- Verified four more validation sites for clustered and serial designs, predictor training sets and staleness findings. All eight validation tests passed. 113 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

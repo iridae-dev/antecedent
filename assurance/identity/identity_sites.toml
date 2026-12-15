@@ -13936,3 +13936,68 @@ name = "Target rows and feature columns"
 class = "ordered"
 canonical = "Row identifiers, feature axes and weights remain paired in stored order."
 concern = ""
+
+[[sites]]
+id = "antecedent_validate.fa7.predictive_assessment.design_digest"
+file = "crates/antecedent-validate/src/predictive_assessment/identity.rs"
+item = "fn:design_digest#0"
+feeds = "Predictive assessment design identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-validate/src/predictive_assessment/identity.rs::fa7_design_digest_tracks_resolved_time_and_cluster_roles"]
+note = "Bounded valid clustered and serial designs, including aligned row reorder and changed cluster association; not exhaustive."
+[[sites.collections]]
+name = "resolved folds and dependence labels"
+class = "ordered"
+canonical = "Written in resolved canonical case order under the dependence variant."
+concern = ""
+
+[[sites]]
+id = "antecedent_validate.fa7.predictive_assessment.predictor_digest"
+file = "crates/antecedent-validate/src/predictive_assessment/identity.rs"
+item = "fn:predictor_digest#0"
+feeds = "Predictive assessment predictor identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-validate/src/predictive_assessment/identity.rs::fa7_predictor_digest_tracks_case_law_and_fit_set_associations"]
+note = "Two laws and fit keys; checks aligned law ordering, distinct fit-key membership, duplicates and per-case reassociation. Provenance variant is not covered."
+[[sites.collections]]
+name = "per-case fits and laws"
+class = "ordered"
+canonical = "Each fit stays aligned with its law in resolved case order."
+concern = ""
+[[sites.collections]]
+name = "training keys"
+class = "set"
+canonical = "Each training list is sorted and deduplicated independently."
+concern = ""
+
+[[sites]]
+id = "antecedent_validate.fa7.staleness.finding_write"
+file = "crates/antecedent-validate/src/staleness/report.rs"
+item = "impl:StalenessFinding#0/fn:write#0"
+feeds = "Staleness report identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-validate/src/staleness/report.rs::fa7_report_binds_ordered_findings_keys_and_reason_pairs"]
+note = "Direct finding fixtures vary key order, auxiliary association, threshold, p-value and recommendation; report production and descriptive detail are outside this bound."
+[[sites.collections]]
+name = "changed keys and auxiliary statistics"
+class = "ordered"
+canonical = "Written in finding order with each auxiliary name and value together."
+concern = ""
+
+[[sites]]
+id = "antecedent_validate.fa7.staleness.report_identity"
+file = "crates/antecedent-validate/src/staleness/report.rs"
+item = "impl:StalenessReport#0/fn:compute_identity#0"
+feeds = "Staleness report identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-validate/src/staleness/report.rs::fa7_report_binds_ordered_findings_keys_and_reason_pairs"]
+note = "Eleven direct report variants; tests ordered findings, not-evaluated pairs and changed-key positions, not producer ordering or derived invalidated lists."
+[[sites.collections]]
+name = "evaluations, reasons and changed keys"
+class = "ordered"
+canonical = "Written in supplied report order."
+concern = ""
