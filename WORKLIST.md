@@ -3409,6 +3409,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-12
 - The compiler emitted deprecation warnings for five bridge and transported-law wrappers. The inventory now binds the current `compile` and `compile_transported_law` methods directly. All five tests passed again through those methods. Their earlier wrapper hits are superseded.
 - The selector binding now includes the shared collection comparator used by the crate adapters. A regression changes the comparator to self-comparison and checks for drift. Fixed bit-pair and distinctness checks retain fixed-example scope. All ten inventory tests passed with refreshed bindings.
 - Posterior standing now compares probability shares against tolerances. Five end-to-end checks passed at ordinary and tiny weight scales for ADMG and class effects and responses and cross-world mediation. Category and DBN gates also passed at large scales. Other consumers share these gates but lack individual scale tests. Atom weights and some diagnostics retain raw values.
+- GraphPosterior admission now refuses overflow of the total even when all weights are finite. A constructor regression passed for overflow, a finite near-maximum sum and a tiny positive sum.
 
 ## 6. Appendices
 

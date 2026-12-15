@@ -309,9 +309,9 @@ impl GraphPosterior {
     ///
     /// # Errors
     ///
-    /// Empty ensemble, length mismatch, non-finite weights, non-positive mass, a variable count
-    /// whose edge bits a `u32` does not address, orientation marginals that differ from the
-    /// edge marginals, or two distinct adjacency sets with one key.
+    /// Empty ensemble, length mismatch, non-finite weights, non-positive or non-finite total
+    /// mass, a variable count whose edge bits a `u32` does not address, orientation marginals
+    /// that differ from the edge marginals, or two distinct adjacency sets with one key.
     #[allow(
         clippy::neg_cmp_op_on_partial_ord,
         reason = "negated comparison is deliberate: a NaN input must take the rejecting branch, which the un-negated form would let through"
@@ -361,8 +361,10 @@ impl GraphPosterior {
             }
             total += w;
         }
-        if !(total > 0.0) {
-            return Err(DiscoveryError::unsupported("non-positive posterior mass"));
+        if !(total.is_finite() && total > 0.0) {
+            return Err(DiscoveryError::unsupported(
+                "posterior mass must have a finite positive total",
+            ));
         }
         if !ess.is_finite() || ess <= 0.0 {
             return Err(DiscoveryError::unsupported("invalid ESS"));
@@ -1696,6 +1698,27 @@ mod tests {
         admg_from_adjacency_mask, cpdag_from_adjacency_mask, dag_from_adjacency_mask, has_edge,
         mask_is_dag, pag_from_adjacency_mask, parents_of, set_edge,
     };
+
+    #[test]
+    fn posterior_rejects_overflowed_total_of_finite_weights() {
+        let make = |weights: Vec<f64>| {
+            GraphPosterior::from_atoms(
+                2,
+                weights,
+                [AdjacencyMask::EMPTY, set_edge(&AdjacencyMask::EMPTY, 2, 0, 1, true)],
+                vec![0.0; 4],
+                vec![0.0; 4],
+                SamplingSummary {
+                    ess: 1.0,
+                    diagnostics: InferenceDiagnostics::analytic("weight total"),
+                    rejected_invalid: 0,
+                },
+            )
+        };
+        assert!(make(vec![f64::MAX, f64::MAX]).is_err());
+        assert!(make(vec![f64::MAX / 2.0, f64::MAX / 2.0]).is_ok());
+        assert!(make(vec![f64::MIN_POSITIVE, f64::MIN_POSITIVE]).is_ok());
+    }
 
     #[test]
     fn dags_of_one_equivalence_class_pool_their_mass() {
