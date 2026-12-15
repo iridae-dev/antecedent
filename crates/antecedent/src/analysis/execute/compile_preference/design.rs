@@ -819,15 +819,16 @@ mod standing_tests {
             .expect("one finite refit");
         assert_eq!(scaled.metadata().calibration, DistributionCalibration::NotMeasured);
         assert_eq!(scaled.metadata().trust, DistributionTrust::Unverified);
-        let partial = source.refit_law(
-            (&[Some(vec![1.0, f64::NAN]), Some(vec![1.5, 2.5])], &[None, None]),
-            "rng".into(),
-            "dependency",
+        assert!(
+            source
+                .refit_law(
+                    (&[Some(vec![1.0, f64::NAN]), Some(vec![1.5, 2.5])], &[None, None]),
+                    "rng".into(),
+                    "dependency",
+                )
+                .is_err(),
+            "a non-finite refit is refused and does not become a calibrated or verified law"
         );
-        let partial = partial.expect("a non-finite arm is still a law");
-        assert_eq!(partial.metadata().supported.as_deref(), Some(&[true, false][..]));
-        assert_eq!(partial.metadata().calibration, DistributionCalibration::NotMeasured);
-        assert_eq!(partial.metadata().trust, DistributionTrust::Unverified);
         assert!(
             source
                 .refit_law(

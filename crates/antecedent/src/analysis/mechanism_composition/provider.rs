@@ -2207,10 +2207,13 @@ mod tests {
         crate::identity_laws::set_laws(&[("A", 1.0), ("B", 2.0), ("C", 0.5)], |pairs| {
             entered("plan", pairs, 4)
         });
+        // Plan text and the intervention name are separate fields. Pairs that collide
+        // when concatenated, plus a repeated base, must agree exactly when both fields agree.
+        let framed = [("ab", "c"), ("a", "bc"), ("a:b", "c"), ("a", ":bc"), ("ab", "c")];
         crate::identity_laws::injective(
-            &crate::identity_laws::ADVERSARIAL_TEXT,
+            &framed,
             |parts| *parts,
-            |(plan, _)| entered(plan, &[("A", 1.0)], 4),
+            |(plan, name)| entered(plan, &[(name, 1.0)], 4),
         );
         crate::identity_laws::ordered_laws(&[4_usize, 5, 6], |rows| {
             let draws = rows.iter().fold(0, |acc, row| acc * 10 + row);

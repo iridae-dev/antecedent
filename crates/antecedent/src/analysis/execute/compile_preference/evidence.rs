@@ -1091,10 +1091,13 @@ mod tests {
             Some(source.effective.known()?.to_vec())
         };
         crate::identity_laws::set_laws(&[3_u64, 1, 2], |rows| digest("table", rows));
+        // The row index is a fixed-width suffix of the table bytes. Pairs that collide
+        // when joined as decimal text must stay distinct, and the base pair is repeated.
+        let framed = [("ab", 1_u64), ("a", 12), ("a1", 2), ("a", 1), ("a:b", 0), ("ab", 1)];
         crate::identity_laws::injective(
-            &crate::identity_laws::ADVERSARIAL_TEXT,
+            &framed,
             |parts| *parts,
-            |(origin, _)| digest(origin, &[1]),
+            |(origin, row)| digest(origin, &[*row]),
         );
     }
 
