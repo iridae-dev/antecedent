@@ -496,3 +496,59 @@ pub fn verify_resolution(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod fa7_identity_tests {
+    use super::*;
+    #[test]
+    fn fa7_external_spec_preserves_dependency_and_input_associations() {
+        let mut base = ExternalMechanismSpec::for_content(
+            "provider:rule",
+            "1",
+            b"implementation",
+            vec![0, 1],
+            vec!["p".into(), "q".into()],
+            DerivativeDeclaration::Analytic,
+        );
+        base.dependencies = vec![
+            ExternalDependency { name: "a".into(), version: "1".into(), digest: "da".into() },
+            ExternalDependency { name: "b".into(), version: "2".into(), digest: "db".into() },
+        ];
+        base.input_lipschitz = Some(vec![1.0, 2.0]);
+        let mut variants = vec![base.clone()];
+        let mut changed = base.clone();
+        changed.dependencies.reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.dependencies[0].digest = "db".into();
+        changed.dependencies[1].digest = "da".into();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.reads.reverse();
+        changed.input_lipschitz.as_mut().unwrap().reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.input_lipschitz.as_mut().unwrap().reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.parameter_names.reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.version = "2".into();
+        variants.push(changed);
+        for a in &variants {
+            assert!(a.validate().is_ok());
+            for b in &variants {
+                let canonical = |value: &ExternalMechanismSpec| {
+                    let mut value = value.clone();
+                    value.dependencies.sort_by(|x, y| x.name.cmp(&y.name));
+                    value
+                };
+                assert_eq!(a.identity() == b.identity(), canonical(a) == canonical(b));
+            }
+        }
+        let mut duplicate = base;
+        duplicate.dependencies[1].name = duplicate.dependencies[0].name.clone();
+        assert!(duplicate.validate().is_err());
+    }
+}

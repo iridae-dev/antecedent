@@ -14511,3 +14511,68 @@ name = "Nodes and marked edges"
 class = "set"
 canonical = "Canonical structures distinguish nodes, edge marks and graph class."
 concern = ""
+
+[[sites]]
+id = "antecedent_model.fa7.statespace.design.identity0"
+file = "crates/antecedent-model/src/statespace/design.rs"
+item = "impl:ObservationDesign#0/fn:identity#0"
+feeds = "Observation design hashes row names/sources/periods, sparse index-weight pairs and augmentation. Compare independent row and sparse loading coordinates, including paired weight changes and transition roles."
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-model/src/statespace/tests.rs::fa7_observation_design_binds_row_period_loading_and_variance"]
+note = "Five valid one-dimensional designs; no sparse multi-coordinate or augmentation cases. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Design rows and loadings"
+class = "ordered"
+canonical = "Encoded in declared or resolved order with associated fields retained."
+concern = ""
+
+[[sites]]
+id = "antecedent_model.fa7.statespace.design.identity1"
+file = "crates/antecedent-model/src/statespace/design.rs"
+item = "impl:Observations#0/fn:identity#0"
+feeds = "Observation identity writes option tags and values in design row order. Swap unequal observations and distinguish missing from observed, under a fixed design."
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-model/src/statespace/tests.rs::fa7_observation_identity_preserves_missingness_and_design_row_order"]
+note = "All two-row combinations of missing, signed zero, and one, under a fixed valid design. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Optional observations"
+class = "ordered"
+canonical = "Encoded in declared or resolved order with associated fields retained."
+concern = ""
+
+[[sites]]
+id = "antecedent_model.fa7.statespace.model_identity"
+file = "crates/antecedent-model/src/statespace/model.rs"
+item = "impl:StateSpaceModel#0/fn:identity#0"
+feeds = "State-space model and period-indexed input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-model/src/statespace/tests.rs::fa7_state_space_identity_preserves_matrix_and_input_period_coordinates"]
+note = "Four valid two-state variants distinguish transition coordinates, input periods, input coordinates and covariance roles; no exhaustive matrix permutations."
+[[sites.collections]]
+name = "matrices and state inputs"
+class = "ordered"
+canonical = "Each matrix and each period row is written in positional order under its own role."
+concern = ""
+
+[[sites]]
+id = "antecedent_model.fa7.external_mechanism.spec_identity"
+file = "crates/antecedent-model/src/external_mechanism/registry.rs"
+item = "impl:ExternalMechanismSpec#0/fn:identity#0"
+feeds = "External mechanism spec and resolver identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-model/src/external_mechanism/registry.rs::fa7_external_spec_preserves_dependency_and_input_associations"]
+note = "Seven valid specs test dependency sorting and digest reassociation, input/bound alignment, ordered parameter names and version. Duplicate dependency names are refused."
+[[sites.collections]]
+name = "dependencies"
+class = "set"
+canonical = "Sort by unique dependency name, keeping version and digest paired."
+concern = ""
+[[sites.collections]]
+name = "inputs, bounds and parameter names"
+class = "ordered"
+canonical = "Input and parameter order is retained, with a bound at each input position."
+concern = ""

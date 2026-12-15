@@ -1595,3 +1595,79 @@ fn measure_terminal_rollout_without_moment_history() {
         );
     }
 }
+
+#[test]
+fn fa7_observation_identity_preserves_missingness_and_design_row_order() {
+    let model = iid_model();
+    let design = direct_rows(&model, 2, 1.0);
+    let values = [None, Some(-0.0), Some(0.0), Some(1.0)];
+    let mut cases = Vec::new();
+    for a in values {
+        for b in values {
+            cases.push(vec![a, b]);
+        }
+    }
+    let bits =
+        |values: &[Option<f64>]| values.iter().map(|x| x.map(f64::to_bits)).collect::<Vec<_>>();
+    for a in &cases {
+        for b in &cases {
+            let x = Observations::new(&design, a.clone()).unwrap();
+            let y = Observations::new(&design, b.clone()).unwrap();
+            assert_eq!(x.identity() == y.identity(), bits(a) == bits(b));
+        }
+    }
+    assert!(Observations::new(&design, vec![None]).is_err());
+}
+
+#[test]
+fn fa7_observation_design_binds_row_period_loading_and_variance() {
+    let model = iid_model();
+    let make = |name: &str, period, loading, variance| {
+        ObservationRowSpec::new(name, period, vec![loading], 0.0, variance)
+    };
+    let fixtures = [
+        vec![make("a", 0, 1.0, 1.0), make("b", 1, 2.0, 2.0)],
+        vec![make("b", 1, 2.0, 2.0), make("a", 0, 1.0, 1.0)],
+        vec![make("a", 1, 1.0, 1.0), make("b", 0, 2.0, 2.0)],
+        vec![make("a", 0, 2.0, 1.0), make("b", 1, 1.0, 2.0)],
+        vec![make("a", 0, 1.0, 2.0), make("b", 1, 2.0, 1.0)],
+    ];
+    let ids: Vec<_> = fixtures
+        .into_iter()
+        .map(|rows| ObservationDesign::from_rows(&model, 2, rows).unwrap().identity())
+        .collect();
+    for i in 0..ids.len() {
+        for j in 0..ids.len() {
+            assert_eq!(ids[i] == ids[j], i == j);
+        }
+    }
+}
+
+#[test]
+fn fa7_state_space_identity_preserves_matrix_and_input_period_coordinates() {
+    let t = vec![0.1, 0.2, 0.3, 0.4];
+    let r = vec![1.0, 0.0, 0.0, 1.0];
+    let q = vec![2.0, 0.0, 0.0, 3.0];
+    let p = vec![4.0, 0.0, 0.0, 5.0];
+    let make = |transition, input| {
+        StateSpaceModel::new(2, 2, transition, r.clone(), q.clone(), vec![1.0, 2.0], p.clone())
+            .unwrap()
+            .with_state_input(input)
+            .unwrap()
+    };
+    let base = make(t.clone(), vec![vec![1.0, 2.0], vec![3.0, 4.0]]);
+    let mut swapped_t = t;
+    swapped_t.swap(1, 2);
+    let matrix_changed = make(swapped_t, vec![vec![1.0, 2.0], vec![3.0, 4.0]]);
+    let period_changed = make(vec![0.1, 0.2, 0.3, 0.4], vec![vec![3.0, 4.0], vec![1.0, 2.0]]);
+    let coordinates_changed = make(vec![0.1, 0.2, 0.3, 0.4], vec![vec![2.0, 1.0], vec![3.0, 4.0]]);
+    for other in [&matrix_changed, &period_changed, &coordinates_changed] {
+        assert_ne!(base.identity(), other.identity());
+    }
+    let role_changed =
+        StateSpaceModel::new(2, 2, vec![0.1, 0.2, 0.3, 0.4], r, p, vec![1.0, 2.0], q)
+            .unwrap()
+            .with_state_input(vec![vec![1.0, 2.0], vec![3.0, 4.0]])
+            .unwrap();
+    assert_ne!(base.identity(), role_changed.identity());
+}

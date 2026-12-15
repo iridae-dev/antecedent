@@ -14,9 +14,6 @@
 [identity.canonical_form."crates/antecedent-discovery/src/selective/scope.rs"]
 "impl:ScopeReceipt#0/fn:digest#0" = "Scope digest writes affected variables and fixed statements. Separating sets are sorted but duplicates remain. Trace input canonicalization and validity. Compare fixed-edge, justification and separator sets with duplicates."
 
-[identity.canonical_form."crates/antecedent-model/src/external_mechanism/registry.rs"]
-"impl:ExternalMechanismSpec#0/fn:identity#0" = "External mechanism sorts dependencies by name but reads, parameter names and Lipschitz bounds are positional. Test unique dependency admission and independent name/version/digest and input-bound pairings."
-
 [identity.canonical_form."crates/antecedent-model/src/typed_mechanism_transport/admission.rs"]
 "fn:identity_of#0" = "Typed transport sorts invariances and selection-node targets and writes mechanism/disposition pairs and dependence blocks. Compare paired mechanisms, source/target roles, duplicate invariances and graph node membership."
 
@@ -178,13 +175,6 @@
 "fn:identity_of#0" = "Canonicalized mechanism-transport spec encodes target, roles, mechanisms, edges, invariances and selection diagrams. Compare graph permutations with endpoint and mechanism roles fixed. Move an invariance or selection edge."
 "fn:write_dependence#0" = "Dependence variants bind ordered parameter terms or cross-covariance block coordinates and values. Permute coordinates with matching matrix axes versus values alone. Exchange block endpoints and repeat a term."
 "fn:write_mechanism_body#0" = "Linear coefficients and table parent/level probabilities retain associations. Uncertainty matrix follows parameter order. Test coefficient-parent pairing, table coordinate permutation, duplicate policy and covariance-axis alignment."
-
-[identity.collection."crates/antecedent-model/src/statespace/design.rs"]
-"impl:ObservationDesign#0/fn:identity#0" = "Observation design hashes row names/sources/periods, sparse index-weight pairs and augmentation. Compare independent row and sparse loading coordinates, including paired weight changes and transition roles."
-"impl:Observations#0/fn:identity#0" = "Observation identity writes option tags and values in design row order. Swap unequal observations and distinguish missing from observed, under a fixed design."
-
-[identity.collection."crates/antecedent-model/src/statespace/model.rs"]
-"impl:StateSpaceModel#0/fn:identity#0" = "State-space identity writes dimensions, ordered model matrices, initial law and period-indexed input rows. Compare matrix coordinates, initial/transition roles and unequal period swaps against independent matrices."
 
 [identity.collection."crates/antecedent-model/src/typed_mechanism_transport/admission.rs"]
 "fn:write_mechanism#0" = "A mechanism writes its parent list, scaling pairs and parameter/covariance vectors under named roles. Compare paired scaling coordinates and parent changes with valid parameter alignment."
