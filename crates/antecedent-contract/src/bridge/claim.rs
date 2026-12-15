@@ -382,7 +382,7 @@ pub fn derive_bridged_claim_propagating(
 /// The derivation receipt: what is retained, what the bridge did not
 /// establish, which declared assumptions stay unresolved, and what the derived
 /// claim cannot offer.
-pub fn bridge_receipt(
+fn bridge_receipt(
     contract: &BridgeContract,
     source_claim_id: SemanticDigest,
     claim_id: SemanticDigest,

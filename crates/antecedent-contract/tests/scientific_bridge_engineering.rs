@@ -6,7 +6,7 @@
 use antecedent_contract::bridge::{
     AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
     BridgeScope, BridgeSource, QuantityClass, SOURCE_ASSUMPTIONS_UNAVAILABLE, TrialEffectPair,
-    TrialLevelValidation, ValueKind, bridge_receipt, bridged_domains, derive_bridged_claim,
+    TrialLevelValidation, ValueKind, bridged_domains, derive_bridged_claim,
     derive_bridged_claim_propagating, source_obligations, with_source_assumptions,
 };
 use antecedent_contract::{
@@ -212,13 +212,8 @@ fn a_bridged_claim_keeps_every_unresolved_obligation_of_its_source() {
     let bridged = derive_bridged_claim_propagating(&contract, &source, None, None).unwrap();
     assert_eq!(bridged.claim.domains, bridged_domains());
     assert_eq!(bridged.claim.calibration, antecedent_contract::CalibrationView::default());
-    let receipt = bridge_receipt(
-        &contract,
-        source_claim.claim_id,
-        bridged.claim.claim_id,
-        "scientific_bridge:surrogate_terminal_outcome".into(),
-        false,
-    );
+    assert!(bridged.propagation.is_none());
+    let receipt = &bridged.receipt;
     assert!(receipt.retained.iter().any(|field| &**field == "claim.envelope"));
     assert!(receipt.omitted.iter().any(|field| &**field == "identification"));
     assert!(receipt.omitted.iter().any(|field| &**field == "support"));
@@ -227,13 +222,15 @@ fn a_bridged_claim_keeps_every_unresolved_obligation_of_its_source() {
     assert!(receipt.unavailable_operations.iter().any(|op| &**op == "accept_as_identified"));
     assert!(!receipt.equivalent_claim());
     assert!(receipt.unresolved.iter().any(|item| &**item == "assumption:validation"));
-    let propagated = bridge_receipt(
-        &contract,
-        source_claim.claim_id,
-        bridged.claim.claim_id,
-        "scientific_bridge:surrogate_terminal_outcome".into(),
-        true,
-    );
+    let mut independent = contract.clone();
+    independent.source_dependence =
+        Some(antecedent_contract::bridge::SourceMappingDependence::Independent {
+            evidence: "separate validation trials".into(),
+        });
+    let with_spread =
+        derive_bridged_claim_propagating(&independent, &source, Some(0.05), None).unwrap();
+    assert!(with_spread.propagation.as_ref().unwrap().variance > 0.0);
+    let propagated = &with_spread.receipt;
     assert!(propagated.retained.iter().any(|field| &**field == "propagated_variance"));
     assert!(propagated.omitted.iter().any(|field| &**field == "calibrated_uncertainty"));
     assert!(!propagated.omitted.iter().any(|field| &**field == "uncertainty"));
