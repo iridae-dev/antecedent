@@ -1770,6 +1770,115 @@ mod finish_standing {
         RecalcCapabilities, RecalcPlan, RetargetSupport, Stage, StageIdentities, StageIdentity,
     };
 
+    fn digest(name: &str, bytes: &[u8]) -> StageIdentity {
+        StageIdentity::of(name, &[bytes])
+    }
+
+    fn identified(tag: &[u8]) -> StageIdentities {
+        StageIdentities::new()
+            .with(Stage::Graph, digest("graph", b"v1"))
+            .with(Stage::Query, digest("query", b"v1"))
+            .with(Stage::Regime, digest("regime", b"v1"))
+            .with(Stage::Evidence, digest("evidence", b"v1"))
+            .with(Stage::Identification, digest("identification", tag))
+    }
+
+    fn with_law(tag: &[u8]) -> StageIdentities {
+        identified(b"v1")
+            .with(Stage::ScoreArtifact, digest("score", b"v1"))
+            .with(Stage::Law, digest("law", tag))
+            .with(Stage::TreatmentGrid, digest("grid", b"v1"))
+    }
+
+    #[test]
+    fn finish_establishes_required_work_and_does_not_promote_reuse_or_a_refusal() {
+        use super::{Counter, ReceiptError};
+        use antecedent_core::recalc::{
+            Boundary, ChangeKind, ChangedDependency, RefusalReason, RequestSupport, StageStatus,
+        };
+        let on_grid = RecalcCapabilities::in_process(RetargetSupport::Supported);
+        let same = identified(b"v1");
+        let retained = ReceiptRecorder::new().finish(&RecalcPlan::plan(&same, &same, &on_grid));
+        let retained = retained.expect("a reused plan with no work");
+        assert!(retained.entries().iter().all(|entry| {
+            entry.counts.total() == 0 && matches!(entry.status, StageStatus::Reused { .. })
+        }));
+        let mut worked = ReceiptRecorder::new();
+        worked.record(Counter::Identification, 1);
+        assert_eq!(
+            worked.finish(&RecalcPlan::plan(&same, &same, &on_grid)).unwrap_err(),
+            ReceiptError::UnexpectedWork { stage: Stage::Identification }
+        );
+
+        let changed = identified(b"v2");
+        let plan = RecalcPlan::plan(&same, &changed, &on_grid);
+        assert!(matches!(
+            ReceiptRecorder::new().finish(&plan),
+            Err(ReceiptError::MissingWork { stage: Stage::Identification, .. })
+        ));
+        let mut recorder = ReceiptRecorder::new();
+        recorder.record(Counter::Identification, 1);
+        recorder.record(Counter::Decision, 4);
+        let receipt = recorder.finish(&plan).expect("the identification ran");
+        let identification = receipt.entry(Stage::Identification).unwrap();
+        assert_eq!(identification.counts.identifications, 1);
+        assert_eq!(identification.counts.decisions, 0);
+        assert!(receipt.entry(Stage::Decision).is_none());
+        assert!(matches!(
+            identification.status,
+            StageStatus::Recomputed {
+                because: ChangedDependency::Own {
+                    stage: Stage::Identification,
+                    change: ChangeKind::Modified
+                }
+            }
+        ));
+        assert_eq!(receipt.entry(Stage::Graph).unwrap().counts.total(), 0);
+
+        let law_plan = RecalcPlan::plan(&with_law(b"v1"), &with_law(b"v2"), &on_grid);
+        let mut summary = ReceiptRecorder::new();
+        summary.record(Counter::LawSummary, 1);
+        let receipt = summary.finish(&law_plan).expect("a summary is the law's work");
+        let law = receipt.entry(Stage::Law).unwrap();
+        assert_eq!(law.counts.law_summaries, 1);
+        assert_eq!(law.counts.reweights, 0);
+        let mut both = ReceiptRecorder::new();
+        both.record(Counter::LawSummary, 1);
+        both.record(Counter::Reweight, 1);
+        assert_eq!(
+            both.finish(&law_plan).unwrap_err(),
+            ReceiptError::UnexpectedWork { stage: Stage::Law }
+        );
+
+        let off_grid = RecalcCapabilities {
+            retarget: RetargetSupport::Supported,
+            request: RequestSupport::OffGrid { supported_route: None },
+            boundary: Boundary::InProcess,
+        };
+        let grid = with_law(b"v1");
+        let refused = RecalcPlan::plan(&grid, &grid, &off_grid);
+        assert!(matches!(
+            refused.status(Stage::TreatmentGrid),
+            Some(StageStatus::Refused { reason: RefusalReason::OffGrid { .. } })
+        ));
+        assert!(matches!(
+            refused.status(Stage::ScoreArtifact),
+            Some(StageStatus::Refused { reason: RefusalReason::Blocked { by } }) if *by == Stage::TreatmentGrid
+        ));
+        let receipt = ReceiptRecorder::new().finish(&refused).expect("a refusal records no work");
+        assert!(matches!(
+            receipt.entry(Stage::ScoreArtifact).unwrap().status,
+            StageStatus::Refused { .. }
+        ));
+        assert_eq!(receipt.entry(Stage::ScoreArtifact).unwrap().counts.total(), 0);
+        let mut fitted = ReceiptRecorder::new();
+        fitted.record(Counter::FoldFit, 1);
+        assert_eq!(
+            fitted.finish(&refused).unwrap_err(),
+            ReceiptError::UnexpectedWork { stage: Stage::ScoreArtifact }
+        );
+    }
+
     #[test]
     fn finish_accepts_a_reused_plan_and_refuses_work_that_a_reuse_did_not_do() {
         let ids = StageIdentities::new()

@@ -1196,12 +1196,25 @@ mod tests {
     #[test]
     fn identification_stays_unmarked_when_a_stronger_status_is_stored() {
         let admitted = FamilyCertificate::Admitted { rho_abs_upper: 0.5 };
+        assert!(admitted.is_admitted());
         assert_eq!(admitted.identification(), IdentificationStatus::NotMarkedUnidentified);
+        let stored = FamilyCertificate::Insufficient {
+            rho_abs_upper: 1.0,
+            next_attempt: NextAttempt::QuerySpecificFreeBlock { free: vec![0] },
+            identification: IdentificationStatus::NotMarkedUnidentified,
+        };
+        assert!(!stored.is_admitted());
+        assert_eq!(stored.identification(), IdentificationStatus::NotMarkedUnidentified);
+        assert_eq!(admitted.identification(), stored.identification());
         let planted = FamilyCertificate::Insufficient {
             rho_abs_upper: 1.0,
             next_attempt: NextAttempt::QuerySpecificFreeBlock { free: vec![0] },
             identification: IdentificationStatus::PlantedStronger,
         };
+        assert_ne!(
+            IdentificationStatus::PlantedStronger,
+            IdentificationStatus::NotMarkedUnidentified
+        );
         assert_eq!(planted.identification(), IdentificationStatus::NotMarkedUnidentified);
         assert_ne!(planted.identification(), IdentificationStatus::PlantedStronger);
     }

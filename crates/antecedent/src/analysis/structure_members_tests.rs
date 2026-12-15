@@ -338,6 +338,120 @@ fn site_structure_members_declared_identity_orders_candidates_and_sets_cyclic_ed
 /// `member_key`: a member's edges are a set (the graph's canonical identity sorts them, and
 /// a cyclic member's `CyclicIdentity` writes them sorted); each member kind is its own tag.
 #[test]
+fn identify_member_standing_is_the_point_rule_and_a_mixture_does_not_promote() {
+    let ctx = ExecutionContext::for_tests(0);
+    let pair = super::Pair { treatment: 0, outcome: 1 };
+    let mut forward = Dag::with_variables(2);
+    forward.insert_directed(node(0), node(1)).unwrap();
+    let (status, identification) =
+        super::identify_member(&super::MemberGraph::Dag(forward), pair, &ctx).unwrap();
+    assert_eq!(status, MemberStatus::Identified);
+    assert_eq!(
+        identification,
+        Some(antecedent_core::IdentificationStatus::NonparametricallyIdentified)
+    );
+    let (zero, _) =
+        super::identify_member(&super::MemberGraph::Dag(Dag::with_variables(2)), pair, &ctx)
+            .unwrap();
+    assert_eq!(zero, MemberStatus::Identified);
+    let mut covariate = Dag::with_variables(3);
+    covariate.insert_directed(node(0), node(1)).unwrap();
+    covariate.insert_directed(node(2), node(1)).unwrap();
+    let (retained, _) =
+        super::identify_member(&super::MemberGraph::Dag(covariate), pair, &ctx).unwrap();
+    assert_eq!(retained, MemberStatus::Identified);
+    let mut bow = Admg::with_variables(2);
+    bow.insert_directed(node(0), node(1)).unwrap();
+    bow.insert_bidirected(node(0), node(1)).unwrap();
+    let (reduced, reduced_id) =
+        super::identify_member(&super::MemberGraph::Admg(bow.clone()), pair, &ctx).unwrap();
+    assert_eq!(reduced, MemberStatus::NotIdentified);
+    assert_eq!(reduced_id, None);
+    assert!(
+        super::identify_member(
+            &super::MemberGraph::Cyclic(CyclicMixedGraph::with_variables(2)),
+            pair,
+            &ctx,
+        )
+        .is_err()
+    );
+
+    let names = ["release", "activity"];
+    let graphs = vec![
+        dag(&names, &[(0, 1)]),
+        dag(&names, &[(1, 0)]),
+        AcceptedGraph::admg(bow).with_schema(&schema(&names)),
+    ];
+    let summarize = |weights: Vec<f64>| {
+        DeclaredStructure::candidates(graphs.clone(), Some(weights))
+            .members("release", "activity", CyclicReading::Lagged, &ctx)
+            .unwrap()
+            .summarize(|member| if member.relation().forward() { 1.0 } else { 0.0 })
+    };
+    let summary = summarize(vec![5.0, 3.0, 2.0]);
+    let scaled = summarize(vec![20.0, 12.0, 8.0]);
+    assert!((summary.identified_weight - 0.8).abs() < 1e-12);
+    assert!((summary.mixture.unwrap() - 0.625).abs() < 1e-12);
+    assert_eq!(scaled.identified_weight.to_bits(), summary.identified_weight.to_bits());
+    assert_eq!(scaled.mixture.unwrap().to_bits(), summary.mixture.unwrap().to_bits());
+}
+
+#[test]
+fn identify_cyclic_member_does_not_promote_a_budget_a_latent_or_the_other_reading() {
+    let ctx = ExecutionContext::for_tests(0);
+    let pair = super::Pair { treatment: 0, outcome: 1 };
+    let mut feedback = CyclicMixedGraph::with_variables(2);
+    feedback.insert_directed(node(0), node(1)).unwrap();
+    feedback.insert_directed(node(1), node(0)).unwrap();
+    let (lagged, _) =
+        super::identify_cyclic_member(&feedback, pair, premises(), CyclicReading::Lagged, &ctx)
+            .unwrap();
+    assert_eq!(lagged, MemberStatus::Identified);
+    feedback.insert_bidirected(node(0), node(1)).unwrap();
+    let (latent, identification) =
+        super::identify_cyclic_member(&feedback, pair, premises(), CyclicReading::Lagged, &ctx)
+            .unwrap();
+    assert_eq!(latent, MemberStatus::NotIdentified);
+    assert_eq!(identification, None);
+    let (equilibrium, _) = super::identify_cyclic_member(
+        &feedback,
+        pair,
+        premises(),
+        CyclicReading::Equilibrium,
+        &ctx,
+    )
+    .unwrap();
+    assert_ne!(equilibrium, MemberStatus::Identified);
+
+    let mut solvable = CyclicMixedGraph::with_variables(3);
+    solvable.insert_directed(node(0), node(1)).unwrap();
+    solvable.insert_directed(node(1), node(2)).unwrap();
+    solvable.insert_directed(node(2), node(1)).unwrap();
+    let outside = super::Pair { treatment: 0, outcome: 2 };
+    let (established, _) = super::identify_cyclic_member(
+        &solvable,
+        outside,
+        premises(),
+        CyclicReading::Equilibrium,
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(established, MemberStatus::Identified);
+    let capped = ctx.with_id_work_limit(0);
+    let (undecided, identification) = super::identify_cyclic_member(
+        &solvable,
+        outside,
+        premises(),
+        CyclicReading::Equilibrium,
+        &capped,
+    )
+    .unwrap();
+    assert_eq!(undecided, MemberStatus::Undecided);
+    assert_eq!(identification, None);
+    assert_ne!(undecided, established);
+}
+
+#[test]
 fn site_structure_members_member_key_sets_edges_and_tags_kinds() {
     crate::identity_laws::set_laws(&[(0_u32, 1_u32), (0, 2), (1, 2)], |edges| {
         let mut graph = Dag::with_variables(3);

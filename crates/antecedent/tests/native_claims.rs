@@ -22,10 +22,9 @@ use antecedent_core::{
     ResponseIdentification, ResponseUncertainty, ResponseValue, SupportRegion, SupportReport,
     SupportStatus,
 };
-use antecedent_design::decision_contract::SourceRepresentation;
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, DecisionFunctional,
-    StructuralPolicy, Tail, UtilityExpr,
+    SourceRepresentation, SourceRequirement, StructuralPolicy, Tail, UtilityExpr,
 };
 use antecedent_design::decision_eval::evaluate_functional;
 use antecedent_design::decision_eval::{
@@ -495,4 +494,175 @@ fn native_non_point_or_unlabeled_responses_are_refused() {
     let refusal =
         NativeResponseClaim::from_response(&mean_response(), &schema(), &no_snapshot).unwrap_err();
     assert_eq!(refusal.detail, antecedent_core::reason_details::native_claims::INVALID_CONTEXT);
+}
+
+/// Standing of [`NativeResponseClaim::from_response`].
+///
+/// A point-identified mean curve with the worst support label establishes a native claim.
+/// Credible draws aligned to every coordinate are retained; a confidence band, or draws of
+/// the wrong width, leave the mean claim and drop the joint law. A supported coordinate does
+/// not lift a worse label, and a summary that hides the worst label is refused.
+#[test]
+fn from_response_standing_follows_support_and_does_not_promote_a_weaker_label() {
+    let established =
+        NativeResponseClaim::from_response(&mean_response(), &schema(), &context()).unwrap();
+    assert_eq!(established.support_status(), SupportStatus::Supported);
+    assert_eq!(established.trust(), DistributionTrust::NativeSupported);
+    assert_eq!(established.means(), &[3.0, 5.0]);
+    assert!(!established.has_joint_law());
+
+    let retained =
+        NativeResponseClaim::from_response(&joint_response(), &schema(), &context()).unwrap();
+    assert!(retained.has_joint_law());
+    assert_eq!(retained.support_status(), SupportStatus::Supported);
+    assert_eq!(retained.means(), established.means());
+
+    let mut confidence = joint_response();
+    confidence.uncertainty = ResponseUncertainty::PointwiseBand {
+        level: 0.9,
+        lower: Arc::from(vec![2.0, 4.0]),
+        upper: Arc::from(vec![4.0, 6.0]),
+        interpretation: IntervalInterpretation::Confidence,
+        draws: Some(CredibleDraws::columns(2, &[vec![2.0, 4.0], vec![4.0, 6.0]])),
+    };
+    let reduced = NativeResponseClaim::from_response(&confidence, &schema(), &context()).unwrap();
+    assert!(!reduced.has_joint_law());
+    assert_eq!(reduced.support_status(), SupportStatus::Supported);
+    assert_eq!(reduced.means(), &[3.0, 5.0]);
+    let narrow = response_on(
+        &[1.0, 2.0],
+        &[3.0, 5.0],
+        Some(supported()),
+        SupportStatus::Supported,
+        ResponseUncertainty::PointwiseBand {
+            level: 0.9,
+            lower: Arc::from(vec![2.0, 4.0]),
+            upper: Arc::from(vec![4.0, 6.0]),
+            interpretation: IntervalInterpretation::Credible,
+            draws: Some(CredibleDraws::columns(2, &[vec![2.0, 4.0]])),
+        },
+    );
+    assert!(
+        !NativeResponseClaim::from_response(&narrow, &schema(), &context())
+            .unwrap()
+            .has_joint_law()
+    );
+
+    let mixed = response_on(
+        &[1.0, 2.0],
+        &[3.0, 5.0],
+        Some(vec![SupportStatus::Supported, SupportStatus::OutsideEmpiricalSupport]),
+        SupportStatus::OutsideEmpiricalSupport,
+        ResponseUncertainty::None,
+    );
+    let mixed = NativeResponseClaim::from_response(&mixed, &schema(), &context()).unwrap();
+    assert_eq!(mixed.support_status(), SupportStatus::OutsideEmpiricalSupport);
+    assert_ne!(mixed.support_status(), SupportStatus::Supported);
+    assert_eq!(
+        mixed.point_status(),
+        &[SupportStatus::Supported, SupportStatus::OutsideEmpiricalSupport]
+    );
+
+    let hidden = response_on(
+        &[1.0, 2.0],
+        &[3.0, 5.0],
+        Some(vec![SupportStatus::Supported, SupportStatus::MissingEvidence]),
+        SupportStatus::OutsideEmpiricalSupport,
+        ResponseUncertainty::None,
+    );
+    let refusal = NativeResponseClaim::from_response(&hidden, &schema(), &context()).unwrap_err();
+    assert_eq!(
+        refusal.detail,
+        antecedent_core::reason_details::coordinate_support::MISSING_EVIDENCE_RELABELED
+    );
+    let mut partial = mean_response();
+    partial.estimate = ResponseIdentification::PartiallyIdentified(ResponseValue::Scalar(1.0));
+    let refusal = NativeResponseClaim::from_response(&partial, &schema(), &context()).unwrap_err();
+    assert_eq!(refusal.code, "effect_not_identified");
+}
+
+/// Standing of [`NativeResponseClaim::decision_source`].
+///
+/// A mean requirement is established on every coordinate no weaker than extrapolative.
+/// Extrapolative and weak-overlap coordinates are retained. A coordinate outside support,
+/// or missing evidence, is withheld. A requirement the claim cannot meet, and a response
+/// with no usable coordinate, are refused. Joint draws do not turn a mean requirement into
+/// a law, and a supported neighbor does not relabel a withheld coordinate.
+#[test]
+#[allow(deprecated, reason = "the registered standing item is decision_source")]
+fn decision_source_withholds_past_extrapolative_and_does_not_promote_support() {
+    let mean = contract(DecisionCriterion::PosteriorExpectedUtility)
+        .source_requirement()
+        .unwrap()
+        .unwrap();
+    let established =
+        NativeResponseClaim::from_response(&mean_response(), &schema(), &context()).unwrap();
+    let input = established.decision_source(&mean).unwrap();
+    assert_eq!(input.representation, SourceRepresentation::Mean);
+    assert_eq!(input.trust, DistributionTrust::NativeSupported);
+    assert!(input.withheld.is_empty());
+    assert_eq!(input.point_status, vec![SupportStatus::Supported, SupportStatus::Supported]);
+    let NativeDecisionSource::Mean(source) = &input.source else {
+        panic!("a mean requirement is a mean source");
+    };
+    assert_eq!(source.means, vec![3.0, 5.0]);
+
+    let boundary = response_on(
+        &[1.0, 2.0],
+        &[3.0, 5.0],
+        Some(vec![SupportStatus::WeakOverlap, SupportStatus::Extrapolative]),
+        SupportStatus::Extrapolative,
+        ResponseUncertainty::None,
+    );
+    let claim = NativeResponseClaim::from_response(&boundary, &schema(), &context()).unwrap();
+    let input = claim.decision_source(&mean).unwrap();
+    assert!(input.withheld.is_empty());
+    assert_eq!(input.point_status, vec![SupportStatus::WeakOverlap, SupportStatus::Extrapolative]);
+    let NativeDecisionSource::Mean(source) = &input.source else {
+        panic!("coordinates at the extrapolative boundary stay in the mean");
+    };
+    assert_eq!(source.means, vec![3.0, 5.0]);
+
+    let joint =
+        NativeResponseClaim::from_response(&joint_response(), &schema(), &context()).unwrap();
+    let input = joint.decision_source(&mean).unwrap();
+    assert_eq!(input.representation, SourceRepresentation::Mean);
+    assert!(matches!(input.source, NativeDecisionSource::Mean(_)));
+
+    let mixed = response_on(
+        &[1.0, 2.0],
+        &[3.0, 5.0],
+        Some(vec![SupportStatus::Supported, SupportStatus::OutsideEmpiricalSupport]),
+        SupportStatus::OutsideEmpiricalSupport,
+        ResponseUncertainty::None,
+    );
+    let claim = NativeResponseClaim::from_response(&mixed, &schema(), &context()).unwrap();
+    let input = claim.decision_source(&mean).unwrap();
+    assert_eq!(input.coordinates, vec![quantity("1")]);
+    assert_eq!(input.point_status, vec![SupportStatus::Supported]);
+    assert_eq!(input.withheld[0].status, SupportStatus::OutsideEmpiricalSupport);
+    let NativeDecisionSource::Mean(source) = &input.source else {
+        panic!("the withheld coordinate is not a mean input");
+    };
+    assert_eq!(source.means, vec![3.0]);
+
+    let missing = response_on(
+        &[1.0, 2.0],
+        &[3.0, 5.0],
+        Some(vec![SupportStatus::MissingEvidence, SupportStatus::OutsideEmpiricalSupport]),
+        SupportStatus::MissingEvidence,
+        ResponseUncertainty::None,
+    );
+    let claim = NativeResponseClaim::from_response(&missing, &schema(), &context()).unwrap();
+    let refusal = claim.decision_source(&mean).unwrap_err();
+    assert_eq!(
+        refusal.detail,
+        antecedent_core::reason_details::native_claims::NO_SUPPORTED_COORDINATE
+    );
+    let quantile =
+        contract(DecisionCriterion::Quantile { p: 0.5 }).source_requirement().unwrap().unwrap();
+    let refusal = established.decision_source(&quantile).unwrap_err();
+    assert_eq!(refusal.detail, antecedent_core::reason_details::native_claims::SOURCE_NOT_SUPPLIED);
+    let refusal = established.decision_source(&SourceRequirement::identified_set()).unwrap_err();
+    assert_eq!(refusal.code, "decision_contract_unsatisfied");
 }

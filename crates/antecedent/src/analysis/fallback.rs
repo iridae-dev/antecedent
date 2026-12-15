@@ -1053,4 +1053,85 @@ mod failure_capability_standing {
         assert_eq!(parts.unmet_obligations[0].status, AssumptionStatus::Untestable);
         assert_ne!(parts.unmet_obligations[0].status, AssumptionStatus::Supported);
     }
+
+    fn joint(variables: &[u32], family: &str) -> antecedent_contract::EvidenceObligation {
+        use antecedent_contract::{
+            EvidenceObligation, EvidenceObligationSpec, ObligationProvenance, ObligationRegime,
+        };
+        use std::sync::Arc;
+        EvidenceObligation::try_new(EvidenceObligationSpec {
+            quantities: std::collections::BTreeMap::new(),
+            kind: EvidenceObligationKind::ProvideJointLaw,
+            scope: ObligationScope::Factor,
+            variables: variables
+                .iter()
+                .copied()
+                .map(VariableId::from_raw)
+                .collect::<Vec<_>>()
+                .into(),
+            population: Some(Arc::from("study")),
+            regime: ObligationRegime {
+                interventions: Arc::from([]),
+                conditioned_on: Arc::from([]),
+                joint: variables.len() > 1,
+            },
+            reason: Arc::from("owed"),
+            required_slots: Arc::from([Arc::from(format!("{family}:step"))]),
+            min_additional_samples: None,
+            provenance: ObligationProvenance {
+                family: Arc::from(family),
+                source: Arc::from("contract"),
+                proof_step: Some(Arc::from("step")),
+            },
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn failure_capability_parts_keep_assumption_standing_beside_a_study_obligation() {
+        let names = ["t".into(), "y".into(), "u".into()];
+        let observed = [VariableId::from_raw(0), VariableId::from_raw(1)];
+        let measure = joint(&[0, 1, 2], "backdoor");
+        let established = failure_capability_parts(&[measure.clone()], &observed, &names);
+        assert_eq!(
+            established.next_actions.iter().map(|action| action.id.as_ref()).collect::<Vec<_>>(),
+            vec!["measure_variable:u"]
+        );
+        assert_eq!(established.neighbors.len(), 1);
+        assert_eq!(established.neighbors[0].coordinate.as_ref(), "identified_by:backdoor");
+        assert_eq!(established.neighbors[0].required_action.as_ref(), "measure_variable:u");
+        assert_eq!(established.unmet_obligations[0].kind, ObligationKind::CheckNotRun);
+        assert_eq!(established.unmet_obligations[0].status, AssumptionStatus::Declared);
+        assert_ne!(established.unmet_obligations[0].status, AssumptionStatus::Supported);
+
+        let seen = joint(&[0, 1], "frontdoor");
+        let retained = failure_capability_parts(&[seen], &observed, &names);
+        assert!(retained.next_actions.is_empty());
+        assert_eq!(retained.unmet_obligations[0].kind, ObligationKind::CheckNotRun);
+        assert_eq!(retained.neighbors[0].required_action.as_ref(), "establish_assumption");
+
+        let assumption = {
+            let record = ObligationRecord::new(
+                "assumption.not_a_check",
+                ObligationScope::Program,
+                AssumptionSource::UserDeclared,
+                ObligationKind::Uncheckable,
+                AssumptionStatus::Declared,
+                "the assumption is not a study",
+            );
+            unrepresentable_assumption_obligation(&record)
+        };
+        let mixed = failure_capability_parts(&[measure, assumption], &observed, &names);
+        assert_eq!(mixed.unmet_obligations[0].kind, ObligationKind::CheckNotRun);
+        assert_eq!(mixed.unmet_obligations[1].kind, ObligationKind::Uncheckable);
+        assert_eq!(mixed.unmet_obligations[1].status, AssumptionStatus::Untestable);
+        assert_eq!(mixed.neighbors.len(), 2);
+        let duplicated = failure_capability_parts(
+            &[joint(&[1, 2], "backdoor"), joint(&[1, 2], "backdoor")],
+            &observed,
+            &names,
+        );
+        assert_eq!(duplicated.neighbors.len(), 1);
+        assert_eq!(duplicated.next_actions.len(), 1);
+    }
 }

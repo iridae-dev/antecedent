@@ -262,11 +262,31 @@ fn two_external_composite_identities_are_unchanged_by_the_any_number_change() {
 #[test]
 fn callback_failure_preserves_combined_native_and_foreign_success() {
     let (mut session, mut request, mut p1, mut p2) = fixture();
-    execute(&mut session, &request, &mut p1, &mut p2);
-    let old = request.clone();
+    let first = execute(&mut session, &request, &mut p1, &mut p2);
+    assert_eq!(first.receipt.totals().external_invocations, 2);
+    assert_eq!(first.receipt.totals().decisions, 1);
+    assert_eq!(
+        first.decision.verdict,
+        SupportedVerdict::Compared(antecedent_design::decision_eval::Verdict::UniquelyOptimal(
+            "treat".into()
+        ))
+    );
+    let retained = execute(&mut session, &request, &mut p1, &mut p2);
+    assert_eq!(retained.receipt.totals().total(), 0);
+    assert_eq!(retained.decision.verdict, first.decision.verdict);
+    request.externals[0].columns[0].1 = vec![0.0, 2.0];
+    let reduced = execute(&mut session, &request, &mut p1, &mut p2);
+    assert_eq!(reduced.receipt.totals().external_invocations, 1);
+    assert_eq!(reduced.receipt.totals().factor_builds, 0);
+    assert!(matches!(
+        reduced.plan.status(Stage::ProviderRequest(request.externals[1].branch)),
+        Some(StageStatus::Reused { .. })
+    ));
+    let published = reduced.decision.verdict.clone();
+    let published_request = request.clone();
     let native_pointer = std::ptr::from_ref(session.native().result().unwrap());
     let native_receipt = session.native().producing_receipt().unwrap().identity();
-    request.externals[0].columns[0].1 = vec![0.0, 2.0];
+    request.externals[0].columns[0].1 = vec![1.0, 3.0];
     p1.fail = true;
     let before = p1.calls + p2.calls;
     let mut providers: BTreeMap<Branch, &mut dyn ExternalMeanProvider> = BTreeMap::new();
@@ -278,9 +298,19 @@ fn callback_failure_preserves_combined_native_and_foreign_success() {
     assert!(matches!(failure, Err(CompositeError::External { .. })));
     assert_eq!(native_pointer, std::ptr::from_ref(session.native().result().unwrap()));
     assert_eq!(native_receipt, session.native().producing_receipt().unwrap().identity());
+    assert_eq!(session.decision().unwrap().verdict, published);
     p1.fail = false;
-    let retry = execute(&mut session, &old, &mut p1, &mut p2);
+    let retry = execute(&mut session, &published_request, &mut p1, &mut p2);
     assert_eq!(retry.receipt.totals().total(), 0);
+    assert_eq!(retry.decision.verdict, published);
+    let mut duplicate = request.clone();
+    duplicate.externals[1] = duplicate.externals[0].clone();
+    let before = p1.calls + p2.calls;
+    let mut providers: BTreeMap<Branch, &mut dyn ExternalMeanProvider> = BTreeMap::new();
+    let refused = session.execute(&duplicate, &mut providers, &ExecutionContext::for_tests(7));
+    assert!(refused.is_err());
+    assert_eq!(p1.calls + p2.calls, before);
+    assert_eq!(session.decision().unwrap().verdict, published);
 }
 
 #[test]

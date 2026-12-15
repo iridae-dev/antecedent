@@ -332,4 +332,94 @@ mod tests {
         assert!(evidence_next_actions(&obligations[..1], &[v(0), v(1)], &names).is_empty());
         assert!(evidence_next_actions(&obligations[1..], &[v(0), v(1)], &names).is_empty());
     }
+
+    #[test]
+    fn derive_stands_only_for_a_not_identified_average_effect_on_a_readable_graph() {
+        use std::sync::Arc;
+
+        use antecedent_core::{AverageEffectQuery, CausalQuery};
+        use antecedent_data::{TableView, TabularData};
+        use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId};
+        use antecedent_identify::{
+            DerivationTrace, IdentificationPerformanceRecord, IdentificationResult,
+        };
+
+        use crate::EstimatorSpec;
+        use crate::analysis::builder::RefuteSuite;
+
+        let data = TabularData::from_f64_columns([
+            ("t", &[0., 1., 0., 1.][..]),
+            ("w", &[0., 0., 1., 1.][..]),
+            ("y", &[0., 1., 1., 0.][..]),
+        ])
+        .unwrap();
+        let id = |name| DenseNodeId::from_raw(data.schema().id_of(name).unwrap().raw());
+        let mut graph = Admg::with_variables(3);
+        for (from, to) in [("t", "w"), ("w", "y")] {
+            graph.insert_directed(id(from), id(to)).unwrap();
+        }
+        for (a, b) in [("t", "y"), ("w", "y")] {
+            graph.insert_bidirected(id(a), id(b)).unwrap();
+        }
+        let query = CausalQuery::average_effect(AverageEffectQuery::binary_ate(
+            data.schema().id_of("t").unwrap(),
+            data.schema().id_of("y").unwrap(),
+        ));
+        let mut compatible = Dag::with_variables(3);
+        compatible.insert_directed(id("t"), id("w")).unwrap();
+        compatible.insert_directed(id("w"), id("y")).unwrap();
+        let mut study = crate::Study::tabular(data)
+            .graph(compatible)
+            .query(query.clone())
+            .estimator(EstimatorSpec::Aipw(Box::new(antecedent_estimate::AipwAte::new())))
+            .refute(RefuteSuite::None)
+            .build()
+            .unwrap();
+        study.graph = Arc::new(crate::AcceptedGraph::from(graph));
+        let failed = IdentificationResult::not_identified(
+            query,
+            DerivationTrace::default(),
+            antecedent_core::AssumptionSet::new(),
+            IdentificationPerformanceRecord::default(),
+        );
+        let (obligations, actions) = derive(&study, Some(&failed));
+        assert!(!obligations.is_empty());
+        assert_eq!(
+            ids(&actions),
+            vec![
+                "collect_panel",
+                "find_instrument",
+                "measure_variable:common_cause_of_t_y",
+                "measure_variable:common_cause_of_w_y",
+                "run_experiment:t",
+                "run_experiment:w",
+            ]
+        );
+        for status in [
+            IdentificationStatus::NonparametricallyIdentified,
+            IdentificationStatus::PartiallyIdentified,
+            IdentificationStatus::GraphDependent,
+        ] {
+            let mut other = failed.clone();
+            other.status = status;
+            let (obligations, actions) = derive(&study, Some(&other));
+            assert!(obligations.is_empty() && actions.is_empty(), "{status:?}");
+        }
+        let (obligations, actions) = derive(&study, None);
+        assert!(obligations.is_empty() && actions.is_empty());
+        let mut temporal = failed.clone();
+        temporal.query = CausalQuery::TemporalEffect(antecedent_core::TemporalEffectQuery::pulse(
+            v(0),
+            v(2),
+            1.0,
+        ));
+        let (obligations, actions) = derive(&study, Some(&temporal));
+        assert!(obligations.is_empty() && actions.is_empty());
+        let mut unread = study.clone();
+        let mut cpdag = Cpdag::with_variables(3);
+        cpdag.insert_undirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+        unread.graph = Arc::new(crate::AcceptedGraph::from(cpdag));
+        let (obligations, actions) = derive(&unread, Some(&failed));
+        assert!(obligations.is_empty() && actions.is_empty());
+    }
 }

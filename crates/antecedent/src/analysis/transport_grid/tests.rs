@@ -251,6 +251,44 @@ fn portable_grid_reasoning_is_the_in_memory_view() {
 }
 
 #[test]
+fn support_status_keeps_an_executable_point_and_does_not_promote_a_failure() {
+    use antecedent_core::SupportStatus;
+    let ctx = ExecutionContext::for_tests(0);
+    let exact = fixture().estimate(&ctx).unwrap();
+    assert!(matches!(exact.points()[1], TransportGridPoint::Exact(..)));
+    assert_eq!(exact.points()[1].support_status(), SupportStatus::Supported);
+    assert_eq!(exact.points()[0].support_status(), SupportStatus::MissingEvidence);
+    let statistical =
+        StudyBuilder::transport_grid(fixture().state.query.clone(), sampled_grid_input(), &ctx)
+            .unwrap()
+            .estimate(&ctx)
+            .unwrap();
+    assert!(matches!(statistical.points()[1], TransportGridPoint::Statistical(..)));
+    assert_eq!(statistical.points()[1].support_status(), SupportStatus::Supported);
+    assert_eq!(statistical.points()[0].support_status(), SupportStatus::MissingEvidence);
+    let TransportGridPoint::Unavailable(missing) = &exact.points()[0] else {
+        panic!("the unbound coordinate is retained");
+    };
+    for kind in ["support_failure", "zero_ratio_denominator", ""] {
+        let mut failed = missing.clone();
+        failed.kind = kind.into();
+        assert_eq!(
+            TransportGridPoint::Unavailable(failed).support_status(),
+            SupportStatus::OutsideEmpiricalSupport,
+            "{kind}"
+        );
+    }
+    let statuses = [exact.points()[0].support_status(), exact.points()[1].support_status()];
+    assert_eq!(statuses, [SupportStatus::MissingEvidence, SupportStatus::Supported]);
+    let support = exact.wire.reasoning.support.value.as_ref().expect("support slot");
+    assert_eq!(
+        support.empirical,
+        "1 executable; 1 unavailable (1 missing evidence, 0 support failure); \
+         population positivity assumed"
+    );
+}
+
+#[test]
 fn grid_support_distinguishes_missing_evidence_from_a_support_failure() {
     use antecedent_core::SupportStatus;
     let ctx = ExecutionContext::for_tests(0);
