@@ -3403,6 +3403,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-12
 - Direct profiles now confirm the provider sample declaration and execution, compiled transport, failed wire serialization, result-level calibration and identification, bound study context, planner, front-door response, curve refutation, derivative mixture and estimable case filter. The derivative comparison covers all 25 support pairs. A truncated graph flag array now yields fully incomplete mass with no full-scope claim. Its three-scale test passed for both capped and uncapped samples.
 - The world-point test now calls the parent-premises encoder for all 15 sequences of up to three obligations drawn from two IDs. Execution confirmed both registered identity items and both standing items. Bayesian response support and the retained measurement bridge tests passed. The bridge compares independently computed values and rejects swapped expectations and coordinates.
 - The original 14 standing candidates have been reviewed. Exact profiles confirmed the retained measurement bridge and Bayesian posterior mixer. That Bayesian fixture covers full identified mass only. The wider standing inventory still contains helper-only selectors and fixed examples to review.
+- The compiler emitted deprecation warnings for five bridge and transported-law wrappers. The inventory now binds the current `compile` and `compile_transported_law` methods directly. All five tests passed again through those methods. Their earlier wrapper hits are superseded.
 
 ## 6. Appendices
 

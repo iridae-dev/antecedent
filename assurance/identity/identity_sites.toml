@@ -7633,7 +7633,7 @@ concern = ""
 [[sites]]
 id = "antecedent.bridge_transport_decision.compile_bridge_transport_decision"
 file = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
-item = "fn:compile_bridge_transport_decision#0"
+item = "impl:CompiledBridgeTransportDecision#0/fn:compile#0"
 feeds = "BridgeTransportDecision query digest, source_digest (source law bytes digest) and SharedEvidenceContract identification"
 released = true
 status = "checked"
@@ -7647,7 +7647,7 @@ concern = ""
 [[sites]]
 id = "antecedent.bridge_transport_decision.compile_assessed_bridge_transport_decision"
 file = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
-item = "fn:compile_assessed_bridge_transport_decision#0"
+item = "impl:CompiledAssessedBridgeTransportDecision#0/fn:compile#0"
 feeds = "AssessedBridgeTransportDecision query digest and SharedEvidenceContract identification (source_digest is the assessment program identity)"
 released = true
 status = "checked"
@@ -7661,7 +7661,7 @@ concern = ""
 [[sites]]
 id = "antecedent.bridge_transport_decision.compile_assessed_bridge_robust_decision"
 file = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
-item = "fn:compile_assessed_bridge_robust_decision#0"
+item = "impl:CompiledAssessedBridgeRobustDecision#0/fn:compile#0"
 feeds = "assessed bridge discrepancy-robust decision query digest and SharedEvidenceContract identification (source_digest is the assessed child identity)"
 released = true
 status = "checked"
@@ -7675,7 +7675,7 @@ concern = ""
 [[sites]]
 id = "antecedent.bridge_transport_decision.compile_assessed_bridge_posterior_decision"
 file = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
-item = "fn:compile_assessed_bridge_posterior_decision#0"
+item = "impl:CompiledAssessedBridgePosteriorDecision#0/fn:compile#0"
 feeds = "AssessedBridgeTransportDecision (target-line posterior) query digest and SharedEvidenceContract identification"
 released = true
 status = "checked"
@@ -8395,7 +8395,7 @@ concern = ""
 [[sites]]
 id = "antecedent.propagation_chain_decision.compile_transported_law_chain_decision"
 file = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
-item = "fn:compile_transported_law_chain_decision#0"
+item = "impl:ChainDecisionPlan#0/fn:compile_transported_law#0"
 feeds = "the alignment label of every source of the generated transported chain (antecedent.transported_law.positive_row_alignment.v1), hence the chain declaration identity and the program identity of the transported law chain decision"
 released = true
 status = "checked"

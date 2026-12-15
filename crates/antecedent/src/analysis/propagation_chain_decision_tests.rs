@@ -594,15 +594,10 @@ fn site_propagation_chain_decision_positive_rows_bind_the_retained_row_set() {
     };
     let identity = |weights: Option<Vec<f64>>| {
         let response = site_transported_response(vec![2.0, 2.0, 3.0, 3.0], weights);
-        super::propagation_chain_decision::compile_transported_law_chain_decision(
-            &response,
-            decision(),
-            &accepting,
-            &ctx,
-        )
-        .expect("transported law compiler")
-        .lowered()
-        .identity()
+        ChainDecisionPlan::compile_transported_law(&response, decision(), &accepting, &ctx)
+            .expect("transported law compiler")
+            .lowered()
+            .identity()
     };
     // Choose every ordered pair of distinct rows to carry weights one and three.
     // Equal draw values cannot stand in for the row indices that survived.
