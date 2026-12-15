@@ -40,6 +40,30 @@ def test_member(crate, suite):
     return prefix + (suite or "lib")
 
 
+PROFILE = [arg for name in ("estimate", "stats", "kernels", "io-core", "io")
+           for arg in ("--config", f"profile.test.package.antecedent-{name}.opt-level=0")]
+
+
+class Capture:
+    """Bind the compiled dependency closure using the existing evidence trace rules."""
+
+    def __init__(self, root):
+        self.root = root
+        self.inputs = evidence_links.TraceInputs(root)
+        self.keys = {}
+
+    def key(self, member):
+        if member not in self.keys:
+            crate = evidence_links.crate_of(member)
+            source = self.root / evidence_links.crate_targets(crate)[member]
+            if source.is_dir():
+                source = source / "lib.rs"
+            self.keys[member] = self.inputs.target_key(
+                crate, source, evidence_links.target_features(member), [], PROFILE,
+                {"RUSTFLAGS": "-Cinstrument-coverage"})
+        return self.keys[member]
+
+
 def select(names, prefix, leaf, source=None):
     hits = [n for n in names if n.startswith(prefix) and n.split("::")[-1] == leaf]
     if len(hits) > 1 and source:
@@ -70,10 +94,14 @@ def observe(binary, cwd, ref, sites, index, env, tools, names):
         raise ValueError(f"{ref}: {problem}: {output[-600:]}")
     def hit(path, item):
         return entered(index.parsed(path), item, regions.get(str((REPO_ROOT / path).resolve()), set()))
-    _, fn = site_coverage.unit_items(index, ref)[0]
+    items = site_coverage.unit_items(index, ref)
+    if len(items) != 1:
+        raise ValueError(f"{ref}: expected a unique source test")
+    test_src, fn = items[0]
     if not hit(ref[5:].split("::")[0], fn.locator):
         raise ValueError(f"{ref}: named test source absent from profile")
     if sites is None:
+        test_source = test_src.digest(fn.locator, "full")
         # Derive reachability from the run, including functions outside the review inventory.
         for path, points in sorted(regions.items()):
             file = Path(path)
@@ -88,7 +116,7 @@ def observe(binary, cwd, ref, sites, index, env, tools, names):
             for locator, node in src.by_locator.items():
                 if entered(src, locator, points) and site_coverage._production(src, node):
                     yield dict(file=str(rel), item=locator, selector=ref, test=name,
-                               source=src.digest(locator, "full"), entered=True)
+                               source=src.digest(locator, "full"), test_source=test_source, entered=True)
         return
     for group, site in sites:
         yield dict(inventory=group, site=site["id"], selector=ref, test=name,
@@ -102,7 +130,7 @@ def test_sources(root, crate, index):
     for folder in ("src", "tests"):
         for path in sorted((base / folder).rglob("*.rs")):
             rel = str(path.relative_to(root))
-            if "#[test]" not in path.read_text(encoding="utf-8"):
+            if not re.search(r"#\s*\[\s*test\s*\]", path.read_text(encoding="utf-8")):
                 continue
             src = index.parsed(rel)
             for node in src.by_locator.values():
@@ -147,12 +175,13 @@ def main():
     tools = {name: str(tools_dir / name) for name in ("llvm-cov", "llvm-profdata")}
     failed = False
     with args.output.open("w") as stream:
-        profile = []
-        for name in ("estimate", "stats", "kernels", "io-core", "io"):
-            profile.extend(["--config", f"profile.test.package.antecedent-{name}.opt-level=0"])
+        capture = Capture(REPO_ROOT) if args.discover else None
         for group, members in evidence_links.batches(sorted(tasks), 12):
             cwd = REPO_ROOT / "crates" / group[0]
-            binaries = evidence_links.build_test_binaries(group, members, 4, profile, env)
+            if capture:
+                for member in members:
+                    capture.key(member)
+            binaries = evidence_links.build_test_binaries(group, members, 4, PROFILE, env)
             for member in members:
                 if member not in binaries:
                     print(f"{member}: missing test binary", file=sys.stderr)
@@ -170,12 +199,17 @@ def main():
                     for ref, sites in refs.items():
                         try:
                             rows = list(observe(binary, cwd, ref, sites, index, env, tools, names))
-                        except ValueError as exc:
+                        except (ValueError, IndexError) as exc:
                             print(exc, file=sys.stderr, flush=True)
                             failed = True
                             continue
                         for row in rows:
-                            print(json.dumps(row, sort_keys=True), file=stream, flush=True)
+                            if capture:
+                                row["target_key"] = capture.key(member)
+                            print(json.dumps(row, sort_keys=True), file=stream)
+                        stream.flush()
+        if capture:
+            capture.inputs.check_unchanged()
     return int(failed)
 
 

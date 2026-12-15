@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 
 import _paths  # noqa: F401
 import site_inventory as sites
+import site_links
 import site_coverage as coverage
 from _repo import REPO_ROOT
 from formal_index import Index
@@ -21,9 +22,9 @@ COMMON = [
     ("unknown unit test", lambda s: s["checks"].append(f"unit:{s['file']}::no_such_test")),
     ("unknown check kind", lambda s: s["checks"].append("lean:Antecedent.Standing.relay_le")),
     ("checked without checks", lambda s: s.update(checks=[])),
-    ("listed with checks", lambda s: s.update(status="listed")),
-    ("listed without a reason", lambda s: (s.update(status="listed", checks=[]), s.pop("reason", None))),
-    ("listed with a reason and checks", lambda s: s.update(status="listed", reason="none possible")),
+    ("listed with checks", lambda s: s.update(status="unobserved")),
+    ("listed without a reason", lambda s: (s.update(status="unobserved", checks=[]), s.pop("reason", None))),
+    ("listed with a reason and checks", lambda s: s.update(status="unobserved", reason="none possible")),
     ("a missing field", lambda s: s.pop("released")),
     ("an unexpected field", lambda s: s.update(prestige=1)),
 ]
@@ -49,23 +50,27 @@ class SiteInventoryTest(unittest.TestCase):
     def setUpClass(cls):
         cls.root = REPO_ROOT
         cls.index = Index(cls.root)
+        cls.snapshot = sites.load_toml(cls.root / site_links.BINDINGS)
 
     def test_the_committed_inventories_resolve(self):
         self.assertEqual(sites.errors(self.root), [])
 
-    def test_shared_contract_writer_checks_bind_the_comparator(self):
-        data = sites.load(self.root, sites.INVENTORIES["identity"])
-        for role in ("callback", "transport"):
-            for field in ("evidence", "support"):
-                sid = f"contract.review.{role}_{field}"
-                site = next(row for row in data["sites"] if row["id"] == sid)
-                _, scope = coverage.evidence(site, self.index)
-                self.assertIn(f"finite fixture laws assert_{field}_", scope[site["checks"][0]])
+    def test_reviews_cannot_assign_their_own_links(self):
+        for key in ("status", "checks", "reason"):
+            with self.assertRaisesRegex(ValueError, "cannot prescribe"):
+                site_links.attach({"sites": [{"id": "bad", key: "fake"}]}, [], {})
+
+    def test_links_follow_locations_not_annotation_names(self):
+        data = {"sites": [{"file": "a", "item": "f", "id": "review"},
+                          {"file": "a", "item": "g", "id": "other"}]}
+        result = site_links.attach(data, [], {"unit:test::x": [("a", "f")]})
+        self.assertEqual(result["sites"][0]["checks"], ["unit:test::x"])
+        self.assertEqual(result["sites"][1]["status"], "unobserved")
 
     def test_broken_inventories_are_rejected(self):
         for name, inventory in sites.INVENTORIES.items():
-            data = sites.load(self.root, inventory)
-            checked = next(i for i, s in enumerate(data["sites"]) if s["status"] == "checked")
+            data = sites.load(self.root, inventory, self.snapshot)
+            checked = next(i for i, s in enumerate(data["sites"]) if s["status"] == "observed")
             for case, edit in COMMON + SPECIFIC[name]:
                 with self.subTest(f"{name}: {case}"):
                     broken = copy.deepcopy(data)
@@ -75,8 +80,8 @@ class SiteInventoryTest(unittest.TestCase):
     def test_deletion_and_substitution_of_a_real_test_fail(self):
         for name, inventory in sites.INVENTORIES.items():
             with self.subTest(name):
-                data = copy.deepcopy(sites.load(self.root, inventory))
-                first = data["sites"].pop(0)
+                data = copy.deepcopy(sites.load(self.root, inventory, self.snapshot))
+                first = data["sites"].pop(next(i for i, s in enumerate(data["sites"]) if s["checks"]))
                 errors = sites.validate(self.root, inventory, data, self.index)
                 self.assertTrue(any("missing site for evidence" in e for e in errors))
                 other = next(c for row in reversed(data["sites"]) for c in row["checks"]
@@ -203,14 +208,14 @@ class SiteInventoryTest(unittest.TestCase):
     def test_a_duplicate_id_is_rejected(self):
         for name, inventory in sites.INVENTORIES.items():
             with self.subTest(name):
-                data = copy.deepcopy(sites.load(self.root, inventory))
+                data = copy.deepcopy(sites.load(self.root, inventory, self.snapshot))
                 data["sites"].append(copy.deepcopy(data["sites"][0]))
                 self.assertTrue(any("duplicate id" in e for e in
                                     sites.validate(self.root, inventory, data, self.index)))
 
     def test_one_standing_item_listed_twice_is_rejected(self):
         inventory = sites.INVENTORIES["standing"]
-        data = copy.deepcopy(sites.load(self.root, inventory))
+        data = copy.deepcopy(sites.load(self.root, inventory, self.snapshot))
         data["sites"].append(copy.deepcopy(data["sites"][0]) | {"id": "duplicate.site"})
         self.assertTrue(any("listed twice" in e for e in sites.validate(self.root, inventory, data, self.index)))
 

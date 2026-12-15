@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Site inventories: the production functions where identity or standing is decided.
 
-Two inventories sit side by side in assurance/identity, each listing production functions
-(sites) and the checks named as evidence for them:
+Review annotations describe scientific meaning only. Source discovery finds
+candidate items independently. Direct proof dependencies and exact execution
+profiles supply the links reported at each annotated location.
 
 * `identity` (`identity_sites.toml`): records where a collection is canonicalized into an
   identity, the collections it canonicalizes and how (`ordered`, `set`, `multiset`);
@@ -13,12 +14,9 @@ Two inventories sit side by side in assurance/identity, each listing production 
     python3 assurance/identity/site_inventory.py summary identity|standing  # counts by evidence and class
     python3 assurance/identity/site_inventory.py audit identity|standing [site-id]  # evidence and follow-up
 
-A site's `item` must name a Rust item in its `file` (scripts/rust_items.py locators). A
-`checked` site names at least one check, each of which must exist (assurance/formal_index.py):
-`adversarial:<case id>`, `kani:<harness>`, `assurance:<record id>`, `unit:<file>::<test fn>`
-and, for a standing site, `aeneas:<theorem>`. A `listed` site has no checks and says why.
-`assurance/proofs.py check` runs both inventories; scripts/test_site_inventory.py shows that
-deliberately broken inventories are rejected.
+An observed item has an exact test hit or a direct formal dependency.
+Neither is a verdict about the scientific property. Unobserved items remain
+explicit review obligations.
 """
 
 from __future__ import annotations
@@ -41,8 +39,9 @@ from pathlib import Path
 from _repo import REPO_ROOT, load_toml
 from formal_index import Index
 import site_coverage as coverage
+import site_links
 
-STATUSES = {"checked", "listed"}
+STATUSES = {"observed", "unobserved"}
 CLASSES = {"ordered", "set", "multiset"}
 FACETS = {
     "kind", "identification", "domains", "support", "trust", "statement", "calibration", "revalidation", "obligations",
@@ -126,10 +125,10 @@ def validate(root: Path, inventory: Inventory, data: dict, index: Index | None =
         errors += _kind_specific(inventory, site)
         if site["status"] not in STATUSES:
             errors.append(f"{sid}: status must be one of {sorted(STATUSES)}")
-        if site["status"] == "checked" and not site["checks"]:
-            errors.append(f"{sid}: a checked site names its checks")
-        if site["status"] == "listed" and (site["checks"] or not site.get("reason")):
-            errors.append(f"{sid}: a listed site has no checks and gives a reason")
+        if site["status"] == "observed" and not site["checks"]:
+            errors.append(f"{sid}: an observed item needs a link")
+        if site["status"] == "unobserved" and (site["checks"] or not site.get("reason")):
+            errors.append(f"{sid}: an unobserved item needs a reason and no links")
         for check in site["checks"]:
             if problem := index.problem(check, inventory.kinds):
                 errors.append(f"{sid}: check {check!r} {problem}")
@@ -139,8 +138,18 @@ def validate(root: Path, inventory: Inventory, data: dict, index: Index | None =
     return errors
 
 
-def load(root: Path, inventory: Inventory) -> dict:
-    return load_toml(root / inventory.path)
+def checked_snapshot(root, index):
+    snapshot = load_toml(root / site_links.BINDINGS)
+    problems = site_links.snapshot_errors(index, snapshot, site_links.execution.Capture(root))
+    if problems:
+        raise ValueError("\n".join(problems))
+    return snapshot
+
+
+def load(root: Path, inventory: Inventory, snapshot=None) -> dict:
+    bindings = checked_snapshot(root, Index(root)) if snapshot is None else snapshot
+    return site_links.attach(load_toml(root / inventory.path), Index(root).records["records"],
+                             bindings["execution"])
 
 
 def errors(root: Path = REPO_ROOT, names: tuple[str, ...] = tuple(INVENTORIES)) -> list[str]:
@@ -149,15 +158,16 @@ def errors(root: Path = REPO_ROOT, names: tuple[str, ...] = tuple(INVENTORIES)) 
     try:
         candidates = coverage.discover(root, index)
         review = load_toml(root / coverage.DIRECTORY / "site_candidates.toml")
+        snapshot = checked_snapshot(root, index)
         problems = []
         for name in names:
-            data = load(root, INVENTORIES[name])
+            data = load(root, INVENTORIES[name], snapshot)
             found = validate(root, INVENTORIES[name], data, index)
             if not found:
                 found = coverage.reconcile(name, data["sites"], candidates[name], review[name], index)
             problems += [f"{name} sites: {error}" for error in found]
         return problems
-    except (ValueError, KeyError, OSError) as exc:
+    except (ValueError, KeyError, OSError, TypeError, IndexError, RuntimeError) as exc:
         return [f"cannot reconcile site inventories: {exc}"]
 
 
@@ -208,13 +218,19 @@ def audit(name, sid=None, root=REPO_ROOT):
 
 
 def summary(name: str, root: Path = REPO_ROOT) -> int:
-    sites = load(root, INVENTORIES[name])["sites"]
     index = Index(root)
+    snapshot = checked_snapshot(root, index)
+    sites = load(root, INVENTORIES[name], snapshot)["sites"]
     print(f"open candidates and exclusions: {candidate_counts(root, name)}")
+    sources = set(coverage.discover(root, index)[name])
+    hits = {tuple(loc) for run in snapshot["execution"].values() for loc in run}
+    direct = set(site_links.formal_links(index.records["records"]))
+    print(f"source candidates: {len(sources)}, entered: {len(sources & hits)}, "
+          f"without an execution hit: {len(sources - hits)}, direct formal dependencies: {len(sources & direct)}")
     labels = [set(scope.split(" / ")[0].split(" laws ")[0]
                   for scope in coverage.evidence(site, index)[1].values()) for site in sites]
-    print(f"evidence by site (overlap allowed): {_count(labels, lambda labels: labels)}")
-    print(f"sites by status: {_count(sites, lambda s: [s['status']])}")
+    print(f"link classifications by review annotation (overlap allowed, no verification credit): {_count(labels, lambda labels: labels)}")
+    print(f"review annotations by link status: {_count(sites, lambda s: [s['status']])}")
     if name == "identity":
         collections = [c for s in sites for c in s["collections"]]
         print(f"collections by class: {_count(collections, lambda c: [c['class']])}; "

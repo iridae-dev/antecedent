@@ -133,12 +133,6 @@ FOLLOW_UP = {
     "demand": "Check publication independently of the demand.",
 }
 DEMAND_TEST = f"unit:{DEMAND_SCAN}::demand_constructions_respect_their_program_form"
-KEY_TEST = ("unit:crates/antecedent-io-core/src/identity/canonical_tests.rs::"
-            "decoded_identity_keys_match_set_iteration_through_length_five")
-TRUST_TEST = ("unit:crates/antecedent-contract/src/provider_trust.rs::"
-              "trust_wire_matches_the_declared_vocabulary_under_single_ascii_edits")
-TRAIL_TEST = ("unit:crates/antecedent-stats/src/result_law/tests.rs::"
-              "unit_trail_retains_every_occurrence_and_uses_declared_effects")
 DIRECTORY = Path("assurance/identity")
 
 
@@ -209,18 +203,6 @@ def evidence(site, index):
             test, fn = items[0]
             bindings.append(test.digest(fn.locator, "full"))
             body = test.skel[fn.head_end:fn.end]
-            if ref == KEY_TEST:
-                scope[ref] = "CBOR round trip and independent set iteration on 364 key lists through length five"
-                continue
-            if ref == TRUST_TEST:
-                scope[ref] = "eight trust spellings and every single ASCII insertion, substitution and deletion"
-                continue
-            if ref == TRAIL_TEST:
-                scope[ref] = "all declared groups, four measurement states, arities zero to two"
-                continue
-            if target.startswith(DEMAND_SCAN + "::"):
-                scope[ref] = "source scan" if "reads_every_construction_form" not in ref else "scanner fixture"
-                continue
             direct = bool(re.search(rf"\b{re.escape(node.name)}\s*\(", body))
             entry = "entry name in body" if direct else "adapter path unconfirmed"
             crate = Path(site["file"]).parts[1]
@@ -289,14 +271,6 @@ def follow_up(site, checks):
     """Report the gap even for a site linked to a stronger check by name."""
     if not checks:
         return site["reason"] + " Add a production adapter and independent expected outcome."
-    if KEY_TEST in checks:
-        return "Keys 0, 1, 2 only. Exercise annotation, graph and schema context separately."
-    if TRUST_TEST in checks:
-        return "Parser and encoder only. Verify each artifact independently validates authority for its label."
-    if TRAIL_TEST in checks:
-        return "Verify planner completeness and record selection separately."
-    if DEMAND_TEST in checks:
-        return "Source-level form only. Check actual publication and restoration independently."
     if "facets" in site:
         if site["action"] == "restore":
             return FOLLOW_UP["restoration"]

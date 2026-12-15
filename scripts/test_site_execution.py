@@ -1,12 +1,16 @@
 """Regression controls for exact-test coverage attribution."""
 
 import unittest
+from tempfile import TemporaryDirectory
+from pathlib import Path
+from unittest.mock import Mock
 from unittest.mock import patch
 
 import _paths  # noqa: F401
 from _repo import REPO_ROOT
 from rust_items import File
 import site_execution as execution
+import site_links
 
 
 class ExecutionTest(unittest.TestCase):
@@ -44,6 +48,52 @@ class ExecutionTest(unittest.TestCase):
                                               execution.Index(REPO_ROOT), {}, {}, ["checks"]))
         self.assertEqual([row["item"] for row in rows], ["fn:hit#0"])
         self.assertNotIn("unit", rows[0])
+
+    def test_spaced_attributes_and_changed_build_inputs(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "crates/example/src/lib.rs"
+            path.parent.mkdir(parents=True)
+            path.write_text("fn hit() {}\n#[ test ] fn checks() { hit(); }")
+            index = execution.Index(root)
+            ref, = execution.test_sources(root, "example", index)
+            src, fn = execution.site_coverage.unit_items(index, ref)[0]
+            row = dict(selector=ref, entered=True, test="checks", test_source=src.digest(fn.locator, "full"),
+                       target_key="build", file="crates/example/src/lib.rs", item="fn:hit#0",
+                       source=src.digest("fn:hit#0", "full"))
+            capture = Mock()
+            capture.key.return_value = "build"
+            site_links.validate_observation(index, row, capture)
+            capture.key.return_value = "helper changed"
+            with self.assertRaisesRegex(ValueError, "build inputs"):
+                site_links.validate_observation(index, row, capture)
+            path.write_text("fn hit() {}\n#[ test ] fn checks() {}")
+            with self.assertRaisesRegex(ValueError, "test changed"):
+                site_links.validate_observation(execution.Index(root), row, capture)
+
+    def test_intermediate_caller_and_profiler_drift_reject_snapshot(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "crates/example/src/lib.rs"
+            path.parent.mkdir(parents=True)
+            path.write_text("fn hit() {}\n#[test] fn checks() { hit(); }")
+            ref = "unit:crates/example/src/lib.rs::checks"
+            snapshot = dict(identity={}, attribution="current", targets={"example/lib": "build"},
+                            execution={ref: [["crates/example/src/lib.rs", "fn:hit#0"]]})
+            capture = Mock(root=root)
+            capture.key.return_value = "build"
+            index = execution.Index(root)
+            with patch.object(site_links, "attribution_key", return_value="current"):
+                self.assertEqual(site_links.snapshot_errors(index, snapshot, capture), [])
+                capture.key.return_value = "changed"
+                with patch.object(execution.site_inventory, "load_toml", return_value=snapshot), \
+                     patch.object(execution, "Capture", return_value=capture):
+                    for report in (execution.site_inventory.summary, execution.site_inventory.audit):
+                        with self.assertRaisesRegex(ValueError, "stale"):
+                            report("identity", root=root)
+            capture.key.return_value = "build"
+            with patch.object(site_links, "attribution_key", return_value="changed"):
+                self.assertIn("attribution", site_links.snapshot_errors(index, snapshot, capture)[0])
 
     def test_zero_tests_or_missing_profile_cannot_confirm_entry(self):
         ref = "unit:crates/example/src/lib.rs::checks"

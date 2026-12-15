@@ -10,10 +10,16 @@ python3 assurance/identity/site_inventory.py audit standing stats.result_law.Uni
 python3 scripts/test_site_inventory.py
 ```
 
-Omit the site ID from `audit` for the whole inventory. Each entry gives the
-production item, property, scope of each reference, limitation and next check.
-`checked` means references resolve. Summary counts overlap because a function
-can have fixed assertions, generated comparisons and a theorem about a model.
+The two TOML review files annotate production locations with the scientific
+meaning of their collections and standing transitions. They cannot name tests
+or assign status. A new review never creates a unit, route or evidence link.
+Compiler dispatch and the evidence trace remain authoritative under ADRs 0031–0032.
+
+Omit the site ID from `audit` for the whole review. Observed means a function
+signature was entered in a successful exact run or an Assurance record names
+the exact item. Inspect the kind. A proof about a model and a production hit
+each leave different questions open. Counts overlap. Absence of either link is
+reported as unobserved, even for an item with a detailed review.
 
 ## Source discovery
 
@@ -62,16 +68,19 @@ that the expected result is independent, and that rejected inputs cannot make
 the assertion vacuous. The audit reports a name in a test body only as a textual
 clue. Shadowing, delegation or an unexecuted branch can invalidate that clue.
 
-Run `python3 assurance/identity/site_execution.py /tmp/sites.jsonl` with
-the Rust toolchain's LLVM tools installed. Use `--crate` or `--selector` to
-limit a diagnostic run. The tool resolves Cargo targets from the same
-manifests as evidence links, then profiles each exact libtest case in
-isolation. It requires a hit in the named test function's signature and
-reports whether the registered production function's signature executed.
-A miss can indicate a bad selector or absent instrumentation. Constants
-and non-workspace tests require separate inspection. The binding in each
-row identifies the source review it accompanies. Rebuild on a stable tree
-before relying on the observation. This diagnostic grants no evidence credit.
+To discover links, run the instrumented tests with the Rust toolchain's LLVM
+tools installed. For example, from the repository root run
+
+```sh
+python3 assurance/identity/site_execution.py /tmp/core.jsonl --discover --crate antecedent-core
+```
+
+Discovery takes its test inputs from Rust source or exact `--selector` arguments.
+It resolves Cargo targets through the existing evidence tools. It requires the
+named test signature to execute and reports production signatures from the
+profile, independently of any review. Without `--discover`, the tool instead
+replays links in the existing snapshot for diagnosis. Neither mode establishes
+what a test asserted. Never use a partial shard to replace a full snapshot.
 
 The shared collection comparator checks all admitted permutations of small
 fixtures and of their single deletions and repetitions. Its independent keys
@@ -86,13 +95,19 @@ separately. For an assurance record the audit distinguishes exact `rust_items`
 and `model_items` bindings from references without the item. Inspect the
 record's stated scope, assumptions and bounds before using its result.
 
-`site_bindings.toml` pins the site ID, file, item, property, production token
-digest, selectors, scope and unit-test token digests, including shared category
-law helpers. A change to an individual binding requires a second, visible edit.
-Use `audit` on the changed site and inspect its callers, oracle and test result
-before copying the new binding. The initial bindings preserve the baseline for
-drift detection. They do not certify its relevance or capture every transitive
-dependency. The assurance ledger separately records which checks were run.
+Generate `site_bindings.toml` with `python3 assurance/identity/site_links.py`
+and all successful discovery JSONL shards from the same source revision.
+The generator projects exact entries onto discovered and reviewed locations,
+resolves formal item bindings independently, and pins source, test, property
+and shared comparator inputs. Review the diff for lost links and changes to
+the oracle. The generator rejects a partial set that silently drops a previously
+observed selector still present in source. The check, summary, audit and
+limitation report validate target fingerprints and the attribution code before
+using the snapshot. A change to an intermediate caller can require re-running
+a whole test target. This freshness check does not issue formal receipts.
+
+A passing inventory check is a consistency check. It conveys no
+scientific verdict. No generated binding should be copied by hand.
 
 ## Unit evidence
 
