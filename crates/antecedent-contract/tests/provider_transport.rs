@@ -120,6 +120,38 @@ fn verified_source(evidence: EvidenceBasis) -> ProviderTransportSource {
     source(object, trust, SourceTrustRequirement::ExactRequestVerified, evidence)
 }
 
+#[test]
+fn admitted_provider_calibration_tracks_capabilities_not_trust() {
+    for sampled in [false, true] {
+        for verify in [false, true] {
+            let mut object = law("trial_a", "do(a=1)", "req-1");
+            if let ExternalScientificObject::Law(ref mut law) = object {
+                law.capabilities = if sampled {
+                    vec![ExternalCapability::Mean, ExternalCapability::Sample]
+                } else {
+                    vec![ExternalCapability::Mean]
+                };
+            }
+            let trust = if verify { verified(&object) } else { attested() };
+            let admitted = source(
+                object,
+                trust,
+                SourceTrustRequirement::AttestationAccepted,
+                EvidenceBasis::Undeclared,
+            )
+            .admit()
+            .unwrap();
+            let contract = admitted.interface_contract();
+            let port = contract.produced("provider_source").unwrap();
+            assert_eq!(
+                port.calibration,
+                if sampled { CalibrationStatus::NotMeasured } else { CalibrationStatus::PointOnly }
+            );
+            assert!(!admitted.is_native_target_data());
+        }
+    }
+}
+
 fn observations(range: std::ops::Range<u32>) -> Vec<ObservationId> {
     range.map(|i| ObservationId::from_key("cohort", &i.to_le_bytes())).collect()
 }

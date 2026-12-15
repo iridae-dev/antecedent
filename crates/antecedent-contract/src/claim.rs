@@ -1408,6 +1408,51 @@ mod tests {
     }
 
     #[test]
+    fn derived_domains_follow_the_standing_order_for_every_status_pair() {
+        use DomainStatus::*;
+        let statuses = [
+            Identified,
+            Supported,
+            Evaluated,
+            OutsideScope,
+            Contradicted,
+            Unknown,
+            Limited,
+            NotClaimed,
+        ];
+        for axis in
+            [ClaimDomainAxis::Identification, ClaimDomainAxis::Support, ClaimDomainAxis::Evaluated]
+        {
+            for parent_status in statuses {
+                for derived_status in statuses {
+                    let mut parent = sample_claim(1, 1.0);
+                    let mut derived = parent.clone();
+                    let set = |claim: &mut ClaimEnvelope, status| match axis {
+                        ClaimDomainAxis::Identification => claim.domains.identification = status,
+                        ClaimDomainAxis::Support => claim.domains.support = status,
+                        ClaimDomainAxis::Evaluated => claim.domains.evaluated = status,
+                    };
+                    set(&mut parent, parent_status);
+                    set(&mut derived, derived_status);
+                    let positive = matches!(derived_status, Identified | Supported | Evaluated);
+                    let expected = if derived_status != parent_status && positive {
+                        Some("derived_upgrades_domain")
+                    } else if derived_status != parent_status && derived_status != Unknown {
+                        Some("derived_changes_domain")
+                    } else {
+                        None
+                    };
+                    assert_eq!(
+                        derived_departs_from_parents(&[&parent], &derived, ClaimOperation::Compare),
+                        expected,
+                        "{axis:?}: {parent_status:?} -> {derived_status:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn acceptance_gates_match_the_full_boolean_table() {
         // Independent specification: each gate requires its own inputs. Restrictions and
         // advertised operations are descriptive, not substitutes for replay or binding.
