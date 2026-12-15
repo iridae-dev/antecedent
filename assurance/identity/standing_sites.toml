@@ -3666,3 +3666,14 @@ released = false
 status = "checked"
 checks = ["unit:crates/antecedent-io-core/src/cohort_decision/tests.rs::weighted_cohort_mean_matches_the_hand_calculation", "unit:crates/antecedent-io-core/src/cohort_decision/tests.rs::a_cohort_from_another_population_needs_a_declared_shift_and_support_overlap", "unit:crates/antecedent-io-core/src/cohort_decision/tests.rs::a_declared_shift_round_trips_and_is_bound_into_the_identity"]
 note = "Fixed examples cover the two shift-presence states via build_kernel, and a declared shift through artifact consume; missing shift and out-of-support examples refuse earlier. They do not prove general cohort support or establish independence of the retained identity."
+
+[[sites]]
+id = "facade.execute.report_subsampled_out_mass"
+file = "crates/antecedent/src/analysis/execute/execute_helpers_result.rs"
+item = "fn:report_subsampled_out_mass#0"
+facets = ["identification"]
+action = "transform"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/execute/execute_helpers_result.rs::subsampled_mass_reports_distinct_normalized_reasons"]
+note = "The check constructs a real single-graph envelope and varies skipped and genuinely unidentified mass independently across three scales, comparing each reported normalized share and standing to an arithmetic oracle. It assumes the drop names identified weight and does not prove the subsampler selected its keys correctly."

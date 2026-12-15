@@ -817,3 +817,65 @@ fn finish_checked_result(finish: CheckedResultFinish<'_>) -> StudyResult {
     }
     result
 }
+
+#[cfg(test)]
+mod subsampled_mass_standing_tests {
+    use super::*;
+
+    #[test]
+    fn subsampled_mass_reports_distinct_normalized_reasons() {
+        let singleton =
+            WeightedGraphSamples::new(vec![1.0], vec![GraphIdentFlag::Identified], vec![1])
+                .unwrap();
+        let draws = [GraphEffectDraws {
+            graph_key: 1,
+            effect_draws: (0..32).map(f64::from).collect::<Arc<[f64]>>(),
+        }];
+        let base = aggregate_effect_envelope(
+            &singleton,
+            &draws,
+            InferenceDiagnostics::analytic("standing test"),
+            EnvelopeOptions::default(),
+        )
+        .unwrap();
+        for scale in [1e-20, 1.0, 1e20] {
+            for skipped in 0..=2 {
+                for unidentified in 0..=2 {
+                    let graphs = WeightedGraphSamples::new(
+                        vec![scale, f64::from(skipped) * scale, f64::from(unidentified) * scale],
+                        vec![
+                            GraphIdentFlag::Identified,
+                            GraphIdentFlag::Identified,
+                            GraphIdentFlag::Unidentified,
+                        ],
+                        vec![1, 2, 3],
+                    )
+                    .unwrap();
+                    let drop = InteractiveSubsampleDrop {
+                        keys: if skipped == 0 { vec![] } else { vec![2] },
+                        mass: f64::from(skipped) * scale,
+                    };
+                    let mut posterior = base.clone();
+                    report_subsampled_out_mass(&mut posterior, &graphs, &drop);
+                    let total = f64::from(1 + skipped + unidentified);
+                    assert!(
+                        (posterior.unidentified_mass - f64::from(unidentified) / total).abs()
+                            < 1e-12
+                    );
+                    assert!(
+                        (posterior.subsampled_out_mass - f64::from(skipped) / total).abs() < 1e-12
+                    );
+                    let expected = if skipped == 0 && unidentified == 0 {
+                        IdentificationStatus::NonparametricallyIdentified
+                    } else {
+                        IdentificationStatus::GraphDependent
+                    };
+                    assert_eq!(
+                        posterior.identification, expected,
+                        "scale={scale}, skipped={skipped}, unidentified={unidentified}"
+                    );
+                }
+            }
+        }
+    }
+}
