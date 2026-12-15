@@ -31,3 +31,9 @@ of a diagonally dominant fixture. Scratch is reused where the API allows.
 | gram | 8 | 269069 | 176116 |
 | gram | 33 | 4256656 | 1997244 |
 | gram | 64 | 11678020 | 7799417 |
+| gram (four dots) | 8 | 250329 | 128938 |
+| gram (four dots) | 33 | 3318341 | 1050677 |
+| gram (four dots) | 64 | 12376708 | 3402158 |
+| gram (vs e692522960) | 8 | 163247 | 125244 |
+| gram (vs e692522960) | 33 | 1978796 | 1382316 |
+| gram (vs e692522960) | 64 | 6721583 | 3610158 |

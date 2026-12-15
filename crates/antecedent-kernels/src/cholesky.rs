@@ -327,7 +327,23 @@ fn factor_design_gram<const SCALED: bool>(
         }
         for i in 0..p {
             let left = &scratch[i * panel..i * panel + len];
-            for j in 0..=i {
+            // Interleave independent dots to hide add latency. Never split
+            // one reduction into lanes, which would change its rounding.
+            let bulk = (i + 1) / 4 * 4;
+            for j in (0..bulk).step_by(4) {
+                let col = |c: usize| &scratch[c * panel..c * panel + len];
+                let (b, c, d, e) = (col(j), col(j + 1), col(j + 2), col(j + 3));
+                let dst = &mut l[i * p + j..i * p + j + 4];
+                let mut sums = [dst[0], dst[1], dst[2], dst[3]];
+                for k in 0..len {
+                    sums[0] += left[k] * b[k];
+                    sums[1] += left[k] * c[k];
+                    sums[2] += left[k] * d[k];
+                    sums[3] += left[k] * e[k];
+                }
+                dst.copy_from_slice(&sums);
+            }
+            for j in bulk..=i {
                 let right = &scratch[j * panel..j * panel + len];
                 let dot = &mut l[i * p + j];
                 for (&a, &b) in left.iter().zip(right) {
