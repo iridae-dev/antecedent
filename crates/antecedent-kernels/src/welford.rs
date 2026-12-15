@@ -83,11 +83,15 @@ impl Welford {
             let delta = offset - *offset_mean;
             *offset_mean += fraction * delta;
             self.mean = *anchor + *offset_mean;
-            self.m2 += weight * delta * (offset - *offset_mean);
+            let residual = offset - *offset_mean;
+            self.m2 +=
+                if residual == 0.0 && delta.is_finite() { 0.0 } else { weight * delta * residual };
         } else {
             self.centered = None;
             self.mean += fraction * delta;
-            self.m2 += weight * delta * (x - self.mean);
+            let residual = x - self.mean;
+            self.m2 +=
+                if residual == 0.0 && delta.is_finite() { 0.0 } else { weight * delta * residual };
         }
         self.mass = total;
         self.mass_sq += weight * weight;
@@ -266,6 +270,16 @@ pub fn try_update_scatter(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn weighted_first_observation_has_zero_scatter() {
+        let value = 2.0_f64.powi(1023);
+        let mut acc = Welford::new();
+        acc.try_push_weighted(2.0, value).unwrap();
+        assert_eq!(acc.m2(), 0.0);
+        acc.try_push_weighted(2.0_f64.powi(-1000), value.next_up()).unwrap();
+        assert_eq!(acc.sample_variance(), Some(2.0_f64.powi(942)));
+    }
 
     #[test]
     fn under_two_units_of_mass_has_no_variance_and_infinite_stderr() {
