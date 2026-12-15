@@ -172,6 +172,13 @@ pub fn sample_std(values: &[f64]) -> f64 {
         let d = v - mean;
         d * d
     }));
+    let max_gap = values.iter().map(|v| (v - mean).abs()).fold(0.0_f64, f64::max);
+    let ss = if mean.is_finite() && ss.is_finite() && max_gap <= mean.abs() * f64::EPSILON {
+        let sum_gap = compensated_sum_or_plain(values.iter().map(|v| v - mean));
+        (ss - (sum_gap / nf) * sum_gap).max(0.0)
+    } else {
+        ss
+    };
     let sd = (ss / (nf - 1.0)).sqrt();
     if sd.is_finite() && sd != 0.0 {
         sd
@@ -561,6 +568,12 @@ fn squared_sum_overflows_f64(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sample_std_is_stable_under_large_exact_shift() {
+        let base = 2.0_f64.powi(52);
+        assert_eq!(sample_std(&[base, base + 1.0]).to_bits(), (0.5_f64.sqrt()).to_bits());
+    }
 
     #[test]
     fn sums_and_squares_overflow_or_underflow_before_their_moments() {
