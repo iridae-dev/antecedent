@@ -5,6 +5,9 @@ Standalone oracles reproduced 22 of these findings. Focused kernel and
 engineering replays confirmed eight more against the source used for the
 emulated Linux NSan run (`48d0032687c00fb799beee9df5e031d6d62b3b75`).
 
+The [Linux amd64 review](reviews/2026-12-15-linux-amd64/README.md)
+records the grouped warnings and remaining coverage gaps.
+
 ## Fix queue
 
 | Order | Implementation | Confirmed failure |
