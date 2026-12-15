@@ -104,6 +104,21 @@ fn a_weighted_candidate_set_keeps_an_unidentified_bow_out_of_the_mixture() {
     let mut bow = Admg::with_variables(2);
     bow.insert_directed(node(0), node(1)).unwrap();
     bow.insert_bidirected(node(0), node(1)).unwrap();
+    let pair = super::Pair { treatment: 0, outcome: 1 };
+    let mut forward = Dag::with_variables(2);
+    forward.insert_directed(node(0), node(1)).unwrap();
+    let (established, identification) =
+        super::identify_member(&super::MemberGraph::Dag(forward), pair, &ctx).unwrap();
+    assert_eq!(established, MemberStatus::Identified);
+    assert_eq!(
+        identification,
+        Some(antecedent_core::IdentificationStatus::NonparametricallyIdentified)
+    );
+    let (reduced, reduced_id) =
+        super::identify_member(&super::MemberGraph::Admg(bow.clone()), pair, &ctx).unwrap();
+    assert_eq!(reduced, MemberStatus::NotIdentified);
+    assert_eq!(reduced_id, None);
+    assert_ne!(reduced, established);
     let structure = DeclaredStructure::candidates(
         vec![
             dag(&names, &[(0, 1)]),

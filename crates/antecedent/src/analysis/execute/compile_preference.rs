@@ -85,6 +85,7 @@ use antecedent_io::{execution_digest, execution_identity_from_context};
 pub use bind::BoundPreferenceContract;
 pub use design::DesignBootstrap;
 pub(crate) use evidence::EvidenceRows;
+pub use evidence::ledger_of;
 pub use evidence::{CrossStudyCovariance, RowProvenance, SharedEvidence, UnitKey};
 pub use joint::PreferenceJointLaw;
 pub use outcomes::{
@@ -116,7 +117,8 @@ use crate::planner::lowered::{
 };
 use crate::result::{StructuralResponseMixture, StructuralWeightBasis};
 use crate::{CausalError, PreparedStudy};
-use bind::{BoundContract, BoundStudy};
+use bind::BoundContract;
+pub use bind::BoundStudy;
 use structures::compile_structure;
 
 const STAGE_BIND: &str = "bind";
@@ -1304,6 +1306,12 @@ impl CompiledPreferenceDecision {
     #[must_use]
     pub fn program_identity(&self) -> SemanticDigest {
         self.parent.identity()
+    }
+
+    /// The support decision of the decision's own program.
+    #[cfg(test)]
+    pub(crate) fn decision(&self) -> Option<crate::support::unit::UnitDecision> {
+        self.parent.decision()
     }
 
     /// The same decision, its own program gated by `decided` in place of its unit's status.

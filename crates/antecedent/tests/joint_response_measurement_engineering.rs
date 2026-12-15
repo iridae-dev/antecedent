@@ -714,6 +714,35 @@ fn native_contrast_reading_carries_its_calibration_annotation() {
     let (result, contrast) = switchback_history_result(4, &ctx);
     let reading = result.contrast_interval_reading(&contrast, LEVEL).unwrap();
     assert_ne!(reading.calibration.status.as_str(), "calibrated");
+    use antecedent::analysis::joint_law_composed_basis::{composed_basis, resolve, slot};
+    use antecedent_contract::PropagationDependence;
+    let basis = composed_basis(
+        "contrast|aligned_joint_law|estimate,estimate|horizons=1,2",
+        "aligned_joint_law",
+        &PropagationDependence::AlignedJointLaw,
+        "horizon_block_bootstrap_fixed_b",
+        80,
+    );
+    let read = slot(&basis);
+    assert_eq!(read.status.as_str(), "not_measured");
+    assert_eq!(read.record_id, None);
+    assert_eq!(
+        resolve(&basis),
+        antecedent::analysis::joint_law_composed_basis::Resolution::NoRecord
+    );
+    let mut heavy = basis.clone();
+    heavy.unidentified_mass = 1.0;
+    assert_eq!(resolve(&heavy), resolve(&basis));
+    assert_eq!(slot(&heavy).status.as_str(), "not_measured");
+    let past = composed_basis(
+        "contrast|aligned_joint_law|estimate,estimate|horizons=1,2",
+        "aligned_joint_law",
+        &PropagationDependence::AlignedJointLaw,
+        "horizon_block_bootstrap_fixed_b",
+        100_000,
+    );
+    assert_eq!(slot(&past).status.as_str(), "not_measured");
+    assert_ne!(slot(&past).status.as_str(), "calibrated");
 }
 
 /// The synthetic posterior is keyed by whether the declared prior mean of the residual
@@ -782,6 +811,22 @@ fn selected_value_reading_carries_its_calibration_annotation() {
         result.selected_value_reading(0.5).unwrap().calibration.status.as_str(),
         "calibrated"
     );
+    use antecedent::analysis::joint_law_composed_basis::{composed_basis, slot};
+    use antecedent_contract::PropagationDependence;
+    let basis = composed_basis(
+        "selected",
+        "route",
+        &PropagationDependence::DeclaredIndependent,
+        "none",
+        240,
+    );
+    let read = slot(&basis);
+    assert_eq!(read.status.as_str(), "not_measured");
+    assert_eq!(read.record_id, None);
+    let mut heavy = basis;
+    heavy.unidentified_mass = 1.0;
+    assert_eq!(slot(&heavy).status.as_str(), "not_measured");
+    assert_ne!(slot(&heavy).status.as_str(), "calibrated");
 }
 
 /// A region at a joint 50% level is annotated as not calibrated: no record is measured
@@ -803,6 +848,25 @@ fn population_reference_region_carries_its_calibration_annotation() {
             .as_str(),
         "calibrated"
     );
+    use antecedent::analysis::joint_law_composed_basis::{composed_basis, resolve};
+    use antecedent_contract::PropagationDependence;
+    let basis = composed_basis(
+        "contrast|aligned_joint_law|estimate,estimate|horizons=1,2",
+        "aligned_joint_law",
+        &PropagationDependence::AlignedJointLaw,
+        "horizon_block_bootstrap_fixed_b",
+        512,
+    );
+    assert_eq!(
+        resolve(&basis),
+        antecedent::analysis::joint_law_composed_basis::Resolution::NoRecord
+    );
+    let mut heavy = basis;
+    heavy.unidentified_mass = 1.0;
+    assert_eq!(
+        resolve(&heavy),
+        antecedent::analysis::joint_law_composed_basis::Resolution::NoRecord
+    );
 }
 
 /// An updated contrast reading at a 50% level is annotated as not calibrated: no record is
@@ -820,4 +884,25 @@ fn updated_contrast_reading_carries_its_calibration_annotation() {
             .as_str(),
         "calibrated"
     );
+    use antecedent::analysis::joint_law_composed_basis::{composed_basis, resolve};
+    use antecedent_contract::PropagationDependence;
+    let basis = composed_basis(
+        "contrast|aligned_joint_law|estimate,estimate|horizons=1,2",
+        "aligned_joint_law",
+        &PropagationDependence::AlignedJointLaw,
+        "none",
+        64,
+    );
+    assert_eq!(
+        resolve(&basis),
+        antecedent::analysis::joint_law_composed_basis::Resolution::NoRecord
+    );
+    let scaled = composed_basis(
+        "contrast|aligned_joint_law|estimate,estimate|horizons=1,2",
+        "aligned_joint_law",
+        &PropagationDependence::AlignedJointLaw,
+        "none",
+        64_000,
+    );
+    assert_eq!(resolve(&scaled), resolve(&basis));
 }

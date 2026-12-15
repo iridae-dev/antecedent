@@ -541,6 +541,33 @@ fn recalc_receipt_identity_is_order_independent_and_counts_must_match_status() {
         ]),
         Err(ReceiptError::DuplicateStage(Stage::Graph))
     );
+
+    use antecedent::analysis::recalc_receipt::Counter;
+    use antecedent_core::recalc::{RecalcCapabilities, RecalcPlan};
+    let same = StageIdentities::new()
+        .with(Stage::Identification, StageIdentity::of(&Stage::Identification.label(), &[b"v1"]));
+    let caps = RecalcCapabilities::in_process(RetargetSupport::Supported);
+    let plan = RecalcPlan::plan(&same, &same, &caps);
+    let retained = ReceiptRecorder::new().finish(&plan).expect("reuse with no work is a receipt");
+    assert!(retained.entries().iter().all(|entry| entry.counts.total() == 0));
+    let mut worked = ReceiptRecorder::new();
+    worked.record(Counter::Identification, 1);
+    assert_eq!(
+        worked.finish(&plan).unwrap_err(),
+        ReceiptError::UnexpectedWork { stage: Stage::Identification }
+    );
+    let changed = StageIdentities::new()
+        .with(Stage::Identification, StageIdentity::of(&Stage::Identification.label(), &[b"v2"]));
+    let recomputed = RecalcPlan::plan(&same, &changed, &caps);
+    assert!(matches!(
+        ReceiptRecorder::new().finish(&recomputed),
+        Err(ReceiptError::MissingWork { stage: Stage::Identification, .. })
+    ));
+    let mut counted = ReceiptRecorder::new();
+    counted.record(Counter::Identification, 1);
+    let receipt = counted.finish(&recomputed).expect("the identification ran");
+    assert_eq!(receipt.entry(Stage::Identification).unwrap().counts.identifications, 1);
+    assert_eq!(receipt.entry(Stage::Identification).unwrap().counts.decisions, 0);
 }
 
 #[test]

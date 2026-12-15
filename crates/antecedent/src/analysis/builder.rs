@@ -33,6 +33,7 @@ use super::latency::{ComputeBudget, LatencyMode};
 mod admission;
 mod finish;
 pub(crate) use finish::construction_keys;
+pub use finish::{ClassifiedSupport, SettledRefute, classify_support, settled_for_support};
 mod policy_constraints;
 mod randomized_adjustment;
 mod routes;

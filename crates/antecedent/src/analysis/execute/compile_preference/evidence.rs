@@ -610,7 +610,7 @@ fn analysed_source_rows(study: &BoundStudy) -> Vec<u64> {
 
 /// The ledger of the studies' analysed rows, one observation set per study: each row is
 /// identified by the table it came from and its index there.
-fn ledger_of(
+pub fn ledger_of(
     studies: &[BoundStudy],
     ctx: &ExecutionContext,
 ) -> Result<(EvidenceLedger, Vec<SourceId>), PreferenceRouteError> {

@@ -732,12 +732,89 @@ const REFIT_LAW_TRUST: DistributionTrust = DistributionTrust::Unverified;
 mod standing_tests {
     use super::*;
 
+    fn static_regime_source() -> DesignSource {
+        use antecedent_estimate::joint_design::compiled::JointDesignRecipe;
+        use antecedent_estimate::joint_design::excursion::ExcursionOutcome;
+        use antecedent_estimate::joint_design::static_regime::JointStaticRegimeRecipe;
+        let ctx = ExecutionContext::for_tests(3);
+        let recipe = JointStaticRegimeRecipe {
+            population: "subjects".into(),
+            treated_regime_id: "active".into(),
+            control_regime_id: "reference".into(),
+            unit_ids: vec!["a".into(), "b".into()],
+            periods: vec![0, 0],
+            assignments: vec![true, false],
+            confounder_ids: vec!["x".into()],
+            confounders: vec![vec![0.0, 1.0]],
+            outcomes: vec![ExcursionOutcome {
+                component_name: "y".into(),
+                variable_id: "y".into(),
+                units: "score".into(),
+                values: vec![1.0, 2.0],
+            }],
+            active_path: vec![true],
+            reference_path: vec![false],
+            method: "g_formula".into(),
+            min_probability: 0.05,
+            positivity: "positive".into(),
+            exchangeability: "exchangeable".into(),
+            consistency: "consistent".into(),
+            followup: "complete".into(),
+            model_assumption: "correct model".into(),
+            isolation: "no interference".into(),
+        };
+        let design = crate::analysis::joint_panel::designs::PreparedNativeJointDesign::compile(
+            JointDesignRecipe::StaticRegime { recipe },
+            &ctx,
+        )
+        .expect("a tiny static-regime design");
+        DesignSource {
+            design,
+            coordinates: vec![
+                arm_coordinate("y", "y", "score", "subjects", "active", 0),
+                arm_coordinate("y", "y", "score", "subjects", "reference", 0),
+            ],
+            inference: JointDesignInference::StaticRegimeBootstrap { replicates: 99, seed: 1 },
+            sampling: None,
+        }
+    }
+
     #[test]
     fn site_a_refitted_design_law_claims_no_calibration_or_verified_trust() {
         assert_eq!(REFIT_LAW_CALIBRATION, DistributionCalibration::NotMeasured);
         assert_ne!(REFIT_LAW_CALIBRATION, DistributionCalibration::Measured);
         assert_ne!(REFIT_LAW_CALIBRATION, DistributionCalibration::Exact);
         assert_eq!(REFIT_LAW_TRUST, DistributionTrust::Unverified);
+        let source = static_regime_source();
+        let finite = (vec![Some(vec![1.0, 2.0]), Some(vec![3.0, 4.0])], vec![None, None]);
+        let law = source
+            .refit_law((&finite.0, &finite.1), "rng".into(), "dependency")
+            .expect("finite refits");
+        assert_eq!(law.metadata().calibration, DistributionCalibration::NotMeasured);
+        assert_eq!(law.metadata().trust, DistributionTrust::Unverified);
+        assert_ne!(law.metadata().calibration, DistributionCalibration::Measured);
+        assert_ne!(law.metadata().trust, DistributionTrust::VerifiedExtension);
+        let again = source
+            .refit_law((&finite.0, &finite.1), "rng".into(), "dependency")
+            .expect("the same refits");
+        assert_eq!(again.metadata().calibration, law.metadata().calibration);
+        assert_eq!(again.metadata().trust, law.metadata().trust);
+        assert!(
+            source
+                .refit_law((&[Some(vec![1.0, f64::NAN])], &[None]), "rng".into(), "dependency",)
+                .is_err(),
+            "a non-finite refit is refused and does not become calibrated or verified"
+        );
+        assert!(
+            source
+                .refit_law(
+                    (&[Some(vec![1.0, 2.0])], &[Some("failed".into())]),
+                    "rng".into(),
+                    "dependency",
+                )
+                .is_err(),
+            "a failed refit is refused"
+        );
     }
 
     #[test]
@@ -759,6 +836,32 @@ mod standing_tests {
         assert_eq!(refit_support(&[f64::NAN], 2), vec![false, false]);
         assert_eq!(refit_support(&[1.0, 2.0, 3.0], 2), vec![false, false]);
         assert_eq!(refit_support(&[1.0, 2.0], 0), Vec::<bool>::new());
+        let source = static_regime_source();
+        let finite = (vec![Some(vec![1.0, 2.0]), Some(vec![1.5, 2.5])], vec![None, None]);
+        let law = source
+            .refit_law((&finite.0, &finite.1), "rng".into(), "dependency")
+            .expect("finite refits");
+        assert_eq!(law.metadata().supported.as_deref(), Some(&[true, true][..]));
+        let scaled = (vec![Some(vec![1_000.0, -2_000.0])], vec![None]);
+        let scaled_law = source
+            .refit_law((&scaled.0, &scaled.1), "rng".into(), "dependency")
+            .expect("a positive scale of finite refits");
+        assert_eq!(scaled_law.metadata().supported.as_deref(), Some(&[true, true][..]));
+        assert_eq!(scaled_law.metadata().calibration, DistributionCalibration::NotMeasured);
+        assert!(
+            source
+                .refit_law(
+                    (&[Some(vec![f64::INFINITY, 2.0])], &[None]),
+                    "rng".into(),
+                    "dependency",
+                )
+                .is_err(),
+            "a non-finite refit is refused and does not state support"
+        );
+        assert!(
+            source.refit_law((&[Some(vec![1.0])], &[None]), "rng".into(), "dependency").is_err(),
+            "a ragged refit row is refused"
+        );
     }
 
     #[test]

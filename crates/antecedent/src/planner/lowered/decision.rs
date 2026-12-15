@@ -585,7 +585,8 @@ impl UtilityForm {
         }
     }
 
-    fn write<S: CanonPut>(&self, writer: &mut S) {
+    /// Write the utility form. Affine coefficients stay in order, and each form has its own tag.
+    pub fn write<S: CanonPut>(&self, writer: &mut S) {
         match self {
             Self::Affine(coefficients) => {
                 writer.text("affine").word(coefficients.len() as u64);

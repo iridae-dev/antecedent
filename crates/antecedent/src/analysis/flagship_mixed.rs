@@ -1789,6 +1789,21 @@ mod authority_tests {
 
     #[test]
     fn withdrawn_source_cannot_authorize_access_export_recompute_or_consumption() {
+        let finite = source_claim(0.5);
+        let scaled = source_claim(2.0);
+        let non_finite = source_claim(f64::NAN);
+        assert_eq!(finite.domains.identification, DomainStatus::Unknown);
+        assert_eq!(scaled.domains.identification, DomainStatus::Unknown);
+        assert_eq!(non_finite.domains.identification, DomainStatus::Unknown);
+        assert_eq!(finite.domains.support, DomainStatus::Unknown);
+        assert_eq!(scaled.domains.support, DomainStatus::Unknown);
+        assert_eq!(non_finite.domains.support, DomainStatus::Unknown);
+        assert_eq!(finite.domains.evaluated, DomainStatus::Evaluated);
+        assert_eq!(finite.value, Some(0.5));
+        assert_eq!(scaled.value, Some(2.0));
+        assert!(non_finite.value.is_some_and(f64::is_nan));
+        assert!(matches!(finite.reasoning.identification, SlotAvailability::Unavailable { .. }));
+        assert!(matches!(non_finite.reasoning.support, SlotAvailability::Unavailable { .. }));
         let ctx = ExecutionContext::for_tests(0xF1A6);
         let mut workflow =
             FlagshipWorkflow::execute(&ctx, FlagshipDependence::Independent).unwrap();

@@ -412,6 +412,100 @@ fn a_refused_study_reports_its_evidence_needs_through_the_capability_report_and_
     let ctx = ctx(12);
     let instrument_study = study(zxy(), instrument(), 1, 2);
     let report = instrument_study.failure_capability(&ctx).unwrap();
+    let absent = antecedent::analysis::derive(&instrument_study, None);
+    assert!(absent.0.is_empty() && absent.1.is_empty());
+    use antecedent_contract::EvidenceObligationKind;
+    use antecedent_core::{AssumptionSet, AverageEffectQuery, CausalQuery};
+    use antecedent_identify::{DerivationTrace, IdentificationPerformanceRecord};
+    let not_identified = antecedent_identify::IdentificationResult::not_identified(
+        CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
+            antecedent_core::VariableId::from_raw(0),
+            antecedent_core::VariableId::from_raw(1),
+        )),
+        DerivationTrace::default(),
+        AssumptionSet::new(),
+        IdentificationPerformanceRecord::default(),
+    );
+    let mut identified = not_identified.clone();
+    identified.status = antecedent_core::IdentificationStatus::NonparametricallyIdentified;
+    let promoted = antecedent::analysis::derive(&instrument_study, Some(&identified));
+    assert!(promoted.0.is_empty() && promoted.1.is_empty());
+    let owed = antecedent::analysis::derive(&instrument_study, Some(&not_identified));
+    assert!(owed.1.len() >= promoted.1.len());
+    use antecedent_contract::{
+        EvidenceObligation, EvidenceObligationSpec, ObligationProvenance, ObligationRegime,
+        ObligationScope,
+    };
+    use std::sync::Arc;
+    let measure = EvidenceObligation::try_new(EvidenceObligationSpec {
+        quantities: std::collections::BTreeMap::new(),
+        kind: EvidenceObligationKind::ProvideJointLaw,
+        scope: ObligationScope::Factor,
+        variables: Arc::from([
+            antecedent_core::VariableId::from_raw(0),
+            antecedent_core::VariableId::from_raw(1),
+            antecedent_core::VariableId::from_raw(2),
+        ]),
+        population: Some(Arc::from("study")),
+        regime: ObligationRegime {
+            interventions: Arc::from([]),
+            conditioned_on: Arc::from([]),
+            joint: true,
+        },
+        reason: Arc::from("owed"),
+        required_slots: Arc::from([Arc::from("backdoor:step")]),
+        min_additional_samples: None,
+        provenance: ObligationProvenance {
+            family: Arc::from("backdoor"),
+            source: Arc::from("contract"),
+            proof_step: Some(Arc::from("step")),
+        },
+    })
+    .unwrap();
+    let parts = antecedent::analysis::fallback::failure_capability_parts(
+        &[measure],
+        &[antecedent_core::VariableId::from_raw(0), antecedent_core::VariableId::from_raw(1)],
+        &["t".into(), "y".into(), "u".into()],
+    );
+    assert_eq!(
+        parts.next_actions.iter().map(|action| action.id.as_ref()).collect::<Vec<_>>(),
+        vec!["measure_variable:u"]
+    );
+    assert_eq!(parts.neighbors.len(), 1);
+    assert_eq!(parts.unmet_obligations[0].kind.as_str(), "check_not_run");
+    assert_ne!(parts.unmet_obligations[0].status.as_str(), "supported");
+    let seen = EvidenceObligation::try_new(EvidenceObligationSpec {
+        quantities: std::collections::BTreeMap::new(),
+        kind: EvidenceObligationKind::ProvideJointLaw,
+        scope: ObligationScope::Factor,
+        variables: Arc::from([
+            antecedent_core::VariableId::from_raw(0),
+            antecedent_core::VariableId::from_raw(1),
+        ]),
+        population: Some(Arc::from("study")),
+        regime: ObligationRegime {
+            interventions: Arc::from([]),
+            conditioned_on: Arc::from([]),
+            joint: true,
+        },
+        reason: Arc::from("owed"),
+        required_slots: Arc::from([Arc::from("frontdoor:step")]),
+        min_additional_samples: None,
+        provenance: ObligationProvenance {
+            family: Arc::from("frontdoor"),
+            source: Arc::from("contract"),
+            proof_step: Some(Arc::from("step")),
+        },
+    })
+    .unwrap();
+    let retained = antecedent::analysis::fallback::failure_capability_parts(
+        &[seen],
+        &[antecedent_core::VariableId::from_raw(0), antecedent_core::VariableId::from_raw(1)],
+        &["t".into(), "y".into(), "u".into()],
+    );
+    assert!(retained.next_actions.is_empty());
+    assert_eq!(retained.unmet_obligations[0].kind.as_str(), "check_not_run");
+    assert_ne!(retained.unmet_obligations[0].status.as_str(), "supported");
     let ids: Vec<&str> = report.next_actions.iter().map(|a| a.id.as_ref()).collect();
     assert!(ids.contains(&"find_instrument"), "{ids:?}");
     assert!(ids.contains(&"measure_variable:common_cause_of_x_y"), "{ids:?}");

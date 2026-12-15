@@ -351,7 +351,7 @@ fn refresh_same_shape_changes_snapshot_and_expires_preview() {
     assert_eq!(before.identities.observation, after.identities.observation);
     assert_ne!(before.identities.data_snapshot, after.identities.data_snapshot);
     assert!(!preview.binds_contract(&after.identities));
-    let fresh = study(changed.clone(), dag, query).prepare(&ctx).unwrap();
+    let fresh = study(changed.clone(), dag.clone(), query.clone()).prepare(&ctx).unwrap();
     let fresh_result = fresh.estimate(&changed, &ctx).unwrap();
     assert!((refreshed.effect() - fresh_result.effect()).abs() < 1e-12);
     assert!(
@@ -367,6 +367,13 @@ fn refresh_same_shape_changes_snapshot_and_expires_preview() {
     let refused = rebind_estimate(&mut prepared, failure, &ctx).expect_err("a constant treatment");
     assert_eq!(refused.reason_code(), Some("arm_not_populated"), "{refused}");
     assert_eq!(after.identities, prepared.contract().unwrap().identities);
+    let mut direct = study(data.clone(), dag.clone(), query.clone()).prepare(&ctx).unwrap();
+    let bound = direct.preview_transform(TransformIntent::CompatibleDataReplace).unwrap();
+    let wrong = direct.preview_transform(TransformIntent::ChangeGraph).unwrap();
+    assert!(direct.apply_refresh(&wrong, data, &ctx).is_err());
+    let applied = direct.apply_refresh(&bound, changed, &ctx).unwrap();
+    assert!(applied.effect().is_finite());
+    assert_eq!(applied.effect().to_bits(), refreshed.effect().to_bits());
 }
 
 #[test]
@@ -2576,6 +2583,50 @@ fn capability_preflight_and_build_agree_on_na_blockers() {
         err.blocker_id().as_ref().map(|blocker| blocker.id.as_ref()),
         Some("support.not_applicable")
     );
+    use antecedent::analysis::{classify_support, settled_for_support};
+    use antecedent::support::CellStatus;
+    use antecedent_core::{AverageEffectQuery, CausalQuery};
+    let established = classify_support(settled_for_support(
+        CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
+            VariableId::from_raw(0),
+            VariableId::from_raw(1),
+        )),
+        None,
+        "Dag",
+    ))
+    .unwrap();
+    assert_eq!(established.support_status(), Some(CellStatus::Supported));
+    let refused_estimator = classify_support(settled_for_support(
+        CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
+            VariableId::from_raw(0),
+            VariableId::from_raw(1),
+        )),
+        Some(EstimatorId::BayesianGcomp),
+        "Dag",
+    ))
+    .unwrap();
+    assert_eq!(refused_estimator.support_status(), Some(CellStatus::NotSupported));
+    let static_pulse = classify_support(settled_for_support(
+        CausalQuery::TemporalEffect(TemporalEffectQuery::pulse(
+            VariableId::from_raw(0),
+            VariableId::from_raw(1),
+            1.0,
+        )),
+        None,
+        "Dag",
+    ))
+    .unwrap();
+    assert!(matches!(static_pulse.support_status(), Some(CellStatus::NotApplicable { .. })));
+    let off_axis = classify_support(settled_for_support(
+        CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
+            VariableId::from_raw(0),
+            VariableId::from_raw(1),
+        )),
+        None,
+        "not-a-class",
+    ))
+    .unwrap();
+    assert_eq!(off_axis.support_status(), None);
 }
 
 #[test]
@@ -2623,6 +2674,16 @@ fn capability_supported_cell_is_executable_and_agrees_with_prepare() {
     assert_eq!(prepared_report.applicability, SemanticApplicability::Supported);
     assert!(prepared_report.is_executable());
     assert_eq!(prepared_report.coordinate, preflight.coordinate);
+    use antecedent::support::CellStatus;
+    let contract = prepared.contract().unwrap();
+    let export = antecedent::analysis::operation_report(&contract, OperationKind::Export);
+    assert_eq!(export.applicability, SemanticApplicability::Supported);
+    assert!(export.is_executable());
+    let mut reduced = contract;
+    reduced.support_status = Some(CellStatus::NotSupported);
+    let reduced_report = antecedent::analysis::operation_report(&reduced, OperationKind::Export);
+    assert_eq!(reduced_report.applicability, SemanticApplicability::Unsupported);
+    assert!(!reduced_report.is_executable());
 }
 
 #[test]
@@ -6069,6 +6130,17 @@ fn nonconstant_retarget_exports_with_target_weights_identity() {
     assert_eq!(constant.identities.target, plain.identities.target);
     assert!(plain.identities.target_weights.is_none());
     assert_eq!(plain.identities.score_reuse, section.identities.score_reuse);
+    let mut bare = prepared.contract().unwrap();
+    prepared.bind_reuse(&mut bare, &estimated).unwrap();
+    assert!(bare.target_weights.is_none());
+    let mut copied = prepared.contract().unwrap();
+    prepared.bind_reuse(&mut copied, &retargeted).unwrap();
+    let copied_weights = copied.target_weights.clone().expect("present weights are copied");
+    let mut other_contract = prepared.contract().unwrap();
+    prepared.bind_reuse(&mut other_contract, &other).unwrap();
+    let other_weights =
+        other_contract.target_weights.clone().expect("the other weights are copied");
+    assert_ne!(copied_weights, other_weights);
 }
 
 #[test]
@@ -6276,7 +6348,26 @@ fn retarget_preserves_identification_digest() {
 
 #[test]
 fn retarget_report_matches_identity_deltas() {
-    use antecedent_contract::{SemanticLayer, TransformEffect};
+    use antecedent_contract::{ObligationKind, SemanticLayer, TransformEffect};
+    use antecedent_core::AssumptionStatus;
+    let declared = antecedent::analysis::preview_obligation(
+        "check.not_run",
+        ObligationKind::CheckNotRun,
+        "rerun",
+        "not run",
+    );
+    assert_eq!(declared.status, AssumptionStatus::Declared);
+    assert!(declared.is_unresolved());
+    let failed = antecedent::analysis::preview_obligation(
+        "check.failed",
+        ObligationKind::FailedCheck,
+        "fix",
+        "failed",
+    );
+    assert_eq!(failed.kind, ObligationKind::FailedCheck);
+    assert_eq!(failed.status, AssumptionStatus::Declared);
+    assert_ne!(failed.status, AssumptionStatus::Supported);
+    assert!(failed.is_unresolved());
     let ctx = ExecutionContext::for_tests(14);
     let (data, dag, query) = confounded_scm(128, 14);
     let prepared = Study::tabular(data.clone())

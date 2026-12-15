@@ -60,7 +60,8 @@ pub fn refit_compact_model(
     plan.execute(ctx).map(|run| run.fit)
 }
 
-fn compile_refit(
+/// Compile a compact refit. A bundle node, when named, is a separate part of the question.
+pub fn compile_refit(
     model: &[u8],
     expected_identity: &str,
     training: NativeFitRows,

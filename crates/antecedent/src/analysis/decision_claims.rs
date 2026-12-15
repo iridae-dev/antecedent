@@ -858,7 +858,7 @@ pub fn cpdag_claims_in(
 ///
 /// # Errors
 /// As [`cpdag_claims_in`].
-pub(crate) fn prepare_cpdag_claims(
+pub fn prepare_cpdag_claims(
     report: &CpdagScenarioReport,
     binding: &ScenarioClaimBinding,
     policy: StructuralPolicy,

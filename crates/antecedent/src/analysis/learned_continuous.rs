@@ -522,8 +522,14 @@ fn bootstrap_interval_slot(
 }
 
 #[cfg(test)]
+#[path = "../../tests/learned_continuous_dgp/mod.rs"]
+mod learned_continuous_dgp;
+
+#[cfg(test)]
 mod standing_tests {
+    use super::learned_continuous_dgp;
     use super::*;
+    use antecedent_io::calibration::CONSTRUCTION_NOT_MEASURED;
     use antecedent_io_core::calibration::NO_INTERVAL_REPORTED;
     use antecedent_io_core::contract_section::CalibrationStatus;
 
@@ -544,6 +550,71 @@ mod standing_tests {
         assert_eq!(none.status, CalibrationStatus::NotMeasured);
         assert_eq!(none.reason.as_deref(), Some(NO_INTERVAL_REPORTED));
         assert_eq!(none.record_id, None);
+
+        use antecedent_estimate::{LearnerSpec, LinearSpec};
+        let ctx = ExecutionContext::for_tests(2);
+        let (diagram, query, names) = learned_continuous_dgp::graph();
+        let input = learned_continuous_dgp::draw(
+            learned_continuous_dgp::Design::IndependentSamples,
+            learned_continuous_dgp::Scenario::Good,
+            80,
+            60,
+            2,
+        );
+        let options = LearnedContinuousOptions {
+            outcome: LearnerSpec::Linear(LinearSpec::default()),
+            folds: 2,
+            bootstrap: 2,
+            coverage_level: 0.95,
+            ..LearnedContinuousOptions::default()
+        };
+        let prepared = StudyBuilder::learned_continuous_transport(
+            diagram.clone(),
+            query.clone(),
+            input.clone(),
+            options.clone(),
+            names.clone(),
+            &ctx,
+        )
+        .expect("a prepared transport");
+        let fit = prepared.bootstrap_interval(&ctx).expect("two replicates report an interval");
+        assert!(fit.interval().is_some());
+        #[allow(deprecated, reason = "the interval slot is the standing under test")]
+        let slot = fit.calibration();
+        assert_eq!(slot.status, CalibrationStatus::NotMeasured);
+        assert_eq!(slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
+        assert_ne!(slot.status, CalibrationStatus::Calibrated);
+        assert_eq!(slot.record_id, None);
+        let carried = slot.basis.as_ref().expect("the slot carries its basis");
+        assert_eq!(carried.scope.row_count, 140);
+        assert_eq!(carried.scope.replicates_ok, Some(2));
+        assert_eq!(carried.scope.unidentified_mass, 0.0);
+        let mut one_replicate = options.clone();
+        one_replicate.bootstrap = 1;
+        let one = StudyBuilder::learned_continuous_transport(
+            diagram.clone(),
+            query.clone(),
+            input.clone(),
+            one_replicate,
+            names.clone(),
+            &ctx,
+        )
+        .expect("one replicate is still a prepared transport");
+        assert!(one.bootstrap_interval(&ctx).is_err(), "one replicate is below the floor");
+        let mut non_finite_options = options;
+        non_finite_options.coverage_level = f64::NAN;
+        assert!(
+            StudyBuilder::learned_continuous_transport(
+                diagram,
+                query,
+                input,
+                non_finite_options,
+                names,
+                &ctx,
+            )
+            .is_err(),
+            "a non-finite level is refused before an interval exists"
+        );
     }
 }
 

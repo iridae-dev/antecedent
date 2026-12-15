@@ -87,7 +87,7 @@ impl PreparedStudy {
 
     /// The reuse layers this handle exports beside a result, advertised on the
     /// contract so the seal and the claim id cover them.
-    pub(super) fn bind_reuse(
+    pub fn bind_reuse(
         &self,
         contract: &mut CausalContract,
         result: &StudyResult,

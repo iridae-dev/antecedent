@@ -71,8 +71,11 @@ mod prepared_inspection;
 pub use prepared_inspection::PreparedInspection;
 mod program_wire;
 mod reasoning;
+pub use evidence_needs::{Needs, derive};
+pub use reasoning::{association_reasoning, operation_report};
 mod result_wire;
 mod wire;
+pub use wire::preview_obligation;
 
 #[allow(
     clippy::wildcard_imports,
@@ -131,7 +134,7 @@ use result_wire::{SupportedWire, distribution_wire};
 ///
 /// [`CausalError::Conflict`] when a supported result names no graphless route, which
 /// execution rules out for any result it stamps supported.
-fn bind_graphless_reasoning(
+pub fn bind_graphless_reasoning(
     contract: &mut CausalContract,
     result: &StudyResult,
 ) -> Result<(), CausalError> {
@@ -442,7 +445,7 @@ impl CausalContract {
 /// re-derive them; both are advertised in the identities, hence under the seal
 /// and the claim id.
 #[derive(Default)]
-struct ReuseSection {
+pub struct ReuseSection {
     score_reuse: Option<ScoreReuseIdentityWire>,
     adjusted_fit_reuse: Option<antecedent_io::AdjustedFitReuseIdentityWire>,
     target_weights: Option<TargetWeightsSectionWire>,

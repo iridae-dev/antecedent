@@ -131,6 +131,22 @@ fn contract(model: ValueModel) -> PreferenceContract {
 
 #[test]
 fn an_ordinary_decision_plan_states_exactly_the_facts_it_always_did() {
+    use antecedent::planner::lowered::UtilityForm;
+    let digest = |pairs: &[(f64, f64)]| {
+        let mut writer = antecedent_core::CanonicalWriter::new("counted.utility");
+        UtilityForm::Affine(Arc::from(pairs)).write(&mut writer);
+        writer.finish()
+    };
+    let base = [(0.0, 1.0), (1.0, -1.0), (0.5, 0.25)];
+    let same = digest(&base);
+    assert_eq!(same, digest(&base));
+    assert_ne!(same, digest(&[(1.0, -1.0), (0.0, 1.0), (0.5, 0.25)]));
+    assert_ne!(same, digest(&[(1.0, -1.0), (0.5, 0.25)]));
+    assert_ne!(same, digest(&[(1.0, 0.0), (1.0, -1.0), (0.5, 0.25)]));
+    assert_ne!(same, digest(&[(-0.0, 1.0), (1.0, -1.0), (0.5, 0.25)]));
+    let mut opaque = antecedent_core::CanonicalWriter::new("counted.utility");
+    UtilityForm::Opaque.write(&mut opaque);
+    assert_ne!(same, opaque.finish());
     let schema = CausalSchemaBuilder::new()
         .continuous("t")
         .treatment()
@@ -268,6 +284,20 @@ fn the_plan_states_a_preference_decisions_quantities_source_and_trade_offs() {
 
 #[test]
 fn a_value_that_needs_draws_states_joint_draws_and_another_range_is_another_program() {
+    use antecedent::planner::lowered::UtilityForm;
+    let digest = |pairs: &[(f64, f64)]| {
+        let mut writer = antecedent_core::CanonicalWriter::new("counted.utility");
+        UtilityForm::Affine(Arc::from(pairs)).write(&mut writer);
+        writer.finish()
+    };
+    let base = [(0.0, 1.0), (2.0, -0.5), (0.25, 4.0)];
+    assert_eq!(digest(&base), digest(&base));
+    assert_ne!(digest(&base), digest(&[(2.0, -0.5), (0.0, 1.0), (0.25, 4.0)]));
+    assert_ne!(digest(&base), digest(&[(0.0, 1.0), (0.25, 4.0)]));
+    assert_ne!(digest(&[(0.0, 1.0)]), digest(&[(-0.0, 1.0)]));
+    let mut opaque = antecedent_core::CanonicalWriter::new("counted.utility");
+    UtilityForm::Opaque.write(&mut opaque);
+    assert_ne!(digest(&base), opaque.finish());
     let data = dose_table();
     let study = dose_study(&data, InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(64)));
     let ctx = ExecutionContext::for_tests(23);

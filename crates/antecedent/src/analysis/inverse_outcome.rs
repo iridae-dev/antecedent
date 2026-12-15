@@ -1137,6 +1137,88 @@ mod tests {
 
     #[test]
     fn unsupported_actions_are_not_classified_by_their_estimate() {
+        let forward = linear_forward(&GRID);
+        let mut outside = forward.clone();
+        outside.support_basis = SupportBasis::PerPoint;
+        outside.support[4] = SupportStatus::OutsideEmpiricalSupport;
+        let dose_two = classify_action(
+            &action("dose_2", 2.0, 2.0),
+            Some(4),
+            &outside,
+            3.0,
+            TargetDirection::AtLeast,
+            None,
+            1e-12,
+        );
+        assert_eq!(dose_two.status, ActionStatus::Unsupported);
+        assert_eq!(dose_two.reason, ActionReason::OutsideEmpiricalSupport);
+        assert!(dose_two.estimate.is_some_and(|value| value >= 3.0));
+        let mut missing = forward.clone();
+        missing.support_basis = SupportBasis::PerPoint;
+        missing.support[3] = SupportStatus::MissingEvidence;
+        let dose_missing = classify_action(
+            &action("dose_1.5", 1.5, 1.5),
+            Some(3),
+            &missing,
+            3.0,
+            TargetDirection::AtLeast,
+            None,
+            1e-12,
+        );
+        assert_eq!(dose_missing.status, ActionStatus::Unsupported);
+        assert_eq!(dose_missing.reason, ActionReason::MissingEvidence);
+        let mut extrapolative = forward.clone();
+        extrapolative.support_basis = SupportBasis::PerPoint;
+        extrapolative.support[2] = SupportStatus::Extrapolative;
+        let retained = classify_action(
+            &action("dose_1", 1.0, 1.0),
+            Some(2),
+            &extrapolative,
+            3.0,
+            TargetDirection::AtLeast,
+            None,
+            1e-12,
+        );
+        assert_eq!(retained.status, ActionStatus::Feasible);
+        assert_eq!(retained.support_status, Some(SupportStatus::Extrapolative));
+        let mut non_finite = forward.clone();
+        non_finite.mean[2] = f64::NAN;
+        let refused = classify_action(
+            &action("dose_1", 1.0, 1.0),
+            Some(2),
+            &non_finite,
+            3.0,
+            TargetDirection::AtLeast,
+            None,
+            1e-12,
+        );
+        assert_eq!(refused.status, ActionStatus::Unevaluated);
+        assert_eq!(refused.reason, ActionReason::NonFiniteEstimate);
+        let mut scaled = forward.clone();
+        for value in &mut scaled.mean {
+            *value *= 4.0;
+        }
+        let scaled_hit = classify_action(
+            &action("dose_1", 1.0, 1.0),
+            Some(2),
+            &scaled,
+            12.0,
+            TargetDirection::AtLeast,
+            None,
+            1e-12,
+        );
+        assert_eq!(scaled_hit.status, ActionStatus::Feasible);
+        let scaled_miss = classify_action(
+            &action("dose_0", 0.0, 0.0),
+            Some(0),
+            &scaled,
+            12.0,
+            TargetDirection::AtLeast,
+            None,
+            1e-12,
+        );
+        assert_eq!(scaled_miss.status, ActionStatus::Infeasible);
+        assert_eq!(scaled_miss.reason, ActionReason::MissesTarget);
         let mut forward = linear_forward(&GRID);
         forward.support_basis = SupportBasis::PerPoint;
         forward.support[4] = SupportStatus::OutsideEmpiricalSupport;

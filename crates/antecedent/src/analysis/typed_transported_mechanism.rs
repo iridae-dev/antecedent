@@ -782,6 +782,17 @@ mod standing_tests {
     #[test]
     #[allow(deprecated, reason = "restoration re-derives through the direct transport")]
     fn site_a_typed_transport_states_no_trust_no_record_and_its_own_label() {
+        let live_standing = typed_transport_standing(true);
+        let restored_standing = typed_transport_standing(false);
+        assert_eq!(live_standing, expected_standing(true));
+        assert_eq!(restored_standing, expected_standing(false));
+        if publication_admits_the_unit() {
+            assert_ne!(restored_standing.support, SupportStanding::Supported);
+            assert_ne!(restored_standing.support, live_standing.support);
+        } else {
+            assert_eq!(restored_standing, live_standing);
+            assert_ne!(live_standing.support, SupportStanding::Supported);
+        }
         let ctx = ExecutionContext::for_tests(1);
         let source = fit_typed_mechanism(
             &spec(),

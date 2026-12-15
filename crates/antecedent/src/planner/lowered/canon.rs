@@ -8,7 +8,7 @@
 use antecedent_core::CanonicalWriter;
 
 /// Framing calls a lowered-layer identity and its byte buffer share.
-pub(crate) trait CanonPut {
+pub trait CanonPut {
     /// One little-endian `u64`.
     fn word(&mut self, word: u64) -> &mut Self;
     /// Length-prefixed raw bytes.

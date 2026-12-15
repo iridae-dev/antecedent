@@ -425,7 +425,7 @@ pub(crate) fn lower_family_graph(
 }
 
 /// A family's publication inside or outside another compiled program.
-pub(crate) struct FamilyPublication(
+pub struct FamilyPublication(
     ProgramPublication,
     Option<crate::support::unit::UnitDecision>,
     Option<antecedent_core::SemanticDigest>,
@@ -444,7 +444,7 @@ impl FamilyPublication {
         dead_code,
         reason = "the identity scopes the dispatch and is read by the lowering tests; no result stamps it"
     )]
-    pub(crate) const fn identity(&self) -> Option<antecedent_core::SemanticDigest> {
+    pub const fn identity(&self) -> Option<antecedent_core::SemanticDigest> {
         self.2
     }
 

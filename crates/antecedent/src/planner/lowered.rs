@@ -38,6 +38,7 @@ use crate::analysis::lowering::{PlanRoute, RouteCell};
 use crate::planner::statistical::StatisticalProgram;
 
 pub use chain::ChainProgram;
+pub use decision::UtilityForm;
 pub use decision::{
     CarrierDemand, Composition, DecisionProgram, EvidenceDecisionProgram, EvidenceRole,
     EvidenceSourceRef, EvsiProgram,
@@ -50,6 +51,7 @@ pub(crate) use linear_gaussian::{
     linear_gaussian_physical_operators, linear_gaussian_program_operators,
     linear_gaussian_scientific_problem, linear_gaussian_scientific_problem_in_units,
 };
+pub use planning::canon::CanonPut;
 pub use planning::{PlanningProgram, SIMULATION_RECORD_BYTES, SimulationQuote};
 
 const LOWERED_PROGRAM_TAG: &str = "antecedent.lowered_program";

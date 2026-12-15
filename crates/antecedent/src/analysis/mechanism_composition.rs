@@ -99,6 +99,8 @@ pub use antecedent_io::mechanism_composition_artifact::{
 };
 
 mod provider;
+pub use crate::analysis::supplied_identity::Declaration;
+pub use crate::analysis::supplied_terminal::FamilyPublication;
 
 pub use provider::{
     PROVIDER_INTERVAL_PREMISE, PreparedProviderComposition, ProviderComposedSample,

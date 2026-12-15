@@ -315,6 +315,21 @@ fn sampled_refits(replicates: usize, seed: u64) -> DesignBootstrap {
 
 #[test]
 fn the_design_plan_carries_the_decision_and_its_carrier_is_checked_at_compile() {
+    use antecedent::planner::lowered::UtilityForm;
+    let digest = |pairs: &[(f64, f64)]| {
+        let mut writer = CanonicalWriter::new("counted.utility");
+        UtilityForm::Affine(std::sync::Arc::from(pairs)).write(&mut writer);
+        writer.finish()
+    };
+    let base = [(0.0, 1.0), (1.0, -1.0), (0.5, 0.25)];
+    assert_eq!(digest(&base), digest(&[(0.0, 1.0), (1.0, -1.0), (0.5, 0.25)]));
+    assert_ne!(digest(&base), digest(&[(1.0, -1.0), (0.0, 1.0), (0.5, 0.25)]));
+    assert_ne!(digest(&base), digest(&[(0.0, 1.0), (1.0, -1.0)]));
+    assert_ne!(digest(&[(0.0, 1.0)]), digest(&[(1.0, 0.0)]));
+    assert_ne!(digest(&[(0.0, 1.0)]), digest(&[(-0.0, 1.0)]));
+    let mut opaque = CanonicalWriter::new("counted.utility");
+    UtilityForm::Opaque.write(&mut opaque);
+    assert_ne!(digest(&base), opaque.finish());
     let ctx = ExecutionContext::for_tests(7);
     let design = static_regime_design(&ctx);
     let probe = design

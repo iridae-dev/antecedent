@@ -1324,6 +1324,51 @@ mod uncertainty_tests {
         assert_eq!(labels, &[support.status]);
         assert!(labels.iter().all(|label| label.severity() <= support.status.severity()));
         assert_eq!(&*cell_arm_support(2, 0b10).query_region.maxima, &[0.0, 1.0]);
+        use antecedent_core::{AssumptionSet, Value};
+        use antecedent_identify::{
+            DerivationTrace, IdentificationPerformanceRecord, carries_identified_mass,
+        };
+        let query = ResponseQuery::new(ResponseFunctional::InterventionResponse {
+            outcome: VariableId::from_raw(1),
+            interventions: Arc::from([
+                Intervention::set(VariableId::from_raw(0), Value::f64(0.0)),
+                Intervention::set(VariableId::from_raw(2), Value::f64(1.0)),
+            ]),
+        });
+        let base = IdentificationResult::not_identified(
+            CausalQuery::Response(query.clone()),
+            DerivationTrace::default(),
+            AssumptionSet::new(),
+            IdentificationPerformanceRecord::default(),
+        );
+        let withheld = cell_aipw_response(&query, &base, 1.25, 0.2, 2, 0b01);
+        assert_eq!(withheld.identification_status, IdentificationStatus::NotIdentified);
+        assert!(!carries_identified_mass(withheld.identification_status));
+        let scaled = cell_aipw_response(&query, &base, 5.0, 0.8, 2, 0b01);
+        assert_eq!(scaled.identification_status, IdentificationStatus::NotIdentified);
+        let non_finite = cell_aipw_response(&query, &base, f64::NAN, f64::NAN, 2, 0b01);
+        assert_eq!(non_finite.identification_status, IdentificationStatus::NotIdentified);
+        assert!(!carries_identified_mass(non_finite.identification_status));
+        let mut partial = base.clone();
+        partial.status = IdentificationStatus::PartiallyIdentified;
+        let partial_response = cell_aipw_response(&query, &partial, 1.25, 0.2, 2, 0b01);
+        assert_eq!(
+            partial_response.identification_status,
+            IdentificationStatus::PartiallyIdentified
+        );
+        assert!(carries_identified_mass(partial_response.identification_status));
+        assert!(
+            withheld.identification_status.strength_rank()
+                < partial_response.identification_status.strength_rank()
+        );
+        let mut nonparametric = base;
+        nonparametric.status = IdentificationStatus::NonparametricallyIdentified;
+        let established = cell_aipw_response(&query, &nonparametric, 1.25, 0.2, 2, 0b01);
+        assert_eq!(
+            established.identification_status,
+            IdentificationStatus::NonparametricallyIdentified
+        );
+        assert_ne!(withheld.identification_status, established.identification_status);
     }
 
     #[test]

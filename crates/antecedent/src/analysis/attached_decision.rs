@@ -171,7 +171,7 @@ impl ParentDecisionProgram {
 
     /// The support decision of the decision's own unit, read from the parent's route; `None`
     /// while no unit is bound to it.
-    fn decision(&self) -> Option<UnitDecision> {
+    pub(crate) fn decision(&self) -> Option<UnitDecision> {
         #[cfg(test)]
         if let Some(decided) = &self.decided {
             return Some(decided.clone());

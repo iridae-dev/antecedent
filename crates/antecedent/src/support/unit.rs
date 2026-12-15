@@ -670,6 +670,36 @@ mod tests {
     #[test]
     fn the_program_gate_passes_a_supported_unit_and_gates_an_unsupported_one() {
         let supported = SupportKey::Unit(units_generated::PROPAGATION_CHAIN_BUNDLE_RECOMPUTATION);
+        let decision = decide(&supported);
+        let records = release_record_refusals(&decision.unit);
+        let mut invoked = false;
+        let passed = program_gate(&supported, |missing| {
+            invoked = true;
+            if decision.status == CellStatus::Supported && decision.missing_evidence.is_empty() {
+                assert!(
+                    missing.iter().all(|item| {
+                        item.starts_with("measurement ") || item.starts_with("surface records ")
+                    }),
+                    "record gaps are not another unit's support: {missing:?}"
+                );
+            }
+            Ok(())
+        });
+        assert!(passed.is_ok());
+        let established = decision.status == CellStatus::Supported
+            && decision.missing_evidence.is_empty()
+            && records.is_empty();
+        assert_eq!(invoked, !established);
+        let unlisted = SupportKey::Unit(UnitId::new("no.such.unit"));
+        let mut refused_missing = Vec::new();
+        let accepted = program_gate(&unlisted, |missing| {
+            assert_eq!(missing, ["no.such.unit"]);
+            refused_missing.extend(missing.iter().map(|item| (*item).to_owned()));
+            Ok(())
+        });
+        assert!(accepted.is_ok());
+        assert_eq!(refused_missing, ["no.such.unit"]);
+        let supported = SupportKey::Unit(units_generated::PROPAGATION_CHAIN_BUNDLE_RECOMPUTATION);
         if decide(&supported).status == CellStatus::Supported {
             assert!(require_program_unscoped(&supported, "test.entry").is_ok());
         }

@@ -799,4 +799,20 @@ fn supported_staggered_event_study_publishes_its_own_matrix_coordinate() {
         ),
         other => panic!("support slot unavailable: {other:?}"),
     }
+    let mut stamped = prepared.contract().unwrap();
+    antecedent::analysis::bind_graphless_reasoning(&mut stamped, &result).unwrap();
+    assert_eq!(stamped.support_status, Some(antecedent::support::CellStatus::Supported));
+    match &stamped.reasoning.support {
+        antecedent_contract::SlotAvailability::Available(slot) => assert_eq!(
+            slot.matrix_coordinate.as_deref(),
+            Some(
+                "graphless:difference_in_differences/staggered_event_study/never_treated_event_study_cluster_cr1/post_adoption_event_time_pointwise_95_normal_intervals"
+            )
+        ),
+        other => panic!("support slot unavailable: {other:?}"),
+    }
+    let mut again = stamped.clone();
+    antecedent::analysis::bind_graphless_reasoning(&mut again, &result).unwrap();
+    assert_eq!(again.support_status, stamped.support_status);
+    assert_eq!(again.reasoning.support, stamped.reasoning.support);
 }

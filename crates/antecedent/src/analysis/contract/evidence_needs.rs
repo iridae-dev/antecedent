@@ -28,7 +28,8 @@ use super::{Study, data_schema};
 /// the study's data were collected in.
 const STUDY_POPULATION: &str = "study";
 
-type Needs = (Arc<[EvidenceObligation]>, Arc<[NextAction]>);
+/// Obligations and the evidence-gathering actions they imply. Empty when nothing is derived.
+pub type Needs = (Arc<[EvidenceObligation]>, Arc<[NextAction]>);
 
 fn none() -> Needs {
     (Arc::from([]), Arc::from([]))
@@ -59,7 +60,7 @@ fn variable_name(names: &[Arc<str>], latents: &[LatentCause], variable: Variable
 /// The obligations of a not-identified product and the actions they imply.
 /// Anything else (an identified product, no product, a graph class the
 /// identifiers here do not read, an unreadable query) derives nothing.
-pub(super) fn derive(study: &Study, cached: Option<&IdentificationResult>) -> Needs {
+pub fn derive(study: &Study, cached: Option<&IdentificationResult>) -> Needs {
     let Some(result) = cached.filter(|r| r.status == IdentificationStatus::NotIdentified) else {
         return none();
     };

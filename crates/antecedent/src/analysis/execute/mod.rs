@@ -632,13 +632,13 @@ pub use compile_preference::{
     PreferenceRouteError, StructureIdentification, compile_contract_decision_across_studies,
     compile_preference_decision_across_studies,
 };
+pub use compile_preference::{BoundStudy, RowProvenance, UnitKey, ledger_of};
 pub use compile_preference::{
     CrossStudyCovariance, PreferenceJointLaw, SharedEvidence,
     compile_contract_decision_across_prepared_studies,
     compile_preference_decision_across_prepared_studies,
     compile_preference_decision_with_shared_evidence,
 };
-pub use compile_preference::{RowProvenance, UnitKey};
 
 /// Whether the Bayesian posterior the study's route fits reads a prior, from the procedure that
 /// fits it. None is read by:

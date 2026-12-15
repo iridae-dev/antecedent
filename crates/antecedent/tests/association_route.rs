@@ -105,6 +105,26 @@ fn a_static_association_executes_only_from_its_retained_program_and_is_noncausal
     let result = prepared.estimate(&data, &ctx(1)).unwrap();
     assert_eq!(result.lowered_program_identity(), Some(program.identity()));
     let payload = result.association().expect("an association payload");
+    use antecedent_contract::{IdentificationSlot, ReasoningView, SupportSlot};
+    use antecedent_core::IdentificationStatus;
+    let identified = ReasoningView::new(
+        SlotAvailability::Available(IdentificationSlot::identified_singleton(
+            IdentificationStatus::NonparametricallyIdentified,
+        )),
+        SlotAvailability::Available(SupportSlot::new(
+            "supported",
+            None,
+            SlotAvailability::Available(std::sync::Arc::from("supported")),
+        )),
+        SlotAvailability::unavailable("omitted"),
+        SlotAvailability::unavailable("none"),
+    );
+    let reasoned = antecedent::analysis::association_reasoning(payload, &identified);
+    assert!(!reasoned.identification.is_available());
+    assert!(reasoned.uncertainty.is_available());
+    if let SlotAvailability::Available(slot) = &reasoned.support {
+        assert!(!slot.empirical.is_available());
+    }
     let n = x.len() as f64;
     let (mx, my) = (x.iter().sum::<f64>() / n, y.iter().sum::<f64>() / n);
     let sxx: f64 = x.iter().map(|a| (a - mx).powi(2)).sum();

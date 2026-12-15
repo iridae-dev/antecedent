@@ -373,6 +373,9 @@ fn a_supported_child_under_an_unsupported_decision_unit_is_refused_or_recorded()
         missing_evidence: Vec::new(),
     };
     let opened = compiled.clone().deciding(supported_decision);
+    let opened_decision = opened.decision().expect("the planted decision");
+    assert_eq!(opened_decision.status, CellStatus::Supported);
+    assert!(opened_decision.missing_evidence.is_empty());
     let open_ctx = ExecutionContext::for_tests(12);
     let opened_run = opened.execute(None, PreferenceEvaluationOptions::default(), &open_ctx);
     let inapplicable = UnitDecision {
@@ -381,6 +384,10 @@ fn a_supported_child_under_an_unsupported_decision_unit_is_refused_or_recorded()
         missing_evidence: Vec::new(),
     };
     let blocked = compiled.clone().deciding(inapplicable);
+    assert!(matches!(
+        blocked.decision().expect("not applicable").status,
+        CellStatus::NotApplicable { .. }
+    ));
     let blocked_ctx = ExecutionContext::for_tests(13);
     let blocked_run = blocked.execute(None, PreferenceEvaluationOptions::default(), &blocked_ctx);
     if cfg!(feature = "development") {
@@ -415,6 +422,10 @@ fn a_supported_child_under_an_unsupported_decision_unit_is_refused_or_recorded()
         missing_evidence: vec!["preference_decision.exact.truth"],
     };
     let gated = compiled.clone().deciding(unsupported);
+    let gated_decision = gated.decision().expect("the unsupported decision");
+    assert_eq!(gated_decision.status, CellStatus::NotSupported);
+    assert_eq!(gated_decision.missing_evidence, ["preference_decision.exact.truth"]);
+    assert_ne!(gated_decision.status, CellStatus::Supported);
     let ctx = ExecutionContext::for_tests(11);
     let run = gated.execute(None, PreferenceEvaluationOptions::default(), &ctx);
     if cfg!(feature = "development") {

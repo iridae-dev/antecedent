@@ -1164,7 +1164,7 @@ impl PreparedProviderComposition {
     /// Enter the provider composition unit for one operation: the question is the plan's
     /// identity and the operation's declared inputs, so a different plan or request is a
     /// different program.
-    fn enter(
+    pub fn enter(
         &self,
         operation: &'static str,
         declared: impl FnOnce(&mut Declaration),

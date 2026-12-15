@@ -257,7 +257,9 @@ fn inherited_cohort_bundle_replays_affine_decision_and_reweights() {
 fn compact_refit_checks_original_training_and_replays_the_named_bundle_model() {
     use antecedent::Study;
     use antecedent::analysis::cohort_decision::{NativeCohortFit, fit_cohort_effect};
-    use antecedent::analysis::composition::{refit_compact_bundle_model, refit_compact_model};
+    use antecedent::analysis::composition::{
+        compile_refit, refit_compact_bundle_model, refit_compact_model,
+    };
     use antecedent_contract::QuantityRole;
     use antecedent_core::execution::AdmissionError;
     use antecedent_estimate::EstimationError;
@@ -446,4 +448,30 @@ fn compact_refit_checks_original_training_and_replays_the_named_bundle_model() {
             ..
         })
     ));
+    let plain =
+        compile_refit(&bytes, model.identity(), fit.rows().clone(), FIT_PROCEDURE_ID, None, &ctx)
+            .expect("the plain refit");
+    let repeated =
+        compile_refit(&bytes, model.identity(), fit.rows().clone(), FIT_PROCEDURE_ID, None, &ctx)
+            .expect("the same inputs");
+    assert_eq!(plain.lowered().identity(), repeated.lowered().identity());
+    let bundled = compile_refit(
+        &bytes,
+        model.identity(),
+        fit.rows().clone(),
+        FIT_PROCEDURE_ID,
+        Some((bundle.identity(), "native-model")),
+        &ctx,
+    )
+    .expect("the bundle node is part of the question");
+    assert_ne!(plain.lowered().identity(), bundled.lowered().identity());
+    let mut swapped = fit.rows().clone();
+    swapped.outcome.swap(0, 3);
+    assert!(
+        compile_refit(&bytes, model.identity(), swapped, FIT_PROCEDURE_ID, None, &ctx).is_err()
+    );
+    assert!(
+        compile_refit(&bytes, model.identity(), fit.rows().clone(), "another_learner", None, &ctx)
+            .is_err()
+    );
 }

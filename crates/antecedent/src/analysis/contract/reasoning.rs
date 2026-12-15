@@ -125,10 +125,8 @@ pub(super) fn matrix_applicability(
     }
 }
 
-pub(super) fn operation_report(
-    contract: &CausalContract,
-    operation: OperationKind,
-) -> OperationReport {
+/// The operation report for one contract. Export follows the cell status and does not raise a refused cell.
+pub fn operation_report(contract: &CausalContract, operation: OperationKind) -> OperationReport {
     let coordinate =
         contract.reasoning.support.as_ref().and_then(|slot| slot.matrix_coordinate.clone());
     let cell = coordinate.as_deref().and_then(crate::support::support_cell_from_coordinate);
@@ -453,7 +451,7 @@ pub(super) fn result_reasoning(
 
 /// The reasoning of an executed association: identification not claimed, the uncertainty the
 /// description reports, and the premises of a description.
-pub(super) fn association_reasoning(
+pub fn association_reasoning(
     association: &crate::analysis::association::AssociationPayload,
     prepared: &ReasoningView,
 ) -> ReasoningView {

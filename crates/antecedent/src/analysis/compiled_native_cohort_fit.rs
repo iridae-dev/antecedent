@@ -44,8 +44,9 @@ pub struct CompiledNativeCohortFit<'a> {
     lowered: Arc<LoweredProgram>,
 }
 
+/// Ordered training columns and quantity declarations bound into a native fit program.
 #[derive(Clone, Debug)]
-struct FitInput<'a> {
+pub struct FitInput<'a> {
     outcome: Cow<'a, [f64]>,
     treatment: Cow<'a, [f64]>,
     features: Vec<Cow<'a, [f64]>>,
@@ -142,7 +143,29 @@ impl Study {
 }
 
 impl<'a> FitInput<'a> {
-    fn compile(self) -> Result<CompiledNativeCohortFit<'a>, EstimationError> {
+    /// Borrow the columns and quantity wires a native fit compiles.
+    #[must_use]
+    pub fn from_borrowed(
+        outcome: &'a [f64],
+        treatment: &'a [f64],
+        features: &'a [&'a [f64]],
+        response: &'a ScientificQuantityWire,
+        feature_quantities: &'a [ScientificQuantityWire],
+    ) -> Self {
+        Self {
+            outcome: Cow::Borrowed(outcome),
+            treatment: Cow::Borrowed(treatment),
+            features: features.iter().map(|&column| Cow::Borrowed(column)).collect(),
+            response: Cow::Borrowed(response),
+            feature_quantities: Cow::Borrowed(feature_quantities),
+        }
+    }
+
+    /// Lower the question and the source from these columns and quantity wires.
+    ///
+    /// # Errors
+    /// The same input errors as [`Study::compile_native_cohort_fit`].
+    pub fn compile(self) -> Result<CompiledNativeCohortFit<'a>, EstimationError> {
         let Self { outcome, treatment, features, response, feature_quantities } = &self;
         let working_bytes = working_bytes(
             outcome.len(),

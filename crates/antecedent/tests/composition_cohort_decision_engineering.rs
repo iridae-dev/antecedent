@@ -270,4 +270,47 @@ fn native_cohort_fit_program_digest_matches_the_shared_python_fixture() {
     )
     .unwrap();
     assert_eq!(owned.lowered().identity().to_hex(), fixture.program_identity);
+
+    use antecedent::analysis::compiled_native_cohort_fit::FitInput;
+    let wire = |id: &str, role: &str, functional: &str| ScientificQuantityWire {
+        version: 1,
+        variable_id: id.into(),
+        variable_name: id.into(),
+        role: role.into(),
+        units: "unit".into(),
+        population_id: "target".into(),
+        regime_id: "observed".into(),
+        horizon: 0,
+        functional_id: functional.into(),
+        conditioning: vec![],
+        transform_id: "identity".into(),
+    };
+    let response_wire = wire("y", "outcome", "conditional_mean_difference");
+    let digest = |outcome: &[f64], ids: &[&str], columns: &[&[f64]]| {
+        let modifiers: Vec<_> =
+            ids.iter().copied().map(|id| wire(id, "covariate", "mean")).collect();
+        FitInput::from_borrowed(outcome, &[0.0, 0.0, 1.0], columns, &response_wire, &modifiers)
+            .compile()
+            .ok()
+            .map(|plan| plan.lowered().identity())
+    };
+    let outcome = [0.0, 1.0, 2.0];
+    let column = [1.0, 0.0, 0.0];
+    let base = digest(&outcome, &["m"], &[&column]).expect("the base fit compiles");
+    assert_eq!(base, digest(&outcome, &["m"], &[&column]).unwrap());
+    let mut swapped = outcome;
+    swapped.swap(0, 2);
+    assert_ne!(base, digest(&swapped, &["m"], &[&column]).unwrap());
+    let mut negative_zero = outcome;
+    negative_zero[0] = -0.0;
+    assert_ne!(base, digest(&negative_zero, &["m"], &[&column]).unwrap());
+    let left = [1.0, 0.0, 0.0];
+    let right = [0.0, 1.0, 0.0];
+    let ordered = digest(&[1.0, 2.0, 3.0], &["m1", "m2"], &[&left, &right]).unwrap();
+    assert_ne!(ordered, digest(&[1.0, 2.0, 3.0], &["m2", "m1"], &[&left, &right]).unwrap());
+    assert_ne!(ordered, digest(&[1.0, 2.0, 3.0], &["m1"], &[&left]).unwrap());
+    assert_ne!(
+        digest(&[1.0, 2.0, 3.0], &["ab", "c"], &[&left, &right]).unwrap(),
+        digest(&[1.0, 2.0, 3.0], &["a", "bc"], &[&left, &right]).unwrap()
+    );
 }
