@@ -4,13 +4,12 @@
 
 [[records]]
 id = "compiler.expression_simplification_preserves_evaluation"
-proposition = "In the model, successful simplification preserves evaluation. The child walk rebuilds each entered node from simplified children and then applies the local rules. A singleton product is its factor. An empty sum or integral is its body, because the empty scope is one weight-1 row that binds nothing. A ratio is not entered, so the node named by a zero denominator or an overflowing quotient stays put. A binder with a variable that is not free is refused. Replacing a scoped product by the product of the scopes, or merging two scoped calls into one joint call, changes the outcome."
+proposition = "In the model, successful simplification preserves evaluation. The child walk rebuilds each entered node from simplified children and then applies the local rules. A singleton product is its factor. An empty sum or integral is its body, without a support or quadrature query. A ratio is not entered, so the node named by a zero denominator or an overflowing quotient stays put. A binder with a variable that is not free is refused. Replacing a scoped product by the product of the scopes, or merging two scoped calls into one joint call, changes the outcome."
 scope = "One expression tree, one assignment, and one provider. Outcomes are an exact scalar, including a distinguished nonzero tiny denominator, or a typed failure that names its node. The local theorem is Antecedent.Compiler.Expression.local_preservation. The child-walk theorem is Antecedent.Compiler.Expression.recursive_preservation. The regrouping and merged-binder counterexamples are in the same module. Rust replays the same situations on the generic evaluator and the dense fast path: nested scopes, a zero weight suppressing a missing cell, an overflowing quotient, a zero denominator and its expression origin, and a missing cell under a singleton product. Those replays are tests, not this proof."
 trusted = [
     "the Lean 4 kernel",
     "multiplication has a left unit and exact zero annihilates a factor",
     "addition has a right unit",
-    "the empty scope is one row, weight 1, and binds nothing",
     "a missing cell is deferred, and an exact zero in the same product drops it; any other failure is returned at the first operand that raises it",
     "a scope restores the assignment it found, including when the body fails",
     "the tree rewrite agrees with arena memoization because it is a pure function of the node",

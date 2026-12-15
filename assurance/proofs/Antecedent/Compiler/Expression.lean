@@ -177,8 +177,8 @@ def divide (origin : Origin) (n d : Scalar) : Outcome :=
   | .num a, .num b => .value (.num (a / b))
   | .tiny, .num _ => .fail ⟨.overflow, origin⟩
 
-/-- A provider answers cells and the rows of one scope. The empty scope is one row of weight 1
-    and binds nothing: that is what makes an empty binder the identity. Fold weights in this
+/-- A provider answers cells and the rows of one scope. Empty sums and integrals evaluate
+    their body without consulting the provider. Fold weights in this
     model are the counting measure. A quadrature weight, including zero, is not represented;
     Rust multiplies by a quadrature weight only after the body has succeeded, so a zero weight
     there does not hide a missing cell. -/
@@ -186,7 +186,6 @@ structure Provider where
   cell : Cell → Assign → CellResult
   support : List Var → Except Var (List (List Int))
   outcome : Var → Assign → Option Int
-  emptySupport : support [] = .ok [[]]
 
 def rewriteBinder (kind : BinderKind) (origin : Origin) (vars : List Var) (body : Expr) :
     Except DeadBinder Expr :=
@@ -265,10 +264,12 @@ def eval (p : Provider) (a : Assign) (e : Expr) : Outcome :=
   | .kernel _ b => eval p a b
   | .product _ cs => evalProduct (evalChildren p a cs)
   | .sum o vars b =>
+    if vars.isEmpty then eval p a b else
     match p.support vars with
     | .error v => .fail ⟨.emptySupport v, o⟩
     | .ok rows => sumRows p a o vars b rows
   | .integral o vars b =>
+    if vars.isEmpty then eval p a b else
     match p.support vars with
     | .error v => .fail ⟨.emptySupport v, o⟩
     | .ok rows => sumRows p a o vars b rows
@@ -402,11 +403,11 @@ theorem eval_empty_rows (p : Provider) (a : Assign) (origin : Origin) (body : Ex
 
 theorem eval_empty_sum (p : Provider) (a : Assign) (o : Origin) (body : Expr) :
     eval p a (.sum o [] body) = eval p a body := by
-  simp [eval, p.emptySupport, eval_empty_rows]
+  simp [eval]
 
 theorem eval_empty_integral (p : Provider) (a : Assign) (o : Origin) (body : Expr) :
     eval p a (.integral o [] body) = eval p a body := by
-  simp [eval, p.emptySupport, eval_empty_rows]
+  simp [eval]
 
 theorem local_preservation (p : Provider) (a : Assign) (e e' : Expr)
     (h : applyLocal e = .ok e') : eval p a e' = eval p a e := by
@@ -693,7 +694,7 @@ theorem preserved_le (p : Provider) (n : Nat) (e : Expr) (hn : sizeOf e ≤ n) (
           exact (eval_empty_sum p a o b).symm
         · split at h
           · takeOk h
-            simp [eval, sumRows_congr p a o vars b b' _ hbEval]
+            simp [eval, hbEval a, sumRows_congr p a o vars b b' _ hbEval]
           · contradiction
     | integral o vars b =>
       simp [simplify, rewriteBinder] at h
@@ -710,7 +711,7 @@ theorem preserved_le (p : Provider) (n : Nat) (e : Expr) (hn : sizeOf e ≤ n) (
           exact (eval_empty_integral p a o b).symm
         · split at h
           · takeOk h
-            simp [eval, sumRows_congr p a o vars b b' _ hbEval]
+            simp [eval, hbEval a, sumRows_congr p a o vars b b' _ hbEval]
           · contradiction
     | ratio o num den => simp [simplify] at h; takeOk h; rfl
     | expect o y b =>
@@ -771,7 +772,6 @@ def weightProvider : Provider where
   cell := weightCell
   support := weightSupport
   outcome := fun _ _ => some 0
-  emptySupport := rfl
 
 theorem regrouping_changes_the_failure :
     simplify weightSource = .ok weightSource ∧
@@ -804,7 +804,6 @@ def nestedProvider : Provider where
   cell := nestedCell
   support := nestedSupport
   outcome := fun _ _ => some 0
-  emptySupport := rfl
 
 theorem merging_binders_changes_the_provider_call :
     simplify nestedSource = .ok nestedSource ∧
@@ -833,7 +832,6 @@ def deadProvider : Provider where
   cell := deadCell
   support := deadSupport
   outcome := fun _ _ => some 0
-  emptySupport := rfl
 
 theorem dead_binder_is_refused :
     simplify deadSource = .error ⟨.sum, [1]⟩ ∧
