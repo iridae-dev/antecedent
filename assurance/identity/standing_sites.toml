@@ -3699,3 +3699,14 @@ released = false
 status = "checked"
 checks = ["unit:crates/antecedent/src/analysis/lowering/graph_posterior.rs::retained_unidentified_fraction_is_scale_invariant"]
 note = "The check constructs retained graph-posterior caches at three scales and checks their unidentified fraction. Lowering uses it to choose an envelope. The other posterior cache variants delegate to the same validated normalization but are not independently constructed in this test."
+
+[[sites]]
+id = "facade.graph_imputation.mix_completed_table"
+file = "crates/antecedent/src/analysis/graph_imputation_mix.rs"
+item = "fn:mix_completed_table#0"
+facets = ["identification"]
+action = "compose"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/graph_imputation_mix.rs::mixed_table_keeps_failure_and_nonidentification_distinct", "unit:crates/antecedent/src/analysis/graph_imputation_mix.rs::native_mixture_matches_independent_moments_and_keeps_unidentified_mass"]
+note = "All bounded quarter-mass combinations of a retained identified atom, genuinely unidentified atoms and failed atoms are exercised in both orders. Positive failure refuses with the named mass; unidentified mass is retained and cannot yield point standing. The existing moment comparison has two identified atoms and an independent arithmetic oracle. These fixtures do not validate native child executions or cover all floating-point weights."

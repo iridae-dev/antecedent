@@ -225,6 +225,57 @@ mod tests {
     }
 
     #[test]
+    fn mixed_table_keeps_failure_and_nonidentification_distinct() {
+        let ctx = ExecutionContext::for_tests(17);
+        for unidentified in 0..=2 {
+            for failed in 0..=2 - unidentified {
+                let mut atoms = vec![atom(1, f64::from(4 - unidentified - failed) / 4.0, 0.0)];
+                if unidentified > 0 {
+                    atoms.push(AtomOutcomeRecord {
+                        graph_mask: 2,
+                        weight: f64::from(unidentified) / 4.0,
+                        outcome: AtomOutcome::Unidentified,
+                    });
+                }
+                if failed > 0 {
+                    atoms.push(AtomOutcomeRecord {
+                        graph_mask: 3,
+                        weight: f64::from(failed) / 4.0,
+                        outcome: AtomOutcome::Failed { reason: "fit failed".into() },
+                    });
+                }
+                for reverse in [false, true] {
+                    if reverse {
+                        atoms.reverse();
+                    }
+                    let result = mix_completed_table(&atoms, &ctx);
+                    if failed > 0 {
+                        match result {
+                            Err(MixError::Unavailable { failed_mass, reasons }) => {
+                                assert_eq!(failed_mass, f64::from(failed) / 4.0);
+                                assert_eq!(reasons, vec![(3, "fit failed".to_owned())]);
+                            }
+                            _ => panic!("a positive failed mass must refuse"),
+                        }
+                    } else {
+                        let posterior = result.unwrap().posterior;
+                        assert_eq!(posterior.unidentified_mass, f64::from(unidentified) / 4.0);
+                        assert_eq!(posterior.unevaluable_mass, 0.0);
+                        assert_eq!(
+                            posterior.identification,
+                            if unidentified == 0 {
+                                IdentificationStatus::NonparametricallyIdentified
+                            } else {
+                                IdentificationStatus::GraphDependent
+                            }
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn failures_are_not_relabelled_and_mutations_refuse() {
         let ctx = ExecutionContext::for_tests(17);
         let mut atoms = [
