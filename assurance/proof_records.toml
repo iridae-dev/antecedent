@@ -78,7 +78,7 @@ trusted = [
     "the relay's whole-field equality checks in compose_claims correspond to `content` being unchanged in the model",
 ]
 limitations = [
-    "The standing inventory resolves references and flags source candidates. Open candidates are unverified. A pinned selector establishes neither reachability nor a proof of a site's property.",
+    "The standing inventory reports source candidates and measured entry separately. Execution links are checked by the full inventory gate. Entry does not establish a scientific property and is outside this proof.",
     "The order on domain statuses puts unknown below every other status and leaves distinct non-unknown statuses incomparable; it says nothing about which of two different findings is better.",
 ]
 
@@ -94,7 +94,7 @@ operations = [
 kind = "machine_checked_proof"
 tool = "lean"
 files = ["assurance/proofs/Antecedent/Standing.lean", "assurance/identity/standing_sites.toml",
-    "assurance/identity/site_bindings.toml", "assurance/identity/site_candidates.toml",
+    "assurance/identity/site_candidates.toml",
     "assurance/identity/site_coverage.py", "assurance/identity/site_inventory.py",
 ]
 theorems = [
@@ -490,7 +490,7 @@ trusted = [
     "the inventory's classification of listed sites is reviewed, not machine-checked",
 ]
 limitations = [
-    "The identity inventory resolves references and flags source candidates. Open candidates are unverified. A pinned selector establishes neither reachability nor a proof of a site's property.",
+    "The identity inventory reports source candidates and measured entry separately. Execution links are checked by the full inventory gate. Entry does not establish a scientific property and is outside this proof.",
     "The bound is three nodes and variables below four; larger graphs are covered by generated cases only.",
     "The DAG and ADMG bound does not cover posterior atoms, transport selection nodes, CPDAG or PAG encodings. These have separate production tests. CPDAG and PAG use label order and transport records explicit node membership.",
 ]
@@ -504,7 +504,7 @@ operations = [
 kind = "bounded_model_check"
 tool = "kani"
 files = ["assurance/identity/identity_sites.toml",
-    "assurance/identity/site_bindings.toml", "assurance/identity/site_candidates.toml",
+    "assurance/identity/site_candidates.toml",
     "assurance/identity/site_coverage.py", "assurance/identity/site_inventory.py",
 ]
 harnesses = [
