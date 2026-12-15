@@ -676,21 +676,8 @@ fn ties_truncation_and_cancellation_are_reported() {
             return None;
         }
         let candidates: Vec<_> = items.iter().map(|id| make(id)).collect();
-        antecedent_design::evsi::evaluate_in_context(
-            &problem,
-            &prior,
-            &request(&BET_ACTIONS, candidates, None),
-            None,
-            &antecedent_core::ExecutionContext::for_tests(1),
-        )
-        .ok()
-        .map(|evaluated| {
-            evaluated
-                .report()
-                .candidates
-                .iter()
-                .map(|row| row.semantic_id.clone())
-                .collect::<Vec<_>>()
+        run(&problem, &prior, &request(&BET_ACTIONS, candidates, None)).ok().map(|report| {
+            report.candidates.into_iter().map(|row| row.semantic_id).collect::<Vec<_>>()
         })
     });
 
@@ -717,35 +704,6 @@ fn ties_truncation_and_cancellation_are_reported() {
     let error = run(&problem, &prior, &request(&BET_ACTIONS, vec![make("a"), make("a")], None))
         .unwrap_err();
     assert_eq!(error, EvsiError::DuplicateCandidate("a".into()));
-    let low = make("low");
-    let high = make("high");
-    let search = antecedent_design::evsi::SearchReceipt {
-        supplied: 2,
-        evaluated: 2,
-        truncated: false,
-        unevaluated_ids: Vec::new(),
-    };
-    let ranked = |order: [&antecedent_design::evsi::EvsiCandidate; 2]| {
-        let rows: Vec<_> = order
-            .iter()
-            .map(|candidate| {
-                if candidate.semantic_id == "high" {
-                    antecedent_design::evsi::Evaluated::ranking_row(2.0, 1)
-                } else {
-                    antecedent_design::evsi::Evaluated::ranking_row(1.0, 0)
-                }
-            })
-            .collect();
-        antecedent_design::evsi::assemble(
-            &prior,
-            &request(&BET_ACTIONS, vec![order[0].clone(), order[1].clone()], None),
-            &order,
-            &rows,
-            search.clone(),
-        )
-    };
-    assert_eq!(ranked([&low, &high]).candidates[0].semantic_id, "high");
-    assert_eq!(ranked([&high, &low]).candidates[0].semantic_id, "high");
 }
 
 #[test]
@@ -792,35 +750,6 @@ fn candidates_rank_by_net_value_and_larger_samples_are_worth_more() {
     .unwrap();
     assert_eq!(report.candidates[0].semantic_id, "small");
     assert!(report.candidates[0].net_value.unwrap() > report.candidates[1].net_value.unwrap());
-    let low = make("low", 2, 0.0);
-    let high = make("high", 2, 0.0);
-    let search = antecedent_design::evsi::SearchReceipt {
-        supplied: 2,
-        evaluated: 2,
-        truncated: false,
-        unevaluated_ids: Vec::new(),
-    };
-    let ranked = |order: [&antecedent_design::evsi::EvsiCandidate; 2]| {
-        let rows: Vec<_> = order
-            .iter()
-            .map(|candidate| {
-                if candidate.semantic_id == "high" {
-                    antecedent_design::evsi::Evaluated::ranking_row(2.0, 1)
-                } else {
-                    antecedent_design::evsi::Evaluated::ranking_row(1.0, 0)
-                }
-            })
-            .collect();
-        antecedent_design::evsi::assemble(
-            &prior,
-            &request(&BET_ACTIONS, vec![order[0].clone(), order[1].clone()], None),
-            &order,
-            &rows,
-            search.clone(),
-        )
-    };
-    assert_eq!(ranked([&low, &high]).candidates[0].semantic_id, "high");
-    assert_eq!(ranked([&high, &low]).candidates[0].semantic_id, "high");
 }
 
 fn ledger_request(ids: Vec<&str>) -> EvsiRequest {

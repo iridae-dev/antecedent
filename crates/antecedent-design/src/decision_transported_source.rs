@@ -412,8 +412,7 @@ pub struct TransportedResponse {
     receipt: TransportReceipt,
 }
 
-#[doc(hidden)]
-pub fn finalize(
+fn finalize(
     declaration: &TransportDeclaration,
     representation: TransportedRepresentation,
 ) -> TransportReceipt {

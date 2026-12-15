@@ -711,8 +711,7 @@ fn candidate_overlap(
 }
 
 /// Numbers one candidate's evaluation produced.
-#[doc(hidden)]
-pub struct Evaluated {
+struct Evaluated {
     prepared: crate::signal::PreparedSignal,
     evsi: f64,
     integration: IntegrationReport,
@@ -723,56 +722,6 @@ pub struct Evaluated {
     overlap: SourceOverlapDiagnostics,
     /// Digest of the Monte Carlo replicate-stream coordinates, when sampled.
     stream_digest: Option<String>,
-}
-
-impl Evaluated {
-    /// One row whose value and Bayes-action index are the identity-relevant numbers.
-    #[doc(hidden)]
-    #[must_use]
-    pub fn ranking_row(evsi: f64, bayes_action: usize) -> Self {
-        let receipt = SignalReceipt {
-            request_fingerprint: "fingerprint".into(),
-            candidate_id: "cand".into(),
-            prior_id: "prior".into(),
-            sample_size: 2,
-            rng_seed: 1,
-            family: "binomial".into(),
-            update_mode: SignalUpdateMode::NativeUpdate,
-            trust: SignalTrustLabel::NativeSupported,
-            attestor: None,
-            provider_identity: None,
-            evidence_lineage: vec!["lineage".into()],
-            conditional_independence: "iid_given_state".into(),
-            limits: crate::signal::SignalLimits::default(),
-            law_digest: "law".into(),
-        };
-        Self {
-            prepared: crate::signal::PreparedSignal {
-                law: PreparedLaw::DecisionValues(ExternalDecisionValues {
-                    branch_probabilities: vec![1.0],
-                    action_ids: vec!["abstain".into(), "bet".into()],
-                    values: vec![vec![0.0, evsi]],
-                }),
-                receipt: receipt.clone(),
-                bound_states: None,
-            },
-            evsi,
-            integration: IntegrationReport {
-                method: IntegrationMethod::Exact,
-                replicates: 0,
-                stderr: 0.0,
-                ess: None,
-                converged: true,
-                early_stopped: false,
-            },
-            evpi: 0.125,
-            prior_expected_utility: 0.0,
-            bayes_action,
-            receipt,
-            overlap: SourceOverlapDiagnostics { observations_checked: 0, overlapping: Vec::new() },
-            stream_digest: None,
-        }
-    }
 }
 
 /// A candidate's value and the numbers it is compared against.
@@ -1176,8 +1125,7 @@ pub fn evaluate_evsi_with_context<A: Clone + Sync>(
     evaluate_in_context(problem, prior, request, None, ctx)
 }
 
-#[doc(hidden)]
-pub fn evaluate_in_context<A: Clone + Sync>(
+fn evaluate_in_context<A: Clone + Sync>(
     problem: &DecisionProblem<A, f64>,
     prior: &DecisionPrior<f64>,
     request: &EvsiRequest,
@@ -1233,8 +1181,7 @@ pub fn evaluate_in_context<A: Clone + Sync>(
     Ok(EvaluatedEvsi { report, laws })
 }
 
-#[doc(hidden)]
-pub fn assemble(
+fn assemble(
     prior: &DecisionPrior<f64>,
     request: &EvsiRequest,
     ordered: &[&EvsiCandidate],
@@ -1702,23 +1649,24 @@ mod direct_identity_tests {
             &prior,
             &request(&["z-stay", "a-treat"], vec![low.clone(), high.clone()]),
             &[&low, &high],
-            &[evaluated(0.1, 1), evaluated(0.4, 0)],
+            &[evaluated(0.1, 1), evaluated(0.4, 1)],
             search.clone(),
         );
         let backward = assemble(
             &prior,
             &request(&["z-stay", "a-treat"], vec![low.clone(), high.clone()]),
             &[&high, &low],
-            &[evaluated(0.4, 0), evaluated(0.1, 1)],
+            &[evaluated(0.4, 1), evaluated(0.1, 1)],
             search,
         );
         assert_eq!(forward.candidates[0].semantic_id, "high");
         assert_eq!(backward.candidates[0].semantic_id, "high");
         assert_eq!(forward.action_ids[forward.bayes_action], "a-treat");
+        assert_eq!(backward.action_ids[backward.bayes_action], "a-treat");
         let swapped_ids = assemble(
             &prior,
-            &request(&["a-treat", "z-stay"], vec![low, high]),
-            &[],
+            &request(&["a-treat", "z-stay"], vec![low.clone()]),
+            &[&low],
             &[evaluated(0.1, 1)],
             SearchReceipt {
                 supplied: 1,

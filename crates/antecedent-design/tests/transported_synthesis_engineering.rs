@@ -149,12 +149,13 @@ fn the_same_observations_cannot_count_as_native_and_as_transported() {
 fn the_exact_same_source_listed_twice_is_one_source_counted_twice() {
     let mut ledger = EvidenceLedger::new();
     let cohort = native(&mut ledger, "registry cohort", 0, 100);
-    let twice = [contribution(cohort, 1.0, 1.0, None), contribution(cohort, 1.0, 1.0, None)];
-    match antecedent_design::transported_synthesis::classify(&ledger, &twice) {
-        Err(err) => assert_eq!(err.detail(), DETAIL_SOURCE_LISTED_TWICE),
-        Ok(_) => panic!("a repeated source was admitted"),
-    }
-    let err = synthesize_transported(&mut ledger, "twice", &twice, &pool()).unwrap_err();
+    let err = synthesize_transported(
+        &mut ledger,
+        "twice",
+        &[contribution(cohort, 1.0, 1.0, None), contribution(cohort, 1.0, 1.0, None)],
+        &pool(),
+    )
+    .unwrap_err();
     assert_eq!(err.detail(), DETAIL_SOURCE_LISTED_TWICE);
 }
 
@@ -513,19 +514,8 @@ fn identity_site_contributions_are_a_set_of_sources() {
                 contribution(sources[index], estimate, variance, transport)
             })
             .collect();
-        let classified =
-            antecedent_design::transported_synthesis::classify(&ledger, &contributions)
-                .ok()
-                .map(|rows| rows.into_iter().map(|row| row.source()).collect::<Vec<_>>());
-        let pooled = antecedent_design::transported_synthesis::synthesize_checked(
-            &mut ledger,
-            "pooled",
-            &contributions,
-            &pool(),
-            None,
-        )
-        .ok()
-        .map(|synthesis| (synthesis.estimate.to_bits(), synthesis.transport_identities));
-        classified.zip(pooled)
+        synthesize_transported(&mut ledger, "pooled", &contributions, &pool())
+            .ok()
+            .map(|synthesis| (synthesis.estimate.to_bits(), synthesis.transport_identities))
     });
 }

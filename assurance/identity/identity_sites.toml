@@ -2583,7 +2583,7 @@ item = "fn:finalize#0"
 feeds = "TransportReceipt fields stored on every TransportedResponse (re-normalised again by canonical_identity)"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/decision_transported_source_engineering.rs::identity_site_receipt_lists_are_sets"]
+checks = ["unit:crates/antecedent-design/src/decision_transported_source.rs::finalize_writes_declaration_lists_as_sets", "unit:crates/antecedent-design/tests/decision_transported_source_engineering.rs::identity_site_receipt_lists_are_sets"]
 [[sites.collections]]
 name = "source_populations, transport_identities, assumptions"
 class = "set"
@@ -2754,7 +2754,7 @@ item = "fn:assemble#0"
 feeds = "EvsiReport rows, rank, ties and action_ids -> RankingRecord / design-ranking artifact"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/evsi_engineering.rs::ties_truncation_and_cancellation_are_reported", "unit:crates/antecedent-design/tests/evsi_engineering.rs::candidates_rank_by_net_value_and_larger_samples_are_worth_more", "unit:crates/antecedent-design/tests/evsi.rs::report_action_ids_align_with_the_bayes_action_index"]
+checks = ["unit:crates/antecedent-design/src/evsi.rs::assemble_ranks_by_value_and_copies_action_ids_in_request_order", "unit:crates/antecedent-design/tests/evsi_engineering.rs::ties_truncation_and_cancellation_are_reported", "unit:crates/antecedent-design/tests/evsi_engineering.rs::candidates_rank_by_net_value_and_larger_samples_are_worth_more", "unit:crates/antecedent-design/tests/evsi.rs::report_action_ids_align_with_the_bayes_action_index"]
 note = "The released report sorted action_ids independently of its problem-order bayes_action index. It now returns action_ids in problem order; consumers that displayed the formerly sorted list should use the aligned order."
 [[sites.collections]]
 name = "rows"
@@ -2774,7 +2774,7 @@ item = "fn:evaluate_in_context#0"
 feeds = "SearchReceipt.unevaluated_ids and the evaluated candidate prefix of EvsiReport -> ranking identity"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/evsi_engineering.rs::ties_truncation_and_cancellation_are_reported"]
+checks = ["unit:crates/antecedent-design/src/evsi.rs::evaluate_in_context_orders_tied_candidates_by_semantic_id", "unit:crates/antecedent-design/tests/evsi_engineering.rs::ties_truncation_and_cancellation_are_reported"]
 [[sites.collections]]
 name = "candidates / unevaluated_ids"
 class = "set"
@@ -3412,7 +3412,7 @@ item = "fn:classify#0"
 feeds = "contribution order given to the evidence-ledger combination and the synthesis estimate"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/transported_synthesis_engineering.rs::identity_site_contributions_are_a_set_of_sources", "unit:crates/antecedent-design/tests/transported_synthesis_engineering.rs::the_exact_same_source_listed_twice_is_one_source_counted_twice"]
+checks = ["unit:crates/antecedent-design/src/transported_synthesis.rs::classify_writes_sources_as_a_set", "unit:crates/antecedent-design/tests/transported_synthesis_engineering.rs::identity_site_contributions_are_a_set_of_sources", "unit:crates/antecedent-design/tests/transported_synthesis_engineering.rs::the_exact_same_source_listed_twice_is_one_source_counted_twice"]
 [[sites.collections]]
 name = "contributions"
 class = "set"
@@ -3426,7 +3426,7 @@ item = "fn:synthesize_checked#0"
 feeds = "TransportedSynthesis.transport_identities and source_populations -> TransportDeclaration -> TransportReceipt::canonical_identity"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/transported_synthesis_engineering.rs::identity_site_contributions_are_a_set_of_sources"]
+checks = ["unit:crates/antecedent-design/src/transported_synthesis.rs::synthesize_checked_pools_a_set_of_contributions", "unit:crates/antecedent-design/tests/transported_synthesis_engineering.rs::identity_site_contributions_are_a_set_of_sources"]
 [[sites.collections]]
 name = "transport_identities, source_populations"
 class = "set"

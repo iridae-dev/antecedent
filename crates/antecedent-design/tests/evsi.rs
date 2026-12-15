@@ -36,8 +36,8 @@ use antecedent_design::evsi::{
     StudyCostSpec, evaluate_evsi,
 };
 use antecedent_design::signal::{
-    NativeBinomialSignal, NativeGaussianMeanSignal, SignalLimits, SignalProvider, SignalRequest,
-    SignalTrustLabel, SignalUpdateMode,
+    NativeGaussianMeanSignal, SignalLimits, SignalProvider, SignalRequest, SignalTrustLabel,
+    SignalUpdateMode,
 };
 use antecedent_design::{
     AffineUtility, CandidateDesign, DecisionPrior, DecisionProblem, DesignCost, DesignRankConfig,
@@ -172,48 +172,12 @@ fn gaussian_mean_matches_the_closed_form_normal_linear_loss_value() {
 #[test]
 fn report_action_ids_align_with_the_bayes_action_index() {
     let prior = DecisionPrior::Normal { mean: 0.5, variance: 1.0 };
-    let mut asked = gaussian_request(1.0);
-    asked.action_ids = vec!["z-stay".into(), "a-treat".into()];
-    let report = run(&gaussian_problem(1.0, 0.0), &prior, &asked).unwrap();
+    let mut request = gaussian_request(1.0);
+    request.action_ids = vec!["z-stay".into(), "a-treat".into()];
+    let report = run(&gaussian_problem(1.0, 0.0), &prior, &request).unwrap();
     assert_eq!(report.action_ids[report.bayes_action], "a-treat");
-    asked.action_ids = vec!["a-treat".into(), "z-stay".into()];
-    let swapped = run(&gaussian_problem(1.0, 0.0), &prior, &asked).unwrap();
+    request.action_ids = vec!["a-treat".into(), "z-stay".into()];
+    let swapped = run(&gaussian_problem(1.0, 0.0), &prior, &request).unwrap();
     assert_eq!(swapped.bayes_action, report.bayes_action);
     assert_ne!(swapped.action_ids[swapped.bayes_action], "a-treat");
-    let low = candidate("low", 2, Arc::new(NativeBinomialSignal), 0.0, "utility");
-    let high = candidate("high", 2, Arc::new(NativeBinomialSignal), 0.0, "utility");
-    let draws = DecisionPrior::Draws(vec![0.5]);
-    let search = antecedent_design::evsi::SearchReceipt {
-        supplied: 2,
-        evaluated: 2,
-        truncated: false,
-        unevaluated_ids: Vec::new(),
-    };
-    let ranked = |order: [&EvsiCandidate; 2], ids: &[&str]| {
-        let rows: Vec<_> = order
-            .iter()
-            .map(|candidate| {
-                if candidate.semantic_id == "high" {
-                    antecedent_design::evsi::Evaluated::ranking_row(2.0, 0)
-                } else {
-                    antecedent_design::evsi::Evaluated::ranking_row(1.0, 1)
-                }
-            })
-            .collect();
-        antecedent_design::evsi::assemble(
-            &draws,
-            &request(ids, vec![order[0].clone(), order[1].clone()], None),
-            &order,
-            &rows,
-            search.clone(),
-        )
-    };
-    let forward = ranked([&low, &high], &["z-stay", "a-treat"]);
-    let backward = ranked([&high, &low], &["z-stay", "a-treat"]);
-    assert_eq!(forward.candidates[0].semantic_id, "high");
-    assert_eq!(backward.candidates[0].semantic_id, "high");
-    assert_eq!(forward.action_ids[forward.bayes_action], "a-treat");
-    let relabelled = ranked([&low, &high], &["a-treat", "z-stay"]);
-    assert_eq!(relabelled.bayes_action, forward.bayes_action);
-    assert_ne!(relabelled.action_ids[relabelled.bayes_action], "a-treat");
 }
