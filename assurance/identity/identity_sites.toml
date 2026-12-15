@@ -1194,7 +1194,7 @@ concern = ""
 id = "core.intervention.TemporalPolicy.dynamic"
 file = "crates/antecedent-core/src/intervention.rs"
 item = "impl:TemporalPolicy#0/fn:dynamic#0"
-feeds = "TemporalPolicy::Dynamic active_at written in stored order by CanonicalEncode for TemporalPolicy"
+feeds = "TemporalPolicy::Dynamic active_at normalized by both the constructor and CanonicalEncode"
 released = true
 status = "checked"
 checks = ["unit:crates/antecedent-core/src/identity_site_tests.rs::site_temporal_policy_dynamic", "adversarial:identity_sites.core.dynamic_schedule", "unit:crates/antecedent-core/src/intervention.rs::hand_built_dynamic_schedule_must_be_strictly_ascending"]
@@ -11184,4 +11184,109 @@ note = "All sequences through length four over three variable IDs are compared p
 name = "variables in one caller-supplied role"
 class = "set"
 canonical = "sorted and deduplicated"
+concern = ""
+
+[[sites]]
+id = "core.intervention.TemporalPolicy.encode"
+file = "crates/antecedent-core/src/intervention.rs"
+item = "impl:CanonicalEncode for TemporalPolicy#0/fn:encode#0"
+feeds = "TemporalPolicy::Dynamic active_at normalized by both the constructor and CanonicalEncode"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/identity_site_tests.rs::site_temporal_policy_dynamic", "adversarial:identity_sites.core.dynamic_schedule", "unit:crates/antecedent-core/src/intervention.rs::hand_built_dynamic_schedule_must_be_strictly_ascending"]
+note = "Shared comparison with core.intervention.TemporalPolicy.dynamic. Scope is limited to the collection named here."
+[[sites.collections]]
+name = "dynamic offsets"
+class = "set"
+canonical = "Sort and deduplicate even for hand-built unvalidated dynamic schedules. Validation separately rejects unsorted or repeated offsets."
+concern = ""
+
+[[sites]]
+id = "antecedent.descriptive_programs.encode_scales"
+file = "crates/antecedent/src/analysis/descriptive_programs.rs"
+item = "fn:encode_scales#0"
+feeds = "DescriptiveComparison and MatchedCaseControl: QueryFunctional question and evidence source"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/descriptive_programs.rs::site_descriptive_programs_question_orders_rows_and_scales"]
+note = "Shared comparison with antecedent.descriptive_programs.question. Scope is limited to the collection named here."
+[[sites.collections]]
+name = "reporting scales"
+class = "ordered"
+canonical = "Length followed by scale names in declared order."
+concern = ""
+
+[[sites]]
+id = "antecedent.design_planning_programs.KernelOrdered.encode"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "impl:<T>Canonical for KernelOrdered<'_,T>#0/fn:encode#0"
+feeds = "the candidate lists of the IdentificationRepair and StudyAdditionPlanning question digests"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/design_planning_programs_site_tests.rs::site_design_planning_programs_repair_candidates_are_a_multiset_by_semantic_id", "unit:crates/antecedent/tests/compiled_twins_design_planning_engineering.rs::a_study_plan_identity_ignores_the_declaration_order_of_its_candidates"]
+note = "Shared comparison with antecedent.design_planning_programs.KernelOrdered.by. Scope is limited to the collection named here."
+[[sites.collections]]
+name = "candidates"
+class = "multiset"
+canonical = "Write each item in the key order chosen by KernelOrdered::by. Search can refuse repeated IDs."
+concern = ""
+
+[[sites]]
+id = "contract.evidence_ledger.operation.sorted_digests"
+file = "crates/antecedent-contract/src/evidence_ledger/operation.rs"
+item = "fn:sorted_digests#0"
+feeds = "SynthesisOperation::encode"
+released = true
+status = "checked"
+checks = ["adversarial:identity_sites.contract.synthesis_operation_sources", "adversarial:ledger.reordered_pooling_keeps_identity", "adversarial:ledger.dropped_source_changes_identity"]
+note = "Shared comparison with contract.evidence_ledger.operation.write_ids. Scope is limited to the collection named here."
+[[sites.collections]]
+name = "source digests"
+class = "multiset"
+canonical = "Sort source digests and preserve all repetitions before write_ids."
+concern = ""
+
+[[sites]]
+id = "antecedent.discovered_transport.encode_report"
+file = "crates/antecedent/src/analysis/discovered_transport.rs"
+item = "fn:encode_report#0"
+feeds = "Discovered transport report and trial replay"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/discovered_transport_trial.rs::report_identity_separates_latent_edge_roles", "unit:crates/antecedent/src/analysis/discovered_transport_trial.rs::a_real_trial_refines_an_ambiguous_class_and_replays_every_decision"]
+note = "All eight assignments of one edge to three roles, a directed-only v1 wire and replay tampering. Member and target permutations are outside this bound. Rebuild historical latent reports from source because v1 did not separate latent roles."
+[[sites.collections]]
+name = "edge lists by member and role"
+class = "ordered"
+canonical = "Retain member and edge order. Latent v2 frames each role separately, including empty lists. Directed-only reports retain v1."
+concern = ""
+
+[[sites]]
+id = "estimate.joint_panel.PanelFitOptions.identity"
+file = "crates/antecedent-estimate/src/joint_panel.rs"
+item = "impl:PanelFitOptions#0/fn:identity#0"
+feeds = "Joint panel Bayesian fit dependency"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/joint_panel/family_tests.rs::fit_policy_distinguishes_spatial_prior_bits_and_ordered_lag_coordinates"]
+note = "Two channels, three positions, five optional means including adjacent finite values and signed zero. Initial parameter and sampler fields are fixed."
+[[sites.collections]]
+name = "channel lag prior coordinates"
+class = "ordered"
+canonical = "Preserve channel order and concentration position. Optional spatial means have a separate presence word and retain all bits."
+concern = ""
+
+[[sites]]
+id = "io.joint_panel.experiment_update_identity"
+file = "crates/antecedent-io/src/joint_panel_experiment_artifact.rs"
+item = "fn:experiment_update_identity#0"
+feeds = "Panel experiment update identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io/src/joint_panel_experiment_artifact.rs::update_identity_keeps_v1_for_aligned_axes_and_binds_every_invalid_tail"]
+note = "One aligned v1 wire and mismatched tails in each column. Replay refuses malformed axes. Valid row permutations and origin order require separate checks."
+[[sites.collections]]
+name = "intercepts, slopes and weights"
+class = "ordered"
+canonical = "Aligned triples retain source positions. Mismatched public inputs frame each column in a separate invalid domain."
 concern = ""
