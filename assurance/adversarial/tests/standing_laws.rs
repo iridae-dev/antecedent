@@ -259,12 +259,18 @@ proptest! {
         identification in identification_section(),
         support in support_slot(),
     ) {
-        // Each mass outside identification alone keeps a point-identifying status from being
-        // identified, whatever the random slots happen to cover.
-        for [unidentified, unevaluable, incomplete] in [[0.25, 0.0, 0.0], [0.0, 0.25, 0.0], [0.0, 0.0, 0.25]] {
+        // A missing partition (including the all-zero counterexample) never
+        // establishes identification. Keep valid partitions as positive controls.
+        for (identified, unidentified, unevaluable, incomplete, expected) in [
+            (0.0, 0.0, 0.0, 0.0, DomainStatus::Unknown),
+            (0.75, 0.25, 0.0, 0.0, DomainStatus::Unknown),
+            (0.75, 0.0, 0.25, 0.0, DomainStatus::Unknown),
+            (0.75, 0.0, 0.0, 0.25, DomainStatus::Unknown),
+            (1.0, 0.0, 0.0, 0.0, DomainStatus::Identified),
+        ] {
             let slot = IdentificationSlotWire {
                 status: "nonparametrically_identified".to_owned(),
-                identified_mass: 0.75,
+                identified_mass: identified,
                 unidentified_mass: unidentified,
                 unevaluable_mass: unevaluable,
                 incomplete_search_mass: incomplete,
@@ -275,17 +281,20 @@ proptest! {
             let section = SlotSectionWire { value: Some(slot), unavailable: None };
             prop_assert_eq!(
                 claim_domain_statuses_of_section(support.as_ref(), &section).identification,
-                DomainStatus::Unknown
+                expected
             );
         }
         let domains = claim_domain_statuses_of_section(support.as_ref(), &identification);
         let not_claimed = identification.value.is_none()
             && identification.unavailable.as_deref() == Some(IDENTIFICATION_NOT_CLAIMED);
         let established = identification.value.as_ref().is_some_and(|slot| {
+            // The generator uses exact quarters. With zero outside mass,
+            // only 1.0 can be within tolerance of a complete partition.
             matches!(
                 slot.status.as_str(),
                 "nonparametrically_identified" | "identified_under_parametric_restrictions"
-            ) && slot.unidentified_mass == 0.0
+            ) && slot.identified_mass == 1.0
+                && slot.unidentified_mass == 0.0
                 && slot.unevaluable_mass == 0.0
                 && slot.incomplete_search_mass == 0.0
         });
