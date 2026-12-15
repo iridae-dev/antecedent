@@ -13395,3 +13395,108 @@ name = "world obligations"
 class = "ordered"
 canonical = "World IDs bind nested obligations by position. Feasible numbers are omitted."
 concern = ""
+
+[[sites]]
+id = "antecedent.recalc_external.quantities_digest.collection"
+file = "crates/antecedent/src/analysis/recalc_external.rs"
+item = "fn:quantities_digest#0"
+feeds = "response quantities in recalc_external identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/tests/recalc_external.rs::fa7_callback_coordinates_and_parameter_pairs"]
+note = "64 variants of the raw callback request, including independent claim and contract changes."
+[[sites.collections]]
+name = "response quantities"
+canonical = "Quantity order is significant."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.recalc_external.ExternalCallbackRequest.collection"
+file = "crates/antecedent/src/analysis/recalc_external.rs"
+item = "impl:ExternalCallbackRequest#0/fn:digest#0"
+feeds = "request coordinates in recalc_external identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/tests/recalc_external.rs::fa7_callback_coordinates_and_parameter_pairs"]
+note = "64 variants of the raw callback request, including independent claim and contract changes."
+[[sites.collections]]
+name = "request coordinates"
+canonical = "Named columns, rows, parameters and quantity roles stay aligned."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.transport_revalidation.claim_digests.collection"
+file = "crates/antecedent/src/analysis/transport_revalidation.rs"
+item = "fn:claim_digests#0"
+feeds = "claim quantities in transport_revalidation identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/tests/transport_revalidation_facade_engineering.rs::fa7_revalidation_separates_coordinate_and_value"]
+note = "Eight combinations of population, quantity and value order."
+[[sites.collections]]
+name = "claim quantities"
+canonical = "Coordinate excludes values while the scene binds them in quantity order."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.transport_scenarios.PreparedIdentity.collection"
+file = "crates/antecedent/src/analysis/transport_scenarios.rs"
+item = "impl:Canonical for PreparedIdentity<'_>#0/fn:encode#0"
+feeds = "prepared scenarios in transport_scenarios identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/transport_scenarios.rs::fa7_scenario_weights_follow_named_diagrams"]
+note = "Eight prepared variants of two named scenarios and the corresponding executed reports."
+[[sites.collections]]
+name = "prepared scenarios"
+canonical = "Names bind diagram roles and weights independent of insertion order."
+concern = ""
+class = "set"
+
+[[sites]]
+id = "antecedent.transport_scenarios.ReportIdentity.collection"
+file = "crates/antecedent/src/analysis/transport_scenarios.rs"
+item = "impl:Canonical for ReportIdentity<'_>#0/fn:encode#0"
+feeds = "scenario reports in transport_scenarios identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/transport_scenarios.rs::fa7_scenario_weights_follow_named_diagrams"]
+note = "Eight prepared variants of two named scenarios and the corresponding executed reports."
+[[sites.collections]]
+name = "scenario reports"
+canonical = "Named scenario results preserve diagram and weight associations."
+concern = ""
+class = "set"
+
+[[sites]]
+id = "antecedent.transported_measurement.ModelsIdentity.collection"
+file = "crates/antecedent/src/analysis/transported_measurement.rs"
+item = "impl:crate::analysis::supplied_identity::Canonical for ModelsIdentity<'_>#0/fn:encode#0"
+feeds = "measurement models in transported_measurement identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/transported_measurement.rs::fa7_measurement_id_parameter_alignment"]
+note = "Sixteen ordered assignments over two IDs and two sensitivities at the model encoder."
+[[sites.collections]]
+name = "measurement models"
+canonical = "Model identifiers and sensitivities remain paired by position."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent_identify.fa7.temporal_generalized.digest_stream"
+file = "crates/antecedent-identify/src/temporal_generalized.rs"
+item = "fn:digest_stream#0"
+feeds = "Temporal completion graph digest and fingerprint"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-identify/src/temporal_generalized.rs::fa7_completion_digest_keeps_vertex_edge_and_endpoint_roles", "unit:crates/antecedent-identify/src/temporal_generalized.rs::fingerprints_use_semantic_coordinates_and_include_isolated_nodes"]
+note = "Bounded direct sorted stream cases distinguish graph kind, isolated vertex count, endpoint and middle marks and multiplicity. Existing graph fixtures exercise insertion-order invariance. Some low-level streams are synthetic; collision resistance is assumed."
+[[sites.collections]]
+name = "vertices and semantic edge records"
+class = "ordered"
+canonical = "Callers sort semantic vertex coordinates and edge records before streaming; the helper writes supplied records in order."
+concern = ""

@@ -174,20 +174,6 @@
 "impl:Canonical for DataIdentity<'_>#0/fn:encode#0" = "World-bound regimes are ordered and exact law wires are delegated separately. Compare regime order, multiplicity and law/regime role changes on valid data."
 "impl:Canonical for FunctionalIdentity<'_>#0/fn:encode#0" = "Cited sources write regime, study and population as ordered triples after separately encoded derivation and catalog. Compare permutations and triple reassociation. Test absence and duplicates."
 
-[identity.collection."crates/antecedent/src/analysis/recalc_external.rs"]
-"fn:quantities_digest#0" = "Callback scientific quantity coordinates are length-framed in declared order. Swap unequal output coordinates and change conditioning or role, preserving ordinal semantics."
-"impl:ExternalCallbackRequest#0/fn:digest#0" = "Callback request encodes separately named column vectors and parameter name/value pairs. Reorder equal maps only where allowed, and test name/value association, sequence order, and duplicates."
-
-[identity.collection."crates/antecedent/src/analysis/transport_revalidation.rs"]
-"fn:claim_digests#0" = "Transport revalidation separately hashes claim receipt/value and ordered answer coordinates. Compare independent claim/value binding and ordered coordinate roles, including distinct coordinate swaps."
-
-[identity.collection."crates/antecedent/src/analysis/transport_scenarios.rs"]
-"impl:Canonical for PreparedIdentity<'_>#0/fn:encode#0" = "Prepared scenarios pair names, weights and diagrams, then write schema and empirical samples in supplied order. Compare scenario weight/diagram reassociation, schema order and sample order with valid fixtures."
-"impl:Canonical for ReportIdentity<'_>#0/fn:encode#0" = "Report scenario distributions pair atoms and probabilities. Support, envelopes and weighted ranges have distinct nested roles. Compare scenario/weight and atom/probability association and distinguish envelope and range roles."
-
-[identity.collection."crates/antecedent/src/analysis/transported_measurement.rs"]
-"impl:crate::analysis::supplied_identity::Canonical for ModelsIdentity<'_>#0/fn:encode#0" = "Measurement transport request writes model IDs paired with model identity in list order. Permute model/id pairs under admission semantics and test mismatched IDs or duplicate models."
-
 [identity.collection."crates/antecedent-counterfactual/src/selective/finite_scm.rs"]
 "impl:FiniteQuantity#0/fn:digest#0" = "Joint-probability atoms are encoded in supplied order as world/variable/level triples. Compare atom order, duplicates and swaps of world versus variable positions."
 "impl:FiniteScm#0/fn:digest#0" = "SCM digest writes ordered exogenous distributions and variable parent-index and table coordinates. Compare valid simultaneous reorderings and mismatched parent/table or exogenous associations."
@@ -304,9 +290,6 @@
 [identity.collection."crates/antecedent-identify/src/sid/cpdag_completion.rs"]
 "impl:Skeleton#0/fn:cpdag_identity#0" = "CPDAG identity separates fixed and undirected edge roles and maps indices back to variable IDs. Relabel variables consistently, permute edges within each role and move an edge across roles."
 "impl:Skeleton#0/fn:hash_variables#0" = "CPDAG skeleton hashes variable IDs in stored index order. Test relabelling and edge-index association. Swapping IDs without corresponding edges must distinguish."
-
-[identity.collection."crates/antecedent-identify/src/temporal_generalized.rs"]
-"fn:digest_stream#0" = "Completion graph stream writes caller-sorted vertices and edge records with fixed endpoint/mark roles. Compare valid graph relabeling, isolated vertices, edge permutations and mark-role movement."
 
 [identity.collection."crates/antecedent-io/src/adaptive_inference_result_artifact.rs"]
 "fn:compute_identity#0" = "Adaptive result digest encodes versioned contract, ordered parameter bits, ordered result bits and claim fields. Compare parameter/result roles and absent unsupported-claim encoding. Check whether empty text aliases None."

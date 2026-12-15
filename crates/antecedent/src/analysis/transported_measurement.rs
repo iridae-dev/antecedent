@@ -662,3 +662,33 @@ pub(super) fn evaluate_transported_measurement(
     let estimate = prepared.evaluate_retained(ctx)?;
     Ok(TransportedMeasurementEstimate { estimate, receipt })
 }
+
+#[cfg(test)]
+#[path = "../../tests/common/measurement_transport_fixture.rs"]
+mod measurement_fixture;
+#[cfg(test)]
+mod model_identity_tests {
+    use super::*;
+    use crate::analysis::supplied_identity::Canonical;
+    #[test]
+    fn fa7_measurement_id_parameter_alignment() {
+        let mut cases = Vec::new();
+        for bits in 0..16 {
+            let models = [0, 2].map(|i| {
+                let mut m = measurement_fixture::model(
+                    "a",
+                    if bits & (1 << i) == 0 { 0.8 } else { 0.9 },
+                    0.7,
+                );
+                if bits & (2 << i) != 0 {
+                    m.model_id = "alternate".into();
+                }
+                m
+            });
+            let mut w = antecedent_core::CanonicalWriter::new("test");
+            ModelsIdentity(&models).encode(&mut w);
+            cases.push(w.finish());
+        }
+        crate::identity_laws::all_distinct(&cases);
+    }
+}
