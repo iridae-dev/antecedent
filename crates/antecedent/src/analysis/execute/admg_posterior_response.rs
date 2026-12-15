@@ -395,7 +395,8 @@ impl super::Study {
                 unidentified: unidentified_mass,
                 failed: failed_mass,
                 ..PosteriorMassSummary::default()
-            },
+            }
+            .normalized_by(total_mass),
         );
         let graph_dependent = identification.status == IdentificationStatus::GraphDependent;
         let uncertainty =

@@ -1033,6 +1033,26 @@ impl Default for PosteriorMassSummary {
     }
 }
 
+impl PosteriorMassSummary {
+    /// Convert absolute weights into shares before comparing probability tolerances.
+    /// An invalid total or component leaves the scope incomplete rather than raising standing.
+    pub(super) fn normalized_by(mut self, total: f64) -> Self {
+        if !(total.is_finite() && total > 0.0)
+            || [self.unidentified, self.unevaluable, self.subsampled, self.failed]
+                .iter()
+                .any(|mass| !mass.is_finite() || *mass < 0.0)
+        {
+            self.full_scope = false;
+            return self;
+        }
+        self.unidentified /= total;
+        self.unevaluable /= total;
+        self.subsampled /= total;
+        self.failed /= total;
+        self
+    }
+}
+
 /// One posterior downgrade ladder.
 ///
 /// Mass above [`antecedent_core::POSTERIOR_MASS_TOLERANCE`], a truncated

@@ -131,6 +131,25 @@ fn run(
         .unwrap()
 }
 
+#[test]
+fn admg_unidentified_fraction_is_invariant_to_posterior_weight_scale() {
+    let pin = pin();
+    let data = expand_contingency(&pin);
+    let query = query_from_pin(&pin);
+    let identified = admg_from_pin(&pin);
+    let n = identified.node_count();
+    let masks = [adjacency_mask_from_admg(&identified).unwrap(), cyclic_mask(n)];
+    for scale in [1.0, 1e-20] {
+        let gp = admg_posterior(n, &[0.8 * scale, 0.2 * scale], &masks);
+        let result =
+            run(data.clone(), gp, query.clone(), InferenceMode::Frequentist, RefuteSuite::None);
+        assert_eq!(result.identification.status, IdentificationStatus::GraphDependent);
+        assert!(
+            (result.structural_response.as_ref().unwrap().unidentified_mass - 0.2).abs() < 1e-12
+        );
+    }
+}
+
 /// Independent check previously cited by the claim of matrix
 /// `AverageEffect/Admg/graph_posterior/Bayesian/none`, matrix
 /// `AverageEffect/Admg/graph_posterior/Frequentist/none`; kept a scientific row after the per-unit

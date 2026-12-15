@@ -378,7 +378,8 @@ impl super::super::Study {
                         failed: failed_mass,
                         subsampled: subsampled_out_mass,
                         ..PosteriorMassSummary::default()
-                    },
+                    }
+                    .normalized_by(total_mass),
                 ),
             )?;
         identification.status = status;

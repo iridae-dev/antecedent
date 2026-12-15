@@ -1379,6 +1379,39 @@ mod posterior_status_ladder_tests {
     }
 
     #[test]
+    fn absolute_posterior_masses_are_normalized_once_before_status() {
+        let policy = crate::result::StructuralAggregationPolicy::SameEstimandWeightedMean;
+        let base = IdentificationStatus::NonparametricallyIdentified;
+        for scale in [1e-20, 1.0, 1e20] {
+            for field in 0..4 {
+                let mut raw = PosteriorMassSummary::default();
+                match field {
+                    0 => raw.unidentified = 0.2 * scale,
+                    1 => raw.unevaluable = 0.2 * scale,
+                    2 => raw.subsampled = 0.2 * scale,
+                    _ => raw.failed = 0.2 * scale,
+                }
+                let shares = raw.normalized_by(scale);
+                let actual =
+                    [shares.unidentified, shares.unevaluable, shares.subsampled, shares.failed];
+                assert!((actual[field] - 0.2).abs() < 1e-12);
+                assert_eq!(
+                    resolve_posterior_status(base, policy, shares),
+                    IdentificationStatus::GraphDependent
+                );
+            }
+        }
+        for total in [0.0, f64::NAN, f64::INFINITY] {
+            let shares = PosteriorMassSummary::default().normalized_by(total);
+            assert!(!shares.full_scope);
+            assert_eq!(
+                resolve_posterior_status(base, policy, shares),
+                IdentificationStatus::GraphDependent
+            );
+        }
+    }
+
+    #[test]
     fn temporal_refuter_keeps_the_query_contrast() {
         let treatment = VariableId::from_raw(0);
         let outcome = VariableId::from_raw(1);

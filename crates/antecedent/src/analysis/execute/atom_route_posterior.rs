@@ -1428,7 +1428,7 @@ impl super::Study {
             mixed.identification.status,
             mixed.policy,
             PosteriorMassSummary {
-                unidentified: unidentified_mass,
+                unidentified: mixed.mixture.unidentified_mass,
                 unevaluable: mixed.mixture.unevaluable_mass,
                 full_scope: mixed.mixture.full_mass_scope,
                 truncated: truncated_atoms > 0,

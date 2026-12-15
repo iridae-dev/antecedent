@@ -961,7 +961,8 @@ fn mix_dbn_posterior_atoms(
                 unidentified: unidentified_mass,
                 failed: failed_mass,
                 ..PosteriorMassSummary::default()
-            },
+            }
+            .normalized_by(total_mass),
         ),
     )?;
     let first = &weighted[0].2;

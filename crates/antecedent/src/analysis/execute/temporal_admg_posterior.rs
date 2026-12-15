@@ -1123,7 +1123,10 @@ impl super::Study {
         mixed.identification.status = resolve_posterior_status(
             mixed.identification.status,
             mixed.policy,
-            PosteriorMassSummary { unidentified: unidentified_mass, ..Default::default() },
+            PosteriorMassSummary {
+                unidentified: mixed.mixture.unidentified_mass,
+                ..Default::default()
+            },
         );
         let diagnostics = self.window_mixture_diagnostics(
             &mixed,
@@ -1253,7 +1256,10 @@ impl super::Study {
             mixed.identification.status = resolve_posterior_status(
                 mixed.identification.status,
                 mixed.policy,
-                PosteriorMassSummary { unidentified: unidentified_mass, ..Default::default() },
+                PosteriorMassSummary {
+                    unidentified: mixed.mixture.unidentified_mass,
+                    ..Default::default()
+                },
             );
             results.push(Some((mixed, unidentified_mass)));
         }

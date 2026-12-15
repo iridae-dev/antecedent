@@ -306,6 +306,20 @@ fn has_policy(result: &antecedent::StudyResult, policy: StructuralAggregationPol
 }
 
 #[test]
+fn class_unidentified_fraction_is_invariant_to_posterior_weight_scale() {
+    let data = class_data(400, 17);
+    let graphs = [two_completion_cpdag(), reverse_causal_cpdag()];
+    for scale in [1.0, 1e-20] {
+        let gp = cpdag_posterior(&[0.8 * scale, 0.2 * scale], &graphs);
+        let result = run(data.clone(), gp, InferenceMode::Frequentist);
+        assert_eq!(result.identification.status, IdentificationStatus::GraphDependent);
+        assert!(
+            (result.structural_response.as_ref().unwrap().unidentified_mass - 0.2).abs() < 1e-12
+        );
+    }
+}
+
+#[test]
 fn class_posterior_cpdag_and_pag_average_effect_none_runs() {
     let pin = known_truth_mixture_pin();
     let n = usize::try_from(pin["n"].as_u64().unwrap()).unwrap();
@@ -825,6 +839,37 @@ fn class_posterior_graph_posterior_conditional_effect_runs() {
                 }
             }
         }
+    }
+}
+
+#[test]
+fn class_response_unidentified_fraction_is_scale_invariant() {
+    let data = class_data(400, 17);
+    let graphs = [two_completion_cpdag(), reverse_causal_cpdag()];
+    let query = ResponseQuery::new(ResponseFunctional::InterventionResponse {
+        outcome: VariableId::from_raw(1),
+        interventions: Arc::from([Intervention::set(VariableId::from_raw(0), Value::f64(0.5))]),
+    });
+    for scale in [1.0, 1e-20] {
+        let gp = cpdag_posterior(&[0.8 * scale, 0.2 * scale], &graphs);
+        let result = Study::tabular(data.clone())
+            .graph_posterior(gp)
+            .query(CausalQuery::Response(query.clone()))
+            .refute(RefuteSuite::None)
+            .inference(InferenceMode::Frequentist)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap()
+            .run(&ExecutionContext::for_tests(1))
+            .unwrap();
+        assert_eq!(result.identification.status, IdentificationStatus::GraphDependent);
+        assert_eq!(
+            result.response().unwrap().identification_status,
+            IdentificationStatus::GraphDependent
+        );
+        assert!(
+            (result.structural_response.as_ref().unwrap().unidentified_mass - 0.2).abs() < 1e-12
+        );
     }
 }
 

@@ -100,7 +100,7 @@ impl super::Study {
             mixed.identification.status,
             mixed.policy,
             PosteriorMassSummary {
-                unidentified: unidentified_mass,
+                unidentified: mixed.mixture.unidentified_mass,
                 unevaluable: mixed.mixture.unevaluable_mass,
                 failed: mixed.failed_mass,
                 full_scope: mixed.mixture.full_mass_scope,
@@ -1167,6 +1167,8 @@ fn mix_class_posterior_responses(
     let total = identified.graphs.total_weight();
     let identified_mass = if total > 0.0 { identified_weight / total } else { 0.0 };
     let unevaluable_mass = if total > 0.0 { unevaluable_weight / total } else { 0.0 };
+    let failed_mass = if total > 0.0 { failed_mass / total } else { 0.0 };
+    let unidentified_mass = if total > 0.0 { unidentified_mass / total } else { 0.0 };
     let refs: Vec<&IdentifiedEstimand> = contributing.iter().collect();
     let policy = if refs.is_empty() && any_partial {
         StructuralAggregationPolicy::IdentifiedSetEnvelope
@@ -1246,7 +1248,7 @@ fn mix_class_posterior_responses(
         mixture,
         conditional,
         weighted,
-        failed_mass: if total > 0.0 { failed_mass / total } else { 0.0 },
+        failed_mass,
         mixed_if_se,
         single_class_needs_joint_scores,
     })

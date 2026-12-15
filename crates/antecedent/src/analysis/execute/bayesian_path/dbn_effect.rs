@@ -571,7 +571,8 @@ impl super::super::Study {
             PosteriorMassSummary {
                 unidentified: identified_graphs.unidentified_mass(),
                 ..PosteriorMassSummary::default()
-            },
+            }
+            .normalized_by(identified_graphs.total_weight()),
         ) == IdentificationStatus::GraphDependent
         {
             identification.status = IdentificationStatus::GraphDependent;

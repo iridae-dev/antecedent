@@ -78,7 +78,7 @@ impl super::Study {
             &inputs,
             (&weighted, &atoms, &contributing),
             identification,
-            (any_partial, unidentified_mass, failed_mass),
+            (any_partial, masses),
         )?;
         let ClassPosteriorMix {
             response,
@@ -240,7 +240,7 @@ impl super::Study {
         inputs: &ClassPosteriorInputs<'_>,
         (weighted, atoms, contributing): ClassPosteriorAtoms<'_>,
         mut identification: IdentificationResult,
-        (any_partial, unidentified_mass, failed_mass): (bool, f64, f64),
+        (any_partial, shares): (bool, ClassPosteriorMasses),
     ) -> Result<ClassPosteriorMix, CausalError> {
         let query = inputs.query;
         let refs: Vec<&IdentifiedEstimand> = contributing.iter().collect();
@@ -261,8 +261,8 @@ impl super::Study {
                 (
                     identification.status,
                     PosteriorMassSummary {
-                        unidentified: unidentified_mass,
-                        failed: failed_mass,
+                        unidentified: shares.unidentified,
+                        failed: shares.failed,
                         ..PosteriorMassSummary::default()
                     },
                 ),

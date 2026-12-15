@@ -700,7 +700,7 @@ impl super::Study {
             mixed.identification.status,
             mixed.policy,
             PosteriorMassSummary {
-                unidentified: unidentified_mass,
+                unidentified: mixed.mixture.unidentified_mass,
                 unevaluable: mixed.mixture.unevaluable_mass,
                 ..PosteriorMassSummary::default()
             },

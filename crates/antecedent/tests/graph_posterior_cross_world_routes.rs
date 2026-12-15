@@ -263,6 +263,28 @@ fn mean_of_atoms(result: &antecedent::StudyResult) -> f64 {
 }
 
 #[test]
+fn cross_world_mediation_standing_is_invariant_to_weight_scale() {
+    on_large_stack(|| {
+        let ctx = ExecutionContext::for_tests(8_001);
+        for scale in [1.0, 1e-20] {
+            let graphs = admg_posterior(
+                &[0.5 * scale, 0.3 * scale, 0.2 * scale],
+                &[mask_of(&latent_free()), mask_of(&front_door()), refused_mask()],
+            );
+            let query = CausalQuery::Mediation(mediation(MediationContrast::Total));
+            let result = study(graphs, query, InferenceMode::Frequentist)
+                .build()
+                .unwrap()
+                .run(&ctx)
+                .unwrap();
+            assert_eq!(result.identification.status, IdentificationStatus::GraphDependent);
+            let mixture = result.structural_response.as_ref().unwrap();
+            assert!((mixture.unidentified_mass - 0.2).abs() < 1e-12);
+        }
+    });
+}
+
+#[test]
 fn each_mediation_component_is_mixed_over_the_atoms_that_identify_it() {
     on_large_stack(|| {
         let ctx = ExecutionContext::for_tests(8_001);

@@ -128,6 +128,40 @@ fn response_values(result: &antecedent::StudyResult) -> Vec<f64> {
 }
 
 #[test]
+fn admg_response_unidentified_fraction_is_scale_invariant() {
+    let pin = pin();
+    let data = expand_contingency(&pin);
+    let admg = admg_from_pin(&pin);
+    let n = admg.node_count();
+    let masks = [adjacency_mask_from_admg(&admg).unwrap(), cyclic_mask(n)];
+    let response = intervention_response(VariableId::from_raw(0), VariableId::from_raw(2), 0.0);
+    for scale in [1.0, 1e-20] {
+        let gp = admg_posterior(n, &[0.8 * scale, 0.2 * scale], &masks);
+        let result = Study::tabular(data.clone())
+            .graph_posterior(gp)
+            .query(CausalQuery::Response(response.clone()))
+            .inference(InferenceMode::Frequentist)
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap()
+            .run(&ExecutionContext::for_tests(3))
+            .unwrap();
+        assert_eq!(
+            result.identification.status,
+            antecedent_core::IdentificationStatus::GraphDependent
+        );
+        assert_eq!(
+            result.response().unwrap().identification_status,
+            antecedent_core::IdentificationStatus::GraphDependent
+        );
+        assert!(
+            (result.structural_response.as_ref().unwrap().unidentified_mass - 0.2).abs() < 1e-12
+        );
+    }
+}
+
+#[test]
 fn admg_graph_posterior_response_retains_unidentified_mass() {
     let pin = pin();
     let data = expand_contingency(&pin);

@@ -163,7 +163,7 @@ impl super::Study {
         identification.status = dbn_mediation_status(
             identification.status,
             aggregation_policy,
-            (unidentified_mass, failed_mass),
+            (unidentified_mass, failed_mass, total_mass),
         );
         let mix_scalar = matches!(
             aggregation_policy,
@@ -659,7 +659,7 @@ fn dbn_mediation_diagnostics(
 fn dbn_mediation_status(
     status: IdentificationStatus,
     policy: crate::result::StructuralAggregationPolicy,
-    (unidentified_mass, failed_mass): (f64, f64),
+    (unidentified_mass, failed_mass, total_mass): (f64, f64, f64),
 ) -> IdentificationStatus {
     resolve_posterior_status(
         status,
@@ -668,7 +668,8 @@ fn dbn_mediation_status(
             unidentified: unidentified_mass,
             failed: failed_mass,
             ..PosteriorMassSummary::default()
-        },
+        }
+        .normalized_by(total_mass),
     )
 }
 
@@ -790,6 +791,34 @@ mod aggregation_policy_tests {
     use crate::result::StructuralAggregationPolicy;
 
     #[test]
+    fn dbn_status_normalizes_unidentified_and_failed_mass() {
+        for scale in [1.0, 1e-20, 1e20] {
+            for (unidentified, failed, expected) in [
+                (0.0, 0.0, IdentificationStatus::NonparametricallyIdentified),
+                (0.2, 0.0, IdentificationStatus::GraphDependent),
+                (0.0, 0.2, IdentificationStatus::GraphDependent),
+            ] {
+                assert_eq!(
+                    dbn_mediation_status(
+                        IdentificationStatus::NonparametricallyIdentified,
+                        StructuralAggregationPolicy::SameEstimandWeightedMean,
+                        (unidentified * scale, failed * scale, scale),
+                    ),
+                    expected
+                );
+            }
+        }
+        assert_eq!(
+            dbn_mediation_status(
+                IdentificationStatus::NonparametricallyIdentified,
+                StructuralAggregationPolicy::SameEstimandWeightedMean,
+                (0.0, 0.0, 0.0),
+            ),
+            IdentificationStatus::GraphDependent
+        );
+    }
+
+    #[test]
     fn dbn_mediation_status_follows_the_aggregation_policy() {
         // disagreeing atom estimands make the aggregate graph dependent
         {
@@ -798,7 +827,7 @@ mod aggregation_policy_tests {
                 dbn_mediation_status(
                     status,
                     StructuralAggregationPolicy::SameEstimandWeightedMean,
-                    (0.0, 0.0),
+                    (0.0, 0.0, 1.0),
                 ),
                 status
             );
@@ -806,7 +835,7 @@ mod aggregation_policy_tests {
                 dbn_mediation_status(
                     status,
                     StructuralAggregationPolicy::GraphDependentAtoms,
-                    (0.0, 0.0)
+                    (0.0, 0.0, 1.0)
                 ),
                 IdentificationStatus::GraphDependent
             );
@@ -814,7 +843,7 @@ mod aggregation_policy_tests {
                 dbn_mediation_status(
                     status,
                     StructuralAggregationPolicy::SameEstimandWeightedMean,
-                    (0.25, 0.0),
+                    (0.25, 0.0, 1.0),
                 ),
                 IdentificationStatus::GraphDependent
             );
@@ -826,7 +855,7 @@ mod aggregation_policy_tests {
                 dbn_mediation_status(
                     IdentificationStatus::NonparametricallyIdentified,
                     StructuralAggregationPolicy::IdentifiedSetEnvelope,
-                    (0.0, 0.0),
+                    (0.0, 0.0, 1.0),
                 ),
                 IdentificationStatus::PartiallyIdentified
             );
