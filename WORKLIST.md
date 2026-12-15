@@ -3409,6 +3409,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified seven compiled identification product writers against both product equality and public identity. Four families cover 85 sequences each. Arena, estimand and world tests distinguish role changes and check missing-world refusal. All 17 compiled-product tests passed. 153 candidates remain.
 - Verified seven temporal graph, callback and transport sites. Revalidation separates claim content from quantity coordinates. Prepared and executed scenarios preserve named diagram and weight associations. Both temporal tests, two facade integration checks, two encoder checks and eight compiled transport tests passed. 146 candidates remain.
 - Verified three state sites. Cached and fresh block digests agree over four labelled maps and refuse duplicate labels. Eight prior variants distinguish coefficient, precision and usage associations. 143 candidates remain.
+- Verified ten design sites, including container section binding, bundle edges, policy histories, coordinate publication, rule counts and versioned boundary order. All 25 design site tests passed. 133 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

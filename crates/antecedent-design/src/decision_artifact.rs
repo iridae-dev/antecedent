@@ -1101,3 +1101,51 @@ mod retained_tests {
         ));
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use crate::decision_eval::MeanEstimate;
+    use antecedent_contract::quantity::QuantityRole;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn site_mean_source_coordinate_and_value_alignment() {
+        let quantity = |id: &str| ScientificQuantity {
+            variable_id: id.into(),
+            variable_name: id.into(),
+            role: QuantityRole::Outcome,
+            units: "unit".into(),
+            population_id: "pop".into(),
+            regime_id: "obs".into(),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        };
+        let mut ids = BTreeSet::new();
+        for order in 0..2 {
+            for values in 0..2 {
+                let mut coordinates = vec![quantity("a"), quantity("b")];
+                if order == 1 {
+                    coordinates.reverse();
+                }
+                let mut means = vec![1.0, 2.0];
+                if values == 1 {
+                    means.reverse();
+                }
+                let source = MeanSource {
+                    coordinates,
+                    means,
+                    estimate: MeanEstimate::Posterior,
+                    provider_id: "p".into(),
+                    snapshot_id: "s".into(),
+                    causal_contract_id: "c".into(),
+                    rng_id: "r".into(),
+                };
+                assert!(ids.insert(mean_source_digest(&source)));
+            }
+        }
+        assert_eq!(ids.len(), 4);
+    }
+}

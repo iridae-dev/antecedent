@@ -11,12 +11,6 @@
 "impl:Canonical for LogById<'_>#0/fn:encode#0" = "Logs sort by ID with original index as tie-break and retain duplicate IDs. Trace duplicate-ID validation and compare reordered unique logs and changed keyed records."
 "impl:Canonical for StoppingBoundary#0/fn:encode#0" = "Stopping boundary sorts state indices without deduplicating, retaining bounds and stop action. Check duplicate rejection, permutation and moving an index against a counted state model. Vary bounds separately."
 
-[identity.canonical_form."crates/antecedent-design/src/decision_contract/admissibility.rs"]
-"impl:AdmissibleDecisionContract#0/fn:identity_over#0" = "Admissibility identity sorts digests for support rules and exclusions but retains each multiplicity. Compare multiset permutations and repeats for each role and move identical content across the roles."
-
-[identity.canonical_form."crates/antecedent-design/src/sequential_evaluation/model.rs"]
-"impl:FiniteSequentialModel#0/fn:write_identity#0" = "Identity_hex delegates to write_identity with sorted boundary states, but this implementation also supports the legacy unsorted mode and multiple ordered model fields. Bind both current and legacy modes, then compare model fields and boundary-state duplicate policy."
-
 [identity.canonical_form."crates/antecedent-discovery/src/selective/outcome.rs"]
 "fn:result_identity#0" = "Evidence and link lists sort by link, sepset keys sort, while each sepset and diagnostic sequence is written separately. Compare keyed evidence association, tie handling, sepset element order and duplicates."
 
@@ -181,15 +175,7 @@
 [identity.collection."crates/antecedent-design/src/composition_boundary.rs"]
 "fn:lineage_digest#0" = "Scientific source lineage distinguishes mean, joint-law and scalar providers and coordinate/status pairs. Change provider/snapshot roles, permute coordinate/status pairs and swap status without its quantity."
 
-[identity.collection."crates/antecedent-design/src/composition_bundle.rs"]
-"fn:bundle_identity#0" = "Bundle identity zips each node with its node and chain digests, then writes derived edges. Compare aligned node/digest triples and edge roles, and verify equal-length preconditions."
-
-[identity.collection."crates/antecedent-design/src/composition_verifiers.rs"]
-"fn:content_identity#0" = "Accepted container sections are hashed in manifest order with section IDs and content digests. Trace manifest ordering/duplicate validation. Independently compare ID/content pairs and section permutation."
-"fn:digest_parts#0" = "Frames caller-provided string parts in order. It chooses no scientific field or ordering itself. Check the sorted and deduplicated coordinate IDs through publish_coordinates and distinguish membership changes."
-
 [identity.collection."crates/antecedent-design/src/decision_artifact.rs"]
-"fn:mean_source_digest#0" = "Mean-source coordinates are separately framed from aligned mean values. Reorder coordinates with corresponding means versus means only. Detect a changed coordinate or value."
 "fn:source_digest#0" = "Distribution quantities, aligned draw matrix and optional weights are hashed under separate frames. Permute coordinates with draw columns versus misalignment. Vary draw order and weight presence."
 
 [identity.collection."crates/antecedent-design/src/decision_evidence/mod.rs"]
@@ -199,21 +185,11 @@
 [identity.collection."crates/antecedent-design/src/decision_structural_artifact.rs"]
 "fn:identity_binding#0" = "Structural result binds contract to ordered atom IDs and optional evaluated contract identities. Trace atom ordering and uniqueness. Compare ID/contract pairs and evaluated-versus-unevaluated status."
 
-[identity.collection."crates/antecedent-design/src/design_ranking_artifact.rs"]
-"fn:stacked_structures_identity#0" = "Stacked-structure identity pairs ordered labels with weights and states and draw count. Jointly reorder labels/weights/states versus only one vector. Test repeated label admission."
-
 [identity.collection."crates/antecedent-design/src/inverse_observational_scenarios.rs"]
 "fn:identity_of#0" = "Scenario id is paired with its condition bounds. Report id is paired with output mass and counts. Compare scenario/condition and report associations, order and duplicates."
 
-[identity.collection."crates/antecedent-design/src/planning/request.rs"]
-"fn:write_design#0" = "Design variant writes ordered stratum shares and within rates or sequential information fractions. Compare paired stratum values and unequal look swaps. Test all variant-specific coordinates."
-
 [identity.collection."crates/antecedent-design/src/scientific_source.rs"]
 "impl:ScientificSourceProjection#0/fn:identity#0" = "Scientific source projection writes indexed world-variable basis and each output indexed coefficient. Permute basis with index remapping and compare misaligned terms. Vary coefficient and duplicate terms."
-
-[identity.collection."crates/antecedent-design/src/sequential_evaluation/policy.rs"]
-"impl:ContingentPolicy#0/fn:identity_hex#0" = "Policy writes version, history-keyed decisions and action-indexed probabilities. Compare independent history-to-action maps, probabilities and duplicate admission."
-"impl:HistoryKey#0/fn:write#0" = "History writes action and observation index pairs in temporal step order. Swap unequal steps or action/observation within a step and compare independent tuples."
 
 [identity.collection."crates/antecedent-design/src/sequential_evaluation_artifact.rs"]
 "fn:evaluation_identity#0" = "Evaluation identity writes each history receipt triple in order and distinguishes off-policy and rollout branches. Compare receipt reassociation, order and moving values between branch roles."

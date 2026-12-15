@@ -13545,3 +13545,153 @@ name = "ordered mean, precision and used label/digest map"
 class = "ordered"
 canonical = "Key-sorted labels stay associated with their digests; coefficient and precision arrays retain positional order."
 concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.bundle"
+file = "crates/antecedent-design/src/composition_bundle.rs"
+item = "fn:bundle_identity#0"
+feeds = "production identity from node ids, node/chain digests and edges"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/composition_bundle.rs::site_bundle_node_digest_and_edge_associations"]
+note = "Sixteen direct equal-length synthetic combinations. Production derives one digest per node; malformed truncated Derived values are outside this test."
+[[sites.collections]]
+name = "node ids, node/chain digests and edges"
+class = "ordered"
+canonical = "Each node retains its own digest, chain digest and edge associations."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.container"
+file = "crates/antecedent-design/src/composition_verifiers.rs"
+item = "fn:content_identity#0"
+feeds = "production identity from manifest section IDs and content digests"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/composition_verifiers.rs::site_container_content_section_order_and_associations"]
+note = "Four valid containers with reversed section order and ID/content reassociation; duplicate IDs refused."
+[[sites.collections]]
+name = "manifest section IDs and content digests"
+class = "ordered"
+canonical = "Manifest order and section ID to content associations are significant."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.published_coordinates"
+file = "crates/antecedent-design/src/composition_verifiers.rs"
+item = "fn:digest_parts#0"
+feeds = "production identity from published coordinate identity set"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/composition_verifiers.rs::site_coordinate_digest_set_membership_through_publisher"]
+note = "All eight coordinate membership masks, reversed input and duplicate quantities through coordinate_ids and publish_coordinates."
+[[sites.collections]]
+name = "published coordinate identity set"
+class = "set"
+canonical = "Publication normalizes coordinate membership, including repeats."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.mean_source"
+file = "crates/antecedent-design/src/decision_artifact.rs"
+item = "fn:mean_source_digest#0"
+feeds = "production identity from mean coordinates and aligned values"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/decision_artifact.rs::site_mean_source_coordinate_and_value_alignment"]
+note = "Four direct cases vary coordinate and value order independently; provenance and validation outside digest scope."
+[[sites.collections]]
+name = "mean coordinates and aligned values"
+class = "ordered"
+canonical = "Mean values bind ordered coordinates by position."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.stacked"
+file = "crates/antecedent-design/src/design_ranking_artifact.rs"
+item = "fn:stacked_structures_identity#0"
+feeds = "production identity from structure labels, weights, states and draw count"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/design_ranking_artifact.rs::site_stacked_labels_weights_and_state_alignment"]
+note = "Sixteen direct combinations independently reverse each vector and alter draw count; duplicate labels distinguished but admission not tested."
+[[sites.collections]]
+name = "structure labels, weights, states and draw count"
+class = "ordered"
+canonical = "Labels, weights and state slots stay aligned under the declared draw count."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.planned_design"
+file = "crates/antecedent-design/src/planning/request.rs"
+item = "fn:write_design#0"
+feeds = "production identity from stratum pairs and sequential look fractions"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/planning/request.rs::site_design_stratum_pairs_looks_and_variant_roles"]
+note = "Sixteen stratum pair combinations, eight look/spending combinations, plus five variant controls; direct writer includes invalid plans."
+[[sites.collections]]
+name = "stratum pairs and sequential look fractions"
+class = "ordered"
+canonical = "Strata and allocation fractions remain paired. Look order and design variant matter."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.policy"
+file = "crates/antecedent-design/src/sequential_evaluation/policy.rs"
+item = "impl:ContingentPolicy#0/fn:identity_hex#0"
+feeds = "production identity from history keyed action probabilities"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/sequential_evaluation/policy.rs::site_policy_history_action_probability_associations"]
+note = "Eight valid policies vary both action distributions and version, reverse history insertion, and refuse repeated actions."
+[[sites.collections]]
+name = "history keyed action probabilities"
+class = "set"
+canonical = "History insertion order is irrelevant. Each history retains its action probabilities and version."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.history"
+file = "crates/antecedent-design/src/sequential_evaluation/policy.rs"
+item = "impl:HistoryKey#0/fn:write#0"
+feeds = "production identity from action/observation history steps"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/sequential_evaluation/policy.rs::site_history_step_order_and_pairing"]
+note = "All sixteen two-step sequences over four action/observation pairs, plus empty history."
+[[sites.collections]]
+name = "action/observation history steps"
+class = "ordered"
+canonical = "History preserves order and action to observation pairing."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.admissibility"
+file = "crates/antecedent-design/src/decision_contract/admissibility.rs"
+item = "impl:AdmissibleDecisionContract#0/fn:identity_over#0"
+feeds = "production identity from support rule and exclusion multiplicities"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/decision_contract/admissibility.rs::site_admissibility_rule_and_exclusion_multisets"]
+note = "Eighty-one direct cases over two support and two exclusion counts with reversed order; duplicated rules are unvalidated declarations."
+[[sites.collections]]
+name = "support rule and exclusion multiplicities"
+class = "multiset"
+canonical = "Count rules and exclusions separately, including repetitions."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.model"
+file = "crates/antecedent-design/src/sequential_evaluation/model.rs"
+item = "impl:FiniteSequentialModel#0/fn:write_identity#0"
+feeds = "production identity from monitored boundary states"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/sequential_evaluation/model.rs::site_model_current_and_legacy_boundary_state_order"]
+note = "Current identity sorts boundary states, legacy preserves order; repeated state rejected, terminal utility position changes identity."
+[[sites.collections]]
+name = "monitored boundary states"
+class = "set"
+canonical = "Current boundary identity normalizes order while legacy identity retains it."
+concern = "Finite fixtures assume digest collision resistance."

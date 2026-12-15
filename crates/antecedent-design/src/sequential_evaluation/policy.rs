@@ -299,3 +299,74 @@ impl PolicySpec {
         }
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn site_history_step_order_and_pairing() {
+        let atoms = [
+            HistoryStep { action: 0, observation: 0 },
+            HistoryStep { action: 0, observation: 1 },
+            HistoryStep { action: 1, observation: 0 },
+            HistoryStep { action: 1, observation: 1 },
+        ];
+        let mut identities = BTreeMap::new();
+        for a in atoms {
+            for b in atoms {
+                let history = HistoryKey::from_steps([a, b]);
+                let mut writer = CanonicalWriter::new("history-test");
+                history.write(&mut writer);
+                let key = ((a.action, a.observation), (b.action, b.observation));
+                assert!(identities.insert(writer.finish(), key).is_none());
+            }
+        }
+        let empty = HistoryKey::root();
+        let mut w = CanonicalWriter::new("history-test");
+        empty.write(&mut w);
+        assert!(!identities.contains_key(&w.finish()));
+    }
+
+    #[test]
+    fn site_policy_history_action_probability_associations() {
+        let histories = [
+            HistoryKey::root(),
+            HistoryKey::from_steps([HistoryStep { action: 0, observation: 1 }]),
+        ];
+        let mut identities = BTreeMap::new();
+        for first in 0..2 {
+            for second in 0..2 {
+                for version in 0..2 {
+                    let build = |reverse: bool| {
+                        let mut policy =
+                            ContingentPolicy::new(if version == 0 { "v1" } else { "v2" });
+                        let mut values = [(0, first), (1, second)];
+                        if reverse {
+                            values.reverse();
+                        }
+                        for (i, pick) in values {
+                            let weights = if pick == 0 {
+                                vec![(0, 0.25), (1, 0.75)]
+                            } else {
+                                vec![(1, 0.25), (0, 0.75)]
+                            };
+                            policy =
+                                policy.decide_stochastic(histories[i].clone(), weights).unwrap();
+                        }
+                        policy.identity_hex()
+                    };
+                    let id = build(false);
+                    assert_eq!(id, build(true));
+                    assert!(identities.insert(id, (first, second, version)).is_none());
+                }
+            }
+        }
+        assert!(
+            ContingentPolicy::new("v")
+                .decide_stochastic(HistoryKey::root(), vec![(0, 0.5), (0, 0.5)])
+                .is_err()
+        );
+    }
+}
