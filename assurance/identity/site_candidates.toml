@@ -31,16 +31,6 @@
 [identity.collection."crates/antecedent/src/analysis/law_plan/attribute.rs"]
 "fn:content#0" = "Attribution content includes ordered layers and dropped layer/column coordinates. Swap layer records with paired scores, change a dropped coordinate and test duplicate handling."
 
-[identity.collection."crates/antecedent/src/analysis/mechanism_revision/identity.rs"]
-"impl:Canonical for DiscoveredStructureView#0/fn:encode#0" = "Variables and discovered edges are emitted in input order with completeness and population fields. Compare labelled graph membership, endpoint roles and edge permutations. Test isolated nodes and duplicate admission."
-"impl:Canonical for FiniteValidationRows#0/fn:encode#0" = "Variable header and each validation row are nested in their stored orders. Compare row and column permutations with jointly realigned values and test duplicate row multiplicity."
-"impl:Canonical for JointMemberSpec#0/fn:encode#0" = "Additional version IDs are ordered beside within-member and evidence-dependence declarations. Vary version ordering and repeats independently of dependence and verify member association."
-"impl:Canonical for JointPoolingSpec#0/fn:encode#0" = "Joint coordinates, between-study model and each member with covariance ID are encoded separately. Check coordinate/member reordering only with covariance realignment. Swap values between members and repeat one."
-"impl:Canonical for MeanContrast#0/fn:encode#0" = "Outcome and weighted arms, including each arm intervention collection, are written together in order. Test arm-weight and intervention pairing, arm permutation and repeated arm under the declared contrast semantics."
-"impl:Canonical for MechanismPoolingRequest#0/fn:encode#0" = "Parent and children are distinct roles, followed by exchangeability, tau, continuity and joint declarations. Permute children with their evidence and test role exchange, omission and duplicate child policy."
-"impl:Canonical for SampleTable#0/fn:encode#0" = "Variable names precede columns, whose row values are emitted in their supplied order. Compare a paired variable-column permutation and misaligned permutation. Vary row order and duplicates."
-"impl:Canonical for StackedMechanismComposition#0/fn:encode#0" = "Candidate compositions are followed by separately ordered fitted weights and configuration. Jointly permute candidates and weights versus permuting only one. Test duplicate candidate and config change."
-
 [identity.collection."crates/antecedent/src/analysis/mixed_source.rs"]
 "impl:Canonical for DataIdentity<'_>#0/fn:encode#0" = "World-bound regimes are ordered and exact law wires are delegated separately. Compare regime order, multiplicity and law/regime role changes on valid data."
 "impl:Canonical for FunctionalIdentity<'_>#0/fn:encode#0" = "Cited sources write regime, study and population as ordered triples after separately encoded derivation and catalog. Compare permutations and triple reassociation. Test absence and duplicates."

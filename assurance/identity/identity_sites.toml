@@ -15391,3 +15391,123 @@ name = "fixed pairs and separating sets"
 class = "set"
 canonical = "Endpoint pairs are normalized and sorted; duplicate pairs and duplicate separating-set variables are refused. Each separating set is sorted for the digest."
 concern = ""
+
+[[sites]]
+id = "antecedent.identity.DiscoveredStructureView.collection"
+file = "crates/antecedent/src/analysis/mechanism_revision/identity.rs"
+item = "impl:Canonical for DiscoveredStructureView#0/fn:encode#0"
+feeds = "discovered structure in identity identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/mechanism_revision/identity.rs::fa7_edge_and_contrast_roles"]
+note = "Sixteen raw variants per declaration. The stack test fits two weight vectors on held-out data and independently reverses candidate order in the raw writer. No admission claim for mutated declarations."
+[[sites.collections]]
+name = "discovered structure"
+canonical = "Variable and endpoint records keep order, lag and repetitions."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.identity.FiniteValidationRows.collection"
+file = "crates/antecedent/src/analysis/mechanism_revision/identity.rs"
+item = "impl:Canonical for FiniteValidationRows#0/fn:encode#0"
+feeds = "finite rows in identity identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/mechanism_revision/identity.rs::fa7_validation_and_sample_axes"]
+note = "Sixteen raw variants per declaration. The stack test fits two weight vectors on held-out data and independently reverses candidate order in the raw writer. No admission claim for mutated declarations."
+[[sites.collections]]
+name = "finite rows"
+canonical = "Headers and row positions retain column associations."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.identity.JointMemberSpec.collection"
+file = "crates/antecedent/src/analysis/mechanism_revision/identity.rs"
+item = "impl:Canonical for JointMemberSpec#0/fn:encode#0"
+feeds = "member versions in identity identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/mechanism_revision/identity.rs::fa7_pooling_roles"]
+note = "Sixteen raw variants per declaration. The stack test fits two weight vectors on held-out data and independently reverses candidate order in the raw writer. No admission claim for mutated declarations."
+[[sites.collections]]
+name = "member versions"
+canonical = "Version sequence and repeats remain distinct from covariance and evidence roles."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.identity.JointPoolingSpec.collection"
+file = "crates/antecedent/src/analysis/mechanism_revision/identity.rs"
+item = "impl:Canonical for JointPoolingSpec#0/fn:encode#0"
+feeds = "joint pooling in identity identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/mechanism_revision/identity.rs::fa7_pooling_roles"]
+note = "Sixteen raw variants per declaration. The stack test fits two weight vectors on held-out data and independently reverses candidate order in the raw writer. No admission claim for mutated declarations."
+[[sites.collections]]
+name = "joint pooling"
+canonical = "Coordinates and member sequence retain within-member version associations."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.identity.MeanContrast.collection"
+file = "crates/antecedent/src/analysis/mechanism_revision/identity.rs"
+item = "impl:Canonical for MeanContrast#0/fn:encode#0"
+feeds = "contrast in identity identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/mechanism_revision/identity.rs::fa7_edge_and_contrast_roles"]
+note = "Sixteen raw variants per declaration. The stack test fits two weight vectors on held-out data and independently reverses candidate order in the raw writer. No admission claim for mutated declarations."
+[[sites.collections]]
+name = "contrast"
+canonical = "Weights remain paired to ordered intervention records."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.identity.MechanismPoolingRequest.collection"
+file = "crates/antecedent/src/analysis/mechanism_revision/identity.rs"
+item = "impl:Canonical for MechanismPoolingRequest#0/fn:encode#0"
+feeds = "pooling roles in identity identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/mechanism_revision/identity.rs::fa7_pooling_roles"]
+note = "Sixteen raw variants per declaration. The stack test fits two weight vectors on held-out data and independently reverses candidate order in the raw writer. No admission claim for mutated declarations."
+[[sites.collections]]
+name = "pooling roles"
+canonical = "Parent and children are distinct, child order and repeats remain visible."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.identity.SampleTable.collection"
+file = "crates/antecedent/src/analysis/mechanism_revision/identity.rs"
+item = "impl:Canonical for SampleTable#0/fn:encode#0"
+feeds = "sample columns in identity identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/mechanism_revision/identity.rs::fa7_validation_and_sample_axes"]
+note = "Sixteen raw variants per declaration. The stack test fits two weight vectors on held-out data and independently reverses candidate order in the raw writer. No admission claim for mutated declarations."
+[[sites.collections]]
+name = "sample columns"
+canonical = "Named columns bind ordered rows."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.identity.StackedMechanismComposition.collection"
+file = "crates/antecedent/src/analysis/mechanism_revision/identity.rs"
+item = "impl:Canonical for StackedMechanismComposition#0/fn:encode#0"
+feeds = "stacked candidates in identity identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/mechanism_revision/identity.rs::fa7_stack_candidate_and_weight_roles"]
+note = "Sixteen raw variants per declaration. The stack test fits two weight vectors on held-out data and independently reverses candidate order in the raw writer. No admission claim for mutated declarations."
+[[sites.collections]]
+name = "stacked candidates"
+canonical = "Candidate positions bind fitted weights."
+concern = ""
+class = "ordered"
