@@ -327,22 +327,34 @@ fn ensure_conjugate_gram(
             let w = design.weights.map_or(1.0, |ww| ww[r]);
             n_eff += w;
         }
-        if design.weights.is_none() {
-            antecedent_stats::gram::form_xtx(design.x_colmajor, nrows, ncols, xtx);
-        } else {
-            for c1 in 0..ncols {
-                for c2 in c1..ncols {
-                    let mut acc = 0.0;
-                    for r in 0..nrows {
-                        let w = design.weights.map_or(1.0, |ww| ww[r]);
-                        let x1 = design.x_colmajor[c1 * nrows + r];
-                        let x2 = design.x_colmajor[c2 * nrows + r];
-                        acc += w * x1 * x2;
+        if let Some(weights) = design.weights {
+            // Keep the original weighted-product order, including zero
+            // weights. Only a cache miss reaches the Gram calculation.
+            if ncols >= 8 && nrows >= 16 {
+                crate::likelihood_terms::weighted_panel(
+                    design.x_colmajor,
+                    nrows,
+                    ncols,
+                    &weights[..nrows],
+                    None,
+                    xtx,
+                );
+            } else {
+                for c1 in 0..ncols {
+                    for c2 in c1..ncols {
+                        let mut acc = 0.0;
+                        for (r, &w) in weights[..nrows].iter().enumerate() {
+                            let x1 = design.x_colmajor[c1 * nrows + r];
+                            let x2 = design.x_colmajor[c2 * nrows + r];
+                            acc += w * x1 * x2;
+                        }
+                        xtx[c1 * ncols + c2] = acc;
+                        xtx[c2 * ncols + c1] = acc;
                     }
-                    xtx[c1 * ncols + c2] = acc;
-                    xtx[c2 * ncols + c1] = acc;
                 }
             }
+        } else {
+            antecedent_stats::gram::form_xtx(design.x_colmajor, nrows, ncols, xtx);
         }
         workspace.conjugate_xtx.clear();
         workspace.conjugate_xtx.extend_from_slice(xtx);

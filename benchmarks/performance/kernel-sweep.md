@@ -217,3 +217,19 @@ too small for this path. Gaussian fits serve as unchanged controls.
 | 20,003 × 32 | 91.77 → 40.41 | 90.94 → 45.36 |
 | 20,003 × 64 | 258.53 → 113.97 | 265.69 → 111.40 |
 | 1,025 × 97 | 63.53 → 60.59 | 63.32 → 59.75 |
+
+### Weighted Gaussian fits with uncached designs
+
+The [comparison with 485f7e61d8](kernel-gaussian-samples.csv) uses the
+same ordered eight-column update for the conjugate model on a Gram cache
+miss. All rows participate, including zero weights, matching the original
+multiply order. No new cache or key is introduced. Median CPU times fell
+on all four fresh designs. Reused fits bypass this work and measured
+2–10% slower in this run. The raw samples include those controls.
+
+| Rows × columns | Fresh CPU ms before → after | Reused CPU ms before → after |
+| --- | ---: | ---: |
+| 20,003 × 8 | 6.13 → 5.34 | 4.65 → 4.78 |
+| 20,003 × 32 | 29.49 → 20.47 | 17.00 → 18.54 |
+| 20,003 × 64 | 83.59 → 43.71 | 33.41 → 33.97 |
+| 1,025 × 97 | 8.59 → 4.23 | 3.13 → 3.44 |

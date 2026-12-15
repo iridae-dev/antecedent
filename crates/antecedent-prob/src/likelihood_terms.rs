@@ -540,7 +540,14 @@ impl LikelihoodPass<'_> {
         }
         let weights = &self.work_w[row..row + apply];
         if ncols >= 8 && apply >= 8 {
-            weighted_panel(&self.work_w[stage..], staged, ncols, weights, active, self.neg_hess);
+            weighted_panel(
+                &self.work_w[stage..],
+                staged,
+                ncols,
+                weights,
+                Some(active),
+                self.neg_hess,
+            );
             return;
         }
         // −Hessian = X' diag(−ℓ'') X. Carry one sum per column pair in row
@@ -571,12 +578,12 @@ impl LikelihoodPass<'_> {
 /// right-hand stripe is packed in rows so each independent sum can stay
 /// in a vector lane. Inactive rows are skipped, including on partial panels.
 /// A zero curvature alone does not make an observation inactive.
-fn weighted_panel(
+pub(crate) fn weighted_panel(
     x: &[f64],
     stride: usize,
     ncols: usize,
     weights: &[f64],
-    active: &[bool],
+    active: Option<&[bool]>,
     out: &mut [f64],
 ) {
     const LANES: usize = 8;
@@ -585,7 +592,7 @@ fn weighted_panel(
     for start in (0..weights.len()).step_by(ROWS) {
         let end = (start + ROWS).min(weights.len());
         let local_weights = &weights[start..end];
-        let live = &active[start..end];
+        let live = active.map_or(&[true; ROWS][..end - start], |mask| &mask[start..end]);
         for right in (0..ncols).step_by(LANES) {
             let width = (ncols - right).min(LANES);
             let block = &mut packed[..end - start];
@@ -710,7 +717,7 @@ mod tests {
                     }
                 }
                 let mut actual = vec![0.125; p * p];
-                super::weighted_panel(&x, stride, p, &w, &active, &mut actual);
+                super::weighted_panel(&x, stride, p, &w, Some(&active), &mut actual);
                 for i in 0..p {
                     for j in i..p {
                         let mut reference = 0.125;
