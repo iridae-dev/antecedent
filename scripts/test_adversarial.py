@@ -106,6 +106,11 @@ class AdversarialCheckTest(unittest.TestCase):
         for output, code in [("error: could not compile", 101),
                              ("test suite::target ... ignored", 0),
                              ("test suite::other ... FAILED", 101),
+                             ("test suite::target ... FAILED", -1),
+                             ("test suite::target ... FAILED", 124),
+                             ("test suite::target ... FAILED\nerror: could not compile", 101),
+                             ("test suite::target ... FAILED\ntest other::target ... ok", 101),
+                             ("test suite::target ... FAILED\ntest other ... FAILED", 101),
                              ("test suite::target ... FAILED", 0)]:
             with self.subTest(output=output):
                 self.assertEqual(adversarial._outcomes("rust", output, code, ["target"]),

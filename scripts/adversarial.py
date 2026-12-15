@@ -165,13 +165,26 @@ def check(root: Path = REPO_ROOT) -> int:
 
 def _outcomes(runner: str, output: str, returncode: int, names: list[str]) -> dict[str, str]:
     """passed / failed / not run, per required case name, from one runner's output."""
+    if returncode < 0:
+        return dict.fromkeys(names, "not run")
+    if runner in {"rust", "facade"}:
+        # A filter may run similarly named tests, and multiple binaries can
+        # report the same leaf. Never attribute those failures by substring.
+        reports = re.findall(r"^test (\S+) \.\.\. (ok|FAILED|ignored)\b", output, re.M)
+        if returncode not in (0, 101) or re.search(r"^error: could not compile", output, re.M):
+            return dict.fromkeys(names, "not run")
+        if any(outcome == "FAILED" and (not returncode or full.split("::")[-1] not in names)
+               for full, outcome in reports):
+            return dict.fromkeys(names, "not run")
+        result = {}
+        for name in names:
+            matches = [status for full, status in reports if full == name or full.endswith("::" + name)]
+            result[name] = ({"ok": "passed", "FAILED": "failed"}.get(matches[0], "not run")
+                            if len(matches) == 1 else "not run")
+        return result
     result: dict[str, str] = {}
     for name in names:
-        if runner in {"rust", "facade"}:
-            m = re.search(rf"^test (?:\S+::)?{re.escape(name)} \.\.\. (ok|FAILED|ignored)", output, re.M)
-            result[name] = ({"ok": "passed", "FAILED": "failed"}.get(m.group(1), "not run")
-                            if m and not (m.group(1) == "FAILED" and returncode == 0) else "not run")
-        elif runner == "python":
+        if runner == "python":
             m = re.search(rf"^(PASSED|FAILED|ERROR|SKIPPED)\S* \S*::{re.escape(name)}\b", output, re.M)
             result[name] = {"PASSED": "passed", "FAILED": "failed"}.get(
                 m.group(1), "not run") if m else "not run"
@@ -1321,6 +1334,9 @@ class SchemataBuild:
             for package, exe in executables:
                 text, returncode = self._invoke(exe, package, names, switch, timeout)
                 output += text
+                if returncode < 0:
+                    code = returncode
+                    break
                 code = code or returncode
             found = _outcomes(runner, output, code, names)
             if code != 0 and not any(v == "failed" for v in found.values()):
