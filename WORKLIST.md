@@ -3414,6 +3414,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified nine finite SCM, sample split, weight, cluster, tier and cohort sites. All eight bounded tests passed. Explicit split rows retain multiplicity in the writer and reject duplicates during assignment. 117 candidates remain.
 - Verified four more validation sites for clustered and serial designs, predictor training sets and staleness findings. All eight validation tests passed. 113 candidates remain.
 - Verified ten IO sites. Categorical adjustment names retain counts in the writer and duplicates fail sealing. Vector names deduplicate independently of design order. The adaptive v1 golden replays with an absent claim and rejects resealed empty text. All six IO tests passed. 103 candidates remain.
+- Regenerated operation evidence for mechanism premises and lineage after their site checks landed. All 160 operation records and 644 adversarial case declarations validated.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

@@ -3764,6 +3764,7 @@ premises = [
 ]
 transformation = "Write the target context, then the admissions and every mechanism's premise in key order under the revision version tag, and hash the encoding."
 justification = [
+    { site = "contract.review.premises", kind = "identity_site", names = ["unit:crates/antecedent-contract/src/mechanism_revision/obligations.rs::site_mechanism_premises_keyed_roles_and_pairing"] },
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_derivation_is_reused_only_while_target_and_premises_hold" },
 ]
 implementation = { public_path = "antecedent_contract::mechanism_revision::MechanismPremises::digest", bound_by = [] }
@@ -3844,6 +3845,7 @@ premises = [
 ]
 transformation = "Write the version count, then each version identity with its standing (and its successor when superseded) in identity order and hash the encoding."
 justification = [
+    { site = "contract.review.lineage", kind = "identity_site", names = ["unit:crates/antecedent-contract/src/mechanism_revision/lineage.rs::site_lineage_key_status_and_supersession_associations"] },
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::the_lineage_identity_is_stable_across_construction_order_and_binds_model_routes_only" },
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_stored_lineage_is_rebuilt_and_a_tampered_version_is_refused" },
 ]
