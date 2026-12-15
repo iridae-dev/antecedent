@@ -30,6 +30,20 @@ fn centred(x: &[f64]) -> Vec<f64> {
     // The statistic is invariant to independent positive rescaling. Leave room
     // for the fourth-order denominator and the unnormalized row-sum products.
     if magnitude > 0.0 && !(1e-40..=1e40).contains(&magnitude) {
+        let origin = x[0];
+        let nearby = magnitude * (1.0 / 67_108_864.0);
+        if x.iter().all(|value| (value - origin).abs() <= nearby) {
+            // Subtract the nearby origin exactly before scaling. Division by
+            // the absolute magnitude can distort distances a few ulps apart.
+            let mut offsets: Vec<_> = x.iter().map(|value| value - origin).collect();
+            let spread = offsets.iter().map(|value| value.abs()).fold(0.0, f64::max);
+            let scale =
+                f64::from_bits(spread.to_bits() & f64::INFINITY.to_bits()).max(f64::MIN_POSITIVE);
+            for offset in &mut offsets {
+                *offset /= scale;
+            }
+            return centre_without_rescaling(&offsets);
+        }
         let scaled: Vec<_> = x.iter().map(|value| value / magnitude).collect();
         return centre_without_rescaling(&scaled);
     }
@@ -309,6 +323,22 @@ mod tests {
             let y = [-1.0, 0.0, 1.0, 0.0];
             assert_eq!(distance_correlation(&x, &y).to_bits(), 1.0_f64.to_bits());
             assert_eq!(DistanceY::new(&x).correlate(&y).to_bits(), 1.0_f64.to_bits());
+        }
+    }
+
+    #[test]
+    fn extreme_nearby_values_preserve_distance_ratios() {
+        let y = [-1.0, 0.0, 0.0, 1.0];
+        let offsets = [0, 2, 2, 3];
+        let expected = brute(&offsets.map(|i| i as f64), &y);
+        for mantissa in [1.0, 1.125, 1.25, 1.375, 1.5, 1.625, 1.75, 1.875] {
+            let origin = mantissa * 2.0_f64.powi(600);
+            for sign in [-1.0, 1.0] {
+                let x = offsets.map(|i| sign * f64::from_bits(origin.to_bits() + i));
+                assert!((distance_correlation(&x, &y) - expected).abs() < 1e-14);
+                assert!((DistanceY::new(&y).correlate(&x) - expected).abs() < 1e-14);
+                assert!((DistanceY::new(&x).correlate(&y) - expected).abs() < 1e-14);
+            }
         }
     }
 
