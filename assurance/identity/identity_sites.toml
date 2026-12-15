@@ -20,7 +20,7 @@ item = "impl:ClassPrior#0/fn:identity_wire#0"
 feeds = "ClassPriorIdentityWire -> structural weighting basis of a graph-posterior or temporal-class decision, and the decision program identity of a compiled class weighting"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/src/class_prior.rs::site_class_prior_identity_keyed_pairs_are_a_set_when_annotated", "unit:crates/antecedent/src/class_prior.rs::temporal_identities_are_unchanged", "unit:crates/antecedent/src/class_prior.rs::a_uniform_measure_names_its_assumption_and_its_draw"]
+checks = ["assurance:identity.scientific_associations", "unit:crates/antecedent/src/class_prior.rs::keyed_and_ordered_priors_match_scientific_equality", "unit:crates/antecedent/src/class_prior.rs::site_class_prior_identity_keyed_pairs_are_a_set_when_annotated", "unit:crates/antecedent/src/class_prior.rs::temporal_identities_are_unchanged", "unit:crates/antecedent/src/class_prior.rs::a_uniform_measure_names_its_assumption_and_its_draw"]
 note = "The bare Ordered and Pairs encodings are released and unchanged; the Annotated wrapper (assumption, exact limit, sample) and Uniform are additive, and ClassPriorIdentityWire::is_canonical states the same rules for a decoded payload."
 [[sites.collections]]
 name = "keyed masses (fingerprint, mass bits)"
@@ -3762,7 +3762,7 @@ item = "fn:admg_identity#0"
 feeds = "GraphIdentityWire in IdentificationIdentityWire.graph, hashed by identification_digest"
 released = true
 status = "checked"
-checks = ["kani:admg_identity_binds_labels_not_dense_order", "adversarial:identity_sites.io_graph.admg_identity"]
+checks = ["assurance:identity.scientific_associations", "kani:admg_identity_binds_labels_not_dense_order", "adversarial:identity_sites.io_graph.admg_identity"]
 [[sites.collections]]
 name = "nodes"
 class = "set"
@@ -3890,7 +3890,7 @@ item = "fn:dag_identity#0"
 feeds = "GraphIdentityWire in IdentificationIdentityWire.graph, hashed by identification_digest (every analysis result's identification identity)"
 released = true
 status = "checked"
-checks = ["kani:dag_identity_ignores_dense_order", "kani:dag_identity_binds_labels_and_edges", "kani:dag_identity_keeps_the_aligned_form", "adversarial:identity_sites.graph_dense_order_keeps_identity", "adversarial:identity_sites.graph_identity_binds_labels", "adversarial:identity_sites.io_graph.dag_identity"]
+checks = ["assurance:identity.scientific_associations", "kani:dag_identity_ignores_dense_order", "kani:dag_identity_binds_labels_and_edges", "kani:dag_identity_keeps_the_aligned_form", "adversarial:identity_sites.graph_dense_order_keeps_identity", "adversarial:identity_sites.graph_identity_binds_labels", "adversarial:identity_sites.io_graph.dag_identity"]
 [[sites.collections]]
 name = "nodes"
 class = "set"
@@ -10818,4 +10818,39 @@ concern = ""
 name = "marked edge endpoint pairs"
 class = "set"
 canonical = "a < b and b is in range; pairs strictly ascending with one edge per pair"
+concern = ""
+
+[[sites]]
+id = "io_core.prior_mapping.decoded_canonical"
+file = "crates/antecedent-io-core/src/identity/inference.rs"
+item = "impl:PriorMappingIdentityWire#0/fn:is_canonical#0"
+feeds = "Decoded named prior mapping in inference binding identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/identity/inference.rs::named_mappings_and_decoded_order_match_pair_set_model"]
+note = "Exhausts sequences of up to four pairs over a two-name alphabet. The BTreeSet oracle compares both the constructor and decoded admission, including duplicates, permutations and swapping source and target. Other mapping variants contain no collection. This checks wire values before hashing; hash collision resistance is assumed."
+[[sites.collections]]
+name = "named source and target pairs"
+class = "set"
+canonical = "strictly ascending pairs; repeated pairs refused in decoded wire"
+concern = ""
+
+[[sites]]
+id = "io_core.temporal_admg.decoded_canonical"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+item = "impl:TemporalAdmgIdentityWire#0/fn:is_canonical#0"
+feeds = "Decoded temporal ADMG identity wire canonical admission"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/identity/graph.rs::decoded_edges_match_two_role_set_model"]
+note = "Checks decoded directed and bidirected lists independently against sets through two edges on three nodes, including reversals, repeats, role changes and an out-of-range endpoint. Equal node keys are retained by the existing constructor, so the node order is non-strict. Graph construction and duplicate-label semantics need separate scientific review."
+[[sites.collections]]
+name = "temporal node keys"
+class = "multiset"
+canonical = "ascending by variable and lag with repeats retained"
+concern = ""
+[[sites.collections]]
+name = "directed and bidirected edges"
+class = "set"
+canonical = "each role separately strictly ascending and in range; bidirected pairs oriented ascending"
 concern = ""

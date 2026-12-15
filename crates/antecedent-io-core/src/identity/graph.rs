@@ -176,11 +176,19 @@ fn temporal_nodes_are_canonical(nodes: &[TemporalNodeKeyWire]) -> bool {
 
 impl TemporalAdmgIdentityWire {
     /// Whether this is the form the temporal ADMG identity builds: nodes sorted by
-    /// `(variable, lag)`, directed edges strictly ascending, bidirected pairs `a <= b` and
-    /// strictly ascending.
+    /// `(variable, lag)`, edges in range, directed edges strictly ascending, bidirected pairs
+    /// `a <= b` and strictly ascending.
     #[must_use]
     pub fn is_canonical(&self) -> bool {
         temporal_nodes_are_canonical(&self.nodes)
+            && self
+                .directed
+                .iter()
+                .all(|&(a, b)| (a as usize) < self.nodes.len() && (b as usize) < self.nodes.len())
+            && self
+                .bidirected
+                .iter()
+                .all(|&(a, b)| (a as usize) < self.nodes.len() && (b as usize) < self.nodes.len())
             && super::is_strictly_ascending(&self.directed)
             && self.bidirected.iter().all(|&(a, b)| a <= b)
             && super::is_strictly_ascending(&self.bidirected)
@@ -1487,5 +1495,55 @@ mod decoded_temporal_class_tests {
         assert!(!wire.is_canonical());
         wire.nodes[0] = wire.nodes[1].clone();
         assert!(!wire.is_canonical());
+    }
+}
+
+#[cfg(test)]
+mod decoded_temporal_admg_tests {
+    use super::{TemporalAdmgIdentityWire, TemporalNodeKeyWire};
+    use crate::{from_cbor, to_cbor};
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn decoded_edges_match_two_role_set_model() {
+        let alphabet = [(0, 1), (1, 0), (1, 2), (2, 1), (0, 3)];
+        let mut sequences = vec![vec![]];
+        for &a in &alphabet {
+            sequences.push(vec![a]);
+            for &b in &alphabet {
+                sequences.push(vec![a, b]);
+            }
+        }
+        let is_set = |pairs: &[(u32, u32)]| {
+            let set: BTreeSet<_> = pairs.iter().copied().collect();
+            pairs.iter().all(|&(a, b)| a < 3 && b < 3) && set.into_iter().eq(pairs.iter().copied())
+        };
+        let nodes =
+            (0..3).map(|variable| TemporalNodeKeyWire { variable, lag: 0 }).collect::<Vec<_>>();
+        for directed in &sequences {
+            for bidirected in &sequences {
+                let expected = is_set(directed)
+                    && is_set(bidirected)
+                    && bidirected.iter().all(|&(a, b)| a <= b);
+                let wire = TemporalAdmgIdentityWire {
+                    nodes: nodes.clone(),
+                    directed: directed.clone(),
+                    bidirected: bidirected.clone(),
+                };
+                let decoded: TemporalAdmgIdentityWire =
+                    from_cbor(&to_cbor(&wire).unwrap()).unwrap();
+                assert_eq!(decoded, wire);
+                assert_eq!(
+                    decoded.is_canonical(),
+                    expected,
+                    "directed {directed:?}, bidirected {bidirected:?}"
+                );
+            }
+        }
+        let mut wire = TemporalAdmgIdentityWire { nodes, directed: vec![], bidirected: vec![] };
+        wire.nodes.swap(0, 1);
+        assert!(!wire.is_canonical());
+        wire.nodes[0] = wire.nodes[1];
+        assert!(wire.is_canonical()); // Existing graph constructor retains equal temporal keys.
     }
 }

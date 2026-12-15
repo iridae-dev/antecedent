@@ -550,3 +550,45 @@ mod tests {
         assert_eq!(back, beta);
     }
 }
+
+#[cfg(test)]
+mod decoded_prior_mapping_tests {
+    use std::collections::BTreeSet;
+
+    use super::PriorMappingIdentityWire;
+    use crate::{PriorMapping, from_cbor, to_cbor};
+
+    #[test]
+    fn named_mappings_and_decoded_order_match_pair_set_model() {
+        let alphabet = [("a", "a"), ("a", "b"), ("b", "a"), ("b", "b")];
+        for length in 0..=4 {
+            for mut code in 0..alphabet.len().pow(length) {
+                let pairs: Vec<_> = (0..length)
+                    .map(|_| {
+                        let (source, target) = alphabet[code % alphabet.len()];
+                        code /= alphabet.len();
+                        (source.to_owned(), target.to_owned())
+                    })
+                    .collect();
+                let set: BTreeSet<_> = pairs.iter().cloned().collect();
+                let expected: Vec<_> = set.into_iter().collect();
+                let source = PriorMapping::NamedParameters { pairs: pairs.clone() };
+                let canonical = PriorMappingIdentityWire::from_mapping(&source);
+                assert_eq!(
+                    canonical,
+                    PriorMappingIdentityWire::NamedParameters { pairs: expected.clone() }
+                );
+                let raw = PriorMappingIdentityWire::NamedParameters { pairs: pairs.clone() };
+                let decoded: PriorMappingIdentityWire = from_cbor(&to_cbor(&raw).unwrap()).unwrap();
+                assert_eq!(decoded, raw);
+                assert_eq!(decoded.is_canonical(), pairs == expected, "pairs {pairs:?}");
+            }
+        }
+        let mapping = |source: &str, target: &str| {
+            PriorMappingIdentityWire::from_mapping(&PriorMapping::NamedParameters {
+                pairs: vec![(source.into(), target.into())],
+            })
+        };
+        assert_ne!(mapping("a", "b"), mapping("b", "a"));
+    }
+}
