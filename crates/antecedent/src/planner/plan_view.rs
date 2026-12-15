@@ -423,20 +423,10 @@ impl RetainedProductView {
         let unidentified = graphs.unidentified_mass();
         // The ensemble accepts unnormalized weights. Normalize before applying
         // the posterior-mass tolerance; malformed public fields fail closed.
-        let validated = (graphs.n_samples == graphs.weights.len()).then(|| {
-            WeightedGraphSamples::new(
-                Arc::clone(&graphs.weights),
-                Arc::clone(&graphs.identified),
-                Arc::clone(&graphs.graph_keys),
-            )
-            .and_then(|samples| samples.normalized())
-        });
-        let status = validated.and_then(Result::ok).map_or(
-            IdentificationStatus::NotIdentified,
-            |normalized| {
+        let status =
+            graphs.normalized().map_or(IdentificationStatus::NotIdentified, |normalized| {
                 mixture_status(normalized.identified_mass(), normalized.unidentified_mass())
-            },
-        );
+            });
         Self {
             status: Some(status),
             atoms,

@@ -116,9 +116,17 @@ impl WeightedGraphSamples {
     ///
     /// # Errors
     ///
-    /// Non-positive total weight.
+    /// Invalid weights, a non-positive total, or inconsistent public array lengths.
     pub fn normalized(&self) -> Result<Self, ProbError> {
-        validate_weights(&self.weights)?;
+        if self.n_samples != self.weights.len() {
+            return Err(ProbError::Shape { message: "sample count/weights length mismatch" });
+        }
+        // Fields are public, so revalidate parallel-array shape as well as weights.
+        Self::new(
+            Arc::clone(&self.weights),
+            Arc::clone(&self.identified),
+            Arc::clone(&self.graph_keys),
+        )?;
         let total = self.total_weight();
         let weights: Arc<[f64]> =
             Arc::from(self.weights.iter().map(|w| w / total).collect::<Vec<_>>());
@@ -315,6 +323,34 @@ fn validate_weights(weights: &[f64]) -> Result<(), ProbError> {
 #[cfg(test)]
 mod weight_validation_tests {
     use super::*;
+
+    #[test]
+    fn normalization_rechecks_public_shape_and_preserves_marginals() {
+        let mut graphs = WeightedGraphSamples::new(
+            vec![1e-20, 1e-20],
+            vec![GraphIdentFlag::Identified, GraphIdentFlag::Unidentified],
+            vec![1, 2],
+        )
+        .unwrap();
+        graphs.edge_marginals = Some(Arc::from([0.25]));
+        graphs.orientation_marginals = Some(Arc::from([0.75]));
+        let normalized = graphs.normalized().unwrap();
+        assert_eq!(normalized.weights.as_ref(), &[0.5, 0.5]);
+        assert_eq!(normalized.edge_marginals.as_deref(), Some([0.25].as_slice()));
+        assert_eq!(normalized.orientation_marginals.as_deref(), Some([0.75].as_slice()));
+        let mut bad = graphs.clone();
+        bad.identified = Arc::from([GraphIdentFlag::Identified]);
+        assert!(bad.normalized().is_err());
+        let mut bad = graphs.clone();
+        bad.graph_keys = Arc::from([1]);
+        assert!(bad.normalized().is_err());
+        let mut bad = graphs.clone();
+        bad.n_samples = 3;
+        assert!(bad.normalized().is_err());
+        let mut bad = graphs;
+        bad.weights = Arc::from([f64::NAN, 1.0]);
+        assert!(bad.normalized().is_err());
+    }
 
     #[test]
     fn invalid_graph_probabilities_are_rejected() {

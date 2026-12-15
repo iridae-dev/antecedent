@@ -856,7 +856,10 @@ fn mix_graph_posterior_atoms_with(
             } else {
                 IdentificationStatus::GraphDependent
             },
-            value: atom.value.is_finite().then_some(antecedent_core::ResponseValue::Scalar(atom.value)),
+            value: atom
+                .value
+                .is_finite()
+                .then_some(antecedent_core::ResponseValue::Scalar(atom.value)),
             posterior: None,
             response: None,
         });
@@ -884,8 +887,8 @@ fn mix_graph_posterior_atoms_with(
     let identified_set = (lo.is_finite() && hi.is_finite()).then(|| scalar_identified_set(lo, hi));
     let conditional_scalar =
         matches!(policy, StructuralAggregationPolicy::SameEstimandWeightedMean) && mixable > 0.0;
-    let conditional_on_identified = conditional_scalar
-        .then(|| antecedent_core::ResponseValue::Scalar(weighted / mixable));
+    let conditional_on_identified =
+        conditional_scalar.then(|| antecedent_core::ResponseValue::Scalar(weighted / mixable));
     let mixable_scalar = full_mass_scope && truncated_atoms == 0 && conditional_scalar;
     let ate = if mixable_scalar { weighted / mixable } else { f64::NAN };
     let mixture = crate::result::StructuralResponseMixture {
@@ -910,7 +913,11 @@ fn mix_graph_posterior_atoms_with(
 fn structural_mixture_discloses_the_full_weight_of_unevaluated_duplicate_atoms() {
     let graphs = WeightedGraphSamples::new(
         vec![0.125, 0.375, 0.5],
-        vec![GraphIdentFlag::Unidentified, GraphIdentFlag::Unidentified, GraphIdentFlag::Identified],
+        vec![
+            GraphIdentFlag::Unidentified,
+            GraphIdentFlag::Unidentified,
+            GraphIdentFlag::Identified,
+        ],
         vec![7, 7, 8],
     )
     .unwrap();
@@ -1107,11 +1114,14 @@ pub(super) fn resolve_posterior_status(
 /// [`IdentificationStatus::PartiallyIdentified`]. A single identified atom
 /// (or agreeing atoms) keeps that atom's status.
 pub(super) fn graph_posterior_mixture_status(
-    unidentified_mass: f64,
+    graphs: &WeightedGraphSamples,
     contributing: &[&IdentifiedEstimand],
     primary: IdentificationStatus,
 ) -> IdentificationStatus {
-    if unidentified_mass > antecedent_core::POSTERIOR_MASS_TOLERANCE {
+    let Ok(normalized) = graphs.normalized() else {
+        return IdentificationStatus::NotIdentified;
+    };
+    if normalized.unidentified_mass() > antecedent_core::POSTERIOR_MASS_TOLERANCE {
         return IdentificationStatus::GraphDependent;
     }
     let Some(first) = contributing.first() else {

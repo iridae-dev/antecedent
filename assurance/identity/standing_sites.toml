@@ -3677,3 +3677,14 @@ released = false
 status = "checked"
 checks = ["unit:crates/antecedent/src/analysis/execute/execute_helpers_result.rs::subsampled_mass_reports_distinct_normalized_reasons"]
 note = "The check constructs a real single-graph envelope and varies skipped and genuinely unidentified mass independently across three scales, comparing each reported normalized share and standing to an arithmetic oracle. It assumes the drop names identified weight and does not prove the subsampler selected its keys correctly."
+
+[[sites]]
+id = "facade.execute.graph_posterior_mixture_status"
+file = "crates/antecedent/src/analysis/execute/execute_helpers_envelope.rs"
+item = "fn:graph_posterior_mixture_status#0"
+facets = ["identification"]
+action = "transform"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/execute/execute_helpers_parametric.rs::projected_graph_status_uses_normalized_mass_and_estimands"]
+note = "The check varies valid weight scales, matching versus disagreeing estimands, an empty contributor set and a malformed sample shape. The contract projection calls this selector. It does not prove that cached estimands or graph labels correspond to the retained scientific problem."

@@ -257,7 +257,6 @@
 # Trace emitted facets and check them against the independent input-to-output rule.
 [standing.transformation]
 "crates/antecedent/src/analysis/execute/bayesian_path/graph_posterior.rs" = ["fn:mix_graph_posterior_bayesian_envelope#0"]
-"crates/antecedent/src/analysis/execute/execute_helpers_envelope.rs" = ["fn:graph_posterior_mixture_status#0"]
 "crates/antecedent/src/analysis/graph_imputation_mix.rs" = ["fn:mix_completed_table#0"]
 "crates/antecedent/src/analysis/scientific_bridge_measurement.rs" = ["fn:derive_measurement_bridge_expecting_in#0"]
 

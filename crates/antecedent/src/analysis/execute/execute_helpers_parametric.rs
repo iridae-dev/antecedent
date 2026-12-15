@@ -1255,6 +1255,57 @@ mod posterior_status_ladder_tests {
     }
 
     #[test]
+    fn projected_graph_status_uses_normalized_mass_and_estimands() {
+        use antecedent_expr::ExprId;
+        let same =
+            IdentifiedEstimand::backdoor("backdoor.adjustment", Arc::from([]), ExprId::from_raw(0));
+        let different = IdentifiedEstimand::backdoor(
+            "backdoor.adjustment",
+            Arc::from([VariableId::from_raw(1)]),
+            ExprId::from_raw(0),
+        );
+        let primary = IdentificationStatus::IdentifiedUnderParametricRestrictions;
+        for scale in [f64::MIN_POSITIVE, 1e-20, 1.0, 1e20, 1e300] {
+            let graphs = WeightedGraphSamples::new(
+                vec![scale, scale],
+                vec![GraphIdentFlag::Identified, GraphIdentFlag::Unidentified],
+                vec![1, 2],
+            )
+            .unwrap();
+            assert_eq!(
+                graph_posterior_mixture_status(&graphs, &[&same], primary),
+                IdentificationStatus::GraphDependent
+            );
+            let identified =
+                WeightedGraphSamples::new(vec![scale], vec![GraphIdentFlag::Identified], vec![1])
+                    .unwrap();
+            assert_eq!(
+                graph_posterior_mixture_status(&identified, &[&same, &same], primary),
+                primary
+            );
+            assert_eq!(
+                graph_posterior_mixture_status(&identified, &[&same, &different], primary),
+                IdentificationStatus::PartiallyIdentified
+            );
+            assert_eq!(
+                graph_posterior_mixture_status(&identified, &[], primary),
+                IdentificationStatus::NotIdentified
+            );
+        }
+        let mut malformed = WeightedGraphSamples::new(
+            vec![1.0, 1.0],
+            vec![GraphIdentFlag::Identified, GraphIdentFlag::Unidentified],
+            vec![1, 2],
+        )
+        .unwrap();
+        malformed.identified = Arc::from([GraphIdentFlag::Identified]);
+        assert_eq!(
+            graph_posterior_mixture_status(&malformed, &[&same], primary),
+            IdentificationStatus::NotIdentified
+        );
+    }
+
+    #[test]
     fn temporal_refuter_keeps_the_query_contrast() {
         let treatment = VariableId::from_raw(0);
         let outcome = VariableId::from_raw(1);

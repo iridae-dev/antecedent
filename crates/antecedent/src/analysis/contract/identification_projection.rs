@@ -22,21 +22,15 @@ pub(super) fn contract_identification(study: &Study) -> Option<Cow<'_, Identific
             study.query.clone(),
         )));
     };
-    let (unidentified, contributing) = if let Some(cache) = study.graph_posterior_cache() {
-        (
-            cache.graphs.unidentified_mass(),
-            cache.atoms.iter().map(|atom| &atom.estimand).collect::<Vec<_>>(),
-        )
+    let (graphs, contributing) = if let Some(cache) = study.graph_posterior_cache() {
+        (&cache.graphs, cache.atoms.iter().map(|atom| &atom.estimand).collect::<Vec<_>>())
     } else if let Some(cache) = study.dbn_posterior_cache() {
-        (
-            cache.graphs.unidentified_mass(),
-            cache.atoms.iter().map(|atom| &atom.estimand).collect::<Vec<_>>(),
-        )
+        (&cache.graphs, cache.atoms.iter().map(|atom| &atom.estimand).collect::<Vec<_>>())
     } else {
         return Some(Cow::Borrowed(cached));
     };
     let status = crate::analysis::execute::graph_posterior_mixture_status(
-        unidentified,
+        graphs,
         &contributing,
         cached.status,
     );
