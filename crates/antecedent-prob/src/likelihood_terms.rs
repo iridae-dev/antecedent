@@ -257,9 +257,9 @@ pub(crate) struct LikelihoodScratch<'a> {
 ///
 /// Rows are visited in panels of [`LIKELIHOOD_PANEL_ROWS`]. The linear predictor
 /// adds columns from `0` to `ncols - 1`, and each coefficient then adds that
-/// panel's rows in order. A curvature pass copies the panel into the tail of
-/// `work_w`. A gradient-only pass reads each column of the panel in place and
-/// does not evaluate the log-density. On return, `eta` and `work_w` hold the
+/// panel's rows in order. Wide logit and Gaussian curvature passes and
+/// gradient-only passes read the design in place. Other curvature passes
+/// stage columns in the tail of `work_w`. On return, `eta` and `work_w` hold the
 /// same per-row predictor and curvature.
 #[allow(
     clippy::needless_range_loop,
@@ -334,9 +334,18 @@ impl LikelihoodPass<'_> {
     fn accumulate(&mut self) -> Result<(), ProbError> {
         let nrows = self.design.nrows;
         let ncols = self.design.ncols;
+        // The packed Hessian can read the original columns, so its panel
+        // height need not shrink to fit the unused tail of work_w. Retain
+        // the staged path for fallible terms: on refusal it exposes exactly
+        // the predictors and partial work accumulated before the bad row.
+        let in_place = ncols >= 8
+            && matches!(
+                self.likelihood,
+                BayesLikelihood::BernoulliLogit | BayesLikelihood::GaussianIdentity
+            );
         let mut row = 0;
         while row < nrows {
-            if self.want_hessian {
+            if self.want_hessian && !in_place {
                 let height = panel_height(nrows - row, ncols);
                 if height == 0 {
                     return self.direct_from(row);
@@ -345,7 +354,7 @@ impl LikelihoodPass<'_> {
                 row += height;
             } else {
                 let height = (nrows - row).min(LIKELIHOOD_PANEL_ROWS);
-                self.panel_gradient(row, height)?;
+                self.panel_in_place(row, height)?;
                 row += height;
             }
         }
@@ -425,9 +434,8 @@ impl LikelihoodPass<'_> {
         Ok(())
     }
 
-    /// Gradient-only panel. Columns are already contiguous, so the coefficient
-    /// pass reads them in place. Scores stay in a panel-sized buffer.
-    fn panel_gradient(&mut self, row: usize, height: usize) -> Result<(), ProbError> {
+    /// Read contiguous columns in place. Scores stay in a panel-sized buffer.
+    fn panel_in_place(&mut self, row: usize, height: usize) -> Result<(), ProbError> {
         let nrows = self.design.nrows;
         let ncols = self.design.ncols;
         let mut scores = [0.0; LIKELIHOOD_PANEL_ROWS];
@@ -459,6 +467,16 @@ impl LikelihoodPass<'_> {
             }
         }
         self.add_gradient(row, height, &scores, &active);
+        if self.want_hessian {
+            weighted_panel(
+                &self.design.x_colmajor[row..],
+                nrows,
+                ncols,
+                &self.work_w[row..row + height],
+                Some(&active),
+                self.neg_hess,
+            );
+        }
         Ok(())
     }
 

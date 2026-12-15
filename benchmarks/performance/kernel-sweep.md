@@ -233,3 +233,19 @@ on all four fresh designs. Reused fits bypass this work and measured
 | 20,003 × 32 | 29.49 → 20.47 | 17.00 → 18.54 |
 | 20,003 × 64 | 83.59 → 43.71 | 33.41 → 33.97 |
 | 1,025 × 97 | 8.59 → 4.23 | 3.13 → 3.44 |
+
+### Full-height logit panels
+
+The [comparison with 47233ab2da](kernel-direct-samples.csv) isolates using
+the original design for wide logit curvature. Previously the 1,025 × 97
+case started with room for just ten observations in the unused part of
+the workspace. Reading contiguous columns directly allows 256 observations
+per panel. Probit and Poisson keep the original staging on fallible terms
+so their partial work on an invalid observation stays unchanged.
+
+| Rows × columns | Fresh CPU ms before → after | Reused CPU ms before → after |
+| --- | ---: | ---: |
+| 20,003 × 8 | 15.26 → 13.43 | 14.44 → 13.04 |
+| 20,003 × 32 | 41.30 → 34.79 | 43.98 → 35.17 |
+| 20,003 × 64 | 113.73 → 96.95 | 112.87 → 94.16 |
+| 1,025 × 97 | 61.26 → 16.90 | 65.98 → 15.68 |
