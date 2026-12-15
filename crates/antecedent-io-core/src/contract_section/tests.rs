@@ -1906,6 +1906,15 @@ fn identification_not_claimed_implies_an_associational_claim_with_its_own_domain
     assert_eq!(claim_kind_of_section(&body, &partial_section).as_str(), "mixture");
     assert_ne!(claim_kind_of_section(&body, &partial_section).as_str(), "point");
 
+    for (identified, remainder) in [(0.0, 0.0), (0.6, 0.0), (1.0, 0.4), (1.5, -0.5), (-0.5, 1.5)] {
+        let invalid = IdentificationSlotWire {
+            identified_mass: identified,
+            unidentified_mass: remainder,
+            ..slot.clone()
+        };
+        assert_eq!(claim_kind_name(&body, Some(&invalid)), "incomplete");
+        assert_eq!(claim_domains(None, Some(&invalid)).identification, "unknown");
+    }
     let mut non_finite = slot;
     non_finite.identified_mass = f64::NAN;
     let non_finite_section = SlotSectionWire { value: Some(non_finite.clone()), unavailable: None };
@@ -3842,6 +3851,14 @@ fn site_slot_claim_kind_is_a_point_only_for_a_full_unweighted_identifying_slot()
     use super::slot_claim_kind;
     use antecedent_core::IdentificationStatus;
     for status in IdentificationStatus::ALL {
+        for invalid in [-0.5, 1.5, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            for weighted in [false, true] {
+                assert_eq!(
+                    slot_claim_kind(Some(status), invalid, weighted),
+                    antecedent_contract::ClaimKind::Incomplete
+                );
+            }
+        }
         for (mass, weighted) in [(1.0, false), (1.0, true), (0.5, false)] {
             let kind = slot_claim_kind(Some(status), mass, weighted);
             if kind == antecedent_contract::ClaimKind::Point {

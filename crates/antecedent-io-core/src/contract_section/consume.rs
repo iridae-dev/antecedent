@@ -177,26 +177,33 @@ pub fn claim_kind(
     let Some(slot) = identification else {
         return ClaimKind::Incomplete;
     };
-    // A non-finite mass is not a share of the identified set. It does not
-    // establish a point or a mixture.
-    if !slot.identified_mass.is_finite()
-        || !slot.unidentified_mass.is_finite()
-        || !slot.unevaluable_mass.is_finite()
-        || !slot.incomplete_search_mass.is_finite()
-    {
-        return ClaimKind::Incomplete;
-    }
-    let kind = slot_claim_kind(
-        IdentificationStatus::from_name(&slot.status),
-        slot.identified_mass,
-        slot.weight_basis.is_some(),
-    );
+    let kind =
+        slot_claim_kind(validated_status(slot), slot.identified_mass, slot.weight_basis.is_some());
     if kind == ClaimKind::Mixture
         && body.structural_response.as_ref().is_some_and(|mixture| mixture.identified_set.is_some())
     {
         return ClaimKind::Bounds;
     }
     kind
+}
+
+// The wire can bypass the typed constructor. Validate the same partition before
+// deriving either the shape or the identification domain. The basis is read
+// separately and does not participate in mass validation.
+fn validated_status(slot: &IdentificationSlotWire) -> Option<IdentificationStatus> {
+    let status = IdentificationStatus::from_name(&slot.status)?;
+    antecedent_contract::IdentificationSlot::try_new(
+        status,
+        slot.identified_mass,
+        slot.unidentified_mass,
+        slot.unevaluable_mass,
+        slot.incomplete_search_mass,
+        slot.full_mass_scope,
+        None,
+        slot.search_capped,
+    )
+    .ok()
+    .map(|valid| valid.status)
 }
 
 /// The claim kind an identification slot alone supports: the one rule behind [`claim_kind`]
@@ -214,6 +221,9 @@ pub fn slot_claim_kind(
     identified_mass: f64,
     weighted: bool,
 ) -> ClaimKind {
+    if !(0.0..=1.0).contains(&identified_mass) {
+        return ClaimKind::Incomplete;
+    }
     match status {
         Some(IdentificationStatus::PartiallyIdentified) => ClaimKind::Bounds,
         Some(
@@ -223,14 +233,7 @@ pub fn slot_claim_kind(
             | IdentificationStatus::GraphDependent,
         ) => {
             // Any mass short of full identification, or a weighted mixture, is not a point.
-            // A non-finite identified mass is not a point and not a mixture.
-            if !identified_mass.is_finite() {
-                ClaimKind::Incomplete
-            } else if identified_mass < 1.0 || weighted {
-                ClaimKind::Mixture
-            } else {
-                ClaimKind::Point
-            }
+            if identified_mass < 1.0 || weighted { ClaimKind::Mixture } else { ClaimKind::Point }
         }
         Some(IdentificationStatus::NotIdentified) | None => ClaimKind::Incomplete,
     }
@@ -403,11 +406,10 @@ pub fn claim_domain_statuses(
     identification: Option<&IdentificationSlotWire>,
 ) -> ClaimDomains {
     let identified = identification.is_some_and(|slot| {
-        slot.identified_mass.is_finite()
+        validated_status(slot).is_some_and(status_identifies_a_point)
             && slot.unidentified_mass == 0.0
             && slot.unevaluable_mass == 0.0
             && slot.incomplete_search_mass == 0.0
-            && status_name_identifies_a_point(&slot.status)
     });
     let support_domain = match support {
         Some(slot) if matches!(slot.matrix_status.as_str(), "not_supported" | "not_applicable") => {

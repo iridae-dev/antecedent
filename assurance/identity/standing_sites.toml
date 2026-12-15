@@ -1111,7 +1111,7 @@ facets = ["domains", "identification", "support"]
 action = "set"
 released = true
 status = "checked"
-checks = ["adversarial:standing.claim_domains_never_raise_without_evidence", "adversarial:standing.one_point_identified_rule_decides_kind_and_domain", "unit:crates/antecedent-io-core/src/contract_section/tests.rs::site_one_point_identified_rule_reads_every_status"]
+checks = ["unit:crates/antecedent-io-core/src/contract_section/tests.rs::identification_not_claimed_implies_an_associational_claim_with_its_own_domains", "adversarial:standing.claim_domains_never_raise_without_evidence", "adversarial:standing.one_point_identified_rule_decides_kind_and_domain", "unit:crates/antecedent-io-core/src/contract_section/tests.rs::site_one_point_identified_rule_reads_every_status"]
 note = "Reads the shared rule status_name_identifies_a_point (unchanged meaning)."
 
 [[sites]]

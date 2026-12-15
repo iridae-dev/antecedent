@@ -382,6 +382,9 @@ impl GraphlessThresholds {
     #[must_use]
     pub fn admits(&self, observed: GraphlessAssignmentSupport) -> bool {
         let row = self;
+        let meets_minimum = |value: f64, minimum: f64, slack: f64| {
+            value.is_finite() && value >= 0.0 && value + slack >= minimum
+        };
         row.assignment_unit == observed.assignment_unit
             && observed.treated >= row.min_assignment_units_per_arm
             && observed.control >= row.min_assignment_units_per_arm
@@ -391,8 +394,8 @@ impl GraphlessThresholds {
             && observed.min_block_arm >= row.min_block_arm
             && observed.min_factorial_cell >= row.min_factorial_cell
             && observed.min_action_rows >= row.min_action_rows
-            && observed.min_probability + 1e-12 >= row.min_probability
-            && observed.min_expected_arm_units + 1e-9 >= row.min_expected_arm_units
+            && meets_minimum(observed.min_probability, row.min_probability, 1e-12)
+            && meets_minimum(observed.min_expected_arm_units, row.min_expected_arm_units, 1e-9)
             && observed.reported_intervals >= row.min_reported_intervals
             && (row.max_covariates == 0 || observed.covariates <= row.max_covariates)
             && (!row.all_reported_intervals || observed.all_reported_intervals)
@@ -403,11 +406,15 @@ impl GraphlessThresholds {
             && observed.min_group_rows >= row.min_group_rows
             && observed.min_group_arm_rows >= row.min_group_arm_rows
             && observed.min_local_rows >= row.min_local_rows
-            && observed.min_effective_sample_size + 1e-12 >= row.min_effective_sample_size
+            && meets_minimum(
+                observed.min_effective_sample_size,
+                row.min_effective_sample_size,
+                1e-12,
+            )
             && (row.max_normalized_weight == 0.0
-                || (observed.max_normalized_weight.is_finite()
+                || ((0.0..=1.0).contains(&observed.max_normalized_weight)
                     && observed.max_normalized_weight <= row.max_normalized_weight + 1e-12))
-            && observed.min_dose_density + 1e-12 >= row.min_dose_density
+            && meets_minimum(observed.min_dose_density, row.min_dose_density, 1e-12)
             && (!row.requires_uncoupled_constraints || observed.uncoupled_constraints)
             && (!row.requires_disjoint_nuisance_training || observed.disjoint_nuisance_training)
             && (!row.requires_rank_ownership || observed.rank_ownership)
@@ -1627,6 +1634,21 @@ mod classify_tests {
         assert!(normalized <= cap + slack);
         let past = cap + slack + slack;
         assert!(past > cap + slack);
+        let thresholds = super::graphless_route_thresholds(DOSE).unwrap();
+        assert!(thresholds.admits(dose(normalized)));
+        for bad in [-0.01, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert!(!thresholds.admits(dose(bad)));
+            assert!(!thresholds.admits(GraphlessAssignmentSupport {
+                min_effective_sample_size: bad,
+                ..dose(normalized)
+            }));
+            assert!(
+                !thresholds.admits(GraphlessAssignmentSupport {
+                    min_dose_density: bad,
+                    ..dose(normalized)
+                })
+            );
+        }
         let at_status = classify_graphless(DOSE, dose(normalized));
         let past_status = classify_graphless(DOSE, dose(past));
         let scaled_status = classify_graphless(DOSE, dose(normalize(&scaled)));
