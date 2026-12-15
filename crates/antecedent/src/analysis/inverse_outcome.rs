@@ -966,6 +966,91 @@ mod tests {
         report.outcomes.iter().find(|o| o.label == label).map(|o| o.status).unwrap()
     }
 
+    #[test]
+    fn identity_tracks_paired_forward_rows_and_action_roles() {
+        // Independent scientific key: maps each dose to its own response and bounds,
+        // and each action label to its dose and cost. This bounded fixture has no NaNs
+        // or duplicate coordinates, and deliberately uses distinct responses and bounds.
+        let values = [0.0, 1.0, 2.0];
+        let mut forward = linear_forward(&values);
+        forward.interval = Some(ForwardInterval {
+            scope: IntervalScope::Pointwise,
+            interpretation: IntervalInterpretation::Confidence,
+            level: 0.9,
+            lower: vec![0.5, 2.5, 4.5],
+            upper: vec![1.5, 3.5, 5.5],
+        });
+        let actions = grid_actions(&values);
+        let mut cases = Vec::new();
+        for a in 0..3 {
+            for b in 0..3 {
+                for c in 0..3 {
+                    if a == b || a == c || b == c {
+                        continue;
+                    }
+                    let order = [a, b, c];
+                    let mut f = forward.clone();
+                    f.points = order.iter().map(|&i| forward.points[i].clone()).collect();
+                    f.mean = order.iter().map(|&i| forward.mean[i]).collect();
+                    f.support = order.iter().map(|&i| forward.support[i]).collect();
+                    let old = forward.interval.as_ref().unwrap();
+                    let band = f.interval.as_mut().unwrap();
+                    band.lower = order.iter().map(|&i| old.lower[i]).collect();
+                    band.upper = order.iter().map(|&i| old.upper[i]).collect();
+                    let a = order.iter().rev().map(|&i| actions[i].clone()).collect::<Vec<_>>();
+                    cases.push((f, a));
+                }
+            }
+        }
+        let mut reassociated = forward.clone();
+        reassociated.mean.swap(0, 1);
+        cases.push((reassociated, actions.clone()));
+        let mut moved_action = actions.clone();
+        moved_action[0].cost = 0.5;
+        cases.push((forward.clone(), moved_action));
+        let mut moved_bounds = forward.clone();
+        moved_bounds.interval.as_mut().unwrap().lower.swap(0, 1);
+        // The key/value association changes even if the resulting interval is invalid;
+        // test a valid relevant change instead of relying on refused input.
+        moved_bounds.interval.as_mut().unwrap().lower[0] = 0.25;
+        moved_bounds.interval.as_mut().unwrap().lower[1] = 2.25;
+        cases.push((moved_bounds, actions.clone()));
+        let key = |f: &ForwardEvaluation, actions: &[ActionSpec]| {
+            let band = f.interval.as_ref().unwrap();
+            let rows: BTreeMap<_, _> = (0..f.points.len())
+                .map(|i| {
+                    (
+                        f.points[i][0].to_bits(),
+                        (f.mean[i].to_bits(), band.lower[i].to_bits(), band.upper[i].to_bits()),
+                    )
+                })
+                .collect();
+            let actions: BTreeMap<_, _> = actions
+                .iter()
+                .map(|a| (a.label.clone(), (a.point[0].to_bits(), a.cost.to_bits())))
+                .collect();
+            (rows, actions)
+        };
+        for (f, a) in &cases {
+            assert!(run(&at_least(3.0), f, a).is_ok());
+        }
+        for (f, a) in &cases {
+            for (g, b) in &cases {
+                assert_eq!(
+                    identity(3.0, TargetDirection::AtLeast, f, a, None, 1e-12)
+                        == identity(3.0, TargetDirection::AtLeast, g, b, None, 1e-12),
+                    key(f, a) == key(g, b)
+                );
+            }
+        }
+        let mut duplicate = forward.clone();
+        duplicate.points[1] = duplicate.points[0].clone();
+        assert!(run(&at_least(3.0), &duplicate, &actions).is_err());
+        let mut duplicate_action = actions.clone();
+        duplicate_action[1].label = duplicate_action[0].label.clone();
+        assert!(run(&at_least(3.0), &forward, &duplicate_action).is_err());
+    }
+
     const GRID: [f64; 5] = [0.0, 0.5, 1.0, 1.5, 2.0];
 
     #[test]

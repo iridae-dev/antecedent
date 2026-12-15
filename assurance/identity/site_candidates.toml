@@ -4,7 +4,6 @@
 
 # Compare the canonical order and duplicate policy with an independent collection model.
 [identity.canonical_form]
-"crates/antecedent/src/analysis/inverse_outcome.rs" = ["fn:identity#0"]
 "crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs" = ["impl:<T:Canonical>Canonical for Multiset<'_,T>#0/fn:encode#0"]
 "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs" = ["fn:encode_mechanism_rows#0", "impl:Canonical for OwnedTrial#0/fn:encode#0"]
 "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs" = ["impl:Canonical for LogById<'_>#0/fn:encode#0", "impl:Canonical for StoppingBoundary#0/fn:encode#0"]
