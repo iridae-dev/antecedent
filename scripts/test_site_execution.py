@@ -31,6 +31,20 @@ class ExecutionTest(unittest.TestCase):
         self.assertFalse(execution.entered(src, "fn:target#0", [point("other"), point("fn helper")]))
         self.assertTrue(execution.entered(src, "fn:target#0", [point("fn target")]))
 
+    def test_discovery_uses_execution_without_evidence_rows(self):
+        path = "crates/example/src/lib.rs"
+        text = "fn hit() {}\nfn missed() {}\n#[test] fn checks() { hit(); }"
+        src = File(text)
+        ref = f"unit:{path}::checks"
+        regions = {str((REPO_ROOT / path).resolve()): {(1, 1), (3, 9)}}
+        result = (0, "test checks ... ok\n1 passed; 0 failed", regions, None)
+        with patch.object(execution, "instrumented_run", return_value=result):
+            with patch.object(execution.Index, "parsed", return_value=src):
+                rows = list(execution.observe("binary", REPO_ROOT, ref, None,
+                                              execution.Index(REPO_ROOT), {}, {}, ["checks"]))
+        self.assertEqual([row["item"] for row in rows], ["fn:hit#0"])
+        self.assertNotIn("unit", rows[0])
+
     def test_zero_tests_or_missing_profile_cannot_confirm_entry(self):
         ref = "unit:crates/example/src/lib.rs::checks"
         for result in [(0, "0 passed; 0 failed", {}, None),

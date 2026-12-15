@@ -1,4 +1,4 @@
-"""Measure which registered production functions each Rust test actually enters.
+"""Measure which production functions each Rust test actually enters.
 
 Run from the repository root with an output JSONL path. This is diagnostic
 execution evidence only. It never credits verification or creates units.
@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+import re
 import json
 import os
 from pathlib import Path
@@ -32,6 +33,11 @@ def target(ref):
     crate = file.parts[1]
     suite, prefix = test_target(crate, file.stem) if file.parts[2] == "tests" else ("", "")
     return crate, suite, prefix, leaf
+
+
+def test_member(crate, suite):
+    prefix = "" if crate == evidence_links.FACADE else f"{crate}/"
+    return prefix + (suite or "lib")
 
 
 def select(names, prefix, leaf, source=None):
@@ -67,10 +73,42 @@ def observe(binary, cwd, ref, sites, index, env, tools, names):
     _, fn = site_coverage.unit_items(index, ref)[0]
     if not hit(ref[5:].split("::")[0], fn.locator):
         raise ValueError(f"{ref}: named test source absent from profile")
+    if sites is None:
+        # Derive reachability from the run, including functions outside the review inventory.
+        for path, points in sorted(regions.items()):
+            file = Path(path)
+            if not file.is_relative_to(REPO_ROOT / "crates"):
+                continue
+            rel = file.relative_to(REPO_ROOT)
+            if len(rel.parts) < 4 or rel.parts[2] != "src" or rel.suffix != ".rs":
+                continue
+            src = index.parsed(str(rel))
+            if src is None:
+                continue
+            for locator, node in src.by_locator.items():
+                if entered(src, locator, points) and site_coverage._production(src, node):
+                    yield dict(file=str(rel), item=locator, selector=ref, test=name,
+                               source=src.digest(locator, "full"), entered=True)
+        return
     for group, site in sites:
         yield dict(inventory=group, site=site["id"], selector=ref, test=name,
                    binding=site_coverage.evidence(site, index)[0],
                    entered=hit(site["file"], site["item"]))
+
+
+def test_sources(root, crate, index):
+    """Discover unique source tests. Exact libtest and source hits are still required."""
+    base = root / "crates" / crate
+    for folder in ("src", "tests"):
+        for path in sorted((base / folder).rglob("*.rs")):
+            rel = str(path.relative_to(root))
+            if "#[test]" not in path.read_text(encoding="utf-8"):
+                continue
+            src = index.parsed(rel)
+            for node in src.by_locator.values():
+                if node.kind == "fn" and any(re.fullmatch(r"#\s*\[\s*test\s*\]", src.skel[a:b])
+                                             for a, b in node.attrs):
+                    yield f"unit:{rel}::{node.name}"
 
 
 def main():
@@ -78,10 +116,21 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--crate", action="append")
     parser.add_argument("--selector", action="append")
+    parser.add_argument("--discover", action="store_true",
+                        help="report production functions reached by exact test selectors without registry links")
     args = parser.parse_args()
     index = Index(REPO_ROOT)
     tasks = defaultdict(lambda: defaultdict(list))
-    for group, inv in site_inventory.INVENTORIES.items():
+    if args.discover:
+        if not args.selector and not args.crate:
+            parser.error("--discover needs --crate or --selector")
+        selectors = args.selector or (ref for crate in args.crate for ref in test_sources(REPO_ROOT, crate, index))
+        for ref in selectors:
+            if not ref.startswith("unit:") or not target(ref) or len(site_coverage.unit_items(index, ref)) != 1:
+                parser.error(f"not a unique Rust test: {ref}")
+            crate, suite, _, _ = target(ref)
+            tasks[test_member(crate, suite)][ref] = None
+    for group, inv in (() if args.discover else site_inventory.INVENTORIES.items()):
         for site in site_inventory.load(REPO_ROOT, inv)["sites"]:
             for ref in site["checks"]:
                 if not ref.startswith("unit:") or not target(ref):
@@ -89,8 +138,7 @@ def main():
                 crate, suite, _, _ = target(ref)
                 if (args.crate and crate not in args.crate) or (args.selector and ref not in args.selector):
                     continue
-                prefix = "" if crate == evidence_links.FACADE else f"{crate}/"
-                tasks[prefix + (suite or "lib")][ref].append((group, site))
+                tasks[test_member(crate, suite)][ref].append((group, site))
     if not tasks:
         parser.error("no matching Rust test selectors")
     env = dict(os.environ, RUSTFLAGS="-Cinstrument-coverage", LLVM_PROFILE_FILE=os.devnull,
