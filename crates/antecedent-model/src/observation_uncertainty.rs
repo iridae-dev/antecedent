@@ -309,16 +309,35 @@ impl ParameterDraws {
     /// Mean of one quantity over the draws.
     #[must_use]
     pub fn mean(&self, quantity: usize) -> f64 {
-        self.column(quantity).iter().sum::<f64>() / self.draws as f64
+        draw_mean(&self.column(quantity))
     }
 
     /// Sample standard deviation of one quantity over the draws.
     #[must_use]
     pub fn standard_deviation(&self, quantity: usize) -> f64 {
         let column = self.column(quantity);
-        let m = column.iter().sum::<f64>() / column.len() as f64;
+        let m = draw_mean(&column);
         let ss: f64 = column.iter().map(|v| (v - m) * (v - m)).sum();
-        (ss / (column.len() as f64 - 1.0)).sqrt()
+        let sd = (ss / (column.len() as f64 - 1.0)).sqrt();
+        if ss.is_normal() || column.len() < 2 {
+            sd
+        } else {
+            antecedent_kernels::numeric::recover_centered_sd(
+                column.iter().copied(),
+                m,
+                column.len() - 1,
+                sd,
+            )
+        }
+    }
+}
+
+fn draw_mean(column: &[f64]) -> f64 {
+    let mean = column.iter().sum::<f64>() / column.len() as f64;
+    if mean.is_finite() {
+        mean
+    } else {
+        antecedent_kernels::numeric::recover_finite_mean(column.iter().copied(), column.len(), mean)
     }
 }
 
@@ -701,6 +720,50 @@ pub fn redraw_conditional(
         values.extend(row);
     }
     Ok(ParameterDraws { quantities, draws: draws as usize, values, point })
+}
+
+#[cfg(test)]
+mod draw_precision_tests {
+    use super::*;
+
+    #[test]
+    fn summaries_preserve_ordinary_bits_and_handle_extreme_scales() {
+        for offset in [-2.0, 0.0, 4.0] {
+            for scale in [0.25, 1.0, 5.0] {
+                let values: Vec<_> = (0..20).map(|i| offset + scale * i as f64).collect();
+                let old_mean = values.iter().sum::<f64>() / values.len() as f64;
+                let old_sd = (values.iter().map(|v| (v - old_mean) * (v - old_mean)).sum::<f64>()
+                    / (values.len() as f64 - 1.0))
+                    .sqrt();
+                let draws = ParameterDraws {
+                    quantities: vec!["x".into()],
+                    draws: values.len(),
+                    values,
+                    point: vec![],
+                };
+                assert_eq!(draws.mean(0).to_bits(), old_mean.to_bits());
+                assert_eq!(draws.standard_deviation(0).to_bits(), old_sd.to_bits());
+            }
+        }
+        let large = 2f64.powi(1023);
+        let draws = ParameterDraws {
+            quantities: vec!["x".into()],
+            draws: 2,
+            values: vec![large, large],
+            point: vec![],
+        };
+        assert_eq!(draws.mean(0), large);
+        assert_eq!(draws.standard_deviation(0), 0.0);
+        for scale in [2f64.powi(600), 2f64.powi(-600)] {
+            let draws = ParameterDraws {
+                quantities: vec!["x".into()],
+                draws: 3,
+                values: vec![-scale, 0.0, scale],
+                point: vec![],
+            };
+            assert_eq!(draws.standard_deviation(0), scale);
+        }
+    }
 }
 
 #[cfg(test)]
