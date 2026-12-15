@@ -48,3 +48,8 @@ of a diagonally dominant fixture. Scratch is reused where the API allows.
 | psd | 64 | 43820 | 39181 |
 | psd | 129 | 442435 | 179975 |
 | psd | 256 | 5690430 | 3519854 |
+| fwd | 32 | 472 | 298 |
+| fwd | 64 | 2012 | 875 |
+| fwd | 129 | 9502 | 3201 |
+| fwd | 256 | 36642 | 11486 |
+| fwd | 511 | 403833 | 158435 |

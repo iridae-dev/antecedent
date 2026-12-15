@@ -25,10 +25,15 @@ pub enum CholeskyError {
 // The caller still commits entries in scalar order, including on refusal.
 #[inline]
 fn factor_prefix(a: &[f64], l: &[f64], n: usize, i: usize, j: usize) -> [f64; 4] {
-    let dst = &a[i * n + j..i * n + j + 4];
+    reduce_four(&a[i * n + j..], &l[i * n..i * n + j], l, n, j)
+}
+
+// Reduce four contiguous right-hand sides against consecutive factor rows.
+#[inline]
+fn reduce_four(dst: &[f64], x: &[f64], l: &[f64], n: usize, j: usize) -> [f64; 4] {
     let mut sums = [dst[0], dst[1], dst[2], dst[3]];
     let row = |r: usize| &l[r * n..r * n + j];
-    let (x, b, c, d, e) = (row(i), row(j), row(j + 1), row(j + 2), row(j + 3));
+    let (b, c, d, e) = (row(j), row(j + 1), row(j + 2), row(j + 3));
     for k in 0..j {
         sums[0] -= x[k] * b[k];
         sums[1] -= x[k] * c[k];
@@ -233,7 +238,18 @@ pub fn cholesky_condition_lower_bound(chol: &[f64], n: usize) -> f64 {
 /// Divides by the diagonal as stored; callers that need a positive-diagonal
 /// guard check it first. `b` and `y` must hold at least `n` entries.
 pub fn forward_solve_into(chol: &[f64], n: usize, b: &[f64], y: &mut [f64]) {
-    for i in 0..n {
+    let bulk = if n >= 32 { n / 4 * 4 } else { 0 };
+    for base in (0..bulk).step_by(4) {
+        let sums = reduce_four(&b[base..], &y[..base], chol, n, base);
+        for (offset, mut acc) in sums.into_iter().enumerate() {
+            let i = base + offset;
+            for j in base..i {
+                acc -= chol[i * n + j] * y[j];
+            }
+            y[i] = acc / chol[i * n + i];
+        }
+    }
+    for i in bulk..n {
         let mut acc = b[i];
         for j in 0..i {
             acc -= chol[i * n + j] * y[j];
