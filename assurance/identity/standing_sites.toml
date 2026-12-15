@@ -313,7 +313,7 @@ facets = ["obligations"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/compiler_consistency.rs::retarget_preview_reports_the_refusal_the_apply_raises"]
+checks = ["unit:crates/antecedent-contract/src/transform.rs::refused_on_handle_records_the_refusal_without_erasing_other_layers"]
 
 [[sites]]
 id = "contract.transform.TransformationReport.compose"
@@ -386,7 +386,7 @@ facets = ["revalidation"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/identity_contract.rs::retarget_report_matches_identity_deltas"]
+checks = ["unit:crates/antecedent-contract/src/transform.rs::intent_effects_keep_or_refuse_standing_by_the_change_each_intent_makes"]
 
 [[sites]]
 id = "contract.obligation.ObligationRecord.is_unresolved"
@@ -1152,7 +1152,7 @@ facets = ["obligations"]
 action = "check"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/tests/identity_contract.rs::claim_handoff_sender_restricted_forward_preserves_losses"]
+checks = ["unit:crates/antecedent-io-core/src/contract_section/tests.rs::claim_host_projection_keeps_null_zero_unknown_distinct"]
 
 [[sites]]
 id = "io_core.consume.project_claim_host"
@@ -2254,7 +2254,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/sample_split_effect_facade_engineering.rs::an_interval_outside_the_measured_row_range_is_never_calibrated", "unit:crates/antecedent/tests/sample_split_effect_facade_engineering.rs::attestation_is_a_lookup_against_current_records_and_replays_when_it_holds"]
+checks = ["unit:crates/antecedent-io/src/measured_inference.rs::slot_for_does_not_calibrate_outside_the_records_or_a_non_finite_mass"]
 
 [[sites]]
 id = "io.measured_inference.aggregate_status"
@@ -2274,7 +2274,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/scientific_bridge_interval_facade.rs::a_correction_inside_a_measured_record_is_published_bound_to_it", "unit:crates/antecedent/tests/scientific_bridge_interval_facade_engineering.rs::an_unscoped_request_a_posterior_and_an_not_measured_level_stay_refused"]
+checks = ["unit:crates/antecedent-io/src/bridge_interval.rs::construct_stays_unmeasured_and_refuses_a_bad_error_or_level"]
 
 [[sites]]
 id = "io.bridge_distribution_interval.bridged_distribution_interval"
@@ -2398,7 +2398,7 @@ facets = ["support"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/panel_did_route.rs::supported_staggered_event_study_publishes_its_own_matrix_coordinate"]
+checks = ["unit:crates/antecedent-io-core/src/graphless_support.rs::classify_graphless_refuses_below_the_arm_floor_and_keeps_normalized_weight_scale"]
 
 [[sites]]
 id = "estimate.response.support_report"

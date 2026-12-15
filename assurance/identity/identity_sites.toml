@@ -10469,7 +10469,7 @@ item = "impl:NativeFitRows#0/fn:training_identity#0"
 feeds = "training snapshot compared by compact-model refit and stored on the native fit, under antecedent.cohort_linear_effect.training.v1"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_cohort_decision.rs::compact_refit_checks_original_training_and_replays_the_named_bundle_model"]
+checks = ["unit:crates/antecedent-estimate/src/cohort_linear_effect.rs::site_training_identity_orders_rows_ids_and_columns"]
 [[sites.collections]]
 name = "rows (outcome, treatment)"
 class = "ordered"
