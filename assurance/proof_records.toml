@@ -1975,5 +1975,5 @@ theorems = [
 ]
 model_items = [
     { file = "crates/antecedent/src/class_prior.rs", items = ["impl:ClassPrior#0/fn:identity_wire#0"] },
-    { file = "crates/antecedent-io-core/src/identity/graph.rs", items = ["fn:dag_identity#0", "fn:admg_identity#0", "impl:LabelOrder#0/fn:of#0", "impl:LabelOrder#0/fn:remap_sorted#0"] },
+    { file = "crates/antecedent-io-core/src/identity/graph.rs", items = ["fn:dag_identity#0", "fn:admg_identity#0", "impl:LabelOrder#0/fn:of#0", "impl:LabelOrder#0/fn:map_pair#0", "impl:LabelOrder#0/fn:remap_sorted#0", "fn:canonical_label_order#0", "fn:canonical_pair#0", "fn:sort_identity_pairs#0"] },
 ]
