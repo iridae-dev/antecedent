@@ -869,3 +869,96 @@ impl FiniteQuantity {
         }
     }
 }
+
+#[cfg(test)]
+mod identity_association_tests {
+    use super::{FactualUnit, FiniteWorld, WorldRoute};
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn finite_world_and_unit_digests_track_independent_role_multisets() {
+        let evidence = [(0, 0), (1, 1), (2, 0)];
+        let interventions = [(0, 1), (1, 0), (2, 1)];
+        let routes = [
+            WorldRoute { parent: 0, child: 2, source: 1 },
+            WorldRoute { parent: 1, child: 2, source: 0 },
+        ];
+        let mut units = Vec::new();
+        let mut worlds = Vec::new();
+        for a in 0..3 {
+            for b in 0..3 {
+                for c in 0..3 {
+                    if a == b || a == c || b == c {
+                        continue;
+                    }
+                    let p = [a, b, c];
+                    units.push(FactualUnit {
+                        unit: "unit".into(),
+                        observed: p.iter().map(|&i| evidence[i]).collect(),
+                    });
+                    worlds.push(FiniteWorld {
+                        name: "world".into(),
+                        interventions: p.iter().map(|&i| interventions[i]).collect(),
+                        routes: if a % 2 == 0 {
+                            routes.to_vec()
+                        } else {
+                            routes.iter().rev().copied().collect()
+                        },
+                    });
+                }
+            }
+        }
+        let mut changed = units[0].clone();
+        changed.observed[0].1 ^= 1;
+        units.push(changed);
+        let mut repeated = units[0].clone();
+        repeated.observed.push(repeated.observed[0]);
+        units.push(repeated);
+        let mut changed = worlds[0].clone();
+        changed.routes[0].source = 2;
+        worlds.push(changed);
+        let mut repeated = worlds[0].clone();
+        repeated.interventions.push(repeated.interventions[0]);
+        worlds.push(repeated);
+        let count = |values: Vec<(usize, usize)>| {
+            let mut out = BTreeMap::new();
+            for value in values {
+                *out.entry(value).or_insert(0_u32) += 1;
+            }
+            out
+        };
+        for left in &units {
+            for right in &units {
+                let key = |unit: &FactualUnit| {
+                    count(unit.observed.iter().map(|&(v, l)| (v, usize::from(l))).collect())
+                };
+                assert_eq!(left.digest() == right.digest(), key(left) == key(right));
+            }
+        }
+        for left in &worlds {
+            for right in &worlds {
+                let key = |world: &FiniteWorld| {
+                    let ints = count(
+                        world.interventions.iter().map(|&(v, l)| (v, usize::from(l))).collect(),
+                    );
+                    let mut routes = BTreeMap::new();
+                    for route in &world.routes {
+                        *routes
+                            .entry((route.parent, route.child, route.source))
+                            .or_insert(0_u32) += 1;
+                    }
+                    (ints, routes)
+                };
+                assert_eq!(
+                    left.digest().unwrap() == right.digest().unwrap(),
+                    key(left) == key(right)
+                );
+            }
+        }
+        let mut ambiguous = worlds[0].clone();
+        let mut duplicated = ambiguous.routes[0];
+        duplicated.source += 1;
+        ambiguous.routes.push(duplicated);
+        assert!(ambiguous.digest().is_err());
+    }
+}

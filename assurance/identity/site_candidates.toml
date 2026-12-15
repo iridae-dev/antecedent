@@ -15,7 +15,6 @@
 "crates/antecedent-contract/src/mechanism_revision/obligations.rs" = ["fn:admission_digest#0"]
 "crates/antecedent-contract/src/mechanism_revision/proposal.rs" = ["fn:proposal_digest#0", "fn:report_identity#0"]
 "crates/antecedent-core/src/intervention.rs" = ["impl:CanonicalEncode for TemporalPolicy#0/fn:encode#0"]
-"crates/antecedent-counterfactual/src/selective/finite_scm.rs" = ["impl:FactualUnit#0/fn:digest#0", "impl:FiniteWorld#0/fn:digest#0"]
 "crates/antecedent-design/src/decision_contract/admissibility.rs" = ["impl:AdmissibleDecisionContract#0/fn:identity_over#0"]
 "crates/antecedent-design/src/sequential_evaluation/model.rs" = ["impl:FiniteSequentialModel#0/fn:write_identity#0"]
 "crates/antecedent-design/src/study_candidate.rs" = ["impl:ExpectedEvidence#0/fn:v2_digest#0"]

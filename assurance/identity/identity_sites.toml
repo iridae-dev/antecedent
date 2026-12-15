@@ -11009,3 +11009,38 @@ name = "forward assumptions"
 class = "ordered"
 canonical = "as supplied"
 concern = "Scientific necessity of assumption order not yet established."
+
+[[sites]]
+id = "counterfactual.factual_unit.digest"
+file = "crates/antecedent-counterfactual/src/selective/finite_scm.rs"
+item = "impl:FactualUnit#0/fn:digest#0"
+feeds = "Finite counterfactual execution identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-counterfactual/src/selective/finite_scm.rs::finite_world_and_unit_digests_track_independent_role_multisets"]
+note = "An independent counted-map model is compared against digest equality across six permutations and changed or repeated tuples. The direct digest preserves duplicate pairs; validate_units rejects repeated variables. The bounded comparison varies pairs and repetitions, with unit name fixed. The model checks selected fixture fields, not every scalar or valid graph; hash collision resistance is assumed."
+[[sites.collections]]
+name = "factual (variable, level) pairs"
+class = "multiset"
+canonical = "sorted tuples, repeats preserved where the direct digest permits them"
+concern = ""
+
+[[sites]]
+id = "counterfactual.finite_world.digest"
+file = "crates/antecedent-counterfactual/src/selective/finite_scm.rs"
+item = "impl:FiniteWorld#0/fn:digest#0"
+feeds = "Finite counterfactual execution identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-counterfactual/src/selective/finite_scm.rs::finite_world_and_unit_digests_track_independent_role_multisets"]
+note = "An independent counted-map model is compared against digest equality across six permutations and changed or repeated tuples. The direct digest preserves duplicate interventions but rejects duplicate parent-child routes; validate_worlds separately rejects repeated intervention variables and invalid graph and world references. The bounded comparison varies two roles and their associations, with world name fixed. The model checks selected fixture fields, not every scalar or valid graph; hash collision resistance is assumed."
+[[sites.collections]]
+name = "intervention tuples"
+class = "multiset"
+canonical = "sorted tuples; repeated variables are rejected by validate_worlds"
+concern = ""
+[[sites.collections]]
+name = "routed (parent, child, source) tuples"
+class = "set"
+canonical = "sorted tuples; digest rejects repeated parent-child routes"
+concern = ""
