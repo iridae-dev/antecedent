@@ -281,6 +281,46 @@ fn site_continuous_dose_group_doses() {
     });
 }
 
+/// Reordering groups is irrelevant, but group and dose must stay paired and
+/// policy and reference are distinct roles.
+#[test]
+fn site_continuous_dose_pairing_and_roles() {
+    let rules = [
+        vec![("g", 1_u32), ("h", 2)],
+        vec![("h", 2), ("g", 1)],
+        vec![("g", 2), ("h", 1)],
+        vec![("g", 1)],
+        vec![],
+    ];
+    let inputs: Vec<_> = rules
+        .iter()
+        .flat_map(|policy| rules.iter().map(move |reference| (policy.clone(), reference.clone())))
+        .collect();
+    injective(
+        &inputs,
+        |(policy, reference)| {
+            let mut policy = policy.clone();
+            let mut reference = reference.clone();
+            policy.sort_unstable();
+            reference.sort_unstable();
+            (policy, reference)
+        },
+        |(policy, reference)| {
+            let to_rule = |items: &Vec<(&str, u32)>| {
+                let entries: Vec<_> =
+                    items.iter().map(|&(group, dose)| (group, f64::from(dose))).collect();
+                dose_rule(&entries)
+            };
+            let mut query = continuous_dose();
+            query.fixed_policy = Some(FixedGroupDosePolicy {
+                policy_doses: to_rule(policy),
+                reference_doses: to_rule(reference),
+            });
+            Some(digest(&query))
+        },
+    );
+}
+
 #[test]
 fn site_association_predictors_and_conditioning() {
     ordered_law(&trio(), |items| {
