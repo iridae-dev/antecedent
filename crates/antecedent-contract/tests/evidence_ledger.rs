@@ -902,12 +902,15 @@ fn withdrawing_a_source_classifies_and_refuses_dependents() {
     assert_eq!(class(s.r_all), Revalidation::Recompute);
     // the model derived from s1 is lost through lineage; one member of two remains
     assert_eq!(class(s.r_model), Revalidation::Withdrawn);
-    let pair = s.ledger.result(s.r_s1_s2).expect("pair").operation.clone();
-    let all = s.ledger.result(s.r_all).expect("all").operation.clone();
-    let rest = s.ledger.result(s.r_s2_s3).expect("rest").operation.clone();
-    assert_eq!(s.ledger.source_loss_class(&pair), Revalidation::Withdrawn);
-    assert_eq!(s.ledger.source_loss_class(&all), Revalidation::Recompute);
-    assert_eq!(s.ledger.source_loss_class(&rest), Revalidation::StillValid);
+    for (id, expected) in [
+        (s.r_s1_s2, Revalidation::Withdrawn),
+        (s.r_all, Revalidation::Recompute),
+        (s.r_s2_s3, Revalidation::StillValid),
+    ] {
+        assert_eq!(s.ledger.standing(id), Some(expected));
+    }
+    assert!(matches!(s.ledger.result(s.r_s1_s2).unwrap().status,
+        ResultStatus::Withdrawn { cause } if cause == applied.id));
 
     // new work cannot rest on the withdrawn source, directly or through lineage
     let error = s
@@ -978,7 +981,10 @@ fn superseding_a_model_marks_dependents_for_recompute_and_a_recompute_replaces_t
     };
     assert_eq!(class(s.r_model), Revalidation::Recompute);
     assert_eq!(class(s.r_all), Revalidation::StillValid);
-    let again = s.ledger.reclassify(applied.id);
+    let again = s.ledger.revalidate_downstream().expect("record revalidation");
+    assert_eq!(again, applied.effect.revalidation);
+    assert!(matches!(s.ledger.result(s.r_model).unwrap().status,
+        ResultStatus::NeedsRecompute { cause } if cause == applied.id));
     assert!(
         again.iter().any(|row| row.result == s.r_model && row.class == Revalidation::Recompute)
     );
@@ -1404,11 +1410,12 @@ fn a_reuse_of_a_replaced_result_is_never_valid_before_the_downstream_walk() {
         .expect("result");
     // The replacement is applied, but the downstream walk has not run: the citation of the
     // replaced result must already read as needing recomputation, never as valid.
-    let cite_index = ledger.results().iter().position(|record| record.id == cite).expect("cite");
-    let replacement_index =
-        ledger.results().iter().position(|record| record.id == replacement).expect("replacement");
-    assert_eq!(ledger.effective_class(cite_index), Revalidation::Recompute);
-    assert_eq!(ledger.effective_class(replacement_index), Revalidation::StillValid);
+    use antecedent_contract::composition_verification::{ObservedEffect, ledger_effects};
+    let before_read = snapshot(&ledger);
+    let bindings = [("citation", cite), ("successor", replacement)];
+    let effects = ledger_effects(&ledger, &bindings).expect("pending effects");
+    assert_eq!(effects.len(), 1);
+    assert!(matches!(effects.get("citation"), Some(ObservedEffect::Recomputed { .. })));
     assert!(matches!(ledger.effective_status(cite), Some(ResultStatus::NeedsRecompute { .. })));
     assert!(matches!(ledger.effective_status(replacement), Some(ResultStatus::Valid)));
     assert_eq!(ledger.standing(cite), Some(Revalidation::Recompute));
@@ -1416,9 +1423,19 @@ fn a_reuse_of_a_replaced_result_is_never_valid_before_the_downstream_walk() {
     assert_eq!(ledger.standing(replacement), Some(Revalidation::StillValid));
     let pending = ledger.classification();
     assert!(pending.iter().any(|r| r.result == cite && r.class == Revalidation::Recompute));
+    assert_eq!(snapshot(&ledger), before_read);
     // The walk records exactly what was read before it.
     let walked = ledger.revalidate_downstream().expect("walk");
     assert_eq!(walked, pending);
+    let logged = ledger.operations().last().unwrap();
+    let effects = ledger_effects(&ledger, &bindings).expect("recorded effects");
+    assert_eq!(effects.len(), 1);
+    assert!(
+        matches!(effects.get("citation"), Some(ObservedEffect::Recomputed { cause }) if *cause == format!("ledger.operation:{}", logged.id))
+    );
+    assert!(matches!(logged.operation, LedgerOperation::RevalidateDownstream));
+    assert!(matches!(ledger.result(cite).unwrap().status,
+        ResultStatus::NeedsRecompute { cause } if cause == logged.id));
     assert_eq!(ledger.standing(cite), Some(Revalidation::Recompute));
 }
 

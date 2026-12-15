@@ -337,7 +337,7 @@ impl EvidenceLedger {
     /// The class of the result at `index` after any pending reclassification: its stored
     /// class when the standings are current, otherwise the class
     /// [`Self::reclassify`] would give it, computed without changing the ledger.
-    pub fn effective_class(&self, index: usize) -> Revalidation {
+    fn effective_class(&self, index: usize) -> Revalidation {
         let record = &self.results[index];
         let current = record.status.revalidation();
         if !self.standings_stale
@@ -1468,7 +1468,7 @@ impl EvidenceLedger {
     /// No loss stays valid. Fewer remaining members than the operation needs
     /// withdraws it. Any other loss asks for recomputation and does not leave
     /// the result valid.
-    pub fn source_loss_class(&self, operation: &SynthesisOperation) -> Revalidation {
+    fn source_loss_class(&self, operation: &SynthesisOperation) -> Revalidation {
         let losses = |ids: &[SourceId]| -> (usize, usize) {
             let mut permanent = 0;
             let mut any = 0;
@@ -1510,7 +1510,7 @@ impl EvidenceLedger {
 
     /// Re-classify every result against the current source standings. A
     /// result never returns to valid; withdrawn and replaced are terminal.
-    pub fn reclassify(&mut self, cause: OperationId) -> Vec<ResultRevalidation> {
+    fn reclassify(&mut self, cause: OperationId) -> Vec<ResultRevalidation> {
         for i in 0..self.results.len() {
             let current = self.results[i].status.clone();
             if matches!(current, ResultStatus::Withdrawn { .. } | ResultStatus::Replaced { .. }) {
