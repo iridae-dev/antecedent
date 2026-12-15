@@ -13800,3 +13800,139 @@ name = "obligation identities and declaration roles"
 class = "set"
 canonical = "Obligation membership normalizes within each declaration."
 concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "antecedent_counterfactual.fa7.selective.finite.quantity.digest"
+file = "crates/antecedent-counterfactual/src/selective/finite_scm.rs"
+item = "impl:FiniteQuantity#0/fn:digest#0"
+feeds = "Joint-probability atoms are encoded in supplied order as world/variable/level triples"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-counterfactual/src/selective/finite_scm.rs::fa7_joint_atoms_preserve_order_multiplicity_and_coordinate_roles"]
+note = "Seven low-level quantity fixtures; no unit/world admission is asserted. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Joint atom triples"
+class = "ordered"
+canonical = "Each ordered atom binds world, variable and level."
+concern = ""
+
+[[sites]]
+id = "antecedent_counterfactual.fa7.selective.finite.scm.digest"
+file = "crates/antecedent-counterfactual/src/selective/finite_scm.rs"
+item = "impl:FiniteScm#0/fn:digest#0"
+feeds = "SCM digest writes ordered exogenous distributions and variable parent-index and table coordinates"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-counterfactual/src/selective/finite_scm.rs::fa7_finite_scm_preserves_exogenous_parent_and_table_coordinates"]
+note = "Seven valid three-variable SCM fixtures, including parent/table and exogenous-index reassociation. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Exogenous laws and mechanism coordinates"
+class = "ordered"
+canonical = "Exogenous indices and parent positions identify mechanism table entries."
+concern = ""
+[[sites]]
+id = "antecedent_discovery.fa7.selective.reuse.receipt_identity"
+file = "crates/antecedent-discovery/src/selective/reuse.rs"
+item = "fn:receipt_identity#0"
+feeds = "Split receipt binds separately labelled discovery/analysis identities and optional masked/incomplete row lists"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-discovery/src/selective/reuse.rs::fa7_receipt_separates_discovery_analysis_and_exclusion_roles"]
+note = "Six direct receipt variants including invalid duplicate exclusion; this does not establish receipt admission. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Split receipt fields and exclusions"
+class = "ordered"
+canonical = "Separate discovery and analysis row IDs from the exclusion records."
+concern = ""
+
+[[sites]]
+id = "antecedent_discovery.fa7.selective.reuse.rows_identity"
+file = "crates/antecedent-discovery/src/selective/reuse.rs"
+item = "fn:rows_identity#0"
+feeds = "Row identity frames ordered row indices under a caller-supplied domain"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-discovery/src/selective/reuse.rs::fa7_split_rule_and_rows_preserve_distinct_ordering_contracts"]
+note = "All sequences length at most two on three indices; domain tags differ. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Split row indices"
+class = "ordered"
+canonical = "Domain tags and the full index sequence matter."
+concern = ""
+
+[[sites]]
+id = "antecedent_discovery.fa7.selective.reuse.write"
+file = "crates/antecedent-discovery/src/selective/reuse.rs"
+item = "impl:SplitRule#0/fn:write#0"
+feeds = "Explicit discovery row IDs are sorted with duplicates retained"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-discovery/src/selective/reuse.rs::fa7_split_rule_and_rows_preserve_distinct_ordering_contracts"]
+note = "All sequences length at most two on three indices; encoder sorts repeats and assign rejects them; seed and fraction mutations checked. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Explicit discovery rows"
+class = "multiset"
+canonical = "The writer sorts indices with multiplicity. Assignment refuses repeated indices."
+concern = ""
+[[sites]]
+id = "antecedent_estimate.fa7.bayesian.robust.ate.fingerprint"
+file = "crates/antecedent-estimate/src/bayesian_robust_ate.rs"
+item = "fn:fingerprint#0"
+feeds = "One draw fingerprint counts and writes row weights in row order"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/bayesian_robust_ate.rs::fa7_draw_weight_fingerprint_preserves_row_bits_and_multiplicity"]
+note = "All length-zero through length-two vectors over four distinct float bit patterns; 64-bit collision resistance assumed. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Row weights"
+class = "ordered"
+canonical = "Weights retain their exact bits in row order."
+concern = ""
+
+[[sites]]
+id = "antecedent_estimate.fa7.cluster.dml.aipw.unit_digest"
+file = "crates/antecedent-estimate/src/cluster_dml_aipw.rs"
+item = "fn:unit_digest#0"
+feeds = "Cluster unit digest deduplicates and sorts cluster IDs"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/cluster_dml_aipw.rs::fa7_cluster_digest_matches_bounded_membership_sets"]
+note = "All sequences length at most three over labels 0,1,2, compared to independent membership. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Cluster labels"
+class = "set"
+canonical = "Only distinct cluster membership contributes."
+concern = ""
+[[sites]]
+id = "antecedent_graph.fa7.tiered.encode"
+file = "crates/antecedent-graph/src/tiered.rs"
+item = "impl:CanonicalEncode for TieredBackground#0/fn:encode#0"
+feeds = "Tier sequence remains ordered while variables within each tier are sorted without deduplication"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-graph/src/tiered.rs::fa7_tiers_preserve_order_and_sort_variables_within_each_tier"]
+note = "Four valid tiers plus within-tier mode and duplicate rejection; members are a set, tier sequence is ordered. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Tier member variables"
+class = "set"
+canonical = "Duplicate members are refused. Within-tier order is irrelevant."
+concern = ""
+[[sites.collections]]
+name = "Tier sequence"
+class = "ordered"
+canonical = "Tier positions and within-tier mode distinguish declarations."
+concern = ""
+[[sites]]
+id = "antecedent_learn.fa7.transported.effect.digest"
+file = "crates/antecedent-learn/src/transported_effect.rs"
+item = "impl:TargetCohort#0/fn:digest#0"
+feeds = "Target cohort identity pairs population, row IDs, feature names, columns and row weights"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-learn/src/transported_effect.rs::fa7_target_cohort_preserves_row_feature_and_weight_positions"]
+note = "Sixteen valid row/feature permutations and misalignments; duplicate row and feature names rejected. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Target rows and feature columns"
+class = "ordered"
+canonical = "Row identifiers, feature axes and weights remain paired in stored order."
+concern = ""

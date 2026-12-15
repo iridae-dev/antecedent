@@ -14,14 +14,8 @@
 [identity.canonical_form."crates/antecedent-discovery/src/selective/outcome.rs"]
 "fn:result_identity#0" = "Evidence and link lists sort by link, sepset keys sort, while each sepset and diagnostic sequence is written separately. Compare keyed evidence association, tie handling, sepset element order and duplicates."
 
-[identity.canonical_form."crates/antecedent-discovery/src/selective/reuse.rs"]
-"impl:SplitRule#0/fn:write#0" = "Explicit discovery row IDs are sorted with duplicates retained. Seeded splits use seed and fraction. Test row permutations and duplicate rejection or multiplicity for explicit splits. Change seed/fraction."
-
 [identity.canonical_form."crates/antecedent-discovery/src/selective/scope.rs"]
 "impl:ScopeReceipt#0/fn:digest#0" = "Scope digest writes affected variables and fixed statements. Separating sets are sorted but duplicates remain. Trace input canonicalization and validity. Compare fixed-edge, justification and separator sets with duplicates."
-
-[identity.canonical_form."crates/antecedent-graph/src/tiered.rs"]
-"impl:CanonicalEncode for TieredBackground#0/fn:encode#0" = "Tier sequence remains ordered while variables within each tier are sorted without deduplication. Permute variables within a tier, swap unequal tiers, and verify duplicate variable policy."
 
 [identity.canonical_form."crates/antecedent-io/src/categorical_treatment_artifact.rs"]
 "fn:identity_of#0" = "Categorical treatment sorts adjustment names but preserves multiplicity, design order and level/contrast roles. Trace duplicate admission. Compare level scale, adjustment order and paired replay/row coordinates independently."
@@ -162,10 +156,6 @@
 "impl:Canonical for DataIdentity<'_>#0/fn:encode#0" = "World-bound regimes are ordered and exact law wires are delegated separately. Compare regime order, multiplicity and law/regime role changes on valid data."
 "impl:Canonical for FunctionalIdentity<'_>#0/fn:encode#0" = "Cited sources write regime, study and population as ordered triples after separately encoded derivation and catalog. Compare permutations and triple reassociation. Test absence and duplicates."
 
-[identity.collection."crates/antecedent-counterfactual/src/selective/finite_scm.rs"]
-"impl:FiniteQuantity#0/fn:digest#0" = "Joint-probability atoms are encoded in supplied order as world/variable/level triples. Compare atom order, duplicates and swaps of world versus variable positions."
-"impl:FiniteScm#0/fn:digest#0" = "SCM digest writes ordered exogenous distributions and variable parent-index and table coordinates. Compare valid simultaneous reorderings and mismatched parent/table or exogenous associations."
-
 [identity.collection."crates/antecedent-design/src/composition_boundary.rs"]
 "fn:lineage_digest#0" = "Scientific source lineage distinguishes mean, joint-law and scalar providers and coordinate/status pairs. Change provider/snapshot roles, permute coordinate/status pairs and swap status without its quantity."
 
@@ -200,21 +190,11 @@
 [identity.collection."crates/antecedent-discovery/src/selective/populations.rs"]
 "fn:set_identity#0" = "Population results write population, data identity, result identity and optional receipt together in supplied order. Compare whole-record permutations and reassociation, including duplicate populations."
 
-[identity.collection."crates/antecedent-discovery/src/selective/reuse.rs"]
-"fn:receipt_identity#0" = "Split receipt binds separately labelled discovery/analysis identities and optional masked/incomplete row lists. Move an excluded row across mask/incomplete roles and test duplicates, masks and row identities."
-"fn:rows_identity#0" = "Row identity frames ordered row indices under a caller-supplied domain. Check row permutation and repetition against split semantics and ensure discovery/analysis domains differ."
-
 [identity.collection."crates/antecedent-discovery/src/selective/store.rs"]
 "impl:StatisticStore#0/fn:receipts_identity#0" = "Receipt identity takes a supplied ordered list and writes coordinate/statistic/p-value/df/interval tuples. Compare indexed receipt tuples and optional intervals. Trace receipts() ordering and duplicate policy."
 
 [identity.collection."crates/antecedent-discovery/src/selective/structure.rs"]
 "impl:DiscoveredStructure#0/fn:identity#0" = "Discovered structure identity writes graph class, nodes and marked endpoint edges. Permute graph declarations preserving labels, compare endpoint reversal/marks and isolated nodes."
-
-[identity.collection."crates/antecedent-estimate/src/bayesian_robust_ate.rs"]
-"fn:fingerprint#0" = "One draw fingerprint counts and writes row weights in row order. Compare weight swaps, duplicates and bit-distinct values under the row-binding scope."
-
-[identity.collection."crates/antecedent-estimate/src/cluster_dml_aipw.rs"]
-"fn:unit_digest#0" = "Cluster unit digest deduplicates and sorts cluster IDs. Compare independent cluster membership sets, duplicates and changed membership."
 
 [identity.collection."crates/antecedent-estimate/src/counterfactual_transport_sampled/counts.rs"]
 "impl:SampledRegimeCounts#0/fn:write_identity#0" = "Sampled regime writes intervention pairs, axis/level order, counts, sampling design and zero cells. Compare canonical intervention sets and count tensor coordinates. Test axis-level reassociation and duplicate policy."
@@ -280,9 +260,6 @@
 
 [identity.collection."crates/antecedent-io/src/vector_treatment_artifact.rs"]
 "fn:data_digest#0" = "Vector data digest encodes outcome, then named adjustment and treatment columns with row arrays. Test same-role paired column permutations and moving a column between roles, with row alignment preserved."
-
-[identity.collection."crates/antecedent-learn/src/transported_effect.rs"]
-"impl:TargetCohort#0/fn:digest#0" = "Target cohort identity pairs population, row IDs, feature names, columns and row weights. Jointly reorder rows with weights/values and features with columns. Misalign one and test duplicates."
 
 [identity.collection."crates/antecedent-model/src/discretized_scm.rs"]
 "fn:identity_of#0" = "Discretized SCM identity binds premises then each derived node variable and support cardinality. Compare node order, label/cardinality reassociation and values already bound in premises."

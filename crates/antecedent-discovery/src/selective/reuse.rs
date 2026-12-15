@@ -855,6 +855,91 @@ mod tests {
     use super::*;
 
     #[test]
+    fn fa7_split_rule_and_rows_preserve_distinct_ordering_contracts() {
+        let mut cases = vec![vec![]];
+        for a in 0..3 {
+            cases.push(vec![a]);
+            for b in 0..3 {
+                cases.push(vec![a, b]);
+            }
+        }
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(rows_identity("discovery", a) == rows_identity("discovery", b), a == b);
+                let ra = SplitRule::Explicit { discovery_rows: a.clone() };
+                let rb = SplitRule::Explicit { discovery_rows: b.clone() };
+                let encode = |r: &SplitRule| {
+                    let mut w = CanonicalWriter::new("rule");
+                    r.write(&mut w);
+                    w.finish()
+                };
+                let mut x = a.clone();
+                x.sort_unstable();
+                let mut y = b.clone();
+                y.sort_unstable();
+                assert_eq!(encode(&ra) == encode(&rb), x == y);
+                if a.len() == 2 && a[0] == a[1] {
+                    assert!(ra.assign(4).is_err());
+                }
+            }
+        }
+        assert_ne!(rows_identity("discovery", &[0, 1]), rows_identity("analysis", &[0, 1]));
+        let encode = |r: &SplitRule| {
+            let mut w = CanonicalWriter::new("rule");
+            r.write(&mut w);
+            w.finish()
+        };
+        let a = SplitRule::SeededPermutation { seed: 1, discovery_fraction: 0.4 };
+        let b = SplitRule::SeededPermutation { seed: 2, discovery_fraction: 0.4 };
+        let c = SplitRule::SeededPermutation { seed: 1, discovery_fraction: 0.6 };
+        assert_ne!(encode(&a), encode(&b));
+        assert_ne!(encode(&a), encode(&c));
+    }
+
+    #[test]
+    fn fa7_receipt_separates_discovery_analysis_and_exclusion_roles() {
+        let data = |byte| DataIdentity { rows: 2, columns: vec![], digest: [byte; 32] };
+        let receipt = SampleSplitReceipt {
+            rule: SplitRule::Explicit { discovery_rows: vec![0, 1] },
+            n_rows: 6,
+            masked_out_rows: vec![2],
+            incomplete_rows: vec![5],
+            n_discovery: 2,
+            n_analysis: 2,
+            discovery_rows_identity: [1; 32],
+            analysis_rows_identity: [2; 32],
+            mask_identity: Some([3; 32]),
+            weights: None,
+            source_data: data(4),
+            discovery_data: data(5),
+            analysis_data: data(6),
+            identity: [0; 32],
+        };
+        let mut cases = vec![receipt.clone()];
+        let mut changed = receipt.clone();
+        std::mem::swap(&mut changed.masked_out_rows, &mut changed.incomplete_rows);
+        cases.push(changed);
+        let mut changed = receipt.clone();
+        std::mem::swap(&mut changed.discovery_rows_identity, &mut changed.analysis_rows_identity);
+        cases.push(changed);
+        let mut changed = receipt.clone();
+        std::mem::swap(&mut changed.discovery_data, &mut changed.analysis_data);
+        cases.push(changed);
+        let mut changed = receipt.clone();
+        changed.mask_identity = None;
+        cases.push(changed);
+        let mut changed = receipt.clone();
+        changed.masked_out_rows.push(2);
+        cases.push(changed);
+        for (i, a) in cases.iter().enumerate() {
+            for (j, b) in cases.iter().enumerate() {
+                assert_eq!(receipt_identity(a) == receipt_identity(b), i == j);
+            }
+        }
+        assert!(cases[5].eligible_rows().is_err());
+    }
+
+    #[test]
     fn explicit_rule_partitions_the_rows_exactly() {
         let rule = SplitRule::Explicit { discovery_rows: vec![4, 0, 2] };
         let (discovery, analysis) = rule.assign(6).unwrap();

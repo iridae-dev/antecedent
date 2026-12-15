@@ -523,3 +523,25 @@ mod tests {
         assert_eq!(expected, 18_274_849_298_044_415_906_u64);
     }
 }
+
+#[cfg(test)]
+mod fa7_fingerprint_tests {
+    use super::fingerprint;
+    #[test]
+    fn fa7_draw_weight_fingerprint_preserves_row_bits_and_multiplicity() {
+        let values: [f64; 4] = [0.0, -0.0, 0.25, 0.5];
+        let mut vectors = vec![vec![]];
+        for a in values {
+            vectors.push(vec![a]);
+            for b in values {
+                vectors.push(vec![a, b]);
+            }
+        }
+        for a in &vectors {
+            for b in &vectors {
+                let same = a.iter().map(|x| x.to_bits()).eq(b.iter().map(|x| x.to_bits()));
+                assert_eq!(fingerprint(a) == fingerprint(b), same);
+            }
+        }
+    }
+}

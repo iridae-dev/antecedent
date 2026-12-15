@@ -962,3 +962,93 @@ mod identity_association_tests {
         assert!(ambiguous.digest().is_err());
     }
 }
+
+#[cfg(test)]
+mod fa7_finite_identity_tests {
+    use super::*;
+    #[test]
+    fn fa7_joint_atoms_preserve_order_multiplicity_and_coordinate_roles() {
+        let atoms = [
+            WorldAtom { world: 0, variable: 1, level: 0 },
+            WorldAtom { world: 1, variable: 0, level: 1 },
+        ];
+        let quantities = [
+            FiniteQuantity::JointProbability(vec![]),
+            FiniteQuantity::JointProbability(vec![atoms[0]]),
+            FiniteQuantity::JointProbability(vec![atoms[1]]),
+            FiniteQuantity::JointProbability(atoms.to_vec()),
+            FiniteQuantity::JointProbability(vec![atoms[1], atoms[0]]),
+            FiniteQuantity::JointProbability(vec![atoms[0], atoms[0]]),
+            FiniteQuantity::Probability(atoms[0]),
+        ];
+        for a in &quantities {
+            for b in &quantities {
+                assert_eq!(a.digest() == b.digest(), a == b);
+            }
+        }
+    }
+    #[test]
+    fn fa7_finite_scm_preserves_exogenous_parent_and_table_coordinates() {
+        let base = FiniteScm {
+            population: "p".into(),
+            history: "h".into(),
+            exogenous: vec![
+                ExogenousVariable { name: "u0".into(), pmf: vec![0.4, 0.6] },
+                ExogenousVariable { name: "u1".into(), pmf: vec![0.3, 0.7] },
+            ],
+            variables: vec![
+                FiniteVariable {
+                    name: "a".into(),
+                    levels: 2,
+                    parents: vec![],
+                    exogenous: 0,
+                    table: vec![0, 1],
+                },
+                FiniteVariable {
+                    name: "b".into(),
+                    levels: 2,
+                    parents: vec![0],
+                    exogenous: 1,
+                    table: vec![0, 1, 1, 0],
+                },
+                FiniteVariable {
+                    name: "c".into(),
+                    levels: 2,
+                    parents: vec![0, 1],
+                    exogenous: 0,
+                    table: vec![0, 1, 0, 1, 1, 0, 0, 1],
+                },
+            ],
+        };
+        let mut variants = vec![base.clone()];
+        let mut changed = base.clone();
+        changed.exogenous.swap(0, 1);
+        changed.variables[0].exogenous = 1;
+        changed.variables[1].exogenous = 0;
+        changed.variables[2].exogenous = 1;
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.exogenous.swap(0, 1);
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.variables[1].table.swap(0, 1);
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.exogenous[0].pmf.reverse();
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.variables[2].parents.reverse();
+        changed.variables[2].table.swap(1, 2);
+        changed.variables[2].table.swap(5, 6);
+        variants.push(changed);
+        let mut changed = base.clone();
+        changed.variables[2].parents.reverse();
+        variants.push(changed);
+        for a in &variants {
+            assert!(a.compile().is_ok());
+            for b in &variants {
+                assert_eq!(a.digest() == b.digest(), a == b);
+            }
+        }
+    }
+}
