@@ -276,6 +276,10 @@ fn means_answer_an_affine_value_and_agree_with_the_result_level_functions() {
     let result = study.run(&ctx).unwrap();
     let probe = study.compile_for_preference_decision(&contract(priced(0.2, 1.0)), &ctx).unwrap();
     let context = probe.response_context(0, &ctx).expect("the compiler's binding");
+    assert_eq!(
+        context.calibration,
+        antecedent_io_core::distribution_artifact::DistributionCalibration::NotMeasured
+    );
     let claim =
         NativeResponseClaim::from_response(result.response().unwrap(), data.schema(), &context)
             .unwrap();

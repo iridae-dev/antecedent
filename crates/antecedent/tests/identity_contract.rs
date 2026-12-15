@@ -5476,6 +5476,7 @@ fn missing_row_padding_does_not_upgrade_calibration() {
         let claim = calibration_of(&prepared, &result, &ctx);
         let contract = prepared.contract().unwrap();
         let basis = &result.calibration_bases(&contract).unwrap()[0];
+        assert_eq!(basis.key.identification, "point");
         assert_eq!(basis.scope.row_count, 100);
         assert_eq!(contract.row_count, (100 + pad) as u64);
         assert_eq!(artifact_analysis_n(&prepared, &result, &ctx), 100);

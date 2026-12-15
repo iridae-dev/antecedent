@@ -1658,7 +1658,8 @@ facets = ["identification"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/contract.rs::capped_completions_are_incomplete_search_not_unidentified_mass", "unit:crates/antecedent/src/analysis/contract.rs::nothing_examined_is_not_proof_of_non_identification"]
+checks = ["unit:crates/antecedent/tests/identity_contract.rs::missing_row_padding_does_not_upgrade_calibration"]
+note = "The result-based test reaches this adapter through calibration_bases for an independently executed point-identified study, varying excluded NaN padding and asserting the point basis. Structural-response and projected-mass branches still need direct tests."
 
 [[sites]]
 id = "facade.contract.reports_calibrated_effect_interval"
@@ -1688,7 +1689,8 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/contract/calibration.rs::versioned_or_mutated_composite_labels_cannot_fall_back_to_frequentist"]
+checks = ["unit:crates/antecedent/tests/identity_contract.rs::missing_row_padding_does_not_upgrade_calibration"]
+note = "The result-based test reaches the calibration basis through the public result method and checks point identification and analyzed row count under three padding amounts. Composite producer and other routes require their own tests."
 
 [[sites]]
 id = "facade.contract.identification_label"
@@ -2056,7 +2058,8 @@ facets = ["calibration"]
 action = "set"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/execute/compile_preference/bind.rs::site_a_bound_study_law_claims_no_calibration"]
+checks = ["unit:crates/antecedent/tests/preference_decision_compiled.rs::means_answer_an_affine_value_and_agree_with_the_result_level_functions"]
+note = "The compiled preference fixture obtains the response context and checks that its calibration is NotMeasured. It does not cover every compiled study or bind provenance."
 
 [[sites]]
 id = "facade.preference_decision.claims_of_structures"
@@ -2425,8 +2428,8 @@ facets = ["support"]
 action = "transform"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-estimate/src/response/bayes.rs::site_bayesian_support_is_weakened_never_raised"]
-note = "Fixed: for several treatments or a stochastic policy the summary and every point label were overwritten with extrapolative, which raised a coordinate outside the observed range (and the summary) to extrapolative. A label is now weakened to at least extrapolative and never raised."
+checks = ["unit:crates/antecedent-estimate/src/response/bayes.rs::shifted_joint_stochastic_support_keeps_scalar_label", "unit:crates/antecedent-estimate/src/response/bayes.rs::site_bayesian_support_is_weakened_never_raised"]
+note = "Fixed: for several treatments or a stochastic policy the summary and every point label were overwritten with extrapolative, which raised a coordinate outside the observed range (and the summary) to extrapolative. A label is now weakened to at least extrapolative and never raised. Direct request coverage comes from shifted_joint_stochastic_support_keeps_scalar_label; the other selector tests only weaken_to_extrapolative."
 
 [[sites]]
 id = "estimate.frontdoor_derivative.front_door_response"
@@ -2436,8 +2439,8 @@ facets = ["support"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-estimate/src/response/frontdoor_derivative.rs::site_front_door_support_labels_only_what_the_observed_range_covers"]
-note = "Justified and made explicit: the estimator serves only a point derivative and an observed-law average derivative; the average is evaluated at observed treatment values only, so it is supported over the observed range by construction. front_door_support now names that functional, and any other one is missing evidence, never supported by default."
+checks = ["unit:crates/antecedent/tests/class_derivative_response.rs::a_front_door_identified_derivative_is_estimated_not_refused", "unit:crates/antecedent-estimate/src/response/frontdoor_derivative.rs::site_front_door_support_labels_only_what_the_observed_range_covers"]
+note = "Justified and made explicit: the estimator serves only a point derivative and an observed-law average derivative; the average is evaluated at observed treatment values only, so it is supported over the observed range by construction. front_door_support now names that functional, and any other one is missing evidence, never supported by default. The integration selector checks supported output for observed-law and in-range point derivatives under frequentist and Bayesian execution; the other selector exercises the support helper directly."
 
 [[sites]]
 id = "facade.transported_measurement.claim_standing"
@@ -3710,3 +3713,25 @@ released = false
 status = "checked"
 checks = ["unit:crates/antecedent/src/analysis/graph_imputation_mix.rs::mixed_table_keeps_failure_and_nonidentification_distinct", "unit:crates/antecedent/src/analysis/graph_imputation_mix.rs::native_mixture_matches_independent_moments_and_keeps_unidentified_mass"]
 note = "All bounded quarter-mass combinations of a retained identified atom, genuinely unidentified atoms and failed atoms are exercised in both orders. Positive failure refuses with the named mass; unidentified mass is retained and cannot yield point standing. The existing moment comparison has two identified atoms and an independent arithmetic oracle. These fixtures do not validate native child executions or cover all floating-point weights."
+
+[[sites]]
+id = "facade.contract.slot_from_envelope"
+file = "crates/antecedent/src/analysis/contract/wire.rs"
+item = "fn:slot_from_envelope#0"
+facets = ["identification"]
+action = "transform"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/contract.rs::capped_completions_are_incomplete_search_not_unidentified_mass", "unit:crates/antecedent/src/analysis/contract.rs::nothing_examined_is_not_proof_of_non_identification"]
+note = "These fixed examples exercise this helper directly, not identification_slot_from_result. They check capped and empty completion envelopes; arbitrary mixtures and result-adapter routes remain outside their scope."
+
+[[sites]]
+id = "facade.contract.requires_composite_producer"
+file = "crates/antecedent/src/analysis/contract/calibration.rs"
+item = "fn:requires_composite_producer#0"
+facets = ["calibration"]
+action = "check"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/contract/calibration.rs::versioned_or_mutated_composite_labels_cannot_fall_back_to_frequentist"]
+note = "Fixed labels check the helper directly; the StudyResult.calibration_bases_with route remains untested by this selector."

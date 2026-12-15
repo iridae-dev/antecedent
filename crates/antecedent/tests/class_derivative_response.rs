@@ -650,6 +650,10 @@ fn a_front_door_identified_derivative_is_estimated_not_refused() {
     for (key, functional) in [("point", point), ("average", average)] {
         let (frequentist, _) = front_door_study(InferenceMode::Frequentist, &functional, 40);
         let result = frequentist.run(&ctx).unwrap();
+        assert_eq!(
+            result.response().unwrap().support.status,
+            antecedent_core::SupportStatus::Supported
+        );
         let got = published(&result, key)[0];
         assert!(
             (got - front_door).abs() < 0.15,
@@ -670,6 +674,10 @@ fn a_front_door_identified_derivative_is_estimated_not_refused() {
             0,
         );
         let posterior = bayes.run(&ctx).unwrap();
+        assert_eq!(
+            posterior.response().unwrap().support.status,
+            antecedent_core::SupportStatus::Supported
+        );
         let mean = published(&posterior, key)[0];
         assert!((mean - front_door).abs() < 0.15, "{key}: posterior mean {mean}");
         let ResponseUncertainty::Scalar { interpretation, lower, upper, .. } =
