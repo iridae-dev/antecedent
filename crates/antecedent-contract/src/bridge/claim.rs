@@ -196,10 +196,11 @@ pub(super) fn passed_on_source_obligations(
         .collect()
 }
 
-pub(super) fn obligation(
-    contract: &BridgeContract,
-    assumption: &BridgeAssumption,
-) -> ObligationRecord {
+/// The obligation a declared bridge assumption records.
+///
+/// The record is a user assertion at status declared. Evidence named on the
+/// assumption is copied onto the record and does not resolve it.
+pub fn obligation(contract: &BridgeContract, assumption: &BridgeAssumption) -> ObligationRecord {
     let mut record = ObligationRecord::new(
         format!("bridge:{}", assumption.id),
         bridge_scope(contract, "bridge_assumption"),
@@ -381,7 +382,7 @@ pub fn derive_bridged_claim_propagating(
 /// The derivation receipt: what is retained, what the bridge did not
 /// establish, which declared assumptions stay unresolved, and what the derived
 /// claim cannot offer.
-fn bridge_receipt(
+pub fn bridge_receipt(
     contract: &BridgeContract,
     source_claim_id: SemanticDigest,
     claim_id: SemanticDigest,
@@ -463,7 +464,7 @@ pub(super) fn bridged_identities(
 /// The domains of a bridged claim: nothing is identified, supported or evaluated for the
 /// target quantity. A source's evaluated status is about the source quantity and stays on the
 /// source claim, which a bridged claim names but does not restate.
-pub(super) const fn bridged_domains() -> ClaimDomains {
+pub const fn bridged_domains() -> ClaimDomains {
     ClaimDomains::new(DomainStatus::Unknown, DomainStatus::Unknown, DomainStatus::Unknown)
 }
 
@@ -473,7 +474,7 @@ pub const SOURCE_ASSUMPTIONS_UNAVAILABLE: &str = "bridge_source_assumptions_unav
 
 /// The unresolved obligations of the source claim, which the bridged claim rests on as well,
 /// or one obligation standing for them when the source's assumption slot is unavailable.
-pub(super) fn source_obligations(source: &ClaimEnvelope) -> Vec<ObligationRecord> {
+pub fn source_obligations(source: &ClaimEnvelope) -> Vec<ObligationRecord> {
     match &source.reasoning.assumptions {
         SlotAvailability::Available(slot) => {
             slot.obligations.iter().filter(|record| record.is_unresolved()).cloned().collect()
@@ -512,10 +513,7 @@ pub(super) fn transport_obligation(
 }
 
 /// `unresolved` followed by each unresolved source obligation, as `source_assumption:<id>`.
-pub(super) fn with_source_assumptions(
-    unresolved: &[Arc<str>],
-    source: &ClaimEnvelope,
-) -> Arc<[Arc<str>]> {
+pub fn with_source_assumptions(unresolved: &[Arc<str>], source: &ClaimEnvelope) -> Arc<[Arc<str>]> {
     let mut out = unresolved.to_vec();
     for record in source_obligations(source) {
         let item: Arc<str> = Arc::from(format!("source_assumption:{}", record.id));

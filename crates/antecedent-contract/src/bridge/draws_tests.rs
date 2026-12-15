@@ -550,14 +550,42 @@ fn a_derived_claim_keeps_the_sources_alignment_and_evidence_and_calibrates_nothi
 fn the_derived_claim_is_one_realization_of_the_bridge() {
     // The source draws were evaluated on their own quantity; the bridged target was not, and
     // the source's premises, which the draws do not carry, stand unresolved.
-    let first = realize(11, 1);
-    assert_eq!(first.claim.domains.evaluated, DomainStatus::Unknown);
-    let obligations = &first.claim.reasoning.assumptions.as_ref().unwrap().obligations;
-    assert!(
-        obligations.iter().any(|record| &*record.id
-            == super::super::super::claim::SOURCE_ASSUMPTIONS_UNAVAILABLE
-            && record.is_unresolved())
+    let bridge =
+        affine(ValueKind::PredictiveLaw, Some(uncertainty(0.01, 0.04, 0.0)), Some(independent()));
+    let ids = identities();
+    let source = draws_source(
+        &bridge.source.quantity,
+        &ids,
+        Some(ValueKind::PredictiveLaw),
+        ClaimKind::Mixture,
+        true,
     );
+    assert_eq!(source.evaluated, DomainStatus::Evaluated);
+    let summary =
+        MappedDrawsSummary { n_draws: 1000, mean: 3.0, variance: 1.5, draws_digest: digest(11) };
+    let plan = || bridge.plan_distribution(&source, 11).unwrap();
+    let finished = plan().finish(&summary).unwrap();
+    assert_eq!(finished.claim.kind, ClaimKind::Mixture);
+    assert_eq!(finished.claim.domains.identification, DomainStatus::Unknown);
+    assert_eq!(finished.claim.domains.support, DomainStatus::Unknown);
+    assert_eq!(finished.claim.domains.evaluated, DomainStatus::Unknown);
+    assert_eq!(finished.claim.calibration, crate::claim::CalibrationView::default());
+    assert_ne!(finished.claim.calibration.status.as_ref(), "calibrated");
+    let scaled = MappedDrawsSummary { mean: 30.0, ..summary };
+    let larger = plan().finish(&scaled).unwrap();
+    assert_eq!(larger.claim.domains, finished.claim.domains);
+    assert_eq!(larger.claim.calibration, finished.claim.calibration);
+    assert_ne!(larger.claim.value, finished.claim.value);
+    assert!(plan().finish(&MappedDrawsSummary { n_draws: 0, ..summary }).is_err());
+    assert!(plan().finish(&MappedDrawsSummary { mean: f64::NAN, ..summary }).is_err());
+    assert!(plan().finish(&MappedDrawsSummary { variance: -1.0, ..summary }).is_err());
+    let zero = plan().finish(&MappedDrawsSummary { variance: 0.0, ..summary }).unwrap();
+    assert_eq!(zero.claim.domains.evaluated, DomainStatus::Unknown);
+    let obligations = &finished.claim.reasoning.assumptions.as_ref().unwrap().obligations;
+    assert!(obligations.iter().any(|record| {
+        &*record.id == super::super::super::claim::SOURCE_ASSUMPTIONS_UNAVAILABLE
+            && record.is_unresolved()
+    }));
 }
 
 #[test]

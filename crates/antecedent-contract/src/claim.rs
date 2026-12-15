@@ -1513,6 +1513,17 @@ mod tests {
     fn unsupported_pool_refuses_with_parents_intact() {
         let left = sample_claim(1, 0.4);
         let right = sample_claim(2, 0.4);
+        let pool = claim_compatibility(&[&left, &right], ClaimOperation::Pool, None);
+        assert!(!pool.compatible);
+        assert_eq!(pool.restriction.as_deref(), Some("unsupported_synthesis"));
+        assert!(pool.unresolved.iter().any(|item| &**item == "transport"));
+        let compare = claim_compatibility(&[&left, &right], ClaimOperation::Compare, None);
+        assert!(compare.compatible);
+        let mut other_units = right.clone();
+        other_units.outcome_units = Some(Arc::from("mmol"));
+        let units = claim_compatibility(&[&left, &other_units], ClaimOperation::Aggregate, None);
+        assert!(!units.compatible);
+        assert!(units.unresolved.iter().any(|item| &**item == "outcome_units"));
         match compose_claims(&[&left, &right], ClaimOperation::Pool, None, None) {
             DerivedClaimOutcome::Refused { restriction, parents, .. } => {
                 assert_eq!(&*restriction, "unsupported_synthesis");
@@ -1905,24 +1916,43 @@ mod tests {
     fn withdrawal_is_known_without_a_current_snapshot() {
         let claim = sample_claim(1, 0.4);
         let snapshot = claim.identities.data_snapshot;
-        let offline_withdrawn = claim.freshness(Some(snapshot), None, None, true, true);
+        let offline_withdrawn = ClaimFreshness::of(&claim, Some(snapshot), None, None, true, true);
+        assert!(offline_withdrawn.historically_valid);
         assert_eq!(offline_withdrawn.currently_applicable, Some(false));
+        assert!(offline_withdrawn.withdrawn);
+        assert!(offline_withdrawn.locally_ready);
         let offline_superseded =
-            claim.freshness(Some(snapshot), None, Some(digest(99)), false, true);
+            ClaimFreshness::of(&claim, Some(snapshot), None, Some(digest(99)), false, true);
+        assert!(offline_superseded.historically_valid);
         assert_eq!(offline_superseded.currently_applicable, Some(false));
+        assert_eq!(offline_superseded.superseded_by, Some(digest(99)));
         // Not withdrawn and offline: applicability really is unknown.
-        assert_eq!(
-            claim.freshness(Some(snapshot), None, None, false, true).currently_applicable,
-            None
+        let offline = ClaimFreshness::of(&claim, Some(snapshot), None, None, false, true);
+        assert!(offline.historically_valid);
+        assert_eq!(offline.currently_applicable, None);
+        assert!(offline.locally_ready);
+        // A matching snapshot does not override withdrawal or supersession.
+        let withdrawn_here =
+            ClaimFreshness::of(&claim, Some(snapshot), Some(snapshot), None, true, true);
+        assert_eq!(withdrawn_here.currently_applicable, Some(false));
+        let superseded_here = ClaimFreshness::of(
+            &claim,
+            Some(snapshot),
+            Some(snapshot),
+            Some(digest(99)),
+            false,
+            true,
         );
+        assert_eq!(superseded_here.currently_applicable, Some(false));
         // Online and matching snapshot: applicable; mismatching: not.
+        // Local readiness is copied and does not decide applicability.
+        let current =
+            ClaimFreshness::of(&claim, Some(snapshot), Some(snapshot), None, false, false);
+        assert_eq!(current.currently_applicable, Some(true));
+        assert!(!current.locally_ready);
+        assert!(current.historically_valid);
         assert_eq!(
-            claim.freshness(Some(snapshot), Some(snapshot), None, false, true).currently_applicable,
-            Some(true)
-        );
-        assert_eq!(
-            claim
-                .freshness(Some(snapshot), Some(digest(77)), None, false, true)
+            ClaimFreshness::of(&claim, Some(snapshot), Some(digest(77)), None, false, true)
                 .currently_applicable,
             Some(false)
         );
@@ -1934,7 +1964,7 @@ mod tests {
         let parent = sample_claim(1, 0.4);
         let nan_child = with_identification(sample_claim(3, 0.4), Np, [f64::NAN, 0.6, 0.0, 0.0]);
         assert_eq!(
-            retarget_refusal(&parent, nan_child).as_deref(),
+            retarget_refusal(&parent, nan_child.clone()).as_deref(),
             Some("identification_masses_invalid")
         );
         // A NaN parent mass no longer disables the comparison for that parent.
@@ -1946,7 +1976,50 @@ mod tests {
         // Masses that are finite but do not partition unit mass are malformed too.
         let inflated = with_identification(sample_claim(3, 0.4), Np, [0.4, 0.6, 0.5, 0.0]);
         assert_eq!(
-            retarget_refusal(&parent, inflated).as_deref(),
+            retarget_refusal(&parent, inflated.clone()).as_deref(),
+            Some("identification_masses_invalid")
+        );
+        assert_eq!(
+            identification_strengthened(&[&parent], &nan_child),
+            Some("identification_masses_invalid")
+        );
+        assert_eq!(
+            identification_strengthened(&[&nan_parent], &parent),
+            Some("identification_masses_invalid")
+        );
+        assert_eq!(
+            identification_strengthened(&[&parent], &inflated),
+            Some("identification_masses_invalid")
+        );
+        let slack = crate::reasoning::IDENTIFICATION_MONOTONE_SLACK;
+        let mass = |identified: f64| {
+            with_identification(
+                sample_claim(3, identified),
+                Np,
+                [identified, 1.0 - identified, 0.0, 0.0],
+            )
+        };
+        let base = mass(0.25);
+        assert_eq!(identification_strengthened(&[&base], &mass(0.25 + slack)), None);
+        assert_eq!(
+            identification_strengthened(&[&base], &mass(0.25 + slack + slack)),
+            Some("parents_not_retroactively_strengthened")
+        );
+        let renorm = |identified: f64| {
+            let scale = 3.0;
+            let identified = identified * scale;
+            let rest = (1.0 - identified / scale) * scale;
+            identified / (identified + rest)
+        };
+        let scaled = mass(renorm(0.25));
+        assert_eq!(identification_strengthened(&[&scaled], &mass(renorm(0.25 + slack))), None);
+        assert_eq!(
+            identification_strengthened(&[&scaled], &mass(renorm(0.25 + slack + slack))),
+            Some("parents_not_retroactively_strengthened")
+        );
+        let unnormalized = with_identification(sample_claim(4, 0.5), Np, [1.5, 1.5, 0.0, 0.0]);
+        assert_eq!(
+            identification_strengthened(&[&base], &unnormalized),
             Some("identification_masses_invalid")
         );
     }
@@ -1959,16 +2032,32 @@ mod tests {
         let parent = with_identification(sample_claim(1, 0.0), No, [0.0, 1.0, 0.0, 0.0]);
         let child = with_identification(sample_claim(3, 0.0), Np, [0.0, 1.0, 0.0, 0.0]);
         assert_eq!(
-            retarget_refusal(&parent, child).as_deref(),
+            retarget_refusal(&parent, child.clone()).as_deref(),
             Some("derived_strengthens_identification_status")
         );
         let weaker = with_identification(sample_claim(3, 0.0), No, [0.0, 1.0, 0.0, 0.0]);
-        assert_eq!(retarget_refusal(&parent, weaker), None);
+        assert_eq!(retarget_refusal(&parent, weaker.clone()), None);
         let partial_parent = with_identification(sample_claim(1, 0.4), Pi, [0.4, 0.6, 0.0, 0.0]);
         let np_child = with_identification(sample_claim(3, 0.4), Np, [0.4, 0.6, 0.0, 0.0]);
         assert_eq!(
-            retarget_refusal(&partial_parent, np_child).as_deref(),
+            retarget_refusal(&partial_parent, np_child.clone()).as_deref(),
             Some("derived_strengthens_identification_status")
+        );
+        assert_eq!(
+            identification_strengthened(&[&parent], &child),
+            Some("derived_strengthens_identification_status")
+        );
+        assert_eq!(identification_strengthened(&[&parent], &weaker), None);
+        assert_eq!(
+            identification_strengthened(&[&partial_parent], &np_child),
+            Some("derived_strengthens_identification_status")
+        );
+        assert_eq!(identification_strengthened(&[&np_child], &partial_parent), None);
+        let strong = with_identification(sample_claim(2, 0.8), Np, [0.8, 0.2, 0.0, 0.0]);
+        let middle = with_identification(sample_claim(3, 0.5), Np, [0.5, 0.5, 0.0, 0.0]);
+        assert_eq!(
+            identification_strengthened(&[&parent, &strong], &middle),
+            Some("parents_not_retroactively_strengthened")
         );
     }
 
@@ -2158,16 +2247,54 @@ mod tests {
         // Whatever kind and domains the producer states, a new envelope is calibrated by
         // nothing and attested by nothing: both are set only by a later projection.
         let claim = sample_claim(1, 1.0);
-        assert_eq!(claim.calibration, CalibrationView::default());
-        assert_eq!(&*claim.calibration.status, "not_measured");
-        assert_eq!(claim.calibration.record_id, None);
-        assert_eq!(claim.calibration.interval_counts, None);
-        assert_eq!(claim.calibration.observed, None);
-        assert!(claim.calibration.reason.is_some());
-        assert!(claim.calibration.secondary.is_empty());
-        assert!(claim.attested.is_empty());
-        assert_eq!(claim.kind, ClaimKind::Point);
-        assert_eq!(claim.domains.identification, DomainStatus::Identified);
+        let built = ClaimEnvelope::new(
+            claim.claim_id,
+            claim.identities.clone(),
+            ClaimKind::Point,
+            Some(1.0),
+            None,
+            claim.reasoning.clone(),
+            ClaimDomains::new(
+                DomainStatus::Identified,
+                DomainStatus::Supported,
+                DomainStatus::Evaluated,
+            ),
+            claim.execution,
+            claim.evidence.clone(),
+        );
+        let expected = CalibrationView::default();
+        assert_eq!(built.calibration, expected);
+        assert_eq!(&*built.calibration.status, "not_measured");
+        assert_eq!(
+            built.calibration.reason.as_deref(),
+            Some(antecedent_core::reason_code!("not_executed"))
+        );
+        assert!(built.calibration.record_id.is_none());
+        assert!(built.attested.is_empty());
+        assert_eq!(built.kind, ClaimKind::Point);
+        assert_eq!(built.domains.identification, DomainStatus::Identified);
+        assert_eq!(built.domains.support, DomainStatus::Supported);
+        assert_eq!(built.domains.evaluated, DomainStatus::Evaluated);
+        assert_ne!(built.calibration.status.as_ref(), "calibrated");
+        let associational = ClaimEnvelope::new(
+            digest(2),
+            claim.identities,
+            ClaimKind::Associational,
+            Some(1.0),
+            None,
+            claim.reasoning,
+            ClaimDomains::new(
+                DomainStatus::NotClaimed,
+                DomainStatus::Unknown,
+                DomainStatus::Evaluated,
+            ),
+            None,
+            claim.evidence,
+        );
+        assert_eq!(associational.kind, ClaimKind::Associational);
+        assert_eq!(associational.calibration, expected);
+        assert_eq!(associational.domains.identification, DomainStatus::NotClaimed);
+        assert!(associational.attested.is_empty());
     }
 
     fn sample_claim(byte: u8, identified_mass: f64) -> ClaimEnvelope {

@@ -927,10 +927,39 @@ mod tests {
 
     #[test]
     fn a_column_without_declared_support_is_missing_evidence_never_supported() {
-        let (c, column) = column(vec![1.0, 2.0], None);
-        let claim = bind_external_result(&c, &ExternalResult::Column(column)).unwrap();
+        let (c, bare) = column(vec![1.0, 2.0], None);
+        let (kept, status) = check_column(&bare).unwrap();
+        assert_eq!(status, SupportStatus::MissingEvidence);
+        assert_eq!(kept.support_counts(), [(SupportStatus::MissingEvidence, 2)]);
+        let claim = bind_external_result(&c, &ExternalResult::Column(bare)).unwrap();
         assert_eq!(claim.support_status(), Some(SupportStatus::MissingEvidence));
         assert_eq!(claim.column().unwrap().support_counts(), [(SupportStatus::MissingEvidence, 2)]);
+        let (_, mixed) = column(
+            vec![1.0, 2.0, 3.0],
+            Some(ColumnSupport::PerRow(vec![
+                SupportStatus::Supported,
+                SupportStatus::WeakOverlap,
+                SupportStatus::MissingEvidence,
+            ])),
+        );
+        assert_eq!(check_column(&mixed).unwrap().1, SupportStatus::MissingEvidence);
+        let (_, base) =
+            column(vec![1.0, 2.0], Some(ColumnSupport::Uniform(SupportStatus::Supported)));
+        let (_, scaled) =
+            column(vec![1_000.0, 2_000.0], Some(ColumnSupport::Uniform(SupportStatus::Supported)));
+        let (base_claim, base_status) = check_column(&base).unwrap();
+        let (scaled_claim, scaled_status) = check_column(&scaled).unwrap();
+        assert_eq!(base_status, SupportStatus::Supported);
+        assert_eq!(scaled_status, base_status);
+        assert_ne!(base_claim, scaled_claim);
+        assert!(matches!(
+            check_column(&column(vec![], None).1),
+            Err(ExternalBindingError::EmptyColumn)
+        ));
+        assert!(matches!(
+            check_column(&column(vec![f64::NAN], None).1),
+            Err(ExternalBindingError::NonFiniteValue(0))
+        ));
     }
 
     #[test]

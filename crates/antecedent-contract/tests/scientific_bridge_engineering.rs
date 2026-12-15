@@ -6,7 +6,8 @@
 use antecedent_contract::bridge::{
     AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
     BridgeScope, BridgeSource, QuantityClass, SOURCE_ASSUMPTIONS_UNAVAILABLE, TrialEffectPair,
-    TrialLevelValidation, ValueKind, derive_bridged_claim,
+    TrialLevelValidation, ValueKind, bridge_receipt, bridged_domains, derive_bridged_claim,
+    derive_bridged_claim_propagating, source_obligations, with_source_assumptions,
 };
 use antecedent_contract::{
     ClaimDomains, ClaimEnvelope, ClaimKind, DomainStatus, QuantityRole, ReasoningView,
@@ -190,7 +191,53 @@ fn a_bridged_claim_keeps_every_unresolved_obligation_of_its_source() {
     ]));
     let source_quantity = surrogate_quantity("adults");
     let source = BridgeSource { claim: &source_claim, quantity: &source_quantity };
-    let bridged = derive_bridged_claim(&surrogate_contract(4, 0.9), &source).unwrap();
+    let contract = surrogate_contract(4, 0.9);
+    let carried = source_obligations(&source_claim);
+    assert!(
+        carried.iter().any(|record| &*record.id == "unconfoundedness" && record.is_unresolved())
+    );
+    assert!(!carried.iter().any(|record| &*record.id == "overlap"));
+    let unavailable = claim(3, 0.8, "mmol_per_l");
+    let stood_for = source_obligations(&unavailable);
+    assert_eq!(stood_for.len(), 1);
+    assert_eq!(&*stood_for[0].id, SOURCE_ASSUMPTIONS_UNAVAILABLE);
+    assert!(stood_for[0].is_unresolved());
+    let prefix = [Arc::from("assumption:validation")];
+    let listed = with_source_assumptions(&prefix, &source_claim);
+    assert!(listed.iter().any(|item| &**item == "assumption:validation"));
+    assert!(listed.iter().any(|item| &**item == "source_assumption:unconfoundedness"));
+    assert!(!listed.iter().any(|item| &**item == "source_assumption:overlap"));
+    let again = with_source_assumptions(&listed, &source_claim);
+    assert_eq!(again.len(), listed.len());
+    let bridged = derive_bridged_claim_propagating(&contract, &source, None, None).unwrap();
+    assert_eq!(bridged.claim.domains, bridged_domains());
+    assert_eq!(bridged.claim.calibration, antecedent_contract::CalibrationView::default());
+    let receipt = bridge_receipt(
+        &contract,
+        source_claim.claim_id,
+        bridged.claim.claim_id,
+        "scientific_bridge:surrogate_terminal_outcome".into(),
+        false,
+    );
+    assert!(receipt.retained.iter().any(|field| &**field == "claim.envelope"));
+    assert!(receipt.omitted.iter().any(|field| &**field == "identification"));
+    assert!(receipt.omitted.iter().any(|field| &**field == "support"));
+    assert!(receipt.omitted.iter().any(|field| &**field == "uncertainty"));
+    assert!(!receipt.retained.iter().any(|field| &**field == "propagated_variance"));
+    assert!(receipt.unavailable_operations.iter().any(|op| &**op == "accept_as_identified"));
+    assert!(!receipt.equivalent_claim());
+    assert!(receipt.unresolved.iter().any(|item| &**item == "assumption:validation"));
+    let propagated = bridge_receipt(
+        &contract,
+        source_claim.claim_id,
+        bridged.claim.claim_id,
+        "scientific_bridge:surrogate_terminal_outcome".into(),
+        true,
+    );
+    assert!(propagated.retained.iter().any(|field| &**field == "propagated_variance"));
+    assert!(propagated.omitted.iter().any(|field| &**field == "calibrated_uncertainty"));
+    assert!(!propagated.omitted.iter().any(|field| &**field == "uncertainty"));
+    assert!(propagated.unavailable_operations.iter().any(|op| &**op == "accept_as_identified"));
     let obligations = &bridged.claim.reasoning.assumptions.as_ref().unwrap().obligations;
     let ids: Vec<&str> = obligations.iter().map(|record| &*record.id).collect();
     assert!(ids.contains(&"unconfoundedness"), "{ids:?}");

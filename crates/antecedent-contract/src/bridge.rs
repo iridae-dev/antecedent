@@ -60,8 +60,9 @@ mod surrogate_index;
 
 pub use claim::{
     BRIDGE_CLAIM_IDENTITY_VERSION, BridgeSource, BridgedClaim, SOURCE_ASSUMPTIONS_UNAVAILABLE,
-    bridged_claim_id, bridged_claim_id_with_propagation, derive_bridged_claim,
-    derive_bridged_claim_propagating,
+    bridge_receipt, bridged_claim_id, bridged_claim_id_with_propagation, bridged_domains,
+    derive_bridged_claim, derive_bridged_claim_propagating, obligation, source_obligations,
+    with_source_assumptions,
 };
 pub use contract::{
     AffineDrawLaw, AffineInnovation, AnalyticLaw, BRIDGE_IDENTITY_VERSION, BRIDGE_SOURCE_PORT,

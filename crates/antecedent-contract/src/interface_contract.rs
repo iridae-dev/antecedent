@@ -59,7 +59,7 @@ pub use composition::{
     ComponentConnection, ComposedInterfaces, CyclicComponentDeclaration,
     MAX_COMPOSITION_COMPONENTS, MAX_COMPOSITION_CONNECTIONS, check_composition,
     check_composition_with_cyclic_components, check_composition_with_ledger,
-    disjoint_requirements_without_ledger,
+    disjoint_requirements_without_ledger, resolve_inherited_calibration,
 };
 pub use connection::{Connection, check_connection};
 pub use declaration::{

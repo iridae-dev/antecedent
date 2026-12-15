@@ -481,7 +481,7 @@ impl EvidenceObligation {
     /// An unresolved record whose id or check cannot form an obligation (for
     /// example an id containing a reserved identity separator) is refused,
     /// never dropped.
-    fn from_unresolved_record(
+    pub fn from_unresolved_record(
         record: &ObligationRecord,
     ) -> Option<Result<Self, EvidenceObligationError>> {
         if !record.is_unresolved() {
@@ -826,6 +826,17 @@ mod tests {
         assert_eq!(owed.len(), 1);
         assert_eq!(owed[0].kind, EvidenceObligationKind::EstablishAssumption);
         assert_eq!(&*owed[0].provenance.family, UNREPRESENTABLE_ASSUMPTION_FAMILY);
+        let direct = unrepresentable_assumption_obligation(&record);
+        assert_eq!(direct.kind, EvidenceObligationKind::EstablishAssumption);
+        assert_eq!(&*direct.provenance.family, UNREPRESENTABLE_ASSUMPTION_FAMILY);
+        let digest = antecedent_core::identity::blake3_hex(record.id.as_bytes());
+        assert_eq!(
+            direct.required_slots.as_ref(),
+            [Arc::from(format!("assumption_record_{digest}"))]
+        );
+        assert_eq!(&*direct.provenance.source, format!("assumption_record_{digest}").as_str());
+        assert!(!direct.satisfiable_by_study());
+        assert_ne!(&*direct.required_slots[0], &*record.id);
         let other = ObligationRecord::new(
             "a|c",
             ObligationScope::Program,

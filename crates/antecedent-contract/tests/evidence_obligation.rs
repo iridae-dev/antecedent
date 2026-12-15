@@ -126,7 +126,8 @@ fn unmet_factors_become_kind_specific_obligations() {
         conditioned_on: &[],
         interventions: &vars(&[X]),
     };
-    let intervene = obligation_of(&empty, &need_y);
+    let intervene =
+        EvidenceObligation::from_unmet_factor(&empty, "f", &need_y, provenance("leaf:3")).unwrap();
     assert_eq!(intervene.kind, EvidenceObligationKind::Intervene);
     assert_eq!(intervene.population.as_deref(), Some("source"));
     assert_eq!(intervene.provenance.proof_step.as_deref(), Some("leaf:3"));
@@ -140,8 +141,20 @@ fn unmet_factors_become_kind_specific_obligations() {
         conditioned_on: &[],
         interventions: &[],
     };
-    let observe = obligation_of(&empty, &need_target);
+    let observe =
+        EvidenceObligation::from_unmet_factor(&empty, "f", &need_target, provenance("leaf:3"))
+            .unwrap();
     assert_eq!(observe.kind, EvidenceObligationKind::ObservePopulation);
+    let no_variable = FactorNeed {
+        population: "source",
+        variables: &[],
+        conditioned_on: &[],
+        interventions: &[],
+    };
+    assert!(
+        EvidenceObligation::from_unmet_factor(&empty, "f", &no_variable, provenance("leaf:3"))
+            .is_err()
+    );
 
     // do(X) exists in the source but only measured Y: Z must be measured.
     let y_only =
@@ -270,6 +283,21 @@ fn unresolved_assumption_records_become_assumption_obligations() {
         AssumptionStatus::Supported,
         "graph implication",
     );
+    assert!(EvidenceObligation::from_unresolved_record(&resolved).is_none());
+    let carried = EvidenceObligation::from_unresolved_record(&unresolved).unwrap().unwrap();
+    assert_eq!(carried.kind, EvidenceObligationKind::EstablishAssumption);
+    assert_eq!(carried.required_slots.as_ref(), [Arc::from("assume:no_unmeasured_confounding")]);
+    assert_eq!(carried.provenance.proof_step.as_deref(), Some("check:overlap"));
+    assert!(!carried.satisfiable_by_study());
+    let separator = ObligationRecord::new(
+        "a|b",
+        ObligationScope::Program,
+        AssumptionSource::UserDeclared,
+        ObligationKind::CheckNotRun,
+        AssumptionStatus::Declared,
+        "owed",
+    );
+    assert!(EvidenceObligation::from_unresolved_record(&separator).unwrap().is_err());
     let obligations = unresolved_assumption_obligations(&[unresolved, resolved]);
     assert_eq!(obligations.len(), 1);
     assert_eq!(obligations[0].kind, EvidenceObligationKind::EstablishAssumption);

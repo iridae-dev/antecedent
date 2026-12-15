@@ -292,7 +292,12 @@ fn order_components<'a>(
 
 /// Phase 4: the calibration each produced port effectively holds, resolving `Inherited`
 /// against the upstream producer in feed-forward order.
-fn resolve_inherited_calibration<'a>(
+///
+/// A missing feed, a changed quantity, or any other mismatch stays
+/// [`CalibrationStatus::NotMeasured`]. An inherited port that cannot carry an
+/// interval or a posterior is refused and recorded not measured. A measured
+/// upstream is not copied onto a port that fails those checks.
+pub fn resolve_inherited_calibration<'a>(
     order: &[&'a str],
     by_name: &BTreeMap<&'a str, &'a InterfaceContract>,
     connections: &'a [ComponentConnection],

@@ -37,8 +37,8 @@ pub use graph::{
 };
 pub use revalidate::{
     CalibrationLineage, CalibrationState, ClaimRevalidation, GraphRevalidation, NumericalCause,
-    NumericalReason, ObservedEffect, PriorAuthority, Withdrawal, WithdrawalKind, ledger_effects,
-    revalidate,
+    NumericalReason, ObservedEffect, PriorAuthority, Withdrawal, WithdrawalKind,
+    evaluate_calibration, ledger_effects, revalidate,
 };
 pub use view::{
     BoundaryAssumption, BoundaryTransformation, CompositionView, LineageEdge, LineageEntry,

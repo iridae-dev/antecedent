@@ -16,7 +16,8 @@
 use std::collections::BTreeMap;
 
 use antecedent_contract::composition_verification::{
-    CalibrationState, ObservedEffect, PriorAuthority, Revalidation, SupportStanding,
+    CalibrationDeclaration, CalibrationState, GraphError, ObservedEffect, PriorAuthority,
+    Revalidation, SupportStanding,
 };
 use antecedent_contract::composition_verification::{NumericalCause, TrustStanding};
 use antecedent_contract::transport_revalidation::transport_coordinate;
@@ -298,6 +299,32 @@ fn undeclared_references_are_refused_and_identity_ignores_declaration_order() {
     changed.sources[0].identity = d(102);
     let c = revalidate_transport(&base(), &changed, &none()).unwrap();
     assert_ne!(a.identity(), c.identity());
+
+    assert!(matches!(bad.graph(), Err(GraphError::UnknownNode(_))));
+    assert!(matches!(inherit.graph(), Err(GraphError::UnknownNode(_))));
+    let scene = base().graph().expect("declared scene");
+    assert!(matches!(
+        scene.node("claim:effect").expect("effect").calibration,
+        CalibrationDeclaration::Held { .. }
+    ));
+    assert!(matches!(
+        scene.node("claim:decision").expect("decision").calibration,
+        CalibrationDeclaration::Inherited { .. }
+    ));
+    assert!(matches!(
+        scene.node("claim:note").expect("note").calibration,
+        CalibrationDeclaration::PointOnly
+    ));
+    assert_eq!(scene.identity(), reordered.graph().expect("reordered").identity());
+    assert_ne!(scene.identity(), changed.graph().expect("changed source").identity());
+    let mut unsupported = base();
+    unsupported.target.support =
+        SupportStanding::Unsupported { coordinates: vec!["age".to_owned()] };
+    let carried = unsupported.graph().expect("unsupported target");
+    assert!(matches!(
+        carried.node("target_population").expect("target").support,
+        SupportStanding::Unsupported { .. }
+    ));
 }
 
 #[test]

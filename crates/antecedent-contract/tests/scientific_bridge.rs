@@ -25,7 +25,7 @@ use antecedent_contract::bridge::{
     AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
     BridgeRefusal, BridgeScope, BridgeSource, MappingKind, QuantityClass,
     SOURCE_ASSUMPTIONS_UNAVAILABLE, TrialEffectPair, TrialLevelValidation, ValueKind,
-    derive_bridged_claim,
+    bridged_domains, derive_bridged_claim, derive_bridged_claim_propagating, obligation,
 };
 use antecedent_contract::bridge::{TransportabilityPremise, fit_trial_level_linear};
 use antecedent_contract::{
@@ -215,7 +215,8 @@ fn surrogate_bridge_matches_the_hand_computed_trial_level_regression() {
     let source = BridgeSource { claim: &source_claim, quantity: &source_quantity };
     let before = source_claim.clone();
 
-    let bridged = derive_bridged_claim(&surrogate_contract(4, 0.9), &source).unwrap();
+    let contract = surrogate_contract(4, 0.9);
+    let bridged = derive_bridged_claim_propagating(&contract, &source, None, None).unwrap();
 
     // Independent truth: 0.06 + 0.92 * 0.8 = 0.796.
     assert!(close(bridged.value, 0.796, 1e-12), "{}", bridged.value);
@@ -268,10 +269,14 @@ fn surrogate_bridge_matches_the_hand_computed_trial_level_regression() {
             .iter()
             .any(|item| **item == *format!("source_assumption:{SOURCE_ASSUMPTIONS_UNAVAILABLE}"))
     );
+    assert_eq!(bridged.claim.domains, bridged_domains());
     assert_eq!(bridged.claim.domains.identification, DomainStatus::Unknown);
     assert_eq!(bridged.claim.domains.support, DomainStatus::Unknown);
+    assert_eq!(bridged.claim.calibration, antecedent_contract::CalibrationView::default());
+    assert_ne!(bridged.claim.calibration.status.as_ref(), "calibrated");
     // The source was evaluated on its own quantity; the target quantity was not.
     assert_eq!(source_claim.domains.evaluated, DomainStatus::Evaluated);
+    assert_eq!(source_claim.domains.identification, DomainStatus::Identified);
     assert_eq!(bridged.claim.domains.evaluated, DomainStatus::Unknown);
 
     // The derived claim's evidence keeps the source's, drops its draw
@@ -491,6 +496,15 @@ fn an_association_is_a_causal_quantity_only_under_a_named_identification() {
         "bridge_assumption_missing",
         antecedent_core::reason_details::scientific_bridge::ASSUMPTION_EVIDENCE_MISSING,
     );
+    // Naming the assumption, including its evidence, records an unresolved assertion.
+    // The evidence does not discharge it, and the bridge does not treat it as identified.
+    let named = predictive_contract(identified.clone());
+    let owed = obligation(&named, &identified[0]);
+    assert_eq!(&*owed.id, "bridge:backdoor");
+    assert_eq!(owed.kind, antecedent_contract::ObligationKind::UserAssertion);
+    assert_eq!(owed.status, antecedent_core::assumption::AssumptionStatus::Declared);
+    assert_eq!(owed.evidence.as_deref(), Some("identification:backdoor-z"));
+    assert!(owed.is_unresolved());
     // An affine rescaling is not the identification of the same quantity.
     let mut rescaled = predictive_contract(identified);
     rescaled.mapping = BridgeMapping::Affine { intercept: 0.0, slope: 1.0 };
@@ -879,12 +893,22 @@ fn an_associational_claim_is_never_a_bridge_source() {
         DomainStatus::Evaluated,
     );
     let source = BridgeSource { claim: &association, quantity: &observational };
+    let contract = associational_contract(identified.clone());
     let refusal = assert_refused(
-        derive_bridged_claim(&associational_contract(identified), &source),
+        derive_bridged_claim_propagating(&contract, &source, None, None),
         "bridge_mapping_not_supported",
         antecedent_core::reason_details::scientific_bridge::SOURCE_NOT_POINT,
     );
     assert_eq!(refusal.supplied.as_deref(), Some("associational"));
+    // A point about the same quantity is admitted and still does not inherit the source domains.
+    let point = claim(7, 0.30, "probability");
+    let point_source = BridgeSource { claim: &point, quantity: &observational };
+    let bridged = derive_bridged_claim_propagating(&contract, &point_source, None, None).unwrap();
+    assert_eq!(point.domains.identification, DomainStatus::Identified);
+    assert_eq!(point.domains.evaluated, DomainStatus::Evaluated);
+    assert_eq!(bridged.claim.domains, bridged_domains());
+    assert_eq!(bridged.claim.calibration, antecedent_contract::CalibrationView::default());
+    assert_eq!(bridged.claim.kind, ClaimKind::Point);
 }
 
 #[test]
@@ -1423,7 +1447,8 @@ fn a_bridged_claim_shares_its_sources_evidence_and_is_not_poolable_with_it() {
     let source_claim = claim(1, 0.8, "mmol_per_l");
     let source_quantity = surrogate_quantity("adults");
     let source = BridgeSource { claim: &source_claim, quantity: &source_quantity };
-    let bridged = derive_bridged_claim(&surrogate_contract(4, 0.9), &source).unwrap();
+    let bridged =
+        derive_bridged_claim_propagating(&surrogate_contract(4, 0.9), &source, None, None).unwrap();
 
     // Same data snapshot: the derived claim is not independent evidence.
     let derived_ref = SharedEvidenceRef::from_claim(&bridged.claim);

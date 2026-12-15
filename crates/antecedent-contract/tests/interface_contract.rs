@@ -5,14 +5,14 @@
 //! dimensions of two quantities differ, which operations a producer lacks,
 //! which path closes a cycle.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use antecedent_contract::ExternalRefusal;
 use antecedent_contract::evidence_ledger::SourceId;
 use antecedent_contract::interface_contract::{
     CalibrationRequirement, CalibrationStatus, ComponentConnection, ConsumedPort,
     ContractOperation, InterfaceContract, ProducedPort, SupportDomain, check_composition,
-    operations_of_capabilities,
+    operations_of_capabilities, resolve_inherited_calibration,
 };
 use antecedent_contract::interface_contract::{
     DependenceRequirement, UncertaintyParadigm, check_connection,
@@ -146,6 +146,37 @@ fn inherited_calibration_resolves_against_the_upstream_that_holds_it() {
             .expect("holds");
     let mid_to_sink = composed.connections.iter().find(|c| c.consumer == "sink").expect("edge");
     assert_eq!(mid_to_sink.calibration, CalibrationStatus::Measured { record_id: "rec-7".into() });
+    let held = [measured("rec-7"), interval_in("mid", true), sink.clone()];
+    let by_name: BTreeMap<&str, &InterfaceContract> =
+        held.iter().map(|contract| (contract.component.as_str(), contract)).collect();
+    let mut refusals = Vec::new();
+    let effective =
+        resolve_inherited_calibration(&["a", "mid", "sink"], &by_name, &wires, &mut refusals);
+    assert!(refusals.is_empty());
+    assert_eq!(
+        effective.get(&("a", "out")),
+        Some(&CalibrationStatus::Measured { record_id: "rec-7".into() })
+    );
+    assert_eq!(
+        effective.get(&("mid", "out")),
+        Some(&CalibrationStatus::Measured { record_id: "rec-7".into() })
+    );
+    let mut mean_only = interval_in("mid", false);
+    mean_only.produces[0].operations.clear();
+    mean_only.produces[0].operations.insert(ContractOperation::Mean);
+    let refused_ports = [measured("rec-7"), mean_only];
+    let by_name: BTreeMap<&str, &InterfaceContract> =
+        refused_ports.iter().map(|contract| (contract.component.as_str(), contract)).collect();
+    let mut refusals = Vec::new();
+    let mean_wire = [link("a", "mid")];
+    let effective =
+        resolve_inherited_calibration(&["a", "mid"], &by_name, &mean_wire, &mut refusals);
+    assert_eq!(refusals.len(), 1);
+    assert_eq!(effective.get(&("mid", "out")), Some(&CalibrationStatus::NotMeasured));
+    assert_eq!(
+        effective.get(&("a", "out")),
+        Some(&CalibrationStatus::Measured { record_id: "rec-7".into() })
+    );
 
     // An upstream that no longer holds a measured record: the composition holds and the
     // downstream connection carries the calibration status the upstream holds.
@@ -835,7 +866,19 @@ fn inherited_calibration_does_not_cross_changed_quantity() {
     .with_uncertainty(DistributionMeaning::EstimatorSampling)
     .with_calibration(CalibrationStatus::Inherited { input: "in".into() });
     // The changed quantity does not inherit the record; the composition still holds.
-    let composed = check_composition(&[upstream, mid], &[link("a", "mid")])
+    let ports = [upstream, mid];
+    let by_name: BTreeMap<&str, &InterfaceContract> =
+        ports.iter().map(|contract| (contract.component.as_str(), contract)).collect();
+    let mut refusals = Vec::new();
+    let wire = [link("a", "mid")];
+    let effective = resolve_inherited_calibration(&["a", "mid"], &by_name, &wire, &mut refusals);
+    assert!(refusals.is_empty());
+    assert_eq!(
+        effective.get(&("a", "out")),
+        Some(&CalibrationStatus::Measured { record_id: "rec".into() })
+    );
+    assert_eq!(effective.get(&("mid", "out")), Some(&CalibrationStatus::NotMeasured));
+    let composed = check_composition(&ports, &[link("a", "mid")])
         .expect("calibration annotates and never refuses");
     assert_eq!(composed.order.len(), 2);
 }

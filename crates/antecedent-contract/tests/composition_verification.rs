@@ -6,12 +6,13 @@
 
 use std::collections::BTreeMap;
 
+use antecedent_contract::ProviderTrust;
 use antecedent_contract::composition_verification::WithdrawalKind;
 use antecedent_contract::composition_verification::{
-    CalibrationDeclaration, CalibrationState, CompositionGraph, CompositionNode, CompositionView,
-    DependencyKind, GraphError, GraphRevalidation, NodeKind, NumericalCause, NumericalReason,
-    ObservedEffect, PriorAuthority, TrustStanding, ViewError, ledger_effects, revalidate,
-    shared_data_relations,
+    CalibrationDeclaration, CalibrationState, ClaimStanding, CompositionGraph, CompositionNode,
+    CompositionView, DependencyKind, GraphError, GraphRevalidation, NodeKind, NumericalCause,
+    NumericalReason, ObservedEffect, PriorAuthority, SupportStanding, TrustStanding, ViewError,
+    evaluate_calibration, ledger_effects, revalidate, shared_data_relations,
 };
 use antecedent_contract::evidence_ledger::{
     CombinationRequest, EvidenceLedger, ObservationId, PoolingDependence, Revalidation,
@@ -464,6 +465,34 @@ fn calibration_inherited_from_an_object_that_no_longer_holds_it_is_withdrawn_not
     // a point-only dependent does not lose its value to a calibration withdrawal
     assert_eq!(r.claim("decision").expect("claim").class, Revalidation::StillValid);
     assert_eq!(r.claim("result").expect("claim").class, Revalidation::StillValid);
+    let inherited = node("reported_effect", NodeKind::Claim, 40)
+        .with_coordinate(d(100))
+        .with_calibration(CalibrationDeclaration::Inherited {
+            from: "result".into(),
+            record: d(90),
+            coordinate: d(100),
+        });
+    let (lost, held, withdrawal) = evaluate_calibration(&inherited, false, &BTreeMap::new());
+    assert_eq!(lost.state, CalibrationState::Lost);
+    assert_eq!(lost.detail.as_deref(), Some("upstream_calibration_not_held"));
+    assert!(lost.newly_required);
+    assert!(held.is_none());
+    assert!(withdrawal.is_some());
+    let mut holdings = BTreeMap::new();
+    holdings.insert("result".to_owned(), Some((d(90), d(100))));
+    let (kept, held, withdrawal) = evaluate_calibration(&inherited, false, &holdings);
+    assert_eq!(kept.state, CalibrationState::Inherited);
+    assert_eq!(held, Some((d(90), d(100))));
+    assert!(withdrawal.is_none());
+    let (blocked, held, withdrawal) = evaluate_calibration(&inherited, true, &holdings);
+    assert_eq!(blocked.state, CalibrationState::Inherited);
+    assert!(held.is_none());
+    assert!(withdrawal.is_none());
+    let point = node("decision", NodeKind::Decision, 6);
+    let (lineage, held, withdrawal) = evaluate_calibration(&point, false, &BTreeMap::new());
+    assert_eq!(lineage.state, CalibrationState::NotApplicable);
+    assert!(held.is_none());
+    assert!(withdrawal.is_none());
 }
 
 #[test]
@@ -477,6 +506,26 @@ fn a_different_calibration_record_is_not_inherited() {
     let reported = r.claim("reported_effect").expect("claim");
     assert_eq!(reported.class, Revalidation::Withdrawn);
     assert_eq!(reported.calibration.detail, Some("record_differs"));
+    let inherited = node("reported_effect", NodeKind::Claim, 40)
+        .with_coordinate(d(100))
+        .with_calibration(CalibrationDeclaration::Inherited {
+            from: "result".into(),
+            record: d(90),
+            coordinate: d(100),
+        });
+    let mut other = BTreeMap::new();
+    other.insert("result".to_owned(), Some((d(91), d(100))));
+    let (lineage, held, withdrawal) = evaluate_calibration(&inherited, false, &other);
+    assert_eq!(lineage.state, CalibrationState::Lost);
+    assert_eq!(lineage.detail.as_deref(), Some("record_differs"));
+    assert!(held.is_none());
+    assert!(withdrawal.is_some());
+    let mut same = BTreeMap::new();
+    same.insert("result".to_owned(), Some((d(90), d(100))));
+    let (lineage, held, withdrawal) = evaluate_calibration(&inherited, false, &same);
+    assert_eq!(lineage.state, CalibrationState::Inherited);
+    assert_eq!(held, Some((d(90), d(100))));
+    assert!(withdrawal.is_none());
 }
 
 fn transport_pair(
@@ -526,6 +575,25 @@ fn transported_calibration_is_never_inherited_by_a_different_target() {
     let retargeted = r.claim("retargeted").expect("claim");
     assert_eq!(retargeted.class, Revalidation::Withdrawn);
     assert_eq!(retargeted.calibration.detail, Some("coordinate_mismatch"));
+    let mismatch = node("retargeted", NodeKind::Claim, 2).with_coordinate(d(2)).with_calibration(
+        CalibrationDeclaration::Inherited {
+            from: "transported".into(),
+            record: d(90),
+            coordinate: d(1),
+        },
+    );
+    let mut holdings = BTreeMap::new();
+    holdings.insert("transported".to_owned(), Some((d(90), d(1))));
+    let (lineage, held, withdrawal) = evaluate_calibration(&mismatch, false, &holdings);
+    assert_eq!(lineage.state, CalibrationState::Lost);
+    assert_eq!(lineage.detail.as_deref(), Some("coordinate_mismatch"));
+    assert!(held.is_none());
+    assert!(withdrawal.is_some());
+    let matched = mismatch.with_coordinate(d(1));
+    let (lineage, held, withdrawal) = evaluate_calibration(&matched, false, &holdings);
+    assert_eq!(lineage.state, CalibrationState::Inherited);
+    assert_eq!(held, Some((d(90), d(1))));
+    assert!(withdrawal.is_none());
     let claims_t2 = transport_pair(t1, t1, t2, t2);
     let r = revalidate(&claims_t2, &claims_t2, &no_effects()).expect("revalidate");
     assert_eq!(r.claim("retargeted").expect("claim").calibration.detail, Some("record_differs"));
@@ -607,6 +675,27 @@ fn malformed_graphs_are_refused() {
         revalidate(&g, &g, &no_effects()),
         Err(GraphError::InheritedWithoutEdge { .. })
     ));
+    assert!(matches!(
+        g.validate(),
+        Err(GraphError::InheritedWithoutEdge { node, from }) if node == "c" && from == "a"
+    ));
+    let mut known = CompositionGraph::new();
+    known.add_node(node("a", NodeKind::Claim, 1)).expect("node");
+    known
+        .add_node(node("c", NodeKind::Claim, 1).with_calibration(
+            CalibrationDeclaration::Inherited {
+                from: "missing".to_owned(),
+                record: d(1),
+                coordinate: d(0),
+            },
+        ))
+        .expect("node");
+    assert!(matches!(known.validate(), Err(GraphError::UnknownNode(_))));
+    g.add_edge("c", "a", DependencyKind::Calibration).expect("edge");
+    assert!(g.validate().is_ok());
+    let mut plain = CompositionGraph::new();
+    plain.add_node(node("a", NodeKind::Claim, 1)).expect("node");
+    assert!(plain.validate().is_ok());
 }
 
 fn permutations(n: usize) -> Vec<Vec<usize>> {
@@ -804,6 +893,38 @@ fn a_provider_standing_nobody_stated_is_not_a_support() {
     assert!(r.claim("decision").expect("claim").withdrawn_for(WithdrawalKind::ProviderTrust));
     assert_eq!(r.claim("cohort").expect("claim").class, Revalidation::StillValid);
     assert_eq!(TrustStanding::from_name("undeclared"), Some(TrustStanding::Undeclared));
+    let verified = ClaimStanding::provider(
+        ProviderTrust::ExactRequestVerified,
+        CalibrationDeclaration::PointOnly,
+    );
+    assert_eq!(verified.support, SupportStanding::Supported);
+    assert_eq!(verified.trust, TrustStanding::Held);
+    assert!(matches!(verified.calibration, CalibrationDeclaration::PointOnly));
+    let unverified = ClaimStanding::provider(
+        ProviderTrust::Unverified,
+        CalibrationDeclaration::Held { record: d(1), coordinate: d(2) },
+    );
+    assert_eq!(unverified.trust, TrustStanding::Withdrawn);
+    assert!(matches!(unverified.calibration, CalibrationDeclaration::Held { .. }));
+    let mut stated = CompositionGraph::new();
+    stated
+        .add_node(node("provider", NodeKind::ExternalProvider, 1).with_standing(
+            ClaimStanding::provider(
+                ProviderTrust::ExactRequestVerified,
+                CalibrationDeclaration::PointOnly,
+            ),
+        ))
+        .expect("node");
+    let admitted = revalidate(&stated, &stated, &no_effects()).expect("revalidate");
+    assert_eq!(admitted.claim("provider").expect("claim").class, Revalidation::StillValid);
+    let mut refused = CompositionGraph::new();
+    refused
+        .add_node(node("provider", NodeKind::ExternalProvider, 1).with_standing(unverified))
+        .expect("node");
+    let withdrawn = revalidate(&refused, &refused, &no_effects()).expect("revalidate");
+    let provider = withdrawn.claim("provider").expect("claim");
+    assert_eq!(provider.class, Revalidation::Withdrawn);
+    assert_eq!(provider.withdrawals[0].kind, WithdrawalKind::ProviderTrust);
 }
 
 #[test]

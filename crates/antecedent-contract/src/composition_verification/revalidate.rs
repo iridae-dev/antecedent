@@ -755,11 +755,17 @@ fn own_withdrawals(
     out
 }
 
-fn evaluate_calibration(
+/// The calibration a node carries given the records upstream nodes currently hold.
+///
+/// A held record stays held only at its own coordinate. An inherited record is
+/// kept only when the named upstream holds that same record at the same
+/// coordinate, and a blocked node does not pass the record on. A mismatch is
+/// lost. Point-only and required declarations are not turned into a held record.
+pub fn evaluate_calibration(
     node: &super::graph::CompositionNode,
     blocked: bool,
-    states: &BTreeMap<String, Working>,
-) -> (CalibrationLineage, Option<Held>, Option<Withdrawal>) {
+    holdings: &BTreeMap<String, Option<(SemanticDigest, SemanticDigest)>>,
+) -> (CalibrationLineage, Option<(SemanticDigest, SemanticDigest)>, Option<Withdrawal>) {
     let lost = |from: Option<String>, detail: &'static str| {
         (
             CalibrationLineage {
@@ -802,7 +808,7 @@ fn evaluate_calibration(
             if *coordinate != node.coordinate {
                 return lost(Some(from.clone()), "coordinate_mismatch");
             }
-            let upstream = states.get(from).and_then(|s| s.holding);
+            let upstream = holdings.get(from).copied().flatten();
             match upstream {
                 None => lost(Some(from.clone()), "upstream_calibration_not_held"),
                 Some(held) if held != (*record, *coordinate) => {
@@ -893,7 +899,11 @@ pub fn revalidate(
             }
         }
         let blocked = working.withdrawals.iter().any(|w| w.kind != WithdrawalKind::Calibration);
-        let (calibration, holding, withdrawal) = evaluate_calibration(node, blocked, &states);
+        let holdings = states
+            .iter()
+            .map(|(key, working)| (key.clone(), working.holding))
+            .collect::<BTreeMap<_, _>>();
+        let (calibration, holding, withdrawal) = evaluate_calibration(node, blocked, &holdings);
         working.holding = holding;
         working.withdrawals.extend(withdrawal);
         let class =

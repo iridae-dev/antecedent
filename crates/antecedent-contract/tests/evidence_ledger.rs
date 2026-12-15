@@ -9,8 +9,8 @@ use antecedent_contract::EvidenceDependence;
 use antecedent_contract::evidence_ledger::{
     ClaimClass, CombinationRequest, EvidenceLedger, LedgerError, LedgerOperation, Lineage,
     MAX_COMBINATION_SOURCES, ObservationId, Overlap, PoolingDependence, RelationKind, ResultId,
-    Revalidation, SourceDeclaration, SourceId, SourceKind, SynthesisKind, SynthesisOperation,
-    TransportIdentity,
+    ResultStatus, Revalidation, SourceDeclaration, SourceId, SourceKind, SynthesisKind,
+    SynthesisOperation, TransportIdentity,
 };
 use antecedent_core::SemanticDigest;
 
@@ -902,6 +902,12 @@ fn withdrawing_a_source_classifies_and_refuses_dependents() {
     assert_eq!(class(s.r_all), Revalidation::Recompute);
     // the model derived from s1 is lost through lineage; one member of two remains
     assert_eq!(class(s.r_model), Revalidation::Withdrawn);
+    let pair = s.ledger.result(s.r_s1_s2).expect("pair").operation.clone();
+    let all = s.ledger.result(s.r_all).expect("all").operation.clone();
+    let rest = s.ledger.result(s.r_s2_s3).expect("rest").operation.clone();
+    assert_eq!(s.ledger.source_loss_class(&pair), Revalidation::Withdrawn);
+    assert_eq!(s.ledger.source_loss_class(&all), Revalidation::Recompute);
+    assert_eq!(s.ledger.source_loss_class(&rest), Revalidation::StillValid);
 
     // new work cannot rest on the withdrawn source, directly or through lineage
     let error = s
@@ -972,6 +978,14 @@ fn superseding_a_model_marks_dependents_for_recompute_and_a_recompute_replaces_t
     };
     assert_eq!(class(s.r_model), Revalidation::Recompute);
     assert_eq!(class(s.r_all), Revalidation::StillValid);
+    let again = s.ledger.reclassify(applied.id);
+    assert!(
+        again.iter().any(|row| row.result == s.r_model && row.class == Revalidation::Recompute)
+    );
+    assert!(again.iter().any(|row| row.result == s.r_all && row.class == Revalidation::StillValid));
+    assert!(
+        !again.iter().any(|row| row.result == s.r_model && row.class == Revalidation::StillValid)
+    );
 
     // the superseded model cannot enter new results and points to its successor
     let error = s
@@ -1034,7 +1048,10 @@ fn update_replace_and_supersede_have_distinct_rules() {
         "invalid_argument",
         antecedent_core::reason_details::evidence_ledger::UPDATE_DROPS_ROWS,
     );
-    let grown = ledger.update_source(s, data("s_grown", 0..20)).expect("grows").clone();
+    let grown = ledger
+        .apply(LedgerOperation::Update { target: s, replacement: data("s_grown", 0..20) })
+        .expect("grows")
+        .clone();
     assert_eq!(grown.operation.name(), "update");
     // replace may drop (a correction)
     let corrected = ledger
@@ -1343,6 +1360,12 @@ fn a_reuse_of_a_stale_result_is_refused() {
         .expect("pooled");
     ledger.update_source(c, data("c_more", 50..70)).expect("update");
     assert_eq!(ledger.standing(pooled), Some(Revalidation::Recompute));
+    let stale = ledger.require_valid(pooled).expect_err("a stale result is not valid");
+    expect_refusal(
+        &stale,
+        "evidence_source_withdrawn",
+        antecedent_core::reason_details::evidence_ledger::RESULT_NOT_VALID,
+    );
     let error = ledger
         .combine(CombinationRequest {
             label: "cite".to_owned(),
@@ -1373,9 +1396,21 @@ fn a_reuse_of_a_replaced_result_is_never_valid_before_the_downstream_walk() {
         .expect("cite");
     let mut again = pooling("pooled_again", &[a, b], PoolingDependence::Independent);
     again.replaces = Some(pooled);
-    let replacement = ledger.combine(again).expect("replacement");
+    let replacement = ledger
+        .apply(LedgerOperation::Combine { request: again })
+        .expect("replacement")
+        .effect
+        .created_result
+        .expect("result");
     // The replacement is applied, but the downstream walk has not run: the citation of the
     // replaced result must already read as needing recomputation, never as valid.
+    let cite_index = ledger.results().iter().position(|record| record.id == cite).expect("cite");
+    let replacement_index =
+        ledger.results().iter().position(|record| record.id == replacement).expect("replacement");
+    assert_eq!(ledger.effective_class(cite_index), Revalidation::Recompute);
+    assert_eq!(ledger.effective_class(replacement_index), Revalidation::StillValid);
+    assert!(matches!(ledger.effective_status(cite), Some(ResultStatus::NeedsRecompute { .. })));
+    assert!(matches!(ledger.effective_status(replacement), Some(ResultStatus::Valid)));
     assert_eq!(ledger.standing(cite), Some(Revalidation::Recompute));
     assert!(ledger.require_valid(cite).is_err());
     assert_eq!(ledger.standing(replacement), Some(Revalidation::StillValid));
