@@ -885,6 +885,23 @@ fn segment_order_seed(pooled: &[f64], n_left: usize) -> u64 {
 /// Max absolute CUSUM of demeaned `series` (interior points only).
 #[must_use]
 pub fn max_abs_cusum(series: &[f64]) -> f64 {
+    // When the common offset dwarfs the spread, a rounded absolute mean can
+    // erase the fractional part of the mean. Center before averaging instead.
+    if let Some(&origin) = series.first() {
+        let limit = origin.abs() * (1.0 / 67_108_864.0);
+        let mut varies = false;
+        let nearby = origin.is_finite()
+            && limit > 0.0
+            && series.iter().all(|&x| {
+                let distance = (x - origin).abs();
+                varies |= distance > 0.0;
+                x.is_finite() && distance < limit
+            });
+        if nearby && varies {
+            let offsets: Vec<f64> = series.iter().map(|&x| x - origin).collect();
+            return max_abs_cusum(&offsets);
+        }
+    }
     let ordinary_mean = series.iter().sum::<f64>() / series.len().max(1) as f64;
     let mean = if ordinary_mean.is_finite() {
         ordinary_mean
@@ -917,6 +934,25 @@ pub fn max_abs_cusum(series: &[f64]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cusum_preserves_fractional_mean_after_large_shift() {
+        let origin = 2.0_f64.powi(52);
+        assert_eq!(max_abs_cusum(&[origin, origin, origin, origin + 1.0]), 0.75);
+        for a in -2..=2 {
+            for b in -2..=2 {
+                for c in -2..=2 {
+                    for d in -2..=2 {
+                        let values = [a, b, c, d].map(f64::from);
+                        assert_eq!(
+                            max_abs_cusum(&values.map(|x| x + origin)),
+                            max_abs_cusum(&values)
+                        );
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn drift_moments_preserve_constant_and_widely_separated_segments() {
