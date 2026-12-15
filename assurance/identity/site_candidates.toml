@@ -189,41 +189,6 @@
 [identity.collection."crates/antecedent-discovery/src/selective/structure.rs"]
 "impl:DiscoveredStructure#0/fn:identity#0" = "Discovered structure identity writes graph class, nodes and marked endpoint edges. Permute graph declarations preserving labels, compare endpoint reversal/marks and isolated nodes."
 
-[identity.collection."crates/antecedent-estimate/src/counterfactual_transport_sampled/counts.rs"]
-"impl:SampledRegimeCounts#0/fn:write_identity#0" = "Sampled regime writes intervention pairs, axis/level order, counts, sampling design and zero cells. Compare canonical intervention sets and count tensor coordinates. Test axis-level reassociation and duplicate policy."
-"impl:SampledRegimeCounts#0/fn:write_identity_checked#0" = "Budget-checked sampled regime writer chunks the same intervention, axis, count and zero-cell stream. Compare byte streams with unchecked writer for chunk boundaries and cancellation. Verify same coordinate semantics."
-
-[identity.collection."crates/antecedent-estimate/src/counterfactual_transport_sampled/overlap.rs"]
-"impl:OverlapDeclaration#0/fn:write_identity_checked#0" = "Checked overlap writer frames pair endpoints, each population/intervention assignment and relation. Swap symmetric pair endpoints, move intervention between endpoints and compare budgeted versus ordinary encoding."
-
-[identity.collection."crates/antecedent-estimate/src/counterfactual_transport_sampled.rs"]
-"fn:evidence_identity#0" = "Sampled evidence writes caller-sorted regime tables, then overlap declarations and limits. Compare table order and duplicate behavior after caller normalization and overlap roles."
-
-[identity.collection."crates/antecedent-estimate/src/joint_panel/time_varying.rs"]
-"impl:TemporalPanelSpec#0/fn:identity#0" = "Temporal panel spec validates then writes ordered varying parameters, change points, knots and smoothing penalties. Compare independently indexed parameter/penalty and knot roles. Swap unequal ordered coordinates."
-
-[identity.collection."crates/antecedent-estimate/src/joint_panel.rs"]
-"impl:PanelData#0/fn:identity#0" = "Panel source writes group/id, channel data, histories, interaction identities, seasons and optional spatial structures. Compare aligned group/channel reorderings, missing-value normalization and spatial-distance pairing."
-
-[identity.collection."crates/antecedent-estimate/src/measurement_transport.rs"]
-"fn:receipt_identity#0" = "Measurement transport receipt binds source/rebound models and invariant parameter list under basis tags. Permute parameter declarations and test duplicate admission. Change source/target or transport basis."
-
-[identity.collection."crates/antecedent-estimate/src/multiple_imputation/mod.rs"]
-"impl:ImputationAssumptions#0/fn:digest#0" = "Imputation assumptions include variables, interaction pairs, domain pairs and binary-boundary pairs in separate framed lists. Compare pair associations, order and duplicates under validated assumption construction."
-
-[identity.collection."crates/antecedent-estimate/src/recovery_sampled.rs"]
-"fn:input_digest#0" = "Sampled recovery input hashes snapshot and row-ID/pattern pairs in input order. Trace row ordering and uniqueness. Compare aligned permutations and changed ID/pattern associations."
-"impl:SampledRecoveryReceipt#0/fn:recompute_digest#0" = "Receipt hashes ordered replicates and BCa jackknife records, including selected failure fields. Compare indexed replicate/selection/failure associations and method variants. Check omitted failure fields for historical methods."
-
-[identity.collection."crates/antecedent-estimate/src/scenario_covariance.rs"]
-"fn:seed_digest#0" = "Scenario seed prefix writes tag, snapshot, row digest and ordered scenario IDs. Trace scenario order and unique ID admission. Compare scenario-position identities and tag/snapshot roles."
-
-[identity.collection."crates/antecedent-estimate/src/sequential_crossfit.rs"]
-"fn:panel_fingerprint#0" = "Crossfit panel fingerprint keeps baseline/intermediate columns and first/second treatment roles distinct. Swap columns with valid role alignment. Move data between stages and alter row pairing."
-
-[identity.collection."crates/antecedent-estimate/src/temporal_dependent_interval.rs"]
-"fn:replicate_set_digest#0" = "Replicate records bind replicate id, selection digest and optional point in supplied order. Compare replicate reorderings and id/selection/point reassociation including None."
-
 [identity.collection."crates/antecedent-identify/src/recovery.rs"]
 "fn:derivation_identity#0" = "Recovery derivation frames rule, graph and population with ordered expression/factor/margin and effect roles. Compare independently indexed derivation nodes, conditioning and graph edges. Mutate each role and duplicate rule."
 

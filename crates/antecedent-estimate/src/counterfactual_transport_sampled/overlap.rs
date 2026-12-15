@@ -620,6 +620,137 @@ mod tests {
         assert_eq!(code(&resolve_overlap(&tables, &names_absent).unwrap_err()), "invalid_argument");
     }
 
+    #[cfg(test)]
+    #[test]
+    fn fa7_count_table_budget_equivalence() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(1);
+        let mut work = SampledWork { remaining: usize::MAX, ctx: &ctx };
+        let mut cases = Vec::new();
+        for m in 0..64 {
+            let v = VariableId::from_raw;
+            let mut interventions = vec![(v(2), 0.), (v(3), 1.)];
+            if m & 1 != 0 {
+                interventions.reverse();
+            }
+            if m & 2 != 0 {
+                interventions[0].1 = 1. - interventions[0].1;
+                interventions[1].1 = 1. - interventions[1].1;
+            }
+            let mut levels = vec![0., 1.];
+            if m & 4 != 0 {
+                levels.reverse();
+            }
+            let mut counts = vec![1, 2, 0, 0];
+            if m & 8 != 0 {
+                counts.swap(0, 1);
+            }
+            let mut structural_zeros = if m & 16 != 0 { vec![2, 3] } else { vec![2] };
+            if m & 32 != 0 {
+                structural_zeros.reverse();
+                structural_zeros.push(2);
+            }
+            let t = SampledRegimeCounts::try_new(SampledRegimeCountsParts {
+                population: Arc::from("a"),
+                regime: RegimeId::from_raw(1),
+                interventions,
+                axes: vec![
+                    SampledAxis { variable: v(0), levels },
+                    SampledAxis { variable: v(1), levels: vec![0., 1.] },
+                ],
+                counts,
+                snapshot_identity: Arc::from("s"),
+                design: SamplingDesign::IndependentUnits,
+                structural_zeros,
+            })
+            .unwrap();
+            let id = t.content_identity();
+            assert_eq!(id, t.checked_content_identity(&mut work).unwrap());
+            assert!(
+                t.checked_content_identity(&mut SampledWork { remaining: 0, ctx: &ctx }).is_err()
+            );
+            cases.push((m & 30, id));
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn fa7_overlap_and_evidence_roles() {
+        use super::super::{
+            SampledTransportLimits, SampledTransportRequest, UnseenCellRule, checked_sort_tables,
+            evidence_identity,
+        };
+        let ctx = antecedent_core::ExecutionContext::for_tests(1);
+        let mut work = SampledWork { remaining: usize::MAX, ctx: &ctx };
+        let mut cases = Vec::new();
+        for m in 0..64 {
+            let mut tables = vec![
+                table("a", 0, vec![1, 2, 3]),
+                table("b", 1, vec![2, 3, 4]),
+                table("c", 2, vec![3, 4, 5]),
+            ];
+            if m & 1 != 0 {
+                tables[0] = table("a", 0, vec![2, 1, 3]);
+            }
+            let mut pairs = vec![
+                (
+                    0,
+                    1,
+                    if m & 2 == 0 {
+                        DatasetOverlap::Independent
+                    } else {
+                        DatasetOverlap::SharedUnits
+                    },
+                ),
+                (0, 2, DatasetOverlap::Unknown),
+            ];
+            if m & 4 != 0 {
+                pairs.reverse();
+            }
+            let mut overlap = OverlapDeclaration::undeclared();
+            for (mut i, mut j, r) in pairs {
+                if m & 8 != 0 {
+                    std::mem::swap(&mut i, &mut j);
+                }
+                overlap = overlap.with_pair(tables[i].key(), tables[j].key(), r).unwrap();
+            }
+            if m & 16 != 0 {
+                tables.reverse();
+            }
+            let mut req = SampledTransportRequest {
+                tables,
+                overlap,
+                unseen_rule: UnseenCellRule::AdditiveSmoothing { pseudo_count: 1. },
+                limits: SampledTransportLimits::default(),
+            };
+            if m & 32 != 0 {
+                req.limits.min_table_total += 1;
+            }
+            let entries =
+                req.tables.iter().map(|t| (t.key(), t.content_identity(), t.clone())).collect();
+            let sorted = checked_sort_tables(entries, &mut work)
+                .unwrap()
+                .into_iter()
+                .map(|(_, _, t)| t)
+                .collect::<Vec<_>>();
+            let mut w = CanonicalWriter::new("test");
+            req.overlap.write_identity_checked(&mut w, &mut work).unwrap();
+            let mut reference = CanonicalWriter::new("test");
+            req.overlap.write_identity(&mut reference);
+            assert_eq!(w.finish(), reference.finish());
+            cases.push((m, w.finish(), evidence_identity(&req, &sorted, &mut work).unwrap()));
+        }
+        for (a, x, u) in &cases {
+            for (b, y, v) in &cases {
+                assert_eq!(a & 2 == b & 2, x == y);
+                assert_eq!(a & 35 == b & 35, u == v);
+            }
+        }
+    }
     #[test]
     fn pair_declarations_are_canonical_in_any_insertion_order() {
         let a = table("a", 0, vec![1, 1, 1]).key();

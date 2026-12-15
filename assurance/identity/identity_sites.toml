@@ -14166,3 +14166,198 @@ name = "Contrast coordinates"
 class = "multiset"
 canonical = "Reordering distinct name and weight pairs preserves the contrast identity. Reassigning weights changes it."
 concern = ""
+
+[[sites]]
+id = "estimate.sampled_regime_counts.write_identity.coordinates"
+file = "crates/antecedent-estimate/src/counterfactual_transport_sampled/counts.rs"
+item = "impl:SampledRegimeCounts#0/fn:write_identity#0"
+feeds = "Sampled regime counts identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/counterfactual_transport_sampled/overlap.rs::fa7_count_table_budget_equivalence"]
+note = "64 constructed tables. Compare checked and ordinary identity and reject insufficient work."
+[[sites.collections]]
+name = "Sampled regime counts"
+class = "ordered"
+canonical = "Interventions normalize by variable and structural zeros by membership. Axis levels and counts retain position."
+concern = ""
+
+[[sites]]
+id = "estimate.sampled_regime_counts.write_identity_checked.coordinates"
+file = "crates/antecedent-estimate/src/counterfactual_transport_sampled/counts.rs"
+item = "impl:SampledRegimeCounts#0/fn:write_identity_checked#0"
+feeds = "Sampled regime counts identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/counterfactual_transport_sampled/overlap.rs::fa7_count_table_budget_equivalence"]
+note = "64 constructed tables. Compare checked and ordinary identity and reject insufficient work."
+[[sites.collections]]
+name = "Sampled regime counts"
+class = "ordered"
+canonical = "Interventions normalize by variable and structural zeros by membership. Axis levels and counts retain position."
+concern = ""
+
+[[sites]]
+id = "estimate.overlap.write_identity_checked.coordinates"
+file = "crates/antecedent-estimate/src/counterfactual_transport_sampled/overlap.rs"
+item = "impl:OverlapDeclaration#0/fn:write_identity_checked#0"
+feeds = "Overlap pairs identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/counterfactual_transport_sampled/overlap.rs::fa7_overlap_and_evidence_roles"]
+note = "64 variants across three tables. Compare checked and ordinary writers."
+[[sites.collections]]
+name = "Overlap pairs"
+class = "set"
+canonical = "Pair endpoints and insertion order normalize. The overlap relation belongs to the pair."
+concern = ""
+
+[[sites]]
+id = "estimate.counterfactual_transport_sampled.evidence_identity.coordinates"
+file = "crates/antecedent-estimate/src/counterfactual_transport_sampled.rs"
+item = "fn:evidence_identity#0"
+feeds = "Sampled transport evidence identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/counterfactual_transport_sampled/overlap.rs::fa7_overlap_and_evidence_roles"]
+note = "64 variants including input reversal, count changes, relation changes and minimum table size. No inference claim."
+[[sites.collections]]
+name = "Sampled transport evidence"
+class = "ordered"
+canonical = "Production key sorting preserves table associations. Overlap and limits remain distinct."
+concern = ""
+
+[[sites]]
+id = "estimate.time_varying.identity.coordinates"
+file = "crates/antecedent-estimate/src/joint_panel/time_varying.rs"
+item = "impl:TemporalPanelSpec#0/fn:identity#0"
+feeds = "Temporal panel specification identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/joint_panel/time_varying.rs::fa7_temporal_grid_and_coordinates"]
+note = "Sixteen validated specifications plus reversed grid refusal."
+[[sites.collections]]
+name = "Temporal panel specification"
+class = "ordered"
+canonical = "Ordered varying coordinates, change points, knots and smoothing grid retain distinct roles."
+concern = ""
+
+[[sites]]
+id = "estimate.joint_panel.identity.coordinates"
+file = "crates/antecedent-estimate/src/joint_panel.rs"
+item = "impl:PanelData#0/fn:identity#0"
+feeds = "Panel groups identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/joint_panel/tests.rs::fa7_panel_group_history_alignment"]
+note = "32 variants from a validated two-channel fixture."
+[[sites.collections]]
+name = "Panel groups"
+class = "ordered"
+canonical = "Group positions retain ordered histories and channel data."
+concern = ""
+
+[[sites]]
+id = "estimate.measurement_transport.receipt_identity.coordinates"
+file = "crates/antecedent-estimate/src/measurement_transport.rs"
+item = "fn:receipt_identity#0"
+feeds = "Measurement invariance identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/measurement_transport.rs::fa7_measurement_parameter_membership"]
+note = "32 raw declarations versus the established basis. No claim that incomplete declarations transport."
+[[sites.collections]]
+name = "Measurement invariance"
+class = "set"
+canonical = "Parameters normalize as a set within the declaration. Source and rebound model roles remain distinct."
+concern = ""
+
+[[sites]]
+id = "estimate.multiple_imputation.digest.coordinates"
+file = "crates/antecedent-estimate/src/multiple_imputation/mod.rs"
+item = "impl:ImputationAssumptions#0/fn:digest#0"
+feeds = "Imputation assumptions identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/multiple_imputation/mod.rs::fa7_imputation_associations"]
+note = "128 raw variants with fixed sampling scheme."
+[[sites.collections]]
+name = "Imputation assumptions"
+class = "ordered"
+canonical = "Variable and missing counts, interactions, domain pairs and boundary flags retain their separate positions."
+concern = ""
+
+[[sites]]
+id = "estimate.recovery_sampled.input_digest.coordinates"
+file = "crates/antecedent-estimate/src/recovery_sampled.rs"
+item = "fn:input_digest#0"
+feeds = "Sampled observation rows identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/recovery_sampled.rs::fa7_sampled_input_row_roles"]
+note = "Sixteen raw variants including repeated identifiers before admission."
+[[sites.collections]]
+name = "Sampled observation rows"
+class = "ordered"
+canonical = "Each row ID retains its mask record in row order."
+concern = ""
+
+[[sites]]
+id = "estimate.recovery_sampled.recompute_digest.coordinates"
+file = "crates/antecedent-estimate/src/recovery_sampled.rs"
+item = "impl:SampledRecoveryReceipt#0/fn:recompute_digest#0"
+feeds = "Sampled recovery identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/recovery_sampled.rs::fa7_sampled_receipt_replicate_roles"]
+note = "32 raw BCa receipt variants extending the independent golden fixture."
+[[sites.collections]]
+name = "Sampled recovery"
+class = "ordered"
+canonical = "Replicates bind selections and jackknife patterns bind effects and multiplicity."
+concern = ""
+
+[[sites]]
+id = "estimate.scenario_covariance.seed_digest.coordinates"
+file = "crates/antecedent-estimate/src/scenario_covariance.rs"
+item = "fn:seed_digest#0"
+feeds = "Scenario seed identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/scenario_covariance.rs::fa7_scenario_seed_roles"]
+note = "Sixteen validated families and duplicate-ID refusal without fitting."
+[[sites.collections]]
+name = "Scenario seed"
+class = "ordered"
+canonical = "Snapshot, ordered row identity, scenario sequence and tag remain distinct."
+concern = ""
+
+[[sites]]
+id = "estimate.sequential_crossfit.panel_fingerprint.coordinates"
+file = "crates/antecedent-estimate/src/sequential_crossfit.rs"
+item = "fn:panel_fingerprint#0"
+feeds = "Sequential panel identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/sequential_crossfit.rs::fa7_sequential_panel_roles"]
+note = "128 binary pair assignments across seven roles."
+[[sites.collections]]
+name = "Sequential panel"
+class = "ordered"
+canonical = "Two baseline and two intermediate columns retain order separately from actions and outcome."
+concern = ""
+
+[[sites]]
+id = "estimate.temporal_dependent_interval.replicate_set_digest.coordinates"
+file = "crates/antecedent-estimate/src/temporal_dependent_interval.rs"
+item = "fn:replicate_set_digest#0"
+feeds = "Temporal replicates identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/temporal_dependent_interval.rs::fa7_dependent_replicate_pairs"]
+note = "32 raw sequences including repeats. Index follows stream position in production and is not hashed separately. Points are finite or absent."
+[[sites.collections]]
+name = "Temporal replicates"
+class = "ordered"
+canonical = "Selection and optional estimate bind to replicate ID in stream order."
+concern = ""

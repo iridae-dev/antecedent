@@ -1996,3 +1996,20 @@ mod tests {
         BlockedOutOfFoldPredictions::try_new(fold, &predicted).expect("block")
     }
 }
+
+#[cfg(test)]
+#[test]
+fn fa7_sequential_panel_roles() {
+    let mut seen = std::collections::HashSet::new();
+    for m in 0..128 {
+        let pair = |b| -> &[f64] { if m & b == 0 { &[1., 0.] } else { &[0., 1.] } };
+        let panel = SequentialPanel {
+            baseline: &[pair(1), pair(2)],
+            first_treatment: pair(4),
+            intermediate: &[pair(8), pair(16)],
+            second_treatment: pair(32),
+            outcome: pair(64),
+        };
+        assert!(seen.insert(panel_fingerprint(panel)));
+    }
+}

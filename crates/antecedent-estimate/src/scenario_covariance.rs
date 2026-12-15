@@ -1074,3 +1074,32 @@ mod digest_tests {
         );
     }
 }
+
+#[cfg(test)]
+#[test]
+fn fa7_scenario_seed_roles() {
+    use std::sync::Arc;
+    let mut seen = std::collections::HashSet::new();
+    for m in 0..16 {
+        let make = |id: &str| {
+            let mut units: Vec<_> = (0..6).map(|i| Arc::<str>::from(format!("u{i}"))).collect();
+            if m & 1 != 0 {
+                units.reverse();
+            }
+            ScenarioRowEstimator::new(id, if m & 2 == 0 { "a" } else { "b" }, units, |_| {
+                panic!("no estimation")
+            })
+        };
+        let mut scenarios = [make("x"), make("y")];
+        if m & 4 != 0 {
+            scenarios.reverse();
+        }
+        let family = validate_family(&scenarios).unwrap();
+        assert!(
+            seen.insert(
+                seed_digest(&scenarios, &family, if m & 8 == 0 { "a" } else { "b" }).finish()
+            )
+        );
+        assert!(validate_family(&[make("x"), make("x")]).is_err());
+    }
+}

@@ -3415,6 +3415,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified four more validation sites for clustered and serial designs, predictor training sets and staleness findings. All eight validation tests passed. 113 candidates remain.
 - Verified ten IO sites. Categorical adjustment names retain counts in the writer and duplicates fail sealing. Vector names deduplicate independently of design order. The adaptive v1 golden replays with an absent claim and rejects resealed empty text. All six IO tests passed. 103 candidates remain.
 - Regenerated operation evidence for mechanism premises and lineage after their site checks landed. All 160 operation records and 644 adversarial case declarations validated.
+- Verified 13 estimate sites, including 64 sampled regimes against both checked and ordinary writers, work exhaustion, overlap symmetry, panel history, temporal grids, imputation and recovery receipts. All 14 focused tests including the independent recovery golden passed. 90 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

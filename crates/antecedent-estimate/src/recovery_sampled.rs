@@ -1420,15 +1420,8 @@ mod digest_tests {
         assert_eq!(expected, "4228b6b0d6d24cee0ec11fa8fa1cef9ef555fa0c88c3d07a1fec07a8d9986153");
     }
 
-    #[test]
-    fn receipt_digest_matches_the_independent_derivation() {
-        // Golden vector derived in Python from the documented framing (tags, length-prefixed
-        // text and byte masks, little-endian words and real bit patterns) and a from-scratch
-        // BLAKE3 (`tests/oracle_data/sampled_receipt_digest_reference.py`). The interval
-        // calibration text is part of the framing: the status was renamed from `unmeasured`
-        // to `not_measured`, and the reference reproduces the earlier vector for the old text
-        // and this one for the current text.
-        let receipt = SampledRecoveryReceipt {
+    fn sampled_receipt_fixture() -> SampledRecoveryReceipt {
+        SampledRecoveryReceipt {
             snapshot_id: "snap".to_string(),
             rows: 4,
             derivation_identity: "deriv".to_string(),
@@ -1471,10 +1464,78 @@ mod digest_tests {
                 }],
             }),
             receipt_digest: String::new(),
-        };
+        }
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn fa7_sampled_receipt_replicate_roles() {
+        let mut seen = std::collections::HashSet::new();
+        for m in 0..32 {
+            let mut r = sampled_receipt_fixture();
+            if m & 1 != 0 {
+                r.replicates.reverse();
+            }
+            if m & 2 != 0 {
+                let (l, h) = r.replicates.split_at_mut(1);
+                std::mem::swap(&mut l[0].selection_digest, &mut h[0].selection_digest);
+            }
+            let jk = &mut r.bca.as_mut().unwrap().jackknife;
+            let mut other = jk[0].clone();
+            other.effect = 0.25;
+            other.pattern.responses = 1;
+            jk.push(other);
+            if m & 4 != 0 {
+                jk.reverse();
+            }
+            if m & 8 != 0 {
+                jk[0].multiplicity += 1;
+            }
+            if m & 16 != 0 {
+                let (l, h) = jk.split_at_mut(1);
+                std::mem::swap(&mut l[0].effect, &mut h[0].effect);
+            }
+            assert!(seen.insert(r.recompute_digest()));
+        }
+    }
+    #[test]
+    fn receipt_digest_matches_the_independent_derivation() {
+        // Golden vector derived in Python from the documented framing (tags, length-prefixed
+        // text and byte masks, little-endian words and real bit patterns) and a from-scratch
+        // BLAKE3 (`tests/oracle_data/sampled_receipt_digest_reference.py`). The interval
+        // calibration text is part of the framing: the status was renamed from `unmeasured`
+        // to `not_measured`, and the reference reproduces the earlier vector for the old text
+        // and this one for the current text.
+        let receipt = sampled_receipt_fixture();
         assert_eq!(
             receipt.recompute_digest(),
             "f431887cf34ec45b0cd19426814494b847d938c617e1e3d014e96136c6cfa9d8"
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn fa7_sampled_input_row_roles() {
+    let mut seen = std::collections::HashSet::new();
+    for m in 0..16 {
+        let row = |id, bit| ObservationRow {
+            id,
+            pattern: ObservationPattern {
+                responses: if m & bit == 0 { 1 } else { 2 },
+                proxies: 1,
+                fully: 2,
+            },
+        };
+        let mut rows = vec![row(7, 1), row(9, 2)];
+        if m & 4 != 0 {
+            rows.reverse();
+        }
+        if m & 8 != 0 {
+            rows.push(rows[0].clone());
+        }
+        assert!(
+            seen.insert(input_digest(&SampledObservationInput { snapshot_id: "s".into(), rows }))
         );
     }
 }
