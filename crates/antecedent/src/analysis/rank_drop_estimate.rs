@@ -330,6 +330,20 @@ mod question_tests {
     }
 
     #[test]
+    fn fa7_rank_drop_adjustment_axis() {
+        let data = table(0.5);
+        crate::identity_laws::ordered_laws(&["a", "b"], |names| {
+            Some(question(
+                &data,
+                names,
+                ColumnPriority::AdjustmentOrder,
+                1.0,
+                EstimatorId::LinearAdjustmentAte,
+            ))
+        });
+    }
+
+    #[test]
     fn the_rank_drop_question_reads_every_input() {
         let data = table(0.5);
         let base = question(

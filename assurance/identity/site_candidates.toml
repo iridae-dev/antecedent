@@ -83,7 +83,6 @@
 "fn:law#0" = "Empirical draws are sorted by total floating order. Joint draws sort complete rows, while finite support and probabilities remain paired ordered vectors. Compare short independent draw multisets and joint row reassociations, multiplicity, signed zero, and valid dimension bounds."
 "fn:predictor_digest#0" = "Fit keys are sorted and deduplicated. Case-specific fits and laws are indexed by the same order and provenance may be bound. Compare reordered cases with aligned keys/laws, fit-key repeats, roles and provenance changes."
 
-
 # Identify the collection entering the digest and test its ordering and duplicate policy.
 [identity.collection]
 [identity.collection."crates/antecedent/src/analysis/adaptive_procedure_declaration.rs"]
@@ -252,19 +251,6 @@
 "impl:Canonical for DataIdentity<'_>#0/fn:encode#0" = "World-bound regimes are ordered and exact law wires are delegated separately. Compare regime order, multiplicity and law/regime role changes on valid data."
 "impl:Canonical for FunctionalIdentity<'_>#0/fn:encode#0" = "Cited sources write regime, study and population as ordered triples after separately encoded derivation and catalog. Compare permutations and triple reassociation. Test absence and duplicates."
 
-[identity.collection."crates/antecedent/src/analysis/mnar_fixed_shift.rs"]
-"fn:result_digest#0" = "Fixed-shift result identity frames action decisions, sensitivity grid, tipping results and assumptions. Change grid/decision association, reorder unequal points and move an assumption between roles."
-
-[identity.collection."crates/antecedent/src/analysis/mnar_sensitivity.rs"]
-"fn:data_identity#0" = "MNAR data writes ordered treatment, optional outcome rows and ordered covariate columns. Compare row and column permutations with independently paired columns and distinguish missing from observed."
-"fn:spec_identity#0" = "MNAR settings write ordered named decision thresholds plus mechanism, bounds and sampling fields. Swap decision order/threshold associations and test absent versus present mechanism and composition."
-
-[identity.collection."crates/antecedent/src/analysis/msm_sensitivity.rs"]
-"impl:crate::analysis::supplied_identity::Canonical for MsmStratum#0/fn:encode#0" = "The detected loop emits only the fixed treated and control law roles. Their numeric vectors use the shared ordered real writer. Compare paired value and probability vectors and move the same law between treatment roles."
-
-[identity.collection."crates/antecedent/src/analysis/multi_level_treatment.rs"]
-"impl:crate::analysis::supplied_identity::Canonical for RequestIdentity<'_>#0/fn:encode#0" = "Treatment request encodes outcome/treatment rows and named adjustment columns in input order. Compare row alignment and named column/value pairs. Swap treatment/outcome and unequal columns."
-
 [identity.collection."crates/antecedent/src/analysis/posterior_point.rs"]
 "impl:Canonical for Columns<'_>#0/fn:encode#0" = "Each posterior column name is paired with its row vector in column order. Jointly permute named columns and compare with a names-only permutation. Change a row and duplicate a column."
 "impl:Canonical for Designs<'_>#0/fn:encode#0" = "Posterior design records are encoded in declared sequence through Design. Compare distinct design swaps and duplicates with the independent design meaning."
@@ -274,9 +260,6 @@
 
 [identity.collection."crates/antecedent/src/analysis/propagation_chain_robust_decision.rs"]
 "fn:result_fingerprint#0" = "Robust decision fingerprint binds chain identity, ordered actions and each action constraint. Permute actions with constraints as allowed. Swap a constraint between actions and change chain."
-
-[identity.collection."crates/antecedent/src/analysis/rank_drop_estimate.rs"]
-"impl:Canonical for DesignIdentity<'_>#0/fn:encode#0" = "Design identity writes ordered arms with role and levels after treatments, outcome, adjustment and protected fields. Compare arm swaps and levels/roles reassociation, plus cross-field changes."
 
 [identity.collection."crates/antecedent/src/analysis/recalc_external.rs"]
 "fn:quantities_digest#0" = "Callback scientific quantity coordinates are length-framed in declared order. Swap unequal output coordinates and change conditioning or role, preserving ordinal semantics."
@@ -296,13 +279,6 @@
 
 [identity.collection."crates/antecedent/src/analysis/supplied_identity.rs"]
 "fn:encode_exact_transport_data#0" = "Exact transport writes law content identities in order and optional ordered world-bound regimes. Trace whether law order indexes variables, compare matching regime roles, and distinguish absent/empty bindings."
-
-[identity.collection."crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"]
-"impl:Canonical for MatchedDesign#0/fn:encode#0" = "Matched sets, differences and sensitivity grid follow declared order and are consumed by rank alignment. Compare independent ordered sets and aligned rank/grid changes, including repeats."
-"impl:Canonical for SuppliedEstimate#0/fn:encode#0" = "Vector intervals follow target labels. Posterior draw rows retain joint coordinate alignment. Compare coordinate swaps and aligned versus unaligned posterior draw permutations."
-"impl:Canonical for SuppliedMediation#0/fn:encode#0" = "Mediation coordinate and path summaries are emitted by label order. Posterior summaries share draw alignment. Compare path-role swaps, coordinate reorderings and unaligned joint draws."
-"impl:Canonical for SuppliedOvb#0/fn:encode#0" = "Scalar benchmarks, vector summaries and posterior coefficient/bias draws are separately ordered fields. Compare benchmark and coordinate order, paired bias draws, duplicate entries and variants."
-"impl:Canonical for SuppliedPriorSensitivity#0/fn:encode#0" = "Alternatives retain label/draw association and their order resolves tied shifts. Compare alternative swaps and label/draw reassociation, with a tie and a duplicate."
 
 [identity.collection."crates/antecedent/src/analysis/surface/estimate.rs"]
 "mod:nested_markov_binary#0/impl:Canonical for InputIdentity<'_>#0/fn:encode#0" = "Nested Markov input normalizes directed and bidirected graph edges separately, then writes regime tensors. Permute graph edges within roles and axes with counts. Move an edge across roles and misalign counts."
@@ -694,7 +670,6 @@
 [identity.collection."crates/antecedent-validate/src/staleness/report.rs"]
 "impl:StalenessFinding#0/fn:write#0" = "Finding encodes ordered key labels and auxiliary name/value pairs with statistics and decisions. Compare keyed auxiliary pairs and key role/order. Change threshold, p-value and force separately."
 "impl:StalenessReport#0/fn:compute_identity#0" = "Staleness report writes ordered evaluations, not-evaluated reason pairs and changed keys. Trace producer canonical ordering, then test evaluation/reason/key role changes against independent report."
-
 
 # Check the wire under variable relabelling and graph edge permutations.
 [identity.labelled_graph]

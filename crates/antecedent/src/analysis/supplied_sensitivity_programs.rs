@@ -1835,6 +1835,83 @@ mod site_tests {
         bit_exact(|alpha| Some(matched(pairs(&[0.5, -0.25], &grid, alpha))));
     }
 
+    #[test]
+    fn fa7_supplied_coordinates_keep_roles_and_alignment() {
+        let cases: Vec<_> = (0..4).flat_map(|x| (0..4).map(move |y| (x, y))).collect();
+        let pair = |i: i32| vec![1.0 + f64::from(i & 1), 1.0 + f64::from(i >> 1)];
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&(x, y)| {
+                let a = pair(x);
+                let b = pair(y);
+                Some(evalue(SuppliedEstimate::Posterior {
+                    target: target(&["a", "b"]),
+                    draws: vec![a, b],
+                    scale: EffectScale::RiskRatio,
+                    level: 0.9,
+                    model: None,
+                }))
+            },
+        );
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&(x, y)| {
+                Some(ovb(SuppliedOvb::Posterior {
+                    target: target(&["a"]),
+                    coefficients: vec![pair(x)],
+                    bias_scale: vec![pair(y)],
+                    level: 0.9,
+                    r2yz_extreme: 1.0,
+                    model: None,
+                }))
+            },
+        );
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&(x, y)| {
+                Some(mediation(SuppliedMediation::Posterior {
+                    target: target(&["a"]),
+                    beta_mediator: vec![pair(x)],
+                    total_effect: vec![pair(y)],
+                    sigma_total: vec![vec![1.0; 2]],
+                    sigma_mediator: vec![vec![1.0; 2]],
+                    rho_tilde: vec![vec![0.3; 2]],
+                    component: MediationComponent::Indirect,
+                    level: 0.9,
+                }))
+            },
+        );
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&(x, y)| {
+                Some(matched(MatchedDesign::Sets {
+                    sets: vec![set(&pair(x), 0), set(&pair(y), 1)],
+                    score: MatchedSetScore::Outcomes,
+                    gammas: vec![1.0, 1.5],
+                    alpha: 0.05,
+                }))
+            },
+        );
+        let labelled: Vec<_> =
+            cases.iter().flat_map(|&p| [false, true].map(|swap| (p, swap))).collect();
+        crate::identity_laws::injective(
+            &labelled,
+            |x| *x,
+            |&((x, y), swap)| {
+                let labels = if swap { ["b", "a"] } else { ["a", "b"] };
+                Some(prior_sensitivity(
+                    &[1.0, 2.0],
+                    &[(labels[0], &pair(x)), (labels[1], &pair(y))],
+                    0.5,
+                ))
+            },
+        );
+    }
+
     fn evalue(estimate: SuppliedEstimate) -> SemanticDigest {
         let ctx = ExecutionContext::for_tests(0);
         compile_supplied_estimate_evalue(estimate, &ctx).unwrap().lowered().identity()

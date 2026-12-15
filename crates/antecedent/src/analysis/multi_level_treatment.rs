@@ -536,6 +536,32 @@ mod question_tests {
     }
 
     #[test]
+    fn fa7_multilevel_row_coordinates() {
+        let cases: Vec<_> = (0_u8..16).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&mask| {
+                let mut r = request(1.0);
+                r.adjustment.push(AdjustmentColumn { name: "b".into(), values: vec![0.2, 0.4] });
+                if mask & 1 != 0 {
+                    r.outcome.reverse();
+                }
+                if mask & 2 != 0 {
+                    r.treatment.reverse();
+                }
+                if mask & 4 != 0 {
+                    r.adjustment[0].values.reverse();
+                }
+                if mask & 8 != 0 {
+                    r.adjustment.reverse();
+                }
+                Some(evaluate_question(&r))
+            },
+        );
+    }
+
+    #[test]
     fn the_evaluation_question_binds_every_column() {
         assert_eq!(evaluate_question(&request(1.0)), evaluate_question(&request(1.0)));
         assert_ne!(evaluate_question(&request(1.0)), evaluate_question(&request(1.5)));

@@ -11290,3 +11290,168 @@ name = "intercepts, slopes and weights"
 class = "ordered"
 canonical = "Aligned triples retain source positions. Mismatched public inputs frame each column in a separate invalid domain."
 concern = ""
+
+[[sites]]
+id = "antecedent.mnar_fixed_shift.result_digest.collection"
+file = "crates/antecedent/src/analysis/mnar_fixed_shift.rs"
+item = "fn:result_digest#0"
+feeds = "grid, decisions, tipping and assumptions in mnar_fixed_shift identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/mnar_fixed_shift.rs::fa7_fixed_shift_report_order"]
+note = "Sixteen mutations of a fitted shift report and deletion of a tipping result. Encoder scope includes inconsistent reports."
+[[sites.collections]]
+name = "grid, decisions, tipping and assumptions"
+canonical = "Keep points and decisions in report order and retain all tipping and assumption entries."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.mnar_sensitivity.data_identity.collection"
+file = "crates/antecedent/src/analysis/mnar_sensitivity.rs"
+item = "fn:data_identity#0"
+feeds = "response rows and covariate columns in mnar_sensitivity identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/mnar_sensitivity.rs::fa7_mnar_rows_and_decision_pairs"]
+note = "Sixteen independent reversals of row or column axes and all sixteen pairs of two names and two thresholds, including repeated names. Encoder only."
+[[sites.collections]]
+name = "response rows and covariate columns"
+canonical = "Preserve treatment, optional outcome and covariate coordinates."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.mnar_sensitivity.spec_identity.collection"
+file = "crates/antecedent/src/analysis/mnar_sensitivity.rs"
+item = "fn:spec_identity#0"
+feeds = "decision names paired with thresholds in mnar_sensitivity identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/mnar_sensitivity.rs::fa7_mnar_rows_and_decision_pairs"]
+note = "Sixteen independent reversals of row or column axes and all sixteen pairs of two names and two thresholds, including repeated names. Encoder only."
+[[sites.collections]]
+name = "decision names paired with thresholds"
+canonical = "Each decision occupies its own position."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.msm_sensitivity.MsmStratum.collection"
+file = "crates/antecedent/src/analysis/msm_sensitivity.rs"
+item = "impl:crate::analysis::supplied_identity::Canonical for MsmStratum#0/fn:encode#0"
+feeds = "treated and control distributions in msm_sensitivity identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/msm_sensitivity.rs::fa7_msm_law_roles"]
+note = "All sixteen combinations of swapping values and probabilities independently in two roles. Admission may reject nonascending support."
+[[sites.collections]]
+name = "treated and control distributions"
+canonical = "Values and probabilities are parallel ordered axes within each treatment role."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.multi_level_treatment.RequestIdentity.collection"
+file = "crates/antecedent/src/analysis/multi_level_treatment.rs"
+item = "impl:crate::analysis::supplied_identity::Canonical for RequestIdentity<'_>#0/fn:encode#0"
+feeds = "outcome, treatment and adjustment columns in multi_level_treatment identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/multi_level_treatment.rs::fa7_multilevel_row_coordinates"]
+note = "Sixteen combinations of row and column reversals on two rows and two covariates. Treatment settings fixed."
+[[sites.collections]]
+name = "outcome, treatment and adjustment columns"
+canonical = "Retain row order and each named column in supplied order."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.rank_drop_estimate.DesignIdentity.collection"
+file = "crates/antecedent/src/analysis/rank_drop_estimate.rs"
+item = "impl:Canonical for DesignIdentity<'_>#0/fn:encode#0"
+feeds = "adjustment columns in rank_drop_estimate identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/rank_drop_estimate.rs::fa7_rank_drop_adjustment_axis"]
+note = "Permutations, drops and repetitions of two column names in adjustment-order mode. Admission is outside this check."
+[[sites.collections]]
+name = "adjustment columns"
+canonical = "Column order determines tie priority."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.supplied_sensitivity_programs.MatchedDesign.collection"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "impl:Canonical for MatchedDesign#0/fn:encode#0"
+feeds = "matched outcomes and gamma grid in supplied_sensitivity_programs identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::fa7_supplied_coordinates_keep_roles_and_alignment", "unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::site_supplied_sensitivity_matched_design_is_ordered_and_tagged"]
+note = "All sixteen two-by-two binary coordinate matrices. Prior alternatives also vary label order. Companion tests cover outer order and variants. These are encoder tests."
+[[sites.collections]]
+name = "matched outcomes and gamma grid"
+canonical = "Preserve set order, outcome positions and treated index."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.supplied_sensitivity_programs.SuppliedEstimate.collection"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "impl:Canonical for SuppliedEstimate#0/fn:encode#0"
+feeds = "effect coordinates and posterior draws in supplied_sensitivity_programs identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::fa7_supplied_coordinates_keep_roles_and_alignment", "unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::site_supplied_sensitivity_evalue_coordinates_are_ordered"]
+note = "All sixteen two-by-two binary coordinate matrices. Prior alternatives also vary label order. Companion tests cover outer order and variants. These are encoder tests."
+[[sites.collections]]
+name = "effect coordinates and posterior draws"
+canonical = "Coordinate positions within each draw and draw order are retained."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.supplied_sensitivity_programs.SuppliedMediation.collection"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "impl:Canonical for SuppliedMediation#0/fn:encode#0"
+feeds = "mediation paths and draws in supplied_sensitivity_programs identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::fa7_supplied_coordinates_keep_roles_and_alignment", "unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::site_supplied_sensitivity_mediation_is_ordered_and_tagged"]
+note = "All sixteen two-by-two binary coordinate matrices. Prior alternatives also vary label order. Companion tests cover outer order and variants. These are encoder tests."
+[[sites.collections]]
+name = "mediation paths and draws"
+canonical = "Retain path roles and aligned coefficient and total effect draws."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.supplied_sensitivity_programs.SuppliedOvb.collection"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "impl:Canonical for SuppliedOvb#0/fn:encode#0"
+feeds = "benchmarks and paired bias draws in supplied_sensitivity_programs identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::fa7_supplied_coordinates_keep_roles_and_alignment", "unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::site_supplied_sensitivity_omitted_variable_bias_is_ordered_and_tagged"]
+note = "All sixteen two-by-two binary coordinate matrices. Prior alternatives also vary label order. Companion tests cover outer order and variants. These are encoder tests."
+[[sites.collections]]
+name = "benchmarks and paired bias draws"
+canonical = "Keep coefficient and bias-scale draws separate and ordered."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.supplied_sensitivity_programs.SuppliedPriorSensitivity.collection"
+file = "crates/antecedent/src/analysis/supplied_sensitivity_programs.rs"
+item = "impl:Canonical for SuppliedPriorSensitivity#0/fn:encode#0"
+feeds = "prior alternatives and draws in supplied_sensitivity_programs identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::fa7_supplied_coordinates_keep_roles_and_alignment", "unit:crates/antecedent/src/analysis/supplied_sensitivity_programs.rs::site_supplied_sensitivity_prior_sensitivity_target_is_ordered_and_tagged"]
+note = "All sixteen two-by-two binary coordinate matrices. Prior alternatives also vary label order. Companion tests cover outer order and variants. These are encoder tests."
+[[sites.collections]]
+name = "prior alternatives and draws"
+canonical = "Preserve alternative labels and their draws in declaration order."
+concern = ""
+class = "ordered"

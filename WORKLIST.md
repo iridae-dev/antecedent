@@ -3394,6 +3394,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - The original panel fit key collided on 1.0 and the next finite value. Explicit spatial prior means now use v4 with unmodified bits. Rebuild those keys from the declared fit policy. Other policies retain v3. The 35-case comparison and 21 other panel family tests passed, with one ignored.
 - Three panel experiment tests passed. Aligned updates preserve v1 bytes. The public helper now frames every value of misaligned columns in a separate domain so zip truncation cannot hide a changed tail. Artifact admission still requires aligned columns.
 - Three disjoint source reviews cover all 300 candidates across 187 files. Four existing checks now also bind their delegated items. Four original items became three checked encoders after sharing transport framing. Of 590 registered sites, evidence depth varies. The remaining 31 canonical forms and 261 collection candidates each have a source-specific follow-up in `site_candidates.toml`. No credit is granted for review alone.
+- The implementation pass verified 11 sensitivity and treatment encoders. Tests distinguish row masks, adjustment priorities, matched outcomes, paired posterior draws and decision thresholds. The inventory resolves 601 identity sites with 281 candidates open.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

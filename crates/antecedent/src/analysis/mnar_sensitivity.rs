@@ -400,6 +400,58 @@ mod identity_tests {
     use super::*;
 
     #[test]
+    fn fa7_mnar_rows_and_decision_pairs() {
+        use antecedent_validate::mnar_sensitivity::{
+            ArmLoading, MnarDecision, MnarMechanism, MnarModel,
+        };
+        let cases: Vec<_> = (0_u8..16).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&mask| {
+                let mut t = [0.0, 1.0];
+                let mut y = [None, Some(0.0)];
+                let mut a = [1.0, 2.0];
+                if mask & 1 != 0 {
+                    t.reverse();
+                }
+                if mask & 2 != 0 {
+                    y.reverse();
+                }
+                if mask & 4 != 0 {
+                    a.reverse();
+                }
+                let mut columns: [&[f64]; 2] = [&a, &[3.0, 4.0]];
+                if mask & 8 != 0 {
+                    columns.reverse();
+                }
+                Some(data_identity(&MnarData::new(&t, &y).with_covariates(&columns)))
+            },
+        );
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&mask| {
+                let mut spec = MnarSensitivitySpec::new(
+                    MnarMechanism {
+                        model: MnarModel::DeltaPatternMixture,
+                        loading: ArmLoading::common(),
+                    },
+                    -1.0,
+                    1.0,
+                );
+                spec.decisions = [0, 1]
+                    .map(|i| MnarDecision {
+                        name: format!("d{}", (mask >> i) & 1),
+                        threshold: f64::from((mask >> (i + 2)) & 1),
+                    })
+                    .to_vec();
+                Some(spec_identity(&spec))
+            },
+        );
+    }
+
+    #[test]
     fn the_program_identity_covers_the_data() {
         let treatment = [0.0, 1.0, 0.0, 1.0];
         let outcome = [Some(1.0), Some(2.0), None, Some(3.0)];

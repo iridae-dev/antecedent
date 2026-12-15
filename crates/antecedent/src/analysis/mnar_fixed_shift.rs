@@ -516,6 +516,45 @@ mod tests {
     }
 
     #[test]
+    fn fa7_fixed_shift_report_order() {
+        use antecedent_validate::mnar_sensitivity::{MnarDecision, mnar_sensitivity};
+        let data = source();
+        let treatment: Vec<_> =
+            data.rows().iter().map(|r| if r.treated { 1.0 } else { 0.0 }).collect();
+        let outcome: Vec<_> = data.rows().iter().map(|r| r.outcome).collect();
+        let mut spec = shift_spec(0.0);
+        spec.decisions = vec![
+            MnarDecision { name: "a".into(), threshold: 0.1 },
+            MnarDecision { name: "b".into(), threshold: 0.2 },
+        ];
+        let mut report = mnar_sensitivity(&MnarData::new(&treatment, &outcome), &spec).unwrap();
+        let cases: Vec<_> = (0_u8..16).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&mask| {
+                let mut r = report.clone();
+                if mask & 1 != 0 {
+                    r.grid.swap(0, 1);
+                }
+                if mask & 2 != 0 {
+                    r.decisions.swap(0, 1);
+                }
+                if mask & 4 != 0 {
+                    r.decisions[0].threshold += 1.0;
+                }
+                if mask & 8 != 0 {
+                    r.assumptions.reverse();
+                }
+                Some(result_digest(&r))
+            },
+        );
+        let base = result_digest(&report);
+        report.tipping.pop().unwrap();
+        assert_ne!(base, result_digest(&report));
+    }
+
+    #[test]
     fn standard_error_matches_the_validated_sensitivity_construction() {
         use antecedent_validate::mnar_sensitivity::mnar_sensitivity as mnar_sensitivity_calibration_candidate;
         let ctx = ExecutionContext::for_tests(16);

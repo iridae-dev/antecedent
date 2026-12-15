@@ -258,6 +258,28 @@ mod identity_tests {
     }
 
     #[test]
+    fn fa7_msm_law_roles() {
+        let cases: Vec<_> = (0_u8..16).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&mask| {
+                let mut s = stratum(0.4);
+                for (i, law) in [&mut s.treated, &mut s.control].into_iter().enumerate() {
+                    law.probabilities = vec![0.25, 0.75];
+                    if mask & (1 << i) != 0 {
+                        law.values.reverse();
+                    }
+                    if mask & (4 << i) != 0 {
+                        law.probabilities.reverse();
+                    }
+                }
+                Some(identity(&[s], 2.0))
+            },
+        );
+    }
+
+    #[test]
     fn the_identity_is_deterministic_and_follows_every_number() {
         let base = identity(&[stratum(0.4)], 2.0);
         assert_eq!(base, identity(&[stratum(0.4)], 2.0));
