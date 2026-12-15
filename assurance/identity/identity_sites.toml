@@ -12695,3 +12695,113 @@ name = "hierarchical respondent counts by option"
 class = "ordered"
 canonical = "respondents in declared order, each count vector in option order; pooled posterior has a separate tag"
 concern = ""
+
+[[sites]]
+id = "antecedent.fit.Fit.collection"
+file = "crates/antecedent/src/analysis/latent_soft_intervention/fit.rs"
+item = "impl:Fit#0/fn:write_forecast_identity#0"
+feeds = "forecast fields in fit identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/latent_soft_intervention/fit.rs::fa7_forecast_context_and_support_roles"]
+note = "128 raw variants of five coordinate pairs and two region presences."
+[[sites.collections]]
+name = "forecast fields"
+canonical = "Gate and context vectors preserve position and support regions retain their arm."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.learned_trial.input_identity.collection"
+file = "crates/antecedent/src/analysis/learned_trial.rs"
+item = "fn:input_identity#0"
+feeds = "trial inputs in learned_trial identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/learned_trial.rs::fa7_aligned_trial_fields"]
+note = "128 raw variations on a 200-row fixture. No estimator admission claim."
+[[sites.collections]]
+name = "trial inputs"
+canonical = "Feature IDs label columns and outcomes, treatment, source and randomization align by row."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.measurement_model.InputIdentity.collection"
+file = "crates/antecedent/src/analysis/measurement_model.rs"
+item = "impl:crate::analysis::supplied_identity::Canonical for InputIdentity<'_>#0/fn:encode#0"
+feeds = "measurement vectors in measurement_model identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/measurement_model.rs::fa7_classical_measurement_roles", "unit:crates/antecedent/src/analysis/measurement_model.rs::the_estimate_question_is_deterministic_and_binds_every_route_field"]
+note = "32 classical linear variants plus the existing route and categorical tests."
+[[sites.collections]]
+name = "measurement vectors"
+canonical = "Outcome, regressor and covariate roles remain separate from optional replicate counts."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.policy_transport.fa7.encode_history"
+file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
+item = "fn:encode_history#0"
+feeds = "Sequential policy-transport model identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/policy_transport.rs::fa7_history_keeps_action_observation_pairs_in_temporal_order"]
+note = "All 85 sequences of length at most three over two action and two observation indices are compared pairwise against independent ordered action/observation tuples, including repeated steps and role swaps. History/model admission is not exercised; digest collision resistance is assumed."
+[[sites.collections]]
+name = "ordered action and observation history steps"
+class = "ordered"
+canonical = "oldest-first step order, with action and observation retained as separate roles"
+concern = ""
+
+[[sites]]
+id = "antecedent.policy_transport.fa7.encode_alphabet"
+file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
+item = "fn:encode_alphabet#0"
+feeds = "Sequential policy-transport alphabet identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/policy_transport.rs::fa7_alphabet_preserves_action_and_symbol_positions"]
+note = "Six fixed raw fixtures compare digest equality with independent ordered action-label/symbol-list tuples, including action and symbol swaps, reassociation and duplicate symbols/actions. Model admission and hash collision resistance are outside the comparison."
+[[sites.collections]]
+name = "action labels and their ordered observation symbols"
+class = "ordered"
+canonical = "action-index order, each symbol in symbol-index order"
+concern = ""
+
+[[sites]]
+id = "antecedent.policy_transport.fa7.encode_mechanism_rows"
+file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
+item = "fn:encode_mechanism_rows#0"
+feeds = "Sequential policy-transport selection diagram identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/policy_transport.rs::fa7_mechanism_status_rows_are_a_counted_multiset"]
+note = "All 85 sequences of at most three rows from four mechanism/status combinations are compared pairwise to independent counted tuple maps, including repeats, order and role reassociation. Diagram/model admission is not exercised; digest collision resistance is assumed."
+[[sites.collections]]
+name = "mechanism and status pairs"
+class = "multiset"
+canonical = "sort pairs and retain repeats"
+concern = ""
+
+[[sites]]
+id = "antecedent.policy_transport.fa7.OwnedTrial"
+file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
+item = "impl:Canonical for OwnedTrial#0/fn:encode#0"
+feeds = "Adaptive trial policy transport declared-input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/policy_transport.rs::fa7_trial_identity_keeps_strata_law_mechanisms_and_arm_roles"]
+note = "Seven raw fixtures compare digest equality with independent ordered enrollment/stratum/law keys, a counted mechanism/status map and treatment/control arm roles. Contract and population fields are fixed; admission and hash collision resistance remain separate assumptions."
+[[sites.collections]]
+name = "unit strata, labels and target law"
+class = "ordered"
+canonical = "unit enrollment and stratum index order, with target law indexed by stratum"
+concern = ""
+[[sites.collections]]
+name = "selection diagram mechanism/status rows"
+class = "multiset"
+canonical = "sorted pairs with repeats retained"
+concern = ""

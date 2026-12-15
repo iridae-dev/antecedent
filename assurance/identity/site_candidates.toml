@@ -7,10 +7,6 @@
 [identity.canonical_form."crates/antecedent/src/analysis/kernel_programs/discretized_bridge.rs"]
 "impl:<T:Canonical>Canonical for Multiset<'_,T>#0/fn:encode#0" = "Digest-sorted encoded items retain multiplicity and original item bytes. Compare permutations, duplicate counts and changed items against a counted multiset. Include hash-collision assumption."
 
-[identity.canonical_form."crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"]
-"fn:encode_mechanism_rows#0" = "Mechanism/status pairs are sorted together and multiplicity retained. Compare permutations and repeats against an independent multiset of paired mechanism/status values."
-"impl:Canonical for OwnedTrial#0/fn:encode#0" = "Trial encodes enrolment-indexed strata, stratum-indexed labels/law and sorted diagram pairs. Compare aligned unit/stratum coordinates and diagram multiset. Vary treatment/control roles and duplicates."
-
 [identity.canonical_form."crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"]
 "impl:Canonical for LogById<'_>#0/fn:encode#0" = "Logs sort by ID with original index as tie-break and retain duplicate IDs. Trace duplicate-ID validation and compare reordered unique logs and changed keyed records."
 "impl:Canonical for StoppingBoundary#0/fn:encode#0" = "Stopping boundary sorts state indices without deduplicating, retaining bounds and stop action. Check duplicate rejection, permutation and moving an index against a counted state model. Vary bounds separately."
@@ -170,8 +166,6 @@
 "impl:Canonical for ContrastInput#0/fn:encode#0" = "Writes canonical bridge specification and indexed level names/values. Contrast arms remain ordered for diagnostics. Compare paired labels/values and ordered unequal arms, with duplicates and field-change controls."
 
 [identity.collection."crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"]
-"fn:encode_alphabet#0" = "Actions and observation symbols have action-index and symbol-index order. Swap unequal action or symbol entries and compare independently indexed alphabets. Test duplicate validity."
-"fn:encode_history#0" = "History is an ordered sequence of paired action and observation indices. Compare step swaps and action/observation role changes with independent history tuples."
 "fn:encode_model#0" = "Model writes positional state/action data and stopping boundaries, and support overrides via SetOf. Compare indexed vectors and stopping order with a keyed override model. Move a history or flag between roles."
 "fn:encode_utility#0" = "Target utility writes provenance, terminal values and per-action utilities in source action order. Use independently indexed action and state utilities. Swap unequal actions and change provenance."
 
@@ -179,17 +173,8 @@
 "impl:Canonical for ActionSupport#0/fn:encode#0" = "Default support flags remain positional. Overrides are written in canonical history order with flag arrays. Compare independent history-to-flags maps, role changes and unequal default-action swaps."
 "impl:Canonical for ContingentPolicy#0/fn:encode#0" = "Policy writes version and history-keyed distributions, already action-sorted. Compare independent history-to-action/probability maps, including paired swaps and duplicate-action rejection."
 
-[identity.collection."crates/antecedent/src/analysis/latent_soft_intervention/fit.rs"]
-"impl:Fit#0/fn:write_forecast_identity#0" = "Forecast identity writes gate, context center/scale/bounds and optional action/control regions. Compare paired context coordinates and two region roles, including presence and changed gate fields."
-
 [identity.collection."crates/antecedent/src/analysis/law_plan/attribute.rs"]
 "fn:content#0" = "Attribution content includes ordered layers and dropped layer/column coordinates. Swap layer records with paired scores, change a dropped coordinate and test duplicate handling."
-
-[identity.collection."crates/antecedent/src/analysis/learned_trial.rs"]
-"fn:input_identity#0" = "Trial input writes feature and covariate columns alongside outcome, treatment, source and randomization vectors. Compare aligned row/column permutations against unaligned reassociation and sampling role changes."
-
-[identity.collection."crates/antecedent/src/analysis/measurement_model.rs"]
-"impl:crate::analysis::supplied_identity::Canonical for InputIdentity<'_>#0/fn:encode#0" = "Measurement input tags variants and writes ordered outcome, regressor, covariate, class or draw data. Compare indexed data and variant-specific roles, including exposure/control and categorical contrast order."
 
 [identity.collection."crates/antecedent/src/analysis/mechanism_revision/identity.rs"]
 "impl:Canonical for DiscoveredStructureView#0/fn:encode#0" = "Variables and discovered edges are emitted in input order with completeness and population fields. Compare labelled graph membership, endpoint roles and edge permutations. Test isolated nodes and duplicate admission."

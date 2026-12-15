@@ -872,4 +872,43 @@ mod tests {
         assert!((reference.maximized_log_likelihood(4) - expected).abs() < 1e-12);
         assert!((reference.log_likelihood(&rows).unwrap() - expected).abs() < 1e-12);
     }
+
+    #[test]
+    fn fa7_forecast_context_and_support_roles() {
+        crate::identity_laws::injective(
+            &(0..128).collect::<Vec<_>>(),
+            |m| *m,
+            |&m| {
+                let pair = |bit| if m & bit == 0 { vec![1., 2.] } else { vec![2., 1.] };
+                let region = |bit| {
+                    (m & bit != 0).then(|| SupportRegion {
+                        center: vec![0., 0.],
+                        cholesky: vec![1., 0., 0., 1.],
+                        radius_squared: 1.,
+                    })
+                };
+                let fit = Fit {
+                    equations: vec![],
+                    mixture: Mixture { shifts: vec![], gate: pair(1) },
+                    context: Context {
+                        center: pair(2),
+                        scale: pair(4),
+                        lo: pair(8),
+                        hi: pair(16),
+                        action_region: region(32),
+                        control_region: region(64),
+                    },
+                    log_evidence: 0.,
+                    targets_resolved: false,
+                    hypotheses: vec![],
+                    forecast_admissible: false,
+                    training_rows: 0,
+                    evaluation_rows: 0,
+                };
+                let mut w = antecedent_core::CanonicalWriter::new("test");
+                fit.write_forecast_identity(&mut w);
+                Some(w.finish())
+            },
+        );
+    }
 }

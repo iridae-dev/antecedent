@@ -563,4 +563,41 @@ mod tests {
             .is_err()
         );
     }
+
+    #[test]
+    fn fa7_aligned_trial_fields() {
+        let (_, _, base, _) = fixture();
+        crate::identity_laws::injective(
+            &(0..128).collect::<Vec<_>>(),
+            |m| *m,
+            |&m| {
+                let mut v = base.clone();
+                v.features = vec![0, 1];
+                v.covariates = vec![vec![0.; 200], vec![1.; 200]];
+                v.covariates[0][0] = 2.;
+                if m & 1 != 0 {
+                    v.features.reverse();
+                }
+                if m & 2 != 0 {
+                    v.covariates.reverse();
+                }
+                if m & 4 != 0 {
+                    v.covariates[usize::from(m & 2 != 0)].reverse();
+                }
+                if m & 8 != 0 {
+                    v.outcome.swap(0, 1);
+                }
+                if m & 16 != 0 {
+                    v.treatment.swap(0, 1);
+                }
+                if m & 32 != 0 {
+                    v.source.swap(0, 120);
+                }
+                if m & 64 != 0 {
+                    v.randomization[0] = 0.25;
+                }
+                Some(input_identity(&v))
+            },
+        );
+    }
 }
