@@ -3451,6 +3451,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-12
 - FA-8 review. Retargeted the weighted-slot mutant after the mass guard moved ahead of the status match. It still removes only the weighted disjunct and must be caught by the same two standing checks.
 - FA-7 and FA-8 receipts. Six records earned at 427df9a91d, including the bounded graph checks and the scientific association proofs. Seven records still require extraction after correcting the design library dependency on test-only code.
 - FA-7 and FA-8 build correction. The design library exposed a fixture adapter that imports a test-only core module, breaking default builds and LinearClaim extraction. Unit and integration tests now compile the same private source. The default library build and strict development Clippy passed. Exact profiles confirmed 64 links from 45 selectors before updating 43 bindings.
+- FA-7 and FA-8 receipts. Eight records earned at 6e2ddd225c after normal compilation was repaired. All seven Aeneas checks and nine bounded harnesses passed. Both standing properties passed on production and detected the weighted-slot mutant. Further selector edits require refreshing the inventory-dependent records.
 
 ## 6. Appendices
 
