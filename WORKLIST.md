@@ -3431,6 +3431,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified discovery scope admission, canonical fixed pairs, justification reassignment and duplicate refusals. The targeted test passed. 23 candidates remain.
 - Verified eight mechanism revision encoders for validation rows, sample axes, edges, contrast weights, pooling and stacked candidates. The shared stack fixture passed all 37 engineering checks. 15 candidates remain.
 - Verified attribution layers and mixed-source laws with sixteen budgets, twenty law and binding combinations and eight identified catalogs. Law permutations agree while citation order and multiplicity remain visible. 12 candidates remain.
+- Verified study assignments and conflict roles, environment matrices, and transport plan candidate IDs, deltas and bounds. 9 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

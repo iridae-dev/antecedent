@@ -11,11 +11,6 @@
 
 [identity.collection]
 
-[identity.collection."crates/antecedent/src/analysis/design_planning_programs.rs"]
-"fn:study_candidate#0" = "Candidate levels write nested assignment lists. Intervention, measured, requirement and conflict roles are separately emitted. Compare valid reordered nested levels and reassociated assignments, including role moves and repeats."
-"impl:Canonical for EffectWidthField<'_>#0/fn:encode#0" = "Environment grams retain environment, sample count and Gram matrix together. Measure columns retain variable, cross-products and optional variance. Compare aligned pair reorderings and changes to individual matrices and variables, including cross-field reassociation."
-"impl:Canonical for PlanSpecField<'_>#0/fn:encode#0" = "The plan emits candidates in list order before the SID limits and budget. Candidate fields delegate to transport_candidate. Compare candidate permutations and changes against planner tie and output ordering, plus field omissions."
-
 [identity.collection."crates/antecedent/src/analysis/fallback.rs"]
 "impl:Canonical for EvidenceRequestIdentity<'_>#0/fn:encode#0" = "Evidence request writes ordered candidates and optional value studies, source IDs, costs and Monte Carlo fields. Compare candidate/study index and source/reuse roles, presence and cost/seed changes independently."
 

@@ -15561,3 +15561,48 @@ name = "cited sources"
 canonical = "Each bound regime retains its study and population in regime order."
 concern = ""
 class = "ordered"
+
+[[sites]]
+id = "antecedent.design_planning.fa7.EffectWidthField"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "impl:Canonical for EffectWidthField<'_>#0/fn:encode#0"
+feeds = "Design ranking effect-width context identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/design_planning_programs_site_tests.rs::fa7_effect_width_keeps_environment_and_measurement_coordinates"]
+note = "Five raw fixtures compare digest equality with independent ordered environment/sample-size/Gram and variable/self-dot/cross-product records, including record reorder and value reassociation. Baseline, optional variances and intervention design are fixed; ranker admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "environment Gram and measurement-column records"
+class = "ordered"
+canonical = "record declaration order, with environment or variable identifiers paired with their own matrix or cross-products"
+concern = ""
+
+[[sites]]
+id = "antecedent.design_planning.fa7.study_candidate"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "fn:study_candidate#0"
+feeds = "Study-planning candidate declaration identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/design_planning_programs_site_tests.rs::fa7_study_candidate_keeps_nested_level_assignments_and_dependency_roles"]
+note = "Five raw candidates compare independent ordered nested variable/value assignments and required/conflict roles, including level permutation, assignment reassociation and role swap. Other candidate fields fixed; admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "level combinations and assignments"
+class = "ordered"
+canonical = "declared level order and variable/value assignment order within each level"
+concern = ""
+
+[[sites]]
+id = "antecedent.design_planning.fa7.plan_spec"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "impl:Canonical for PlanSpecField<'_>#0/fn:encode#0"
+feeds = "Z-transport evidence plan specification identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/design_planning_programs_site_tests.rs::fa7_transport_plan_keeps_candidate_delta_and_limit_associations"]
+note = "Five raw plans compare independent ordered candidate ID/population keys and evaluation bound, including candidate permutation, reassociation and duplicate IDs. Identification limits and other candidate fields fixed; admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "transport candidates"
+class = "ordered"
+canonical = "candidate declaration order with each ID and catalog delta bound together"
+concern = ""
