@@ -3440,6 +3440,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Formatted the scenario migration golden after rerunning it with the 122 focused library tests. Its evidence binding is unchanged.
 - Extended the shared path writer to prior signal compilation and capacity spill options. Both non-UTF-8 regressions passed in the 124-test run. Recompile affected programs with their original OS paths.
 - Verified the three pending law and decision formatting edits byte-for-byte against rustfmt on committed source. Include them in the clean source used for the final receipt check.
+- Clippy and all 615 core and kernel library tests passed. Checked fixture indices, exact zero and infinity controls, and refreshed shared comparator bindings after adding explicit statement terminators.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

@@ -176,8 +176,8 @@ fn independent_collection_keys_reject_self_comparison_and_wrong_categories() {
     // An adapter that only admits the base cannot supply a distinguishing pair.
     fails(|| {
         compare_variants(&[1, 2, 3], &|xs: &[i32]| (xs == [1, 2, 3]).then_some(0), |key| {
-            key.sort_unstable()
-        })
+            key.sort_unstable();
+        });
     });
     // A comparator accidentally using the same identity on both sides accepts
     // everything; independent keys expose it as a constant encoder.
@@ -185,7 +185,7 @@ fn independent_collection_keys_reject_self_comparison_and_wrong_categories() {
         compare_variants(&[1, 2, 3], &|_| Some(0), |key| {
             key.sort_unstable();
             key.dedup();
-        })
+        });
     });
     fails(|| {
         compare_variants(
@@ -197,7 +197,7 @@ fn independent_collection_keys_reject_self_comparison_and_wrong_categories() {
                 Some(key)
             },
             |key| key.sort_unstable(),
-        )
+        );
     });
     fails(|| {
         compare_variants(
@@ -208,7 +208,7 @@ fn independent_collection_keys_reject_self_comparison_and_wrong_categories() {
                 Some(key)
             },
             |_| {},
-        )
+        );
     });
     compare_equal_variants(
         &[1, 2, 2],
@@ -229,7 +229,7 @@ fn independent_collection_keys_reject_self_comparison_and_wrong_categories() {
                 Some(key)
             },
             |key| key.sort_unstable(),
-        )
+        );
     });
     let paired = [vec![(1, 10), (2, 20)], vec![(1, 20), (2, 10)]];
     fails(|| {
@@ -239,7 +239,7 @@ fn independent_collection_keys_reject_self_comparison_and_wrong_categories() {
             keys.sort_unstable();
             values.sort_unstable();
             Some((keys, values))
-        })
+        });
     });
     let roles = [(vec![1], vec![2]), (vec![2], vec![1])];
     fails(|| {
@@ -248,6 +248,6 @@ fn independent_collection_keys_reject_self_comparison_and_wrong_categories() {
             combined.extend(right);
             combined.sort_unstable();
             Some(combined)
-        })
+        });
     });
 }

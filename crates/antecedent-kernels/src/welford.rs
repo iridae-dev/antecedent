@@ -300,7 +300,7 @@ mod tests {
         let value = 2.0_f64.powi(1023);
         let mut acc = Welford::new();
         acc.try_push_weighted(2.0, value).unwrap();
-        assert_eq!(acc.m2(), 0.0);
+        assert_eq!(acc.m2().abs().to_bits(), 0.0_f64.to_bits());
         acc.try_push_weighted(2.0_f64.powi(-1000), value.next_up()).unwrap();
         assert_eq!(acc.sample_variance(), Some(2.0_f64.powi(942)));
     }
@@ -326,8 +326,8 @@ mod tests {
             for x in pair {
                 acc.try_push(x).unwrap();
             }
-            assert_eq!(acc.mean(), 0.0);
-            assert_eq!(acc.m2(), f64::INFINITY);
+            assert_eq!(acc.mean().abs().to_bits(), 0.0_f64.to_bits());
+            assert_eq!(acc.m2().to_bits(), f64::INFINITY.to_bits());
         }
     }
 

@@ -202,7 +202,7 @@ impl FixedShiftSource {
             degrees += count - 1.0;
             // A constant arm contributes degrees of freedom but no scatter, even
             // when summing its identical outcomes would overflow or round.
-            if values.iter().all(|&value| value == values[0]) {
+            if values.iter().all(|value| value.to_bits() == values[0].to_bits()) {
                 continue;
             }
             let mean = values.iter().sum::<f64>() / count;
