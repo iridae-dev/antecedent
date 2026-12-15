@@ -471,6 +471,55 @@ mod tests {
     use super::*;
 
     #[test]
+    fn keyed_and_ordered_priors_match_scientific_equality() {
+        use crate::identity_laws::injective;
+        use antecedent_io::ClassPriorIdentityWire as Wire;
+        use std::collections::BTreeMap;
+
+        // Enumerate the Cartesian alphabet, including duplicate keys with different masses.
+        let mut keyed = Vec::new();
+        let mut ordered = Vec::new();
+        for length in 0..=3 {
+            for mut word in 0..9_usize.pow(length) {
+                let pairs: Vec<_> = (0..length)
+                    .map(|_| {
+                        let digit = word % 9;
+                        word /= 9;
+                        ([0, 7, u64::MAX][digit / 3], [0.0_f64, 0.25, 1.0][digit % 3])
+                    })
+                    .collect();
+                let by_key: BTreeMap<_, _> =
+                    pairs.iter().map(|&(key, mass)| (key, mass.to_bits())).collect();
+                let positive = pairs.iter().any(|&(_, m)| m > 0.0);
+                let prior = ClassPrior::from_pairs(pairs.clone());
+                assert_eq!(prior.is_ok(), positive && by_key.len() == pairs.len());
+                if let Ok(p) = prior {
+                    let wire = p.identity_wire();
+                    assert!(wire.is_canonical());
+                    let Wire::Pairs(entries) = &wire else { panic!("expected keyed masses") };
+                    assert!(by_key.iter().map(|(&k, &v)| (k, v)).eq(entries.iter().copied()));
+                    keyed.push((by_key, wire));
+                }
+                // Exactly one copy of each mass sequence.
+                if pairs.iter().all(|&(key, _)| key == 0) {
+                    let masses: Vec<_> = pairs.iter().map(|p| p.1).collect();
+                    let prior = ClassPrior::from_ordered(masses.clone());
+                    assert_eq!(prior.is_ok(), positive);
+                    if let Ok(p) = prior {
+                        let bits: Vec<_> = masses.into_iter().map(f64::to_bits).collect();
+                        let wire = p.identity_wire();
+                        assert_eq!(wire, Wire::Ordered(bits.clone()));
+                        ordered.push((bits, wire));
+                    }
+                }
+            }
+        }
+        assert_eq!((keyed.len(), ordered.len()), (210, 36));
+        injective(&keyed, |p| p.0.clone(), |p| Some(p.1.clone()));
+        injective(&ordered, |p| p.0.clone(), |p| Some(p.1.clone()));
+    }
+
+    #[test]
     fn from_ordered_refuses_empty_and_negative() {
         assert!(ClassPrior::from_ordered([] as [f64; 0]).is_err());
         assert!(ClassPrior::from_ordered([1.0, -0.1]).is_err());

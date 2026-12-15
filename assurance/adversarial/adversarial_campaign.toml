@@ -7024,3 +7024,21 @@ id = "surface.joint_component_posterior_decision_propagates_the_child_seed_refus
 kind = "invalid"
 runner = "rust"
 test = "joint_component_posterior_decision_propagates_the_child_seed_refusal"
+
+[[cases]]
+id = "identity_sites.class_prior_associations"
+kind = "changing"
+runner = "facade"
+test = "keyed_and_ordered_priors_match_scientific_equality"
+
+[[mutations]]
+id = "identity.class_prior_detached_masses"
+file = "crates/antecedent/src/class_prior.rs"
+old = """                pairs.sort_unstable();
+                Wire::Pairs(pairs)"""
+new = """                pairs.sort_unstable();
+                let mut masses: Vec<_> = pairs.iter().map(|p| p.1).collect();
+                masses.sort_unstable();
+                for (pair, mass) in pairs.iter_mut().zip(masses) { pair.1 = mass; }
+                Wire::Pairs(pairs)"""
+caught_by = ["identity_sites.class_prior_associations"]

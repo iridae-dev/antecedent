@@ -875,9 +875,10 @@ premises = [
 transformation = "nodes sorted by label and edges remapped into that order and sorted; the unlabelled wire of earlier releases when the labels are exactly Static(0..n)"
 justification = [
     { record = "identity.static_graph_and_law_identities", kind = "bounded_model_check", tool = "kani", binds = "code", names = ["dag_identity_ignores_dense_order", "dag_identity_binds_labels_and_edges", "dag_identity_keeps_the_aligned_form", "admg_identity_binds_labels_not_dense_order"], scope = "Kani symbolically checks the shared production label permutation, inverse rank, endpoint remapping, bidirected orientation, two-pass pair sorting and aligned-form selection on three distinct static variables below four, all DAG edge subsets, bidirected subsets and dense orders. The exhaustive native graph_identity_exhaustive tests cover the constructors, graph-to-pair extraction and final wire assembly. Larger graphs and exact-law identity v2 have generated adversarial checks." },
+    { record = "identity.scientific_associations", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.ScientificIdentity.keyed_iff", "Antecedent.ScientificIdentity.reassignment_changes", "Antecedent.ScientificIdentity.edge_roles_iff", "Antecedent.ScientificIdentity.reindex_edges"], model_assumptions = ["the Lean 4 kernel", "the production writers implement the model orders, framing and endpoint labelling"] },
     { site = "io_core.identity.graph.dag_identity", kind = "identity_site", names = ["kani:dag_identity_ignores_dense_order", "kani:dag_identity_binds_labels_and_edges", "kani:dag_identity_keeps_the_aligned_form", "adversarial:identity_sites.graph_dense_order_keeps_identity", "adversarial:identity_sites.graph_identity_binds_labels", "adversarial:identity_sites.io_graph.dag_identity"] },
 ]
-implementation = { public_path = "antecedent_io_core::dag_identity", bound_by = ["identity.static_graph_and_law_identities"] }
+implementation = { public_path = "antecedent_io_core::dag_identity", bound_by = ["identity.scientific_associations", "identity.static_graph_and_law_identities"] }
 obligations = []
 limitations = [
     "Kani checks the shared label and edge canonicalization kernels for three nodes with variables below four. Graph storage, extraction and wire assembly are exercised by the exhaustive native integration tests. Larger graphs have generated tests.",
@@ -898,9 +899,10 @@ premises = [
 transformation = "nodes sorted by label; directed edges remapped and sorted; bidirected pairs oriented, sorted and deduplicated; the unlabelled wire when the labels are exactly Static(0..n)"
 justification = [
     { record = "identity.static_graph_and_law_identities", kind = "bounded_model_check", tool = "kani", binds = "code", names = ["dag_identity_ignores_dense_order", "dag_identity_binds_labels_and_edges", "dag_identity_keeps_the_aligned_form", "admg_identity_binds_labels_not_dense_order"], scope = "Kani symbolically checks the shared production label permutation, inverse rank, endpoint remapping, bidirected orientation, two-pass pair sorting and aligned-form selection on three distinct static variables below four, all DAG edge subsets, bidirected subsets and dense orders. The exhaustive native graph_identity_exhaustive tests cover the constructors, graph-to-pair extraction and final wire assembly. Larger graphs and exact-law identity v2 have generated adversarial checks." },
+    { record = "identity.scientific_associations", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.ScientificIdentity.keyed_iff", "Antecedent.ScientificIdentity.reassignment_changes", "Antecedent.ScientificIdentity.edge_roles_iff", "Antecedent.ScientificIdentity.reindex_edges"], model_assumptions = ["the Lean 4 kernel", "the production writers implement the model orders, framing and endpoint labelling"] },
     { site = "io_core.identity.graph.admg_identity", kind = "identity_site", names = ["kani:admg_identity_binds_labels_not_dense_order", "adversarial:identity_sites.io_graph.admg_identity"] },
 ]
-implementation = { public_path = "antecedent_io_core::admg_identity", bound_by = ["identity.static_graph_and_law_identities"] }
+implementation = { public_path = "antecedent_io_core::admg_identity", bound_by = ["identity.scientific_associations", "identity.static_graph_and_law_identities"] }
 obligations = []
 limitations = [
     "Kani checks the shared label and edge canonicalization kernels for three nodes with variables below four. Graph storage, extraction and wire assembly are exercised by the exhaustive native integration tests. Larger graphs have generated tests.",
@@ -4525,3 +4527,27 @@ limitations = [
     "Native tests cover groups and arities zero to two. The caller supplies the unit identity and its evidence.",
 ]
 empty = { premises = "total over typed inputs", obligations = "retains evidence without discharging obligations" }
+
+[[operations]]
+id = "antecedent::class_prior::ClassPrior::identity_wire"
+file = "crates/antecedent/src/class_prior.rs"
+item = "impl:ClassPrior#0/fn:identity_wire#0"
+tests = [
+    "unit:crates/antecedent/src/class_prior.rs::keyed_and_ordered_priors_match_scientific_equality",
+]
+generated = ["implementation", "justification"]
+inputs = ["declared class prior and optional annotations"]
+output = "ClassPriorIdentityWire"
+premises = []
+transformation = "Encode ordered mass bits positionally or sort intact member and mass pairs. Retain the uniform variant and wrap annotations when present."
+justification = [
+    { record = "identity.scientific_associations", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.ScientificIdentity.keyed_iff", "Antecedent.ScientificIdentity.reassignment_changes", "Antecedent.ScientificIdentity.edge_roles_iff", "Antecedent.ScientificIdentity.reindex_edges"], model_assumptions = ["the Lean 4 kernel", "the production writers implement the model orders, framing and endpoint labelling"] },
+    { site = "antecedent.class_prior.ClassPrior.identity_wire", kind = "identity_site", names = ["unit:crates/antecedent/src/class_prior.rs::keyed_and_ordered_priors_match_scientific_equality", "unit:crates/antecedent/src/class_prior.rs::site_class_prior_identity_keyed_pairs_are_a_set_when_annotated", "unit:crates/antecedent/src/class_prior.rs::temporal_identities_are_unchanged", "unit:crates/antecedent/src/class_prior.rs::a_uniform_measure_names_its_assumption_and_its_draw"] },
+    { kind = "test", test = "unit:crates/antecedent/src/class_prior.rs::keyed_and_ordered_priors_match_scientific_equality" },
+]
+implementation = { visibility = "crate", bound_by = ["identity.scientific_associations"] }
+obligations = []
+limitations = [
+    "The model covers keyed declarations. Native comparisons enumerate unannotated lists up to length three over three keys and three masses.",
+]
+empty = { premises = "typed class prior", obligations = "representation only" }
