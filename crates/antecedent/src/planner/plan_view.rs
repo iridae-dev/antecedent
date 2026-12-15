@@ -423,10 +423,20 @@ impl RetainedProductView {
         let unidentified = graphs.unidentified_mass();
         // The ensemble accepts unnormalized weights. Normalize before applying
         // the posterior-mass tolerance; malformed public fields fail closed.
-        let status =
-            graphs.normalized().map_or(IdentificationStatus::NotIdentified, |normalized| {
+        let validated = (graphs.n_samples == graphs.weights.len()).then(|| {
+            WeightedGraphSamples::new(
+                Arc::clone(&graphs.weights),
+                Arc::clone(&graphs.identified),
+                Arc::clone(&graphs.graph_keys),
+            )
+            .and_then(|samples| samples.normalized())
+        });
+        let status = validated.and_then(Result::ok).map_or(
+            IdentificationStatus::NotIdentified,
+            |normalized| {
                 mixture_status(normalized.identified_mass(), normalized.unidentified_mass())
-            });
+            },
+        );
         Self {
             status: Some(status),
             atoms,
@@ -2469,6 +2479,19 @@ mod tests {
         );
         let mut malformed = tiny;
         malformed.weights = vec![f64::NAN, 1.0].into();
+        assert_eq!(
+            RetainedProductView::of_samples("test", &malformed, 2).status,
+            Some(Status::NotIdentified)
+        );
+        let mut malformed = largest;
+        malformed.identified = vec![Flag::Identified].into();
+        assert_eq!(
+            RetainedProductView::of_samples("test", &malformed, 2).status,
+            Some(Status::NotIdentified)
+        );
+        let mut malformed =
+            WeightedGraphSamples::new(vec![1.0], vec![Flag::Identified], vec![0]).unwrap();
+        malformed.n_samples = 3;
         assert_eq!(
             RetainedProductView::of_samples("test", &malformed, 2).status,
             Some(Status::NotIdentified)
