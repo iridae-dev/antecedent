@@ -3273,7 +3273,7 @@ item = "impl:SignalProvider for ExternalSignal#0/fn:prepare#0"
 feeds = "SignalReceipt.evidence_lineage -> SignalReceipt::identity (signal_identity)"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/signal_provider.rs::request_declares_lineage_independence_sample_size_and_limits"]
+checks = ["unit:crates/antecedent-design/tests/signal_provider.rs::wrong_candidate_prior_sample_size_or_fingerprint_refuses"]
 note = "evidence_lineage: multiset by the exact-request rule."
 [[sites.collections]]
 name = "evidence_lineage"

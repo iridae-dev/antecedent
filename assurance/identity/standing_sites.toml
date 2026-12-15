@@ -396,7 +396,7 @@ facets = ["obligations"]
 action = "check"
 released = true
 status = "checked"
-checks = ["aeneas:AntecedentRust.Transform.obligation_unresolved_spec", "unit:crates/antecedent-contract/src/obligation.rs::unresolved_kinds_are_explicit"]
+checks = ["aeneas:AntecedentRust.Transform.obligation_unresolved_spec", "unit:crates/antecedent-contract/src/obligation.rs::a_record_blocks_a_stronger_claim_exactly_when_its_check_or_assumption_does"]
 
 [[sites]]
 id = "contract.obligation.obligation_unresolved"
