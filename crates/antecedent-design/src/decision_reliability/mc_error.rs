@@ -255,13 +255,17 @@ pub(crate) struct SeriesStats {
 }
 
 fn welford(values: &[f64]) -> (f64, f64) {
+    welford_iter(values.iter().copied())
+}
+
+fn welford_iter(values: impl ExactSizeIterator<Item = f64>) -> (f64, f64) {
+    let n = values.len();
     let (mut mean, mut m2) = (0.0_f64, 0.0_f64);
-    for (i, &x) in values.iter().enumerate() {
+    for (i, x) in values.enumerate() {
         let delta = x - mean;
         mean += delta / (i as f64 + 1.0);
         m2 += delta * (x - mean);
     }
-    let n = values.len();
     (mean, if n > 1 { m2 / (n as f64 - 1.0) } else { 0.0 })
 }
 
@@ -307,9 +311,21 @@ pub(crate) fn series_stats(
         }
         (WithinStreamDependence::Independent, None) => {
             let (mean, variance) = welford(values);
+            let squared_error = variance / n as f64;
+            let (mean, standard_error) = if squared_error.is_normal()
+                || values.iter().all(|&x| x == values[0])
+            {
+                (mean, squared_error.sqrt())
+            } else {
+                // Work in dimensionless units until after taking the root.
+                let scale = values.iter().fold(0.0_f64, |m, x| m.max(x.abs()));
+                let (scaled_mean, scaled_variance) = welford_iter(values.iter().map(|x| x / scale));
+                let mean = if mean.is_finite() { mean } else { scaled_mean * scale };
+                (mean, (scaled_variance / n as f64).sqrt() * scale)
+            };
             finite_checked(SeriesStats {
                 mean,
-                standard_error: (variance / n as f64).sqrt(),
+                standard_error,
                 ess: n as f64,
                 method: StandardErrorMethod::IidSampleVariance,
             })
@@ -771,6 +787,36 @@ pub(crate) fn estimate_difference_in_context(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn iid_standard_error_preserves_ordinary_bits_and_extreme_scales() {
+        for offset in [-5.0, 0.0, 3.0] {
+            for scale in [0.1, 1.0, 7.0] {
+                let values: Vec<_> = (0..64).map(|i| offset + scale * (i as f64 % 7.0)).collect();
+                let (mean, variance) = welford(&values);
+                let stats = series_stats(
+                    &values,
+                    None,
+                    WithinStreamDependence::Independent,
+                    BatchPlan::SquareRoot,
+                )
+                .unwrap();
+                assert_eq!(stats.mean.to_bits(), mean.to_bits());
+                assert_eq!(stats.standard_error.to_bits(), (variance / 64.0).sqrt().to_bits());
+            }
+        }
+        for scale in [2f64.powi(600), 2f64.powi(-600), f64::MAX] {
+            let values: Vec<_> = (0..64).map(|i| if i % 2 == 0 { scale } else { -scale }).collect();
+            let stats = series_stats(
+                &values,
+                None,
+                WithinStreamDependence::Independent,
+                BatchPlan::SquareRoot,
+            )
+            .unwrap();
+            assert!((stats.standard_error / scale - 1.0 / 63.0_f64.sqrt()).abs() < 1e-15);
+        }
+    }
 
     /// Exact bootstrap variance of the `r`-th order statistic by enumerating every
     /// ordered resample of size `n`.
