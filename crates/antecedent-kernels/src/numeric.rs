@@ -520,13 +520,13 @@ pub fn normalize_log_weights_into(log_w: &[f64], out: &mut Vec<f64>) -> Result<(
     let mut invalid = false;
     for block in blocks {
         for (m, &v) in maxima.iter_mut().zip(block) {
-            invalid |= v.is_nan() | (v == f64::INFINITY);
+            invalid |= v.is_nan() || v == f64::INFINITY;
             *m = m.max(v);
         }
     }
     let mut max = maxima.into_iter().fold(f64::NEG_INFINITY, f64::max);
     for &v in tail {
-        invalid |= v.is_nan() | (v == f64::INFINITY);
+        invalid |= v.is_nan() || v == f64::INFINITY;
         max = max.max(v);
     }
     if invalid {

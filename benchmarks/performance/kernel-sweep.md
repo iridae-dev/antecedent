@@ -110,3 +110,67 @@ distances. The input setup and output file writes are outside timing.
 | rank | 256 | 2568750 | 1438750 |
 | rank | 384 | 6440250 | 3470500 |
 | rank | 512 | 12280250 | 7260500 |
+| weights | 4 | 208 | 209 |
+| weights | 16 | 2060 | 1526 |
+| weights | 64 | 33039 | 23010 |
+| weights | 129 | 136375 | 91536 |
+| weights | 256 | 514656 | 331708 |
+| weights | 512 | 2035250 | 1425333 |
+
+## Earlier changes rechecked with process CPU time
+
+The following rows compare the original sources with the combined changes.
+The final three weight rows and two Gram rows include a follow-up check
+after simplifying the invalid-weight predicate and restoring constant-time
+return for zero-column designs. The latter matters when the row count is
+large and the design buffer is empty.
+
+| Operation | N | Before CPU ns | After CPU ns |
+| --- | ---: | ---: | ---: |
+| inv | 32 | 49361 | 11280 |
+| inv | 129 | 2918125 | 568785 |
+| fwd | 32 | 607 | 422 |
+| fwd | 129 | 9412 | 3676 |
+| spd | 32 | 6678 | 6714 |
+| spd | 129 | 406675 | 208276 |
+| psd | 32 | 6968 | 6873 |
+| psd | 129 | 401075 | 206631 |
+| solve | 32 | 63066 | 35189 |
+| solve | 129 | 3923000 | 1785750 |
+| square | 32 | 123088 | 90815 |
+| square | 129 | 7424750 | 5265250 |
+| gram | 8 | 263166 | 134312 |
+| gram | 64 | 13567250 | 3943750 |
+| weights | 16 | 2199 | 1522 |
+| weights | 129 | 132327 | 91920 |
+| weights | 512 | 2200250 | 1467416 |
+| gram | 8 | 288769 | 154210 |
+| gram | 64 | 14131250 | 4155750 |
+
+The 129-wide Cholesky inverse took 5.1× less CPU time, forward substitution
+2.6× less, and the two factor variants about 1.9× less. At width 32 the
+factorizations stayed on the scalar path. The 64-column design factor took
+about 3.4× less CPU time. The panel adds at most 256 doubles per column.
+Large unsorted ranks use one scratch index per sample and eight 256-bin
+histograms. The timing sample for rank uses mostly distinct values.
+Low-cardinality data may favor comparison sorting. Weights uses N² logits.
+Counts puts all observations on the diagonal, while diffuse uses different
+bits for the two codes. The scalar distance measurement applies only to
+callers selecting that implementation.
+
+## Differential check
+
+Build [kernel_parity.rs](kernel_parity.rs) in place of kernel_sweep.rs
+with the same rustc command above against each library. Run each executable
+without arguments, redirect stdout to separate files, then use
+`cmp before.bin after.bin` and `shasum -a 256 before.bin after.bin`.
+On this host the 40,341,020 bytes matched with SHA-256
+`efe393001f111381e4fc2f27bf611e0a5d386279e2fa8ce62195535e6e8d41bc`.
+
+The records include ordered solve scratch, inverse entries, pivot ratios,
+partial factors on refusal, pivoting and singular cases, repeated scatter
+updates with nonzero initial means, nonfinite distance inputs, normalized
+designs at scales 1, 1e-200 and 1e200 across panel boundaries, log-weight
+errors, and rank permutations and tie visits including NaNs and signed zeros.
+This is a fixed-fixture comparison on one architecture. It does not certify
+other toolchains, establish an application speedup or measure peak bandwidth.

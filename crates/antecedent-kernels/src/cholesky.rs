@@ -329,6 +329,9 @@ pub fn chol_inverse(chol: &[f64], n: usize) -> Vec<f64> {
 /// when `design` holds fewer than `n * p` entries.
 #[must_use]
 pub fn design_gram_cholesky(design: &[f64], n: usize, p: usize) -> Option<Vec<f64>> {
+    if p == 0 {
+        return Some(Vec::new());
+    }
     if design.len() < n.checked_mul(p)? {
         return None;
     }
@@ -469,6 +472,38 @@ fn factor_design_gram<const SCALED: bool>(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn design_panels_match_ordered_products_and_empty_designs() {
+        assert_eq!(design_gram_cholesky(&[], usize::MAX, 0), Some(Vec::new()));
+        for n in [255, 256, 257, 513] {
+            let p = 9;
+            let data: Vec<_> = (0..n * p)
+                .map(|i| {
+                    let v = u32::try_from(i).unwrap().wrapping_mul(2_654_435_761);
+                    f64::from(v.rotate_left(v % 31)) / f64::from(u32::MAX) - 0.5
+                })
+                .collect();
+            let columns: Vec<_> = data.chunks_exact(n).collect();
+            let norms: Vec<_> =
+                columns.iter().map(|col| col.iter().map(|x| x * x).sum::<f64>().sqrt()).collect();
+            let mut gram = vec![0.0; p * p];
+            for i in 0..p {
+                for j in 0..=i {
+                    gram[i * p + j] = columns[i]
+                        .iter()
+                        .zip(columns[j])
+                        .map(|(x, y)| (x / norms[i]) * (y / norms[j]))
+                        .sum();
+                }
+            }
+            let mut reference = vec![0.0; p * p];
+            cholesky_spd_into(&gram, p, &mut reference).unwrap();
+            let actual = design_gram_cholesky(&data, n, p).unwrap();
+            for (i, (a, b)) in actual.iter().zip(reference).enumerate() {
+                assert_eq!(a.to_bits(), (b * norms[i / p]).to_bits());
+            }
+        }
+    }
 
     #[test]
     fn blocked_factors_preserve_pivots_and_partial_outputs() {
