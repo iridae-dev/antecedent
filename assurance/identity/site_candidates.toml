@@ -28,13 +28,6 @@
 [identity.collection."crates/antecedent/src/analysis/joint_panel/source.rs"]
 "fn:adapt_group#0" = "Joint-panel adaptation hashes unit, series snapshot and masked row indices while reading named channels. Compare role/channel alignment, mask row membership and unit/interval changes through adapted group."
 
-[identity.collection."crates/antecedent/src/analysis/law_plan/attribute.rs"]
-"fn:content#0" = "Attribution content includes ordered layers and dropped layer/column coordinates. Swap layer records with paired scores, change a dropped coordinate and test duplicate handling."
-
-[identity.collection."crates/antecedent/src/analysis/mixed_source.rs"]
-"impl:Canonical for DataIdentity<'_>#0/fn:encode#0" = "World-bound regimes are ordered and exact law wires are delegated separately. Compare regime order, multiplicity and law/regime role changes on valid data."
-"impl:Canonical for FunctionalIdentity<'_>#0/fn:encode#0" = "Cited sources write regime, study and population as ordered triples after separately encoded derivation and catalog. Compare permutations and triple reassociation. Test absence and duplicates."
-
 [identity.collection."crates/antecedent-model/src/discretized_scm.rs"]
 "fn:identity_of#0" = "Discretized SCM identity binds premises then each derived node variable and support cardinality. Compare node order, label/cardinality reassociation and values already bound in premises."
 

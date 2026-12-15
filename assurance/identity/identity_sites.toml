@@ -15511,3 +15511,53 @@ name = "stacked candidates"
 canonical = "Candidate positions bind fitted weights."
 concern = ""
 class = "ordered"
+
+[[sites]]
+id = "antecedent.attribute.content.collection"
+file = "crates/antecedent/src/analysis/law_plan/attribute.rs"
+item = "fn:content#0"
+feeds = "variance budget layers in attribute identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/law_plan/attribute.rs::fa7_attribution_layer_and_drop_coordinates"]
+note = "Sixteen real variance budgets varying names, signal and constant-column positions."
+[[sites.collections]]
+name = "variance budget layers"
+canonical = "Layer shares and dropped columns retain layer and column coordinates."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.mixed_source.DataIdentity.collection"
+file = "crates/antecedent/src/analysis/mixed_source.rs"
+item = "impl:Canonical for DataIdentity<'_>#0/fn:encode#0"
+feeds = "mixed exact laws in mixed_source identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/mixed_source.rs::fa7_mixed_law_and_binding_roles"]
+note = "Twenty raw law and optional binding combinations. Eight identified front-door catalogs test bound citations with target population fixed. Catalog and derivation co-vary with citations."
+[[sites.collections]]
+name = "mixed exact laws"
+canonical = "Laws sort by encoded population, regime and intervention world. Admission rejects duplicate world bindings."
+concern = ""
+class = "set"
+[[sites.collections]]
+name = "world-bound regime citations"
+canonical = "Optional regime citations retain order and repeats."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.mixed_source.FunctionalIdentity.collection"
+file = "crates/antecedent/src/analysis/mixed_source.rs"
+item = "impl:Canonical for FunctionalIdentity<'_>#0/fn:encode#0"
+feeds = "cited sources in mixed_source identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/mixed_source.rs::fa7_bound_study_roles"]
+note = "Twenty raw law and optional binding combinations. Eight identified front-door catalogs test bound citations with target population fixed. Catalog and derivation co-vary with citations."
+[[sites.collections]]
+name = "cited sources"
+canonical = "Each bound regime retains its study and population in regime order."
+concern = ""
+class = "ordered"

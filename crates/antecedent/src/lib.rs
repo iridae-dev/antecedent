@@ -295,3 +295,12 @@ pub use support::{
 pub(crate) mod identity_laws;
 #[cfg(test)]
 mod tests;
+
+// The shared mixed-source fixture imports its structural model through crate::common.
+#[cfg(test)]
+#[path = "../../antecedent-estimate/tests/common/z_scm.rs"]
+pub(crate) mod z_scm;
+#[cfg(test)]
+mod common {
+    pub(crate) use super::z_scm;
+}

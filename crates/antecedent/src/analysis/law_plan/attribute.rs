@@ -207,3 +207,55 @@ fn budget_error(error: &BudgetError) -> NowcastRefusal {
         _ => invalid(error.to_string()),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use antecedent_attribution::variance_budget::LayerDraws;
+    #[test]
+    fn fa7_attribution_layer_and_drop_coordinates() {
+        let mut cases = Vec::new();
+        for m in 0..16 {
+            let output: Vec<_> = (0..128).map(f64::from).collect();
+            let mut layers = Vec::new();
+            for j in 0..2 {
+                let name = if j == (m & 1) { "a" } else { "b" };
+                let mut values = Vec::new();
+                for i in 0..128 {
+                    let mut pair =
+                        [if j == ((m >> 1) & 1) { f64::from(i) } else { f64::from(i % 5) }, 0.];
+                    if m & (4 << j) != 0 {
+                        pair.reverse();
+                    }
+                    values.extend(pair);
+                }
+                layers.push(LayerDraws::new(name, 2, values).unwrap());
+            }
+            let inputs = BudgetInputs::new(output, layers, vec![]).unwrap();
+            let b =
+                variance_budget(&inputs, &BudgetOptions::new(1), &ExecutionContext::for_tests(1))
+                    .unwrap();
+            assert_eq!(b.dropped_columns().len(), 2);
+            let key = (
+                b.layers()
+                    .iter()
+                    .map(|l| {
+                        (
+                            l.name().to_owned(),
+                            l.share().to_bits(),
+                            l.mc_stderr().to_bits(),
+                            l.batch_stderr().map(f64::to_bits),
+                        )
+                    })
+                    .collect::<Vec<_>>(),
+                b.dropped_columns().iter().map(|c| (c.layer.clone(), c.column)).collect::<Vec<_>>(),
+            );
+            cases.push((key, content(&b)));
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+    }
+}

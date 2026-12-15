@@ -310,3 +310,93 @@ mod question_tests {
         assert_ne!(base, fields(1.0, 101));
     }
 }
+
+#[cfg(test)]
+#[path = "../../../antecedent-estimate/tests/common/mixed_fixture.rs"]
+mod mixed_fixture;
+
+#[cfg(test)]
+mod identity_cases {
+    use super::mixed_fixture::{X, Y, Z, build, frontdoor_scm, graph, query, study};
+    use super::*;
+    use antecedent_core::{CanonicalWriter, RegimeId};
+    use antecedent_identify::{
+        MIXED_SOURCE_DEFAULT_LIMITS, MixedSourceDecision, bind_mixed_source_catalog,
+        decide_mixed_source,
+    };
+    fn digest(input: &impl Canonical) -> [u8; 32] {
+        let mut w = CanonicalWriter::new("test");
+        input.encode(&mut w);
+        w.finish()
+    }
+    #[test]
+    fn fa7_bound_study_roles() {
+        let diagram = graph(3, &[(0, 1), (1, 2)], &[(0, 2)]);
+        let ctx = antecedent_core::ExecutionContext::for_tests(1);
+        let mut cases = Vec::new();
+        for a in ["a", "b"] {
+            for b in ["c", "d"] {
+                for reverse in [false, true] {
+                    let mut studies = [study(a, &[], &[X, Z]), study(b, &[Z], &[X, Y])];
+                    if reverse {
+                        studies.reverse();
+                    }
+                    let (catalog, _) = build(&frontdoor_scm(), &studies);
+                    let MixedSourceDecision::Identified { derivation, .. } = decide_mixed_source(
+                        &diagram,
+                        &query(Y, X),
+                        &catalog,
+                        MIXED_SOURCE_DEFAULT_LIMITS,
+                        &ctx,
+                    )
+                    .unwrap() else {
+                        panic!("complementary studies must identify")
+                    };
+                    let bound = bind_mixed_source_catalog(&diagram, &derivation, &catalog).unwrap();
+                    let expected = studies
+                        .iter()
+                        .enumerate()
+                        .map(|(i, s)| ((i + 1) as u32, s.name.clone(), "target".to_owned()))
+                        .collect::<Vec<_>>();
+                    assert_eq!(
+                        bound
+                            .cited_sources()
+                            .iter()
+                            .map(|(r, s, p)| (r.raw(), s.to_string(), p.to_string()))
+                            .collect::<Vec<_>>(),
+                        expected
+                    );
+                    cases.push((expected, digest(&FunctionalIdentity(&bound))));
+                }
+            }
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+    }
+    #[test]
+    fn fa7_mixed_law_and_binding_roles() {
+        let (_, _, data, _) = crate::analysis::z_transport::tests::fixture_two_laws(false);
+        let mut cases = Vec::new();
+        // Provider laws are keyed by world. Cited regimes are a sequence.
+        for (members, indices) in [(0, &[0, 1][..]), (0, &[1, 0]), (1, &[0]), (2, &[1])] {
+            for ids in [None, Some(vec![]), Some(vec![0, 1]), Some(vec![1, 0]), Some(vec![1, 1])] {
+                let laws = indices.iter().map(|&i| data.laws()[i].clone()).collect::<Vec<_>>();
+                let mut input = ExactTransportData::try_new(laws, data.max_support_rows()).unwrap();
+                if let Some(ref values) = ids {
+                    input = input.with_world_bound_leaves(
+                        values.iter().copied().map(RegimeId::from_raw).collect::<Vec<_>>(),
+                    );
+                }
+                cases.push(((members, ids), digest(&DataIdentity(&input))));
+            }
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+    }
+}
