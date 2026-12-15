@@ -2032,6 +2032,42 @@ mod refutation_question_tests {
     }
 
     #[test]
+    fn fa7_refutation_variable_roles() {
+        let cases: Vec<_> = (0_u8..32).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&bits| {
+                let mut r = result(0.5);
+                let v = VariableId::from_raw;
+                r.adjustment_set = vec![v(2), v(3)];
+                if bits & 1 != 0 {
+                    r.adjustment_set.reverse();
+                }
+                if bits & 2 != 0 {
+                    r.instruments.push(v(4));
+                }
+                if bits & 4 != 0 {
+                    r.mediators.push(v(4));
+                }
+                if bits & 8 != 0 {
+                    r.target.as_mut().unwrap().1[0] = Arc::from("other");
+                }
+                if bits & 16 != 0 {
+                    r.target.as_mut().unwrap().2[0] = 1.0;
+                }
+                Some(refutation_question(
+                    "test",
+                    &r,
+                    TargetSuite::Cheap,
+                    &TargetRefutationConfig::default(),
+                    &options(0.0),
+                ))
+            },
+        );
+    }
+
+    #[test]
     fn the_refutation_question_is_deterministic_and_binds_every_input() {
         let tag = "antecedent.validate.target_refutation.v2";
         let config = TargetRefutationConfig::default();

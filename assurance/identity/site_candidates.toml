@@ -232,9 +232,6 @@
 "impl:Canonical for DataIdentity<'_>#0/fn:encode#0" = "World-bound regimes are ordered and exact law wires are delegated separately. Compare regime order, multiplicity and law/regime role changes on valid data."
 "impl:Canonical for FunctionalIdentity<'_>#0/fn:encode#0" = "Cited sources write regime, study and population as ordered triples after separately encoded derivation and catalog. Compare permutations and triple reassociation. Test absence and duplicates."
 
-[identity.collection."crates/antecedent/src/analysis/propagation_chain_robust_decision.rs"]
-"fn:result_fingerprint#0" = "Robust decision fingerprint binds chain identity, ordered actions and each action constraint. Permute actions with constraints as allowed. Swap a constraint between actions and change chain."
-
 [identity.collection."crates/antecedent/src/analysis/recalc_external.rs"]
 "fn:quantities_digest#0" = "Callback scientific quantity coordinates are length-framed in declared order. Swap unequal output coordinates and change conditioning or role, preserving ordinal semantics."
 "impl:ExternalCallbackRequest#0/fn:digest#0" = "Callback request encodes separately named column vectors and parameter name/value pairs. Reorder equal maps only where allowed, and test name/value association, sequence order, and duplicates."
@@ -247,12 +244,6 @@
 
 [identity.collection."crates/antecedent/src/analysis/supplied_identity.rs"]
 "fn:encode_exact_transport_data#0" = "Exact transport writes law content identities in order and optional ordered world-bound regimes. Trace whether law order indexes variables, compare matching regime roles, and distinguish absent/empty bindings."
-
-[identity.collection."crates/antecedent/src/analysis/surface/estimate.rs"]
-"mod:nested_markov_binary#0/impl:Canonical for InputIdentity<'_>#0/fn:encode#0" = "Nested Markov input normalizes directed and bidirected graph edges separately, then writes regime tensors. Permute graph edges within roles and axes with counts. Move an edge across roles and misalign counts."
-
-[identity.collection."crates/antecedent/src/analysis/target_validation.rs"]
-"impl:Canonical for ResultIdentity#0/fn:encode#0" = "Target labels are ordered and emitted before target values within an optional family. Compare label/value reassociation, duplicate labels and target presence."
 
 [identity.collection."crates/antecedent/src/analysis/transport_identification.rs"]
 "fn:encode_two_source#0" = "Two-source query emits each source population with controllable coordinates, assignments and set-normalized selection targets. Compare source roles, assignment/target movement and target duplicates. Do not infer coverage from question selector alone."
@@ -267,34 +258,14 @@
 [identity.collection."crates/antecedent/src/analysis/transported_measurement.rs"]
 "impl:crate::analysis::supplied_identity::Canonical for ModelsIdentity<'_>#0/fn:encode#0" = "Measurement transport request writes model IDs paired with model identity in list order. Permute model/id pairs under admission semantics and test mismatched IDs or duplicate models."
 
-[identity.collection."crates/antecedent/src/analysis/typed_transported_mechanism.rs"]
-"impl:Canonical for ColumnsIdentity<'_>#0/fn:encode#0" = "Named transported columns retain their ordered value arrays. Jointly reorder names and values and contrast with sorting names alone. Change a single observation."
-"impl:Canonical for ContrastIdentity<'_>#0/fn:encode#0" = "Contrast outcome and arm weights precede each arm ordered variable/value interventions. Swap variable/value pairs between arms and weights. Test repeated arms and intervention ordering."
-"impl:Canonical for RequestIdentity<'_>#0/fn:encode#0" = "Request encodes source and target mechanisms separately with selection nodes, invariances and dependence blocks. Vary source versus target role, selection edges and covariance/variable alignment independently."
-
 [identity.collection."crates/antecedent/src/cross_world/mod.rs"]
 "fn:question_identity#0" = "Cross-world question writes explicit DAG wire/nodes, table digest, query wire and execution options. Compare labelled graph and ordered worlds/routes, including invalid markers and changed graph or query fields."
-
-[identity.collection."crates/antecedent/src/decision_evidence.rs"]
-"impl:Canonical for ComponentsField<'_>#0/fn:encode#0" = "Decision components bind component name, variable ID and units in supplied order. Move units or variable between named components, swap component order and test duplicate names."
-
-[identity.collection."crates/antecedent/src/design.rs"]
-"impl:crate::analysis::supplied_identity::Canonical for CandidatesIdentity<'_>#0/fn:encode#0" = "CandidateIdentity is applied to every candidate in supplied order. Compare candidate order and repeated candidates against planning tie behavior."
-
-[identity.collection."crates/antecedent/src/gcm/attribution_routes.rs"]
-"impl:crate::analysis::supplied_identity::Canonical for AttributionIdentity<'_>#0/fn:encode#0" = "Attribution identity writes indexed contributions/interactions/paths, uncertainty and budget data. Compare component/value/uncertainty pairing and ordered paths, plus relevant field-drop mutations."
-
-[identity.collection."crates/antecedent/src/gcm/counterfactual_engine.rs"]
-"impl:crate::analysis::supplied_identity::Canonical for WorldIdentity<'_>#0/fn:encode#0" = "Counterfactual world identity writes interventions in their declared sequence. Swap unequal interventions and duplicate an action. Compare against world semantics and sequence admission."
 
 [identity.collection."crates/antecedent/src/planner/lowered.rs"]
 "fn:encode_identification#0" = "Retained identification writes each cache kind in stored order and delegates the product identity. Compare cache order, duplicates and retained/deferred variant distinctions."
 
 [identity.collection."crates/antecedent/src/planner/statistical.rs"]
 "fn:write_operator#0" = "Planner operator writes input and output role sequences separately with effect, graph and reuse flags. Swap unequal roles and move one across input/output. Distinguish effect, graph and feedback."
-
-[identity.collection."crates/antecedent/src/state.rs"]
-"fn:result_lineage_fingerprint#0" = "Result lineage frames each domain-labelled reference with its digest. Permute only if reference order is irrelevant. Move digest to a different domain and test repeats."
 
 [identity.collection."crates/antecedent-contract/src/adaptive_design/choice.rs"]
 "fn:identity_with#0" = "The shared implementation writes respondent and retained-source lists and changes source-row normalization between v1 and v2. Verify both current and historical branches with source-role and duplicate-row controls. Existing site only states v2 scope."

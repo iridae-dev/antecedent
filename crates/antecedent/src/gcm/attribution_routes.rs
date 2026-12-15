@@ -419,6 +419,26 @@ mod question_tests {
     }
 
     #[test]
+    fn fa7_attribution_pairing() {
+        let cases: Vec<_> = (0_u8..16).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&bits| {
+                let mut result = attribution(0.5, 4);
+                result.contributions = Arc::from([0, 2].map(|i| ComponentContribution {
+                    component: ComponentId::from_raw(u32::from((bits >> i) & 1)),
+                    contribution: f64::from((bits >> (i + 1)) & 1),
+                    stderr: None,
+                    ci_low: None,
+                    ci_high: None,
+                }));
+                Some(root_cause_question(&result))
+            },
+        );
+    }
+
+    #[test]
     fn the_root_cause_question_binds_the_attribution() {
         let base = root_cause_question(&attribution(0.5, 4));
         assert_eq!(base, root_cause_question(&attribution(0.5, 4)));

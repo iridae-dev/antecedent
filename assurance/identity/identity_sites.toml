@@ -12250,3 +12250,168 @@ name = "Independent effects"
 class = "multiset"
 canonical = "Sorted by total float order with repeats retained."
 concern = ""
+
+[[sites]]
+id = "antecedent.propagation_chain_robust_decision.result_fingerprint.collection"
+file = "crates/antecedent/src/analysis/propagation_chain_robust_decision.rs"
+item = "fn:result_fingerprint#0"
+feeds = "actions in propagation_chain_robust_decision identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/propagation_chain_robust_decision.rs::fa7_chain_report_actions"]
+note = "Sixteen executed chain variants with fixed constraints."
+[[sites.collections]]
+name = "actions"
+canonical = "Action IDs retain utility and eligibility in report order."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.estimate.nested_markov_binary.collection"
+file = "crates/antecedent/src/analysis/surface/estimate.rs"
+item = "mod:nested_markov_binary#0/impl:Canonical for InputIdentity<'_>#0/fn:encode#0"
+feeds = "graph edges in estimate identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/surface/estimate.rs::fa7_nested_graph_roles"]
+note = "64 graph and table variants with fixed variable axes."
+[[sites.collections]]
+name = "graph edges"
+canonical = "Directed and bidirected pairs occupy separate sets. Bidirected endpoints normalize."
+concern = ""
+class = "set"
+
+[[sites]]
+id = "antecedent.target_validation.ResultIdentity.collection"
+file = "crates/antecedent/src/analysis/target_validation.rs"
+item = "impl:Canonical for ResultIdentity#0/fn:encode#0"
+feeds = "variable roles in target_validation identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/target_validation.rs::fa7_refutation_variable_roles"]
+note = "32 role and target variants in the raw encoder."
+[[sites.collections]]
+name = "variable roles"
+canonical = "Adjustment, instrument and mediator positions remain distinct."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.typed_transported_mechanism.ColumnsIdentity.collection"
+file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
+item = "impl:Canonical for ColumnsIdentity<'_>#0/fn:encode#0"
+feeds = "named columns in typed_transported_mechanism identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/typed_transported_mechanism.rs::fa7_typed_transport_axes"]
+note = "Sixteen variants per encoder. Request tests hold mechanism lists empty and exercise encoding only."
+[[sites.collections]]
+name = "named columns"
+canonical = "Column keys bind ordered rows."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.typed_transported_mechanism.ContrastIdentity.collection"
+file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
+item = "impl:Canonical for ContrastIdentity<'_>#0/fn:encode#0"
+feeds = "contrast arms in typed_transported_mechanism identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/typed_transported_mechanism.rs::fa7_typed_transport_axes"]
+note = "Sixteen variants per encoder. Request tests hold mechanism lists empty and exercise encoding only."
+[[sites.collections]]
+name = "contrast arms"
+canonical = "Arm weights bind ordered intervention pairs."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.typed_transported_mechanism.RequestIdentity.collection"
+file = "crates/antecedent/src/analysis/typed_transported_mechanism.rs"
+item = "impl:Canonical for RequestIdentity<'_>#0/fn:encode#0"
+feeds = "request axes in typed_transported_mechanism identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/typed_transported_mechanism.rs::fa7_typed_transport_axes"]
+note = "Sixteen variants per encoder. Request tests hold mechanism lists empty and exercise encoding only."
+[[sites.collections]]
+name = "request axes"
+canonical = "Diagram node order and dependence coordinates remain distinct."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.decision_evidence.ComponentsField.collection"
+file = "crates/antecedent/src/decision_evidence.rs"
+item = "impl:Canonical for ComponentsField<'_>#0/fn:encode#0"
+feeds = "components in decision_evidence identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/decision_evidence.rs::fa7_component_coordinates"]
+note = "64 assignments to two records."
+[[sites.collections]]
+name = "components"
+canonical = "Names bind variables and units by position."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.design.CandidatesIdentity.collection"
+file = "crates/antecedent/src/design.rs"
+item = "impl:crate::analysis::supplied_identity::Canonical for CandidatesIdentity<'_>#0/fn:encode#0"
+feeds = "rank candidates in design identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/design.rs::fa7_ranking_candidate_pairing"]
+note = "Sixteen assignments to two candidates."
+[[sites.collections]]
+name = "rank candidates"
+canonical = "Variable and cost stay paired by rank."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.attribution_routes.AttributionIdentity.collection"
+file = "crates/antecedent/src/gcm/attribution_routes.rs"
+item = "impl:crate::analysis::supplied_identity::Canonical for AttributionIdentity<'_>#0/fn:encode#0"
+feeds = "contributions in attribution_routes identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/gcm/attribution_routes.rs::fa7_attribution_pairing"]
+note = "Sixteen assignments to two records."
+[[sites.collections]]
+name = "contributions"
+canonical = "Component and contribution share a position."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.counterfactual_engine.WorldIdentity.collection"
+file = "crates/antecedent/src/gcm/counterfactual_engine.rs"
+item = "impl:crate::analysis::supplied_identity::Canonical for WorldIdentity<'_>#0/fn:encode#0"
+feeds = "worlds in counterfactual_engine identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/gcm/counterfactual_engine.rs::fa7_contrast_world_roles"]
+note = "Sixteen assignments to four coordinates."
+[[sites.collections]]
+name = "worlds"
+canonical = "Active and control assignments keep their positions."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.state.result_lineage_fingerprint.collection"
+file = "crates/antecedent/src/state.rs"
+item = "fn:result_lineage_fingerprint#0"
+feeds = "lineage in state identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/state.rs::fa7_lineage_layer_roles"]
+note = "128 assignments across seven roles with optional layers present."
+[[sites.collections]]
+name = "lineage"
+canonical = "Each layer occupies its own slot."
+concern = ""
+class = "ordered"

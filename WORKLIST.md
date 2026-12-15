@@ -3399,6 +3399,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Twenty more sites passed comparisons for planning, prior sources, posterior fields, recalculation, repeated requests, temporal axes and nested selection multisets. The bounds include 64 diagram mutations and both insertion orders of the stage map. 241 candidates remain.
 - `Assignment::from_pairs` retained the first repeated variable despite its documented last-value rule. It now matches incremental `set` on all 1,365 sequences through length five over two variables and two values. Rebuild results from duplicate-bearing declarations. Unique inputs keep their sorted entries.
 - Verified 13 IO sites across compact exports, bridge construction, cohort and monitoring bindings, ledger replay inputs and result artifacts. All ten focused tests passed. 228 candidates remain.
+- Verified 11 sites covering graph sets, typed transport axes, decision and attribution pairs, world assignments, refutation roles and lineage. Nine finite checks passed. 217 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

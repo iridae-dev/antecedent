@@ -1329,6 +1329,98 @@ mod question_tests {
     }
 
     #[test]
+    fn fa7_typed_transport_axes() {
+        use antecedent_model::compose::{SelectionDiagramDeclaration, SelectionNodeDeclaration};
+        let cases: Vec<_> = (0_u8..16).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&mask| {
+                let mut rows = columns(0.5);
+                if mask & 1 != 0 {
+                    rows.get_mut("x").unwrap().reverse();
+                }
+                if mask & 2 != 0 {
+                    rows.get_mut("y").unwrap().reverse();
+                }
+                if mask & 4 != 0 {
+                    let a = rows.remove("x").unwrap();
+                    let b = rows.insert("y".into(), a).unwrap();
+                    rows.insert("x".into(), b);
+                }
+                if mask & 8 != 0 {
+                    let a = rows.remove("x").unwrap();
+                    rows.insert("z".into(), a);
+                }
+                Some(fit_question("test", &spec(1), &rows, &context("r"), &provenance("e"), None))
+            },
+        );
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&mask| {
+                let mut c = contrast(1.0);
+                c.arms[0].interventions.push(("z".into(), 2.0));
+                c.arms.extend(contrast(-1.0).arms);
+                if mask & 1 != 0 {
+                    c.arms[0].interventions.reverse();
+                }
+                if mask & 2 != 0 {
+                    c.arms[0].interventions[0].1 += 1.0;
+                }
+                if mask & 4 != 0 {
+                    c.arms.reverse();
+                }
+                if mask & 8 != 0 {
+                    c.arms[0].weight *= 2.0;
+                }
+                Some(contrast_question("test", "id", &c, 100, None, None))
+            },
+        );
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&mask| {
+                let mut nodes = vec![
+                    SelectionNodeDeclaration {
+                        name: "A".into(),
+                        points_into: vec!["x".into(), "y".into()],
+                    },
+                    SelectionNodeDeclaration { name: "B".into(), points_into: vec!["z".into()] },
+                ];
+                if mask & 1 != 0 {
+                    nodes[0].points_into.reverse();
+                }
+                if mask & 2 != 0 {
+                    nodes.reverse();
+                }
+                let mut vars = vec!["x".to_owned(), "y".to_owned()];
+                if mask & 4 != 0 {
+                    vars.reverse();
+                }
+                let mut covariance = vec![1.0, 0.0, 0.0, 2.0];
+                if mask & 8 != 0 {
+                    covariance.reverse();
+                }
+                let request = TypedTransportRequest {
+                    target: context("r"),
+                    diagram: SelectionDiagramDeclaration {
+                        source_population: "s".into(),
+                        target_population: "pop".into(),
+                        selection_nodes: nodes,
+                    },
+                    source_mechanisms: vec![],
+                    target_mechanisms: vec![],
+                    invariances: vec![],
+                    dependence: ParameterDependence::Joint { variables: vars, covariance },
+                    invariance_level: 0.05,
+                };
+                Some(transport_question("test", &request))
+            },
+        );
+    }
+
+    #[test]
     fn the_fit_question_reads_every_input() {
         let tag = "antecedent.typed_mechanism.fit.v2";
         let base =

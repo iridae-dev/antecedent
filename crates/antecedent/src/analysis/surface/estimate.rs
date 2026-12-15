@@ -1835,6 +1835,40 @@ pub mod nested_markov_binary {
         }
 
         #[test]
+        fn fa7_nested_graph_roles() {
+            let mut cases = Vec::new();
+            for bits in 0..64 {
+                let mut i = input(1.0);
+                i.graph.directed = vec![(0, 1), (1, 2)];
+                i.graph.bidirected = vec![(0, 2)];
+                if bits & 1 != 0 {
+                    i.graph.directed.reverse();
+                }
+                if bits & 2 != 0 {
+                    i.graph.directed.push((0, 1));
+                }
+                if bits & 4 != 0 {
+                    i.graph.bidirected[0] = (2, 0);
+                }
+                if bits & 8 != 0 {
+                    i.graph.directed.push((2, 0));
+                }
+                if bits & 16 != 0 {
+                    i.graph.bidirected.push((1, 2));
+                }
+                if bits & 32 != 0 {
+                    i.regimes[0].cells[0] = 2.0;
+                }
+                cases.push((bits >> 3, pilot_question(&i, &FitOptions::default())));
+            }
+            for (a, x) in &cases {
+                for (b, y) in &cases {
+                    assert_eq!(a == b, x == y);
+                }
+            }
+        }
+
+        #[test]
         fn the_pilot_question_binds_the_input_and_the_options() {
             let options = FitOptions::default();
             let base = pilot_question(&input(1.0), &options);

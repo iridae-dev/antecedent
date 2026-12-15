@@ -2009,6 +2009,21 @@ mod question_tests {
     }
 
     #[test]
+    fn fa7_ranking_candidate_pairing() {
+        let cases: Vec<_> = (0_u8..16).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&bits| {
+                let items = [0, 2].map(|i| {
+                    candidate(u32::from((bits >> i) & 1), 1.0 + f64::from((bits >> (i + 1)) & 1))
+                });
+                Some(repair_ranking_question(&objective(0), &items, None))
+            },
+        );
+    }
+
+    #[test]
     fn the_repair_ranking_question_is_deterministic_and_binds_its_inputs() {
         let base = repair_ranking_question(&objective(0), &[candidate(1, 2.0)], None);
         assert_eq!(base, repair_ranking_question(&objective(0), &[candidate(1, 2.0)], None));

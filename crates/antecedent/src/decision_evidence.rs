@@ -1444,6 +1444,25 @@ mod question_tests {
     }
 
     #[test]
+    fn fa7_component_coordinates() {
+        let cases: Vec<_> = (0_u8..64).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&bits| {
+                let items = [0, 3].map(|i| OutcomeComponent {
+                    name: format!("n{}", (bits >> i) & 1),
+                    variable_id: format!("v{}", (bits >> (i + 1)) & 1),
+                    units: format!("u{}", (bits >> (i + 2)) & 1),
+                });
+                let mut w = antecedent_core::CanonicalWriter::new("test");
+                ComponentsField(&items).encode(&mut w);
+                Some(w.finish())
+            },
+        );
+    }
+
+    #[test]
     fn the_derive_question_is_deterministic_and_binds_every_number() {
         let ask = |means: [f64; 2], horizon: u32, target: Target, quantity: &str| {
             derive_question("evidence", &means, &[0.5, 0.5], &request(horizon, target), quantity)

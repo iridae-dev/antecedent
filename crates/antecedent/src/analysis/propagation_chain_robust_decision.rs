@@ -729,6 +729,34 @@ mod tests {
     }
 
     #[test]
+    fn fa7_chain_report_actions() {
+        let ctx = ExecutionContext::for_tests(19);
+        let plan = compile_chain_robust_decision(draft(), contract(), &ctx).unwrap();
+        let base = ChainRobustDecisionPlan::execute(&plan, &ctx).unwrap();
+        let cases: Vec<_> = (0_u8..16).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&bits| {
+                let mut r = base.clone();
+                if bits & 1 != 0 {
+                    r.actions.reverse();
+                }
+                if bits & 2 != 0 {
+                    r.actions[0].utility_lower -= 0.5;
+                }
+                if bits & 4 != 0 {
+                    r.actions[1].certainly_admissible = false;
+                }
+                if bits & 8 != 0 {
+                    r.actions[0].id.push_str("-changed");
+                }
+                Some(result_fingerprint(&r))
+            },
+        );
+    }
+
+    #[test]
     fn repeated_input_in_nonlinear_utility_is_conservatively_enclosed() {
         let input = Range::new(-1.0, 2.0).expect("box");
         let square = UtilityExpr::product(UtilityExpr::Input(0), UtilityExpr::Input(0));

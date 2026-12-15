@@ -130,6 +130,27 @@ mod tests {
     }
 
     #[test]
+    fn fa7_lineage_layer_roles() {
+        let cases: Vec<_> = (0_u16..128).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&bits| {
+                let at = |i: usize| digest(((bits >> i) & 1) as u8);
+                Some(result_lineage_fingerprint(&ContractIdentities::new(
+                    at(0),
+                    at(1),
+                    Some(at(2)),
+                    Some(at(3)),
+                    at(4),
+                    at(5),
+                    at(6),
+                )))
+            },
+        );
+    }
+
+    #[test]
     fn the_lineage_fingerprint_is_a_pinned_golden_vector_over_every_layer() {
         let identities = ContractIdentities::new(
             digest(1),

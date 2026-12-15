@@ -152,6 +152,28 @@ mod question_tests {
     use antecedent_core::Value;
 
     #[test]
+    fn fa7_contrast_world_roles() {
+        let cases: Vec<_> = (0_u8..16).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&bits| {
+                let world = |base: usize| {
+                    [0, 1].map(|i| Intervention::Set {
+                        variable: VariableId::from_raw(i),
+                        value: Value::Float64(f64::from((bits >> (base + i as usize)) & 1)),
+                    })
+                };
+                Some(contrast_set_question(
+                    [1; 32],
+                    &[VariableId::from_raw(2)],
+                    (&world(0), &world(2)),
+                ))
+            },
+        );
+    }
+
+    #[test]
     fn a_contrast_set_question_binds_the_data_outcomes_and_worlds() {
         let set = |level: f64| {
             [Intervention::Set { variable: VariableId::from_raw(0), value: Value::Float64(level) }]
