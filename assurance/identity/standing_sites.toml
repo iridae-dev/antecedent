@@ -3622,3 +3622,25 @@ released = false
 status = "checked"
 checks = ["unit:crates/antecedent-estimate/src/temporal_response/tests.rs::temporal_support_cells_match_bounded_interval_geometry"]
 note = "The intervention report is checked against containment, overlap and disjointness for every ordered integer interval in -2..2 and shift -5..5, plus nonfinite shifts. It does not validate the fitted range or classify arbitrary floating-point overflow."
+
+[[sites]]
+id = "facade.plan_view.mixture_status"
+file = "crates/antecedent/src/planner/plan_view.rs"
+item = "fn:mixture_status#0"
+facets = ["identification"]
+action = "transform"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/planner/plan_view.rs::retained_graph_status_is_invariant_to_weight_scale"]
+note = "The retained-view constructor is checked for all-identified, all-unidentified, mixed and sub-tolerance shares at scales from MIN_POSITIVE to 1e300 and equal subnormal and near-maximum weights. WeightedGraphSamples requires a positive finite total and nonnegative finite weights; retained mass fields keep their raw values. Classification uses normalized shares."
+
+[[sites]]
+id = "facade.plan_view.RetainedProductView.of_samples"
+file = "crates/antecedent/src/planner/plan_view.rs"
+item = "impl:RetainedProductView#0/fn:of_samples#0"
+facets = ["identification"]
+action = "transform"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/planner/plan_view.rs::retained_graph_status_is_invariant_to_weight_scale"]
+note = "Uses WeightedGraphSamples::normalized before classifying. The test spans near-maximum and subnormal total weights and mixed as well as nearly homogeneous ensembles; displayed mass fields retain the raw input weights. Invalid weights are refused by the existing normalizer and result in an unidentified view."

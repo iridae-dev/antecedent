@@ -421,8 +421,14 @@ impl RetainedProductView {
     fn of_samples(kind: &'static str, graphs: &WeightedGraphSamples, atoms: usize) -> Self {
         let identified = graphs.identified_mass();
         let unidentified = graphs.unidentified_mass();
+        // The ensemble accepts unnormalized weights. Normalize before applying
+        // the posterior-mass tolerance; malformed public fields fail closed.
+        let status =
+            graphs.normalized().map_or(IdentificationStatus::NotIdentified, |normalized| {
+                mixture_status(normalized.identified_mass(), normalized.unidentified_mass())
+            });
         Self {
-            status: Some(mixture_status(identified, unidentified)),
+            status: Some(status),
             atoms,
             identified_mass: Some(identified),
             unidentified_mass: Some(unidentified),
@@ -2412,6 +2418,61 @@ mod tests {
             RouteFamily::Associational => 12,
             RouteFamily::JointPanel => 13,
         }
+    }
+
+    #[test]
+    fn retained_graph_status_is_invariant_to_weight_scale() {
+        use super::RetainedProductView;
+        use antecedent_core::IdentificationStatus as Status;
+        use antecedent_prob::{GraphIdentFlag as Flag, WeightedGraphSamples};
+        for scale in [f64::MIN_POSITIVE, 1e-20, 1.0, 1e20, 1e300] {
+            for (identified, unidentified, expected) in [
+                (1.0, 0.0, Status::NonparametricallyIdentified),
+                (0.0, 1.0, Status::NotIdentified),
+                (1.0, 1.0, Status::GraphDependent),
+                (1.0, 1e-13, Status::NonparametricallyIdentified),
+                (1e-13, 1.0, Status::NotIdentified),
+            ] {
+                let graphs = WeightedGraphSamples::new(
+                    vec![identified * scale, unidentified * scale],
+                    vec![Flag::Identified, Flag::Unidentified],
+                    vec![0, 1],
+                )
+                .unwrap();
+                let view = RetainedProductView::of_samples("test", &graphs, 2);
+                assert_eq!(
+                    view.status,
+                    Some(expected),
+                    "scale={scale}, identified={identified}, unidentified={unidentified}"
+                );
+            }
+        }
+        let largest = WeightedGraphSamples::new(
+            vec![f64::MAX / 2.0, f64::MAX / 2.0],
+            vec![Flag::Identified, Flag::Unidentified],
+            vec![0, 1],
+        )
+        .unwrap();
+        assert_eq!(
+            RetainedProductView::of_samples("test", &largest, 2).status,
+            Some(Status::GraphDependent)
+        );
+        let tiny = WeightedGraphSamples::new(
+            vec![f64::from_bits(1), f64::from_bits(1)],
+            vec![Flag::Identified, Flag::Unidentified],
+            vec![0, 1],
+        )
+        .unwrap();
+        assert_eq!(
+            RetainedProductView::of_samples("test", &tiny, 2).status,
+            Some(Status::GraphDependent)
+        );
+        let mut malformed = tiny;
+        malformed.weights = vec![f64::NAN, 1.0].into();
+        assert_eq!(
+            RetainedProductView::of_samples("test", &malformed, 2).status,
+            Some(Status::NotIdentified)
+        );
     }
 
     #[test]
