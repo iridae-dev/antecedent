@@ -1329,7 +1329,9 @@ mod uncertainty_tests {
     #[test]
     fn cell_aipw_response_carries_identification_and_does_not_raise_it() {
         use antecedent_core::{AssumptionSet, Value};
-        use antecedent_identify::{DerivationTrace, IdentificationPerformanceRecord};
+        use antecedent_identify::{
+            DerivationTrace, IdentificationPerformanceRecord, carries_identified_mass,
+        };
         let query = ResponseQuery::new(ResponseFunctional::InterventionResponse {
             outcome: VariableId::from_raw(1),
             interventions: Arc::from([
@@ -1337,36 +1339,42 @@ mod uncertainty_tests {
                 Intervention::set(VariableId::from_raw(2), Value::f64(1.0)),
             ]),
         });
-        let weak = IdentificationResult::not_identified(
+        let base = IdentificationResult::not_identified(
             CausalQuery::Response(query.clone()),
             DerivationTrace::default(),
             AssumptionSet::new(),
             IdentificationPerformanceRecord::default(),
         );
-        let carried = cell_aipw_response(&query, &weak, 1.25, 0.2, 2, 0b01);
-        assert_eq!(carried.identification_status, IdentificationStatus::NotIdentified);
-        assert!(
-            carried.identification_status.strength_rank()
-                < IdentificationStatus::PartiallyIdentified.strength_rank()
-        );
-        let mut dependent = weak;
-        dependent.status = IdentificationStatus::GraphDependent;
-        let carried = cell_aipw_response(&query, &dependent, 1.25, 0.2, 2, 0b01);
-        assert_eq!(carried.identification_status, IdentificationStatus::GraphDependent);
-        let strong = IdentificationResult::identified(
-            CausalQuery::Response(query.clone()),
-            Vec::new(),
-            antecedent_expr::CausalExprArena::default(),
-            DerivationTrace::default(),
-            AssumptionSet::new(),
-            IdentificationPerformanceRecord::default(),
-        );
-        let carried = cell_aipw_response(&query, &strong, 1.25, 0.2, 2, 0b01);
-        assert_eq!(
-            carried.identification_status,
-            IdentificationStatus::NonparametricallyIdentified
-        );
-        assert_ne!(carried.identification_status, dependent.status);
+        // The status on the response is the status supplied here. A status that
+        // does not carry identified mass must not come out as one that does.
+        for status in [
+            IdentificationStatus::NotIdentified,
+            IdentificationStatus::GraphDependent,
+            IdentificationStatus::PartiallyIdentified,
+            IdentificationStatus::IdentifiedUnderPriorRestrictions,
+            IdentificationStatus::IdentifiedUnderParametricRestrictions,
+            IdentificationStatus::NonparametricallyIdentified,
+        ] {
+            let mut identification = base.clone();
+            identification.status = status;
+            let carried = cell_aipw_response(&query, &identification, 1.25, 0.2, 2, 0b01);
+            assert_eq!(carried.identification_status, status);
+            assert!(carried.identification_status.strength_rank() <= status.strength_rank());
+            assert_eq!(
+                carries_identified_mass(carried.identification_status),
+                carries_identified_mass(status)
+            );
+            if !carries_identified_mass(status) {
+                assert!(
+                    carried.identification_status.strength_rank()
+                        < IdentificationStatus::PartiallyIdentified.strength_rank()
+                );
+                assert_ne!(
+                    carried.identification_status,
+                    IdentificationStatus::NonparametricallyIdentified
+                );
+            }
+        }
     }
 
     #[test]

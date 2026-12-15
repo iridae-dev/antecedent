@@ -1596,6 +1596,20 @@ mod tests {
         assert_eq!(scalar.point_status.as_deref(), Some(&[OutsideEmpiricalSupport][..]));
         let empty = support(&sample, &[], 0.5, 1, true, false, false);
         assert_eq!(empty.status, MissingEvidence);
+        // The observed range is closed. An endpoint stays supported; a non-finite
+        // coordinate is missing evidence and is the summary when it is the worst label.
+        let lower_end = support(&sample, &[0.0], 0.5, 1, true, false, false);
+        let upper_end = support(&sample, &[3.0], 0.5, 1, true, false, false);
+        assert_eq!(lower_end.status, Supported);
+        assert_eq!(upper_end.status, Supported);
+        let missing = support(&sample, &[f64::NAN], 0.5, 1, true, false, false);
+        assert_eq!(missing.status, MissingEvidence);
+        let mixed = support(&sample, &[1.5, f64::NAN], 0.5, 1, true, false, false);
+        assert_eq!(mixed.status, MissingEvidence);
+        assert_ne!(mixed.status, Supported);
+        // Joint and stochastic weakening do not raise an outside or missing label.
+        let joint_missing = support(&joint, &[f64::NAN], 0.5, 2, true, true, false);
+        assert_eq!(joint_missing.status, MissingEvidence);
     }
 
     #[test]

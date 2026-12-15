@@ -6,6 +6,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod common;
+#[path = "learned_continuous_dgp/mod.rs"]
+mod learned_continuous_dgp;
 
 use antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementRequest;
 use antecedent::analysis::multi_level_treatment::AdjustmentColumn;
@@ -23,7 +25,10 @@ use antecedent_contract::{
     MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
 };
 use antecedent_core::ExecutionContext;
-use antecedent_io::calibration::{CalibrationBasisWire, historical_slot_matches};
+use antecedent_estimate::{LearnedContinuousOptions, LearnerSpec, LinearSpec};
+use antecedent_io::calibration::{
+    CONSTRUCTION_NOT_MEASURED, CalibrationBasisWire, historical_slot_matches,
+};
 use antecedent_io::contract_section::{CalibrationSlotWire, CalibrationStatus};
 use antecedent_model::compose::{Domain, TabularRow};
 use common::measurement::uniform;
@@ -108,7 +113,19 @@ fn held_out_policy_slot_is_its_basis_read_against_the_records() {
     assert_eq!(candidate.basis.scope.row_count, candidate.report.evaluation_rows);
     assert_route_slot(&candidate.slot, &candidate.basis);
     assert_eq!(candidate.interval.calibration, candidate.slot.status.as_str());
+    // No shipped record uses the held-out Wald construction, so the slot is not measured.
+    // The key's unidentified mass is fixed at zero; it is not a weight that a scale could push
+    // over a record.
+    assert_eq!(candidate.slot.status, CalibrationStatus::NotMeasured);
+    assert_eq!(candidate.slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
+    assert_eq!(candidate.basis.scope.unidentified_mass, 0.0);
+    assert_ne!(candidate.interval.calibration, "calibrated");
     assert!(plan.cross_fitted_value_candidate(&ctx).is_err());
+    // An information set that is the whole adjustment set is not a strict policy subset.
+    let mut wide = policy_request(41, 48, "held_out");
+    wide.spec.causal_graph.as_mut().unwrap().information_set = vec!["x".into(), "w".into()];
+    let wide = compile_observational_policy(wide, &ctx).expect("the graph still compiles");
+    assert!(wide.held_out_value_candidate(&ctx).is_err());
 }
 
 #[test]
@@ -120,7 +137,16 @@ fn cross_fitted_policy_slot_is_its_basis_read_against_the_records() {
     assert_eq!(candidate.basis.key.interval_method, "cross_fitted_policy_score_wald_v1");
     assert_route_slot(&candidate.slot, &candidate.basis);
     assert_eq!(candidate.interval.calibration, candidate.slot.status.as_str());
+    // The shipped cross-fit record is the subsampling construction, not this Wald one.
+    assert_eq!(candidate.slot.status, CalibrationStatus::NotMeasured);
+    assert_eq!(candidate.slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
+    assert_eq!(candidate.basis.scope.unidentified_mass, 0.0);
+    assert_ne!(candidate.interval.calibration, "calibrated");
     assert!(plan.held_out_value_candidate(&ctx).is_err());
+    let mut wide = policy_request(43, 48, "cross_fitted_learning");
+    wide.spec.causal_graph.as_mut().unwrap().information_set = vec!["x".into(), "w".into()];
+    let wide = compile_observational_policy(wide, &ctx).expect("the graph still compiles");
+    assert!(wide.cross_fitted_value_candidate(&ctx).is_err());
 }
 
 #[test]
@@ -256,12 +282,105 @@ fn fitted_dependent_measurement_slot_is_its_basis_read_against_the_records() {
     assert_eq!(basis.key.estimator, "fitted_dependent_measurement_v1");
     assert_eq!(basis.key.identification, "model_conditional");
     assert_eq!(basis.scope.row_count, 200);
+    assert_eq!(basis.scope.unidentified_mass, 0.0);
+    assert_eq!(basis.scope.posterior_draws, Some(256));
     assert_route_slot(&slot, &basis);
     assert_eq!(interval.calibration, slot.status.as_str());
+    // This fixture's coordinate is not an owned current record, so the slot is not measured.
+    // Two hundred rows, and a level the record never used, stay that way.
+    assert_eq!(slot.status, CalibrationStatus::NotMeasured);
+    assert_eq!(slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
+    assert_ne!(interval.calibration, "calibrated");
+    let (half, half_slot) =
+        plan.nominal_interval_with_calibration(&report, "1", 0.5).expect("a half-level interval");
+    assert_eq!(half_slot.status, CalibrationStatus::NotMeasured);
+    assert_eq!(half_slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
+    assert_eq!(half_slot.basis.as_ref().expect("a basis").key.level, 0.5);
+    assert_ne!(half.calibration, "calibrated");
+    assert!(plan.nominal_interval_with_calibration(&report, "9", 0.95).is_err());
+    assert!(plan.nominal_interval_with_calibration(&report, "", 0.95).is_err());
+    assert!(plan.nominal_interval_with_calibration(&report, "1", 1.0).is_err());
+    assert!(plan.nominal_interval_with_calibration(&report, "1", f64::NAN).is_err());
     let other_plan = compile(2.0);
     let other_report = other_plan.execute(&ctx).expect("the other execution");
     assert!(plan.nominal_interval_with_calibration(&other_report, "1", 0.95).is_err());
-    // Another prior is another construction: no record crosses it.
-    let other = compile(2.0).calibration_basis("1", 0.95).expect("a basis");
+    // Another prior is another construction: the alpha-1 record does not cross it.
+    let other = other_plan.calibration_basis("1", 0.95).expect("a basis");
     assert_ne!(other.key, basis.key);
+    let (other_interval, other_slot) = other_plan
+        .nominal_interval_with_calibration(&other_report, "1", 0.95)
+        .expect("the other prior's interval");
+    assert_eq!(other_slot.status, CalibrationStatus::NotMeasured);
+    assert_eq!(other_slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
+    assert_ne!(other_interval.calibration, "calibrated");
+    // Doubling every count moves the table from 200 rows to 400. The shipped record for
+    // this estimator spans 300 to 1,200 rows, and the larger table is still not measured:
+    // a count scale does not borrow that record.
+    let scaled = prepared
+        .compile_fitted_dependent_measurement(FittedDependentMeasurementRequest {
+            observation: observation(),
+            counts: vec![140, 20, 20, 20, 10, 10, 10, 170],
+            prior_alpha: 1.0,
+            draws: 2,
+            seed: 7,
+        })
+        .expect("a scaled table");
+    let scaled_report = scaled.execute(&ctx).expect("the scaled execution");
+    let (scaled_interval, scaled_slot) = scaled
+        .nominal_interval_with_calibration(&scaled_report, "1", 0.95)
+        .expect("the scaled interval");
+    assert_eq!(scaled.calibration_basis("1", 0.95).expect("scaled basis").scope.row_count, 400);
+    assert_eq!(scaled_slot.status, CalibrationStatus::NotMeasured);
+    assert_eq!(scaled_slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
+    assert_ne!(scaled_interval.calibration, "calibrated");
+}
+
+#[test]
+fn learned_continuous_bootstrap_interval_is_not_measured_and_refuses_below_the_floor() {
+    let ctx = ExecutionContext::for_tests(2);
+    let (diagram, query, names) = learned_continuous_dgp::graph();
+    let input = learned_continuous_dgp::draw(
+        learned_continuous_dgp::Design::IndependentSamples,
+        learned_continuous_dgp::Scenario::Good,
+        80,
+        60,
+        2,
+    );
+    let options = LearnedContinuousOptions {
+        outcome: LearnerSpec::Linear(LinearSpec::default()),
+        folds: 2,
+        bootstrap: 2,
+        coverage_level: 0.95,
+        ..LearnedContinuousOptions::default()
+    };
+    let prepared = StudyBuilder::learned_continuous_transport(
+        diagram.clone(),
+        query.clone(),
+        input.clone(),
+        options.clone(),
+        names.clone(),
+        &ctx,
+    )
+    .expect("a prepared transport");
+    let fit = prepared.bootstrap_interval(&ctx).expect("a bootstrap interval");
+    assert!(fit.interval().is_some(), "two replicates report an interval");
+    // `calibration` is the interval slot. `measurement` reports the unit, not this slot.
+    #[allow(deprecated, reason = "the interval slot is the standing under test")]
+    let slot = fit.calibration();
+    // The publisher's unit has no current owned record for this construction, so 140 rows
+    // are not measured. The percentile records begin at 250 rows and are not borrowed.
+    assert_eq!(slot.status, CalibrationStatus::NotMeasured);
+    assert_eq!(slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
+    assert_ne!(slot.status, CalibrationStatus::Calibrated);
+    let basis = slot.basis.as_ref().expect("the slot carries its basis");
+    assert_eq!(basis.scope.row_count, 140);
+    assert_eq!(basis.scope.replicates_ok, Some(2));
+    assert_eq!(basis.scope.unidentified_mass, 0.0);
+    assert_eq!(basis.key.interval_method, "percentile_bootstrap");
+    assert_eq!(basis.key.estimator, "transport.learned_trial_aipw");
+    let below = LearnedContinuousOptions { bootstrap: 1, ..options };
+    let refused =
+        StudyBuilder::learned_continuous_transport(diagram, query, input, below, names, &ctx)
+            .expect("the same rows prepare");
+    assert!(refused.bootstrap_interval(&ctx).is_err(), "one replicate is below the floor");
 }

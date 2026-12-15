@@ -179,4 +179,54 @@ mod standing_tests {
         assert_eq!(resolve(&large), super::Resolution::NoRecord);
         assert_ne!(slot(&small).basis, slot(&large).basis);
     }
+
+    #[test]
+    fn slot_and_resolve_do_not_borrow_a_shipped_record_or_a_mass() {
+        use antecedent_io::calibration::{CONSTRUCTION_NOT_MEASURED, NO_INTERVAL_REPORTED};
+        // This coordinate is a shipped composed-quantity record
+        // (`joint_law.aligned_joint_law`, horizon block bootstrap, 80 to 320 rows).
+        // `slot` and `resolve` have no publication owner, so that record does not
+        // calibrate them at the measured size or past it.
+        let shipped = composed_basis(
+            "contrast|aligned_joint_law|estimate,estimate|horizons=1,2",
+            "aligned_joint_law",
+            &PropagationDependence::AlignedJointLaw,
+            "horizon_block_bootstrap_fixed_b",
+            80,
+        );
+        let past = composed_basis(
+            "contrast|aligned_joint_law|estimate,estimate|horizons=1,2",
+            "aligned_joint_law",
+            &PropagationDependence::AlignedJointLaw,
+            "horizon_block_bootstrap_fixed_b",
+            100_000,
+        );
+        for basis in [&shipped, &past] {
+            let read = slot(basis);
+            assert_eq!(read.status.as_str(), "not_measured");
+            assert_eq!(read.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
+            assert_eq!(read.record_id, None);
+            assert_eq!(resolve(basis), super::Resolution::NoRecord);
+        }
+        // A common shift of unidentified mass does not create a record. The
+        // matcher tolerance is not reached because no record is consulted.
+        let mut heavy = shipped.clone();
+        heavy.unidentified_mass = 1.0;
+        assert_eq!(resolve(&heavy), resolve(&shipped));
+        assert_eq!(slot(&heavy).status.as_str(), "not_measured");
+        // No interval method is a refusal, not an unmeasured construction that
+        // a later record could fill.
+        let none = composed_basis(
+            "contrast|aligned_joint_law|estimate,estimate|horizons=1,2",
+            "aligned_joint_law",
+            &PropagationDependence::AlignedJointLaw,
+            "none",
+            80,
+        );
+        let withheld = slot(&none);
+        assert_eq!(withheld.status.as_str(), "not_measured");
+        assert_eq!(withheld.reason.as_deref(), Some(NO_INTERVAL_REPORTED));
+        assert_eq!(resolve(&none), super::Resolution::NoRecord);
+        assert_ne!(resolve(&none), super::Resolution::Calibrated { record_id: String::new() });
+    }
 }
