@@ -625,3 +625,80 @@ fn refusals_convert_to_the_library_error_types() {
         "{error}"
     );
 }
+
+#[test]
+fn retained_measurement_bridge_replays_and_rejects_identity_and_coordinate_swaps() {
+    use antecedent::analysis::scientific_bridge_measurement::derive_measurement_bridge_expecting_in;
+    use antecedent::analysis::transported_measurement::transport_measurement_estimate;
+    use antecedent::{MeasurementAnalysisBinding, MeasurementInput};
+    use antecedent_core::ExecutionContext;
+    use antecedent_io::RetainedArtifactIdentity;
+
+    let ctx = ExecutionContext::for_tests(3);
+    let models = [clinic_model()];
+    let binding = MeasurementAnalysisBinding {
+        construct_id: "construct:disease".into(),
+        population_id: "clinic-a".into(),
+        regime_id: "observational".into(),
+        arm_id: None,
+        representation: RepresentationVersion { coordinate_system_id: "scalar".into(), version: 1 },
+        representation_mapping: None,
+        assumed_structure: ErrorStructure::NonDifferential,
+    };
+    let estimate = |events| {
+        transport_measurement_estimate(
+            &models,
+            None,
+            binding.clone(),
+            MeasurementInput::BinaryPrevalence { events, total: 1000 },
+            None,
+            &ctx,
+        )
+        .unwrap()
+    };
+    let measurement = estimate(520);
+    let bytes = measurement.export("retained measurement").unwrap();
+    let retained = RetainedArtifactIdentity::of_bytes(&bytes);
+    let model_id = measurement.estimate().model_identity().to_hex();
+    let transport_id = measurement.identity_hex();
+    let mut contract = surrogate_contract(0.9);
+    contract.source.quantity =
+        quantity("construct:disease", "probability", "mean", "clinic-a", "observational");
+    contract.target.quantity.population_id = "clinic-a".into();
+    contract.target.quantity.regime_id = "observational".into();
+    contract.evidence_scope =
+        BridgeScope { population_id: "clinic-a".into(), regime_id: "observational".into() };
+    let bridge = PreparedScientificBridge::prepare(contract.clone()).unwrap();
+    let run = |bridge: &PreparedScientificBridge,
+               bytes: &[u8],
+               retained: &RetainedArtifactIdentity,
+               model: &str,
+               transport: &str| {
+        derive_measurement_bridge_expecting_in(
+            bridge, bytes, retained, model, &models, None, &binding, transport, &ctx,
+        )
+    };
+    let result = run(&bridge, &bytes, &retained, &model_id, &transport_id).unwrap();
+    let prevalence = (0.52 + 0.8 - 1.0) / (0.9 + 0.8 - 1.0);
+    assert!(close(result.source_claim().value.unwrap(), prevalence, 1e-12));
+    assert!(close(result.value(), 0.06 + 0.92 * prevalence, 1e-12));
+    assert_eq!(result.source_claim().kind, ClaimKind::Point);
+    assert_eq!(result.source_claim().domains.identification, DomainStatus::Unknown);
+    assert_eq!(result.source_claim().domains.support, DomainStatus::Unknown);
+    assert_eq!(result.source_claim().domains.evaluated, DomainStatus::Evaluated);
+    assert!(result.source_standard_error().unwrap() > 0.0);
+    assert_eq!(result.claim().calibration.status.as_ref(), "not_measured");
+    assert!(result.claim().calibration.record_id.is_none());
+    assert!(result.interval().is_err());
+    assert!(
+        run(&bridge, &bytes, &RetainedArtifactIdentity::new(digest(99)), &model_id, &transport_id)
+            .is_err()
+    );
+    assert!(run(&bridge, &bytes, &retained, &"0".repeat(64), &transport_id).is_err());
+    assert!(run(&bridge, &bytes, &retained, &model_id, &"0".repeat(64)).is_err());
+    let swapped = estimate(530).export("other measurement").unwrap();
+    assert!(run(&bridge, &swapped, &retained, &model_id, &transport_id).is_err());
+    contract.source.quantity.variable_id = "construct:other".into();
+    let wrong_coordinate = PreparedScientificBridge::prepare(contract).unwrap();
+    assert!(run(&wrong_coordinate, &bytes, &retained, &model_id, &transport_id).is_err());
+}

@@ -3748,3 +3748,25 @@ released = false
 status = "checked"
 checks = ["unit:crates/antecedent/src/analysis/contract.rs::graph_slot_normalizes_samples_and_refuses_malformed_shape"]
 note = "The check compares retained identified and unidentified shares at three finite scales, capped and uncapped, and treats malformed parallel arrays as fully incomplete. It does not validate scientific graph labels or their source."
+
+[[sites]]
+id = "facade.scientific_bridge_measurement.derive_measurement_bridge_expecting_in"
+file = "crates/antecedent/src/analysis/scientific_bridge_measurement.rs"
+item = "fn:derive_measurement_bridge_expecting_in#0"
+facets = ["kind", "identification", "support", "calibration"]
+action = "set"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/scientific_bridge_facade_engineering.rs::retained_measurement_bridge_replays_and_rejects_identity_and_coordinate_swaps"]
+note = "The retained measurement is replayed through an established model and trial-level bridge; an independent arithmetic reference checks both points and source standing, and swaps of retained bytes, model, transport and coordinate refuse. The source standard error is positive; output has no calibration record and a generic interval is refused. The fixture covers one measurement model and mapping; its identity was retained at export."
+
+[[sites]]
+id = "facade.execute.mix_graph_posterior_bayesian_envelope"
+file = "crates/antecedent/src/analysis/execute/bayesian_path/graph_posterior.rs"
+item = "fn:mix_graph_posterior_bayesian_envelope#0"
+facets = ["identification"]
+action = "compose"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/tests/checked_bayesian_dag_graph_posterior_ate_route_evidence.rs::bayesian_dag_graph_posterior_ate_is_sealed_across_validation_lifecycle"]
+note = "The exact Bayesian DAG test entered this mixer and independently checked its known ATE and full identified mass through preparation and execution. This fixture covers no failed, skipped or unidentified atom."

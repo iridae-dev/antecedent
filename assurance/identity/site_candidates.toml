@@ -252,8 +252,6 @@
 
 # Trace emitted facets and check them against the independent input-to-output rule.
 [standing.transformation]
-"crates/antecedent/src/analysis/execute/bayesian_path/graph_posterior.rs" = ["fn:mix_graph_posterior_bayesian_envelope#0"]
-"crates/antecedent/src/analysis/scientific_bridge_measurement.rs" = ["fn:derive_measurement_bridge_expecting_in#0"]
 
 [standing.excluded]
 "crates/antecedent-io/src/mechanism_discrepancy_artifact.rs" = { "impl:MeasurementWire#0/fn:measurement#0" = "This ParentSpec names a mechanism parent and its unit. It is unrelated to the planner demand." }
