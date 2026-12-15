@@ -2341,6 +2341,77 @@ mod design_check_tests {
         );
     }
 
+    fn settled(
+        query: CausalQuery,
+        estimator: Option<crate::strategy_table::EstimatorId>,
+        matrix_class: &'static str,
+    ) -> super::SettledRefute {
+        use antecedent_graph::Dag;
+        let data = antecedent_data::TabularData::from_f64_columns([
+            ("t", &[0.0, 1.0][..]),
+            ("y", &[1.0, 0.0][..]),
+        ])
+        .expect("two columns");
+        let declared = super::Declarations {
+            estimator,
+            estimator_spec: estimator.map(crate::estimator_spec::EstimatorSpec::Default),
+            ..super::Declarations::default()
+        };
+        let carry = super::Carry {
+            inspect_only: true,
+            data: super::DataInput::Tabular(data),
+            declared,
+            exposure: super::ExposureInputs::default(),
+            settings: super::InferenceSettings::omitted(super::RefuteSuite::None, 0),
+            execution: super::ExecutionSettings::default(),
+            refute_default_downgrade: None,
+            latency_bootstrap_not_applied: None,
+            lag_zero_average_effect: None,
+        };
+        super::SettledRefute(super::ChosenEstimator {
+            classified: super::ClassifiedGraph {
+                spine: super::Spine {
+                    carry,
+                    graph: crate::accepted::AcceptedGraph::dag(Dag::with_variables(2)),
+                    graph_posterior: None,
+                    query,
+                },
+                structure: crate::support::StructureSource::Explicit,
+                graph_class: crate::accepted::GraphClass::Dag,
+                matrix_class,
+                selected: estimator,
+            },
+            identification_cache: None,
+        })
+    }
+
+    #[test]
+    fn classify_support_keeps_the_cell_and_does_not_promote_a_refused_estimator() {
+        use crate::strategy_table::EstimatorId;
+        use crate::support::CellStatus;
+        let established = super::classify_support(settled(average_effect(), None, "Dag")).unwrap();
+        assert_eq!(established.support_status, Some(CellStatus::Supported));
+        let refused = super::classify_support(settled(
+            average_effect(),
+            Some(EstimatorId::BayesianGcomp),
+            "Dag",
+        ))
+        .unwrap();
+        assert_eq!(refused.support_status, Some(CellStatus::NotSupported));
+        assert_ne!(refused.support_status, Some(CellStatus::Supported));
+        let pulse = CausalQuery::TemporalEffect(antecedent_core::TemporalEffectQuery::pulse(
+            VariableId::from_raw(0),
+            VariableId::from_raw(1),
+            1.0,
+        ));
+        let static_pulse = super::classify_support(settled(pulse, None, "Dag")).unwrap();
+        assert!(matches!(static_pulse.support_status, Some(CellStatus::NotApplicable { .. })));
+        assert_ne!(static_pulse.support_status, Some(CellStatus::Supported));
+        let off_axis =
+            super::classify_support(settled(average_effect(), None, "not-a-class")).unwrap();
+        assert_eq!(off_axis.support_status, None);
+    }
+
     #[test]
     fn a_bayesian_only_estimator_is_refused_under_frequentist_inference() {
         let refusal = estimator_targets(

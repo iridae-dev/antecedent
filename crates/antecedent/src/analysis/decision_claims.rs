@@ -854,6 +854,10 @@ pub fn cpdag_claims_in(
     publication.finish(Ok(claims))
 }
 
+/// The CPDAG claims [`cpdag_claims_in`] publishes, before that publication is finished.
+///
+/// # Errors
+/// As [`cpdag_claims_in`].
 pub(crate) fn prepare_cpdag_claims(
     report: &CpdagScenarioReport,
     binding: &ScenarioClaimBinding,
@@ -1373,5 +1377,101 @@ mod digest_tests {
         malformed.distribution.as_mut().unwrap().probabilities = Arc::from([0.25]);
         assert!(law_artifact(malformed.distribution.as_ref().unwrap(), &binding).is_err());
         assert_ne!(scenario_digest(&left), scenario_digest(&malformed));
+    }
+}
+
+#[cfg(test)]
+mod cpdag_standing_tests {
+    use std::sync::Arc;
+
+    use antecedent_contract::QuantityRole;
+    use antecedent_core::ExecutionContext;
+    use antecedent_estimate::cpdag_scenarios::CompletionReceiptEntry;
+
+    use super::*;
+
+    fn quantity() -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: "y".into(),
+            variable_name: "y".into(),
+            role: QuantityRole::Outcome,
+            units: "1".into(),
+            population_id: "pop".into(),
+            regime_id: "observational".into(),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn binding() -> ScenarioClaimBinding {
+        ScenarioClaimBinding::new(
+            vec![OutcomeBinding { outcome: VariableId::from_raw(1), quantity: quantity() }],
+            "source",
+            "provider",
+            "contract",
+            "premises",
+            "data",
+        )
+    }
+
+    fn report(
+        not_enumerated: usize,
+        completions: Vec<CompletionReceiptEntry>,
+    ) -> CpdagScenarioReport {
+        CpdagScenarioReport {
+            cpdag_identity: Arc::from("cpdag-1"),
+            completions,
+            not_enumerated,
+            report: None,
+            identified: 0,
+            unidentified: 0,
+            unevaluated: not_enumerated,
+            receipt: None,
+        }
+    }
+
+    #[test]
+    fn prepare_cpdag_claims_stays_graph_dependent_and_refuses_counts_as_probabilities() {
+        let ctx = ExecutionContext::for_tests(0);
+        let binding = binding();
+        let empty = report(0, Vec::new());
+        assert!(matches!(
+            prepare_cpdag_claims(&empty, &binding, StructuralPolicy::Maximin, None, &ctx),
+            Err(ClaimError::UnsupportedClaimShape(_))
+        ));
+        let shifted = report(
+            0,
+            vec![CompletionReceiptEntry {
+                id: Arc::from("missing"),
+                edges: Arc::from(Vec::new()),
+                status: "identified",
+                detail: None,
+                evidence_identity: None,
+            }],
+        );
+        assert!(matches!(
+            prepare_cpdag_claims(&shifted, &binding, StructuralPolicy::Maximin, None, &ctx),
+            Err(ClaimError::IdentityMismatch(_))
+        ));
+        let truncated = report(2, Vec::new());
+        assert!(matches!(
+            prepare_cpdag_claims(
+                &truncated,
+                &binding,
+                StructuralPolicy::BayesOverStructures,
+                None,
+                &ctx
+            ),
+            Err(ClaimError::ProbabilitiesNotDeclared { completion_counts: true })
+        ));
+        let (claims, _) =
+            prepare_cpdag_claims(&truncated, &binding, StructuralPolicy::Maximin, None, &ctx)
+                .expect("an unevaluated remainder is a graph-dependent claim");
+        assert_eq!(claims.adapted.kind, ClaimKind::GraphDependent);
+        assert_ne!(claims.adapted.kind, ClaimKind::Point);
+        assert_ne!(claims.adapted.kind, ClaimKind::WeightedGraphPosterior);
+        assert!(!claims.declared_weights);
     }
 }

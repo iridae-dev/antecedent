@@ -1616,9 +1616,37 @@ mod frontdoor_artifact_tests {
         let prepared = study.prepare(&context).unwrap();
         let contract = prepared.contract().unwrap();
         let supported = super::reasoning::operation_report(&contract, crate::OperationKind::Export);
-        if supported.applicability != crate::SemanticApplicability::Supported {
-            assert_ne!(supported.readiness, Some(crate::OperationReadiness::Executable));
+        match contract.support_status {
+            Some(crate::support::CellStatus::Supported) => {
+                assert_eq!(supported.applicability, crate::SemanticApplicability::Supported);
+            }
+            _ => {
+                assert_ne!(supported.readiness, Some(crate::OperationReadiness::Executable));
+            }
         }
+        let mut withheld = prepared.contract().unwrap();
+        withheld.support_status = Some(crate::support::CellStatus::NotSupported);
+        let withheld_report =
+            super::reasoning::operation_report(&withheld, crate::OperationKind::Export);
+        assert_ne!(withheld_report.applicability, crate::SemanticApplicability::Supported);
+        assert_ne!(withheld_report.readiness, Some(crate::OperationReadiness::Executable));
+        let mut failed_check = prepared.contract().unwrap();
+        failed_check.support_status = Some(crate::support::CellStatus::Supported);
+        failed_check.reasoning.assumptions = antecedent_contract::SlotAvailability::Available(
+            antecedent_contract::AssumptionSlot::new([antecedent_contract::ObligationRecord::new(
+                "support.failed",
+                antecedent_contract::ObligationScope::Program,
+                antecedent_core::AssumptionSource::UserDeclared,
+                antecedent_contract::ObligationKind::FailedCheck,
+                antecedent_core::AssumptionStatus::Declared,
+                "the support check failed",
+            )]),
+        );
+        let reduced =
+            super::reasoning::operation_report(&failed_check, crate::OperationKind::Export);
+        assert_eq!(reduced.applicability, crate::SemanticApplicability::Supported);
+        assert_eq!(reduced.readiness, Some(crate::OperationReadiness::EmpiricalSupportFailed));
+        assert_ne!(reduced.readiness, Some(crate::OperationReadiness::Executable));
         let unweighted = contract.preview_transform(TransformIntent::AverageUnweightedClass);
         assert!(
             unweighted.refused
@@ -1638,8 +1666,96 @@ mod frontdoor_artifact_tests {
         let before = rebound.support_status;
         super::bind_graphless_reasoning(&mut rebound, &result).unwrap();
         assert_eq!(rebound.support_status, before);
+        let mut withheld_support = prepared.contract().unwrap();
+        withheld_support.support_status = Some(crate::support::CellStatus::NotSupported);
+        super::bind_graphless_reasoning(&mut withheld_support, &result).unwrap();
+        assert_eq!(withheld_support.support_status, Some(crate::support::CellStatus::NotSupported));
+        let history =
+            crate::result::ResultPayload::HistoryMatch(crate::result::HistoryMatchEstimate {
+                contrast: 0.0,
+                standard_error: Some(0.1),
+                weight_total: 1.0,
+                matched_queries: std::sync::Arc::from([]),
+                matched_donors: std::sync::Arc::from([]),
+                differences: std::sync::Arc::from([]),
+                pair_weights: std::sync::Arc::from([]),
+                query_variances: std::sync::Arc::from([]),
+                donor_variances: std::sync::Arc::from([]),
+                unmatched_treated: std::sync::Arc::from([]),
+                periods_matched: 0,
+                pair_periods: std::sync::Arc::from([]),
+                serial_standard_error: Some(0.1),
+                interval_lower: Some(-0.2),
+                interval_upper: Some(0.2),
+                serial_bandwidth: 0,
+                caliper: None,
+                uncertainty: std::sync::Arc::from("none"),
+            });
+        let route = crate::support::UnitRef::Graphless {
+            family: "history_match".into(),
+            design: "within_period".into(),
+            method: "matching".into(),
+            inference_claim: "point".into(),
+        };
+        let mut admitted = result.clone();
+        admitted.payload = history.clone();
+        admitted.stamp_supported(route.clone());
+        let mut graphless = prepared.contract().unwrap();
+        super::bind_graphless_reasoning(&mut graphless, &admitted).unwrap();
+        assert_eq!(graphless.support_status, Some(crate::support::CellStatus::Supported));
+        let coordinate = "graphless:history_match/within_period/matching/point";
+        match &graphless.reasoning.support {
+            antecedent_contract::SlotAvailability::Available(slot) => {
+                assert_eq!(slot.matrix_coordinate.as_deref(), Some(coordinate));
+            }
+            other => panic!("support slot unavailable: {other:?}"),
+        }
+        admitted.support_status = Some(crate::support::CellStatus::NotSupported);
+        let mut reduced_support = prepared.contract().unwrap();
+        super::bind_graphless_reasoning(&mut reduced_support, &admitted).unwrap();
+        assert_eq!(reduced_support.support_status, Some(crate::support::CellStatus::NotSupported));
+        match &reduced_support.reasoning.support {
+            antecedent_contract::SlotAvailability::Available(slot) => {
+                assert!(slot.matrix_coordinate.is_none());
+            }
+            other => panic!("support slot unavailable: {other:?}"),
+        }
+        let mut unmarked = result.clone();
+        unmarked.payload = history;
+        unmarked.stamp_supported(crate::support::UnitRef::Capability(crate::support::UnitId::new(
+            "not-a-graphless-route",
+        )));
+        let mut refused_route = prepared.contract().unwrap();
+        let before_refusal = refused_route.support_status;
+        assert!(super::bind_graphless_reasoning(&mut refused_route, &unmarked).is_err());
+        assert_eq!(refused_route.support_status, before_refusal);
         let reuse = prepared.bind_reuse(&mut rebound, &result).unwrap();
         assert!(reuse.target_weights.is_none());
+        assert!(rebound.target_weights.is_none());
+        let mut weighted = result.clone();
+        let weight_digest = antecedent_core::SemanticDigest::from_bytes([9; 32]);
+        weighted.extras.row_weights = Some(crate::result::RowWeightsBinding {
+            weights: std::sync::Arc::from([1.0, 2.0]),
+            depends_on: std::sync::Arc::from([]),
+            identity: antecedent_io::TargetWeightsIdentityWire::new(
+                &[1.0, 2.0],
+                antecedent_core::SemanticDigest::from_bytes([1; 32]),
+                antecedent_core::SemanticDigest::from_bytes([2; 32]),
+                &[],
+            ),
+            target_weights: weight_digest,
+        });
+        let mut weighted_contract = prepared.contract().unwrap();
+        let weighted_reuse = prepared.bind_reuse(&mut weighted_contract, &weighted).unwrap();
+        assert_eq!(weighted_contract.target_weights, Some(weight_digest));
+        assert_eq!(weighted_reuse.target_weights.expect("copied weights").values, vec![1.0, 2.0]);
+        let doubled = antecedent_core::SemanticDigest::from_bytes([8; 32]);
+        weighted.extras.row_weights.as_mut().unwrap().target_weights = doubled;
+        let mut scaled = prepared.contract().unwrap();
+        let scaled_reuse = prepared.bind_reuse(&mut scaled, &weighted).unwrap();
+        assert_eq!(scaled.target_weights, Some(doubled));
+        assert_ne!(scaled.target_weights, weighted_contract.target_weights);
+        assert_eq!(scaled_reuse.target_weights.expect("copied weights").values, vec![1.0, 2.0]);
         let (obligations, actions) =
             super::evidence_needs::derive(prepared.study(), Some(&result.identification));
         if result.identification.status != IdentificationStatus::NotIdentified {

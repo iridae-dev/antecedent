@@ -267,6 +267,24 @@ fn the_facade_compiled_path_matches_transport_to() {
         ],
     };
     let direct = source.transport_to(&declaration, &ctx()).unwrap();
+    let standing = direct.claim_standing();
+    assert_eq!(
+        standing.calibration,
+        antecedent::analysis::composition_verification::CalibrationDeclaration::PointOnly
+    );
+    assert_eq!(
+        standing.trust,
+        antecedent::analysis::composition_verification::TrustStanding::NotApplicable
+    );
+    assert_eq!(
+        standing.support,
+        antecedent::analysis::composition_verification::SupportStanding::Supported
+    );
+    assert_ne!(
+        standing.calibration,
+        antecedent::analysis::composition_verification::CalibrationDeclaration::Required
+    );
+    assert_ne!(standing.trust, antecedent::analysis::composition_verification::TrustStanding::Held);
     let compiled = source.transport_compiled(&declaration, &ctx()).unwrap();
     assert_eq!(compiled.identity_hex(), direct.identity_hex());
     bits(compiled.mean_contrast(&contrast).unwrap(), direct.mean_contrast(&contrast).unwrap());
