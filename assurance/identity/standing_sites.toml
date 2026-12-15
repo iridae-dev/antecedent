@@ -3655,3 +3655,14 @@ released = false
 status = "checked"
 checks = ["unit:crates/antecedent-model/src/linear_solution.rs::two_cycle_association_clamp_derivative_and_mean_shift_are_different", "unit:crates/antecedent-model/src/linear_solution.rs::overlapping_loops_are_uniquely_solvable_until_c_is_clamped"]
 note = "The two fixed examples assess models on either side of the family admission decision and call this method. Its module-specific IdentificationStatus currently has only NotMarkedUnidentified, so a failed sufficient bound cannot be encoded as identification failure. These examples do not independently establish the numerical family bound; no wrong-status mutant exists within the current one-variant type."
+
+[[sites]]
+id = "io_core.cohort_decision.CohortDecisionSource.support_status"
+file = "crates/antecedent-io-core/src/cohort_decision.rs"
+item = "impl:CohortDecisionSource#0/fn:support_status#0"
+facets = ["support"]
+action = "transform"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/cohort_decision/tests.rs::weighted_cohort_mean_matches_the_hand_calculation", "unit:crates/antecedent-io-core/src/cohort_decision/tests.rs::a_cohort_from_another_population_needs_a_declared_shift_and_support_overlap", "unit:crates/antecedent-io-core/src/cohort_decision/tests.rs::a_declared_shift_round_trips_and_is_bound_into_the_identity"]
+note = "Fixed examples cover the two shift-presence states via build_kernel, and a declared shift through artifact consume; missing shift and out-of-support examples refuse earlier. They do not prove general cohort support or establish independence of the retained identity."

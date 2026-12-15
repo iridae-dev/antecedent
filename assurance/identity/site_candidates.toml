@@ -260,7 +260,6 @@
 "crates/antecedent/src/analysis/execute/execute_helpers_result.rs" = ["fn:report_subsampled_out_mass#0"]
 "crates/antecedent/src/analysis/graph_imputation_mix.rs" = ["fn:mix_completed_table#0"]
 "crates/antecedent/src/analysis/scientific_bridge_measurement.rs" = ["fn:derive_measurement_bridge_expecting_in#0"]
-"crates/antecedent-io-core/src/cohort_decision.rs" = ["impl:CohortDecisionSource#0/fn:support_status#0"]
 
 [standing.excluded]
 "crates/antecedent-io/src/mechanism_discrepancy_artifact.rs" = { "impl:MeasurementWire#0/fn:measurement#0" = "This ParentSpec names a mechanism parent and its unit. It is unrelated to the planner demand." }
