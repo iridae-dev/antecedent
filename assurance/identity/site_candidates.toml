@@ -189,16 +189,6 @@
 [identity.collection."crates/antecedent-discovery/src/selective/structure.rs"]
 "impl:DiscoveredStructure#0/fn:identity#0" = "Discovered structure identity writes graph class, nodes and marked endpoint edges. Permute graph declarations preserving labels, compare endpoint reversal/marks and isolated nodes."
 
-[identity.collection."crates/antecedent-identify/src/recovery.rs"]
-"fn:derivation_identity#0" = "Recovery derivation frames rule, graph and population with ordered expression/factor/margin and effect roles. Compare independently indexed derivation nodes, conditioning and graph edges. Mutate each role and duplicate rule."
-
-[identity.collection."crates/antecedent-identify/src/recovery_chain.rs"]
-"impl:ChainRecoveryPlan#0/fn:digest#0" = "Chain recovery digest writes head/tail variable-response-proxy roles, premises and ordered formula. Swap head and tail, move a premise, reorder steps and change operation count."
-
-[identity.collection."crates/antecedent-identify/src/sid/cpdag_completion.rs"]
-"impl:Skeleton#0/fn:cpdag_identity#0" = "CPDAG identity separates fixed and undirected edge roles and maps indices back to variable IDs. Relabel variables consistently, permute edges within each role and move an edge across roles."
-"impl:Skeleton#0/fn:hash_variables#0" = "CPDAG skeleton hashes variable IDs in stored index order. Test relabelling and edge-index association. Swapping IDs without corresponding edges must distinguish."
-
 [identity.collection."crates/antecedent-model/src/discretized_scm.rs"]
 "fn:identity_of#0" = "Discretized SCM identity binds premises then each derived node variable and support cardinality. Compare node order, label/cardinality reassociation and values already bound in premises."
 

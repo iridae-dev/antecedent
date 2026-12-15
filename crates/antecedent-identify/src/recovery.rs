@@ -1518,6 +1518,68 @@ mod tests {
     }
 
     #[test]
+    fn fa7_recovery_derivation_binds_factor_margin_and_effect_roles() {
+        let mut base = identity_record();
+        base.partially_observed.push((4, 5, 6));
+        base.factors.push(RecoveryFactorRecord {
+            response: 5,
+            parents: vec![0, 3],
+            conditioning: vec![2, 6],
+            expression: 7,
+        });
+        base.margins.push(RecoveryMarginRecord {
+            expression: 7,
+            variables: vec![0, 3],
+            identity: "n".into(),
+        });
+        base.effect = Some(RecoveredEffectRecord {
+            outcomes: vec![1, 2],
+            treatments: vec![0],
+            edges: vec![(0, 1), (0, 2)],
+            root: 9,
+            rules: vec!["r1".into(), "r2".into()],
+        });
+        let mut cases = vec![base.clone()];
+        let mut changed = base.clone();
+        changed.partially_observed.reverse();
+        cases.push(changed);
+        let mut changed = base.clone();
+        changed.factors.reverse();
+        cases.push(changed);
+        let mut changed = base.clone();
+        changed.factors[1].parents.reverse();
+        cases.push(changed);
+        let mut changed = base.clone();
+        let factor = &mut changed.factors[1];
+        std::mem::swap(&mut factor.parents, &mut factor.conditioning);
+        cases.push(changed);
+        let mut changed = base.clone();
+        changed.margins.reverse();
+        cases.push(changed);
+        let mut changed = base.clone();
+        changed.margins[1].variables.reverse();
+        cases.push(changed);
+        let mut changed = base.clone();
+        changed.effect.as_mut().unwrap().edges.reverse();
+        cases.push(changed);
+        let mut changed = base.clone();
+        let effect = changed.effect.as_mut().unwrap();
+        std::mem::swap(&mut effect.outcomes, &mut effect.treatments);
+        cases.push(changed);
+        let mut changed = base.clone();
+        changed.effect.as_mut().unwrap().rules.push("r1".into());
+        cases.push(changed);
+        for (i, a) in cases.iter().enumerate() {
+            for (j, b) in cases.iter().enumerate() {
+                assert_eq!(derivation_identity(a) == derivation_identity(b), i == j);
+            }
+        }
+        let mut receipt_changed = base.clone();
+        receipt_changed.receipt.operations_consumed += 1;
+        assert_eq!(derivation_identity(&base), derivation_identity(&receipt_changed));
+    }
+
+    #[test]
     fn derivation_identity_is_canonical_and_field_sensitive() {
         let base = identity_record();
         let id = derivation_identity(&base);

@@ -14361,3 +14361,63 @@ name = "Temporal replicates"
 class = "ordered"
 canonical = "Selection and optional estimate bind to replicate ID in stream order."
 concern = ""
+
+[[sites]]
+id = "antecedent_identify.fa7.recovery.derivation_identity"
+file = "crates/antecedent-identify/src/recovery.rs"
+item = "fn:derivation_identity#0"
+feeds = "Recovery derivation frames rule, graph and population with ordered expression/factor/margin and effect roles. Compare independently indexed derivation nodes, conditioning and graph edges. Mutate each role and duplicate rule."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-identify/src/recovery.rs::fa7_recovery_derivation_binds_factor_margin_and_effect_roles"]
+note = "Ten direct record mutations; budget receipt is deliberately excluded. No full graph admission asserted. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Derivation factor, margin and effect roles"
+class = "ordered"
+canonical = "Retain the factor, margin and effect sequence independently of execution budget receipts."
+concern = ""
+
+[[sites]]
+id = "antecedent_identify.fa7.recovery_chain.digest"
+file = "crates/antecedent-identify/src/recovery_chain.rs"
+item = "impl:ChainRecoveryPlan#0/fn:digest#0"
+feeds = "Chain recovery digest writes head/tail variable-response-proxy roles, premises and ordered formula. Swap head and tail, move a premise, reorder steps and change operation count."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-identify/src/recovery_chain.rs::fa7_chain_plan_seal_binds_query_roles_premises_and_formula"]
+note = "Eight direct sealed-plan variants; checks changed fields invalidate seal, without asserting graph admission. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Query roles, premises and formula"
+class = "ordered"
+canonical = "Query roles and formula positions bind the sealed plan to its premises."
+concern = ""
+
+[[sites]]
+id = "antecedent_identify.fa7.sid.cpdag_completion.cpdag_identity"
+file = "crates/antecedent-identify/src/sid/cpdag_completion.rs"
+item = "impl:Skeleton#0/fn:cpdag_identity#0"
+feeds = "CPDAG identity separates fixed and undirected edge roles and maps indices back to variable IDs. Relabel variables consistently, permute edges within each role and move an edge across roles."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-identify/src/sid/cpdag_completion.rs::fa7_cpdag_skeleton_binds_variable_and_edge_roles"]
+note = "CPDAG from-input edge insertion permutation and role change; relabelling uses direct low-level skeleton mutation. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Fixed and undirected indexed edges"
+class = "ordered"
+canonical = "CPDAG construction sorts edge indices separately by role."
+concern = ""
+
+[[sites]]
+id = "antecedent_identify.fa7.sid.cpdag_completion.hash_variables"
+file = "crates/antecedent-identify/src/sid/cpdag_completion.rs"
+item = "impl:Skeleton#0/fn:hash_variables#0"
+feeds = "CPDAG skeleton hashes variable IDs in stored index order. Test relabelling and edge-index association. Swapping IDs without corresponding edges must distinguish."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-identify/src/sid/cpdag_completion.rs::fa7_cpdag_skeleton_binds_variable_and_edge_roles"]
+note = "Four-variable inputs and direct relabelling; stored indices bind edge endpoints. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Index-addressed variables"
+class = "ordered"
+canonical = "Each retained index identifies its own variable label."
+concern = ""

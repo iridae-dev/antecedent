@@ -717,3 +717,58 @@ pub fn verify_chain_witness(
     check_roles(graph, query)?;
     verify_inner(graph, query, witness, &mut meter)
 }
+
+#[cfg(test)]
+mod fa7_chain_identity_tests {
+    use super::*;
+    #[test]
+    fn fa7_chain_plan_seal_binds_query_roles_premises_and_formula() {
+        let partial = |variable, response, proxy| ChainPartial {
+            variable: VariableId::from_raw(variable),
+            response: VariableId::from_raw(response),
+            proxy: VariableId::from_raw(proxy),
+        };
+        let mut plan = ChainRecoveryPlan {
+            query: ChainRecoveryQuery { first: partial(0, 1, 2), second: partial(3, 4, 5) },
+            head: 0,
+            tail_depends_on_head_variable: true,
+            rule_version: CHAIN_RECOVERY_RULE_VERSION,
+            premises: vec!["head".into(), "tail".into()],
+            formula: "formula".into(),
+            operations_consumed: 10,
+            seal: [0; 32],
+        };
+        plan.seal = plan.digest();
+        assert!(plan.is_intact());
+        let mut cases = vec![plan.clone()];
+        let mut changed = plan.clone();
+        std::mem::swap(&mut changed.query.first, &mut changed.query.second);
+        cases.push(changed);
+        let mut changed = plan.clone();
+        std::mem::swap(&mut changed.query.first.variable, &mut changed.query.first.response);
+        cases.push(changed);
+        let mut changed = plan.clone();
+        changed.head = 1;
+        cases.push(changed);
+        let mut changed = plan.clone();
+        changed.premises.reverse();
+        cases.push(changed);
+        let mut changed = plan.clone();
+        changed.premises.push("head".into());
+        cases.push(changed);
+        let mut changed = plan.clone();
+        changed.formula.push('x');
+        cases.push(changed);
+        let mut changed = plan.clone();
+        changed.operations_consumed += 1;
+        cases.push(changed);
+        for (i, a) in cases.iter().enumerate() {
+            if i > 0 {
+                assert!(!a.is_intact());
+            }
+            for (j, b) in cases.iter().enumerate() {
+                assert_eq!(a.digest() == b.digest(), i == j);
+            }
+        }
+    }
+}

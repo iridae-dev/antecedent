@@ -978,6 +978,28 @@ mod tests {
     }
 
     #[test]
+    fn fa7_cpdag_skeleton_binds_variable_and_edge_roles() {
+        let base = Skeleton::from_input(&input(4, &[(0, 1), (1, 2)], &[(0, 3)])).unwrap();
+        let reordered = Skeleton::from_input(&input(4, &[(1, 2), (0, 1)], &[(0, 3)])).unwrap();
+        let role_changed = Skeleton::from_input(&input(4, &[(1, 2), (0, 3)], &[(0, 1)])).unwrap();
+        assert_eq!(base.cpdag_identity(), reordered.cpdag_identity());
+        assert_ne!(base.cpdag_identity(), role_changed.cpdag_identity());
+        let mut relabelled = Skeleton::from_input(&input(4, &[(0, 1), (1, 2)], &[(0, 3)])).unwrap();
+        relabelled.variables[3] = VariableId::from_raw(9);
+        assert_ne!(base.cpdag_identity(), relabelled.cpdag_identity());
+        let hash = |s: &Skeleton| {
+            let mut w = CanonicalWriter::new("fa7.variables");
+            s.hash_variables(&mut w);
+            w.finish()
+        };
+        assert_eq!(hash(&base), hash(&role_changed));
+        assert_ne!(hash(&base), hash(&relabelled));
+        relabelled.variables.swap(0, 1);
+        assert_ne!(hash(&base), hash(&relabelled));
+        assert_ne!(base.cpdag_identity(), relabelled.cpdag_identity());
+    }
+
+    #[test]
     fn chain_collider_and_triangle_have_the_known_class_sizes() {
         assert_eq!(count(&input(3, &[(0, 1), (1, 2)], &[])), 3);
         assert_eq!(count(&input(3, &[], &[(0, 1), (2, 1)])), 1);
