@@ -3483,6 +3483,7 @@ Status: [ ] · Depends on: FA-2, FA-3, FA-7, FA-8 · Blocks: FA-10–18, FC-12
 - Where: extend Assurance inventory and proof checks with structured dispositions and a machine-readable report. No check parses this worklist.
 - Done when: each obligation is resolved with evidence, explicitly bounded, assigned to open work, externally assumed or justified inapplicable. Reject missing, stale, misclassified and orphaned rows, including assignments to closed work. Show future work separately and check unrelated receipt stability.
 - Progress: pending reconciliation against live sources.
+- Discovery now joins site evidence, fixed reviews (including shared suffixes), collection concerns, exclusions, proof and operation limitations, campaign cases and controls. Six inventory tests pass. Disposition reconciliation and gate integration remain open.
 
 #### FA-10 Scientific identity verification depth
 Status: [ ] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 assurance
