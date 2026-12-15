@@ -11,9 +11,6 @@
 
 [identity.collection]
 
-[identity.collection."crates/antecedent/src/analysis/fallback.rs"]
-"impl:Canonical for EvidenceRequestIdentity<'_>#0/fn:encode#0" = "Evidence request writes ordered candidates and optional value studies, source IDs, costs and Monte Carlo fields. Compare candidate/study index and source/reuse roles, presence and cost/seed changes independently."
-
 [identity.collection."crates/antecedent-model/src/discretized_scm.rs"]
 "fn:identity_of#0" = "Discretized SCM identity binds premises then each derived node variable and support cardinality. Compare node order, label/cardinality reassociation and values already bound in premises."
 

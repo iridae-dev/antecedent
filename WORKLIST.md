@@ -3433,6 +3433,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified attribution layers and mixed-source laws with sixteen budgets, twenty law and binding combinations and eight identified catalogs. Law permutations agree while citation order and multiplicity remain visible. 12 candidates remain.
 - Verified study assignments and conflict roles, environment matrices, and transport plan candidate IDs, deltas and bounds. 9 candidates remain.
 - Verified panel mask positions, ranking catalog associations and labelled diagrams. Released v1 graphs can collide. Replay with a changed caller diagram was refused by current consumption. 6 candidates remain.
+- Verified evidence request labels and costs plus study reuse, prior/source roles, two seeds and Monte Carlo batches. All 122 focused library tests passed. 5 model candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

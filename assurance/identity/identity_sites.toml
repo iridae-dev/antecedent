@@ -15651,3 +15651,23 @@ name = "released strata and world bases"
 class = "ordered"
 canonical = "released stratum order aligned with weights and 16 world IDs"
 concern = "Released v1 graph encoding omits static labels; caller-current diagram comparison is required for current consumption."
+
+[[sites]]
+id = "antecedent.fallback.fa7.evidence_request"
+file = "crates/antecedent/src/analysis/fallback.rs"
+item = "impl:Canonical for EvidenceRequestIdentity<'_>#0/fn:encode#0"
+feeds = "Fallback evidence-plan request identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/fallback.rs::fa7_evidence_request_keeps_candidates_and_costs_together", "unit:crates/antecedent/src/analysis/fallback.rs::fa7_evidence_value_keeps_study_reuse_source_and_seed_roles"]
+note = "Four raw evidence requests compare ordered candidate label/cost tuples including candidate permutation, reassociation and duplicate labels. Seven additional value requests vary study order, reused-observation associations, prior/source role movement, signal and evaluation seeds, and Monte Carlo batches. Sensitivity, provider variant and other study fields fixed. Admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "evidence-plan candidates"
+class = "ordered"
+canonical = "candidate declaration order with each label and semantic identity"
+concern = ""
+[[sites.collections]]
+name = "value study and reuse declarations"
+class = "ordered"
+canonical = "Each ordered study carries its reused observations. Prior IDs and source digests are separate sequences."
+concern = ""
