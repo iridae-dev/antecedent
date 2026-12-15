@@ -3432,6 +3432,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified eight mechanism revision encoders for validation rows, sample axes, edges, contrast weights, pooling and stacked candidates. The shared stack fixture passed all 37 engineering checks. 15 candidates remain.
 - Verified attribution layers and mixed-source laws with sixteen budgets, twenty law and binding combinations and eight identified catalogs. Law permutations agree while citation order and multiplicity remain visible. 12 candidates remain.
 - Verified study assignments and conflict roles, environment matrices, and transport plan candidate IDs, deltas and bounds. 9 candidates remain.
+- Verified panel mask positions, ranking catalog associations and labelled diagrams. Released v1 graphs can collide. Replay with a changed caller diagram was refused by current consumption. 6 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

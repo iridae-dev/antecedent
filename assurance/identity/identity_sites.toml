@@ -15606,3 +15606,48 @@ name = "transport candidates"
 class = "ordered"
 canonical = "candidate declaration order with each ID and catalog delta bound together"
 concern = ""
+
+[[sites]]
+id = "antecedent.joint_panel.fa7.adapt_group"
+file = "crates/antecedent/src/analysis/joint_panel/source.rs"
+item = "fn:adapt_group#0"
+feeds = "Joint panel source group identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/joint_panel/source.rs::fa7_adapted_group_binds_unit_series_cadence_and_mask_rows"]
+note = "Five raw groups compare independent unit, missing-row and cadence tuples and assert mask accounting for two rows. Other columns and roles are fixed; full source adaptation separately binds schema and roles, and hash collision resistance is assumed."
+[[sites.collections]]
+name = "masked rows"
+class = "ordered"
+canonical = "ascending row order derived from the source snapshot"
+concern = ""
+
+[[sites]]
+id = "antecedent.joint_panel.fa7.enter_ranking"
+file = "crates/antecedent/src/analysis/joint_panel/experiment.rs"
+item = "impl:ConditionedLaw#0/fn:enter_ranking#0"
+feeds = "Joint panel next-study ranking catalog identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/joint_panel/experiment.rs::fa7_ranking_catalog_retains_candidate_and_regime_positions"]
+note = "Four catalogs compare independent ordered candidate ID/sample-size/cost and regime sequences, including candidate and regime swaps and candidate reassociation. Observation variance and decision problem fixed; hash collision resistance is assumed."
+[[sites.collections]]
+name = "candidates and regimes"
+class = "ordered"
+canonical = "candidate declaration order with each sampling/cost tuple, followed by regime order"
+concern = ""
+
+[[sites]]
+id = "antecedent.joint_panel.fa7.released_transport_identity"
+file = "crates/antecedent/src/analysis/joint_panel/explanation/scientific/population.rs"
+item = "fn:released_transport_identity#0"
+feeds = "Historical population reference numeric replay identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/joint_panel/explanation/scientific/population.rs::fa7_released_graph_collision_never_defines_current_theorem_identity", "unit:crates/antecedent/src/analysis/joint_panel/explanation/scientific.rs::site_joint_panel_population_reference_released_digest_still_replays"]
+note = "Two differently labelled graphs collide under released v1 but differ under current identity. The historical replay test replays the v1 artifact and checks current consumption refuses a different caller-current labelled diagram. Historical replay alone is not current evidence authority; hash collision resistance is assumed."
+[[sites.collections]]
+name = "released strata and world bases"
+class = "ordered"
+canonical = "released stratum order aligned with weights and 16 world IDs"
+concern = "Released v1 graph encoding omits static labels; caller-current diagram comparison is required for current consumption."

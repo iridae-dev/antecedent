@@ -14,15 +14,6 @@
 [identity.collection."crates/antecedent/src/analysis/fallback.rs"]
 "impl:Canonical for EvidenceRequestIdentity<'_>#0/fn:encode#0" = "Evidence request writes ordered candidates and optional value studies, source IDs, costs and Monte Carlo fields. Compare candidate/study index and source/reuse roles, presence and cost/seed changes independently."
 
-[identity.collection."crates/antecedent/src/analysis/joint_panel/experiment.rs"]
-"impl:ConditionedLaw#0/fn:enter_ranking#0" = "Ranking catalog frames ordered candidate ids with sizes, variances and costs, followed by regime identities. Compare candidates and costs jointly versus reassociated regimes, and tie order."
-
-[identity.collection."crates/antecedent/src/analysis/joint_panel/explanation/scientific/population.rs"]
-"fn:released_transport_identity#0" = "Legacy released v1 hashes dense unlabeled graph and ordered strata without a stratum count. V2 exists beside it. Keep historical replay coverage and prove v1 is never promoted as canonical authority for a different labelled graph."
-
-[identity.collection."crates/antecedent/src/analysis/joint_panel/source.rs"]
-"fn:adapt_group#0" = "Joint-panel adaptation hashes unit, series snapshot and masked row indices while reading named channels. Compare role/channel alignment, mask row membership and unit/interval changes through adapted group."
-
 [identity.collection."crates/antecedent-model/src/discretized_scm.rs"]
 "fn:identity_of#0" = "Discretized SCM identity binds premises then each derived node variable and support cardinality. Compare node order, label/cardinality reassociation and values already bound in premises."
 

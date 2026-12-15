@@ -1175,6 +1175,32 @@ mod tests {
             )
             .unwrap();
         assert_ne!(released, current, "the theorem identity is versioned");
+        // Released v1 omitted static labels from the graph digest. Current consumption
+        // must compare the complete caller-current diagram before allowing legacy replay.
+        let mut relabelled_graph = Admg::empty();
+        for label in [0_u32, 1, 2, 3, 5] {
+            relabelled_graph
+                .add_node(antecedent_graph::NodeRef::Static(VariableId::from_raw(label)))
+                .unwrap();
+        }
+        for variable in 0..4 {
+            relabelled_graph
+                .insert_directed(DenseNodeId::from_raw(variable), DenseNodeId::from_raw(4))
+                .unwrap();
+        }
+        let relabelled =
+            SelectionDiagram::try_new(relabelled_graph, [VariableId::from_raw(3)]).unwrap();
+        assert!(
+            result
+                .consume_population_reference_current(
+                    &released,
+                    &bindings,
+                    &relabelled,
+                    ScientificConsumptionScope::IdentifiedCausal,
+                    &ctx
+                )
+                .is_err()
+        );
         for bytes in [&released, &current] {
             replay_population_reference(bytes, &ctx).unwrap();
             result
