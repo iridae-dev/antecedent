@@ -35,12 +35,6 @@
 [identity.canonical_form."crates/antecedent-model/src/typed_mechanism_transport/admission.rs"]
 "fn:identity_of#0" = "Typed transport sorts invariances and selection-node targets and writes mechanism/disposition pairs and dependence blocks. Compare paired mechanisms, source/target roles, duplicate invariances and graph node membership."
 
-[identity.canonical_form."crates/antecedent-stats/src/result_law/coordinates.rs"]
-"impl:CanonicalEncode for ColumnCoordinate#0/fn:encode#0" = "Column coordinate writes variable, role, quantity, conditioning digest set and optional transform. Compare independent coordinate fields and conditioning membership. Test role changes and duplicate rules."
-
-[identity.canonical_form."crates/antecedent-stats/src/result_law/declaration.rs"]
-"impl:CanonicalEncode for LawDeclaration#0/fn:encode#0" = "Law declaration writes coordinates, provider/provenance, basis/evidence and a digest set of obligations. Test obligation permutation/duplicates and role movement, while preserving ordered coordinates and basis evidence."
-
 [identity.canonical_form."crates/antecedent-validate/src/predictive_assessment/identity.rs"]
 "fn:predictor_digest#0" = "Fit keys are sorted and deduplicated. Case-specific fits and laws are indexed by the same order and provenance may be bound. Compare reordered cases with aligned keys/laws, fit-key repeats, roles and provenance changes."
 
@@ -307,19 +301,6 @@
 
 [identity.collection."crates/antecedent-model/src/typed_mechanism_transport/admission.rs"]
 "fn:write_mechanism#0" = "A mechanism writes its parent list, scaling pairs and parameter/covariance vectors under named roles. Compare paired scaling coordinates and parent changes with valid parameter alignment."
-
-[identity.collection."crates/antecedent-stats/src/adaptive_inference/participant_procedure.rs"]
-"impl:ParticipantSpec#0/fn:identity#0" = "Participant identity writes each arm with prior and historical-source records, followed by ordered enrollment batches. Compare arm/source/discount associations, duplicate histories and enrollment order."
-
-[identity.collection."crates/antecedent-stats/src/propagation_chain.rs"]
-"impl:CanonicalEncode for StageOp#0/fn:encode#0" = "Expression operation writes a tagged ordered list of terms. Other branches encode weights and operations separately. Compare short term order/repetition and variant separation."
-"impl:CanonicalEncode for StageSpec#0/fn:encode#0" = "A stage encodes input stage indices in order before its operation. Compare unequal input swaps and duplicate indices for noncommutative operations."
-
-[identity.collection."crates/antecedent-stats/src/result_law/coordinates.rs"]
-"impl:CanonicalEncode for Coordinates#0/fn:encode#0" = "Coordinates encode shared-vs-per-column tag and preserve column order. Swap unequal columns and distinguish shared from repeated identical per-column coordinates."
-
-[identity.collection."crates/antecedent-stats/src/result_law/law_set.rs"]
-"impl:LawSet#0/fn:identity#0" = "LawSet hashes class followed by stored member key and law identity pairs. Trace unique-key validation and canonical ordering. Compare independent member map and key/law swaps."
 
 [identity.collection."crates/antecedent-validate/src/predictive_assessment/identity.rs"]
 "fn:design_digest#0" = "Fold, serial-time or cluster labels are emitted in resolved order and the dependence variant selects their roles. Compare aligned observation reorderings and role changes for each valid design."

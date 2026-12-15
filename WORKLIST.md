@@ -3410,6 +3410,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified seven temporal graph, callback and transport sites. Revalidation separates claim content from quantity coordinates. Prepared and executed scenarios preserve named diagram and weight associations. Both temporal tests, two facade integration checks, two encoder checks and eight compiled transport tests passed. 146 candidates remain.
 - Verified three state sites. Cached and fresh block digests agree over four labelled maps and refuse duplicate labels. Eight prior variants distinguish coefficient, precision and usage associations. 143 candidates remain.
 - Verified ten design sites, including container section binding, bundle edges, policy histories, coordinate publication, rule counts and versioned boundary order. All 25 design site tests passed. 133 candidates remain.
+- Verified seven statistics sites, including participant history, propagation inputs, expression terms, coordinate normalization and keyed law membership. All seven focused tests passed. 126 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

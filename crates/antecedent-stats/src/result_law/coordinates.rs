@@ -324,3 +324,86 @@ impl CanonicalEncode for Coordinates {
         }
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use std::collections::{BTreeMap, BTreeSet};
+
+    fn digest(n: u8) -> SemanticDigest {
+        SemanticDigest::from_bytes([n; 32])
+    }
+    fn quantity() -> QuantityCoordinates {
+        QuantityCoordinates {
+            population: digest(1),
+            regime: Regime::observed(),
+            horizon: digest(2),
+            functional: digest(3),
+            units: digest(4),
+        }
+    }
+    fn encoded(value: &impl CanonicalEncode) -> [u8; 32] {
+        let mut w = CanonicalWriter::new("coordinate-test");
+        value.encode(&mut w);
+        w.finish()
+    }
+    #[test]
+    fn site_column_coordinate_roles_and_condition_sets() {
+        let mut ids = BTreeMap::new();
+        for name in 0..2 {
+            for role in 0..2 {
+                for mask in 0..4 {
+                    for transform in 0..2 {
+                        for reverse in [false, true] {
+                            let mut column = ColumnCoordinate::new(quantity())
+                                .with_variable(if name == 0 { "a" } else { "b" })
+                                .with_role(if role == 0 {
+                                    VariableRole::Outcome
+                                } else {
+                                    VariableRole::Treatment
+                                });
+                            let mut conditions: Vec<_> =
+                                (0..2).filter(|i| mask & (1 << i) != 0).collect();
+                            if reverse {
+                                conditions.reverse();
+                                if let Some(first) = conditions.first().copied() {
+                                    conditions.push(first);
+                                }
+                            }
+                            for i in conditions {
+                                column = column.with_conditioning(digest(i as u8 + 5));
+                            }
+                            if transform == 1 {
+                                column = column.with_transform(digest(9));
+                            }
+                            let key = (name, role, mask, transform);
+                            if let Some(old) = ids.insert(encoded(&column), key) {
+                                assert_eq!(old, key);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(ids.len(), 32);
+    }
+    #[test]
+    fn site_coordinates_column_order_and_shared_normalization() {
+        let a = ColumnCoordinate::new(quantity()).with_variable("a");
+        let b = ColumnCoordinate::new(quantity()).with_variable("b");
+        let cases = [
+            Coordinates::uniform(a.clone()),
+            Coordinates::uniform(b.clone()),
+            Coordinates::per_column(vec![a.clone(), b.clone()]).unwrap(),
+            Coordinates::per_column(vec![b.clone(), a.clone()]).unwrap(),
+        ];
+        assert_eq!(cases.iter().map(encoded).collect::<BTreeSet<_>>().len(), 4);
+        assert_eq!(
+            encoded(&Coordinates::per_column(vec![a.clone(), a.clone()]).unwrap()),
+            encoded(&Coordinates::uniform(a.clone()))
+        );
+        let raw_repeated = Coordinates { columns: vec![a.clone(), a], shared: false };
+        assert_ne!(encoded(&raw_repeated), encoded(&cases[0]));
+        assert!(Coordinates::per_column(vec![]).is_err());
+    }
+}

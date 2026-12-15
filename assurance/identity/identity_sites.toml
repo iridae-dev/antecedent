@@ -13695,3 +13695,108 @@ name = "monitored boundary states"
 class = "set"
 canonical = "Current boundary identity normalizes order while legacy identity retains it."
 concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "stats.review.participant"
+file = "crates/antecedent-stats/src/adaptive_inference/participant_procedure.rs"
+item = "impl:ParticipantSpec#0/fn:identity#0"
+feeds = "production identity from arm/source/discount and enrolment associations"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-stats/src/adaptive_inference/participant_procedure.rs::site_participant_arm_history_and_enrolment_associations"]
+note = "Eight admitted procedures independently vary arm/source, source/discount and enrolment order; repeated history admission not checked."
+[[sites.collections]]
+name = "arm/source/discount and enrolment associations"
+class = "ordered"
+canonical = "Arm history couples each source to its discount and enrolment schedule."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "stats.review.stage_op"
+file = "crates/antecedent-stats/src/propagation_chain.rs"
+item = "impl:CanonicalEncode for StageOp#0/fn:encode#0"
+feeds = "production identity from expression terms and operation roles"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-stats/src/propagation_chain.rs::site_stage_expression_terms_and_variant_roles"]
+note = "All sixteen two-term combinations, empty expression, pool flags, and reweight order; direct encoding includes invalid formulas."
+[[sites.collections]]
+name = "expression terms and operation roles"
+class = "ordered"
+canonical = "Expression terms and reweight operands retain position and operation variant."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "stats.review.stage_spec"
+file = "crates/antecedent-stats/src/propagation_chain.rs"
+item = "impl:CanonicalEncode for StageSpec#0/fn:encode#0"
+feeds = "production identity from stage input indices"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-stats/src/propagation_chain.rs::site_stage_input_order_and_repetition"]
+note = "Nine ordered input pairs, plus one- and three-input controls; direct encoding includes invalid stages."
+[[sites.collections]]
+name = "stage input indices"
+class = "ordered"
+canonical = "Input indices retain order and multiplicity."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "stats.review.coordinates"
+file = "crates/antecedent-stats/src/result_law/coordinates.rs"
+item = "impl:CanonicalEncode for Coordinates#0/fn:encode#0"
+feeds = "production identity from column order and shared tag"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-stats/src/result_law/coordinates.rs::site_coordinates_column_order_and_shared_normalization"]
+note = "Four distinct coordinate layouts; repeated equal columns normalize to shared publicly, and a synthetic raw per-column encoding has a distinct tag."
+[[sites.collections]]
+name = "column order and shared tag"
+class = "ordered"
+canonical = "Per-column positions matter. Public construction collapses repeated equal columns to a shared coordinate."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "stats.review.column"
+file = "crates/antecedent-stats/src/result_law/coordinates.rs"
+item = "impl:CanonicalEncode for ColumnCoordinate#0/fn:encode#0"
+feeds = "production identity from column fields and conditioning events"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-stats/src/result_law/coordinates.rs::site_column_coordinate_roles_and_condition_sets"]
+note = "Thirty-two independent variable, role, conditioning-mask and transform combinations; reversed and duplicate condition insertion."
+[[sites.collections]]
+name = "column fields and conditioning events"
+class = "set"
+canonical = "Conditioning events normalize within their variable, role and transform."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "stats.review.law_set"
+file = "crates/antecedent-stats/src/result_law/law_set.rs"
+item = "impl:LawSet#0/fn:identity#0"
+feeds = "production identity from member key and law identity mapping"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-stats/src/result_law/tests.rs::site_law_set_key_and_law_identity_associations"]
+note = "Eight class/keyed-law combinations in both insertion orders; duplicate key refused."
+[[sites.collections]]
+name = "member key and law identity mapping"
+class = "set"
+canonical = "Keys bind law identities independent of insertion order."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "stats.review.declaration"
+file = "crates/antecedent-stats/src/result_law/declaration.rs"
+item = "impl:CanonicalEncode for LawDeclaration#0/fn:encode#0"
+feeds = "production identity from obligation identities and declaration roles"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-stats/src/result_law/tests.rs::site_law_declaration_obligation_set_and_evidence_roles"]
+note = "Eight declaration-seed/obligation-mask cases, reversed insertion and duplicates; base seed changes multiple fields together."
+[[sites.collections]]
+name = "obligation identities and declaration roles"
+class = "set"
+canonical = "Obligation membership normalizes within each declaration."
+concern = "Finite fixtures assume digest collision resistance."
