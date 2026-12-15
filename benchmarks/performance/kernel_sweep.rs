@@ -31,6 +31,7 @@ fn main() {
     }
     let b = data(n);
     let d = data(n * 4096);
+    let other: Vec<_> = a.iter().map(|x| ((x.to_bits() >> 20) % 16) as u32).collect();
     let codes: Vec<_> = a.iter().map(|x| (x.to_bits() % 16) as u32).collect();
     let l = if matches!(case.as_str(), "inv" | "back" | "fwd") {
         let mut l = vec![0.; n * n];
@@ -57,9 +58,10 @@ fn main() {
                 update_scatter(&mut y, out, 5, &b);
             }
             "scalar-pairs" => antecedent_kernels::scalar::pairwise_l1_fill(&b, out).unwrap(),
-            "counts" => antecedent_kernels::scalar::accumulate_contingency(
+            "weights" => normalize_log_weights_into(&a, out).unwrap(),
+            "counts" | "diffuse" => antecedent_kernels::scalar::accumulate_contingency(
                 &codes,
-                &codes,
+                if case == "counts" { &codes } else { &other },
                 &mut out[..256],
                 16,
             )

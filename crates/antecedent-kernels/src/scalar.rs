@@ -337,12 +337,13 @@ pub fn accumulate_contingency(
     if out.len() != x_cardinality.saturating_mul(n_y_levels) {
         return Err(shape("contingency out shape"));
     }
-    for (&xc, &yc) in x_codes.iter().zip(y_codes.iter()) {
-        let ix = xc as usize;
-        let iy = yc as usize;
-        if ix >= x_cardinality || iy >= n_y_levels {
-            return Err(shape("contingency code out of range"));
-        }
+    // Independent maximum reductions vectorize. Keep the validation pass
+    // separate so a late invalid code still leaves every counter untouched.
+    let outside = |codes: &[u32], levels: usize| {
+        codes.iter().copied().max().is_some_and(|code| code as usize >= levels)
+    };
+    if outside(x_codes, x_cardinality) || outside(y_codes, n_y_levels) {
+        return Err(shape("contingency code out of range"));
     }
     for (&xc, &yc) in x_codes.iter().zip(y_codes.iter()) {
         let ix = xc as usize;

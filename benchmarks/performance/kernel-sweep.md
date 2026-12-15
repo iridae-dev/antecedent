@@ -96,3 +96,12 @@ distances. The input setup and output file writes are outside timing.
 | scalar-pairs | 256 | 58777 | 9194 |
 | scalar-pairs | 511 | 130655 | 43477 |
 | scalar-pairs | 512 | 558678 | 41725 |
+| counts | 32 | 3509 | 3176 |
+| counts | 128 | 52381 | 46881 |
+| counts | 256 | 217375 | 188625 |
+| counts | 512 | 812150 | 784300 |
+| counts | 1024 | 3486125 | 2980250 |
+| diffuse | 32 | 1482 | 1024 |
+| diffuse | 128 | 22024 | 14803 |
+| diffuse | 256 | 88831 | 58773 |
+| diffuse | 512 | 369840 | 231808 |
