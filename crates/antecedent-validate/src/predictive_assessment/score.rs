@@ -100,7 +100,7 @@ impl EnsembleCrpsForm {
 /// Logarithmic score `-ln N(y; mean, sd^2)` of a Gaussian law.
 #[must_use]
 pub fn log_score_gaussian(mean: f64, sd: f64, y: f64) -> f64 {
-    let z = (y - mean) / sd;
+    let z = antecedent_kernels::special::gaussian_residual(y, mean, sd);
     sd.ln() - log_norm_pdf(z)
 }
 
@@ -462,6 +462,15 @@ fn check_dimension(law: usize, outcome: usize) -> Result<(), PredictiveAssessmen
 #[cfg(test)]
 mod range_tests {
     use super::*;
+
+    #[test]
+    fn gaussian_log_score_keeps_an_overflowing_finite_residual() {
+        let huge = 2.0_f64.powi(1023);
+        assert_eq!(
+            log_score_gaussian(-huge, huge, huge).to_bits(),
+            (huge.ln() - log_norm_pdf(2.0)).to_bits()
+        );
+    }
 
     #[test]
     fn gaussian_crps_keeps_a_representable_residual_after_standardization_overflow() {
