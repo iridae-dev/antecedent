@@ -1,0 +1,57 @@
+# Model of expression simplification. Not registered in assurance/proof_records.toml,
+# and not earned: `python3 assurance/proofs.py run compiler.expression_simplification_preserves_evaluation`
+# has not been run. A receipt is owed until that command is run from a commit that contains this record.
+
+[[records]]
+id = "compiler.expression_simplification_preserves_evaluation"
+proposition = "In the model, successful simplification preserves evaluation. The child walk rebuilds each entered node from simplified children and then applies the local rules. A singleton product is its factor. An empty sum or integral is its body, because the empty scope is one weight-1 row that binds nothing. A ratio is not entered, so the node named by a zero denominator or an overflowing quotient stays put. A binder with a variable that is not free is refused. Replacing a scoped product by the product of the scopes, or merging two scoped calls into one joint call, changes the outcome."
+scope = "One expression tree, one assignment, and one provider. Outcomes are an exact scalar, including a distinguished nonzero tiny denominator, or a typed failure that names its node. The local theorem is Antecedent.Compiler.Expression.local_preservation. The child-walk theorem is Antecedent.Compiler.Expression.recursive_preservation. The regrouping and merged-binder counterexamples are in the same module. Rust replays the same situations on the generic evaluator and the dense fast path: nested scopes, a zero weight suppressing a missing cell, an overflowing quotient, a zero denominator and its expression origin, and a missing cell under a singleton product. Those replays are tests, not this proof."
+trusted = [
+    "the Lean 4 kernel",
+    "multiplication has a left unit and exact zero annihilates a factor",
+    "addition has a right unit",
+    "the empty scope is one row, weight 1, and binds nothing",
+    "a missing cell is deferred, and an exact zero in the same product drops it; any other failure is returned at the first operand that raises it",
+    "a scope restores the assignment it found, including when the body fails",
+    "the tree rewrite agrees with arena memoization because it is a pure function of the node",
+]
+limitations = [
+    "This is a proof about the model. It is not a proof about the Rust evaluator, the arena, or extended floating-point arithmetic.",
+    "Cancellation scales, quadrature weights, dense indexing, and hoisting are outside the model. A quadrature weight is applied only after the body succeeds, so a zero weight there does not hide a missing cell; the Rust integral does the same. The counting measure is what the model folds.",
+    "Production MissingTableEntry and NonFiniteRatio do not carry an expression id. The model names the node for every failure. The generic evaluator passes that id into zero_denominator, and the replay checks it. The dense fast path calls zero_denominator on the table provider, so the replay checks that path by the typed error.",
+    "Symbolic interventions, populations, regimes, and an expectation parameter that is not a density variable are outside the model.",
+    "No historical evaluator is selected. The dense path is a fast path of the same semantics. CC-4 replay was not given a selector.",
+    "The receipt is unearned. This file is not an entry of assurance/proof_records.toml.",
+]
+operations = [
+    "antecedent_expr::CausalExprArena::simplify",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = [
+    "assurance/proofs/Antecedent/Compiler/Expression.lean",
+    "crates/antecedent-expr/src/simplify.rs",
+    "crates/antecedent-expr/src/eval.rs",
+    "crates/antecedent-expr/src/dense_eval.rs",
+]
+model_items = [
+    { file = "crates/antecedent-expr/src/simplify.rs", items = [
+        "fn:simplify#0",
+        "fn:simplify_rec#0",
+        "fn:rebuild_children#0",
+        "fn:apply_local_rules#0",
+        "fn:rewrite_binder#0",
+    ] },
+    { file = "crates/antecedent-expr/src/lib.rs", items = [
+        "impl:CausalExprArena#0/fn:simplify#0",
+    ] },
+]
+theorems = [
+    "Antecedent.Compiler.Expression.local_preservation",
+    "Antecedent.Compiler.Expression.recursive_preservation",
+    "Antecedent.Compiler.Expression.regrouping_changes_the_failure",
+    "Antecedent.Compiler.Expression.merging_binders_changes_the_provider_call",
+    "Antecedent.Compiler.Expression.dead_binder_is_refused",
+]

@@ -3216,13 +3216,14 @@ Status: [ ] · Depends on: FC-1, CC-1, FA-1 · Blocks: FC-4, FC-6, FC-12
 - Done when: prove the pure Rust decision equivalent to the Lean rule in `compiler.identification_consumption`. Replay the positive case and each single-field mismatch before fit at all three boundaries. Distinguish search exhaustion, non-identification, missing premises and unsupported consumption. List unverified input construction.
 
 #### FC-3 Executable expression simplification
-Status: [ ] · Depends on: FC-1, CC-4 · Blocks: FC-12 for expression routes
+Status: [b] · Depends on: FC-1, CC-4 · Blocks: FC-12 for expression routes
 
 - What: give the identified-functional IR a failing evaluation semantics with scoped provider calls. Prove successful simplification preserves the result or typed error and origin.
 - Why: reassociation, binder merging and ratio cancellation can change the first failure or hide a missing cell.
 - Extends: `crates/antecedent-expr/src/simplify.rs` and its generic and dense evaluation tests.
 - Where: model `apply_local_rules`, `rewrite_binder` and the child walk. Start with singleton products and empty binders. Record assumptions on arithmetic and providers.
 - Done when: prove local and recursive preservation in `compiler.expression_simplification_preserves_evaluation`. Replay nested scopes, zero weights, overflow, zero denominators and missing cells. Reject a regrouping mutation. Keep historical evaluator selection confined to CC-4 replay.
+- Progress: `Antecedent.Compiler.Expression` builds. `local_preservation` and `recursive_preservation` hold in the model, and regrouping or merging binders changes the outcome. The expression crate replay passed, including nested scopes, a zero weight, overflow, a zero denominator, a missing cell, and the regrouping mutation. There is no historical evaluator selector in `antecedent-expr`; dense and generic evaluation are one semantics. The record is `assurance/proofs/records/fc3_expression_simplification.toml` and is not registered. `compiler.expression_simplification_preserves_evaluation` is unearned, so the mark stays short of [a] and [x].
 
 #### FC-4 Execution respects resolved choices
 Status: [ ] · Depends on: FC-1, FC-2, CC-3 · Blocks: FC-6, FC-10, FC-12

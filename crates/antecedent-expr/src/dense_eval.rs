@@ -1051,4 +1051,107 @@ mod tests {
         assert_eq!(fast, run(&compiled, &arena, &Generic(&dense), &env));
         assert_eq!(fast.0, Err(EvalError::MissingBinding(z)));
     }
+
+    fn both(
+        arena: &CausalExprArena,
+        expr: ExprId,
+        dense: &DenseTableProvider,
+    ) -> Result<f64, EvalError> {
+        let compiled = arena.compile(expr).unwrap();
+        let fast = compiled.evaluate(arena, dense, &EvalContext::default());
+        let slow = compiled.evaluate(arena, &Generic(dense), &EvalContext::default());
+        assert_eq!(fast, slow);
+        fast
+    }
+
+    #[test]
+    fn dense_and_generic_replay_keeps_nested_scopes_and_zero_weights() {
+        let mut scopes = crate::simplify::replay::nested_scopes();
+        for root in [scopes.summed, scopes.integrated] {
+            let simplified = scopes.arena.simplify(root).unwrap();
+            assert_eq!(simplified, root);
+            assert_eq!(both(&scopes.arena, root, &scopes.dense), Ok(1.0));
+            assert_eq!(both(&scopes.arena, simplified, &scopes.dense), Ok(1.0));
+        }
+        let mut weight = crate::simplify::replay::zero_weight_scopes();
+        let simplified = weight.arena.simplify(weight.original).unwrap();
+        assert_eq!(both(&weight.arena, weight.original, &weight.dense), Ok(1.0));
+        assert_eq!(both(&weight.arena, simplified, &weight.dense), Ok(1.0));
+        assert_eq!(
+            both(&weight.arena, weight.regrouped, &weight.dense),
+            Err(EvalError::MissingTableEntry)
+        );
+    }
+
+    #[test]
+    fn dense_and_generic_replay_keeps_ratio_failures_and_missing_cells() {
+        let mut zero = crate::simplify::replay::ratio_under_empty_binders(0.0);
+        for root in [zero.summed, zero.integrated] {
+            let simplified = zero.arena.simplify(root).unwrap();
+            assert_eq!(simplified, zero.ratio);
+            // The fast path calls `zero_denominator` on the table, so the typed error is what
+            // both paths share. The generic path is where that call names the ratio node.
+            assert_eq!(both(&zero.arena, root, &zero.dense), Err(EvalError::DivisionByZero));
+            assert_eq!(both(&zero.arena, simplified, &zero.dense), Err(EvalError::DivisionByZero));
+            let before = crate::simplify::replay::Locate {
+                inner: &zero.dense,
+                origins: std::cell::RefCell::new(Vec::new()),
+                dense: None,
+            };
+            let after = crate::simplify::replay::Locate {
+                inner: &zero.dense,
+                origins: std::cell::RefCell::new(Vec::new()),
+                dense: None,
+            };
+            assert_eq!(
+                zero.arena.compile(root).unwrap().evaluate(
+                    &zero.arena,
+                    &before,
+                    &EvalContext::default(),
+                ),
+                Err(EvalError::DivisionByZero)
+            );
+            assert_eq!(
+                zero.arena.compile(simplified).unwrap().evaluate(
+                    &zero.arena,
+                    &after,
+                    &EvalContext::default(),
+                ),
+                Err(EvalError::DivisionByZero)
+            );
+            assert_eq!(before.origins.borrow().as_slice(), &[zero.ratio]);
+            assert_eq!(after.origins.borrow().as_slice(), &[zero.ratio]);
+        }
+
+        let mut overflow = crate::simplify::replay::ratio_under_empty_binders(f64::from_bits(1));
+        for root in [overflow.summed, overflow.integrated] {
+            let simplified = overflow.arena.simplify(root).unwrap();
+            assert_eq!(simplified, overflow.ratio);
+            assert_eq!(
+                both(&overflow.arena, root, &overflow.dense),
+                Err(EvalError::NonFiniteRatio)
+            );
+            assert_eq!(
+                both(&overflow.arena, simplified, &overflow.dense),
+                Err(EvalError::NonFiniteRatio)
+            );
+        }
+
+        let mut missing = crate::simplify::replay::singleton_missing_cell();
+        let simplified = missing.arena.simplify(missing.product).unwrap();
+        assert_eq!(simplified, missing.factor);
+        assert_eq!(
+            both(&missing.arena, missing.product, &missing.dense),
+            Err(EvalError::MissingTableEntry)
+        );
+        assert_eq!(
+            both(&missing.arena, simplified, &missing.dense),
+            Err(EvalError::MissingTableEntry)
+        );
+
+        let mut contrast = crate::simplify::replay::rebuilt_contrast();
+        let simplified = contrast.arena.simplify(contrast.contrast).unwrap();
+        assert_eq!(both(&contrast.arena, contrast.contrast, &contrast.dense), Ok(1.0));
+        assert_eq!(both(&contrast.arena, simplified, &contrast.dense), Ok(1.0));
+    }
 }

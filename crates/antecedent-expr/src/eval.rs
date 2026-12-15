@@ -1410,6 +1410,14 @@ mod tests {
                 assert_eq!(program.evaluate_batch(&arena, &provider), Ok(vec![0.75]));
                 assert_eq!(program.evaluate_batch(&arena, &provider.0), Ok(vec![0.75]));
             }
+            // One joint support call is not the two scoped calls. Simplification keeps them apart.
+            let merged = arena.intern(bind(xy, joint));
+            assert_eq!(lowered, original);
+            assert_ne!(lowered, merged);
+            assert_eq!(
+                arena.compile(merged).unwrap().evaluate_batch(&arena, &provider),
+                Err(EvalError::InvalidParameter("joint support is unavailable")),
+            );
         }
     }
 
@@ -1868,5 +1876,101 @@ mod tests {
             arena.compile(ratio).unwrap().evaluate(&arena, &p, &EvalContext::default()),
             Err(EvalError::DivisionByZero)
         );
+    }
+
+    fn generic(
+        arena: &CausalExprArena,
+        expr: ExprId,
+        provider: &dyn DistributionProvider,
+    ) -> Result<f64, EvalError> {
+        arena.compile(expr).unwrap().evaluate(arena, provider, &EvalContext::default())
+    }
+
+    #[test]
+    fn regrouping_a_zero_weight_product_out_of_its_scope_is_rejected() {
+        let mut scopes = crate::simplify::replay::zero_weight_scopes();
+        let simplified = scopes.arena.simplify(scopes.original).unwrap();
+        assert_eq!(simplified, scopes.original);
+        assert_eq!(generic(&scopes.arena, scopes.original, &scopes.empirical), Ok(1.0));
+        assert_eq!(generic(&scopes.arena, simplified, &scopes.empirical), Ok(1.0));
+        assert_eq!(
+            generic(&scopes.arena, scopes.regrouped, &scopes.empirical),
+            Err(EvalError::MissingTableEntry)
+        );
+    }
+
+    #[test]
+    fn nested_counting_scopes_survive_simplification() {
+        let mut scopes = crate::simplify::replay::nested_scopes();
+        for root in [scopes.summed, scopes.integrated] {
+            let simplified = scopes.arena.simplify(root).unwrap();
+            assert_eq!(simplified, root);
+            assert_eq!(generic(&scopes.arena, root, &scopes.empirical), Ok(1.0));
+            assert_eq!(generic(&scopes.arena, simplified, &scopes.empirical), Ok(1.0));
+        }
+    }
+
+    #[test]
+    fn empty_binders_preserve_a_zero_denominator_and_its_origin() {
+        let mut ratio = crate::simplify::replay::ratio_under_empty_binders(0.0);
+        for root in [ratio.summed, ratio.integrated] {
+            let simplified = ratio.arena.simplify(root).unwrap();
+            assert_eq!(simplified, ratio.ratio);
+            let before = crate::simplify::replay::Locate {
+                inner: &ratio.empirical,
+                origins: std::cell::RefCell::new(Vec::new()),
+                dense: None,
+            };
+            let after = crate::simplify::replay::Locate {
+                inner: &ratio.empirical,
+                origins: std::cell::RefCell::new(Vec::new()),
+                dense: None,
+            };
+            assert_eq!(generic(&ratio.arena, root, &before), Err(EvalError::DivisionByZero));
+            assert_eq!(generic(&ratio.arena, simplified, &after), Err(EvalError::DivisionByZero));
+            assert_eq!(before.origins.borrow().as_slice(), &[ratio.ratio]);
+            assert_eq!(after.origins.borrow().as_slice(), &[ratio.ratio]);
+        }
+    }
+
+    #[test]
+    fn empty_binders_preserve_an_overflowing_quotient() {
+        let mut ratio = crate::simplify::replay::ratio_under_empty_binders(f64::from_bits(1));
+        for root in [ratio.summed, ratio.integrated] {
+            let simplified = ratio.arena.simplify(root).unwrap();
+            assert_eq!(simplified, ratio.ratio);
+            assert_eq!(
+                generic(&ratio.arena, root, &ratio.empirical),
+                Err(EvalError::NonFiniteRatio)
+            );
+            assert_eq!(
+                generic(&ratio.arena, simplified, &ratio.empirical),
+                Err(EvalError::NonFiniteRatio)
+            );
+        }
+    }
+
+    #[test]
+    fn a_singleton_product_preserves_a_missing_cell() {
+        let mut missing = crate::simplify::replay::singleton_missing_cell();
+        let simplified = missing.arena.simplify(missing.product).unwrap();
+        assert_eq!(simplified, missing.factor);
+        assert_eq!(
+            generic(&missing.arena, missing.product, &missing.empirical),
+            Err(EvalError::MissingTableEntry)
+        );
+        assert_eq!(
+            generic(&missing.arena, simplified, &missing.empirical),
+            Err(EvalError::MissingTableEntry)
+        );
+    }
+
+    #[test]
+    fn a_rebuilt_contrast_preserves_the_simplified_value() {
+        let mut contrast = crate::simplify::replay::rebuilt_contrast();
+        let simplified = contrast.arena.simplify(contrast.contrast).unwrap();
+        assert_ne!(simplified, contrast.contrast);
+        assert_eq!(generic(&contrast.arena, contrast.contrast, &contrast.empirical), Ok(1.0));
+        assert_eq!(generic(&contrast.arena, simplified, &contrast.empirical), Ok(1.0));
     }
 }

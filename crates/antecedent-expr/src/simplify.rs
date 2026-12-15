@@ -407,6 +407,310 @@ pub(crate) fn marginal_conditional(
     })
 }
 
+/// Expressions and tables shared by the generic and dense evaluation tests.
+#[cfg(test)]
+pub(crate) mod replay {
+    use std::cell::RefCell;
+
+    use antecedent_core::{Value, VariableId};
+
+    use crate::provider::{
+        Assignment, DenseTableProvider, DistributionProvider, EmpiricalTableProvider, EvalError,
+        FactorSpec,
+    };
+    use crate::{CausalExprArena, DomainRef, ExprId, ExprNode};
+
+    fn level(x: f64) -> Value {
+        Value::f64(x)
+    }
+
+    fn spec<'a>(
+        variables: &'a [VariableId],
+        conditioned_on: &'a [VariableId],
+        domain: DomainRef,
+    ) -> FactorSpec<'a> {
+        FactorSpec {
+            variables,
+            conditioned_on,
+            intervention: &[],
+            domain,
+            population: "",
+            regime: None,
+        }
+    }
+
+    fn scalar(arena: &mut CausalExprArena, domain: DomainRef) -> ExprId {
+        let empty = arena.empty_var_set();
+        let none = arena.empty_intervention_set();
+        arena.intern_distribution(empty, empty, none, domain)
+    }
+
+    /// A sum of `P(y|z) P(z)` whose zero row suppresses a missing cell, and the product of
+    /// those two sums.
+    #[derive(Debug)]
+    pub(crate) struct WeightScopes {
+        pub arena: CausalExprArena,
+        pub original: ExprId,
+        pub regrouped: ExprId,
+        pub empirical: EmpiricalTableProvider,
+        pub dense: DenseTableProvider,
+    }
+
+    #[must_use]
+    pub(crate) fn zero_weight_scopes() -> WeightScopes {
+        let (y, z) = (VariableId::from_raw(0), VariableId::from_raw(1));
+        let mut arena = CausalExprArena::new();
+        let ys = arena.intern_var_set([y]);
+        let zs = arena.intern_var_set([z]);
+        let yz = arena.intern_var_set([y, z]);
+        let empty = arena.empty_var_set();
+        let none = arena.empty_intervention_set();
+        let conditional = arena.intern_distribution(ys, zs, none, DomainRef::Observational);
+        let marginal = arena.intern_distribution(zs, empty, none, DomainRef::Observational);
+        let product = {
+            let factors = arena.intern_list([conditional, marginal]);
+            arena.intern(ExprNode::Product(factors))
+        };
+        let original = arena.intern(ExprNode::SumOut { variables: yz, expr: product });
+        let sum_conditional = arena.intern(ExprNode::SumOut { variables: yz, expr: conditional });
+        let sum_marginal = arena.intern(ExprNode::SumOut { variables: yz, expr: marginal });
+        let regrouped = {
+            let factors = arena.intern_list([sum_conditional, sum_marginal]);
+            arena.intern(ExprNode::Product(factors))
+        };
+
+        let mut empirical = EmpiricalTableProvider::new();
+        empirical.set_domain(y, [level(0.0), level(1.0)]);
+        empirical.set_domain(z, [level(0.0), level(1.0)]);
+        let y_only = [y];
+        let z_only = [z];
+        let conditional_spec = spec(&y_only, &z_only, DomainRef::Observational);
+        // z = 1 has no conditional row. Its marginal weight is an exact zero.
+        for (y_level, z_level, probability) in [(0.0, 0.0, 1.0), (1.0, 0.0, 0.0)] {
+            empirical
+                .insert_probability(
+                    &conditional_spec,
+                    &Assignment::from_pairs([(y, level(y_level)), (z, level(z_level))]),
+                    probability,
+                )
+                .unwrap();
+        }
+        let marginal_spec = spec(&z_only, &[], DomainRef::Observational);
+        for (z_level, probability) in [(0.0, 1.0), (1.0, 0.0)] {
+            empirical
+                .insert_probability(
+                    &marginal_spec,
+                    &Assignment::from_pairs([(z, level(z_level))]),
+                    probability,
+                )
+                .unwrap();
+        }
+
+        let mut dense = DenseTableProvider::new();
+        dense.set_domain(y, [level(0.0), level(1.0)]);
+        dense.set_domain(z, [level(0.0), level(1.0)]);
+        // Last axis fastest: index = y * |z| + z. The z = 1 column is absent.
+        dense.insert_table(&conditional_spec, [1.0, f64::NAN, 0.0, f64::NAN]).unwrap();
+        dense.insert_table(&marginal_spec, [1.0, 0.0]).unwrap();
+        WeightScopes { arena, original, regrouped, empirical, dense }
+    }
+
+    /// Nested sums of one joint, each binder a single variable.
+    #[derive(Debug)]
+    pub(crate) struct NestedScopes {
+        pub arena: CausalExprArena,
+        pub summed: ExprId,
+        pub integrated: ExprId,
+        pub empirical: EmpiricalTableProvider,
+        pub dense: DenseTableProvider,
+    }
+
+    #[must_use]
+    pub(crate) fn nested_scopes() -> NestedScopes {
+        let (y, z) = (VariableId::from_raw(0), VariableId::from_raw(1));
+        let mut arena = CausalExprArena::new();
+        let yz = arena.intern_var_set([y, z]);
+        let ys = arena.intern_var_set([y]);
+        let zs = arena.intern_var_set([z]);
+        let empty = arena.empty_var_set();
+        let none = arena.empty_intervention_set();
+        let joint = arena.intern_distribution(yz, empty, none, DomainRef::Observational);
+        let inner_sum = arena.intern(ExprNode::SumOut { variables: zs, expr: joint });
+        let summed = arena.intern(ExprNode::SumOut { variables: ys, expr: inner_sum });
+        let inner_integral = arena.intern(ExprNode::IntegralOut { variables: zs, expr: joint });
+        let integrated =
+            arena.intern(ExprNode::IntegralOut { variables: ys, expr: inner_integral });
+        let mut empirical = EmpiricalTableProvider::new();
+        empirical.set_domain(y, [level(0.0), level(1.0)]);
+        empirical.set_domain(z, [level(0.0), level(1.0)]);
+        let both = [y, z];
+        let joint_spec = spec(&both, &[], DomainRef::Observational);
+        for y_level in [0.0, 1.0] {
+            for z_level in [0.0, 1.0] {
+                empirical
+                    .insert_probability(
+                        &joint_spec,
+                        &Assignment::from_pairs([(y, level(y_level)), (z, level(z_level))]),
+                        0.25,
+                    )
+                    .unwrap();
+            }
+        }
+        let mut dense = DenseTableProvider::new();
+        dense.set_domain(y, [level(0.0), level(1.0)]);
+        dense.set_domain(z, [level(0.0), level(1.0)]);
+        dense.insert_table(&joint_spec, [0.25, 0.25, 0.25, 0.25]).unwrap();
+        NestedScopes { arena, summed, integrated, empirical, dense }
+    }
+
+    /// An empty sum and an empty integral of one ratio.
+    #[derive(Debug)]
+    pub(crate) struct RatioUnderEmptyBinders {
+        pub arena: CausalExprArena,
+        pub summed: ExprId,
+        pub integrated: ExprId,
+        pub ratio: ExprId,
+        pub empirical: EmpiricalTableProvider,
+        pub dense: DenseTableProvider,
+    }
+
+    #[must_use]
+    pub(crate) fn ratio_under_empty_binders(denominator: f64) -> RatioUnderEmptyBinders {
+        let mut arena = CausalExprArena::new();
+        let numerator = scalar(&mut arena, DomainRef::Observational);
+        let denominator_factor = scalar(&mut arena, DomainRef::Interventional);
+        let ratio = arena.intern(ExprNode::Ratio { numerator, denominator: denominator_factor });
+        let empty = arena.empty_var_set();
+        let summed = arena.intern(ExprNode::SumOut { variables: empty, expr: ratio });
+        let integrated = arena.intern(ExprNode::IntegralOut { variables: empty, expr: ratio });
+        let mut empirical = EmpiricalTableProvider::new();
+        for (domain, value) in
+            [(DomainRef::Observational, 1.0), (DomainRef::Interventional, denominator)]
+        {
+            empirical
+                .insert_probability(&spec(&[], &[], domain), &Assignment::new(), value)
+                .unwrap();
+        }
+        let mut dense = DenseTableProvider::new();
+        dense.insert_table(&spec(&[], &[], DomainRef::Observational), [1.0]).unwrap();
+        dense.insert_table(&spec(&[], &[], DomainRef::Interventional), [denominator]).unwrap();
+        RatioUnderEmptyBinders { arena, summed, integrated, ratio, empirical, dense }
+    }
+
+    /// A one-factor product whose cell was never supplied.
+    #[derive(Debug)]
+    pub(crate) struct SingletonMissing {
+        pub arena: CausalExprArena,
+        pub product: ExprId,
+        pub factor: ExprId,
+        pub empirical: EmpiricalTableProvider,
+        pub dense: DenseTableProvider,
+    }
+
+    #[must_use]
+    pub(crate) fn singleton_missing_cell() -> SingletonMissing {
+        let mut arena = CausalExprArena::new();
+        let factor = scalar(&mut arena, DomainRef::Observational);
+        let product = {
+            let factors = arena.intern_list([factor]);
+            arena.intern(ExprNode::Product(factors))
+        };
+        let empirical = EmpiricalTableProvider::new();
+        let dense = DenseTableProvider::new();
+        SingletonMissing { arena, product, factor, empirical, dense }
+    }
+
+    /// `(Σ_∅ 1) − (Π [0])`, which simplification rebuilds as `1 − 0`.
+    #[derive(Debug)]
+    pub(crate) struct RebuiltContrast {
+        pub arena: CausalExprArena,
+        pub contrast: ExprId,
+        pub empirical: EmpiricalTableProvider,
+        pub dense: DenseTableProvider,
+    }
+
+    #[must_use]
+    pub(crate) fn rebuilt_contrast() -> RebuiltContrast {
+        let mut arena = CausalExprArena::new();
+        let one = scalar(&mut arena, DomainRef::Observational);
+        let zero = scalar(&mut arena, DomainRef::Interventional);
+        let empty = arena.empty_var_set();
+        let summed = arena.intern(ExprNode::SumOut { variables: empty, expr: one });
+        let product = {
+            let factors = arena.intern_list([zero]);
+            arena.intern(ExprNode::Product(factors))
+        };
+        let contrast = arena.intern(ExprNode::Contrast {
+            left: summed,
+            right: product,
+            op: crate::ContrastOp::Difference,
+        });
+        let mut empirical = EmpiricalTableProvider::new();
+        for (domain, value) in [(DomainRef::Observational, 1.0), (DomainRef::Interventional, 0.0)] {
+            empirical
+                .insert_probability(&spec(&[], &[], domain), &Assignment::new(), value)
+                .unwrap();
+        }
+        let mut dense = DenseTableProvider::new();
+        dense.insert_table(&spec(&[], &[], DomainRef::Observational), [1.0]).unwrap();
+        dense.insert_table(&spec(&[], &[], DomainRef::Interventional), [0.0]).unwrap();
+        RebuiltContrast { arena, contrast, empirical, dense }
+    }
+
+    /// Records the expression handed to a provider when a denominator is zero.
+    pub(crate) struct Locate<'a, P: ?Sized> {
+        pub inner: &'a P,
+        pub origins: RefCell<Vec<ExprId>>,
+        pub dense: Option<&'a DenseTableProvider>,
+    }
+
+    impl<P: DistributionProvider + ?Sized> DistributionProvider for Locate<'_, P> {
+        fn probability(
+            &self,
+            spec: &FactorSpec<'_>,
+            assignment: &Assignment,
+            ctx: &crate::provider::EvalContext,
+        ) -> Result<f64, EvalError> {
+            self.inner.probability(spec, assignment, ctx)
+        }
+
+        fn support(
+            &self,
+            vars: &[VariableId],
+            ctx: &crate::provider::EvalContext,
+        ) -> Result<std::sync::Arc<[std::sync::Arc<[Value]>]>, EvalError> {
+            self.inner.support(vars, ctx)
+        }
+
+        fn outcome(
+            &self,
+            var: VariableId,
+            assignment: &Assignment,
+            ctx: &crate::provider::EvalContext,
+        ) -> Result<f64, EvalError> {
+            self.inner.outcome(var, assignment, ctx)
+        }
+
+        fn n_draws(&self) -> Option<usize> {
+            self.inner.n_draws()
+        }
+
+        fn zero_denominator(
+            &self,
+            _arena: &CausalExprArena,
+            expression: ExprId,
+            _assignment: &Assignment,
+        ) -> EvalError {
+            self.origins.borrow_mut().push(expression);
+            EvalError::DivisionByZero
+        }
+
+        fn dense_tables(&self) -> Option<&DenseTableProvider> {
+            self.dense
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -706,6 +1010,42 @@ mod tests {
         let renamed = arena.substitute(simplified, &[(v(0), v(3))]).unwrap();
         assert_same_values(&arena, renamed);
         assert_eq!(arena.distribution_leaves(root), leaves_recursive(&arena, root));
+    }
+
+    #[test]
+    fn child_walk_keeps_the_rebuilt_derivation() {
+        let mut arena = CausalExprArena::new();
+        let empty = arena.empty_var_set();
+        let none = arena.empty_intervention_set();
+        let z = VariableId::from_raw(1);
+        let zset = arena.intern_var_set([z]);
+        let factor = arena.intern_distribution(zset, empty, none, DomainRef::Observational);
+        let product = {
+            let factors = arena.intern_list([factor]);
+            arena.intern(ExprNode::Product(factors))
+        };
+        let summed = arena.intern(ExprNode::SumOut { variables: zset, expr: product });
+        arena.set_derivation(summed, crate::DerivationMeta::rule("marginal", None));
+        let kernel = arena.intern_kernel(summed, empty, "", None);
+        arena.set_derivation(kernel, crate::DerivationMeta::rule("kernel", None));
+        let simplified = simplify(&mut arena, kernel).unwrap();
+        match arena.node(simplified) {
+            ExprNode::Kernel { body, .. } => match arena.node(*body) {
+                ExprNode::SumOut { variables, expr } => {
+                    assert_eq!(*variables, zset);
+                    assert_eq!(*expr, factor);
+                }
+                other => panic!("expected the unwrapped sum, got {other:?}"),
+            },
+            other => panic!("expected a kernel, got {other:?}"),
+        }
+        assert_eq!(arena.derivation(simplified).unwrap().rule.as_ref(), "kernel");
+        let sum = match arena.node(simplified) {
+            ExprNode::Kernel { body, .. } => *body,
+            _ => unreachable!(),
+        };
+        assert_eq!(arena.derivation(sum).unwrap().rule.as_ref(), "marginal");
+        assert!(arena.derivation(factor).is_none());
     }
 
     fn assert_same_values(arena: &CausalExprArena, id: ExprId) {
