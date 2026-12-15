@@ -10799,3 +10799,23 @@ name = "selection targets"
 class = "set"
 canonical = "Strictly ascending distinct variable indices"
 concern = ""
+
+[[sites]]
+id = "io_core.temporal_class.decoded_canonical"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+item = "impl:TemporalClassIdentityWire#0/fn:is_canonical#0"
+feeds = "Decoded temporal CPDAG and PAG identity wire canonical admission"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/identity/graph.rs::decoded_edges_match_bounded_independent_set_model"]
+note = "The check compares decoded wires against an independent ordered-set model for up to three edges over three nodes, including reversals, duplicates, loops and out-of-range endpoints; it checks two noncanonical node orders. It does not establish semantic graph validity or compare the graph constructor with an independent model. Kind and marks are retained by CBOR round-trip but their scientific adequacy remains to be reviewed."
+[[sites.collections]]
+name = "node labels"
+class = "set"
+canonical = "strictly ascending, duplicate labels rejected in the wire"
+concern = ""
+[[sites.collections]]
+name = "marked edge endpoint pairs"
+class = "set"
+canonical = "a < b and b is in range; pairs strictly ascending with one edge per pair"
+concern = ""

@@ -28,7 +28,7 @@
 "crates/antecedent-io/src/effect_constancy_artifact.rs" = ["fn:identity_of#0"]
 "crates/antecedent-io/src/vector_treatment_artifact.rs" = ["fn:identity_of#0"]
 "crates/antecedent-io-core/src/bridge_trial_interval.rs" = ["impl:TrialBridgeExperiment#0/fn:independent_source#0", "impl:TrialBridgeExperiment#0/fn:source_bootstrap#0"]
-"crates/antecedent-io-core/src/identity/graph.rs" = ["impl:LabeledMarkedGraphIdentityWire#0/fn:is_canonical#0", "impl:LabeledStaticGraphIdentityWire#0/fn:is_canonical#0", "impl:TemporalAdmgIdentityWire#0/fn:is_canonical#0", "impl:TemporalClassIdentityWire#0/fn:is_canonical#0"]
+"crates/antecedent-io-core/src/identity/graph.rs" = ["impl:LabeledMarkedGraphIdentityWire#0/fn:is_canonical#0", "impl:LabeledStaticGraphIdentityWire#0/fn:is_canonical#0", "impl:TemporalAdmgIdentityWire#0/fn:is_canonical#0"]
 "crates/antecedent-io-core/src/identity/inference.rs" = ["impl:PriorMappingIdentityWire#0/fn:is_canonical#0"]
 "crates/antecedent-model/src/external_mechanism/registry.rs" = ["impl:ExternalMechanismSpec#0/fn:identity#0"]
 "crates/antecedent-model/src/typed_mechanism_transport/admission.rs" = ["fn:identity_of#0"]
@@ -238,7 +238,6 @@
 
 # Trace restored facets to retained evidence and test refusal of a stronger restored label.
 [standing.restoration]
-"crates/antecedent-io-core/src/response_wire.rs" = ["fn:status_from_wire#0", "fn:support_status_from_wire#0"]
 
 # Trace emitted facets and check them against the independent input-to-output rule.
 [standing.transformation]

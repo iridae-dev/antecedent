@@ -190,11 +190,11 @@ impl TemporalAdmgIdentityWire {
 impl TemporalClassIdentityWire {
     /// Whether this is the form the temporal class identity builds: nodes strictly ascending
     /// in the node order (repeated nodes merged) and edges oriented to ascending endpoint
-    /// indices `a < b`, strictly ascending by `(a, b)` (one edge per pair).
+    /// indices `a < b` in range, strictly ascending by `(a, b)` (one edge per pair).
     #[must_use]
     pub fn is_canonical(&self) -> bool {
         super::is_strictly_ascending(&self.nodes)
-            && self.edges.iter().all(|edge| edge.a < edge.b)
+            && self.edges.iter().all(|edge| edge.a < edge.b && (edge.b as usize) < self.nodes.len())
             && self.edges.windows(2).all(|pair| (pair[0].a, pair[0].b) < (pair[1].a, pair[1].b))
     }
 }
@@ -1434,5 +1434,58 @@ mod sort_by_order_tests {
             theirs.sort_by_key(|&index| (labels[index], index));
             assert_eq!(ours, theirs, "length {len}");
         }
+    }
+}
+
+#[cfg(test)]
+mod decoded_temporal_class_tests {
+    use std::collections::BTreeSet;
+
+    use super::{
+        EndpointWire, IdentityMarkedEdgeWire, IdentityNodeWire, TemporalClassIdentityWire,
+    };
+    use crate::{from_cbor, to_cbor};
+
+    #[test]
+    fn decoded_edges_match_bounded_independent_set_model() {
+        let nodes: Vec<_> = (0..3).map(|variable| IdentityNodeWire::Static { variable }).collect();
+        // Include both endpoint orders, a self-edge, an out-of-range endpoint and repeats.
+        let alphabet = [(0, 1), (0, 2), (1, 2), (1, 0), (1, 1), (0, 3)];
+        for length in 0..=3 {
+            for mut code in 0..alphabet.len().pow(length) {
+                let edges: Vec<_> = (0..length)
+                    .map(|_| {
+                        let (a, b) = alphabet[code % alphabet.len()];
+                        code /= alphabet.len();
+                        IdentityMarkedEdgeWire {
+                            a,
+                            b,
+                            at_a: EndpointWire::Tail,
+                            at_b: EndpointWire::Arrow,
+                            middle: "left".into(),
+                        }
+                    })
+                    .collect();
+                let pairs: Vec<_> = edges.iter().map(|edge| (edge.a, edge.b)).collect();
+                let set: BTreeSet<_> = pairs.iter().copied().collect();
+                let expected = pairs.iter().all(|&(a, b)| a < b && b < 3)
+                    && set.into_iter().eq(pairs.iter().copied());
+                let wire = TemporalClassIdentityWire {
+                    kind: "temporal_pag.v2".into(),
+                    nodes: nodes.clone(),
+                    edges,
+                };
+                let decoded: TemporalClassIdentityWire =
+                    from_cbor(&to_cbor(&wire).unwrap()).unwrap();
+                assert_eq!(decoded, wire);
+                assert_eq!(decoded.is_canonical(), expected, "pairs {pairs:?}");
+            }
+        }
+        let mut wire =
+            TemporalClassIdentityWire { kind: "temporal_pag.v2".into(), nodes, edges: vec![] };
+        wire.nodes.swap(0, 1);
+        assert!(!wire.is_canonical());
+        wire.nodes[0] = wire.nodes[1].clone();
+        assert!(!wire.is_canonical());
     }
 }
