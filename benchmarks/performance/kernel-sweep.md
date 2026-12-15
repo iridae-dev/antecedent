@@ -299,3 +299,14 @@ the general expression for nonfinite predictors. Fresh 20,003-row fits
 at widths 8, 32 and 64 went from 12.12, 34.65 and 73.65 ms CPU to
 7.06, 27.93 and 66.13 ms. Reused fits went from 11.71, 33.84 and
 70.99 ms to 7.02, 28.24 and 67.13 ms.
+
+### Design validation
+
+The [comparison with e43ca31ba9](kernel-scan-samples.csv) keeps cancellation checks
+at the original 4,096-element boundaries. A finite-value reduction within
+each chunk preserves the error for any invalid entry. The 20,003 × 64
+Gaussian fit fell from 27.22 to 24.91 ms CPU fresh and from 18.52 to
+16.30 ms reused. Other shapes and logit controls moved in both directions.
+For example the reused 20,003 × 64 logit fit rose from 64.95 to 67.06 ms.
+The boundary test covers both sides of each chunk boundary and invalid
+padding outside the design.

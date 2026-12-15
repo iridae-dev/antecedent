@@ -142,13 +142,20 @@ pub(crate) fn validate_design(
         return Err(ProbError::Shape { message: "empty design" });
     }
     let x_len = nrows.saturating_mul(ncols);
-    for (index, &v) in design.x_colmajor[..x_len].iter().enumerate() {
-        if index % 4096 == 0 && antecedent_core::numerical_admission::is_cancelled() {
+    // Check cancellation at the same boundaries as the scalar scan.
+    // Every invalid entry in one chunk has the same refusal, so the
+    // reduction within that chunk can inspect several words at once.
+    for block in design.x_colmajor[..x_len].chunks(4096) {
+        if antecedent_core::numerical_admission::is_cancelled() {
             return Err(ProbError::Admission(
                 antecedent_core::execution::AdmissionError::Cancelled,
             ));
         }
-        if !v.is_finite() {
+        let mut finite = true;
+        for value in block {
+            finite &= value.is_finite();
+        }
+        if !finite {
             return Err(ProbError::Shape { message: "X must be finite" });
         }
     }
@@ -758,6 +765,30 @@ fn gaussian_precision(likelihood: BayesLikelihood, variance: f64) -> Result<f64,
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn design_scan_checks_the_tail_and_ignores_padding() {
+        let mut x = vec![0.0; 8194];
+        let y = vec![1.0; 8193];
+        for index in [0, 4095, 4096, 8191, 8192, 8193] {
+            for bad in [f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
+                x[index] = bad;
+                let design = BayesDesignRef {
+                    x_colmajor: &x,
+                    nrows: y.len(),
+                    ncols: 1,
+                    y: &y,
+                    weights: None,
+                    offsets: None,
+                };
+                assert_eq!(
+                    validate_design(BayesLikelihood::GaussianIdentity, design).is_ok(),
+                    index == 8193
+                );
+            }
+            x[index] = 0.0;
+        }
+    }
+
     #[test]
     fn panel_predictors_keep_offset_and_scalar_column_order() {
         let nrows = 519;
