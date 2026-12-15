@@ -186,22 +186,50 @@ impl FixedShiftSource {
     /// Pooled within-arm standard deviation of the observed outcomes.
     #[must_use]
     pub fn pooled_outcome_sd(&self) -> f64 {
-        let mut sum_squares = 0.0;
-        let mut degrees = 0.0;
-        for treated in [false, true] {
-            let values: Vec<f64> = self
-                .rows
+        let arms: [Vec<f64>; 2] = [false, true].map(|treated| {
+            self.rows
                 .iter()
                 .filter(|row| row.treated == treated)
                 .filter_map(|row| row.outcome)
-                .collect();
+                .collect()
+        });
+        let mut sum_squares = 0.0;
+        let mut degrees = 0.0;
+        let mut tight = false;
+        for values in &arms {
             #[allow(clippy::cast_precision_loss, reason = "row counts are far below 2^52")]
             let count = values.len() as f64;
             let mean = values.iter().sum::<f64>() / count;
+            let max_gap = values.iter().map(|v| (v - mean).abs()).fold(0.0_f64, f64::max);
+            tight |= mean.is_finite() && max_gap > 0.0 && max_gap <= mean.abs() * f64::EPSILON;
             sum_squares += values.iter().map(|v| (v - mean).powi(2)).sum::<f64>();
             degrees += count - 1.0;
         }
-        (sum_squares / degrees).sqrt()
+        let ordinary = (sum_squares / degrees).sqrt();
+        if ordinary.is_finite() && ordinary > 0.0 && !tight {
+            return ordinary;
+        }
+        // Translate before scaling so adjacent values retain their differences.
+        // Halve first only when a finite pair's difference would overflow.
+        let halve = arms.iter().any(|arm| arm.iter().any(|&v| !(v - arm[0]).is_finite()));
+        let gap = |v: f64, anchor: f64| if halve { 0.5 * v - 0.5 * anchor } else { v - anchor };
+        let scale = arms
+            .iter()
+            .flat_map(|arm| arm.iter().map(|&v| gap(v, arm[0]).abs()))
+            .fold(0.0_f64, f64::max);
+        if scale == 0.0 {
+            return ordinary;
+        }
+        let mut normalized_ss = 0.0;
+        for arm in &arms {
+            #[allow(clippy::cast_precision_loss, reason = "row counts are far below 2^52")]
+            let n = arm.len() as f64;
+            let sum = arm.iter().map(|&v| gap(v, arm[0]) / scale).sum::<f64>();
+            let squares = arm.iter().map(|&v| (gap(v, arm[0]) / scale).powi(2)).sum::<f64>();
+            normalized_ss += (squares - (sum / n) * sum).max(0.0);
+        }
+        let result = (normalized_ss / degrees).sqrt() * scale;
+        if halve { result * 2.0 } else { result }
     }
 
     /// Largest share of an arm's assigned rows whose outcome is missing.
@@ -503,6 +531,29 @@ mod tests {
 
     fn source() -> FixedShiftSource {
         build(0.75, rows((30, 24), (40, 28))).unwrap()
+    }
+
+    #[test]
+    fn pooled_scale_recovers_shifted_and_extreme_outcomes() {
+        for &(offset, spread, expected) in &[
+            (2.0_f64.powi(52), 1.0, 0.5_f64.sqrt()),
+            (0.0, 2.0_f64.powi(600), 2.0_f64.powi(600) * 2.0_f64.sqrt()),
+            (0.0, 2.0_f64.powi(-600), 2.0_f64.powi(-600) * 2.0_f64.sqrt()),
+        ] {
+            let data: Vec<_> = (0..4)
+                .map(|i| SourceRow {
+                    subject_id: i,
+                    treated: i >= 2,
+                    outcome: Some(if i % 2 == 0 {
+                        offset - if offset == 0.0 { spread } else { 0.0 }
+                    } else {
+                        offset + spread
+                    }),
+                })
+                .collect();
+            let got = build(0.0, data).unwrap().pooled_outcome_sd();
+            assert!((got / expected - 1.0).abs() < 1e-14, "{got} {expected}");
+        }
     }
 
     #[test]
