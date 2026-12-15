@@ -60,17 +60,23 @@ pub fn masked_mean(
 ) -> Result<Option<f64>, ViewError> {
     check_mask_len(x.len(), mask)?;
     let mut acc = 0.0;
+    let mut max_abs = 0.0_f64;
     let mut n = 0usize;
     for i in 0..x.len() {
         if mask.is_some_and(|m| !m.get(i)) {
             continue;
         }
         // SAFETY: i < x.len()
-        acc += unsafe { x.get_unchecked(i) };
+        let value = unsafe { x.get_unchecked(i) };
+        acc += value;
+        max_abs = max_abs.max(value.abs());
         n += 1;
     }
     if n == 0 {
         return Ok(None);
+    }
+    if acc.is_finite() && max_abs.is_finite() && acc.abs() < max_abs * f64::EPSILON {
+        acc = crate::numeric::compensated_sum_or_plain(included_values(x, mask));
     }
     let mean = acc / n as f64;
     let mean = if mean.is_finite() {
@@ -475,6 +481,12 @@ fn rescaled_weighted_product(weight: f64, value: f64, scale: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn masked_mean_recovers_severely_cancelled_values() {
+        let values = [2.0_f64.powi(53), 1.0, -2.0_f64.powi(53), 1.0];
+        assert_eq!(masked_mean(F64VectorView::contiguous(&values), None).unwrap(), Some(0.5));
+    }
 
     #[test]
     fn standardizing_recovers_finite_scale_before_dividing() {
