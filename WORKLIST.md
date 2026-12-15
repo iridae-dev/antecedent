@@ -3496,6 +3496,7 @@ Status: [ ] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Where: identity inventory, shared collection laws, production adapters, bounded harnesses and scientific association proofs. Prefer pre-hash representations and retain the digest assumption.
 - Done when: independently check permutations, order, ties, multiplicity, empty collections, graph labels and isolated nodes, simultaneous changes, numerical policies, roles, coordinates and round trips where applicable. Detect omitted fields and wrong normalization. Repair defects, document reconstruction and demonstrate changed selectors reach the intended writers.
 - Progress: pending review of the live inventory.
+- Exact tests passed for combinations of column coordinates, observation assignments including signed zero and NaN bits at the digest layer, and simultaneous block and cluster associations. These checks do not authorize nonfinite observations.
 - Production graph comparisons cover all 13 ordered partitions on three labels, node subsets, skeleton edits, isolated nodes, storage reordering and duplicate rejection. Recovery rejects unfolded nodes before signature construction. All four checks passed under exact execution.
 - Independently checked permutation generation through length five, including the empty input. Both controls detect disagreement with independent keys when a comparator erases multiplicity or keeps set order. All three targeted tests passed.
 

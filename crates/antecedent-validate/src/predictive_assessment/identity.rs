@@ -365,6 +365,47 @@ mod fa7_law_tests {
     }
 
     #[test]
+    fn generated_observation_associations_and_real_bits() {
+        use super::super::law::ObservationKey;
+        let target = PredictiveTarget::new("y", Horizon::Contemporaneous, "cohort", "units");
+        let keys = [
+            ObservationKey::from_key("case", &[0]),
+            ObservationKey::from_key("case", &[1]),
+            ObservationKey::from_key("case", &[2]),
+        ];
+        let values = [0.0, -0.0, f64::from_bits(0x7ff8_0000_0000_0001)];
+        let mut cases = Vec::new();
+        for a in 0..3 {
+            for b in 0..3 {
+                for c in 0..3 {
+                    let key = [a, b, c];
+                    let outcomes = key.map(|i| Outcome::Real(values[i]));
+                    let id = observations_digest(&target, &keys, &outcomes, &[0, 1, 2], false);
+                    let reordered_keys = [keys[2], keys[0], keys[1]];
+                    let reordered_outcomes =
+                        [outcomes[2].clone(), outcomes[0].clone(), outcomes[1].clone()];
+                    assert_eq!(
+                        id,
+                        observations_digest(
+                            &target,
+                            &reordered_keys,
+                            &reordered_outcomes,
+                            &[1, 2, 0],
+                            false
+                        )
+                    );
+                    cases.push((key, id));
+                }
+            }
+        }
+        for (key, id) in &cases {
+            for (other_key, other_id) in &cases {
+                assert_eq!(key == other_key, id == other_id);
+            }
+        }
+    }
+
+    #[test]
     fn fa7_observation_digest_preserves_case_key_and_outcome_associations() {
         use super::super::law::ObservationKey;
         let target = PredictiveTarget::new("y", Horizon::Contemporaneous, "cohort", "units");
@@ -471,6 +512,41 @@ mod fa7_design_predictor_tests {
     use super::super::design::resolve_design;
     use super::super::law::ObservationKey;
     use super::*;
+
+    #[test]
+    fn generated_design_tracks_fold_and_cluster_associations() {
+        let keys = [
+            ObservationKey::from_key("case", &[0]),
+            ObservationKey::from_key("case", &[1]),
+            ObservationKey::from_key("case", &[2]),
+        ];
+        let mut cases = Vec::new();
+        for bits in 0..64_u32 {
+            let blocks: Vec<_> = (0..3).map(|i| (bits >> i) & 1).collect();
+            let labels: Vec<_> = (0..3).map(|i| (bits >> (i + 3)) & 1).collect();
+            let design = ValidationDesign::Blocked { blocks: blocks.clone() };
+            let cluster = DependenceDeclaration::Cluster { labels: labels.clone() };
+            let resolved = resolve_design(&design, Some(&cluster), &keys).unwrap();
+            let id = design_digest(&design, Some(&cluster), &resolved);
+            let order = [2, 0, 1];
+            let reordered_keys = order.map(|i| keys[i]);
+            let other_design =
+                ValidationDesign::Blocked { blocks: order.map(|i| blocks[i]).to_vec() };
+            let other_cluster =
+                DependenceDeclaration::Cluster { labels: order.map(|i| labels[i]).to_vec() };
+            let other =
+                resolve_design(&other_design, Some(&other_cluster), &reordered_keys).unwrap();
+            assert_eq!(id, design_digest(&other_design, Some(&other_cluster), &other));
+            cases.push((bits, id));
+        }
+        for (key, id) in &cases {
+            for (other_key, other_id) in &cases {
+                assert_eq!(key == other_key, id == other_id, "{key} vs {other_key}");
+            }
+        }
+        let bad = ValidationDesign::Blocked { blocks: vec![1, 2] };
+        assert!(resolve_design(&bad, None, &keys).is_err());
+    }
 
     #[test]
     fn fa7_design_digest_tracks_resolved_time_and_cluster_roles() {

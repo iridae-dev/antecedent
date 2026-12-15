@@ -1192,6 +1192,41 @@ fn set_member(key: u8, law: ResultLaw) -> (SemanticDigest, DeclaredLaw) {
 // transport, evidence or one column's coordinate are two laws; draws and content are not part
 // of the identity.
 #[test]
+fn generated_column_coordinates_preserve_order_and_normalize_uniform_values() {
+    let law = ResultLaw::Gaussian(gaussian(
+        vec![0.0, 0.0, 0.0],
+        &[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+    ));
+    let mut cases = Vec::new();
+    for a in 0..3_u8 {
+        for b in 0..3_u8 {
+            for c in 0..3_u8 {
+                let key = [a, b, c];
+                let columns =
+                    key.iter().map(|seed| ColumnCoordinate::new(quantity_with(*seed))).collect();
+                let coordinates = Coordinates::per_column(columns).unwrap();
+                let declaration =
+                    LawDeclaration::new(LawParts { coordinates, ..parts_with(10) }).unwrap();
+                cases.push((key, law.law_identity(&declaration)));
+                if a == b && b == c {
+                    let uniform = LawDeclaration::new(LawParts {
+                        coordinates: Coordinates::uniform(ColumnCoordinate::new(quantity_with(a))),
+                        ..parts_with(10)
+                    })
+                    .unwrap();
+                    assert_eq!(law.law_identity(&uniform), law.law_identity(&declaration));
+                }
+            }
+        }
+    }
+    for (key, identity) in &cases {
+        for (other_key, other_identity) in &cases {
+            assert_eq!(key == other_key, identity == other_identity, "{key:?} vs {other_key:?}");
+        }
+    }
+}
+
+#[test]
 fn identity_follows_every_declared_coordinate_and_no_draw() {
     let law = ResultLaw::Gaussian(gaussian(vec![0.0, 0.0], &[1.0, 0.0, 0.0, 1.0]));
     let base = declaration_with(10);
