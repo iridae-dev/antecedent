@@ -14001,3 +14001,168 @@ name = "evaluations, reasons and changed keys"
 class = "ordered"
 canonical = "Written in supplied report order."
 concern = ""
+
+[[sites]]
+id = "antecedent_io.fa7.adaptive.inference.result.artifact.compute_identity"
+file = "crates/antecedent-io/src/adaptive_inference_result_artifact.rs"
+item = "fn:compute_identity#0"
+feeds = "Adaptive result digest encodes versioned contract, ordered parameter bits, ordered result bits and claim fields"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io/src/adaptive_inference_result_artifact.rs::fa7_adaptive_result_binds_parameter_and_result_positions"]
+note = "Six fixture mutations; released v1 aliases absent and empty unsupported claim, the canonical absence replays and resealed empty text fails. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Parameter and result bit streams"
+class = "ordered"
+canonical = "Parameter and result bit streams have independent positions and lengths."
+concern = ""
+
+[[sites]]
+id = "antecedent_io.fa7.categorical.treatment.artifact.data_digest"
+file = "crates/antecedent-io/src/categorical_treatment_artifact.rs"
+item = "fn:data_digest#0"
+feeds = "Data digest retains outcome row order, named adjustment columns, row levels and optional weight/cluster roles"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io/src/categorical_treatment_artifact.rs::fa7_categorical_data_and_design_bind_rows_and_labels"]
+note = "One 60-row fixture and selected isolated mutations; no exhaustive aligned row permutations. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Rows, named adjustment columns and optional declarations"
+class = "ordered"
+canonical = "Outcome, level and adjustment values align by row. Weight and cluster declarations differ."
+concern = ""
+
+[[sites]]
+id = "antecedent_io.fa7.categorical.treatment.artifact.identity_of"
+file = "crates/antecedent-io/src/categorical_treatment_artifact.rs"
+item = "fn:identity_of#0"
+feeds = "Categorical treatment sorts adjustment names but preserves multiplicity, design order and level/contrast roles"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io/src/categorical_treatment_artifact.rs::fa7_categorical_data_and_design_bind_rows_and_labels"]
+note = "Adjustment permutation agrees as a sorted name collection and changes ordered design; a repeated adjustment is refused at sealing. Level contrasts stay fixed. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Categorical design columns"
+class = "ordered"
+canonical = "Design retains the order of adjustment columns."
+concern = ""
+[[sites.collections]]
+name = "Categorical adjustment names"
+class = "multiset"
+canonical = "Sorted names retain duplicates at the raw writer. Sealing rejects a repeated column."
+concern = ""
+
+[[sites]]
+id = "antecedent_io.fa7.measured.inference.graph.candidate.child_receipt"
+file = "crates/antecedent-io/src/measured_inference/graph_candidate.rs"
+item = "fn:child_receipt#0"
+feeds = "Child receipt writes value bits and a counted assumption sequence tied to a mask and completed graph"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io/src/measured_inference/graph_candidate.rs::fa7_child_receipt_preserves_assumption_records_and_draw_order"]
+note = "Five direct receipt variants including reordered records, duplicate and provenance reassociation; not a full execution. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Draws and assumption records"
+class = "ordered"
+canonical = "Assumptions retain order, multiplicity and provenance."
+concern = ""
+
+[[sites]]
+id = "antecedent_io.fa7.mechanism.discrepancy.artifact.evidence_digest"
+file = "crates/antecedent-io/src/mechanism_discrepancy_artifact.rs"
+item = "fn:evidence_digest#0"
+feeds = "Evidence digest writes summary label, sample count, then positional xtx followed by xty and yty"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io/src/mechanism_discrepancy_artifact.rs::fa7_measurement_and_evidence_preserve_coordinate_and_population_roles"]
+note = "Five direct summaries and two population tags. Matrix/vector lengths are fixed by validated summary shape; invalid summaries are not admitted. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Label, matrix and vector coordinates"
+class = "ordered"
+canonical = "Within a validated shape matrix and response cross-products retain their positions."
+concern = ""
+
+[[sites]]
+id = "antecedent_io.fa7.mechanism.discrepancy.artifact.identity_of"
+file = "crates/antecedent-io/src/mechanism_discrepancy_artifact.rs"
+item = "fn:identity_of#0"
+feeds = "Discrepancy identity separates source and target evidence, ordered measurements and design options"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io/src/mechanism_discrepancy_artifact.rs::fa7_measurement_and_evidence_preserve_coordinate_and_population_roles"]
+note = "One valid source/target pair with swapped population roles and parent field reassociation; does not test informed-node order. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Source and target measurement and evidence"
+class = "ordered"
+canonical = "Source and target evidence occupy separate roles from their measurement."
+concern = ""
+
+[[sites]]
+id = "antecedent_io.fa7.mechanism.discrepancy.artifact.measurement_digest"
+file = "crates/antecedent-io/src/mechanism_discrepancy_artifact.rs"
+item = "fn:measurement_digest#0"
+feeds = "Measurement writes node/unit/protocol then ordered parent name/unit pairs"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io/src/mechanism_discrepancy_artifact.rs::fa7_measurement_and_evidence_preserve_coordinate_and_population_roles"]
+note = "Eight two-parent variants varying order, unit association and repetition. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Parent name/unit pairs"
+class = "ordered"
+canonical = "Each parent name binds a unit and retains its column position."
+concern = ""
+
+[[sites]]
+id = "antecedent_io.fa7.period.refresh.artifact.block_digest"
+file = "crates/antecedent-io/src/period_refresh_artifact.rs"
+item = "fn:block_digest#0"
+feeds = "Period block binds snapshot and ordered row IDs to feature vectors and outcome values"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io/src/period_refresh_artifact.rs::fa7_period_block_binds_row_feature_and_outcome_positions"]
+note = "Four direct row-wire mutations and snapshot change; duplicate row admission is not established. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Rows, feature and outcome coordinates"
+class = "ordered"
+canonical = "The snapshot binds ordered identifiers, features and outcomes."
+concern = ""
+
+[[sites]]
+id = "antecedent_io.fa7.vector.treatment.artifact.data_digest"
+file = "crates/antecedent-io/src/vector_treatment_artifact.rs"
+item = "fn:data_digest#0"
+feeds = "Vector data digest encodes outcome, then named adjustment and treatment columns with row arrays"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io/src/vector_treatment_artifact.rs::fa7_vector_data_and_identity_keep_names_roles_and_coordinates"]
+note = "Direct data mutations include treatment-to-adjustment value exchange and a coordinated row swap. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Outcome and named adjustment/treatment columns"
+class = "ordered"
+canonical = "Adjustment and treatment names and values retain role and row positions."
+concern = ""
+
+[[sites]]
+id = "antecedent_io.fa7.vector.treatment.artifact.identity_of"
+file = "crates/antecedent-io/src/vector_treatment_artifact.rs"
+item = "fn:identity_of#0"
+feeds = "Vector treatment identities encode an adjustment set, ordered design columns, paired contrast weights and result arrays"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io/src/vector_treatment_artifact.rs::fa7_vector_data_and_identity_keep_names_roles_and_coordinates"]
+note = "Adjustment-order and contrast-pair cases with duplicate low-level names; covariance axis permutation remains untested. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Vector design columns"
+class = "ordered"
+canonical = "Design column order remains significant."
+concern = ""
+[[sites.collections]]
+name = "Vector adjustment names"
+class = "set"
+canonical = "Adjustment identity sorts and deduplicates names."
+concern = ""
+[[sites.collections]]
+name = "Contrast coordinates"
+class = "multiset"
+canonical = "Reordering distinct name and weight pairs preserves the contrast identity. Reassigning weights changes it."
+concern = ""

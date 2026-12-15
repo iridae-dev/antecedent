@@ -4135,3 +4135,60 @@ mod mar_weighted_transport_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod fa7_child_receipt_tests {
+    use super::*;
+    use antecedent_core::{Assumption, AssumptionRecord, AssumptionScope, AssumptionStatus};
+
+    #[test]
+    fn fa7_child_receipt_preserves_assumption_records_and_draw_order() {
+        let first = AssumptionRecord {
+            assumption: Assumption::Consistency,
+            scope: AssumptionScope::Global,
+            status: AssumptionStatus::Declared,
+            source: AssumptionSource::UserDeclared,
+        };
+        let second = AssumptionRecord {
+            assumption: Assumption::Positivity,
+            scope: AssumptionScope::Estimation,
+            status: AssumptionStatus::Supported,
+            source: AssumptionSource::Artifact,
+        };
+        let variants = [
+            (vec![1.0, 2.0], vec![first.clone(), second.clone()]),
+            (vec![2.0, 1.0], vec![first.clone(), second.clone()]),
+            (vec![1.0, 2.0], vec![second.clone(), first.clone()]),
+            (vec![1.0, 2.0], vec![first.clone(), first.clone(), second.clone()]),
+            (
+                vec![1.0, 2.0],
+                vec![
+                    AssumptionRecord { source: second.source.clone(), ..first.clone() },
+                    AssumptionRecord { source: first.source.clone(), ..second.clone() },
+                ],
+            ),
+        ];
+        let mask = AdjacencyMask::from_word(1);
+        let digest = [7; 32];
+        for (i, (values_a, records_a)) in variants.iter().enumerate() {
+            for (j, (values_b, records_b)) in variants.iter().enumerate() {
+                let a = AssumptionSet { entries: records_a.clone() };
+                let b = AssumptionSet { entries: records_b.clone() };
+                assert_eq!(
+                    child_receipt(&mask, 2, &digest, values_a, &a)
+                        == child_receipt(&mask, 2, &digest, values_b, &b),
+                    i == j
+                );
+            }
+        }
+        let assumptions = AssumptionSet { entries: variants[0].1.clone() };
+        assert_ne!(
+            child_receipt(&mask, 2, &digest, &variants[0].0, &assumptions),
+            child_receipt(&AdjacencyMask::from_word(2), 2, &digest, &variants[0].0, &assumptions)
+        );
+        assert_ne!(
+            child_receipt(&mask, 2, &digest, &variants[0].0, &assumptions),
+            child_receipt(&mask, 2, &[8; 32], &variants[0].0, &assumptions)
+        );
+    }
+}

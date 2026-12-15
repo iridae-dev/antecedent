@@ -1038,3 +1038,36 @@ mod retained_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod identity_property_tests {
+    use super::*;
+
+    #[test]
+    fn fa7_period_block_binds_row_feature_and_outcome_positions() {
+        let rows = vec![
+            RowWire { id: 1, x: vec![1.0, 2.0], y: 3.0 },
+            RowWire { id: 2, x: vec![4.0, 5.0], y: 6.0 },
+        ];
+        let mut variants = vec![rows.clone()];
+        let mut changed = rows.clone();
+        changed.reverse();
+        variants.push(changed);
+        let mut changed = rows.clone();
+        changed[0].x.reverse();
+        variants.push(changed);
+        let mut changed = rows.clone();
+        let (left, right) = changed.split_at_mut(1);
+        std::mem::swap(&mut left[0].y, &mut right[0].y);
+        variants.push(changed);
+        let mut changed = rows.clone();
+        changed.push(rows[0].clone());
+        variants.push(changed);
+        for (i, a) in variants.iter().enumerate() {
+            for (j, b) in variants.iter().enumerate() {
+                assert_eq!(block_digest("snapshot", a) == block_digest("snapshot", b), i == j);
+            }
+        }
+        assert_ne!(block_digest("snapshot", &rows), block_digest("other", &rows));
+    }
+}

@@ -17,12 +17,6 @@
 [identity.canonical_form."crates/antecedent-discovery/src/selective/scope.rs"]
 "impl:ScopeReceipt#0/fn:digest#0" = "Scope digest writes affected variables and fixed statements. Separating sets are sorted but duplicates remain. Trace input canonicalization and validity. Compare fixed-edge, justification and separator sets with duplicates."
 
-[identity.canonical_form."crates/antecedent-io/src/categorical_treatment_artifact.rs"]
-"fn:identity_of#0" = "Categorical treatment sorts adjustment names but preserves multiplicity, design order and level/contrast roles. Trace duplicate admission. Compare level scale, adjustment order and paired replay/row coordinates independently."
-
-[identity.canonical_form."crates/antecedent-io/src/vector_treatment_artifact.rs"]
-"fn:identity_of#0" = "Vector treatment identities encode an adjustment set, ordered design columns, paired contrast weights and result arrays. Check set permutation/duplicates, contrast name-weight pairing and coordinate/covariance reordering independently."
-
 [identity.canonical_form."crates/antecedent-model/src/external_mechanism/registry.rs"]
 "impl:ExternalMechanismSpec#0/fn:identity#0" = "External mechanism sorts dependencies by name but reads, parameter names and Lipschitz bounds are positional. Test unique dependency admission and independent name/version/digest and input-bound pairings."
 
@@ -239,26 +233,6 @@
 [identity.collection."crates/antecedent-identify/src/sid/cpdag_completion.rs"]
 "impl:Skeleton#0/fn:cpdag_identity#0" = "CPDAG identity separates fixed and undirected edge roles and maps indices back to variable IDs. Relabel variables consistently, permute edges within each role and move an edge across roles."
 "impl:Skeleton#0/fn:hash_variables#0" = "CPDAG skeleton hashes variable IDs in stored index order. Test relabelling and edge-index association. Swapping IDs without corresponding edges must distinguish."
-
-[identity.collection."crates/antecedent-io/src/adaptive_inference_result_artifact.rs"]
-"fn:compute_identity#0" = "Adaptive result digest encodes versioned contract, ordered parameter bits, ordered result bits and claim fields. Compare parameter/result roles and absent unsupported-claim encoding. Check whether empty text aliases None."
-
-[identity.collection."crates/antecedent-io/src/categorical_treatment_artifact.rs"]
-"fn:data_digest#0" = "Data digest retains outcome row order, named adjustment columns, row levels and optional weight/cluster roles. Swap rows consistently and inconsistently, move weights to cluster role, and compare named column/value associations."
-
-[identity.collection."crates/antecedent-io/src/measured_inference/graph_candidate.rs"]
-"fn:child_receipt#0" = "Child receipt writes value bits and a counted assumption sequence tied to a mask and completed graph. Compare value and assumption order and assumption source/scope roles."
-
-[identity.collection."crates/antecedent-io/src/mechanism_discrepancy_artifact.rs"]
-"fn:evidence_digest#0" = "Evidence digest writes summary label, sample count, then positional xtx followed by xty and yty. Compare matrix/vector coordinate association and source/target tags. Check dimensions and framing at boundary."
-"fn:identity_of#0" = "Discrepancy identity separates source and target evidence, ordered measurements and design options. Compare swapped source/target, measurement parent coordinates and informed-node ordering against independent values."
-"fn:measurement_digest#0" = "Measurement writes node/unit/protocol then ordered parent name/unit pairs. Check that parent order is aligned with summary matrices. Swap name/unit or permute coordinates with data."
-
-[identity.collection."crates/antecedent-io/src/period_refresh_artifact.rs"]
-"fn:block_digest#0" = "Period block binds snapshot and ordered row IDs to feature vectors and outcome values. Compare row/feature/outcome pairings and ordering, including repeated row-ID validation."
-
-[identity.collection."crates/antecedent-io/src/vector_treatment_artifact.rs"]
-"fn:data_digest#0" = "Vector data digest encodes outcome, then named adjustment and treatment columns with row arrays. Test same-role paired column permutations and moving a column between roles, with row alignment preserved."
 
 [identity.collection."crates/antecedent-model/src/discretized_scm.rs"]
 "fn:identity_of#0" = "Discretized SCM identity binds premises then each derived node variable and support cardinality. Compare node order, label/cardinality reassociation and values already bound in premises."
