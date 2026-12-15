@@ -1016,3 +1016,167 @@ fn report_identity(
     }
     SemanticDigest::from_bytes(writer.finish())
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use crate::identity_laws::assert_injective;
+    use crate::mechanism_composition::{MECHANISM_VALUE_FUNCTIONAL, MechanismOriginKind};
+    use crate::quantity::QuantityRole;
+
+    fn quantity(id: &str) -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: id.into(),
+            variable_name: id.into(),
+            role: QuantityRole::Outcome,
+            units: "unit".into(),
+            population_id: "pop".into(),
+            regime_id: "obs".into(),
+            horizon: 0,
+            functional_id: MECHANISM_VALUE_FUNCTIONAL.into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        }
+    }
+    fn proposed(id: &str) -> ProposedMechanism {
+        ProposedMechanism {
+            output: quantity(id),
+            parents: vec![],
+            conditioning_variable_ids: vec![],
+            latent_causes: vec![],
+        }
+    }
+    fn change(id: &str, version: u8) -> ProposedChange {
+        let proposed = proposed(id);
+        let decl = MechanismDeclaration {
+            output: proposed.output.clone(),
+            parents: vec![],
+            conditioning_variable_ids: vec![],
+            origin: MechanismOriginKind::Fitted,
+            artifact_id: "fit".into(),
+            evidence_id: "evidence".into(),
+            latent_causes: vec![],
+        };
+        ProposedChange {
+            variable_id: id.into(),
+            from: MechanismVersionId::from_digest(SemanticDigest::from_bytes([version; 32])),
+            classification: classify_revision(&decl, &decl),
+            proposed,
+            obligations: vec![],
+        }
+    }
+    #[test]
+    fn site_proposed_mechanism_set_roles() {
+        let mut cases = Vec::new();
+        for p in 0..4 {
+            for c in 0..4 {
+                for l in 0..2 {
+                    for reverse in [false, true] {
+                        let mut value = proposed("y");
+                        value.parents = (0..2)
+                            .filter(|i| p & (1 << i) != 0)
+                            .map(|i| quantity(if i == 0 { "a" } else { "b" }))
+                            .collect();
+                        value.conditioning_variable_ids = (0..2)
+                            .filter(|i| c & (1 << i) != 0)
+                            .map(|i| if i == 0 { "a".into() } else { "b".into() })
+                            .collect();
+                        if l == 1 {
+                            value.latent_causes.push(LatentCauseDeclaration {
+                                latent_id: "u".into(),
+                                shared_with_variable_ids: vec!["a".into(), "b".into()],
+                            });
+                        }
+                        if reverse {
+                            value.parents.reverse();
+                            value.conditioning_variable_ids.reverse();
+                            if let Some(latent) = value.latent_causes.first_mut() {
+                                latent.shared_with_variable_ids.reverse();
+                                latent.shared_with_variable_ids.push("a".into());
+                            }
+                        }
+                        cases.push(((p, c, l), value));
+                    }
+                }
+            }
+        }
+        assert_injective(
+            &cases,
+            |(key, _)| *key,
+            |(_, value)| {
+                let mut w = CanonicalWriter::new("proposal-test");
+                value.write(&mut w);
+                Some(w.finish())
+            },
+        );
+    }
+    #[test]
+    fn site_proposal_digest_change_order_and_context() {
+        let mut cases = Vec::new();
+        for order in 0..2 {
+            for kind in 0..2 {
+                for context in 0..2 {
+                    let mut changes = vec![change("a", 1), change("b", 2)];
+                    if order == 1 {
+                        changes.reverse();
+                    }
+                    let kind_value = if kind == 0 {
+                        ProposalKind::AddedParent
+                    } else {
+                        ProposalKind::RemovedParent
+                    };
+                    let ctx = (context == 1).then(|| RevisionContext {
+                        population_id: "pop".into(),
+                        regime_id: "regime".into(),
+                    });
+                    cases.push((
+                        (order, kind, context),
+                        proposal_digest(kind_value, &changes, ctx.as_ref(), &[]),
+                    ));
+                }
+            }
+        }
+        assert_injective(&cases, |(key, _)| *key, |(_, digest)| Some(*digest));
+    }
+    #[test]
+    fn site_report_identity_proposal_set_and_ordered_roles() {
+        let proposal = |n| RevisionProposal {
+            id: RevisionProposalId(SemanticDigest::from_bytes([n; 32])),
+            kind: ProposalKind::AddedParent,
+            changes: vec![],
+            context: None,
+            sources: vec![],
+            prior_discovery_passes: 0,
+            equivalent: vec![],
+            class_verdict: None,
+        };
+        let mut cases = Vec::new();
+        for mask in 0..4 {
+            for role in 0..4 {
+                for reverse in [false, true] {
+                    let mut proposals: Vec<_> = (0..2)
+                        .filter(|i| mask & (1 << i) != 0)
+                        .map(|i| proposal(i as u8 + 1))
+                        .collect();
+                    if reverse {
+                        proposals.reverse();
+                        if let Some(p) = proposals.first().cloned() {
+                            proposals.push(p);
+                        }
+                    }
+                    let unchanged = if role & 1 != 0 { vec!["x".into()] } else { vec![] };
+                    let not_searched = if role & 2 != 0 { vec!["x".into()] } else { vec![] };
+                    cases.push((
+                        (mask, role),
+                        report_identity(&proposals, &unchanged, &not_searched, &[]),
+                    ));
+                }
+            }
+        }
+        assert_injective(&cases, |(key, _)| *key, |(_, digest)| Some(*digest));
+        assert_ne!(
+            report_identity(&[], &["a".into(), "b".into()], &[], &[]),
+            report_identity(&[], &["b".into(), "a".into()], &[], &[])
+        );
+    }
+}

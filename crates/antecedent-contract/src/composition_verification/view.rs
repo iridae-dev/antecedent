@@ -371,3 +371,81 @@ impl CompositionView {
         SemanticDigest::from_bytes(w.finish())
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::super::revalidate::CalibrationState;
+    use super::*;
+    use crate::identity_laws::assert_injective;
+
+    #[test]
+    fn site_composition_view_identity_distinguishes_report_roles() {
+        let entry = |key: &str| LineageEntry {
+            key: key.into(),
+            kind: NodeKind::Claim,
+            identity: SemanticDigest::from_bytes([1; 32]),
+            representation: None,
+            class: Revalidation::StillValid,
+            calibration: CalibrationLineage {
+                state: CalibrationState::NotApplicable,
+                from: None,
+                newly_required: false,
+                detail: None,
+            },
+        };
+        let cases: Vec<u8> = (0..128).collect();
+        assert_injective(
+            &cases,
+            |mask| *mask,
+            |mask| {
+                let mut view = CompositionView {
+                    claim: entry("claim"),
+                    upstream: vec![],
+                    edges: vec![],
+                    evidence: vec![],
+                    transformations: vec![],
+                    shared_data: vec![],
+                    unsupported: vec![],
+                    assumptions: vec![],
+                };
+                if mask & 1 != 0 {
+                    view.upstream.push(entry("a"));
+                }
+                if mask & 2 != 0 {
+                    view.edges.push(LineageEdge {
+                        downstream: "claim".into(),
+                        upstream: "a".into(),
+                        kind: DependencyKind::Evidence,
+                    });
+                }
+                if mask & 4 != 0 {
+                    view.evidence.push(SourceId::from_digest(SemanticDigest::from_bytes([2; 32])));
+                }
+                if mask & 8 != 0 {
+                    view.transformations.push(BoundaryTransformation {
+                        node: "a".into(),
+                        kind: NodeKind::Bridge,
+                        name: "x".into(),
+                    });
+                }
+                if mask & 16 != 0 {
+                    view.shared_data.push(SharedDataRelation {
+                        first: "a".into(),
+                        second: "claim".into(),
+                        relation: "shared_data",
+                        shared_observations: 1,
+                    });
+                }
+                if mask & 32 != 0 {
+                    view.unsupported
+                        .push(UnsupportedCoordinate { node: "a".into(), coordinate: "x".into() });
+                }
+                if mask & 64 != 0 {
+                    view.assumptions
+                        .push(BoundaryAssumption { node: "a".into(), statement: "x".into() });
+                }
+                Some(view.identity())
+            },
+        );
+    }
+}

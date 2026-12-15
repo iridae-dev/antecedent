@@ -775,3 +775,61 @@ fn encode_node(writer: &mut CanonicalWriter, node: &CompositionNode) {
         writer.bytes(source.digest().as_bytes());
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use crate::identity_laws::assert_injective;
+
+    #[test]
+    fn site_node_evidence_and_assumptions_as_distinct_sets() {
+        let ids = [
+            SourceId::from_digest(SemanticDigest::from_bytes([1; 32])),
+            SourceId::from_digest(SemanticDigest::from_bytes([2; 32])),
+        ];
+        let mut cases = Vec::new();
+        for evidence in 0..4 {
+            for assumptions in 0..4 {
+                for reverse in [false, true] {
+                    for repeat in [false, true] {
+                        cases.push((evidence, assumptions, reverse, repeat));
+                    }
+                }
+            }
+        }
+        assert_injective(
+            &cases,
+            |(evidence, assumptions, _, _)| (*evidence, *assumptions),
+            |(evidence, assumptions, reverse, repeat)| {
+                let mut node = CompositionNode::new(
+                    "node",
+                    NodeKind::Claim,
+                    SemanticDigest::from_bytes([3; 32]),
+                );
+                node.evidence =
+                    (0..2).filter(|i| evidence & (1 << i) != 0).map(|i| ids[i]).collect();
+                node.assumptions = (0..2)
+                    .filter(|i| assumptions & (1 << i) != 0)
+                    .map(|i| ids[i].to_hex())
+                    .collect();
+                if *reverse {
+                    node.evidence.reverse();
+                    node.assumptions.reverse();
+                }
+                if *repeat {
+                    if let Some(first) = node.evidence.first().copied() {
+                        node.evidence.push(first);
+                    }
+                    if let Some(first) = node.assumptions.first().cloned() {
+                        node.assumptions.push(first);
+                    }
+                }
+                let mut graph = CompositionGraph::new();
+                graph.add_node(node).unwrap();
+                let mut w = CanonicalWriter::new("node_review");
+                encode_node(&mut w, graph.node("node").unwrap());
+                Some(w.finish())
+            },
+        );
+    }
+}

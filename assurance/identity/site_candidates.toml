@@ -11,19 +11,6 @@
 "impl:Canonical for LogById<'_>#0/fn:encode#0" = "Logs sort by ID with original index as tie-break and retain duplicate IDs. Trace duplicate-ID validation and compare reordered unique logs and changed keyed records."
 "impl:Canonical for StoppingBoundary#0/fn:encode#0" = "Stopping boundary sorts state indices without deduplicating, retaining bounds and stop action. Check duplicate rejection, permutation and moving an index against a counted state model. Vary bounds separately."
 
-[identity.canonical_form."crates/antecedent-contract/src/mechanism_revision/lineage.rs"]
-"fn:latent_digest#0" = "Latent identity deduplicates/sorts peer variable names while retaining latent ID. Compare peer sets with duplicates and latent/peer role changes against an independent set."
-"fn:mechanism_structure_identity#0" = "Structure identity writes output, parent digest set, conditioning set and latent set. Compare each independent role and output fields. Test permutations, duplicates and role moves."
-"fn:write_quantity#0" = "Quantity writes eight semantic fields and a sorted deduplicated set of variable/value conditioning pairs. Compare independent coordinate tuples, including swapped variable/value associations and duplicate conditioning."
-"impl:RevisionOperation#0/fn:write#0" = "Revision operation writes variant and merge parent set, specialization context or superseding ID. Test parent set permutations and duplicates and changing operation/context roles."
-
-[identity.canonical_form."crates/antecedent-contract/src/mechanism_revision/obligations.rs"]
-"fn:admission_digest#0" = "Admission distinguishes diagram targets as sorted set from declared-invariance assumption. Test target permutations and duplicates and moving a target or assumption across basis variants."
-
-[identity.canonical_form."crates/antecedent-contract/src/mechanism_revision/proposal.rs"]
-"fn:proposal_digest#0" = "Proposal hashes ordered changes with each variable/from/proposed tuple and a source digest set. Trace change ordering and duplicate policy. Test source permutations and cross-role moves independently."
-"fn:report_identity#0" = "Report uses proposal set but supplied order for unchanged, not-searched and unresolved lists. Trace canonicalization before hashing. Compare roles and ordering and test whether semantically equal reports are expected to reorder."
-
 [identity.canonical_form."crates/antecedent-design/src/decision_contract/admissibility.rs"]
 "impl:AdmissibleDecisionContract#0/fn:identity_over#0" = "Admissibility identity sorts digests for support rules and exclusions but retains each multiplicity. Compare multiset permutations and repeats for each role and move identical content across the roles."
 
@@ -203,57 +190,6 @@
 
 [identity.collection."crates/antecedent/src/analysis/transported_measurement.rs"]
 "impl:crate::analysis::supplied_identity::Canonical for ModelsIdentity<'_>#0/fn:encode#0" = "Measurement transport request writes model IDs paired with model identity in list order. Permute model/id pairs under admission semantics and test mismatched IDs or duplicate models."
-
-[identity.collection."crates/antecedent-contract/src/adaptive_design/choice.rs"]
-"fn:identity_with#0" = "The shared implementation writes respondent and retained-source lists and changes source-row normalization between v1 and v2. Verify both current and historical branches with source-role and duplicate-row controls. Existing site only states v2 scope."
-
-[identity.collection."crates/antecedent-contract/src/adaptive_design/declaration.rs"]
-"impl:ParticipantAggregateSource#0/fn:identity#0" = "Participant source hashes namespace/snapshot, response count and rows with enrolment index and arm. Check enrolment ordering, ID/arm/outcome association and duplicate participant admission."
-
-[identity.collection."crates/antecedent-contract/src/callback_protocol/declaration.rs"]
-"fn:write_evidence#0" = "EvidenceBasis distinguishes undeclared from a BTreeSet of source identities. Compare independent source sets, empty-declared versus undeclared, and duplicate insertion."
-"fn:write_support#0" = "Support tags variants and emits categorical levels in supplied order. Is_well_formed requires sorted distinct names. Compare admitted category sets and refusal of unsorted/duplicate levels. Distinguish support variants."
-
-[identity.collection."crates/antecedent-contract/src/claim/world_point.rs"]
-"fn:encode_parent_premises#0" = "Parent claim premises encode unresolved obligations and their scope, source, status and optional coordinates. Swap obligation scope/source or coordinates, repeat an obligation and distinguish unavailable from empty."
-
-[identity.collection."crates/antecedent-contract/src/composition_verification/graph.rs"]
-"fn:encode_node#0" = "A composition node writes a counted evidence-source sequence after fixed support and assumption roles. Compare evidence permutations, duplicates and movement into assumptions under graph admission."
-
-[identity.collection."crates/antecedent-contract/src/composition_verification/view.rs"]
-"impl:CompositionView#0/fn:identity#0" = "Composition view writes claim/upstream, edges, evidence, transformations and unsupported items in role-specific lists. Trace ordering guarantees, compare independent labelled graph/report roles and swap an entry between roles."
-
-[identity.collection."crates/antecedent-contract/src/external_binding.rs"]
-"fn:external_values_digest#0" = "This public digest hashes an ordered vector of bit-exact response or column values. Compare unequal swaps, duplicates, signed zero and length changes."
-
-[identity.collection."crates/antecedent-contract/src/interface_contract/declaration.rs"]
-"fn:write_produced#0" = "Produced port includes quantity, support, operations, calibration, evidence and provenance sets. Compare each port field and set independently, including declared-empty evidence versus undeclared."
-
-[identity.collection."crates/antecedent-contract/src/mechanism_composition.rs"]
-"fn:plan_quantity_identity#0" = "Quantity identity writes conditioning variable/value pairs after role, population and regime. Test condition permutation and duplicates against admitted canonical quantity. Move value across variables."
-"impl:MechanismCompositionPlan#0/fn:identity_hex#0" = "Plan identity writes canonical mechanisms, edges, admissions, parent lists and dependence. Exercise checked plan against independent graph/role model including basis targets and parent/latent associations."
-
-[identity.collection."crates/antecedent-contract/src/mechanism_revision/lineage.rs"]
-"impl:MechanismLineage#0/fn:identity#0" = "Lineage iterates versions by map key and includes version ID, status and superseding ID. Compare keyed version/status map under insertion permutations. Change supersession target and status."
-
-[identity.collection."crates/antecedent-contract/src/mechanism_revision/obligations.rs"]
-"impl:MechanismPremises#0/fn:digest#0" = "Premises hashes keyed admissions and mechanisms with context, parent and latent-peer collections. Construct equivalent maps in different insertion orders and change each role, including paired latent peers."
-
-[identity.collection."crates/antecedent-contract/src/mechanism_revision/pooling.rs"]
-"impl:JointPoolingAdmission#0/fn:identity#0" = "Joint pooling admission writes coordinates and nested version lists beside the underlying admission identity. Reorder coordinates only with covariance realignment. Move a version between members and repeat one."
-
-[identity.collection."crates/antecedent-contract/src/mechanism_revision/proposal.rs"]
-"impl:ProposedMechanism#0/fn:write#0" = "Proposed mechanism deduplicates parent quantities, conditioning IDs and latent-peer sets. Compare independent output, parent, conditioning and latent maps including field omissions and role moves."
-
-[identity.collection."crates/antecedent-contract/src/mechanism_revision/revalidation.rs"]
-"impl:MechanismRevisionRevalidation#0/fn:identity#0" = "Revalidation writes claim-map values with each key, class and ordered reason list. Compare claim key/class/reason association and reason duplicates."
-
-[identity.collection."crates/antecedent-contract/src/provider_transport.rs"]
-"fn:write_evidence#0" = "Declared evidence sources are emitted as a counted list under a presence tag. Compare admitted evidence-source permutations and duplicates through both provider identity callers."
-"fn:write_support#0" = "Categorical support writes each level behind its variant tag. Other support variants encode scalars. Compare level permutation, duplicates and range-versus-category separation."
-
-[identity.collection."crates/antecedent-contract/src/provider_verification.rs"]
-"impl:ExternalScientificObject#0/fn:contract_digest#0" = "Provider contract sorts capabilities while quantities and utility action/monotonicity coordinates stay ordered. Verify duplicate capability rejection, reordered capability set and coordinate/action-to-monotonicity pairing."
 
 [identity.collection."crates/antecedent-counterfactual/src/selective/finite_scm.rs"]
 "impl:FiniteQuantity#0/fn:digest#0" = "Joint-probability atoms are encoded in supplied order as world/variable/level triples. Compare atom order, duplicates and swaps of world versus variable positions."

@@ -663,3 +663,126 @@ pub fn assess_revision(
     unresolved.dedup();
     RevisionOutcome { version, classification, reuse, memberships, unresolved }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use crate::identity_laws::assert_injective;
+
+    #[test]
+    fn site_admission_target_set_and_basis_roles() {
+        let mut cases = Vec::new();
+        for mask in 0..4 {
+            let mut targets: Vec<_> = ["x", "y"]
+                .into_iter()
+                .enumerate()
+                .filter_map(|(i, v)| (mask & (1 << i) != 0).then_some(v))
+                .collect();
+            cases.push(targets.clone());
+            targets.reverse();
+            if let Some(first) = targets.first().copied() {
+                targets.push(first);
+            }
+            cases.push(targets);
+        }
+        let make = |basis| TransportAdmission {
+            variable_id: "m".into(),
+            coordinate: AdmissionCoordinate::Population,
+            source_id: "source".into(),
+            target_id: "target".into(),
+            basis,
+        };
+        assert_injective(
+            &cases,
+            |targets| {
+                let mut out = targets.clone();
+                out.sort_unstable();
+                out.dedup();
+                out
+            },
+            |targets| {
+                Some(admission_digest(&make(AdmissionBasis::SelectionDiagram {
+                    targets: targets.iter().map(|x| (*x).into()).collect(),
+                })))
+            },
+        );
+        let diagram =
+            admission_digest(&make(AdmissionBasis::SelectionDiagram { targets: vec!["x".into()] }));
+        let declared = admission_digest(&make(AdmissionBasis::DeclaredInvariance {
+            assumption_id: "x".into(),
+        }));
+        assert_ne!(diagram, declared);
+        let mut moved = make(AdmissionBasis::DeclaredInvariance { assumption_id: "x".into() });
+        std::mem::swap(&mut moved.source_id, &mut moved.target_id);
+        assert_ne!(declared, admission_digest(&moved));
+    }
+
+    #[test]
+    fn site_mechanism_premises_keyed_roles_and_pairing() {
+        let mut cases = Vec::new();
+        for parent in [false, true] {
+            for peer in [false, true] {
+                for coordinate in [1_u8, 2] {
+                    for swap in [false, true] {
+                        for reverse in [false, true] {
+                            cases.push((parent, peer, coordinate, swap, reverse));
+                        }
+                    }
+                }
+            }
+        }
+        assert_injective(
+            &cases,
+            |(parent, peer, coordinate, swap, _)| (*parent, *peer, *coordinate, *swap),
+            |(parent, peer, coordinate, swap, reverse)| {
+                let mut rows = vec![
+                    ("a".to_owned(), if *swap { "B" } else { "A" }),
+                    ("b".to_owned(), if *swap { "A" } else { "B" }),
+                ];
+                if *reverse {
+                    rows.reverse();
+                }
+                let mechanisms = rows
+                    .into_iter()
+                    .map(|(key, output)| {
+                        (
+                            key,
+                            MechanismPremise {
+                                population_id: "pop".into(),
+                                regime_id: "obs".into(),
+                                output: output.into(),
+                                parents: if *parent {
+                                    ["p".into()].into_iter().collect()
+                                } else {
+                                    BTreeSet::new()
+                                },
+                                latents: [(
+                                    "u".into(),
+                                    if *peer {
+                                        ["p".into()].into_iter().collect()
+                                    } else {
+                                        BTreeSet::new()
+                                    },
+                                )]
+                                .into_iter()
+                                .collect(),
+                            },
+                        )
+                    })
+                    .collect();
+                let admissions = [(("a".into(), *coordinate), [[7_u8; 32]].into_iter().collect())]
+                    .into_iter()
+                    .collect();
+                Some(
+                    MechanismPremises {
+                        target_population_id: "target".into(),
+                        target_regime_id: "obs".into(),
+                        admissions,
+                        mechanisms,
+                    }
+                    .digest(),
+                )
+            },
+        );
+    }
+}

@@ -12805,3 +12805,393 @@ name = "selection diagram mechanism/status rows"
 class = "multiset"
 canonical = "sorted pairs with repeats retained"
 concern = ""
+
+[[sites]]
+id = "contract.review.choice"
+file = "crates/antecedent-contract/src/adaptive_design/choice.rs"
+item = "fn:identity_with#0"
+feeds = "production identity derived from respondent and source row keys"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/adaptive_design/choice.rs::site_choice_identity_legacy_and_current_source_row_equivalence"]
+note = "13 row lists over a, a#0, b for legacy and current branches, across two source roles; direct construction may include invalid rows."
+[[sites.collections]]
+name = "respondent and source row keys"
+class = "set"
+canonical = "Current row IDs normalize aliases within each source set. Legacy IDs preserve spelling and order."
+concern = ""
+
+[[sites]]
+id = "contract.review.participant"
+file = "crates/antecedent-contract/src/adaptive_design/declaration.rs"
+item = "impl:ParticipantAggregateSource#0/fn:identity#0"
+feeds = "production identity derived from participant rows and enrolment associations"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/adaptive_design/declaration.rs::site_participant_source_order_and_row_associations"]
+note = "25 row-pair cases with IDs, index, arm and outcome; valid source and duplicate rejection, synthetic contract."
+[[sites.collections]]
+name = "participant rows and enrolment associations"
+class = "ordered"
+canonical = "Participant identity binds each enrolment index to its arm and outcome."
+concern = ""
+
+[[sites]]
+id = "contract.review.callback_evidence"
+file = "crates/antecedent-contract/src/callback_protocol/declaration.rs"
+item = "fn:write_evidence#0"
+feeds = "production identity derived from evidence source identities"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/callback_protocol/declaration.rs::site_evidence_source_sets_and_presence"]
+note = "All masks of three source identities, reordered and repeated; undeclared versus declared empty."
+[[sites.collections]]
+name = "evidence source identities"
+class = "set"
+canonical = "Source order and repetition disappear within declared evidence. Absence differs from an empty declaration."
+concern = ""
+
+[[sites]]
+id = "contract.review.callback_support"
+file = "crates/antecedent-contract/src/callback_protocol/declaration.rs"
+item = "fn:write_support#0"
+feeds = "production identity derived from categorical levels"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/callback_protocol/declaration.rs::site_support_levels_order_and_variant_admission"]
+note = "Variant and ordering distinctions; malformed unsorted and repeated names rejected."
+[[sites.collections]]
+name = "categorical levels"
+class = "ordered"
+canonical = "Level order remains visible to the writer. Admission rejects repeats and unsorted levels."
+concern = ""
+
+[[sites]]
+id = "contract.review.parent_premises"
+file = "crates/antecedent-contract/src/claim/world_point.rs"
+item = "fn:encode_parent_premises#0"
+feeds = "production identity derived from parent premises obligations"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/claim.rs::site_parent_premises_obligation_order_scope_and_source"]
+note = "Sixteen two-record combinations of scope, source and check, plus unavailable versus empty."
+[[sites.collections]]
+name = "parent premises obligations"
+class = "ordered"
+canonical = "Obligations retain scope, source and check by position. Missing and empty differ."
+concern = ""
+
+[[sites]]
+id = "contract.review.node"
+file = "crates/antecedent-contract/src/composition_verification/graph.rs"
+item = "fn:encode_node#0"
+feeds = "production identity derived from node evidence and assumptions"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/composition_verification/graph.rs::site_node_evidence_and_assumptions_as_distinct_sets"]
+note = "64 combinations of distinct evidence and assumption set masks, reversed and repeated."
+[[sites.collections]]
+name = "node evidence and assumptions"
+class = "set"
+canonical = "Evidence and assumptions each form a separate set."
+concern = ""
+
+[[sites]]
+id = "contract.review.view"
+file = "crates/antecedent-contract/src/composition_verification/view.rs"
+item = "impl:CompositionView#0/fn:identity#0"
+feeds = "production identity derived from report role fields"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/composition_verification/view.rs::site_composition_view_identity_distinguishes_report_roles"]
+note = "128 synthetic direct views with seven role masks; insertion-order and view construction not covered."
+[[sites.collections]]
+name = "report role fields"
+class = "ordered"
+canonical = "Report fields have distinct fixed roles."
+concern = ""
+
+[[sites]]
+id = "contract.review.external_values"
+file = "crates/antecedent-contract/src/external_binding.rs"
+item = "fn:external_values_digest#0"
+feeds = "production identity derived from external value bits"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/external_binding.rs::site_external_values_digest_bit_exact_order"]
+note = "All 40 vectors of length 0 through 3 over positive zero, negative zero and one."
+[[sites.collections]]
+name = "external value bits"
+class = "ordered"
+canonical = "Each floating point bit pattern retains its position, including signed zeros."
+concern = ""
+
+[[sites]]
+id = "contract.review.produced"
+file = "crates/antecedent-contract/src/interface_contract/declaration.rs"
+item = "fn:write_produced#0"
+feeds = "production identity derived from port field and evidence sets"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/interface_contract/declaration.rs::site_produced_port_independent_fields_and_set_roles"]
+note = "384 direct cases over six role bits and evidence presence; uncertainty fixed, values may be unvalidated."
+[[sites.collections]]
+name = "port field and evidence sets"
+class = "set"
+canonical = "Port field sets stay separate and evidence presence is significant."
+concern = ""
+
+[[sites]]
+id = "contract.review.plan_quantity"
+file = "crates/antecedent-contract/src/mechanism_composition.rs"
+item = "fn:plan_quantity_identity#0"
+feeds = "production identity derived from conditioning variable and value pairs"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/mechanism_composition.rs::site_plan_quantity_conditioning_pairs_and_admission"]
+note = "Four pairs and noncanonical/repeated admission refusal."
+[[sites.collections]]
+name = "conditioning variable and value pairs"
+class = "ordered"
+canonical = "Conditioning pairs remain aligned. Admission requires canonical order and unique keys."
+concern = ""
+
+[[sites]]
+id = "contract.review.plan"
+file = "crates/antecedent-contract/src/mechanism_composition.rs"
+item = "impl:MechanismCompositionPlan#0/fn:identity_hex#0"
+feeds = "production identity derived from plan mechanisms and edges"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/mechanism_composition.rs::site_checked_plan_identity_model_roles_and_permutations"]
+note = "576 admitted plans over three mechanism and edge permutations and three independent role flags."
+[[sites.collections]]
+name = "plan mechanisms and edges"
+class = "set"
+canonical = "Mechanism and edge permutations preserve a checked plan while model roles remain distinct."
+concern = ""
+
+[[sites]]
+id = "contract.review.lineage"
+file = "crates/antecedent-contract/src/mechanism_revision/lineage.rs"
+item = "impl:MechanismLineage#0/fn:identity#0"
+feeds = "production identity derived from lineage key, status and successor associations"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/mechanism_revision/lineage.rs::site_lineage_key_status_and_supersession_associations"]
+note = "Bounded direct synthetic lineages; no full lineage admission."
+[[sites.collections]]
+name = "lineage key, status and successor associations"
+class = "ordered"
+canonical = "Version keys bind status and successor independent of insertion order."
+concern = ""
+
+[[sites]]
+id = "contract.review.latent"
+file = "crates/antecedent-contract/src/mechanism_revision/lineage.rs"
+item = "fn:latent_digest#0"
+feeds = "production identity derived from latent id and peer set"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/mechanism_revision/lineage.rs::site_latent_peer_set_and_id"]
+note = "Bounded latent IDs and peer masks, permutations and duplicate spelling."
+[[sites.collections]]
+name = "latent id and peer set"
+class = "set"
+canonical = "Peer order and repeats disappear within each latent ID."
+concern = ""
+
+[[sites]]
+id = "contract.review.structure"
+file = "crates/antecedent-contract/src/mechanism_revision/lineage.rs"
+item = "fn:mechanism_structure_identity#0"
+feeds = "production identity derived from parent, condition and latent roles"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/mechanism_revision/lineage.rs::site_mechanism_structure_independent_collection_roles"]
+note = "Independent role masks and set permutations; direct declarations may be invalid."
+[[sites.collections]]
+name = "parent, condition and latent roles"
+class = "set"
+canonical = "Parents, conditions and latent roles form distinct sets."
+concern = ""
+
+[[sites]]
+id = "contract.review.quantity"
+file = "crates/antecedent-contract/src/mechanism_revision/lineage.rs"
+item = "fn:write_quantity#0"
+feeds = "production identity derived from quantity condition pairs"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/mechanism_revision/lineage.rs::site_quantity_condition_pair_set"]
+note = "Bounded independent condition variable/value pairs with reorder and duplicate."
+[[sites.collections]]
+name = "quantity condition pairs"
+class = "set"
+canonical = "Normalize whole conditioning pairs without losing variable and value association."
+concern = ""
+
+[[sites]]
+id = "contract.review.operation"
+file = "crates/antecedent-contract/src/mechanism_revision/lineage.rs"
+item = "impl:RevisionOperation#0/fn:write#0"
+feeds = "production identity derived from revision operation parent sets"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/mechanism_revision/lineage.rs::site_revision_operation_parent_sets_and_roles"]
+note = "Bounded operations distinguish parent sets and operation roles."
+[[sites.collections]]
+name = "revision operation parent sets"
+class = "set"
+canonical = "Parent sets normalize inside each operation role."
+concern = ""
+
+[[sites]]
+id = "contract.review.premises"
+file = "crates/antecedent-contract/src/mechanism_revision/obligations.rs"
+item = "impl:MechanismPremises#0/fn:digest#0"
+feeds = "production identity derived from premise keys and associated values"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/mechanism_revision/obligations.rs::site_mechanism_premises_keyed_roles_and_pairing"]
+note = "Bounded keyed role/pair masks with reversed insertion."
+[[sites.collections]]
+name = "premise keys and associated values"
+class = "ordered"
+canonical = "Each premise key binds its own value independent of insertion order."
+concern = ""
+
+[[sites]]
+id = "contract.review.admission"
+file = "crates/antecedent-contract/src/mechanism_revision/obligations.rs"
+item = "fn:admission_digest#0"
+feeds = "production identity derived from targets and admission basis"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/mechanism_revision/obligations.rs::site_admission_target_set_and_basis_roles"]
+note = "Bounded target masks and basis roles with set reorder and duplicate."
+[[sites.collections]]
+name = "targets and admission basis"
+class = "set"
+canonical = "Target order and repetition disappear within the admission basis."
+concern = ""
+
+[[sites]]
+id = "contract.review.joint_pooling"
+file = "crates/antecedent-contract/src/mechanism_revision/pooling.rs"
+item = "impl:JointPoolingAdmission#0/fn:identity#0"
+feeds = "production identity derived from coordinates and nested version rows"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/mechanism_revision/pooling.rs::site_joint_pooling_ordered_coordinates_and_member_versions"]
+note = "16 direct synthetic cases vary coordinate order, member order, within-member version order and between kind; admission fixed."
+[[sites.collections]]
+name = "coordinates and nested version rows"
+class = "ordered"
+canonical = "Coordinate order, member order and version positions remain distinct from the between model."
+concern = ""
+
+[[sites]]
+id = "contract.review.proposed"
+file = "crates/antecedent-contract/src/mechanism_revision/proposal.rs"
+item = "impl:ProposedMechanism#0/fn:write#0"
+feeds = "production identity derived from parent, conditioning and latent peer sets"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/mechanism_revision/proposal.rs::site_proposed_mechanism_set_roles"]
+note = "64 direct cases over two parent and conditioning masks, latent presence and reversed/repeated spelling; unvalidated inputs."
+[[sites.collections]]
+name = "parent, conditioning and latent peer sets"
+class = "set"
+canonical = "Parents and conditions normalize separately from latent peers."
+concern = ""
+
+[[sites]]
+id = "contract.review.proposal"
+file = "crates/antecedent-contract/src/mechanism_revision/proposal.rs"
+item = "fn:proposal_digest#0"
+feeds = "production identity derived from changes and contextual roles"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/mechanism_revision/proposal.rs::site_proposal_digest_change_order_and_context"]
+note = "Eight direct synthetic combinations of change order, kind and context; source list fixed empty."
+[[sites.collections]]
+name = "changes and contextual roles"
+class = "ordered"
+canonical = "Change order and kind remain associated with context."
+concern = ""
+
+[[sites]]
+id = "contract.review.report"
+file = "crates/antecedent-contract/src/mechanism_revision/proposal.rs"
+item = "fn:report_identity#0"
+feeds = "production identity derived from proposal ids and unchanged/not-searched roles"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/mechanism_revision/proposal.rs::site_report_identity_proposal_set_and_ordered_roles"]
+note = "32 direct cases over proposal set masks, ordering and duplication, and two role bits; unchanged ordering check, unresolved fixed empty."
+[[sites.collections]]
+name = "proposal ids and unchanged/not-searched roles"
+class = "set"
+canonical = "Proposal IDs form a set. Unchanged and unsearched entries retain their own sequence roles."
+concern = ""
+
+[[sites]]
+id = "contract.review.revalidation"
+file = "crates/antecedent-contract/src/mechanism_revision/revalidation.rs"
+item = "impl:MechanismRevisionRevalidation#0/fn:identity#0"
+feeds = "production identity derived from claim classifications and reasons"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/mechanism_revision/revalidation.rs::site_revalidation_binds_same_tag_payload_through_graph", "unit:crates/antecedent-contract/src/mechanism_revision/revalidation.rs::site_revalidation_claim_keys_classes_and_reason_tags"]
+note = "Production scenes with same-tag different reidentification classes yield distinct graph and outer identities; keyed class and reason-tag combinations checked separately. Reasons are deterministically derived from graph fields."
+[[sites.collections]]
+name = "claim classifications and reasons"
+class = "ordered"
+canonical = "Claim keys bind class and reason tags. The graph identity binds the withdrawal cause."
+concern = ""
+
+[[sites]]
+id = "contract.review.transport_evidence"
+file = "crates/antecedent-contract/src/provider_transport.rs"
+item = "fn:write_evidence#0"
+feeds = "production identity derived from evidence source identities"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/provider_transport.rs::site_evidence_source_sets_and_presence"]
+note = "All masks of three source identities, reordered and repeated; undeclared versus declared empty."
+[[sites.collections]]
+name = "evidence source identities"
+class = "set"
+canonical = "Source order and repetition disappear within declared evidence. Absence differs from an empty declaration."
+concern = ""
+
+[[sites]]
+id = "contract.review.transport_support"
+file = "crates/antecedent-contract/src/provider_transport.rs"
+item = "fn:write_support#0"
+feeds = "production identity derived from categorical levels"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/provider_transport.rs::site_support_levels_order_and_variant_admission"]
+note = "Variant and ordering distinctions; malformed unsorted and repeated names rejected."
+[[sites.collections]]
+name = "categorical levels"
+class = "ordered"
+canonical = "Level order remains visible to the writer. Admission rejects repeats and unsorted levels."
+concern = ""
+
+[[sites]]
+id = "contract.review.provider"
+file = "crates/antecedent-contract/src/provider_verification.rs"
+item = "impl:ExternalScientificObject#0/fn:contract_digest#0"
+feeds = "production identity derived from capabilities and utility coordinates"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/provider_verification.rs::site_provider_contract_capabilities_and_utility_coordinate_roles"]
+note = "Sixteen admitted capability/utility orderings with independent input, monotonicity and action roles; duplicate capability refused."
+[[sites.collections]]
+name = "capabilities and utility coordinates"
+class = "set"
+canonical = "Capabilities normalize across permitted orderings. Admission rejects duplicates and retains utility roles."
+concern = ""

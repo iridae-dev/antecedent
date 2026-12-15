@@ -775,6 +775,26 @@ mod tests {
     use super::*;
     use crate::{ExternalCapability, LawProviderContract, PosteriorProviderContract, QuantityRole};
 
+    #[test]
+    fn site_external_values_digest_bit_exact_order() {
+        let bits = [0.0_f64.to_bits(), (-0.0_f64).to_bits(), 1.0_f64.to_bits()];
+        let mut cases = vec![vec![]];
+        for &a in &bits {
+            cases.push(vec![a]);
+            for &b in &bits {
+                cases.push(vec![a, b]);
+                for &c in &bits {
+                    cases.push(vec![a, b, c]);
+                }
+            }
+        }
+        crate::identity_laws::assert_injective(&cases, Clone::clone, |values| {
+            Some(external_values_digest(
+                &values.iter().map(|&bits| f64::from_bits(bits)).collect::<Vec<_>>(),
+            ))
+        });
+    }
+
     fn quantity(regime: &str, horizon: u32) -> ScientificQuantity {
         ScientificQuantity {
             variable_id: "schema:y".into(),

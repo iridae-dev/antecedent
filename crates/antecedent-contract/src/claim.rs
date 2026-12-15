@@ -1756,6 +1756,66 @@ mod tests {
         claim
     }
 
+    #[test]
+    fn site_parent_premises_obligation_order_scope_and_source() {
+        use crate::obligation::{
+            ObligationCoordinate, ObligationKind, ObligationRecord, ObligationScope,
+        };
+        use crate::reasoning::{AssumptionSlot, SlotAvailability};
+        use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
+        let atoms = [
+            (false, false, false),
+            (true, false, false),
+            (false, true, false),
+            (false, false, true),
+        ];
+        let cases: Vec<_> = (0..atoms.len())
+            .flat_map(|i| (0..atoms.len()).map(move |j| vec![atoms[i], atoms[j]]))
+            .collect();
+        crate::identity_laws::assert_injective(&cases, Clone::clone, |keys| {
+            let records: Vec<_> = keys
+                .iter()
+                .map(|(bound, source, check)| {
+                    let scope = if *bound {
+                        ObligationScope::Bound {
+                            coordinate: ObligationCoordinate::derived(digest(7)),
+                        }
+                    } else {
+                        ObligationScope::Program
+                    };
+                    let source = if *source {
+                        AssumptionSource::Artifact
+                    } else {
+                        AssumptionSource::UserDeclared
+                    };
+                    let mut record = ObligationRecord::new(
+                        "obligation",
+                        scope,
+                        source,
+                        ObligationKind::CheckNotRun,
+                        AssumptionStatus::Declared,
+                        "description",
+                    );
+                    if *check {
+                        record.required_check = Some(Arc::from("check"));
+                    }
+                    record
+                })
+                .collect();
+            let mut claim = sample_claim(1, 1.0);
+            claim.reasoning.assumptions = SlotAvailability::Available(AssumptionSlot::new(records));
+            Some(composition_claim_premises_identity(&claim))
+        });
+        let mut empty = sample_claim(1, 1.0);
+        empty.reasoning.assumptions = SlotAvailability::Available(AssumptionSlot::new(Vec::new()));
+        let mut unavailable = empty.clone();
+        unavailable.reasoning.assumptions = SlotAvailability::unavailable("not available");
+        assert_ne!(
+            composition_claim_premises_identity(&empty),
+            composition_claim_premises_identity(&unavailable)
+        );
+    }
+
     fn associational_claim(byte: u8) -> ClaimEnvelope {
         use crate::reasoning::SlotAvailability;
         let mut claim = sample_claim(byte, 1.0);

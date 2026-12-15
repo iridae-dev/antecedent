@@ -490,6 +490,84 @@ mod account_tests {
     use super::*;
 
     #[test]
+    fn site_choice_identity_legacy_and_current_source_row_equivalence() {
+        use crate::identity_laws::assert_injective;
+        let source = |label: &str| RetainedChoiceSource {
+            label: label.into(),
+            option_labels: vec!["a".into(), "b".into()],
+            meaning: "choice".into(),
+            population: "pop".into(),
+            counts: vec![1.0, 1.0],
+            observation_ids: vec![],
+            discount: 1.0,
+            transfer_rationale: None,
+            posterior_proof: None,
+        };
+        let declaration = || ChoiceDesignDeclaration {
+            label: "study".into(),
+            cell: ProcedureCell {
+                assignment: AssignmentFamily::FixedRandomization,
+                outcome: OutcomeStructure::CategoricalChoice,
+                monitoring: MonitoringStrategy::FinalAnalysisOnly,
+                stopping: StoppingRuleKind::NoStopping,
+            },
+            option_labels: vec!["a".into(), "b".into()],
+            meaning: "choice".into(),
+            population: "pop".into(),
+            respondents: vec![ChoiceRespondent { id: "r".into(), counts: vec![1, 0] }],
+            initial_prior: vec![1.0, 1.0],
+            retained_sources: vec![source("one"), source("two")],
+            looks: None,
+            stopping_rule: None,
+        };
+        let atoms = ["a", "a#0", "b"];
+        let mut cases = vec![vec![]];
+        for &a in &atoms {
+            cases.push(vec![a]);
+            for &b in &atoms {
+                cases.push(vec![a, b]);
+            }
+        }
+        let make = |rows: &Vec<&str>| {
+            let mut d = declaration();
+            d.retained_sources[0].observation_ids = rows.iter().map(|x| (*x).into()).collect();
+            d
+        };
+        assert_injective(&cases, Clone::clone, |rows| {
+            Some(identity_with(&make(rows), CHOICE_DESIGN_VERSION_V1))
+        });
+        assert_injective(
+            &cases,
+            |rows| {
+                let mut rows: Vec<_> = rows
+                    .iter()
+                    .map(|row| match *row {
+                        "a" | "a#0" => "a#0",
+                        "b" => "b#0",
+                        _ => unreachable!(),
+                    })
+                    .collect();
+                rows.sort_unstable();
+                rows.dedup();
+                rows
+            },
+            |rows| Some(identity_with(&make(rows), CHOICE_DESIGN_VERSION)),
+        );
+        let mut left = declaration();
+        left.retained_sources[0].observation_ids = vec!["a".into()];
+        let mut right = declaration();
+        right.retained_sources[1].observation_ids = vec!["a".into()];
+        assert_ne!(
+            identity_with(&left, CHOICE_DESIGN_VERSION),
+            identity_with(&right, CHOICE_DESIGN_VERSION)
+        );
+        assert_ne!(
+            identity_with(&left, CHOICE_DESIGN_VERSION),
+            identity_with(&left, CHOICE_DESIGN_VERSION_V1)
+        );
+    }
+
+    #[test]
     fn account_refuses_invalid_rows_even_without_prior_validation() {
         let declaration = ChoiceDesignDeclaration {
             label: String::new(),

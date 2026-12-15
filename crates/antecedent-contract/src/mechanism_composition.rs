@@ -1760,6 +1760,83 @@ mod tests {
     }
 
     #[test]
+    fn site_plan_quantity_conditioning_pairs_and_admission() {
+        use crate::quantity::QuantityCondition;
+        let cases = [("1", "1"), ("1", "2"), ("2", "1"), ("2", "2")];
+        let make = |(a, b): &(&str, &str)| {
+            let mut quantity = q("y", QuantityRole::Outcome);
+            quantity.conditioning = vec![
+                QuantityCondition { variable_id: "a".into(), value_id: (*a).into() },
+                QuantityCondition { variable_id: "b".into(), value_id: (*b).into() },
+            ];
+            quantity
+        };
+        crate::identity_laws::assert_injective(
+            &cases,
+            |case| *case,
+            |case| {
+                let quantity = make(case);
+                assert!(quantity.validate().is_ok());
+                Some(plan_quantity_identity(&quantity))
+            },
+        );
+        let mut reversed = make(&cases[0]);
+        reversed.conditioning.reverse();
+        assert!(reversed.validate().is_err());
+        let mut duplicate = make(&cases[0]);
+        duplicate.conditioning.push(duplicate.conditioning[0].clone());
+        assert!(duplicate.validate().is_err());
+    }
+
+    #[test]
+    fn site_checked_plan_identity_model_roles_and_permutations() {
+        let orders = antecedent_core::identity_collection_laws::permutations(&[0_usize, 1, 2]);
+        let mut cases = Vec::new();
+        for artifact in [false, true] {
+            for evidence in [false, true] {
+                for shared in [false, true] {
+                    for mechanisms in &orders {
+                        for edges in &orders {
+                            for reverse_parents in [false, true] {
+                                cases.push((
+                                    artifact,
+                                    evidence,
+                                    shared,
+                                    mechanisms.clone(),
+                                    edges.clone(),
+                                    reverse_parents,
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        crate::identity_laws::assert_injective(
+            &cases,
+            |(artifact, evidence, shared, _, _, _)| (*artifact, *evidence, *shared),
+            |(artifact, evidence, shared, mechanisms, edges, reverse_parents)| {
+                let mut d = if *shared { with_latents(&[latent("u", &["m"])]) } else { decl() };
+                if *artifact {
+                    d.mechanisms[2].artifact_id = "other-fit".into();
+                }
+                if *evidence {
+                    d.mechanisms[2].evidence_id = "other-evidence".into();
+                }
+                if *reverse_parents {
+                    d.mechanisms[2].parents.reverse();
+                    d.mechanisms[2].conditioning_variable_ids.reverse();
+                }
+                let originals = d.mechanisms.clone();
+                d.mechanisms = mechanisms.iter().map(|&i| originals[i].clone()).collect();
+                let original_edges = d.edges.clone();
+                d.edges = edges.iter().map(|&i| original_edges[i].clone()).collect();
+                Some(check_mechanism_composition(&d).expect("valid plan").identity_hex())
+            },
+        );
+    }
+
+    #[test]
     fn site_canonical_mechanism_parent_and_conditioning_sets() {
         let y_parents = decl().mechanisms[2].parents.clone();
         crate::identity_laws::assert_set_restricted(&y_parents, |parents| {

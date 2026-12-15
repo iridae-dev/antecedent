@@ -159,3 +159,72 @@ pub(crate) fn assert_canonical_set<T: Clone + Debug + PartialEq, I: PartialEq + 
         }
     }
 }
+
+mod shared_writer_checks {
+    use super::assert_injective;
+    use crate::evidence_ledger::SourceId;
+    use crate::interface_contract::{EvidenceBasis, SupportDomain};
+    use antecedent_core::{CanonicalWriter, SemanticDigest};
+    pub(crate) fn assert_evidence_source_sets_and_presence(
+        write_evidence: impl Fn(&mut CanonicalWriter, &EvidenceBasis),
+    ) {
+        let ids = [
+            SourceId::from_digest(SemanticDigest::from_bytes([1; 32])),
+            SourceId::from_digest(SemanticDigest::from_bytes([2; 32])),
+            SourceId::from_digest(SemanticDigest::from_bytes([3; 32])),
+        ];
+        let mut cases = Vec::new();
+        for mask in 0..8 {
+            let mut values: Vec<_> = (0..3).filter(|i| mask & (1 << i) != 0).collect();
+            cases.push(values.clone());
+            values.reverse();
+            if let Some(first) = values.first().copied() {
+                values.push(first);
+            }
+            cases.push(values);
+        }
+        let write = |basis: &EvidenceBasis| {
+            let mut w = CanonicalWriter::new("evidence_review");
+            write_evidence(&mut w, basis);
+            w.finish()
+        };
+        assert_injective(
+            &cases,
+            |indices| indices.iter().copied().collect::<std::collections::BTreeSet<_>>(),
+            |indices| {
+                let set = indices.iter().map(|&i| ids[i]).collect();
+                Some(write(&EvidenceBasis::Declared(set)))
+            },
+        );
+        assert_ne!(
+            write(&EvidenceBasis::Undeclared),
+            write(&EvidenceBasis::Declared(Default::default()))
+        );
+    }
+
+    pub(crate) fn assert_support_levels_order_and_variant_admission(
+        write_support: impl Fn(&mut CanonicalWriter, &SupportDomain),
+    ) {
+        let cases = [
+            SupportDomain::Real,
+            SupportDomain::NonNegative,
+            SupportDomain::Binary,
+            SupportDomain::interval(0.0, 1.0),
+            SupportDomain::Categorical { levels: vec!["a".into()] },
+            SupportDomain::Categorical { levels: vec!["a".into(), "b".into()] },
+            SupportDomain::Categorical { levels: vec!["b".into(), "a".into()] },
+            SupportDomain::Categorical { levels: vec!["a".into(), "a".into()] },
+        ];
+        assert_injective(&cases, Clone::clone, |support| {
+            let mut w = CanonicalWriter::new("support_review");
+            write_support(&mut w, support);
+            Some(w.finish())
+        });
+        assert!(cases[5].is_well_formed());
+        assert!(!cases[6].is_well_formed());
+        assert!(!cases[7].is_well_formed());
+    }
+}
+pub(crate) use shared_writer_checks::{
+    assert_evidence_source_sets_and_presence, assert_support_levels_order_and_variant_admission,
+};
