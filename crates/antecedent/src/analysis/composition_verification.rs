@@ -60,9 +60,9 @@
 //! never holds for another. A calibration declaration names a record identity
 //! and a coordinate that the producer supplies. [`CompositionVerification::verify`]
 //! takes the declaration as declared; [`CompositionVerification::verify_against_registry`]
-//! resolves every held or inherited record against the shipped coverage
-//! records first ([`registry_record_identity`]) and treats one that does not
-//! name a currently attesting record as a requirement without a record.
+//! replaces every held or inherited declaration with a requirement. A
+//! caller-supplied record identity does not establish the node that produced
+//! an interval. A point declaration and an existing requirement keep their meaning.
 //!
 //! # Flagship
 //!
@@ -552,8 +552,9 @@ mod registry_resolution_tests {
     }
 }
 
-/// The keys of the nodes whose held or inherited calibration record does not
-/// name a currently attesting shipped coverage record.
+/// The keys of the nodes whose calibration is held or inherited. Resolution
+/// replaces both with a requirement, so these are the nodes a caller-supplied
+/// record did not establish.
 #[must_use]
 pub fn unresolved_registry_calibrations(graph: &CompositionGraph) -> Vec<String> {
     graph
@@ -621,12 +622,11 @@ impl CompositionVerification {
         Ok(Self { artifact })
     }
 
-    /// As [`Self::verify`], with every held or inherited calibration resolved
-    /// against the shipped coverage records first: a record that does not name a
-    /// currently attesting registry record ([`registry_record_identity`]) is
-    /// treated as a requirement without a record, so the claim reports that a
-    /// calibration is required instead of carrying a producer's declaration. The
-    /// verification itself measures nothing and produces no interval.
+    /// As [`Self::verify`], after [`registry_resolved_calibration`]: every held or
+    /// inherited declaration becomes a requirement without a record. A
+    /// caller-supplied record identity does not establish calibration, and a
+    /// point or an existing requirement is left as stated. The verification
+    /// itself measures nothing and produces no interval.
     ///
     /// # Errors
     /// As [`Self::verify`].
@@ -988,6 +988,11 @@ mod flagship_mixed_tests {
     fn withdrawal_removes_the_affected_claim_and_leaves_the_temporal_claim() {
         let mut workflow = FlagshipWorkflow::execute(&context(), FlagshipDependence::Independent)
             .expect("workflow");
+        let temporal_bits = workflow.temporal_effect().to_bits();
+        let cost_bits = workflow.cost_mean().to_bits();
+        let trial_bits = workflow.cluster_effect().to_bits();
+        let mean_bits =
+            workflow.decision().expect("decision").joint.value("mean").expect("mean").to_bits();
         let verification = workflow.withdraw_cluster().expect("withdrawal");
         let class = |key: &str| verification.classify(key).expect(key).class;
         assert_eq!(class("cluster_trial"), Revalidation::Withdrawn);
@@ -995,6 +1000,20 @@ mod flagship_mixed_tests {
         assert_eq!(class("decision"), Revalidation::Withdrawn);
         assert_eq!(class("temporal_drift"), Revalidation::StillValid);
         assert_eq!(class("bayesian_cost"), Revalidation::StillValid);
+        let point = super::ClaimStanding::native_point();
+        let node = |key, kind, bits| super::flagship_mixed::claim_node(key, kind, bits);
+        for (key, kind, bits) in [
+            ("cluster_trial", super::NodeKind::Claim, trial_bits),
+            ("temporal_drift", super::NodeKind::Claim, temporal_bits),
+            ("bayesian_cost", super::NodeKind::Claim, cost_bits),
+            ("decision", super::NodeKind::Decision, mean_bits),
+        ] {
+            assert_eq!(node(key, kind, bits).standing(), point, "{key}");
+        }
+        assert_ne!(
+            node("temporal_drift", super::NodeKind::Claim, temporal_bits).identity,
+            node("decision", super::NodeKind::Decision, mean_bits).identity
+        );
     }
 
     #[test]

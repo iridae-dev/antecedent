@@ -8,9 +8,9 @@ use std::collections::BTreeMap;
 use antecedent::analysis::composition_verification::{
     CalibrationDeclaration, CalibrationState, ClaimStanding, CompositionGraph, CompositionNode,
     CompositionVerification, DependencyKind, NodeKind, NumericalCause, ObservedEffect,
-    Revalidation, consume_composition_verification_artifact, freshness_effects,
-    invalidation_effects, ledger_effects, query_revalidation, stage_effects, stage_node,
-    stage_node_with_standing,
+    PriorAuthority, Revalidation, WithdrawalKind, consume_composition_verification_artifact,
+    freshness_effects, invalidation_effects, ledger_effects, query_revalidation, stage_effects,
+    stage_node, stage_node_with_standing,
 };
 use std::sync::Arc;
 
@@ -179,25 +179,64 @@ fn a_declared_record_that_names_no_attesting_registry_record_reads_as_required()
             .identity;
     // A producer's invented digest names no shipped record.
     let invented = CalibrationDeclaration::Held { record: d(90), coordinate: target };
+    let named = registry_record_identity("cov.screening");
+    let inherited = CalibrationDeclaration::Inherited {
+        from: "score_fit".into(),
+        record: d(90),
+        coordinate: target,
+    };
     assert!(!registry_record_attests(&d(90)));
     assert!(!registry_record_attests(&registry_record_identity("cov.no_such_record")));
+    assert!(!registry_record_attests(&named));
     assert_eq!(registry_resolved_calibration(&invented), CalibrationDeclaration::Required);
+    assert_eq!(registry_resolved_calibration(&inherited), CalibrationDeclaration::Required);
+    assert_eq!(
+        registry_resolved_calibration(&CalibrationDeclaration::Held {
+            record: named,
+            coordinate: target
+        }),
+        CalibrationDeclaration::Required
+    );
     assert_eq!(
         registry_resolved_calibration(&CalibrationDeclaration::PointOnly),
         CalibrationDeclaration::PointOnly
+    );
+    assert_eq!(
+        registry_resolved_calibration(&CalibrationDeclaration::Required),
+        CalibrationDeclaration::Required
+    );
+    assert_ne!(
+        registry_resolved_calibration(&CalibrationDeclaration::PointOnly),
+        CalibrationDeclaration::Required
     );
 
     let graph = composition(&current, invented);
     assert_eq!(unresolved_registry_calibrations(&graph), vec!["law".to_owned()]);
     let plain =
         CompositionVerification::verify(None, &graph, &BTreeMap::new(), None).expect("declared");
-    assert_eq!(plain.classify("law").expect("claim").calibration.state, CalibrationState::Held);
+    let declared = plain.classify("law").expect("claim");
+    assert_eq!(declared.class, Revalidation::StillValid);
+    assert_eq!(declared.calibration.state, CalibrationState::Held);
+    assert_eq!(
+        plain.classify("decision").expect("decision").calibration.state,
+        CalibrationState::NotApplicable
+    );
     let resolved =
         CompositionVerification::verify_against_registry(None, &graph, &BTreeMap::new(), None)
             .expect("resolved");
+    let required = resolved.classify("law").expect("claim");
+    assert_eq!(required.class, Revalidation::StillValid);
+    assert_eq!(required.calibration.state, CalibrationState::Required);
+    assert!(required.calibration.newly_required);
+    assert_eq!(required.calibration.detail, Some("no_record"));
+    assert!(resolved.require_valid("law").is_ok());
     assert_eq!(
-        resolved.classify("law").expect("claim").calibration.state,
-        CalibrationState::Required
+        resolved.classify("decision").expect("decision").calibration.state,
+        CalibrationState::NotApplicable
+    );
+    assert_eq!(
+        resolved.classify("score_fit").expect("fit").calibration.state,
+        CalibrationState::NotApplicable
     );
 }
 
@@ -482,9 +521,19 @@ fn a_re_measured_calibration_record_recomputes_the_law_and_leaves_the_fit_valid(
     let effects = stage_effects(&requested, &BINDINGS);
     let verification =
         CompositionVerification::verify(Some(&before), &after, &effects, None).expect("verify");
-    assert_eq!(verification.classify("law").expect("c").class, Revalidation::Recompute);
-    assert_eq!(verification.classify("decision").expect("c").class, Revalidation::Recompute);
-    assert_eq!(verification.classify("score_fit").expect("c").class, Revalidation::StillValid);
+    let law = verification.classify("law").expect("c");
+    assert_eq!(law.class, Revalidation::Recompute);
+    assert_eq!(law.authority, PriorAuthority::NotRetained);
+    assert_eq!(law.calibration.state, CalibrationState::Held);
+    assert!(!law.calibration.newly_required);
+    assert!(!law.withdrawn_for(WithdrawalKind::Calibration));
+    let decision = verification.classify("decision").expect("c");
+    assert_eq!(decision.class, Revalidation::Recompute);
+    assert_eq!(decision.calibration.state, CalibrationState::NotApplicable);
+    let fit = verification.classify("score_fit").expect("c");
+    assert_eq!(fit.class, Revalidation::StillValid);
+    assert_eq!(fit.authority, PriorAuthority::Retained);
+    assert_eq!(fit.calibration.state, CalibrationState::NotApplicable);
     assert_eq!(verification.classify("data").expect("c").class, Revalidation::StillValid);
 }
 
@@ -521,39 +570,203 @@ fn a_calibration_input_that_is_gone_withdraws_the_law_and_the_decision() {
 fn a_removed_premise_withdraws_a_bound_result_and_data_only_recomputes_it() {
     use antecedent_core::recalc::{ChangeKind, StageIdentity as Id};
     use antecedent_state::ChangedInput;
-    let mut log = InvalidationLog::new();
     let at = |n| StateVersion::from_raw(n);
-    let bound = [("report", InvalidationTarget::QueryResult(QueryId::from_raw(7)))];
+    let report = InvalidationTarget::QueryResult(QueryId::from_raw(7));
+    let other = InvalidationTarget::QueryResult(QueryId::from_raw(8));
+    let bound = [("report", report.clone()), ("other", other)];
+    let data = |change| ChangedInput {
+        stage: Stage::DataSnapshot,
+        change,
+        identity: Id::of("data", &[b"1"]),
+    };
+    let removed = ChangedInput {
+        stage: Stage::Graph,
+        change: ChangeKind::Removed,
+        identity: Id::of("constraint", &[b"c1"]),
+    };
+
+    assert!(invalidation_effects(&InvalidationLog::new(), at(1), &bound).is_empty());
+
+    let mut log = InvalidationLog::new();
+    log.push_input(at(2), report.clone(), "append_data", data(ChangeKind::Modified));
+    let effects = invalidation_effects(&log, at(1), &bound);
+    match effects.get("report") {
+        Some(ObservedEffect::Recomputed { cause }) => {
+            assert!(cause.contains("invalidation.at_version:2:"), "{cause}");
+            assert!(cause.contains("data_snapshot"), "{cause}");
+        }
+        other => panic!("modified data recomputes the bound query, got {other:?}"),
+    }
+    assert!(effects.get("other").is_none());
+    assert_eq!(query_revalidation(&log, QueryId::from_raw(7), at(1)), Revalidation::Recompute);
+    assert_eq!(query_revalidation(&log, QueryId::from_raw(8), at(1)), Revalidation::StillValid);
+
+    log.push_input(at(3), report.clone(), "add_data", data(ChangeKind::Added));
+    assert!(matches!(
+        invalidation_effects(&log, at(2), &bound).get("report"),
+        Some(ObservedEffect::Recomputed { .. })
+    ));
+
+    log.push_input(at(4), InvalidationTarget::AllResults, "remove_constraint", removed.clone());
     log.push_input(
-        at(2),
+        at(5),
         InvalidationTarget::AllResults,
         "append_data",
-        ChangedInput {
-            stage: Stage::DataSnapshot,
-            change: ChangeKind::Modified,
-            identity: Id::of("data", &[b"1"]),
-        },
-    );
-    let effects = invalidation_effects(&log, at(1), &bound);
-    assert!(matches!(effects.get("report"), Some(ObservedEffect::Recomputed { .. })));
-    assert_eq!(query_revalidation(&log, QueryId::from_raw(7), at(1)), Revalidation::Recompute);
-    log.push_input(
-        at(3),
-        InvalidationTarget::AllResults,
-        "remove_constraint",
-        ChangedInput {
-            stage: Stage::Graph,
-            change: ChangeKind::Removed,
-            identity: Id::of("constraint", &[b"c1"]),
-        },
+        data(ChangeKind::Modified),
     );
     let effects = invalidation_effects(&log, at(1), &bound);
     assert!(matches!(effects.get("report"), Some(ObservedEffect::Withdrawn { .. })));
+    assert!(matches!(effects.get("other"), Some(ObservedEffect::Withdrawn { .. })));
     assert_eq!(query_revalidation(&log, QueryId::from_raw(7), at(1)), Revalidation::Withdrawn);
-    // only the entries after the observer's version count
     assert!(matches!(
-        invalidation_effects(&log, at(2), &bound).get("report"),
+        invalidation_effects(&log, at(4), &bound).get("report"),
+        Some(ObservedEffect::Recomputed { .. })
+    ));
+    assert_eq!(query_revalidation(&log, QueryId::from_raw(7), at(5)), Revalidation::StillValid);
+
+    let mut trimmed = InvalidationLog::new();
+    trimmed.push_input(at(1), report.clone(), "append_data", data(ChangeKind::Modified));
+    trimmed.push_input(at(2), report.clone(), "append_data", data(ChangeKind::Modified));
+    trimmed.push_input(at(3), report, "remove_constraint", removed);
+    trimmed.trim_audit(1);
+    let refused = invalidation_effects(&trimmed, at(0), &bound);
+    for key in ["report", "other"] {
+        match refused.get(key) {
+            Some(ObservedEffect::Refused { detail }) => {
+                assert!(detail.contains("trimmed"), "{key}: {detail}");
+            }
+            other => panic!("{key} must be refused when the log was trimmed, got {other:?}"),
+        }
+    }
+    let through = trimmed.pruned_through().expect("trimmed");
+    assert!(matches!(
+        invalidation_effects(&trimmed, through, &bound).get("report"),
         Some(ObservedEffect::Withdrawn { .. })
     ));
-    assert_eq!(query_revalidation(&log, QueryId::from_raw(7), at(3)), Revalidation::StillValid);
+    assert!(invalidation_effects(&trimmed, through, &bound).get("other").is_none());
+}
+
+fn standing_node(key: &str, kind: NodeKind, byte: u8) -> CompositionNode {
+    CompositionNode::new(key, kind, d(byte))
+}
+
+#[test]
+fn composition_establishes_only_the_standing_the_nodes_declare() {
+    let coordinate = d(4);
+    let record = d(5);
+
+    let mut held = CompositionGraph::new();
+    held.add_node(
+        standing_node("law", NodeKind::TransportedResult, 1)
+            .with_coordinate(coordinate)
+            .with_calibration(CalibrationDeclaration::Held { record, coordinate }),
+    )
+    .expect("node");
+    let established =
+        CompositionVerification::verify(Some(&held), &held, &BTreeMap::new(), None).expect("held");
+    let law = established.classify("law").expect("law");
+    assert_eq!(law.class, Revalidation::StillValid);
+    assert_eq!(law.authority, PriorAuthority::Retained);
+    assert_eq!(law.calibration.state, CalibrationState::Held);
+    assert!(!law.calibration.newly_required);
+    assert!(law.withdrawals.is_empty());
+
+    let mut point = CompositionGraph::new();
+    point.add_node(standing_node("fit", NodeKind::LedgerResult, 2)).expect("node");
+    let retained = CompositionVerification::verify(Some(&point), &point, &BTreeMap::new(), None)
+        .expect("point");
+    let fit = retained.classify("fit").expect("fit");
+    assert_eq!(fit.class, Revalidation::StillValid);
+    assert_eq!(fit.authority, PriorAuthority::Retained);
+    assert_eq!(fit.calibration.state, CalibrationState::NotApplicable);
+
+    let mut inherited = CompositionGraph::new();
+    inherited
+        .add_node(standing_node("fit", NodeKind::LedgerResult, 2).with_coordinate(coordinate))
+        .expect("node");
+    inherited
+        .add_node(
+            standing_node("law", NodeKind::TransportedResult, 1)
+                .with_coordinate(coordinate)
+                .with_calibration(CalibrationDeclaration::Inherited {
+                    from: "fit".into(),
+                    record,
+                    coordinate,
+                }),
+        )
+        .expect("node");
+    inherited.add_edge("law", "fit", DependencyKind::Calibration).expect("edge");
+    let reduced =
+        CompositionVerification::verify(Some(&inherited), &inherited, &BTreeMap::new(), None)
+            .expect("inherited");
+    let law = reduced.classify("law").expect("law");
+    assert_eq!(law.calibration.state, CalibrationState::Lost);
+    assert_eq!(law.calibration.detail, Some("upstream_calibration_not_held"));
+    assert!(law.calibration.newly_required);
+    assert_ne!(law.calibration.state, CalibrationState::Held);
+    assert_ne!(law.calibration.state, CalibrationState::Inherited);
+    assert!(reduced.require_valid("law").is_ok());
+    assert_eq!(
+        reduced.classify("fit").expect("fit").calibration.state,
+        CalibrationState::NotApplicable
+    );
+    assert_eq!(reduced.classify("fit").expect("fit").class, Revalidation::StillValid);
+
+    let mut trust = CompositionGraph::new();
+    trust
+        .add_node(
+            standing_node("provider", NodeKind::Claim, 6)
+                .with_standing(ClaimStanding::undeclared()),
+        )
+        .expect("node");
+    trust.add_node(standing_node("decision", NodeKind::Decision, 7)).expect("node");
+    trust.add_edge("decision", "provider", DependencyKind::Data).expect("edge");
+    let refused = CompositionVerification::verify(Some(&trust), &trust, &BTreeMap::new(), None)
+        .expect("trust");
+    let provider = refused.classify("provider").expect("provider");
+    assert_eq!(provider.class, Revalidation::Withdrawn);
+    assert!(provider.withdrawn_for(WithdrawalKind::ProviderTrust));
+    assert_eq!(provider.calibration.state, CalibrationState::Required);
+    assert_ne!(provider.calibration.state, CalibrationState::Held);
+    let decision = refused.classify("decision").expect("decision");
+    assert_eq!(decision.class, Revalidation::Withdrawn);
+    assert!(decision.withdrawn_for(WithdrawalKind::ProviderTrust));
+    assert_eq!(decision.calibration.state, CalibrationState::NotApplicable);
+    assert!(refused.require_valid("decision").is_err());
+
+    let mut support = CompositionGraph::new();
+    support
+        .add_node(
+            standing_node("population", NodeKind::TargetPopulation, 8)
+                .with_coordinate(coordinate)
+                .with_unsupported(vec!["children".into()])
+                .with_calibration(CalibrationDeclaration::Held { record, coordinate }),
+        )
+        .expect("node");
+    support
+        .add_node(
+            standing_node("law", NodeKind::TransportedResult, 9)
+                .with_coordinate(coordinate)
+                .with_calibration(CalibrationDeclaration::Inherited {
+                    from: "population".into(),
+                    record,
+                    coordinate,
+                }),
+        )
+        .expect("node");
+    support.add_edge("law", "population", DependencyKind::Calibration).expect("edge");
+    support.add_edge("law", "population", DependencyKind::Support).expect("edge");
+    let unsupported =
+        CompositionVerification::verify(Some(&support), &support, &BTreeMap::new(), None)
+            .expect("support");
+    let population = unsupported.classify("population").expect("population");
+    assert_eq!(population.class, Revalidation::Withdrawn);
+    assert!(population.withdrawn_for(WithdrawalKind::Support));
+    let law = unsupported.classify("law").expect("law");
+    assert_eq!(law.class, Revalidation::Withdrawn);
+    assert!(law.withdrawn_for(WithdrawalKind::Support));
+    assert_eq!(law.calibration.state, CalibrationState::Lost);
+    assert_eq!(law.calibration.detail, Some("upstream_calibration_not_held"));
+    assert_ne!(law.calibration.state, CalibrationState::Inherited);
+    assert_ne!(law.calibration.state, CalibrationState::Held);
 }

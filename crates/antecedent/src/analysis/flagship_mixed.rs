@@ -1562,7 +1562,7 @@ fn claim_graph(workflow: &FlagshipWorkflow) -> Result<CompositionGraph, Flagship
     Ok(graph)
 }
 
-fn claim_node(key: &str, kind: NodeKind, bits: u64) -> CompositionNode {
+pub(super) fn claim_node(key: &str, kind: NodeKind, bits: u64) -> CompositionNode {
     let mut writer = CanonicalWriter::new("antecedent.flagship_mixed.node");
     writer.text(key).word(bits);
     CompositionNode::new(key, kind, SemanticDigest::from_bytes(writer.finish()))
@@ -1758,15 +1758,33 @@ mod authority_tests {
 
     #[test]
     fn site_claim_node_does_not_take_standing_from_its_bits() {
-        use super::super::{CalibrationDeclaration, SupportStanding, TrustStanding};
-        let low = super::claim_node("margin", super::NodeKind::Claim, 1);
-        let high = super::claim_node("margin", super::NodeKind::Claim, u64::MAX);
-        assert_ne!(low.identity, high.identity);
-        assert_eq!(low.standing(), high.standing());
-        assert_eq!(low.standing().calibration, CalibrationDeclaration::PointOnly);
-        assert_eq!(low.standing().trust, TrustStanding::NotApplicable);
-        assert_eq!(low.standing().support, SupportStanding::Supported);
-        assert_ne!(low.standing().calibration, CalibrationDeclaration::Required);
+        use super::super::ClaimStanding;
+        let point = ClaimStanding::native_point();
+        let node = |key, kind, bits| super::claim_node(key, kind, bits);
+        // A flagship node states a native point. Magnitude, role and a non-finite
+        // pattern do not establish a record, trust or a support withdrawal.
+        for (key, kind, bits) in [
+            ("cluster_trial", super::NodeKind::Claim, 0.5_f64.to_bits()),
+            ("temporal_drift", super::NodeKind::Claim, (-1.0_f64).to_bits()),
+            ("bayesian_cost", super::NodeKind::Claim, 0.0_f64.to_bits()),
+            ("margin_bridge", super::NodeKind::Bridge, f64::NAN.to_bits()),
+            ("decision", super::NodeKind::Decision, (0.5_f64 + 1.0).to_bits()),
+        ] {
+            assert_eq!(node(key, kind, bits).standing(), point, "{key}");
+        }
+        let retained = node("temporal_drift", super::NodeKind::Claim, 1);
+        assert_eq!(node("temporal_drift", super::NodeKind::Claim, 1).identity, retained.identity);
+        assert_eq!(node("temporal_drift", super::NodeKind::Claim, 1).standing(), point);
+        let reduced = node("temporal_drift", super::NodeKind::Claim, 2);
+        assert_ne!(reduced.identity, retained.identity);
+        assert_eq!(reduced.standing(), point);
+        let as_decision = node("temporal_drift", super::NodeKind::Decision, 1);
+        assert_eq!(as_decision.kind, super::NodeKind::Decision);
+        assert_eq!(as_decision.standing(), point);
+        assert_ne!(
+            node("cluster_trial", super::NodeKind::Claim, 1).identity,
+            node("temporal_drift", super::NodeKind::Claim, 1).identity
+        );
     }
 
     #[test]

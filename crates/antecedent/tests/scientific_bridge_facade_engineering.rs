@@ -63,6 +63,19 @@ fn quantity(
 }
 
 fn claim(byte: u8, value: f64, units: &str) -> ClaimEnvelope {
+    claim_standing(
+        byte,
+        value,
+        units,
+        ClaimDomains::new(
+            DomainStatus::Identified,
+            DomainStatus::Supported,
+            DomainStatus::Evaluated,
+        ),
+    )
+}
+
+fn claim_standing(byte: u8, value: f64, units: &str, domains: ClaimDomains) -> ClaimEnvelope {
     ClaimEnvelope::new(
         digest(byte),
         ContractIdentities::new(
@@ -83,11 +96,7 @@ fn claim(byte: u8, value: f64, units: &str) -> ClaimEnvelope {
             SlotAvailability::unavailable("fixture"),
             SlotAvailability::unavailable("fixture"),
         ),
-        ClaimDomains::new(
-            DomainStatus::Identified,
-            DomainStatus::Supported,
-            DomainStatus::Evaluated,
-        ),
+        domains,
         None,
         [Arc::<str>::from("prior:p0")],
     )
@@ -288,8 +297,44 @@ fn a_surrogate_bridge_is_prepared_derived_exported_and_consumed_independently() 
     assert!(!replayed.reasoning.identification.is_available());
     assert_eq!(replayed.domains.identification, DomainStatus::Unknown);
     assert_eq!(replayed.domains.support, DomainStatus::Unknown);
+    assert_ne!(replayed.domains.identification, before.domains.identification);
+    assert_ne!(replayed.domains.support, before.domains.support);
     assert_eq!(replayed.domains.evaluated, before.domains.evaluated);
+    assert_eq!(
+        consumed.bridged.claim.domains,
+        ClaimDomains::new(DomainStatus::Unknown, DomainStatus::Unknown, DomainStatus::Unknown)
+    );
+    assert_eq!(consumed.bridged.claim.kind, ClaimKind::Point);
+    assert_eq!(consumed.bridged.claim.calibration.status.as_ref(), "not_measured");
+    assert!(consumed.bridged.claim.calibration.record_id.is_none());
+    assert!(close(consumed.bridged.value, 0.796, 1e-12));
+    assert!(consumed.bridged.receipt.omitted.iter().any(|item| item.as_ref() == "identification"));
+    assert!(consumed.bridged.receipt.omitted.iter().any(|item| item.as_ref() == "support"));
     assert_eq!(consumed.identity, export.identity);
+
+    let unevaluated = claim_standing(
+        6,
+        0.8,
+        "mmol_per_l",
+        ClaimDomains::new(DomainStatus::Unknown, DomainStatus::Unknown, DomainStatus::Unknown),
+    );
+    let unevaluated_result = prepared
+        .derive_in(
+            &source(&unevaluated, &contract),
+            &antecedent_core::ExecutionContext::for_tests(0),
+        )
+        .expect("unevaluated source");
+    let unevaluated_export = unevaluated_result.export("unevaluated-source").expect("export");
+    let unevaluated_consumed = consume_scientific_bridge_artifact(
+        &unevaluated_export.bytes,
+        Some(&unevaluated_export.identity),
+    )
+    .expect("consumed");
+    assert_eq!(unevaluated_consumed.source.domains.evaluated, DomainStatus::Unknown);
+    assert_eq!(unevaluated_consumed.source.domains.identification, DomainStatus::Unknown);
+    assert_eq!(unevaluated_consumed.source.domains.support, DomainStatus::Unknown);
+    assert_eq!(unevaluated_consumed.bridged.claim.domains.evaluated, DomainStatus::Unknown);
+    assert!(consume_scientific_bridge_artifact(&[], None).is_err());
 
     // A byte flip is a refusal; another identity is a refusal.
     let mut flipped = export.bytes.clone();
@@ -686,9 +731,56 @@ fn retained_measurement_bridge_replays_and_rejects_identity_and_coordinate_swaps
     assert_eq!(result.source_claim().domains.identification, DomainStatus::Unknown);
     assert_eq!(result.source_claim().domains.support, DomainStatus::Unknown);
     assert_eq!(result.source_claim().domains.evaluated, DomainStatus::Evaluated);
+    assert!(matches!(
+        result.source_claim().reasoning.identification,
+        SlotAvailability::Unavailable { .. }
+    ));
+    assert!(matches!(
+        result.source_claim().reasoning.support,
+        SlotAvailability::Unavailable { .. }
+    ));
     assert!(result.source_standard_error().unwrap() > 0.0);
+    assert_eq!(result.claim().kind, ClaimKind::Point);
+    assert_eq!(result.claim().domains.identification, DomainStatus::Unknown);
+    assert_eq!(result.claim().domains.support, DomainStatus::Unknown);
+    assert_eq!(result.claim().domains.evaluated, DomainStatus::Unknown);
+    assert_ne!(result.claim().domains.evaluated, result.source_claim().domains.evaluated);
     assert_eq!(result.claim().calibration.status.as_ref(), "not_measured");
     assert!(result.claim().calibration.record_id.is_none());
+    let again = run(&bridge, &bytes, &retained, &model_id, &transport_id).unwrap();
+    assert_eq!(again.claim().claim_id, result.claim().claim_id);
+    assert_eq!(again.value().to_bits(), result.value().to_bits());
+    let scaled = transport_measurement_estimate(
+        &models,
+        None,
+        binding.clone(),
+        MeasurementInput::BinaryPrevalence { events: 1040, total: 2000 },
+        None,
+        &ctx,
+    )
+    .unwrap();
+    let scaled_bytes = scaled.export("scaled measurement").unwrap();
+    let scaled_result = derive_measurement_bridge_expecting_in(
+        &bridge,
+        &scaled_bytes,
+        &RetainedArtifactIdentity::of_bytes(&scaled_bytes),
+        &scaled.estimate().model_identity().to_hex(),
+        &models,
+        None,
+        &binding,
+        &scaled.identity_hex(),
+        &ctx,
+    )
+    .unwrap();
+    assert!(close(scaled_result.source_claim().value.unwrap(), prevalence, 1e-12));
+    assert_eq!(scaled_result.source_claim().domains.identification, DomainStatus::Unknown);
+    assert_eq!(scaled_result.source_claim().domains.support, DomainStatus::Unknown);
+    assert_eq!(scaled_result.claim().domains.evaluated, DomainStatus::Unknown);
+    assert_eq!(scaled_result.claim().calibration.status.as_ref(), "not_measured");
+    assert_ne!(
+        scaled_result.source_standard_error().unwrap().to_bits(),
+        result.source_standard_error().unwrap().to_bits()
+    );
     let standing = measurement.claim_standing();
     assert_eq!(
         standing.calibration,
@@ -710,4 +802,25 @@ fn retained_measurement_bridge_replays_and_rejects_identity_and_coordinate_swaps
     contract.source.quantity.variable_id = "construct:other".into();
     let wrong_coordinate = PreparedScientificBridge::prepare(contract).unwrap();
     assert!(run(&wrong_coordinate, &bytes, &retained, &model_id, &transport_id).is_err());
+    let mut moved = binding.clone();
+    moved.population_id = "clinic-b".into();
+    let refusal = derive_measurement_bridge_expecting_in(
+        &bridge,
+        &bytes,
+        &retained,
+        &model_id,
+        &models,
+        None,
+        &moved,
+        &transport_id,
+        &ctx,
+    )
+    .expect_err("a moved population");
+    assert!(
+        refusal.contains("coordinate")
+            || refusal.contains("population")
+            || refusal.contains("transport")
+            || refusal.contains("identity"),
+        "{refusal}"
+    );
 }

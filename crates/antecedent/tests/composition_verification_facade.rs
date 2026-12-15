@@ -13,7 +13,8 @@ use std::collections::BTreeMap;
 
 use antecedent::analysis::composition_verification::{
     CalibrationDeclaration, CalibrationState, CompositionGraph, CompositionVerification,
-    DependencyKind, NodeKind, Revalidation, WithdrawalKind, stage_effects, stage_node,
+    DependencyKind, NodeKind, PriorAuthority, Revalidation, WithdrawalKind, stage_effects,
+    stage_node,
 };
 
 use antecedent_core::SemanticDigest;
@@ -115,15 +116,36 @@ fn a_target_change_recomputes_the_law_and_never_inherits_its_calibration() {
             .identity;
     let held = CalibrationDeclaration::Held { record: d(90), coordinate: previous_target };
     let before = composition(&previous_plan, held.clone());
+    let retained = CompositionVerification::verify(Some(&before), &before, &BTreeMap::new(), None)
+        .expect("retained");
+    let held_law = retained.classify("law").expect("law");
+    assert_eq!(held_law.class, Revalidation::StillValid);
+    assert_eq!(held_law.authority, PriorAuthority::Retained);
+    assert_eq!(held_law.calibration.state, CalibrationState::Held);
+    assert!(!held_law.calibration.newly_required);
+    assert_eq!(
+        retained.classify("decision").expect("decision").calibration.state,
+        CalibrationState::NotApplicable
+    );
+    assert_eq!(
+        retained.classify("score_fit").expect("fit").calibration.state,
+        CalibrationState::NotApplicable
+    );
+
     let after = composition(&requested, held);
     let effects = stage_effects(&requested, &BINDINGS);
     let verification =
         CompositionVerification::verify(Some(&before), &after, &effects, None).expect("verify");
     let law = verification.classify("law").expect("claim");
     assert_eq!(law.class, Revalidation::Withdrawn);
+    assert_eq!(law.authority, PriorAuthority::NotRetained);
     assert_eq!(law.calibration.state, CalibrationState::Lost);
+    assert_eq!(law.calibration.detail, Some("coordinate_mismatch"));
+    assert!(law.calibration.from.is_none());
     assert!(law.calibration.newly_required);
     assert!(law.withdrawn_for(WithdrawalKind::Calibration));
+    assert!(!law.withdrawn_for(WithdrawalKind::Support));
+    assert!(!law.withdrawn_for(WithdrawalKind::ProviderTrust));
     let refusal = verification.require_valid("law").expect_err("refused");
     assert_eq!(refusal.code, "claim_revalidation_required");
     assert_eq!(
@@ -131,7 +153,14 @@ fn a_target_change_recomputes_the_law_and_never_inherits_its_calibration() {
         antecedent_core::reason_details::composition_verification::RECOMPUTE_REQUIRED
     );
     // the score artifact and identification do not depend on the target
-    assert_eq!(verification.classify("score_fit").expect("c").class, Revalidation::StillValid);
-    // the decision rests on a law that must be recomputed; its point value is not withdrawn
-    assert_eq!(verification.classify("decision").expect("c").class, Revalidation::Recompute);
+    let fit = verification.classify("score_fit").expect("c");
+    assert_eq!(fit.class, Revalidation::StillValid);
+    assert_eq!(fit.authority, PriorAuthority::Retained);
+    assert_eq!(fit.calibration.state, CalibrationState::NotApplicable);
+    // the decision rests on a law that must be recomputed; the lost record does not
+    // become its calibration, and its point value is not withdrawn
+    let decision = verification.classify("decision").expect("c");
+    assert_eq!(decision.class, Revalidation::Recompute);
+    assert_eq!(decision.calibration.state, CalibrationState::NotApplicable);
+    assert!(!decision.withdrawn_for(WithdrawalKind::Calibration));
 }
