@@ -12,25 +12,12 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::identity_collection_laws::{
+    compare_equal_variants, compare_restricted_variants, compare_variants,
+};
 use std::fmt::Debug;
 
-/// Every ordering of `items` (at most 5 elements, so at most 120 orderings).
-pub(crate) fn permutations<T: Clone>(items: &[T]) -> Vec<Vec<T>> {
-    assert!(items.len() <= 5, "enumerate at most 5 elements");
-    if items.len() <= 1 {
-        return vec![items.to_vec()];
-    }
-    let mut out = Vec::new();
-    for index in 0..items.len() {
-        let mut rest = items.to_vec();
-        let head = rest.remove(index);
-        for mut tail in permutations(&rest) {
-            tail.insert(0, head.clone());
-            out.push(tail);
-        }
-    }
-    out
-}
+pub(crate) use antecedent_core::identity_collection_laws::permutations;
 
 fn base<T: Debug, I>(items: &[T], identity: &impl Fn(&[T]) -> Option<I>) -> I {
     identity(items).unwrap_or_else(|| panic!("production refused the base input {items:?}"))
@@ -41,6 +28,7 @@ fn reorderings_keep<T: Clone + Debug, I: PartialEq + Debug>(
     identity: &impl Fn(&[T]) -> Option<I>,
     expected: &I,
 ) {
+    assert!(items.len() <= 5, "enumerate at most 5 elements");
     for ordering in permutations(items) {
         let got = identity(&ordering)
             .unwrap_or_else(|| panic!("production refused the reordering {ordering:?}"));
@@ -54,6 +42,22 @@ pub(crate) fn assert_set<T: Clone + Debug, I: PartialEq + Debug>(
     items: &[T],
     identity: impl Fn(&[T]) -> Option<I>,
 ) {
+    assert_set_inner(items, identity, false);
+}
+
+/// Equivalence-only when cross-field admission excludes generated distinct keys.
+pub(crate) fn assert_set_restricted<T: Clone + Debug, I: PartialEq + Debug>(
+    items: &[T],
+    identity: impl Fn(&[T]) -> Option<I>,
+) {
+    assert_set_inner(items, identity, true);
+}
+
+fn assert_set_inner<T: Clone + Debug, I: PartialEq + Debug>(
+    items: &[T],
+    identity: impl Fn(&[T]) -> Option<I>,
+    restricted: bool,
+) {
     let expected = base(items, &identity);
     reorderings_keep(items, &identity, &expected);
     if let Some(first) = items.first() {
@@ -65,6 +69,15 @@ pub(crate) fn assert_set<T: Clone + Debug, I: PartialEq + Debug>(
         if let Some(got) = identity(&items[1..]) {
             assert_ne!(got, expected, "dropping {first:?} left a set identity unchanged");
         }
+    }
+    let normalize = |key: &mut Vec<usize>| {
+        key.sort_unstable();
+        key.dedup();
+    };
+    if restricted {
+        compare_restricted_variants(items, &identity, normalize);
+    } else {
+        compare_variants(items, &identity, normalize);
     }
 }
 
@@ -83,6 +96,7 @@ pub(crate) fn assert_multiset<T: Clone + Debug, I: PartialEq + Debug>(
             assert_ne!(got, expected, "repeating {first:?} left a multiset identity unchanged");
         }
     }
+    compare_variants(items, &identity, |key| key.sort_unstable());
 }
 
 /// Ordered-list law over `items`: swapping two adjacent different elements changes the
@@ -102,6 +116,7 @@ pub(crate) fn assert_ordered<T: Clone + Debug + PartialEq, I: PartialEq + Debug>
             assert_ne!(got, expected, "swapping positions {} and {index} of {items:?}", index - 1);
         }
     }
+    compare_equal_variants(items, &identity, |_| {});
 }
 
 /// Framing law over `inputs`: two admitted inputs share an identity exactly when their
@@ -129,6 +144,7 @@ pub(crate) fn assert_canonical_set<T: Clone + Debug + PartialEq, I: PartialEq + 
     identity: impl Fn(&[T]) -> Option<I>,
 ) {
     let expected = base(items, &identity);
+    assert!(items.len() <= 5, "enumerate at most 5 elements");
     for ordering in permutations(items) {
         if ordering.as_slice() != items {
             assert!(identity(&ordering).is_none(), "the spelling {ordering:?} was admitted");

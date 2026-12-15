@@ -1762,16 +1762,28 @@ mod tests {
     #[test]
     fn site_canonical_mechanism_parent_and_conditioning_sets() {
         let y_parents = decl().mechanisms[2].parents.clone();
-        crate::identity_laws::assert_set(&y_parents, |parents| {
+        crate::identity_laws::assert_set_restricted(&y_parents, |parents| {
             let mut d = decl();
             d.mechanisms[2].parents = parents.to_vec();
             plan_identity(&d)
         });
         let y_conditioning = decl().mechanisms[2].conditioning_variable_ids.clone();
-        crate::identity_laws::assert_set(&y_conditioning, |conditioning| {
+        crate::identity_laws::assert_set_restricted(&y_conditioning, |conditioning| {
             let mut d = decl();
             d.mechanisms[2].conditioning_variable_ids = conditioning.to_vec();
             plan_identity(&d)
+        });
+        // Checking the encoder directly permits independent collection changes;
+        // the checked plan above also verifies the cross-field admission path.
+        crate::identity_laws::assert_set(&y_parents, |parents| {
+            let mut m = decl().mechanisms[2].clone();
+            m.parents = parents.to_vec();
+            Some(canonical_mechanism(&m))
+        });
+        crate::identity_laws::assert_set(&y_conditioning, |conditioning| {
+            let mut m = decl().mechanisms[2].clone();
+            m.conditioning_variable_ids = conditioning.to_vec();
+            Some(canonical_mechanism(&m))
         });
     }
 
@@ -1792,14 +1804,14 @@ mod tests {
     #[test]
     fn site_canonical_plan_mechanism_edge_and_admission_sets() {
         let mechanisms = decl().mechanisms;
-        crate::identity_laws::assert_set(&mechanisms[..2], |listed| {
+        crate::identity_laws::assert_set_restricted(&mechanisms[..2], |listed| {
             let mut d = decl();
             d.mechanisms = listed.to_vec();
             d.mechanisms.push(mechanisms[2].clone());
             plan_identity(&d)
         });
         let edges = decl().edges;
-        crate::identity_laws::assert_set(&edges, |listed| {
+        crate::identity_laws::assert_set_restricted(&edges, |listed| {
             let mut d = decl();
             d.edges = listed.to_vec();
             plan_identity(&d)
@@ -1833,6 +1845,17 @@ mod tests {
             d.admissions =
                 vec![admission(AdmissionBasis::SelectionDiagram { targets: listed.to_vec() })];
             plan_identity(&d)
+        });
+        // A missing mechanism violates this declaration's graph, but the canonical
+        // plan itself must still retain the difference before the admission check.
+        let mut missing = decl();
+        missing.mechanisms.remove(0);
+        assert_ne!(canonical_plan(&decl()), canonical_plan(&missing));
+        // Canonical planning also distinguishes a changed edge set before admission.
+        crate::identity_laws::assert_set(&edges, |listed| {
+            let mut d = decl();
+            d.edges = listed.to_vec();
+            Some(canonical_plan(&d))
         });
     }
 }
