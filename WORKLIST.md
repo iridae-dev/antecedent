@@ -3208,6 +3208,7 @@ Status: [b][a] · Depends on: none · Blocks: FC-2, FC-3, FC-4, FC-5, FC-7, FC-8
 
 #### FC-2 Checked identification consumption
 Status: [b][a] · Depends on: FC-1, CC-1, FA-1 · Blocks: FC-4, FC-6, FC-12
+- Final assurance also requires FA-11. Implementation may proceed independently.
 
 - What: isolate the production decision that a sealed estimator consumes the retained product for the requested target. Check worlds, assembled obligations, functional, factors and premises, including estimator eligibility.
 - Why: a matching target alone can admit a product missing a required factor (CC-1).
@@ -3238,6 +3239,7 @@ Status: [ ] · Depends on: FC-1, FC-2, CC-3 · Blocks: FC-6, FC-10, FC-12
 
 #### FC-5 Adequacy of identity for each consumer
 Status: [ ] · Depends on: FC-1, W-2, FA-3 · Blocks: FC-6, FC-12
+- Final assurance also requires FA-10, FA-16. Implementation may proceed independently.
 
 - What: record what equality of canonical representations permits each consumer to reuse. Prove the relevant semantic fields agree for target, identification, statistical program, fit, score, physical commitments and replay separately.
 - Why: `identity.canonical_framing_injective` proves framing properties. CC-3 and CC-6 also need coverage of the fields selected by the writer.
@@ -3247,6 +3249,7 @@ Status: [ ] · Depends on: FC-1, W-2, FA-3 · Blocks: FC-6, FC-12
 
 #### FC-6 Refresh refines a clean execution
 Status: [ ] · Depends on: FC-2, FC-4, FC-5, FC-9, S-5, CC-6 · Blocks: FC-11, FC-12
+- Final assurance also requires FA-10, FA-15, FA-16. Implementation may proceed independently.
 
 - What: validate proposed reuse for identification, design, fit, score, inference and authority against the dependencies of each stage.
 - Why: individually valid cache entries can still describe different snapshots.
@@ -3256,6 +3259,7 @@ Status: [ ] · Depends on: FC-2, FC-4, FC-5, FC-9, S-5, CC-6 · Blocks: FC-11, F
 
 #### FC-7 Posterior mass and disposition
 Status: [b][a] · Depends on: FC-1, CC-5 · Blocks: FC-12 for posterior routes
+- Final assurance also requires FA-11. Implementation may proceed independently.
 
 - What: give every original atom a weight and disposition. Prove grouping duplicates preserves mass and only a declared policy permits renormalization.
 - Why: a deferred, unidentified or exhausted atom silently omitted from the denominator can turn an envelope into a point claim.
@@ -3266,6 +3270,7 @@ Status: [b][a] · Depends on: FC-1, CC-5 · Blocks: FC-12 for posterior routes
 
 #### FC-8 Decision evidence at each port
 Status: [b][a] · Depends on: FC-1, F-1–F-4, S-6, CC-2, FA-4 · Blocks: FC-12 for decision routes
+- Final assurance also requires FA-11, FA-13, FA-14, FA-17. Implementation may proceed independently.
 
 - What: prove admission for each action and outcome respects reading, regime, population, coordinates, coupling and bound ignorability and positivity premises.
 - Why: predictive evidence cannot acquire intervention authority through composition or reload.
@@ -3286,6 +3291,7 @@ Status: [ ] · Depends on: FC-1, CC-7 · Blocks: FC-6, FC-12
 
 #### FC-10 Deterministic work and continuation
 Status: [ ] · Depends on: FC-4, CC-8 · Blocks: FC-12 for deterministic guarantees
+- Final assurance also requires FA-15. Implementation may proceed independently.
 
 - What: prove logical stream assignment, exactly-once contribution, prescribed reduction order and checkpoint continuation independent of permitted worker schedules.
 - Why: deterministic execution is part of the observable contract where promised.
@@ -3295,6 +3301,7 @@ Status: [ ] · Depends on: FC-4, CC-8 · Blocks: FC-12 for deterministic guarant
 
 #### FC-11 Faithful receipts and inspection
 Status: [ ] · Depends on: FC-6, CC-9 · Blocks: FC-12 for reporting guarantees
+- Final assurance also requires FA-11, FA-14, FA-15, FA-16. Implementation may proceed independently.
 
 - What: define observable stage events and prove reports project the retained, recomputed, deferred and refused work. Cheap inspection must have no identify or fit event.
 - Why: a report can be internally consistent yet describe work that never ran.
@@ -3304,6 +3311,7 @@ Status: [ ] · Depends on: FC-6, CC-9 · Blocks: FC-12 for reporting guarantees
 
 #### FC-12 Route-level preservation and coverage inventory
 Status: [ ] · Depends on: FC-1, FC-2, FC-4, FC-5, FC-6, FC-9, FA-2, FA-5, FA-6 and applicable FC-3, FC-7, FC-8, FC-10, FC-11 · Blocks: none
+- Final assurance also requires FA-9, FA-12, FA-13, FA-17, FA-18. Implementation may proceed independently.
 
 - What: compose the local results for a named executable route. Inventory pass inputs, outputs, permitted differences, deferrals, assumptions, production sites, records and mutation cases.
 - Why: a collection of local results leaves gaps whenever the next pass consumes something different from the preceding pass's guarantee.
@@ -3465,6 +3473,106 @@ Status: [x] · Depends on: FA-2 · Blocks: FC-12
 - FA-8 test discovery. Regenerated the facade and estimate suites and maps. All 4,835 existing registry IDs remain, with 19 target changes and 895 further map references refreshed. Added the conformal interval target, 61 Rust test sources and the execution diagnostic to reach 4,898 entries. The registry check, layout check and development build of the affected targets passed in an isolated snapshot.
 - FA-7 and FA-8 controls. The chain test checks all unequal stage swaps and missing sources or factors under a fixed declaration, then recompiles reversed source and factor orders. Transport now checks every support status with the corresponding premise absent and present. Both exact tests passed and entered all four registered sites. Rustfmt also normalized a wrapped verification call.
 - FA-7 and FA-8 reconciliation. Linked 84 additional checks across 21 identity and 59 standing sites. Exact profiles confirm entry for every added link at its updated digest. This supersedes the earlier scanner counts. Of the original 142 identity and 156 standing rows, 3 and 125 respectively still have only fixed assertions in the unit selector scan. The inventory totals are 24 and 126. The [scope report](assurance/identity/fixed_assertion_review.md) separates exhaustive comparisons from examples.
+
+#### FA-9 Formal limitation inventory and enforcement
+Status: [ ] · Depends on: FA-2, FA-3, FA-7, FA-8 · Blocks: FA-10–18, FC-12
+
+- What: reconcile proof scope, trust, limitations, operation evidence, site bindings, collection concerns, exclusions, replay bounds and the complete fixed assertion review. Track each property against its source and evidence.
+- Why: a resolved selector or executed adapter cannot establish its property's full domain.
+- Extends: FA-2 discovery, FA-5 receipts and FC-12 coverage. Keep the FA-7 and FA-8 closure baselines.
+- Where: extend Assurance inventory and proof checks with structured dispositions and a machine-readable report. No check parses this worklist.
+- Done when: each obligation is resolved with evidence, explicitly bounded, assigned to open work, externally assumed or justified inapplicable. Reject missing, stale, misclassified and orphaned rows, including assignments to closed work. Show future work separately and check unrelated receipt stability.
+- Progress: pending reconciliation against live sources.
+
+#### FA-10 Scientific identity verification depth
+Status: [ ] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 assurance
+
+- What: verify the scientific equivalence relation for every applicable writer, starting with example-only selectors and the full historical review. Follow inputs through compilation and restoration where construction matters.
+- Why: canonical framing cannot detect a missing dependency or reassigned coordinate.
+- Extends: FA-3, FA-7, FC-5 consumer adequacy and FC-6 refresh.
+- Where: identity inventory, shared collection laws, production adapters, bounded harnesses and scientific association proofs. Prefer pre-hash representations and retain the digest assumption.
+- Done when: independently check permutations, order, ties, multiplicity, empty collections, graph labels and isolated nodes, simultaneous changes, numerical policies, roles, coordinates and round trips where applicable. Detect omitted fields and wrong normalization. Repair defects, document reconstruction and demonstrate changed selectors reach the intended writers.
+- Progress: pending review of the live inventory.
+
+#### FA-11 Standing preservation verification depth
+Status: [ ] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
+
+- What: check every applicable action and facet across construction, transformation, composition, carry, restoration and refusal.
+- Why: a default or a missing dependency can silently strengthen a result despite a correct local transition.
+- Extends: FA-8, identification consumption (FC-2), posterior disposition (FC-7), decision evidence (FC-8) and inspection (FC-11).
+- Where: standing sites and the production claim, support, calibration, trust, domain, obligation, statement and revalidation adapters. Derive compositions from compiled units and declared laws.
+- Done when: independently enumerate tractable transitions and generate combinations of conflicting or missing evidence, propagation, weakening, persistence, invalidation and legitimate recomputation. Exercise compiled and restored outputs. Detect elevated standing, lost premises and stale authority. Record bounds and execution evidence for each applicable family.
+- Progress: pending review of the live inventory.
+
+#### FA-12 Executed property-specific negative controls
+Status: [ ] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
+
+- What: link reviewed properties to executed faults in their production implementations and comparators.
+- Why: a self-comparison or a vacuous adapter can pass every generated example.
+- Extends: FA-5, FA-8, the adversarial campaign and FC-12 mutation cases.
+- Where: existing mutation runner, isolated disposable checkouts, counterexamples and evidence bindings. Share controls only for common properties and implementations, checking adapters separately.
+- Done when: pass each baseline and fail the intended assertion for omissions, order, duplicates, associations, graph nodes, weakened admission, elevation, lost obligations, restoration and self-comparison. Reject compile errors, timeouts, unrelated failures and skipped controls. Minimize survivors, repair gaps, rerun and bind the selection, configuration and source. No unexplained survivors.
+- Progress: pending production controls.
+
+#### FA-13 Composition declaration and admission correspondence
+Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Blocks: FA-14, FA-18, FC-8 and FC-12 assurance
+
+- What: verify extraction of declared premise supplies, effects and admission facts from compiler-produced units.
+- Why: the translated kernel trusts its input facts.
+- Extends: composition.admission_kernel, FC-8 port evidence and FC-12 preservation.
+- Where: declaration adapters, translated admission decisions and generated composition replay.
+- Done when: independently compare extracted facts and accepted and refused transitions across discovered law families. Changing an input supply, effect or premise must fail after regeneration. Bind proof and production replay separately.
+- Progress: planned.
+
+#### FA-14 Obligation discharge and evidence conservation
+Status: [ ] · Depends on: FA-13 · Blocks: FA-17, FA-18, FC-8 and FC-11 assurance
+
+- What: relate symbolic obligation history to concrete normalization, evidence identity and discharge.
+- Why: membership alone cannot establish that the required evidence licensed a discharge.
+- Extends: FA-4, FC-8 and FC-11.
+- Where: composition semantics, production premise discharge and retained evidence inspection.
+- Done when: prove conservation across arbitrary admitted sequences, compare normalized concrete obligations, and refuse wrong evidence, premature discharge, lost dependencies and continuation after terminal results. Replay compiled examples and mutate each refusal.
+- Progress: planned.
+
+#### FA-15 Ledger dependence and double-counting correctness
+Status: [ ] · Depends on: FA-5, FA-9 · Blocks: FA-17, FA-18, FC-6, FC-10 and FC-11 assurance
+
+- What: model observation identity, mass, overlap, dependence and parent relations.
+- Why: the current state machine cannot express several production double-counting refusals.
+- Extends: ledger.machine_invariants, ledger.machine_traces, FC-6 refresh, FC-10 continuation and FC-11 inspection.
+- Where: ledger model, trace generator and production ledger runner.
+- Done when: prove conservation and refusal invariants, replay valid joins and dependent or overlapping histories, and detect missing parents, duplicated mass and erased dependencies. Bind the generated alphabet, bounds and executed transitions.
+- Progress: planned.
+
+#### FA-16 Artifact acceptance and authority correspondence
+Status: [ ] · Depends on: FA-6, FA-9, FA-10, FA-11 · Blocks: FA-18, FC-5, FC-6 and FC-11 assurance
+
+- What: verify loader bindings, semantic acceptance and restored authority across discovered artifact families.
+- Why: structural loader checks alone cannot establish ordering or correctness of runtime comparisons.
+- Extends: W-11, FA-6, FC-5 reuse, FC-6 refresh and FC-11 inspection.
+- Where: retained loader discovery, translated checks where feasible and real artifact loaders.
+- Done when: exercise independent expectations, wrong bytes, wrong parent, stale scope, historical forms and matching restoration. Mutate binding order and authority recovery. Demonstrate rejection before unauthorized use and retain scoped evidence per family.
+- Progress: planned.
+
+#### FA-17 Measurement transfer and composed error correctness
+Status: [ ] · Depends on: FA-13, FA-14, FA-15 · Blocks: FA-18, FC-8 and FC-12 assurance
+
+- What: discharge transfer and join inequalities for applicable law families, including numerical and confidence accounting.
+- Why: a mathematical bound conditional on unverified transfer premises cannot justify a reported chain error.
+- Extends: composition.unit_evidence, FC-8 decision evidence and FC-12 preservation.
+- Where: compiled unit measurement records, law transfer proofs, planner selection and result reporting.
+- Done when: preserve individual measurements, compose conservative errors only under checked assumptions and withhold unsupported bounds. Exercise dependence, terminal resets, overflow, tiny scales and missing premises. Detect a dropped contribution or understated error against an independent reference.
+- Progress: planned.
+
+#### FA-18 Replay completeness and production correspondence
+Status: [ ] · Depends on: FA-5, FA-12–17 · Blocks: FC-12 assurance
+
+- What: reconcile model transitions and refusals with production operations, generated inputs, exact selectors and current receipts.
+- Why: finite replay can miss an operation or compare an unexecuted path.
+- Extends: FA-5 replay bindings and FC-12 compiler coverage.
+- Where: existing replay registry, generators, production runners and formal receipts. Derive scope from compiled units and operation records.
+- Done when: report uncovered transitions, explicit bounds and residual assumptions. Removing a transition, changing a refusal, skipping an adapter or substituting a fixture fails the check. Regenerate and execute every applicable replay and renew affected receipts.
+- Progress: planned.
 
 ## 6. Appendices
 
