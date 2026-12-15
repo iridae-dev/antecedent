@@ -52,7 +52,7 @@
 "crates/antecedent/src/analysis/decision_claims.rs" = ["fn:scenario_digest#0", "fn:source_identity#0"]
 "crates/antecedent/src/analysis/decision_contract_facade.rs" = ["impl:Canonical for AdaptedIdentity<'_>#0/fn:encode#0"]
 "crates/antecedent/src/analysis/descriptive_programs.rs" = ["fn:encode_scales#0"]
-"crates/antecedent/src/analysis/design_planning_programs.rs" = ["fn:study_candidate#0", "fn:texts#0", "fn:variables#0", "impl:<T>Canonical for KernelOrdered<'_,T>#0/fn:encode#0", "impl:Canonical for ChoicePosterior#0/fn:encode#0", "impl:Canonical for EffectWidthField<'_>#0/fn:encode#0", "impl:Canonical for EnvironmentUnlockField<'_>#0/fn:encode#0", "impl:Canonical for FlagsField<'_>#0/fn:encode#0", "impl:Canonical for ModelLoglikField<'_>#0/fn:encode#0", "impl:Canonical for ObjectiveField<'_>#0/fn:encode#0", "impl:Canonical for PlanSpecField<'_>#0/fn:encode#0", "impl:Canonical for QueryUnlockField<'_>#0/fn:encode#0"]
+"crates/antecedent/src/analysis/design_planning_programs.rs" = ["fn:study_candidate#0", "impl:<T>Canonical for KernelOrdered<'_,T>#0/fn:encode#0", "impl:Canonical for ChoicePosterior#0/fn:encode#0", "impl:Canonical for EffectWidthField<'_>#0/fn:encode#0", "impl:Canonical for EnvironmentUnlockField<'_>#0/fn:encode#0", "impl:Canonical for FlagsField<'_>#0/fn:encode#0", "impl:Canonical for ModelLoglikField<'_>#0/fn:encode#0", "impl:Canonical for ObjectiveField<'_>#0/fn:encode#0", "impl:Canonical for PlanSpecField<'_>#0/fn:encode#0", "impl:Canonical for QueryUnlockField<'_>#0/fn:encode#0"]
 "crates/antecedent/src/analysis/discovered_transport.rs" = ["fn:report_identity#0"]
 "crates/antecedent/src/analysis/discovered_transport_estimate.rs" = ["fn:identity_of#0", "fn:snapshot_identity#0"]
 "crates/antecedent/src/analysis/discovered_transport_temporal.rs" = ["fn:report_identity#0"]
@@ -82,7 +82,7 @@
 "crates/antecedent/src/analysis/law_plan/attribute.rs" = ["fn:content#0"]
 "crates/antecedent/src/analysis/learned_trial.rs" = ["fn:input_identity#0"]
 "crates/antecedent/src/analysis/measurement_model.rs" = ["impl:crate::analysis::supplied_identity::Canonical for InputIdentity<'_>#0/fn:encode#0"]
-"crates/antecedent/src/analysis/mechanism_revision/identity.rs" = ["fn:strings#0", "impl:Canonical for DiscoveredStructureView#0/fn:encode#0", "impl:Canonical for FiniteValidationRows#0/fn:encode#0", "impl:Canonical for JointMemberSpec#0/fn:encode#0", "impl:Canonical for JointPoolingSpec#0/fn:encode#0", "impl:Canonical for MeanContrast#0/fn:encode#0", "impl:Canonical for MechanismPoolingRequest#0/fn:encode#0", "impl:Canonical for SampleTable#0/fn:encode#0", "impl:Canonical for StackedMechanismComposition#0/fn:encode#0"]
+"crates/antecedent/src/analysis/mechanism_revision/identity.rs" = ["impl:Canonical for DiscoveredStructureView#0/fn:encode#0", "impl:Canonical for FiniteValidationRows#0/fn:encode#0", "impl:Canonical for JointMemberSpec#0/fn:encode#0", "impl:Canonical for JointPoolingSpec#0/fn:encode#0", "impl:Canonical for MeanContrast#0/fn:encode#0", "impl:Canonical for MechanismPoolingRequest#0/fn:encode#0", "impl:Canonical for SampleTable#0/fn:encode#0", "impl:Canonical for StackedMechanismComposition#0/fn:encode#0"]
 "crates/antecedent/src/analysis/mixed_source.rs" = ["impl:Canonical for DataIdentity<'_>#0/fn:encode#0", "impl:Canonical for FunctionalIdentity<'_>#0/fn:encode#0"]
 "crates/antecedent/src/analysis/mnar_fixed_shift.rs" = ["fn:result_digest#0"]
 "crates/antecedent/src/analysis/mnar_sensitivity.rs" = ["fn:data_identity#0", "fn:spec_identity#0"]
@@ -233,6 +233,12 @@
 # Check the wire under variable relabelling and graph edge permutations.
 [identity.labelled_graph]
 "crates/antecedent-io-core/src/identity/graph.rs" = ["fn:admg_wire_is_canonical#0", "fn:dag_wire_is_canonical#0", "fn:selection_graph_wire#0", "impl:LabeledStaticGraphIdentityWire#0/fn:variable_space_dag#0"]
+
+# These generic framing helpers do not decide the meaning or order of their inputs.
+# Their callers still need independent equivalence review.
+[identity.excluded]
+"crates/antecedent/src/analysis/design_planning_programs.rs" = { "fn:texts#0" = "Frames its slice in the supplied order; callers choose whether constraints, requirements and conflicts are ordered.", "fn:variables#0" = "Frames its slice in the supplied order; callers choose ordering for base laws, interventions, measurements and plan coordinates." }
+"crates/antecedent/src/analysis/mechanism_revision/identity.rs" = { "fn:strings#0" = "Frames its slice in the supplied order; the callers choose variable and row coordinate ordering in each scientific object." }
 
 # Trace restored facets to retained evidence and test refusal of a stronger restored label.
 [standing.restoration]
