@@ -159,8 +159,14 @@ impl BetaHyperparameters {
                           distribution to have these moments",
             });
         }
-        let alpha = mean * kappa;
-        let beta = (1.0 - mean) * kappa;
+        let (alpha, beta) = if kappa.is_infinite() {
+            // Compute each shape before the concentration, which may exceed
+            // f64 even when both individual shapes are representable.
+            let bound = mean * (1.0 - mean);
+            (mean * bound / variance - mean, (1.0 - mean) * bound / variance - (1.0 - mean))
+        } else {
+            (mean * kappa, (1.0 - mean) * kappa)
+        };
         if !alpha.is_finite() || !beta.is_finite() || !(alpha > 0.0) || !(beta > 0.0) {
             return Err(ProbError::Numerical {
                 message: "beta_from_moments: alpha/beta non-finite or non-positive".into(),
@@ -419,6 +425,22 @@ mod tests {
     use super::*;
 
     const TOL: f64 = 1e-9;
+
+    #[test]
+    fn beta_matching_preserves_ordinary_bits_and_handles_extremes() {
+        for mean in [0.1, 0.25, 0.5, 0.8] {
+            for fraction in [0.1, 0.25, 0.5, 0.9] {
+                let variance = mean * (1.0 - mean) * fraction;
+                let kappa = mean * (1.0 - mean) / variance - 1.0;
+                let h = BetaHyperparameters::from_moments(mean, variance).unwrap();
+                assert_eq!(h.alpha.to_bits(), (mean * kappa).to_bits());
+                assert_eq!(h.beta.to_bits(), ((1.0 - mean) * kappa).to_bits());
+            }
+        }
+        let h = BetaHyperparameters::from_moments(0.5, f64::from_bits(1 << 48)).unwrap();
+        assert_eq!(h.alpha, 2f64.powi(1023));
+        assert_eq!(h.beta, 2f64.powi(1023));
+    }
 
     #[test]
     fn gamma_matching_preserves_ordinary_bits_and_handles_extremes() {
