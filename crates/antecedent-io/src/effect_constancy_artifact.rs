@@ -942,3 +942,123 @@ mod ceiling_tests {
         assert!(EffectConstancyArtifact::from_bytes_within(&[0u8; 4096], None, &ctx).is_err());
     }
 }
+
+#[cfg(test)]
+mod identity_coordinate_tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn identity_tracks_partition_and_covariance_coordinate_pairs() {
+        let estimand = EffectEstimandIdentity {
+            estimand: "ate".into(),
+            units: "unit".into(),
+            regime: "treatment".into(),
+            population: "population".into(),
+        };
+        let labels = ["a", "b", "c"];
+        let partitions: Vec<_> = labels
+            .iter()
+            .enumerate()
+            .map(|(i, label)| PartitionEstimate {
+                label: (*label).into(),
+                coordinate: format!("coordinate-{label}"),
+                support: PartitionSupport::Supported,
+                estimand: estimand.clone(),
+                effect: i as f64,
+                standard_error: 1.0,
+            })
+            .collect();
+        let covariance = [1.0, 0.1, 0.2, 0.1, 1.0, 0.3, 0.2, 0.3, 1.0];
+        let mut cases = Vec::new();
+        for a in 0..3 {
+            for b in 0..3 {
+                for c in 0..3 {
+                    if a == b || a == c || b == c {
+                        continue;
+                    }
+                    let order = [a, b, c];
+                    let p = order.iter().map(|&i| partitions[i].clone()).collect::<Vec<_>>();
+                    let matrix = order
+                        .iter()
+                        .flat_map(|&i| order.iter().map(move |&j| covariance[i * 3 + j]))
+                        .collect::<Vec<_>>();
+                    cases.push((p, matrix));
+                }
+            }
+        }
+        let mut changed = cases[0].clone();
+        changed.1[1] = 0.15;
+        changed.1[3] = 0.15;
+        cases.push(changed);
+        let mut changed = cases[0].clone();
+        changed.0[0].effect += 0.25;
+        cases.push(changed);
+        let mut changed = cases[0].clone();
+        changed.0[0].coordinate.push('x');
+        cases.push(changed);
+        let key = |p: &[PartitionEstimate], matrix: &[f64]| {
+            let rows: BTreeMap<_, _> = p
+                .iter()
+                .map(|row| {
+                    (
+                        row.label.clone(),
+                        (
+                            row.coordinate.clone(),
+                            row.effect.to_bits(),
+                            row.standard_error.to_bits(),
+                        ),
+                    )
+                })
+                .collect();
+            let cells: BTreeMap<_, _> = (0..p.len())
+                .flat_map(|i| {
+                    (0..p.len()).map(move |j| {
+                        (
+                            (p[i].label.clone(), p[j].label.clone()),
+                            matrix[i * p.len() + j].to_bits(),
+                        )
+                    })
+                })
+                .collect();
+            (rows, cells)
+        };
+        for (p, matrix) in &cases {
+            assert!(
+                test_effect_constancy(
+                    p,
+                    &PartitionDependence::Covariance(matrix.clone()),
+                    &ContrastFamily::AllPairs,
+                    0.05
+                )
+                .is_ok()
+            );
+            for (q, other) in &cases {
+                let a = identity_of(
+                    p,
+                    &PartitionDependence::Covariance(matrix.clone()),
+                    &ContrastFamily::AllPairs,
+                    0.05,
+                );
+                let b = identity_of(
+                    q,
+                    &PartitionDependence::Covariance(other.clone()),
+                    &ContrastFamily::AllPairs,
+                    0.05,
+                );
+                assert_eq!(a == b, key(p, matrix) == key(q, other));
+            }
+        }
+        let mut repeated = partitions.clone();
+        repeated[1].label = repeated[0].label.clone();
+        assert!(
+            test_effect_constancy(
+                &repeated,
+                &PartitionDependence::Covariance(covariance.to_vec()),
+                &ContrastFamily::AllPairs,
+                0.05
+            )
+            .is_err()
+        );
+    }
+}

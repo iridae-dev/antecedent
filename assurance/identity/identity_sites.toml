@@ -11059,3 +11059,23 @@ name = "routed (parent, child, source) tuples"
 class = "set"
 canonical = "sorted tuples; digest rejects repeated parent-child routes"
 concern = ""
+
+[[sites]]
+id = "io.effect_constancy.identity_of"
+file = "crates/antecedent-io/src/effect_constancy_artifact.rs"
+item = "fn:identity_of#0"
+feeds = "EffectConstancyIdentity retained by the effect-constancy artifact"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io/src/effect_constancy_artifact.rs::identity_tracks_partition_and_covariance_coordinate_pairs"]
+note = "For three valid supported partitions, six permutations and three changed cases compare digest equality with independent label-to-row and ordered-label-pair-to-covariance maps. The fixture varies coordinates, effects and a symmetric covariance pair; test_effect_constancy rejects repeated labels before production calls identity_of. Other fields, families and larger inputs need separate review. Hash collision resistance is assumed."
+[[sites.collections]]
+name = "partition declarations and evidence"
+class = "set"
+canonical = "sort by unique partition label, carrying coordinates, support, effects and standard errors"
+concern = ""
+[[sites.collections]]
+name = "covariance rows and columns"
+class = "ordered"
+canonical = "matrix indexed by partition positions; apply the same label permutation to both axes"
+concern = ""

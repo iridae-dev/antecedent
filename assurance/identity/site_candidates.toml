@@ -22,7 +22,6 @@
 "crates/antecedent-discovery/src/selective/scope.rs" = ["impl:ScopeReceipt#0/fn:digest#0"]
 "crates/antecedent-graph/src/tiered.rs" = ["impl:CanonicalEncode for TieredBackground#0/fn:encode#0"]
 "crates/antecedent-io/src/categorical_treatment_artifact.rs" = ["fn:identity_of#0"]
-"crates/antecedent-io/src/effect_constancy_artifact.rs" = ["fn:identity_of#0"]
 "crates/antecedent-io/src/vector_treatment_artifact.rs" = ["fn:identity_of#0"]
 "crates/antecedent-io-core/src/bridge_trial_interval.rs" = ["impl:TrialBridgeExperiment#0/fn:independent_source#0", "impl:TrialBridgeExperiment#0/fn:source_bootstrap#0"]
 "crates/antecedent-model/src/external_mechanism/registry.rs" = ["impl:ExternalMechanismSpec#0/fn:identity#0"]
