@@ -1036,6 +1036,37 @@ fn undeclared_standing_inputs_do_not_reseal_existing_identities() {
     assert_ne!(after[&Stage::Decision], effective[&Stage::Decision]);
     assert_eq!(after[&Stage::Identification], effective[&Stage::Identification]);
     assert_eq!(after[&Stage::ScoreArtifact], effective[&Stage::ScoreArtifact]);
+    // A supported retarget keeps the frozen scores off the target. Declaring the
+    // route unsupported puts the target edge back. Incompatibility does not.
+    let not_declared = ids.effective(RetargetSupport::NotDeclared);
+    let incompatible = ids.effective(RetargetSupport::Incompatible);
+    let score_identity = |eff: &BTreeMap<Stage, StageIdentity>, include_target: bool| {
+        let mut parts = vec![ids.own(Stage::ScoreArtifact).as_bytes().to_vec()];
+        let mut push = |stage: Stage| {
+            parts.push(stage.label().into_bytes());
+            parts.push(eff[&stage].as_bytes().to_vec());
+        };
+        for stage in [
+            Stage::Identification,
+            Stage::DataSnapshot,
+            Stage::RowDesign,
+            Stage::TreatmentGrid,
+            Stage::LearnerFoldsRng,
+            Stage::SourcePopulation,
+        ] {
+            push(stage);
+        }
+        if include_target {
+            push(Stage::TargetPopulation);
+        }
+        let refs: Vec<&[u8]> = parts.iter().map(Vec::as_slice).collect();
+        StageIdentity::of("score_artifact", &refs)
+    };
+    assert_eq!(effective[&Stage::ScoreArtifact], score_identity(&effective, false));
+    assert_eq!(not_declared[&Stage::ScoreArtifact], score_identity(&not_declared, true));
+    assert_ne!(effective[&Stage::ScoreArtifact], not_declared[&Stage::ScoreArtifact]);
+    assert_eq!(incompatible[&Stage::ScoreArtifact], effective[&Stage::ScoreArtifact]);
+    assert_eq!(not_declared[&Stage::Identification], effective[&Stage::Identification]);
 }
 
 #[test]

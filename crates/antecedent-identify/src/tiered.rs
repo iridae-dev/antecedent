@@ -521,6 +521,15 @@ mod tests {
             IdentificationStatus::GraphDependent.strength_rank()
                 < IdentificationStatus::IdentifiedUnderPriorRestrictions.strength_rank()
         );
+        // A modifier in the treatment's own tier is not an identified envelope.
+        let refused = identify_tiered(
+            &background,
+            &q.clone().with_effect_modifiers([schema.id_of("peer").unwrap()]),
+        )
+        .unwrap();
+        assert_eq!(refused.status, IdentificationStatus::NotIdentified);
+        assert!(refused.status.strength_rank() < id.status.strength_rank());
+        assert!(refused.estimands.is_empty());
         assert!(
             id.diagnostics.iter().any(|d| d.code.as_ref() == "tiered.unknown.canonical_scenarios")
         );

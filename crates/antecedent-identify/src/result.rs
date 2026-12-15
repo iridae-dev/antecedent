@@ -537,11 +537,80 @@ mod tests {
         result.restrict_claim(&restriction);
         assert_eq!(result.status, IdentificationStatus::IdentifiedUnderParametricRestrictions);
         assert_eq!(result.required_assumptions.entries, vec![restriction.clone()]);
-        // A status that is already weaker is kept.
-        let mut partial = listing(&["backdoor.adjustment"]);
-        partial.status = IdentificationStatus::PartiallyIdentified;
-        partial.restrict_claim(&restriction);
-        assert_eq!(partial.status, IdentificationStatus::PartiallyIdentified);
-        assert_eq!(partial.required_assumptions.entries, vec![restriction]);
+        // A status that is already weaker is kept, including one that a parametric
+        // spelling would raise.
+        for kept in [
+            IdentificationStatus::IdentifiedUnderParametricRestrictions,
+            IdentificationStatus::IdentifiedUnderPriorRestrictions,
+            IdentificationStatus::PartiallyIdentified,
+            IdentificationStatus::GraphDependent,
+            IdentificationStatus::NotIdentified,
+        ] {
+            let mut partial = listing(&["backdoor.adjustment"]);
+            partial.status = kept;
+            partial.restrict_claim(&restriction);
+            assert_eq!(partial.status, kept);
+            assert!(partial.status.strength_rank() <= kept.strength_rank());
+        }
+        let mut claimed = listing(&["backdoor.adjustment"]).with_estimand_claims(vec![
+            crate::result::EstimandClaim {
+                status: IdentificationStatus::NonparametricallyIdentified,
+                required_assumptions: AssumptionSet::new(),
+            },
+        ]);
+        claimed.restrict_claim(&restriction);
+        assert_eq!(
+            claimed.estimand_claims[0].status,
+            IdentificationStatus::IdentifiedUnderParametricRestrictions
+        );
+        assert_eq!(
+            claimed.estimand_claims[0].required_assumptions.entries,
+            vec![restriction.clone()]
+        );
+        let other = AssumptionRecord {
+            assumption: Assumption::Custom {
+                id: Arc::from("other"),
+                description: Arc::from("a second restriction"),
+            },
+            source: AssumptionSource::UserDeclared,
+            scope: AssumptionScope::Identification,
+            status: AssumptionStatus::Declared,
+        };
+        claimed.restrict_claim(&other);
+        assert_eq!(claimed.required_assumptions.entries, vec![restriction, other]);
+        // The constructor establishes nonparametric identification and does not
+        // borrow that status for the parametric or unidentified constructors.
+        assert_eq!(
+            listing(&["backdoor.adjustment"]).status,
+            IdentificationStatus::NonparametricallyIdentified
+        );
+        assert_eq!(
+            IdentificationResult::identified_under_parametric_restrictions(
+                CausalQuery::average_effect(AverageEffectQuery::binary_ate(
+                    VariableId::from_raw(0),
+                    VariableId::from_raw(1),
+                )),
+                vec![],
+                CausalExprArena::default(),
+                DerivationTrace::default(),
+                AssumptionSet::new(),
+                IdentificationPerformanceRecord::default(),
+            )
+            .status,
+            IdentificationStatus::IdentifiedUnderParametricRestrictions
+        );
+        assert_eq!(
+            IdentificationResult::not_identified(
+                CausalQuery::average_effect(AverageEffectQuery::binary_ate(
+                    VariableId::from_raw(0),
+                    VariableId::from_raw(1),
+                )),
+                DerivationTrace::default(),
+                AssumptionSet::new(),
+                IdentificationPerformanceRecord::default(),
+            )
+            .status,
+            IdentificationStatus::NotIdentified
+        );
     }
 }

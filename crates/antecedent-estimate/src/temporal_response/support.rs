@@ -10,7 +10,9 @@ use antecedent_core::{
 use super::surface::HorizonTreatmentRange;
 
 fn cell_against_range(dose: f64, observed_min: f64, observed_max: f64) -> SupportStatus {
-    if !observed_min.is_finite() || !observed_max.is_finite() {
+    // A non-finite dose is not a location in the range. Comparisons with NaN are
+    // false, so the finite branch would otherwise call it supported.
+    if !dose.is_finite() || !observed_min.is_finite() || !observed_max.is_finite() {
         SupportStatus::Extrapolative
     } else if dose < observed_min || dose > observed_max {
         SupportStatus::OutsideEmpiricalSupport
@@ -212,5 +214,50 @@ fn assemble_temporal_support(
         ],
         warnings,
         point_status: Some(Arc::from(point_status)),
+    }
+}
+
+#[cfg(test)]
+mod surface_summary_tests {
+    use super::{cell_against_range, summarize_surface_support};
+    use antecedent_core::SupportStatus;
+
+    /// The documented three-way split. A mixed surface is extrapolative, and that
+    /// summary does not rewrite a cell that is outside the range into a supported one.
+    #[test]
+    fn surface_summary_establishes_only_when_every_cell_is_supported() {
+        use SupportStatus::{Extrapolative, OutsideEmpiricalSupport, Supported};
+        let expect = |points: &[SupportStatus]| -> SupportStatus {
+            if points.is_empty() {
+                return Extrapolative;
+            }
+            let supported = points.iter().filter(|status| **status == Supported).count();
+            if supported == points.len() {
+                Supported
+            } else if supported > 0 {
+                Extrapolative
+            } else if points.contains(&OutsideEmpiricalSupport) {
+                OutsideEmpiricalSupport
+            } else {
+                Extrapolative
+            }
+        };
+        let cases = [
+            &[][..],
+            &[Supported, Supported][..],
+            &[Supported, OutsideEmpiricalSupport][..],
+            &[OutsideEmpiricalSupport, OutsideEmpiricalSupport][..],
+            &[Extrapolative, Extrapolative][..],
+            &[Extrapolative, OutsideEmpiricalSupport][..],
+        ];
+        for points in cases {
+            assert_eq!(summarize_surface_support(points), expect(points), "{points:?}");
+        }
+        assert_eq!(cell_against_range(0.0, -1.0, 1.0), Supported);
+        assert_eq!(cell_against_range(-1.0, -1.0, 1.0), Supported);
+        assert_eq!(cell_against_range(1.5, -1.0, 1.0), OutsideEmpiricalSupport);
+        assert_eq!(cell_against_range(f64::NAN, -1.0, 1.0), Extrapolative);
+        assert_eq!(cell_against_range(0.0, f64::NAN, 1.0), Extrapolative);
+        assert_ne!(cell_against_range(f64::NAN, -1.0, 1.0), Supported);
     }
 }

@@ -89,6 +89,31 @@ pub struct IdentificationEnvelope<G> {
     pub truncated_completions: usize,
 }
 
+fn retain_shared_estimands(
+    candidates: &mut Option<Vec<(IdentifiedEstimand, Option<String>)>>,
+    result: &IdentificationResult,
+    invariant_conflict: &mut bool,
+    functionals_differ: &mut bool,
+) {
+    let case_candidates: Vec<_> =
+        result.estimands.iter().map(|est| (est, functional_form(result, est))).collect();
+    if let Some(common) = candidates {
+        let role_match = common
+            .iter()
+            .any(|(prev, _)| case_candidates.iter().any(|(est, _)| roles_agree(prev, est)));
+        common.retain(|(prev, prev_form)| {
+            case_candidates.iter().any(|(est, form)| roles_agree(prev, est) && prev_form == form)
+        });
+        if common.is_empty() {
+            *invariant_conflict = true;
+            *functionals_differ |= role_match;
+        }
+    } else {
+        *candidates =
+            Some(case_candidates.into_iter().map(|(est, form)| (est.clone(), form)).collect());
+    }
+}
+
 impl<G> IdentificationEnvelope<G> {
     /// Build an envelope from weighted cases, preserving unidentified mass.
     #[must_use]
@@ -100,10 +125,20 @@ impl<G> IdentificationEnvelope<G> {
         let mut any_parametric = false;
         let mut any_prior_restricted = false;
         let mut any_partial = false;
+        let mut incompatible_mass = false;
         let mut candidates: Option<Vec<(IdentifiedEstimand, Option<String>)>> = None;
         let mut invariant_conflict = false;
         let mut functionals_differ = false;
         for c in &cases {
+            let weight = c.weight.0;
+            // A negative or non-finite weight is not probability mass. Counting it
+            // as identified, or letting it cancel unidentified mass, would raise
+            // the aggregate above the cases that have a real weight.
+            if !weight.is_finite() || weight < 0.0 {
+                incompatible_mass = true;
+                all_id = false;
+                continue;
+            }
             // `carries_identified_mass` is the list; this is the split it owns.
             if carries_identified_mass(c.result.status) {
                 any_id = true;
@@ -116,43 +151,24 @@ impl<G> IdentificationEnvelope<G> {
                     IdentificationStatus::IdentifiedUnderPriorRestrictions
                 );
                 any_partial |= matches!(c.result.status, IdentificationStatus::PartiallyIdentified);
-                identified += c.weight.0;
+                identified += weight;
                 if !c.result.estimands.is_empty() {
-                    let case_candidates: Vec<_> = c
-                        .result
-                        .estimands
-                        .iter()
-                        .map(|est| (est, functional_form(&c.result, est)))
-                        .collect();
-                    if let Some(common) = &mut candidates {
-                        let role_match = common.iter().any(|(prev, _)| {
-                            case_candidates.iter().any(|(est, _)| roles_agree(prev, est))
-                        });
-                        common.retain(|(prev, prev_form)| {
-                            case_candidates
-                                .iter()
-                                .any(|(est, form)| roles_agree(prev, est) && prev_form == form)
-                        });
-                        if common.is_empty() {
-                            invariant_conflict = true;
-                            functionals_differ |= role_match;
-                        }
-                    } else {
-                        candidates = Some(
-                            case_candidates
-                                .into_iter()
-                                .map(|(est, form)| (est.clone(), form))
-                                .collect(),
-                        );
-                    }
+                    retain_shared_estimands(
+                        &mut candidates,
+                        &c.result,
+                        &mut invariant_conflict,
+                        &mut functionals_differ,
+                    );
                 }
             } else {
                 all_id = false;
-                unidentified += c.weight.0;
+                unidentified += weight;
             }
         }
-        let status = if cases.is_empty() {
+        let status = if cases.is_empty() || (incompatible_mass && !any_id) {
             IdentificationStatus::NotIdentified
+        } else if incompatible_mass {
+            IdentificationStatus::GraphDependent
         } else if all_id && any_id && !invariant_conflict {
             if any_partial {
                 IdentificationStatus::PartiallyIdentified
@@ -662,5 +678,74 @@ mod tests {
             IdentificationEnvelope::from_cases(partial).status,
             IdentificationStatus::PartiallyIdentified
         );
+    }
+
+    #[test]
+    fn aggregate_status_follows_the_weakest_positive_mass_and_refuses_bad_weights() {
+        let case = |status, weight| GraphIdentificationCase {
+            graph: 0u32,
+            result: dummy_result(status),
+            weight: ProbabilityMass(weight),
+        };
+        let rank = |status, weight| {
+            IdentificationEnvelope::from_cases(vec![case(status, weight)]).status.strength_rank()
+        };
+        // A single positive-mass case keeps its own rank. It is not promoted.
+        for status in [
+            IdentificationStatus::NonparametricallyIdentified,
+            IdentificationStatus::IdentifiedUnderParametricRestrictions,
+            IdentificationStatus::IdentifiedUnderPriorRestrictions,
+            IdentificationStatus::PartiallyIdentified,
+            IdentificationStatus::NotIdentified,
+        ] {
+            assert_eq!(rank(status, 0.5), status.strength_rank(), "{status:?}");
+        }
+        // A nonparametric case beside a parametric one does not restore the nonparametric rank.
+        let mixed = IdentificationEnvelope::from_cases(vec![
+            case(IdentificationStatus::NonparametricallyIdentified, 0.25),
+            case(IdentificationStatus::IdentifiedUnderParametricRestrictions, 0.75),
+        ]);
+        assert_eq!(mixed.status, IdentificationStatus::IdentifiedUnderParametricRestrictions);
+        assert!(
+            mixed.status.strength_rank()
+                <= IdentificationStatus::IdentifiedUnderParametricRestrictions.strength_rank()
+        );
+        // Positive scale leaves the decision; crossing from no unidentified mass to some changes it.
+        let scale = |factor: f64| {
+            IdentificationEnvelope::from_cases(vec![
+                case(IdentificationStatus::NonparametricallyIdentified, 0.5 * factor),
+                case(IdentificationStatus::NotIdentified, 0.5 * factor),
+            ])
+            .status
+        };
+        assert_eq!(scale(1.0), IdentificationStatus::GraphDependent);
+        assert_eq!(scale(4.0), scale(1.0));
+        let no_unidentified = IdentificationEnvelope::from_cases(vec![case(
+            IdentificationStatus::NonparametricallyIdentified,
+            1.0,
+        )]);
+        assert_eq!(no_unidentified.status, IdentificationStatus::NonparametricallyIdentified);
+        assert_ne!(scale(1.0), no_unidentified.status);
+        // Empty input establishes nothing.
+        assert_eq!(
+            IdentificationEnvelope::<u32>::from_cases(vec![]).status,
+            IdentificationStatus::NotIdentified
+        );
+        // A negative weight cannot cancel unidentified mass or certify identification.
+        let negative = IdentificationEnvelope::from_cases(vec![
+            case(IdentificationStatus::NonparametricallyIdentified, 1.0),
+            case(IdentificationStatus::NotIdentified, -0.5),
+        ]);
+        assert_ne!(negative.status, IdentificationStatus::NonparametricallyIdentified);
+        assert!(
+            negative.status.strength_rank()
+                < IdentificationStatus::PartiallyIdentified.strength_rank()
+        );
+        let only_negative = IdentificationEnvelope::from_cases(vec![case(
+            IdentificationStatus::NonparametricallyIdentified,
+            -1.0,
+        )]);
+        assert_eq!(only_negative.status, IdentificationStatus::NotIdentified);
+        assert_eq!(only_negative.identified_weight.0.to_bits(), 0.0_f64.to_bits());
     }
 }

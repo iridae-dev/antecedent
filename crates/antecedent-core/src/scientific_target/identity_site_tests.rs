@@ -25,11 +25,53 @@ fn site_conditioning_on_and_world_binding() {
 #[test]
 fn site_world_binding_conditioning() {
     let declared = [vid(7), vid(5), vid(6)];
-    let bound = |items: &[VariableId]| {
-        binding(TargetPopulation::AllObserved, Conditioning::on(items.iter().copied()))
+    // `Conditioning::on` sorts and drops repeats before `WorldBinding::encode` writes
+    // the stored list, so the encoded conditioning is a set of variable ids.
+    let admitted = |items: &[VariableId]| {
+        Some(digest(&binding(
+            TargetPopulation::AllObserved,
+            Conditioning::on(items.iter().copied()),
+        )))
     };
-    assert_eq!(digest(&bound(&declared)), digest(&bound(&[vid(5), vid(6), vid(7)])));
-    assert_eq!(bound(&declared).conditioning().variables(), &[vid(5), vid(6), vid(7)]);
+    assert!(admitted(&declared).is_some(), "the base binding is admitted");
+    set_law(&declared, admitted);
+    let base = binding(TargetPopulation::AllObserved, Conditioning::on(declared));
+    assert_eq!(base.conditioning().variables(), &[vid(5), vid(6), vid(7)]);
+    // The writer also records population, unit and outcome. Dropping any of them
+    // would leave these digests equal.
+    assert_ne!(
+        digest(&base),
+        digest(&binding(TargetPopulation::Treated, Conditioning::on(declared)))
+    );
+    assert_ne!(
+        digest(&base),
+        digest(&binding_with(
+            TargetPopulation::AllObserved,
+            "visit",
+            vid(1),
+            "1",
+            Conditioning::on(declared),
+        ))
+    );
+    assert_ne!(
+        digest(&base),
+        digest(&binding_with(
+            TargetPopulation::AllObserved,
+            "subject",
+            vid(4),
+            "1",
+            Conditioning::on(declared),
+        ))
+    );
+    assert!(matches!(
+        WorldBinding::new(
+            TargetPopulation::AllObserved,
+            ObservationUnit::new("subject").unwrap(),
+            OutcomeQuantity::mean(vid(1), QuantityUnits::dimensionless()).unwrap(),
+            Conditioning::on([vid(1)]),
+        ),
+        Err(ScientificTargetError::ConditioningIncludesOutcome)
+    ));
 }
 
 fn arms(mediators: &[VariableId]) -> Option<MediationArms> {

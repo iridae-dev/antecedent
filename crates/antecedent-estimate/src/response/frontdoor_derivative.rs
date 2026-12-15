@@ -447,10 +447,15 @@ fn front_door_support(
         ),
         ResponseFunctional::AverageDerivative {
             weighting: DerivativeWeighting::Observed, ..
-        } => (
-            SupportStatus::Supported,
-            SupportRegion { minima: Arc::from([minimum]), maxima: Arc::from([maximum]) },
-        ),
+        } => {
+            // Supported only where the average is taken over a real observed range.
+            // An empty or non-finite sample has no such range.
+            let assessed = minimum.is_finite() && maximum.is_finite() && minimum <= maximum;
+            (
+                if assessed { SupportStatus::Supported } else { SupportStatus::MissingEvidence },
+                SupportRegion { minima: Arc::from([minimum]), maxima: Arc::from([maximum]) },
+            )
+        }
         _ => (
             SupportStatus::MissingEvidence,
             SupportRegion { minima: Arc::from([minimum]), maxima: Arc::from([maximum]) },
@@ -542,5 +547,21 @@ mod tests {
             weighting: DerivativeWeighting::Uniform { lower: -5.0, upper: 5.0 },
         };
         assert_eq!(front_door_support(&uniform, 0.0, 1.0).0, SupportStatus::MissingEvidence);
+        // The observed endpoints are inside. A non-finite point is not. An observed-law
+        // average with no finite range is missing evidence, not supported by default.
+        assert_eq!(front_door_support(&point(0.0), 0.0, 1.0).0, SupportStatus::Supported);
+        assert_eq!(front_door_support(&point(1.0), 0.0, 1.0).0, SupportStatus::Supported);
+        assert_eq!(
+            front_door_support(&point(f64::NAN), 0.0, 1.0).0,
+            SupportStatus::OutsideEmpiricalSupport
+        );
+        assert_eq!(
+            front_door_support(&observed, f64::INFINITY, f64::NEG_INFINITY).0,
+            SupportStatus::MissingEvidence
+        );
+        assert_eq!(
+            front_door_support(&point(0.5), f64::INFINITY, f64::NEG_INFINITY).0,
+            SupportStatus::OutsideEmpiricalSupport
+        );
     }
 }

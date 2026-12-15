@@ -136,6 +136,30 @@ pub(super) fn push_pseudo_outcome_winsor_shift(
     }
 }
 
+fn coordinate_label(
+    point: f64,
+    minimum: f64,
+    maximum: f64,
+    local_ess: f64,
+    minimum_ess: f64,
+    clamped: bool,
+) -> SupportStatus {
+    let range_known = minimum.is_finite() && maximum.is_finite() && minimum <= maximum;
+    // NaN compares false with every bound, so an unassessable coordinate must be
+    // refused before the inside-range branch.
+    if !point.is_finite() || !local_ess.is_finite() {
+        return SupportStatus::MissingEvidence;
+    }
+    if !range_known || point < minimum || point > maximum {
+        return SupportStatus::OutsideEmpiricalSupport;
+    }
+    if local_ess < minimum_ess || clamped {
+        SupportStatus::WeakOverlap
+    } else {
+        SupportStatus::Supported
+    }
+}
+
 pub(super) fn support_report(
     points: &[f64],
     observed: &[f64],
@@ -145,19 +169,35 @@ pub(super) fn support_report(
     density_floor_rows: usize,
 ) -> SupportReport {
     let (minimum, maximum) = range(observed);
-    let outside = points.iter().any(|v| *v < minimum || *v > maximum);
-    let weak = ess.iter().any(|v| *v < minimum_ess);
     // A clamped conditional density is a positivity failure on the nuisance side:
     // it does not move the requested coordinate outside the observed range, but the
     // curve is then driven by an inverse weight the data never supported.
     let clamped = density_floor_rows > 0;
-    let status = if outside {
-        SupportStatus::OutsideEmpiricalSupport
-    } else if weak || clamped {
-        SupportStatus::WeakOverlap
-    } else {
-        SupportStatus::Supported
+    // One label per requested coordinate. A missing or mis-aligned effective-sample
+    // vector is not evidence that every coordinate is supported.
+    let point_status: Option<Arc<[SupportStatus]>> =
+        (points.len() == ess.len() && !points.is_empty()).then(|| {
+            let labels: Vec<SupportStatus> = points
+                .iter()
+                .zip(ess)
+                .map(|(point, local_ess)| {
+                    coordinate_label(*point, minimum, maximum, *local_ess, minimum_ess, clamped)
+                })
+                .collect();
+            Arc::from(labels)
+        });
+    let status = match point_status.as_deref() {
+        Some(labels) => labels
+            .iter()
+            .copied()
+            .max_by_key(|label| label.severity())
+            .unwrap_or(SupportStatus::MissingEvidence),
+        None => SupportStatus::MissingEvidence,
     };
+    let outside = point_status
+        .as_deref()
+        .is_some_and(|labels| labels.contains(&SupportStatus::OutsideEmpiricalSupport));
+    let weak = ess.iter().any(|value| value.is_finite() && *value < minimum_ess);
     let mut warnings = Vec::new();
     if outside {
         warnings.push(Diagnostic::new(
@@ -182,23 +222,6 @@ pub(super) fn support_report(
             "at least one row hit the conditional treatment-density floor; the doubly robust weight for those rows is bounded by the floor, not estimated from data",
         ));
     }
-    // One label per requested coordinate; `status` above is their worst value.
-    let point_status = (points.len() == ess.len() && !points.is_empty()).then(|| {
-        let labels: Vec<SupportStatus> = points
-            .iter()
-            .zip(ess)
-            .map(|(point, local_ess)| {
-                if *point < minimum || *point > maximum {
-                    SupportStatus::OutsideEmpiricalSupport
-                } else if *local_ess < minimum_ess || clamped {
-                    SupportStatus::WeakOverlap
-                } else {
-                    SupportStatus::Supported
-                }
-            })
-            .collect();
-        Arc::from(labels)
-    });
     SupportReport {
         status,
         query_region: SupportRegion {
@@ -407,6 +430,30 @@ fn site_support_report_summary_is_the_worst_point_label() {
     // Supported only when every coordinate is inside with enough local mass.
     let inside = support_report(&points[..2], &observed, &[50.0, 50.0], vec![1.0; 4], 10.0, 0);
     assert_eq!(inside.status, SupportStatus::Supported);
+    // The comparison is strict and scale-free: a common positive factor keeps the label,
+    // and an effective sample that crosses the supplied threshold changes it.
+    let on_threshold = support_report(&[1.0], &observed, &[10.0], vec![1.0], 10.0, 0);
+    assert_eq!(on_threshold.status, SupportStatus::Supported);
+    let scaled = support_report(&[1.0], &observed, &[30.0], vec![1.0], 30.0, 0);
+    assert_eq!(scaled.status, on_threshold.status);
+    let crossed = support_report(&[1.0], &observed, &[10.0], vec![1.0], 30.0, 0);
+    assert_eq!(crossed.status, SupportStatus::WeakOverlap);
+    // Endpoints of the observed range stay supported. A non-finite coordinate, an empty
+    // request, and an effective-sample vector that does not match the points do not.
+    let endpoints = support_report(&[0.0, 3.0], &observed, &[20.0, 20.0], vec![1.0, 1.0], 10.0, 0);
+    assert_eq!(endpoints.status, SupportStatus::Supported);
+    let non_finite = support_report(&[f64::NAN], &observed, &[50.0], vec![1.0], 10.0, 0);
+    assert_eq!(non_finite.status, SupportStatus::MissingEvidence);
+    let non_finite_ess = support_report(&[1.0], &observed, &[f64::NAN], vec![1.0], 10.0, 0);
+    assert_eq!(non_finite_ess.status, SupportStatus::MissingEvidence);
+    assert_eq!(
+        support_report(&[], &observed, &[], Vec::new(), 10.0, 0).status,
+        SupportStatus::MissingEvidence
+    );
+    assert_eq!(
+        support_report(&[1.0], &observed, &[50.0, 50.0], vec![1.0], 10.0, 0).status,
+        SupportStatus::MissingEvidence
+    );
 }
 
 #[cfg(test)]

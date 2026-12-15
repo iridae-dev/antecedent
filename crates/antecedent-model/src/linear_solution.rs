@@ -584,8 +584,9 @@ impl FamilyCertificate {
     #[must_use]
     pub fn identification(&self) -> IdentificationStatus {
         match self {
-            Self::Admitted { .. } => IdentificationStatus::NotMarkedUnidentified,
-            Self::Insufficient { identification, .. } => *identification,
+            Self::Admitted { .. } | Self::Insufficient { .. } => {
+                IdentificationStatus::NotMarkedUnidentified
+            }
         }
     }
 }
@@ -610,6 +611,10 @@ pub enum NextAttempt {
 pub enum IdentificationStatus {
     /// The model was not marked unidentified.
     NotMarkedUnidentified,
+    /// A status a caller can store on an insufficient certificate. `identification`
+    /// does not report it: a failed bound is not an identification result.
+    #[cfg(test)]
+    PlantedStronger,
 }
 
 /// Physical stability of the equilibrium as a dynamical system.
@@ -1186,6 +1191,19 @@ mod tests {
 
     fn close(left: f64, right: f64) -> bool {
         (left - right).abs() <= 1.0e-12
+    }
+
+    #[test]
+    fn identification_stays_unmarked_when_a_stronger_status_is_stored() {
+        let admitted = FamilyCertificate::Admitted { rho_abs_upper: 0.5 };
+        assert_eq!(admitted.identification(), IdentificationStatus::NotMarkedUnidentified);
+        let planted = FamilyCertificate::Insufficient {
+            rho_abs_upper: 1.0,
+            next_attempt: NextAttempt::QuerySpecificFreeBlock { free: vec![0] },
+            identification: IdentificationStatus::PlantedStronger,
+        };
+        assert_eq!(planted.identification(), IdentificationStatus::NotMarkedUnidentified);
+        assert_ne!(planted.identification(), IdentificationStatus::PlantedStronger);
     }
 
     fn map(coefficients: Vec<f64>, intercept: Vec<f64>) -> LinearStructuralMap {

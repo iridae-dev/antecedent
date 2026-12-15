@@ -1436,6 +1436,17 @@ mod support_site_tests {
         weaken_to_extrapolative(&mut scalar, false, 3);
         assert_eq!(scalar.status, Extrapolative);
         assert!(scalar.point_status.is_none());
+        // Missing evidence stays missing. Weakening must not raise it to extrapolative.
+        let mut missing = report(
+            SupportStatus::MissingEvidence,
+            Some(vec![SupportStatus::MissingEvidence, Extrapolative]),
+        );
+        weaken_to_extrapolative(&mut missing, true, 2);
+        assert_eq!(missing.status, SupportStatus::MissingEvidence);
+        assert_eq!(
+            missing.point_status.as_deref(),
+            Some(&[SupportStatus::MissingEvidence, Extrapolative][..])
+        );
     }
 }
 
@@ -1499,6 +1510,92 @@ mod tests {
         assert_eq!(report.query_region.minima.len(), 2);
         assert_eq!(report.query_region.maxima.len(), 2);
         assert!(report.warnings.len() >= 2);
+    }
+
+    fn one_treatment(treatments: Vec<f64>) -> super::CompleteSample {
+        let n = treatments.len();
+        super::CompleteSample {
+            keep: (0..n).collect(),
+            outcome: vec![0.0; n],
+            treatment_matrix: treatments.clone(),
+            treatments,
+            adjustment: vec![],
+            treatment_cols: 1,
+            adjustment_cols: 0,
+            raw_cols: 1,
+        }
+    }
+
+    fn support<'a>(
+        sample: &'a super::CompleteSample,
+        points: &'a [f64],
+        minimum_local_ess: f64,
+        treatment_count: usize,
+        per_grid: bool,
+        stochastic: bool,
+        scalar: bool,
+    ) -> super::SupportReport {
+        super::bayesian_response_support(&super::BayesianSupportRequest {
+            sample,
+            points,
+            bandwidth: 1.0,
+            minimum_local_ess,
+            treatment_count,
+            per_grid,
+            stochastic,
+            scalar,
+        })
+    }
+
+    #[test]
+    fn bayesian_response_support_establishes_reduces_and_does_not_raise() {
+        use super::SupportStatus::{
+            Extrapolative, MissingEvidence, OutsideEmpiricalSupport, Supported, WeakOverlap,
+        };
+        let sample = one_treatment(vec![0.0, 1.0, 2.0, 3.0]);
+        let inside = support(&sample, &[1.5], 0.5, 1, true, false, false);
+        assert_eq!(inside.status, Supported);
+        assert_eq!(inside.point_status.as_deref(), Some(&[Supported][..]));
+        let outside = support(&sample, &[-2.0], 0.5, 1, true, false, false);
+        assert_eq!(outside.status, OutsideEmpiricalSupport);
+        let weak = support(&sample, &[1.5], 1.0e9, 1, true, false, false);
+        assert_eq!(weak.status, WeakOverlap);
+        // Doubling the treatments, the query, and the bandwidth leaves the standardized
+        // kernel, so the label is unchanged. Crossing the effective-sample threshold changes it.
+        let wide = one_treatment(vec![0.0, 2.0, 4.0, 6.0]);
+        let scaled = super::bayesian_response_support(&super::BayesianSupportRequest {
+            sample: &wide,
+            points: &[3.0],
+            bandwidth: 2.0,
+            minimum_local_ess: 0.5,
+            treatment_count: 1,
+            per_grid: true,
+            stochastic: false,
+            scalar: false,
+        });
+        assert_eq!(scaled.status, inside.status);
+        let joint = super::CompleteSample {
+            keep: vec![0, 1],
+            outcome: vec![0.0, 0.0],
+            treatments: vec![0.0, 1.0],
+            treatment_matrix: vec![0.0, 1.0, 2.0, 3.0],
+            adjustment: vec![],
+            treatment_cols: 2,
+            adjustment_cols: 0,
+            raw_cols: 2,
+        };
+        let several = support(&joint, &[0.5], 0.5, 2, true, false, false);
+        assert_eq!(several.status, Extrapolative);
+        assert_ne!(several.status, Supported);
+        let several_outside = support(&joint, &[-2.0], 0.5, 2, true, false, false);
+        assert_eq!(several_outside.status, OutsideEmpiricalSupport);
+        let stochastic = support(&sample, &[1.5], 0.5, 1, true, true, false);
+        assert_eq!(stochastic.status, Extrapolative);
+        let scalar = support(&sample, &[-2.0], 0.5, 1, false, false, true);
+        assert_eq!(scalar.status, OutsideEmpiricalSupport);
+        assert_eq!(scalar.point_status.as_deref(), Some(&[OutsideEmpiricalSupport][..]));
+        let empty = support(&sample, &[], 0.5, 1, true, false, false);
+        assert_eq!(empty.status, MissingEvidence);
     }
 
     #[test]

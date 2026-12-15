@@ -504,8 +504,12 @@ fn label_points(
         .iter()
         .zip(&ess)
         .map(|(&at, &local)| {
-            if at < minimum || at > maximum {
+            if !at.is_finite() {
+                SupportStatus::MissingEvidence
+            } else if !minimum.is_finite() || !maximum.is_finite() || at < minimum || at > maximum {
                 SupportStatus::OutsideEmpiricalSupport
+            } else if !local.is_finite() {
+                SupportStatus::MissingEvidence
             } else if local < minimum_ess {
                 SupportStatus::WeakOverlap
             } else {
@@ -1532,6 +1536,21 @@ mod bias_aware_tests {
         // And an unsupported label refuses the estimate.
         assert!(refuse_unsupported(&points, &labels).is_err());
         assert!(refuse_unsupported(&points[..1], &labels[..1]).is_ok());
+        // Kish effective sample size is unchanged by a common positive weight, so the
+        // label is too. A threshold above that sample size weakens the label.
+        let dose_at = [1.5];
+        let (base_labels, base_ess) = label_points(&dose, &dose_at, 0.4, 1.0, None);
+        let scaled_weights = [7.0, 7.0, 7.0, 7.0];
+        let (scaled_labels, _) = label_points(&dose, &dose_at, 0.4, 1.0, Some(&scaled_weights));
+        assert_eq!(base_labels, scaled_labels);
+        assert_eq!(base_labels, vec![SupportStatus::Supported]);
+        let (crossed, _) = label_points(&dose, &dose_at, 0.4, base_ess[0] + base_ess[0], None);
+        assert_eq!(crossed, vec![SupportStatus::WeakOverlap]);
+        let (non_finite, _) = label_points(&dose, &[f64::NAN], 0.4, 1.0, None);
+        assert_eq!(non_finite, vec![SupportStatus::MissingEvidence]);
+        let (bad_weight, _) =
+            label_points(&dose, &dose_at, 0.4, 1.0, Some(&[1.0, f64::NAN, 1.0, 1.0]));
+        assert_eq!(bad_weight, vec![SupportStatus::MissingEvidence]);
     }
 
     #[test]

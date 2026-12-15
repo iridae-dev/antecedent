@@ -806,3 +806,81 @@ pub fn native_cohort_interval_for(
     let interval = native_cohort_interval(native, &source, level)?;
     Ok((source, interval))
 }
+
+#[cfg(test)]
+mod training_identity_site {
+    use super::NativeFitRows;
+
+    fn rows(
+        outcome: &[f64],
+        treatment: &[f64],
+        features: &[Vec<f64>],
+        feature_ids: &[String],
+    ) -> NativeFitRows {
+        NativeFitRows {
+            outcome: outcome.to_vec(),
+            treatment: treatment.to_vec(),
+            features: features.to_vec(),
+            feature_ids: feature_ids.to_vec(),
+        }
+    }
+
+    /// Outcome, treatment, feature ids and feature columns are each ordered and aligned by index.
+    #[test]
+    fn site_training_identity_orders_rows_ids_and_columns() {
+        let base_treatment = [0.0, 1.0, 0.0];
+        let base_column = [0.5, 1.5, 2.5];
+        antecedent_core::identity_collection_laws::compare_equal_variants(
+            &[1.0, 2.0, 3.0],
+            &|outcome: &[f64]| {
+                Some(
+                    rows(outcome, &base_treatment, &[base_column.to_vec()], &["m".into()])
+                        .training_identity(),
+                )
+            },
+            |_| {},
+        );
+        antecedent_core::identity_collection_laws::compare_equal_variants(
+            &[0.0, 1.0, 0.5],
+            &|treatment: &[f64]| {
+                Some(
+                    rows(&[1.0, 2.0, 3.0], treatment, &[base_column.to_vec()], &["m".into()])
+                        .training_identity(),
+                )
+            },
+            |_| {},
+        );
+        let columns = [vec![1.0, 2.0], vec![3.0, 4.0], vec![5.0, 6.0]];
+        antecedent_core::identity_collection_laws::compare_equal_variants(
+            &["a", "b", "c"],
+            &|ids: &[&str]| {
+                Some(
+                    rows(
+                        &[1.0, 2.0],
+                        &[0.0, 1.0],
+                        &columns,
+                        &ids.iter().map(|id| (*id).to_owned()).collect::<Vec<_>>(),
+                    )
+                    .training_identity(),
+                )
+            },
+            |_| {},
+        );
+        antecedent_core::identity_collection_laws::compare_equal_variants(
+            &columns,
+            &|features: &[Vec<f64>]| {
+                Some(
+                    rows(&[1.0, 2.0], &[0.0, 1.0], features, &["a".into(), "b".into(), "c".into()])
+                        .training_identity(),
+                )
+            },
+            |_| {},
+        );
+        let zero = rows(&[0.0, 1.0], &[0.0, 1.0], &[vec![0.0, 1.0]], &["m".into()]);
+        let negative = rows(&[-0.0, 1.0], &[0.0, 1.0], &[vec![0.0, 1.0]], &["m".into()]);
+        assert_ne!(zero.training_identity(), negative.training_identity());
+        let split = rows(&[1.0], &[0.0], &[vec![1.0], vec![2.0]], &["ab".into(), "c".into()]);
+        let rejoined = rows(&[1.0], &[0.0], &[vec![1.0], vec![2.0]], &["a".into(), "bc".into()]);
+        assert_ne!(split.training_identity(), rejoined.training_identity());
+    }
+}

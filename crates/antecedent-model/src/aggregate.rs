@@ -1043,28 +1043,70 @@ mod tests {
         let base = build(2, base_for_identity());
         let mut reversed = base_for_identity();
         reversed.reverse();
-        assert_eq!(base, build(2, reversed));
+        assert_eq!(base, build(2, reversed.clone()));
         let mut terms_reordered = base_for_identity();
         terms_reordered[1] = RowSpec::new("r2", RowKind::Weighted, vec![(1, 3.0), (0, 2.0)]);
-        assert_eq!(base, build(2, terms_reordered));
+        assert_eq!(base, build(2, terms_reordered.clone()));
 
         let mut weight = base_for_identity();
         weight[1] = RowSpec::new("r2", RowKind::Weighted, vec![(0, 2.0), (1, 3.5)]);
-        assert_ne!(base, build(2, weight));
+        assert_ne!(base, build(2, weight.clone()));
         let mut renamed = base_for_identity();
         renamed[1] = RowSpec::new("r3", RowKind::Weighted, vec![(0, 2.0), (1, 3.0)]);
-        assert_ne!(base, build(2, renamed));
+        assert_ne!(base, build(2, renamed.clone()));
         let mut kind = base_for_identity();
         kind[0] = RowSpec::new("r1", RowKind::Weighted, vec![(0, 1.0)]);
-        assert_ne!(base, build(2, kind));
+        assert_ne!(base, build(2, kind.clone()));
         assert_ne!(base, build(3, base_for_identity()));
         let mut column = base_for_identity();
         column[0] = RowSpec::new("r1", RowKind::Stock, vec![(1, 1.0)]);
-        assert_ne!(base, build(2, column));
+        assert_ne!(base, build(2, column.clone()));
         let mut incomplete = base_for_identity();
         incomplete[1] =
             RowSpec::new("r2", RowKind::Weighted, vec![(0, 2.0), (1, 3.0)]).incomplete();
-        assert_ne!(base, build(2, incomplete));
+        assert_ne!(base, build(2, incomplete.clone()));
+
+        // Digest equality follows the scientific fields: row name, kind, completeness
+        // and the column/weight-bit pairs. Declaration order is not one of those fields.
+        let operators = [
+            AggregateOperator::from_rows(2, base_for_identity()).expect("base"),
+            AggregateOperator::from_rows(2, reversed).expect("reversed"),
+            AggregateOperator::from_rows(2, terms_reordered).expect("terms"),
+            AggregateOperator::from_rows(2, weight).expect("weight"),
+            AggregateOperator::from_rows(2, renamed).expect("renamed"),
+            AggregateOperator::from_rows(2, kind).expect("kind"),
+            AggregateOperator::from_rows(3, base_for_identity()).expect("width"),
+            AggregateOperator::from_rows(2, column).expect("column"),
+            AggregateOperator::from_rows(2, incomplete).expect("incomplete"),
+            AggregateOperator::from_rows(
+                2,
+                vec![RowSpec::new("r1", RowKind::Stock, vec![(0, 1.0)])],
+            )
+            .expect("dropped row"),
+        ];
+        for (i, left) in operators.iter().enumerate() {
+            for right in operators.iter().skip(i + 1) {
+                assert_eq!(
+                    scientific_key(left) == scientific_key(right),
+                    left.identity() == right.identity(),
+                    "digest equivalence disagreed with the scientific fields"
+                );
+            }
+        }
+    }
+
+    type RowFields = (RowKind, bool, Vec<(usize, u64)>);
+    type ScientificRows = std::collections::BTreeMap<String, RowFields>;
+
+    fn scientific_key(op: &AggregateOperator) -> (usize, ScientificRows) {
+        let mut rows = std::collections::BTreeMap::new();
+        for i in 0..op.n_rows() {
+            let mut terms: Vec<(usize, u64)> =
+                op.row(i).map(|(column, weight)| (column, weight.to_bits())).collect();
+            terms.sort_unstable();
+            rows.insert(op.names()[i].clone(), (op.kinds()[i], op.is_complete(i), terms));
+        }
+        (op.n_inputs(), rows)
     }
 
     #[test]
