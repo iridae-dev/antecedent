@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::borrow::Borrow;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, PoisonError, RwLock};
@@ -43,9 +43,9 @@ impl Assignment {
     /// Build from unsorted pairs (sorted + last-wins on duplicate vars).
     #[must_use]
     pub fn from_pairs(pairs: impl IntoIterator<Item = (VariableId, Value)>) -> Self {
-        let mut entries: Vec<(VariableId, Value)> = pairs.into_iter().collect();
-        entries.sort_by_key(|(v, _)| v.raw());
-        entries.dedup_by_key(|(v, _)| *v);
+        // BTreeMap retains the last value for each variable and yields variable order,
+        // matching repeated calls to `set` even when duplicates are interleaved.
+        let entries = pairs.into_iter().collect::<BTreeMap<_, _>>().into_iter().collect();
         Self { entries }
     }
 
@@ -1942,5 +1942,49 @@ mod tests {
         assert_eq!(dense.probability(&other, &at, &ctx), keyed.probability(&other, &at, &ctx));
         assert_eq!(dense.support(&[y, x], &ctx).unwrap(), keyed.support(&[y, x], &ctx).unwrap());
         assert!(dense.insert_table(&spec, vec![0.5; 5]).is_err());
+    }
+}
+
+#[cfg(test)]
+mod assignment_last_wins_tests {
+    use super::{Assignment, Value, VariableId};
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn fa7_from_pairs_matches_set_and_last_value_for_every_short_sequence() {
+        let alphabet = [(0_u32, 0_i64), (0, 1), (1, 0), (1, 1)];
+        for len in 0..=5_u32 {
+            for mut code in 0..alphabet.len().pow(len) {
+                let mut pairs = Vec::new();
+                let mut expected = BTreeMap::new();
+                let mut incremental = Assignment::new();
+                for _ in 0..len {
+                    let (raw, value) = alphabet[code % alphabet.len()];
+                    code /= alphabet.len();
+                    let id = VariableId::from_raw(raw);
+                    pairs.push((id, Value::Int64(value)));
+                    expected.insert(raw, value);
+                    incremental.set(id, Value::Int64(value));
+                }
+                let combined = Assignment::from_pairs(pairs);
+                assert_eq!(combined.entries(), incremental.entries());
+                let actual = combined
+                    .entries()
+                    .iter()
+                    .map(|(id, value)| {
+                        let Value::Int64(value) = value else { unreachable!() };
+                        (id.raw(), *value)
+                    })
+                    .collect::<BTreeMap<_, _>>();
+                assert_eq!(actual, expected);
+                for raw in 0..2 {
+                    let expected_value = expected.get(&raw).copied().map(Value::Int64);
+                    assert_eq!(combined.get(VariableId::from_raw(raw)), expected_value.as_ref());
+                }
+            }
+        }
+        let id = VariableId::from_raw(0);
+        let repeated = Assignment::from_pairs([(id, Value::Int64(10)), (id, Value::Int64(20))]);
+        assert_eq!(repeated.get(id), Some(&Value::Int64(20)));
     }
 }

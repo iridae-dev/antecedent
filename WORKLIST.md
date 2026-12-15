@@ -3397,6 +3397,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - The implementation pass verified 11 sensitivity and treatment encoders. Tests distinguish row masks, adjustment priorities, matched outcomes, paired posterior draws and decision thresholds. The inventory resolves 601 identity sites with 281 candidates open.
 - Twenty core sites now compare query roles, callback inputs, imputation records, measurement parameters and exact composition premises. The 83 core site tests passed. The assumption-premise test covers 400 ordered record pairs, including repeated scopes, and keeps that provenance distinction separate from canonical scope membership. 261 candidates remain.
 - Twenty more sites passed comparisons for planning, prior sources, posterior fields, recalculation, repeated requests, temporal axes and nested selection multisets. The bounds include 64 diagram mutations and both insertion orders of the stage map. 241 candidates remain.
+- `Assignment::from_pairs` retained the first repeated variable despite its documented last-value rule. It now matches incremental `set` on all 1,365 sequences through length five over two variables and two values. Rebuild results from duplicate-bearing declarations. Unique inputs keep their sorted entries.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12
