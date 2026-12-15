@@ -39,7 +39,7 @@
 # Identify the collection entering the digest and test its ordering and duplicate policy.
 [identity.collection]
 "crates/antecedent/src/analysis/adaptive_procedure_declaration.rs" = ["fn:identity_of#0"]
-"crates/antecedent/src/analysis/adaptive_procedure_report.rs" = ["fn:encode_counts#0", "fn:repeated_measures_identity#0"]
+"crates/antecedent/src/analysis/adaptive_procedure_report.rs" = ["fn:repeated_measures_identity#0"]
 "crates/antecedent/src/analysis/admg_conditional_transport.rs" = ["impl:Canonical for RequestsIdentity<'_>#0/fn:encode#0"]
 "crates/antecedent/src/analysis/batch.rs" = ["impl:crate::analysis::supplied_identity::Canonical for RetargetRequestIdentity<'_>#0/fn:encode#0"]
 "crates/antecedent/src/analysis/bridge_transport_premise_assessment.rs" = ["impl:CompiledBridgeTransportPremiseAssessment#1/fn:calibration_construction#0"]
@@ -88,7 +88,6 @@
 "crates/antecedent/src/analysis/mnar_sensitivity.rs" = ["fn:data_identity#0", "fn:spec_identity#0"]
 "crates/antecedent/src/analysis/msm_sensitivity.rs" = ["impl:crate::analysis::supplied_identity::Canonical for MsmStratum#0/fn:encode#0"]
 "crates/antecedent/src/analysis/multi_level_treatment.rs" = ["impl:crate::analysis::supplied_identity::Canonical for RequestIdentity<'_>#0/fn:encode#0"]
-"crates/antecedent/src/analysis/observational_policy.rs" = ["fn:opt_reals#0"]
 "crates/antecedent/src/analysis/posterior_point.rs" = ["impl:Canonical for Columns<'_>#0/fn:encode#0", "impl:Canonical for Designs<'_>#0/fn:encode#0", "impl:Canonical for Mechanism<'_>#0/fn:encode#0", "impl:Canonical for Strata<'_>#0/fn:encode#0", "impl:Canonical for Treatments<'_>#0/fn:encode#0"]
 "crates/antecedent/src/analysis/propagation_chain_robust_decision.rs" = ["fn:result_fingerprint#0"]
 "crates/antecedent/src/analysis/rank_drop_estimate.rs" = ["impl:Canonical for DesignIdentity<'_>#0/fn:encode#0"]
@@ -127,7 +126,7 @@
 "crates/antecedent-contract/src/evidence_envelope.rs" = ["fn:write_axes#0"]
 "crates/antecedent-contract/src/evidence_ledger/operation.rs" = ["fn:sorted_digests#0"]
 "crates/antecedent-contract/src/external_binding.rs" = ["fn:external_values_digest#0"]
-"crates/antecedent-contract/src/interface_contract/declaration.rs" = ["fn:write_operations#0", "fn:write_produced#0", "fn:write_set#0"]
+"crates/antecedent-contract/src/interface_contract/declaration.rs" = ["fn:write_operations#0", "fn:write_produced#0"]
 "crates/antecedent-contract/src/mechanism_composition.rs" = ["fn:plan_quantity_identity#0", "impl:MechanismCompositionPlan#0/fn:identity_hex#0"]
 "crates/antecedent-contract/src/mechanism_revision/lineage.rs" = ["impl:MechanismLineage#0/fn:identity#0"]
 "crates/antecedent-contract/src/mechanism_revision/obligations.rs" = ["impl:MechanismPremises#0/fn:digest#0"]
@@ -246,6 +245,10 @@
 "crates/antecedent-core/src/canonical_encode.rs" = { "fn:encode_flags#0" = "Frames a boolean slice in supplied order; query encoders select assignment, availability, history or fold roles.", "fn:encode_i64s#0" = "Frames an i64 slice in supplied order; synthetic-control, difference-in-differences and temporal-design queries select period and cohort roles.", "fn:encode_u32s#0" = "Frames a u32 slice in supplied order; query encoders select horizons, folds or clusters.", "fn:encode_usizes#0" = "Frames a usize slice in supplied order; query encoders select assignment, action, capacity or row roles." }
 
 "crates/antecedent-io-core/src/identity/graph.rs" = { "impl:LabeledStaticGraphIdentityWire#0/fn:variable_space_dag#0" = "Reconstructs a variable-space DAG solely for contract_section::carried_adjustment_is_backdoor to rerun a backdoor criterion; it does not produce or restore an identity. Its criterion and graph validity remain separate replay assurance obligations." }
+
+"crates/antecedent/src/analysis/adaptive_procedure_report.rs" = { "fn:encode_counts#0" = "Frames optional counts in supplied order; report encoding supplies the observed count coordinates and decides their meaning." }
+"crates/antecedent/src/analysis/observational_policy.rs" = { "fn:opt_reals#0" = "Frames an optional real slice in supplied order; write_policy_spec selects support, action and propensity coordinate roles." }
+"crates/antecedent-contract/src/interface_contract/declaration.rs" = { "fn:write_set#0" = "Frames an already constructed BTreeSet of strings; produced and required ports select the measurement-model and provenance roles." }
 
 # Trace restored facets to retained evidence and test refusal of a stronger restored label.
 [standing.restoration]
