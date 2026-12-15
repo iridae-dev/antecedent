@@ -158,7 +158,10 @@ class OperationRecordsTest(unittest.TestCase):
             self.assertTrue(all(set(e) == {"kind", "test"} for e in tests))
         for op in tests_only:
             self.assertEqual(op["implementation"]["bound_by"], [])
-            self.assertEqual({e["kind"] for e in op["justification"]}, {records.TEST_KIND})
+            kinds = {e["kind"] for e in op["justification"]}
+            # An identity site is not a proof record. It may justify the same item.
+            self.assertIn(records.TEST_KIND, kinds)
+            self.assertLessEqual(kinds, {records.TEST_KIND, "identity_site"})
 
     def test_a_capability_route_supplies_inputs_output_and_transformation(self):
         src = self.src

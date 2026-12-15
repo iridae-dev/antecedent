@@ -2622,8 +2622,8 @@ caught_by = ["standing.one_point_identified_rule_decides_kind_and_domain", "stan
 [[mutations]]
 id = "weighted_slot_reads_as_a_point"
 file = "crates/antecedent-io-core/src/contract_section/consume.rs"
-old = "if identified_mass < 1.0 || weighted { ClaimKind::Mixture } else { ClaimKind::Point }"
-new = "if identified_mass < 1.0 { ClaimKind::Mixture } else { ClaimKind::Point }"
+old = "} else if identified_mass < 1.0 || weighted {"
+new = "} else if identified_mass < 1.0 {"
 caught_by = ["standing.one_point_identified_rule_decides_kind_and_domain", "standing.claim_kind_is_never_a_point_without_a_slot"]
 
 [[mutations]]
@@ -2657,8 +2657,8 @@ caught_by = ["standing.design.unsupported_input_always_owes_an_obligation"]
 [[mutations]]
 id = "multi_level_no_interval_reads_the_slot"
 file = "crates/antecedent/src/analysis/multi_level_treatment.rs"
-old = "            (None, MULTI_LEVEL_INTERVAL_NOT_MEASURED, Some(MULTI_LEVEL_NO_STANDARD_ERROR.into()))"
-new = "            (None, status, Some(MULTI_LEVEL_NO_STANDARD_ERROR.into()))"
+old = "        _ => (None, MULTI_LEVEL_INTERVAL_NOT_MEASURED, Some(MULTI_LEVEL_NO_STANDARD_ERROR.into())),"
+new = "        _ => (None, status, Some(MULTI_LEVEL_NO_STANDARD_ERROR.into())),"
 caught_by = ["standing.facade.multi_level_no_interval_never_calibrated"]
 
 [[mutations]]

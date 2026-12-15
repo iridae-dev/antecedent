@@ -1597,74 +1597,43 @@ mod frontdoor_artifact_tests {
         TabularData::new(OwnedColumnarStorage::try_new(schema, columns, None, None).unwrap())
     }
 
-    #[test]
-    fn contract_standing_is_not_promoted_by_a_preview_or_an_identified_product() {
-        use antecedent_contract::TransformIntent;
+    fn weighted_reuse_copies_the_weights(
+        prepared: &crate::analysis::prepared::PreparedStudy,
+        result: &crate::StudyResult,
+    ) {
+        let mut weighted = result.clone();
+        let weight_digest = antecedent_core::SemanticDigest::from_bytes([9; 32]);
+        weighted.extras.row_weights = Some(crate::result::RowWeightsBinding {
+            weights: std::sync::Arc::from([1.0, 2.0]),
+            depends_on: std::sync::Arc::from([]),
+            identity: antecedent_io::TargetWeightsIdentityWire::new(
+                &[1.0, 2.0],
+                antecedent_core::SemanticDigest::from_bytes([1; 32]),
+                antecedent_core::SemanticDigest::from_bytes([2; 32]),
+                &[],
+            ),
+            target_weights: weight_digest,
+        });
+        let mut weighted_contract = prepared.contract().unwrap();
+        let weighted_reuse = prepared.bind_reuse(&mut weighted_contract, &weighted).unwrap();
+        assert_eq!(weighted_contract.target_weights, Some(weight_digest));
+        assert_eq!(weighted_reuse.target_weights.expect("copied weights").values, vec![1.0, 2.0]);
+        let doubled = antecedent_core::SemanticDigest::from_bytes([8; 32]);
+        weighted.extras.row_weights.as_mut().unwrap().target_weights = doubled;
+        let mut scaled = prepared.contract().unwrap();
+        let scaled_reuse = prepared.bind_reuse(&mut scaled, &weighted).unwrap();
+        assert_eq!(scaled.target_weights, Some(doubled));
+        assert_ne!(scaled.target_weights, weighted_contract.target_weights);
+        assert_eq!(scaled_reuse.target_weights.expect("copied weights").values, vec![1.0, 2.0]);
+    }
+
+    fn graphless_and_weighted_reuse_keep_their_standing(
+        prepared: &crate::analysis::prepared::PreparedStudy,
+        data: &TabularData,
+        context: &ExecutionContext,
+    ) {
         use antecedent_core::IdentificationStatus;
-        let data = fixture();
-        let graph = Dag::from_named_edges(data.schema(), &[("t", "m"), ("m", "y")]).unwrap();
-        let query = AverageEffectQuery::with_levels(
-            data.schema().id_of("t").unwrap(),
-            data.schema().id_of("y").unwrap(),
-            0.0,
-            1.0,
-        );
-        let study = Study::tabular(data.clone())
-            .graph(graph)
-            .query(query)
-            .refute(RefuteSuite::None)
-            .build()
-            .unwrap();
-        let context = ExecutionContext::for_tests(7);
-        let prepared = study.prepare(&context).unwrap();
-        let contract = prepared.contract().unwrap();
-        let supported = super::reasoning::operation_report(&contract, crate::OperationKind::Export);
-        match contract.support_status {
-            Some(crate::support::CellStatus::Supported) => {
-                assert_eq!(supported.applicability, crate::SemanticApplicability::Supported);
-            }
-            _ => {
-                assert_ne!(supported.readiness, Some(crate::OperationReadiness::Executable));
-            }
-        }
-        let mut withheld = prepared.contract().unwrap();
-        withheld.support_status = Some(crate::support::CellStatus::NotSupported);
-        let withheld_report =
-            super::reasoning::operation_report(&withheld, crate::OperationKind::Export);
-        assert_ne!(withheld_report.applicability, crate::SemanticApplicability::Supported);
-        assert_ne!(withheld_report.readiness, Some(crate::OperationReadiness::Executable));
-        let mut failed_check = prepared.contract().unwrap();
-        failed_check.support_status = Some(crate::support::CellStatus::Supported);
-        failed_check.reasoning.assumptions = antecedent_contract::SlotAvailability::Available(
-            antecedent_contract::AssumptionSlot::new([antecedent_contract::ObligationRecord::new(
-                "support.failed",
-                antecedent_contract::ObligationScope::Program,
-                antecedent_core::AssumptionSource::UserDeclared,
-                antecedent_contract::ObligationKind::FailedCheck,
-                antecedent_core::AssumptionStatus::Declared,
-                "the support check failed",
-            )]),
-        );
-        let reduced =
-            super::reasoning::operation_report(&failed_check, crate::OperationKind::Export);
-        assert_eq!(reduced.applicability, crate::SemanticApplicability::Supported);
-        assert_eq!(reduced.readiness, Some(crate::OperationReadiness::EmpiricalSupportFailed));
-        assert_ne!(reduced.readiness, Some(crate::OperationReadiness::Executable));
-        let unweighted = contract.preview_transform(TransformIntent::AverageUnweightedClass);
-        assert!(
-            unweighted.refused
-                || unweighted.obligations.iter().any(|item| {
-                    item.id.as_ref() == "transform.unweighted_class_prior" && item.is_unresolved()
-                })
-        );
-        let replace = contract.preview_transform(TransformIntent::CompatibleDataReplace);
-        assert!(
-            replace
-                .obligations
-                .iter()
-                .all(|item| item.id.as_ref() != "transform.unweighted_class_prior")
-        );
-        let result = prepared.estimate(&data, &context).unwrap();
+        let result = prepared.estimate(data, context).unwrap();
         let mut rebound = prepared.contract().unwrap();
         let before = rebound.support_status;
         super::bind_graphless_reasoning(&mut rebound, &result).unwrap();
@@ -1735,30 +1704,7 @@ mod frontdoor_artifact_tests {
         let reuse = prepared.bind_reuse(&mut rebound, &result).unwrap();
         assert!(reuse.target_weights.is_none());
         assert!(rebound.target_weights.is_none());
-        let mut weighted = result.clone();
-        let weight_digest = antecedent_core::SemanticDigest::from_bytes([9; 32]);
-        weighted.extras.row_weights = Some(crate::result::RowWeightsBinding {
-            weights: std::sync::Arc::from([1.0, 2.0]),
-            depends_on: std::sync::Arc::from([]),
-            identity: antecedent_io::TargetWeightsIdentityWire::new(
-                &[1.0, 2.0],
-                antecedent_core::SemanticDigest::from_bytes([1; 32]),
-                antecedent_core::SemanticDigest::from_bytes([2; 32]),
-                &[],
-            ),
-            target_weights: weight_digest,
-        });
-        let mut weighted_contract = prepared.contract().unwrap();
-        let weighted_reuse = prepared.bind_reuse(&mut weighted_contract, &weighted).unwrap();
-        assert_eq!(weighted_contract.target_weights, Some(weight_digest));
-        assert_eq!(weighted_reuse.target_weights.expect("copied weights").values, vec![1.0, 2.0]);
-        let doubled = antecedent_core::SemanticDigest::from_bytes([8; 32]);
-        weighted.extras.row_weights.as_mut().unwrap().target_weights = doubled;
-        let mut scaled = prepared.contract().unwrap();
-        let scaled_reuse = prepared.bind_reuse(&mut scaled, &weighted).unwrap();
-        assert_eq!(scaled.target_weights, Some(doubled));
-        assert_ne!(scaled.target_weights, weighted_contract.target_weights);
-        assert_eq!(scaled_reuse.target_weights.expect("copied weights").values, vec![1.0, 2.0]);
+        weighted_reuse_copies_the_weights(prepared, &result);
         let (obligations, actions) =
             super::evidence_needs::derive(prepared.study(), Some(&result.identification));
         if result.identification.status != IdentificationStatus::NotIdentified {
@@ -1767,6 +1713,75 @@ mod frontdoor_artifact_tests {
         }
         let (obligations, _) = super::evidence_needs::derive(prepared.study(), None);
         assert!(obligations.is_empty());
+    }
+
+    #[test]
+    fn contract_standing_is_not_promoted_by_a_preview_or_an_identified_product() {
+        use antecedent_contract::TransformIntent;
+        let data = fixture();
+        let graph = Dag::from_named_edges(data.schema(), &[("t", "m"), ("m", "y")]).unwrap();
+        let query = AverageEffectQuery::with_levels(
+            data.schema().id_of("t").unwrap(),
+            data.schema().id_of("y").unwrap(),
+            0.0,
+            1.0,
+        );
+        let study = Study::tabular(data.clone())
+            .graph(graph)
+            .query(query)
+            .refute(RefuteSuite::None)
+            .build()
+            .unwrap();
+        let context = ExecutionContext::for_tests(7);
+        let prepared = study.prepare(&context).unwrap();
+        let contract = prepared.contract().unwrap();
+        let supported = super::reasoning::operation_report(&contract, crate::OperationKind::Export);
+        match contract.support_status {
+            Some(crate::support::CellStatus::Supported) => {
+                assert_eq!(supported.applicability, crate::SemanticApplicability::Supported);
+            }
+            _ => {
+                assert_ne!(supported.readiness, Some(crate::OperationReadiness::Executable));
+            }
+        }
+        let mut withheld = prepared.contract().unwrap();
+        withheld.support_status = Some(crate::support::CellStatus::NotSupported);
+        let withheld_report =
+            super::reasoning::operation_report(&withheld, crate::OperationKind::Export);
+        assert_ne!(withheld_report.applicability, crate::SemanticApplicability::Supported);
+        assert_ne!(withheld_report.readiness, Some(crate::OperationReadiness::Executable));
+        let mut failed_check = prepared.contract().unwrap();
+        failed_check.support_status = Some(crate::support::CellStatus::Supported);
+        failed_check.reasoning.assumptions = antecedent_contract::SlotAvailability::Available(
+            antecedent_contract::AssumptionSlot::new([antecedent_contract::ObligationRecord::new(
+                "support.failed",
+                antecedent_contract::ObligationScope::Program,
+                antecedent_core::AssumptionSource::UserDeclared,
+                antecedent_contract::ObligationKind::FailedCheck,
+                antecedent_core::AssumptionStatus::Declared,
+                "the support check failed",
+            )]),
+        );
+        let reduced =
+            super::reasoning::operation_report(&failed_check, crate::OperationKind::Export);
+        assert_eq!(reduced.applicability, crate::SemanticApplicability::Supported);
+        assert_eq!(reduced.readiness, Some(crate::OperationReadiness::EmpiricalSupportFailed));
+        assert_ne!(reduced.readiness, Some(crate::OperationReadiness::Executable));
+        let unweighted = contract.preview_transform(TransformIntent::AverageUnweightedClass);
+        assert!(
+            unweighted.refused
+                || unweighted.obligations.iter().any(|item| {
+                    item.id.as_ref() == "transform.unweighted_class_prior" && item.is_unresolved()
+                })
+        );
+        let replace = contract.preview_transform(TransformIntent::CompatibleDataReplace);
+        assert!(
+            replace
+                .obligations
+                .iter()
+                .all(|item| item.id.as_ref() != "transform.unweighted_class_prior")
+        );
+        graphless_and_weighted_reuse_keep_their_standing(&prepared, &data, &context);
     }
 
     #[test]

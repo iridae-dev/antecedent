@@ -40,7 +40,7 @@ mod bridge_image;
 #[path = "composition_compact_refit.rs"]
 mod compact_refit;
 pub use compact_refit::{
-    CompiledCompactModelRefit, compile_refit, refit_compact_bundle_model, refit_compact_model,
+    CompiledCompactModelRefit, refit_compact_bundle_model, refit_compact_model,
 };
 
 pub use super::composition_cohort_decision::{

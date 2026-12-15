@@ -1092,7 +1092,8 @@ mod failure_capability_standing {
         let names = ["t".into(), "y".into(), "u".into()];
         let observed = [VariableId::from_raw(0), VariableId::from_raw(1)];
         let measure = joint(&[0, 1, 2], "backdoor");
-        let established = failure_capability_parts(&[measure.clone()], &observed, &names);
+        let established =
+            failure_capability_parts(std::slice::from_ref(&measure), &observed, &names);
         assert_eq!(
             established.next_actions.iter().map(|action| action.id.as_ref()).collect::<Vec<_>>(),
             vec!["measure_variable:u"]

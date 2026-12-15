@@ -1098,7 +1098,7 @@ mod tests {
         let (ledger, sources) = ledger_of(&[projected], &ExecutionContext::for_tests(1)).unwrap();
         let observed = ledger.sources().iter().find(|source| source.id == sources[0]).unwrap();
         assert_eq!(
-            observed.effective.known().unwrap().as_ref(),
+            observed.effective.known().unwrap(),
             digest("table", &[5, 7]).unwrap().as_slice()
         );
         // The row index is a fixed-width suffix of the table bytes. Pairs that collide

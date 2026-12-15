@@ -118,7 +118,8 @@ fn held_out_policy_slot_is_its_basis_read_against_the_records() {
     // over a record.
     assert_eq!(candidate.slot.status, CalibrationStatus::NotMeasured);
     assert_eq!(candidate.slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
-    assert_eq!(candidate.basis.scope.unidentified_mass, 0.0);
+    let mass: f64 = candidate.basis.scope.unidentified_mass;
+    assert_eq!(mass.to_bits(), 0.0_f64.to_bits());
     assert_ne!(candidate.interval.calibration, "calibrated");
     assert!(plan.cross_fitted_value_candidate(&ctx).is_err());
     // An information set that is the whole adjustment set is not a strict policy subset.
@@ -140,7 +141,8 @@ fn cross_fitted_policy_slot_is_its_basis_read_against_the_records() {
     // The shipped cross-fit record is the subsampling construction, not this Wald one.
     assert_eq!(candidate.slot.status, CalibrationStatus::NotMeasured);
     assert_eq!(candidate.slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
-    assert_eq!(candidate.basis.scope.unidentified_mass, 0.0);
+    let mass: f64 = candidate.basis.scope.unidentified_mass;
+    assert_eq!(mass.to_bits(), 0.0_f64.to_bits());
     assert_ne!(candidate.interval.calibration, "calibrated");
     assert!(plan.held_out_value_candidate(&ctx).is_err());
     let mut wide = policy_request(43, 48, "cross_fitted_learning");
@@ -282,7 +284,8 @@ fn fitted_dependent_measurement_slot_is_its_basis_read_against_the_records() {
     assert_eq!(basis.key.estimator, "fitted_dependent_measurement_v1");
     assert_eq!(basis.key.identification, "model_conditional");
     assert_eq!(basis.scope.row_count, 200);
-    assert_eq!(basis.scope.unidentified_mass, 0.0);
+    let mass: f64 = basis.scope.unidentified_mass;
+    assert_eq!(mass.to_bits(), 0.0_f64.to_bits());
     assert_eq!(basis.scope.posterior_draws, Some(256));
     assert_route_slot(&slot, &basis);
     assert_eq!(interval.calibration, slot.status.as_str());
@@ -295,7 +298,8 @@ fn fitted_dependent_measurement_slot_is_its_basis_read_against_the_records() {
         plan.nominal_interval_with_calibration(&report, "1", 0.5).expect("a half-level interval");
     assert_eq!(half_slot.status, CalibrationStatus::NotMeasured);
     assert_eq!(half_slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
-    assert_eq!(half_slot.basis.as_ref().expect("a basis").key.level, 0.5);
+    let level: f64 = half_slot.basis.as_ref().expect("a basis").key.level;
+    assert_eq!(level.to_bits(), 0.5_f64.to_bits());
     assert_ne!(half.calibration, "calibrated");
     assert!(plan.nominal_interval_with_calibration(&report, "9", 0.95).is_err());
     assert!(plan.nominal_interval_with_calibration(&report, "", 0.95).is_err());
@@ -375,7 +379,8 @@ fn learned_continuous_bootstrap_interval_is_not_measured_and_refuses_below_the_f
     let basis = slot.basis.as_ref().expect("the slot carries its basis");
     assert_eq!(basis.scope.row_count, 140);
     assert_eq!(basis.scope.replicates_ok, Some(2));
-    assert_eq!(basis.scope.unidentified_mass, 0.0);
+    let mass: f64 = basis.scope.unidentified_mass;
+    assert_eq!(mass.to_bits(), 0.0_f64.to_bits());
     assert_eq!(basis.key.interval_method, "percentile_bootstrap");
     assert_eq!(basis.key.estimator, "transport.learned_trial_aipw");
     let below = LearnedContinuousOptions { bootstrap: 1, ..options };

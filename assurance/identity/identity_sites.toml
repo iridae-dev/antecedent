@@ -10493,7 +10493,7 @@ item = "fn:compile_refit#0"
 feeds = "CompactModelRefit question digest (antecedent.compact_model_refit.question.v1) and source digest (source.v1) -> query functional and observations evidence of the lowered refit"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_cohort_decision.rs::compact_refit_checks_original_training_and_replays_the_named_bundle_model"]
+checks = ["unit:crates/antecedent/src/analysis/composition_compact_refit.rs::site_compact_refit_question_binds_compact_learner_and_bundle_node"]
 note = "The source digest is the training identity just compared with the compact model's training snapshot."
 [[sites.collections]]
 name = "question parts (compact identity, learner, bundle node)"

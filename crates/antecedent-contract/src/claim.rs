@@ -2249,7 +2249,7 @@ mod tests {
         let claim = sample_claim(1, 1.0);
         let built = ClaimEnvelope::new(
             claim.claim_id,
-            claim.identities.clone(),
+            claim.identities,
             ClaimKind::Point,
             Some(1.0),
             None,

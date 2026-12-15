@@ -416,6 +416,12 @@ fn a_supported_child_under_an_unsupported_decision_unit_is_refused_or_recorded()
         let error = blocked_run.expect_err("a release build refuses not-applicable");
         assert_eq!(error.code(), Some("not_supported"));
     }
+    an_unsupported_parent_is_not_promoted_by_the_child(&compiled);
+}
+
+fn an_unsupported_parent_is_not_promoted_by_the_child(
+    compiled: &crate::analysis::preference_decision::CompiledPreferenceDecision,
+) {
     let unsupported = UnitDecision {
         status: CellStatus::NotSupported,
         unit: UnitRef::Capability(UnitId::new(EXACT_UNIT)),

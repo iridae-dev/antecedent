@@ -535,6 +535,7 @@ mod standing_tests {
 
     #[test]
     fn site_bootstrap_slot_is_keyed_by_the_route_and_set_only_by_records() {
+        use antecedent_estimate::{LearnerSpec, LinearSpec};
         let basis = bootstrap_interval_basis(0.95, 800, 499);
         assert_eq!(basis.key.query, "ClassicalTransport");
         assert_eq!(basis.key.estimator, "transport.learned_trial_aipw");
@@ -551,7 +552,6 @@ mod standing_tests {
         assert_eq!(none.reason.as_deref(), Some(NO_INTERVAL_REPORTED));
         assert_eq!(none.record_id, None);
 
-        use antecedent_estimate::{LearnerSpec, LinearSpec};
         let ctx = ExecutionContext::for_tests(2);
         let (diagram, query, names) = learned_continuous_dgp::graph();
         let input = learned_continuous_dgp::draw(
@@ -572,7 +572,7 @@ mod standing_tests {
             diagram.clone(),
             query.clone(),
             input.clone(),
-            options.clone(),
+            options,
             names.clone(),
             &ctx,
         )
@@ -588,8 +588,9 @@ mod standing_tests {
         let carried = slot.basis.as_ref().expect("the slot carries its basis");
         assert_eq!(carried.scope.row_count, 140);
         assert_eq!(carried.scope.replicates_ok, Some(2));
-        assert_eq!(carried.scope.unidentified_mass, 0.0);
-        let mut one_replicate = options.clone();
+        let mass: f64 = carried.scope.unidentified_mass;
+        assert_eq!(mass.to_bits(), 0.0_f64.to_bits());
+        let mut one_replicate = options;
         one_replicate.bootstrap = 1;
         let one = StudyBuilder::learned_continuous_transport(
             diagram.clone(),

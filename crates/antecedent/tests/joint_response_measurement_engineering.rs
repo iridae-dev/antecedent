@@ -705,6 +705,8 @@ fn switchback_history_result(
 /// interval.
 #[test]
 fn native_contrast_reading_carries_its_calibration_annotation() {
+    use antecedent::analysis::joint_law_composed_basis::{composed_basis, resolve, slot};
+    use antecedent_contract::PropagationDependence;
     let ctx = ExecutionContext::for_tests(901);
     // Four units per program is below the 32 the equal-weight interval was measured at.
     let (result, contrast) = eight_unit_geo_result(&ctx);
@@ -714,8 +716,6 @@ fn native_contrast_reading_carries_its_calibration_annotation() {
     let (result, contrast) = switchback_history_result(4, &ctx);
     let reading = result.contrast_interval_reading(&contrast, LEVEL).unwrap();
     assert_ne!(reading.calibration.status.as_str(), "calibrated");
-    use antecedent::analysis::joint_law_composed_basis::{composed_basis, resolve, slot};
-    use antecedent_contract::PropagationDependence;
     let basis = composed_basis(
         "contrast|aligned_joint_law|estimate,estimate|horizons=1,2",
         "aligned_joint_law",
@@ -805,14 +805,14 @@ fn synthetic_readings_check_the_declared_prior_and_the_pre_period_count() {
 /// measured there.
 #[test]
 fn selected_value_reading_carries_its_calibration_annotation() {
+    use antecedent::analysis::joint_law_composed_basis::{composed_basis, slot};
+    use antecedent_contract::PropagationDependence;
     let ctx = ExecutionContext::for_tests(903);
     let result = randomized_selection(7, 240, 0.2).execute(10, 0.01, &ctx).unwrap();
     assert_ne!(
         result.selected_value_reading(0.5).unwrap().calibration.status.as_str(),
         "calibrated"
     );
-    use antecedent::analysis::joint_law_composed_basis::{composed_basis, slot};
-    use antecedent_contract::PropagationDependence;
     let basis = composed_basis(
         "selected",
         "route",
@@ -833,6 +833,8 @@ fn selected_value_reading_carries_its_calibration_annotation() {
 /// there.
 #[test]
 fn population_reference_region_carries_its_calibration_annotation() {
+    use antecedent::analysis::joint_law_composed_basis::{composed_basis, resolve};
+    use antecedent_contract::PropagationDependence;
     let ctx = ExecutionContext::for_tests(904);
     let (posterior, bindings) = reference_decomposition_design(false, 0x0028_F100, 512);
     let (population, diagram) = population_change(&bindings);
@@ -848,8 +850,6 @@ fn population_reference_region_carries_its_calibration_annotation() {
             .as_str(),
         "calibrated"
     );
-    use antecedent::analysis::joint_law_composed_basis::{composed_basis, resolve};
-    use antecedent_contract::PropagationDependence;
     let basis = composed_basis(
         "contrast|aligned_joint_law|estimate,estimate|horizons=1,2",
         "aligned_joint_law",
@@ -873,6 +873,8 @@ fn population_reference_region_carries_its_calibration_annotation() {
 /// measured there.
 #[test]
 fn updated_contrast_reading_carries_its_calibration_annotation() {
+    use antecedent::analysis::joint_law_composed_basis::{composed_basis, resolve};
+    use antecedent_contract::PropagationDependence;
     let chain = experiment_update_replicate(3, 64);
     assert_ne!(
         chain
@@ -884,8 +886,6 @@ fn updated_contrast_reading_carries_its_calibration_annotation() {
             .as_str(),
         "calibrated"
     );
-    use antecedent::analysis::joint_law_composed_basis::{composed_basis, resolve};
-    use antecedent_contract::PropagationDependence;
     let basis = composed_basis(
         "contrast|aligned_joint_law|estimate,estimate|horizons=1,2",
         "aligned_joint_law",

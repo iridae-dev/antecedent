@@ -1315,6 +1315,10 @@ mod uncertainty_tests {
 
     #[test]
     fn site_a_joint_arm_labels_exactly_its_own_coordinates() {
+        use antecedent_core::{AssumptionSet, Value};
+        use antecedent_identify::{
+            DerivationTrace, IdentificationPerformanceRecord, carries_identified_mass,
+        };
         // Arm 0b101 of three binary treatments: coordinates (1, 0, 1), one label that is
         // also the summary, so the summary is never milder than a label.
         let support = cell_arm_support(3, 0b101);
@@ -1324,10 +1328,6 @@ mod uncertainty_tests {
         assert_eq!(labels, &[support.status]);
         assert!(labels.iter().all(|label| label.severity() <= support.status.severity()));
         assert_eq!(&*cell_arm_support(2, 0b10).query_region.maxima, &[0.0, 1.0]);
-        use antecedent_core::{AssumptionSet, Value};
-        use antecedent_identify::{
-            DerivationTrace, IdentificationPerformanceRecord, carries_identified_mass,
-        };
         let query = ResponseQuery::new(ResponseFunctional::InterventionResponse {
             outcome: VariableId::from_raw(1),
             interventions: Arc::from([

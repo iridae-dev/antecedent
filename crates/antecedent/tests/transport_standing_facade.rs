@@ -268,6 +268,10 @@ fn a_response_node_states_its_support_trust_and_calibration() {
     assert_eq!(reduced.trust, TrustStanding::Withdrawn);
     assert_eq!(reduced.calibration, CalibrationDeclaration::PointOnly);
     assert_ne!(reduced.trust, TrustStanding::Held);
+    a_label_past_extrapolative_is_not_supported();
+}
+
+fn a_label_past_extrapolative_is_not_supported() {
     // A label past extrapolative names the coordinates and is not supported.
     let outside = response_labelled(SupportStatus::OutsideEmpiricalSupport, &["zeta", "alpha"]);
     let outside_standing =
@@ -1132,6 +1136,14 @@ fn a_mechanism_claim_does_not_acquire_calibration_or_verified_trust() {
     };
     let error = source.transport_compiled(&refused, &ctx()).unwrap_err();
     assert_eq!(error.details(), vec![DETAIL_SELECTION_INTO_MECHANISM]);
+    a_selection_into_a_parent_restores_the_standing(&source, &standing, &carried.identity_hex());
+}
+
+fn a_selection_into_a_parent_restores_the_standing(
+    source: &antecedent::analysis::mechanism_composition::PreparedMechanismComposition,
+    standing: &antecedent::analysis::composition_verification::ClaimStanding,
+    identity: &str,
+) {
     let declaration = MechanismTransportDeclaration {
         target_population_id: "clinic_b".into(),
         target_regime_id: "observational".into(),
@@ -1156,8 +1168,8 @@ fn a_mechanism_claim_does_not_acquire_calibration_or_verified_trust() {
         },
     };
     let restored =
-        verify_mechanism_transport(&source, &declaration, &carried.identity_hex(), &ctx()).unwrap();
-    assert_eq!(restored.claim_standing(), standing);
+        verify_mechanism_transport(&source, &declaration, identity, &ctx()).unwrap();
+    assert_eq!(&restored.claim_standing(), standing);
     let wrong =
         verify_mechanism_transport(&source, &declaration, &"0".repeat(64), &ctx()).unwrap_err();
     assert!(!wrong.details().is_empty());
