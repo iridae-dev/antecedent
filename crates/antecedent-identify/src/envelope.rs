@@ -67,7 +67,7 @@ pub struct GraphIdentificationCase<G> {
 /// Unidentified mass is preserved explicitly .
 #[derive(Clone, Debug)]
 pub struct IdentificationEnvelope<G> {
-    /// Estimand shared by all identified cases, if any.
+    /// Estimand shared by identified cases with positive finite weight, if any.
     pub invariant: Option<IdentifiedEstimand>,
     /// Per-graph cases (bounded by caller / sampler).
     pub cases: Vec<GraphIdentificationCase<G>>,
@@ -121,7 +121,6 @@ impl<G> IdentificationEnvelope<G> {
         let mut identified = 0.0;
         let mut unidentified = 0.0;
         let mut all_id = true;
-        let mut any_id = false;
         let mut any_parametric = false;
         let mut any_prior_restricted = false;
         let mut any_partial = false;
@@ -139,9 +138,11 @@ impl<G> IdentificationEnvelope<G> {
                 all_id = false;
                 continue;
             }
+            if weight == 0.0 {
+                continue;
+            }
             // `carries_identified_mass` is the list; this is the split it owns.
             if carries_identified_mass(c.result.status) {
-                any_id = true;
                 any_parametric |= matches!(
                     c.result.status,
                     IdentificationStatus::IdentifiedUnderParametricRestrictions
@@ -165,11 +166,12 @@ impl<G> IdentificationEnvelope<G> {
                 unidentified += weight;
             }
         }
-        let status = if cases.is_empty() || (incompatible_mass && !any_id) {
+        let overflow = !(identified + unidentified).is_finite();
+        let status = if identified == 0.0 {
             IdentificationStatus::NotIdentified
-        } else if incompatible_mass {
+        } else if incompatible_mass || overflow {
             IdentificationStatus::GraphDependent
-        } else if all_id && any_id && !invariant_conflict {
+        } else if all_id && !invariant_conflict {
             if any_partial {
                 IdentificationStatus::PartiallyIdentified
             } else if any_prior_restricted {
@@ -179,19 +181,24 @@ impl<G> IdentificationEnvelope<G> {
             } else {
                 IdentificationStatus::NonparametricallyIdentified
             }
-        } else if any_id && unidentified > 0.0 {
+        } else if unidentified > 0.0 {
             IdentificationStatus::GraphDependent
-        } else if any_id {
-            IdentificationStatus::PartiallyIdentified
         } else {
-            IdentificationStatus::NotIdentified
+            IdentificationStatus::PartiallyIdentified
         };
         let invariant = if invariant_conflict {
             None
         } else {
             candidates.and_then(|common| common.into_iter().next().map(|(est, _)| est))
         };
-        let mut critical_graph_features = collect_critical_features(&cases, status, unidentified);
+        let mut critical_graph_features =
+            collect_critical_features(&cases, identified, unidentified, incompatible_mass);
+        if overflow {
+            critical_graph_features.push(GraphFeature {
+                kind: Arc::from("weight_overflow"),
+                detail: Arc::from("total case weight exceeds the finite range"),
+            });
+        }
         if functionals_differ {
             critical_graph_features.push(GraphFeature {
                 kind: Arc::from("completion_functionals_differ"),
@@ -218,7 +225,12 @@ impl<G> IdentificationEnvelope<G> {
     /// not tell" from "proved impossible" subtracts it.
     #[must_use]
     pub fn truncated_weight(&self) -> f64 {
-        self.cases.iter().filter(|case| case_truncated(case)).map(|case| case.weight.0).sum()
+        self.cases
+            .iter()
+            .filter(|case| case_truncated(case))
+            .map(|case| case.weight.0)
+            .filter(|w| w.is_finite() && *w > 0.0)
+            .sum()
     }
 
     /// Merge additional critical features (e.g. source-PAG circle marks) without duplicates.
@@ -274,8 +286,9 @@ fn roles_agree(a: &IdentifiedEstimand, b: &IdentifiedEstimand) -> bool {
 
 fn collect_critical_features<G>(
     cases: &[GraphIdentificationCase<G>],
-    status: IdentificationStatus,
+    identified: f64,
     unidentified: f64,
+    incompatible_mass: bool,
 ) -> Vec<GraphFeature> {
     let mut features = Vec::new();
     let mut seen = std::collections::BTreeSet::<(Arc<str>, Arc<str>)>::new();
@@ -290,7 +303,10 @@ fn collect_critical_features<G>(
     if unidentified > 0.0 {
         push("unidentified_mass", format!("unidentified_weight={unidentified}"));
     }
-    if matches!(status, IdentificationStatus::GraphDependent) {
+    if incompatible_mass {
+        push("invalid_weight", "negative or non-finite case weights were excluded".into());
+    }
+    if identified > 0.0 && unidentified > 0.0 {
         push(
             "graph_dependent",
             "identified and unidentified completions both have positive mass".into(),
@@ -644,6 +660,63 @@ mod tests {
                 "{:?}",
                 different.critical_graph_features
             );
+        }
+    }
+
+    #[test]
+    fn finite_cases_with_overflowing_total_cannot_certify_identification() {
+        let cases = [0, 1].map(|graph| GraphIdentificationCase {
+            graph,
+            result: dummy_result(IdentificationStatus::NonparametricallyIdentified),
+            weight: ProbabilityMass(f64::MAX),
+        });
+        let env = IdentificationEnvelope::from_cases(cases.into());
+        assert_eq!(env.status, IdentificationStatus::GraphDependent);
+        assert!(env.critical_graph_features.iter().any(|f| f.kind.as_ref() == "weight_overflow"));
+    }
+
+    #[test]
+    fn only_positive_finite_weights_contribute_to_standing_and_truncated_mass() {
+        use IdentificationStatus::{NonparametricallyIdentified, NotIdentified};
+        let case = |status, weight| {
+            let mut result = dummy_result(status);
+            if status == NotIdentified {
+                result.diagnostics.push(antecedent_core::Diagnostic::new(
+                    crate::generalized::CAPPED_COMPLETION_DIAGNOSTIC_CODE,
+                    antecedent_core::DiagnosticKind::Execution,
+                    antecedent_core::DiagnosticSeverity::Warning,
+                    "completion limit",
+                ));
+            }
+            GraphIdentificationCase { graph: (), result, weight: ProbabilityMass(weight) }
+        };
+        for zero in [0.0, -0.0] {
+            let empty =
+                IdentificationEnvelope::from_cases(vec![case(NonparametricallyIdentified, zero)]);
+            assert_eq!(empty.status, NotIdentified);
+            let mixed = IdentificationEnvelope::from_cases(vec![
+                case(NonparametricallyIdentified, 1.0),
+                case(NotIdentified, zero),
+            ]);
+            assert_eq!(mixed.status, NonparametricallyIdentified);
+        }
+        for bad in [-1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let env = IdentificationEnvelope::from_cases(vec![
+                case(NonparametricallyIdentified, 1.0),
+                case(NotIdentified, bad),
+            ]);
+            assert_eq!(env.status, IdentificationStatus::GraphDependent);
+            let has =
+                |kind: &str| env.critical_graph_features.iter().any(|f| f.kind.as_ref() == kind);
+            assert!(has("invalid_weight"));
+            assert!(!has("graph_dependent"));
+            assert_eq!(env.truncated_completions, 1);
+            let capped = IdentificationEnvelope::from_cases(vec![
+                case(NotIdentified, bad),
+                case(NotIdentified, 0.25),
+            ]);
+            assert_eq!(capped.truncated_weight().to_bits(), 0.25_f64.to_bits());
+            assert_eq!(capped.unidentified_weight.0.to_bits(), capped.truncated_weight().to_bits());
         }
     }
 
