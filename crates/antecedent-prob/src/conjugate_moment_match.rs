@@ -320,8 +320,9 @@ impl GammaHyperparameters {
         // No support bound exists for Gamma beyond mean > 0, variance > 0 —
         // unlike Beta, any positive variance is achievable at a given
         // positive mean via some shape.
-        let shape = mean * mean / variance;
+        let square = mean * mean;
         let rate = mean / variance;
+        let shape = if square.is_normal() { square / variance } else { mean * rate };
         if !shape.is_finite() || !rate.is_finite() || !(shape > 0.0) || !(rate > 0.0) {
             return Err(ProbError::Numerical {
                 message: "gamma_from_moments: shape/rate non-finite or non-positive".into(),
@@ -418,6 +419,22 @@ mod tests {
     use super::*;
 
     const TOL: f64 = 1e-9;
+
+    #[test]
+    fn gamma_matching_preserves_ordinary_bits_and_handles_extremes() {
+        for mean in [0.1, 0.5, 1.0, 3.0, 20.0] {
+            for variance in [0.2, 0.8, 2.0, 11.0] {
+                let h = GammaHyperparameters::from_moments(mean, variance).unwrap();
+                assert_eq!(h.shape.to_bits(), (mean * mean / variance).to_bits());
+                assert_eq!(h.rate.to_bits(), (mean / variance).to_bits());
+            }
+        }
+        for mean in [2f64.powi(600), 2f64.powi(-600)] {
+            let h = GammaHyperparameters::from_moments(mean, mean).unwrap();
+            assert_eq!(h.shape, mean);
+            assert_eq!(h.rate, 1.0);
+        }
+    }
 
     #[test]
     fn gamma_variance_preserves_ordinary_bits_and_handles_extremes() {
