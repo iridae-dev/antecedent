@@ -15,34 +15,15 @@
 
 use crate::canonical_encode::CanonicalEncode;
 use crate::identity::CanonicalWriter;
+use crate::identity_collection_laws::{
+    compare_equal_variants, compare_restricted_variants, compare_variants, permutations,
+};
 
 /// The canonical digest of `value` under a fixed test tag.
 pub(crate) fn digest<T: CanonicalEncode>(value: &T) -> [u8; 32] {
     let mut writer = CanonicalWriter::new("identity_site");
     value.encode(&mut writer);
     writer.finish()
-}
-
-/// Every permutation of `items` (Heap's algorithm).
-pub(crate) fn permutations<T: Clone>(items: &[T]) -> Vec<Vec<T>> {
-    fn heap<T: Clone>(k: usize, items: &mut Vec<T>, out: &mut Vec<Vec<T>>) {
-        if k <= 1 {
-            out.push(items.clone());
-            return;
-        }
-        for i in 0..k {
-            heap(k - 1, items, out);
-            if k.is_multiple_of(2) {
-                items.swap(i, k - 1);
-            } else {
-                items.swap(0, k - 1);
-            }
-        }
-    }
-    let mut work = items.to_vec();
-    let mut out = Vec::new();
-    heap(work.len(), &mut work, &mut out);
-    out
 }
 
 fn base<T, I>(items: &[T], identity: &impl Fn(&[T]) -> Option<I>) -> I {
@@ -61,54 +42,37 @@ fn dropped<T: Clone>(items: &[T], index: usize) -> Vec<T> {
     out
 }
 
-/// Compare every admitted generated variant against a collection key built from
-/// fixture positions, independently of the encoder. Fixture positions must denote
-/// distinct scientific elements. Refused variants do not assert an admission rule.
-fn compare_variants<T: Clone, I: PartialEq + std::fmt::Debug>(
-    items: &[T],
-    identity: &impl Fn(&[T]) -> Option<I>,
-    normalize: impl Fn(&mut Vec<usize>),
-) {
-    let positions: Vec<_> = (0..items.len()).collect();
-    let mut variants = permutations(&positions);
-    for index in 0..items.len() {
-        variants.extend(permutations(&repeated(&positions, index)));
-        variants.extend(permutations(&dropped(&positions, index)));
-    }
-    variants.sort_unstable();
-    variants.dedup();
-    let admitted: Vec<_> = variants
-        .into_iter()
-        .filter_map(|indices| {
-            let values: Vec<_> = indices.iter().map(|&i| items[i].clone()).collect();
-            identity(&values).map(|result| {
-                let mut key = indices;
-                normalize(&mut key);
-                (key, result)
-            })
-        })
-        .collect();
-    for (i, (left_key, left_identity)) in admitted.iter().enumerate() {
-        for (right_key, right_identity) in admitted.iter().skip(i + 1) {
-            assert_eq!(
-                left_key == right_key,
-                left_identity == right_identity,
-                "independent keys {left_key:?} and {right_key:?} disagree with identities"
-            );
-        }
-    }
-}
-
 /// Set law over distinct `items`.
 pub(crate) fn set_law<T: Clone, I: PartialEq + std::fmt::Debug>(
     items: &[T],
     identity: impl Fn(&[T]) -> Option<I>,
 ) {
+    set_law_inner(items, identity, false);
+}
+
+/// Equivalence-only for constrained collections; the caller checks a distinct valid input.
+pub(crate) fn set_law_restricted<T: Clone, I: PartialEq + std::fmt::Debug>(
+    items: &[T],
+    identity: impl Fn(&[T]) -> Option<I>,
+) {
+    set_law_inner(items, identity, true);
+}
+
+fn set_law_inner<T: Clone, I: PartialEq + std::fmt::Debug>(
+    items: &[T],
+    identity: impl Fn(&[T]) -> Option<I>,
+    restricted: bool,
+) {
     let base = base(items, &identity);
-    compare_variants(items, &identity, |key| {
+    let normalize = |key: &mut Vec<usize>| {
         key.sort_unstable();
         key.dedup();
-    });
+    };
+    if restricted {
+        compare_restricted_variants(items, &identity, normalize);
+    } else {
+        compare_variants(items, &identity, normalize);
+    }
     for permutation in permutations(items) {
         if let Some(digest) = identity(&permutation) {
             assert_eq!(digest, base, "a reordering changed a set");
@@ -152,9 +116,7 @@ pub(crate) fn ordered_law<T: Clone + PartialEq, I: PartialEq + std::fmt::Debug>(
     identity: impl Fn(&[T]) -> Option<I>,
 ) {
     let base = base(items, &identity);
-    if items.iter().enumerate().all(|(i, item)| !items[..i].contains(item)) {
-        compare_variants(items, &identity, |_| {});
-    }
+    compare_equal_variants(items, &identity, |_| {});
     for i in 0..items.len() {
         for j in i + 1..items.len() {
             if items[i] == items[j] {
@@ -211,6 +173,12 @@ fn independent_collection_keys_reject_self_comparison_and_wrong_categories() {
     fn fails(f: impl FnOnce() + std::panic::UnwindSafe) {
         assert!(std::panic::catch_unwind(f).is_err());
     }
+    // An adapter that only admits the base cannot supply a distinguishing pair.
+    fails(|| {
+        compare_variants(&[1, 2, 3], &|xs: &[i32]| (xs == [1, 2, 3]).then_some(0), |key| {
+            key.sort_unstable()
+        })
+    });
     // A comparator accidentally using the same identity on both sides accepts
     // everything; independent keys expose it as a constant encoder.
     fails(|| {
@@ -240,6 +208,27 @@ fn independent_collection_keys_reject_self_comparison_and_wrong_categories() {
                 Some(key)
             },
             |_| {},
+        )
+    });
+    compare_equal_variants(
+        &[1, 2, 2],
+        &|xs: &[i32]| {
+            let mut key = xs.to_vec();
+            key.sort_unstable();
+            Some(key)
+        },
+        |key| key.sort_unstable(),
+    );
+    fails(|| {
+        compare_equal_variants(
+            &[1, 2, 2],
+            &|xs: &[i32]| {
+                let mut key = xs.to_vec();
+                key.sort_unstable();
+                key.dedup();
+                Some(key)
+            },
+            |key| key.sort_unstable(),
         )
     });
     let paired = [vec![(1, 10), (2, 20)], vec![(1, 20), (2, 10)]];

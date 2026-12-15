@@ -12,7 +12,9 @@
 use std::sync::Arc;
 
 use super::*;
-use crate::identity_site_laws::{digest, injective, multiset_law, ordered_law, set_law};
+use crate::identity_site_laws::{
+    digest, injective, multiset_law, ordered_law, set_law, set_law_restricted,
+};
 
 /// Three variables no fixture uses for anything else.
 fn trio() -> [VariableId; 3] {
@@ -225,17 +227,28 @@ fn site_evidence_catalog_canonicalized() {
     let base = valid_catalog();
     let canonical = |catalog: &EvidenceCatalog| catalog.canonicalized().ok().map(|c| digest(&c));
     let environments: Vec<Environment> = base.environments.to_vec();
-    set_law(&environments, |items| {
+    set_law_restricted(&environments, |items| {
         let mut catalog = base.clone();
         catalog.environments = Arc::from(items);
         canonical(&catalog)
     });
     let regimes: Vec<EvidenceRegime> = base.regimes.to_vec();
-    set_law(&regimes, |items| {
+    set_law_restricted(&regimes, |items| {
         let mut catalog = base.clone();
         catalog.regimes = Arc::from(items);
         canonical(&catalog)
     });
+    // These valid changes preserve the catalog's cross-references; removals do not.
+    let mut changed_environment = base.clone();
+    let mut environments = changed_environment.environments.to_vec();
+    environments[1].selection_targets = Arc::from([v(0)]);
+    changed_environment.environments = environments.into();
+    assert_ne!(canonical(&base).unwrap(), canonical(&changed_environment).unwrap());
+    let mut changed_regime = base.clone();
+    let mut regimes = changed_regime.regimes.to_vec();
+    regimes[0].study = Some(Arc::from("different study"));
+    changed_regime.regimes = regimes.into();
+    assert_ne!(canonical(&base).unwrap(), canonical(&changed_regime).unwrap());
 }
 
 #[test]

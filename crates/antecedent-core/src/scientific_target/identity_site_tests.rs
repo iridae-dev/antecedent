@@ -5,7 +5,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::*;
-use crate::identity_site_laws::{digest, multiset_law, ordered_law, set_law};
+use crate::identity_site_laws::{digest, multiset_law, ordered_law, set_law, set_law_restricted};
 use crate::scientific_target::{HistoryIndexedTargetLaw, StructuralAction};
 
 /// Conditioning is a set (sorted and deduplicated by `Conditioning::on`); the world binding
@@ -178,7 +178,12 @@ fn linear_contrast(terms: &[(ScientificWorldId, f64)]) -> Option<InterventionCon
 #[test]
 fn site_intervention_contrast_linear_terms() {
     let terms = [(world_id(0), -1.0), (world_id(1), 0.5), (world_id(2), 0.5)];
-    set_law(&terms, |items| linear_contrast(items).map(|c| digest(&c)));
+    set_law_restricted(&terms, |items| linear_contrast(items).map(|c| digest(&c)));
+    let other = [(world_id(0), -1.0), (world_id(1), 0.25), (world_id(2), 0.75)];
+    assert_ne!(
+        digest(&linear_contrast(&terms).unwrap()),
+        digest(&linear_contrast(&other).unwrap())
+    );
 }
 
 /// Experiments are a set keyed by history (sorted, a repeated history refused); coordinates
@@ -186,11 +191,16 @@ fn site_intervention_contrast_linear_terms() {
 #[test]
 fn site_history_indexed_target_law() {
     let experiments = [(vec![0_u32, 0], 0.25), (vec![0, 1], 0.25), (vec![1, 0], 0.5)];
-    set_law(&experiments, |items| {
+    set_law_restricted(&experiments, |items| {
         HistoryIndexedTargetLaw::new("snapshot", [vid(0), vid(1)], items.to_vec())
             .ok()
             .map(|law| digest(&law))
     });
+    let other = [(vec![0_u32, 0], 0.5), (vec![0, 1], 0.25), (vec![1, 0], 0.25)];
+    let build = |xs: &[(Vec<u32>, f64)]| {
+        HistoryIndexedTargetLaw::new("snapshot", [vid(0), vid(1)], xs.to_vec()).unwrap()
+    };
+    assert_ne!(digest(&build(&experiments)), digest(&build(&other)));
     ordered_law(&[vid(0), vid(1)], |coordinates| {
         HistoryIndexedTargetLaw::new("snapshot", coordinates.iter().copied(), experiments.to_vec())
             .ok()
