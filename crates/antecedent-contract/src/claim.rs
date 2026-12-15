@@ -1427,12 +1427,18 @@ mod tests {
             assert_eq!(report.accepts_as_replayed_program(), replayed, "{bits:07b}");
             assert_eq!(report.accepts_as_claim(), claim, "{bits:07b}");
             assert_eq!(report.accepts_as_bound_claim(), bound, "{bits:07b}");
-        }
-        // Each required predicate has a witness against a gate that drops it.
-        for dropped in 0..5 {
-            let bits = 0b1_1111 ^ (1 << dropped);
-            let mutant = bits & (0b1_1111 ^ (1 << dropped)) == 0b1_1111 ^ (1 << dropped);
-            assert!(mutant && bits != 0b1_1111, "dropped predicate {dropped}");
+            // Every required predicate has a witness against dropping that predicate.
+            for dropped in 0..5 {
+                let mask = 0b1_1111u8 ^ (1 << dropped);
+                if bits & 0b1_1111 == mask {
+                    let mutant = bits & mask == mask;
+                    assert_ne!(
+                        report.accepts_as_bound_claim(),
+                        mutant,
+                        "dropped predicate {dropped}"
+                    );
+                }
+            }
         }
     }
 

@@ -528,6 +528,54 @@ fn empty_dose_grid_refuses() {
 /// The union of per-horizon treatment ranges would call dose 1.5 supported
 /// in the first case; the cell grid must not.
 #[test]
+fn temporal_support_cells_match_bounded_interval_geometry() {
+    let temporal = TemporalResponseSpec::new(vec![1], TemporalPolicy::pulse(0), None).unwrap();
+    // Small integer intervals give exact arithmetic, including singleton ranges,
+    // touching endpoints, containment, partial overlap and disjoint shifts.
+    for lo in -2..=2 {
+        for hi in lo..=2 {
+            let range = [(f64::from(lo), f64::from(hi))];
+            for dose in -4..=4 {
+                let expected = if (lo..=hi).contains(&dose) {
+                    SupportStatus::Supported
+                } else {
+                    SupportStatus::OutsideEmpiricalSupport
+                };
+                let report = mean_curve_support(&[f64::from(dose)], &temporal, &range);
+                assert_eq!(
+                    report.point_status.as_deref(),
+                    Some([expected].as_slice()),
+                    "range={lo}..={hi}, dose={dose}"
+                );
+            }
+            for shift in -5..=5 {
+                let shifted = (lo + shift, hi + shift);
+                let expected = if shifted == (lo, hi) {
+                    SupportStatus::Supported
+                } else if shifted.1 < lo || shifted.0 > hi {
+                    SupportStatus::OutsideEmpiricalSupport
+                } else {
+                    SupportStatus::Extrapolative
+                };
+                let report =
+                    intervention_support(&[0.0], None, f64::from(shift), &temporal, &range);
+                assert_eq!(
+                    report.point_status.as_deref(),
+                    Some([expected].as_slice()),
+                    "range={lo}..={hi}, shift={shift}"
+                );
+            }
+        }
+    }
+    for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let report = mean_curve_support(&[0.0], &temporal, &[(invalid, 1.0)]);
+        assert_eq!(report.point_status.as_deref(), Some([SupportStatus::Extrapolative].as_slice()));
+        let report = intervention_support(&[0.0], None, invalid, &temporal, &[(0.0, 1.0)]);
+        assert_eq!(report.point_status.as_deref(), Some([SupportStatus::Extrapolative].as_slice()));
+    }
+}
+
+#[test]
 fn mean_curve_support_is_labelled_per_horizon_range_cell() {
     struct Case {
         label: &'static str,

@@ -1188,6 +1188,73 @@ mod posterior_status_ladder_tests {
     }
 
     #[test]
+    fn posterior_and_horizon_statuses_match_the_bounded_independent_order() {
+        use crate::result::StructuralAggregationPolicy as Policy;
+        // Independent expected order, strongest to weakest. This is intentionally
+        // not computed using either production ranking function.
+        let statuses = [
+            IdentificationStatus::NonparametricallyIdentified,
+            IdentificationStatus::IdentifiedUnderParametricRestrictions,
+            IdentificationStatus::IdentifiedUnderPriorRestrictions,
+            IdentificationStatus::PartiallyIdentified,
+            IdentificationStatus::GraphDependent,
+            IdentificationStatus::NotIdentified,
+        ];
+        assert_eq!(most_conservative_identification_status([]), statuses[5]);
+        for (i, base) in statuses.iter().copied().enumerate() {
+            for (j, other) in statuses.iter().copied().enumerate() {
+                assert_eq!(
+                    most_conservative_identification_status([base, other]),
+                    statuses[i.max(j)]
+                );
+                assert_eq!(
+                    most_conservative_identification_status([other, base]),
+                    statuses[i.max(j)]
+                );
+            }
+            for (policy, policy_floor) in [
+                (Policy::SameEstimandWeightedMean, 0),
+                (Policy::IdentifiedSetEnvelope, 3),
+                (Policy::GraphDependentAtoms, 4),
+            ] {
+                for flags in 0u8..64 {
+                    for mass_value in [
+                        0.0,
+                        antecedent_core::POSTERIOR_MASS_TOLERANCE,
+                        2.0 * antecedent_core::POSTERIOR_MASS_TOLERANCE,
+                    ] {
+                        let chosen =
+                            |bit| if flags & (1u8 << bit) != 0u8 { mass_value } else { 0.0 };
+                        let mass = PosteriorMassSummary {
+                            unidentified: chosen(0),
+                            unevaluable: chosen(1),
+                            subsampled: chosen(2),
+                            failed: chosen(3),
+                            full_scope: flags & 16 == 0,
+                            truncated: flags & 32 != 0,
+                        };
+                        let missing = flags & 48 != 0
+                            || (flags & 15 != 0
+                                && mass_value > antecedent_core::POSTERIOR_MASS_TOLERANCE);
+                        let expected = if missing || policy_floor == 4 {
+                            statuses[4]
+                        } else if policy_floor == 3 {
+                            statuses[3]
+                        } else {
+                            base
+                        };
+                        assert_eq!(
+                            resolve_posterior_status(base, policy, mass),
+                            expected,
+                            "base={i} flags={flags} mass={mass_value}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn temporal_refuter_keeps_the_query_contrast() {
         let treatment = VariableId::from_raw(0);
         let outcome = VariableId::from_raw(1);

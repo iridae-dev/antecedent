@@ -3567,3 +3567,58 @@ released = true
 status = "checked"
 checks = ["unit:crates/antecedent-io-core/src/response_wire.rs::restored_standing_labels_match_independent_variant_tables"]
 note = "All five wire variants are compared with an independent label table, including every wrong-label substitution. The mapping carries a stored label; it does not rederive support from evidence."
+
+[[sites]]
+id = "facade.execute.most_conservative_identification_status"
+file = "crates/antecedent/src/analysis/execute/execute_helpers_envelope.rs"
+item = "fn:most_conservative_identification_status#0"
+facets = ["identification"]
+action = "compose"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/execute/execute_helpers_parametric.rs::posterior_and_horizon_statuses_match_the_bounded_independent_order"]
+note = "The independent six-label order checks every pair in both orders and the empty case. This bounded test does not cover arbitrary horizon counts or prove the caller selected the right horizons."
+
+[[sites]]
+id = "facade.execute.resolve_posterior_status"
+file = "crates/antecedent/src/analysis/execute/execute_helpers_envelope.rs"
+item = "fn:resolve_posterior_status#0"
+facets = ["identification"]
+action = "transform"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/execute/execute_helpers_parametric.rs::posterior_and_horizon_statuses_match_the_bounded_independent_order"]
+note = "The truth table spans all six base statuses, three policies, 64 missing-scope and mass flags and zero, threshold and above-threshold masses. A graph-dependent mixture can describe identified and unidentified atoms even if an atom's base status is NotIdentified; the base is not uniformly a parent claim ceiling. The table does not establish that callers supply correct masses, policy or evidence."
+
+[[sites]]
+id = "contract.claim.AcceptanceReport.accepts_as_replayed_program"
+file = "crates/antecedent-contract/src/claim.rs"
+item = "impl:AcceptanceReport#0/fn:accepts_as_replayed_program#0"
+facets = ["obligations"]
+action = "check"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-contract/src/claim.rs::acceptance_gates_match_the_full_boolean_table"]
+note = "All combinations of recognized features, replayed references and empty versus nonempty unresolved dependencies are checked while varying claim, binding, supported operations and restriction. This checks report predicates, not the evidence that produced the fields."
+
+[[sites]]
+id = "estimate.temporal_response.cell_against_range"
+file = "crates/antecedent-estimate/src/temporal_response/support.rs"
+item = "fn:cell_against_range#0"
+facets = ["support"]
+action = "transform"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/temporal_response/tests.rs::temporal_support_cells_match_bounded_interval_geometry"]
+note = "The public report helper is checked against integer interval membership for every ordered interval in -2..2 and doses -4..4, and nonfinite endpoints. GridSpec::values validates finite doses on the estimator route; this check does not establish evidence quality or cover NaN doses passed directly to this private helper."
+
+[[sites]]
+id = "estimate.temporal_response.shifted_range_against_range"
+file = "crates/antecedent-estimate/src/temporal_response/support.rs"
+item = "fn:shifted_range_against_range#0"
+facets = ["support"]
+action = "transform"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-estimate/src/temporal_response/tests.rs::temporal_support_cells_match_bounded_interval_geometry"]
+note = "The intervention report is checked against containment, overlap and disjointness for every ordered integer interval in -2..2 and shift -5..5, plus nonfinite shifts. It does not validate the fitted range or classify arbitrary floating-point overflow."
