@@ -260,7 +260,6 @@
 "crates/antecedent/src/analysis/execute/execute_helpers_result.rs" = ["fn:report_subsampled_out_mass#0"]
 "crates/antecedent/src/analysis/graph_imputation_mix.rs" = ["fn:mix_completed_table#0"]
 "crates/antecedent/src/analysis/scientific_bridge_measurement.rs" = ["fn:derive_measurement_bridge_expecting_in#0"]
-"crates/antecedent/src/planner/plan_view.rs" = ["fn:mixture_status#0"]
 "crates/antecedent-io-core/src/cohort_decision.rs" = ["impl:CohortDecisionSource#0/fn:support_status#0"]
 "crates/antecedent-model/src/linear_solution.rs" = ["impl:FamilyCertificate#0/fn:identification#0"]
 
