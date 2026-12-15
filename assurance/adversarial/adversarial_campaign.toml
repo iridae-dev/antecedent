@@ -2622,8 +2622,8 @@ caught_by = ["standing.one_point_identified_rule_decides_kind_and_domain", "stan
 [[mutations]]
 id = "weighted_slot_reads_as_a_point"
 file = "crates/antecedent-io-core/src/contract_section/consume.rs"
-old = "} else if identified_mass < 1.0 || weighted {"
-new = "} else if identified_mass < 1.0 {"
+old = "if identified_mass < 1.0 || weighted {"
+new = "if identified_mass < 1.0 {"
 caught_by = ["standing.one_point_identified_rule_decides_kind_and_domain", "standing.claim_kind_is_never_a_point_without_a_slot"]
 
 [[mutations]]
