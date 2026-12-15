@@ -3644,3 +3644,14 @@ released = false
 status = "checked"
 checks = ["unit:crates/antecedent/src/planner/plan_view.rs::retained_graph_status_is_invariant_to_weight_scale"]
 note = "Uses WeightedGraphSamples::normalized before classifying. The test spans near-maximum and subnormal total weights and mixed as well as nearly homogeneous ensembles; displayed mass fields retain the raw input weights. Invalid weights are refused by the existing normalizer and result in an unidentified view."
+
+[[sites]]
+id = "model.linear_solution.FamilyCertificate.identification"
+file = "crates/antecedent-model/src/linear_solution.rs"
+item = "impl:FamilyCertificate#0/fn:identification#0"
+facets = ["identification"]
+action = "carry"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-model/src/linear_solution.rs::two_cycle_association_clamp_derivative_and_mean_shift_are_different", "unit:crates/antecedent-model/src/linear_solution.rs::overlapping_loops_are_uniquely_solvable_until_c_is_clamped"]
+note = "The two fixed examples assess models on either side of the family admission decision and call this method. Its module-specific IdentificationStatus currently has only NotMarkedUnidentified, so a failed sufficient bound cannot be encoded as identification failure. These examples do not independently establish the numerical family bound; no wrong-status mutant exists within the current one-variant type."
