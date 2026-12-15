@@ -187,8 +187,12 @@ impl CanonicalWriter {
     /// A count-prefixed sequence of reals: the length as a word, then each `to_bits` word.
     pub fn reals(&mut self, values: &[f64]) -> &mut Self {
         framing::frame_count(&mut self.hasher, values.len());
-        for &value in values {
-            self.real(value);
+        if values.len() < 32 {
+            for &value in values {
+                self.real(value);
+            }
+        } else {
+            hash_real_frames(&mut self.hasher, values);
         }
         self
     }
@@ -289,6 +293,33 @@ impl CanonicalWriter {
     #[must_use]
     pub fn digest_bytes_hex(tag: &str, bytes: &[u8]) -> String {
         to_hex(&Self::digest_bytes(tag, bytes))
+    }
+}
+
+// Keep the canonical framing kernel in charge of every word. Only
+// the size of updates to BLAKE3 changes. Isolate the stack buffer from
+// small fields and recursive callers of the writer.
+#[inline(never)]
+fn hash_real_frames(hasher: &mut blake3::Hasher, values: &[f64]) {
+    const WORDS: usize = 1024;
+    struct Buffer {
+        bytes: [u8; WORDS * 8],
+        used: usize,
+    }
+    impl FrameSink for Buffer {
+        fn put(&mut self, bytes: &[u8]) {
+            let end = self.used + bytes.len();
+            self.bytes[self.used..end].copy_from_slice(bytes);
+            self.used = end;
+        }
+    }
+    let mut buffer = Buffer { bytes: [0; WORDS * 8], used: 0 };
+    for chunk in values.chunks(WORDS) {
+        buffer.used = 0;
+        for &value in chunk {
+            framing::frame_real_bits(&mut buffer, value.to_bits());
+        }
+        hasher.update(&buffer.bytes[..buffer.used]);
     }
 }
 
@@ -780,6 +811,37 @@ impl ReusableProduct {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn buffered_reals_match_individual_frames_across_chunk_boundaries() {
+        let values: Vec<_> = [
+            0.0,
+            -0.0,
+            1.25,
+            f64::from_bits(1),
+            f64::MAX,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::from_bits(0xfff8_0000_0000_1357),
+            f64::from_bits(0x7ff0_0000_0000_0001),
+        ]
+        .into_iter()
+        .cycle()
+        .take(3097)
+        .collect();
+        for n in [0, 1, 31, 32, 33, 1023, 1024, 1025, 2048, 3097] {
+            let mut reference = super::CanonicalWriter::new("frames");
+            let mut actual = reference.clone();
+            reference.word(n as u64);
+            for &v in &values[..n] {
+                reference.real(v);
+            }
+            actual.reals(&values[..n]);
+            actual.text("suffix");
+            reference.text("suffix");
+            assert_eq!(actual.finish(), reference.finish());
+        }
+    }
+
     use super::*;
 
     #[test]

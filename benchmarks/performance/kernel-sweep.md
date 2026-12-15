@@ -249,3 +249,20 @@ so their partial work on an invalid observation stays unchanged.
 | 20,003 × 32 | 41.30 → 34.79 | 43.98 → 35.17 |
 | 20,003 × 64 | 113.73 → 96.95 | 112.87 → 94.16 |
 | 1,025 × 97 | 61.26 → 16.90 | 65.98 → 15.68 |
+
+### Gaussian design fingerprints
+
+The [comparison with 83f495ff35](kernel-framing-samples.csv) retains the
+content key on every borrowed design. Instead of one hash update per
+double, the canonical framing kernel now writes up to 1,024 words to an
+8 KiB local buffer for one update. Short fields keep the previous path.
+The framing test compares both digests across buffer boundaries including
+a suffix, signed zeros, infinities and noncanonical NaN payloads.
+No inference or cache eligibility rule changed.
+
+| Rows × columns | Fresh CPU ms before → after | Reused CPU ms before → after |
+| --- | ---: | ---: |
+| 20,003 × 8 | 5.03 → 2.88 | 5.08 → 2.45 |
+| 20,003 × 32 | 20.14 → 11.48 | 18.39 → 9.07 |
+| 20,003 × 64 | 48.60 → 29.35 | 35.84 → 18.52 |
+| 1,025 × 97 | 4.97 → 3.25 | 3.46 → 2.19 |
