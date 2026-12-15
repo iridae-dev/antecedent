@@ -3435,6 +3435,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified panel mask positions, ranking catalog associations and labelled diagrams. Released v1 graphs can collide. Replay with a changed caller diagram was refused by current consumption. 6 candidates remain.
 - Verified evidence request labels and costs plus study reuse, prior/source roles, two seeds and Monte Carlo batches. All 122 focused library tests passed. 5 model candidates remain.
 - Verified the last five model candidates including paired tabular levels, covariance transposition, fitted coordinates and the pre-fix sorted v2 golden. Nine focused model tests passed. Exact file and item comparison accounts for all 292 candidates, with 882 registered sites and 28 unchanged exclusions. Instrumented execution and receipt replay are in progress.
+- The merged mediation regression now borrows its shared range. All six sensitivity checks passed including ordinary bit equivalence and extreme scales.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

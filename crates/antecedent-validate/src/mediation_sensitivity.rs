@@ -460,7 +460,7 @@ mod tests {
             for r in [-0.7_f64, 0.2, 0.8] {
                 let range = cross_world_noise_range(target.clone(), effect, r).unwrap();
                 let g = |x: f64| x / (1.0 - x * x).sqrt();
-                for point in range.tested {
+                for point in range.tested.iter() {
                     let old = effect * (1.0 - g(point.parameter) / g(r));
                     assert_eq!(point.target.to_bits(), old.to_bits());
                 }
