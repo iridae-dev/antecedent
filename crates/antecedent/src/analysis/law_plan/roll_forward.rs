@@ -193,11 +193,8 @@ impl RollForwardDeclaration {
                 .field("dynamics", &Wire(self))
                 .finish(),
         );
-        let reading = if regime.is_observed() {
-            Reading::Observational
-        } else {
-            Reading::Interventional
-        };
+        let reading =
+            if regime.is_observed() { Reading::Observational } else { Reading::Interventional };
         let declaration = LawDeclaration::derived((initial, &base.identity()), &[], &lineage, &[])
             .with_coordinates_and_reading(coordinates, reading)
             .map_err(|error| invalid(error.to_string()))?

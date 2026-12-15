@@ -1405,11 +1405,7 @@ pub fn chain_joint_law(
         // The chain tag states a predictive basis and no reading. The outcome predicate does
         // not treat the output coordinate's regime label as an interventional reading, so the
         // artifact is not marked interventional.
-        let facets = LawFacets {
-            subject: None,
-            basis: Some(Basis::Predictive),
-            reading: None,
-        };
+        let facets = LawFacets { subject: None, basis: Some(Basis::Predictive), reading: None };
         if law_demand::answers_outcome_input(OutcomeEvidence::Facets(facets)) {
             DistributionMeaningWire::InterventionalPredictive
         } else {

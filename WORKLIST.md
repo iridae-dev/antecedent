@@ -3439,6 +3439,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Reconciled fixed-shift admission with representable pooled scales. The independent single-outlier estimate passed, genuinely overflowing dispersion is refused, and constant arms contribute zero scatter even at the largest finite value. All five focused tests passed.
 - Formatted the scenario migration golden after rerunning it with the 122 focused library tests. Its evidence binding is unchanged.
 - Extended the shared path writer to prior signal compilation and capacity spill options. Both non-UTF-8 regressions passed in the 124-test run. Recompile affected programs with their original OS paths.
+- Verified the three pending law and decision formatting edits byte-for-byte against rustfmt on committed source. Include them in the clean source used for the final receipt check.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

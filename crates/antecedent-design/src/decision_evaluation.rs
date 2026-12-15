@@ -564,9 +564,9 @@ impl DemandSource for MeanDemand<'_> {
     }
 
     fn answers_outcome_law(&self) -> bool {
-        crate::law_demand::answers_outcome_input(
-            crate::law_demand::OutcomeEvidence::Declaration(None),
-        )
+        crate::law_demand::answers_outcome_input(crate::law_demand::OutcomeEvidence::Declaration(
+            None,
+        ))
     }
 
     fn draw_count(&self) -> usize {
