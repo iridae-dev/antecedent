@@ -53,6 +53,10 @@ semantic checks remain in the inventory.
 
 ## Reviewing the evidence
 
+The [FA-7 and FA-8 review](fixed_assertion_review.md) records the bounds,
+negative controls and limitations of the fixed examples. Use the inventory
+for current selectors and bindings.
+
 Read the test and its adapters. Check that the input reaches the specified item,
 that the expected result is independent, and that rejected inputs cannot make
 the assertion vacuous. The audit reports a name in a test body only as a textual

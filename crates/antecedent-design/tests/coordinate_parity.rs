@@ -246,6 +246,12 @@ fn design_ranking_chain_has_the_literal_order_stages_and_an_independent_root_dig
     let wire = seal_guess();
     let chain = wire.provenance_chain().unwrap();
 
+    antecedent_design::identity_laws::set_laws(&digests(), |items| {
+        let mut varied = wire.clone();
+        varied.source_digests = items.to_vec();
+        varied.provenance_chain().ok()
+    });
+
     let ids: Vec<&str> = chain.links().iter().map(|l| l.id.as_str()).collect();
     let expected = ranking_ids(&wire);
     assert_eq!(ids, expected.iter().map(String::as_str).collect::<Vec<_>>());
