@@ -49,3 +49,43 @@ fn collection_comparator_detects_order_dependence_for_sets() {
         key.dedup();
     });
 }
+
+#[test]
+fn real_sequences_match_independent_wire_bytes_through_two_buffers() {
+    // The oracle spells the format directly. Neither the word nor the scalar
+    // writer can mask a shared framing defect in the bulk path.
+    fn check(bits: &[u64]) {
+        let values: Vec<_> = bits.iter().copied().map(f64::from_bits).collect();
+        let mut writer = crate::identity::CanonicalWriter::new("x");
+        writer.reals(&values).text("end");
+
+        let mut expected = Vec::from(1_u64.to_le_bytes());
+        expected.push(b'x');
+        expected.extend_from_slice(&u64::try_from(bits.len()).unwrap().to_le_bytes());
+        for word in bits {
+            expected.extend_from_slice(&word.to_le_bytes());
+        }
+        expected.extend_from_slice(&3_u64.to_le_bytes());
+        expected.extend_from_slice(b"end");
+        assert_eq!(writer.finish(), *blake3::hash(&expected).as_bytes(), "length {}", bits.len());
+    }
+
+    // Distinct position tags expose dropped, duplicated and transposed blocks.
+    let mut bits: Vec<u64> =
+        (0_u64..=2049).map(|i| i.wrapping_mul(0x9e37_79b9_7f4a_7c15)).collect();
+    for length in 0..=bits.len() {
+        check(&bits[..length]);
+    }
+    for start in [0, 30, 1022, 2046] {
+        bits[start..start + 4].copy_from_slice(&[
+            0,
+            (-0.0_f64).to_bits(),
+            0x7ff8_0000_0000_0011,
+            0x7ff8_0000_0000_0012,
+        ]);
+        check(&bits);
+        bits.swap(start, start + 1);
+        bits.swap(start + 2, start + 3);
+        check(&bits);
+    }
+}
