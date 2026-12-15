@@ -5561,7 +5561,7 @@ item = "fn:lower#0"
 feeds = "DiscoveredClassTransport question digest (the Declaration under QUESTION_TAG) -> query functional and transport-source evidence; the stage's evidence row digests -> evidence sources"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/compiled_discovered_transport.rs::site_compiled_discovered_transport_question_sets_the_targets_and_binds_the_stage", "unit:crates/antecedent/src/analysis/compiled_discovered_transport.rs::site_compiled_discovered_transport_an_unreadable_table_is_named_by_its_failure_kind", "unit:crates/antecedent/tests/compiled_twins_discovery_engines_engineering.rs::the_discovered_transport_identity_binds_the_search_the_rows_the_query_and_the_stage", "adversarial:identity_sites.facade.refuse2.discovery_error_by_kind"]
+checks = ["unit:crates/antecedent/src/analysis/compiled_discovered_transport.rs::site_compiled_discovered_transport_question_sets_the_targets_and_binds_the_stage", "unit:crates/antecedent/tests/compiled_twins_discovery_engines_engineering.rs::the_discovered_transport_identity_binds_the_search_the_rows_the_query_and_the_stage", "adversarial:identity_sites.facade.refuse2.discovery_error_by_kind"]
 note = "Named fields under the family tag; the stage by its label tag, then its evidence identity (both tables' row sets, sampling, flags, limits) and options. TrialRandomization is matched exhaustively. A contract or table without an identity (the kernel refuses that request when it runs) is written by the failure's stable kind and registered code (Canonical for DiscoveryError / SelectiveDiscoveryError in supplied_identity), never its message."
 [[sites.collections]]
 name = "selection targets"
@@ -5595,7 +5595,7 @@ item = "fn:question_digest#0"
 feeds = "PerPopulationStructureSearch question digest -> query functional of the lowered program"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/compiled_per_population_discovery.rs::site_compiled_per_population_discovery_populations_are_a_set_keyed_by_label", "unit:crates/antecedent/tests/compiled_twins_discovery_engines_engineering.rs::the_per_population_identity_is_the_sorted_populations_their_rows_and_the_search", "adversarial:identity_sites.facade.intervals.per_population_label_set", "unit:crates/antecedent/src/analysis/compiled_discovered_transport.rs::site_compiled_discovered_transport_an_unreadable_table_is_named_by_its_failure_kind"]
+checks = ["unit:crates/antecedent/src/analysis/compiled_per_population_discovery.rs::site_compiled_per_population_discovery_populations_are_a_set_keyed_by_label", "unit:crates/antecedent/tests/compiled_twins_discovery_engines_engineering.rs::the_per_population_identity_is_the_sorted_populations_their_rows_and_the_search", "adversarial:identity_sites.facade.intervals.per_population_label_set"]
 note = "Extracted from lower (bytes unchanged). Each population writes its label, its row-set identity and its own search contract's identity. A contract or table without an identity is written by the failure's stable kind and registered code through the shared DiscoveryError / SelectiveDiscoveryError encodings, never its message (the driver refuses that request when it runs)."
 [[sites.collections]]
 name = "populations (label, rows, search contract)"
@@ -5877,9 +5877,9 @@ canonical = "draw order: the pooled effect reports them in that order and Rubin'
 concern = ""
 
 [[sites]]
-id = "antecedent.kernel_programs.sampled_recovery.request_bytes"
+id = "antecedent.kernel_programs.sampled_recovery.request_digest"
 file = "crates/antecedent/src/analysis/kernel_programs/sampled_recovery.rs"
-item = "fn:request_bytes#0"
+item = "fn:request_digest#0"
 feeds = "SampledObservationRecovery: canonical bytes -> input_digest"
 released = false
 status = "checked"
