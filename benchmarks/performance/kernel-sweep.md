@@ -1,0 +1,29 @@
+# Ordered kernel sweep
+
+Starting point `d3e5a66c28`, Apple arm64, rustc 1.97.1. Each row compares
+the starting executable with the build at that change. Times are median
+nanoseconds per call across seven batches of at least 15 ms, baseline first.
+These are warm single-process kernel measurements, not application speedups
+or evidence that hardware limits have been reached. Every row passed
+`cmp` on the entire first output buffer, including signed zeros.
+
+Build in each checkout with the same [driver](kernel_sweep.rs).
+
+```sh
+cargo build --release -p antecedent-kernels
+rustc --edition 2024 -O -C lto=thin benchmarks/performance/kernel_sweep.rs \
+  --extern antecedent_kernels=target/release/libantecedent_kernels.rlib \
+  -L dependency=target/release/deps -o /tmp/sweep
+/tmp/sweep inv 129 /tmp/output.bits
+```
+
+N is matrix width, design width for gram (4096 observations), or side
+length of a flattened N² rank sample. Factors use the lower triangle
+of a diagonally dominant fixture. Scratch is reused where the API allows.
+
+| Operation | N | Before ns | After ns |
+| --- | ---: | ---: | ---: |
+| inv | 8 | 1857 | 387 |
+| inv | 32 | 49342 | 10314 |
+| inv | 129 | 7968729 | 604471 |
+| inv | 256 | 58378125 | 14458375 |

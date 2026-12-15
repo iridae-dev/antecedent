@@ -205,23 +205,38 @@ pub fn chol_solve_into(chol: &[f64], n: usize, b: &[f64], y: &mut [f64], x: &mut
     back_solve_into(chol, n, y, x);
 }
 
-/// Inverse `A⁻¹` (row-major `n×n`) from the Cholesky factor of SPD `A`, one
-/// identity column at a time, so no refactorization is needed.
+#[inline]
+fn subtract_row(row: &mut [f64], factor: f64, source: &[f64]) {
+    for (v, &x) in row.iter_mut().zip(source) {
+        *v -= factor * x;
+    }
+}
+
+/// Inverse `A⁻¹` (row-major `n×n`) from the Cholesky factor of SPD `A`, solving
+/// all identity columns together without refactorization.
 #[must_use]
 pub fn chol_inverse(chol: &[f64], n: usize) -> Vec<f64> {
     let mut inv = vec![0.0; n * n];
-    let mut eye_col = vec![0.0; n];
-    let mut y = vec![0.0; n];
-    for col in 0..n {
-        eye_col.fill(0.0);
-        eye_col[col] = 1.0;
-        forward_solve_into(chol, n, &eye_col, &mut y);
-        for i in (0..n).rev() {
-            let mut acc = y[i];
-            for j in (i + 1)..n {
-                acc -= chol[j * n + i] * inv[j * n + col];
-            }
-            inv[i * n + col] = acc / chol[i * n + i];
+    // Keep each RHS's subtraction order, including structural zeros. Independent
+    // columns are contiguous, so each factor entry feeds an entire vector update.
+    for i in 0..n {
+        let (before, tail) = inv.split_at_mut(i * n);
+        let row = &mut tail[..n];
+        row[i] = 1.0;
+        for (j, prior) in before.chunks_exact(n).enumerate() {
+            subtract_row(row, chol[i * n + j], prior);
+        }
+        for v in row {
+            *v /= chol[i * n + i];
+        }
+    }
+    for i in (0..n).rev() {
+        let (row, after) = inv[i * n..].split_at_mut(n);
+        for (offset, prior) in after.chunks_exact(n).enumerate() {
+            subtract_row(row, chol[(i + 1 + offset) * n + i], prior);
+        }
+        for v in row {
+            *v /= chol[i * n + i];
         }
     }
     inv
