@@ -183,12 +183,27 @@ impl GaussianSufficient {
         let column = |j: usize, r: usize| if j == 0 { 1.0 } else { parents[j - 1].1[r] };
         let mut gram = vec![0.0_f64; p * p];
         let mut xty = vec![0.0_f64; p];
+        let mut xty_largest = vec![0.0_f64; p];
         for r in 0..n {
             for a in 0..p {
                 let xa = column(a, r);
-                xty[a] += xa * y[r];
+                let term = xa * y[r];
+                xty[a] += term;
+                xty_largest[a] = xty_largest[a].max(term.abs());
                 for b in 0..p {
                     gram[a * p + b] += xa * column(b, r);
+                }
+            }
+        }
+        for a in 0..p {
+            // Preserve the usual accumulation unless cancellation has reduced
+            // it to the rounding-error scale of its largest addend.
+            if xty[a].is_finite() && xty[a].abs() <= xty_largest[a] * f64::EPSILON * n as f64 {
+                let corrected = antecedent_kernels::numeric::CompensatedSum::of(
+                    (0..n).map(|r| column(a, r) * y[r]),
+                );
+                if corrected.is_finite() {
+                    xty[a] = corrected;
                 }
             }
         }
@@ -686,6 +701,33 @@ pub fn redraw_conditional(
         values.extend(row);
     }
     Ok(ParameterDraws { quantities, draws: draws as usize, values, point })
+}
+
+#[cfg(test)]
+mod sufficient_precision_tests {
+    use super::*;
+
+    #[test]
+    fn cross_products_preserve_ordinary_bits_and_recover_cancellation() {
+        for shift in [-1.0, 0.0, 2.0] {
+            for scale in [0.25, 1.0, 5.0] {
+                let y: Vec<_> = (0..20).map(|i| shift + scale * (i as f64 + 1.0)).collect();
+                let x: Vec<_> = (0..20).map(|i| 0.25 + i as f64 * 0.1).collect();
+                let stats = GaussianSufficient::from_columns("y", &[("x", &x)], &y).unwrap();
+                let mut old = [0.0, 0.0];
+                for (&xi, &yi) in x.iter().zip(&y) {
+                    old[0] += yi;
+                    old[1] += xi * yi;
+                }
+                assert_eq!(stats.xty[0].to_bits(), old[0].to_bits());
+                assert_eq!(stats.xty[1].to_bits(), old[1].to_bits());
+            }
+        }
+        let y = [2f64.powi(53), 1.0, -2f64.powi(53), 1.0];
+        let x = [2.0; 4];
+        let stats = GaussianSufficient::from_columns("y", &[("x", &x)], &y).unwrap();
+        assert_eq!(stats.xty, [2.0, 4.0]);
+    }
 }
 
 #[cfg(test)]
