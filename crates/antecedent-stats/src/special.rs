@@ -925,10 +925,18 @@ fn deviance_bd0(a: f64, x: f64) -> f64 {
         return s;
     }
     let ratio = a / x;
-    if ratio.is_normal() && total.is_finite() {
+    let ordinary = if ratio.is_normal() && total.is_finite() {
         a * ratio.ln() + x - a
     } else {
         a * (a.ln() - x.ln()) - difference
+    };
+    if ordinary.is_finite() {
+        ordinary
+    } else {
+        // Combine the -a term before multiplication: a*log(a/x) alone
+        // can overflow while the complete deviance remains representable.
+        let log_ratio = if ratio.is_normal() { ratio.ln() } else { a.ln() - x.ln() };
+        a * (log_ratio - 1.0) + x
     }
 }
 
@@ -1143,6 +1151,15 @@ mod tests {
             assert!(rel < 1e-10, "identity fail at z={z}: lhs={lhs} rhs={rhs}");
             z += 0.01;
         }
+    }
+
+    #[test]
+    fn poisson_log_mass_keeps_finite_large_deviance() {
+        let count = 2.0_f64.powi(1023);
+        let rate = 2.0_f64.powi(1020);
+        let expected = -count * (3.0 * std::f64::consts::LN_2 - 1.0 + 0.125);
+        let actual = poisson_log_mass(rate, count);
+        assert!((actual / expected - 1.0).abs() < 1e-15);
     }
 
     #[test]
