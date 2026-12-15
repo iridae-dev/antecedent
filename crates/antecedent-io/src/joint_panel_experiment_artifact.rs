@@ -474,7 +474,14 @@ pub fn experiment_update_identity(
     weights: &[f64],
     origins: &[String],
 ) -> [u8; 32] {
-    let mut identity = CanonicalWriter::new("antecedent.joint_panel.experimental_update.v1");
+    let aligned = intercepts.len() == slopes.len() && slopes.len() == weights.len();
+    // Keep admitted v1 identities byte-for-byte; malformed public inputs use a separate
+    // domain and frame all three arrays, so no trailing value is silently ignored.
+    let mut identity = CanonicalWriter::new(if aligned {
+        "antecedent.joint_panel.experimental_update.v1"
+    } else {
+        "antecedent.joint_panel.experimental_update.invalid_axes.v1"
+    });
     identity
         .word(1)
         .text(target)
@@ -483,8 +490,17 @@ pub fn experiment_update_identity(
         .word(observed.to_bits())
         .word(variance.to_bits())
         .word(n);
-    for ((a, b), weight) in intercepts.iter().zip(slopes).zip(weights) {
-        identity.word(a.to_bits()).word(b.to_bits()).word(weight.to_bits());
+    if aligned {
+        for ((a, b), weight) in intercepts.iter().zip(slopes).zip(weights) {
+            identity.word(a.to_bits()).word(b.to_bits()).word(weight.to_bits());
+        }
+    } else {
+        for values in [intercepts, slopes, weights] {
+            identity.word(values.len() as u64);
+            for value in values {
+                identity.word(value.to_bits());
+            }
+        }
     }
     for origin in origins {
         identity.text(origin);
@@ -596,6 +612,43 @@ fn bits(values: &[f64]) -> Vec<u64> {
 }
 fn floats(values: &[u64]) -> Vec<f64> {
     values.iter().copied().map(f64::from_bits).collect()
+}
+
+#[cfg(test)]
+mod identity_axis_tests {
+    use super::*;
+
+    #[test]
+    fn update_identity_keeps_v1_for_aligned_axes_and_binds_every_invalid_tail() {
+        let source = SemanticDigest::from_bytes([1; 32]);
+        let bridge = SemanticDigest::from_bytes([2; 32]);
+        let origin = vec!["source".to_owned()];
+        let identity = |a: &[f64], b: &[f64], w: &[f64]| {
+            experiment_update_identity("target", source, bridge, 0.4, 0.2, 10, a, b, w, &origin)
+        };
+        let mut v1 = CanonicalWriter::new("antecedent.joint_panel.experimental_update.v1");
+        v1.word(1)
+            .text("target")
+            .text(&source.to_hex())
+            .text(&bridge.to_hex())
+            .word(0.4_f64.to_bits())
+            .word(0.2_f64.to_bits())
+            .word(10)
+            .word(1.0_f64.to_bits())
+            .word(2.0_f64.to_bits())
+            .word(3.0_f64.to_bits())
+            .text("source");
+        assert_eq!(identity(&[1.0], &[2.0], &[3.0]), v1.finish());
+        for (a, b, w, a2, b2, w2) in [
+            (vec![1.0, 9.0], vec![2.0], vec![3.0], vec![1.0, 10.0], vec![2.0], vec![3.0]),
+            (vec![1.0], vec![2.0, 9.0], vec![3.0], vec![1.0], vec![2.0, 10.0], vec![3.0]),
+            (vec![1.0], vec![2.0], vec![3.0, 9.0], vec![1.0], vec![2.0], vec![3.0, 10.0]),
+        ] {
+            assert_ne!(identity(&a, &b, &w), identity(&a2, &b2, &w2));
+            assert_ne!(identity(&a, &b, &w), identity(&[1.0], &[2.0], &[3.0]));
+        }
+        // These distinct identities do not admit malformed artifacts; replay validates axes.
+    }
 }
 
 #[cfg(test)]

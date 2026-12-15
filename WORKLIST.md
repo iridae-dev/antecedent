@@ -3392,6 +3392,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Inverse reports retain verbatim forward assumptions as provenance. All 15 sequences through length three over two declarations distinguished order and repetition while preserving feasibility. The inventory resolves 583 identity and 364 standing sites. Ten exclusions cover fixed roles, fixed vocabularies, accumulator words and numerical sorting. Remaining identity review covers 32 canonical forms and 268 collection candidates, including row and coordinate writers.
 - Transport reports and trial replay now use one encoder. All eight edge-role combinations distinguish directed, bidirected and confounded lists. All 17 trial tests passed, including a directed-only v1 wire and rejection of moving an edge between latent roles. Rebuild historical latent reports from source for v2 because the old digest cannot distinguish those roles.
 - The original panel fit key collided on 1.0 and the next finite value. Explicit spatial prior means now use v4 with unmodified bits. Rebuild those keys from the declared fit policy. Other policies retain v3. The 35-case comparison and 21 other panel family tests passed, with one ignored.
+- Three panel experiment tests passed. Aligned updates preserve v1 bytes. The public helper now frames every value of misaligned columns in a separate domain so zip truncation cannot hide a changed tail. Artifact admission still requires aligned columns.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12
