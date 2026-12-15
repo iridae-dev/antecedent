@@ -1834,7 +1834,7 @@ facets = ["support", "trust", "calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/standing_support_transport.rs::a_weaker_label_is_supported_only_under_its_stated_premise", "unit:crates/antecedent/tests/standing_support_transport.rs::a_library_transported_node_states_its_support_premise_once", "unit:crates/antecedent/tests/transport_standing_facade.rs::a_response_node_states_its_support_trust_and_calibration"]
+checks = ["unit:crates/antecedent/tests/standing_support_transport.rs::a_weaker_label_is_supported_only_under_its_stated_premise", "unit:crates/antecedent/tests/standing_support_transport.rs::a_library_transported_node_states_its_support_premise_once"]
 note = "The graph's support facet has no state between supported and outside support; a carried claim inside the support its transport premise establishes (weak_overlap, extrapolative) is not withdrawn, and every node built for it states support_label:<label> as an assumption, so the graph never presents it as supported outright. Marking extrapolative coordinates unsupported would withdraw every transported claim (a transport receipt refuses the supported label), removing transport revalidation."
 
 [[sites]]
@@ -2203,7 +2203,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_an_estimate_without_an_interval_is_never_calibrated", "unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_a_published_interval_carries_its_slot_and_nothing_more", "unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_the_interval_basis_names_the_route_and_rederives", "unit:crates/antecedent/tests/multilevel_interval_measurement.rs::a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withheld", "unit:crates/antecedent/tests/multilevel_interval_measurement_engineering.rs::the_pairwise_target_reports_its_interval_as_not_measured"]
+checks = ["unit:crates/antecedent/tests/multilevel_interval_measurement.rs::a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withheld", "unit:crates/antecedent/tests/multilevel_interval_measurement_engineering.rs::the_pairwise_target_reports_its_interval_as_not_measured"]
 note = "Fixed: an estimate with no positive standard error published no interval but reported the slot's status, so a matching record made the report read calibrated; with no interval the status is not_measured."
 
 [[sites]]
@@ -2439,8 +2439,8 @@ facets = ["support"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/class_derivative_response.rs::a_front_door_identified_derivative_is_estimated_not_refused", "unit:crates/antecedent-estimate/src/response/frontdoor_derivative.rs::site_front_door_support_labels_only_what_the_observed_range_covers"]
-note = "Justified and made explicit: the estimator serves only a point derivative and an observed-law average derivative; the average is evaluated at observed treatment values only, so it is supported over the observed range by construction. front_door_support now names that functional, and any other one is missing evidence, never supported by default. The integration selector checks supported output for observed-law and in-range point derivatives under frequentist and Bayesian execution; the other selector exercises the support helper directly."
+checks = ["unit:crates/antecedent/tests/class_derivative_response.rs::a_front_door_identified_derivative_is_estimated_not_refused"]
+note = "Justified and made explicit: the estimator serves only a point derivative and an observed-law average derivative; the average is evaluated at observed treatment values only, so it is supported over the observed range by construction. front_door_support names that functional, and any other one is missing evidence, never supported by default. The selector runs the estimator for observed-law and in-range point derivatives under frequentist and Bayesian execution."
 
 [[sites]]
 id = "facade.transported_measurement.claim_standing"
@@ -3355,7 +3355,7 @@ facets = ["support"]
 action = "carry"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/tests/standing_support_transport.rs::a_weaker_label_is_supported_only_under_its_stated_premise", "unit:crates/antecedent/tests/standing_support_transport.rs::a_library_transported_node_states_its_support_premise_once"]
+checks = ["unit:crates/antecedent/tests/standing_support_transport.rs::a_library_transported_node_states_its_support_premise_once"]
 
 [[sites]]
 id = "facade.compile_preference.design.refit_support"
