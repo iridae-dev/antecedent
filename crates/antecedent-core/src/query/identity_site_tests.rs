@@ -670,3 +670,167 @@ fn site_world_spec_interventions() {
     // -0.0 and 0.0 are one level.
     assert_eq!(WorldSpec::new([(v(5), 0.0)], []).ok(), WorldSpec::new([(v(5), -0.0)], []).ok());
 }
+
+/// The grid is a sequence of bit-exact thresholds, distinct from scalar roles.
+#[test]
+fn site_outcome_functional_grid_independent_keys() {
+    let words = [0.0, 1.0, 2.0];
+    ordered_law(&words, |values| {
+        Some(digest(&OutcomeFunctional::exceedance_grid(values.to_vec())))
+    });
+    let family = [
+        OutcomeFunctional::Mean,
+        OutcomeFunctional::exceedance(0.0),
+        OutcomeFunctional::exceedance_grid(vec![0.0]),
+        OutcomeFunctional::quantile(0.0),
+        OutcomeFunctional::exceedance_grid(vec![-0.0]),
+    ];
+    injective(&family, Clone::clone, |functional| Some(digest(functional)));
+}
+
+/// Unit and adoption period are one ordered pair, rather than independently sorted fields.
+#[test]
+fn site_synthetic_rollout_adoption_pairs_independent_keys() {
+    let pairs = [("a", 1_i64), ("b", 2), ("a", 2), ("b", 1)];
+    let inputs: Vec<_> = (0..pairs.len())
+        .flat_map(|i| (0..pairs.len()).map(move |j| vec![pairs[i], pairs[j]]))
+        .collect();
+    injective(&inputs, Clone::clone, |items| {
+        Some(digest(&SyntheticRollout {
+            adoptions: items
+                .iter()
+                .map(|(name, period)| (Arc::from(*name), *period))
+                .collect::<Vec<_>>()
+                .into(),
+            interval: SyntheticInterval::Conformal,
+            replicates: 20,
+        }))
+    });
+    ordered_law(&pairs[..2], |items| {
+        Some(digest(&SyntheticRollout {
+            adoptions: items
+                .iter()
+                .map(|(name, period)| (Arc::from(*name), *period))
+                .collect::<Vec<_>>()
+                .into(),
+            interval: SyntheticInterval::Conformal,
+            replicates: 20,
+        }))
+    });
+}
+
+#[test]
+fn site_allocation_method_order_and_variant() {
+    let ids = [ComponentId::from_raw(1), ComponentId::from_raw(2), ComponentId::from_raw(3)];
+    ordered_law(&ids, |items| {
+        Some(digest(&AllocationMethod::Sequential { order: Arc::from(items) }))
+    });
+    let sequence = digest(&AllocationMethod::Sequential { order: Arc::from(ids) });
+    assert_ne!(sequence, digest(&AllocationMethod::PathBased));
+    let exact = AllocationMethod::Shapley { approximation: ShapleyConfig::exact() };
+    let sampled = AllocationMethod::Shapley { approximation: ShapleyConfig::monte_carlo(20) };
+    assert_ne!(sequence, digest(&exact));
+    assert_ne!(digest(&exact), digest(&sampled));
+    assert_ne!(digest(&AllocationMethod::PathBased), digest(&exact));
+    assert!(
+        AllocationMethod::Sequential { order: Arc::from([ids[0], ids[0]]) }.validate().is_err()
+    );
+}
+
+#[test]
+fn site_predicate_expression_rows_and_variant() {
+    ordered_law(&[1_usize, 2, 3], |items| Some(digest(&PredicateExpr::rows(items.to_vec()))));
+    assert_ne!(digest(&PredicateExpr::rows(vec![1])), digest(&PredicateExpr::named("1")));
+    assert!(PredicateExpr::rows(Vec::<usize>::new()).validate().is_err());
+    assert!(PredicateExpr::rows(vec![1, 1]).validate().is_ok());
+}
+
+#[test]
+fn site_noise_declaration_ordered_endpoints_and_roles() {
+    use crate::query::attribute::NoiseDeclaration;
+    let edges = [(v(0), v(1)), (v(1), v(0)), (v(0), v(2)), (v(2), v(0))];
+    let cases: Vec<_> = (0..edges.len())
+        .flat_map(|i| (0..edges.len()).map(move |j| vec![edges[i], edges[j]]))
+        .collect();
+    injective(&cases, Clone::clone, |items| {
+        Some(digest(&NoiseDeclaration::Structure { bidirected: Arc::from(items.as_slice()) }))
+    });
+    assert_ne!(digest(&NoiseDeclaration::Undeclared), digest(&NoiseDeclaration::Independent));
+    assert_ne!(
+        digest(&NoiseDeclaration::Independent),
+        digest(&NoiseDeclaration::Structure { bidirected: Arc::from([]) })
+    );
+}
+
+#[test]
+fn site_fixed_regret_candidates_selected_index_and_training_roles() {
+    let vectors = [vec![false, true], vec![true, false], vec![true, true]];
+    let mut cases = Vec::new();
+    for first in &vectors {
+        for second in &vectors {
+            for selected in 0..2 {
+                for names in [vec!["a", "b"], vec!["b", "a"]] {
+                    cases.push((vec![first.clone(), second.clone()], selected, names));
+                }
+            }
+        }
+    }
+    injective(&cases, Clone::clone, |(candidates, selected, names)| {
+        Some(digest(&FixedCandidateRegretInputs {
+            candidates: candidates
+                .iter()
+                .map(|candidate| Arc::from(candidate.as_slice()))
+                .collect::<Vec<_>>()
+                .into(),
+            selected_index: *selected,
+            training_subject_ids: names
+                .iter()
+                .map(|name| Arc::from(*name))
+                .collect::<Vec<_>>()
+                .into(),
+        }))
+    });
+}
+
+#[test]
+fn site_randomization_design_assignment_pairing_and_variants() {
+    let mut cases = vec![
+        RandomizationDesign::Bernoulli,
+        RandomizationDesign::Complete { treated_units: 1 },
+        RandomizationDesign::Cluster { treated_clusters: 1 },
+        RandomizationDesign::Switchback { periods: labels(&["a", "b"]) },
+    ];
+    for blocks in [["a", "b"], ["b", "a"]] {
+        for counts in [[1, 2], [2, 1]] {
+            cases.push(RandomizationDesign::Stratified {
+                blocks: labels(&blocks),
+                treated_per_row: Arc::from(counts),
+            });
+        }
+    }
+    cases.push(RandomizationDesign::Stratified {
+        blocks: labels(&["a", "a"]),
+        treated_per_row: Arc::from([1, 1]),
+    });
+    cases.push(RandomizationDesign::Switchback { periods: labels(&["a", "a"]) });
+    for assignment in [[false, true], [true, false]] {
+        for arms in [["control", "active"], ["active", "control"]] {
+            cases.push(RandomizationDesign::Factorial2x2 {
+                second_factor_assignment: Arc::from(assignment),
+                cell_counts: [1, 2, 3, 4],
+                second_factor_arms: (Arc::from(arms[0]), Arc::from(arms[1])),
+            });
+        }
+    }
+    cases.push(RandomizationDesign::MultiArm {
+        assignment: Arc::from([0, 1]),
+        probabilities: ProbabilityRows::new([0.25, 0.75, 0.75, 0.25], 2),
+        arms: labels(&["a", "b"]),
+    });
+    cases.push(RandomizationDesign::MultiArm {
+        assignment: Arc::from([1, 0]),
+        probabilities: ProbabilityRows::new([0.25, 0.75, 0.75, 0.25], 2),
+        arms: labels(&["a", "b"]),
+    });
+    injective(&cases, Clone::clone, |design| Some(digest(design)));
+}

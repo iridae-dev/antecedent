@@ -671,6 +671,63 @@ mod tests {
     }
 
     #[test]
+    fn site_callback_call_input_argument_and_dependency_associations() {
+        use crate::identity_site_laws::{digest, injective};
+        use crate::ids::VariableId;
+        #[derive(Debug)]
+        struct Fixture(CallbackSpec);
+        impl BatchCallback for Fixture {
+            fn spec(&self) -> &CallbackSpec {
+                &self.0
+            }
+            fn call(&self, _: &[&[f64]], _: &mut [f64]) -> Result<(), CallbackError> {
+                Ok(())
+            }
+        }
+        let mut cases = Vec::new();
+        for inputs in [["x", "y"], ["y", "x"]] {
+            for dependencies in
+                [[("a", "1"), ("b", "2")], [("a", "2"), ("b", "1")], [("b", "2"), ("a", "1")]]
+            {
+                for args in [[0_u32, 1], [1, 0]] {
+                    cases.push((inputs, dependencies, args));
+                }
+            }
+        }
+        injective(
+            &cases,
+            |case| *case,
+            |(inputs, dependencies, args)| {
+                let spec = CallbackSpec {
+                    name: "f".into(),
+                    inputs: inputs.iter().map(|name| (*name).to_owned()).collect::<Vec<_>>().into(),
+                    output: CallbackOutput::Real,
+                    dependencies: dependencies
+                        .iter()
+                        .map(|(name, version)| PinnedDependency {
+                            name: (*name).into(),
+                            version: (*version).into(),
+                        })
+                        .collect::<Vec<_>>()
+                        .into(),
+                    implementation: recoverable(&"a".repeat(64)),
+                };
+                let args = args
+                    .iter()
+                    .map(|&id| ValueExpr::var(VariableId::from_raw(id)))
+                    .collect::<Vec<_>>();
+                Some(digest(&CallbackCall::new(Arc::new(Fixture(spec)), args)))
+            },
+        );
+        let base = spec(CallbackImplementation::Runtime);
+        let arg = [ValueExpr::var(VariableId::from_raw(0))];
+        let runtime = CallbackCall::new(Arc::new(Fixture(base)), arg.to_vec());
+        let recoverable =
+            CallbackCall::new(Arc::new(Fixture(spec(recoverable(&"a".repeat(64))))), arg.to_vec());
+        assert_ne!(digest(&runtime), digest(&recoverable));
+    }
+
+    #[test]
     fn output_declarations_validate_finiteness_and_support() {
         assert!(CallbackOutput::Real.validate(&[1.0, -2.0]).is_ok());
         assert!(matches!(

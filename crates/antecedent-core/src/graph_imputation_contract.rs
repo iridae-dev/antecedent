@@ -756,6 +756,86 @@ mod tests {
     }
 
     #[test]
+    fn site_graph_imputation_source_column_associations() {
+        use crate::identity_site_laws::injective;
+        let orders = crate::identity_collection_laws::permutations(&[0_usize, 1, 2]);
+        let domains = [vec![1_u8, 0, 0], vec![0, 1, 0], vec![0, 0, 1]];
+        let mut cases = Vec::new();
+        for names in &orders {
+            for domain in &domains {
+                for cols in &orders {
+                    cases.push((names.clone(), domain.clone(), cols.clone()));
+                }
+            }
+        }
+        let base = parts();
+        injective(&cases, Clone::clone, |(names, domains, cols)| {
+            let mut varied = base.clone();
+            varied.names = names.iter().map(|&i| base.names[i].clone()).collect();
+            varied.domains = domains.clone();
+            varied.columns = cols.iter().map(|&i| base.columns[i].clone()).collect();
+            Some(varied.source_digest())
+        });
+        let mut malformed = base;
+        malformed.columns.pop();
+        assert!(malformed.validate().is_err());
+    }
+
+    #[test]
+    fn site_graph_imputation_atom_status_and_adjustment_associations() {
+        use crate::identity_site_laws::injective;
+        let atom_keys =
+            [(1_u64, false, false), (1, true, true), (5, false, true), (5, true, false)];
+        let cases: Vec<_> = (0..atom_keys.len())
+            .flat_map(|i| (0..atom_keys.len()).map(move |j| vec![atom_keys[i], atom_keys[j]]))
+            .collect();
+        injective(&cases, Clone::clone, |keys| {
+            let mut value = parts();
+            value.atoms = keys
+                .iter()
+                .map(|&(mask, restricted, adjusted)| AtomOperation {
+                    mask: AdjacencyMask::from_word(mask),
+                    status: if restricted {
+                        IdentificationStatus::IdentifiedUnderParametricRestrictions
+                    } else {
+                        IdentificationStatus::NonparametricallyIdentified
+                    },
+                    adjustment: if adjusted { vec![2] } else { vec![] },
+                })
+                .collect();
+            Some(value.contract_digest())
+        });
+        let candidate_cases =
+            [None, Some(vec![1_u64]), Some(vec![1, 5]), Some(vec![5, 1]), Some(vec![1, 1])];
+        injective(&candidate_cases, Clone::clone, |candidates| {
+            let mut value = parts();
+            value.candidates = candidates
+                .as_ref()
+                .map(|masks| masks.iter().map(|&mask| AdjacencyMask::from_word(mask)).collect());
+            Some(value.contract_digest())
+        });
+        let mut duplicate = parts();
+        duplicate.atoms[1].mask = duplicate.atoms[0].mask.clone();
+        assert!(duplicate.validate().is_err());
+    }
+
+    #[test]
+    fn site_graph_imputation_candidate_sequence_identity() {
+        use crate::identity_site_laws::injective;
+        let cases = [vec![], vec![1_u64], vec![1, 5], vec![5, 1], vec![1, 1], vec![1, 3, 5]];
+        injective(&cases, Clone::clone, |masks| {
+            let mut value = parts();
+            value.candidates =
+                Some(masks.iter().map(|&mask| AdjacencyMask::from_word(mask)).collect());
+            value.declared_candidate_identity()
+        });
+        let mut invalid = parts();
+        invalid.candidates = Some(vec![AdjacencyMask::from_word(5), AdjacencyMask::from_word(1)]);
+        assert!(invalid.validate().is_err());
+        assert!(parts().declared_candidate_identity().is_none());
+    }
+
+    #[test]
     fn declared_support_must_fit_the_labeled_dag_count_before_encoding() {
         let mut source = parts();
         source.names.truncate(2);

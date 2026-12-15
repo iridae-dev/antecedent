@@ -388,58 +388,6 @@
 [identity.collection."crates/antecedent-contract/src/provider_verification.rs"]
 "impl:ExternalScientificObject#0/fn:contract_digest#0" = "Provider contract sorts capabilities while quantities and utility action/monotonicity coordinates stay ordered. Verify duplicate capability rejection, reordered capability set and coordinate/action-to-monotonicity pairing."
 
-[identity.collection."crates/antecedent-core/src/callback.rs"]
-"impl:CanonicalEncode for CallbackCall#0/fn:encode#0" = "Callback spec writes ordered inputs/dependencies, implementation and argument values. Test argument/input association, dependency name/version pairing and distinct callback roles."
-
-[identity.collection."crates/antecedent-core/src/graph_imputation_contract.rs"]
-"impl:GraphImputationParts#0/fn:contract_digest#0" = "The contract writes candidate masks and each atom mask with its status and adjustment indices. Compare mask/status/adjustment associations, duplicates and candidate order after admission."
-"impl:GraphImputationParts#0/fn:declared_candidate_identity#0" = "The calibration scope counts and writes every declared candidate mask in stored order. Compare admitted candidate permutations and duplicates against candidate-set semantics."
-"impl:GraphImputationParts#0/fn:source_digest#0" = "Names, domains and columns are zipped, with values in each named column. Compare aligned column reorderings versus mismatched names/domains/values and enforce equal lengths."
-
-[identity.collection."crates/antecedent-core/src/intervention.rs"]
-"impl:CanonicalEncode for Intervention#0/fn:encode#0" = "Intervention variants have distinct tags; Sequence writes ordered interventions and temporal policies. Swap unequal sequence steps and policy assignments. Compare tagged Set/Shift and duplicate intervention admission."
-
-[identity.collection."crates/antecedent-core/src/measurement_model.rs"]
-"fn:measurement_data_digest#0" = "Generic named numeric blocks are count-framed and written in supplied order. Trace each caller’s choice of named-block and value ordering. Test swaps and block-name/value pairing."
-"impl:MeasurementParameters#0/fn:write#0" = "Measurement parameters encode ordered arm-rate records and categorical levels with matrix/count coordinates. Compare indexed arm and confusion-matrix associations. Change rate fields and optional counts."
-
-[identity.collection."crates/antecedent-core/src/mnar_fixed_shift.rs"]
-"impl:FixedShiftSource#0/fn:source_digest#0" = "Source digest pairs each subject id and treatment with its optional outcome, in row order. Compare aligned rows and mismatched id/outcome reassociation, missingness and duplicates."
-
-[identity.collection."crates/antecedent-core/src/query/attribute.rs"]
-"impl:CanonicalEncode for NoiseDeclaration#0/fn:encode#0" = "Noise declaration writes bidirected endpoint tuples in stored order under a variant tag. Trace canonical constructor and duplicate policy. Compare endpoint orientation and edge permutations."
-
-[identity.collection."crates/antecedent-core/src/query/attribution.rs"]
-"impl:CanonicalEncode for AllocationMethod#0/fn:encode#0" = "Sequential attribution allocation writes component IDs in order, while other variants have tags. Swap unequal sequential components and distinguish approximation variant or repeated component."
-
-[identity.collection."crates/antecedent-core/src/query/functional.rs"]
-"impl:CanonicalEncode for OutcomeFunctional#0/fn:encode#0" = "ExceedanceGrid writes ordered threshold values under its functional tag. Compare threshold swaps, repeats, bit-distinct values and variant roles."
-
-[identity.collection."crates/antecedent-core/src/query/policy_value.rs"]
-"impl:CanonicalEncode for FixedCandidateRegretInputs#0/fn:encode#0" = "Regret inputs encode candidate boolean arrays, selected index and training subject IDs in order. Swap candidates and selected index together or apart and compare independently indexed choices and subjects."
-
-[identity.collection."crates/antecedent-core/src/query/randomized.rs"]
-"impl:CanonicalEncode for RandomizationDesign#0/fn:encode#0" = "Randomization variants serialize assignments, block sizes, schedules and factor arms in their declared positions. Test row/assignment and block/count associations, sequence order, role tags and duplicate policy."
-
-[identity.collection."crates/antecedent-core/src/query/synthetic_control.rs"]
-"impl:CanonicalEncode for SyntheticRollout#0/fn:encode#0" = "Synthetic rollout writes ordered unit/period pairs before interval and replicate settings. Compare pair swaps and unit/period reassociation including repeats."
-
-[identity.collection."crates/antecedent-core/src/query/target.rs"]
-"impl:CanonicalEncode for PredicateExpr#0/fn:encode#0" = "Predicate variant distinguishes named predicate from ordered row-index sequence. Trace whether row indices are normalized/unique. Compare reordered rows and named-versus-rows roles."
-
-[identity.collection."crates/antecedent-core/src/scientific_target/composition_quote.rs"]
-"fn:composition_assumptions_identity#0" = "Composition assumptions encode each assumption with scope, source, status and optional variables. Reorder assumptions per declared semantics, move a source or variable across records, and test repeats."
-
-[identity.collection."crates/antecedent-core/src/scientific_target/contrast.rs"]
-"impl:CanonicalEncode for DoseTimeSurface#0/fn:encode#0" = "Dose-time surface writes dose levels, horizons and a row-major cell-to-world mapping. Compare level/horizon/cell alignment, unaligned swaps and duplicates on valid surfaces."
-
-[identity.collection."crates/antecedent-core/src/scientific_target/model.rs"]
-"impl:CanonicalEncode for StructuralAction#0/fn:encode#0" = "Structural action tag and variable select hard clamp, ordered mechanism parameter bits, shock or state law. Swap unequal parameters and action variants. Test parameter order with family association."
-"impl:CanonicalEncode for WorldAction#0/fn:encode#0" = "World action variants frame interventions, schedule policy or structural actions under separate tags. Compare valid canonical intervention permutations and ordered schedules. Exchange roles and duplicates."
-
-[identity.collection."crates/antecedent-core/src/value_expr.rs"]
-"impl:CanonicalEncode for PolicyReads#0/fn:encode#0" = "PolicyReads re-canonicalizes current-variable and lagged-history sets separately before encoding. Compare independent current/history sets, repeated reads and variable/lag association including role moves."
-
 [identity.collection."crates/antecedent-counterfactual/src/selective/finite_scm.rs"]
 "impl:FiniteQuantity#0/fn:digest#0" = "Joint-probability atoms are encoded in supplied order as world/variable/level triples. Compare atom order, duplicates and swaps of world versus variable positions."
 "impl:FiniteScm#0/fn:digest#0" = "SCM digest writes ordered exogenous distributions and variable parent-index and table coordinates. Compare valid simultaneous reorderings and mismatched parent/table or exogenous associations."

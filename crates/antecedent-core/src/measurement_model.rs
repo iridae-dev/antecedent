@@ -1034,6 +1034,49 @@ impl CorrectedFunctionalRecord {
 mod tests {
     use super::*;
 
+    #[test]
+    fn site_measurement_parameter_arm_and_matrix_associations() {
+        use crate::identity_site_laws::injective;
+        let atoms = [("a", 8_u32), ("a", 9), ("b", 8), ("b", 9)];
+        let cases: Vec<_> = (0..atoms.len())
+            .flat_map(|i| (0..atoms.len()).map(move |j| vec![atoms[i], atoms[j]]))
+            .collect();
+        let written = |p: &MeasurementParameters| {
+            let mut w = CanonicalWriter::new("measurement_test");
+            p.write(&mut w);
+            w.finish()
+        };
+        injective(&cases, Clone::clone, |keys| {
+            let rates = keys
+                .iter()
+                .map(|(name, sensitivity)| BinaryArmRates {
+                    arm_id: Some((*name).into()),
+                    sensitivity: f64::from(*sensitivity) / 10.0,
+                    specificity: 0.8,
+                    sensitivity_variance: 0.01,
+                    specificity_variance: 0.02,
+                })
+                .collect();
+            Some(written(&MeasurementParameters::Binary { rates, min_youden: 0.1 }))
+        });
+        let mut matrices = Vec::new();
+        for labels in [["a", "b"], ["b", "a"]] {
+            for swap in [false, true] {
+                for counts in [None, Some(vec![10, 20]), Some(vec![20, 10])] {
+                    let confusion =
+                        if swap { vec![0.7, 0.2, 0.3, 0.8] } else { vec![0.8, 0.3, 0.2, 0.7] };
+                    matrices.push(MeasurementParameters::Categorical {
+                        levels: labels.into_iter().map(str::to_owned).collect(),
+                        confusion,
+                        column_counts: counts,
+                        max_condition: 10.0,
+                    });
+                }
+            }
+        }
+        injective(&matrices, Clone::clone, |parameters| Some(written(parameters)));
+    }
+
     fn model() -> MeasurementModel {
         MeasurementModel {
             model_id: "bp-cuff".into(),

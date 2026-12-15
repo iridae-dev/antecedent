@@ -11455,3 +11455,303 @@ name = "prior alternatives and draws"
 canonical = "Preserve alternative labels and their draws in declaration order."
 concern = ""
 class = "ordered"
+
+[[sites]]
+id = "core.callback.Call.encode"
+file = "crates/antecedent-core/src/callback.rs"
+item = "impl:CanonicalEncode for CallbackCall#0/fn:encode#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/callback.rs::site_callback_call_input_argument_and_dependency_associations"]
+note = "12 combinations of two input orders, three dependency assignments/orders and two argument orders; runtime/recoverable fixed control."
+[[sites.collections]]
+name = "input names, pinned dependency pairs and argument expressions"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. 12 combinations of two input orders, three dependency assignments/orders and two argument orders; runtime/recoverable fixed control."
+
+[[sites]]
+id = "core.graph_imputation.contract_digest"
+file = "crates/antecedent-core/src/graph_imputation_contract.rs"
+item = "impl:GraphImputationParts#0/fn:contract_digest#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/graph_imputation_contract.rs::site_graph_imputation_atom_status_and_adjustment_associations"]
+note = "All two-atom lists from four mask/status/adjustment triples and five candidate sequences; duplicate-mask admission is refused. Direct digest includes invalid declarations."
+[[sites.collections]]
+name = "atom masks with status and adjustment lists"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. All two-atom lists from four mask/status/adjustment triples and five candidate sequences; duplicate-mask admission is refused. Direct digest includes invalid declarations."
+
+[[sites]]
+id = "core.graph_imputation.declared_candidate_identity"
+file = "crates/antecedent-core/src/graph_imputation_contract.rs"
+item = "impl:GraphImputationParts#0/fn:declared_candidate_identity#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/graph_imputation_contract.rs::site_graph_imputation_candidate_sequence_identity"]
+note = "Six short mask sequences incl repeats and reversed order; unsorted admission is refused."
+[[sites.collections]]
+name = "declared candidate masks"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. Six short mask sequences incl repeats and reversed order; unsorted admission is refused."
+
+[[sites]]
+id = "core.graph_imputation.source_digest"
+file = "crates/antecedent-core/src/graph_imputation_contract.rs"
+item = "impl:GraphImputationParts#0/fn:source_digest#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/graph_imputation_contract.rs::site_graph_imputation_source_column_associations"]
+note = "108 independent combinations of three name, domain and column orders; malformed column count refused. Direct digest includes invalid declarations."
+[[sites.collections]]
+name = "named domains and columns"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. 108 independent combinations of three name, domain and column orders; malformed column count refused. Direct digest includes invalid declarations."
+
+[[sites]]
+id = "core.intervention.Intervention.encode"
+file = "crates/antecedent-core/src/intervention.rs"
+item = "impl:CanonicalEncode for Intervention#0/fn:encode#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/identity_site_tests.rs::site_intervention_sequence_pairs_and_tags"]
+note = "All sixteen two-step combinations from four intervention/pulse atoms; tests repeat count and Set/Shift tags."
+[[sites.collections]]
+name = "sequence intervention/policy pairs"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. All sixteen two-step combinations from four intervention/pulse atoms; tests repeat count and Set/Shift tags."
+
+[[sites]]
+id = "core.measurement_model.measurement_data_digest"
+file = "crates/antecedent-core/src/measurement_model.rs"
+item = "fn:measurement_data_digest#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/identity_site_tests.rs::site_measurement_data_named_blocks_and_bits"]
+note = "25 ordered two-block combinations incl signed zero, plus empty versus named empty."
+[[sites.collections]]
+name = "named numeric blocks"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. 25 ordered two-block combinations incl signed zero, plus empty versus named empty."
+
+[[sites]]
+id = "core.measurement_model.MeasurementParameters.write"
+file = "crates/antecedent-core/src/measurement_model.rs"
+item = "impl:MeasurementParameters#0/fn:write#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/measurement_model.rs::site_measurement_parameter_arm_and_matrix_associations"]
+note = "16 two-arm combinations and 12 level/matrix/count combinations, including None. Direct writer scope; malformed declarations may refuse later."
+[[sites.collections]]
+name = "arm/rate pairs and categorical levels, confusion and counts"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. 16 two-arm combinations and 12 level/matrix/count combinations, including None. Direct writer scope; malformed declarations may refuse later."
+
+[[sites]]
+id = "core.mnar_fixed_shift.FixedShiftSource.source_digest"
+file = "crates/antecedent-core/src/mnar_fixed_shift.rs"
+item = "impl:FixedShiftSource#0/fn:source_digest#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/identity_site_tests.rs::site_mnar_source_rows_retain_id_arm_and_outcome_associations"]
+note = "48 permutations of two valid four-row samples; duplicate subject rejected and optional outcome distinguished."
+[[sites.collections]]
+name = "subject/arm/outcome rows"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. 48 permutations of two valid four-row samples; duplicate subject rejected and optional outcome distinguished."
+
+[[sites]]
+id = "core.query.attribute.NoiseDeclaration.encode"
+file = "crates/antecedent-core/src/query/attribute.rs"
+item = "impl:CanonicalEncode for NoiseDeclaration#0/fn:encode#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_noise_declaration_ordered_endpoints_and_roles"]
+note = "All sixteen two-edge combinations from four directed endpoint tuples; undeclared/independent/structure tags distinguished."
+[[sites.collections]]
+name = "bidirected endpoint pairs"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. All sixteen two-edge combinations from four directed endpoint tuples; undeclared/independent/structure tags distinguished."
+
+[[sites]]
+id = "core.query.attribution.AllocationMethod.encode"
+file = "crates/antecedent-core/src/query/attribution.rs"
+item = "impl:CanonicalEncode for AllocationMethod#0/fn:encode#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_allocation_method_order_and_variant"]
+note = "Small three-component collection including reorder, single repeat/drop; path-based, exact and approximate Shapley tags distinguished and repeated component refused."
+[[sites.collections]]
+name = "sequential component ids"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. Small three-component collection including reorder, single repeat/drop; path-based, exact and approximate Shapley tags distinguished and repeated component refused."
+
+[[sites]]
+id = "core.query.functional.OutcomeFunctional.encode"
+file = "crates/antecedent-core/src/query/functional.rs"
+item = "impl:CanonicalEncode for OutcomeFunctional#0/fn:encode#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_outcome_functional_grid_independent_keys"]
+note = "Three distinct thresholds with permutations, repeat and drop; fixed variant and signed-zero controls. Grid admission may reject nonascending cases."
+[[sites.collections]]
+name = "threshold grid"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. Three distinct thresholds with permutations, repeat and drop; fixed variant and signed-zero controls. Grid admission may reject nonascending cases."
+
+[[sites]]
+id = "core.query.policy_value.FixedCandidateRegretInputs.encode"
+file = "crates/antecedent-core/src/query/policy_value.rs"
+item = "impl:CanonicalEncode for FixedCandidateRegretInputs#0/fn:encode#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_fixed_regret_candidates_selected_index_and_training_roles"]
+note = "36 combinations of two candidates, selected position and two training orders; encoder scope, not full query admission."
+[[sites.collections]]
+name = "candidate vectors, selected index and training subjects"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. 36 combinations of two candidates, selected position and two training orders; encoder scope, not full query admission."
+
+[[sites]]
+id = "core.query.randomized.RandomizationDesign.encode"
+file = "crates/antecedent-core/src/query/randomized.rs"
+item = "impl:CanonicalEncode for RandomizationDesign#0/fn:encode#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_randomization_design_assignment_pairing_and_variants"]
+note = "Four stratified and four factorial combinations, two multi-arm cases and fixed variant controls; encoder scope, not full design admission."
+[[sites.collections]]
+name = "assignment vectors, block counts and arm roles"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. Four stratified and four factorial combinations, two multi-arm cases and fixed variant controls; encoder scope, not full design admission."
+
+[[sites]]
+id = "core.query.synthetic_control.SyntheticRollout.encode"
+file = "crates/antecedent-core/src/query/synthetic_control.rs"
+item = "impl:CanonicalEncode for SyntheticRollout#0/fn:encode#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_synthetic_rollout_adoption_pairs_independent_keys"]
+note = "16 ordered pair combinations and small repeats/drops; direct encoding scope."
+[[sites.collections]]
+name = "unit/adoption-period pairs"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. 16 ordered pair combinations and small repeats/drops; direct encoding scope."
+
+[[sites]]
+id = "core.query.target.PredicateExpr.encode"
+file = "crates/antecedent-core/src/query/target.rs"
+item = "impl:CanonicalEncode for PredicateExpr#0/fn:encode#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/query/identity_site_tests.rs::site_predicate_expression_rows_and_variant"]
+note = "Three-row permutations/repeats/drops plus named variant and admission controls."
+[[sites.collections]]
+name = "predicate row indices"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. Three-row permutations/repeats/drops plus named variant and admission controls."
+
+[[sites]]
+id = "core.scientific_target.composition_assumptions_identity"
+file = "crates/antecedent-core/src/scientific_target/composition_quote.rs"
+item = "fn:composition_assumptions_identity#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/scientific_target/identity_site_tests.rs::site_composition_assumption_premises_exact_record_order_and_roles"]
+note = "400 ordered record pairs across assumption/source/scope choices plus status control. Exact borrowed premises retain scope variable order; differs from AssumptionScope canonical set encoding."
+[[sites.collections]]
+name = "assumption records and exact variable scopes"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. 400 ordered record pairs across assumption/source/scope choices plus status control. Exact borrowed premises retain scope variable order; differs from AssumptionScope canonical set encoding."
+
+[[sites]]
+id = "core.scientific_target.contrast.DoseTimeSurface.encode"
+file = "crates/antecedent-core/src/scientific_target/contrast.rs"
+item = "impl:CanonicalEncode for DoseTimeSurface#0/fn:encode#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/scientific_target/identity_site_tests.rs::site_dose_time_surface_grid_alignment_and_admission"]
+note = "Four valid 2x2 grids; rejects reversed levels, repeated horizons and swapped cells. World labels resolve by content."
+[[sites.collections]]
+name = "dose levels, horizons and row-major world cells"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. Four valid 2x2 grids; rejects reversed levels, repeated horizons and swapped cells. World labels resolve by content."
+
+[[sites]]
+id = "core.scientific_target.model.StructuralAction.encode"
+file = "crates/antecedent-core/src/scientific_target/model.rs"
+item = "impl:CanonicalEncode for StructuralAction#0/fn:encode#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/scientific_target/identity_site_tests.rs::site_structural_action_parameters_and_variant_roles"]
+note = "Three-parameter permutations/repeat/drop and six variant/variable/family controls; normalized signed zero."
+[[sites.collections]]
+name = "mechanism parameter values"
+class = "ordered"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. Three-parameter permutations/repeat/drop and six variant/variable/family controls; normalized signed zero."
+
+[[sites]]
+id = "core.scientific_target.model.WorldAction.encode"
+file = "crates/antecedent-core/src/scientific_target/model.rs"
+item = "impl:CanonicalEncode for WorldAction#0/fn:encode#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/scientific_target/identity_site_tests.rs::site_world_action_direct_canonical_sets_and_roles"]
+note = "Three-action permutations/repeats/drops; conflicting duplicate refused, and static/pulse/sustained roles distinguished."
+[[sites.collections]]
+name = "simultaneous and structural actions"
+class = "set"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. Three-action permutations/repeats/drops; conflicting duplicate refused, and static/pulse/sustained roles distinguished."
+
+[[sites]]
+id = "core.value_expr.PolicyReads.encode"
+file = "crates/antecedent-core/src/value_expr.rs"
+item = "impl:CanonicalEncode for PolicyReads#0/fn:encode#0"
+feeds = "scientific identity encoding or retained source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-core/src/identity_site_tests.rs::site_policy_reads_direct_field_role_associations"]
+note = "64 direct-field cases over four current and eight history selections, reversed and repeated spellings; exact set-key comparison."
+[[sites.collections]]
+name = "current variables and variable/lag history pairs"
+class = "set"
+canonical = "Bounded production comparisons check the listed collection and associated roles."
+concern = "Finite fixtures only; assumes digest collision resistance. 64 direct-field cases over four current and eight history selections, reversed and repeated spellings; exact set-key comparison."
