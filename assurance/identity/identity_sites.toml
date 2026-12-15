@@ -11024,7 +11024,7 @@ feeds = "InverseOutcomeReport identity for the forward evaluation and enumerated
 released = true
 status = "checked"
 checks = ["unit:crates/antecedent/src/analysis/inverse_outcome.rs::identity_tracks_paired_forward_rows_and_action_roles"]
-note = "Within three distinct one-dimensional points, an independent map of point to response and interval and a map of label to action coordinates and cost are compared against digest equality across six permutations and three changed cases; duplicate points and labels are refused by classify. This compares hashes, not production pre-hash wire values; collision resistance is assumed. The fixture fixes support, assumptions, constraints and other scalar fields, which need separate independent checks."
+note = "Within three distinct one-dimensional points, an independent map of point to response and interval and a map of label to action coordinates, cost and named constraints are compared against digest equality across six permutations and changed cases, including moving a constraint across actions; duplicate points, labels and constraint names are refused by classify. This compares hashes, not production pre-hash wire values; collision resistance is assumed. The fixture fixes support, assumptions and other scalar fields, which need separate independent checks."
 [[sites.collections]]
 name = "forward points paired with mean, support and interval"
 class = "set"
@@ -11034,7 +11034,7 @@ concern = ""
 name = "actions and their constraints"
 class = "set"
 canonical = "actions sorted by unique label; each action's constraints sorted by name"
-concern = "Constraint duplicate and role semantics require further independent review."
+concern = ""
 [[sites.collections]]
 name = "forward assumptions"
 class = "ordered"

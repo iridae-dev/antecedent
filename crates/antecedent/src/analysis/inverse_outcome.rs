@@ -980,7 +980,11 @@ mod tests {
             lower: vec![0.5, 2.5, 4.5],
             upper: vec![1.5, 3.5, 5.5],
         });
-        let actions = grid_actions(&values);
+        let mut actions = grid_actions(&values);
+        actions[0].constraints = vec![
+            ActionConstraint { name: "access".into(), satisfied: true },
+            ActionConstraint { name: "capacity".into(), satisfied: false },
+        ];
         let mut cases = Vec::new();
         for a in 0..3 {
             for b in 0..3 {
@@ -997,7 +1001,10 @@ mod tests {
                     let band = f.interval.as_mut().unwrap();
                     band.lower = order.iter().map(|&i| old.lower[i]).collect();
                     band.upper = order.iter().map(|&i| old.upper[i]).collect();
-                    let a = order.iter().rev().map(|&i| actions[i].clone()).collect::<Vec<_>>();
+                    let mut a = order.iter().rev().map(|&i| actions[i].clone()).collect::<Vec<_>>();
+                    for action in &mut a {
+                        action.constraints.reverse();
+                    }
                     cases.push((f, a));
                 }
             }
@@ -1008,6 +1015,10 @@ mod tests {
         let mut moved_action = actions.clone();
         moved_action[0].cost = 0.5;
         cases.push((forward.clone(), moved_action));
+        let mut moved_constraint = actions.clone();
+        let constraint = moved_constraint[0].constraints.pop().unwrap();
+        moved_constraint[1].constraints.push(constraint);
+        cases.push((forward.clone(), moved_constraint));
         let mut moved_bounds = forward.clone();
         moved_bounds.interval.as_mut().unwrap().lower.swap(0, 1);
         // The key/value association changes even if the resulting interval is invalid;
@@ -1027,7 +1038,19 @@ mod tests {
                 .collect();
             let actions: BTreeMap<_, _> = actions
                 .iter()
-                .map(|a| (a.label.clone(), (a.point[0].to_bits(), a.cost.to_bits())))
+                .map(|a| {
+                    (
+                        a.label.clone(),
+                        (
+                            a.point[0].to_bits(),
+                            a.cost.to_bits(),
+                            a.constraints
+                                .iter()
+                                .map(|c| (c.name.clone(), c.satisfied))
+                                .collect::<BTreeMap<_, _>>(),
+                        ),
+                    )
+                })
                 .collect();
             (rows, actions)
         };
@@ -1049,6 +1072,10 @@ mod tests {
         let mut duplicate_action = actions.clone();
         duplicate_action[1].label = duplicate_action[0].label.clone();
         assert!(run(&at_least(3.0), &forward, &duplicate_action).is_err());
+        let mut duplicate_constraint = actions.clone();
+        let repeated_constraint = duplicate_constraint[0].constraints[0].clone();
+        duplicate_constraint[0].constraints.push(repeated_constraint);
+        assert!(run(&at_least(3.0), &forward, &duplicate_constraint).is_err());
     }
 
     const GRID: [f64; 5] = [0.0, 0.5, 1.0, 1.5, 2.0];
