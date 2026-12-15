@@ -19,7 +19,12 @@ import _paths  # noqa: E402, F401
 import site_inventory as sites
 from _repo import REPO_ROOT, load_toml
 
-REGISTER = "assurance/limitations.toml"
+REGISTER = "assurance/limitation_review.json"
+
+# Work ownership is policy, never a unit definition or assertion of coverage.
+# Remove a work item from this set when closing it. No open obligation may remain.
+OPEN_WORK = frozenset(f"FA-{n}" for n in range(10, 19)) | {"FC-6", "FC-12"}
+
 
 
 def digest(value):
@@ -59,8 +64,8 @@ def reviews(text, names):
                     yield section, sid, line.strip()
 
 
-def discover(root):
-    index = sites.Index(root)
+def discover(root, *, snapshot=None, index=None):
+    index = index or sites.Index(root)
     result = {}
 
     def add(key, path, detail, binding=None):
@@ -68,25 +73,69 @@ def discover(root):
             raise ValueError(f"duplicate obligation {key}")
         result[key] = Obligation(str(path), detail, digest([key, str(path), detail, binding]))
 
+    import adversarial
+    import formal_receipts
+    from proofs import check_files
+    from operation_records import verified_operations
+
+    files = {}
+
+    def file_digest(rel):
+        if rel not in files:
+            files[rel] = hashlib.sha256((root / rel).read_bytes()).hexdigest()
+        return files[rel]
+
+    operations_by_proof = verified_operations(index.records)
     for record in index.records["records"]:
         key = "proof/" + record["id"]
+        evidence = [formal_receipts.binding(record)]
+        for check in record["checks"]:
+            evidence.extend((rel, file_digest(rel)) for rel in check_files(check))
+            for kind in ("rust_items", "model_items"):
+                for locator in check.get(kind, []):
+                    source = index.parsed(locator["file"])
+                    for item in locator["items"]:
+                        token = source.digest(item, "full")
+                        if token is None:
+                            raise ValueError(f"{key}: unresolved {kind} {item}")
+                        evidence.append((kind, locator["file"], item, token))
+        proof_binding = digest(evidence)
         for field in ("scope", "trusted", "limitations"):
             values = [record[field]] if field == "scope" else record[field]
             for value in values:
                 add(f"{key}/{field}/{digest(value)[:16]}", "assurance/proof_records.toml",
-                    value, [record["proposition"], record["checks"], record["operations"]])
+                    value, proof_binding)
     operations = "assurance/operation_records.toml"
     for op in load_toml(root / operations)["operations"]:
         for value in op["limitations"]:
-            add(f"operation/{op['id']}/{digest(value)[:16]}", operations, value,
-                [op["file"], op["item"], op["implementation"], op["justification"]])
+            source = index.parsed(op["file"])
+            token = source.digest(op["item"], "full")
+            if token is None:
+                raise ValueError(f"{op['id']}: missing operation implementation")
+            add(f"operation/{op['id']}/{digest(value)[:16]}", operations,
+                dict(limit=value, records=operations_by_proof.get(op["id"], [])),
+                [op["file"], op["item"], token, op["implementation"], op["justification"]])
     folder = Path("assurance/identity")
-    inventories = {kind: sites.load(root, spec) for kind, spec in sites.INVENTORIES.items()}
+    if snapshot is None:
+        snapshot = sites.checked_snapshot(root, index)
+    inventories = {kind: sites.load(root, spec, snapshot) for kind, spec in sites.INVENTORIES.items()}
     names = {kind: {s["id"] for s in data["sites"]} for kind, data in inventories.items()}
     review = folder / "fixed_assertion_review.md"
     blocks = {}
     for kind, sid, line in reviews((root / review).read_text(), names):
         blocks.setdefault((kind, sid), []).append(line)
+    # This is discovery of kernel review candidates, never a support-unit index.
+    production = sites.coverage.discover(root, index)
+    runs = snapshot["execution"]
+    hits = {}
+    for ref, locations in runs.items():
+        for file, item in locations:
+            hits.setdefault((file, item), []).append(ref)
+    for kind, items in production.items():
+        for (file, item), mechanism in items.items():
+            add(f"source/{kind}/{file}/{item}", file,
+                dict(mechanism=mechanism, entered_by=sorted(hits.get((file, item), []))),
+                index.parsed(file).digest(item, "full"))
     candidates = folder / "site_candidates.toml"
     decisions = load_toml(root / candidates)
     for kind, data in inventories.items():
@@ -97,7 +146,8 @@ def discover(root):
             binding, checks = sites.coverage.evidence(site, index)
             detail = dict(property=sites.coverage.property_of(site), checks=checks,
                           follow_up=sites.coverage.follow_up(site, checks),
-                          note=site.get("note"), reason=site.get("reason"))
+                          note=site.get("note"), reason=site.get("reason"),
+                          concern=site.get("concern"))
             add(key, path, detail, binding)
             if (kind, sid) in blocks:
                 add("review/" + key, review, blocks[kind, sid], binding)
@@ -113,81 +163,134 @@ def discover(root):
     campaign = "assurance/adversarial/adversarial_campaign.toml"
     cases = {case["id"]: case for case in index.campaign["cases"]}
     for case in cases.values():
-        add("case/" + case["id"], campaign, case)
+        paths = adversarial._case_files(root, case["runner"], case["test"])
+        if not paths:
+            raise ValueError(f"{case['id']}: missing campaign test")
+        sources = sorted(str(path.relative_to(root)) for path in paths)
+        add("case/" + case["id"], campaign, case,
+            [index.campaign["runners"][case["runner"]], [(p, file_digest(p)) for p in sources]])
     for mutation in index.campaign["mutations"]:
         add("mutation/" + mutation["id"], campaign, mutation,
-            [cases[c] for c in mutation["caught_by"]])
+            [file_digest(mutation["file"]), [result["case/" + c].binding for c in mutation["caught_by"]]])
     return result
 
 
-def validate(live, data):
-    errors = []
-    seen = set()
-    resolved = set()
-    owners = data["work"]
-    allowed = {f"FA-{n}" for n in range(10, 19)} | {f"FC-{n}" for n in range(2, 13)}
-    for owner, status in owners.items():
-        if owner not in allowed or status not in {"open", "closed"}:
-            errors.append(f"invalid work item {owner} ({status})")
-    for state, group in data["dispositions"].items():
-        if state not in {"assigned", "bounded", "external", "inapplicable", "resolved"}:
-            errors.append(f"unknown disposition {state}")
-        for reason, rows in group.items():
-            if state == "assigned":
-                if owners.get(reason) != "open" or reason not in allowed:
-                    errors.append(f"unknown or closed assignment {reason}")
-            elif not reason.strip():
-                errors.append(f"{state} needs a justification")
-            for key, binding in rows.items():
-                if key in seen:
-                    errors.append(f"{key}: duplicate disposition")
-                seen.add(key)
-                if key not in live:
-                    errors.append(f"{key}: orphan disposition")
-                    continue
-                row = live[key]
-                if row.binding != binding:
-                    errors.append(f"{key}: stale disposition")
-                if state == "external" and not (key.startswith("proof/") and "/trusted/" in key):
-                    errors.append(f"{key}: only explicit trust premises can be external")
-                if state == "inapplicable" and not (
-                    key.startswith("excluded/") or key.startswith("candidate/") and "/excluded/" in key
-                ):
-                    errors.append(f"{key}: no exclusion")
-                if state == "resolved":
-                    resolved.add(key)
-                    evidence = data.get("resolutions", {}).get(key)
-                    if not evidence or evidence == key or evidence not in live or not evidence.startswith(
-                        ("proof/", "case/", "mutation/")
-                    ):
-                        errors.append(f"{key}: missing supporting evidence")
-                if state == "bounded" and not (key.startswith("proof/") and "/scope/" in key):
-                    errors.append(f"{key}: bounded requires an explicit proof scope")
-    errors.extend(f"{key}: orphan resolution" for key in sorted(data.get("resolutions", {}).keys() - resolved))
-    errors.extend(f"{key}: missing disposition" for key in sorted(live.keys() - seen))
-    return errors
+def proof_owner(record):
+    family = record.partition(".")[0]
+    if family == "composition":
+        if record.endswith(".unit_evidence"):
+            return "FA-17"
+        return "FA-13"
+    return {
+        "identity": "FA-10", "claim_standing": "FA-11", "support": "FA-11",
+        "contract": "FA-14", "obligation": "FA-14", "proposal": "FA-14",
+        "ledger": "FA-15", "acceptance": "FA-16", "artifact": "FA-16",
+        "revalidation": "FC-6", "prepared": "FC-6", "state": "FA-18",
+        "compiler": "FC-12", "execution": "FA-18", "design": "FC-12",
+    }.get(family)
 
 
-def errors(root=REPO_ROOT):
+def disposition(key, row):
+    """Conservative follow-up by source and property. Execution alone resolves nothing."""
+    category, *path = key.split("/")
+    if category == "excluded" or category == "candidate" and path[1] == "excluded":
+        if not isinstance(row.detail, str) or not row.detail.strip():
+            raise ValueError(f"{key}: exclusion needs a reason")
+        return "inapplicable", row.detail
+    if category == "proof":
+        record, field, _ = path
+        if field == "scope":
+            return "bounded", row.detail
+        if field == "trusted" and row.detail == "the Lean 4 kernel":
+            return "external", row.detail
+        if field not in {"limitations", "trusted"}:
+            raise ValueError(f"{key}: unclassified proof field")
+        owner = proof_owner(record)
+    elif category == "operation":
+        owners = {proof_owner(record) for record in row.detail["records"]}
+        # Unbound or multi-family operations require producer correspondence review.
+        owner = next(iter(owners)) if len(owners) == 1 else "FA-18"
+    elif category in {"case", "mutation"}:
+        owner = "FA-12"
+    elif category in {"identity", "standing", "collection", "candidate", "review", "source"}:
+        kind = path[0] if category in {"candidate", "review", "source"} else category
+        owner = {"identity": "FA-10", "collection": "FA-10", "standing": "FA-11"}.get(kind)
+    else:
+        owner = None
+    if owner not in OPEN_WORK:
+        raise ValueError(f"{key}: no open assignment ({owner})")
+    return "assigned", owner
+
+
+def checkpoint(live):
+    """One review digest per source class. No roster or verdict is stored."""
+    groups = {}
+    for key, row in sorted(live.items()):
+        state, reason = disposition(key, row)
+        group = key.partition("/")[0]
+        groups.setdefault(group, []).append((key, row.binding, state, reason))
+    return {group: {"count": len(rows), "sha256": digest(rows)}
+            for group, rows in groups.items()}
+
+
+def validate(live, previous):
+    current = checkpoint(live)
+    problems = []
+    for group in sorted(current.keys() | previous.keys()):
+        if group not in current:
+            problems.append(f"{group}: orphan review")
+        elif group not in previous:
+            problems.append(f"{group}: missing review")
+        elif previous[group] != current[group]:
+            problems.append(f"{group}: stale review, inspect python3 assurance/limitations.py --json")
+    return problems
+
+
+def errors(root=REPO_ROOT, *, snapshot=None, index=None):
     try:
-        return validate(discover(root), load_toml(root / REGISTER))
-    except (OSError, KeyError, ValueError, TypeError, AttributeError) as exc:
+        return validate(discover(root, snapshot=snapshot, index=index), json.loads((root / REGISTER).read_text()))
+    except (OSError, KeyError, ValueError, TypeError, AttributeError, IndexError, RuntimeError) as exc:
         return [f"cannot reconcile limitations: {exc}"]
+
+
+def unit_report(root):
+    """The compiler supplies the domain, execution supplies observations."""
+    import derived_units
+    import unit_index
+
+    units = derived_units.units(root)
+    observed = unit_index.load(root) if (root / "assurance/unit_index.json").is_file() else {}
+    for kind, ident in sorted(units | observed.keys()):
+        key = (kind, ident)
+        row = observed.get(key, {})
+        yield dict(kind=kind, id=ident, compiled=key in units, indexed=key in observed,
+                   verification=row.get("verification", []), measurement=row.get("measurement", []),
+                   verification_current=row.get("verification_current", []),
+                   measurement_current=row.get("measurement_current", []))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--json", action="store_true", help="emit one JSON object per obligation")
     parser.add_argument("--owner")
+    parser.add_argument("--units", action="store_true", help="compare compiler units to generated evidence links")
+    parser.add_argument("--checkpoint", action="store_true", help="print candidate review digests")
     args = parser.parse_args()
+    if args.units:
+        rows = list(unit_report(REPO_ROOT))
+        gaps = [r for r in rows if r["compiled"] != r["indexed"]]
+        for row in rows if args.json else gaps:
+            print(json.dumps(row, sort_keys=True))
+        if not args.json:
+            print(f"{sum(r['compiled'] for r in rows)} compiler units, {len(gaps)} index mismatches")
+        return int(bool(gaps))
     live = discover(REPO_ROOT)
-    data = load_toml(REPO_ROOT / REGISTER)
-    problems = validate(live, data)
-    by_key = {key: (state, reason) for state, group in data["dispositions"].items()
-              for reason, rows in group.items() for key in rows}
+    if args.checkpoint:
+        print(json.dumps(checkpoint(live), indent=2, sort_keys=True))
+        return 0
     counts = Counter()
     for key, row in sorted(live.items()):
-        state, reason = by_key.get(key, ("missing", ""))
+        state, reason = disposition(key, row)
         if args.owner and args.owner != reason:
             continue
         counts[reason if state == "assigned" else state] += 1
@@ -197,10 +300,14 @@ def main():
             print(key, row.detail)
     if not args.json:
         print(json.dumps(counts, sort_keys=True))
+    problems = validate(live, json.loads((REPO_ROOT / REGISTER).read_text()))
     for problem in problems:
         print(problem, file=sys.stderr)
     return int(bool(problems))
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except (OSError, KeyError, ValueError, TypeError, AttributeError, IndexError, RuntimeError) as exc:
+        sys.exit(f"cannot reconcile limitations: {exc}")

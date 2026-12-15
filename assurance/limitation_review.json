@@ -1,0 +1,46 @@
+{
+  "candidate": {
+    "count": 30,
+    "sha256": "8ba10d162e3aabb35fc0fb886fbf345ed12172c01e5dadf23efe1adeb0dc5018"
+  },
+  "case": {
+    "count": 644,
+    "sha256": "78500965e21669bb64f2a4179666bf6c5970189fc5382a7f04383b752a648add"
+  },
+  "collection": {
+    "count": 51,
+    "sha256": "781ad3ca83565b417b5b09c54c922919844c68afd6e219f08a7c2934a7f76163"
+  },
+  "excluded": {
+    "count": 99,
+    "sha256": "a5d8c7a2fec9de1231d3cac46603130186f341c21a7b02d5d49557aa1509fcd3"
+  },
+  "identity": {
+    "count": 882,
+    "sha256": "d7c7e089cae7b4125f37935b2e12ac13340d53514624dfd52cd494b1077b9864"
+  },
+  "mutation": {
+    "count": 424,
+    "sha256": "5f73ffa577850b0ce1b74ac1c2f227bf27c17fe570e1d9f588d8fac5fe5782e3"
+  },
+  "operation": {
+    "count": 167,
+    "sha256": "4b0a8b69aaeeec5f18ea6b2aa66d994a0e17038814b0e94e0f7ae771b9525fc3"
+  },
+  "proof": {
+    "count": 205,
+    "sha256": "e76266572931bc6b507815f00e6084ec2230912ece990698b69a1e0607bca217"
+  },
+  "review": {
+    "count": 321,
+    "sha256": "1aa0f128dfa65ece5e6cc3e9b61fd5027051956e3c3d56ed90541619486b0c0e"
+  },
+  "source": {
+    "count": 677,
+    "sha256": "998dd8fb71ccf730f696b8160e191e6d197b32b8d29e6f66e3125ca54b703e47"
+  },
+  "standing": {
+    "count": 364,
+    "sha256": "4b9c2e8196e579d693d1c71ca21aed79fbb54cf4d027341c1cba9856c0d8125d"
+  }
+}

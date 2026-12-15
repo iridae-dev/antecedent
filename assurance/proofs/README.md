@@ -243,3 +243,27 @@ bytes without this binding. The scanner checks additions against that inventory.
 The Python semantic consumers take `retained_identity=` for the original container.
 A claim, program, or result expectation continues to be checked separately. Retain the
 container identity when the artifact is produced or first stored.
+
+## Reviewing formal limitations
+
+From the repository root, run `python3 assurance/limitations.py` for counts,
+`python3 assurance/limitations.py --json` for the individual obligations or
+`python3 assurance/limitations.py --owner FA-10` to inspect one assignment.
+Use `--units` separately to compare units compiled from dispatch with the
+generated unit index. Add `--json` to that command to see the observations
+and freshness fields. A matching index establishes membership only.
+
+The formal check rediscovers the obligations and compares their grouped
+digests with `assurance/limitation_review.json`. To review a change, compare
+the affected JSON output before and after the edit, including production
+bindings and evidence. Investigate removed obligations and changed owners.
+Only after reconciliation, write the output of `--checkpoint` to a temporary
+file and replace the checkpoint on success. A checkpoint records the review
+boundary. It supplies no tests, proofs, units or positive verdicts.
+
+An assignment indicates work still requiring review. One property can appear
+in a proof, an operation, a historical review and an execution observation.
+These counts therefore cannot be added to estimate the number of defects.
+Closing an owner requires removing it from the open work policy and providing
+a supported disposition for every remaining obligation. The executable checks
+do not parse planning documents.

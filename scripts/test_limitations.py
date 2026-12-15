@@ -1,5 +1,6 @@
 """Integrity checks for the FA-9 review inventory."""
 import unittest
+from unittest.mock import patch
 
 import _paths  # noqa: F401
 import limitations as limits
@@ -8,39 +9,34 @@ import limitations as limits
 class LimitationsTest(unittest.TestCase):
     def setUp(self):
         self.live = {"identity/writer": limits.Obligation("source", "property", "one")}
-        self.rows = {"identity/writer": "one"}
-        self.states = {"assigned": {"FA-10": self.rows}}
-        self.data = {"work": {"FA-10": "open"}, "dispositions": self.states}
-
-    def check(self, message):
-        self.assertIn(message, " ".join(limits.validate(self.live, self.data)))
+        self.checked = limits.checkpoint(self.live)
 
     def test_assignment_lifecycle(self):
-        self.assertEqual(limits.validate(self.live, self.data), [])
-        self.data["work"]["FA-10"] = "closed"
-        self.check("closed assignment")
-        self.data["work"].clear()
-        self.check("unknown")
+        self.assertEqual(limits.validate(self.live, self.checked), [])
+        with patch.object(limits, "OPEN_WORK", set()):
+            with self.assertRaisesRegex(ValueError, "no open assignment"):
+                limits.validate(self.live, self.checked)
 
     def test_source_drift(self):
-        self.rows["identity/writer"] = "other"
-        self.check("stale")
-        self.rows.clear()
-        self.check("missing disposition")
-        self.rows["old"] = "one"
-        self.check("orphan disposition")
+        self.live["identity/writer"] = limits.Obligation("source", "property", "different")
+        self.assertIn("stale", limits.validate(self.live, self.checked)[0])
+        self.assertIn("missing", limits.validate(self.live, {})[0])
+        self.assertIn("orphan", limits.validate({}, self.checked)[0])
 
     def test_no_credit_for_relabelling(self):
-        self.states.clear()
-        for state in ("resolved", "external", "inapplicable", "bounded", "unknown"):
-            with self.subTest(state=state):
-                self.data["dispositions"] = {state: {"no action": self.rows}}
-                self.assertTrue(limits.validate(self.live, self.data))
+        for key in ("bogus/writer", "proof/novel.rule/limitations/id", "source/unknown/item"):
+            with self.assertRaisesRegex(ValueError, "no open assignment"):
+                limits.disposition(key, self.live["identity/writer"])
+        with self.assertRaisesRegex(ValueError, "exclusion needs"):
+            limits.disposition("excluded/identity/item", limits.Obligation("source", " ", "one"))
 
-    def test_no_double_count(self):
-        self.states["assigned"]["FA-11"] = self.rows.copy()
-        self.data["work"]["FA-11"] = "open"
-        self.check("duplicate")
+    def test_unit_index_cannot_create_units_or_hide_a_new_one(self):
+        with patch("derived_units.units", return_value={("matrix", "new")}), \
+             patch("unit_index.load", return_value={("matrix", "retired"): {}}), \
+             patch("pathlib.Path.is_file", return_value=True):
+            rows = list(limits.unit_report(limits.REPO_ROOT))
+        self.assertEqual([(r["id"], r["compiled"], r["indexed"]) for r in rows],
+                         [("new", True, False), ("retired", False, True)])
 
     def test_review_uses_unique_suffix_and_every_shared_site(self):
         text = "## Additional review\n| Standing site | Scope |\n| `a`, `b` | independent |"
@@ -50,7 +46,15 @@ class LimitationsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ambiguous"):
             list(limits.reviews(text, ids))
 
+    def test_discovery_rejects_an_unchecked_execution_snapshot(self):
+        with patch.object(limits.sites, "checked_snapshot", side_effect=ValueError("stale execution")):
+            with self.assertRaisesRegex(ValueError, "stale execution"):
+                limits.discover(limits.REPO_ROOT)
+
     def test_discovery_reports_current_bindings(self):
         rows = limits.discover(limits.REPO_ROOT)
         for family in ("identity", "standing", "review", "proof", "operation", "mutation", "case"):
             self.assertTrue(any(key.startswith(family + "/") for key in rows), family)
+        for row in rows.values():
+            if isinstance(row.detail, dict) and "property" in row.detail:
+                self.assertIn("concern", row.detail)

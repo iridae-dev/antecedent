@@ -166,6 +166,12 @@ def errors(root: Path = REPO_ROOT, names: tuple[str, ...] = tuple(INVENTORIES)) 
             if not found:
                 found = coverage.reconcile(name, data["sites"], candidates[name], review[name], index)
             problems += [f"{name} sites: {error}" for error in found]
+        if not problems and set(names) == set(INVENTORIES):
+            # The full Assurance gate checks all limitations with the same
+            # validated profiles. Reporting changes do not alter proof recipes.
+            import limitations
+            problems.extend(f"formal limitations: {error}" for error in
+                            limitations.errors(root, snapshot=snapshot, index=index))
         return problems
     except (ValueError, KeyError, OSError, TypeError, IndexError, RuntimeError) as exc:
         return [f"cannot reconcile site inventories: {exc}"]
