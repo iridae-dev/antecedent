@@ -388,6 +388,9 @@ impl CompiledEvaluator {
         track: bool,
     ) -> Result<Quantity, EvalError> {
         let vars = arena.var_set(variables);
+        if vars.is_empty() {
+            return self.eval_slot(arena, provider, ctx, memo, env, body, track);
+        }
         let rows = provider.support(vars, ctx)?;
         fold_rows(env, vars, rows.iter().map(|row| (&**row, 1.0)), track, |env, _| {
             self.eval_slot(arena, provider, ctx, memo, env, body, track)
@@ -407,6 +410,9 @@ impl CompiledEvaluator {
         track: bool,
     ) -> Result<Quantity, EvalError> {
         let vars = arena.var_set(variables);
+        if vars.is_empty() {
+            return self.eval_slot(arena, provider, ctx, memo, env, body, track);
+        }
         if let Some(nodes) = provider.quadrature(vars, ctx)? {
             return fold_rows(
                 env,
@@ -1353,6 +1359,15 @@ mod tests {
                 self.0.support(variables, ctx)
             }
 
+            fn quadrature(
+                &self,
+                variables: &[VariableId],
+                _: &EvalContext,
+            ) -> Result<Option<crate::provider::QuadratureNodes>, EvalError> {
+                assert!(!variables.is_empty());
+                Ok(None)
+            }
+
             fn outcome(
                 &self,
                 variable: VariableId,
@@ -1405,7 +1420,9 @@ mod tests {
             let inner = arena.intern(bind(ys, joint));
             let original = arena.intern(bind(xs, inner));
             let lowered = arena.simplify(original).unwrap();
-            for root in [original, lowered] {
+            let wrapped = arena.intern(bind(empty, original));
+            assert_eq!(arena.simplify(wrapped).unwrap(), lowered);
+            for root in [wrapped, original, lowered] {
                 let program = arena.compile(root).unwrap();
                 assert_eq!(program.evaluate_batch(&arena, &provider), Ok(vec![0.75]));
                 assert_eq!(program.evaluate_batch(&arena, &provider.0), Ok(vec![0.75]));

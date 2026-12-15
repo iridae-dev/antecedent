@@ -520,6 +520,10 @@ impl Run<'_, '_, '_> {
                 }
                 Ok(product)
             }
+            (
+                EvalOp::SumOut { body, .. } | EvalOp::IntegralOut { body, .. },
+                BoundOp::Fold { vars, .. },
+            ) if vars.is_empty() => self.eval(*body, track),
             (EvalOp::SumOut { body, .. }, BoundOp::Fold { vars, support }) => {
                 let radices = support.clone()?;
                 self.fold(vars, &radices, *body, track)
