@@ -10854,3 +10854,43 @@ name = "directed and bidirected edges"
 class = "set"
 canonical = "each role separately strictly ascending and in range; bidirected pairs oriented ascending"
 concern = ""
+
+[[sites]]
+id = "io_core.labeled_static.decoded_canonical"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+item = "impl:LabeledStaticGraphIdentityWire#0/fn:is_canonical#0"
+feeds = "Decoded labelled graph identity canonical admission"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/identity/graph.rs::decoded_graph_roles_match_independent_pair_sets"]
+note = "Checks decoded lists against pair-set models through two edges on three non-aligned labels, including reversals, repeats, role changes and an out-of-range endpoint, plus aligned and unsorted labels. It does not independently establish graph-constructor semantics, endpoint marks or validity of graph structure."
+[[sites.collections]]
+name = "labelled nodes"
+class = "multiset"
+canonical = "ascending labels, not schema-aligned; repeats retained by constructor"
+concern = ""
+[[sites.collections]]
+name = "edge endpoint pairs"
+class = "set"
+canonical = "in range, sorted and unique per role; unordered or marked endpoints are oriented ascending"
+concern = ""
+
+[[sites]]
+id = "io_core.labeled_marked.decoded_canonical"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+item = "impl:LabeledMarkedGraphIdentityWire#0/fn:is_canonical#0"
+feeds = "Decoded labelled graph identity canonical admission"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/identity/graph.rs::decoded_graph_roles_match_independent_pair_sets"]
+note = "Checks decoded lists against pair-set models through two edges on three non-aligned labels, including reversals, repeats, role changes and an out-of-range endpoint, plus aligned and unsorted labels. It does not independently establish graph-constructor semantics, endpoint marks or validity of graph structure."
+[[sites.collections]]
+name = "labelled nodes"
+class = "multiset"
+canonical = "ascending labels, not schema-aligned; repeats retained by constructor"
+concern = ""
+[[sites.collections]]
+name = "edge endpoint pairs"
+class = "set"
+canonical = "in range, sorted and unique per role; unordered or marked endpoints are oriented ascending"
+concern = ""

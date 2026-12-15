@@ -1547,3 +1547,92 @@ mod decoded_temporal_admg_tests {
         assert!(wire.is_canonical()); // Existing graph constructor retains equal temporal keys.
     }
 }
+
+#[cfg(test)]
+mod decoded_labeled_graph_tests {
+    use super::{
+        EndpointWire, IdentityNodeWire, LabeledMarkedGraphIdentityWire,
+        LabeledStaticGraphIdentityWire,
+    };
+    use crate::{from_cbor, to_cbor, wire::MarkedEdgeWire};
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn decoded_graph_roles_match_independent_pair_sets() {
+        let alphabet = [(0, 1), (1, 0), (1, 2), (2, 1), (0, 3)];
+        let mut sequences = vec![vec![]];
+        for &a in &alphabet {
+            sequences.push(vec![a]);
+            for &b in &alphabet {
+                sequences.push(vec![a, b]);
+            }
+        }
+        let ordered_set = |pairs: &[(u32, u32)]| {
+            let set: BTreeSet<_> = pairs.iter().copied().collect();
+            pairs.iter().all(|&(a, b)| a < 3 && b < 3) && set.into_iter().eq(pairs.iter().copied())
+        };
+        let nodes: Vec<_> = (2..5).map(|variable| IdentityNodeWire::Static { variable }).collect();
+        for directed in &sequences {
+            for bidirected in &sequences {
+                let expected = ordered_set(directed)
+                    && ordered_set(bidirected)
+                    && bidirected.iter().all(|&(a, b)| a <= b);
+                let wire = LabeledStaticGraphIdentityWire {
+                    nodes: nodes.clone(),
+                    directed: directed.clone(),
+                    bidirected: bidirected.clone(),
+                };
+                let decoded: LabeledStaticGraphIdentityWire =
+                    from_cbor(&to_cbor(&wire).unwrap()).unwrap();
+                assert_eq!(decoded, wire);
+                assert_eq!(
+                    decoded.is_canonical(),
+                    expected,
+                    "directed {directed:?}, bidirected {bidirected:?}"
+                );
+            }
+            let marked = LabeledMarkedGraphIdentityWire {
+                nodes: nodes.clone(),
+                edges: directed
+                    .iter()
+                    .map(|&(a, b)| MarkedEdgeWire {
+                        a,
+                        b,
+                        at_a: EndpointWire::Tail,
+                        at_b: EndpointWire::Arrow,
+                    })
+                    .collect(),
+            };
+            let decoded: LabeledMarkedGraphIdentityWire =
+                from_cbor(&to_cbor(&marked).unwrap()).unwrap();
+            assert_eq!(decoded, marked);
+            let expected = ordered_set(directed) && directed.iter().all(|&(a, b)| a < b);
+            assert_eq!(decoded.is_canonical(), expected, "marked pairs {directed:?}");
+        }
+        let aligned: Vec<_> =
+            (0..3).map(|variable| IdentityNodeWire::Static { variable }).collect();
+        assert!(
+            !LabeledStaticGraphIdentityWire {
+                nodes: aligned.clone(),
+                directed: vec![],
+                bidirected: vec![]
+            }
+            .is_canonical()
+        );
+        assert!(!LabeledMarkedGraphIdentityWire { nodes: aligned, edges: vec![] }.is_canonical());
+        let mut unordered = nodes;
+        unordered.swap(0, 1);
+        assert!(
+            !LabeledMarkedGraphIdentityWire { nodes: unordered.clone(), edges: vec![] }
+                .is_canonical()
+        );
+        assert!(
+            !LabeledStaticGraphIdentityWire {
+                nodes: unordered,
+                directed: vec![],
+                bidirected: vec![]
+            }
+            .is_canonical()
+        );
+    }
+}
