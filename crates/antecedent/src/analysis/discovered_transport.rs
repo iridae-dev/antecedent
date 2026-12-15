@@ -135,35 +135,66 @@ fn report_identity(
     result: &[u8; 32],
     targets: &[VariableId],
 ) -> [u8; 32] {
-    let mut writer = CanonicalWriter::new(REPORT_TAG);
+    encode_report(
+        structure,
+        result,
+        targets,
+        envelope.member_bound() as u64,
+        envelope.enumeration_complete(),
+        envelope.members().iter().map(|member| ReportMember {
+            directed: &member.directed_edges,
+            bidirected: &member.bidirected_edges,
+            confounded: &member.confounded_edges,
+            verdict: match &member.verdict {
+                MemberVerdict::Identified { rule, .. } => (1, rule),
+                MemberVerdict::NotCertified { reason } => (2, reason),
+                MemberVerdict::MissingEvidence { reason } => (3, reason),
+            },
+        }),
+        |variable| variable.raw(),
+    )
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct ReportMember<'a, V> {
+    pub(super) directed: &'a [(V, V)],
+    pub(super) bidirected: &'a [(V, V)],
+    pub(super) confounded: &'a [(V, V)],
+    pub(super) verdict: (u64, &'a str),
+}
+
+/// Use one framing for live reports and trial replay. Directed-only reports retain
+/// their original bytes. Latent reports require a rebuild because the old marker
+/// could not distinguish a lone bidirected list from a lone confounded list.
+pub(super) fn encode_report<'a, V: Copy + 'a>(
+    structure: &[u8],
+    result: &[u8],
+    targets: &[V],
+    bound: u64,
+    complete: bool,
+    members: impl ExactSizeIterator<Item = ReportMember<'a, V>> + Clone,
+    raw: impl Fn(V) -> u32,
+) -> [u8; 32] {
+    let latent = members.clone().any(|m| !m.bidirected.is_empty() || !m.confounded.is_empty());
+    let mut writer = CanonicalWriter::new(if latent {
+        "antecedent.discovered_transport.report.v2"
+    } else {
+        REPORT_TAG
+    });
     writer.bytes(structure).bytes(result).word(targets.len() as u64);
-    for target in targets {
-        writer.word(u64::from(target.raw()));
+    for &target in targets {
+        writer.word(u64::from(raw(target)));
     }
-    writer
-        .word(envelope.member_bound() as u64)
-        .word(u64::from(envelope.enumeration_complete()))
-        .word(envelope.members().len() as u64);
-    for member in envelope.members() {
-        writer.word(member.directed_edges.len() as u64);
-        for (parent, child) in &member.directed_edges {
-            writer.word(u64::from(parent.raw())).word(u64::from(child.raw()));
-        }
-        // A PAG member's latent structure enters the identity only when it has any, so the
-        // identity of a CPDAG member is the bytes it always was.
-        for edges in [&member.bidirected_edges, &member.confounded_edges] {
-            if !edges.is_empty() {
-                writer.word(0x4c41_5445_4e54).word(edges.len() as u64);
-                for (a, b) in edges {
-                    writer.word(u64::from(a.raw())).word(u64::from(b.raw()));
-                }
+    writer.word(bound).word(u64::from(complete)).word(members.len() as u64);
+    for member in members {
+        let roles = [member.directed, member.bidirected, member.confounded];
+        for edges in &roles[..if latent { 3 } else { 1 }] {
+            writer.word(edges.len() as u64);
+            for &(a, b) in *edges {
+                writer.word(u64::from(raw(a))).word(u64::from(raw(b)));
             }
         }
-        match &member.verdict {
-            MemberVerdict::Identified { rule, .. } => writer.word(1).text(rule),
-            MemberVerdict::NotCertified { reason } => writer.word(2).text(reason),
-            MemberVerdict::MissingEvidence { reason } => writer.word(3).text(reason),
-        };
+        writer.word(member.verdict.0).text(member.verdict.1);
     }
     writer.finish()
 }

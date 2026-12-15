@@ -25,6 +25,7 @@ use serde::{Deserialize, Serialize};
 
 use super::discovered_transport::{
     DiscoveredTransportError, DiscoveredTransportRefusal, DiscoveredTransportReport, MemberVerdict,
+    ReportMember, encode_report,
 };
 use super::discovered_transport_estimate::{
     DiscoveredTransportEstimate, TransportAnswer, TransportEvidence, VerifiedEstimate, columns_of,
@@ -256,40 +257,24 @@ impl TrialCompatibilityProof {
     }
 
     fn replay_original_report_identity(&self) -> [u8; 32] {
-        // Rebuild report.v1, binding every original graph and verdict rather than trusting
-        // an opaque report hash beside an independently mutable exclusion list.
-        let mut writer = CanonicalWriter::new("antecedent.discovered_transport.report.v1");
-        writer
-            .bytes(&self.original_structure_identity)
-            .bytes(&self.original_result_identity)
-            .word(self.original_selection_targets.len() as u64);
-        for target in &self.original_selection_targets {
-            writer.word(u64::from(*target));
-        }
-        writer
-            .word(self.original_member_bound)
-            .word(u64::from(self.original_enumeration_complete))
-            .word(self.members.len() as u64);
-        for member in &self.members {
-            writer.word(member.directed_edges.len() as u64);
-            for (a, b) in &member.directed_edges {
-                writer.word(u64::from(*a)).word(u64::from(*b));
-            }
-            for edges in [&member.bidirected_edges, &member.confounded_edges] {
-                if !edges.is_empty() {
-                    writer.word(0x4c41_5445_4e54).word(edges.len() as u64);
-                    for (a, b) in edges {
-                        writer.word(u64::from(*a)).word(u64::from(*b));
-                    }
-                }
-            }
-            match &member.structural_verdict {
-                TrialStructuralVerdict::Identified { rule } => writer.word(1).text(rule),
-                TrialStructuralVerdict::NotCertified { reason } => writer.word(2).text(reason),
-                TrialStructuralVerdict::MissingEvidence { reason } => writer.word(3).text(reason),
-            };
-        }
-        writer.finish()
+        encode_report(
+            &self.original_structure_identity,
+            &self.original_result_identity,
+            &self.original_selection_targets,
+            self.original_member_bound,
+            self.original_enumeration_complete,
+            self.members.iter().map(|member| ReportMember {
+                directed: &member.directed_edges,
+                bidirected: &member.bidirected_edges,
+                confounded: &member.confounded_edges,
+                verdict: match &member.structural_verdict {
+                    TrialStructuralVerdict::Identified { rule } => (1, rule),
+                    TrialStructuralVerdict::NotCertified { reason } => (2, reason),
+                    TrialStructuralVerdict::MissingEvidence { reason } => (3, reason),
+                },
+            }),
+            |variable| variable,
+        )
     }
 
     fn validate(&self) -> Result<(), IoError> {
@@ -1990,8 +1975,49 @@ mod tests {
         assert_ne!(changed_strategy.identity(), proof.identity());
         changed_strategy.estimation_strategy = "unchecked_selection_union".into();
         assert!(changed_strategy.validate().is_err());
+        let mut shifted = proof.clone();
+        shifted.members[0].bidirected_edges = vec![(0, 1)];
+        shifted.members[0].confounded_edges.clear();
+        shifted.original_report_identity = shifted.replay_original_report_identity().to_vec();
+        shifted.members[0].bidirected_edges.clear();
+        shifted.members[0].confounded_edges = vec![(0, 1)];
+        assert_ne!(shifted.original_report_identity, shifted.replay_original_report_identity());
+        assert!(shifted.validate().is_err());
         assert_trial_replay_budgets(&bytes, evidence.limits, &ctx);
         assert_trial_tampering_rejected(&bytes, evidence.limits, &ctx);
+    }
+
+    #[test]
+    fn report_identity_separates_latent_edge_roles() {
+        let mut cases = Vec::new();
+        for mask in 0..8 {
+            let edges = [(0_u32, 1_u32)];
+            let role = |bit| if mask & bit == 0 { &edges[..0] } else { &edges[..] };
+            let member = ReportMember {
+                directed: role(1),
+                bidirected: role(2),
+                confounded: role(4),
+                verdict: (1, "rule"),
+            };
+            let digest =
+                encode_report(&[0; 32], &[1; 32], &[0], 1, true, std::iter::once(member), |id| id);
+            if mask == 1 {
+                let mut legacy = CanonicalWriter::new("antecedent.discovered_transport.report.v1");
+                legacy.bytes(&[0; 32]).bytes(&[1; 32]);
+                // One target (0), bound one, complete, one member, one edge (0,1), verdict 1.
+                for word in [1, 0, 1, 1, 1, 1, 0, 1, 1] {
+                    legacy.word(word);
+                }
+                legacy.text("rule");
+                assert_eq!(digest, legacy.finish());
+            }
+            cases.push((mask, digest));
+        }
+        for (left, a) in &cases {
+            for (right, b) in &cases {
+                assert_eq!(a == b, left == right, "{left} versus {right}");
+            }
+        }
     }
 
     fn assert_trial_tampering_rejected(
