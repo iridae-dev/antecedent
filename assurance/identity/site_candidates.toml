@@ -75,7 +75,6 @@
 "crates/antecedent/src/analysis/kernel_programs/gcm_mechanism_selection.rs" = ["fn:encode_families#0"]
 "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs" = ["fn:encode_alphabet#0", "fn:encode_history#0", "fn:encode_model#0", "fn:encode_utility#0"]
 "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs" = ["impl:Canonical for BetaCompositionInput#0/fn:encode#0", "impl:Canonical for ConflictCompositionInput#0/fn:encode#0", "impl:Canonical for GammaCompositionInput#0/fn:encode#0"]
-"crates/antecedent/src/analysis/kernel_programs/sampled_recovery.rs" = ["fn:request_digest#0"]
 "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs" = ["impl:Canonical for ActionSupport#0/fn:encode#0", "impl:Canonical for ContingentPolicy#0/fn:encode#0"]
 "crates/antecedent/src/analysis/kernel_programs/surrogate_bridge.rs" = ["fn:encode_claim#0"]
 "crates/antecedent/src/analysis/latent_soft_intervention/fit.rs" = ["impl:Fit#0/fn:write_forecast_identity#0"]
@@ -126,14 +125,14 @@
 "crates/antecedent-contract/src/evidence_envelope.rs" = ["fn:write_axes#0"]
 "crates/antecedent-contract/src/evidence_ledger/operation.rs" = ["fn:sorted_digests#0"]
 "crates/antecedent-contract/src/external_binding.rs" = ["fn:external_values_digest#0"]
-"crates/antecedent-contract/src/interface_contract/declaration.rs" = ["fn:write_operations#0", "fn:write_produced#0"]
+"crates/antecedent-contract/src/interface_contract/declaration.rs" = ["fn:write_produced#0"]
 "crates/antecedent-contract/src/mechanism_composition.rs" = ["fn:plan_quantity_identity#0", "impl:MechanismCompositionPlan#0/fn:identity_hex#0"]
 "crates/antecedent-contract/src/mechanism_revision/lineage.rs" = ["impl:MechanismLineage#0/fn:identity#0"]
 "crates/antecedent-contract/src/mechanism_revision/obligations.rs" = ["impl:MechanismPremises#0/fn:digest#0"]
 "crates/antecedent-contract/src/mechanism_revision/pooling.rs" = ["impl:JointPoolingAdmission#0/fn:identity#0"]
 "crates/antecedent-contract/src/mechanism_revision/proposal.rs" = ["impl:ProposedMechanism#0/fn:write#0"]
 "crates/antecedent-contract/src/mechanism_revision/revalidation.rs" = ["impl:MechanismRevisionRevalidation#0/fn:identity#0"]
-"crates/antecedent-contract/src/provider_transport.rs" = ["fn:write_evidence#0", "fn:write_operations#0", "fn:write_support#0"]
+"crates/antecedent-contract/src/provider_transport.rs" = ["fn:write_evidence#0", "fn:write_support#0"]
 "crates/antecedent-contract/src/provider_verification.rs" = ["impl:ExternalScientificObject#0/fn:contract_digest#0"]
 "crates/antecedent-contract/src/rewrite_legality/frame.rs" = ["fn:row_digest#0", "impl:Lanes#0/fn:digest#0"]
 "crates/antecedent-core/src/callback.rs" = ["impl:CanonicalEncode for CallbackCall#0/fn:encode#0"]
@@ -248,7 +247,9 @@
 
 "crates/antecedent/src/analysis/adaptive_procedure_report.rs" = { "fn:encode_counts#0" = "Frames optional counts in supplied order; report encoding supplies the observed count coordinates and decides their meaning." }
 "crates/antecedent/src/analysis/observational_policy.rs" = { "fn:opt_reals#0" = "Frames an optional real slice in supplied order; write_policy_spec selects support, action and propensity coordinate roles." }
-"crates/antecedent-contract/src/interface_contract/declaration.rs" = { "fn:write_set#0" = "Frames an already constructed BTreeSet of strings; produced and required ports select the measurement-model and provenance roles." }
+"crates/antecedent-contract/src/interface_contract/declaration.rs" = { "fn:write_operations#0" = "Frames an existing BTreeSet of operation tags; produced and required ports choose their operation roles.", "fn:write_set#0" = "Frames an already constructed BTreeSet of strings; produced and required ports select the measurement-model and provenance roles." }
+
+"crates/antecedent-contract/src/provider_transport.rs" = { "fn:write_operations#0" = "Frames an existing BTreeSet of operation tags; provider sources and transport declarations choose their operation roles." }
 
 # Trace restored facets to retained evidence and test refusal of a stronger restored label.
 [standing.restoration]
@@ -257,7 +258,6 @@
 [standing.transformation]
 "crates/antecedent/src/analysis/execute/bayesian_path/graph_posterior.rs" = ["fn:mix_graph_posterior_bayesian_envelope#0"]
 "crates/antecedent/src/analysis/execute/execute_helpers_envelope.rs" = ["fn:graph_posterior_mixture_status#0"]
-"crates/antecedent/src/analysis/execute/execute_helpers_result.rs" = ["fn:report_subsampled_out_mass#0"]
 "crates/antecedent/src/analysis/graph_imputation_mix.rs" = ["fn:mix_completed_table#0"]
 "crates/antecedent/src/analysis/scientific_bridge_measurement.rs" = ["fn:derive_measurement_bridge_expecting_in#0"]
 
