@@ -30,7 +30,10 @@ use antecedent_core::{
     CanonicalWriter, PhysicalOperator, ScientificTarget, SemanticDigest, VariableId,
 };
 use antecedent_expr::IdentifiedEstimand;
-use antecedent_identify::{CompiledIdentificationProduct, IdentificationResult};
+use antecedent_identify::{
+    CompiledIdentificationProduct, Consumption, ConsumptionFacts, IdentificationResult,
+    TargetStructure, consumption_decision,
+};
 
 use crate::analysis::IdentificationCache;
 use crate::analysis::lowering::program_families::program_families;
@@ -1931,9 +1934,15 @@ impl LoweredProgram {
                 "a target-bound identification product requires a single scientific target"
             ));
         };
-        product
-            .validate_target(target)
-            .map_err(|error| crate::compile_reason!("quantity_semantics_mismatch", "{error}"))
+        match product.target_structure(target) {
+            TargetStructure::Ready => Ok(()),
+            _ => {
+                let Err(error) = product.validate_target(target) else {
+                    unreachable!("target_structure agrees with validate_target");
+                };
+                Err(crate::compile_reason!("quantity_semantics_mismatch", "{error}"))
+            }
+        }
     }
 
     /// Compare the sealed product to the identifier and checked estimator independently.
@@ -1943,59 +1952,14 @@ impl LoweredProgram {
         plan: &crate::planner::PhysicalExecutionPlan,
         consumed: &CompiledIdentificationProduct,
     ) -> Result<(), crate::error::CausalError> {
-        self.require_consumed_identification(consumed)?;
-        let Some(linear) = &plan.linear else {
+        self.decide_consumption(consumed, Some(plan))?;
+        if plan.linear.is_none() {
             return Err(crate::compile_reason!(
                 "quantity_semantics_mismatch",
                 "missing checked linear operation"
             ));
-        };
-        let original = &linear.identification.identification;
-        let checked = &linear.preparation;
-        let factors = checked.factor_requirements();
-        let method = &plan.logical.record;
-        let mismatch = if original.status
-            != antecedent_core::IdentificationStatus::NonparametricallyIdentified
-            || !consumed.is_identified_claim()
-            || !consumed.assembled_is_identified_claim()
-        {
-            "status"
-        } else if consumed.assumptions() != &original.required_assumptions
-            || consumed.assumptions() != checked.required_assumptions()
-        {
-            "premise"
-        } else if consumed.required_factors().len() != factors.len()
-            || !consumed.required_factors().iter().zip(factors).enumerate().all(
-                |(index, (actual, expected))| {
-                    actual.name() == format!("factor.{index}")
-                        && actual.variables() == expected.variables.as_ref()
-                },
-            )
-        {
-            "factor"
-        } else if consumed.arena() != &original.arena
-            || consumed.derivation() != &original.derivation
-            || !consumed.identified().iter().any(|e| {
-                e.method == checked.target().method
-                    && e.adjustment_set == checked.target().adjustment_set
-                    && e.functional == checked.target().functional
-            })
-        {
-            "expression"
-        } else if self.statistical.identifier().as_ref().map(crate::IdentifierId::as_str)
-            != method.identifier.as_deref()
-            || self.statistical.estimator().as_ref().map(crate::EstimatorId::as_str)
-                != method.estimator.as_deref()
-            || !self.linear_inference_matches()
-        {
-            "method"
-        } else {
-            return Ok(());
-        };
-        Err(crate::compile_reason!(
-            "quantity_semantics_mismatch",
-            "linear admission mismatch: {mismatch}"
-        ))
+        }
+        Ok(())
     }
 
     /// Validate the complete product a sealed consumer was built from.
@@ -2003,22 +1967,121 @@ impl LoweredProgram {
         &self,
         consumed: &CompiledIdentificationProduct,
     ) -> Result<(), crate::error::CausalError> {
-        if consumed.target_identity().is_none() {
-            return Err(crate::compile_reason!(
-                "quantity_semantics_mismatch",
-                "linear admission mismatch: binding"
-            ));
+        self.decide_consumption(consumed, None)
+    }
+
+    fn decide_consumption(
+        &self,
+        consumed: &CompiledIdentificationProduct,
+        plan: Option<&crate::planner::PhysicalExecutionPlan>,
+    ) -> Result<(), crate::error::CausalError> {
+        match consumption_decision(self.consumption_facts(consumed, plan)) {
+            Consumption::Accepted => Ok(()),
+            verdict => Err(consumption_error(verdict)),
         }
-        self.validate_identification_target()?;
-        if self.retained_identification().and_then(|retained| retained.product.as_ref())
-            != Some(consumed)
-        {
-            return Err(crate::compile_reason!(
-                "quantity_semantics_mismatch",
-                "the retained identification differs from the estimator's checked functional, factors or premises"
-            ));
+    }
+
+    fn consumption_facts(
+        &self,
+        consumed: &CompiledIdentificationProduct,
+        plan: Option<&crate::planner::PhysicalExecutionPlan>,
+    ) -> ConsumptionFacts {
+        let bound = consumed.target_identity().is_some();
+        let structure = match (bound, self.scientific.target()) {
+            (true, ProblemTarget::Target(target)) => consumed.target_structure(target),
+            (true, _) => TargetStructure::Target,
+            (false, _) => TargetStructure::Unbound,
+        };
+        let (target, form_supported, worlds, assembled) = match structure {
+            TargetStructure::Ready => (true, true, true, true),
+            TargetStructure::Unbound | TargetStructure::Target => (false, true, false, false),
+            TargetStructure::World => (true, true, false, true),
+            TargetStructure::Assembled => (true, true, true, false),
+            TargetStructure::Unsupported => (true, false, true, true),
+        };
+        let assembled_obligation = consumed.assembled_obligation();
+        let licensed = plan.and_then(|plan| {
+            plan.linear.as_deref().map(|linear| Self::licensed_facts(self, plan, linear, consumed))
+        });
+        let (
+            premises,
+            factors,
+            functional,
+            licensed_nonparametric,
+            estimator_matches,
+            estimator_eligible,
+        ) = licensed.unwrap_or((true, true, true, true, true, true));
+        ConsumptionFacts {
+            bound,
+            target,
+            form_supported,
+            worlds,
+            assembled,
+            handoff: self.retained_identification().and_then(|retained| retained.product.as_ref())
+                == Some(consumed),
+            outcome: consumed.outcome(),
+            class: consumed.claim_class(),
+            assembled_outcome: assembled_obligation.map_or(
+                antecedent_identify::IdentificationOutcome::Unsupported,
+                antecedent_identify::IdentificationObligation::outcome,
+            ),
+            assembled_class: assembled_obligation.map_or(
+                antecedent_identify::IdentificationClaimClass::UnsupportedExtrapolation,
+                antecedent_identify::IdentificationObligation::claim_class,
+            ),
+            assembled_present: assembled_obligation.is_some(),
+            bounded_search: !consumed.bounded_search_diagnostics().is_empty(),
+            licensed_nonparametric,
+            premises,
+            factors,
+            functional,
+            estimator_matches,
+            estimator_eligible,
         }
-        Ok(())
+    }
+
+    fn licensed_facts(
+        program: &Self,
+        plan: &crate::planner::PhysicalExecutionPlan,
+        linear: &crate::analysis::compiled_linear::CompiledLinearExecution,
+        consumed: &CompiledIdentificationProduct,
+    ) -> (bool, bool, bool, bool, bool, bool) {
+        let original = &linear.identification.identification;
+        let checked = &linear.preparation;
+        let factors = checked.factor_requirements();
+        let method = &plan.logical.record;
+        let premises = consumed.assumptions() == &original.required_assumptions
+            && consumed.assumptions() == checked.required_assumptions();
+        let factors_match = consumed.required_factors().len() == factors.len()
+            && consumed.required_factors().iter().zip(factors).enumerate().all(
+                |(index, (actual, expected))| {
+                    actual.name() == format!("factor.{index}")
+                        && actual.variables() == expected.variables.as_ref()
+                },
+            );
+        let functional = consumed.arena() == &original.arena
+            && consumed.derivation() == &original.derivation
+            && consumed.identified().iter().any(|estimand| {
+                estimand.method == checked.target().method
+                    && estimand.adjustment_set == checked.target().adjustment_set
+                    && estimand.functional == checked.target().functional
+            });
+        let estimator_matches =
+            program.statistical.identifier().as_ref().map(crate::IdentifierId::as_str)
+                == method.identifier.as_deref()
+                && program.statistical.estimator().as_ref().map(crate::EstimatorId::as_str)
+                    == method.estimator.as_deref()
+                && program.linear_inference_matches();
+        let estimator_eligible =
+            program.statistical.estimator() == Some(crate::EstimatorId::LinearAdjustmentAte);
+        (
+            premises,
+            factors_match,
+            functional,
+            original.status == antecedent_core::IdentificationStatus::NonparametricallyIdentified,
+            estimator_matches,
+            estimator_eligible,
+        )
     }
 
     /// Identification of a feedback program, when layer two carries one.
@@ -2208,6 +2271,50 @@ impl LoweredProgram {
     pub(crate) const fn cell(&self) -> ProgramCell {
         self.cell
     }
+
+    /// Replace the retained product. The layer must already be retained.
+    #[cfg(test)]
+    pub(crate) fn with_retained_product(
+        mut self,
+        product: Option<CompiledIdentificationProduct>,
+    ) -> Self {
+        let IdentificationLayer::Retained(retained) = &mut self.identification else {
+            panic!("the linear route retains its identification");
+        };
+        Arc::make_mut(retained).product = product;
+        self
+    }
+
+    /// Replace the single scientific target.
+    #[cfg(test)]
+    pub(crate) fn with_target(mut self, target: ScientificTarget) -> Self {
+        self.scientific.target = ProblemTarget::Target(target);
+        self
+    }
+
+    /// Replace the resolved estimator.
+    #[cfg(test)]
+    pub(crate) fn with_estimator(mut self, estimator: Option<crate::EstimatorId>) -> Self {
+        Arc::make_mut(&mut self.statistical).estimator = estimator;
+        self
+    }
+}
+
+fn consumption_error(verdict: Consumption) -> crate::error::CausalError {
+    let detail = match verdict {
+        Consumption::Handoff => {
+            "the retained identification differs from the estimator's checked functional, factors or premises"
+        }
+        Consumption::Accepted => "accepted identification consumption",
+        other => {
+            return crate::compile_reason!(
+                "quantity_semantics_mismatch",
+                "linear admission mismatch: {}",
+                other.label()
+            );
+        }
+    };
+    crate::compile_reason!("quantity_semantics_mismatch", "{detail}")
 }
 
 /// Stable `snake_case` name of a data classification.

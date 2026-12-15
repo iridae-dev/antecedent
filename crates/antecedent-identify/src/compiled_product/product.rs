@@ -13,6 +13,26 @@ use super::{
     write_factors, write_obligations, write_worlds,
 };
 
+/// Where a product stands against a scientific target.
+///
+/// This is the structural half of consumption. Outcome, premises, factors, and
+/// the estimator are decided separately.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+pub enum TargetStructure {
+    /// No target digest is stored.
+    Unbound,
+    /// The digest names a different scientific target.
+    Target,
+    /// World obligations do not cover the target.
+    World,
+    /// A contrast or surface has no assembled obligation.
+    Assembled,
+    /// The target form is outside this generic check.
+    Unsupported,
+    /// Worlds and the assembled obligation cover the target.
+    Ready,
+}
+
 /// Compiled identification product.
 ///
 /// Lowering calls [`Self::retain`] so the functional or identified set, the
@@ -275,6 +295,18 @@ impl CompiledIdentificationProduct {
         Ok(self)
     }
 
+    /// Stamp `target`'s digest without the world and assembled checks.
+    ///
+    /// Production retention uses [`Self::bind_target`], which runs those checks.
+    /// A fixture uses this so a shape `bind_target` refuses can still be offered
+    /// to the consumption decision. The decision calls [`Self::validate_target`].
+    #[cfg(feature = "test-util")]
+    #[must_use]
+    pub fn with_target_digest(mut self, target: &ScientificTarget) -> Self {
+        self.target_identity = Some(target.identity());
+        self
+    }
+
     /// Scientific target bound by [`Self::retain_for_target`].
     ///
     /// Legacy products retained without a target return `None`.
@@ -363,6 +395,43 @@ impl CompiledIdentificationProduct {
             return Err(ProductRefusal::IdentifiedWithoutAssembledSupport);
         }
         Ok(())
+    }
+
+    /// Class of [`Self::validate_target`]. The consumption decision reads this
+    /// instead of matching the refusal again.
+    #[must_use]
+    pub fn target_structure(&self, target: &ScientificTarget) -> TargetStructure {
+        match self.validate_target(target) {
+            Ok(()) => TargetStructure::Ready,
+            Err(ProductRefusal::UnboundScientificTarget) => TargetStructure::Unbound,
+            Err(ProductRefusal::TargetIdentityMismatch { .. }) => TargetStructure::Target,
+            Err(
+                ProductRefusal::MissingWorldObligation { .. }
+                | ProductRefusal::DuplicateWorldObligation { .. }
+                | ProductRefusal::UnexpectedWorldObligation { .. }
+                | ProductRefusal::WorldObligationMissingWorld
+                | ProductRefusal::IdentifiedWithoutWorldSupport { .. },
+            ) => TargetStructure::World,
+            Err(
+                ProductRefusal::MissingAssembledObligation
+                | ProductRefusal::IdentifiedWithoutAssembledSupport,
+            ) => TargetStructure::Assembled,
+            Err(
+                ProductRefusal::MediationRequiresTheoremScopedSupport
+                | ProductRefusal::TargetRequiresSpecializedSupport
+                | ProductRefusal::AssembledObligationNamesWorld { .. },
+            ) => TargetStructure::Unsupported,
+            Err(
+                ProductRefusal::IdentifiedWithoutEstimand
+                | ProductRefusal::IdentifiedWithContradictedAssumption { .. }
+                | ProductRefusal::IdentifiedWithUnresolvedObligation { .. }
+                | ProductRefusal::UnidentifiedWithIdentifiedClaim
+                | ProductRefusal::IdentifiedFromUnidentifiedResult { .. }
+                | ProductRefusal::EstimandBesideNonIdentification { .. }
+                | ProductRefusal::IdentifiedClaimClassBesideFailure { .. }
+                | ProductRefusal::IdentifiedClaimUnderRestrictions { .. },
+            ) => TargetStructure::Unsupported,
+        }
     }
 
     /// Whether this product states an identified claim.

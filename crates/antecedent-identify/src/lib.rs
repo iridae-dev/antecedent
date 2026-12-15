@@ -228,8 +228,9 @@ pub use class_transport::{
     PAG_TRANSPORT_SEARCH_BOUNDED_DIAGNOSTIC_CODE,
 };
 pub use compiled_product::{
-    CompiledIdentificationProduct, CompiledProductParts, IdentificationClaimClass,
-    IdentificationOutcome, ProductRefusal, RequiredFactor, UnresolvedObligation,
+    CompiledIdentificationProduct, CompiledProductParts, Consumption, ConsumptionFacts,
+    IdentificationClaimClass, IdentificationObligation, IdentificationOutcome, ProductRefusal,
+    RequiredFactor, TargetStructure, UnresolvedObligation, consumption_decision,
 };
 pub use efficient::EfficientBackdoorIdentifier;
 pub use envelope::{

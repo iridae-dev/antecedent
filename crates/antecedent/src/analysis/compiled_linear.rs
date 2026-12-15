@@ -277,6 +277,15 @@ impl CompiledLinearProgram {
     pub fn physical_operators(&self) -> &[PhysicalOperator] {
         &self.physical
     }
+
+    /// The same program with a different retained identification product.
+    #[cfg(test)]
+    pub(crate) fn with_identification(
+        &self,
+        identification: CompiledIdentificationProduct,
+    ) -> Self {
+        Self { identification, ..self.clone() }
+    }
 }
 /// The product of an identification made from a structure alone, for the average effect of
 /// `target`: no program supplies required factors, so none are listed.

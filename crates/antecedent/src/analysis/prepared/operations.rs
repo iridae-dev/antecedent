@@ -984,11 +984,53 @@ impl CheckedLinearOperation {
         self.rebind_with_context(data, &owner.resource_context.context())
     }
 
+    /// Replay the sealed identification before a fit or a rebind.
+    pub(crate) fn replay_consumed_identification(&self) -> Result<(), CausalError> {
+        self.consume_retained()
+    }
+
+    fn consume_retained(&self) -> Result<(), CausalError> {
+        let plan = self.common.physical.as_ref();
+        let Some(lowered) = plan.lowered() else {
+            return Err(crate::compile_reason!(
+                "quantity_semantics_mismatch",
+                "missing lowered program"
+            ));
+        };
+        lowered.require_linear_admission(plan, self.compiled.identification())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn testing_map_plan(
+        &mut self,
+        update: impl FnOnce(&mut crate::planner::PhysicalExecutionPlan),
+    ) {
+        update(Arc::make_mut(&mut Arc::make_mut(&mut self.common).physical));
+    }
+
+    #[cfg(test)]
+    pub(crate) fn testing_use_product(
+        &mut self,
+        product: antecedent_identify::CompiledIdentificationProduct,
+    ) {
+        self.compiled = Arc::new(self.compiled.with_identification(product.clone()));
+        self.testing_map_plan(|plan| {
+            if let Some(linear) = plan.linear.as_mut() {
+                let linear = Arc::make_mut(linear);
+                linear.program = Arc::new(linear.program.with_identification(product.clone()));
+            }
+            if let Some(lowered) = plan.lowered.as_mut() {
+                *lowered = Arc::new(lowered.as_ref().clone().with_retained_product(Some(product)));
+            }
+        });
+    }
+
     pub(super) fn rebind_with_context(
         &self,
         data: &TabularData,
         ctx: &ExecutionContext,
     ) -> Result<Self, CausalError> {
+        self.consume_retained()?;
         if self.source.schema() == data.schema()
             && self.source.storage().content_digest() == data.storage().content_digest()
         {
@@ -1240,6 +1282,7 @@ impl CheckedLinearOperation {
 
     /// Refuses execution when the retained fit no longer matches the checked target.
     fn check_checked_target(&self) -> Result<(), CausalError> {
+        self.consume_retained()?;
         self.admits_assumptions(self.preparation.required_assumptions())
     }
 

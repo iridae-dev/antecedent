@@ -32,6 +32,8 @@ mod sealers;
 mod support;
 
 #[cfg(test)]
+mod identification_consumption;
+#[cfg(test)]
 mod tests;
 
 pub(in crate::analysis) use cached::conditional_class_proof_is_complete;

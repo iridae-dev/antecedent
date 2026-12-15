@@ -41,6 +41,7 @@ mod validate;
 
 pub use product::*;
 pub use types::*;
+pub use validate::{Consumption, ConsumptionFacts, consumption_decision};
 #[allow(unused_imports, reason = "sibling submodules reach these helpers through the parent")]
 use {
     render::{

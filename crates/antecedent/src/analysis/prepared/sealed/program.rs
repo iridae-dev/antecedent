@@ -101,6 +101,7 @@ impl SealedOperation for CheckedLinearOperation {
             .map(Some),
             None => Ok(None),
         }?;
+        self.replay_consumed_identification()?;
         let rebound = self.rebind_with_context(data, ctx)?;
         let result = rebound.execute(data, ctx)?;
         let result = handle.stamp_linear(

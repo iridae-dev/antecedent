@@ -438,6 +438,17 @@ fn install(
     Ok(plan)
 }
 
+/// Run [`install`] again. The consumption decision is the first check inside it.
+#[cfg(test)]
+pub(crate) fn reinstall_for_consumption(
+    study: &Study,
+    plan: PhysicalExecutionPlan,
+    lowered: LoweredProgram,
+    ctx: &ExecutionContext,
+) -> Result<PhysicalExecutionPlan, CausalError> {
+    install(&CompileIdentity::new(study), plan, lowered, ctx)
+}
+
 /// What the route reads from the study's data: its rows, the distinct columns the query
 /// and the retained adjustment set project, the real design width when the route quotes
 /// one, and the passes the statistical program makes over the rows.

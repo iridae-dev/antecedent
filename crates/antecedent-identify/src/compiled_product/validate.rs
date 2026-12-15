@@ -81,6 +81,176 @@ pub(super) const fn states_identified_claim(
         && matches!(class, IdentificationClaimClass::IdentifiedClaim)
 }
 
+/// Verdict of [`consumption_decision`].
+///
+/// `MissingPremises` is reported as `premise`, `Functional` as `expression`, and
+/// `Estimator` as `method`, the words the linear admission messages already use.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+pub enum Consumption {
+    /// The sealed estimator consumes the retained product for the requested target.
+    Accepted,
+    /// The consumed product has no scientific-target digest.
+    Binding,
+    /// The digest names a different scientific target.
+    Target,
+    /// The target form is outside the generic world and contrast check.
+    Form,
+    /// World obligations do not cover the target.
+    World,
+    /// A contrast has no assembled obligation.
+    Assembled,
+    /// The retained product is not the product the estimator was sealed with.
+    Handoff,
+    /// The search stopped before it could decide, or the outcome is a timeout.
+    SearchExhausted,
+    /// The search finished and did not identify the target.
+    NotIdentified,
+    /// Identified only inside a model, or the assembled functional is not an identified claim.
+    Status,
+    /// A licensed premise is missing or replaced.
+    MissingPremises,
+    /// The outcome or the estimator cannot carry this consumption.
+    Unsupported,
+    /// A required factor is missing or replaced.
+    Factor,
+    /// The identifying functional does not match the licensed estimand.
+    Functional,
+    /// The resolved estimator does not match the sealed method.
+    Estimator,
+}
+
+impl Consumption {
+    /// Stable word used in the admission message, when the verdict has one.
+    #[must_use]
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Accepted => "accepted",
+            Self::Binding => "binding",
+            Self::Target => "target",
+            Self::Form => "unsupported",
+            Self::World => "world",
+            Self::Assembled => "assembled",
+            Self::Handoff => "handoff",
+            Self::SearchExhausted => "search_exhaustion",
+            Self::NotIdentified => "non_identification",
+            Self::Status => "status",
+            Self::MissingPremises => "premise",
+            Self::Unsupported => "unsupported",
+            Self::Factor => "factor",
+            Self::Functional => "expression",
+            Self::Estimator => "method",
+        }
+    }
+}
+
+/// Facts the consumption decision reads. Callers gather them from the retained
+/// product, the requested target, and the sealed estimator. This function does not.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+#[allow(clippy::struct_excessive_bools, reason = "each fact is an independent admission premise")]
+pub struct ConsumptionFacts {
+    /// The consumed product stores a target digest.
+    pub bound: bool,
+    /// That digest is the requested scientific target.
+    pub target: bool,
+    /// The target form is a world or a contrast this check covers.
+    pub form_supported: bool,
+    /// World obligations cover the target exactly once.
+    pub worlds: bool,
+    /// The contrast has its assembled obligation.
+    pub assembled: bool,
+    /// The retained product is the consumed product.
+    pub handoff: bool,
+    /// Outcome of the consumed product.
+    pub outcome: IdentificationOutcome,
+    /// Claim class of the consumed product.
+    pub class: IdentificationClaimClass,
+    /// Outcome of the assembled obligation, ignored when none was recorded.
+    pub assembled_outcome: IdentificationOutcome,
+    /// Claim class of the assembled obligation, ignored when none was recorded.
+    pub assembled_class: IdentificationClaimClass,
+    /// An assembled obligation was recorded.
+    pub assembled_present: bool,
+    /// A bounded-search diagnostic was retained.
+    pub bounded_search: bool,
+    /// The licensed identification is nonparametric.
+    pub licensed_nonparametric: bool,
+    /// Licensed premises are the consumed premises.
+    pub premises: bool,
+    /// Licensed factors are the consumed factors.
+    pub factors: bool,
+    /// The licensed estimand is among the consumed functionals.
+    pub functional: bool,
+    /// Identifier and estimator names match the resolved method.
+    pub estimator_matches: bool,
+    /// The estimator is the linear adjustment that can consume this functional.
+    pub estimator_eligible: bool,
+}
+
+/// Whether a sealed estimator consumes the retained product for the requested target.
+///
+/// The first failing fact is the verdict. Search exhaustion is decided before a
+/// finished non-identification, and a missing premise is decided only after the
+/// product is an identified claim. Callers in lowering install, prepared rebind,
+/// and replay pass the facts; they do not repeat this match.
+#[must_use]
+pub const fn consumption_decision(facts: ConsumptionFacts) -> Consumption {
+    if !facts.bound {
+        return Consumption::Binding;
+    }
+    if !facts.target {
+        return Consumption::Target;
+    }
+    if !facts.form_supported {
+        return Consumption::Form;
+    }
+    if !facts.worlds {
+        return Consumption::World;
+    }
+    if !facts.assembled {
+        return Consumption::Assembled;
+    }
+    if !facts.handoff {
+        return Consumption::Handoff;
+    }
+    if facts.bounded_search || matches!(facts.outcome, IdentificationOutcome::TimedOut) {
+        return Consumption::SearchExhausted;
+    }
+    if matches!(facts.outcome, IdentificationOutcome::Unidentified) {
+        return Consumption::NotIdentified;
+    }
+    if matches!(
+        facts.outcome,
+        IdentificationOutcome::Unsupported
+            | IdentificationOutcome::NumericallyInfeasible
+            | IdentificationOutcome::Uncalibrated
+    ) || matches!(facts.class, IdentificationClaimClass::UnsupportedExtrapolation)
+    {
+        return Consumption::Unsupported;
+    }
+    let identified = states_identified_claim(facts.outcome, facts.class);
+    let assembled_identified = facts.assembled_present
+        && states_identified_claim(facts.assembled_outcome, facts.assembled_class);
+    if !facts.licensed_nonparametric || !identified || !assembled_identified {
+        return Consumption::Status;
+    }
+    if !facts.premises {
+        return Consumption::MissingPremises;
+    }
+    if !facts.factors {
+        return Consumption::Factor;
+    }
+    if !facts.functional {
+        return Consumption::Functional;
+    }
+    if !facts.estimator_matches {
+        return Consumption::Estimator;
+    }
+    if !facts.estimator_eligible {
+        return Consumption::Unsupported;
+    }
+    Consumption::Accepted
+}
+
 pub(super) const fn numerically_feasible(
     outcome: IdentificationOutcome,
     value: Option<f64>,

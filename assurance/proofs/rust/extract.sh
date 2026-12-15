@@ -76,6 +76,21 @@ extract() {
     }
     sed -i.bak 's/^@\[discriminant isize, rust_type$/@[rust_type/' "$out/Types.lean"
   fi
+  # Outcome and claim class are also extracted for Compiler. Drop those two
+  # discriminant registrations. The consumption verdict is local to this kernel.
+  if [[ "$kernel" == IdentificationConsumption ]]; then
+    python3 - "$out/Types.lean" <<'PY'
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+text = path.read_text()
+old = "@[discriminant isize]\ninductive compiled_product.types."
+new = "inductive compiled_product.types."
+count = text.count(old)
+if count != 2:
+    raise SystemExit(f"extract.sh: review the IdentificationConsumption enum registrations ({count})")
+path.write_text(text.replace(old, new))
+PY
+  fi
   rm -f "$out"/*.bak "$out/FunsExternal_Template.lean"
   if [[ -n "$external" ]]; then
     cp "$external" "$out/FunsExternal.lean"
@@ -146,3 +161,7 @@ extract LinearClaim antecedent \
   --include 'antecedent_core::identification::IdentificationStatus' \
   --include 'antecedent_identify::compiled_product::types::IdentificationOutcome' \
   --include 'antecedent_identify::compiled_product::types::IdentificationClaimClass'
+
+# Consumption of a retained identification by a sealed estimator.
+extract IdentificationConsumption antecedent-identify \
+  --start-from 'antecedent_identify::compiled_product::validate::consumption_decision'
