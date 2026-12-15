@@ -1415,7 +1415,7 @@ mod support_site_tests {
     }
 
     #[test]
-    fn site_bayesian_support_is_weakened_never_raised() {
+    fn weaken_to_extrapolative_keeps_the_worst_label() {
         use SupportStatus::{Extrapolative, OutsideEmpiricalSupport, Supported, WeakOverlap};
         // A supported or weakly overlapping grid becomes extrapolative.
         let mut mild = report(WeakOverlap, Some(vec![Supported, WeakOverlap]));
@@ -1447,6 +1447,100 @@ mod support_site_tests {
             missing.point_status.as_deref(),
             Some(&[SupportStatus::MissingEvidence, Extrapolative][..])
         );
+    }
+
+    #[test]
+    fn site_bayesian_support_is_weakened_never_raised() {
+        use SupportStatus::{Extrapolative, OutsideEmpiricalSupport, Supported, WeakOverlap};
+        let sample = super::CompleteSample {
+            keep: vec![0, 1, 2, 3],
+            outcome: vec![0.0; 4],
+            treatments: vec![0.0, 1.0, 2.0, 3.0],
+            treatment_matrix: vec![0.0, 1.0, 2.0, 3.0],
+            adjustment: vec![],
+            treatment_cols: 1,
+            adjustment_cols: 0,
+            raw_cols: 1,
+        };
+        let ask =
+            |points: &[f64], minimum_local_ess: f64, treatment_count: usize, stochastic: bool| {
+                bayesian_response_support(&super::BayesianSupportRequest {
+                    sample: &sample,
+                    points,
+                    bandwidth: 1.0,
+                    minimum_local_ess,
+                    treatment_count,
+                    per_grid: true,
+                    stochastic,
+                    scalar: false,
+                })
+            };
+        let inside = ask(&[1.5], 0.5, 1, false);
+        assert_eq!(inside.status, Supported);
+        assert_eq!(inside.point_status.as_deref(), Some(&[Supported][..]));
+        assert_eq!(ask(&[0.0], 0.5, 1, false).status, Supported);
+        assert_eq!(ask(&[3.0], 0.5, 1, false).status, Supported);
+        assert_eq!(ask(&[-2.0], 0.5, 1, false).status, OutsideEmpiricalSupport);
+        assert_eq!(ask(&[1.5], 1.0e9, 1, false).status, WeakOverlap);
+        assert_eq!(ask(&[], 0.5, 1, false).status, SupportStatus::MissingEvidence);
+        let missing_dose = ask(&[f64::NAN], 0.5, 1, false);
+        assert_eq!(missing_dose.status, SupportStatus::MissingEvidence);
+        assert_ne!(missing_dose.status, Supported);
+        let joint = super::CompleteSample {
+            keep: vec![0, 1],
+            outcome: vec![0.0, 0.0],
+            treatments: vec![0.0, 1.0],
+            treatment_matrix: vec![0.0, 1.0, 2.0, 3.0],
+            adjustment: vec![],
+            treatment_cols: 2,
+            adjustment_cols: 0,
+            raw_cols: 2,
+        };
+        let several = bayesian_response_support(&super::BayesianSupportRequest {
+            sample: &joint,
+            points: &[0.5],
+            bandwidth: 1.0,
+            minimum_local_ess: 0.5,
+            treatment_count: 2,
+            per_grid: true,
+            stochastic: false,
+            scalar: false,
+        });
+        assert_eq!(several.status, Extrapolative);
+        assert_ne!(several.status, Supported);
+        let several_outside = bayesian_response_support(&super::BayesianSupportRequest {
+            sample: &joint,
+            points: &[-2.0],
+            bandwidth: 1.0,
+            minimum_local_ess: 0.5,
+            treatment_count: 2,
+            per_grid: true,
+            stochastic: true,
+            scalar: false,
+        });
+        assert_eq!(several_outside.status, OutsideEmpiricalSupport);
+        assert_eq!(ask(&[1.5], 0.5, 1, true).status, Extrapolative);
+        let wide = super::CompleteSample {
+            keep: vec![0, 1, 2, 3],
+            outcome: vec![0.0; 4],
+            treatments: vec![0.0, 2.0, 4.0, 6.0],
+            treatment_matrix: vec![0.0, 2.0, 4.0, 6.0],
+            adjustment: vec![],
+            treatment_cols: 1,
+            adjustment_cols: 0,
+            raw_cols: 1,
+        };
+        let scaled = bayesian_response_support(&super::BayesianSupportRequest {
+            sample: &wide,
+            points: &[3.0],
+            bandwidth: 2.0,
+            minimum_local_ess: 0.5,
+            treatment_count: 1,
+            per_grid: true,
+            stochastic: false,
+            scalar: false,
+        });
+        assert_eq!(scaled.status, inside.status);
     }
 }
 

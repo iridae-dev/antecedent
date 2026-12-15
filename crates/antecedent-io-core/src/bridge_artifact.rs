@@ -1297,7 +1297,7 @@ pub struct ScientificBridgeDrawsArtifact {
 const LEGACY_DRAWS_SOURCE_EVALUATED: &str = "evaluated";
 
 /// Whether the stored source summary of a bridge of draws is the rebuilt one, under the
-/// current rule or under the rule it was sealed with.
+/// current rule or under the rule it was sealed with. No other stored word matches.
 fn source_summary_replays(rebuilt: &SourceWire, stored: &SourceWire) -> bool {
     if rebuilt == stored {
         return true;

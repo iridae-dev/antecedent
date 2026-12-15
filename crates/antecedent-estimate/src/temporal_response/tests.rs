@@ -1759,6 +1759,21 @@ fn surface_support_uses_per_horizon_ranges_not_union() {
         .find(|d| d.id.as_ref() == "response.temporal.horizon_treatment_range")
         .expect("horizon treatment range diagnostic");
     assert_eq!(ranges_diag.values.as_ref(), [-2.0, 2.0, -1.0, 1.0, -0.4, 0.4].as_slice());
+    assert_eq!(
+        super::support::summarize_surface_support(&[
+            SupportStatus::Supported,
+            SupportStatus::OutsideEmpiricalSupport,
+            SupportStatus::OutsideEmpiricalSupport,
+        ]),
+        SupportStatus::Extrapolative
+    );
+    assert_ne!(
+        super::support::summarize_surface_support(&[
+            SupportStatus::Supported,
+            SupportStatus::OutsideEmpiricalSupport,
+        ]),
+        SupportStatus::Supported
+    );
 }
 
 #[test]
@@ -1784,4 +1799,36 @@ fn surface_support_all_outside_and_all_supported() {
     assert_eq!(inside.status, SupportStatus::Supported);
     assert!(inside.warnings.is_empty());
     assert!(inside.point_status.as_ref().unwrap().iter().all(|s| *s == SupportStatus::Supported));
+    assert_eq!(
+        super::support::summarize_surface_support(&[
+            SupportStatus::Supported,
+            SupportStatus::Supported,
+        ]),
+        SupportStatus::Supported
+    );
+    assert_eq!(
+        super::support::summarize_surface_support(&[
+            SupportStatus::OutsideEmpiricalSupport,
+            SupportStatus::OutsideEmpiricalSupport,
+        ]),
+        SupportStatus::OutsideEmpiricalSupport
+    );
+    assert_eq!(
+        super::support::summarize_surface_support(&[
+            SupportStatus::Extrapolative,
+            SupportStatus::Extrapolative,
+        ]),
+        SupportStatus::Extrapolative
+    );
+    let non_finite = mean_curve_support(&[f64::NAN], &temporal, &ranges);
+    assert_eq!(non_finite.status, SupportStatus::Extrapolative);
+    assert_ne!(non_finite.status, SupportStatus::Supported);
+    assert!(
+        non_finite
+            .point_status
+            .as_ref()
+            .unwrap()
+            .iter()
+            .all(|s| { *s == SupportStatus::Extrapolative })
+    );
 }

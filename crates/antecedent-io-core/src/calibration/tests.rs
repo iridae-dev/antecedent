@@ -510,6 +510,9 @@ fn inside_scope_is_calibrated_against_the_worst_covering_record() {
     assert_eq!(slot.record_id.as_deref(), Some("cov.low.v2_validation_none"));
     assert_eq!(slot.observed, Some(0.94));
     assert_eq!(slot.reason, None);
+    let alone = calibration_slot(&basis());
+    assert_ne!(alone.status, "calibrated");
+    assert_eq!(alone.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
 }
 
 #[test]
@@ -556,6 +559,8 @@ fn level_and_identification_mismatches_are_not_measured() {
     let slot = calibration_slot_in(&b, &[record("cov.a")]);
     assert_eq!(slot.status, "not_measured");
     assert_eq!(slot.reason.as_deref(), Some(IDENTIFICATION_NOT_MEASURED));
+    assert_ne!(calibration_slot(&b).status, "calibrated");
+    assert_eq!(calibration_slot(&basis()).reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
 }
 
 #[test]
@@ -1101,6 +1106,29 @@ fn calibrated_requires_a_fresh_attesting_record() {
     let drifted_slot = calibration_slot_with(&basis(), &[drifted], record_attests_current_code);
     assert_ne!(drifted_slot.status, "calibrated");
     assert_eq!(drifted_slot.reason.as_deref(), Some(RECORD_NOT_ATTESTING));
+
+    let alone = calibration_slot(&basis());
+    assert_ne!(alone.status, "calibrated");
+    assert_eq!(alone.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
+    let mut over = basis();
+    over.scope.unidentified_mass = 1.0;
+    let over_slot = calibration_slot_with(&over, &[fresh], attests);
+    assert_ne!(over_slot.status, "calibrated");
+    assert_eq!(over_slot.reason.as_deref(), Some(UNIDENTIFIED_MASS_ABOVE_MEASURED));
+    let mut non_finite = basis();
+    non_finite.scope.unidentified_mass = f64::NAN;
+    let nan_slot = calibration_slot_with(&non_finite, &[fresh], attests);
+    assert_ne!(nan_slot.status, "calibrated");
+    assert_eq!(nan_slot.reason.as_deref(), Some(UNIDENTIFIED_MASS_ABOVE_MEASURED));
+    assert_ne!(calibration_slot(&non_finite).status, "calibrated");
+    non_finite.scope.unidentified_mass = f64::INFINITY;
+    let inf_slot = calibration_slot_with(&non_finite, &[fresh], attests);
+    assert_ne!(inf_slot.status, "calibrated");
+    assert_eq!(inf_slot.reason.as_deref(), Some(UNIDENTIFIED_MASS_ABOVE_MEASURED));
+    non_finite.scope.unidentified_mass = f64::NEG_INFINITY;
+    let neg_slot = calibration_slot_with(&non_finite, &[fresh], attests);
+    assert_ne!(neg_slot.status, "calibrated");
+    assert_eq!(neg_slot.reason.as_deref(), Some(UNIDENTIFIED_MASS_ABOVE_MEASURED));
 }
 
 #[test]

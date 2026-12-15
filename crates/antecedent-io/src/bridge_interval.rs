@@ -473,3 +473,126 @@ pub fn bridged_claim_interval(
     interval.calibration = slot;
     Ok(interval)
 }
+
+#[cfg(test)]
+mod construction_standing {
+    use std::sync::Arc;
+
+    use antecedent_contract::bridge::{
+        AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind,
+        BridgeMapping, BridgeScope, BridgeSource, QuantityClass, ValueKind, derive_bridged_claim,
+    };
+    use antecedent_contract::{
+        ClaimDomains, ClaimEnvelope, ClaimKind, DomainStatus, QuantityRole, ReasoningView,
+        ScientificQuantity, SlotAvailability,
+    };
+    use antecedent_core::{ContractIdentities, SemanticDigest};
+    use antecedent_io_core::contract_section::CalibrationStatus;
+
+    use super::construct_bridged_claim_interval;
+
+    fn digest(byte: u8) -> SemanticDigest {
+        SemanticDigest::from_bytes([byte; 32])
+    }
+
+    fn quantity(variable: &str, units: &str) -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: variable.into(),
+            variable_name: variable.into(),
+            role: QuantityRole::Outcome,
+            units: units.into(),
+            population_id: "adults".into(),
+            regime_id: "do(t=1)".into(),
+            horizon: 0,
+            functional_id: "average_effect".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn affine() -> BridgedClaim {
+        let contract = BridgeContract {
+            kind: BridgeKind::SurrogateTerminalOutcome,
+            source: BridgeEndpoint {
+                quantity: quantity("trial:biomarker", "mmol_per_l"),
+                class: QuantityClass::SurrogateEndpoint,
+            },
+            target: BridgeEndpoint {
+                quantity: quantity("trial:survival", "log_hazard"),
+                class: QuantityClass::TerminalOutcome,
+            },
+            source_value: ValueKind::Mean,
+            target_value: ValueKind::Mean,
+            evidence_scope: BridgeScope {
+                population_id: "adults".into(),
+                regime_id: "do(t=1)".into(),
+            },
+            mapping: BridgeMapping::Affine { intercept: 0.06, slope: 0.92 },
+            assumptions: vec![BridgeAssumption {
+                id: "validation".into(),
+                kind: AssumptionKind::SurrogateValidation,
+                statement: "the surrogate is validated at the trial level".into(),
+                evidence: Some("meta-analysis:ckd-2024".into()),
+            }],
+            transport: None,
+            mapping_uncertainty: None,
+            source_dependence: None,
+            estimand_bridge: None,
+        };
+        let claim = ClaimEnvelope::new(
+            digest(1),
+            ContractIdentities::new(
+                digest(10),
+                digest(11),
+                Some(digest(12)),
+                Some(digest(13)),
+                digest(14),
+                digest(15),
+                digest(16),
+            ),
+            ClaimKind::Point,
+            Some(0.8),
+            Some(Arc::from("mmol_per_l")),
+            ReasoningView::new(
+                SlotAvailability::unavailable("fixture"),
+                SlotAvailability::unavailable("fixture"),
+                SlotAvailability::unavailable("fixture"),
+                SlotAvailability::unavailable("fixture"),
+            ),
+            ClaimDomains::new(
+                DomainStatus::Identified,
+                DomainStatus::Supported,
+                DomainStatus::Evaluated,
+            ),
+            Some(digest(77)),
+            [Arc::<str>::from("prior:p0")],
+        );
+        let quantity = contract.source.quantity.clone();
+        derive_bridged_claim(&contract, &BridgeSource { claim: &claim, quantity: &quantity })
+            .expect("affine bridge")
+    }
+
+    use antecedent_contract::bridge::BridgedClaim;
+
+    #[test]
+    fn construct_stays_unmeasured_and_refuses_a_bad_error_or_level() {
+        let bridged = affine();
+        assert!(construct_bridged_claim_interval(&bridged, None, 0.95).is_err());
+        assert!(construct_bridged_claim_interval(&bridged, Some(-0.05), 0.95).is_err());
+        assert!(construct_bridged_claim_interval(&bridged, Some(f64::NAN), 0.95).is_err());
+        assert!(construct_bridged_claim_interval(&bridged, Some(f64::INFINITY), 0.95).is_err());
+        assert!(construct_bridged_claim_interval(&bridged, Some(0.05), 1.5).is_err());
+        assert!(construct_bridged_claim_interval(&bridged, Some(0.05), f64::NAN).is_err());
+        let built = construct_bridged_claim_interval(&bridged, Some(0.05), 0.95).expect("built");
+        assert_eq!(built.interval.calibration.status, CalibrationStatus::NotMeasured);
+        assert_eq!(built.interval.calibration.reason.as_deref(), Some("not_resolved"));
+        assert_eq!(built.interval.standard_error.to_bits(), (0.92_f64.abs() * 0.05).to_bits());
+        let scaled = construct_bridged_claim_interval(&bridged, Some(0.10), 0.95).expect("scaled");
+        assert_eq!(scaled.interval.calibration.status, CalibrationStatus::NotMeasured);
+        assert_eq!(scaled.interval.standard_error.to_bits(), (0.92_f64.abs() * 0.10).to_bits());
+        assert_ne!(
+            scaled.interval.standard_error.to_bits(),
+            built.interval.standard_error.to_bits()
+        );
+    }
+}

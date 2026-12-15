@@ -513,16 +513,19 @@ mod tests {
         .unwrap();
         let q =
             AverageEffectQuery::binary_ate(schema.id_of("t").unwrap(), schema.id_of("y").unwrap());
-        let id = identify_tiered(&background, &q).unwrap();
+        let id = identify_tiered_unknown(&background, &q).unwrap();
         // Two declared orientation scenarios are an envelope, not one identified set: the
         // status is graph-dependent, never stronger, whatever the per-scenario sets are.
         assert_eq!(id.status, IdentificationStatus::GraphDependent);
+        assert_ne!(id.status, IdentificationStatus::NonparametricallyIdentified);
+        assert_eq!(id.estimands.len(), 2);
+        assert_eq!(identify_tiered(&background, &q).unwrap().status, id.status);
         assert!(
             IdentificationStatus::GraphDependent.strength_rank()
                 < IdentificationStatus::IdentifiedUnderPriorRestrictions.strength_rank()
         );
         // A modifier in the treatment's own tier is not an identified envelope.
-        let refused = identify_tiered(
+        let refused = identify_tiered_unknown(
             &background,
             &q.clone().with_effect_modifiers([schema.id_of("peer").unwrap()]),
         )

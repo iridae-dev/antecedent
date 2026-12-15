@@ -760,9 +760,10 @@ pub fn calibration_slot_with(
             && scope.posterior_draws.unwrap_or(0) < record.posterior_draws_min
     }) {
         Some(POSTERIOR_DRAWS_BELOW_MEASURED)
-    } else if covering
-        .iter()
-        .any(|record| scope.unidentified_mass > record.unidentified_mass_max + TOLERANCE)
+    } else if !scope.unidentified_mass.is_finite()
+        || covering
+            .iter()
+            .any(|record| scope.unidentified_mass > record.unidentified_mass_max + TOLERANCE)
     {
         Some(UNIDENTIFIED_MASS_ABOVE_MEASURED)
     } else if !attests(governing) {

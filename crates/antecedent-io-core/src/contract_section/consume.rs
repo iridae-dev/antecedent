@@ -177,6 +177,15 @@ pub fn claim_kind(
     let Some(slot) = identification else {
         return ClaimKind::Incomplete;
     };
+    // A non-finite mass is not a share of the identified set. It does not
+    // establish a point or a mixture.
+    if !slot.identified_mass.is_finite()
+        || !slot.unidentified_mass.is_finite()
+        || !slot.unevaluable_mass.is_finite()
+        || !slot.incomplete_search_mass.is_finite()
+    {
+        return ClaimKind::Incomplete;
+    }
     let kind = slot_claim_kind(
         IdentificationStatus::from_name(&slot.status),
         slot.identified_mass,
@@ -214,7 +223,14 @@ pub fn slot_claim_kind(
             | IdentificationStatus::GraphDependent,
         ) => {
             // Any mass short of full identification, or a weighted mixture, is not a point.
-            if identified_mass < 1.0 || weighted { ClaimKind::Mixture } else { ClaimKind::Point }
+            // A non-finite identified mass is not a point and not a mixture.
+            if !identified_mass.is_finite() {
+                ClaimKind::Incomplete
+            } else if identified_mass < 1.0 || weighted {
+                ClaimKind::Mixture
+            } else {
+                ClaimKind::Point
+            }
         }
         Some(IdentificationStatus::NotIdentified) | None => ClaimKind::Incomplete,
     }
@@ -387,7 +403,8 @@ pub fn claim_domain_statuses(
     identification: Option<&IdentificationSlotWire>,
 ) -> ClaimDomains {
     let identified = identification.is_some_and(|slot| {
-        slot.unidentified_mass == 0.0
+        slot.identified_mass.is_finite()
+            && slot.unidentified_mass == 0.0
             && slot.unevaluable_mass == 0.0
             && slot.incomplete_search_mass == 0.0
             && status_name_identifies_a_point(&slot.status)

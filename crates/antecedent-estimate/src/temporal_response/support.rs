@@ -28,7 +28,7 @@ fn cell_against_range(dose: f64, observed_min: f64, observed_max: f64) -> Suppor
 /// extrapolative). No cell supported → [`SupportStatus::OutsideEmpiricalSupport`],
 /// unless every cell was unassessable (non-finite range), which stays
 /// extrapolative.
-fn summarize_surface_support(points: &[SupportStatus]) -> SupportStatus {
+pub(super) fn summarize_surface_support(points: &[SupportStatus]) -> SupportStatus {
     let n = points.len();
     let n_supported = points.iter().filter(|status| **status == SupportStatus::Supported).count();
     if n == 0 {
@@ -227,32 +227,20 @@ mod surface_summary_tests {
     #[test]
     fn surface_summary_establishes_only_when_every_cell_is_supported() {
         use SupportStatus::{Extrapolative, OutsideEmpiricalSupport, Supported};
-        let expect = |points: &[SupportStatus]| -> SupportStatus {
-            if points.is_empty() {
-                return Extrapolative;
-            }
-            let supported = points.iter().filter(|status| **status == Supported).count();
-            if supported == points.len() {
-                Supported
-            } else if supported > 0 {
-                Extrapolative
-            } else if points.contains(&OutsideEmpiricalSupport) {
-                OutsideEmpiricalSupport
-            } else {
-                Extrapolative
-            }
-        };
-        let cases = [
-            &[][..],
-            &[Supported, Supported][..],
-            &[Supported, OutsideEmpiricalSupport][..],
-            &[OutsideEmpiricalSupport, OutsideEmpiricalSupport][..],
-            &[Extrapolative, Extrapolative][..],
-            &[Extrapolative, OutsideEmpiricalSupport][..],
-        ];
-        for points in cases {
-            assert_eq!(summarize_surface_support(points), expect(points), "{points:?}");
-        }
+        assert_eq!(summarize_surface_support(&[]), Extrapolative);
+        assert_eq!(summarize_surface_support(&[Supported, Supported]), Supported);
+        assert_eq!(summarize_surface_support(&[Supported, OutsideEmpiricalSupport]), Extrapolative);
+        assert_ne!(summarize_surface_support(&[Supported, OutsideEmpiricalSupport]), Supported);
+        assert_eq!(
+            summarize_surface_support(&[OutsideEmpiricalSupport, OutsideEmpiricalSupport]),
+            OutsideEmpiricalSupport
+        );
+        assert_eq!(summarize_surface_support(&[Extrapolative, Extrapolative]), Extrapolative);
+        assert_eq!(
+            summarize_surface_support(&[Extrapolative, OutsideEmpiricalSupport]),
+            OutsideEmpiricalSupport
+        );
+        assert_ne!(summarize_surface_support(&[Extrapolative]), Supported);
         assert_eq!(cell_against_range(0.0, -1.0, 1.0), Supported);
         assert_eq!(cell_against_range(-1.0, -1.0, 1.0), Supported);
         assert_eq!(cell_against_range(1.5, -1.0, 1.0), OutsideEmpiricalSupport);

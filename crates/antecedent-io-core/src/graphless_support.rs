@@ -405,7 +405,8 @@ impl GraphlessThresholds {
             && observed.min_local_rows >= row.min_local_rows
             && observed.min_effective_sample_size + 1e-12 >= row.min_effective_sample_size
             && (row.max_normalized_weight == 0.0
-                || observed.max_normalized_weight <= row.max_normalized_weight + 1e-12)
+                || (observed.max_normalized_weight.is_finite()
+                    && observed.max_normalized_weight <= row.max_normalized_weight + 1e-12))
             && observed.min_dose_density + 1e-12 >= row.min_dose_density
             && (!row.requires_uncoupled_constraints || observed.uncoupled_constraints)
             && (!row.requires_disjoint_nuisance_training || observed.disjoint_nuisance_training)
@@ -1629,6 +1630,18 @@ mod classify_tests {
         let at_status = classify_graphless(DOSE, dose(normalized));
         let past_status = classify_graphless(DOSE, dose(past));
         let scaled_status = classify_graphless(DOSE, dose(normalize(&scaled)));
+        assert!(matches!(
+            classify_graphless(DOSE, dose(f64::NAN)),
+            GraphlessSupportStatus::Refused
+        ));
+        assert!(matches!(
+            classify_graphless(DOSE, dose(f64::INFINITY)),
+            GraphlessSupportStatus::Refused
+        ));
+        assert!(matches!(
+            classify_graphless(DOSE, dose(f64::NEG_INFINITY)),
+            GraphlessSupportStatus::Refused
+        ));
         if cfg!(feature = "development") {
             assert!(supported(at_status), "weight at the named slack is admitted");
             assert!(

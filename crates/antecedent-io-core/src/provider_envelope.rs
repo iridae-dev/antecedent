@@ -719,6 +719,35 @@ mod tests {
             open_verified_provider_envelope(&bytes, &"a".repeat(64), &"b".repeat(64), &evidence)
                 .unwrap();
         assert_eq!(opened, inspected);
+        let limits = ProviderEnvelopeLimits::default();
+        let declared = decode_provider_envelope(&bytes, Expectation::Declared, &limits).unwrap();
+        assert_eq!(declared.header.trust, ExternalProviderTrust::VerifiedExtension);
+        assert_ne!(declared.header.trust, ExternalProviderTrust::ExternallyAttested);
+        let attested = seal_provider_envelope(fixture()).unwrap();
+        assert!(
+            decode_provider_envelope(
+                &attested,
+                Expectation::Verified(&"a".repeat(64), &"b".repeat(64), &evidence),
+                &limits,
+            )
+            .is_err(),
+            "an attested envelope is not opened as verified"
+        );
+        let matched = decode_provider_envelope(
+            &bytes,
+            Expectation::Verified(&"a".repeat(64), &"b".repeat(64), &evidence),
+            &limits,
+        )
+        .unwrap();
+        assert_eq!(matched.header.trust, ExternalProviderTrust::VerifiedExtension);
+        assert!(
+            decode_provider_envelope(
+                &bytes,
+                Expectation::Verified(&"a".repeat(64), &"b".repeat(64), &"d".repeat(64)),
+                &limits,
+            )
+            .is_err()
+        );
     }
 
     #[test]

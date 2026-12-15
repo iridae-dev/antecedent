@@ -532,6 +532,19 @@ fn a_draws_source_recorded_as_evaluated_under_the_earlier_rule_still_replays() {
         ScientificBridgeDrawsArtifact::from_meta(&reseal_draws(raised), &source_bytes, None),
         Err(ScientificBridgeArtifactError::ReplayMismatch("source draws summary"))
     ));
+    let rebuilt = source_to_wire(&consumed.bridged().source_envelope()).expect("rebuilt source");
+    assert_eq!(rebuilt.evaluated, "unknown");
+    assert!(source_summary_replays(&rebuilt, &rebuilt));
+    let mut legacy_wire = rebuilt.clone();
+    legacy_wire.evaluated = "evaluated".into();
+    assert!(source_summary_replays(&rebuilt, &legacy_wire));
+    let mut identified = rebuilt.clone();
+    identified.evaluated = "identified".into();
+    assert!(!source_summary_replays(&rebuilt, &identified));
+    let mut flipped = rebuilt;
+    flipped.value_bits ^= 1;
+    assert!(!source_summary_replays(&legacy_wire, &flipped));
+    assert_eq!(consumed.bridged().source_envelope().domains.evaluated, DomainStatus::Unknown);
 }
 
 #[test]
@@ -675,6 +688,13 @@ fn source_from_wire_does_not_upgrade_identification_or_support() {
     assert_eq!(identified.domains.identification, DomainStatus::Unknown);
     assert_eq!(identified.domains.evaluated, DomainStatus::Identified);
     assert!(source_from_wire(&source_wire("not_a_status")).is_err());
+    let mut non_finite = source_wire("evaluated");
+    non_finite.value_bits = f64::NAN.to_bits();
+    let non_finite = source_from_wire(&non_finite).expect("non-finite value");
+    assert!(non_finite.value.is_some_and(f64::is_nan));
+    assert_eq!(non_finite.domains.identification, DomainStatus::Unknown);
+    assert_eq!(non_finite.domains.support, DomainStatus::Unknown);
+    assert_eq!(non_finite.domains.evaluated, DomainStatus::Evaluated);
 }
 
 #[test]

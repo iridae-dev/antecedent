@@ -1059,6 +1059,14 @@ fn unchecked_program_without_claim_is_not_an_accepted_claim() {
     contract.execution = None;
     contract.identities.execution = None;
     seal_claim(&mut contract, &body);
+    let header = AnalysisResultHeader { variable_names: names.clone() };
+    let limits = crate::distribution_replay::ReplayLimits::default();
+    let direct = super::consume::accept_contract(&header, &body, Some(&contract), &limits, None);
+    assert!(!direct.accepts_as_claim());
+    assert!(!direct.claim_present);
+    let missing = super::consume::accept_contract(&header, &body, None, &limits, None);
+    assert!(!missing.accepts_as_claim());
+    assert!(!missing.accepts_as_replayed_program());
     let bytes = to_bytes(&body, names, Some(&contract));
     let consumed = replay_analysis_result(&bytes).unwrap();
     assert!(!consumed.acceptance.accepts_as_replayed_program());
@@ -1888,7 +1896,41 @@ fn identification_not_claimed_implies_an_associational_claim_with_its_own_domain
     let present = SlotSectionWire { value: Some(slot.clone()), unavailable: None };
     assert!(!identification_not_claimed(&present));
     assert_eq!(claim_kind_name_of_section(&body, &present), claim_kind_name(&body, Some(&slot)));
+    assert_eq!(claim_kind_of_section(&body, &present).as_str(), "point");
     assert_eq!(claim_domains_of_section(None, &present), claim_domains(None, Some(&slot)));
+
+    let mut partial = slot.clone();
+    partial.identified_mass = 0.6;
+    partial.unidentified_mass = 0.4;
+    let partial_section = SlotSectionWire { value: Some(partial), unavailable: None };
+    assert_eq!(claim_kind_of_section(&body, &partial_section).as_str(), "mixture");
+    assert_ne!(claim_kind_of_section(&body, &partial_section).as_str(), "point");
+
+    let mut non_finite = slot;
+    non_finite.identified_mass = f64::NAN;
+    let non_finite_section = SlotSectionWire { value: Some(non_finite.clone()), unavailable: None };
+    assert_eq!(claim_kind_of_section(&body, &non_finite_section).as_str(), "incomplete");
+    assert_ne!(claim_kind_of_section(&body, &non_finite_section).as_str(), "point");
+    assert_ne!(
+        claim_domain_statuses(None, Some(&non_finite)).identification,
+        antecedent_contract::DomainStatus::Identified
+    );
+    let mut infinite = non_finite.clone();
+    infinite.identified_mass = 1.0;
+    infinite.unidentified_mass = f64::INFINITY;
+    let infinite_section = SlotSectionWire { value: Some(infinite.clone()), unavailable: None };
+    assert_eq!(claim_kind_of_section(&body, &infinite_section).as_str(), "incomplete");
+    assert_ne!(
+        claim_domain_statuses(None, Some(&infinite)).identification,
+        antecedent_contract::DomainStatus::Identified
+    );
+    infinite.unidentified_mass = f64::NEG_INFINITY;
+    let negative_section = SlotSectionWire { value: Some(infinite.clone()), unavailable: None };
+    assert_eq!(claim_kind_of_section(&body, &negative_section).as_str(), "incomplete");
+    assert_ne!(
+        claim_domain_statuses(None, Some(&infinite)).identification,
+        antecedent_contract::DomainStatus::Identified
+    );
 }
 
 #[test]

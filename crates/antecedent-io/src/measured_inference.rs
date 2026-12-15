@@ -764,6 +764,98 @@ mod tests {
             assert!(decode(&bytes, &changed).is_err());
         }
     }
+
+    fn coverage(
+        id: &'static str,
+        n_min: u64,
+        n_max: u64,
+    ) -> antecedent_io_core::coverage_records_data::CoverageRecord {
+        antecedent_io_core::coverage_records_data::CoverageRecord {
+            id,
+            validation_schema: 2,
+            validation: "none",
+            query: "AverageEffect",
+            graph_class: "Dag",
+            structure: "fixed",
+            modality: "tabular",
+            inference: "Frequentist",
+            estimator: "aipw",
+            interval_method: "bootstrap_se",
+            se_kind: "",
+            dependence: "iid",
+            posterior: "",
+            functional: "all_observed.mean",
+            identification: "point",
+            nominal: 0.95,
+            n_min,
+            n_max,
+            replicates_min: 200,
+            posterior_draws_min: 0,
+            unidentified_mass_max: 0.0,
+            observed: 0.96,
+            mcse: 0.01,
+            replicates: 400,
+            boundary: false,
+            grid: &[],
+            confirmation: &[],
+            confirmed_passing_range: None,
+            dgp: "fixture",
+            test: "fixture",
+            calibration_sha: "0123456789abcdef0123456789abcdef01234567",
+        }
+    }
+
+    fn basis(rows: u64, unidentified_mass: f64) -> CalibrationBasisWire {
+        CalibrationBasisWire {
+            key: CalibrationKeyWire {
+                validation: "none".into(),
+                query: "AverageEffect".into(),
+                graph_class: "Dag".into(),
+                structure: "fixed".into(),
+                modality: "tabular".into(),
+                inference: "Frequentist".into(),
+                estimator: "aipw".into(),
+                interval_method: "bootstrap_se".into(),
+                se_kind: String::new(),
+                dependence: "iid".into(),
+                posterior: String::new(),
+                functional: "all_observed.mean".into(),
+                level: 0.95,
+                identification: "point".into(),
+            },
+            scope: CalibrationScopeWire {
+                row_count: rows,
+                replicates_ok: Some(200),
+                posterior_draws: None,
+                unidentified_mass,
+            },
+        }
+    }
+
+    #[test]
+    fn slot_for_does_not_calibrate_outside_the_records_or_a_non_finite_mass() {
+        use crate::calibration::{
+            SAMPLE_SIZE_OUTSIDE_MEASURED_RANGE, UNIDENTIFIED_MASS_ABOVE_MEASURED,
+        };
+        let uncovered = slot_for(None, &basis(500, 0.0));
+        assert_ne!(uncovered.status.as_str(), "calibrated");
+        let record = coverage("cov.slot.v2_validation_none", 500, 500);
+        let inside = with_test_records(vec![record], || slot_for(None, &basis(500, 0.0)));
+        assert_eq!(inside.status.as_str(), "calibrated");
+        let outside = with_test_records(vec![record], || slot_for(None, &basis(1200, 0.0)));
+        assert_ne!(outside.status.as_str(), "calibrated");
+        assert_eq!(outside.reason.as_deref(), Some(SAMPLE_SIZE_OUTSIDE_MEASURED_RANGE));
+        let heavy = with_test_records(vec![record], || slot_for(None, &basis(500, 1.0)));
+        assert_ne!(heavy.status.as_str(), "calibrated");
+        assert_eq!(heavy.reason.as_deref(), Some(UNIDENTIFIED_MASS_ABOVE_MEASURED));
+        let non_finite = with_test_records(vec![record], || slot_for(None, &basis(500, f64::NAN)));
+        assert_ne!(non_finite.status.as_str(), "calibrated");
+        assert_eq!(non_finite.reason.as_deref(), Some(UNIDENTIFIED_MASS_ABOVE_MEASURED));
+        let infinite =
+            with_test_records(vec![record], || slot_for(None, &basis(500, f64::INFINITY)));
+        assert_ne!(infinite.status.as_str(), "calibrated");
+        assert_eq!(infinite.reason.as_deref(), Some(UNIDENTIFIED_MASS_ABOVE_MEASURED));
+    }
 }
 
 #[cfg(test)]

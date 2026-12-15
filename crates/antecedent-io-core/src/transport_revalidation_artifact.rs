@@ -916,6 +916,41 @@ mod identity_site_tests {
         let values = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
         set_laws(&values, |items| Some(sorted_distinct(items)));
     }
+
+    fn recorded_scene() -> TransportScene {
+        let mut effect =
+            SceneClaim::new("effect", SceneClaimKind::Transported, digest(4), digest(5));
+        effect.sources = vec!["s1".into()];
+        TransportScene {
+            target: SceneTarget { identity: digest(1), support: SupportStanding::Supported },
+            selection_diagram: digest(2),
+            sources: vec![SceneSource { key: "s1".into(), identity: digest(3) }],
+            claims: vec![effect],
+        }
+    }
+
+    #[test]
+    fn scene_from_wire_keeps_support_and_trust_and_refuses_an_upgrade() {
+        let wire = scene_to_wire(&recorded_scene());
+        let restored = scene_from_wire(&wire).expect("recorded scene");
+        assert!(matches!(restored.target.support, SupportStanding::Supported));
+        assert_eq!(restored.claims[0].trust, TrustStanding::NotApplicable);
+        assert!(matches!(restored.claims[0].calibration, SceneCalibration::PointOnly));
+        let mut withdrawn_wire = wire.clone();
+        withdrawn_wire.claims[0].trust = "withdrawn".into();
+        let withdrawn = scene_from_wire(&withdrawn_wire).expect("withdrawn trust");
+        assert_eq!(withdrawn.claims[0].trust, TrustStanding::Withdrawn);
+        let mut unsupported = wire.clone();
+        unsupported.target_unsupported = Some(vec!["age".into()]);
+        let unsupported = scene_from_wire(&unsupported).expect("unsupported target");
+        assert!(matches!(unsupported.target.support, SupportStanding::Unsupported { .. }));
+        let mut verified = wire.clone();
+        verified.claims[0].trust = "verified".into();
+        assert!(scene_from_wire(&verified).is_err());
+        let mut calibrated = wire;
+        calibrated.claims[0].calibration.kind = "calibrated".into();
+        assert!(scene_from_wire(&calibrated).is_err());
+    }
 }
 
 #[cfg(test)]

@@ -1138,6 +1138,47 @@ mod identity_site_tests {
             "a record on a point-only wire is not a held calibration"
         );
     }
+
+    fn node_wire(
+        trust: &str,
+        unsupported: Option<Vec<String>>,
+        calibration_kind: &str,
+    ) -> NodeWire {
+        NodeWire {
+            key: "cohort".into(),
+            kind: "cohort_source".into(),
+            identity: hex(1),
+            structure: None,
+            representation: None,
+            coordinate: hex(0),
+            unsupported,
+            trust: trust.to_owned(),
+            calibration: declaration(calibration_kind, None, None, None),
+            assumptions: Vec::new(),
+            transformation: None,
+            evidence: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn node_from_wire_keeps_support_and_trust_and_refuses_an_upgrade() {
+        use antecedent_contract::composition_verification::{
+            CalibrationDeclaration, SupportStanding, TrustStanding,
+        };
+        let node =
+            node_from_wire(&node_wire("not_applicable", None, "point_only")).expect("cohort");
+        assert!(matches!(node.support, SupportStanding::Supported));
+        assert_eq!(node.trust, TrustStanding::NotApplicable);
+        assert_eq!(node.calibration, CalibrationDeclaration::PointOnly);
+        let lowered =
+            node_from_wire(&node_wire("not_applicable", Some(vec!["age".into()]), "point_only"))
+                .expect("unsupported coordinate");
+        assert!(matches!(lowered.support, SupportStanding::Unsupported { .. }));
+        let held = node_from_wire(&node_wire("held", None, "point_only")).expect("stated trust");
+        assert_eq!(held.trust, TrustStanding::Held);
+        assert!(node_from_wire(&node_wire("verified", None, "point_only")).is_err());
+        assert!(node_from_wire(&node_wire("held", None, "calibrated")).is_err());
+    }
 }
 
 #[cfg(test)]

@@ -949,15 +949,13 @@ mod tests {
 
         state.apply(constraint("c1")).expect("constraint");
         assert_eq!(state.revalidation(q), Some(Revalidation::Recompute));
-        let err = state
-            .publish_results_at(state.version, &[publication(q, &first)])
-            .expect_err("same layer");
+        let err = state.publish_results_checked(&[publication(q, &first)]).expect_err("same layer");
         assert!(matches!(&err, StateError::InvalidEvent(m) if m.contains("graph layer")));
         assert_eq!(state.revalidation(q), Some(Revalidation::Recompute));
 
         // the same data but a re-derived identification is a recomputation
         let rederived = identities(11, 20);
-        state.publish_results_at(state.version, &[publication(q, &rederived)]).expect("recomputed");
+        state.publish_results_checked(&[publication(q, &rederived)]).expect("recomputed");
         assert_eq!(state.revalidation(q), Some(Revalidation::StillValid));
         assert!(!state.is_stale(q));
     }
@@ -969,6 +967,36 @@ mod tests {
         let q = one_query(&mut state);
         let first = identities(10, 20);
         state.apply(constraint("c1")).expect("constraint");
+        let at = state.version;
+        let added = state.changed_input(&constraint("c1"), at).expect("added constraint");
+        assert_eq!((added.stage, added.change), (Stage::Graph, ChangeKind::Added));
+        assert_eq!(added.revalidation(), Revalidation::Recompute);
+        let removed_input = state
+            .changed_input(
+                &StateEvent::RemoveConstraint(crate::store::ConstraintId(Arc::from("c1"))),
+                at,
+            )
+            .expect("removed constraint");
+        assert_eq!(removed_input.change, ChangeKind::Removed);
+        assert_eq!(removed_input.revalidation(), Revalidation::Withdrawn);
+        assert_ne!(added.identity, removed_input.identity);
+        assert_ne!(
+            added.identity,
+            state.changed_input(&constraint("c1"), at.next()).expect("later add").identity
+        );
+        assert!(
+            state
+                .changed_input(
+                    &StateEvent::RegisterQuery(CausalQuery::AverageEffect(
+                        AverageEffectQuery::binary_ate(
+                            VariableId::from_raw(0),
+                            VariableId::from_raw(1),
+                        ),
+                    )),
+                    at,
+                )
+                .is_none()
+        );
         state.publish_results_at(state.version, &[publication(q, &first)]).expect("publication");
         assert_eq!(state.revalidation(q), Some(Revalidation::StillValid));
         state
@@ -1012,6 +1040,19 @@ mod tests {
             matches!(&err, StateError::InvalidEvent(m) if m.contains("published with a lineage")),
             "lineage-bound: {err:?}"
         );
+        let bare = ResultPublication {
+            query: q,
+            fingerprint: 5,
+            bytes: 8,
+            lineage: None,
+            data_snapshot: None,
+            identities: None,
+        };
+        let err = state.publish_results_checked(&[bare]).expect_err("bare fingerprint");
+        assert!(
+            matches!(&err, StateError::InvalidEvent(m) if m.contains("published with a lineage")),
+            "bare fingerprint: {err:?}"
+        );
         assert!(state.is_stale(q), "lineage-bound");
         // a query that never carried a lineage keeps the caller-driven path
         let plain = one_query(&mut state);
@@ -1034,11 +1075,24 @@ mod tests {
             matches!(&err, StateError::InvalidEvent(m) if m.contains("rests on a removed input")),
             "removed input: {err:?}"
         );
+        let bare = ResultPublication {
+            query: q,
+            fingerprint: 6,
+            bytes: 8,
+            lineage: None,
+            data_snapshot: None,
+            identities: None,
+        };
+        let err = state.publish_results_checked(&[bare]).expect_err("bare after removal");
+        assert!(
+            matches!(&err, StateError::InvalidEvent(m) if m.contains("rests on a removed input")),
+            "bare after removal: {err:?}"
+        );
         assert_eq!(state.version, version, "removed input");
         assert_eq!(state.revalidation(q), Some(Revalidation::Withdrawn), "removed input");
         // A recomputation that states its lineage returns it to valid.
         state
-            .publish_results_at(state.version, &[publication(q, &identities(11, 20))])
+            .publish_results_checked(&[publication(q, &identities(11, 20))])
             .expect("lineage publication");
         assert_eq!(state.revalidation(q), Some(Revalidation::StillValid), "removed input");
         // A numerical change keeps the caller-driven path for an unbound query.
