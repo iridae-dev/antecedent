@@ -13703,8 +13703,8 @@ item = "impl:ParticipantSpec#0/fn:identity#0"
 feeds = "production identity from arm/source/discount and enrolment associations"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-stats/src/adaptive_inference/participant_procedure.rs::site_participant_arm_history_and_enrolment_associations"]
-note = "Eight admitted procedures independently vary arm/source, source/discount and enrolment order; repeated history admission not checked."
+checks = ["unit:crates/antecedent-stats/src/adaptive_inference/participant_procedure.rs::site_participant_arm_history_and_enrolment_associations", "unit:crates/antecedent-stats/src/adaptive_inference/participant_procedure.rs::site_participant_repeated_history_is_admitted_and_distinct"]
+note = "Eight admitted procedures vary arm/source, source/discount and enrolment order; a repeated history is admitted and changes identity."
 [[sites.collections]]
 name = "arm/source/discount and enrolment associations"
 class = "ordered"

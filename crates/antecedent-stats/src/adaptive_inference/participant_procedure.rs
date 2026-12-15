@@ -1989,4 +1989,35 @@ mod identity_collection_review {
         }
         assert_eq!(ids.len(), 8);
     }
+    #[test]
+    fn site_participant_repeated_history_is_admitted_and_distinct() {
+        let history =
+            HistoricalPrior { source: "study".into(), successes: 2, trials: 4, discount: 0.5 };
+        let declaration = |repeated: bool| {
+            let mut borrowing = BorrowingPlan::uniform(2, BetaPrior::UNIFORM);
+            borrowing.arms[0].historical.push(history.clone());
+            if repeated {
+                borrowing.arms[0].historical.push(history.clone());
+            }
+            ParticipantDeclaration {
+                arms: 2,
+                responses: Some(2),
+                correlation: Some(0.0),
+                correlation_prior: None,
+                borrowing: Some(borrowing),
+                enrolment: Some(vec![20, 40]),
+                lag_looks: 0,
+                min_exploration: Some(0.1),
+                decisions: Some(DecisionRules {
+                    loss_threshold: 1e-12,
+                    futility: None,
+                    participant_cap: None,
+                }),
+                anytime: Some(AnytimeSettings { alpha: 0.05, tuning_samples: 100.0 }),
+            }
+        };
+        let single = ParticipantSpec::new(declaration(false)).unwrap();
+        let repeated = ParticipantSpec::new(declaration(true)).unwrap();
+        assert_ne!(single.identity(), repeated.identity());
+    }
 }
