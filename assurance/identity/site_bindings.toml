@@ -446,6 +446,7 @@
 "antecedent_discovery.fa7.selective.reuse.receipt_identity" = "a3b58a107398a8fdcfc699799bfb024355ef05f716f55a24b936ebe24c20bba9"
 "antecedent_discovery.fa7.selective.reuse.rows_identity" = "f46dabf7a5e4833f7cd2556cf14420f1bac404ddb032531ee8d95c56c8da4b1d"
 "antecedent_discovery.fa7.selective.reuse.write" = "d0fb71a52614c0f4c5249f897ced19a0a56a1fabeead490a6edde43d71f111fb"
+"antecedent_discovery.fa7.selective.scope.receipt_digest" = "4e848598761fa5805d682c0ba7972d04c09a1ded645f22d3ac505c9e79a79874"
 "antecedent_discovery.fa7.selective.store.receipts_identity" = "89b0353336bff9e4c2c2b791c5063e1c512d5efab87b46b874df3aefde636e85"
 "antecedent_discovery.fa7.selective.structure.identity" = "1d1b791adcc5bc032a2bbfb513d2014a57ed8ab6f433b4db22d2fc1ce8034406"
 "antecedent_estimate.fa7.bayesian.robust.ate.fingerprint" = "a92f78ebf59135353d992661be1158d458f6ac07e92cc0d2f00512499284ec8e"

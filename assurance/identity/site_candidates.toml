@@ -5,9 +5,6 @@
 # Compare the canonical order and duplicate policy with an independent collection model.
 [identity.canonical_form]
 
-[identity.canonical_form."crates/antecedent-discovery/src/selective/scope.rs"]
-"impl:ScopeReceipt#0/fn:digest#0" = "Scope digest writes affected variables and fixed statements. Separating sets are sorted but duplicates remain. Trace input canonicalization and validity. Compare fixed-edge, justification and separator sets with duplicates."
-
 [identity.canonical_form."crates/antecedent-validate/src/predictive_assessment/identity.rs"]
 
 # Identify the collection entering the digest and test its ordering and duplicate policy.

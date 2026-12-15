@@ -321,3 +321,51 @@ pub struct ScopedDiscoveryContract {
     /// The scope.
     pub scope: ScopeReceipt,
 }
+
+#[cfg(test)]
+mod fa7_scope_identity_tests {
+    use super::*;
+    #[test]
+    fn fa7_scope_receipt_preserves_fixed_pair_and_justification_associations() {
+        let v = VariableId::from_raw;
+        let variables: Vec<_> = (0..6).map(v).collect();
+        let a = FixedStatement {
+            a: v(2),
+            b: v(3),
+            kind: FixedKind::Absent { separating_set: Some(vec![v(0), v(1)]) },
+            justification: ScopeJustification::Assumption("first".into()),
+        };
+        let b = FixedStatement {
+            a: v(4),
+            b: v(5),
+            kind: FixedKind::Present,
+            justification: ScopeJustification::LedgerSource([7; 32]),
+        };
+        let make = |affected, fixed| ScopeReceipt::new(&variables, affected, fixed).unwrap();
+        let base = make(vec![v(0), v(1)], vec![a.clone(), b.clone()]);
+        let mut reversed = a.clone();
+        std::mem::swap(&mut reversed.a, &mut reversed.b);
+        if let FixedKind::Absent { separating_set: Some(set) } = &mut reversed.kind {
+            set.reverse();
+        }
+        let reordered = make(vec![v(1), v(0), v(0)], vec![b.clone(), reversed]);
+        assert_eq!(base.identity(), reordered.identity());
+        let mut reassociated_a = a.clone();
+        reassociated_a.justification = b.justification.clone();
+        let mut reassociated_b = b.clone();
+        reassociated_b.justification = a.justification.clone();
+        assert_ne!(
+            base.identity(),
+            make(vec![v(0), v(1)], vec![reassociated_a, reassociated_b]).identity()
+        );
+        let mut present = a.clone();
+        present.kind = FixedKind::Present;
+        assert_ne!(base.identity(), make(vec![v(0), v(1)], vec![present, b.clone()]).identity());
+        let mut duplicate = a.clone();
+        duplicate.kind = FixedKind::Absent { separating_set: Some(vec![v(0), v(0)]) };
+        assert!(
+            ScopeReceipt::new(&variables, vec![v(0), v(1)], vec![duplicate, b.clone()]).is_err()
+        );
+        assert!(ScopeReceipt::new(&variables, vec![v(0), v(1)], vec![a.clone(), a, b]).is_err());
+    }
+}

@@ -15371,3 +15371,23 @@ name = "variables and column rows"
 class = "ordered"
 canonical = "supplied variable order, retaining each variable's optional row values"
 concern = ""
+
+[[sites]]
+id = "antecedent_discovery.fa7.selective.scope.receipt_digest"
+file = "crates/antecedent-discovery/src/selective/scope.rs"
+item = "impl:ScopeReceipt#0/fn:digest#0"
+feeds = "Localized-search scope receipt identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-discovery/src/selective/scope.rs::fa7_scope_receipt_preserves_fixed_pair_and_justification_associations"]
+note = "ScopeReceipt::new fixture exercises paired fixed-edge roles, endpoint/list permutation, affected deduplication, justification reassociation and duplicate-separator/pair refusals. Ledger independence is checked at its separate admission boundary. Digest collision resistance assumed."
+[[sites.collections]]
+name = "affected variables"
+class = "set"
+canonical = "ScopeReceipt::new sorts and deduplicates affected variables."
+concern = ""
+[[sites.collections]]
+name = "fixed pairs and separating sets"
+class = "set"
+canonical = "Endpoint pairs are normalized and sorted; duplicate pairs and duplicate separating-set variables are refused. Each separating set is sorted for the digest."
+concern = ""

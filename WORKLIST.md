@@ -3428,6 +3428,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified fourteen facade sites for adaptive arms and looks, table columns, typed query inputs, registries, interference edges, decision evidence, sensitivity, action queries and joint-law roles. 38 candidates remain.
 - Verified eight policy, sequential and cyclic sites. Checks cover support, stopping, history and action associations, repeated log keys, and which clamps and observations affect compiled reliability scopes. 30 candidates remain.
 - Verified six discovery transport sites using confidence inputs, binary trials, member paths, estimates, snapshots and temporal envelopes. Mutated proofs test encoding only. 24 candidates remain.
+- Verified discovery scope admission, canonical fixed pairs, justification reassignment and duplicate refusals. The targeted test passed. 23 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12
