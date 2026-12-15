@@ -84,7 +84,7 @@ class AdversarialCheckTest(unittest.TestCase):
         name = "AntecedentRust.Framing"
         reports = {
             "/x/rust/AntecedentRust/Framing.lean:483:2: error: `simp` made no progress": "failed",
-            "AntecedentRust/Framing.lean:9:4: error(lean.unknownIdentifier): Unknown": "failed",
+            "AntecedentRust/Framing.lean:9:4: error(lean.unknownIdentifier): Unknown": "not run",
             "AntecedentRust/Framing.lean:24:0: error: unknown module prefix 'X'": "not run",
             "error: AntecedentRust/Extracted/Framing/Funs.lean:3:1: unsolved goals": "not run",
             "error: AntecedentRust/Framing.lean: bad import 'X'": "not run",
@@ -95,6 +95,32 @@ class AdversarialCheckTest(unittest.TestCase):
                 self.assertEqual(adversarial._outcomes("aeneas", output, 1, [name]), {name: outcome})
         self.assertEqual(adversarial._outcomes("lean", "", 0, [name]), {name: "passed"})
 
+
+    def test_mutation_verdict_requires_every_catcher_to_run(self):
+        self.assertEqual(adversarial._verdict({}), ("unexecuted", []))
+        self.assertEqual(adversarial._verdict({"a": "failed", "b": "not run"}), ("unexecuted", []))
+        self.assertEqual(adversarial._verdict({"a": "failed", "b": "passed"}), ("detected", ["a"]))
+        self.assertEqual(adversarial._verdict({"a": "passed"}), ("undetected", []))
+
+    def test_runner_does_not_count_compile_skip_or_unrelated_failure(self):
+        for output, code in [("error: could not compile", 101),
+                             ("test suite::target ... ignored", 0),
+                             ("test suite::other ... FAILED", 101),
+                             ("test suite::target ... FAILED", 0)]:
+            with self.subTest(output=output):
+                self.assertEqual(adversarial._outcomes("rust", output, code, ["target"]),
+                                 {"target": "not run"})
+        self.assertEqual(adversarial._outcomes("rust", "test suite::target ... FAILED", 101, ["target"]),
+                         {"target": "failed"})
+
+    def test_timeout_cannot_count_as_detection(self):
+        proc = mock.Mock(pid=123)
+        proc.communicate.side_effect = [subprocess.TimeoutExpired("runner", 1), ("", "")]
+        spec = {"command": ["runner"], "directory": ".", "timeout": 1}
+        with mock.patch.object(adversarial.subprocess, "Popen", return_value=proc), \
+             mock.patch.object(adversarial.os, "killpg"):
+            self.assertEqual(adversarial._run_group(Path("."), "rust", spec,
+                             [{"id": "a", "test": "target"}]), {"a": "not run"})
 
     def test_selected_cases_run_only_their_tests_in_their_own_binary(self):
         commands = []

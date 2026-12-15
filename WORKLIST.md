@@ -3514,6 +3514,7 @@ Status: [ ] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12
 - Where: existing mutation runner, isolated disposable checkouts, counterexamples and evidence bindings. Share controls only for common properties and implementations, checking adapters separately.
 - Done when: pass each baseline and fail the intended assertion for omissions, order, duplicates, associations, graph nodes, weakened admission, elevation, lost obligations, restoration and self-comparison. Reject compile errors, timeouts, unrelated failures and skipped controls. Minimize survivors, repair gaps, rerun and bind the selection, configuration and source. No unexplained survivors.
 - Progress: pending production controls.
+- The direct and schemata mutation paths require all declared catchers to execute. Incomplete runs and Lean compilation failures cannot earn detection credit. All 21 adversarial runner tests passed. Production controls remain in progress.
 
 #### FA-13 Composition declaration and admission correspondence
 Status: [ ] · Depends on: FA-4, FA-9, FA-12 · Blocks: FA-14, FA-18, FC-8 and FC-12 assurance

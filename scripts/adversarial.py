@@ -169,7 +169,8 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str]) -> di
     for name in names:
         if runner in {"rust", "facade"}:
             m = re.search(rf"^test (?:\S+::)?{re.escape(name)} \.\.\. (ok|FAILED|ignored)", output, re.M)
-            result[name] = {"ok": "passed", "FAILED": "failed"}.get(m.group(1), "not run") if m else "not run"
+            result[name] = ({"ok": "passed", "FAILED": "failed"}.get(m.group(1), "not run")
+                            if m and not (m.group(1) == "FAILED" and returncode == 0) else "not run")
         elif runner == "python":
             m = re.search(rf"^(PASSED|FAILED|ERROR|SKIPPED)\S* \S*::{re.escape(name)}\b", output, re.M)
             result[name] = {"PASSED": "passed", "FAILED": "failed"}.get(
@@ -182,14 +183,16 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str]) -> di
             )
             result[name] = {"SUCCESSFUL": "passed", "FAILED": "failed"}[m.group(1)] if m else "not run"
         else:  # `lake lean` elaborates the module once its imports are built
-            # Any error the module itself reports fails it, whatever the tactic; an import that
-            # did not build or load reports elsewhere or as a header error, and leaves it not run.
+            # Accept recognizable proof failures only. Build errors, failed imports
+            # and unclassified diagnostics cannot establish a killed mutation.
             module = re.escape(name.replace(".", "/") + ".lean")
             errors = re.findall(rf"^(?:\S*/)?{module}:\d+:\d+: error\S*: (.*)$", output, re.M)
             unloaded = any(re.match(r"unknown module prefix|object file .* does not exist", error)
                            for error in errors)
             result[name] = ("passed" if returncode == 0
-                            else "failed" if errors and not unloaded else "not run")
+                            else "failed" if errors and not unloaded and all(
+                                re.search(r"unsolved goals|tactic .* failed|`[^`]+` made no progress", error, re.I)
+                                for error in errors) else "not run")
     return result
 
 
@@ -402,11 +405,7 @@ def _mutate(root: Path, campaign: dict, mutation: dict,
         results = run_cases(root, campaign, set(mutation["caught_by"]), env)
     finally:
         path.write_text(original, encoding="utf-8")
-    if any(v == "failed" for v in results.values()):
-        return "detected", sorted(case for case, verdict in results.items() if verdict == "failed")
-    if any(v == "not run" for v in results.values()):
-        return "unexecuted", []
-    return "undetected", []
+    return _verdict({case: results.get(case, "not run") for case in mutation["caught_by"]})
 
 
 class Progress:
@@ -1374,7 +1373,7 @@ class SchemataBuild:
                 cases = list(mutation["caught_by"])
                 timeout = max(300.0, 10 * sum(self.seconds.get(cid, 30.0) for cid in cases))
                 found = self.run(cases, plan.sites[mutation["id"]][1], timeout)
-                results[mutation["id"]] = _verdict(found)
+                results[mutation["id"]] = _verdict({case: found.get(case, "not run") for case in cases})
             finally:
                 progress.mutation_done()
                 progress.working(slot, None)
@@ -1386,10 +1385,10 @@ class SchemataBuild:
 
 
 def _verdict(results: dict[str, str]) -> tuple[str, list[str]]:
+    if not results or any(v not in {"passed", "failed"} for v in results.values()):
+        return "unexecuted", []
     if any(v == "failed" for v in results.values()):
         return "detected", sorted(case for case, verdict in results.items() if verdict == "failed")
-    if any(v == "not run" for v in results.values()):
-        return "unexecuted", []
     return "undetected", []
 
 
