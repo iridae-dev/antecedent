@@ -88,10 +88,21 @@ impl Welford {
                 if residual == 0.0 && delta.is_finite() { 0.0 } else { weight * delta * residual };
         } else {
             self.centered = None;
-            self.mean += fraction * delta;
-            let residual = x - self.mean;
-            self.m2 +=
-                if residual == 0.0 && delta.is_finite() { 0.0 } else { weight * delta * residual };
+            if !delta.is_finite() && x.is_finite() && self.mean.is_finite() && fraction.is_finite()
+            {
+                let half_gap = x * 0.5 - self.mean * 0.5;
+                let effective_weight = weight.min(self.mass) * (weight.max(self.mass) / total);
+                self.m2 += ((effective_weight * half_gap) * half_gap) * 4.0;
+                self.mean = (1.0 - fraction) * self.mean + fraction * x;
+            } else {
+                self.mean += fraction * delta;
+                let residual = x - self.mean;
+                self.m2 += if residual == 0.0 && delta.is_finite() {
+                    0.0
+                } else {
+                    weight * delta * residual
+                };
+            }
         }
         self.mass = total;
         self.mass_sq += weight * weight;
@@ -279,6 +290,32 @@ mod tests {
         assert_eq!(acc.m2(), 0.0);
         acc.try_push_weighted(2.0_f64.powi(-1000), value.next_up()).unwrap();
         assert_eq!(acc.sample_variance(), Some(2.0_f64.powi(942)));
+    }
+
+    #[test]
+    fn overflowing_gap_retains_small_weight_scatter() {
+        let large = 2.0_f64.powi(1023);
+        let tiny = f64::from_bits(1);
+        for pairs in [[(1.0, large), (tiny, -large)], [(tiny, large), (1.0, -large)]] {
+            let mut acc = Welford::new();
+            for (weight, value) in pairs {
+                acc.try_push_weighted(weight, value).unwrap();
+            }
+            assert_eq!(acc.m2().to_bits(), 2.0_f64.powi(974).to_bits());
+        }
+    }
+
+    #[test]
+    fn opposite_large_values_keep_zero_mean() {
+        let value = 2.0_f64.powi(1023);
+        for pair in [[value, -value], [-value, value]] {
+            let mut acc = Welford::new();
+            for x in pair {
+                acc.try_push(x).unwrap();
+            }
+            assert_eq!(acc.mean(), 0.0);
+            assert_eq!(acc.m2(), f64::INFINITY);
+        }
     }
 
     #[test]
