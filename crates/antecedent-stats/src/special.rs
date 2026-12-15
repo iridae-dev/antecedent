@@ -225,6 +225,17 @@ pub fn ln_beta(a: f64, b: f64) -> f64 {
     let (big, small) = if a >= b { (a, b) } else { (b, a) };
     if big >= 15.0 {
         let sum = big + small;
+        if sum.is_infinite() && big.is_finite() && small.is_finite() {
+            // Combine the Stirling terms before adding the shapes, whose sum
+            // need not be representable even when log B is finite.
+            let ratio = small / big;
+            let log_sum = big.ln() + ratio.ln_1p();
+            let entropy = -big * ratio.ln_1p() - small * (1.0 / ratio).ln_1p();
+            return entropy
+                + 0.5 * ((2.0 * std::f64::consts::PI).ln() + log_sum - big.ln() - small.ln())
+                + stirling_error(big)
+                + stirling_error(small);
+        }
         // `ln G(w) = (w - 1/2) ln w - w + (1/2) ln 2 pi + S(w)` with the Stirling error `S`
         // (series to the `w^-9` term, below 3e-16 for `w >= 15`); the polynomial parts of the
         // difference combine through `ln1p`, and `S(sum) - S(big)` is a small difference of small
@@ -1132,6 +1143,14 @@ mod tests {
             assert!(rel < 1e-10, "identity fail at z={z}: lhs={lhs} rhs={rhs}");
             z += 0.01;
         }
+    }
+
+    #[test]
+    fn log_beta_keeps_finite_normalization_when_shape_sum_overflows() {
+        let a = 2.0_f64.powi(1023);
+        let actual = ln_beta(a, a);
+        let expected = -a * std::f64::consts::LN_2 * 2.0;
+        assert_eq!(actual, expected);
     }
 
     #[test]
