@@ -409,7 +409,7 @@ mod tests {
     use antecedent_graph::{Admg, SelectionDiagram};
 
     use super::{graph_posterior, query_digest, retention_key, variable_set};
-    use crate::identity_laws::{all_distinct, bit_exact, ordered_laws, set_laws};
+    use crate::identity_laws::{all_distinct, bit_exact, ordered_laws};
     use crate::{BayesianConfig, InferenceMode, RefuteSuite, Study};
 
     const T: usize = 0;
@@ -536,18 +536,37 @@ mod tests {
 
     #[test]
     fn site_query_digest_selection_targets_are_a_set() {
-        // A selection diagram refuses a repeated target, so sorting is the whole
-        // canonicalization of the set the retention key writes.
-        set_laws(&[0_u32, 2], |targets: &[u32]| {
-            let diagram = SelectionDiagram::try_new(
-                Admg::with_variables(3),
-                targets.iter().copied().map(VariableId::from_raw).collect::<Vec<_>>(),
-            )
-            .ok()?;
-            let mut writer = CanonicalWriter::new("site");
-            variable_set(&mut writer, diagram.selection_targets());
-            Some(writer.finish())
-        });
+        use crate::identity_laws::injective;
+        // Hold all other study fields constant. Enumerate all words of length 0..3
+        // over three schema positions and one out-of-schema position.
+        let mut candidate = study(None);
+        let absent = retention_key(&candidate).unwrap();
+        let mut admitted = Vec::new();
+        for length in 0..=3 {
+            for mut word in 0..4_u32.pow(length) {
+                let mut mask = 0_u32;
+                let mut targets = Vec::new();
+                for _ in 0..length {
+                    let position = word % 4;
+                    word /= 4;
+                    mask |= 1 << position;
+                    targets.push(VariableId::from_raw(position));
+                }
+                let diagram = SelectionDiagram::try_new(Admg::with_variables(3), targets);
+                assert_eq!(diagram.is_ok(), mask < 8 && mask.count_ones() == length);
+                if let Ok(diagram) = diagram {
+                    let mut writer = CanonicalWriter::new("site");
+                    variable_set(&mut writer, diagram.selection_targets());
+                    candidate.selection_diagram = Some(diagram);
+                    let retained = retention_key(&candidate).unwrap();
+                    assert_ne!(retained, absent);
+                    admitted.push((mask, writer.finish(), retained));
+                }
+            }
+        }
+        assert_eq!(admitted.len(), 16);
+        injective(&admitted, |row| row.0, |row| Some(row.1));
+        injective(&admitted, |row| row.0, |row| Some(row.2));
     }
 
     /// A DAG posterior over `t, y, z` whose atoms are `(weight, t -> target)`.

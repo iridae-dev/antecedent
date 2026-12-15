@@ -9,7 +9,6 @@
 "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs" = ["impl:Canonical for LogById<'_>#0/fn:encode#0", "impl:Canonical for StoppingBoundary#0/fn:encode#0"]
 "crates/antecedent/src/analysis/kernel_programs/surrogate_bridge.rs" = ["fn:encode_bridge#0"]
 "crates/antecedent/src/analysis/law_plan/gaussian.rs" = ["fn:diagram_digest#0"]
-"crates/antecedent/src/analysis/lowering/query_digest.rs" = ["fn:retention_key_from#0", "fn:variable_set#0"]
 "crates/antecedent/src/analysis/structure_route.rs" = ["impl:EncodeSelectionOptions for antecedent_model::SelectionOptions#0/fn:encode_canonical#0"]
 "crates/antecedent-contract/src/mechanism_revision/lineage.rs" = ["fn:latent_digest#0", "fn:mechanism_structure_identity#0", "fn:write_quantity#0", "impl:RevisionOperation#0/fn:write#0"]
 "crates/antecedent-contract/src/mechanism_revision/obligations.rs" = ["fn:admission_digest#0"]

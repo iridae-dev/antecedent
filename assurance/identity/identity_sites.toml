@@ -9207,9 +9207,24 @@ canonical = "one CanonicalEncode stream under antecedent.lowered_query"
 concern = ""
 
 [[sites]]
-id = "antecedent.lowering.query_digest.retention_key"
+id = "antecedent.lowering.query_digest.variable_set"
 file = "crates/antecedent/src/analysis/lowering/query_digest.rs"
-item = "fn:retention_key#0"
+item = "fn:variable_set#0"
+feeds = "Selection targets of a retained study through retention_key_from"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/lowering/query_digest.rs::site_query_digest_selection_targets_are_a_set"]
+note = "All 85 words through length three over positions 0 to 3 in a three-variable schema. The constructor admits 16. Membership masks determine equality of the field and the complete retention digest separately, assuming collision freedom. An absent diagram differs from an empty one."
+[[sites.collections]]
+name = "selection targets of an admitted diagram"
+class = "set"
+canonical = "The diagram refuses duplicate and unknown targets. The writer sorts by variable ID."
+concern = ""
+
+[[sites]]
+id = "antecedent.lowering.query_digest.retention_key_from"
+file = "crates/antecedent/src/analysis/lowering/query_digest.rs"
+item = "fn:retention_key_from#0"
 feeds = "RetainedIdentification::key and LoweredProgram::binding: dispatch installs a retained identification only into a study with the same key"
 released = true
 status = "checked"
