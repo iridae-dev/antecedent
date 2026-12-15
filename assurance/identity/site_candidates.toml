@@ -47,14 +47,11 @@
 [identity.canonical_form."crates/antecedent-stats/src/result_law/declaration.rs"]
 "impl:CanonicalEncode for LawDeclaration#0/fn:encode#0" = "Law declaration writes coordinates, provider/provenance, basis/evidence and a digest set of obligations. Test obligation permutation/duplicates and role movement, while preserving ordered coordinates and basis evidence."
 
-[identity.canonical_form."crates/antecedent-validate/src/conformal_admission.rs"]
-"fn:set_identity#0" = "One law or repeated identical law returns that law identity. Otherwise a digest_set of identities is returned. Compare empty, singleton, repeated and mixed law multisets, including order and duplicate semantics."
-
 [identity.canonical_form."crates/antecedent-validate/src/predictive_assessment/identity.rs"]
-"fn:law#0" = "Empirical draws are sorted by total floating order. Joint draws sort complete rows, while finite support and probabilities remain paired ordered vectors. Compare short independent draw multisets and joint row reassociations, multiplicity, signed zero, and valid dimension bounds."
 "fn:predictor_digest#0" = "Fit keys are sorted and deduplicated. Case-specific fits and laws are indexed by the same order and provenance may be bound. Compare reordered cases with aligned keys/laws, fit-key repeats, roles and provenance changes."
 
 # Identify the collection entering the digest and test its ordering and duplicate policy.
+
 [identity.collection]
 [identity.collection."crates/antecedent/src/analysis/adaptive_procedure_declaration.rs"]
 "fn:identity_of#0" = "Adaptive procedure hashes arm-indexed probabilities, enrolment order, exposure arrays and tagged policies. Compare indexed arm and look coordinates, variant changes and duplicate/admission cases independently."
@@ -382,13 +379,7 @@
 "impl:LawSet#0/fn:identity#0" = "LawSet hashes class followed by stored member key and law identity pairs. Trace unique-key validation and canonical ordering. Compare independent member map and key/law swaps."
 
 [identity.collection."crates/antecedent-validate/src/predictive_assessment/identity.rs"]
-"fn:configuration_digest#0" = "Scores and candidate/reference comparison pairs are written in declared order. Interval levels remain an ordered vector. Compare comparison direction, pair reassociation, unequal swaps and duplicates."
 "fn:design_digest#0" = "Fold, serial-time or cluster labels are emitted in resolved order and the dependence variant selects their roles. Compare aligned observation reorderings and role changes for each valid design."
-"fn:observations_digest#0" = "Each ordered observation pairs its key and outcome, with a second provenance vector when requested. Compare joint case permutations versus swapping only keys or outcomes and vary provenance."
-"fn:whole_digest#0" = "The whole digest writes ordered predictor name/digest pairs between observation, design and configuration fields. Compare reordered predictors and swapped names/digests and move component values across roles."
-
-[identity.collection."crates/antecedent-validate/src/predictive_assessment/scope.rs"]
-"impl:ScopedAssessment#0/fn:digest#0" = "Scoped assessment digest binds predictor, target and ordered score list with assessment and bound flag. Vary predictor/target/score association, scope order, duplicate scores and bound state."
 
 [identity.collection."crates/antecedent-validate/src/staleness/report.rs"]
 "impl:StalenessFinding#0/fn:write#0" = "Finding encodes ordered key labels and auxiliary name/value pairs with statistics and decisions. Compare keyed auxiliary pairs and key role/order. Change threshold, p-value and force separately."

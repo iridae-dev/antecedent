@@ -13195,3 +13195,98 @@ name = "capabilities and utility coordinates"
 class = "set"
 canonical = "Capabilities normalize across permitted orderings. Admission rejects duplicates and retains utility roles."
 concern = ""
+
+[[sites]]
+id = "antecedent_validate.fa7.predictive.assessment.identity.configuration_digest0"
+file = "crates/antecedent-validate/src/predictive_assessment/identity.rs"
+item = "fn:configuration_digest#0"
+feeds = "Assessment configuration identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-validate/src/predictive_assessment/identity.rs::fa7_whole_and_configuration_identities_preserve_sequence_and_roles"]
+note = "Selected unequal swaps and comparison direction; not a full enumeration. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Scores, interval levels and comparison pairs"
+class = "ordered"
+canonical = "Encoded in declared or resolved order with associated fields retained."
+concern = ""
+
+[[sites]]
+id = "antecedent_validate.fa7.predictive.assessment.identity.observations_digest0"
+file = "crates/antecedent-validate/src/predictive_assessment/identity.rs"
+item = "fn:observations_digest#0"
+feeds = "Resolved observation rows identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-validate/src/predictive_assessment/identity.rs::fa7_observation_digest_preserves_case_key_and_outcome_associations"]
+note = "Two ledger-key cases and matched versus mismatched reorderings; provenance not exercised. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Observation key and outcome pairs"
+class = "ordered"
+canonical = "Encoded in declared or resolved order with associated fields retained."
+concern = ""
+
+[[sites]]
+id = "antecedent_validate.fa7.predictive.assessment.identity.whole_digest0"
+file = "crates/antecedent-validate/src/predictive_assessment/identity.rs"
+item = "fn:whole_digest#0"
+feeds = "Whole assessment identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-validate/src/predictive_assessment/identity.rs::fa7_whole_and_configuration_identities_preserve_sequence_and_roles"]
+note = "Four pair ordering, reassociation and duplicate variants, plus component role swap. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Predictor name/digest pairs"
+class = "ordered"
+canonical = "Encoded in declared or resolved order with associated fields retained."
+concern = ""
+
+[[sites]]
+id = "antecedent_validate.fa7.predictive.assessment.identity.law0"
+file = "crates/antecedent-validate/src/predictive_assessment/identity.rs"
+item = "fn:law#0"
+feeds = "Forecast law identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-validate/src/predictive_assessment/identity.rs::fa7_forecast_law_binds_joint_rows_and_support_probability_roles"]
+note = "Empirical scalar and joint draws sort complete rows and retain duplicates; finite support/probability vectors remain ordered. Low-level valid dimensions only. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Empirical draws and joint rows"
+class = "multiset"
+canonical = "Complete draw rows are sorted and repetitions retained."
+concern = ""
+[[sites.collections]]
+name = "Finite support and probability pairs"
+class = "ordered"
+canonical = "The ith support value retains the ith probability and pair order is significant."
+concern = ""
+
+[[sites]]
+id = "antecedent_validate.fa7.predictive.assessment.scope.digest0"
+file = "crates/antecedent-validate/src/predictive_assessment/scope.rs"
+item = "impl:ScopedAssessment#0/fn:digest#0"
+feeds = "Predictive scope identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-validate/src/predictive_assessment/scope.rs::fa7_scope_digest_preserves_predictor_target_score_and_bound_roles"]
+note = "Six bounded direct-record cases; does not establish admission. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Predictor scopes and scores"
+class = "ordered"
+canonical = "Encoded in declared or resolved order with associated fields retained."
+concern = ""
+
+[[sites]]
+id = "antecedent_validate.fa7.conformal.admission.set_identity0"
+file = "crates/antecedent-validate/src/conformal_admission.rs"
+item = "fn:set_identity#0"
+feeds = "Conformal law membership identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent-validate/src/conformal_admission.rs::fa7_law_set_identity_matches_bounded_distinct_membership"]
+note = "All sequences length at most three over three distinct law identities; singleton repeats name the same law. Digest collision resistance is assumed."
+[[sites.collections]]
+name = "Law identities"
+class = "set"
+canonical = "Distinct law identities sorted and deduplicated."
+concern = ""

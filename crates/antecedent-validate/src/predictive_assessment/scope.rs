@@ -562,6 +562,57 @@ mod tests {
     }
 
     #[test]
+    fn fa7_scope_digest_preserves_predictor_target_score_and_bound_roles() {
+        let a = PredictorScope {
+            predictor: "a".into(),
+            law_identity: None,
+            target: target(Horizon::Contemporaneous, "p"),
+            scores: vec![ScoreKind::Crps],
+            dependence: "iid".into(),
+        };
+        let mut b = a.clone();
+        b.predictor = "b".into();
+        b.target = target(Horizon::Steps(2), "q");
+        let mut cases = vec![ScopedAssessment::from_parts(
+            "assessment".into(),
+            vec![a.clone(), b.clone()],
+            true,
+        )];
+        cases.push(ScopedAssessment::from_parts(
+            "assessment".into(),
+            vec![b.clone(), a.clone()],
+            true,
+        ));
+        cases.push(ScopedAssessment::from_parts(
+            "assessment".into(),
+            vec![a.clone(), b.clone()],
+            false,
+        ));
+        cases.push(ScopedAssessment::from_parts(
+            "assessment".into(),
+            vec![a.clone(), a.clone(), b.clone()],
+            true,
+        ));
+        let mut reassociated = a.clone();
+        reassociated.target = b.target.clone();
+        let mut other = b.clone();
+        other.target = a.target.clone();
+        cases.push(ScopedAssessment::from_parts(
+            "assessment".into(),
+            vec![reassociated, other],
+            true,
+        ));
+        let mut repeat_score = a.clone();
+        repeat_score.scores.push(ScoreKind::Crps);
+        cases.push(ScopedAssessment::from_parts("assessment".into(), vec![repeat_score, b], true));
+        for left in &cases {
+            for right in &cases {
+                assert_eq!(left.digest() == right.digest(), left == right);
+            }
+        }
+    }
+
+    #[test]
     fn a_gaussian_and_a_sample_have_forms_and_a_categorical_does_not() {
         let gaussian = forecast_law_to_result_law(&ForecastLaw::gaussian(1.0, 2.0)).unwrap();
         assert_eq!(gaussian.mean().unwrap(), vec![1.0]);

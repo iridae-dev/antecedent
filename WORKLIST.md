@@ -3404,6 +3404,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Closed 16 sites across retained identification and operator ports, discovery constraints, cross-world questions, exact and two-source transport, sensitivity, ledger, family selection, discrete counts and posterior rows. All 15 focused comparisons passed. 199 candidates remain.
 - Checked seven policy, forecast, trial and measurement encoders. The policy checks distinguish histories from counted mechanism rows. Forecast and trial tests vary 128 role assignments each. 192 candidates remain.
 - Verified 26 contract encoders, including versioned choice rows, callback and provider evidence, composition roles and revision graphs. Same-tag withdrawals with different payloads change graph and revision identities. All 40 contract site tests passed after sharing evidence and support fixtures and auditing 13 dependent bindings. 166 candidates remain.
+- Verified six predictive assessment and conformal sites. Five tests passed, including distinct-law membership, resolved case order and separate equivalence rules for empirical rows and finite support pairs. 160 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

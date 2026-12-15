@@ -343,3 +343,123 @@ pub(crate) fn whole_digest(
     writer.text(design).text(configuration);
     writer.finish_hex()
 }
+
+#[cfg(test)]
+mod fa7_law_tests {
+    use super::*;
+
+    #[test]
+    fn fa7_observation_digest_preserves_case_key_and_outcome_associations() {
+        use super::super::law::ObservationKey;
+        let target = PredictiveTarget::new("y", Horizon::Contemporaneous, "cohort", "units");
+        let keys = [ObservationKey::from_key("case", &[0]), ObservationKey::from_key("case", &[1])];
+        let outcomes = [Outcome::Real(1.0), Outcome::Real(2.0)];
+        let base = observations_digest(&target, &keys, &outcomes, &[0, 1], false);
+        assert_ne!(base, observations_digest(&target, &keys, &outcomes, &[1, 0], false));
+        let reversed_keys = [keys[1].clone(), keys[0].clone()];
+        let reversed_outcomes = [outcomes[1].clone(), outcomes[0].clone()];
+        assert_eq!(
+            base,
+            observations_digest(&target, &reversed_keys, &reversed_outcomes, &[1, 0], false)
+        );
+        assert_ne!(base, observations_digest(&target, &reversed_keys, &outcomes, &[0, 1], false));
+        assert_ne!(base, observations_digest(&target, &keys, &reversed_outcomes, &[0, 1], false));
+    }
+
+    #[test]
+    fn fa7_whole_and_configuration_identities_preserve_sequence_and_roles() {
+        let pairs = vec![("a".to_owned(), "one".to_owned()), ("b".to_owned(), "two".to_owned())];
+        let mut reversed = pairs.clone();
+        reversed.reverse();
+        let reassociated =
+            vec![("a".to_owned(), "two".to_owned()), ("b".to_owned(), "one".to_owned())];
+        let mut repeated = pairs.clone();
+        repeated.push(pairs[0].clone());
+        let cases = [pairs.clone(), reversed, reassociated, repeated];
+        for (i, a) in cases.iter().enumerate() {
+            for (j, b) in cases.iter().enumerate() {
+                assert_eq!(
+                    whole_digest("obs", a, "design", "configuration")
+                        == whole_digest("obs", b, "design", "configuration"),
+                    i == j
+                );
+            }
+        }
+        assert_ne!(
+            whole_digest("obs", &pairs, "design", "configuration"),
+            whole_digest("design", &pairs, "obs", "configuration")
+        );
+        let scores = [ScoreKind::Log, ScoreKind::Crps];
+        let reversed_scores = [ScoreKind::Crps, ScoreKind::Log];
+        let levels = [0.8, 0.9];
+        let reversed_levels = [0.9, 0.8];
+        fn make<'a>(
+            scores: &'a [ScoreKind],
+            levels: &'a [f64],
+            comparisons: &'a [(String, String)],
+        ) -> ConfigurationRef<'a> {
+            ConfigurationRef {
+                scores,
+                ensemble_crps: EnsembleCrpsForm::EmpiricalLaw,
+                pit_bins: 10,
+                reliability_bins: 10,
+                interval_levels: levels,
+                comparisons,
+                overlap_policy: OverlapPolicy::LabelOnly,
+            }
+        }
+        let reverse_comparison =
+            vec![("one".to_owned(), "a".to_owned()), ("b".to_owned(), "two".to_owned())];
+        let baseline = configuration_digest(&make(&scores, &levels, &pairs));
+        assert_ne!(baseline, configuration_digest(&make(&reversed_scores, &levels, &pairs)));
+        assert_ne!(baseline, configuration_digest(&make(&scores, &reversed_levels, &pairs)));
+        assert_ne!(baseline, configuration_digest(&make(&scores, &levels, &reverse_comparison)));
+    }
+
+    #[test]
+    fn fa7_forecast_law_binds_joint_rows_and_support_probability_roles() {
+        let encode = |value: &ForecastLaw| {
+            let mut writer = CanonicalWriter::new("fa7.forecast");
+            law(&mut writer, value);
+            writer.finish()
+        };
+        let samples: [Vec<f64>; 4] = [
+            vec![0.0, -0.0, 1.0],
+            vec![1.0, -0.0, 0.0],
+            vec![0.0, 0.0, 1.0],
+            vec![0.0, -0.0, 1.0, 1.0],
+        ];
+        for a in &samples {
+            for b in &samples {
+                let mut x = a.clone();
+                let mut y = b.clone();
+                x.sort_by(f64::total_cmp);
+                y.sort_by(f64::total_cmp);
+                let expected = x.iter().map(|v| v.to_bits()).eq(y.iter().map(|v| v.to_bits()));
+                assert_eq!(
+                    encode(&ForecastLaw::EmpiricalSample { draws: a.clone() })
+                        == encode(&ForecastLaw::EmpiricalSample { draws: b.clone() }),
+                    expected
+                );
+            }
+        }
+        let joint = |draws| ForecastLaw::JointSample { dimension: 2, draws };
+        assert_eq!(
+            encode(&joint(vec![1.0, 2.0, 3.0, 4.0])),
+            encode(&joint(vec![3.0, 4.0, 1.0, 2.0]))
+        );
+        assert_ne!(
+            encode(&joint(vec![1.0, 2.0, 3.0, 4.0])),
+            encode(&joint(vec![1.0, 4.0, 3.0, 2.0]))
+        );
+        let finite = |support, probabilities| ForecastLaw::FiniteReal { support, probabilities };
+        assert_ne!(
+            encode(&finite(vec![1.0, 2.0], vec![0.25, 0.75])),
+            encode(&finite(vec![1.0, 2.0], vec![0.75, 0.25]))
+        );
+        assert_ne!(
+            encode(&finite(vec![1.0, 2.0], vec![0.25, 0.75])),
+            encode(&finite(vec![2.0, 1.0], vec![0.75, 0.25]))
+        );
+    }
+}
