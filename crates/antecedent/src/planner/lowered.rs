@@ -2207,3 +2207,31 @@ pub(crate) const fn data_classification_name(data: DataClassification) -> &'stat
 fn hex(digest: &[u8; 32]) -> String {
     SemanticDigest::from_bytes(*digest).to_hex()
 }
+
+#[cfg(test)]
+mod identification_identity_tests {
+    use super::*;
+    #[test]
+    fn fa7_retained_identification_counts_cache_slots() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(0);
+        let (study, _) = crate::planner::statistical::identity_study_fixture();
+        let prepared = study.prepare(&ctx).unwrap();
+        let layer = prepared.plan().lowered().unwrap().retained_identification().unwrap();
+        let cache = layer.caches()[0].clone();
+        let digest = |value| {
+            let mut writer = CanonicalWriter::new("test");
+            encode_identification(&mut writer, &value);
+            writer.finish()
+        };
+        let mut cases = vec![
+            digest(IdentificationLayer::PerExecution { reason: "same".into() }),
+            digest(IdentificationLayer::NotClaimed { refusal: Some("same".into()) }),
+        ];
+        for count in 0..=3 {
+            let retained =
+                RetainedIdentification::new(None, vec![cache.clone(); count], None).unwrap();
+            cases.push(digest(IdentificationLayer::Retained(Arc::new(retained))));
+        }
+        crate::identity_laws::all_distinct(&cases);
+    }
+}

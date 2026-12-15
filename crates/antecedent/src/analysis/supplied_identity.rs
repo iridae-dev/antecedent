@@ -871,3 +871,38 @@ mod tests {
         assert_ne!(declaration.finish(), other);
     }
 }
+
+#[cfg(test)]
+mod transport_identity_tests {
+    use super::*;
+    #[test]
+    fn fa7_laws_and_optional_regime_sequence() {
+        use antecedent_core::RegimeId;
+        let (_, _, data, _) = crate::analysis::z_transport::tests::fixture_two_laws(false);
+        let mut cases = Vec::new();
+        for reverse in [false, true] {
+            for ids in [None, Some(vec![]), Some(vec![0, 1]), Some(vec![1, 0]), Some(vec![0, 0])] {
+                let mut laws = data.laws().to_vec();
+                if reverse {
+                    laws.reverse();
+                }
+                let mut input =
+                    antecedent_expr::ExactTransportData::try_new(laws, data.max_support_rows())
+                        .unwrap();
+                if let Some(ref values) = ids {
+                    input = input.with_world_bound_leaves(
+                        values.iter().copied().map(RegimeId::from_raw).collect::<Vec<_>>(),
+                    );
+                }
+                let mut w = CanonicalWriter::new("test");
+                encode_exact_transport_data(&mut w, &input);
+                cases.push(((reverse, ids), w.finish()));
+            }
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+    }
+}

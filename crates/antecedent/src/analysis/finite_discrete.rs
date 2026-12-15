@@ -1737,4 +1737,37 @@ mod question_tests {
         assert_ne!(base, contrast_question(&counts, &[([3, 2, 3, 4, 5, 6, 7, 8], 0.5)]));
         assert_ne!(base, contrast_question(&counts, &[]));
     }
+
+    #[test]
+    fn fa7_contrast_question_keeps_count_and_draw_weight_coordinates() {
+        let c = [1, 2, 3, 4, 5, 6, 7, 8];
+        let a = [2, 3, 4, 5, 6, 7, 8, 9];
+        let b = [3, 4, 5, 6, 7, 8, 9, 10];
+        let mut changed_counts = c;
+        changed_counts.swap(0, 1);
+        let cases = [
+            (c, vec![(a, 0.25), (b, 0.75)]),
+            (c, vec![(b, 0.75), (a, 0.25)]),
+            (c, vec![(a, 0.75), (b, 0.25)]),
+            (c, vec![(a, 0.5), (a, 0.5)]),
+            (changed_counts, vec![(a, 0.25), (b, 0.75)]),
+        ];
+        let key = |(counts, draws): &([u64; 8], Vec<([u64; 8], f64)>)| {
+            (
+                *counts,
+                draws.iter().map(|(draw, weight)| (*draw, weight.to_bits())).collect::<Vec<_>>(),
+            )
+        };
+        for (counts, draws) in &cases {
+            assert!(DiscreteInputs::new(*counts, draws.clone()).is_ok());
+        }
+        for (a, ad) in &cases {
+            for (b, bd) in &cases {
+                assert_eq!(
+                    key(&(*a, ad.clone())) == key(&(*b, bd.clone())),
+                    contrast_question(a, ad) == contrast_question(b, bd)
+                );
+            }
+        }
+    }
 }

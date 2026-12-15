@@ -463,6 +463,30 @@ mod question_tests {
     }
 
     #[test]
+    fn fa7_cross_world_edges_and_query() {
+        let mut cases = Vec::new();
+        for bits in 0..16 {
+            let data = table(if bits & 1 == 0 { 1.0 } else { 2.0 });
+            let edges = if bits & 2 == 0 { vec![("x", "y")] } else { vec![("y", "x")] };
+            let dag = crate::Dag::from_named_edges(data.schema(), &edges).unwrap();
+            let structure = crate::accepted::AcceptedGraph::dag(dag);
+            let options = CrossWorldOptions {
+                interval_requested: bits & 4 != 0,
+                ..CrossWorldOptions::default()
+            };
+            let q = query(if bits & 8 == 0 { 0.0 } else { 0.5 });
+            cases.push(question_identity(
+                &structure,
+                StructureSource::Explicit,
+                &data,
+                &q,
+                options,
+            ));
+        }
+        crate::identity_laws::all_distinct(&cases);
+    }
+
+    #[test]
     fn the_effect_question_is_deterministic_and_binds_data_query_and_options() {
         let options = CrossWorldOptions::default();
         let base = effect_question(&table(1.0), &query(0.0), options);

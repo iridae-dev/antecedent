@@ -375,4 +375,55 @@ mod question_tests {
             )
         );
     }
+
+    #[test]
+    fn fa7_requests_keep_order_and_assignment_pairings() {
+        use std::collections::BTreeMap;
+        let a = vec![(0_u32, 1_i64), (1, 2)];
+        let b = vec![(2, 3)];
+        let cases = [
+            vec![],
+            vec![a.clone(), b.clone()],
+            vec![b.clone(), a.clone()],
+            vec![vec![(1, 2), (0, 1), (0, 1)], b.clone()],
+            vec![vec![(0, 2), (1, 1)], b.clone()],
+            vec![vec![(0, 1), (1, 2), (0, 9)], b.clone()],
+            vec![a.clone(), a.clone()],
+        ];
+        let key = |requests: &[Vec<(u32, i64)>]| {
+            requests
+                .iter()
+                .map(|row| row.iter().copied().collect::<BTreeMap<_, _>>())
+                .collect::<Vec<_>>()
+        };
+        let digest = |requests: &[Vec<(u32, i64)>]| {
+            let assignments = requests
+                .iter()
+                .map(|row| {
+                    Assignment::from_pairs(
+                        row.iter().map(|&(v, x)| (VariableId::from_raw(v), Value::Int64(x))),
+                    )
+                })
+                .collect::<Vec<_>>();
+            let mut writer = CanonicalWriter::new("fa7.admg.requests");
+            RequestsIdentity(&assignments).encode(&mut writer);
+            let direct = writer.finish();
+            let question = conditional_question(
+                [1; 32],
+                [2; 32],
+                &assignments,
+                ExactEvaluationLimits { operations: 1000, depth: 8 },
+            );
+            (direct, question)
+        };
+        for left in &cases {
+            for right in &cases {
+                let equal = key(left) == key(right);
+                let (a, aq) = digest(left);
+                let (b, bq) = digest(right);
+                assert_eq!(equal, a == b);
+                assert_eq!(equal, aq == bq);
+            }
+        }
+    }
 }

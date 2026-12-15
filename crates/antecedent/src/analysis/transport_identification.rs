@@ -971,6 +971,50 @@ mod tests {
     /// population texts are framed; the request kind is tagged; the two sources of a two-source
     /// query are ordered (each binds its own catalog).
     #[test]
+    fn fa7_source_selection_roles() {
+        use antecedent_core::{InterventionAssignment, Value};
+        use antecedent_identify::ZTransportSourceSpec;
+        let mut cases = Vec::new();
+        for mask in 0..32 {
+            let mut selections = vec![v(2), v(3)];
+            if mask & 1 != 0 {
+                selections.reverse();
+            }
+            if mask & 2 != 0 {
+                selections.push(v(2));
+            }
+            let source = |name: &str, flag: bool| ZTransportSourceSpec {
+                population: Arc::from(name),
+                controllable: Arc::from([v(1)]),
+                experiment_assignment: Arc::from([InterventionAssignment {
+                    variable: v(1),
+                    value: Value::Bool(flag),
+                }]),
+                selection_targets: Arc::from([]),
+            };
+            let mut sources = [source("a", mask & 4 != 0), source("b", false)];
+            sources[usize::from(mask & 8 != 0)].selection_targets = selections.into();
+            if mask & 16 != 0 {
+                sources.reverse();
+            }
+            let q = TwoSourceZTransportQuery {
+                outcomes: Arc::from([v(2)]),
+                treatments: Arc::from([v(0)]),
+                target: "target".into(),
+                sources,
+            };
+            let mut w = CanonicalWriter::new("test");
+            encode_two_source(&mut w, &q);
+            cases.push((mask >> 2, w.finish()));
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+    }
+
+    #[test]
     fn site_transport_identification_question_selections_are_a_set() {
         use crate::identity_laws::{
             ADVERSARIAL_TEXT, all_distinct, injective, ordered_laws, set_laws,

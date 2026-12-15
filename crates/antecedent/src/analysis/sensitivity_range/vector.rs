@@ -387,6 +387,28 @@ mod question_tests {
     }
 
     #[test]
+    fn fa7_sensitivity_coordinate_sequence() {
+        let ctx = antecedent_core::ExecutionContext::for_tests(0);
+        let (study, data) = crate::planner::statistical::identity_study_fixture();
+        let prepared = study.prepare(&ctx).unwrap();
+        let a = prepared.estimate(&data, &ctx).unwrap();
+        let mut b = a.clone();
+        b.outcome = antecedent_core::VariableId::from_raw(a.outcome.raw() + 1);
+        let cases: Vec<_> =
+            (0..=3).flat_map(|len| (0..1 << len).map(move |bits| (len, bits))).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&(len, bits)| {
+                let coordinates = (0..len)
+                    .map(|i| (&prepared, if bits & (1 << i) == 0 { &a } else { &b }))
+                    .collect::<Vec<_>>();
+                Some(vector_range_question(&SensitivityVectorRequest::EValue, &coordinates))
+            },
+        );
+    }
+
+    #[test]
     fn the_vector_request_question_binds_the_variant_and_every_number() {
         let ovb = |q: f64, alpha: f64, r2: f64| SensitivityVectorRequest::OmittedVariableBias {
             q,

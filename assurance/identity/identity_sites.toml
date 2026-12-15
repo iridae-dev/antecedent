@@ -12445,3 +12445,253 @@ name = "scenario identity/status/digest records"
 class = "ordered"
 canonical = "report order, with each record's fields kept together"
 concern = ""
+
+[[sites]]
+id = "antecedent.structure_route.DiscoverySpec.collection"
+file = "crates/antecedent/src/analysis/structure_route.rs"
+item = "impl:DiscoverySpec#0/fn:configuration#0"
+feeds = "regime sequence in structure_route identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/structure_route.rs::fa7_regime_and_family_roles"]
+note = "Ordered regime laws and 32 raw selection variants including repeated entries and role changes."
+[[sites.collections]]
+name = "regime sequence"
+canonical = "Regime assignments retain positions."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.structure_route.SelectionOptions.collection"
+file = "crates/antecedent/src/analysis/structure_route.rs"
+item = "impl:EncodeSelectionOptions for antecedent_model::SelectionOptions#0/fn:encode_canonical#0"
+feeds = "family constraints in structure_route identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/structure_route.rs::fa7_regime_and_family_roles"]
+note = "Ordered regime laws and 32 raw selection variants including repeated entries and role changes."
+[[sites.collections]]
+name = "family constraints"
+canonical = "Allowed families normalize within node roles."
+concern = ""
+class = "set"
+
+[[sites]]
+id = "antecedent.supplied_identity.encode_exact_transport_data.collection"
+file = "crates/antecedent/src/analysis/supplied_identity.rs"
+item = "fn:encode_exact_transport_data#0"
+feeds = "laws and regime bindings in supplied_identity identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/supplied_identity.rs::fa7_laws_and_optional_regime_sequence"]
+note = "Two law orders crossed with five optional regime vectors at the encoder boundary."
+[[sites.collections]]
+name = "laws and regime bindings"
+canonical = "Law positions and optional regime assignments remain distinct."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.transport_identification.encode_two_source.collection"
+file = "crates/antecedent/src/analysis/transport_identification.rs"
+item = "fn:encode_two_source#0"
+feeds = "source targets in transport_identification identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/transport_identification.rs::fa7_source_selection_roles"]
+note = "32 variants including assignment, source order and target placement changes."
+[[sites.collections]]
+name = "source targets"
+canonical = "Targets normalize within each ordered source."
+concern = ""
+class = "set"
+
+[[sites]]
+id = "antecedent.statistical.write_operator.collection"
+file = "crates/antecedent/src/planner/statistical.rs"
+item = "fn:write_operator#0"
+feeds = "operator ports in statistical identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/planner/statistical.rs::fa7_operator_ports_and_feedback"]
+note = "32 scan and solve variants at the operator writer."
+[[sites.collections]]
+name = "operator ports"
+canonical = "Input and output positions, repetitions, effect and feedback remain distinct."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.lowered.encode_identification.collection"
+file = "crates/antecedent/src/planner/lowered.rs"
+item = "fn:encode_identification#0"
+feeds = "retained caches in lowered identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/planner/lowered.rs::fa7_retained_identification_counts_cache_slots"]
+note = "Zero through three copies of a compiled ATE cache and two dynamic or unclaimed variants. Mixed cache kinds are outside this bound."
+[[sites.collections]]
+name = "retained caches"
+canonical = "Static cache count and layer tags are significant."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.vector.vector_range_question.collection"
+file = "crates/antecedent/src/analysis/sensitivity_range/vector.rs"
+item = "fn:vector_range_question#0"
+feeds = "outcome coordinates in vector identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/sensitivity_range/vector.rs::fa7_sensitivity_coordinate_sequence"]
+note = "All binary sequences through length three over cloned coordinates at the writer."
+[[sites.collections]]
+name = "outcome coordinates"
+canonical = "Outcome positions and duplicates are significant."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.mod.question_identity.collection"
+file = "crates/antecedent/src/cross_world/mod.rs"
+item = "fn:question_identity#0"
+feeds = "graph and query in mod identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/cross_world/mod.rs::fa7_cross_world_edges_and_query"]
+note = "Sixteen edge, data, query and interval settings."
+[[sites.collections]]
+name = "graph and query"
+canonical = "Directed endpoints and query roles retain their associations."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.admg_conditional_transport.fa7.requests"
+file = "crates/antecedent/src/analysis/admg_conditional_transport.rs"
+item = "impl:Canonical for RequestsIdentity<'_>#0/fn:encode#0"
+feeds = "Prepared ADMG conditional transport question identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/admg_conditional_transport.rs::fa7_requests_keep_order_and_assignment_pairings"]
+note = "Seven raw fixtures compare direct encoder and actual conditional_question against independent ordered lists of last-wins variable/value maps, with request swaps, pair reassociation and duplicate variables or requests. Exact graph and plan admission are outside the fixture; digest collision resistance is assumed. The independent last-wins rule depends on the accompanying Assignment::from_pairs fix."
+[[sites.collections]]
+name = "ordered requests and variable/value bindings"
+class = "ordered"
+canonical = "requests retain supplied order; each Assignment contains sorted unique variable keys with last value retained"
+concern = ""
+
+[[sites]]
+id = "antecedent.finite_discrete.fa7.contrast_question"
+file = "crates/antecedent/src/analysis/finite_discrete.rs"
+item = "fn:contrast_question#0"
+feeds = "Finite-discrete contrast declared-input question identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/finite_discrete.rs::fa7_contrast_question_keeps_count_and_draw_weight_coordinates"]
+note = "Five fixtures admitted by DiscreteInputs::new compare digest equality with independent indexed counts and ordered (draw, weight) tuples; examples swap counts, draw order or weights and repeat a draw. Hash collision resistance is assumed; the full finite-discrete execution is not exercised by this check."
+[[sites.collections]]
+name = "indexed frequency counts and posterior draw/weight records"
+class = "ordered"
+canonical = "eight counts are indexed; draw and weight pairs retain declaration order"
+concern = ""
+
+[[sites]]
+id = "antecedent.gcm_selection.fa7.encode_families"
+file = "crates/antecedent/src/analysis/kernel_programs/gcm_mechanism_selection.rs"
+item = "fn:encode_families#0"
+feeds = "GCM mechanism-selection program declared-input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/gcm_mechanism_selection.rs::fa7_family_lists_keep_order_multiplicity_and_registry_roles"]
+note = "Six fixed registry cases compare canonical program identity against independent ordered family-ID sequences in the continuous/discrete roles; a separate allowed-versus-excluded constraint change is distinguished. The family-fit kernel and registry admission, including duplicates, are outside the fixture; digest collision resistance is assumed."
+[[sites.collections]]
+name = "registry and constraint mechanism families by role"
+class = "ordered"
+canonical = "family IDs in listing order, separate length-framed registry and constraint roles"
+concern = ""
+
+[[sites]]
+id = "antecedent.surrogate_bridge.fa7.encode_bridge"
+file = "crates/antecedent/src/analysis/kernel_programs/surrogate_bridge.rs"
+item = "fn:encode_bridge#0"
+feeds = "Surrogate bridge compiled program input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/surrogate_bridge.rs::fa7_bridge_tracks_pair_multiset_target_set_and_modifier_order"]
+note = "Six fixed raw bridges compare digest equality with independent trial-pair counted maps, target membership sets and ordered modifiers; changes include pair reassociation and duplicate multiplicity. Kernel admission and all other fixed fields are outside this fixture; collision resistance is assumed."
+[[sites.collections]]
+name = "trial surrogate and terminal pairs"
+class = "multiset"
+canonical = "sorted by paired float bits, preserving repeats"
+concern = ""
+[[sites.collections]]
+name = "selection targets"
+class = "set"
+canonical = "sorted and deduplicated"
+concern = ""
+[[sites.collections]]
+name = "relation modifiers"
+class = "ordered"
+canonical = "declaration order"
+concern = ""
+
+[[sites]]
+id = "antecedent.surrogate_bridge.fa7.encode_claim"
+file = "crates/antecedent/src/analysis/kernel_programs/surrogate_bridge.rs"
+item = "fn:encode_claim#0"
+feeds = "Surrogate bridge copied claim input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/surrogate_bridge.rs::fa7_claim_filters_alignment_but_preserves_evidence_and_assumption_roles"]
+note = "Five fixed cases compare production digests with independently stated retained-evidence and unresolved-obligation sequences, including filtered alignment markers, ordering, repeats and cross-role movement. Other claim fields and execution admission are fixed; collision resistance is assumed."
+[[sites.collections]]
+name = "retained evidence and unresolved assumptions"
+class = "ordered"
+canonical = "evidence filters alignment markers; remaining evidence and unresolved obligations retain separate encounter orders"
+concern = ""
+
+[[sites]]
+id = "antecedent.evidence_ledger.fa7.summaries_identity"
+file = "crates/antecedent/src/analysis/evidence_ledger.rs"
+item = "fn:summaries_identity#0"
+feeds = "Pooling request and covariance-bound question identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/evidence_ledger.rs::fa7_summary_identity_preserves_study_covariance_positions"]
+note = "Five fixed raw source/estimate/variance sequences compare independent ordered tuples with direct summary and covariance-bound question digests, including swaps, reassociation and duplicate sources. Kernel admission and covariance-axis permutation are not exercised; collision resistance is assumed."
+[[sites.collections]]
+name = "ordered source, estimate and variance tuples"
+class = "ordered"
+canonical = "declaration order, aligned with covariance positions"
+concern = ""
+
+[[sites]]
+id = "antecedent.evidence_ledger.fa7.dependence_range_question"
+file = "crates/antecedent/src/analysis/evidence_ledger.rs"
+item = "fn:dependence_range_question#0"
+feeds = "Dependence-range question and replacement result identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/evidence_ledger.rs::fa7_dependence_range_binds_ordered_studies_and_bound_roles"]
+note = "Five fixed raw cases compare independent source/estimate/standard-error tuples and correlation/replacement roles with question digests, including source/value reassociation and changed bound or replacement. Label is fixed and execution admission is not exercised; collision resistance is assumed."
+[[sites.collections]]
+name = "ordered study estimate and standard error tuples"
+class = "ordered"
+canonical = "study declaration order"
+concern = ""
+
+[[sites]]
+id = "antecedent.design_planning.fa7.ChoicePosterior"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "impl:Canonical for ChoicePosterior#0/fn:encode#0"
+feeds = "Choice study ranking program declared-input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/design_planning_programs_site_tests.rs::fa7_choice_posterior_keeps_variant_respondent_and_option_positions"]
+note = "Seven raw fixtures compare digest equality with an independent tagged nested count-vector key, including unequal respondent and option swaps and repeated respondents. Prior and pooled parameters are fixed; kernel admission and hash collision resistance remain separate assumptions."
+[[sites.collections]]
+name = "hierarchical respondent counts by option"
+class = "ordered"
+canonical = "respondents in declared order, each count vector in option order; pooled posterior has a separate tag"
+concern = ""

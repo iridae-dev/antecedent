@@ -3401,6 +3401,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified 13 IO sites across compact exports, bridge construction, cohort and monitoring bindings, ledger replay inputs and result artifacts. All ten focused tests passed. 228 candidates remain.
 - Verified 11 sites covering graph sets, typed transport axes, decision and attribution pairs, world assignments, refutation roles and lineage. Nine finite checks passed. 217 candidates remain.
 - Closed both decision claim sites. Scenario digest v2 binds typed atom values, atom boundaries and the full probability vector. Rebuild v1 scenario IDs from the original law. The golden migration and retained-label substitution regression passed. 215 candidates remain.
+- Closed 16 sites across retained identification and operator ports, discovery constraints, cross-world questions, exact and two-source transport, sensitivity, ledger, family selection, discrete counts and posterior rows. All 15 focused comparisons passed. 199 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

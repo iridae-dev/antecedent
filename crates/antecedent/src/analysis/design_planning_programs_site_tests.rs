@@ -660,3 +660,33 @@ fn fa7_model_loglik_keeps_model_and_draw_coordinates() {
         }
     }
 }
+
+#[test]
+fn fa7_choice_posterior_keeps_variant_respondent_and_option_positions() {
+    let prior = HierarchicalChoicePrior {
+        shapes: vec![1.0, 2.0],
+        log_concentration_mean: 0.0,
+        log_concentration_sd: 1.0,
+    };
+    let rows = [
+        vec![],
+        vec![vec![1, 2]],
+        vec![vec![1, 2], vec![3, 4]],
+        vec![vec![3, 4], vec![1, 2]],
+        vec![vec![2, 1], vec![3, 4]],
+        vec![vec![1, 2], vec![1, 2]],
+    ];
+    let mut cases = rows
+        .into_iter()
+        .map(|respondents| {
+            let key = (1_u8, respondents.clone());
+            (key, ChoicePosterior::Hierarchical { prior: prior.clone(), respondents })
+        })
+        .collect::<Vec<_>>();
+    cases.push(((2, vec![]), ChoicePosterior::Pooled { alpha: vec![1.0, 2.0], seed: 0 }));
+    for (a, x) in &cases {
+        for (b, y) in &cases {
+            assert_eq!(a == b, fa7_digest(x) == fa7_digest(y));
+        }
+    }
+}

@@ -190,3 +190,65 @@ impl CompiledGcmMechanismSelection<'_> {
         ))
     }
 }
+
+#[cfg(test)]
+mod fa7_tests {
+    use super::*;
+    use std::sync::Arc;
+
+    #[test]
+    fn fa7_family_lists_keep_order_multiplicity_and_registry_roles() {
+        let a = MechanismFamily::LinearGaussian;
+        let b = MechanismFamily::Constant;
+        let cases = [
+            (vec![a, b], vec![a]),
+            (vec![b, a], vec![a]),
+            (vec![a, b], vec![b]),
+            (vec![a], vec![a, b]),
+            (vec![a, a], vec![a]),
+            (vec![], vec![a]),
+        ];
+        let graph = Dag::with_variables(1);
+        let data = TabularData::from_f64_columns([("x", &[0.0, 1.0][..])]).unwrap();
+        let options = SelectionOptions::default();
+        let key = |(continuous, discrete): &(Vec<MechanismFamily>, Vec<MechanismFamily>)| {
+            (
+                continuous.iter().map(|x| x.id()).collect::<Vec<_>>(),
+                discrete.iter().map(|x| x.id()).collect::<Vec<_>>(),
+            )
+        };
+        let digest = |(continuous, discrete): &(Vec<MechanismFamily>, Vec<MechanismFamily>)| {
+            let registry = MechanismRegistry {
+                continuous: Arc::from(continuous.clone()),
+                discrete: Arc::from(discrete.clone()),
+            };
+            canonical(&graph, &data, &registry, &options, true)
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+
+        let constraint = |allowed: bool| SelectionOptions {
+            constraints: vec![(
+                antecedent_core::VariableId::from_raw(0),
+                antecedent_model::NodeFamilyConstraint {
+                    allowed: allowed.then(|| Arc::<[MechanismFamily]>::from([a])),
+                    excluded: if allowed {
+                        Arc::<[MechanismFamily]>::from([])
+                    } else {
+                        Arc::<[MechanismFamily]>::from([a])
+                    },
+                    required: None,
+                },
+            )],
+            ..SelectionOptions::default()
+        };
+        let registry = MechanismRegistry::standard();
+        assert_ne!(
+            canonical(&graph, &data, &registry, &constraint(true), true),
+            canonical(&graph, &data, &registry, &constraint(false), true)
+        );
+    }
+}

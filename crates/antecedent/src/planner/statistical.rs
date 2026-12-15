@@ -674,6 +674,11 @@ use crate::{Dag, RefuteSuite, Study};
 mod acyclic_identity_fixture;
 
 #[cfg(test)]
+pub(crate) fn identity_study_fixture() -> (Study, antecedent_data::TabularData) {
+    acyclic_identity_fixture::linear_ate()
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::identity_laws::{all_distinct, bit_exact, ordered_laws};
@@ -833,6 +838,39 @@ mod tests {
             lowered.statistical().lowered_layer_digest().to_hex(),
             acyclic_identity_fixture::released_statistical_golden()
         );
+    }
+
+    #[test]
+    fn fa7_operator_ports_and_feedback() {
+        let roles = [OperatorRole::WorldOrSchedule, OperatorRole::Outcome];
+        let mut cases = Vec::new();
+        for mask in 0..32 {
+            let mut input = roles.to_vec();
+            let mut output = vec![OperatorRole::WorldOrSchedule];
+            if mask & 1 != 0 {
+                input.reverse();
+            }
+            if mask & 2 != 0 {
+                output.push(OperatorRole::WorldOrSchedule);
+            }
+            if mask & 4 != 0 {
+                input.push(OperatorRole::WorldOrSchedule);
+            }
+            let effect = if mask & 8 != 0 { OperatorEffect::Solve } else { OperatorEffect::Scan };
+            let op = Operator::new(
+                OperatorDeclaration::new(
+                    effect,
+                    OperatorGraph::Causal,
+                    OperatorPorts::new(input, output),
+                )
+                .with_causal_feedback(mask & 16 != 0),
+            )
+            .unwrap();
+            let mut w = CanonicalWriter::new("test");
+            write_operator(&mut w, &op);
+            cases.push(w.finish());
+        }
+        crate::identity_laws::all_distinct(&cases);
     }
 
     #[test]
