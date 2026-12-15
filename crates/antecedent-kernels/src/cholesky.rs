@@ -287,6 +287,23 @@ fn subtract_row(row: &mut [f64], factor: f64, source: &[f64]) {
     }
 }
 
+// Keep each destination in a register across four consecutive source
+// rows. The order of all four subtractions is observable.
+#[inline]
+fn subtract_four(row: &mut [f64], factors: [f64; 4], source: &[f64]) {
+    let n = row.len();
+    let (a, rest) = source.split_at(n);
+    let (b, rest) = rest.split_at(n);
+    let (c, d) = rest.split_at(n);
+    let d = &d[..n];
+    for i in 0..n {
+        row[i] -= factors[0] * a[i];
+        row[i] -= factors[1] * b[i];
+        row[i] -= factors[2] * c[i];
+        row[i] -= factors[3] * d[i];
+    }
+}
+
 /// Inverse `A⁻¹` (row-major `n×n`) from the Cholesky factor of SPD `A`, solving
 /// all identity columns together without refactorization.
 #[must_use]
@@ -298,8 +315,13 @@ pub fn chol_inverse(chol: &[f64], n: usize) -> Vec<f64> {
         let (before, tail) = inv.split_at_mut(i * n);
         let row = &mut tail[..n];
         row[i] = 1.0;
-        for (j, prior) in before.chunks_exact(n).enumerate() {
-            subtract_row(row, chol[i * n + j], prior);
+        let bulk = if n >= 32 { i / 4 * 4 } else { 0 };
+        for j in (0..bulk).step_by(4) {
+            let f = &chol[i * n + j..i * n + j + 4];
+            subtract_four(row, [f[0], f[1], f[2], f[3]], &before[j * n..]);
+        }
+        for j in bulk..i {
+            subtract_row(row, chol[i * n + j], &before[j * n..(j + 1) * n]);
         }
         for v in row {
             *v /= chol[i * n + i];
@@ -307,8 +329,14 @@ pub fn chol_inverse(chol: &[f64], n: usize) -> Vec<f64> {
     }
     for i in (0..n).rev() {
         let (row, after) = inv[i * n..].split_at_mut(n);
-        for (offset, prior) in after.chunks_exact(n).enumerate() {
-            subtract_row(row, chol[(i + 1 + offset) * n + i], prior);
+        let remaining = n - i - 1;
+        let bulk = if n >= 32 { remaining / 4 * 4 } else { 0 };
+        for offset in (0..bulk).step_by(4) {
+            let f = |k: usize| chol[(i + 1 + offset + k) * n + i];
+            subtract_four(row, [f(0), f(1), f(2), f(3)], &after[offset * n..]);
+        }
+        for offset in bulk..remaining {
+            subtract_row(row, chol[(i + 1 + offset) * n + i], &after[offset * n..(offset + 1) * n]);
         }
         for v in row {
             *v /= chol[i * n + i];
@@ -472,6 +500,43 @@ fn factor_design_gram<const SCALED: bool>(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn inverse_matches_independent_identity_solves_bit_for_bit() {
+        for n in [31, 32, 33, 63, 64, 65, 66, 67, 97] {
+            let mut factor = vec![0.0; n * n];
+            for i in 0..n {
+                for j in 0..i {
+                    factor[i * n + j] = match (i * 3 + j) % 7 {
+                        0 => -0.0,
+                        1 => f64::from_bits(1),
+                        _ => {
+                            f64::from(u32::try_from((i * 97 + j * 19) % 53).unwrap()) / 100.0 - 0.21
+                        }
+                    };
+                }
+                factor[i * n + i] = 1.25;
+            }
+            let mut rhs = vec![0.; n];
+            let mut y = rhs.clone();
+            let mut x = rhs.clone();
+            for pivot in [1.25, -1.25] {
+                factor[n + 1] = pivot;
+                let inverse = chol_inverse(&factor, n);
+                for col in 0..n {
+                    rhs[col] = 1.;
+                    chol_solve_into(&factor, n, &rhs, &mut y, &mut x);
+                    rhs[col] = 0.;
+                    for row in 0..n {
+                        assert_eq!(
+                            inverse[row * n + col].to_bits(),
+                            x[row].to_bits(),
+                            "{n} ({row},{col})"
+                        );
+                    }
+                }
+            }
+        }
+    }
     #[test]
     fn design_panels_match_ordered_products_and_empty_designs() {
         assert_eq!(design_gram_cholesky(&[], usize::MAX, 0), Some(Vec::new()));

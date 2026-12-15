@@ -310,3 +310,35 @@ Gaussian fit fell from 27.22 to 24.91 ms CPU fresh and from 18.52 to
 For example the reused 20,003 × 64 logit fit rose from 64.95 to 67.06 ms.
 The boundary test covers both sides of each chunk boundary and invalid
 padding outside the design.
+
+## Throughput controls and inverse updates
+
+Build [kernel_limits.rs](kernel_limits.rs) with the kernel driver command
+above, substituting its filename, then run without arguments on macOS.
+The [control samples](kernel-limits.csv) are median, minimum and maximum
+batch times for nine batches of at least 20 ms process CPU. These are
+empirical single-thread references. Neither is a theoretical peak.
+
+* The scalar pairwise distance writes 47.1–56.4 GB/s of output at widths
+  256–2,048. Filling the same reused buffers with a constant writes
+  49.5–55.0 GB/s. The ranges overlap and the width-1,024 distance run
+  exceeded the fill rate. These are cache-warm output bytes per second,
+  distinct from measured DRAM traffic.
+* A loop on sixteen independent register accumulators sustained 8.12
+  billion multiply/subtract updates per second. The width-128 inverse
+  achieved 7.06 billion including allocation, divisions and triangular
+  dependencies. The release build keeps each destination in a register
+  through four consecutive source rows at widths of at least 32. The
+  table compares it with db28313f61 using the CPU driver. Widths 8 and
+  16 are controls using single rows. Every compared buffer matched.
+
+| Operation | N | Before CPU ns | After CPU ns |
+| --- | ---: | ---: | ---: |
+| inv | 8 | 478 | 492 |
+| inv | 16 | 1885 | 1943 |
+| inv | 32 | 10229 | 5758 |
+| inv | 64 | 50388 | 39148 |
+| inv | 97 | 208986 | 139018 |
+| inv | 128 | 409700 | 319145 |
+| inv | 256 | 3816750 | 3239750 |
+| inv | 512 | 30319500 | 25925250 |
