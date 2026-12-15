@@ -285,6 +285,8 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 #[doc(hidden)]
 pub mod identity_collection_laws;
 #[cfg(test)]
+mod identity_collection_laws_tests;
+#[cfg(test)]
 pub(crate) mod identity_site_laws;
 #[cfg(test)]
 mod identity_site_tests;

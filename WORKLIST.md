@@ -3496,6 +3496,7 @@ Status: [ ] · Depends on: FA-9, FA-7 · Blocks: FA-12, FA-16, FC-5 and FC-6 ass
 - Where: identity inventory, shared collection laws, production adapters, bounded harnesses and scientific association proofs. Prefer pre-hash representations and retain the digest assumption.
 - Done when: independently check permutations, order, ties, multiplicity, empty collections, graph labels and isolated nodes, simultaneous changes, numerical policies, roles, coordinates and round trips where applicable. Detect omitted fields and wrong normalization. Repair defects, document reconstruction and demonstrate changed selectors reach the intended writers.
 - Progress: pending review of the live inventory.
+- Independently checked permutation generation through length five, including the empty input. Both controls detect disagreement with independent keys when a comparator erases multiplicity or keeps set order. All three targeted tests passed.
 
 #### FA-11 Standing preservation verification depth
 Status: [ ] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 and FC-11 assurance
