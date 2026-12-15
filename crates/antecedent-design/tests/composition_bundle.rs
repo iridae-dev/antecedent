@@ -487,6 +487,32 @@ fn bundle_identity_is_invariant_to_node_and_edge_declaration_order() {
         a.to_bytes("bundle", &BundleLimits::default()).unwrap(),
         b.to_bytes("bundle", &BundleLimits::default()).unwrap()
     );
+    let reference = || {
+        BundleNode::reference(
+            "claim",
+            NodeKind::ExternalClaim,
+            "identity",
+            ProviderOrData::Provider {
+                provider_id: "a".into(),
+                snapshot_id: "c".into(),
+                request_fingerprint: "request".into(),
+            },
+        )
+    };
+    let digest = |pairs: &[(&str, f64)]| {
+        let mut node = reference();
+        node.inspected = pairs.iter().map(|(key, value)| ((*key).to_owned(), *value)).collect();
+        antecedent_design::composition_bundle::node_digest(
+            &node,
+            antecedent_design::composition_bundle::DIGEST_CURRENT,
+        )
+    };
+    let pairs = [("mean", 1.0), ("cost", 2.0), ("bound", 3.0)];
+    antecedent_design::identity_laws::set_laws(&pairs, |items| Some(digest(items)));
+    assert_ne!(
+        digest(&[("mean", 1.0), ("cost", 2.0), ("bound", 3.0)]),
+        digest(&[("mean", 2.0), ("cost", 1.0), ("bound", 3.0)]),
+    );
 }
 
 #[test]

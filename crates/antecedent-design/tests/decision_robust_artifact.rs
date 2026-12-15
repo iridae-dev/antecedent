@@ -601,6 +601,13 @@ fn robust_bytes_are_invariant_to_action_order() {
     )
     .unwrap();
     loaded.replay(&reordered, &atoms, &claims).unwrap();
+    let result = assess(&c, &atoms, &claims);
+    let unsupported = ["g1".to_owned(), "g2".to_owned(), "g3".to_owned()];
+    antecedent_design::identity_laws::set_laws(&unsupported, |items| {
+        let mut edited = result.clone();
+        edited.unsupported_atoms = items.to_vec();
+        Some(antecedent_design::decision_robust_artifact::result_wire(&edited))
+    });
 }
 
 #[test]

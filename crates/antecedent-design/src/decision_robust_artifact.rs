@@ -768,7 +768,7 @@ fn profile_from_wire(wire: ProfileWire) -> Result<ClaimProfile, IoError> {
 // Result wire
 // ---------------------------------------------------------------------------
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum VerdictWire {
     StructurallyRobust(String),
@@ -836,7 +836,7 @@ fn verdict_from_wire(wire: VerdictWire) -> RobustVerdict {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ActionRobustWire {
     id: String,
@@ -846,7 +846,7 @@ struct ActionRobustWire {
     unsupported_in: Vec<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ShortfallWire {
     atom: String,
@@ -856,9 +856,10 @@ struct ShortfallWire {
     weakest_allowed: String,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[doc(hidden)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ResultWire {
+pub struct ResultWire {
     contract_identity: String,
     base_contract_identity: String,
     verdict: VerdictWire,
@@ -884,7 +885,8 @@ fn sorted_distinct(ids: &[String]) -> Vec<String> {
 
 /// Canonical wire of a result: actions, shortfalls and tied leaders are ordered
 /// by identity, so reordering the contract's actions leaves it unchanged.
-fn result_wire(result: &RobustDecisionResult) -> ResultWire {
+#[doc(hidden)]
+pub fn result_wire(result: &RobustDecisionResult) -> ResultWire {
     let mut actions: Vec<ActionRobustWire> = result
         .actions
         .iter()

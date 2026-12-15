@@ -77,6 +77,17 @@ fn identity_site_receipt_lists_are_sets() {
             .ok()
             .map(|response| response.receipt().canonical_identity())
     });
+    antecedent_design::identity_laws::set_laws(&populations, |items| {
+        let mut declared = declaration();
+        declared.source_populations = items.to_vec();
+        Some(
+            antecedent_design::decision_transported_source::finalize(
+                &declared,
+                antecedent_design::decision_transported_source::TransportedRepresentation::PointOnly,
+            )
+            .canonical_identity(),
+        )
+    });
 }
 
 /// `TransportedResponse::merge_points` (identity v2): the merged source identity does not

@@ -311,6 +311,17 @@ fn assumption_obligations_survive_the_artifact_and_block_certification() {
             .unwrap();
     assert_ne!(clear_artifact.report.outcome, "none_certified");
     assert_eq!(consume(&clear_artifact).unwrap().outcomes, clear_report.outcomes);
+    let ctx = antecedent_core::ExecutionContext::for_tests(1);
+    let rebuilt = antecedent_design::repair_artifact::rebuild(&artifact, &ctx).unwrap();
+    assert_eq!(rebuilt.family().family_id(), family.family_id());
+    assert_eq!(rebuilt.family().unresolved_obligations(), family.unresolved_obligations());
+    assert!(!rebuilt.family().unresolved_obligations().is_empty());
+    let cleared = antecedent_design::repair_artifact::rebuild(&clear_artifact, &ctx).unwrap();
+    assert_eq!(cleared.family().unresolved_obligations(), clear.unresolved_obligations());
+    assert_ne!(
+        rebuilt.family().unresolved_obligations(),
+        cleared.family().unresolved_obligations(),
+    );
 }
 
 // ------------------------------------------------------------------ replay

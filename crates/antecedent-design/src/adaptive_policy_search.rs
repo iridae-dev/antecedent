@@ -1219,7 +1219,12 @@ fn standard_normal(rng: &mut CausalRng) -> f64 {
     (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos()
 }
 
-fn record_identity(problem: [u8; 32], source: &str, families: &[FamilySearchResult]) -> [u8; 32] {
+#[doc(hidden)]
+pub fn record_identity(
+    problem: [u8; 32],
+    source: &str,
+    families: &[FamilySearchResult],
+) -> [u8; 32] {
     let mut w = CanonicalWriter::new("antecedent.adaptive_policy_search_record.v1");
     w.bytes(&problem).text(source).word(families.len() as u64);
     for f in families {

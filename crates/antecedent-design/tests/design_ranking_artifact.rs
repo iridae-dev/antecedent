@@ -308,6 +308,13 @@ fn seal_refuses_a_later_declaration_with_the_same_id() {
     })
     .unwrap_err();
     assert!(matches!(error, DesignRankingArtifactError::InvalidWire("duplicate candidate")));
+    let wire = seal_guess(frozen_candidates());
+    let digests = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+    antecedent_design::identity_laws::multiset_laws(&digests, |items| {
+        let mut body = wire.clone();
+        body.source_digests = items.to_vec();
+        Some(body.canonical().source_digests)
+    });
 }
 
 #[test]
@@ -346,6 +353,12 @@ fn reordered_candidates_preserve_identity_and_bytes() {
         let mut body = forward.clone();
         body.candidates = items.to_vec();
         body.to_bytes("r").ok()
+    });
+    let digests = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+    antecedent_design::identity_laws::multiset_laws(&digests, |items| {
+        let mut body = forward.clone();
+        body.source_digests = items.to_vec();
+        Some(body.canonical().source_digests)
     });
 }
 
@@ -519,6 +532,33 @@ fn altered_signal_or_update_is_refused_even_when_resealed() {
         refusal_detail(&error),
         antecedent_core::reason_details::design_ranking::SIGNAL_MISMATCH
     );
+    let stored = wire.candidates.iter().find(|c| c.semantic_id == "cand-1").unwrap();
+    assert!(antecedent_design::design_ranking_artifact::check_signal(stored).is_ok());
+    let mut relabelled = stored.clone();
+    relabelled.update_mode = "native_update".into();
+    assert!(antecedent_design::design_ranking_artifact::check_signal(&relabelled).is_err());
+    let mut repeated = stored.clone();
+    let first_lineage = repeated.request.evidence_lineage[0].clone();
+    repeated.request.evidence_lineage.push(first_lineage);
+    assert!(antecedent_design::design_ranking_artifact::check_signal(&repeated).is_err());
+    let lineage = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+    antecedent_design::identity_laws::multiset_laws(&lineage, |items| {
+        let mut request = signal_request("cand", 1);
+        request.evidence_lineage = items.to_vec();
+        Some(antecedent_design::design_ranking_artifact::request_wire(&request).evidence_lineage)
+    });
+    let mut other_role = signal_request("other", 1);
+    other_role.evidence_lineage = lineage.to_vec();
+    let mut same_role = signal_request("cand", 1);
+    same_role.evidence_lineage = other_role.evidence_lineage.clone();
+    assert_eq!(
+        antecedent_design::design_ranking_artifact::request_wire(&same_role).evidence_lineage,
+        antecedent_design::design_ranking_artifact::request_wire(&other_role).evidence_lineage,
+    );
+    assert_ne!(
+        antecedent_design::design_ranking_artifact::request_wire(&same_role).candidate_id,
+        antecedent_design::design_ranking_artifact::request_wire(&other_role).candidate_id,
+    );
 }
 
 #[test]
@@ -651,6 +691,14 @@ fn stored_order_and_search_receipt_must_follow_from_the_values() {
         edited.source_digests = items.to_vec();
         edited.reseal_ranking().ok()?;
         Some(edited.ranking_identity)
+    });
+    let source_digests = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+    antecedent_design::identity_laws::set_laws(&source_digests, |items| {
+        let mut edited = wire.clone();
+        edited.source_digests = items.to_vec();
+        antecedent_design::design_ranking_artifact::rebuild_ranking(&edited)
+            .ok()
+            .map(|ranking| (ranking.source_digests.clone(), ranking.identity()))
     });
 }
 
@@ -1168,6 +1216,13 @@ fn retained_decision_state_is_checked_against_every_signal_after_reseal() {
     wire.decision.state_quantity.as_mut().unwrap().population_id = "elsewhere".into();
     wire.reseal().unwrap();
     assert!(consume_wire(&wire, &open()).is_err());
+    let sealed = seal_guess(frozen_candidates());
+    let digests = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+    antecedent_design::identity_laws::multiset_laws(&digests, |items| {
+        let mut body = sealed.clone();
+        body.source_digests = items.to_vec();
+        Some(body.canonical().source_digests)
+    });
 }
 
 #[test]

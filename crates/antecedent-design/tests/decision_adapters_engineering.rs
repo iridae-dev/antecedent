@@ -695,6 +695,36 @@ fn adapter_unsupported_atom_keeps_its_support_status_beyond_unevaluated() {
     assert!(decision.robust.actions[0].unsupported_in.is_empty());
     // A leads everywhere B is supported to compete, and everywhere it is not.
     assert_eq!(decision.robust.verdict, RobustVerdict::SupportRobust("A".into()));
+    let weighted = vec![
+        exact("g1", ClaimProbability::Genuine(0.6), 5.0, 3.0),
+        SuppliedClaim {
+            id: "g2".into(),
+            probability: ClaimProbability::Genuine(0.4),
+            evidence: AtomEvidence::Evaluated(law(1.0, 2.0)),
+            support: AtomSupport {
+                overall: SupportStatus::Extrapolative,
+                per_input: vec![InputSupport {
+                    action_id: "B".into(),
+                    input: 0,
+                    status: SupportStatus::Extrapolative,
+                }],
+            },
+        },
+    ];
+    let adapted =
+        adapt_weighted_graph_atoms(weighted, StructuralPolicy::BayesOverStructures).unwrap();
+    let g2 = adapted.profile.support.iter().find(|(id, _)| id == "g2").unwrap();
+    assert_eq!(g2.1.status_of("B", 0), SupportStatus::Extrapolative);
+    assert_ne!(g2.1.overall, SupportStatus::Supported);
+    let half = vec![
+        exact("g1", ClaimProbability::Genuine(0.3), 5.0, 3.0),
+        exact("g2", ClaimProbability::Genuine(0.2), 1.0, 2.0),
+    ];
+    let scaled = adapt_weighted_graph_atoms(half, StructuralPolicy::BayesOverStructures).unwrap();
+    let decision =
+        evaluate_adapted(&plain(StructuralPolicy::BayesOverStructures), &scaled).unwrap();
+    assert!(near(decision.structural.evaluated_mass.unwrap(), 0.5));
+    assert!(matches!(decision.robust.verdict, RobustVerdict::InsufficientClaims(_)));
 }
 
 #[test]

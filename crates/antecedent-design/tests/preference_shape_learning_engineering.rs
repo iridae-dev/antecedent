@@ -304,6 +304,32 @@ fn value_relations_are_checked_identified_and_sent_to_the_certified_route() {
     };
     assert_eq!(plain.identity().unwrap(), explicit.identity().unwrap());
     assert_ne!(plain.identity().unwrap(), model.identity().unwrap());
+    let relation = |rows: &[f64], weights: &[f64]| ValueRelation {
+        id: "r".into(),
+        origin: RelationOrigin::Declared,
+        chosen: BeliefRows { rows: rows.to_vec(), weights: weights.to_vec() },
+        rejected: BeliefRows { rows: vec![0.0, 1.0], weights: vec![1.0, 1.0] },
+        tolerance: 0.0,
+    };
+    let rows = [1.0, 4.0, 2.0];
+    antecedent_design::identity_laws::ordered_laws(&rows, |values| {
+        let weights: Vec<f64> = (1..=values.len()).map(|index| index as f64).collect();
+        Some(antecedent_design::preference_model::encode_value_relation(&relation(
+            values, &weights,
+        )))
+    });
+    let paired = relation(&[1.0, 4.0], &[1.0, 3.0]);
+    let swapped_rows = relation(&[4.0, 1.0], &[3.0, 1.0]);
+    assert_ne!(
+        antecedent_design::preference_model::encode_value_relation(&paired),
+        antecedent_design::preference_model::encode_value_relation(&swapped_rows),
+    );
+    let mut roles = paired.clone();
+    std::mem::swap(&mut roles.chosen, &mut roles.rejected);
+    assert_ne!(
+        antecedent_design::preference_model::encode_value_relation(&paired),
+        antecedent_design::preference_model::encode_value_relation(&roles),
+    );
 
     let invalid = |edit: &dyn Fn(&mut ValueRelation)| {
         let mut broken = model.clone();

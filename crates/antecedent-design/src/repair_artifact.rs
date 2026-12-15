@@ -1212,7 +1212,8 @@ fn encode_repair_outcomes(
 // -------------------------------------------------------------------- consume
 
 /// A family rebuilt from stored premises and data.
-enum Rebuilt {
+#[doc(hidden)]
+pub enum Rebuilt {
     Transport(Box<TransportRepairFamily>),
     Backdoor(Box<BackdoorRepairFamily>),
     ZTransport(Box<ZTransportRepairFamily>),
@@ -1223,7 +1224,9 @@ enum Rebuilt {
 }
 
 impl Rebuilt {
-    fn family(&self) -> &dyn RepairFamily {
+    #[doc(hidden)]
+    #[must_use]
+    pub fn family(&self) -> &dyn RepairFamily {
         match self {
             Self::Transport(family) => &**family,
             Self::Backdoor(family) => &**family,
@@ -1346,7 +1349,8 @@ fn rebuild_identification(
     })
 }
 
-fn rebuild(
+#[doc(hidden)]
+pub fn rebuild(
     artifact: &RepairReportArtifact,
     ctx: &ExecutionContext,
 ) -> Result<Rebuilt, RepairArtifactError> {

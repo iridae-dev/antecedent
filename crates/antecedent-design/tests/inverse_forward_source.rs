@@ -173,6 +173,17 @@ fn composed_identity_is_order_invariant_and_follows_the_premises() {
         response.actions = items.to_vec();
         accept(&response).ok().map(|source| source.origin().source_identity.clone())
     });
+    antecedent_design::identity_laws::multiset_laws(&actions, |items| {
+        let mut response = base.clone();
+        response.actions = items.to_vec();
+        Some(antecedent_design::inverse_forward_source::combined_identity(&response))
+    });
+    let mut edited = base.clone();
+    edited.actions[1].premises_digest = format!("{:064x}", 99);
+    assert_ne!(
+        antecedent_design::inverse_forward_source::combined_identity(&base),
+        antecedent_design::inverse_forward_source::combined_identity(&edited),
+    );
 }
 
 fn finite_response(hi: [f64; 3]) -> ComposedResponse {
@@ -362,6 +373,22 @@ fn a_cohort_contrast_is_a_point_source_with_its_own_law_refusal() {
     assert_eq!(forward.origin().source_identity, source.identity());
     assert_eq!(forward.origin().support, "supported");
     assert!(forward.origin().transport.is_none());
+    forward.origin().validate().unwrap();
+    let mut inflated = forward.origin().clone();
+    inflated.version =
+        antecedent_design::inverse_forward_source::FORWARD_ORIGIN_VERSION_NATIVE_COMPOSITION;
+    assert!(inflated.validate().is_err());
+    let composed = composed_forward_source_accepting(
+        &gaussian_response([1.0, 2.5, 4.0]),
+        TransportedInputPolicy::NativeTargetOnly,
+    )
+    .unwrap();
+    assert_eq!(composed.origin().support, "missing_evidence");
+    assert_ne!(composed.origin().support, "supported");
+    composed.origin().validate().unwrap();
+    let mut raised = composed.origin().clone();
+    raised.support = "supported".into();
+    assert!(raised.validate().is_err());
     let query = query_on(
         cohort_contract(source.quantity(), "target"),
         &["halve", "treat"],

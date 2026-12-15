@@ -262,7 +262,8 @@ fn trust_limit_unreceipted(attestor: Option<&str>) -> String {
     )
 }
 
-fn check_signal(candidate: &EvsiCandidateWire) -> Result<(SignalTrustLabel, SignalUpdateMode)> {
+#[doc(hidden)]
+pub fn check_signal(candidate: &EvsiCandidateWire) -> Result<(SignalTrustLabel, SignalUpdateMode)> {
     let id = &candidate.semantic_id;
     let inconsistent = |slot: &'static str| DesignRankingArtifactError::SignalInconsistent {
         candidate: id.clone(),
@@ -541,7 +542,8 @@ fn verify_search(wire: &DesignRankingArtifactWire) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn rebuild_ranking(wire: &DesignRankingArtifactWire) -> Result<RankingRecord> {
+#[doc(hidden)]
+pub fn rebuild_ranking(wire: &DesignRankingArtifactWire) -> Result<RankingRecord> {
     let basis =
         rank_basis(&wire.basis).ok_or(DesignRankingArtifactError::InvalidWire("ranking basis"))?;
     if (basis == DesignRankingBasis::NetValue) != wire.cost_map.is_some() {

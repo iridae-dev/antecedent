@@ -660,7 +660,8 @@ fn bits(value: u64) -> f64 {
     f64::from_bits(value)
 }
 
-fn combined_identity(response: &ComposedResponse) -> String {
+#[doc(hidden)]
+pub fn combined_identity(response: &ComposedResponse) -> String {
     let mut rows: Vec<(&str, &str)> = response
         .actions
         .iter()

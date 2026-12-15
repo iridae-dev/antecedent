@@ -402,6 +402,62 @@ fn receipt_binds_failure_delta_derivation_cost_lineage_value_and_decision() {
     assert_eq!(wide.repair_report_digest, fx.repair.report_digest);
     assert_eq!(wide.identity, wide.compute_identity());
     verify(&fx.bundle, &fx.repair, &fx.ranking).unwrap();
+    let derived = antecedent_design::proposal_receipt::derive_receipt(
+        &fx.repair,
+        &fx.ranking,
+        wide.candidate_id.as_str(),
+    )
+    .unwrap();
+    assert_eq!(derived.compute_identity(), wide.compute_identity());
+    assert!(
+        antecedent_design::proposal_receipt::derive_receipt(&fx.repair, &fx.ranking, "not-scored")
+            .is_err()
+    );
+    let template = fx.repair.report.obligations[0].clone();
+    let obligations = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+    antecedent_design::identity_laws::multiset_laws(&obligations, |items| {
+        let mut repair = fx.repair.clone();
+        repair.report.obligations = items
+            .iter()
+            .map(|id| {
+                let mut row = template.clone();
+                row.id = id.clone();
+                row
+            })
+            .collect();
+        antecedent_design::proposal_receipt::derive_receipt(
+            &repair,
+            &fx.ranking,
+            wide.candidate_id.as_str(),
+        )
+        .ok()
+        .map(|receipt| receipt.base_failure.obligation_ids)
+    });
+    let scored = fx.ranking.candidates[0].clone();
+    let lineage = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+    antecedent_design::identity_laws::multiset_laws(&lineage, |items| {
+        let mut row = scored.clone();
+        row.request.evidence_lineage = items.to_vec();
+        row.provider = None;
+        Some(antecedent_design::proposal_receipt::snapshots_of(&row))
+    });
+    let provider =
+        |id: &str, snapshot: &str| antecedent_design::design_ranking_artifact::ProviderWire {
+            provider_id: id.into(),
+            object_id: "object".into(),
+            version_id: "v1".into(),
+            snapshot_id: snapshot.into(),
+            request_id: "request".into(),
+        };
+    let mut slash_left = scored.clone();
+    slash_left.request.evidence_lineage.clear();
+    slash_left.provider = Some(provider("a/b", "c"));
+    let mut slash_right = slash_left.clone();
+    slash_right.provider = Some(provider("a", "b/c"));
+    assert_ne!(
+        antecedent_design::proposal_receipt::snapshots_of(&slash_left),
+        antecedent_design::proposal_receipt::snapshots_of(&slash_right),
+    );
 }
 
 #[test]
@@ -495,6 +551,12 @@ fn receipt_bundle_assembly_refuses_empty_duplicate_and_foreign_receipts() {
         detail(&error),
         antecedent_core::reason_details::proposal_receipt::BUNDLE_INCONSISTENT
     );
+    let proposals = fx.bundle.proposals.clone();
+    antecedent_design::identity_laws::multiset_laws(&proposals, |items| {
+        let mut bundle = fx.bundle.clone();
+        bundle.proposals = items.to_vec();
+        Some(bundle.compute_identity())
+    });
 }
 
 type Mutation = (&'static str, fn(&mut ProposalReceipt), &'static str);
@@ -644,6 +706,10 @@ fn receipt_every_bound_digest_refuses_when_mutated() {
 #[test]
 fn receipt_identity_and_bundle_digests_bind() {
     let fx = backdoor();
+    let values = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+    antecedent_design::identity_laws::multiset_laws(&values, |items| {
+        Some(antecedent_design::proposal_receipt::sorted(items))
+    });
     let mut bundle = fx.bundle.clone();
     bundle.proposals[0].identity = "forged".into();
     let error = verify(&bundle, &fx.repair, &fx.ranking).unwrap_err();

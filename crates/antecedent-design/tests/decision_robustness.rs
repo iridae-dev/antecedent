@@ -391,6 +391,22 @@ fn admissibility_uncertainty_requirement_is_enforced_by_kind() {
 
 #[test]
 fn robustness_bayes_keeps_unresolved_and_unsupported_mass() {
+    assert_eq!(AtomSupport::unassessed().status_of("A", 0), SupportStatus::MissingEvidence);
+    let weaker = |first, second| AtomSupport {
+        overall: SupportStatus::Supported,
+        per_input: vec![
+            InputSupport { action_id: "A".into(), input: 0, status: first },
+            InputSupport { action_id: "A".into(), input: 0, status: second },
+        ],
+    };
+    assert_eq!(
+        weaker(SupportStatus::Supported, SupportStatus::Extrapolative).status_of("A", 0),
+        SupportStatus::Extrapolative,
+    );
+    assert_eq!(
+        weaker(SupportStatus::Extrapolative, SupportStatus::Supported).status_of("A", 0),
+        SupportStatus::Extrapolative,
+    );
     // A = 0.5*5 + 0.5*1 = 3.0 and B = 0.5*3 + 0.5*4 = 3.5.
     let atoms = [evaluated("s1", Some(0.5), 5.0, 3.0), evaluated("s2", Some(0.5), 1.0, 4.0)];
     let unruled = contract(StructuralPolicy::BayesOverStructures, AdmissibilityRules::default());

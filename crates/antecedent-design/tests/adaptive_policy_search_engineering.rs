@@ -297,6 +297,64 @@ fn a_fixed_seed_replays_exactly_and_a_new_seed_changes_the_record() {
     let other = make(PolicySearchOptions { seed: 22, ..o }).execute_kernel(&sim, &ctx).unwrap();
     assert_ne!(first.record_identity, other.record_identity);
     assert!(first.admitted_bytes() > 0);
+    let problem = [7_u8; 32];
+    let evaluation = |objective: f64| antecedent_design::adaptive_policy_search::PolicyEvaluation {
+        n_draws: 4,
+        objective,
+        mean_utility: objective,
+        standard_error: 0.0,
+        constraints: Vec::new(),
+        feasible: true,
+        draw_utilities: vec![objective],
+    };
+    let attempt = |theta: Vec<f64>, objective: f64| {
+        antecedent_design::adaptive_policy_search::PolicyAttempt {
+            theta,
+            objective: Some(objective),
+            excess_violation: 0.0,
+            feasible: true,
+            failure: None,
+        }
+    };
+    let family =
+        |id: &str, theta: Vec<f64>| antecedent_design::adaptive_policy_search::FamilySearchResult {
+            family_id: id.into(),
+            family_identity: [0; 32],
+            theta: theta.clone(),
+            in_sample: evaluation(1.0),
+            held_out: Some(evaluation(0.5)),
+            attempts: vec![attempt(theta, 1.0)],
+            evaluations: 3,
+            generations: 1,
+            stop: antecedent_design::adaptive_policy_search::SearchStop::SpreadConverged,
+        };
+    let listed = [family("a", vec![1.0, 0.0]), family("b", vec![0.0, 1.0])];
+    antecedent_design::identity_laws::ordered_laws(&listed, |families| {
+        Some(antecedent_design::adaptive_policy_search::record_identity(
+            problem, "source", families,
+        ))
+    });
+    let mut swapped_theta = listed.clone();
+    swapped_theta[0].theta = vec![0.0, 1.0];
+    swapped_theta[0].attempts[0].theta = vec![0.0, 1.0];
+    assert_ne!(
+        antecedent_design::adaptive_policy_search::record_identity(problem, "source", &listed),
+        antecedent_design::adaptive_policy_search::record_identity(
+            problem,
+            "source",
+            &swapped_theta,
+        ),
+    );
+    let mut other_problem = problem;
+    other_problem[0] = 8;
+    assert_ne!(
+        antecedent_design::adaptive_policy_search::record_identity(problem, "source", &listed),
+        antecedent_design::adaptive_policy_search::record_identity(
+            other_problem,
+            "source",
+            &listed
+        ),
+    );
 }
 
 #[test]

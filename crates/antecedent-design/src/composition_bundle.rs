@@ -333,8 +333,9 @@ fn chain_refusal(error: &ProvenanceChainError) -> BundleError {
 
 /// How a node digest is spelled. Current seals sort inspected pairs by key and value bits.
 /// Stored bundles sealed before that, or before framed requirements, still verify.
+#[doc(hidden)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct DigestMode {
+pub struct DigestMode {
     /// Reproduce the unframed `|` join of every reference requirement.
     legacy_requires: bool,
     /// Write inspected `(key, value)` pairs in canonical order.
@@ -342,7 +343,8 @@ struct DigestMode {
 }
 
 /// New seals: framed requirements when a field contains `|`, inspected pairs order-free.
-const DIGEST_CURRENT: DigestMode = DigestMode { legacy_requires: false, sort_inspected: true };
+#[doc(hidden)]
+pub const DIGEST_CURRENT: DigestMode = DigestMode { legacy_requires: false, sort_inspected: true };
 /// Bundles sealed after framed requirements and before inspected pairs were sorted.
 const DIGEST_UNSORTED: DigestMode = DigestMode { legacy_requires: false, sort_inspected: false };
 /// Bundles sealed before reference requirements were framed.
@@ -359,7 +361,8 @@ fn canonicalize_inspected<K: Ord>(pairs: &mut Vec<(K, f64)>) {
 /// otherwise; `legacy_requires` reproduces the v1 form for every node, to verify a stored
 /// bundle sealed before the framed form. Inspected values are a map: current seals write
 /// each pair with its value, in key order, so declaration order is not part of the digest.
-fn node_digest(node: &BundleNode, mode: DigestMode) -> String {
+#[doc(hidden)]
+pub fn node_digest(node: &BundleNode, mode: DigestMode) -> String {
     let mut hasher = CanonicalWriter::new("antecedent.composition_bundle.node.v1");
     hasher.text(&node.id).text(node.kind.as_str()).text(&node.identity);
     match &node.source {

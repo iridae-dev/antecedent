@@ -171,6 +171,10 @@ fn the_premise_is_stated_in_the_contract_and_bound_to_the_diagram() {
     let a = bridge("children", &["a", "b"]).diagram.identity_hex();
     let b = bridge("children", &["b", "a", "a"]).diagram.identity_hex();
     assert_eq!(a, b);
+    let established = bridge("children", &[]).derive(&claim(0.8)).unwrap();
+    assert_eq!(established.value.to_bits(), (0.06_f64 + 0.92 * 0.8).to_bits());
+    assert!(bridge("children", &["survival"]).derive(&claim(0.8)).is_err());
+    assert!(bridge("children", &[]).derive(&claim(9.0)).is_err());
 }
 
 #[test]

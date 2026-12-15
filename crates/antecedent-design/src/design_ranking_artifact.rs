@@ -74,15 +74,18 @@ pub use aligned_prior::AlignedDecisionPriorWire;
 mod consuming;
 mod replay;
 mod sealing;
-use consuming::rebuild_ranking;
+#[doc(hidden)]
+pub use consuming::{check_signal, rebuild_ranking};
 pub use consuming::{
     consume, consume_expecting, consume_wire, consume_wire_with_limits, consume_wire_with_receipts,
     consume_wire_with_work_limit, consume_with_limits, consume_with_limits_expecting,
     consume_with_work_limit, consume_with_work_limit_expecting,
 };
 use replay::{Baseline, baseline, is_native, recompute, rectangular};
+use sealing::provider_wire;
+#[doc(hidden)]
+pub use sealing::request_wire;
 pub use sealing::{SealInputs, seal, seal_with_aligned_context, seal_with_context};
-use sealing::{provider_wire, request_wire};
 
 /// Wire schema version.
 pub const DESIGN_RANKING_ARTIFACT_VERSION: u32 = 1;
@@ -980,7 +983,10 @@ fn signal_link_id(semantic_id: &str, signal_identity: &str) -> String {
 }
 
 impl DesignRankingArtifactWire {
-    fn canonical(&self) -> Self {
+    /// Lists in the order the artifact digest reads: candidates by semantic id,
+    /// and each stored id list sorted with repeats kept.
+    #[must_use]
+    pub fn canonical(&self) -> Self {
         let mut body = self.clone();
         body.digest = String::new();
         body.candidates.sort_by(|a, b| a.semantic_id.cmp(&b.semantic_id));

@@ -655,7 +655,8 @@ impl Searcher<'_> {
 }
 
 /// Validated, sorted, distinct candidates plus an outcome per refused one.
-fn prepare<'a>(
+#[doc(hidden)]
+pub fn prepare<'a>(
     candidates: &'a [DurableStudyCandidate],
     obligations: &[EvidenceObligation],
 ) -> (Vec<(Arc<str>, &'a DurableStudyCandidate)>, Vec<RepairOutcome>) {

@@ -496,6 +496,21 @@ fn a_fixed_seed_gives_the_same_estimate_and_record_order_does_not_matter() {
                 .map(|result| pooled_estimate(result).identity)
         },
     );
+    let identity_of = |seed: u64, digest: &str| {
+        antecedent_design::preference_choice_model::Context::for_identity(
+            &model,
+            ChoiceModelOptions { seed, ..quick() },
+            "model",
+            digest,
+        )
+        .identity(None, CovarianceKind::Model)
+    };
+    antecedent_design::identity_laws::injective(
+        &seeds,
+        |seed| *seed,
+        |seed| Some(identity_of(*seed, "records")),
+    );
+    assert_ne!(identity_of(21, "records"), identity_of(21, "other-records"));
     assert!(close(again.consistency, first.consistency, 1e-9));
     assert!(close(again.parameters[0].estimate, first.parameters[0].estimate, 1e-9));
     assert!(close(again.parameters[0].standard_error, first.parameters[0].standard_error, 1e-8));

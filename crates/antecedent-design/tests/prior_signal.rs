@@ -229,6 +229,14 @@ fn source_order_does_not_change_the_prior_or_its_digest() {
             .ok()
             .map(|result| result.diagnostics.source_digest)
     });
+    let ordered =
+        [source("artifact-a", &[0.2, 0.4], 1.0, &[]), source("artifact-b", &[0.6, 0.8], 3.0, &[])];
+    let asked = request(Vec::new(), 4);
+    antecedent_design::identity_laws::ordered_laws(&ordered, |items| {
+        let refs: Vec<&PriorSourceInput> = items.iter().collect();
+        let (_, diagnostics) = antecedent_design::prior_signal::combine(&refs, &asked, 0);
+        Some((diagnostics.source_ids, diagnostics.source_digest))
+    });
 }
 
 #[test]

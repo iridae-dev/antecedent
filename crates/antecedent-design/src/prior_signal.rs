@@ -549,7 +549,8 @@ pub fn adapt_prior_to_signal(
     })
 }
 
-fn combine(
+#[doc(hidden)]
+pub fn combine(
     sources: &[&PriorSourceInput],
     request: &PriorSignalRequest,
     observations_checked: usize,

@@ -1014,7 +1014,8 @@ impl ChoiceUtility for ShapeUtility<'_> {
 }
 
 /// What every fit of one call shares.
-struct Context<'a> {
+#[doc(hidden)]
+pub struct Context<'a> {
     model: &'a ValueModel,
     options: ChoiceModelOptions,
     model_identity: String,
@@ -1048,6 +1049,27 @@ struct ColumnRoles {
 }
 
 impl Context<'_> {
+    /// A context whose identity is the seed, the model identity and the records digest.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn for_identity(
+        model: &ValueModel,
+        options: ChoiceModelOptions,
+        model_identity: impl Into<String>,
+        records_digest: impl Into<String>,
+    ) -> Context<'_> {
+        Context {
+            model,
+            options,
+            model_identity: model_identity.into(),
+            records_digest: records_digest.into(),
+            n_parameters: 0,
+            assumptions: Vec::new(),
+            stated: BTreeSet::new(),
+            ctx: None,
+        }
+    }
+
     fn estimate(
         &self,
         sets: &[&ChoiceSetFeatures],
@@ -1233,7 +1255,9 @@ impl Context<'_> {
             .collect()
     }
 
-    fn identity(&self, decider: Option<&str>, kind: CovarianceKind) -> String {
+    #[doc(hidden)]
+    #[must_use]
+    pub fn identity(&self, decider: Option<&str>, kind: CovarianceKind) -> String {
         let options = &self.options;
         let mut out = CanonicalWriter::new("antecedent.choice_model_estimate.v1");
         out.text(&self.model_identity).text(&self.records_digest);

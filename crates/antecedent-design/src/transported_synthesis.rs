@@ -260,7 +260,8 @@ fn declaration(
     TransportedSynthesisRefusal::Declaration { detail, source, remedy }
 }
 
-struct Classified {
+#[doc(hidden)]
+pub struct Classified {
     source: SourceId,
     summary: TransportAwareSummary,
     transport_digest: Option<SemanticDigest>,
@@ -268,7 +269,17 @@ struct Classified {
     source_populations: Vec<String>,
 }
 
-fn classify(
+impl Classified {
+    /// The source this contribution was classified under.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn source(&self) -> SourceId {
+        self.source
+    }
+}
+
+#[doc(hidden)]
+pub fn classify(
     ledger: &EvidenceLedger,
     contributions: &[TransportedContribution],
 ) -> Result<Vec<Classified>, TransportedSynthesisRefusal> {
@@ -568,7 +579,8 @@ fn combine_estimate(
     }
 }
 
-fn synthesize_checked(
+#[doc(hidden)]
+pub fn synthesize_checked(
     ledger: &mut EvidenceLedger,
     label: &str,
     contributions: &[TransportedContribution],

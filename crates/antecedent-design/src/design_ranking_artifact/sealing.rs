@@ -143,7 +143,8 @@ fn likelihood_law(
     }
 }
 
-pub(super) fn request_wire(request: &SignalRequest) -> SignalRequestWire {
+#[doc(hidden)]
+pub fn request_wire(request: &SignalRequest) -> SignalRequestWire {
     let mut lineage = request.evidence_lineage.clone();
     lineage.sort();
     SignalRequestWire {

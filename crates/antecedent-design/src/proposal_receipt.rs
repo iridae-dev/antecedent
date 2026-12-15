@@ -336,7 +336,8 @@ const fn amount_of(units: u64) -> f64 {
     units as f64
 }
 
-fn sorted(values: &[String]) -> Vec<String> {
+#[doc(hidden)]
+pub fn sorted(values: &[String]) -> Vec<String> {
     let mut out = values.to_vec();
     out.sort();
     out
@@ -437,7 +438,8 @@ fn provider_snapshot_label(provider_id: &str, snapshot_id: &str, lineage: &[Stri
     }
 }
 
-fn snapshots_of(scored: &EvsiCandidateWire) -> Vec<String> {
+#[doc(hidden)]
+pub fn snapshots_of(scored: &EvsiCandidateWire) -> Vec<String> {
     let mut snapshots = scored.request.evidence_lineage.clone();
     if let Some(provider) = &scored.provider {
         let label =
@@ -472,7 +474,8 @@ fn proposal_rank(
 }
 
 /// The receipt the two artifacts imply for `id`.
-fn derive_receipt(
+#[doc(hidden)]
+pub fn derive_receipt(
     repair: &RepairReportArtifact,
     ranking: &DesignRankingArtifactWire,
     id: &str,
