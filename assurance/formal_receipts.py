@@ -52,8 +52,12 @@ class Replay:
     def facade(self) -> bool:
         return self.runner.startswith("crates/antecedent/")
 
+    @property
+    def package(self) -> str:
+        return "." if self.facade else f"assurance/replay/{Path(self.runner).stem}"
+
     def selection(self) -> dict:
-        return {"runner": self.runner, "tests": sorted(self.tests), "passed": len(self.tests),
+        return {"package": self.package, "runner": self.runner, "tests": sorted(self.tests), "passed": len(self.tests),
                 "features": ["development"] if self.facade else []}
 
 
@@ -137,23 +141,28 @@ def campaign_record() -> dict:
     return {"id": "adversarial_campaign", "checks": [{"kind": "campaign"}]}
 
 
-def _crate_dependencies(checker: evidence.Checker, crate: str) -> set[str]:
-    """Workspace crates that `crates/<crate>` depends on at build time (features ignored: every
-    declared path dependency counts, so the closure only errs toward binding more)."""
-    import tomllib
-
+def _path_dependencies(checker, base: str, *, tests=False) -> set[str]:
+    """Resolve local paths relative to their declaring manifest, including
+    target-specific and renamed dependencies. Include optional features too."""
     workspace = tomllib.loads(checker.path("Cargo.toml").read_text(encoding="utf-8"))
     shared = workspace.get("workspace", {}).get("dependencies", {})
-    manifest = tomllib.loads(checker.path(f"crates/{crate}/Cargo.toml").read_text(encoding="utf-8"))
+    manifest = tomllib.loads(checker.path(f"{base}/Cargo.toml").read_text(encoding="utf-8"))
+    tables = ["dependencies", "build-dependencies"]
+    if tests:
+        tables.append("dev-dependencies")
     found = set()
-    for table in ("dependencies", "build-dependencies"):
-        for name, spec in manifest.get(table, {}).items():
-            if not isinstance(spec, dict):
-                continue
-            entry = shared.get(name) if spec.get("workspace") else spec
-            path = entry.get("path") if isinstance(entry, dict) else None
-            if path and path.startswith("crates/"):
-                found.add(path.split("/")[1])
+    for section in (manifest, *manifest.get("target", {}).values()):
+        for table in tables:
+            for name, spec in section.get(table, {}).items():
+                directory = base
+                if isinstance(spec, dict) and spec.get("workspace"):
+                    directory, spec = "", shared[name]
+                if not isinstance(spec, dict) or "path" not in spec:
+                    continue
+                path = Path(os.path.normpath(Path(directory) / spec["path"]))
+                if len(path.parts) != 2 or path.parts[0] != "crates":
+                    raise ValueError(f"{base}: untracked local dependency {path}")
+                found.add(path.name)
     return found
 
 
@@ -164,24 +173,12 @@ def crate_closure(checker: evidence.Checker, crates: set[str]) -> set[str]:
         if crate in closure:
             continue
         closure.add(crate)
-        pending.extend(_crate_dependencies(checker, crate))
+        pending.extend(_path_dependencies(checker, f"crates/{crate}"))
     return closure
 
 
 def kani_package_crates(checker: evidence.Checker) -> set[str]:
-    """The workspace crates the Kani package depends on directly."""
-    import tomllib
-
-    manifest = tomllib.loads(checker.path("assurance/proofs/kani/Cargo.toml").read_text(encoding="utf-8"))
-    found = set()
-    for spec in manifest.get("dependencies", {}).values():
-        path = spec.get("path") if isinstance(spec, dict) else None
-        if path:
-            resolved = (Path("assurance/proofs/kani") / path).as_posix()
-            parts = Path(os.path.normpath(resolved)).parts
-            if len(parts) == 2 and parts[0] == "crates":
-                found.add(parts[1])
-    return found
+    return _path_dependencies(checker, "assurance/proofs/kani", tests=True)
 
 
 def _item_crates(record: dict) -> set[str]:
@@ -325,11 +322,15 @@ def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
         replay = REPLAYS[record["id"]]
         paths.update((replay.runner, *replay.adapters))
         paths.update(RUST_FILES)
-        # Both Cargo workspaces link the facade. Include dev dependencies, build
-        # scripts and fixture readers, not just the crate declaring a checked item.
-        trees.update((".cargo", "crates"))
-        if not replay.facade:
-            paths.update(("assurance/adversarial/Cargo.toml", "assurance/adversarial/Cargo.lock"))
+        trees.add(".cargo")
+        if replay.facade:
+            # Facade lib tests consume cross-crate fixtures and path modules.
+            # Keep the workspace guard until rustc reports those inputs.
+            trees.add("crates")
+        else:
+            paths.update(("assurance/replay/Cargo.toml", "assurance/replay/Cargo.lock"))
+            trees.add(replay.package)
+            crates = _path_dependencies(checker, replay.package, tests=True)
     elif "campaign" in kinds:
         # The campaign runs the built extension, so it reads every Rust and Python source.
         trees.update(RUST_INPUTS)
@@ -340,10 +341,10 @@ def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
         crates = _item_crates(record)
         if "bounded_model_check" in kinds:
             crates |= kani_package_crates(checker)
-        for crate in crate_closure(checker, crates):
-            crate_files, crate_trees = crate_sources(checker, crate)
-            paths |= crate_files
-            trees |= crate_trees
+    for crate in crate_closure(checker, crates):
+        crate_files, crate_trees = crate_sources(checker, crate)
+        paths |= crate_files
+        trees |= crate_trees
     if "bounded_model_check" in kinds:
         trees.add("assurance/proofs/kani")
     if "campaign" in kinds:

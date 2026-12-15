@@ -63,3 +63,4 @@ AUDIT.md
 assurance/proofs/kani/target/
 assurance/proofs/kani/tmp/
 assurance/adversarial/target/
+assurance/replay/target/

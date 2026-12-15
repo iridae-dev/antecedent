@@ -98,7 +98,7 @@ class FormalReceiptsTest(unittest.TestCase):
             }
             for relative in (*formal_receipts.RECIPE_FILES, *formal_receipts.RUST_FILES,
                              *replay.adapters, generator, "crates/library/src/lib.rs", ".cargo/config.toml",
-                             "assurance/adversarial/Cargo.toml", "assurance/adversarial/Cargo.lock",
+                             "assurance/replay/Cargo.toml", "assurance/replay/Cargo.lock",
                              "assurance/proofs/toolchain.toml", "assurance/proofs/Antecedent.lean",
                              "assurance/proofs/lean-toolchain", "assurance/proofs/lakefile.toml",
                              "assurance/proofs/lake-manifest.json", "assurance/proofs/Antecedent/Proof.lean"):
@@ -107,6 +107,15 @@ class FormalReceiptsTest(unittest.TestCase):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(body, encoding="utf-8")
+            (root / "Cargo.toml").write_text("[workspace]\n")
+            (root / "crates/library/Cargo.toml").write_text('[package]\nname = "library"\n')
+            package = root / replay.package
+            package.mkdir(parents=True)
+            (package / "Cargo.toml").write_text(
+                '[[test]]\nname = "ledger_machine_replay"\n'
+                'path = "../../adversarial/tests/ledger_machine_replay.rs"\n'
+                '[dependencies]\nlibrary = { path = "../../../crates/library" }\n'
+            )
             check = {
                 "kind": "trace_replay",
                 "tool": "replay",
@@ -116,6 +125,11 @@ class FormalReceiptsTest(unittest.TestCase):
             }
             record = {"id": rid, "checks": [check]}
             self.assertEqual(proofs._trace_replay_errors(root, rid, check), [])
+            manifest = package / "Cargo.toml"
+            original = manifest.read_text()
+            manifest.write_text(original.replace("ledger_machine_replay.rs", "other.rs"))
+            self.assertIn("must compile", " ".join(proofs._trace_replay_errors(root, rid, check)))
+            manifest.write_text(original)
             proved = dict(check, theorems=["Antecedent.LedgerMachine.inv_empty"])
             self.assertIn("not a proof", " ".join(proofs._trace_replay_errors(root, rid, proved)))
             wrong = dict(check, replay_test="assurance/adversarial/tests/composition_replay.rs")
@@ -133,7 +147,7 @@ class FormalReceiptsTest(unittest.TestCase):
             (root / "README.md").write_text("unrelated", encoding="utf-8")
             self.assertEqual(formal_receipts.check(root, [record]), [])
             for relative in (generator, replay.fixture, *replay.adapters, replay.runner,
-                             "crates/library/src/lib.rs", "assurance/adversarial/Cargo.lock"):
+                             "crates/library/src/lib.rs", "assurance/replay/Cargo.lock"):
                 with self.subTest(relative=relative):
                     (root / relative).write_text("changed", encoding="utf-8")
                     self.assertIn("input_changed", " ".join(formal_receipts.check(root, [record])))
@@ -160,7 +174,7 @@ class FormalReceiptsTest(unittest.TestCase):
                             self.assertIn("--lib", cmd)
                             self.assertEqual(cmd[cmd.index("--features") + 1], "development")
                         else:
-                            self.assertEqual(cwd, root / "assurance/adversarial")
+                            self.assertEqual(cwd, root / replay.package)
                             self.assertEqual(cmd[cmd.index("--test") + 1], Path(replay.runner).stem)
                         return output
                     return "tool version"

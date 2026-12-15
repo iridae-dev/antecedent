@@ -155,6 +155,12 @@ def _trace_replay_errors(root: Path, rid: str, check: dict) -> list[str]:
     if check.get("files") != files:
         errors.append(f"{rid}: expected generator, fixture and adapters {files}")
     try:
+        if not replay.facade:
+            package = root / replay.package
+            targets = load_toml(package / "Cargo.toml").get("test", [])
+            if (len(targets) != 1 or targets[0].get("name") != Path(replay.runner).stem
+                    or (package / targets[0].get("path", "")).resolve() != (root / replay.runner).resolve()):
+                errors.append(f"{rid}: replay package must compile {replay.runner}")
         test = _read(root, replay.runner)
         for name in replay.tests:
             leaf = name.split("::")[-1]
@@ -172,7 +178,7 @@ def _trace_replay_errors(root: Path, rid: str, check: dict) -> list[str]:
                 errors.append(f"{rid}: expected 14 groups over 126 declarations")
         elif not _read(root, replay.fixture).strip():
             errors.append(f"{rid}: no compiler cases")
-    except (Problem, ValueError, KeyError, TypeError) as problem:
+    except (Problem, ValueError, KeyError, TypeError, OSError) as problem:
         errors.append(f"{rid}: {problem}")
     return errors
 
@@ -518,7 +524,7 @@ def _replay_phase(source: Path, rid: str) -> str:
         if generated.read_bytes() != (source / replay.fixture).read_bytes():
             raise ValueError(f"{rid}: stale generated fixture {replay.fixture}")
 
-    cwd = source if replay.facade else source / "assurance/adversarial"
+    cwd = source / replay.package
     cargo = _invoke(["cargo", "--version"], cwd).strip()
     target = (["-p", "antecedent", "--features", "development", "--lib"] if replay.facade
               else ["--test", Path(replay.runner).stem])

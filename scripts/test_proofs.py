@@ -229,6 +229,20 @@ class BindingScopeTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unsupported Lean import"):
                 formal_receipts.lean_closure(checker, {"Antecedent.Main"})
 
+    def test_replays_bind_the_runner_package_and_its_transitive_sources(self):
+        ledger = self.digests("ledger.machine_traces")
+        composition = self.digests("composition.declaration_traces")
+        for paths in (ledger, composition):
+            self.assertIn(("tree", "crates/antecedent-core/src"), paths)
+            self.assertIn(("file", "assurance/replay/Cargo.lock"), paths)
+            self.assertNotIn(("tree", "crates"), paths)
+            self.assertNotIn(("tree", "crates/antecedent/src"), paths)
+        self.assertIn(("tree", "crates/antecedent-contract/src"), ledger)
+        self.assertNotIn(("tree", "crates/antecedent-contract/src"), composition)
+        self.assertIn(("tree", "crates/antecedent-kernels/src"), composition)
+        self.assertNotIn(("tree", "crates/antecedent-kernels/src"), ledger)
+        self.assertIn(("tree", "crates"), self.digests("compiler.handoff_traces"))
+
     def test_a_lean_only_record_ignores_crates(self):
         lean_only = {"id": "x", "checks": [{"kind": "machine_checked_proof", "files": ["assurance/proofs/Antecedent/Standing.lean"], "theorems": ["T"]}]}
         paths = [i["path"] for i in formal_receipts.inputs(self.Checker(), lean_only)]

@@ -28,7 +28,6 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::path::Path;
 
 use antecedent_contract::evidence_ledger::{
     CombinationRequest, EvidenceLedger, LedgerOperation, Lineage, OperationId, PoolingDependence,
@@ -207,12 +206,9 @@ fn read_kind(name: &str) -> SourceKind {
 }
 
 fn load() -> Traces {
-    let path =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../proofs/traces/ledger_machine_traces.json");
-    let text = std::fs::read_to_string(&path)
-        .unwrap_or_else(|error| panic!("cannot read {}: {error}", path.display()));
-    let root: Json = serde_json::from_str(&text)
-        .unwrap_or_else(|error| panic!("{} is not JSON: {error}", path.display()));
+    let root: Json =
+        serde_json::from_str(include_str!("../../proofs/traces/ledger_machine_traces.json"))
+            .expect("ledger trace fixture");
     assert_eq!(root.field("format").text(), "ledger_machine_traces");
     let catalogue = root
         .field("catalogue")
@@ -613,11 +609,9 @@ fn the_trace_file_lists_every_sequence_of_its_scopes() {
 fn the_shortest_seeded_fault_sequences_match_the_specification() {
     let traces = load();
     let world = World::new(traces.catalogue.clone());
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("counterexamples/ledger_faults.json");
-    let faults: Vec<serde_json::Value> = serde_json::from_str(
-        &std::fs::read_to_string(&path).unwrap_or_else(|err| panic!("{}: {err}", path.display())),
-    )
-    .unwrap();
+    let faults: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../counterexamples/ledger_faults.json"))
+            .expect("ledger counterexamples");
     for fault in faults {
         let name = fault["scope"].as_str().unwrap();
         let scope = traces.scopes.iter().find(|scope| scope.name == name).expect(name);

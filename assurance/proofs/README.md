@@ -209,7 +209,12 @@ The formal runner rebuilds each selected generator in the commit archive,
 compares its bytes with the checked-in fixture, and runs an exact Rust test
 selection. The receipt records the tool versions, runner, features, names and
 pass count. A missing test or ignored result fails that record independently.
-The campaign exercises the same tests. Its case results alone do not attest
+The ledger and composition checks compile the campaign's exact test files in
+separate packages under `assurance/replay`. Their receipts bind the selected
+package, shared workspace and lockfile, fixtures, and production dependency
+closure including optional, build and target-specific dependencies. The two
+facade lib tests keep the workspace source guard because they use cross-crate
+fixtures and path modules. The campaign exercises the same tests. Its case results alone do not attest
 fixture regeneration.
 
 | Record | Generator | Bound |

@@ -1,0 +1,7 @@
+# Standalone packages compile the same test files as the adversarial campaign.
+[workspace]
+resolver = "2"
+members = ["composition_replay", "ledger_machine_replay"]
+
+[profile.test]
+debug = false

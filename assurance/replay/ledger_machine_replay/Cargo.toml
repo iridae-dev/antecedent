@@ -1,0 +1,15 @@
+[package]
+name = "ledger_machine_replay"
+version = "0.0.0"
+edition = "2024"
+publish = false
+autotests = false
+
+[[test]]
+name = "ledger_machine_replay"
+path = "../../adversarial/tests/ledger_machine_replay.rs"
+
+[dependencies]
+antecedent-core = { path = "../../../crates/antecedent-core", features = ["development"] }
+antecedent-contract = { path = "../../../crates/antecedent-contract", features = ["development"] }
+serde_json = "1"
