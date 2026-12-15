@@ -3333,7 +3333,9 @@ facets = ["identification"]
 action = "compose"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/execute/execute_helpers_envelope.rs::site_an_envelope_never_states_more_than_its_identified_atoms"]
+checks = ["unit:crates/antecedent/src/analysis/execute/execute_helpers_parametric.rs::identified_case_status_uses_only_estimable_cases_with_estimands", "unit:crates/antecedent/src/analysis/execute/execute_helpers_envelope.rs::site_an_envelope_never_states_more_than_its_identified_atoms"]
+
+note = "The direct selector exercises every identification status with and without an estimand and a mixed envelope, comparing to an explicit estimable-status table. The other selector exercises identified_atom_status, not this case filter. The fixture uses synthetic case results and does not establish their scientific validity."
 
 [[sites]]
 id = "facade.composition_verification.support_label_premise"
@@ -3735,3 +3737,14 @@ released = false
 status = "checked"
 checks = ["unit:crates/antecedent/src/analysis/contract/calibration.rs::versioned_or_mutated_composite_labels_cannot_fall_back_to_frequentist"]
 note = "Fixed labels check the helper directly; the StudyResult.calibration_bases_with route remains untested by this selector."
+
+[[sites]]
+id = "facade.contract.slot_from_graph_samples"
+file = "crates/antecedent/src/analysis/contract/wire.rs"
+item = "fn:slot_from_graph_samples#0"
+facets = ["identification"]
+action = "transform"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/contract.rs::graph_slot_normalizes_samples_and_refuses_malformed_shape"]
+note = "The check compares retained identified and unidentified shares at three finite scales, capped and uncapped, and treats malformed parallel arrays as fully incomplete. It does not validate scientific graph labels or their source."

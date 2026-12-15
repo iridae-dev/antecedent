@@ -1081,6 +1081,47 @@ mod tests {
             let failure = report.failure_condition.expect("a failure names the summary");
             assert!(failure.contains(&format!("{status:?}")), "{failure}");
         }
+        use antecedent_core::{
+            AssumptionSet, CausalResponse, DerivativeWeighting, IdentificationStatus,
+            ResponseFunctional, ResponseIdentification, ResponseUncertainty, ResponseValue,
+            SupportRegion, SupportReport,
+        };
+        use std::sync::Arc;
+        for status in [
+            SupportStatus::Supported,
+            SupportStatus::WeakOverlap,
+            SupportStatus::Extrapolative,
+            SupportStatus::OutsideEmpiricalSupport,
+            SupportStatus::MissingEvidence,
+        ] {
+            let response = CausalResponse {
+                estimand: ResponseFunctional::AverageDerivative {
+                    outcome: VariableId::from_raw(1),
+                    treatment: VariableId::from_raw(0),
+                    weighting: DerivativeWeighting::Observed,
+                },
+                identification_status: IdentificationStatus::NonparametricallyIdentified,
+                estimate: ResponseIdentification::PointIdentified(ResponseValue::Scalar(2.0)),
+                uncertainty: ResponseUncertainty::None,
+                support: SupportReport {
+                    status,
+                    query_region: SupportRegion {
+                        minima: Arc::from([0.0]),
+                        maxima: Arc::from([1.0]),
+                    },
+                    diagnostics: vec![],
+                    warnings: vec![],
+                    point_status: None,
+                },
+                assumptions: AssumptionSet::default(),
+                provenance_id: Arc::from("fixture"),
+                horizon_identification: None,
+                interaction_structurally_zero: false,
+            };
+            let report = super::support_report(&response, &published);
+            assert_eq!(report.passed, status == SupportStatus::Supported);
+            assert!((report.original_ate - 2.0).abs() < 1e-15);
+        }
     }
 
     /// 200 rows: `t`, `y`, `z` and a stale copy `t_stale` of the treatment.

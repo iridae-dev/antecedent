@@ -1306,6 +1306,79 @@ mod posterior_status_ladder_tests {
     }
 
     #[test]
+    fn identified_case_status_uses_only_estimable_cases_with_estimands() {
+        use antecedent_expr::ExprId;
+        use antecedent_identify::{
+            GraphIdentificationCase, IdentificationEnvelope, IdentificationResultParts,
+            ProbabilityMass,
+        };
+        let statuses = [
+            IdentificationStatus::NonparametricallyIdentified,
+            IdentificationStatus::IdentifiedUnderParametricRestrictions,
+            IdentificationStatus::IdentifiedUnderPriorRestrictions,
+            IdentificationStatus::PartiallyIdentified,
+            IdentificationStatus::GraphDependent,
+            IdentificationStatus::NotIdentified,
+        ];
+        let case = |status, with_estimand: bool| GraphIdentificationCase {
+            graph: 0u32,
+            result: IdentificationResult::from_parts(IdentificationResultParts {
+                status,
+                query: CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
+                    VariableId::from_raw(0),
+                    VariableId::from_raw(1),
+                )),
+                estimands: if with_estimand {
+                    vec![IdentifiedEstimand::backdoor(
+                        "backdoor.adjustment",
+                        Arc::from([]),
+                        ExprId::from_raw(0),
+                    )]
+                } else {
+                    vec![]
+                },
+                arena: antecedent_expr::CausalExprArena::new(),
+                derivation: DerivationTrace::default(),
+                required_assumptions: antecedent_core::AssumptionSet::default(),
+                diagnostics: vec![],
+                performance: IdentificationPerformanceRecord::default(),
+                hedge: None,
+            }),
+            weight: ProbabilityMass(1.0),
+        };
+        for (i, status) in statuses.into_iter().enumerate() {
+            for has_estimand in [false, true] {
+                let envelope = IdentificationEnvelope {
+                    invariant: None,
+                    cases: vec![case(status, has_estimand)],
+                    identified_weight: ProbabilityMass(0.0),
+                    unidentified_weight: ProbabilityMass(0.0),
+                    critical_graph_features: vec![],
+                    status,
+                    truncated_completions: 0,
+                };
+                let expected =
+                    if has_estimand && [0, 1, 3].contains(&i) { status } else { statuses[0] };
+                assert_eq!(
+                    identified_case_status(&envelope),
+                    expected,
+                    "{status:?}, has estimand={has_estimand}"
+                );
+            }
+        }
+        let envelope = IdentificationEnvelope {
+            invariant: None,
+            cases: vec![case(statuses[0], true), case(statuses[3], true), case(statuses[5], true)],
+            identified_weight: ProbabilityMass(0.0),
+            unidentified_weight: ProbabilityMass(0.0),
+            critical_graph_features: vec![],
+            status: statuses[5],
+            truncated_completions: 0,
+        };
+        assert_eq!(identified_case_status(&envelope), statuses[3]);
+    }
+
+    #[test]
     fn temporal_refuter_keeps_the_query_contrast() {
         let treatment = VariableId::from_raw(0);
         let outcome = VariableId::from_raw(1);

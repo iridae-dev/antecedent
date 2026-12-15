@@ -1312,6 +1312,52 @@ mod posterior_mass_tests {
             let mixed = mixed_support_status(statuses.clone()).expect("not supported");
             assert!(mixed.severity() >= worst, "{statuses:?} -> {mixed:?}");
         }
+        let response = |status| CausalResponse {
+            estimand: ResponseFunctional::AverageDerivative {
+                outcome: VariableId::from_raw(1),
+                treatment: VariableId::from_raw(0),
+                weighting: antecedent_core::DerivativeWeighting::Observed,
+            },
+            identification_status: IdentificationStatus::NonparametricallyIdentified,
+            estimate: ResponseIdentification::PointIdentified(ResponseValue::Scalar(2.0)),
+            uncertainty: ResponseUncertainty::None,
+            support: antecedent_core::SupportReport {
+                status,
+                query_region: antecedent_core::SupportRegion {
+                    minima: Arc::from([0.0]),
+                    maxima: Arc::from([1.0]),
+                },
+                diagnostics: vec![],
+                warnings: vec![],
+                point_status: None,
+            },
+            assumptions: antecedent_core::AssumptionSet::default(),
+            provenance_id: Arc::from("fixture"),
+            horizon_identification: None,
+            interaction_structurally_zero: false,
+        };
+        let statuses =
+            [Supported, WeakOverlap, Extrapolative, OutsideEmpiricalSupport, MissingEvidence];
+        for (i, left) in statuses.into_iter().enumerate() {
+            for (j, right) in statuses.into_iter().enumerate() {
+                // Independent rule: all supported, some missing, otherwise outside.
+                let expected = if i == 0 && j == 0 {
+                    Supported
+                } else if i == 4 || j == 4 {
+                    MissingEvidence
+                } else {
+                    OutsideEmpiricalSupport
+                };
+                let mixed =
+                    mix_derivative_responses(&[(0.5, response(left)), (0.5, response(right))])
+                        .unwrap();
+                assert_eq!(mixed.support.status, expected, "{left:?}, {right:?}");
+                if left == Supported && right == MissingEvidence {
+                    // A comparator that ignores the second completion is exposed here.
+                    assert_ne!(mixed.support.status, left);
+                }
+            }
+        }
     }
 
     #[test]

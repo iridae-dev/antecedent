@@ -523,19 +523,20 @@ pub(super) fn slot_from_graph_samples(
     graphs: &antecedent_prob::WeightedGraphSamples,
     search_capped: bool,
 ) -> IdentificationSlot {
-    let identified = graphs.identified_mass();
-    let unidentified = graphs.unidentified_mass();
-    let total = identified + unidentified;
-    // No examined mass tells us nothing; it is not a fully unidentified class.
+    // Public sample fields may have been changed after construction. A malformed
+    // ensemble supplies no examined mass and must not hide missing cases.
+    let normalized = graphs.normalized();
     let (identified_mass, unidentified_mass, incomplete_mass) =
-        if total > 0.0 { (identified / total, unidentified / total, 0.0) } else { (0.0, 0.0, 1.0) };
+        normalized.as_ref().map_or((0.0, 0.0, 1.0), |samples| {
+            (samples.identified_mass(), samples.unidentified_mass(), 0.0)
+        });
     IdentificationSlot::new(
         status,
         identified_mass,
         unidentified_mass,
         0.0,
         incomplete_mass,
-        total > 0.0 && !search_capped,
+        normalized.is_ok() && !search_capped,
         Some(Arc::from("posterior_probability")),
         search_capped,
     )

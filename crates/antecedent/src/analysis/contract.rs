@@ -1362,6 +1362,45 @@ mod tests {
     }
 
     #[test]
+    fn graph_slot_normalizes_samples_and_refuses_malformed_shape() {
+        use antecedent_prob::{GraphIdentFlag, WeightedGraphSamples};
+        for scale in [f64::MIN_POSITIVE, 1.0, 1e300] {
+            let graphs = WeightedGraphSamples::new(
+                vec![scale, scale],
+                vec![GraphIdentFlag::Identified, GraphIdentFlag::Unidentified],
+                vec![1, 2],
+            )
+            .unwrap();
+            let slot =
+                slot_from_graph_samples(IdentificationStatus::GraphDependent, &graphs, false);
+            assert_eq!(slot.identified_mass, 0.5);
+            assert_eq!(slot.unidentified_mass, 0.5);
+            assert_eq!(slot.incomplete_search_mass, 0.0);
+            assert!(slot.full_mass_scope);
+            let capped =
+                slot_from_graph_samples(IdentificationStatus::GraphDependent, &graphs, true);
+            assert!(!capped.full_mass_scope);
+            assert!(capped.search_capped);
+        }
+        let mut malformed = WeightedGraphSamples::new(
+            vec![1.0, 1.0],
+            vec![GraphIdentFlag::Identified, GraphIdentFlag::Unidentified],
+            vec![1, 2],
+        )
+        .unwrap();
+        malformed.identified = Arc::from([GraphIdentFlag::Identified]);
+        let slot = slot_from_graph_samples(
+            IdentificationStatus::NonparametricallyIdentified,
+            &malformed,
+            false,
+        );
+        assert_eq!(slot.identified_mass, 0.0);
+        assert_eq!(slot.unidentified_mass, 0.0);
+        assert_eq!(slot.incomplete_search_mass, 1.0);
+        assert!(!slot.full_mass_scope);
+    }
+
+    #[test]
     fn capped_completions_are_incomplete_search_not_unidentified_mass() {
         let envelope = IdentificationEnvelope::from_cases(vec![
             case(IdentificationStatus::NonparametricallyIdentified, 0.5, false),
