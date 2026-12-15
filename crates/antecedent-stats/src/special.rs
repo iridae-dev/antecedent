@@ -692,11 +692,7 @@ pub fn gamma_q(a: f64, x: f64) -> f64 {
     if a >= GAMMA_UNIFORM_EXPANSION_FROM {
         return gamma_uniform_expansion(a, x, true);
     }
-    if x < a + 1.0 {
-        (1.0 - gamma_p_series(a, x)).clamp(0.0, 1.0)
-    } else {
-        gamma_q_cf(a, x).clamp(0.0, 1.0)
-    }
+    gamma_q_split(a, x)
 }
 
 /// `P(a, x)` for `a` below [`GAMMA_UNIFORM_EXPANSION_FROM`], from the side that keeps relative
@@ -713,7 +709,30 @@ fn gamma_p_split(a: f64, x: f64) -> f64 {
 /// accuracy in its upper tail.
 fn gamma_q_split(a: f64, x: f64) -> f64 {
     if x < a + 1.0 {
-        (1.0 - gamma_p_series(a, x)).clamp(0.0, 1.0)
+        let ordinary = (1.0 - gamma_p_series(a, x)).clamp(0.0, 1.0);
+        if a > 0.0 && a < 1e-8 && x > 0.0 && ordinary < 1e-8 {
+            if x < 0.5 {
+                // P = exp(a ln x - ln Gamma(1+a)) times the alternating
+                // series. Keep its tiny logarithm before taking 1 - P.
+                let log_gamma = -0.577_215_664_901_532_9 * a + 0.822_467_033_424_113_2 * a * a;
+                let mut term = 1.0;
+                let mut series = 0.0;
+                for k in 1..=64 {
+                    let k = f64::from(k);
+                    term *= -x / k;
+                    let add = term * (a / (a + k));
+                    series += add;
+                    if add.abs() <= f64::EPSILON * series.abs() {
+                        break;
+                    }
+                }
+                (-(a * x.ln() - log_gamma + series.ln_1p()).exp_m1()).clamp(0.0, 1.0)
+            } else {
+                gamma_q_cf(a, x).clamp(0.0, 1.0)
+            }
+        } else {
+            ordinary
+        }
     } else {
         gamma_q_cf(a, x).clamp(0.0, 1.0)
     }
@@ -1112,6 +1131,22 @@ mod tests {
             let rel = (lhs - rhs).abs() / rhs.max(1.0);
             assert!(rel < 1e-10, "identity fail at z={z}: lhs={lhs} rhs={rhs}");
             z += 0.01;
+        }
+    }
+
+    #[test]
+    fn gamma_upper_tail_survives_tiny_shape() {
+        // Q(a, x) / a tends to E1(x); E1(0.5) from the convergent
+        // Euler series, independently evaluated as 0.5597735947761608.
+        let a = 2.0_f64.powi(-64);
+        let expected = a * 0.559_773_594_776_160_8;
+        assert!((gamma_q(a, 0.5) / expected - 1.0).abs() < 1e-12);
+        for (x, e1) in [
+            (1e-12, 27.053_805_451_028_012),
+            (0.099_999_999, 1.822_923_967_467_765),
+            (0.1, 1.822_923_958_419_390_6),
+        ] {
+            assert!((gamma_q(a, x) / (a * e1) - 1.0).abs() < 1e-12, "x={x}");
         }
     }
 
