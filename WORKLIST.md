@@ -3509,6 +3509,7 @@ Status: [ ] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Where: standing sites and the production claim, support, calibration, trust, domain, obligation, statement and revalidation adapters. Derive compositions from compiled units and declared laws.
 - Done when: independently enumerate tractable transitions and generate combinations of conflicting or missing evidence, propagation, weakening, persistence, invalidation and legitimate recomputation. Exercise compiled and restored outputs. Detect elevated standing, lost premises and stale authority. Record bounds and execution evidence for each applicable family.
 - Progress: pending review of the live inventory.
+- Executed the real loader after replacing the contract section with resealed alternatives for each of the three domain fields. Replay, host projection, retained binding and lossy projection all refused to restore the altered standing.
 
 #### FA-12 Executed property-specific negative controls
 Status: [ ] · Depends on: FA-9, FA-10, FA-11 · Blocks: FA-13, FA-18, FC-12

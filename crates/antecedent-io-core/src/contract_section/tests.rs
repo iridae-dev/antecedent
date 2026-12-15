@@ -970,6 +970,57 @@ fn unknown_contract_format_needs_a_newer_reader() {
 }
 
 #[test]
+fn loaded_resealed_false_domains_never_restore_claim_standing() {
+    let (body, target, names) = fixture_body();
+    let original = contract_for(target, &body);
+    for axis in 0..3 {
+        for forged in [
+            "identified",
+            "supported",
+            "evaluated",
+            "outside_scope",
+            "contradicted",
+            "unknown",
+            "limited",
+            "not_claimed",
+        ] {
+            let mut contract = original.clone();
+            let claim = contract.claim.as_mut().unwrap();
+            let field = match axis {
+                0 => &mut claim.identification_domain,
+                1 => &mut claim.support_domain,
+                _ => &mut claim.evaluated_domain,
+            };
+            if field == forged {
+                continue;
+            }
+            *field = forged.into();
+            seal_claim(&mut contract, &body);
+            let mut consumed =
+                replay_analysis_result(&replace_contract_section(&body, names.clone(), &contract))
+                    .unwrap();
+            assert!(!consumed.acceptance.accepts_as_claim(), "axis {axis}, {forged}");
+            assert!(
+                consumed.acceptance.unresolved.iter().any(|v| v.as_ref() == "claim.domains"),
+                "axis {axis}, {forged}: {:?}",
+                consumed.acceptance.unresolved
+            );
+            let projection = project_claim_host(&consumed);
+            assert_eq!(projection.identification_domain, serde_json::Value::Null);
+            assert_eq!(projection.support_domain, serde_json::Value::Null);
+            assert_eq!(projection.evaluated_domain, serde_json::Value::Null);
+            let id = antecedent_core::SemanticDigest::from_bytes(
+                contract.claim.as_ref().unwrap().claim_id,
+            );
+            bind_retained_claim(&mut consumed, &RetainedClaimIdentity::new(id));
+            assert!(!consumed.acceptance.accepts_as_bound_claim());
+            let (lossy, _) = project_lossy_scalar(&consumed);
+            assert!(!lossy.accepts_as_claim);
+        }
+    }
+}
+
+#[test]
 fn claim_host_projection_keeps_null_zero_unknown_distinct() {
     let (mut body, target, names) = fixture_body();
     body.estimate = Some(0.0);
