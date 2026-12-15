@@ -1516,7 +1516,11 @@ mod tests {
                     let mut ids = [None; 3];
                     for n in order {
                         if nodes & (1 << n) != 0 {
-                            ids[n] = Some(graph.add_node(NodeRef::Static(v(n as u32))).unwrap());
+                            ids[n] = Some(
+                                graph
+                                    .add_node(NodeRef::Static(v(u32::try_from(n).unwrap())))
+                                    .unwrap(),
+                            );
                         }
                     }
                     let edge_order: Vec<_> =
