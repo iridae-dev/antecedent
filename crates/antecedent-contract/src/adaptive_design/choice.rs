@@ -488,6 +488,7 @@ fn account(d: &ChoiceDesignDeclaration) -> Result<ChoiceEvidence, ExternalRefusa
 mod account_tests {
     use super::super::matrix::AssignmentFamily;
     use super::*;
+    use crate::evidence_ledger::{ObservationId, SourceId};
 
     #[test]
     fn site_choice_identity_legacy_and_current_source_row_equivalence() {
@@ -597,6 +598,112 @@ mod account_tests {
             }],
         };
         assert_eq!(account(&declaration).unwrap_err().detail, "choice_inference.source_invalid");
+    }
+
+    fn respondent(id: &str) -> ChoiceRespondent {
+        ChoiceRespondent { id: id.into(), counts: vec![1, 0] }
+    }
+
+    fn declared(
+        respondents: Vec<ChoiceRespondent>,
+        sources: Vec<(&str, Vec<String>)>,
+    ) -> ChoiceDesignDeclaration {
+        ChoiceDesignDeclaration {
+            label: "study".into(),
+            cell: ProcedureCell {
+                assignment: AssignmentFamily::FixedRandomization,
+                outcome: OutcomeStructure::CategoricalChoice,
+                monitoring: MonitoringStrategy::FinalAnalysisOnly,
+                stopping: StoppingRuleKind::NoStopping,
+            },
+            option_labels: vec!["a".into(), "b".into()],
+            meaning: "choice".into(),
+            population: "pop".into(),
+            respondents,
+            initial_prior: vec![1.0, 1.0],
+            looks: None,
+            stopping_rule: None,
+            retained_sources: sources
+                .into_iter()
+                .map(|(label, observation_ids)| RetainedChoiceSource {
+                    label: label.into(),
+                    option_labels: vec!["a".into(), "b".into()],
+                    meaning: "choice".into(),
+                    population: "pop".into(),
+                    counts: vec![1.0, 1.0],
+                    observation_ids,
+                    discount: 1.0,
+                    transfer_rationale: None,
+                    posterior_proof: None,
+                })
+                .collect(),
+        }
+    }
+
+    fn source_rows(evidence: &ChoiceEvidence, id: SourceId) -> Vec<ObservationId> {
+        let source = evidence.ledger.source(id).expect("accounted source");
+        match &source.declaration.observations {
+            crate::evidence_ledger::ObservationBasis::Declared(rows) => rows.clone(),
+            crate::evidence_ledger::ObservationBasis::Undeclared => {
+                panic!("account declared the rows")
+            }
+        }
+    }
+
+    #[test]
+    fn account_rows_are_sets_and_legacy_spellings_agree() {
+        use crate::identity_laws::assert_set;
+        let respondent_rows = |ids: &[&str]| {
+            account(&declared(ids.iter().copied().map(respondent).collect(), vec![]))
+                .ok()
+                .map(|evidence| source_rows(&evidence, evidence.respondents))
+        };
+        assert!(respondent_rows(&["p", "q", "r"]).is_some(), "base respondents are admitted");
+        assert!(respondent_rows(&["p", "p", "q"]).is_some(), "a repeated respondent is admitted");
+        assert!(respondent_rows(&["q", "r"]).is_some(), "a dropped respondent is admitted");
+        assert_set(&["p", "q", "r"], respondent_rows);
+
+        let prior_rows = |ids: &[&str]| {
+            let rows = ids.iter().copied().map(str::to_owned).collect();
+            account(&declared(vec![respondent("r")], vec![("prior", rows)]))
+                .ok()
+                .map(|evidence| source_rows(&evidence, evidence.sources[0]))
+        };
+        assert!(prior_rows(&["a", "b", "c"]).is_some(), "base source rows are admitted");
+        assert!(prior_rows(&["a", "a", "b"]).is_some(), "a repeated source row is admitted");
+        assert!(prior_rows(&["b", "c"]).is_some(), "a dropped source row is admitted");
+        assert_set(&["a", "b", "c"], prior_rows);
+
+        // Bare respondent id and the explicit first-row spelling are one observation.
+        assert_eq!(prior_rows(&["a"]), prior_rows(&["a#0"]));
+        assert_ne!(prior_rows(&["a"]), prior_rows(&["b"]));
+
+        // An invalid spelling refuses the source; it is not dropped from a mixed list.
+        for invalid in ["", " ", "a#1", "a#b", "a#0#1"] {
+            let refused = account(&declared(
+                vec![respondent("r")],
+                vec![("prior", vec!["a".into(), invalid.into()])],
+            ));
+            assert_eq!(refused.unwrap_err().detail, "choice_inference.source_invalid", "{invalid}");
+        }
+
+        // The same rows under the respondent set and under a prior are different sources.
+        let shared = account(&declared(vec![respondent("a")], vec![("prior", vec!["a".into()])]))
+            .expect("shared rows");
+        assert_ne!(shared.respondents, shared.sources[0]);
+        let swapped = account(&declared(
+            vec![respondent("r")],
+            vec![("one", vec!["b".into()]), ("two", vec!["a".into()])],
+        ))
+        .expect("two sources");
+        let flipped = account(&declared(
+            vec![respondent("r")],
+            vec![("two", vec!["a".into()]), ("one", vec!["b".into()])],
+        ))
+        .expect("flipped sources");
+        assert_eq!(swapped.sources[0], flipped.sources[1]);
+        assert_eq!(swapped.sources[1], flipped.sources[0]);
+        assert_ne!(swapped.sources[0], swapped.sources[1]);
     }
 }
 

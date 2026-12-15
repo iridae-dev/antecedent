@@ -2218,4 +2218,255 @@ mod tests {
             [Arc::from("snapshot:test")],
         )
     }
+
+    #[test]
+    fn a_new_envelope_never_starts_calibrated_whatever_kind_and_domains_it_states() {
+        let expected = CalibrationView::default();
+        assert_eq!(&*expected.status, "not_measured");
+        assert_eq!(expected.reason.as_deref(), Some(antecedent_core::reason_code!("not_executed")));
+        assert!(expected.interval_counts.is_none());
+        assert!(expected.record_id.is_none());
+        assert!(expected.scope_n.is_none());
+        assert!(expected.scope_n_max.is_none());
+        assert!(expected.scope_dependence.is_none());
+        assert!(expected.calibration_sha.is_none());
+        assert!(expected.nominal.is_none());
+        assert!(expected.observed.is_none());
+        assert!(expected.basis.is_none());
+        assert!(expected.secondary.is_empty());
+        for kind in ClaimKind::ALL {
+            for identification in
+                [DomainStatus::Identified, DomainStatus::NotClaimed, DomainStatus::Unknown]
+            {
+                let claim = sample_claim(1, 0.4);
+                let built = ClaimEnvelope::new(
+                    claim.claim_id,
+                    claim.identities,
+                    kind,
+                    claim.value,
+                    claim.outcome_units.clone(),
+                    claim.reasoning.clone(),
+                    ClaimDomains::new(
+                        identification,
+                        DomainStatus::Supported,
+                        DomainStatus::Evaluated,
+                    ),
+                    claim.execution,
+                    claim.evidence.clone(),
+                );
+                assert_eq!(built.calibration, expected, "{kind:?} {identification:?}");
+                assert!(built.attested.is_empty(), "{kind:?}");
+                assert_eq!(built.kind, kind);
+                assert_eq!(built.domains.identification, identification);
+                assert_ne!(built.calibration.status.as_ref(), "calibrated");
+            }
+        }
+    }
+
+    #[test]
+    fn lossless_and_lossy_receipts_state_retention_and_do_not_restore_it() {
+        let id = digest(1);
+        let lossless = HandoffReceipt::lossless(id, "host");
+        assert_eq!(lossless.output, Some(id));
+        assert!(lossless.omitted.is_empty());
+        assert!(lossless.unresolved.is_empty());
+        assert!(lossless.unavailable_operations.is_empty());
+        for required in ["claim.envelope", "identities", "reasoning", "domains"] {
+            assert!(lossless.retained.iter().any(|field| &**field == required), "{required}");
+        }
+        assert!(lossless.equivalent_claim());
+        let mut dropped = lossless.clone();
+        dropped.retained = Arc::from(
+            lossless
+                .retained
+                .iter()
+                .filter(|field| field.as_ref() != "domains")
+                .cloned()
+                .collect::<Vec<_>>(),
+        );
+        assert!(!dropped.equivalent_claim(), "dropping domains is not a lossless claim");
+
+        let lossy = HandoffReceipt::lossy_scalar(id, "restricted");
+        assert_eq!(
+            lossy.retained.iter().map(AsRef::as_ref).collect::<Vec<_>>(),
+            ["value", "claim.id"]
+        );
+        for omitted in ["unidentified_mass", "reasoning", "domains", "identities"] {
+            assert!(lossy.omitted.iter().any(|field| &**field == omitted), "{omitted}");
+        }
+        for blocked in ["accept_as_claim", "re_estimate"] {
+            assert!(
+                lossy.unavailable_operations.iter().any(|field| &**field == blocked),
+                "{blocked}"
+            );
+        }
+        assert!(!lossy.equivalent_claim());
+        let restored = lossy.chain(&HandoffReceipt::lossless(id, "later"));
+        for omitted in ["reasoning", "domains", "identities"] {
+            assert!(restored.omitted.iter().any(|field| &**field == omitted), "{omitted} restored");
+            assert!(!restored.retained.iter().any(|field| &**field == omitted));
+        }
+        for blocked in ["accept_as_claim", "re_estimate"] {
+            assert!(restored.unavailable_operations.iter().any(|field| &**field == blocked));
+        }
+        assert!(!restored.equivalent_claim());
+    }
+
+    #[test]
+    fn freshness_records_withdrawal_even_when_the_snapshot_still_matches() {
+        let claim = sample_claim(1, 0.4);
+        let snapshot = claim.identities.data_snapshot;
+        let cases = [
+            (false, false, None, None, true),
+            (false, false, Some(true), Some(snapshot), true),
+            (false, false, Some(false), Some(digest(77)), false),
+            (true, false, Some(false), Some(snapshot), true),
+            (true, false, Some(false), None, false),
+            (false, true, Some(false), Some(snapshot), true),
+            (true, true, Some(false), Some(snapshot), false),
+        ];
+        for (withdrawn, superseded, applicable, current, locally_ready) in cases {
+            let superseded_by = superseded.then(|| digest(99));
+            let freshness = ClaimFreshness::of(
+                &claim,
+                Some(snapshot),
+                current,
+                superseded_by,
+                withdrawn,
+                locally_ready,
+            );
+            assert!(freshness.historically_valid);
+            assert_eq!(freshness.currently_applicable, applicable, "{withdrawn} {superseded}");
+            assert_eq!(freshness.withdrawn, withdrawn);
+            assert_eq!(freshness.superseded_by, superseded_by);
+            assert_eq!(freshness.locally_ready, locally_ready);
+            assert_eq!(freshness.as_of_snapshot, Some(snapshot));
+        }
+    }
+
+    #[test]
+    fn compatibility_refuses_a_missing_parent_a_pool_and_an_unaligned_contrast() {
+        let left = sample_claim(1, 0.4);
+        let right = sample_claim(2, 0.4);
+        let empty = claim_compatibility(&[], ClaimOperation::Compare, None);
+        assert!(!empty.compatible);
+        assert_eq!(empty.restriction.as_deref(), Some("need_parent_claims"));
+        let one = claim_compatibility(&[&left], ClaimOperation::Compare, None);
+        assert!(!one.compatible);
+        assert_eq!(one.restriction.as_deref(), Some("need_two_claims"));
+        let retarget = claim_compatibility(&[&left], ClaimOperation::Retarget, None);
+        assert!(retarget.compatible, "one parent with a shared product can be retargeted");
+        let mut no_product = left.clone();
+        no_product.identities.identification_product = None;
+        let refused_retarget = claim_compatibility(&[&no_product], ClaimOperation::Retarget, None);
+        assert!(!refused_retarget.compatible);
+        assert_eq!(
+            refused_retarget.restriction.as_deref(),
+            Some("retarget_requires_shared_product")
+        );
+        let pool =
+            claim_compatibility(&[&left, &right], ClaimOperation::Pool, Some("joint_draws:shared"));
+        assert!(!pool.compatible);
+        assert_eq!(pool.restriction.as_deref(), Some("unsupported_synthesis"));
+        assert!(pool.unresolved.iter().any(|item| &**item == "transport"));
+        let compare = claim_compatibility(&[&left, &right], ClaimOperation::Compare, None);
+        assert!(compare.compatible);
+        let mut other_observation = right.clone();
+        other_observation.identities.observation = digest(90);
+        let observation =
+            claim_compatibility(&[&left, &other_observation], ClaimOperation::Compare, None);
+        assert!(!observation.compatible);
+        assert!(observation.unresolved.iter().any(|item| &**item == "observation"));
+        let mut other_units = right.clone();
+        other_units.outcome_units = Some(Arc::from("mmol"));
+        let units = claim_compatibility(&[&left, &other_units], ClaimOperation::Aggregate, None);
+        assert!(!units.compatible);
+        assert!(units.unresolved.iter().any(|item| &**item == "outcome_units"));
+        let aligned = aligned_claim(1, 16, "alignment:joint_draws:shared");
+        let same = aligned_claim(2, 16, "alignment:joint_draws:shared");
+        assert!(claim_compatibility(&[&aligned, &same], ClaimOperation::Contrast, None).compatible);
+        assert!(
+            claim_compatibility(&[&aligned, &same], ClaimOperation::Aggregate, None).compatible
+        );
+        let other = aligned_claim(2, 16, "alignment:joint_draws:other");
+        assert!(
+            !claim_compatibility(&[&aligned, &other], ClaimOperation::Contrast, None).compatible
+        );
+    }
+
+    #[test]
+    fn identified_mass_keeps_the_monotone_slack_and_refuses_a_crossing() {
+        use antecedent_core::identification::IdentificationStatus::{
+            NonparametricallyIdentified as Np, NotIdentified as No, PartiallyIdentified as Pi,
+        };
+        let slack = crate::reasoning::IDENTIFICATION_MONOTONE_SLACK;
+        let slot = |status, identified: f64| {
+            with_identification(
+                sample_claim(1, identified),
+                status,
+                [identified, 1.0 - identified, 0.0, 0.0],
+            )
+        };
+        let parent = slot(Np, 0.25);
+        let within = slot(Np, 0.25 + slack);
+        let past = slot(Np, 0.25 + slack + slack);
+        assert_eq!(identification_strengthened(&[&parent], &within), None);
+        assert_eq!(
+            identification_strengthened(&[&parent], &past),
+            Some("parents_not_retroactively_strengthened")
+        );
+        // A common scale of a unit partition, renormalized, keeps the same decision.
+        let renorm = |identified: f64, scale: f64| {
+            let masses = [identified * scale, (1.0 - identified) * scale, 0.0, 0.0];
+            let sum = masses.iter().sum::<f64>();
+            masses.map(|mass| mass / sum)[0]
+        };
+        let scaled_parent = slot(Np, renorm(0.25, 3.0));
+        let scaled_within = slot(Np, renorm(0.25 + slack, 3.0));
+        let scaled_past = slot(Np, renorm(0.25 + slack + slack, 3.0));
+        assert_eq!(identification_strengthened(&[&scaled_parent], &scaled_within), None);
+        assert_eq!(
+            identification_strengthened(&[&scaled_parent], &scaled_past),
+            Some("parents_not_retroactively_strengthened")
+        );
+        // An unnormalized scale is not a probability partition.
+        let inflated = with_identification(sample_claim(3, 0.5), Np, [0.5, 1.5, 0.0, 0.0]);
+        assert_eq!(
+            identification_strengthened(&[&parent], &inflated),
+            Some("identification_masses_invalid")
+        );
+        let nan = with_identification(sample_claim(3, 0.25), Np, [f64::NAN, 0.75, 0.0, 0.0]);
+        assert_eq!(
+            identification_strengthened(&[&parent], &nan),
+            Some("identification_masses_invalid")
+        );
+        let weak = slot(No, 0.0);
+        let raised = slot(Pi, 0.0);
+        assert_eq!(
+            identification_strengthened(&[&weak], &raised),
+            Some("derived_strengthens_identification_status")
+        );
+        assert_eq!(identification_strengthened(&[&raised], &weak), None);
+        let strong = slot(Np, 0.8);
+        let middle = slot(Np, 0.5);
+        assert_eq!(
+            identification_strengthened(&[&weak, &strong], &middle),
+            Some("parents_not_retroactively_strengthened")
+        );
+        let mut dropped = parent.clone();
+        dropped.reasoning.identification =
+            crate::reasoning::SlotAvailability::unavailable("dropped");
+        assert_eq!(
+            identification_strengthened(&[&parent], &dropped),
+            Some("derived_drops_identification_slot")
+        );
+        assert_eq!(
+            derived_departs_from_parents(&[&parent], &past, ClaimOperation::Aggregate),
+            Some("parents_not_retroactively_strengthened")
+        );
+        assert_eq!(
+            derived_departs_from_parents(&[&parent], &within, ClaimOperation::Aggregate),
+            None
+        );
+    }
 }

@@ -626,3 +626,69 @@ fn the_connection_refuses_a_different_population_and_a_callback_input_but_serves
     let refusals = hand_to_callback(&offer(), &callback, "missing", policy).expect_err("port");
     assert_eq!(refusals.len(), 1);
 }
+
+#[test]
+fn an_unverified_provider_never_becomes_a_measured_transported_claim() {
+    let object = law("trial_a", "do(a=1)", "req-1");
+    let native = source(
+        object.clone(),
+        ExternalTrustState::NativeSupported,
+        SourceTrustRequirement::AttestationAccepted,
+        EvidenceBasis::Undeclared,
+    );
+    check(
+        &native.admit().expect_err("native metadata is not verification"),
+        "interface_contract_invalid",
+        antecedent_core::reason_details::provider_transport::NATIVE_TRUST_CLAIMED,
+    );
+    let attested_as_verified = source(
+        object,
+        attested(),
+        SourceTrustRequirement::ExactRequestVerified,
+        EvidenceBasis::Undeclared,
+    );
+    check(
+        &attested_as_verified.admit().expect_err("attestation is not exact verification"),
+        "external_verification_failed",
+        antecedent_core::reason_details::provider_transport::VERIFICATION_REQUIRED,
+    );
+
+    let undeclared =
+        verified_source(EvidenceBasis::Undeclared).admit().expect("verified admission");
+    let undeclared_contract = undeclared.interface_contract();
+    let undeclared_port = undeclared_contract.produced("provider_source").expect("port");
+    assert_eq!(undeclared_port.calibration, CalibrationStatus::NotMeasured);
+    let consumer = transport_source_consumer(
+        "transport_route",
+        quantity("trial_a", "do(a=1)"),
+        "estimand:recovery_under_treatment",
+        SupportDomain::Real,
+        [ContractOperation::Mean],
+    );
+    assert!(
+        connect_provider_source(&undeclared, &consumer, TRANSPORT_SOURCE_PORT).is_err(),
+        "undeclared evidence is not composed into a measured claim"
+    );
+
+    let mut ledger = EvidenceLedger::new();
+    let trial = ledger
+        .add_source(
+            SourceDeclaration::new("trial_a_rows", SourceKind::ObservationSet)
+                .with_observations(observations(100..160)),
+        )
+        .expect("trial data");
+    let admitted = verified_source(EvidenceBasis::Declared([trial].into_iter().collect()))
+        .admit()
+        .expect("verified admission");
+    assert_eq!(admitted.trust(), ProviderTrust::ExactRequestVerified);
+    let contract = admitted.interface_contract();
+    let port = contract.produced("provider_source").expect("produced port");
+    assert_eq!(port.calibration, CalibrationStatus::NotMeasured);
+    assert!(port.provenance.contains("external_provider"));
+    assert!(!matches!(port.calibration, CalibrationStatus::Measured { .. }));
+    let connection = connect_provider_source(&admitted, &consumer, TRANSPORT_SOURCE_PORT)
+        .expect("the verified port connects");
+    assert_eq!(connection.calibration, CalibrationStatus::NotMeasured);
+    assert!(!matches!(connection.calibration, CalibrationStatus::Measured { .. }));
+    assert!(admitted.ledger_declaration().transport.is_none());
+}

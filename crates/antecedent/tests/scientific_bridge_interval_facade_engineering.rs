@@ -361,6 +361,75 @@ fn an_unscoped_request_a_posterior_and_an_not_measured_level_stay_refused() {
 }
 
 #[test]
+fn construct_refuses_an_unscoped_error_an_outside_level_and_an_unmeasured_rate_scale() {
+    use antecedent_io::bridge_interval::BRIDGE_INTERVAL_MAX_RATE_SD;
+    let contract = affine_contract();
+    let result = derive(&contract, 0.5, "probability", Some(0.05));
+    let unscoped = construct_bridged_claim_interval(result.bridged(), None, 0.95)
+        .expect_err("no source standard error");
+    assert_eq!(unscoped.code, antecedent_core::reason_code!("required_option_missing"));
+    assert_eq!(
+        unscoped.detail,
+        antecedent_core::reason_details::scientific_bridge::INTERVAL_SOURCE_UNCERTAINTY_REQUIRED
+    );
+    let outside = construct_bridged_claim_interval(result.bridged(), Some(0.05), 1.5)
+        .expect_err("level outside (0, 1)");
+    assert_eq!(
+        outside.detail,
+        antecedent_core::reason_details::scientific_bridge::INTERVAL_SCOPE_OUTSIDE_MEASURED
+    );
+    let posterior =
+        result.bridged().request_interval().expect_err("a posterior is not this interval");
+    assert_eq!(
+        posterior.detail,
+        antecedent_core::reason_details::scientific_bridge::INTERVAL_NOT_SUPPORTED
+    );
+
+    let built =
+        construct_bridged_claim_interval(result.bridged(), Some(0.05), 0.95).expect("built");
+    assert_eq!(built.interval.calibration.status, CalibrationStatus::NotMeasured);
+    assert_eq!(built.interval.calibration.reason.as_deref(), Some("not_resolved"));
+    let scaled =
+        construct_bridged_claim_interval(result.bridged(), Some(0.10), 0.95).expect("scaled error");
+    assert_eq!(scaled.interval.calibration.status, built.interval.calibration.status);
+    let width = built.interval.upper - built.interval.lower;
+    let scaled_width = scaled.interval.upper - scaled.interval.lower;
+    assert!(close(scaled_width, width * 2.0, 1e-9));
+    assert!(construct_bridged_claim_interval(result.bridged(), Some(-0.05), 0.95).is_err());
+
+    let correction = correction_contract();
+    let inside = derive(&correction, 0.31, "probability", Some(0.02));
+    let inside_built =
+        construct_bridged_claim_interval(inside.bridged(), Some(0.02), 0.95).expect("inside rates");
+    assert!(!inside_built.basis.key.estimator.contains("rates_outside_measured_range"));
+    let mut crossed = correction_contract();
+    {
+        let BridgeMapping::MeasurementCorrection(model) = &mut crossed.mapping else {
+            panic!("correction");
+        };
+        let MeasurementParameters::Binary { rates, .. } = &mut model.parameters else {
+            panic!("binary");
+        };
+        let scale =
+            (BRIDGE_INTERVAL_MAX_RATE_SD / rates[0].sensitivity_variance.sqrt()).powi(2) + 1.0;
+        rates[0].sensitivity_variance *= scale;
+        rates[0].specificity_variance *= scale;
+        assert!(rates[0].sensitivity_variance.sqrt() > BRIDGE_INTERVAL_MAX_RATE_SD);
+    }
+    let assumptions = if let BridgeMapping::MeasurementCorrection(model) = &crossed.mapping {
+        vec![BridgeAssumption::for_measurement_model("flag-model", model)]
+    } else {
+        panic!("correction");
+    };
+    crossed.assumptions = assumptions;
+    let outside_rates = derive(&crossed, 0.31, "probability", Some(0.02));
+    let outside_built = construct_bridged_claim_interval(outside_rates.bridged(), Some(0.02), 0.95)
+        .expect("crossed rate scale is still an interval");
+    assert!(outside_built.basis.key.estimator.contains("rates_outside_measured_range"));
+    assert_ne!(outside_built.basis.key.estimator, inside_built.basis.key.estimator);
+}
+
+#[test]
 fn rates_declared_without_a_validation_sample_are_outside_the_measured_scope() {
     let mut contract = correction_contract();
     if let BridgeMapping::MeasurementCorrection(model) = &mut contract.mapping {

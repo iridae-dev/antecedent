@@ -1572,6 +1572,45 @@ impl EvidenceLedgerArtifact {
 }
 
 #[cfg(test)]
+mod effect_wire_tests {
+    use super::*;
+    use antecedent_core::recalc::Revalidation;
+
+    fn hex(byte: u8) -> String {
+        antecedent_core::SemanticDigest::from_bytes([byte; 32]).to_hex()
+    }
+
+    fn effect(class: &str) -> EffectWire {
+        EffectWire {
+            created_source: None,
+            retired_source: Some(hex(1)),
+            created_result: None,
+            replaced_result: Some(hex(2)),
+            detected_overlaps: Vec::new(),
+            revalidation: vec![RevalidationWire { result: hex(3), class: class.to_owned() }],
+        }
+    }
+
+    #[test]
+    fn effect_from_wire_keeps_a_loss_and_refuses_an_unknown_class() {
+        let withdrawn = effect_from_wire(&effect("withdrawn")).unwrap();
+        assert_eq!(withdrawn.revalidation[0].class, Revalidation::Withdrawn);
+        assert!(withdrawn.retired_source.is_some());
+        assert!(withdrawn.replaced_result.is_some());
+        let recompute = effect_from_wire(&effect("recompute")).unwrap();
+        assert_eq!(recompute.revalidation[0].class, Revalidation::Recompute);
+        assert_ne!(recompute.revalidation[0].class, Revalidation::StillValid);
+        let valid = effect_from_wire(&effect("still_valid")).unwrap();
+        assert_eq!(valid.revalidation[0].class, Revalidation::StillValid);
+        assert!(effect_from_wire(&effect("valid")).is_err());
+        assert!(effect_from_wire(&effect("calibrated")).is_err());
+        let mut bad_result = effect("withdrawn");
+        bad_result.revalidation[0].result = "not-hex".into();
+        assert!(effect_from_wire(&bad_result).is_err());
+    }
+}
+
+#[cfg(test)]
 mod retained_tests {
     use super::*;
     use crate::retained_artifact::{RETAINED_ARTIFACT_REFUSAL, RetainedArtifactIdentity};

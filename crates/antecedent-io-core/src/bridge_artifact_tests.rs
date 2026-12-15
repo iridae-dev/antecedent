@@ -633,3 +633,73 @@ fn a_small_memory_limit_refuses_the_context_readers() {
     assert!(ScientificBridgeAny::from_bytes_in(&bytes, None, &ctx).is_err());
     assert!(ScientificBridgeAny::shape_in(&bytes, &ctx).is_err());
 }
+
+fn source_wire(evaluated: &str) -> SourceWire {
+    let hex = |byte: u8| SemanticDigest::from_bytes([byte; 32]).to_hex();
+    SourceWire {
+        claim_id: hex(1),
+        value_bits: 1.25_f64.to_bits(),
+        units: Some("mmol".into()),
+        target: hex(2),
+        identification: hex(3),
+        identification_product: None,
+        inference_binding: hex(4),
+        observation: hex(5),
+        data_snapshot: hex(6),
+        evaluated: evaluated.into(),
+        evidence: vec!["study".into()],
+        execution: None,
+    }
+}
+
+#[test]
+fn source_from_wire_does_not_upgrade_identification_or_support() {
+    for (stored, evaluated) in [
+        ("unknown", DomainStatus::Unknown),
+        ("evaluated", DomainStatus::Evaluated),
+        ("not_claimed", DomainStatus::NotClaimed),
+        ("contradicted", DomainStatus::Contradicted),
+    ] {
+        let claim = source_from_wire(&source_wire(stored)).expect(stored);
+        assert_eq!(claim.domains.identification, DomainStatus::Unknown, "{stored}");
+        assert_eq!(claim.domains.support, DomainStatus::Unknown, "{stored}");
+        assert_eq!(claim.domains.evaluated, evaluated, "{stored}");
+        assert_eq!(&*claim.calibration.status, "not_measured");
+        assert!(matches!(claim.reasoning.identification, SlotAvailability::Unavailable { .. }));
+        assert_eq!(claim.kind, ClaimKind::Point);
+    }
+    let supported = source_from_wire(&source_wire("supported")).unwrap();
+    assert_eq!(supported.domains.support, DomainStatus::Unknown);
+    assert_eq!(supported.domains.evaluated, DomainStatus::Supported);
+    let identified = source_from_wire(&source_wire("identified")).unwrap();
+    assert_eq!(identified.domains.identification, DomainStatus::Unknown);
+    assert_eq!(identified.domains.evaluated, DomainStatus::Identified);
+    assert!(source_from_wire(&source_wire("not_a_status")).is_err());
+}
+
+#[test]
+fn source_summary_replays_accepts_the_legacy_evaluated_word_and_refuses_a_change() {
+    let bridged = bridged_draws(5);
+    let rebuilt = source_to_wire(&bridged.source_envelope()).expect("rebuilt source");
+    assert_eq!(rebuilt.evaluated, "unknown");
+    assert!(source_summary_replays(&rebuilt, &rebuilt));
+    let mut legacy = rebuilt.clone();
+    legacy.evaluated = "evaluated".into();
+    assert!(source_summary_replays(&rebuilt, &legacy));
+    let (_, meta, source_bytes) = ScientificBridgeDrawsArtifact::seal(&bridged).expect("seal");
+    let mut stored = meta;
+    stored.source = legacy;
+    let consumed =
+        ScientificBridgeDrawsArtifact::from_meta(&reseal_draws(stored), &source_bytes, None)
+            .expect("legacy evaluated word replays");
+    assert_eq!(consumed.bridged().source_envelope().domains.evaluated, DomainStatus::Unknown);
+    let mut changed = rebuilt.clone();
+    changed.value_bits ^= 1;
+    assert!(!source_summary_replays(&rebuilt, &changed));
+    let mut identified = rebuilt;
+    identified.evaluated = "identified".into();
+    assert!(!source_summary_replays(
+        &source_to_wire(&bridged.source_envelope()).unwrap(),
+        &identified
+    ));
+}

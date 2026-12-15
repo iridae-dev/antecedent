@@ -1008,6 +1008,47 @@ fn claim_host_projection_keeps_null_zero_unknown_distinct() {
     assert_eq!(proj_old.value, serde_json::Value::String("unsupported".into()));
     assert_ne!(proj_old.value, serde_json::Value::Null);
     assert_ne!(proj_old.value, serde_json::Value::from(0.0));
+
+    let (lossy, receipt) = project_lossy_scalar(&consumed_zero);
+    assert_eq!(lossy.value, serde_json::Value::from(0.0));
+    assert_eq!(lossy.identification_domain, serde_json::Value::Null);
+    assert_eq!(lossy.support_domain, serde_json::Value::Null);
+    assert_eq!(lossy.evaluated_domain, serde_json::Value::Null);
+    assert!(!lossy.accepts_as_claim);
+    assert!(!receipt.equivalent_claim());
+    assert!(receipt.omitted.iter().any(|field| &**field == "unidentified_mass"));
+    assert!(receipt.unavailable_operations.iter().any(|field| &**field == "accept_as_claim"));
+    let restored =
+        receipt.chain(&antecedent_contract::HandoffReceipt::lossless(receipt.input, "later"));
+    assert!(restored.omitted.iter().any(|field| &**field == "domains"));
+    assert!(!restored.equivalent_claim());
+
+    let presented = consumed_zero
+        .contract
+        .as_ref()
+        .and_then(|contract| contract.claim.as_ref())
+        .expect("replayed point")
+        .claim_id;
+    let expected =
+        RetainedClaimIdentity::new(antecedent_core::SemanticDigest::from_bytes(presented));
+    let mut ready = consumed_zero.clone();
+    ready.acceptance.recognized = true;
+    ready.acceptance.replayed_references = true;
+    ready.acceptance.unresolved = std::sync::Arc::from([]);
+    ready.acceptance.claim_present = true;
+    ready.acceptance.claim_bound = false;
+    let mut bound = ready.clone();
+    bind_retained_claim(&mut bound, &expected);
+    assert!(bound.acceptance.accepts_as_bound_claim());
+    let mut mismatched = ready;
+    let wrong = RetainedClaimIdentity::new(antecedent_core::SemanticDigest::from_bytes([9; 32]));
+    bind_retained_claim(&mut mismatched, &wrong);
+    assert!(!mismatched.acceptance.accepts_as_bound_claim());
+    assert_eq!(mismatched.acceptance.restriction.as_deref(), Some("claim_identity_mismatch"));
+    let before = consumed_old.acceptance.clone();
+    let mut skipped = consumed_old.clone();
+    bind_retained_claim(&mut skipped, &expected);
+    assert_eq!(skipped.acceptance, before);
 }
 
 #[test]

@@ -1069,6 +1069,75 @@ mod identity_site_tests {
         let reversed = [tied[1].clone(), tied[0].clone()];
         assert_eq!(shared_to_wire(&tied), shared_to_wire(&reversed));
     }
+
+    fn hex(byte: u8) -> String {
+        antecedent_core::SemanticDigest::from_bytes([byte; 32]).to_hex()
+    }
+
+    fn declaration(
+        kind: &str,
+        from: Option<&str>,
+        record: Option<&str>,
+        coordinate: Option<&str>,
+    ) -> CalibrationDeclarationWire {
+        CalibrationDeclarationWire {
+            kind: kind.to_owned(),
+            from: from.map(str::to_owned),
+            record: record.map(str::to_owned),
+            coordinate: coordinate.map(str::to_owned),
+        }
+    }
+
+    #[test]
+    fn calibration_from_wire_keeps_the_declared_standing_and_refuses_an_upgrade() {
+        use antecedent_contract::composition_verification::CalibrationDeclaration;
+        let record = hex(1);
+        let coordinate = hex(2);
+        let record_digest = antecedent_core::SemanticDigest::from_bytes([1; 32]);
+        let coordinate_digest = antecedent_core::SemanticDigest::from_bytes([2; 32]);
+        assert_eq!(
+            calibration_from_wire(&declaration("point_only", None, None, None)).unwrap(),
+            CalibrationDeclaration::PointOnly
+        );
+        assert_eq!(
+            calibration_from_wire(&declaration("required", None, None, None)).unwrap(),
+            CalibrationDeclaration::Required
+        );
+        assert_eq!(
+            calibration_from_wire(&declaration("held", None, Some(&record), Some(&coordinate),))
+                .unwrap(),
+            CalibrationDeclaration::Held { record: record_digest, coordinate: coordinate_digest }
+        );
+        assert_eq!(
+            calibration_from_wire(&declaration(
+                "inherited",
+                Some("fit"),
+                Some(&record),
+                Some(&coordinate),
+            ))
+            .unwrap(),
+            CalibrationDeclaration::Inherited {
+                from: "fit".into(),
+                record: record_digest,
+                coordinate: coordinate_digest,
+            }
+        );
+        // A dropped or withdrawn record is point-only or required. Naming it held, measured,
+        // calibrated, or withdrawn does not decode as a stronger standing.
+        for kind in ["measured", "calibrated", "withdrawn", "held"] {
+            assert!(calibration_from_wire(&declaration(kind, None, None, None)).is_err(), "{kind}");
+        }
+        assert!(
+            calibration_from_wire(&declaration(
+                "point_only",
+                None,
+                Some(&record),
+                Some(&coordinate),
+            ))
+            .is_err(),
+            "a record on a point-only wire is not a held calibration"
+        );
+    }
 }
 
 #[cfg(test)]

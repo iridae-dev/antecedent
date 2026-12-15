@@ -720,6 +720,51 @@ mod tests {
                 .unwrap();
         assert_eq!(opened, inspected);
     }
+
+    #[test]
+    fn decode_provider_envelope_keeps_declared_trust_and_refuses_a_mismatch() {
+        let limits = ProviderEnvelopeLimits::default();
+        let attested = seal_provider_envelope(fixture()).unwrap();
+        let decoded = decode_provider_envelope(&attested, Expectation::Declared, &limits).unwrap();
+        assert_eq!(decoded.header.trust, ExternalProviderTrust::ExternallyAttested);
+        let spec = "a".repeat(64);
+        let request = "b".repeat(64);
+        let evidence = "c".repeat(64);
+        assert!(
+            decode_provider_envelope(
+                &attested,
+                Expectation::Verified(&spec, &request, &evidence),
+                &limits,
+            )
+            .is_err(),
+            "an attested envelope is not a verified provider"
+        );
+
+        let mut verified = fixture();
+        verified.header.trust = ExternalProviderTrust::VerifiedExtension;
+        verified.header.verification_evidence_digest = Some(evidence.clone());
+        verified.header.provenance.insert("trust_boundary".into(), "verified_extension".into());
+        verified.header.provenance.insert("verification_evidence_digest".into(), evidence.clone());
+        let bytes = seal_provider_envelope(verified).unwrap();
+        assert!(
+            decode_provider_envelope(
+                &bytes,
+                Expectation::Verified(&spec, &request, &"d".repeat(64)),
+                &limits,
+            )
+            .is_err()
+        );
+        let matched = decode_provider_envelope(
+            &bytes,
+            Expectation::Verified(&spec, &request, &evidence),
+            &limits,
+        )
+        .unwrap();
+        assert_eq!(matched.header.trust, ExternalProviderTrust::VerifiedExtension);
+        let inspected = decode_provider_envelope(&bytes, Expectation::Declared, &limits).unwrap();
+        assert_eq!(inspected.header.trust, ExternalProviderTrust::VerifiedExtension);
+        assert_ne!(inspected.header.trust, ExternalProviderTrust::ExternallyAttested);
+    }
 }
 
 #[cfg(test)]

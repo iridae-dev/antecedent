@@ -1407,4 +1407,53 @@ mod tests {
             Err(ExternalBindingError::TrustMismatch)
         );
     }
+
+    #[test]
+    fn column_standing_is_the_worst_label_and_ignores_value_scale() {
+        use ExternalBindingError as E;
+        let status = |values: Vec<f64>, support: Option<ColumnSupport>| {
+            let (_, column) = column(values, support);
+            check_column(&column)
+        };
+        let missing = status(vec![1.0, 2.0], None).unwrap();
+        assert_eq!(missing.1, SupportStatus::MissingEvidence);
+        assert_eq!(missing.0.support_counts(), [(SupportStatus::MissingEvidence, 2)]);
+        for label in SupportStatus::ALL {
+            let (claim, worst) =
+                status(vec![1.0, -2.0], Some(ColumnSupport::Uniform(label))).unwrap();
+            assert_eq!(worst, label);
+            assert_eq!(claim.support_counts(), [(label, 2)]);
+        }
+        let mixed =
+            [SupportStatus::Supported, SupportStatus::WeakOverlap, SupportStatus::MissingEvidence];
+        let (_, worst) =
+            status(vec![1.0, 2.0, 3.0], Some(ColumnSupport::PerRow(mixed.to_vec()))).unwrap();
+        assert_eq!(worst, SupportStatus::MissingEvidence);
+        let supported = [SupportStatus::Supported, SupportStatus::WeakOverlap];
+        let (_, worst) =
+            status(vec![1.0, 2.0], Some(ColumnSupport::PerRow(supported.to_vec()))).unwrap();
+        assert_eq!(worst, SupportStatus::WeakOverlap);
+        let (base, base_status) =
+            status(vec![1.0, 2.0], Some(ColumnSupport::Uniform(SupportStatus::Supported))).unwrap();
+        let (scaled, scaled_status) = status(
+            vec![1.0, 2.0].into_iter().map(|value| value * 1_000.0).collect(),
+            Some(ColumnSupport::Uniform(SupportStatus::Supported)),
+        )
+        .unwrap();
+        assert_eq!(base_status, scaled_status);
+        assert_ne!(base, scaled, "the value digest changes while the support label does not");
+        // The digest changes with the values; the standing label does not.
+        let (_, negative) =
+            status(vec![-1.0, -2.0], Some(ColumnSupport::Uniform(SupportStatus::Extrapolative)))
+                .unwrap();
+        assert_eq!(negative, SupportStatus::Extrapolative);
+        assert_eq!(status(vec![], None).unwrap_err(), E::EmptyColumn);
+        assert_eq!(status(vec![1.0, f64::NAN], None).unwrap_err(), E::NonFiniteValue(1));
+        assert_eq!(status(vec![f64::INFINITY], None).unwrap_err(), E::NonFiniteValue(0));
+        assert_eq!(
+            status(vec![1.0, 2.0], Some(ColumnSupport::PerRow(vec![SupportStatus::Supported])))
+                .unwrap_err(),
+            E::ColumnSupportLength { rows: 2, supplied: 1 }
+        );
+    }
 }

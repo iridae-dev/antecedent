@@ -2985,6 +2985,39 @@ mod tests {
     }
 
     #[test]
+    fn score_reuse_digest_keeps_adjustment_and_intervention_order() {
+        use crate::identity_site_laws::ordered_laws;
+
+        fn wire(adjustment: &[u32], intervened: &[u32]) -> ScoreReuseIdentityWire {
+            ScoreReuseIdentityWire {
+                format: IDENTITY_FORMAT,
+                kind: "score_table".into(),
+                identification: Some([1; 32]),
+                data_snapshot: [2; 32],
+                row_index: PayloadDigestWire::u64s("score_reuse.row_index", &[0, 1, 2]),
+                fold_ids: PayloadDigestWire::u32s("score_reuse.fold_ids", &[0, 1, 0]),
+                n_folds: 2,
+                adjustment_set: adjustment.to_vec(),
+                nuisance_provenance: Some("crossfit.aipw".into()),
+                treatment: Some(0),
+                intervened: intervened.to_vec(),
+                bootstrap_replicates: 0,
+                inference_binding: Some([4; 32]),
+            }
+        }
+        let digest = |adjustment: &[u32], intervened: &[u32]| {
+            score_reuse_digest(&wire(adjustment, intervened)).ok()
+        };
+        assert!(digest(&[1, 2, 3], &[7, 8]).is_some(), "the base score key is admitted");
+        ordered_laws(&[1_u32, 2, 3], |items| digest(items, &[7, 8]));
+        ordered_laws(&[7_u32, 8, 9], |items| digest(&[1, 2], items));
+        // The same variable ids are a different key in the adjustment set than in the intervention list.
+        assert_ne!(digest(&[1, 2], &[]), digest(&[], &[1, 2]));
+        // A repeated covariate is a different ordered key, not a set.
+        assert_ne!(digest(&[1, 1, 2], &[7]), digest(&[1, 2], &[7]));
+    }
+
+    #[test]
     fn payload_digests_separate_kinds() {
         assert_ne!(payload_digest("a", b"xy"), payload_digest("ax", b"y"));
         assert_ne!(

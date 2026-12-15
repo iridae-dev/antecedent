@@ -403,4 +403,98 @@ mod tests {
         assert!((slot.unidentified_mass - 1.0).abs() < f64::EPSILON);
         assert_eq!(slot.status, IdentificationStatus::GraphDependent);
     }
+
+    fn try_partition(masses: [f64; 4]) -> Result<IdentificationSlot, &'static str> {
+        IdentificationSlot::try_new(
+            IdentificationStatus::NonparametricallyIdentified,
+            masses[0],
+            masses[1],
+            masses[2],
+            masses[3],
+            true,
+            None,
+            false,
+        )
+    }
+
+    #[test]
+    fn a_probability_partition_uses_the_named_tolerance_and_is_scale_invariant_only_after_normalization()
+     {
+        let tol = IDENTIFICATION_PARTITION_TOLERANCE;
+        assert!(try_partition([0.25, 0.25, 0.25, 0.25]).is_ok());
+        assert!(try_partition([0.5, 0.5 + tol / 2.0, 0.0, 0.0]).is_ok());
+        assert_eq!(
+            try_partition([0.5, 0.5 + tol * 10.0, 0.0, 0.0]).err(),
+            Some("identification_mass_not_partition")
+        );
+        assert_eq!(
+            try_partition([0.0, 0.0, 0.0, 0.0]).err(),
+            Some("identification_mass_not_partition")
+        );
+        assert_eq!(
+            try_partition([-0.1, 1.1, 0.0, 0.0]).err(),
+            Some("identification_mass_out_of_range")
+        );
+        let scaled = [0.5, 0.5, 0.5, 0.5];
+        assert_eq!(try_partition(scaled).err(), Some("identification_mass_not_partition"));
+        let sum = scaled.iter().sum::<f64>();
+        assert!(try_partition(scaled.map(|mass| mass / sum)).is_ok());
+        // A weight basis and a capped search do not change the mass decision.
+        assert!(
+            IdentificationSlot::try_new(
+                IdentificationStatus::PartiallyIdentified,
+                1.0,
+                0.0,
+                0.0,
+                0.0,
+                false,
+                Some(Arc::from("posterior")),
+                true,
+            )
+            .is_ok()
+        );
+    }
+
+    #[test]
+    fn identified_singleton_mass_follows_the_status_and_refuses_a_scaled_partition() {
+        for status in IdentificationStatus::ALL {
+            let slot = IdentificationSlot::identified_singleton(status);
+            let point_or_set = matches!(
+                status,
+                IdentificationStatus::NonparametricallyIdentified
+                    | IdentificationStatus::IdentifiedUnderParametricRestrictions
+                    | IdentificationStatus::PartiallyIdentified
+            );
+            let identified: f64 = if point_or_set { 1.0 } else { 0.0 };
+            let unidentified: f64 = if point_or_set { 0.0 } else { 1.0 };
+            assert_eq!(slot.identified_mass.to_bits(), identified.to_bits(), "{status:?}");
+            assert_eq!(slot.unidentified_mass.to_bits(), unidentified.to_bits(), "{status:?}");
+            assert_eq!(slot.unevaluable_mass.to_bits(), 0.0_f64.to_bits());
+            assert_eq!(slot.incomplete_search_mass.to_bits(), 0.0_f64.to_bits());
+            assert!(slot.full_mass_scope);
+            assert!(slot.masses_are_valid(), "{status:?}");
+            assert!(
+                IdentificationSlot::try_new(
+                    status,
+                    slot.identified_mass * 2.0,
+                    slot.unidentified_mass * 2.0,
+                    0.0,
+                    0.0,
+                    true,
+                    None,
+                    false,
+                )
+                .is_err(),
+                "{status:?} scaled off the unit partition"
+            );
+        }
+        assert_eq!(
+            IdentificationSlot::identified_singleton(
+                IdentificationStatus::IdentifiedUnderPriorRestrictions
+            )
+            .identified_mass
+            .to_bits(),
+            0.0_f64.to_bits()
+        );
+    }
 }

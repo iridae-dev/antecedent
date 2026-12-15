@@ -802,4 +802,66 @@ mod tests {
         assert!(!ObligationKind::GraphicalImplication.is_unresolved());
         assert!(!ObligationKind::EmpiricalDiagnostic.is_unresolved());
     }
+
+    fn spec_blocks(
+        kind: ObligationKind,
+        status: antecedent_core::assumption::AssumptionStatus,
+    ) -> bool {
+        let kind_blocks = match kind {
+            ObligationKind::CheckNotRun | ObligationKind::FailedCheck => true,
+            ObligationKind::UserAssertion
+            | ObligationKind::GraphicalImplication
+            | ObligationKind::EmpiricalDiagnostic
+            | ObligationKind::Uncheckable => false,
+        };
+        let status_blocks = match status {
+            antecedent_core::assumption::AssumptionStatus::Declared
+            | antecedent_core::assumption::AssumptionStatus::Contradicted => true,
+            antecedent_core::assumption::AssumptionStatus::Supported
+            | antecedent_core::assumption::AssumptionStatus::Untestable => false,
+        };
+        kind_blocks || status_blocks
+    }
+
+    #[test]
+    fn a_record_blocks_a_stronger_claim_exactly_when_its_check_or_assumption_does() {
+        use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
+        let kinds = [
+            ObligationKind::UserAssertion,
+            ObligationKind::GraphicalImplication,
+            ObligationKind::EmpiricalDiagnostic,
+            ObligationKind::FailedCheck,
+            ObligationKind::Uncheckable,
+            ObligationKind::CheckNotRun,
+        ];
+        let statuses = [
+            AssumptionStatus::Declared,
+            AssumptionStatus::Supported,
+            AssumptionStatus::Contradicted,
+            AssumptionStatus::Untestable,
+        ];
+        for kind in kinds {
+            for status in statuses {
+                let record = ObligationRecord::new(
+                    "obligation",
+                    ObligationScope::Program,
+                    AssumptionSource::UserDeclared,
+                    kind,
+                    status,
+                    "description",
+                );
+                assert_eq!(
+                    record.is_unresolved(),
+                    spec_blocks(kind, status),
+                    "{kind:?} {status:?}"
+                );
+                let evidenced = record.with_required_check("check");
+                assert_eq!(
+                    evidenced.is_unresolved(),
+                    spec_blocks(kind, status),
+                    "evidence does not change the block"
+                );
+            }
+        }
+    }
 }

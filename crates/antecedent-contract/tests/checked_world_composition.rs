@@ -127,9 +127,14 @@ fn checked_world_points_compute_the_declared_target_and_refuse_forgery() {
     assert!(result.evidence().iter().any(|v| &**v == "data:study"));
     // The arithmetic establishes no standing: identification, uncertainty and calibration
     // all stay owed.
-    assert!(result.limitations().contains(&"identification_not_established"));
-    assert!(result.limitations().contains(&"uncertainty_not_propagated"));
-    assert!(result.limitations().contains(&"calibration_not_transferred"));
+    assert_eq!(
+        result.limitations(),
+        [
+            "identification_not_established",
+            "uncertainty_not_propagated",
+            "calibration_not_transferred",
+        ]
+    );
 }
 
 #[test]
@@ -177,6 +182,35 @@ fn the_computed_point_follows_the_declared_weights_and_the_parent_values() {
     .unwrap();
     assert_eq!(weighted.value().to_bits(), 4.25_f64.to_bits());
     assert_ne!(weighted.proof_identity(), result.proof_identity());
+    assert_eq!(weighted.limitations(), result.limitations());
+    let scaled = InterventionContrast::linear(
+        form.worlds().clone(),
+        [(ScientificWorldId::from_raw(0), 0.5), (ScientificWorldId::from_raw(1), 1.5)],
+        ScientificWorldId::from_raw(0),
+    )
+    .unwrap();
+    let scaled_target = ScientificTarget::new(
+        TargetForm::Contrast(scaled),
+        target.assumptions().clone(),
+        target.inference(),
+    );
+    let scaled_point = compose_checked_world_points(
+        &scaled_target,
+        &inputs,
+        &limits(),
+        &ExecutionContext::for_tests(17),
+    )
+    .unwrap();
+    assert_eq!(scaled_point.value().to_bits(), 8.5_f64.to_bits());
+    assert_eq!(scaled_point.limitations(), weighted.limitations());
+    assert!(
+        InterventionContrast::linear(
+            form.worlds().clone(),
+            [(ScientificWorldId::from_raw(0), 0.0), (ScientificWorldId::from_raw(1), 1.0)],
+            ScientificWorldId::from_raw(0),
+        )
+        .is_err()
+    );
 }
 
 #[test]

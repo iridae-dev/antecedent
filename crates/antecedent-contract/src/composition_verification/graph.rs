@@ -832,4 +832,28 @@ mod identity_collection_review {
             },
         );
     }
+
+    #[test]
+    fn a_provider_standing_holds_only_a_stated_verification_and_never_as_native() {
+        use crate::ProviderTrust;
+        for trust in [
+            ProviderTrust::ExternallyAttested,
+            ProviderTrust::ExactRequestVerified,
+            ProviderTrust::NativeSupported,
+        ] {
+            let standing = ClaimStanding::provider(trust, CalibrationDeclaration::PointOnly);
+            assert_eq!(standing.trust, TrustStanding::Held, "{trust:?}");
+            assert_eq!(standing.support, SupportStanding::Supported);
+            assert_ne!(standing, ClaimStanding::native_point());
+            assert_ne!(standing.trust, TrustStanding::NotApplicable);
+        }
+        let unverified =
+            ClaimStanding::provider(ProviderTrust::Unverified, CalibrationDeclaration::Required);
+        assert_eq!(unverified.trust, TrustStanding::Withdrawn);
+        assert_eq!(unverified.calibration, CalibrationDeclaration::Required);
+        assert_ne!(unverified, ClaimStanding::native_point());
+        let undeclared = ClaimStanding::undeclared();
+        assert_eq!(undeclared.trust, TrustStanding::Undeclared);
+        assert_ne!(undeclared.trust, TrustStanding::Held);
+    }
 }

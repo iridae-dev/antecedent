@@ -1534,6 +1534,117 @@ mod status_tests {
 }
 
 #[cfg(test)]
+mod classify_tests {
+    use super::{
+        GraphlessAssignmentSupport, GraphlessSupportKey, GraphlessSupportStatus, classify_graphless,
+    };
+
+    const PANEL: GraphlessSupportKey<'static> = GraphlessSupportKey {
+        family: "difference_in_differences",
+        design: "panel_2x2",
+        method: "cluster_change_scores_cr1",
+        inference_claim: "pointwise_95_normal_interval",
+    };
+    const DOSE: GraphlessSupportKey<'static> = GraphlessSupportKey {
+        family: "continuous_dose_policy",
+        design: "fixed_group_kernel",
+        method: "inverse_density_kernel_paired_scores",
+        inference_claim: "policy_reference_incremental_pointwise_95_normal_intervals",
+    };
+
+    fn panel(treated: usize, published: bool) -> GraphlessAssignmentSupport {
+        GraphlessAssignmentSupport {
+            assignment_unit: "cluster",
+            treated,
+            control: treated,
+            interval_95_published: published,
+            reported_intervals: 1,
+            ..GraphlessAssignmentSupport::default()
+        }
+    }
+
+    fn dose(max_normalized_weight: f64) -> GraphlessAssignmentSupport {
+        GraphlessAssignmentSupport {
+            assignment_unit: "unit",
+            interval_95_published: true,
+            rows: 600,
+            reported_intervals: 3,
+            min_group_rows: 300,
+            min_local_rows: 80,
+            min_effective_sample_size: 50.0,
+            min_dose_density: 0.2,
+            max_normalized_weight,
+            all_reported_intervals: true,
+            known_density: true,
+            ..GraphlessAssignmentSupport::default()
+        }
+    }
+
+    fn supported(status: GraphlessSupportStatus) -> bool {
+        matches!(status, GraphlessSupportStatus::Supported { .. })
+    }
+
+    #[test]
+    fn classify_graphless_refuses_below_the_arm_floor_and_keeps_normalized_weight_scale() {
+        assert!(matches!(
+            classify_graphless(
+                GraphlessSupportKey {
+                    family: "not_a_family",
+                    design: "panel_2x2",
+                    method: "cluster_change_scores_cr1",
+                    inference_claim: "pointwise_95_normal_interval",
+                },
+                panel(30, true),
+            ),
+            GraphlessSupportStatus::Refused
+        ));
+        assert!(matches!(
+            classify_graphless(PANEL, panel(29, true)),
+            GraphlessSupportStatus::Refused
+        ));
+        assert!(matches!(
+            classify_graphless(PANEL, panel(30, false)),
+            GraphlessSupportStatus::Refused
+        ));
+        let met = classify_graphless(PANEL, panel(30, true));
+        assert_eq!(supported(met), cfg!(feature = "development"));
+        if let GraphlessSupportStatus::Supported { limitations, .. } = met {
+            assert!(limitations.starts_with("Balanced two-period panel"));
+            assert!(limitations.contains("at least 30 independent clusters"));
+        }
+
+        let normalize = |weights: &[f64]| {
+            let sum = weights.iter().sum::<f64>();
+            weights.iter().copied().map(|weight| weight / sum).fold(0.0_f64, f64::max)
+        };
+        let raw = vec![1.0; 20];
+        let scaled: Vec<f64> = raw.iter().map(|weight| weight * 7.0).collect();
+        let normalized = normalize(&raw);
+        assert_eq!(normalized.to_bits(), normalize(&scaled).to_bits());
+        let cap = 0.05;
+        let slack = 1e-12;
+        assert!(normalized <= cap + slack);
+        let past = cap + slack + slack;
+        assert!(past > cap + slack);
+        let at_status = classify_graphless(DOSE, dose(normalized));
+        let past_status = classify_graphless(DOSE, dose(past));
+        let scaled_status = classify_graphless(DOSE, dose(normalize(&scaled)));
+        if cfg!(feature = "development") {
+            assert!(supported(at_status), "weight at the named slack is admitted");
+            assert!(
+                matches!(past_status, GraphlessSupportStatus::Refused),
+                "a normalized weight past the cap is refused"
+            );
+            assert_eq!(supported(at_status), supported(scaled_status));
+        } else {
+            assert!(matches!(at_status, GraphlessSupportStatus::Refused));
+            assert!(matches!(past_status, GraphlessSupportStatus::Refused));
+            assert!(matches!(scaled_status, GraphlessSupportStatus::Refused));
+        }
+    }
+}
+
+#[cfg(test)]
 mod recorded_route_tests {
     use super::{
         GRAPHLESS_ROUTE_CODE, GraphlessSupportKey, ROUTE_FIELD, StoredRoute, graphless_route,

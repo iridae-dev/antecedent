@@ -1102,4 +1102,116 @@ mod tests {
             ObligationDecision::Skip
         );
     }
+
+    fn has(intent: TransformIntent, layer: SemanticLayer, effect: TransformEffect) -> bool {
+        intent_effects(intent)
+            .iter()
+            .any(|entry| entry.layer == layer && entry.effects.contains(&effect))
+    }
+
+    #[test]
+    fn intent_effects_keep_or_refuse_standing_by_the_change_each_intent_makes() {
+        use SemanticLayer::{
+            Data, Execution, Identification, Inference, Program, Results, Support, Target,
+        };
+        use TransformEffect::{
+            Invalidates, Preserves, Refused, RequiresReestimation, RequiresReidentification,
+            Weakens,
+        };
+        let display = [TransformIntent::DisplayPrecision, TransformIntent::FilterDisplay];
+        for intent in display {
+            assert!(has(intent, Target, Preserves));
+            assert!(has(intent, Identification, Preserves));
+            assert!(has(intent, Program, Preserves));
+            assert!(has(intent, Results, Weakens));
+            assert!(!has(intent, Identification, Invalidates));
+            assert!(!has(intent, Results, Preserves));
+            assert!(!has(intent, Program, Refused));
+        }
+        assert_eq!(
+            intent_effects(TransformIntent::DisplayPrecision),
+            intent_effects(TransformIntent::FilterDisplay)
+        );
+        let data = TransformIntent::CompatibleDataReplace;
+        assert!(has(data, Identification, Preserves));
+        assert!(has(data, Data, Invalidates));
+        assert!(has(data, Support, Invalidates) && has(data, Support, RequiresReestimation));
+        assert!(has(data, Results, Invalidates));
+        assert!(!has(data, Target, Invalidates));
+        let retarget = TransformIntent::Retarget;
+        assert!(has(retarget, Target, Invalidates));
+        assert!(has(retarget, Identification, Preserves));
+        assert!(has(retarget, Data, Preserves));
+        assert!(has(retarget, Program, Invalidates));
+        assert!(has(retarget, Results, Invalidates));
+        assert!(!has(retarget, Identification, RequiresReidentification));
+        for intent in [TransformIntent::FilterPopulation, TransformIntent::NewConditionalQuery] {
+            assert!(has(intent, Identification, RequiresReidentification));
+            assert!(has(intent, Target, Invalidates));
+            assert!(has(intent, Results, Invalidates));
+            assert!(!has(intent, Identification, Preserves));
+        }
+        let graph = TransformIntent::ChangeGraph;
+        assert!(has(graph, Identification, RequiresReidentification));
+        assert!(has(graph, Identification, Invalidates));
+        assert!(has(graph, Program, Invalidates));
+        assert!(!has(graph, Identification, Preserves));
+        for intent in [TransformIntent::ChangePrior, TransformIntent::RefitMechanism] {
+            assert!(has(intent, Identification, Preserves));
+            assert!(has(intent, Inference, Invalidates));
+            assert!(has(intent, Inference, RequiresReestimation));
+            assert!(has(intent, Results, Invalidates));
+        }
+        let policy = TransformIntent::ChangePhysicalPolicy;
+        assert!(has(policy, Identification, Preserves));
+        assert!(has(policy, Program, Preserves));
+        assert!(has(policy, Execution, Invalidates));
+        assert!(!has(policy, Results, Invalidates));
+        let average = TransformIntent::AverageUnweightedClass;
+        assert!(has(average, Identification, Refused));
+        assert!(has(average, Program, Refused));
+        assert!(has(average, Results, Refused));
+        assert!(!has(average, Results, Preserves));
+        for intent in [
+            TransformIntent::SpecializeMechanism,
+            TransformIntent::ReviseMechanismStructure,
+            TransformIntent::SupersedeMechanism,
+            TransformIntent::RetireMechanism,
+        ] {
+            assert!(has(intent, Program, Invalidates), "{intent:?}");
+            assert!(has(intent, Results, Invalidates), "{intent:?}");
+            assert!(!has(intent, Identification, Refused), "{intent:?}");
+        }
+        assert!(has(TransformIntent::RetireMechanism, Identification, Invalidates));
+        assert!(!has(TransformIntent::RetireMechanism, Identification, RequiresReidentification));
+    }
+
+    #[test]
+    fn refused_on_handle_records_the_refusal_without_erasing_other_layers() {
+        let report = TransformationReport::new(
+            TransformIntent::Retarget,
+            [],
+            intent_effects(TransformIntent::Retarget).iter().cloned(),
+            [],
+        );
+        assert!(!report.refused);
+        let refused = report.refused_on_handle("transform.handle_refused");
+        assert!(refused.refused);
+        assert_eq!(refused.refusal.as_deref(), Some("transform.handle_refused"));
+        for layer in [SemanticLayer::Program, SemanticLayer::Results] {
+            let effects = refused.layer(layer).expect("refused layer").effects.as_ref();
+            assert!(effects.contains(&TransformEffect::Refused), "{layer:?}");
+            assert!(
+                effects.contains(&TransformEffect::Invalidates),
+                "{layer:?} kept its invalidation"
+            );
+        }
+        let identification = refused.layer(SemanticLayer::Identification).expect("identification");
+        assert!(identification.effects.contains(&TransformEffect::Preserves));
+        assert!(!identification.effects.contains(&TransformEffect::Refused));
+        assert!(refused.layer(SemanticLayer::Data).is_some_and(|layer| {
+            layer.effects.contains(&TransformEffect::Preserves)
+                && !layer.effects.contains(&TransformEffect::Refused)
+        }));
+    }
 }

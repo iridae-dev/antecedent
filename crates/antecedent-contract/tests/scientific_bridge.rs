@@ -1473,7 +1473,16 @@ fn a_withdrawn_source_makes_the_bridged_claim_inapplicable() {
 
     let superseded =
         source_claim.freshness(Some(snapshot), Some(snapshot), Some(digest(99)), false, true);
-    assert_eq!(bridged.freshness(&superseded).currently_applicable, Some(false));
+    let derived = bridged.freshness(&superseded);
+    assert_eq!(derived.currently_applicable, Some(false));
+    assert_eq!(derived.superseded_by, None, "the source successor is not the bridge's");
+    assert!(!derived.withdrawn);
+    let mut offline = current.clone();
+    offline.currently_applicable = None;
+    offline.locally_ready = false;
+    let derived = bridged.freshness(&offline);
+    assert_eq!(derived.currently_applicable, None);
+    assert!(!derived.locally_ready);
 }
 
 #[test]
