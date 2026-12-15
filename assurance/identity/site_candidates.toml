@@ -332,13 +332,6 @@
 [identity.collection."crates/antecedent-model/src/typed_mechanism_transport/admission.rs"]
 "fn:write_mechanism#0" = "A mechanism writes its parent list, scaling pairs and parameter/covariance vectors under named roles. Compare paired scaling coordinates and parent changes with valid parameter alignment."
 
-[identity.collection."crates/antecedent-state/src/conjugate_block_refresh.rs"]
-"impl:ConjugateBlockRefresh#0/fn:fresh_identity#0" = "Fresh block refresh binds prior and each labelled freshly fetched snapshot. Permute blocks with labels and compare fresh versus retained snapshots. Detect label/snapshot reassociation."
-"impl:ConjugateBlockRefresh#0/fn:identity#0" = "Retained block refresh binds prior and each labelled stored snapshot. Check label/snapshot association and same map permutation. Distinguish a changed retained block."
-
-[identity.collection."crates/antecedent-state/src/conjugate_refresh.rs"]
-"impl:ConjugateOlsPrior#0/fn:digest#0" = "Conjugate OLS prior identity writes mean, precision, hyperparameters and used label/digest pairs. Permute coefficients with precision axes, exchange labels/digests and test repeat policy."
-
 [identity.collection."crates/antecedent-stats/src/adaptive_inference/participant_procedure.rs"]
 "impl:ParticipantSpec#0/fn:identity#0" = "Participant identity writes each arm with prior and historical-source records, followed by ordered enrollment batches. Compare arm/source/discount associations, duplicate histories and enrollment order."
 

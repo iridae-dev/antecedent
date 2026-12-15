@@ -13500,3 +13500,48 @@ name = "vertices and semantic edge records"
 class = "ordered"
 canonical = "Callers sort semantic vertex coordinates and edge records before streaming; the helper writes supplied records in order."
 concern = ""
+
+[[sites]]
+id = "state.review.fresh"
+file = "crates/antecedent-state/src/conjugate_block_refresh.rs"
+item = "impl:ConjugateBlockRefresh#0/fn:fresh_identity#0"
+feeds = "state identity from label to rebuilt block source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-state/src/conjugate_block_refresh.rs::site_retained_and_fresh_block_label_snapshot_associations"]
+note = "Four labelled snapshot maps from two independent values, reversed insertion, changed value, fresh versus cached; duplicate label refused."
+[[sites.collections]]
+name = "label to rebuilt block source digest"
+class = "set"
+canonical = "Sorted labels retain their snapshot digests regardless of insertion order."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "state.review.retained"
+file = "crates/antecedent-state/src/conjugate_block_refresh.rs"
+item = "impl:ConjugateBlockRefresh#0/fn:identity#0"
+feeds = "state identity from label to retained block source digest"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-state/src/conjugate_block_refresh.rs::site_retained_and_fresh_block_label_snapshot_associations"]
+note = "Four labelled snapshot maps from two independent values, reversed insertion, changed value, fresh versus cached; duplicate label refused."
+[[sites.collections]]
+name = "label to retained block source digest"
+class = "set"
+canonical = "Sorted labels retain their snapshot digests regardless of insertion order."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "state.review.prior"
+file = "crates/antecedent-state/src/conjugate_refresh.rs"
+item = "impl:ConjugateOlsPrior#0/fn:digest#0"
+feeds = "state identity from ordered mean, precision and used label/digest map"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-state/src/conjugate_refresh.rs::site_prior_coefficient_precision_and_used_pair_associations"]
+note = "Eight combinations of coefficient and precision-axis order and used-label/digest pairing, reversed map insertion; used map constructed directly."
+[[sites.collections]]
+name = "ordered mean, precision and used label/digest map"
+class = "ordered"
+canonical = "Key-sorted labels stay associated with their digests; coefficient and precision arrays retain positional order."
+concern = "Finite fixtures assume digest collision resistance."

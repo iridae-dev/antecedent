@@ -439,3 +439,45 @@ impl ConjugateOlsPosterior {
         Ok(rebuilt)
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn site_prior_coefficient_precision_and_used_pair_associations() {
+        let mut identities = BTreeMap::new();
+        for mean in 0..2 {
+            for precision in 0..2 {
+                for used in 0..2 {
+                    for reverse in [false, true] {
+                        let mut m = vec![1.0, 2.0];
+                        if mean == 1 {
+                            m.reverse();
+                        }
+                        let mut p = vec![1.0, 0.0, 0.0, 2.0];
+                        if precision == 1 {
+                            p = vec![2.0, 0.0, 0.0, 1.0];
+                        }
+                        let mut prior = ConjugateOlsPrior::new(m, p, 2.0, 3.0).unwrap();
+                        let mut entries = [
+                            ("a", if used == 0 { "x" } else { "y" }),
+                            ("b", if used == 0 { "y" } else { "x" }),
+                        ];
+                        if reverse {
+                            entries.reverse();
+                        }
+                        prior.used =
+                            entries.into_iter().map(|(k, v)| (Arc::from(k), v.into())).collect();
+                        let key = (mean, precision, used);
+                        if let Some(old) = identities.insert(prior.digest(), key) {
+                            assert_eq!(old, key);
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(identities.len(), 8);
+    }
+}

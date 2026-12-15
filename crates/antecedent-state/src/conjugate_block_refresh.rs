@@ -457,3 +457,46 @@ impl Spillable for ConjugateBlockRefresh {
         Ok(Self { prior, blocks, posterior, retention: RetentionMode::FullReusable, recomputes: 0 })
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn site_retained_and_fresh_block_label_snapshot_associations() {
+        let mut identities = BTreeMap::new();
+        for a in 0..2 {
+            for b in 0..2 {
+                for reverse in [false, true] {
+                    let prior = ConjugateOlsPrior::isotropic(1, 1.0, 2.0, 2.0).unwrap();
+                    let mut refresh = ConjugateBlockRefresh::new(prior);
+                    let mut blocks = [("a", a), ("b", b)];
+                    if reverse {
+                        blocks.reverse();
+                    }
+                    for (label, value) in blocks {
+                        refresh
+                            .add_block(
+                                label,
+                                label,
+                                vec![RefreshRow::new(1, vec![1.0], 1.0 + f64::from(value))],
+                            )
+                            .unwrap();
+                    }
+                    let retained = refresh.identity();
+                    assert_eq!(retained, refresh.fresh_identity().unwrap());
+                    if let Some(old) = identities.insert(retained, (a, b)) {
+                        assert_eq!(old, (a, b));
+                    }
+                    assert!(
+                        refresh
+                            .add_block("a", "a", vec![RefreshRow::new(2, vec![1.0], 3.0)])
+                            .is_err()
+                    );
+                }
+            }
+        }
+        assert_eq!(identities.len(), 4);
+    }
+}

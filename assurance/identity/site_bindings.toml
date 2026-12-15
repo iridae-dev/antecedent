@@ -735,6 +735,9 @@
 "io_core.transported_counterfactual_artifact.canonical_law" = "8aa6b29f88c09fa5acfb2cafa7995f1d9d305e65f0fcf72f6497e7b26291ff40"
 "model.aggregate.AggregateOperator.identity" = "706ac099ffc96bf6cd1eb6214401eb4d09e151d91229aa4f033d3cdd7d86437b"
 "python.adaptive_procedure_api.posterior_bundle_identity" = "811ff1842843dc6214733d4435618bcc57e3700ec6ad79472c8f65ba3231ca7a"
+"state.review.fresh" = "321ae5353fd26e77f60a7e1cb8297b11ce9067bdb66d83f05e7d0138b21c0c89"
+"state.review.prior" = "02f9cd744f7831cddf945b7fe83eca02ed2da0633cbc66966a7cda5bb5481391"
+"state.review.retained" = "61ae2005dbf4f4baa2a8ce30e63b9316560c9cc528a56d1fb8aa1dc1580ca07f"
 "stats.result_law.content.encode" = "68551373fecbb712c743a4e5f648578f9ebfb7984f920dd78d45e60d9dfbcfa5"
 "stats.result_law.mixture.normalize" = "fba9398b8896e2652726a2fe6c5577f7fc3193346196d9b64dd8c05a94dc807b"
 
