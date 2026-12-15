@@ -178,10 +178,10 @@ def reconcile(name, sites, discovered, review, index):
 # Only the shared category-law adapters have a known independent finite
 # expectation. A loop or a test whose name contains 'law' is insufficient.
 HELPERS = {
-    "antecedent": ("identity_laws", "set_laws multiset_laws ordered_laws"),
-    "antecedent-core": ("identity_site_laws", "set_law multiset_law ordered_law"),
-    "antecedent-io-core": ("identity_site_laws", "set_laws multiset_laws ordered_laws"),
-    "antecedent-contract": ("identity_laws", "assert_set assert_canonical_set assert_multiset assert_ordered"),
+    "antecedent": ("identity_laws", "set_laws set_laws_restricted multiset_laws ordered_laws ordered_array_laws ordered_swaps_laws injective all_distinct bit_exact bit_distinct_pairs"),
+    "antecedent-core": ("identity_site_laws", "set_law set_law_restricted multiset_law ordered_law injective"),
+    "antecedent-io-core": ("identity_site_laws", "set_laws set_laws_restricted multiset_laws ordered_laws"),
+    "antecedent-contract": ("identity_laws", "assert_set assert_set_restricted assert_canonical_set assert_multiset assert_ordered assert_injective"),
 }
 
 
@@ -227,7 +227,15 @@ def evidence(site, index):
             if laws and target.startswith(f"crates/{crate}/src/"):
                 helper = index.parsed(f"crates/{crate}/src/{module}.rs")
                 bindings.append(helper.digest("", "full"))
-                scope[ref] = "finite fixture laws " + ", ".join(laws) + " / " + entry
+                if "identity_collection_laws" in helper.skel:
+                    shared = index.parsed("crates/antecedent-core/src/identity_collection_laws.rs")
+                    bindings.append(shared.digest("", "full"))
+                # A list of distinct digests is still a fixed example. Pin the
+                # helper without crediting generated equivalence comparisons.
+                if set(laws) <= {"all_distinct", "bit_distinct_pairs", "bit_exact"}:
+                    scope[ref] = "fixed assertions / " + entry
+                else:
+                    scope[ref] = "finite fixture laws " + ", ".join(laws) + " / " + entry
             elif re.search(r"\bfor\s+.+?\bin\b", body):
                 scope[ref] = "loop with unverified oracle / " + entry
             elif re.search(r"\b(?:assert(?:_eq|_ne)?!|all_distinct\s*\()", body):

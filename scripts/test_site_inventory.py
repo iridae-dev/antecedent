@@ -141,6 +141,25 @@ class SiteInventoryTest(unittest.TestCase):
             errors = coverage.evidence_errors([row], {"mock": binding}, Index(root))
             self.assertIn("evidence changed", errors[0])
 
+    def test_shared_comparator_self_comparison_invalidates_a_facade_binding(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rel = "crates/antecedent/src/lib.rs"
+            (root / rel).parent.mkdir(parents=True)
+            (root / rel).write_text("fn compute() {} #[test] fn valid() { set_laws(); }")
+            (root / rel).with_name("identity_laws.rs").write_text(
+                "use antecedent_core::identity_collection_laws::compare_variants;"
+            )
+            shared = root / "crates/antecedent-core/src/identity_collection_laws.rs"
+            shared.parent.mkdir(parents=True)
+            shared.write_text("fn compare_variants(a: bool, b: bool) { assert_eq!(a,b); }")
+            row = dict(id="mock", file=rel, item="fn:compute#0",
+                       collections=[], checks=[f"unit:{rel}::valid"])
+            binding, _ = coverage.evidence(row, Index(root))
+            shared.write_text("fn compare_variants(a: bool, b: bool) { assert_eq!(a,a); }")
+            errors = coverage.evidence_errors([row], {"mock": binding}, Index(root))
+            self.assertIn("evidence changed", errors[0])
+
     def test_a_duplicate_id_is_rejected(self):
         for name, inventory in sites.INVENTORIES.items():
             with self.subTest(name):

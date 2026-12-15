@@ -3404,6 +3404,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-12
 - The world-point test now calls the parent-premises encoder for all 15 sequences of up to three obligations drawn from two IDs. Execution confirmed both registered identity items and both standing items. Bayesian response support and the retained measurement bridge tests passed. The bridge compares independently computed values and rejects swapped expectations and coordinates.
 - The original 14 standing candidates have been reviewed. Exact profiles confirmed the retained measurement bridge and Bayesian posterior mixer. That Bayesian fixture covers full identified mass only. The wider standing inventory still contains helper-only selectors and fixed examples to review.
 - The compiler emitted deprecation warnings for five bridge and transported-law wrappers. The inventory now binds the current `compile` and `compile_transported_law` methods directly. All five tests passed again through those methods. Their earlier wrapper hits are superseded.
+- The selector binding now includes the shared collection comparator used by the crate adapters. A regression changes the comparator to self-comparison and checks for drift. Fixed bit-pair and distinctness checks retain fixed-example scope. All ten inventory tests passed with refreshed bindings.
 
 ## 6. Appendices
 

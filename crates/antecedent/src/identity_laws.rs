@@ -6,12 +6,13 @@
 //! that builds the production input from them and returns the identity the site computes
 //! (`None` when production refuses the input).
 //!
-//! The expected outcome comes from the site's classification, never from an earlier output:
+//! For up to five elements the shared comparator tries every permutation of the
+//! original and each single drop or repetition. It compares admitted variants by
+//! independent element labels. Sets ignore repetitions, multisets keep counts and
+//! ordered inputs retain positions. Fixed arrays admit only their declared length.
+//! Larger ordered fixtures use unequal swaps. Restricted sets need separate valid
+//! alternatives when the generated changes all violate admission constraints.
 //!
-//! * `set`: every rotation and the reversal keep the identity; repeating an element keeps it;
-//!   dropping an element that occurs once changes it.
-//! * `multiset`: every rotation and the reversal keep the identity; repeating an element changes it.
-//! * `ordered`: swapping two different elements changes the identity.
 //! * framing: two different part tuples never share an identity (`injective`).
 //! * reals: `-0.0` and `0.0`, and two NaN payloads, are different inputs (`bit_exact`).
 //!
