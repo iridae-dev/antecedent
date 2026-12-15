@@ -155,9 +155,18 @@ fn empirical_quantile(scratch: &mut [f64], probability: f64) -> f64 {
     // (linear expected time) rather than by sorting every draw. Selection permutes the scratch
     // buffer but keeps it a rearrangement of the same draws, so repeated calls stay valid.
     let last = scratch.len() - 1;
-    let position = probability * last as f64;
-    let index = position.floor() as usize;
-    let fraction = position - index as f64;
+    let k = last as f64;
+    let position = probability * k;
+    let naive_floor = position.floor();
+    let exact_floor = antecedent_kernels::numeric::floor_exact_product(probability, k);
+    let index = exact_floor as usize;
+    let fraction = if exact_floor.to_bits() == naive_floor.to_bits() {
+        position - naive_floor
+    } else {
+        let err = probability.mul_add(k, -position);
+        let frac = (position - exact_floor) + err;
+        if (0.0..1.0).contains(&frac) { frac } else { position - naive_floor }
+    };
     let (_, lower, upper) = scratch.select_nth_unstable_by(index, f64::total_cmp);
     let lower = *lower;
     let next = if index < last {

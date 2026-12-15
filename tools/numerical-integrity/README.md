@@ -1,7 +1,5 @@
 # Binary64 numerical integrity
 
-The [prioritized findings](FINDINGS.md) link each confirmed numerical failure to its standalone replay.
-
 Run from any directory with Python 3 and the workspace Rust toolchain.
 Install its compiler and LLVM tooling components if needed.
 

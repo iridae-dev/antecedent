@@ -45,14 +45,54 @@ pub fn symmetric_scales(a: &[f64], n: usize) -> Vec<f64> {
         .map(|j| {
             let diag = a[j * n + j];
             if diag.is_finite() && diag > 0.0 {
-                #[allow(clippy::cast_possible_truncation, reason = "exponent of a finite f64")]
-                let exponent = (0.5 * diag.log2()).round().clamp(-1000.0, 1000.0) as i32;
-                2.0_f64.powi(exponent)
+                2.0_f64.powi(sqrt_scale_exponent(diag))
             } else {
                 1.0
             }
         })
         .collect()
+}
+
+/// Power-of-two exponent of `sqrt(diag)`.
+///
+/// Away from a half-integer this is `(0.5 * log2(diag)).round()`, so ordinary
+/// diagonals keep that scale. Within `1e-8` of a tie the binary exponent decides,
+/// because `log2` of a value next to a power of two can round onto the wrong side.
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the exponent is clamped to [-1000, 1000] before it is cast"
+)]
+fn sqrt_scale_exponent(diag: f64) -> i32 {
+    let approx = (0.5 * diag.log2()).round();
+    if !diag.is_normal() {
+        return approx.clamp(-1000.0, 1000.0) as i32;
+    }
+    let half = 0.5 * diag.log2();
+    let frac = half - half.floor();
+    if (frac - 0.5).abs() > 1e-8 {
+        return approx.clamp(-1000.0, 1000.0) as i32;
+    }
+    let bits = diag.to_bits();
+    let exp = ((bits >> 52) as i32 & 0x7ff) - 1023;
+    let mant = bits & ((1_u64 << 52) - 1);
+    let correct = if mant == 0 {
+        round_half_away(f64::from(exp) * 0.5)
+    } else if exp >= 0 {
+        if exp % 2 == 0 { exp / 2 } else { exp / 2 + 1 }
+    } else if exp % 2 == 0 {
+        exp / 2
+    } else {
+        (exp + 1) / 2
+    };
+    correct.clamp(-1000, 1000)
+}
+
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "half-log exponents of a finite f64 lie well inside i32"
+)]
+fn round_half_away(value: f64) -> i32 {
+    value.round() as i32
 }
 
 /// Write `B = D^{-1} A D^{-1}` into `out`.
@@ -163,10 +203,12 @@ pub fn gauss_jordan_solve_with_pivot(
             }
             let factor = a[row * n + col];
             for j in 0..n {
-                a[row * n + j] -= factor * a[col * n + j];
+                a[row * n + j] =
+                    crate::numeric::cancel_axpy(a[row * n + j], factor, a[col * n + j]);
             }
             for k in 0..nrhs {
-                rhs[k * n + row] -= factor * rhs[k * n + col];
+                rhs[k * n + row] =
+                    crate::numeric::cancel_axpy(rhs[k * n + row], factor, rhs[k * n + col]);
             }
         }
     }

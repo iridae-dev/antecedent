@@ -428,10 +428,32 @@ fn residuals<'a>(
 ) -> impl Iterator<Item = f64> + 'a {
     model.equations.iter().enumerate().map(move |(target, equation)| {
         let mut fitted = equation.coefficients[0];
+        let mut max_term = fitted.abs();
         for (&(source, lag), beta) in equation.parents.iter().zip(&equation.coefficients[1..]) {
-            fitted += beta * series.columns[source][t - lag];
+            let term = beta * series.columns[source][t - lag];
+            fitted += term;
+            max_term = max_term.max(term.abs());
         }
-        (series.columns[target][t] - fitted).powi(2) / series.scale[target]
+        let y = series.columns[target][t];
+        let residual = y - fitted;
+        let square = if residual.is_finite()
+            && fitted.is_finite()
+            && (max_term == 0.0 || residual.abs() >= max_term * 2f64.powi(-40))
+        {
+            residual * residual
+        } else {
+            let mut acc = antecedent_kernels::numeric::CompensatedSum::default();
+            acc.add(equation.coefficients[0]);
+            for (&(source, lag), beta) in equation.parents.iter().zip(&equation.coefficients[1..]) {
+                acc.add(beta * series.columns[source][t - lag]);
+            }
+            let better = acc.total();
+            let recovered =
+                if better.to_bits() == fitted.to_bits() { residual } else { y - better };
+            let recovered = if recovered.is_finite() { recovered } else { residual };
+            recovered * recovered
+        };
+        square / series.scale[target]
     })
 }
 

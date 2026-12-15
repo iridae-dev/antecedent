@@ -273,20 +273,85 @@ pub(crate) fn dot(a: &[f64], b: &[f64]) -> f64 {
     let n = a.len().min(b.len());
     let (a, b) = (&a[..n], &b[..n]);
     let mut acc = [0.0_f64; 4];
+    let mut max_term = 0.0_f64;
+    let mut overflow = false;
     let (head_a, tail_a) = a.split_at(n - n % 4);
     let (head_b, tail_b) = b.split_at(n - n % 4);
     for (ca, cb) in head_a.chunks_exact(4).zip(head_b.chunks_exact(4)) {
         for k in 0..4 {
-            acc[k] += ca[k] * cb[k];
+            let product = ca[k] * cb[k];
+            acc[k] += product;
+            if !product.is_finite() {
+                overflow = true;
+            } else if product.abs() > max_term {
+                max_term = product.abs();
+            }
         }
     }
-    let tail: f64 = tail_a.iter().zip(tail_b).map(|(u, v)| u * v).sum();
-    (acc[0] + acc[1]) + (acc[2] + acc[3]) + tail
+    let mut tail = 0.0_f64;
+    for (u, v) in tail_a.iter().zip(tail_b) {
+        let product = u * v;
+        tail += product;
+        if !product.is_finite() {
+            overflow = true;
+        } else if product.abs() > max_term {
+            max_term = product.abs();
+        }
+    }
+    let ordinary = (acc[0] + acc[1]) + (acc[2] + acc[3]) + tail;
+    // A dot that still carries 40 bits beside its largest product is the ordinary
+    // four-lane sum. Only a cancelled or overflowing product is recomputed.
+    if !overflow
+        && ordinary.is_finite()
+        && (max_term == 0.0 || ordinary.abs() >= max_term * 2f64.powi(-40))
+    {
+        return ordinary;
+    }
+    let max_a = a.iter().map(|value| value.abs()).fold(0.0, f64::max);
+    let max_b = b.iter().map(|value| value.abs()).fold(0.0, f64::max);
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "the product exponent is clamped to [-600, 600] before it is cast"
+    )]
+    let shift = |magnitude: f64| {
+        if magnitude.is_finite() && magnitude > 0.0 {
+            magnitude.log2().floor().clamp(-600.0, 600.0) as i32
+        } else {
+            0
+        }
+    };
+    let (shift_a, shift_b) = (shift(max_a), shift(max_b));
+    let (scale_a, scale_b) = (2.0_f64.powi(-shift_a), 2.0_f64.powi(-shift_b));
+    let mut compensated = antecedent_kernels::numeric::CompensatedSum::default();
+    for (u, v) in a.iter().zip(b) {
+        compensated.add((u * scale_a) * (v * scale_b));
+    }
+    let restored = compensated.total() * 2.0_f64.powi(shift_a + shift_b);
+    if restored.is_finite() { restored } else { ordinary }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dot_matches_the_four_lane_sum_until_products_cancel() {
+        let a = [0.2, -1.4, 3.0, 0.5];
+        let b = [1.0, 0.3, -0.2, 4.0];
+        let mut lane = [0.0; 4];
+        for (k, (u, v)) in a.iter().zip(b).enumerate() {
+            lane[k] += u * v;
+        }
+        let naive = (lane[0] + lane[1]) + (lane[2] + lane[3]);
+        assert_eq!(dot(&a, &b).to_bits(), naive.to_bits());
+
+        let shift = 2.0_f64.powi(520);
+        let cancelled = [shift, 1.0, -shift];
+        let ones = [1.0, 1.0, 1.0];
+        let recovered = dot(&cancelled, &ones);
+        assert!(recovered.is_finite(), "{recovered}");
+        assert!((recovered - 1.0).abs() < 1e-6, "{recovered}");
+    }
 
     #[test]
     fn schwert_order_grows_with_the_sample_and_never_drops_below_the_floor() {
