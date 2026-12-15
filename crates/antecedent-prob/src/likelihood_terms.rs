@@ -539,6 +539,10 @@ impl LikelihoodPass<'_> {
             return;
         }
         let weights = &self.work_w[row..row + apply];
+        if ncols >= 8 && apply >= 8 {
+            weighted_panel(&self.work_w[stage..], staged, ncols, weights, active, self.neg_hess);
+            return;
+        }
         // −Hessian = X' diag(−ℓ'') X. Carry one sum per column pair in row
         // order and mirror it once per panel. Zero-weight observations are skipped
         // via `active`, even when a live observation has zero curvature.
@@ -559,6 +563,64 @@ impl LikelihoodPass<'_> {
                 self.neg_hess[idx] = sum;
                 self.neg_hess[c2 * ncols + c1] = sum;
             }
+        }
+    }
+}
+
+/// Accumulate `XᵀWX` into a symmetric matrix, in observation order. The
+/// right-hand stripe is packed in rows so each independent sum can stay
+/// in a vector lane. Inactive rows are skipped, including on partial panels.
+/// A zero curvature alone does not make an observation inactive.
+fn weighted_panel(
+    x: &[f64],
+    stride: usize,
+    ncols: usize,
+    weights: &[f64],
+    active: &[bool],
+    out: &mut [f64],
+) {
+    const LANES: usize = 8;
+    const ROWS: usize = 64;
+    let mut packed = [[0.; LANES]; ROWS];
+    for start in (0..weights.len()).step_by(ROWS) {
+        let end = (start + ROWS).min(weights.len());
+        let local_weights = &weights[start..end];
+        let live = &active[start..end];
+        for right in (0..ncols).step_by(LANES) {
+            let width = (ncols - right).min(LANES);
+            let block = &mut packed[..end - start];
+            for lane in 0..width {
+                let base = (right + lane) * stride;
+                for (row, &value) in block.iter_mut().zip(&x[base + start..base + end]) {
+                    row[lane] = value;
+                }
+            }
+            for left in 0..right + width {
+                let base = left * stride;
+                let lhs = &x[base + start..base + end];
+                let idx = left * ncols + right;
+                let mut sums = [0.; LANES];
+                let skip = left.saturating_sub(right);
+                sums[skip..width].copy_from_slice(&out[idx + skip..idx + width]);
+                for (((&w, &a), b), &include) in
+                    local_weights.iter().zip(lhs).zip(block.iter()).zip(live)
+                {
+                    if include {
+                        let wa = w * a;
+                        for lane in 0..LANES {
+                            sums[lane] += wa * b[lane];
+                        }
+                    }
+                }
+                // Discard lanes below the diagonal. Mirroring the upper
+                // triangle preserves which operand was multiplied by w first.
+                out[idx + skip..idx + width].copy_from_slice(&sums[skip..width]);
+            }
+        }
+    }
+    for i in 0..ncols {
+        for j in i + 1..ncols {
+            out[j * ncols + i] = out[i * ncols + j];
         }
     }
 }
@@ -628,6 +690,42 @@ fn gaussian_precision(likelihood: BayesLikelihood, variance: f64) -> Result<f64,
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn weighted_stripes_keep_observation_order_and_skip_only_inactive_rows() {
+        for p in [8, 9, 15, 16, 31, 64, 97] {
+            for rows in [8, 63, 64, 65, 255, 256] {
+                let stride = rows + 7;
+                let mut x = vec![f64::NAN; stride * p];
+                let mut w = vec![0.0; rows];
+                let mut active = vec![false; rows];
+                for (r, live) in active.iter_mut().enumerate() {
+                    *live = r % 13 != 0;
+                    if *live {
+                        w[r] = f64::from(u32::try_from(r % 11).unwrap()) / 7.0;
+                        for c in 0..p {
+                            x[c * stride + r] =
+                                f64::from(u32::try_from((r * 33 + c * 19) % 53).unwrap()) / 13.0
+                                    - 2.0;
+                        }
+                    }
+                }
+                let mut actual = vec![0.125; p * p];
+                super::weighted_panel(&x, stride, p, &w, &active, &mut actual);
+                for i in 0..p {
+                    for j in i..p {
+                        let mut reference = 0.125;
+                        for r in 0..rows {
+                            if active[r] {
+                                reference += w[r] * x[i * stride + r] * x[j * stride + r];
+                            }
+                        }
+                        assert_eq!(actual[i * p + j].to_bits(), reference.to_bits());
+                        assert_eq!(actual[j * p + i].to_bits(), reference.to_bits());
+                    }
+                }
+            }
+        }
+    }
     #[test]
     fn binary_logit_terminal_value_matches_general_terms_by_bits() {
         use super::{binary_logit_log_value, logit_terms};

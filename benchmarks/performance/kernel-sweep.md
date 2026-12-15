@@ -174,3 +174,46 @@ designs at scales 1, 1e-200 and 1e200 across panel boundaries, log-weight
 errors, and rank permutations and tie visits including NaNs and signed zeros.
 This is a fixed-fixture comparison on one architecture. It does not certify
 other toolchains, establish an application speedup or measure peak bandwidth.
+
+## Complete Bayesian fits
+
+The [workflow driver](kernel_workflows.rs) follows the seeded weighted
+Laplace logit benchmark and adds a Gaussian response with the same design
+and a short, wide case. Each call fits a model and generates 64 draws.
+Fresh cases replace the workspace on every call, including disposal of
+the previous buffers. Reuse cases warm it once. Each timed result is
+checked against its warm-up after timing. The [comparison script](compare_kernel_workflows.py)
+alternates executable order over four rounds with two timed calls per
+configuration per process. The raw samples retain wall and CPU microseconds.
+Use separate target directories for revisions. In each checkout build the
+same driver against that library, choosing a distinct executable path.
+
+```sh
+cargo build --release -p antecedent-prob
+rustc --edition 2024 -O -C lto=thin benchmarks/performance/kernel_workflows.rs \
+  --extern antecedent_prob=target/release/libantecedent_prob.rlib \
+  -L dependency=target/release/deps -o /tmp/after
+python3 benchmarks/performance/compare_kernel_workflows.py /tmp/before /tmp/after
+```
+
+All 16 reference records together occupy 1,800,228 bytes with SHA-256
+`6baa70f27c8bf8c76652b56ee9dfe2aaf844bc1d350ece05ffa4e04a55728ef1`.
+The original isolated build at `d3e5a66c28` produced the same bytes. This
+covers the draw schema and count, diagnostics including gradient and
+condition bits, coefficient estimates, optional covariance and every draw.
+
+### Weighted logit Hessians
+
+The [paired samples](kernel-logit-samples.csv) isolate the change after
+`b598495c70` using the previous kernel library and identical probability
+sources for the control. Eight independent Hessian entries share each
+weighted predictor, with 4 KiB of stack scratch. Each entry still visits
+observations in order. The short design spends much of its time in panels
+too small for this path. Gaussian fits serve as unchanged controls.
+
+| Rows × columns | Fresh CPU ms before → after | Reused CPU ms before → after |
+| --- | ---: | ---: |
+| 20,003 × 8 | 18.30 → 13.77 | 17.81 → 14.38 |
+| 20,003 × 32 | 91.77 → 40.41 | 90.94 → 45.36 |
+| 20,003 × 64 | 258.53 → 113.97 | 265.69 → 111.40 |
+| 1,025 × 97 | 63.53 → 60.59 | 63.32 → 59.75 |
