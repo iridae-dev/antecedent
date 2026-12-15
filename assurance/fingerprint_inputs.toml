@@ -202,3 +202,29 @@ inputs = [
 ]
 env = []
 why = "reads the facade surface, the product manifest and the Python package root as text"
+
+[[input]]
+source = "crates/antecedent-design/tests/adaptive_policy_search.rs"
+inputs = ["assurance/verification/conformance/design/adaptive_policy_search/expected.json"]
+env = []
+why = "Reads the closed-form reference document relative to the crate manifest."
+
+[[input]]
+source = "crates/antecedent-io/tests/release_migration_consumers.rs"
+inputs = [
+  "crates/antecedent-io/tests/fixtures/previous_release_route_inventory.toml",
+  "crates/antecedent-io/tests/fixtures/previous_release_routes_v1.json",
+  "assurance/support/generated/matrix_recipes.toml",
+  "assurance/support/generated/construction_units.toml",
+  "assurance/support/generated/capability_units.toml",
+  "assurance/support/generated/graphless_units.toml",
+  "crates/antecedent/tests",
+]
+env = []
+why = "Reads the frozen migration fixtures and generated support tables, then resolves retained test names under the facade tests, including their engineering siblings."
+
+[[input]]
+source = "crates/antecedent/tests/supported_compiler_engineering.rs"
+inputs = ["assurance/support/supported_routes.toml"]
+env = []
+why = "The engineering test reads the generated compiler output through the ROUTES constant."

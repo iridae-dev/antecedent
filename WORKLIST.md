@@ -3483,6 +3483,7 @@ Status: [ ] · Depends on: FA-2, FA-3, FA-7, FA-8 · Blocks: FA-10–18, FC-12
 - Where: extend Assurance inventory and proof checks with structured dispositions and a machine-readable report. No check parses this worklist.
 - Done when: each obligation is resolved with evidence, explicitly bounded, assigned to open work, externally assumed or justified inapplicable. Reject missing, stale, misclassified and orphaned rows, including assignments to closed work. Show future work separately and check unrelated receipt stability.
 - Progress: pending reconciliation against live sources.
+- Declared runtime reads from the conformance, migration and compiler engineering tests for dependency fingerprinting. All 53 fingerprint and exact execution regression tests passed.
 - Exact LLVM profiles can now discover production entry directly from Rust tests without any site-to-test registry. The reverse lookup checks the named test and item signatures. Execution alone grants no assertion or verification credit.
 - ADR 0029 now separates scientific review from operation evidence. Removed seven review-derived justifications and their producer links. Each operation retains separate tests or formal checks. Compiler units and output evidence continue to come from ADRs 0031 and 0032.
 - Discovery now joins site evidence, fixed reviews (including shared suffixes), collection concerns, exclusions, proof and operation limitations, campaign cases and controls. Six inventory tests pass. Disposition reconciliation and gate integration remain open.
