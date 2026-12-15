@@ -196,6 +196,20 @@ fn pearson_floored(x: &[f64], y: &[f64], floors: Option<(f64, f64)>) -> Option<f
         cxy.add(dx * dy);
     }
     let (cxx, cyy, cxy) = (cxx.total(), cyy.total(), cxy.total());
+    // When the mean is close to the precision of the observations, subtract an
+    // observed origin before computing it. This retains fractional centered means
+    // that cannot be represented at the original offset.
+    if floors.is_none() {
+        let translate = |v: &[f64], mean: f64, css: f64| {
+            (mean.is_finite() && css.is_finite() && mean.abs() * 2f64.powi(-40) > (css / nf).sqrt())
+                .then(|| v.iter().map(|value| value - v[0]).collect::<Vec<_>>())
+        };
+        let xs = translate(x, mx, cxx);
+        let ys = translate(y, my, cyy);
+        if xs.is_some() || ys.is_some() {
+            return pearson(xs.as_deref().unwrap_or(x), ys.as_deref().unwrap_or(y));
+        }
+    }
     if floors.is_none() && (!cxx.is_normal() || !cyy.is_normal()) {
         let x_scaled = rescale_extreme_column(x);
         let y_scaled = rescale_extreme_column(y);
@@ -1232,6 +1246,18 @@ mod tests {
                 some += usize::from(reference.is_some());
             }
             assert!(some > 20 && some < queries.len(), "mix of answers and refusals: {some}");
+        }
+    }
+
+    #[test]
+    fn pearson_retains_fractional_mean_at_large_offset() {
+        let x = [0.0, 2.0, 2.0, 3.0].map(|v| v + 4_503_599_627_370_496.0);
+        let y = [-1.0, 0.0, 0.0, 1.0];
+        let expected = 3.0 / 9.5_f64.sqrt();
+        let mut workspace = ParCorrWorkspace::default();
+        for f in [partial_correlation_scalar, partial_correlation_portable] {
+            let actual = f(&x, &y, &[], &mut workspace).unwrap();
+            assert!((actual - expected).abs() < 2e-15, "{actual} vs {expected}");
         }
     }
 
