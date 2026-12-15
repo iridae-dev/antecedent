@@ -426,7 +426,8 @@ impl Canonical for CatalogIdentity<'_> {
                     ));
                 }
                 Some(PriorArtifactBody::Path(path)) => {
-                    out.text("path").text(&path.to_string_lossy());
+                    out.text("path");
+                    crate::analysis::supplied_identity::encode_path(out, path);
                 }
             }
         }
@@ -591,5 +592,127 @@ mod question_tests {
         )]);
         assert_eq!(of(&one), of(&one.clone()));
         assert_ne!(of(&PriorCatalog::new()), of(&one));
+    }
+
+    #[test]
+    fn fa7_bindings_keep_artifact_partition_pairs_in_order() {
+        let cases = [
+            vec![],
+            vec![("a", "x"), ("b", "y")],
+            vec![("b", "y"), ("a", "x")],
+            vec![("a", "y"), ("b", "x")],
+            vec![("a", "x"), ("a", "x")],
+        ];
+        let identity = |rows: &Vec<(&str, &str)>| {
+            let bindings = rows
+                .iter()
+                .map(|(artifact, partition)| PriorPartitionBinding {
+                    artifact_id: (*artifact).into(),
+                    partition: (*partition).into(),
+                })
+                .collect::<Vec<_>>();
+            digest(|d| {
+                d.field("bindings", &BindingsIdentity(&bindings));
+            })
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(a == b, identity(a) == identity(b));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_catalog_keeps_source_order_and_body_branches() {
+        use antecedent_io::prior_bank::{EstimandFingerprint, PriorSourceMeta, PriorSourceRef};
+        let cases = [
+            vec![("a", 0_u8, ""), ("b", 1, "data")],
+            vec![("b", 1, "data"), ("a", 0, "")],
+            vec![("a", 1, "data"), ("b", 0, "")],
+            vec![("a", 2, "data"), ("b", 0, "")],
+            vec![("a", 1, "data"), ("a", 1, "data")],
+        ];
+        let identity = |rows: &Vec<(&str, u8, &str)>| {
+            let sources = rows
+                .iter()
+                .map(|&(id, kind, body)| {
+                    let meta = PriorSourceMeta::new(
+                        id,
+                        EstimandFingerprint::new("ate", "t", "y"),
+                        "identified",
+                    );
+                    match kind {
+                        0 => PriorSourceRef::from_meta(meta),
+                        1 => PriorSourceRef::with_bytes(
+                            meta,
+                            std::sync::Arc::<[u8]>::from(body.as_bytes()),
+                        ),
+                        _ => PriorSourceRef::with_path(meta, body),
+                    }
+                })
+                .collect();
+            let catalog = PriorCatalog::from_sources(sources);
+            digest(|d| {
+                d.field("catalog", &CatalogIdentity(&catalog));
+            })
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(a == b, identity(a) == identity(b));
+            }
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn fa7_catalog_distinguishes_non_utf8_paths_without_filesystem_access() {
+        use antecedent_io::prior_bank::{EstimandFingerprint, PriorSourceMeta, PriorSourceRef};
+        use std::{ffi::OsString, os::unix::ffi::OsStringExt, path::PathBuf};
+        let path = |byte| PathBuf::from(OsString::from_vec(vec![b'p', byte]));
+        let left = path(0x80);
+        let right = path(0x81);
+        assert_eq!(left.to_string_lossy(), right.to_string_lossy());
+        let identity = |path| {
+            let meta =
+                PriorSourceMeta::new("a", EstimandFingerprint::new("ate", "t", "y"), "identified");
+            let catalog = PriorCatalog::from_sources(vec![PriorSourceRef::with_path(meta, path)]);
+            digest(|d| {
+                d.field("catalog", &CatalogIdentity(&catalog));
+            })
+        };
+        assert_ne!(identity(left), identity(right));
+    }
+
+    #[test]
+    fn fa7_target_identity_keeps_variable_sets_and_tag_pairs() {
+        use antecedent_io::prior_bank::EstimandFingerprint;
+        use std::collections::{BTreeMap, BTreeSet};
+        let cases = [
+            (vec!["t", "y"], vec![("region", "north"), ("period", "2025")]),
+            (vec!["y", "t", "t"], vec![("period", "2025"), ("region", "north")]),
+            (vec!["t"], vec![("region", "north"), ("period", "2025")]),
+            (vec!["t", "y"], vec![("region", "2025"), ("period", "north")]),
+        ];
+        let key = |(vars, tags): &(Vec<&str>, Vec<(&str, &str)>)| {
+            (
+                vars.iter().map(|v| (*v).to_owned()).collect::<BTreeSet<_>>(),
+                tags.iter()
+                    .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                    .collect::<BTreeMap<_, _>>(),
+            )
+        };
+        let identity = |(vars, tags): &(Vec<&str>, Vec<(&str, &str)>)| {
+            let mut target =
+                TargetDesign::new(EstimandFingerprint::new("ate", "t", "y"), vars.iter().copied());
+            target.tags = tags.iter().map(|(k, v)| ((*k).into(), (*v).into())).collect();
+            digest(|d| {
+                d.field("target", &TargetIdentity(&target));
+            })
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), identity(a) == identity(b));
+            }
+        }
     }
 }

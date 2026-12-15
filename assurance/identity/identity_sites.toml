@@ -14711,3 +14711,63 @@ name = "terminal states and action utility roles"
 class = "ordered"
 canonical = "Sequence and field associations remain encoded: terminal states and action utility roles."
 concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "antecedent.file_table.fa7.file_identity"
+file = "crates/antecedent/src/analysis/file_table.rs"
+item = "impl:Canonical for FileIdentity<'_>#0/fn:encode#0"
+feeds = "Weighted file-table Gaussian question identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/file_table.rs::fa7_distinct_non_utf8_file_paths_do_not_alias", "unit:crates/antecedent/src/analysis/file_table.rs::fa7_dataset_identity_uses_sorted_file_paths", "unit:crates/antecedent/src/analysis/file_table.rs::fa7_schema_keeps_column_name_and_physical_type_associated", "unit:crates/antecedent/src/analysis/file_table.rs::fa7_same_stamp_replacement_needs_the_scan_content_identity"]
+note = "On Unix, the production path writer distinguishes two in-memory non-UTF-8 paths with equal lossy text; UTF-8 path framing stays byte-identical. This does not claim the host filesystem admits non-UTF-8 names. Additional real-file tests check sorted multi-file path selection and name/type reassociation. A same-path same-stamp replacement is intentionally shown to alias this pre-scan identity while changing the separately issued full scan identity. OS path encoding is platform-dependent and digest collision resistance is assumed. Earlier non-UTF-8 identities must be rebuilt from original paths."
+[[sites.collections]]
+name = "ordered file paths and named schema columns"
+class = "ordered"
+canonical = "file and schema order, with paths encoded as OS path bytes and each column paired with its kind and metadata"
+concern = "File stamps use size, modification time and row count rather than file content; same-path same-stamp replacement requires separate protection."
+
+[[sites]]
+id = "antecedent.effect_constancy_consumer.fa7.BindingsIdentity"
+file = "crates/antecedent/src/analysis/effect_constancy_consumers.rs"
+item = "impl:Canonical for BindingsIdentity<'_>#0/fn:encode#0"
+feeds = "Effect-constancy downstream prior-ranking question identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/effect_constancy_consumers.rs::fa7_bindings_keep_artifact_partition_pairs_in_order"]
+note = "Five raw sequences compare ordered tuple keys, including reorder, reassociation and duplicate rows. These are bounded digest comparisons; actual catalog/partition admission and collision resistance remain separate assumptions."
+[[sites.collections]]
+name = "artifact and partition pairs"
+class = "ordered"
+canonical = "source and binding lists retain order; target variables and tags use ordered set/map representations"
+concern = ""
+
+[[sites]]
+id = "antecedent.effect_constancy_consumer.fa7.CatalogIdentity"
+file = "crates/antecedent/src/analysis/effect_constancy_consumers.rs"
+item = "impl:Canonical for CatalogIdentity<'_>#0/fn:encode#0"
+feeds = "Effect-constancy downstream prior-ranking question identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/effect_constancy_consumers.rs::fa7_catalog_keeps_source_order_and_body_branches", "unit:crates/antecedent/src/analysis/effect_constancy_consumers.rs::fa7_catalog_distinguishes_non_utf8_paths_without_filesystem_access"]
+note = "Five raw catalogs compare ordered source/body keys; a Unix in-memory test separately distinguishes non-UTF-8 paths with equal lossy text. Non-UTF-8 path identities changed to OS encoded bytes; existing UTF-8 bytes are unchanged, and non-UTF-8 identities need reconstruction. These are bounded digest comparisons; actual catalog/partition admission and collision resistance remain separate assumptions."
+[[sites.collections]]
+name = "ordered source metadata and body variants"
+class = "ordered"
+canonical = "source and binding lists retain order; target variables and tags use ordered set/map representations"
+concern = ""
+
+[[sites]]
+id = "antecedent.effect_constancy_consumer.fa7.TargetIdentity"
+file = "crates/antecedent/src/analysis/effect_constancy_consumers.rs"
+item = "impl:Canonical for TargetIdentity<'_>#0/fn:encode#0"
+feeds = "Effect-constancy downstream prior-ranking question identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/effect_constancy_consumers.rs::fa7_target_identity_keeps_variable_sets_and_tag_pairs"]
+note = "Four insertion fixtures compare variable membership and tag-pair maps; estimand and unidentified flag are fixed. These are bounded digest comparisons; actual catalog/partition admission and collision resistance remain separate assumptions."
+[[sites.collections]]
+name = "target variable set and tag map"
+class = "set"
+canonical = "source and binding lists retain order; target variables and tags use ordered set/map representations"
+concern = ""

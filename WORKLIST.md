@@ -3422,6 +3422,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified nine design sites across lineage, evidence, projections, structural decisions, scenarios, sequential evaluation and utility. All 20 design checks passed. 67 candidates remain.
 - Integrated the 35 signed binary64 fixes through `cd6e70fe4e` before replay. The 24 merged paths match the source branch. Recheck the combined identity inventory and affected receipts against this baseline.
 - Extended the participant check to admit a repeated historical record and verify that multiplicity affects identity. Both participant regressions passed.
+- Verified four file and catalog sites. Eight checks exercise lossless OS paths, dataset order, schema fields, same-stamp replacement and binding roles. Rebuild non-UTF-8 identities from original paths. UTF-8 bytes stay unchanged. 63 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

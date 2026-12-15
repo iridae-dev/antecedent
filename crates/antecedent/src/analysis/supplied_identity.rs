@@ -64,6 +64,13 @@ pub(crate) fn encode_exact_transport_data(
     }
 }
 
+/// Write an operating-system path without lossy Unicode conversion.
+/// UTF-8 paths retain the framing used by `CanonicalWriter::text`; non-UTF-8
+/// bytes are platform-specific and identify a path only within its OS encoding.
+pub(crate) fn encode_path(out: &mut CanonicalWriter, path: &std::path::Path) {
+    out.bytes(path.as_os_str().as_encoded_bytes());
+}
+
 /// Tag of a set item's sub-digest.
 const SET_ITEM: &str = "antecedent.supplied_identity.set_item.v1";
 
