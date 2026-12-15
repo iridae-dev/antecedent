@@ -1306,10 +1306,17 @@ mod identity_site_tests {
             (TermSpec::Linear { quantity: "x".into() }, 2.0, 0.01),
             (TermSpec::OneHot { quantity: "g".into(), level: "b".into() }, 0.5, 0.09),
         ];
-        set_laws(&[dose(), group(&["a", "b", "c"])], |items| {
-            identity(spec(&with_group, items.to_vec()))
-        });
+        crate::identity_site_laws::set_laws_restricted(
+            &[dose(), group(&["a", "b", "c"])],
+            |items| identity(spec(&with_group, items.to_vec())),
+        );
         set_laws(&["a", "b", "c"], |items| identity(spec(&with_group, vec![dose(), group(items)])));
+        let mut changed_group = group(&["a", "b", "c"]);
+        changed_group.quantity.units = "changed units".into();
+        assert_ne!(
+            identity(spec(&with_group, vec![dose(), group(&["a", "b", "c"])])).unwrap(),
+            identity(spec(&with_group, vec![dose(), changed_group])).unwrap()
+        );
     }
 }
 

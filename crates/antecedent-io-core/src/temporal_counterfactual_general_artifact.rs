@@ -1111,11 +1111,17 @@ mod identity_site_tests {
     #[test]
     fn site_general_seal_factual_units_are_a_set() {
         let units: Vec<GeneralFactualUnitWire> = (0..3).map(factual).collect();
-        set_laws(&units, |items| {
+        crate::identity_site_laws::set_laws_restricted(&units, |items| {
             let mut request = request();
             request.factual = items.to_vec();
             sealed(&request)
         });
+        let mut changed = request();
+        changed.factual[0].history = "other-history".into();
+        assert_ne!(
+            sealed(&request()).unwrap().factual_digest,
+            sealed(&changed).unwrap().factual_digest
+        );
     }
 
     /// Site `io_core.temporal_counterfactual_general_artifact.spec_id`: mechanisms, parent
@@ -1123,11 +1129,14 @@ mod identity_site_tests {
     /// worlds are ordered (the action order).
     #[test]
     fn site_general_spec_id_sets_and_ordered_worlds() {
-        set_laws(&mechanisms(), |items| {
+        crate::identity_site_laws::set_laws_restricted(&mechanisms(), |items| {
             let mut request = request();
             request.fit.mechanisms = items.to_vec();
             sealed(&request).map(|identity| identity.spec_id)
         });
+        let mut changed = request();
+        changed.fit.mechanisms[0].intercept += 0.25;
+        assert_ne!(sealed(&request()).unwrap().spec_id, sealed(&changed).unwrap().spec_id);
         let parents = vec![(3u32, 0.3), (0, 0.25), (1, 0.5)];
         set_laws(&parents, |items| {
             let mut request = request();
@@ -1135,11 +1144,20 @@ mod identity_site_tests {
             sealed(&request).map(|identity| identity.spec_id)
         });
         let units: Vec<String> = (0..3).map(|i| format!("unit-{i}")).collect();
-        set_laws(&units, |items| {
+        crate::identity_site_laws::set_laws_restricted(&units, |items| {
             let mut request = request();
             request.worlds[0].units = items.to_vec();
             sealed(&request).map(|identity| identity.spec_id)
         });
+        let mut added = request();
+        let mut new_unit = factual(0);
+        new_unit.unit = "unit-3".into();
+        new_unit.history = "h3".into();
+        added.factual.push(new_unit);
+        for world in &mut added.worlds {
+            world.units.push("unit-3".into());
+        }
+        assert_ne!(sealed(&request()).unwrap().spec_id, sealed(&added).unwrap().spec_id);
         let worlds = request().worlds;
         ordered_laws(&worlds, |items| {
             let mut request = request();

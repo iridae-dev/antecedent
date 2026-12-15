@@ -1285,7 +1285,6 @@ mod error_text_tests {
 #[cfg(test)]
 mod identity_site_tests {
     use super::*;
-    use crate::identity_site_laws::set_laws;
 
     fn simulate(noise: [f64; 3], a: [f64; 2]) -> [f64; 5] {
         let l0 = 1.0 + noise[0];
@@ -1414,11 +1413,17 @@ mod identity_site_tests {
     #[test]
     fn site_temporal_seal_factual_units_are_a_set() {
         let units: Vec<FactualUnitWire> = (0..3).map(factual).collect();
-        set_laws(&units, |items| {
+        crate::identity_site_laws::set_laws_restricted(&units, |items| {
             let mut request = request();
             request.factual = items.to_vec();
             sealed(&request)
         });
+        let mut changed = request();
+        changed.factual[0].history = "other-history".into();
+        assert_ne!(
+            sealed(&request()).unwrap().factual_digest,
+            sealed(&changed).unwrap().factual_digest
+        );
     }
 
     /// Site `io_core.temporal_counterfactual_artifact.spec_id`: graph edges and world units are
@@ -1426,17 +1431,43 @@ mod identity_site_tests {
     /// list, where v1 let an edge move across the edge-list boundary into the fit id.
     #[test]
     fn site_temporal_spec_id_sets_and_framing() {
-        set_laws(&edges(), |items| {
-            let mut request = request();
-            request.graph.edges = items.to_vec();
-            sealed(&request).map(|identity| identity.spec_id)
-        });
+        let all_edges = edges();
+        let base_identity = sealed(&request()).unwrap().spec_id;
+        // Six edges exceed the pairwise comparison bound; still check every
+        // ordering of the whole graph, including crossings between the groups.
+        for ordering in crate::identity_site_laws::permutations(&all_edges) {
+            let mut varied = request();
+            varied.graph.edges = ordering;
+            assert_eq!(sealed(&varied).unwrap().spec_id, base_identity);
+        }
+        for (start, end) in [(0, 3), (3, 6)] {
+            crate::identity_site_laws::set_laws_restricted(&all_edges[start..end], |items| {
+                let mut request = request();
+                request.graph.edges = all_edges[..start]
+                    .iter()
+                    .cloned()
+                    .chain(items.iter().cloned())
+                    .chain(all_edges[end..].iter().cloned())
+                    .collect();
+                sealed(&request).map(|identity| identity.spec_id)
+            });
+        }
         let units: Vec<String> = (0..3).map(|i| format!("unit-{i}")).collect();
-        set_laws(&units, |items| {
+        crate::identity_site_laws::set_laws_restricted(&units, |items| {
             let mut request = request();
             request.plus.units = items.to_vec();
             sealed(&request).map(|identity| identity.spec_id)
         });
+        // A world-unit change is valid when the referenced factual unit and both
+        // action histories are updated together.
+        let mut added = request();
+        let mut new_unit = factual(0);
+        new_unit.unit = "unit-3".into();
+        new_unit.history = "hist-3".into();
+        added.factual.push(new_unit);
+        added.plus.units.push("unit-3".into());
+        added.minus.units.push("unit-3".into());
+        assert_ne!(sealed(&request()).unwrap().spec_id, sealed(&added).unwrap().spec_id);
         // v1 wrote the edge, coefficient and world-unit lists with no length, so where one
         // list ends was not in the stream; v2 writes every length.
         let base = request();
@@ -1457,7 +1488,7 @@ mod identity_site_tests {
     #[test]
     fn site_temporal_execute_selective_factual_units_are_a_set() {
         let units: Vec<FactualUnitWire> = (0..3).map(factual).collect();
-        set_laws(&units, |items| {
+        crate::identity_site_laws::set_laws_restricted(&units, |items| {
             let mut request = request();
             request.factual = items.to_vec();
             let mut executor = TemporalExecutor::new();
@@ -1465,6 +1496,20 @@ mod identity_site_tests {
                 .ok()
                 .map(|selective| selective.report.identity)
         });
+        let mut changed = request();
+        changed.factual[0].history = "other-history".into();
+        let identity = |request: &TemporalCounterfactualRequestWire| {
+            execute_selective(
+                &mut TemporalExecutor::new(),
+                request,
+                &ExecutionContext::for_tests(7),
+            )
+            .unwrap()
+            .report
+            .identity
+            .factual_digest
+        };
+        assert_ne!(identity(&request()), identity(&changed));
     }
 }
 

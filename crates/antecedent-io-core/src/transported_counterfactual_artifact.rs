@@ -1518,6 +1518,41 @@ mod identity_site_tests {
         assert_ne!(digest(0.0), digest(-0.0));
     }
 
+    /// Reassociation must not disappear when the independently sorted slopes
+    /// happen to contain the same covariate names and values.
+    #[test]
+    fn site_transported_affine_covariate_slope_pairing() {
+        let names = ["age", "sex", "site"];
+        let mut cases = Vec::new();
+        for values in antecedent_core::identity_collection_laws::permutations(&[1_i32, 2, 3]) {
+            let pairs: Vec<_> = names.into_iter().zip(values).collect();
+            cases.push(pairs.clone());
+            cases.push(pairs.into_iter().rev().collect());
+        }
+        let results: Vec<_> = cases
+            .iter()
+            .map(|pairs| {
+                let mut request = TransportedCounterfactualRequestWire::default();
+                request.model.mechanisms =
+                    vec![MechanismWire { node: "y".into(), ..MechanismWire::default() }];
+                request.model.mechanisms[0].intercept.covariate_slopes = pairs
+                    .iter()
+                    .map(|(name, slope)| ((*name).to_owned(), f64::from(*slope)))
+                    .collect();
+                identity(&request).model_digest
+            })
+            .collect();
+        for (i, left) in cases.iter().enumerate() {
+            for (j, right) in cases.iter().enumerate().skip(i + 1) {
+                let mut left = left.clone();
+                let mut right = right.clone();
+                left.sort_unstable();
+                right.sort_unstable();
+                assert_eq!(left == right, results[i] == results[j]);
+            }
+        }
+    }
+
     /// Site `io_core.transported_counterfactual_artifact.canonical_law`: a support point's
     /// values are a set of (covariate, value) pairs and the points are a weighted multiset.
     #[test]

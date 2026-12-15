@@ -1020,9 +1020,7 @@ mod tests {
         moved_constraint[1].constraints.push(constraint);
         cases.push((forward.clone(), moved_constraint));
         let mut moved_bounds = forward.clone();
-        moved_bounds.interval.as_mut().unwrap().lower.swap(0, 1);
-        // The key/value association changes even if the resulting interval is invalid;
-        // test a valid relevant change instead of relying on refused input.
+        // Change bounds while keeping each interval valid.
         moved_bounds.interval.as_mut().unwrap().lower[0] = 0.25;
         moved_bounds.interval.as_mut().unwrap().lower[1] = 2.25;
         cases.push((moved_bounds, actions.clone()));

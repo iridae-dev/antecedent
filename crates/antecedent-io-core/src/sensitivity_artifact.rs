@@ -1706,17 +1706,30 @@ mod identity_site_tests {
             SensitivityArtifact::new(parts(items)).ok().map(|artifact| artifact.identity().clone())
         });
         let quantities = parts(&POINTS).quantities;
-        set_laws(&quantities, |items| {
+        crate::identity_site_laws::set_laws_restricted(&quantities, |items| {
             let mut parts = parts(&POINTS);
             parts.quantities = items.to_vec();
             SensitivityArtifact::new(parts).ok().map(|artifact| artifact.identity().clone())
         });
+        let mut changed = parts(&POINTS);
+        changed.quantities[0].lower[0] += 0.1;
+        changed.quantities[0].upper[0] += 0.1;
+        assert_ne!(
+            SensitivityArtifact::new(parts(&POINTS)).unwrap().identity(),
+            SensitivityArtifact::new(changed).unwrap().identity()
+        );
         let actions = parts(&POINTS).actions;
-        set_laws(&actions, |items| {
+        crate::identity_site_laws::set_laws_restricted(&actions, |items| {
             let mut parts = parts(&POINTS);
             parts.actions = items.to_vec();
             SensitivityArtifact::new(parts).ok().map(|artifact| artifact.identity().clone())
         });
+        let mut changed_action = parts(&POINTS);
+        changed_action.actions[0].id = "C".into();
+        assert_ne!(
+            SensitivityArtifact::new(parts(&POINTS)).unwrap().identity(),
+            SensitivityArtifact::new(changed_action).unwrap().identity()
+        );
         let both_zeros = [(-0.0, 2.0, 1.0), (0.0, 2.0, 1.0), (1.0, 1.0, 1.0)];
         assert!(SensitivityArtifact::new(parts(&both_zeros)).is_err());
     }

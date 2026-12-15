@@ -10,29 +10,31 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::identity_collection_laws::{compare_restricted_variants, compare_variants};
 use std::fmt::Debug;
 
-/// Every permutation of `items` (at most a few elements).
-pub(crate) fn permutations<T: Clone>(items: &[T]) -> Vec<Vec<T>> {
-    if items.len() <= 1 {
-        return vec![items.to_vec()];
-    }
-    let mut out = Vec::new();
-    for index in 0..items.len() {
-        let mut rest = items.to_vec();
-        let head = rest.remove(index);
-        for mut tail in permutations(&rest) {
-            tail.insert(0, head.clone());
-            out.push(tail);
-        }
-    }
-    out
-}
+pub(crate) use antecedent_core::identity_collection_laws::permutations;
 
 /// Set laws over distinct `items`.
 pub(crate) fn set_laws<T: Clone + Debug, I: PartialEq + Debug>(
     items: &[T],
     identity: impl Fn(&[T]) -> Option<I>,
+) {
+    set_laws_inner(items, identity, false);
+}
+
+/// Equivalence-only for declarations whose cross-field constraints refuse changes.
+pub(crate) fn set_laws_restricted<T: Clone + Debug, I: PartialEq + Debug>(
+    items: &[T],
+    identity: impl Fn(&[T]) -> Option<I>,
+) {
+    set_laws_inner(items, identity, true);
+}
+
+fn set_laws_inner<T: Clone + Debug, I: PartialEq + Debug>(
+    items: &[T],
+    identity: impl Fn(&[T]) -> Option<I>,
+    restricted: bool,
 ) {
     let base = identity(items).expect("the base input is admitted");
     for permuted in permutations(items) {
@@ -49,6 +51,15 @@ pub(crate) fn set_laws<T: Clone + Debug, I: PartialEq + Debug>(
     }
     if let Some(smaller) = identity(&items[1..]) {
         assert_ne!(smaller, base, "dropping an element left a set unchanged");
+    }
+    let normalize = |key: &mut Vec<usize>| {
+        key.sort_unstable();
+        key.dedup();
+    };
+    if restricted {
+        compare_restricted_variants(items, &identity, normalize);
+    } else {
+        compare_variants(items, &identity, normalize);
     }
 }
 
@@ -69,6 +80,7 @@ pub(crate) fn multiset_laws<T: Clone + Debug, I: PartialEq + Debug>(
     repeated.push(items[0].clone());
     let with_repeat = identity(&repeated).expect("a repeat is admitted in a multiset");
     assert_ne!(with_repeat, base, "a repeated element left a multiset unchanged");
+    compare_variants(items, &identity, |key| key.sort_unstable());
 }
 
 /// Ordered-list law over `items` whose first two elements differ.
@@ -82,4 +94,5 @@ pub(crate) fn ordered_laws<T: Clone + Debug, I: PartialEq + Debug>(
     if let Some(reordered) = identity(&swapped) {
         assert_ne!(reordered, base, "reordering an ordered list left it unchanged");
     }
+    compare_variants(items, &identity, |_| {});
 }

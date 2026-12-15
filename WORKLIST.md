@@ -3386,6 +3386,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - The shared comparator passed 61 core and 393 contract tests. A self-comparison mutant failed. Constrained fixtures require separately admitted changes. IO and facade adapters, paired-coordinate comparisons, candidate review and proof receipts remain in progress. The retention test now varies the selection diagram through the shared study configuration. Its 85 cases still need a clean rerun.
 - The 85 selection cases now pass with both the field writer and retention key entered. Finite SCM role multisets passed their bounded comparison. Four bridge tests now call the public compiler wrappers. The transported-law test distinguishes all 12 ordered pairs of retained rows with weights one and three, plus the unweighted case.
 - All 331 facade `site_` tests passed under development features. Six helper tests passed, including rejection of a fixture with no admitted unequal swap. Fixed-size inputs preserve arity. Larger ordered fixtures exercise all unequal swaps, while constrained sets use separately admitted distinguishing inputs.
+- IO passed 36 site tests and 131 identity-filtered tests in development mode, including 720 reorderings of a six-edge graph, 12 slope association cases and coordinated factual and world changes. All seven earlier artifact refusals passed with the development gate. The inverse-outcome test passed for paired rows, action costs, interval bounds and constraint roles.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12
