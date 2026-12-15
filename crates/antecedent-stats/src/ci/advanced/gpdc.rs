@@ -455,6 +455,24 @@ pub(super) fn standardized_z(
     Ok(z_std)
 }
 
+/// RBF kernel, keeping the ordinary arithmetic when the squared scale is normal.
+pub(super) fn rbf_similarity(a: &[f64], b: &[f64], length_scale: f64, ls2: f64) -> f64 {
+    let mut d2 = 0.0;
+    if ls2.is_normal() {
+        for (a, b) in a.iter().zip(b) {
+            let diff = a - b;
+            d2 += diff * diff;
+        }
+        (-0.5 * d2 / ls2).exp()
+    } else {
+        for (a, b) in a.iter().zip(b) {
+            let diff = (a - b) / length_scale;
+            d2 += diff * diff;
+        }
+        (-0.5 * d2).exp()
+    }
+}
+
 /// Cholesky factor of `K + λI` on the standardised Z columns (row-major `n × n`).
 pub(super) fn gp_factor(
     columns: &[&[f64]],
@@ -471,12 +489,12 @@ pub(super) fn gp_factor(
     let ls2 = gp.length_scale * gp.length_scale;
     for i in 0..n {
         for j in 0..=i {
-            let mut d2 = 0.0;
-            for d in 0..zdim {
-                let diff = z_std[i * zdim + d] - z_std[j * zdim + d];
-                d2 += diff * diff;
-            }
-            let kij = (-0.5 * d2 / ls2).exp();
+            let kij = rbf_similarity(
+                &z_std[i * zdim..(i + 1) * zdim],
+                &z_std[j * zdim..(j + 1) * zdim],
+                gp.length_scale,
+                ls2,
+            );
             k[i * n + j] = kij;
             k[j * n + i] = kij;
         }
@@ -507,4 +525,17 @@ pub(super) fn gp_residual(
     let alpha = crate::gram::chol_solve(chol, n, &centered)
         .ok_or_else(|| StatsError::Backend("GPDC kernel solve failed".into()))?;
     Ok(alpha.into_iter().map(|a| ridge * a).collect())
+}
+
+#[cfg(test)]
+mod narrow_kernel_tests {
+    use super::rbf_similarity;
+
+    #[test]
+    fn narrow_rbf_keeps_ties_and_resolves_scale() {
+        let ell = 1e-200;
+        assert_eq!(rbf_similarity(&[0.0], &[0.0], ell, ell * ell), 1.0);
+        assert_eq!(rbf_similarity(&[0.0], &[1.0], ell, ell * ell), 0.0);
+        assert_eq!(rbf_similarity(&[0.0], &[ell], ell, ell * ell), (-0.5_f64).exp());
+    }
 }

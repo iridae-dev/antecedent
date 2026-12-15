@@ -229,6 +229,7 @@ pub(super) struct NystromFit {
     inducing: Vec<f64>,
     rank: usize,
     ls2: f64,
+    length_scale: f64,
     chol: Vec<f64>,
 }
 
@@ -240,20 +241,23 @@ impl NystromFit {
             &self.inducing,
             self.zdim,
             self.ls2,
+            self.length_scale,
             out,
         );
     }
 }
 
 /// `exp(-d² / (2 ℓ²))` between `point` and each row of row-major `centres`.
-fn rbf_row(point: &[f64], centres: &[f64], zdim: usize, ls2: f64, out: &mut [f64]) {
+fn rbf_row(
+    point: &[f64],
+    centres: &[f64],
+    zdim: usize,
+    ls2: f64,
+    length_scale: f64,
+    out: &mut [f64],
+) {
     for (slot, centre) in out.iter_mut().zip(centres.chunks_exact(zdim)) {
-        let mut d2 = 0.0;
-        for (a, b) in point.iter().zip(centre) {
-            let diff = a - b;
-            d2 += diff * diff;
-        }
-        *slot = (-0.5 * d2 / ls2).exp();
+        *slot = super::gpdc::rbf_similarity(point, centre, length_scale, ls2);
     }
 }
 
@@ -308,7 +312,15 @@ pub(super) fn nystrom_fit(
         inducing.extend_from_slice(&z_std[r * zdim..(r + 1) * zdim]);
     }
     let ls2 = gp.length_scale * gp.length_scale;
-    let mut fit = NystromFit { z_std, zdim, inducing, rank: m, ls2, chol: Vec::new() };
+    let mut fit = NystromFit {
+        z_std,
+        zdim,
+        inducing,
+        rank: m,
+        ls2,
+        length_scale: gp.length_scale,
+        chol: Vec::new(),
+    };
 
     // K_mn K_nm, lower triangle, summed over row blocks in block order.
     let (block_rows, blocks) = nystrom_blocks(n);
@@ -338,7 +350,14 @@ pub(super) fn nystrom_fit(
     // + λ K_mm, mirrored to the full symmetric matrix, + jitter on the diagonal.
     let mut k_row = vec![0.0; m];
     for j in 0..m {
-        rbf_row(&fit.inducing[j * zdim..(j + 1) * zdim], &fit.inducing, zdim, ls2, &mut k_row);
+        rbf_row(
+            &fit.inducing[j * zdim..(j + 1) * zdim],
+            &fit.inducing,
+            zdim,
+            ls2,
+            gp.length_scale,
+            &mut k_row,
+        );
         for l in 0..=j {
             normal[j * m + l] += gp.ridge * k_row[l];
         }
