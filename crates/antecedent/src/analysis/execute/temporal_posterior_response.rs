@@ -951,6 +951,7 @@ fn mix_dbn_posterior_atoms(
         estimate,
         conditional,
         structural_set,
+        ..
     } = super::temporal_class_posterior_response::mix_responses_under_policy(
         weighted,
         &conditional_values,

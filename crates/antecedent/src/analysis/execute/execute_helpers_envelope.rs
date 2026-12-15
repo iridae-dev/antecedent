@@ -780,6 +780,9 @@ pub(super) struct MixedGraphPosteriorPolicy {
     pub policy: crate::result::StructuralAggregationPolicy,
     pub ate: f64,
     pub mixable_scalar: bool,
+    /// Denominator of a published conditional point, otherwise the ensemble total.
+    #[allow(dead_code)]
+    pub mass_used: f64,
     pub mixture: crate::result::StructuralResponseMixture,
 }
 
@@ -885,11 +888,15 @@ fn mix_graph_posterior_atoms_with(
         resolve_structural_aggregation(&contributing, false)
     };
     let identified_set = (lo.is_finite() && hi.is_finite()).then(|| scalar_identified_set(lo, hi));
+    let blocks = posterior_mass::blocks_renormalization(0.0, truncated_atoms);
     let conditional_scalar =
-        matches!(policy, StructuralAggregationPolicy::SameEstimandWeightedMean) && mixable > 0.0;
+        matches!(policy, StructuralAggregationPolicy::SameEstimandWeightedMean)
+            && mixable > 0.0
+            && !blocks;
     let conditional_on_identified =
         conditional_scalar.then(|| antecedent_core::ResponseValue::Scalar(weighted / mixable));
-    let mixable_scalar = full_mass_scope && truncated_atoms == 0 && conditional_scalar;
+    let mixable_scalar = full_mass_scope && conditional_scalar;
+    let mass_used = posterior_mass::reported_mass_used(conditional_scalar, mixable, total);
     let ate = if mixable_scalar { weighted / mixable } else { f64::NAN };
     let mixture = crate::result::StructuralResponseMixture {
         weight_basis: StructuralWeightBasis::PosteriorProbability,
@@ -905,7 +912,7 @@ fn mix_graph_posterior_atoms_with(
         truncated_atoms,
         aggregation_policy: Some(policy),
     };
-    MixedGraphPosteriorPolicy { policy, ate, mixable_scalar, mixture }
+    MixedGraphPosteriorPolicy { policy, ate, mixable_scalar, mass_used, mixture }
 }
 
 #[cfg(test)]
@@ -1727,4 +1734,19 @@ mod envelope_atom_status_tests {
         cap_envelope_status(&mut graph_dependent, IdentificationStatus::PartiallyIdentified);
         assert_eq!(graph_dependent.identification, IdentificationStatus::GraphDependent);
     }
+}
+
+pub(super) fn replay_tabular_posterior_mass(
+    atoms: &[posterior_mass::Atom],
+    policy: posterior_mass::Policy,
+) -> Result<posterior_mass::Account, posterior_mass::ReplayFault> {
+    posterior_mass::replay_route(posterior_mass::Route::Tabular, atoms, policy)
+}
+
+pub(super) fn replay_tabular_posterior_mass_dropping(
+    atoms: &[posterior_mass::Atom],
+    policy: posterior_mass::Policy,
+    index: usize,
+) -> Result<(), posterior_mass::ReplayFault> {
+    posterior_mass::replay_route_dropping(posterior_mass::Route::Tabular, atoms, policy, index)
 }

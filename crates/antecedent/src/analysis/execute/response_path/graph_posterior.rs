@@ -366,7 +366,7 @@ impl super::super::Study {
             &fits.contributing.iter().map(|(estimand, _)| estimand).collect::<Vec<_>>(),
             fits.contributing.iter().any(|(_, partial)| *partial),
         );
-        let PolicyResponseMix { status, estimate, conditional, structural_set } =
+        let PolicyResponseMix { status, estimate, conditional, structural_set, .. } =
             mix_responses_under_policy(
                 weighted,
                 &conditional_values,
@@ -623,4 +623,28 @@ impl super::super::Study {
             false,
         ))
     }
+}
+
+pub(crate) fn replay_response_posterior_mass(
+    atoms: &[super::super::posterior_mass::Atom],
+    policy: super::super::posterior_mass::Policy,
+) -> Result<super::super::posterior_mass::Account, super::super::posterior_mass::ReplayFault> {
+    super::super::posterior_mass::replay_route(
+        super::super::posterior_mass::Route::Response,
+        atoms,
+        policy,
+    )
+}
+
+pub(crate) fn replay_response_posterior_mass_dropping(
+    atoms: &[super::super::posterior_mass::Atom],
+    policy: super::super::posterior_mass::Policy,
+    index: usize,
+) -> Result<(), super::super::posterior_mass::ReplayFault> {
+    super::super::posterior_mass::replay_route_dropping(
+        super::super::posterior_mass::Route::Response,
+        atoms,
+        policy,
+        index,
+    )
 }

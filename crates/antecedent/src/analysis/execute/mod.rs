@@ -442,6 +442,7 @@ pub(crate) use checked_temporal_design::CheckedTemporalDesignOperation;
 pub(crate) use checked_temporal_mediation::CheckedTemporalMediationOperation;
 mod atom_mix;
 mod atom_route_posterior;
+pub(crate) mod posterior_mass;
 pub(crate) use atom_route_posterior::atom_route_response;
 mod dbn_route_posterior;
 pub(crate) use dbn_route_posterior::{dbn_atoms, dbn_route_query, dbn_route_window_namespace};

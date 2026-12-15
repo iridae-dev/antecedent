@@ -656,6 +656,9 @@ struct MixedClassPosteriorResponse {
     conditional: Option<ResponseValue>,
     weighted: Vec<(u64, f64, CausalResponse)>,
     failed_mass: f64,
+    /// Denominator of the conditional point when one is published.
+    #[allow(dead_code)]
+    mass_used: f64,
     mixed_if_se: Option<f64>,
     single_class_needs_joint_scores: bool,
 }
@@ -1184,7 +1187,9 @@ fn mix_class_posterior_responses(
         .collect::<Vec<_>>();
     let conditional_refs =
         conditional_values.iter().map(|(weight, value)| (*weight, value)).collect::<Vec<_>>();
+    let blocked = identified.class_atoms.iter().any(|atom| atom.truncated_completions > 0);
     let mixable_scalar = matches!(policy, StructuralAggregationPolicy::SameEstimandWeightedMean)
+        && !blocked
         && !conditional_refs.is_empty();
     let conditional =
         if mixable_scalar { Some(mix_response_values(&conditional_refs)?) } else { None };
@@ -1249,6 +1254,11 @@ fn mix_class_posterior_responses(
         conditional,
         weighted,
         failed_mass,
+        mass_used: super::posterior_mass::reported_mass_used(
+            mixable_scalar,
+            conditional_refs.iter().map(|(weight, _)| *weight).sum(),
+            total,
+        ),
         mixed_if_se,
         single_class_needs_joint_scores,
     })

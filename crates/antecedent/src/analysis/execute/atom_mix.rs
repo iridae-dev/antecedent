@@ -143,6 +143,9 @@ pub(super) struct AtomMixInput<'a, A> {
     pub full_mass_scope: bool,
     /// Truncated completions the mixture reports.
     pub truncated_atoms: usize,
+    /// Weight of atoms whose binding is still deferred, in the original weight basis.
+    /// A positive weight forbids a point: that mass is not dropped from the denominator.
+    pub deferred_weight: f64,
     /// Bound rule for this route.
     pub bounds: AtomBoundRule,
     /// Class, temporal class, and ADMG fall back to `identification.estimands`.
@@ -175,6 +178,11 @@ pub(super) struct MixedAtomEvals {
     pub mixture: StructuralResponseMixture,
     /// True when the policy supported a weighted mean and some mass was mixable.
     pub mixable_scalar: bool,
+    /// Denominator of a published conditional point, otherwise the total weight
+    /// including deferred atoms. Executors read the exact account for replay;
+    /// this is the `f64` report of the same denominator.
+    #[allow(dead_code)]
+    pub mass_used: f64,
     /// Running lower bound before the finite check. `INFINITY` when unset.
     pub bound_lo: f64,
     /// Running upper bound before the finite check. `NEG_INFINITY` when unset.
@@ -312,10 +320,22 @@ where
         resolve_structural_aggregation(&refs, any_partial)
     };
     let identified_set = (lo.is_finite() && hi.is_finite()).then(|| scalar_identified_set(lo, hi));
+    // `SameEstimandWeightedMean` is the declared policy that may divide by the
+    // identified weight. Deferred atoms and a bounded search forbid that division.
+    // `FLOAT_MASS_LIMIT` governs the f64 scope check above; it is not this gate.
+    let blocks =
+        super::posterior_mass::blocks_renormalization(input.deferred_weight, input.truncated_atoms);
     let conditional_scalar =
-        matches!(policy, StructuralAggregationPolicy::SameEstimandWeightedMean) && mixable > 0.0;
-    let mixable_scalar = conditional_scalar && full_mass_scope && input.truncated_atoms == 0;
+        matches!(policy, StructuralAggregationPolicy::SameEstimandWeightedMean)
+            && mixable > 0.0
+            && !blocks;
+    let mixable_scalar = conditional_scalar && full_mass_scope;
     let ate = if mixable_scalar { weighted / mixable } else { f64::NAN };
+    let mass_used = super::posterior_mass::reported_mass_used(
+        conditional_scalar,
+        mixable,
+        total + input.deferred_weight,
+    );
     let joint =
         mixable_scalar && contributing_scalars > 1 && outer_atom_ifs.len() == contributing_scalars;
     let mixed_influence = if joint && mixable_scalar {
@@ -386,6 +406,7 @@ where
         posterior,
         mixture,
         mixable_scalar,
+        mass_used,
         bound_lo: lo,
         bound_hi: hi,
     })
@@ -736,6 +757,7 @@ mod tests {
                     unidentified_mass: 0.0,
                     full_mass_scope: true,
                     truncated_atoms: 0,
+                    deferred_weight: 0.0,
                     bounds: AtomBoundRule::Point,
                     estimand_fallback: true,
                 },
@@ -756,6 +778,41 @@ mod tests {
         let only = run(Some(f64::NAN), 0.0, false);
         assert_eq!(only.ate.to_bits(), 1.0_f64.to_bits());
         assert_eq!(only.se_analytic().to_bits(), 0.1_f64.to_bits());
+
+        let graphs =
+            WeightedGraphSamples::new(vec![1.0], vec![GraphIdentFlag::Identified], vec![3])
+                .unwrap();
+        let evals = [Eval {
+            key: 3,
+            estimand: estimand.clone(),
+            value: 1.0,
+            se: Some(0.1),
+            influence: vec![],
+        }];
+        let blocked = |deferred_weight, truncated_atoms| {
+            mix_atom_evals(
+                &evals,
+                AtomMixInput {
+                    graphs: &graphs,
+                    proofs: &proofs,
+                    unidentified_mass: 0.0,
+                    full_mass_scope: true,
+                    truncated_atoms,
+                    deferred_weight,
+                    bounds: AtomBoundRule::Point,
+                    estimand_fallback: true,
+                },
+                |_, _| String::new(),
+                String::new,
+            )
+            .unwrap()
+        };
+        for (deferred_weight, truncated_atoms) in [(1.0, 0), (0.0, 1)] {
+            let mixed = blocked(deferred_weight, truncated_atoms);
+            assert!(mixed.estimate.ate.is_nan());
+            assert!(mixed.mixture.conditional_on_identified.is_none());
+            assert!(!mixed.mixable_scalar);
+        }
 
         // Complete shared-row influences give the variance of the entire weighted
         // estimator: scores [0.2, -0.2, 0.4, -0.4], mean zero; sample
@@ -825,6 +882,7 @@ mod tests {
                         unidentified_mass: 0.0,
                         full_mass_scope: true,
                         truncated_atoms: 0,
+                        deferred_weight: 0.0,
                         bounds: AtomBoundRule::Point,
                         estimand_fallback: true,
                     },

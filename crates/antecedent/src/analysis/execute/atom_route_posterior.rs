@@ -1413,6 +1413,7 @@ impl super::Study {
                 unidentified_mass,
                 full_mass_scope: truncated_atoms == 0,
                 truncated_atoms,
+                deferred_weight: 0.0,
                 bounds: AtomBoundRule::SetOrPoint,
                 estimand_fallback: true,
             },

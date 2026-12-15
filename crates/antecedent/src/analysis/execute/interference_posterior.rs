@@ -96,6 +96,7 @@ impl super::Study {
                 unidentified_mass,
                 full_mass_scope: true,
                 truncated_atoms: 0,
+                deferred_weight: 0.0,
                 bounds: AtomBoundRule::Point,
                 estimand_fallback: true,
             },

@@ -1299,6 +1299,9 @@ fn shared_completion_uncertainty(
 
 mod mixing;
 
+pub(crate) use graph_posterior::{
+    replay_response_posterior_mass, replay_response_posterior_mass_dropping,
+};
 pub(crate) use mixing::graph_posterior_response_supported;
 #[cfg(test)]
 use mixing::mix_response_uncertainty;

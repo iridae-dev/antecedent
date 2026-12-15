@@ -125,6 +125,9 @@ pub(super) fn lower(cx: &LoweringContext<'_>) -> Result<LoweredProgram, CausalEr
             layer
         }
     };
+    // Every original atom is weighted and disposed before a point can be claimed.
+    // Lowering has no fitted values, so the account must not publish a point.
+    account_original_mass(cell, posterior, &identification)?;
     let envelope = unidentified_mass(&identification) > POSTERIOR_MASS_TOLERANCE;
     let design = DesignShape::not_design_based(ATOM_DESIGNS);
     let statistical = statistical_program(&ProgramInputs {
@@ -247,6 +250,154 @@ fn atom_family(posterior: &GraphPosterior) -> GraphFamily {
         (_, true) => GraphFamily::TemporalDag,
         (_, false) => GraphFamily::Dag,
     }
+}
+
+/// Exact mass of the posterior's original atoms. A dropped sample, a weight
+/// outside the rational carrier, or a published point refuses the program.
+fn account_original_mass(
+    cell: GraphPosteriorCell,
+    posterior: &GraphPosterior,
+    identification: &IdentificationLayer,
+) -> Result<(), CausalError> {
+    use crate::analysis::execute::posterior_mass::{Policy, Rat, account};
+    let atoms = original_mass_atoms(posterior, identification)?;
+    let account = account(&atoms, Policy::ConditionalOnIdentified, mass_route(cell, posterior))
+        .map_err(|error| CausalError::Compile {
+            message: format!("graph-posterior mass does not account for every atom: {error:?}"),
+        })?;
+    if account.covered != posterior.n_graphs() || account.point.publishes() {
+        return Err(CausalError::Compile {
+            message: "graph-posterior lowering cannot publish a point over an unaccounted atom"
+                .into(),
+        });
+    }
+    let grouped = account.grouped.iter().try_fold(Rat::ZERO, |sum, group| sum.add(group.weight));
+    if grouped != Some(account.total) {
+        return Err(CausalError::Compile {
+            message: "grouping duplicate graph-posterior atoms did not preserve mass".into(),
+        });
+    }
+    Ok(())
+}
+
+fn mass_route(
+    cell: GraphPosteriorCell,
+    posterior: &GraphPosterior,
+) -> crate::analysis::execute::posterior_mass::Route {
+    use crate::analysis::execute::posterior_mass::Route;
+    match cell {
+        GraphPosteriorCell::StaticResponse | GraphPosteriorCell::TemporalResponse => {
+            Route::Response
+        }
+        GraphPosteriorCell::TemporalEffect | GraphPosteriorCell::TemporalMediation
+            if posterior.lag_masks().is_some() || posterior.max_lag().is_some() =>
+        {
+            Route::Dbn
+        }
+        GraphPosteriorCell::TemporalEffect | GraphPosteriorCell::TemporalMediation => {
+            Route::Temporal
+        }
+        _ => match posterior.atom_kind() {
+            GraphPosteriorAtomKind::Cpdag | GraphPosteriorAtomKind::Pag => Route::Class,
+            _ => Route::Tabular,
+        },
+    }
+}
+
+fn original_mass_atoms(
+    posterior: &GraphPosterior,
+    identification: &IdentificationLayer,
+) -> Result<Vec<crate::analysis::execute::posterior_mass::Atom>, CausalError> {
+    use crate::analysis::execute::posterior_mass::{Atom, Disposition, Rat};
+    let flags = retained_sample_flags(posterior, identification)?;
+    let mut atoms = Vec::with_capacity(posterior.n_graphs());
+    for index in 0..posterior.n_graphs() {
+        let weight =
+            Rat::from_f64(posterior.weights()[index]).ok_or_else(|| CausalError::Compile {
+                message: "a graph-posterior weight is outside the exact mass model".into(),
+            })?;
+        let key = posterior.graph_keys()[index];
+        let disposition = match &flags {
+            SampleFlags::Unresolved => Disposition::Deferred,
+            SampleFlags::Aligned { flags, bounded } => {
+                if bounded.contains(&key) {
+                    Disposition::BoundedSearch
+                } else {
+                    match flags[index] {
+                        antecedent_prob::GraphIdentFlag::Identified => Disposition::Identified,
+                        antecedent_prob::GraphIdentFlag::Unidentified => Disposition::Unidentified,
+                    }
+                }
+            }
+        };
+        atoms.push(Atom { key, weight, disposition, value: None });
+    }
+    Ok(atoms)
+}
+
+enum SampleFlags {
+    Unresolved,
+    Aligned { flags: Vec<antecedent_prob::GraphIdentFlag>, bounded: Vec<u64> },
+}
+
+fn retained_sample_flags(
+    posterior: &GraphPosterior,
+    identification: &IdentificationLayer,
+) -> Result<SampleFlags, CausalError> {
+    let IdentificationLayer::Retained(retained) = identification else {
+        return Ok(SampleFlags::Unresolved);
+    };
+    for cache in retained.caches() {
+        if let Some(aligned) = aligned_samples(posterior, cache)? {
+            return Ok(aligned);
+        }
+    }
+    Ok(SampleFlags::Unresolved)
+}
+
+fn aligned_samples(
+    posterior: &GraphPosterior,
+    cache: &IdentificationCache,
+) -> Result<Option<SampleFlags>, CausalError> {
+    let (keys, flags, bounded): (&[u64], &[antecedent_prob::GraphIdentFlag], Vec<u64>) = match cache
+    {
+        IdentificationCache::GraphPosterior(cache) => (
+            cache.graphs.graph_keys.as_ref(),
+            cache.graphs.identified.as_ref(),
+            cache
+                .class_atoms
+                .iter()
+                .filter(|atom| atom.truncated_completions > 0)
+                .map(|atom| atom.key)
+                .collect(),
+        ),
+        IdentificationCache::DbnPosterior(cache) => {
+            (cache.graphs.graph_keys.as_ref(), cache.graphs.identified.as_ref(), Vec::new())
+        }
+        IdentificationCache::TemporalClassPosterior(cache) => (
+            cache.graphs.graph_keys.as_ref(),
+            cache.graphs.identified.as_ref(),
+            cache
+                .class_atoms
+                .iter()
+                .filter(|atom| atom.truncated_completions > 0)
+                .map(|atom| atom.key)
+                .collect(),
+        ),
+        _ => return Ok(None),
+    };
+    // A retained projection can renumber keys (a temporal class position, a horizon
+    // projection). That is not a dropped original atom, so its flags are not used.
+    if keys.len() != posterior.n_graphs()
+        || flags.len() != posterior.n_graphs()
+        || keys
+            .iter()
+            .zip(posterior.graph_keys().iter())
+            .any(|(cached, original)| cached != original)
+    {
+        return Ok(None);
+    }
+    Ok(Some(SampleFlags::Aligned { flags: flags.to_vec(), bounded }))
 }
 
 /// Posterior mass the retained identification leaves unidentified; zero when

@@ -845,6 +845,7 @@ fn mix_temporal_class_mediation_posterior(
                 .iter()
                 .map(|atom| atom.truncated_completions)
                 .sum::<usize>(),
+            deferred_weight: 0.0,
             bounds: AtomBoundRule::SetAlways,
             estimand_fallback: false,
         },

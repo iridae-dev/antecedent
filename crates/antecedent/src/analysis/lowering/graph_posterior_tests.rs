@@ -21,7 +21,8 @@ use antecedent_prob::InferenceDiagnostics;
 
 use crate::analysis::lowering::{GraphPosteriorCell, RouteCell};
 use crate::planner::lowered::{
-    Composition, LoweredProgram, LoweringDepth, ProblemTarget, UncertaintyReading,
+    Composition, IdentificationLayer, LoweredProgram, LoweringDepth, ProblemTarget,
+    UncertaintyReading,
 };
 use crate::planner::statistical::{
     PosteriorAlgorithm, Realization, ResampleUnit, ResamplingMethod,
@@ -816,4 +817,43 @@ fn a_multi_coordinate_response_names_the_atom_operations_it_defers() {
         assert_eq!(compiled(&single, &ctx).depth(), LoweringDepth::Complete);
         assert_ne!(identity(&study, &ctx), identity(&single, &ctx));
     });
+}
+
+#[test]
+fn duplicate_samples_preserve_mass_and_a_deferred_atom_is_not_a_point() {
+    use crate::analysis::execute::posterior_mass::{
+        Disposition, Policy, Rat, Route, account, replay,
+    };
+    let n = 3_usize;
+    let repeated = set_edge(0_u64, n, 0, 1, true);
+    let other = set_edge(0_u64, n, 1, 0, true);
+    let weights = vec![1.0, 1.0, 2.0];
+    let posterior = GraphPosterior::from_atoms(
+        n,
+        weights.clone(),
+        vec![repeated, repeated, other],
+        vec![0.0; n * n],
+        vec![0.0; n * n],
+        summary(&weights, "mass"),
+    )
+    .unwrap();
+    let layer = IdentificationLayer::PerExecution { reason: "deferred binding" };
+    let atoms = super::original_mass_atoms(&posterior, &layer).unwrap();
+    assert_eq!(atoms.len(), 3);
+    assert!(atoms.iter().all(|atom| {
+        atom.disposition == Disposition::Deferred
+            && atom.value.is_none()
+            && atom.weight.is_positive()
+    }));
+    let published = account(&atoms, Policy::ConditionalOnIdentified, Route::Response).unwrap();
+    assert_eq!(published.covered, 3);
+    assert_eq!(published.grouped.len(), 2);
+    assert_eq!(published.grouped[0].weight, Rat::from_i64(2));
+    assert_eq!(published.grouped[1].weight, Rat::from_i64(2));
+    assert_eq!(published.deferred, Rat::from_i64(4));
+    assert_eq!(published.total, Rat::from_i64(4));
+    assert!(!published.point.publishes());
+    let reduced = vec![atoms[0], atoms[2]];
+    let dropped = account(&reduced, Policy::ConditionalOnIdentified, Route::Response).unwrap();
+    assert!(replay(&atoms, &dropped).is_err());
 }

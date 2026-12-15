@@ -253,7 +253,7 @@ impl super::Study {
             .iter()
             .filter_map(|atom| atom.value.clone().map(|value| (atom.weight, value)))
             .collect::<Vec<_>>();
-        let PolicyResponseMix { status, estimate, conditional, structural_set } =
+        let PolicyResponseMix { status, estimate, conditional, structural_set, .. } =
             mix_responses_under_policy(
                 weighted,
                 &conditional_values,
@@ -630,8 +630,12 @@ pub(super) struct PolicyResponseMix {
     /// Posterior status after the mass and policy ladder; never promoted.
     pub(super) status: IdentificationStatus,
     pub(super) estimate: ResponseIdentification,
-    /// The weighted mean, present only under `SameEstimandWeightedMean`.
+    /// The weighted mean, present only under `SameEstimandWeightedMean` and only
+    /// when deferred and bounded mass do not forbid that denominator.
     pub(super) conditional: Option<ResponseValue>,
+    /// Denominator of `conditional` when it is published. `NaN` when no quotient is published.
+    #[allow(dead_code)]
+    pub(super) mass_used: f64,
     /// Range of the atoms' identified values, whatever the policy.
     pub(super) structural_set: Option<antecedent_core::ResponseEnvelope>,
 }
@@ -649,10 +653,14 @@ pub(super) fn mix_responses_under_policy(
     (base_status, mass): (IdentificationStatus, PosteriorMassSummary),
 ) -> Result<PolicyResponseMix, CausalError> {
     let refs = values.iter().map(|(weight, value)| (*weight, value)).collect::<Vec<_>>();
+    let blocks = super::posterior_mass::blocks_renormalization(0.0, usize::from(mass.truncated));
     let mixable = matches!(policy, StructuralAggregationPolicy::SameEstimandWeightedMean)
+        && !blocks
         && !refs.is_empty()
         && refs.iter().all(|(_, value)| !matches!(value, ResponseValue::Envelope(_)));
     let conditional = if mixable { Some(mix_response_values(&refs)?) } else { None };
+    let denominator: f64 = refs.iter().map(|(weight, _)| *weight).sum();
+    let mass_used = super::posterior_mass::reported_mass_used(mixable, denominator, f64::NAN);
     let structural_set =
         union_identified_values(&refs.iter().map(|(_, value)| *value).collect::<Vec<_>>())
             .or_else(|| response_envelope_from_weighted(weighted));
@@ -663,7 +671,7 @@ pub(super) fn mix_responses_under_policy(
         (status == IdentificationStatus::GraphDependent, status),
         (structural_set.as_ref(), conditional.as_ref()),
     )?;
-    Ok(PolicyResponseMix { status, estimate, conditional, structural_set })
+    Ok(PolicyResponseMix { status, estimate, conditional, mass_used, structural_set })
 }
 
 /// The status-ladder estimate of the mixed class response: per-atom values

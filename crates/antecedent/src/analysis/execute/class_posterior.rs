@@ -533,6 +533,7 @@ fn mix_class_posterior_evals(
                     .iter()
                     .map(|atom| atom.truncated_completions)
                     .sum::<usize>(),
+            deferred_weight: 0.0,
             bounds: AtomBoundRule::SetOrPoint,
             estimand_fallback: true,
         },
@@ -640,5 +641,25 @@ fn refute_class_graph_posterior(
                 ("inner_atoms", inner_keys.to_string()),
             ])
         },
+    )
+}
+
+pub(super) fn replay_class_posterior_mass(
+    atoms: &[super::posterior_mass::Atom],
+    policy: super::posterior_mass::Policy,
+) -> Result<super::posterior_mass::Account, super::posterior_mass::ReplayFault> {
+    super::posterior_mass::replay_route(super::posterior_mass::Route::Class, atoms, policy)
+}
+
+pub(super) fn replay_class_posterior_mass_dropping(
+    atoms: &[super::posterior_mass::Atom],
+    policy: super::posterior_mass::Policy,
+    index: usize,
+) -> Result<(), super::posterior_mass::ReplayFault> {
+    super::posterior_mass::replay_route_dropping(
+        super::posterior_mass::Route::Class,
+        atoms,
+        policy,
+        index,
     )
 }
