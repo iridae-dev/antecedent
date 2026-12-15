@@ -204,5 +204,3 @@ mod latent_class_effects;
 mod latent_class_reference;
 #[path = "learned_continuous_interval_construction.rs"]
 mod learned_continuous_interval_construction;
-#[path = "learned_joint_measurement_engineering.rs"]
-mod learned_joint_measurement_engineering;

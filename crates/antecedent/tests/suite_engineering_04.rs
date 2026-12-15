@@ -100,6 +100,8 @@ mod composition_verification_facade_engineering;
 mod conditional_effect_admg_validation_truth_engineering;
 #[path = "conditional_ipcw.rs"]
 mod conditional_ipcw;
+#[path = "conformal_interval_facade_engineering.rs"]
+mod conformal_interval_facade_engineering;
 #[path = "context_effects.rs"]
 mod context_effects;
 #[path = "continuous_dose_policy_route.rs"]
@@ -112,5 +114,3 @@ mod continuous_measurement_facade_engineering;
 mod continuous_program_search_reliability;
 #[path = "continuous_treatment_routing.rs"]
 mod continuous_treatment_routing;
-#[path = "cost_expansion_cells_engineering.rs"]
-mod cost_expansion_cells_engineering;

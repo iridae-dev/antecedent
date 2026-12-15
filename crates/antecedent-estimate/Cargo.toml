@@ -341,6 +341,10 @@ name = "mixed_source_execution_engineering"
 path = "tests/mixed_source_execution_engineering.rs"
 
 [[test]]
+name = "temporal_observed_bayes_reference"
+path = "tests/temporal_observed_bayes_reference.rs"
+
+[[test]]
 name = "suite_engineering_01"
 path = "tests/suite_engineering_01.rs"
 

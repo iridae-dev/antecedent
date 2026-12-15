@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "bayesian_temporal_white_innovation_known_truth.rs"]
-mod bayesian_temporal_white_innovation_known_truth;
 #[path = "bounds_association_measurement_engineering.rs"]
 mod bounds_association_measurement_engineering;
 #[path = "bounds_association_statements_measurement_engineering.rs"]

@@ -115,3 +115,5 @@ mod bayesian_temporal_glm_link_contrast_known_truth;
 mod bayesian_temporal_lagged_instrument_known_truth;
 #[path = "bayesian_temporal_mediation_validation_targets.rs"]
 mod bayesian_temporal_mediation_validation_targets;
+#[path = "bayesian_temporal_white_innovation_known_truth.rs"]
+mod bayesian_temporal_white_innovation_known_truth;

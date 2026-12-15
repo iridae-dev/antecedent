@@ -3452,6 +3452,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-12
 - FA-7 and FA-8 receipts. Six records earned at 427df9a91d, including the bounded graph checks and the scientific association proofs. Seven records still require extraction after correcting the design library dependency on test-only code.
 - FA-7 and FA-8 build correction. The design library exposed a fixture adapter that imports a test-only core module, breaking default builds and LinearClaim extraction. Unit and integration tests now compile the same private source. The default library build and strict development Clippy passed. Exact profiles confirmed 64 links from 45 selectors before updating 43 bindings.
 - FA-7 and FA-8 receipts. Eight records earned at 6e2ddd225c after normal compilation was repaired. All seven Aeneas checks and nine bounded harnesses passed. Both standing properties passed on production and detected the weighted-slot mutant. Further selector edits require refreshing the inventory-dependent records.
+- FA-8 test discovery. Regenerated the facade and estimate suites and maps. All 4,835 existing registry IDs remain, with 19 target changes and 895 further map references refreshed. Added the conformal interval target, 61 Rust test sources and the execution diagnostic to reach 4,898 entries. The registry check, layout check and development build of the affected targets passed in an isolated snapshot.
 
 ## 6. Appendices
 

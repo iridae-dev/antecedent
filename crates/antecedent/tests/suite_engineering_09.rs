@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "preference_decision_compiled_evidence_basis.rs"]
+mod preference_decision_compiled_evidence_basis;
 #[path = "preference_decision_compiled_joint_law_engineering.rs"]
 mod preference_decision_compiled_joint_law_engineering;
 #[path = "preference_decision_compiled_outcomes.rs"]
@@ -84,6 +86,8 @@ mod recalc_external;
 mod recalc_joint_bayesian_standing;
 #[path = "recalc_receipt.rs"]
 mod recalc_receipt;
+#[path = "reconciliation_engineering.rs"]
+mod reconciliation_engineering;
 #[path = "refit_point_only_engineering.rs"]
 mod refit_point_only_engineering;
 #[path = "refusal_fields_existing_sites.rs"]
@@ -110,9 +114,3 @@ mod resampling_accuracy;
 mod response_cells_known_truth;
 #[path = "response_curve_posterior_validation_truth_engineering.rs"]
 mod response_curve_posterior_validation_truth_engineering;
-#[path = "response_curve_validation_known_truth_engineering.rs"]
-mod response_curve_validation_known_truth_engineering;
-#[path = "response_curve_validation_routes_known_truth_engineering.rs"]
-mod response_curve_validation_routes_known_truth_engineering;
-#[path = "response_facade_engineering.rs"]
-mod response_facade_engineering;

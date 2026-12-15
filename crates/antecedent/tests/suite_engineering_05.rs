@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "cost_expansion_cells_engineering.rs"]
+mod cost_expansion_cells_engineering;
 #[path = "count_conjugate_measurement_engineering.rs"]
 mod count_conjugate_measurement_engineering;
 #[path = "count_fitted_observation_facade_engineering.rs"]
@@ -73,6 +75,8 @@ mod decision_reliability_derived_facade_engineering;
 mod decision_reliability_facade;
 #[path = "declared_interval_construction.rs"]
 mod declared_interval_construction;
+#[path = "declared_law_decision_engineering.rs"]
+mod declared_law_decision_engineering;
 #[path = "dense_prior_hydration.rs"]
 mod dense_prior_hydration;
 #[path = "dependence_aware_estimators.rs"]
@@ -111,7 +115,3 @@ mod distribution_validation_route_evidence_engineering;
 mod dml_outcome_prior_measurement_engineering;
 #[path = "envelope_prior_anchor.rs"]
 mod envelope_prior_anchor;
-#[path = "envelope_refuter_targets.rs"]
-mod envelope_refuter_targets;
-#[path = "estimate_conformance.rs"]
-mod estimate_conformance;

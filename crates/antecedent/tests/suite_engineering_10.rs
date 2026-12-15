@@ -4,6 +4,12 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "response_curve_validation_known_truth_engineering.rs"]
+mod response_curve_validation_known_truth_engineering;
+#[path = "response_curve_validation_routes_known_truth_engineering.rs"]
+mod response_curve_validation_routes_known_truth_engineering;
+#[path = "response_facade_engineering.rs"]
+mod response_facade_engineering;
 #[path = "retained_score_precision_engineering.rs"]
 mod retained_score_precision_engineering;
 #[path = "rollout_artifact_engineering.rs"]
@@ -108,7 +114,3 @@ mod standing_support_transport;
 mod static_adjustment_known_truth;
 #[path = "static_class_bounds.rs"]
 mod static_class_bounds;
-#[path = "static_measurement_engineering.rs"]
-mod static_measurement_engineering;
-#[path = "static_mixture_measurement_engineering.rs"]
-mod static_mixture_measurement_engineering;

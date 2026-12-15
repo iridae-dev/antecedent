@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "learned_joint_measurement_engineering.rs"]
+mod learned_joint_measurement_engineering;
 #[path = "learned_joint_transport_engineering.rs"]
 mod learned_joint_transport_engineering;
 #[path = "learned_joint_transport_reference.rs"]
@@ -166,8 +168,6 @@ mod temporal_link_bayesian_reference;
 mod temporal_link_reference;
 #[path = "temporal_mediation_reference.rs"]
 mod temporal_mediation_reference;
-#[path = "temporal_observed_bayes_reference.rs"]
-mod temporal_observed_bayes_reference;
 #[path = "temporal_propensity_reference.rs"]
 mod temporal_propensity_reference;
 #[path = "temporal_refresh.rs"]

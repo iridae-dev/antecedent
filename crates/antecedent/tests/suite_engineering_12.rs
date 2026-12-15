@@ -4,8 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "declared_law_decision_engineering.rs"]
-mod declared_law_decision_engineering;
+#[path = "temporal_prior_transfer.rs"]
+mod temporal_prior_transfer;
 #[cfg(feature = "measurement-internal")]
 #[path = "temporal_recalc_measurement_engineering.rs"]
 mod temporal_recalc_measurement_engineering;

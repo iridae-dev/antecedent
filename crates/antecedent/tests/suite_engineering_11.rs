@@ -4,6 +4,10 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "static_measurement_engineering.rs"]
+mod static_measurement_engineering;
+#[path = "static_mixture_measurement_engineering.rs"]
+mod static_mixture_measurement_engineering;
 #[path = "static_route_input_boundaries.rs"]
 mod static_route_input_boundaries;
 #[path = "static_route_table_weights.rs"]
@@ -112,5 +116,3 @@ mod temporal_observed_bayesian;
 mod temporal_pag_mediation_engineering;
 #[path = "temporal_parent_adjustment.rs"]
 mod temporal_parent_adjustment;
-#[path = "temporal_prior_transfer.rs"]
-mod temporal_prior_transfer;
