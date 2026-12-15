@@ -99,7 +99,6 @@ KIND_TOOLCHAIN_FILES = {
 RECORD_KEYS = {"id", "proposition", "scope", "trusted", "limitations", "operations", "checks"}
 # Statements that end a proof without proving it, or assume what should be proved.
 UNPROVED = re.compile(r"\b(sorry|admit|native_decide)\b|^\s*axiom\s", re.MULTILINE)
-LEAN_LEXEME = re.compile(r'/\-|\-/|--|"|\\.|\n')
 
 
 class Problem(Exception):
@@ -113,36 +112,7 @@ def _read(root: Path, rel: str) -> str:
     return path.read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
-def _lean_code(text: str) -> str:
-    # Preserve offsets and lines for diagnostics. Block comments nest in Lean.
-    output = []
-    depth = 0
-    in_string = False
-    line_comment = False
-    start = 0
-    for match in LEAN_LEXEME.finditer(text):
-        hidden = depth or in_string or line_comment
-        segment = text[start:match.start()]
-        output.append(" " * len(segment) if hidden else segment)
-        token = match.group()
-        if line_comment:
-            line_comment = token != "\n"
-        elif in_string:
-            in_string = token != '"'
-        elif depth:
-            depth += (token == "/-") - (token == "-/")
-        elif token == '"':
-            in_string = True
-        elif token == "--":
-            line_comment = True
-        elif token == "/-":
-            depth = 1
-        output.append(" " * len(token) if token != "\n"
-                      and (hidden or depth or in_string or line_comment) else token)
-        start = match.end()
-    rest = text[start:]
-    output.append(" " * len(rest) if depth or in_string or line_comment else rest)
-    return "".join(output)
+_lean_code = formal_receipts.lean_code
 
 
 def _scope_bound(scope: dict) -> dict:
@@ -457,12 +427,14 @@ def _translation(directory: Path) -> dict[str, bytes]:
             for p in directory.rglob("*") if p.is_file()}
 
 
-def _audit_axioms(package: Path, module: str, theorems: set[str]) -> None:
+def _audit_axioms(package: Path, modules: tuple[str, ...], theorems: set[str]) -> None:
     from tempfile import NamedTemporaryFile
 
     allowed = {"propext", "Classical.choice", "Quot.sound"}
     with NamedTemporaryFile(mode="w", dir=package, suffix=".lean", encoding="utf-8") as audit:
-        audit.write(f"import {module}\nset_option warningAsError true\n")
+        for module in modules:
+            audit.write(f"import {module}\n")
+        audit.write("set_option warningAsError true\n")
         for theorem in sorted(theorems):
             if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9.']*", theorem):
                 raise ValueError(f"unsupported theorem name {theorem!r}")
@@ -517,8 +489,17 @@ def _lean_phase(source: Path, kind: str, relative: str, module: str, selected: l
             f"{name}:{hashlib.sha256((Path(aeneas) / name).read_bytes()).hexdigest()}"
             for name in binaries)
         _invoke(["lake", "exe", "cache", "get"], package)
-    _invoke(["lake", "build"], package)
-    _audit_axioms(package, module, {name for check in selected for name in check["theorems"]})
+    # Batch compilation, but never let a theorem resolve through another
+    # record's imports. The audit sees only that record's declared roots.
+    audits: dict[tuple[str, ...], set[str]] = {}
+    for check in selected:
+        roots = formal_receipts.lean_roots(check)
+        if not roots:
+            raise ValueError(f"{module}: missing proof modules")
+        audits.setdefault(roots, set()).update(check["theorems"])
+    _invoke(["lake", "build", *sorted({m for roots in audits for m in roots})], package)
+    for roots, names in audits.items():
+        _audit_axioms(package, roots, names)
     return version
 
 

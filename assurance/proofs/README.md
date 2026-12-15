@@ -193,6 +193,16 @@ assurance workspace, not in the engineering lane:
 cargo test --manifest-path assurance/adversarial/Cargo.toml --test ledger_machine_replay
 ```
 
+## Receipt dependencies
+
+Each Lean check builds its declared roots and audits theorem names in those
+imports alone. Receipts follow local imports transitively, including translated
+modules and their opaque models. Literal file inclusions are bound too.
+Unsupported import syntax fails closed. The project configuration, lockfiles,
+toolchain pins and execution recipes remain shared inputs. Kani-only checks
+have no dependency on the Lean model library. The broad campaign retains its
+whole-tree guards. A changed input set requires a new earn.
+
 ## Finite replay receipts
 
 The formal runner rebuilds each selected generator in the commit archive,

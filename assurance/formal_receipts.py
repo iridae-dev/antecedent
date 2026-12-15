@@ -16,6 +16,7 @@ import _paths  # noqa: E402, F401
 import io
 import json
 import os
+import re
 import subprocess
 import tarfile
 import tempfile
@@ -205,12 +206,118 @@ def crate_sources(checker: evidence.Checker, crate: str) -> tuple[set[str], set[
     return files, {f"{base}/src"}
 
 
+LEAN_LEXEME = re.compile(r'/\-|\-/|--|"|\\.|\n')
+
+
+def lean_code(text: str) -> str:
+    # Preserve offsets and lines for diagnostics. Block comments nest in Lean.
+    output = []
+    depth = 0
+    in_string = False
+    line_comment = False
+    start = 0
+    for match in LEAN_LEXEME.finditer(text):
+        hidden = depth or in_string or line_comment
+        segment = text[start:match.start()]
+        output.append(" " * len(segment) if hidden else segment)
+        token = match.group()
+        if line_comment:
+            line_comment = token != "\n"
+        elif in_string:
+            in_string = token != '"'
+        elif depth:
+            depth += (token == "/-") - (token == "-/")
+        elif token == '"':
+            in_string = True
+        elif token == "--":
+            line_comment = True
+        elif token == "/-":
+            depth = 1
+        output.append(" " * len(token) if token != "\n"
+                      and (hidden or depth or in_string or line_comment) else token)
+        start = match.end()
+    rest = text[start:]
+    output.append(" " * len(rest) if depth or in_string or line_comment else rest)
+    return "".join(output)
+
+
+LEAN = "assurance/proofs"
+MODULE = r"[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*"
+
+
+def lean_roots(check: dict) -> tuple[str, ...]:
+    prefix = LEAN + ("/rust/" if check["kind"] == "verified_implementation" else "/")
+    roots = set()
+    for path in check.get("files", []):
+        if not path.endswith(".lean"):
+            continue
+        name = path.removeprefix(prefix)[:-5].replace("/", ".")
+        if not path.startswith(prefix) or not re.fullmatch(MODULE, name):
+            raise ValueError(f"invalid Lean root: {path}")
+        roots.add(name)
+    return tuple(sorted(roots))
+
+
+def lean_closure(checker: evidence.Checker, roots: set[str]) -> set[str]:
+    """Local source imports only. Lake pins external packages and the toolchain.
+    Reject unfamiliar syntax rather than silently dropping a dependency."""
+    pending = list(roots)
+    files: set[str] = set()
+    visited = set()
+    while pending:
+        module = pending.pop()
+        base = LEAN + ("/rust" if module.split(".")[0] == "AntecedentRust" else "")
+        path = f"{base}/{module.replace('.', '/')}.lean"
+        if path in visited:
+            continue
+        visited.add(path)
+        files.add(path)
+        text = checker.path(path).read_text(encoding="utf-8")
+        code = lean_code(text)
+        for token in re.finditer(r"\binclude_str\b", code):
+            literal = re.match(r'\s*"([^"\\]+)"', text[token.end():])
+            if not literal:
+                raise ValueError(f"{path}: unsupported Lean file inclusion")
+            included = os.path.normpath(Path(path).parent / literal[1])
+            if Path(included).is_absolute() or ".." in Path(included).parts:
+                raise ValueError(f"{path}: inclusion outside repository")
+            files.add(included)
+        for line in code.splitlines():
+            if not re.search(r"\bimport\b", line):
+                continue
+            match = re.fullmatch(rf"\s*(?:(?:public|private|meta)\s+)*import\s+({MODULE})\s*", line)
+            if not match:
+                raise ValueError(f"{path}: unsupported Lean import {line.strip()!r}")
+            dependency = match[1]
+            if dependency.split(".")[0] in {"Lean", "Init", "Std", "Aeneas", "Plausible"}:
+                continue
+            pending.append(dependency)
+    return files
+
+
+def lean_inputs(checker, record, kinds, paths, trees):
+    if not kinds.intersection({"machine_checked_proof", "verified_implementation",
+                               "trace_replay", "campaign"}):
+        return
+    paths.update(f"{LEAN}/{file}" for file in ("lean-toolchain", "lakefile.toml", "lake-manifest.json"))
+    roots = {m for check in record["checks"] for m in lean_roots(check)}
+    if "campaign" in kinds or not roots:
+        trees.add(f"{LEAN}/Antecedent")
+        paths.add(f"{LEAN}/Antecedent.lean")
+        if "verified_implementation" in kinds:
+            trees.add(f"{LEAN}/rust")
+        return
+    if "verified_implementation" in kinds:
+        paths.update(f"{LEAN}/rust/{file}" for file in
+                     ("lean-toolchain", "lakefile.toml", "lake-manifest.json", "extract.sh"))
+    paths.update(lean_closure(checker, roots))
+
+
 def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
     kinds = {check["kind"] for check in record["checks"]}
     paths = {"assurance/proofs/toolchain.toml", *RECIPE_FILES}
-    trees = {"assurance/proofs/Antecedent"}
-    paths.update(("assurance/proofs/Antecedent.lean", "assurance/proofs/lean-toolchain", "assurance/proofs/lakefile.toml",
-                  "assurance/proofs/lake-manifest.json"))
+    trees: set[str] = set()
+    lean_inputs(checker, record, kinds, paths, trees)
     paths.update(model["file"] for check in record["checks"]
                  for model in check.get("model_items", []))
     crates: set[str] = set()
@@ -237,8 +344,6 @@ def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
             crate_files, crate_trees = crate_sources(checker, crate)
             paths |= crate_files
             trees |= crate_trees
-    if "verified_implementation" in kinds:
-        trees.add("assurance/proofs/rust")
     if "bounded_model_check" in kinds:
         trees.add("assurance/proofs/kani")
     if "campaign" in kinds:

@@ -77,7 +77,7 @@ class EarningRunTest(unittest.TestCase):
             return {"kind": "bounded_model_check", "harnesses": [{"name": n} for n in names]}
         return [{"id": "r.a", "checks": [kani("h1", "h2")]},
                 {"id": "r.b", "checks": [kani("h3")]},
-                {"id": "r.c", "checks": [{"kind": "machine_checked_proof", "theorems": ["T"]}]}]
+                {"id": "r.c", "checks": [{"kind": "machine_checked_proof", "files": ["assurance/proofs/Antecedent/Standing.lean"], "theorems": ["T"]}]}]
 
     def fake(self, failing=(), log=None):
         lock = threading.Lock()
@@ -105,7 +105,7 @@ class EarningRunTest(unittest.TestCase):
         self.assertEqual(by_id, {"r.a": [], "r.b": ["kani:h3"], "r.c": []})
 
     def test_a_failed_tool_fails_only_its_records(self):
-        with mock.patch.object(proofs, "_invoke", self.fake(failing={"build"})):
+        with mock.patch.object(proofs, "_invoke", self.fake(failing={"Antecedent.Standing"})):
             execution, failures = proofs._earn(REPO_ROOT, self.records(), self.TOOLCHAIN)
         by_id = {r["id"]: proofs._record_failures(r, execution, failures) for r in self.records()}
         self.assertEqual(by_id, {"r.a": [], "r.b": [], "r.c": ["lean"]})
@@ -195,8 +195,42 @@ class BindingScopeTest(unittest.TestCase):
         self.assertNotEqual(self.digests(record), self.digests(record, ("crates/antecedent-graph/src",)))
         self.assertNotEqual(self.digests(record), self.digests(record, ("assurance/proofs/kani",)))
 
+    def test_lean_inputs_follow_imports_and_do_not_bind_the_umbrella(self):
+        proof = "assurance/proofs/Antecedent/"
+        for rid in self.records:
+            paths = {path for _, path in self.digests(rid)}
+            self.assertNotIn(proof.rstrip("/"), paths)
+            self.assertNotIn(proof.rstrip("/") + ".lean", paths)
+        ledger = "ledger.machine_invariants"
+        for name in ("LedgerMachine", "Revalidation"):
+            self.assertNotEqual(self.digests(ledger), self.digests(ledger, (proof + name + ".lean",)))
+        self.assertEqual(self.digests(ledger), self.digests(ledger, (proof + "Composition.lean",)))
+        self.assertFalse(any(path.endswith(".lean") for _, path in
+                             self.digests("acceptance.retained_artifact")))
+        kernel = self.digests("composition.admission_kernel")
+        self.assertIn(("file", proof + "Composition.lean"), kernel)
+        self.assertNotIn(("file", proof + "UnitEvidence.lean"), kernel)
+
+    def test_unsupported_imports_cannot_silently_hide_a_dependency(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            checker = self.Checker()
+            checker.path = lambda rel: Path(folder) / rel
+            root = checker.path("assurance/proofs/Antecedent")
+            root.mkdir(parents=True)
+            main = root / "Main.lean"
+            main.write_text("/- import Missing /- nested -/ -/\npublic import Antecedent.Helper\n")
+            with self.assertRaises(FileNotFoundError):
+                formal_receipts.lean_closure(checker, {"Antecedent.Main"})
+            (root / "Helper.lean").write_text("import Std.Tactic\n")
+            self.assertEqual(len(formal_receipts.lean_closure(checker, {"Antecedent.Main"})), 2)
+            main.write_text("import\n  Antecedent.Helper\n")
+            with self.assertRaisesRegex(ValueError, "unsupported Lean import"):
+                formal_receipts.lean_closure(checker, {"Antecedent.Main"})
+
     def test_a_lean_only_record_ignores_crates(self):
-        lean_only = {"id": "x", "checks": [{"kind": "machine_checked_proof", "theorems": ["T"]}]}
+        lean_only = {"id": "x", "checks": [{"kind": "machine_checked_proof", "files": ["assurance/proofs/Antecedent/Standing.lean"], "theorems": ["T"]}]}
         paths = [i["path"] for i in formal_receipts.inputs(self.Checker(), lean_only)]
         self.assertFalse([p for p in paths if p.startswith(("crates", "python", ".cargo", "Cargo"))])
 
@@ -211,7 +245,9 @@ class BindingScopeTest(unittest.TestCase):
         paths = {i["path"] for i in formal_receipts.inputs(
             self.Checker(), self.records["identity.canonical_framing_injective"])}
         self.assertIn("crates/antecedent-core/src", paths)
-        self.assertIn("assurance/proofs/rust", paths)
+        self.assertIn("assurance/proofs/rust/extract.sh", paths)
+        self.assertIn("assurance/proofs/rust/AntecedentRust/Extracted/Framing/FunsExternal.lean", paths)
+        self.assertNotIn("assurance/proofs/rust/AntecedentRust/Admission.lean", paths)
         self.assertNotIn("crates", paths)
         self.assertNotIn("crates/antecedent-graph/src", paths)
 
