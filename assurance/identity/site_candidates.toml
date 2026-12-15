@@ -110,10 +110,6 @@
 [identity.collection."crates/antecedent/src/analysis/cyclic_target_feedback_decision.rs"]
 "impl:CompiledCyclicTargetFeedbackDecision#0/fn:decision_reliability_scope#0" = "Reliability scope deliberately excludes observed values and seed while retaining training clamp roles. Vary fixed vs baseline clamps and omitted data/seed independently. Verify scope’s consumer and ordering."
 
-[identity.collection."crates/antecedent/src/analysis/decision_claims.rs"]
-"fn:scenario_digest#0" = "Scenario atoms are zipped with probabilities and values are emitted without an atom-length frame. Check admitted equal lengths and compare row/probability reassociation, atom order and changed arity."
-"fn:source_identity#0" = "Scenario id, status and digest are written together in the supplied scenario order. Compare scenario permutation and id/status/digest reassociation."
-
 [identity.collection."crates/antecedent/src/analysis/decision_contract_facade.rs"]
 "impl:Canonical for AdaptedIdentity<'_>#0/fn:encode#0" = "Adapted claims bind kind/policy and each atom ID, probability and evidence, plus profile. Compare atom permutation with probability/evidence paired. Move evidence or probability and test repeats."
 

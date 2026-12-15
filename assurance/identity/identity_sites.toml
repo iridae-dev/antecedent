@@ -12415,3 +12415,33 @@ name = "lineage"
 canonical = "Each layer occupies its own slot."
 concern = ""
 class = "ordered"
+
+[[sites]]
+id = "antecedent.decision_claims.fa7.scenario_digest"
+file = "crates/antecedent/src/analysis/decision_claims.rs"
+item = "fn:scenario_digest#0"
+feeds = "ScenarioDigest and retained ClaimSource identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/decision_claims.rs::fa7_scenario_law_rows_keep_atom_probability_associations", "unit:crates/antecedent/src/analysis/decision_claims.rs::fa7_admitted_unbound_label_changes_retained_scenario_identity"]
+note = "Six fixed one-dimensional numeric raw laws compare digest equality with independent ordered atom/probability tuples, including swaps and repeats. The fixture fixes outcome IDs, name, status and weight and includes raw laws that may fail later probability admission. Digest collision resistance is assumed. The v2 writer frames typed Value variants, every atom and the complete probability vector. An identified law with an unbound label is admitted, and changing that label now refuses the retained ClaimSource. Prior v1 identities must be rebuilt from original full laws."
+[[sites.collections]]
+name = "ordered scenario atoms with their probabilities"
+class = "ordered"
+canonical = "outcomes and atom/probability pairs written in report order"
+concern = ""
+
+[[sites]]
+id = "antecedent.decision_claims.fa7.source_identity"
+file = "crates/antecedent/src/analysis/decision_claims.rs"
+item = "fn:source_identity#0"
+feeds = "ClaimSource identity for scenario conversion"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/decision_claims.rs::fa7_source_identity_keeps_scenario_records_and_upstream_roles"]
+note = "Six fixed raw sequences compare digest equality against ordered (id, status, digest) tuples; premises/data role swaps and a valid CPDAG identifier versus absence are distinguished. The empty CPDAG string aliases absence in the writer, so correctness assumes production supplies a nonempty digest; admission must be verified separately. Hash collision resistance is assumed."
+[[sites.collections]]
+name = "scenario identity/status/digest records"
+class = "ordered"
+canonical = "report order, with each record's fields kept together"
+concern = ""
