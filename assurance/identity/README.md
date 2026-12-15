@@ -117,3 +117,13 @@ inventory. Membership alone does not determine every identity. For example,
 the estimator's column order and the order of an intervention chain can carry
 meaning. If repeating a declaration changes admission, a digest must preserve
 that distinction or validation must reject the input before canonicalization.
+
+Mixture weight normalization now sums weights in a deterministic ascending order before
+division. Rebuild a new mixture from the retained weighted components when comparing its
+content digest: an earlier permutation could have a different rounded normalizer. Preserve
+original artifacts and identities for historical replay; distribution artifacts retain draws
+and reconstruct a draw law, rather than a mixture. The change can alter the last bits of
+normalized weights and numerical results. At the admission tolerance boundary, changing the
+rounded total can also change acceptance. Mixture evaluation and random sampling still follow
+component order, so the content equivalence does not promise bit-identical reductions or RNG
+streams.

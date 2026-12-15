@@ -3387,6 +3387,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - The 85 selection cases now pass with both the field writer and retention key entered. Finite SCM role multisets passed their bounded comparison. Four bridge tests now call the public compiler wrappers. The transported-law test distinguishes all 12 ordered pairs of retained rows with weights one and three, plus the unweighted case.
 - All 331 facade `site_` tests passed under development features. Six helper tests passed, including rejection of a fixture with no admitted unequal swap. Fixed-size inputs preserve arity. Larger ordered fixtures exercise all unequal swaps, while constrained sets use separately admitted distinguishing inputs.
 - IO passed 36 site tests and 131 identity-filtered tests in development mode, including 720 reorderings of a six-edge graph, 12 slope association cases and coordinated factual and world changes. All seven earlier artifact refusals passed with the development gate. The inverse-outcome test passed for paired rows, action costs, interval bounds and constraint roles.
+- Three ResultLaw checks passed for paired mixture weights, factor multiplicity and table and draw coordinates. Summing a sorted copy fixes the permutation-dependent normalizer. Historical rebuilds can change rounded weights, digests and tolerance-boundary admission. Sampling still follows component order.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

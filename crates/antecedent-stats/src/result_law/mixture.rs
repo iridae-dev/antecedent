@@ -124,7 +124,8 @@ pub struct MixtureLaw {
 
 impl MixtureLaw {
     /// A mixture with non-negative finite `weights` summing to one within
-    /// [`PROBABILITY_SUM_TOLERANCE`]; they are stored divided by their sum.
+    /// [`PROBABILITY_SUM_TOLERANCE`]; they are stored divided by their sum. The sum is
+    /// accumulated in ascending weight order, while weights remain paired with their components.
     ///
     /// # Errors
     /// [`ResultLawError::Invalid`] for no components, a weight count different from the
@@ -144,7 +145,11 @@ impl MixtureLaw {
         if weights.iter().any(|w| !w.is_finite() || *w < 0.0) {
             return Err(invalid(LawForm::Mixture, "the weights must be finite and non-negative"));
         }
-        let total: f64 = weights.iter().sum();
+        // Accumulation order must not depend on the caller's permutation of weighted
+        // components: otherwise rounding changes the normalized values and their identity.
+        let mut summands = weights.clone();
+        summands.sort_by(f64::total_cmp);
+        let total: f64 = summands.iter().sum();
         if (total - 1.0).abs() > PROBABILITY_SUM_TOLERANCE {
             return Err(invalid(LawForm::Mixture, "the weights must sum to one"));
         }

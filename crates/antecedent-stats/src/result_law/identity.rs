@@ -173,3 +173,205 @@ pub fn draws_identity(
     writer.bytes(law_identity.as_bytes()).bytes(stream.as_bytes()).word(word_of(count));
     SemanticDigest::from_bytes(writer.finish())
 }
+
+#[cfg(test)]
+mod association_tests {
+    use super::super::{
+        AlignmentKey, BetaFactor, DrawsLaw, GaussianLaw, Independence, LinearFunctional,
+        MixtureBasis, MixtureLaw, NormalityBasis, ProductFactor, ProductLaw, ResultLaw, TableLaw,
+    };
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn mixture_normalization_and_identity_preserve_weight_component_pairs() {
+        let weights = [0.1_f64, 0.2, 0.7];
+        let means = [0.0_f64, 1.0, 2.0];
+        let component =
+            |mean| GaussianLaw::new(vec![mean], &[1.0], NormalityBasis::DeclaredModelLaw).unwrap();
+        let build = |order: [usize; 3], swapped: bool| {
+            let mut w = order.iter().map(|&i| weights[i]).collect::<Vec<_>>();
+            if swapped {
+                w.swap(0, 1);
+            }
+            let expected = w
+                .iter()
+                .zip(order)
+                .map(|(&weight, i)| ((weight.to_bits(), means[i].to_bits()), 1_u32))
+                .collect::<BTreeMap<_, _>>();
+            let law = MixtureLaw::new(
+                w,
+                order.iter().map(|&i| component(means[i])).collect(),
+                MixtureBasis::DeclaredPrior,
+            )
+            .unwrap();
+            (law, expected)
+        };
+        let mut cases = Vec::new();
+        for a in 0..3 {
+            for b in 0..3 {
+                for c in 0..3 {
+                    if a != b && a != c && b != c {
+                        cases.push(build([a, b, c], false));
+                    }
+                }
+            }
+        }
+        cases.push(build([0, 1, 2], true));
+        let key = |law: &MixtureLaw| {
+            let mut map = BTreeMap::new();
+            for (&weight, component) in law.weights().iter().zip(law.components()) {
+                *map.entry((weight.to_bits(), component.mean()[0].to_bits())).or_insert(0_u32) += 1;
+            }
+            map
+        };
+        let expected = [
+            (0.1_f64.to_bits(), 0.0_f64.to_bits()),
+            (0.2_f64.to_bits(), 1.0_f64.to_bits()),
+            (0.7_f64.to_bits(), 2.0_f64.to_bits()),
+        ]
+        .into_iter()
+        .map(|pair| (pair, 1))
+        .collect::<BTreeMap<_, _>>();
+        for (law, reference) in &cases {
+            assert_eq!(key(law), *reference);
+        }
+        for (law, reference) in &cases[..6] {
+            assert_eq!(*reference, expected);
+            let reversed = &cases[0].0;
+            assert!((law.mean()[0] - 1.6).abs() < 1e-14);
+            assert!((law.mean()[0] - reversed.mean()[0]).abs() < 1e-14);
+            let f = LinearFunctional::coordinate(1, 0).unwrap();
+            let cdf = law.cdf(&f, 0.5).unwrap();
+            let expected_cdf = 0.1 * 0.691_462_461_274_013_1
+                + 0.2 * 0.308_537_538_725_986_9
+                + 0.7 * 0.066_807_201_268_858_07;
+            assert!((cdf - expected_cdf).abs() < 1e-7);
+            assert!((cdf - reversed.cdf(&f, 0.5).unwrap()).abs() < 1e-14);
+        }
+        for (left, left_key) in &cases {
+            for (right, right_key) in &cases {
+                assert_eq!(
+                    ResultLaw::Mixture(left.clone()).content_digest()
+                        == ResultLaw::Mixture(right.clone()).content_digest(),
+                    left_key == right_key
+                );
+            }
+        }
+        // Repeated components remain separate occurrences, even when their total
+        // mass agrees with one combined component.
+        let split = MixtureLaw::new(
+            vec![0.2, 0.3, 0.5],
+            vec![component(0.0), component(0.0), component(1.0)],
+            MixtureBasis::DeclaredPrior,
+        )
+        .unwrap();
+        let combined = MixtureLaw::new(
+            vec![0.5, 0.5],
+            vec![component(0.0), component(1.0)],
+            MixtureBasis::DeclaredPrior,
+        )
+        .unwrap();
+        assert_ne!(
+            ResultLaw::Mixture(split).content_digest(),
+            ResultLaw::Mixture(combined).content_digest()
+        );
+        // The legacy left-to-right normalizer for this valid order differs from the
+        // new normalizer; retained historical bytes must not be reconstructed from it.
+        let legacy_total = [0.7_f64, 0.2, 0.1].iter().sum::<f64>();
+        assert_ne!(legacy_total.to_bits(), 1.0_f64.to_bits());
+        let (reversed, _) = build([2, 1, 0], false);
+        assert_ne!(reversed.weights()[0].to_bits(), (0.7 / legacy_total).to_bits());
+        // Existing exact half weights keep their bits; tolerance still admits a close sum
+        // and refuses a clearly out-of-bound sum.
+        let old = MixtureLaw::new(
+            vec![0.5, 0.5],
+            vec![component(0.0), component(1.0)],
+            MixtureBasis::DeclaredPrior,
+        )
+        .unwrap();
+        assert_eq!(old.weights(), &[0.5, 0.5]);
+        assert!(
+            MixtureLaw::new(
+                vec![0.5, 0.5 + 5e-10],
+                vec![component(0.0), component(1.0)],
+                MixtureBasis::DeclaredPrior
+            )
+            .is_ok()
+        );
+        assert!(
+            MixtureLaw::new(
+                vec![0.5, 0.5 + 2e-9],
+                vec![component(0.0), component(1.0)],
+                MixtureBasis::DeclaredPrior
+            )
+            .is_err()
+        );
+        assert!(
+            MixtureLaw::new(
+                vec![0.5, -0.5],
+                vec![component(0.0), component(1.0)],
+                MixtureBasis::DeclaredPrior
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn table_support_and_draw_rows_keep_coordinate_order() {
+        let table = |support, probabilities| {
+            ResultLaw::Table(TableLaw::new(support, probabilities).unwrap()).content_digest()
+        };
+        assert_ne!(
+            table(vec![0.0, 1.0], vec![0.25, 0.75]),
+            table(vec![0.0, 1.0], vec![0.75, 0.25])
+        );
+        assert!(TableLaw::new(vec![1.0, 0.0], vec![0.75, 0.25]).is_err());
+        assert!(TableLaw::new(vec![0.0, 0.0], vec![0.25, 0.75]).is_err());
+        let draws = |values, weights| {
+            ResultLaw::Draws(
+                DrawsLaw::new(values, 1, Some(weights), AlignmentKey::Unaligned).unwrap(),
+            )
+            .content_digest()
+        };
+        assert_ne!(
+            draws(vec![1.0, 2.0], vec![0.25, 0.75]),
+            draws(vec![2.0, 1.0], vec![0.75, 0.25])
+        );
+        assert_ne!(
+            draws(vec![1.0, 2.0], vec![0.25, 0.75]),
+            draws(vec![1.0, 2.0], vec![0.75, 0.25])
+        );
+    }
+
+    #[test]
+    fn product_identity_tracks_factor_multiset_including_repeats() {
+        let token =
+            Independence::from_evidence(antecedent_core::SemanticDigest::from_bytes([1; 32]));
+        let factor = |i| match i {
+            0 => ProductFactor::Beta(BetaFactor::new(1.0, 2.0).unwrap()),
+            1 => ProductFactor::Beta(BetaFactor::new(2.0, 1.0).unwrap()),
+            _ => ProductFactor::Table(TableLaw::new(vec![0.0, 1.0], vec![0.25, 0.75]).unwrap()),
+        };
+        let mut cases = Vec::new();
+        for a in 0..3 {
+            for b in 0..3 {
+                for c in 0..3 {
+                    let ids = [a, b, c];
+                    let key = ids.iter().fold(BTreeMap::new(), |mut counts, id| {
+                        *counts.entry(*id).or_insert(0_u32) += 1;
+                        counts
+                    });
+                    let law = ProductLaw::new(ids.iter().map(|&id| factor(id)).collect(), &token)
+                        .unwrap();
+                    cases.push((ResultLaw::Product(law).content_digest(), key));
+                }
+            }
+        }
+        for (left, left_key) in &cases {
+            for (right, right_key) in &cases {
+                assert_eq!(left == right, left_key == right_key);
+            }
+        }
+        assert!(ProductLaw::new(vec![], &token).is_err());
+    }
+}
