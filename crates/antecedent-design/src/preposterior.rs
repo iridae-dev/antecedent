@@ -272,6 +272,15 @@ fn finite_state(state: f64) -> Result<f64, DesignError> {
     }
 }
 
+fn gaussian_mean_sd(noise_variance: f64, n: u64) -> f64 {
+    let variance = noise_variance / n as f64;
+    if variance.is_normal() || n == 1 {
+        variance.sqrt()
+    } else {
+        noise_variance.sqrt() / (n as f64).sqrt()
+    }
+}
+
 impl DecisionSignal<f64> for GaussianMeanSignal {
     fn name(&self) -> &'static str {
         "gaussian_mean"
@@ -286,18 +295,28 @@ impl DecisionSignal<f64> for GaussianMeanSignal {
     ) -> Result<(), DesignError> {
         require_observations(n)?;
         let var_n = self.noise_variance / n as f64;
-        if !statistic.is_finite() || !var_n.is_finite() || var_n <= 0.0 {
+        if !statistic.is_finite() || !var_n.is_finite() {
             return Err(DesignError::Numerical(
                 "invalid Gaussian sample-mean statistic or variance".into(),
             ));
         }
-        let log_norm = -0.5 * (std::f64::consts::TAU.ln() + var_n.ln());
-        let sd = var_n.sqrt();
+        let log_var = if var_n.is_normal() || n == 1 {
+            var_n.ln()
+        } else {
+            self.noise_variance.ln() - (n as f64).ln()
+        };
+        let log_norm = -0.5 * (std::f64::consts::TAU.ln() + log_var);
+        let sd = gaussian_mean_sd(self.noise_variance, n);
         for (slot, &theta) in out.iter_mut().zip(states) {
             let theta = finite_state(theta)?;
-            let dev = statistic - theta;
-            let standardized = if dev.is_finite() { dev / sd } else { statistic / sd - theta / sd };
-            *slot = log_norm - 0.5 * standardized.powi(2);
+            let standardized = antecedent_kernels::special::gaussian_residual(statistic, theta, sd);
+            let square = standardized * standardized;
+            let penalty = if square.is_infinite() && standardized.is_finite() {
+                (0.5 * standardized) * standardized
+            } else {
+                0.5 * square
+            };
+            *slot = log_norm - penalty;
         }
         Ok(())
     }
@@ -309,7 +328,7 @@ impl DecisionSignal<f64> for GaussianMeanSignal {
         rng: &mut CausalRng,
     ) -> Result<f64, DesignError> {
         require_observations(n)?;
-        let sd_n = (self.noise_variance / n as f64).sqrt();
+        let sd_n = gaussian_mean_sd(self.noise_variance, n);
         Ok(finite_state(*state)? + sd_n * standard_normal(rng))
     }
 
@@ -1415,6 +1434,67 @@ pub(crate) fn expected_max_affine(lines: &[(f64, f64)], s: f64) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn gaussian_sampling_preserves_ordinary_bits_and_handles_subnormal_variance() {
+        for variance in [0.1_f64, 1.0, 3.0] {
+            for n in [1_u64, 2, 17] {
+                for seed in [1_u64, 17, 91] {
+                    let factory = RngFactory::from_seed(seed);
+                    let mut old_rng = evsi_replicate_rng(&factory, 0);
+                    let mut new_rng = evsi_replicate_rng(&factory, 0);
+                    let old = 0.3 + (variance / n as f64).sqrt() * standard_normal(&mut old_rng);
+                    let got = GaussianMeanSignal::new(variance)
+                        .unwrap()
+                        .sample_statistic(&0.3, n, &mut new_rng)
+                        .unwrap();
+                    assert_eq!(got.to_bits(), old.to_bits());
+                }
+            }
+        }
+        let variance = f64::from_bits(1);
+        let factory = RngFactory::from_seed(17);
+        let mut rng = evsi_replicate_rng(&factory, 0);
+        let draw = GaussianMeanSignal::new(variance)
+            .unwrap()
+            .sample_statistic(&0.0, 100, &mut rng)
+            .unwrap();
+        assert!(draw.is_finite() && draw != 0.0);
+        assert!(draw.abs() < variance.sqrt());
+    }
+
+    #[test]
+    fn gaussian_likelihood_preserves_ordinary_bits_and_handles_extremes() {
+        use super::*;
+        for variance in [0.1_f64, 0.5, 1.0, 3.0] {
+            for n in [1_u64, 2, 17] {
+                let signal = GaussianMeanSignal::new(variance).unwrap();
+                let var_n = variance / n as f64;
+                for statistic in [-2.0_f64, 0.0, 0.8, 2.0] {
+                    let states = [-1.0_f64, 0.0, 1.5];
+                    let mut out = [0.0; 3];
+                    signal.log_likelihood(statistic, n, &states, &mut out).unwrap();
+                    for (value, theta) in out.iter().zip(states) {
+                        let z = (statistic - theta) / var_n.sqrt();
+                        let old =
+                            -0.5 * (std::f64::consts::TAU.ln() + var_n.ln()) - 0.5 * z.powi(2);
+                        assert_eq!(value.to_bits(), old.to_bits());
+                    }
+                }
+            }
+        }
+        let mut out = [0.0];
+        GaussianMeanSignal::new(f64::from_bits(1))
+            .unwrap()
+            .log_likelihood(0.0, 2, &[0.0], &mut out)
+            .unwrap();
+        let expected = -0.5 * (std::f64::consts::TAU.ln() - 1075.0 * 2.0_f64.ln());
+        assert!((out[0] - expected).abs() < 1e-12);
+        GaussianMeanSignal::new(1.0)
+            .unwrap()
+            .log_likelihood(2f64.powi(512), 1, &[0.0], &mut out)
+            .unwrap();
+        assert_eq!(out[0], -2f64.powi(1023));
+    }
     use super::*;
 
     #[test]
@@ -1463,7 +1543,10 @@ fn gaussian_signal_keeps_large_finite_variance_and_scaled_deviations() {
     assert!(likelihood.iter().all(|value| value.is_finite()));
     assert!(signal.log_likelihood(f64::INFINITY, 1, &[0.0], &mut [0.0]).is_err());
     let tiny = GaussianMeanSignal::new(f64::from_bits(1)).unwrap();
-    assert!(tiny.log_likelihood(0.0, 100, &[0.0], &mut [0.0]).is_err());
+    let mut out = [0.0];
+    tiny.log_likelihood(0.0, 100, &[0.0], &mut out).unwrap();
+    let expected = -0.5 * (std::f64::consts::TAU.ln() - 1074.0 * 2.0_f64.ln() - 100.0_f64.ln());
+    assert!((out[0] - expected).abs() < 1e-12);
 }
 
 #[test]
@@ -1489,7 +1572,11 @@ mod weighted_belief_tests {
             assert!(likelihood.iter().all(|value| value.is_finite()));
             assert!(signal.log_likelihood(f64::INFINITY, 1, &[0.0], &mut [0.0]).is_err());
             let tiny = GaussianMeanSignal::new(f64::from_bits(1)).unwrap();
-            assert!(tiny.log_likelihood(0.0, 100, &[0.0], &mut [0.0]).is_err());
+            let mut out = [0.0];
+            tiny.log_likelihood(0.0, 100, &[0.0], &mut out).unwrap();
+            let expected =
+                -0.5 * (std::f64::consts::TAU.ln() - 1074.0 * 2.0_f64.ln() - 100.0_f64.ln());
+            assert!((out[0] - expected).abs() < 1e-12);
         }
 
         // a zero size study is refused
