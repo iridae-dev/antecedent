@@ -348,6 +348,11 @@ const DIGEST_UNSORTED: DigestMode = DigestMode { legacy_requires: false, sort_in
 /// Bundles sealed before reference requirements were framed.
 const DIGEST_LEGACY: DigestMode = DigestMode { legacy_requires: true, sort_inspected: false };
 
+fn canonicalize_inspected<K: Ord>(pairs: &mut Vec<(K, f64)>) {
+    pairs.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.to_bits().cmp(&b.1.to_bits())));
+    pairs.dedup_by(|a, b| a.0 == b.0 && a.1.to_bits() == b.1.to_bits());
+}
+
 /// Digest of one node's own content (not of its upstream nodes).
 /// One node's digest. A reference's required provider or data source is written in the v1
 /// `|`-joined form when no field contains `|` (unchanged from earlier releases) and framed
@@ -375,9 +380,7 @@ fn node_digest(node: &BundleNode, mode: DigestMode) -> String {
             let mut inspected: Vec<(&str, f64)> =
                 node.inspected.iter().map(|(key, value)| (key.as_str(), *value)).collect();
             if mode.sort_inspected {
-                inspected
-                    .sort_by(|a, b| a.0.cmp(b.0).then_with(|| a.1.to_bits().cmp(&b.1.to_bits())));
-                inspected.dedup_by(|a, b| a.0 == b.0 && a.1.to_bits() == b.1.to_bits());
+                canonicalize_inspected(&mut inspected);
             }
             hasher.word(inspected.len() as u64);
             for (key, value) in inspected {
@@ -573,6 +576,12 @@ fn prepare(
         return Err(refused(BundleStage::Oversized, "too many nodes or edges", None));
     }
     for node in &nodes {
+        // The wire carries one identity for both the node and its reference.
+        if let NodeSource::Reference { identity, .. } = &node.source
+            && identity != &node.identity
+        {
+            return Err(graph_error("reference and node identities differ", Some(node.id.clone())));
+        }
         if let NodeSource::Embedded { bytes } = &node.source
             && bytes.len() > limits.max_embedded_bytes
         {
@@ -652,7 +661,7 @@ impl CompositionBundle {
     /// declaration order of a reference node's inspected values.
     ///
     /// # Errors
-    /// A bound exceeded ([`BundleStage::Oversized`]); a blank or repeated node, a
+    /// A bound exceeded ([`BundleStage::Oversized`]); a mismatched reference identity, a blank or repeated node, a
     /// repeated or dangling edge, a self-dependency or a cycle
     /// ([`BundleStage::EdgeDigestMismatch`]).
     pub fn new(
@@ -671,9 +680,7 @@ impl CompositionBundle {
     ) -> Result<Self, BundleError> {
         if mode.sort_inspected {
             for node in &mut nodes {
-                node.inspected
-                    .sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.to_bits().cmp(&b.1.to_bits())));
-                node.inspected.dedup_by(|a, b| a.0 == b.0 && a.1.to_bits() == b.1.to_bits());
+                canonicalize_inspected(&mut node.inspected);
             }
         }
         let derived = derive(&nodes, deps, None, mode)?;
@@ -1440,35 +1447,40 @@ impl BundleConsumer {
         expected_identity: &str,
         supplied: &SuppliedSources,
     ) -> Result<ConsumedBundle, BundleError> {
-        let decoded = decode(bytes, limits)?;
+        let mut decoded = decode(bytes, limits)?;
         let deps: BTreeSet<(String, String)> =
             decoded.edges.iter().map(|e| (e.from.clone(), e.to.clone())).collect();
         let attempt = |mode: DigestMode| {
             derive(&decoded.nodes, &deps, Some(&decoded.edges), mode).map(|derived| {
                 let identity = bundle_identity(&decoded.nodes, &derived);
-                (derived, identity)
+                (derived, identity, mode)
             })
         };
         // Current seals sort inspected pairs. Older seals verify under the spelling they used:
         // unsorted inspected pairs, then the unframed requirement join.
         let mut derived_identity = attempt(DIGEST_CURRENT);
         for mode in [DIGEST_UNSORTED, DIGEST_LEGACY] {
-            if matches!(&derived_identity, Ok((_, identity)) if *identity == decoded.stored_identity)
+            if matches!(&derived_identity, Ok((_, identity, _)) if *identity == decoded.stored_identity)
             {
                 break;
             }
             let older = attempt(mode);
-            if matches!(&older, Ok((_, identity)) if *identity == decoded.stored_identity) {
+            if matches!(&older, Ok((_, identity, _)) if *identity == decoded.stored_identity) {
                 derived_identity = older;
             }
         }
-        let (derived, identity) = derived_identity?;
+        let (derived, identity, mode) = derived_identity?;
         if identity != decoded.stored_identity || identity != expected_identity {
             return Err(refused(
                 BundleStage::ExpectedIdentityMismatch,
                 "the bundle identity differs from the consumer's retained identity",
                 None,
             ));
+        }
+        if mode.sort_inspected {
+            for node in &mut decoded.nodes {
+                canonicalize_inspected(&mut node.inspected);
+            }
         }
         let states = self.evaluate(&decoded.nodes, &derived, supplied);
         let replayed = decoded
@@ -1793,20 +1805,44 @@ mod node_digest_tests {
     use super::*;
 
     fn reference(provider_id: &str, snapshot_id: &str) -> BundleNode {
-        BundleNode {
-            id: "claim".into(),
-            kind: NodeKind::ExternalClaim,
-            identity: "identity".into(),
-            source: NodeSource::Reference {
-                identity: "referenced".into(),
-                requires: ProviderOrData::Provider {
-                    provider_id: provider_id.into(),
-                    snapshot_id: snapshot_id.into(),
-                    request_fingerprint: "request".into(),
-                },
+        BundleNode::reference(
+            "claim",
+            NodeKind::ExternalClaim,
+            "identity",
+            ProviderOrData::Provider {
+                provider_id: provider_id.into(),
+                snapshot_id: snapshot_id.into(),
+                request_fingerprint: "request".into(),
             },
-            facts: BTreeMap::new(),
-            inspected: vec![],
+        )
+    }
+
+    #[test]
+    fn sealing_refuses_a_second_identity_that_the_wire_cannot_preserve() {
+        let mut node = reference("a", "c");
+        node.identity = "different".into();
+        assert!(matches!(
+            CompositionBundle::new(vec![node], &[], &BundleLimits::default()),
+            Err(BundleError::Refused { stage: BundleStage::EdgeDigestMismatch, .. })
+        ));
+    }
+
+    #[test]
+    fn replay_exposes_the_same_inspected_pairs_as_loading_the_seal() {
+        let limits = BundleLimits::default();
+        let node = reference("a", "c").with_inspected("mean", 1.0).with_inspected("cost", 2.0);
+        let mut bundle = CompositionBundle::new(vec![node.clone()], &[], &limits).unwrap();
+        // Equivalent current wire spelling, including a repeated pair.
+        bundle.nodes[0].inspected = node.with_inspected("mean", 1.0).inspected;
+        let old = CompositionBundle::seal(bundle.nodes.clone(), &BTreeSet::new(), DIGEST_UNSORTED)
+            .unwrap();
+        for seal in [bundle, old] {
+            let bytes = seal.to_bytes("receipt", &limits).unwrap();
+            let loaded = CompositionBundle::from_bytes(&bytes, seal.identity(), &limits).unwrap();
+            let consumed = BundleConsumer::new()
+                .consume(&bytes, &limits, seal.identity(), &SuppliedSources::default())
+                .unwrap();
+            assert_eq!(consumed.nodes()[0].inspected, loaded.nodes()[0].inspected);
         }
     }
 
