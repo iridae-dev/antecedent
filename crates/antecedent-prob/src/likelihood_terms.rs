@@ -604,7 +604,24 @@ pub(crate) fn weighted_panel(
     active: Option<&[bool]>,
     out: &mut [f64],
 ) {
-    const LANES: usize = 8;
+    // A wide stripe amortizes the active-row check and shares each
+    // weighted left operand across more independent products. Narrow
+    // designs still use eight lanes to limit discarded diagonal work.
+    if ncols >= 64 {
+        weighted_stripes::<16>(x, stride, ncols, weights, active, out);
+    } else {
+        weighted_stripes::<8>(x, stride, ncols, weights, active, out);
+    }
+}
+
+fn weighted_stripes<const LANES: usize>(
+    x: &[f64],
+    stride: usize,
+    ncols: usize,
+    weights: &[f64],
+    active: Option<&[bool]>,
+    out: &mut [f64],
+) {
     const ROWS: usize = 64;
     let mut packed = [[0.; LANES]; ROWS];
     for start in (0..weights.len()).step_by(ROWS) {

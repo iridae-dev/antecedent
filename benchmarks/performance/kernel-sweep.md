@@ -266,3 +266,15 @@ No inference or cache eligibility rule changed.
 | 20,003 × 32 | 20.14 → 11.48 | 18.39 → 9.07 |
 | 20,003 × 64 | 48.60 → 29.35 | 35.84 → 18.52 |
 | 1,025 × 97 | 4.97 → 3.25 | 3.46 → 2.19 |
+
+### Wide weighted products
+
+The [comparison with 4760276609](kernel-wide64-samples.csv) tests sixteen independent
+entries per update at widths of 64 or more. At width 64 median logit CPU
+time fell from 96.44 to 88.35 ms fresh and 95.02 to 86.40 ms reused.
+At width 97 it fell from 15.09 to 14.12 ms and 15.04 to 13.96 ms.
+Gaussian results were mixed. Widths below 64 retain eight entries because
+the earlier width-32 trial did not consistently improve the fit.
+The wider path uses 8 KiB of stack scratch. Inspection of the arm64
+release loop showed eight paired double multiplies and eight paired
+adds per active update, without contracting them into fused operations.
