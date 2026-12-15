@@ -668,7 +668,7 @@ mod tests {
             assert!(
                 t.checked_content_identity(&mut SampledWork { remaining: 0, ctx: &ctx }).is_err()
             );
-            cases.push((m & 30, id));
+            cases.push((m & 0b1_1110, id));
         }
         for (a, x) in &cases {
             for (b, y) in &cases {
@@ -746,8 +746,8 @@ mod tests {
         }
         for (a, x, u) in &cases {
             for (b, y, v) in &cases {
-                assert_eq!(a & 2 == b & 2, x == y);
-                assert_eq!(a & 35 == b & 35, u == v);
+                assert_eq!(a & 0b10 == b & 0b10, x == y);
+                assert_eq!(a & 0b10_0011 == b & 0b10_0011, u == v);
             }
         }
     }

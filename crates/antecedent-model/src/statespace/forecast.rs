@@ -184,7 +184,10 @@ impl PredictiveLaw {
     ///
     /// The fit digest is unchanged. The publishing operation calls this beside the filter.
     #[must_use]
-    pub fn with_obligations(mut self, obligations: impl IntoIterator<Item = ObligationRef>) -> Self {
+    pub fn with_obligations(
+        mut self,
+        obligations: impl IntoIterator<Item = ObligationRef>,
+    ) -> Self {
         let mut declaration = self.declaration.clone();
         for obligation in obligations {
             declaration = declaration.with_obligation(obligation);

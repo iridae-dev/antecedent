@@ -578,11 +578,7 @@ fn base_law_evidence(spec: &ComposedModelSpec, conditioned: bool) -> LawEvidence
         .mechanisms
         .iter()
         .all(|mechanism| mechanism.provenance.origin == MechanismOrigin::Declared);
-    if written_down && !conditioned {
-        LawEvidence::none()
-    } else {
-        LawEvidence::undeclared()
-    }
+    if written_down && !conditioned { LawEvidence::none() } else { LawEvidence::undeclared() }
 }
 
 /// The declaration of the base joint law of a composed linear-Gaussian model under the

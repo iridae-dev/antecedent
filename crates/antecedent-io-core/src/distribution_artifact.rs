@@ -1078,10 +1078,12 @@ fn evidence_from_section(bytes: &[u8]) -> Result<LawEvidence, IoError> {
     Ok(LawEvidence::declared(identities))
 }
 
+type DistributionSections = (Vec<u8>, Vec<u8>, Option<Vec<u8>>, Option<Vec<u8>>);
+
 fn open_distribution(
     bytes: &[u8],
     max_bytes: usize,
-) -> Result<(Vec<u8>, Vec<u8>, Option<Vec<u8>>, Option<Vec<u8>>), crate::CodecError> {
+) -> Result<DistributionSections, crate::CodecError> {
     const LAYOUTS: &[&[&str]] = &[
         &[META_SECTION, DRAW_SECTION, METHOD_SECTION, EVIDENCE_SECTION],
         &[META_SECTION, DRAW_SECTION, EVIDENCE_SECTION],

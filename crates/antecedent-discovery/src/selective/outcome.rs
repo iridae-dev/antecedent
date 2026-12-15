@@ -244,7 +244,7 @@ mod fa7_result_identity_tests {
             iterations: vec![],
             diagnostics: vec![],
             performance: DiscoveryPerformanceRecord::default(),
-            sepsets: Default::default(),
+            sepsets: std::collections::HashMap::default(),
         };
         base.sepsets.insert(
             (

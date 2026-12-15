@@ -348,6 +348,22 @@ pub(crate) fn whole_digest(
 mod fa7_law_tests {
     use super::*;
 
+    fn make<'a>(
+        scores: &'a [ScoreKind],
+        levels: &'a [f64],
+        comparisons: &'a [(String, String)],
+    ) -> ConfigurationRef<'a> {
+        ConfigurationRef {
+            scores,
+            ensemble_crps: EnsembleCrpsForm::EmpiricalLaw,
+            pit_bins: 10,
+            reliability_bins: 10,
+            interval_levels: levels,
+            comparisons,
+            overlap_policy: OverlapPolicy::LabelOnly,
+        }
+    }
+
     #[test]
     fn fa7_observation_digest_preserves_case_key_and_outcome_associations() {
         use super::super::law::ObservationKey;
@@ -356,7 +372,7 @@ mod fa7_law_tests {
         let outcomes = [Outcome::Real(1.0), Outcome::Real(2.0)];
         let base = observations_digest(&target, &keys, &outcomes, &[0, 1], false);
         assert_ne!(base, observations_digest(&target, &keys, &outcomes, &[1, 0], false));
-        let reversed_keys = [keys[1].clone(), keys[0].clone()];
+        let reversed_keys = [keys[1], keys[0]];
         let reversed_outcomes = [outcomes[1].clone(), outcomes[0].clone()];
         assert_eq!(
             base,
@@ -393,21 +409,7 @@ mod fa7_law_tests {
         let reversed_scores = [ScoreKind::Crps, ScoreKind::Log];
         let levels = [0.8, 0.9];
         let reversed_levels = [0.9, 0.8];
-        fn make<'a>(
-            scores: &'a [ScoreKind],
-            levels: &'a [f64],
-            comparisons: &'a [(String, String)],
-        ) -> ConfigurationRef<'a> {
-            ConfigurationRef {
-                scores,
-                ensemble_crps: EnsembleCrpsForm::EmpiricalLaw,
-                pit_bins: 10,
-                reliability_bins: 10,
-                interval_levels: levels,
-                comparisons,
-                overlap_policy: OverlapPolicy::LabelOnly,
-            }
-        }
+
         let reverse_comparison =
             vec![("one".to_owned(), "a".to_owned()), ("b".to_owned(), "two".to_owned())];
         let baseline = configuration_digest(&make(&scores, &levels, &pairs));
@@ -481,7 +483,7 @@ mod fa7_design_predictor_tests {
         let cluster = DependenceDeclaration::Cluster { labels: vec![4, 5, 4] };
         let resolved = resolve_design(&design, Some(&cluster), &keys).unwrap();
         let base = design_digest(&design, Some(&cluster), &resolved);
-        let reverse_keys = [keys[2].clone(), keys[1].clone(), keys[0].clone()];
+        let reverse_keys = [keys[2], keys[1], keys[0]];
         let reverse_design = ValidationDesign::Blocked { blocks: vec![1, 2, 1] };
         let reverse_cluster = DependenceDeclaration::Cluster { labels: vec![4, 5, 4] };
         let reverse =
@@ -507,18 +509,17 @@ mod fa7_design_predictor_tests {
             source: LawSource::Native { model: "model".into() },
             target,
             laws: vec![ForecastLaw::gaussian(0.0, 1.0), ForecastLaw::gaussian(1.0, 1.0)],
-            fit: FitDeclaration::FittedOn(vec![keys[0].clone(), keys[1].clone()]),
+            fit: FitDeclaration::FittedOn(vec![keys[0], keys[1]]),
         };
         let base = predictor_digest(&predictor, &[0, 1], false);
-        predictor.fit =
-            FitDeclaration::FittedOn(vec![keys[1].clone(), keys[0].clone(), keys[1].clone()]);
+        predictor.fit = FitDeclaration::FittedOn(vec![keys[1], keys[0], keys[1]]);
         assert_eq!(base, predictor_digest(&predictor, &[0, 1], false));
         predictor.laws.reverse();
         assert_ne!(base, predictor_digest(&predictor, &[0, 1], false));
         assert_eq!(base, predictor_digest(&predictor, &[1, 0], false));
         predictor.fit = FitDeclaration::PerCase(vec![
-            FitDeclaration::FittedOn(vec![keys[0].clone()]),
-            FitDeclaration::FittedOn(vec![keys[1].clone()]),
+            FitDeclaration::FittedOn(vec![keys[0]]),
+            FitDeclaration::FittedOn(vec![keys[1]]),
         ]);
         let per_case = predictor_digest(&predictor, &[0, 1], false);
         if let FitDeclaration::PerCase(ref mut fits) = predictor.fit {

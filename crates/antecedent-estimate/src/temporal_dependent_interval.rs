@@ -1450,7 +1450,7 @@ fn fa7_dependent_replicate_pairs() {
             rows.reverse();
         }
         if m & 16 != 0 {
-            rows.push(rows[0].clone());
+            rows.push(rows[0]);
         }
         assert!(seen.insert(replicate_set_digest(1, 2, &rows)));
     }

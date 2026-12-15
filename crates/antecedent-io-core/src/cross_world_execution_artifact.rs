@@ -964,9 +964,7 @@ mod retained_tests {
     #[test]
     fn cross_world_execution_artifact_expecting_binds_the_retained_bytes() {
         assert_eq!(CROSS_WORLD_EXECUTION_INFERENCE_CLAIM, "point_only");
-        assert!(
-            CrossWorldExecutionArtifact::declared_law_reason().contains("mechanism tables")
-        );
+        assert!(CrossWorldExecutionArtifact::declared_law_reason().contains("mechanism tables"));
         let bytes: &[u8] = b"not an artifact";
         let ctx = antecedent_core::ExecutionContext::production_default(0);
         let retained = RetainedArtifactIdentity::of_bytes(bytes);

@@ -680,6 +680,34 @@ mod fa7_mechanism_identity_tests {
         assert_ne!(canonical, identity_of(&spec, &[]));
     }
 
+    fn assert_graph_identity_roles(mut spec: ComposedModelSpec, disposition: MechanismDisposition) {
+        let mut root = spec.mechanisms[0].clone();
+        root.variable = "x".into();
+        root.parents.clear();
+        root.conditioning_set.clear();
+        root.form =
+            MechanismForm::LinearGaussian { intercept: 0.0, sigma: 1.0, coefficients: vec![] };
+        root.uncertainty = None;
+        spec.mechanisms.push(root);
+        spec.edges = vec![("x".into(), "y".into())];
+        let root_disposition = MechanismDisposition {
+            variable: "x".into(),
+            role: MechanismRole::NativeInTarget,
+            fitted_population: "p".into(),
+            artifact_id: "fit".into(),
+            evidence_id: "data".into(),
+        };
+        let dispositions = [disposition, root_disposition];
+        let ordered = identity_of(&spec, &dispositions);
+        spec.mechanisms.reverse();
+        assert_eq!(ordered, identity_of(&spec, &dispositions));
+        let mut changed_role = dispositions.clone();
+        changed_role[0].role = MechanismRole::NativeInTarget;
+        assert_ne!(ordered, identity_of(&spec, &changed_role));
+        spec.edges[0] = ("y".into(), "x".into());
+        assert_ne!(ordered, identity_of(&spec, &dispositions));
+    }
+
     #[test]
     fn fa7_mechanism_and_dependence_preserve_parameter_associations() {
         let parent = |name: &str| ParentBinding {
@@ -763,33 +791,9 @@ mod fa7_mechanism_identity_tests {
             artifact_id: "fit".into(),
             evidence_id: "data".into(),
         };
-        let canonical = identity_of(&spec, &[disposition.clone()]);
+        let canonical = identity_of(&spec, std::slice::from_ref(&disposition));
         spec.dependence = reversed;
-        assert_eq!(canonical, identity_of(&spec, &[disposition.clone()]));
-        let mut root = spec.mechanisms[0].clone();
-        root.variable = "x".into();
-        root.parents.clear();
-        root.conditioning_set.clear();
-        root.form =
-            MechanismForm::LinearGaussian { intercept: 0.0, sigma: 1.0, coefficients: vec![] };
-        root.uncertainty = None;
-        spec.mechanisms.push(root);
-        spec.edges = vec![("x".into(), "y".into())];
-        let root_disposition = MechanismDisposition {
-            variable: "x".into(),
-            role: MechanismRole::NativeInTarget,
-            fitted_population: "p".into(),
-            artifact_id: "fit".into(),
-            evidence_id: "data".into(),
-        };
-        let dispositions = [disposition.clone(), root_disposition];
-        let ordered = identity_of(&spec, &dispositions);
-        spec.mechanisms.reverse();
-        assert_eq!(ordered, identity_of(&spec, &dispositions));
-        let mut changed_role = dispositions.clone();
-        changed_role[0].role = MechanismRole::NativeInTarget;
-        assert_ne!(ordered, identity_of(&spec, &changed_role));
-        spec.edges[0] = ("y".into(), "x".into());
-        assert_ne!(ordered, identity_of(&spec, &dispositions));
+        assert_eq!(canonical, identity_of(&spec, std::slice::from_ref(&disposition)));
+        assert_graph_identity_roles(spec, disposition);
     }
 }

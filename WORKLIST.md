@@ -3402,6 +3402,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Merged 35 signed binary64 commits through `cd6e70fe4e`. Fixed shared mediation range iteration and constant-arm scatter. The single-outlier scale check accepts a finite pooled standard deviation even when an intermediate square overflows. Truly unrepresentable scale remains refused. Seven development suites passed 2,900 tests with 40 ignored before lint cleanup.
 - All 124 focused facade tests passed after the path changes. The shared stack fixture also passed 37 engineering checks. The core and kernel cleanup passed 615 tests and strict Clippy. Final workspace lint, binding checks and receipt refresh are in progress.
 - Preserved exact scale, quantile and Monte Carlo comparisons, removed temporary allocation from role framing and split long mixture checks. Refreshed the contract, design and statistics evidence bindings. Workspace rerun pending.
+- Replaced the bootstrap reason-string check with a two-horizon coefficient and mean split. Reviewed calibration, covariance and prediction helpers and retained exact binary64 regression values. Refreshed affected bindings.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

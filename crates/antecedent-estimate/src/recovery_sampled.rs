@@ -1532,7 +1532,7 @@ fn fa7_sampled_input_row_roles() {
             rows.reverse();
         }
         if m & 8 != 0 {
-            rows.push(rows[0].clone());
+            rows.push(rows[0]);
         }
         assert!(
             seen.insert(input_digest(&SampledObservationInput { snapshot_id: "s".into(), rows }))

@@ -538,7 +538,8 @@ fn declared_observations(
         let Some(rows) = ledger.source(id).and_then(|source| source.effective.known()) else {
             return LawEvidence::undeclared();
         };
-        identities.extend(rows.iter().map(|row| row.digest()));
+        identities
+            .extend(rows.iter().map(antecedent_contract::evidence_ledger::ObservationId::digest));
     }
     LawEvidence::declared(identities)
 }
