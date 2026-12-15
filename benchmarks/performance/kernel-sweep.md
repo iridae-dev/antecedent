@@ -59,3 +59,9 @@ of a diagonally dominant fixture. Scratch is reused where the API allows.
 | square | 8 | 2644 | 2463 |
 | square | 32 | 130602 | 127283 |
 | square | 99 | 2962951 | 2410898 |
+| square (row RHS) | 32 | 144967 | 117052 |
+| square (row RHS) | 99 | 3968864 | 2877244 |
+| square (row RHS) | 192 | 79509792 | 40384417 |
+| square (vs a3de2a4431) | 32 | 99869 | 83861 |
+| square (vs a3de2a4431) | 99 | 2525812 | 2431059 |
+| square (vs a3de2a4431) | 192 | 18480458 | 15907166 |

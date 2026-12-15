@@ -146,18 +146,21 @@ pub fn gauss_jordan_solve_with_pivot(
     n: usize,
     nrhs: usize,
 ) -> Option<f64> {
-    eliminate::<true>(a, rhs, n, nrhs)
+    eliminate::<true, false>(a, rhs, n, nrhs)
 }
 
 // Public callers observe the entire reduced matrix. Private solves discard
 // it, so they only need the active suffix: completed columns never feed
 // later pivot searches, factors, or right-hand sides.
-fn eliminate<const KEEP_MATRIX: bool>(
+fn eliminate<const KEEP_MATRIX: bool, const ROW_RHS: bool>(
     a: &mut [f64],
     rhs: &mut [f64],
     n: usize,
     nrhs: usize,
 ) -> Option<f64> {
+    // Inversion starts with identity in either layout. Keep its RHS rows
+    // contiguous during elimination and unscale the result in place.
+    let index = |row: usize, k: usize| if ROW_RHS { row * nrhs + k } else { k * n + row };
     let nn = n.saturating_mul(n);
     if n == 0 || a.len() < nn || rhs.len() < nrhs.saturating_mul(n) {
         return None;
@@ -199,7 +202,7 @@ fn eliminate<const KEEP_MATRIX: bool>(
                 a.swap(col * n + j, best_row * n + j);
             }
             for k in 0..nrhs {
-                rhs.swap(k * n + col, k * n + best_row);
+                rhs.swap(index(col, k), index(best_row, k));
             }
         }
         let pivot = a[col * n + col];
@@ -207,7 +210,7 @@ fn eliminate<const KEEP_MATRIX: bool>(
             a[col * n + j] /= pivot;
         }
         for k in 0..nrhs {
-            rhs[k * n + col] /= pivot;
+            rhs[index(col, k)] /= pivot;
         }
         for row in 0..n {
             if row == col {
@@ -220,8 +223,8 @@ fn eliminate<const KEEP_MATRIX: bool>(
                     crate::numeric::cancel_axpy(a[row * n + j], factor, a[col * n + j]);
             }
             for k in 0..nrhs {
-                rhs[k * n + row] =
-                    crate::numeric::cancel_axpy(rhs[k * n + row], factor, rhs[k * n + col]);
+                rhs[index(row, k)] =
+                    crate::numeric::cancel_axpy(rhs[index(row, k)], factor, rhs[index(col, k)]);
             }
         }
     }
@@ -253,12 +256,12 @@ pub fn invert_square(a_in: &[f64], n: usize) -> Option<Vec<f64>> {
     for j in 0..n {
         rhs[j * n + j] = 1.0;
     }
-    eliminate::<false>(&mut a, &mut rhs, n, n)?;
-    let mut inv = vec![0.0; nn];
+    eliminate::<false, true>(&mut a, &mut rhs, n, n)?;
+    let mut inv = rhs;
     for i in 0..n {
         for j in 0..n {
             // As above, do not form a scale product that can overflow.
-            inv[i * n + j] = divide_by_scale_pair(rhs[j * n + i], scales[i], scales[j]);
+            inv[i * n + j] = divide_by_scale_pair(inv[i * n + j], scales[i], scales[j]);
         }
     }
     if inv.iter().any(|value| !value.is_finite()) {
@@ -295,7 +298,7 @@ pub fn solve_square(a_in: &[f64], n: usize, b: &[f64]) -> Option<Vec<f64>> {
     equilibrate_into(a_in, &scales, n, &mut a);
     let mut rhs: Vec<f64> =
         b[..n].iter().zip(&scales).map(|(value, scale)| value / scale).collect();
-    eliminate::<false>(&mut a, &mut rhs, n, 1)?;
+    eliminate::<false, false>(&mut a, &mut rhs, n, 1)?;
     let x: Vec<f64> = rhs.iter().zip(&scales).map(|(value, scale)| value / scale).collect();
     x.iter().all(|value| value.is_finite()).then_some(x)
 }
