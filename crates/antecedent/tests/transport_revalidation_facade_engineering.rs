@@ -6,14 +6,16 @@
 use std::collections::BTreeMap;
 
 use antecedent::analysis::composition_verification::{
-    Revalidation, SupportStanding, TrustStanding, consume_composition_verification_artifact,
+    CalibrationDeclaration, CalibrationState, Revalidation, SupportStanding, TrustStanding,
+    consume_composition_verification_artifact,
 };
 use antecedent::analysis::transport_revalidation::{
     DETAIL_DUPLICATE_CLAIM, DETAIL_SOURCE_UNDECLARED, DETAIL_TARGET_MISMATCH, SceneCalibration,
     SceneClaim, SceneClaimKind, SceneTarget, TransportClaimState, TransportReason, TransportScene,
-    TransportSceneBuilder, claim_node_key, revalidate,
+    TransportSceneBuilder, claim_node_key, revalidate, transported_claim_standing,
 };
 use antecedent::analysis::{TransportDeclaration, TransportedResponse, TransportedRoute};
+use antecedent_contract::ProviderTrust;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{SemanticDigest, SupportStatus};
 
@@ -160,6 +162,16 @@ fn an_unchanged_scene_is_still_valid_and_its_classification_replays_from_bytes()
 
 #[test]
 fn a_calibration_record_is_never_inherited_by_another_target() {
+    let trial = response("effect", "trial", "clinic_b", 2.0);
+    let own_standing = transported_claim_standing(
+        &trial,
+        CalibrationDeclaration::PointOnly,
+        Some(ProviderTrust::ExactRequestVerified),
+    )
+    .unwrap();
+    assert_eq!(own_standing.calibration, CalibrationDeclaration::PointOnly);
+    assert_eq!(own_standing.trust, TrustStanding::Held);
+    assert_ne!(own_standing.calibration, CalibrationDeclaration::Required);
     // A record established at the target of the earlier scene.
     let builder_before = TransportSceneBuilder::new("clinic_b", digest(1));
     let own_target = builder_before.target_identity();
@@ -193,6 +205,20 @@ fn a_calibration_record_is_never_inherited_by_another_target() {
     let effect = inspection.claims.iter().find(|c| c.key == "effect_trial").unwrap();
     assert!(effect.calibration_withdrawn);
     assert!(effect.reasons.contains(&"calibration_from_another_target"));
+    assert_eq!(claim.calibration, CalibrationState::Lost);
+    assert_eq!(
+        report.claim("effect_registry").unwrap().calibration,
+        CalibrationState::NotApplicable
+    );
+    assert_eq!(report.claim("treat_or_wait").unwrap().calibration, CalibrationState::NotApplicable);
+    let bytes = report.export("moved-calibration").unwrap();
+    let consumed =
+        consume_composition_verification_artifact(&bytes, Some(report.verification().identity()))
+            .unwrap();
+    let replayed = consumed.revalidation().claim(&claim_node_key("effect_trial")).unwrap();
+    assert_eq!(replayed.class, Revalidation::Withdrawn);
+    assert_eq!(replayed.calibration.state, CalibrationState::Lost);
+    assert_ne!(replayed.calibration.state, CalibrationState::Held);
 }
 
 #[test]
@@ -217,6 +243,15 @@ fn an_unsupported_target_withdraws_every_transported_claim() {
     assert_eq!(
         report.revalidation().removed(),
         &["effect_registry".to_owned(), "treat_or_wait".to_owned()]
+    );
+    assert_ne!(claim.calibration, CalibrationState::Held);
+    let bytes = report.export("unsupported-target").unwrap();
+    let consumed =
+        consume_composition_verification_artifact(&bytes, Some(report.verification().identity()))
+            .unwrap();
+    assert_eq!(
+        consumed.revalidation().claim(&claim_node_key("effect_trial")).unwrap().class,
+        Revalidation::Withdrawn
     );
 }
 

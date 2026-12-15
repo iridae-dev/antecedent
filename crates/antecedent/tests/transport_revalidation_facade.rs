@@ -16,11 +16,15 @@
 
 use std::collections::BTreeMap;
 
-use antecedent::analysis::composition_verification::{Revalidation, TrustStanding};
+use antecedent::analysis::composition_verification::{
+    CalibrationDeclaration, CalibrationState, PriorAuthority, Revalidation, TrustStanding,
+};
 use antecedent::analysis::transport_revalidation::{
-    SceneCalibration, TransportReason, TransportScene, TransportSceneBuilder, revalidate,
+    SceneCalibration, TransportReason, TransportScene, TransportSceneBuilder, claim_node_key,
+    revalidate,
 };
 use antecedent::analysis::{TransportDeclaration, TransportedResponse, TransportedRoute};
+use antecedent_contract::ProviderTrust;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{SemanticDigest, SupportStatus};
 
@@ -119,4 +123,56 @@ fn a_changed_source_recomputes_only_the_claims_that_count_it() {
     assert_eq!(effect.class, "recompute");
     assert_eq!(effect.prior_authority, "not_retained");
     assert!(effect.reasons.contains(&"source_evidence_changed"));
+    assert_eq!(report.claim("effect_trial").unwrap().authority, PriorAuthority::NotRetained);
+    assert_eq!(report.claim("effect_registry").unwrap().authority, PriorAuthority::Retained);
+    assert_eq!(
+        report.claim("effect_registry").unwrap().calibration,
+        CalibrationState::NotApplicable
+    );
+    assert_eq!(report.claim("treat_or_wait").unwrap().calibration, CalibrationState::NotApplicable);
+
+    // A first classification establishes the scene; an unchanged scene retains it.
+    let established = revalidate(None, &before, &BTreeMap::new()).unwrap();
+    assert_eq!(class(&established, "treat_or_wait"), Revalidation::StillValid);
+    assert_eq!(established.claim("effect_trial").unwrap().authority, PriorAuthority::Retained);
+    let retained = revalidate(Some(&before), &before, &BTreeMap::new()).unwrap();
+    assert_eq!(class(&retained, "effect_trial"), Revalidation::StillValid);
+    assert_eq!(retained.claim("treat_or_wait").unwrap().authority, PriorAuthority::Retained);
+
+    // A record and a held provider trust on one claim do not move onto its sibling or the decision.
+    let own = TransportSceneBuilder::new("clinic_b", digest(1)).target_identity();
+    let held = scene(1, 10, Some(own));
+    let held_report = revalidate(None, &held, &BTreeMap::new()).unwrap();
+    assert_eq!(held_report.claim("effect_trial").unwrap().calibration, CalibrationState::Held);
+    assert_eq!(
+        held_report.claim("effect_registry").unwrap().calibration,
+        CalibrationState::NotApplicable
+    );
+    assert_eq!(
+        held_report.claim("treat_or_wait").unwrap().calibration,
+        CalibrationState::NotApplicable
+    );
+    let trusted = TransportSceneBuilder::new("clinic_b", digest(1))
+        .source("trial", digest(10))
+        .transported_claim(
+            "effect",
+            &response("effect", "trial", "clinic_b", 2.0),
+            SceneCalibration::PointOnly,
+            Some(ProviderTrust::ExactRequestVerified),
+        )
+        .decision("treat", digest(40), digest(41), &["effect"])
+        .build()
+        .unwrap();
+    assert_eq!(trusted.claims[0].trust, TrustStanding::Held);
+    let graph = trusted.graph().unwrap();
+    let decision = graph.node(&claim_node_key("treat")).unwrap();
+    assert_eq!(decision.trust, TrustStanding::NotApplicable);
+    assert_eq!(decision.calibration, CalibrationDeclaration::PointOnly);
+    let trusted_report = revalidate(None, &trusted, &BTreeMap::new()).unwrap();
+    assert_eq!(trusted_report.claim("effect").unwrap().class, Revalidation::StillValid);
+    assert_eq!(trusted_report.claim("treat").unwrap().calibration, CalibrationState::NotApplicable);
+    assert_eq!(
+        trusted_report.claim("effect").unwrap().calibration,
+        CalibrationState::NotApplicable
+    );
 }

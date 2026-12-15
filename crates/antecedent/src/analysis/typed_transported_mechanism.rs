@@ -619,28 +619,223 @@ fn typed_transport_standing(
 
 #[cfg(test)]
 mod standing_tests {
+    use std::collections::BTreeMap;
+
     use super::super::composition_verification::{
-        CalibrationDeclaration, SupportStanding, TrustStanding, library_transported_standing,
+        CalibrationDeclaration, CalibrationState, CompositionGraph, CompositionVerification,
+        NodeKind, Revalidation, SupportStanding, TrustStanding,
     };
     use super::*;
+    use crate::support::CellStatus;
+    use crate::support::unit::{SupportKey, decide};
+    use antecedent_core::{CausalRng, ExecutionContext, SemanticDigest};
+    use antecedent_model::compose::{
+        MechanismContext, MechanismOrigin, MechanismProvenance, SelectionDiagramDeclaration,
+        SelectionNodeDeclaration,
+    };
+
+    const UNIT: &str = "structural.typed_mechanism_transport";
+
+    fn publication_admits_the_unit() -> bool {
+        decide(&SupportKey::Unit(crate::support::UnitId::new(UNIT))).status == CellStatus::Supported
+    }
+
+    /// Standing written from the receipt's labels and the support cell, not from
+    /// [`typed_transport_standing`].
+    fn expected_standing(
+        live_publication: bool,
+    ) -> super::super::composition_verification::ClaimStanding {
+        let mut standing = super::super::composition_verification::ClaimStanding::native_point();
+        let extrapolative_inside_support =
+            TYPED_TRANSPORT_SUPPORT == "extrapolative" && TYPED_TRANSPORT_INFERENCE == "point_only";
+        assert!(extrapolative_inside_support, "the receipt's labels are the premise");
+        if !(live_publication && publication_admits_the_unit()) {
+            standing = standing.with_unsupported(vec![UNIT.to_owned()]);
+        }
+        standing
+    }
+
+    fn columns(seed: u64, shift: f64) -> BTreeMap<String, Vec<f64>> {
+        let mut rng = CausalRng::from_seed(seed);
+        let values = (0..48)
+            .map(|_| {
+                let u1 = (1.0 - rng.next_f64()).max(1e-300);
+                let u2 = rng.next_f64();
+                shift + (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()
+            })
+            .collect();
+        BTreeMap::from([("x".to_owned(), values)])
+    }
+
+    fn context(population: &str) -> MechanismContext {
+        MechanismContext { population: population.into(), regime: "observational".into() }
+    }
+
+    fn provenance(population: &str) -> MechanismProvenance {
+        MechanismProvenance {
+            origin: MechanismOrigin::Fitted,
+            artifact_id: format!("fit:{population}:x"),
+            evidence_id: format!("evidence:{population}"),
+        }
+    }
+
+    fn spec() -> MechanismSpec {
+        MechanismSpec {
+            variable: "x".into(),
+            parents: vec![],
+            mean: MeanSpec::Polynomial { degree: 1, interactions: false },
+            family: ResponseFamily::Gaussian,
+        }
+    }
+
+    fn request(source: FittedMechanism, target: Vec<FittedMechanism>) -> TypedTransportRequest {
+        TypedTransportRequest {
+            target: context("target"),
+            diagram: SelectionDiagramDeclaration {
+                source_population: "source".into(),
+                target_population: "target".into(),
+                selection_nodes: vec![SelectionNodeDeclaration {
+                    name: "S".into(),
+                    points_into: vec!["x".into()],
+                }],
+            },
+            source_mechanisms: vec![source],
+            target_mechanisms: target,
+            invariances: vec![],
+            dependence: ParameterDependence::IndependentByDesign {
+                justification: "one mechanism, fitted apart from the target".into(),
+            },
+            invariance_level: 0.01,
+        }
+    }
+
+    #[allow(
+        deprecated,
+        reason = "the standing check uses the direct transport the compiled route calls"
+    )]
+    fn transported(shift: f64) -> TypedTransportedComposition {
+        let ctx = ExecutionContext::for_tests(1);
+        let source = fit_typed_mechanism(
+            &spec(),
+            &columns(11, 0.0),
+            context("source"),
+            provenance("source"),
+            None,
+            &ctx,
+        )
+        .unwrap();
+        let target = refit_typed_mechanism_in_target(
+            &source,
+            &columns(12, shift),
+            context("target"),
+            provenance("target"),
+            &ctx,
+        )
+        .unwrap();
+        transport_typed_mechanisms(&request(source, vec![target]), &ctx).unwrap_or_else(|refusal| {
+            assert_ne!(refusal.code(), "not_supported", "{refusal:?}");
+            panic!("{refusal:?}");
+        })
+    }
+
+    fn assert_no_acquired_trust_or_record(
+        composition: &TypedTransportedComposition,
+        standing: &super::super::composition_verification::ClaimStanding,
+    ) {
+        assert_eq!(standing.trust, TrustStanding::NotApplicable);
+        assert_ne!(standing.trust, TrustStanding::Held);
+        assert_eq!(standing.calibration, CalibrationDeclaration::PointOnly);
+        assert_ne!(standing.calibration, CalibrationDeclaration::Required);
+        assert_eq!(composition.receipt().support, "extrapolative");
+        assert_eq!(composition.receipt().inference, "point_only");
+        let node = composition.composition_node("typed");
+        assert_eq!(node.standing(), standing.clone());
+        assert!(node.assumptions.iter().any(|premise| premise == "support_label:extrapolative"));
+        let record = SemanticDigest::from_bytes([9; 32]);
+        let sibling = super::super::composition_verification::CompositionNode::new(
+            "sibling",
+            NodeKind::CohortSource,
+            SemanticDigest::from_bytes([8; 32]),
+        )
+        .with_coordinate(record)
+        .with_calibration(CalibrationDeclaration::Held { record, coordinate: record })
+        .with_trust(TrustStanding::Held);
+        let mut graph = CompositionGraph::new();
+        graph.add_node(node).unwrap();
+        graph.add_node(sibling).unwrap();
+        let verified =
+            CompositionVerification::verify(None, &graph, &BTreeMap::new(), None).unwrap();
+        let claim = verified.classify("typed").unwrap();
+        assert_eq!(claim.calibration.state, CalibrationState::NotApplicable);
+        assert_ne!(claim.calibration.state, CalibrationState::Held);
+        assert_ne!(claim.calibration.state, CalibrationState::Inherited);
+        let neighbor = verified.classify("sibling").unwrap();
+        assert_eq!(neighbor.calibration.state, CalibrationState::Held);
+        assert_eq!(neighbor.class, Revalidation::StillValid);
+        if matches!(standing.support, SupportStanding::Supported) {
+            assert_eq!(claim.class, Revalidation::StillValid);
+        } else {
+            assert_eq!(claim.class, Revalidation::Withdrawn);
+        }
+    }
 
     #[test]
+    #[allow(deprecated, reason = "restoration re-derives through the direct transport")]
     fn site_a_typed_transport_states_no_trust_no_record_and_its_own_label() {
-        let standing = typed_transport_standing(false);
-        assert_eq!(standing.trust, TrustStanding::NotApplicable);
-        assert_eq!(standing.calibration, CalibrationDeclaration::PointOnly);
-        // The label is extrapolative, never supported, and the graph standing is exactly the
-        // library rule for it: a label past extrapolative would name its coordinates.
-        assert_eq!(TYPED_TRANSPORT_SUPPORT, "extrapolative");
-        assert_eq!(
-            standing,
-            library_transported_standing(TYPED_TRANSPORT_SUPPORT, &[])
-                .with_unsupported(vec!["structural.typed_mechanism_transport".into()])
-        );
+        let ctx = ExecutionContext::for_tests(1);
+        let source = fit_typed_mechanism(
+            &spec(),
+            &columns(11, 0.0),
+            context("source"),
+            provenance("source"),
+            None,
+            &ctx,
+        )
+        .unwrap();
+        let missing = transport_typed_mechanisms(&request(source.clone(), vec![]), &ctx);
+        match missing {
+            Err(refusal) if refusal.code() == "not_supported" && !cfg!(feature = "development") => {
+                return;
+            }
+            Err(refusal) => {
+                assert_eq!(refusal.details(), vec![DETAIL_SHIFTED_WITHOUT_TARGET_EVIDENCE]);
+            }
+            Ok(_) => panic!("a shifted mechanism with no target fit issued a standing"),
+        }
+
+        let live = transported(0.0);
+        let standing = live.claim_standing();
+        assert_eq!(standing, expected_standing(true));
+        assert_no_acquired_trust_or_record(&live, &standing);
+
+        let target = refit_typed_mechanism_in_target(
+            &source,
+            &columns(12, 0.0),
+            context("target"),
+            provenance("target"),
+            &ctx,
+        )
+        .unwrap();
+        let replayed =
+            verify_typed_transport(&request(source, vec![target]), &live.identity_hex(), &ctx)
+                .unwrap();
+        let restored = replayed.claim_standing();
+        assert_eq!(restored, expected_standing(false));
         assert!(matches!(
-            library_transported_standing("outside_empirical_support", &[]).support,
-            SupportStanding::Unsupported { .. }
+            &restored.support,
+            SupportStanding::Unsupported { coordinates } if coordinates == &[UNIT.to_owned()]
         ));
+        assert_no_acquired_trust_or_record(&replayed, &restored);
+        if matches!(standing.support, SupportStanding::Supported) {
+            assert_ne!(restored.support, SupportStanding::Supported);
+        }
+
+        let moved = transported(0.4);
+        let moved_standing = moved.claim_standing();
+        assert_eq!(moved_standing, expected_standing(true));
+        assert_ne!(moved.identity_hex(), live.identity_hex());
+        assert_eq!(moved_standing.calibration, standing.calibration);
+        assert_eq!(moved_standing.trust, standing.trust);
     }
 }
 
