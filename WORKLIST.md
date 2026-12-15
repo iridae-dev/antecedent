@@ -3395,6 +3395,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-12
 - Done when: each applicable row has a demonstrated route, documented bound and property-specific negative control or an explicit reviewed limitation. Report remaining fixed examples separately. Replacing the comparator with a self-comparison must fail the negative control.
 - The exact-test diagnostic uses the existing Cargo target and coverage tools. Four diagnostic controls and 27 trace receipt tests pass. Profiles confirmed the prior, posterior, horizon and temporal support checks. Misdirected selectors surfaced in discovery, recovery and standing. Review the remaining misses and distinguish helper-only checks from producer checks before refreshing bindings.
 - Completed checks include the 128-case claim acceptance table, a detected dropped binding predicate and the response label table. Normalization now checks graph sample shape and preserves marginals. Planner, projection and lowering changes address scale-dependent identification. Remaining work includes checking other mass consumers, replaying affected selectors, reviewing fixed examples and refreshing formal receipts.
+- The branch DCO audit found 177 missing sign-offs through `b5c0dc3702`, including 39 commits in this effort. The author certified all 177 for retrospective sign-off using the repository’s remediation procedure. The local commit-message hook is enabled.
 
 ## 6. Appendices
 
