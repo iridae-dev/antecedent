@@ -4,9 +4,22 @@ This review covers the 142 identity and 156 standing sites selected from the ear
 
 Each control names a distinction the assertion must catch. These are finite checks. A control describes the expected failure and does not imply a source mutation was run. Unless a row explicitly checks rejection, input validity is a premise. Digest comparisons additionally assume no collision. The registered tests define the exact fixtures. A profile establishes entry only.
 
+## How much does a fixed example establish?
+
+The scanner classifies the text of the selected Rust test. It can miss loops in helpers. It also ignores separate campaign cases and proofs when counting fixed Rust examples. Treat the following counts as a conservative reading of what the unit tests establish.
+
+| Evidence within the fixed group | Identity | Standing | What a passing test rules out |
+| --- | ---: | ---: | --- |
+| Complete enumeration of a stated input space | 4 | 1 | Every unequal pair for the four finite identity families in the additional review, and both publication flags for typed transport under the current publication configuration. |
+| Credit only the described examples or transformations | 20 | 125 | A defect that changes one of the recorded observations. Untested combinations may still differ. |
+
+These are lower bounds on exhaustive coverage. For example, training identity uses generated permutations through a shared comparator. That exercises more than one example but does not enumerate every possible training table. The other rows describe their individual limits. An inventory review can finish with those limits recorded. A claim of general correctness would need further evidence.
+
+The support premise test now covers the full product of five statuses and two premise states on one node fixture. It left the fixed group because the loop is visible in the selected test. The scope still excludes arbitrary input assumption lists.
+
 ## Identity
 
-At review, 29 sites across the inventory had only fixed assertions among their Rust unit selectors. Of those, 8 appear below. The rest are addressed in the additional review. This syntactic classification counts some bounded helper calls and can coexist with formal evidence. A † marks rows still classified this way.
+At review, 24 sites across the inventory had only fixed assertions among their Rust unit selectors. Of those, 3 appear below. The rest are addressed in the additional review. This syntactic classification counts some bounded helper calls and can coexist with formal evidence. A † marks rows still classified this way.
 
 ### `antecedent.analysis.decision_result.supplied_child_identity`
 
@@ -134,13 +147,13 @@ At review, 29 sites across the inventory had only fixed assertions among their R
 - **Control** Changing either digest changes the lowered identity.
 - **Limits** Row and column counts stay at the fixture values.
 
-### `antecedent.compiled_native_cohort_fit.question_digest` †
+### `antecedent.compiled_native_cohort_fit.question_digest`
 
 - **Scope** The shared python fixture digest, plus three rows: swapped feature ids with fixed columns, a dropped feature, and the text pairs ab/c and a/bc.
 - **Control** Swapping feature ids, dropping a feature, or moving text across the two ids changes the lowered identity.
 - **Assumptions** Valid quantity wires. BLAKE3 collision neglected. Question and source are the two digests inside compile.
 
-### `antecedent.compiled_native_cohort_fit.source_digest` †
+### `antecedent.compiled_native_cohort_fit.source_digest`
 
 - **Scope** The shared python fixture digest, plus outcomes 0,1,2 against a swap of the ends and against -0 in the first row.
 - **Control** Swapping outcomes or replacing 0 with -0 changes the lowered identity.
@@ -461,7 +474,7 @@ At review, 29 sites across the inventory had only fixed assertions among their R
 - **Control** Setting the same text on unit versus contract versus scenario does not collide. A present information value changes the digest.
 - **Limits** The joint-scenario source is still written without a presence word, as the released layout requires. Utility collections are the UtilityForm site.
 
-### `antecedent.planner.lowered.decision.UtilityForm.write` †
+### `antecedent.planner.lowered.decision.UtilityForm.write`
 
 - **Scope** Three coefficient pairs in each of the three counted tests: reversal, a dropped pair, intercept swapped with slope, -0, and Opaque.
 - **Control** Reordering coefficients, dropping one, swapping intercept with slope, or writing Opaque changes the digest. -0 differs from 0.
@@ -517,7 +530,7 @@ At review, 29 sites across the inventory had only fixed assertions among their R
 - **Control** Reversing the two laws, or crossing the threshold from absent to present, changes the program. A fraction that does not encode is outside this fixture.
 - **Limits** Selection-target and regime sets were not generated as their own set laws. Only the two-law order was swapped.
 
-### `contract.adaptive_design.choice.account` †
+### `contract.adaptive_design.choice.account`
 
 - **Scope** assert_set on three respondent ids and three source row ids, plus the a versus a#0 spelling and two-source role swap
 - **Control** A repeated row must stay admitted and not change the set. Dropping a row changes it. A mixed list containing a#1 is refused rather than stored without that row.
@@ -868,7 +881,7 @@ At review, 29 sites across the inventory had only fixed assertions among their R
 - **Control** Swapping a column without its id, or splitting text across two ids, changes the identity. -0 and 0 differ.
 - **Assumptions** Inputs the row struct admits. BLAKE3 collision neglected. Refused variants are not an admission rule.
 
-### `io_core.identity.reuse.score_reuse_digest` †
+### `io_core.identity.reuse.score_reuse_digest`
 
 - **Scope** ordered_laws on three adjustment ids and three intervention ids, with the other list held fixed
 - **Control** A swap, a dropped element, or a repeated covariate changes the digest. The same ids in adjustment_set and in intervened do not agree.
@@ -883,7 +896,7 @@ At review, 29 sites across the inventory had only fixed assertions among their R
 
 ## Standing
 
-At review, 144 sites across the inventory had only fixed assertions among their Rust unit selectors. Of those, 142 appear below. The rest are addressed in the additional review. This syntactic classification counts some bounded helper calls and can coexist with formal evidence. A † marks rows still classified this way.
+At review, 126 sites across the inventory had only fixed assertions among their Rust unit selectors. Of those, 125 appear below. The rest are addressed in the additional review. This syntactic classification counts some bounded helper calls and can coexist with formal evidence. A † marks rows still classified this way.
 
 ### `contract.bridge.BridgeContract.plan_distribution` †
 
@@ -946,31 +959,31 @@ At review, 144 sites across the inventory had only fixed assertions among their 
 - **Control** overlap is not appended. A second call does not lengthen the list. assumption:validation stays.
 - **Assumptions** The list only grows by source obligation ids that are not already present.
 
-### `contract.claim.CalibrationView.default` †
+### `contract.claim.CalibrationView.default`
 
 - **Scope** the default value compared field by field with literals, and used as the envelope constructor oracle
 - **Control** record id, counts, nominal, observed, basis, and scope are absent, so the default cannot be read as a measurement.
 - **Assumptions** There is one default. Secondary slots start empty.
 
-### `contract.claim.ClaimEnvelope.new` †
+### `contract.claim.ClaimEnvelope.new`
 
 - **Scope** a point with identified, supported, and evaluated domains, and an associational claim with not_claimed identification
 - **Control** Positive domains do not make the status calibrated. An associational claim stays not_claimed and not_measured, with empty attestation.
 - **Assumptions** Calibration and attestation are filled only by a later projection. The constructor does not validate the scientific payload.
 
-### `contract.claim.ClaimFreshness.of` †
+### `contract.claim.ClaimFreshness.of`
 
 - **Scope** offline withdrawal, offline supersession, offline with neither, matching snapshot under withdrawal and under supersession, a matching snapshot that is not locally ready, and a different snapshot
 - **Control** A matching snapshot does not override withdrawal or supersession. Offline without those facts leaves applicability unknown. Local unreadiness does not clear a matching snapshot.
 - **Assumptions** Historical validity is always true at this constructor. Local readiness is copied, not inferred.
 
-### `contract.claim.HandoffReceipt.lossless` †
+### `contract.claim.HandoffReceipt.lossless`
 
 - **Scope** the four required names and the empty omission, unresolved, and unavailable lists
 - **Control** Dropping domains from the retained list makes the receipt not equivalent.
 - **Assumptions** Equivalence is the receipt predicate, not a second call to lossless.
 
-### `contract.claim.HandoffReceipt.lossy_scalar` †
+### `contract.claim.HandoffReceipt.lossy_scalar`
 
 - **Scope** the retained pair, the four omissions, and the two unavailable operations, then the chain with a lossless receipt
 - **Control** equivalent_claim is false, and domains stay omitted after a lossless successor.
@@ -1000,7 +1013,7 @@ At review, 144 sites across the inventory had only fixed assertions among their 
 - **Control** The undeclared and unsupported nodes are withdrawn, so native support is not the default for an unstated node.
 - **Assumptions** Revalidation class is the independent standing outcome.
 
-### `contract.composition_graph.ClaimStanding.provider` †
+### `contract.composition_graph.ClaimStanding.provider`
 
 - **Scope** ExactRequestVerified with point-only calibration, Unverified with a held record, and both standings revalidated as a one-node graph
 - **Control** Unverified trust is Withdrawn and the node is withdrawn for provider trust. Exact verification stays StillValid. The held record on the unverified standing does not change the trust.
@@ -1073,7 +1086,7 @@ At review, 144 sites across the inventory had only fixed assertions among their 
 - **Control** try_unresolved refuses the separator record. The resolved record is not emitted.
 - **Assumptions** The infallible form substitutes a digest-keyed obligation when the record id cannot name a slot.
 
-### `contract.external_binding.check_column` †
+### `contract.external_binding.check_column`
 
 - **Scope** an undeclared column, a mixed supported/weak/missing column, supported values and the same values times 1000, an empty column, and a NaN
 - **Control** A mixed column ending in missing evidence is not supported. Scaled values keep the label and change the claim digest. Empty and NaN are refused.
@@ -1146,7 +1159,7 @@ At review, 144 sites across the inventory had only fixed assertions among their 
 - **Control** Native and unverified-for-the-requirement sources do not admit. Undeclared evidence does not connect. The connected calibration stays NotMeasured and the ledger declaration has no transport identity.
 - **Assumptions** interface_contract never writes CalibrationStatus::Measured. Admission is the refusal gate. The port is the standing the connection keeps.
 
-### `contract.reasoning.IdentificationSlot.identified_singleton` †
+### `contract.reasoning.IdentificationSlot.identified_singleton`
 
 - **Scope** IdentificationStatus::ALL, exact 0 or 1 masses, and try_new of the doubled masses
 - **Control** IdentifiedUnderPriorRestrictions has identified mass 0. Doubling either singleton mass is refused as not a unit partition.
@@ -1354,7 +1367,7 @@ At review, 144 sites across the inventory had only fixed assertions among their 
 - **Scope** Finite rows, a positive scale, signed zero, NaN and a second NaN payload, infinity, an empty buffer, a short row, a ragged remainder, and width zero.
 - **Control** A non-finite value clears only its arm. A buffer whose length is not a multiple of the width states no support, instead of treating a missing chunk as support.
 - **Assumptions** Failed refits are still refused before this mask is built. Scale here means magnitude of a finite estimate, not a probability threshold.
-- **Limits** refit_law itself was not executed, so the mask is checked on the function the law calls.
+- **Limits** This test isolates the mask. The separate refit_law test checks the compiled fit.
 
 ### `facade.composition_verification.CompositionVerification.verify` †
 
@@ -1398,7 +1411,7 @@ At review, 144 sites across the inventory had only fixed assertions among their 
 - **Control** A capability unit reported as a graphless coordinate, or NotSupported given a coordinate, fails the test. The capability stamp returns an error and leaves the contract status unchanged.
 - **Assumptions** The coordinate is graphless:family/design/method/inference_claim and is written only when support_status() is Supported.
 
-### `facade.contract.evidence_needs.derive` †
+### `facade.contract.evidence_needs.derive`
 
 - **Scope** The T→W→Y graph with T↔Y and W↔Y yields collect_panel, find_instrument, both common causes, and experiments on t and w. Nonparametric, partial, and graph-dependent statuses, a missing product, a temporal query, and the same not-identified result on a CPDAG are empty.
 - **Control** Needs from an identified product, or from the CPDAG, would mean a failed status or an unreadable class was promoted.
@@ -1501,13 +1514,13 @@ At review, 144 sites across the inventory had only fixed assertions among their 
 - **Control** An outside-support dose labelled feasible, a NaN mean labelled feasible, or the scaled miss labelled feasible, fails the test.
 - **Assumptions** The tolerance is the test's 1e-12. A common positive scale of the estimate and the threshold preserves the meet and the miss.
 
-### `facade.joint_law_composed_basis.resolve` †
+### `facade.joint_law_composed_basis.resolve`
 
 - **Scope** The same bases as the slot check: shipped coordinate at two row counts, unidentified mass 0 and 1, and interval method none.
 - **Control** A calibrated resolution, or a mass of 1 changing the resolution, fails the test.
 - **Assumptions** No owner means no record id, so the calibrated and not-attesting branches are not reached.
 
-### `facade.joint_law_composed_basis.slot` †
+### `facade.joint_law_composed_basis.slot`
 
 - **Scope** The shipped aligned-joint-law horizon coordinate at 80 and at 100,000 rows. Unidentified mass 0 and 1. Interval method none.
 - **Control** A calibrated slot, or a record id, on the shipped coordinate fails the test.
@@ -1570,7 +1583,7 @@ At review, 144 sites across the inventory had only fixed assertions among their 
 - **Assumptions** Plans use RemovalFirst, in process, on grid except the off-grid case. The identification plan does not include the downstream score and law.
 - **Limits** The fold-fit score route and a provider-request counter are outside this plan.
 
-### `facade.response_path.cell_aipw_response` †
+### `facade.response_path.cell_aipw_response`
 
 - **Scope** Not identified, graph dependent, partial, prior, parametric, and nonparametric, each supplied on the same query.
 - **Control** Raising not-identified or graph-dependent to a status that carries identified mass fails the test.
@@ -1624,7 +1637,7 @@ At review, 144 sites across the inventory had only fixed assertions among their 
 - **Assumptions** A development build records a release refusal and still runs the route. Record gaps are measurement or surface-record strings.
 - **Limits** The callback returns Ok, so the release error value is still checked by require_program_unscoped in the same test.
 
-### `facade.transport_grid.TransportGridPoint.support_status` †
+### `facade.transport_grid.TransportGridPoint.support_status`
 
 - **Scope** The exact fixture and the sampled fixture each have one supplied coordinate and one unbound coordinate. Kinds support_failure, zero_ratio_denominator, and empty are outside support. The pair of statuses stays MissingEvidence then Supported.
 - **Control** Reading the unbound coordinate as Supported, or a support failure as MissingEvidence, would fail. A summary that called both coordinates executable would fail.
@@ -1663,7 +1676,7 @@ At review, 144 sites across the inventory had only fixed assertions among their 
 - **Assumptions** Binary misclassification fixtures and one attested external latent posterior of 40 units and 20 draws. The posterior's coefficient is not the oracle. The standing is.
 - **Limits** The undeclared-trust arm is not reached on a value: prepare refuses an external posterior with no provider before an estimate exists, and that refusal is the check.
 
-### `facade.transported_mechanism.claim_standing` †
+### `facade.transported_mechanism.claim_standing`
 
 - **Scope** A carried outcome and a fully refitted outcome both have trust not applicable, point-only calibration, and the supported facet of an extrapolative label. The node standing equals claim_standing and states support_label:extrapolative. The contrast interval's calibration status is not_measured with no record id, and the standing is unchanged. Identity changes when the outcome is refitted and the standing does not. A selection arrow into a mechanism with no target fit is refused with population_selection_arrow_into_mechanism. verify_mechanism_transport restores the same standing. A wrong identity is refused. A sibling held record is not acquired.
 - **Control** A refit or a not_measured interval becoming a held or required calibration, a node missing the extrapolative premise, or a selection arrow with no target fit returning a standing would fail.
@@ -1682,7 +1695,7 @@ At review, 144 sites across the inventory had only fixed assertions among their 
 - **Control** A restored publication left Supported, or a live publication disagreeing with the receipt labels, fails the test.
 - **Assumptions** The independent standing is native point, withdrawn when the publication is not live or the unit is not supported.
 
-### `identify.envelope.IdentificationEnvelope.from_cases` †
+### `identify.envelope.IdentificationEnvelope.from_cases`
 
 - **Scope** Each single status at positive mass. A nonparametric case beside a parametric case. Scale 1 and 4 of a half-unidentified mixture. Empty input. A negative unidentified weight. A solely negative weight.
 - **Control** Promoting a mixed parametric envelope to nonparametric, or treating a negative weight as identified mass, fails the new test.
@@ -1721,7 +1734,7 @@ At review, 144 sites across the inventory had only fixed assertions among their 
 - **Control** An outside row count or a NaN mass labelled calibrated fails the test.
 - **Assumptions** With test records, slot_for reads calibration_slot_in. The unidentified-mass comparison uses the existing 1e-9 tolerance and treats a non-finite mass as above the record.
 
-### `io_core.bridge_artifact.source_from_wire` †
+### `io_core.bridge_artifact.source_from_wire`
 
 - **Scope** Stored words unknown, evaluated, not_claimed, contradicted, supported, and identified, an unknown spelling, and a NaN value.
 - **Control** Identified or supported domains on the restored source, or an unknown spelling accepted, fails the test.
@@ -1751,7 +1764,7 @@ At review, 144 sites across the inventory had only fixed assertions among their 
 - **Control** Reason forged becomes BASIS_MISSING. A calibrated status without a matching basis does not rederive to itself.
 - **Assumptions** A missing basis is not_measured with BASIS_MISSING unless the reason is the attested external estimate.
 
-### `io_core.composition_artifact.calibration_from_wire` †
+### `io_core.composition_artifact.calibration_from_wire`
 
 - **Scope** point_only with no fields, held with a record and coordinate, bare measured, and calibrated with a record attached.
 - **Control** measured or calibrated decoding as Held or PointOnly fails the test.
@@ -1855,7 +1868,7 @@ At review, 144 sites across the inventory had only fixed assertions among their 
 - **Limits** One score kind and one iid specification.
 ## Additional review
 
-The remaining 21 identity sites and two standing sites have the following bounds. Related writers share a row where they share the same test. Names below are unique suffixes within the corresponding inventory. The four enumerations use distinct input keys by construction. They check all unequal pairs within those keys. They have no nontrivial equivalent permutations in scope.
+The additional 21 identity sites and two standing sites have the following bounds. The transport premise test now loops over every support status. Related writers share a row where they share the same test. Names below are unique suffixes within the corresponding inventory. The four enumerations use distinct input keys by construction. They check all unequal pairs within those keys. They have no nontrivial equivalent permutations in scope.
 
 | Identity site | Scope and control |
 | --- | --- |

@@ -189,7 +189,7 @@ item = "impl:UtilityForm#0/fn:write#0"
 feeds = "DecisionProgram::write -> layer four identity of a lowered decision program"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/tests/preference_decision_compiled_plan_facts.rs::a_value_that_needs_draws_states_joint_draws_and_another_range_is_another_program", "unit:crates/antecedent/tests/preference_decision_compiled_plan_facts.rs::an_ordinary_decision_plan_states_exactly_the_facts_it_always_did", "unit:crates/antecedent/tests/preference_decision_compiled_design_engineering.rs::the_design_plan_carries_the_decision_and_its_carrier_is_checked_at_compile"]
+checks = ["unit:crates/antecedent/src/planner/lowered/decision.rs::site_utility_form_orders_coefficients_and_quantities", "unit:crates/antecedent/tests/preference_decision_compiled_plan_facts.rs::a_value_that_needs_draws_states_joint_draws_and_another_range_is_another_program", "unit:crates/antecedent/tests/preference_decision_compiled_plan_facts.rs::an_ordinary_decision_plan_states_exactly_the_facts_it_always_did", "unit:crates/antecedent/tests/preference_decision_compiled_design_engineering.rs::the_design_plan_carries_the_decision_and_its_carrier_is_checked_at_compile"]
 [[sites.collections]]
 name = "affine coefficients (intercept, slope)"
 class = "ordered"
@@ -237,7 +237,7 @@ item = "fn:account#0"
 feeds = "SourceDeclaration -> SourceId of the respondents source and each retained source in ChoiceEvidence (in-memory ledger)"
 released = false
 status = "checked"
-checks = ["adversarial:identity_sites.contract.choice_retained_rows_are_a_set", "unit:crates/antecedent-contract/src/adaptive_design/choice.rs::account_refuses_invalid_rows_even_without_prior_validation"]
+checks = ["unit:crates/antecedent-contract/src/adaptive_design/choice.rs::account_rows_are_sets_and_legacy_spellings_agree", "adversarial:identity_sites.contract.choice_retained_rows_are_a_set", "unit:crates/antecedent-contract/src/adaptive_design/choice.rs::account_refuses_invalid_rows_even_without_prior_validation"]
 [[sites.collections]]
 name = "respondent rows"
 class = "set"
@@ -2144,7 +2144,7 @@ item = "fn:record_identity#0"
 feeds = "AdaptivePolicySearchResult.record_identity (replay check in verify)"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/adaptive_policy_search_engineering.rs::a_fixed_seed_replays_exactly_and_a_new_seed_changes_the_record"]
+checks = ["unit:crates/antecedent-design/src/adaptive_policy_search.rs::record_identity_keeps_family_and_attempt_order", "unit:crates/antecedent-design/tests/adaptive_policy_search_engineering.rs::a_fixed_seed_replays_exactly_and_a_new_seed_changes_the_record"]
 [[sites.collections]]
 name = "families, attempts"
 class = "ordered"
@@ -2216,7 +2216,7 @@ item = "impl:CompositionBundle#0/fn:new#0"
 feeds = "bundle_identity (nodes, node content and Merkle link digests, edges) of the composition bundle"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/composition_bundle.rs::bundle_identity_is_invariant_to_node_and_edge_declaration_order"]
+checks = ["unit:crates/antecedent-design/src/composition_bundle.rs::requires_fields_are_framed_when_they_contain_the_separator", "unit:crates/antecedent-design/tests/composition_bundle.rs::bundle_identity_is_invariant_to_node_and_edge_declaration_order"]
 [[sites.collections]]
 name = "nodes"
 class = "set"
@@ -2597,7 +2597,7 @@ item = "impl:DesignRankingArtifactWire#0/fn:canonical#0"
 feeds = "DesignRankingArtifactWire::compute_digest -> artifact digest (sealed in DESIGN_RANKING artifact bytes; checked by consume_wire)"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/design_ranking_artifact.rs::reordered_candidates_preserve_identity_and_bytes", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::seal_refuses_a_later_declaration_with_the_same_id", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::retained_decision_state_is_checked_against_every_signal_after_reseal"]
+checks = ["unit:crates/antecedent-design/src/design_ranking_artifact.rs::canonical_sorts_source_digests_and_keeps_repeats", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::reordered_candidates_preserve_identity_and_bytes", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::seal_refuses_a_later_declaration_with_the_same_id", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::retained_decision_state_is_checked_against_every_signal_after_reseal"]
 note = "The artifact canonical form is a faithful multiset of what the producer stored (it never drops a stored entry); set meaning is applied where the identity is computed (rebuild_ranking and RankingRecord deduplicate source digests). Sealing refuses a repeated candidate id, so the semantic-id sort has no ties."
 [[sites.collections]]
 name = "candidates"
@@ -2642,7 +2642,7 @@ item = "impl:DesignRankingArtifactWire#0/fn:provenance_chain#0"
 feeds = "ProvenanceChain link ids and digests of the ranking (retained lineage; composition bundles)"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/coordinate_parity.rs::design_ranking_chain_has_the_literal_order_stages_and_an_independent_root_digest"]
+checks = ["unit:crates/antecedent-design/tests/coordinate_parity.rs::design_ranking_chain_digests_move_with_every_upstream_identity", "unit:crates/antecedent-design/tests/coordinate_parity.rs::design_ranking_chain_has_the_literal_order_stages_and_an_independent_root_digest"]
 [[sites.collections]]
 name = "source_digests"
 class = "set"
@@ -2675,7 +2675,7 @@ item = "fn:check_signal#0"
 feeds = "SignalReceipt rebuilt from the wire; receipt.identity() must equal candidate.signal_identity"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/design_ranking_artifact.rs::altered_signal_or_update_is_refused_even_when_resealed", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::signal_checks_bind_the_update_mode_and_lineage_to_the_candidate"]
+checks = ["unit:crates/antecedent-design/src/design_ranking_artifact/consuming.rs::check_signal_accepts_a_native_binomial_and_names_the_edited_slot", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::altered_signal_or_update_is_refused_even_when_resealed", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::signal_checks_bind_the_update_mode_and_lineage_to_the_candidate"]
 note = "evidence_lineage is a multiset by the exact-request rule of SignalRequest::fingerprint (a repeated id is a different request); no kernel reads repeats."
 [[sites.collections]]
 name = "evidence_lineage"
@@ -2690,7 +2690,7 @@ item = "fn:rebuild_ranking#0"
 feeds = "RankingRecord rebuilt from the wire; its identity() is compared with wire.ranking_identity"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/design_ranking_artifact.rs::stored_order_and_search_receipt_must_follow_from_the_values"]
+checks = ["unit:crates/antecedent-design/src/design_ranking_artifact.rs::rebuild_ranking_collapses_source_digests_to_a_set", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::stored_order_and_search_receipt_must_follow_from_the_values"]
 [[sites.collections]]
 name = "entries"
 class = "set"
@@ -2709,7 +2709,7 @@ item = "fn:request_wire#0"
 feeds = "SignalRequestWire.evidence_lineage inside the sealed ranking body (canonical() sorts again)"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/design_ranking_artifact.rs::altered_signal_or_update_is_refused_even_when_resealed", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::signal_checks_bind_the_update_mode_and_lineage_to_the_candidate"]
+checks = ["unit:crates/antecedent-design/src/design_ranking_artifact.rs::request_wire_lineage_is_a_multiset_and_roles_stay_apart", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::altered_signal_or_update_is_refused_even_when_resealed", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::signal_checks_bind_the_update_mode_and_lineage_to_the_candidate"]
 note = "evidence_lineage: multiset by the exact-request rule."
 [[sites.collections]]
 name = "evidence_lineage"
@@ -2816,7 +2816,7 @@ item = "fn:combined_identity#0"
 feeds = "TAG_COMPOSED identity of a composed forward response"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/inverse_forward_source.rs::composed_identity_is_order_invariant_and_follows_the_premises"]
+checks = ["unit:crates/antecedent-design/src/inverse_forward_source.rs::combined_identity_is_a_multiset_of_action_rows", "unit:crates/antecedent-design/tests/inverse_forward_source.rs::composed_identity_is_order_invariant_and_follows_the_premises"]
 [[sites.collections]]
 name = "actions (action id, premises digest)"
 class = "multiset"
@@ -2872,7 +2872,7 @@ item = "impl:Context<'_>#0/fn:identity#0"
 feeds = "ChoiceModelEstimate::identity -> MeasureOrigin::ChoiceEstimate and the accepted-preferences estimate basis"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/preference_choice_model_engineering.rs::a_fixed_seed_gives_the_same_estimate_and_record_order_does_not_matter"]
+checks = ["unit:crates/antecedent-design/src/preference_choice_model.rs::context_identity_follows_the_seed_and_the_records_digest", "unit:crates/antecedent-design/tests/preference_choice_model_engineering.rs::a_fixed_seed_gives_the_same_estimate_and_record_order_does_not_matter"]
 [[sites.collections]]
 name = "fields (model identity, records digest, decider after a presence word, level, draws, seed, fit options, covariance kind)"
 class = "ordered"
@@ -2973,7 +2973,7 @@ item = "fn:encode_value_relation#0"
 feeds = "per-value-relation digest inside ValueModel::identity"
 released = false
 status = "checked"
-checks = ["adversarial:identity_sites.preferences.value_model_value_relations", "unit:crates/antecedent-design/tests/preference_shape_learning_engineering.rs::value_relations_are_checked_identified_and_sent_to_the_certified_route", "unit:crates/antecedent-design/tests/preference_shape_learning_engineering.rs::value_relation_encoding_distinguishes_row_order_and_roles"]
+checks = ["unit:crates/antecedent-design/src/preference_model.rs::value_relation_rows_stay_with_their_weights", "adversarial:identity_sites.preferences.value_model_value_relations", "unit:crates/antecedent-design/tests/preference_shape_learning_engineering.rs::value_relations_are_checked_identified_and_sent_to_the_certified_route", "unit:crates/antecedent-design/tests/preference_shape_learning_engineering.rs::value_relation_encoding_distinguishes_row_order_and_roles"]
 [[sites.collections]]
 name = "chosen and rejected belief rows and weights"
 class = "ordered"
@@ -3001,7 +3001,7 @@ item = "fn:combine#0"
 feeds = "PriorSignalDiagnostics.source_digest (CanonicalWriter over source ids, weights and draws) and DecisionPrior::Draws"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/prior_signal.rs::source_order_does_not_change_the_prior_or_its_digest"]
+checks = ["unit:crates/antecedent-design/src/prior_signal.rs::combine_writes_sources_in_the_order_it_receives", "unit:crates/antecedent-design/tests/prior_signal.rs::source_order_does_not_change_the_prior_or_its_digest"]
 note = "Draws are compared by bit pattern (total_cmp, to_bits), the canonical real rule. source_digest describes the resulting prior and combination inputs; lineage is separately reported."
 [[sites.collections]]
 name = "shrunk draws per source"
@@ -3083,7 +3083,7 @@ item = "fn:derive_receipt#0"
 feeds = "BaseFailureBinding.obligation_ids -> ProposalReceipt::compute_identity (frozen obligation set)"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/proposal_receipt.rs::receipt_binds_failure_delta_derivation_cost_lineage_value_and_decision"]
+checks = ["unit:crates/antecedent-design/src/proposal_receipt.rs::derive_receipt_refuses_a_candidate_the_ranking_does_not_score", "unit:crates/antecedent-design/tests/proposal_receipt.rs::receipt_binds_failure_delta_derivation_cost_lineage_value_and_decision"]
 [[sites.collections]]
 name = "obligation_ids"
 class = "multiset"
@@ -3111,7 +3111,7 @@ item = "fn:snapshots_of#0"
 feeds = "LineageBinding.snapshots -> ProposalReceipt::compute_identity"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/proposal_receipt.rs::receipt_binds_failure_delta_derivation_cost_lineage_value_and_decision"]
+checks = ["unit:crates/antecedent-design/src/proposal_receipt.rs::snapshots_keep_lineage_multiplicity_and_separate_provider_roles", "unit:crates/antecedent-design/tests/proposal_receipt.rs::receipt_binds_failure_delta_derivation_cost_lineage_value_and_decision"]
 [[sites.collections]]
 name = "snapshots (evidence_lineage + provider snapshot)"
 class = "multiset"
@@ -3125,7 +3125,7 @@ item = "fn:sorted#0"
 feeds = "HypotheticalBinding.addressed / unmet -> ProposalReceipt::compute_identity"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/proposal_receipt.rs::receipt_identity_and_bundle_digests_bind"]
+checks = ["unit:crates/antecedent-design/src/proposal_receipt.rs::sorted_text_is_a_multiset", "unit:crates/antecedent-design/tests/proposal_receipt.rs::receipt_identity_and_bundle_digests_bind"]
 [[sites.collections]]
 name = "addressed, unmet obligation ids"
 class = "multiset"
@@ -3187,7 +3187,7 @@ item = "fn:prepare#0"
 feeds = "searched candidate list and invalid outcomes of RepairReport (sealed in RepairReportArtifact digests)"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/repair_facade.rs::candidate_order_does_not_change_the_report"]
+checks = ["unit:crates/antecedent-design/src/repair.rs::prepare_sorts_valid_candidates_and_refuses_a_duplicate_id", "unit:crates/antecedent-design/tests/repair_facade.rs::candidate_order_does_not_change_the_report"]
 [[sites.collections]]
 name = "valid candidates"
 class = "set"
@@ -10387,7 +10387,7 @@ item = "fn:score_reuse_digest#0"
 feeds = "ScoreReuseIdentityWire digest (IdentityDomain::ScoreReuse); PreparedStudy::score_reuse_identity and the contract score-reuse slot"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-io-core/src/identity.rs::score_reuse_keys_are_stricter_than_identification"]
+checks = ["unit:crates/antecedent-io-core/src/identity.rs::score_reuse_digest_keeps_adjustment_and_intervention_order", "unit:crates/antecedent-io-core/src/identity.rs::score_reuse_keys_are_stricter_than_identification"]
 [[sites.collections]]
 name = "adjustment_set"
 class = "ordered"
@@ -10434,7 +10434,7 @@ item = "impl:<'a>FitInput<'a>#0/fn:compile#0"
 feeds = "NativeCohortFit question digest -> query functional and shared evidence contract of the lowered program"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_cohort_decision_engineering.rs::native_cohort_fit_program_digest_matches_the_shared_python_fixture", "unit:crates/antecedent/tests/composition_cohort_decision_engineering.rs::native_cohort_fit_binds_row_bits_and_modifier_order"]
+checks = ["unit:crates/antecedent/src/analysis/compiled_native_cohort_fit.rs::site_native_cohort_fit_question_and_source_bind_quantities_and_rows", "unit:crates/antecedent/tests/composition_cohort_decision_engineering.rs::native_cohort_fit_program_digest_matches_the_shared_python_fixture", "unit:crates/antecedent/tests/composition_cohort_decision_engineering.rs::native_cohort_fit_binds_row_bits_and_modifier_order"]
 note = "Written by FitInput::compile under antecedent.native_cohort_fit.question.v1, beside the source digest."
 [[sites.collections]]
 name = "feature quantities"
@@ -10449,7 +10449,7 @@ item = "impl:<'a>FitInput<'a>#0/fn:compile#0"
 feeds = "NativeCohortFit source digest -> scientific source_digest and the observations evidence source"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_cohort_decision_engineering.rs::native_cohort_fit_program_digest_matches_the_shared_python_fixture", "unit:crates/antecedent/tests/composition_cohort_decision_engineering.rs::native_cohort_fit_binds_row_bits_and_modifier_order"]
+checks = ["unit:crates/antecedent/src/analysis/compiled_native_cohort_fit.rs::site_native_cohort_fit_question_and_source_bind_quantities_and_rows", "unit:crates/antecedent/tests/composition_cohort_decision_engineering.rs::native_cohort_fit_program_digest_matches_the_shared_python_fixture", "unit:crates/antecedent/tests/composition_cohort_decision_engineering.rs::native_cohort_fit_binds_row_bits_and_modifier_order"]
 note = "Written by FitInput::compile under antecedent.native_cohort_fit.source.v1, beside the question digest."
 [[sites.collections]]
 name = "rows (outcome, treatment)"
@@ -10493,7 +10493,7 @@ item = "fn:compile_refit#0"
 feeds = "CompactModelRefit question digest (antecedent.compact_model_refit.question.v1) and source digest (source.v1) -> query functional and observations evidence of the lowered refit"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/composition_compact_refit.rs::site_compact_refit_question_binds_compact_learner_and_bundle_node"]
+checks = ["unit:crates/antecedent/tests/composition_cohort_decision.rs::compact_refit_checks_original_training_and_replays_the_named_bundle_model", "unit:crates/antecedent/src/analysis/composition_compact_refit.rs::site_compact_refit_question_binds_compact_learner_and_bundle_node"]
 note = "The source digest is the training identity just compared with the compact model's training snapshot."
 [[sites.collections]]
 name = "question parts (compact identity, learner, bundle node)"
