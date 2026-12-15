@@ -14780,7 +14780,7 @@ feeds = "Typed transport sorts invariances and selection-node targets and writes
 released = true
 status = "checked"
 checks = ["unit:crates/antecedent-model/src/typed_mechanism_transport/admission.rs::fa7_admitted_typed_transport_canonicalizes_invariance_ties"]
-note = "Actual admitted native-fit transport: equal-key distinct assumption permutations, changed assumption and duplicates. Other selection, mechanism and dependence permutations remain untested; reverse-tie legacy receipts require re-derivation. Digest collision resistance assumed."
+note = "Actual admitted native-fit transport: equal-key distinct assumption permutations, changed assumption and duplicates. The already-canonical pre-fix v2 digest is pinned; other selection, mechanism and dependence permutations remain untested, and reverse-tie legacy receipts require re-derivation. Digest collision resistance assumed."
 [[sites.collections]]
 name = "Invariance declarations"
 class = "multiset"
@@ -15670,4 +15670,79 @@ concern = ""
 name = "value study and reuse declarations"
 class = "ordered"
 canonical = "Each ordered study carries its reused observations. Prior IDs and source digests are separate sequences."
+concern = ""
+
+[[sites]]
+id = "antecedent_model.fa7.discretized_scm.identity_of"
+file = "crates/antecedent-model/src/discretized_scm.rs"
+item = "fn:identity_of#0"
+feeds = "Discretized SCM identity binds premises then each derived node variable and support cardinality. Compare node order, label/cardinality reassociation and values already bound in premises."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-model/src/discretized_scm.rs::fa7_discretization_identity_binds_node_order_and_cardinalities"]
+note = "Direct synthetic nodes and empty spec; checks node order, label/cardinality reassociation and premises change. Node values are rederived from premises in producer and are not directly bound. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Derived node names and cardinalities"
+class = "ordered"
+canonical = "Derived nodes retain their sequence of variable and cardinality pairs after the premises digest."
+concern = ""
+
+[[sites]]
+id = "antecedent_model.fa7.mechanism_transport.identity_of"
+file = "crates/antecedent-model/src/mechanism_transport.rs"
+item = "fn:identity_of#0"
+feeds = "Canonicalized mechanism-transport spec encodes target, roles, mechanisms, edges, invariances and selection diagrams. Compare graph permutations with endpoint and mechanism roles fixed. Move an invariance or selection edge."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-model/src/mechanism_transport.rs::fa7_mechanism_and_dependence_preserve_parameter_associations", "unit:crates/antecedent-model/src/mechanism_transport.rs::fa7_tabular_and_cross_covariance_keep_paired_coordinates"]
+note = "Synthetic specification: mechanism listing permutation, role and edge changes, and simultaneous parameter/covariance permutation; does not establish admission. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Mechanisms, roles, graph edges and covariance"
+class = "ordered"
+canonical = "Canonical variable order retains each mechanism and its role. Joint parameter reindexing carries both covariance axes."
+concern = ""
+
+[[sites]]
+id = "antecedent_model.fa7.mechanism_transport.write_dependence"
+file = "crates/antecedent-model/src/mechanism_transport.rs"
+item = "fn:write_dependence#0"
+feeds = "Dependence variants bind ordered parameter terms or cross-covariance block coordinates and values. Permute coordinates with matching matrix axes versus values alone. Exchange block endpoints and repeat a term."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-model/src/mechanism_transport.rs::fa7_mechanism_and_dependence_preserve_parameter_associations", "unit:crates/antecedent-model/src/mechanism_transport.rs::fa7_tabular_and_cross_covariance_keep_paired_coordinates"]
+note = "Two-parameter joint covariance under direct writer and canonical spec; cross-covariance endpoint transposition with paired matrix coordinates is also checked; fixtures are not admitted. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Parameter coordinates and covariance"
+class = "ordered"
+canonical = "The direct writer retains declared axes. Canonicalization transposes matrix cells when exchanging cross-covariance endpoints."
+concern = ""
+
+[[sites]]
+id = "antecedent_model.fa7.mechanism_transport.write_mechanism_body"
+file = "crates/antecedent-model/src/mechanism_transport.rs"
+item = "fn:write_mechanism_body#0"
+feeds = "Linear coefficients and table parent/level probabilities retain associations. Uncertainty matrix follows parameter order. Test coefficient-parent pairing, table coordinate permutation, duplicate policy and covariance-axis alignment."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-model/src/mechanism_transport.rs::fa7_mechanism_and_dependence_preserve_parameter_associations", "unit:crates/antecedent-model/src/mechanism_transport.rs::fa7_tabular_and_cross_covariance_keep_paired_coordinates"]
+note = "Direct linear-Gaussian descriptor; coefficient reassociation and covariance diagonal change. Tabular probability pair order is also checked; admission is not covered. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Coefficients and covariance coordinates"
+class = "ordered"
+canonical = "Parent coefficients, uncertainty axes and tabular levels retain their associated values in descriptor order."
+concern = ""
+
+[[sites]]
+id = "antecedent_model.fa7.typed_mechanism_transport.write_mechanism"
+file = "crates/antecedent-model/src/typed_mechanism_transport/admission.rs"
+item = "fn:write_mechanism#0"
+feeds = "Typed transported mechanism identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-model/src/typed_mechanism_transport/admission.rs::fa7_fitted_mechanism_preserves_parent_scaling_and_parameter_coordinates"]
+note = "Six direct fitted-record fixtures vary aligned parent/scaling/parameter order, individual scaling pairs, theta and covariance axes. This does not establish fitting or transport admission. Digest collision resistance assumed."
+[[sites.collections]]
+name = "parents, scaling pairs, theta and covariance"
+class = "ordered"
+canonical = "Written in fitted mechanism parameter and parent order with each scaling pair retained."
 concern = ""

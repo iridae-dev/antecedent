@@ -602,3 +602,194 @@ fn identity_of(spec: &ComposedModelSpec, dispositions: &[MechanismDisposition]) 
     write_dependence(&mut w, &spec.dependence);
     w.finish()
 }
+
+#[cfg(test)]
+mod fa7_mechanism_identity_tests {
+    use super::*;
+    use crate::compose::{
+        MechanismProvenance, MechanismUncertainty, ParameterId, ParentBinding, UncertaintyMeaning,
+    };
+    #[test]
+    fn fa7_tabular_and_cross_covariance_keep_paired_coordinates() {
+        use crate::compose::{CrossCovarianceBlock, TabularRow};
+        let row = |parent: &str, level: &str, p: f64| TabularRow {
+            parent_levels: vec![(parent.into(), level.into())],
+            probabilities: vec![("no".into(), 1.0 - p), ("yes".into(), p)],
+        };
+        let mut table = MechanismDescriptor {
+            variable: "y".into(),
+            form: MechanismForm::Tabular {
+                levels: vec!["no".into(), "yes".into()],
+                rows: vec![row("x", "low", 0.2), row("x", "high", 0.8)],
+            },
+            parents: vec![],
+            conditioning_set: vec![],
+            output_units: "unit".into(),
+            output_transform: "identity".into(),
+            output_support: Domain::Real,
+            context: MechanismContext { population: "p".into(), regime: "r".into() },
+            provenance: MechanismProvenance {
+                origin: MechanismOrigin::Fitted,
+                artifact_id: "fit".into(),
+                evidence_id: "data".into(),
+            },
+            latents: vec![],
+            uncertainty: None,
+        };
+        let body = |m: &MechanismDescriptor| {
+            let mut w = CanonicalWriter::new("fa7.body");
+            write_mechanism_body(&mut w, m);
+            w.finish()
+        };
+        let base = body(&table);
+        if let MechanismForm::Tabular { rows, .. } = &mut table.form {
+            rows[0].probabilities.swap(0, 1);
+        }
+        assert_ne!(base, body(&table));
+        let term = |name: &str| ParameterTerm::Coefficient(name.into());
+        let block = CrossCovarianceBlock {
+            first: "a".into(),
+            second: "b".into(),
+            first_parameters: vec![ParameterTerm::Intercept, term("x")],
+            second_parameters: vec![ParameterTerm::Intercept, term("z")],
+            values: vec![1.0, 2.0, 3.0, 4.0],
+        };
+        let reversed = CrossCovarianceBlock {
+            first: "b".into(),
+            second: "a".into(),
+            first_parameters: block.second_parameters.clone(),
+            second_parameters: block.first_parameters.clone(),
+            values: vec![1.0, 3.0, 2.0, 4.0],
+        };
+        let dependence = |block| PosteriorDependence::CrossCovariance { blocks: vec![block] };
+        let mut spec = ComposedModelSpec {
+            target: table.context.clone(),
+            mechanisms: vec![],
+            edges: vec![],
+            invariances: vec![],
+            selection_diagrams: vec![],
+            dependence: dependence(block.clone()),
+            admit_declared_mechanisms: false,
+        };
+        let canonical = identity_of(&spec, &[]);
+        spec.dependence = dependence(reversed);
+        assert_eq!(canonical, identity_of(&spec, &[]));
+        let mut misaligned = block;
+        misaligned.values.swap(1, 2);
+        spec.dependence = dependence(misaligned);
+        assert_ne!(canonical, identity_of(&spec, &[]));
+    }
+
+    #[test]
+    fn fa7_mechanism_and_dependence_preserve_parameter_associations() {
+        let parent = |name: &str| ParentBinding {
+            variable: name.into(),
+            units: "u".into(),
+            transform: "identity".into(),
+            domain: Domain::Real,
+        };
+        let mut mechanism = MechanismDescriptor {
+            variable: "y".into(),
+            form: MechanismForm::LinearGaussian {
+                intercept: 1.0,
+                sigma: 1.0,
+                coefficients: vec![("x".into(), 2.0), ("z".into(), 3.0)],
+            },
+            parents: vec![parent("x"), parent("z")],
+            conditioning_set: vec!["x".into(), "z".into()],
+            output_units: "u".into(),
+            output_transform: "identity".into(),
+            output_support: Domain::Real,
+            context: MechanismContext { population: "p".into(), regime: "r".into() },
+            provenance: MechanismProvenance {
+                origin: MechanismOrigin::Fitted,
+                artifact_id: "fit".into(),
+                evidence_id: "data".into(),
+            },
+            latents: vec![],
+            uncertainty: Some(MechanismUncertainty {
+                meaning: UncertaintyMeaning::SamplingDistribution,
+                parameters: vec![ParameterTerm::Intercept, ParameterTerm::Coefficient("x".into())],
+                covariance: vec![1.0, 0.2, 0.2, 2.0],
+            }),
+        };
+        let body = |m: &MechanismDescriptor| {
+            let mut w = CanonicalWriter::new("fa7.body");
+            write_mechanism_body(&mut w, m);
+            w.finish()
+        };
+        let original = body(&mechanism);
+        if let MechanismForm::LinearGaussian { coefficients, .. } = &mut mechanism.form {
+            coefficients[0].1 = 3.0;
+            coefficients[1].1 = 2.0;
+        }
+        assert_ne!(original, body(&mechanism));
+        let mut changed = mechanism.clone();
+        changed.uncertainty.as_mut().unwrap().covariance.swap(0, 3);
+        assert_ne!(body(&mechanism), body(&changed));
+        let parameter = |mechanism: &str| ParameterId {
+            mechanism: mechanism.into(),
+            term: ParameterTerm::Intercept,
+        };
+        let joint = PosteriorDependence::Joint {
+            meaning: UncertaintyMeaning::SamplingDistribution,
+            parameters: vec![parameter("a"), parameter("b")],
+            covariance: vec![1.0, 0.2, 0.2, 2.0],
+        };
+        let mut reversed = joint.clone();
+        if let PosteriorDependence::Joint { parameters, covariance, .. } = &mut reversed {
+            parameters.reverse();
+            covariance.swap(0, 3);
+        }
+        let dependence = |d: &PosteriorDependence| {
+            let mut w = CanonicalWriter::new("fa7.dependence");
+            write_dependence(&mut w, d);
+            w.finish()
+        };
+        assert_ne!(dependence(&joint), dependence(&reversed));
+        let mut spec = ComposedModelSpec {
+            target: mechanism.context.clone(),
+            mechanisms: vec![mechanism],
+            edges: vec![],
+            invariances: vec![],
+            selection_diagrams: vec![],
+            dependence: joint,
+            admit_declared_mechanisms: false,
+        };
+        let disposition = MechanismDisposition {
+            variable: "y".into(),
+            role: MechanismRole::Transported,
+            fitted_population: "p".into(),
+            artifact_id: "fit".into(),
+            evidence_id: "data".into(),
+        };
+        let canonical = identity_of(&spec, &[disposition.clone()]);
+        spec.dependence = reversed;
+        assert_eq!(canonical, identity_of(&spec, &[disposition.clone()]));
+        let mut root = spec.mechanisms[0].clone();
+        root.variable = "x".into();
+        root.parents.clear();
+        root.conditioning_set.clear();
+        root.form =
+            MechanismForm::LinearGaussian { intercept: 0.0, sigma: 1.0, coefficients: vec![] };
+        root.uncertainty = None;
+        spec.mechanisms.push(root);
+        spec.edges = vec![("x".into(), "y".into())];
+        let root_disposition = MechanismDisposition {
+            variable: "x".into(),
+            role: MechanismRole::NativeInTarget,
+            fitted_population: "p".into(),
+            artifact_id: "fit".into(),
+            evidence_id: "data".into(),
+        };
+        let dispositions = [disposition.clone(), root_disposition];
+        let ordered = identity_of(&spec, &dispositions);
+        spec.mechanisms.reverse();
+        assert_eq!(ordered, identity_of(&spec, &dispositions));
+        let mut changed_role = dispositions.clone();
+        changed_role[0].role = MechanismRole::NativeInTarget;
+        assert_ne!(ordered, identity_of(&spec, &changed_role));
+        spec.edges[0] = ("y".into(), "x".into());
+        assert_ne!(ordered, identity_of(&spec, &dispositions));
+    }
+}

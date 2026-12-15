@@ -5,24 +5,9 @@
 # Compare the canonical order and duplicate policy with an independent collection model.
 [identity.canonical_form]
 
-[identity.canonical_form."crates/antecedent-validate/src/predictive_assessment/identity.rs"]
-
 # Identify the collection entering the digest and test its ordering and duplicate policy.
 
 [identity.collection]
-
-[identity.collection."crates/antecedent-model/src/discretized_scm.rs"]
-"fn:identity_of#0" = "Discretized SCM identity binds premises then each derived node variable and support cardinality. Compare node order, label/cardinality reassociation and values already bound in premises."
-
-[identity.collection."crates/antecedent-model/src/mechanism_transport.rs"]
-"fn:identity_of#0" = "Canonicalized mechanism-transport spec encodes target, roles, mechanisms, edges, invariances and selection diagrams. Compare graph permutations with endpoint and mechanism roles fixed. Move an invariance or selection edge."
-"fn:write_dependence#0" = "Dependence variants bind ordered parameter terms or cross-covariance block coordinates and values. Permute coordinates with matching matrix axes versus values alone. Exchange block endpoints and repeat a term."
-"fn:write_mechanism_body#0" = "Linear coefficients and table parent/level probabilities retain associations. Uncertainty matrix follows parameter order. Test coefficient-parent pairing, table coordinate permutation, duplicate policy and covariance-axis alignment."
-
-[identity.collection."crates/antecedent-model/src/typed_mechanism_transport/admission.rs"]
-"fn:write_mechanism#0" = "A mechanism writes its parent list, scaling pairs and parameter/covariance vectors under named roles. Compare paired scaling coordinates and parent changes with valid parameter alignment."
-
-[identity.collection."crates/antecedent-validate/src/staleness/report.rs"]
 
 # Check the wire under variable relabelling and graph edge permutations.
 
