@@ -840,10 +840,10 @@ fn fractional_tail_mean(values: &[f64], weights: &[f64], p: f64, tail: Tail) -> 
             break;
         }
         let taken = weights[index].min(remaining);
-        total += taken * values[index];
+        total += if p.is_subnormal() { (taken / p) * values[index] } else { taken * values[index] };
         accumulated += taken;
     }
-    total / p
+    if p.is_subnormal() { total } else { total / p }
 }
 
 /// Compute `functional` of the named action's utility on an aligned joint
@@ -1259,6 +1259,18 @@ fn evaluate_contract_on_means_validated(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn fractional_tail_retains_subnormal_boundary_mass() {
+        let tiny = f64::from_bits(1);
+        for p in [tiny, 2.0 * tiny] {
+            assert_eq!(
+                super::fractional_tail_mean(&[0.5, 1.0], &[0.3, 0.7], p, super::Tail::Lower)
+                    .to_bits(),
+                0.5_f64.to_bits()
+            );
+        }
+    }
+
     use antecedent_contract::QuantityRole;
     use antecedent_io_core::distribution_artifact::{
         DistributionIdentity, DistributionMetadata, DistributionProvenance, DistributionTrust,
