@@ -141,13 +141,40 @@ pub fn compile_chain_decision(
 pub(super) fn require_bound_action_outcomes(
     contract: &DecisionContract,
 ) -> Result<(), ChainDecisionError> {
-    if contract.actions.iter().any(|action| {
-        matches!(action.kind, ActionKind::Intervention | ActionKind::Regime | ActionKind::Policy)
-            && action.inputs.iter().any(|input| input.functional_id == "outcome")
-    }) {
-        return Err(ChainDecisionError::Coordinate(
-            "an action outcome requires a law bound to its intervention world",
-        ));
+    for action in &contract.actions {
+        if !matches!(
+            action.kind,
+            ActionKind::Intervention | ActionKind::Regime | ActionKind::Policy
+        ) {
+            continue;
+        }
+        for input in &action.inputs {
+            if input.functional_id != "outcome" {
+                continue;
+            }
+            // A stored chain has no declaration of the action's regime. The predictive carrier
+            // is not that reading, so the outcome predicate refuses the port.
+            let bound = antecedent_design::law_demand::admit_action_outcome(
+                antecedent_design::law_demand::ActionPort {
+                    evidence: antecedent_design::law_demand::OutcomeEvidence::StoredChain {
+                        predictive_carrier: true,
+                    },
+                    world: antecedent_design::law_demand::OutcomeWorld::Interventional(Some(
+                        antecedent_design::law_vocabulary::regime_of(&input.regime_id),
+                    )),
+                    column: None,
+                    wanted: Some(input),
+                    held: Some(input),
+                    target_population: None,
+                    prior_coupling: None,
+                },
+            );
+            if bound.is_err() {
+                return Err(ChainDecisionError::Coordinate(
+                    "an action outcome requires a law bound to its intervention world",
+                ));
+            }
+        }
     }
     Ok(())
 }
@@ -208,18 +235,31 @@ fn prepare_chain_decision(
     };
     for action in &contract.actions {
         for input in &action.inputs {
-            if !coordinates
-                .iter()
-                .any(|coordinate| input.require_same_coordinate(coordinate).is_ok())
-            {
+            if !coordinates.iter().any(|coordinate| {
+                antecedent_design::law_demand::outcome_coordinates_match(coordinate, input)
+            }) {
                 return Err(ChainDecisionError::Coordinate(
                     "every action input must match a retained chain law coordinate",
                 ));
             }
             if input.functional_id == "outcome"
-                && !antecedent_design::law_demand::stored_chain_answers_outcome(
-                    chain.plan().reading.as_str(),
+                && antecedent_design::law_demand::admit_action_outcome(
+                    antecedent_design::law_demand::ActionPort {
+                        evidence: antecedent_design::law_demand::OutcomeEvidence::StoredChain {
+                            predictive_carrier:
+                                antecedent_design::law_demand::stored_chain_answers_outcome(
+                                    chain.plan().reading.as_str(),
+                                ),
+                        },
+                        world: antecedent_design::law_demand::OutcomeWorld::Interventional(None),
+                        column: None,
+                        wanted: None,
+                        held: None,
+                        target_population: None,
+                        prior_coupling: None,
+                    },
                 )
+                .is_err()
             {
                 return Err(ChainDecisionError::Coordinate(
                     "outcome risk requires a predictive law; posterior parameter draws are insufficient",

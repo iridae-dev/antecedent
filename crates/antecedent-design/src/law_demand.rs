@@ -5,16 +5,19 @@
 //! drawn whole), means where the form declares them, and joint rows only when the alignment of
 //! the laws admits it.
 //!
-//! The guard of an outcome input is the predicate on the declaration, and it is one function:
-//! [`answers_outcome_input`] ([`outcome_input_admission`] on a declaration,
+//! The guard of an outcome input is the predicate on the evidence, and it is one function:
+//! [`admit_action_outcome`] ([`outcome_input_admission`] on a declaration,
 //! [`ReadingRequirement::admits_facets`] on facets). The subject is an outcome, the basis is
 //! predictive (it carries the disturbance, so a parameter posterior is not one), and the reading
 //! is interventional in the regime the action names (counterfactual where the utility reads two
-//! worlds of one unit). A regime label on a coordinate is not that reading. A stored chain
-//! record omits the reading; its predictive carrier is the compatibility answer those identities
-//! replay, and the regime text is not read. The stored-law source calls the predicate with the
-//! declaration of its distribution meaning, the declared-law source with the declaration of each
-//! law, a mean grid with no declaration, and the chain with its reading label.
+//! worlds of one unit). A regime label on a coordinate is not that reading. When the action names
+//! a column, the same function checks that column's regime, population and other coordinates, the
+//! decision's population, and, for a cross-world port, the disturbance coupling. Ignorability
+//! without positivity does not supply an interventional reading. A stored chain record omits the
+//! reading; its predictive carrier is the compatibility answer those identities replay, and the
+//! regime text is not read. The stored-law source calls the predicate with the declaration of
+//! its distribution meaning, the declared-law source with the declaration of each law, a mean
+//! grid with no declaration, and the chain with its reading label.
 //!
 //! A refusal carries the unmet premise with how it could be supplied. Where an assumption could
 //! supply it, [`RequiredAssumption`] names it; [`declare_ignorability`] declares the one that
@@ -26,14 +29,17 @@
 use std::fmt;
 
 use antecedent_contract::propagation_chain::ChainReading;
-use antecedent_contract::{DistributionMeaning, ExternalRefusal, ScientificQuantity};
+use antecedent_contract::{
+    DistributionMeaning, ExternalRefusal, QuantityMismatch, ScientificQuantity,
+};
 use antecedent_core::{
     CanonicalEncode, CanonicalWriter, CausalRng, ExecutionContext, SemanticDigest, derive_stream,
 };
 use antecedent_stats::result_law::{
-    AlignmentKey, Basis, ColumnCoordinate, Coordinates, DeclarationError, DeclaredLaw, DrawsLaw,
-    LawDeclaration, LawFacets, ObligationRef, Operation, Premise, QuantityCoordinates, Reading,
-    ReadingKind, ReadingRequirement, Regime, Subject, Supply, Unmet, jointly_usable,
+    AlignmentKey, Basis, ColumnCoordinate, Component, Coordinates, DeclarationError, DeclaredLaw,
+    DrawsLaw, LawDeclaration, LawFacets, ObligationRef, Operation, Premise, QuantityCoordinates,
+    Reading, ReadingKind, ReadingRequirement, Regime, StandingEffect, Subject, Supply,
+    TableOperation, Unmet, jointly_usable,
 };
 use thiserror::Error;
 
@@ -44,7 +50,8 @@ use crate::decision_evaluation::{
 };
 use crate::law_carriage::{CarriageRefusal, DrawPlan, OfferedLaw, obligations_id};
 use crate::law_vocabulary::{
-    CoordinateRefusal, coordinate_of, meaning_declaration, named_by, regime_of, text_digest,
+    CoordinateRefusal, coordinate_of, differing_components, meaning_declaration, named_by,
+    regime_of, text_digest,
 };
 use crate::signal::RefusalBuilder;
 
@@ -112,12 +119,13 @@ const fn refine(unmet: Unmet) -> Unmet {
     }
 }
 
-/// The one predicate of an outcome input: whether the declaration is that of an outcome law in
-/// the world `world` names.
+/// The reading entry of [`admit_action_outcome`]: whether the declaration is an outcome law in
+/// the world `world` names, with ignorability not standing in for positivity.
 ///
 /// The subject and basis are asked first, in the reading the law declares, so that a premise a
 /// reading assumption cannot supply is never hidden behind one that it can. A parameter law is
-/// refused with the supply that derives an outcome law from it.
+/// refused with the supply that derives an outcome law from it. A column, a population and a
+/// coupling are [`admit_action_outcome`].
 ///
 /// # Errors
 /// The unmet premise and how it could be supplied.
@@ -125,9 +133,15 @@ pub fn outcome_input_admission(
     declaration: &LawDeclaration,
     world: OutcomeWorld,
 ) -> Result<(), Unmet> {
-    let of_the_law = own_reading_requirement(declaration.reading().kind());
-    declaration.reading_admits(&of_the_law).map_err(refine)?;
-    declaration.reading_admits(&outcome_input_requirement(world))
+    admit_action_outcome(ActionPort {
+        evidence: OutcomeEvidence::Declaration(Some(declaration)),
+        world,
+        column: None,
+        wanted: None,
+        held: None,
+        target_population: None,
+        prior_coupling: None,
+    })
 }
 
 /// Evidence a demand source can offer the outcome predicate.
@@ -149,24 +163,239 @@ pub enum OutcomeEvidence<'a> {
     },
 }
 
+/// One action-outcome port: the evidence, the world, and the column the action names.
+///
+/// `column` and `wanted` are the declaration column and the quantity the action asks for.
+/// `held` is that quantity as a carrier without a declaration states it (a chain output, a
+/// retained artifact coordinate). `target_population` is the population the decision is about.
+/// `prior_coupling` is the disturbance coupling an earlier input of the same action already
+/// fixed. Fields left unset are not additional premises.
+#[derive(Clone, Copy, Debug)]
+pub struct ActionPort<'a> {
+    /// The evidence offered to the port.
+    pub evidence: OutcomeEvidence<'a>,
+    /// The world the action reads.
+    pub world: OutcomeWorld,
+    /// The declaration column, when the evidence is a declaration.
+    pub column: Option<usize>,
+    /// The quantity the action asks for.
+    pub wanted: Option<&'a ScientificQuantity>,
+    /// The quantity the carrier states, when it has no declaration column.
+    pub held: Option<&'a ScientificQuantity>,
+    /// The population the decision is about.
+    pub target_population: Option<&'a str>,
+    /// The coupling already fixed for this action.
+    pub prior_coupling: Option<&'a SemanticDigest>,
+}
+
+/// The one predicate of an action outcome.
+///
+/// Reading, subject and basis are the declaration or facet check. A named column must be the
+/// asked quantity: regime, population and the other coordinates. A cross-world port must carry
+/// one disturbance coupling. Ignorability without positivity does not make an observational law
+/// interventional. A stored chain's predictive carrier is not a regime and not a coupling.
+///
+/// # Errors
+/// The unmet premise and how it could be supplied.
+pub fn admit_action_outcome(port: ActionPort<'_>) -> Result<(), Unmet> {
+    match port.evidence {
+        OutcomeEvidence::Declaration(None) => {
+            Err(Unmet { premise: Premise::Unstated { facet: "reading" }, supply: Supply::None })
+        }
+        OutcomeEvidence::Declaration(Some(declaration)) => admit_declaration(declaration, &port),
+        OutcomeEvidence::Facets(facets) => {
+            outcome_input_requirement(port.world).admits_facets(&facets)?;
+            if matches!(port.world, OutcomeWorld::Counterfactual) {
+                return Err(Unmet { premise: Premise::Coupling, supply: Supply::Assume });
+            }
+            if let (Some(held), Some(wanted)) = (port.held, port.wanted) {
+                admit_named_quantities(port.column.unwrap_or(0), held, wanted)?;
+            }
+            admit_target_population(port.column.unwrap_or(0), port.wanted, port.target_population)
+        }
+        OutcomeEvidence::StoredChain { predictive_carrier } => {
+            if let (Some(held), Some(wanted)) = (port.held, port.wanted) {
+                admit_named_quantities(port.column.unwrap_or(0), held, wanted)?;
+            }
+            admit_target_population(port.column.unwrap_or(0), port.wanted, port.target_population)?;
+            match port.world {
+                OutcomeWorld::Interventional(Some(_)) | OutcomeWorld::Counterfactual => {
+                    Err(Unmet {
+                        premise: Premise::Reading {
+                            required: match port.world {
+                                OutcomeWorld::Counterfactual => ReadingKind::Counterfactual,
+                                _ => ReadingKind::Interventional,
+                            },
+                            found: ReadingKind::Observational,
+                        },
+                        supply: Supply::Assume,
+                    })
+                }
+                OutcomeWorld::Interventional(None) => {
+                    if predictive_carrier {
+                        Ok(())
+                    } else {
+                        Err(Unmet {
+                            premise: Premise::Unstated { facet: "reading" },
+                            supply: Supply::Assume,
+                        })
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn admit_declaration(declaration: &LawDeclaration, port: &ActionPort<'_>) -> Result<(), Unmet> {
+    let of_the_law = own_reading_requirement(declaration.reading().kind());
+    declaration.reading_admits(&of_the_law).map_err(refine)?;
+    declaration.reading_admits(&outcome_input_requirement(port.world))?;
+    if declaration.obligations().iter().any(|o| o.kind() == IGNORABILITY_KIND)
+        && !declaration.obligations().iter().any(|o| o.kind() == POSITIVITY_KIND)
+    {
+        return Err(Unmet {
+            premise: Premise::Reading {
+                required: ReadingKind::Interventional,
+                found: declaration.reading().kind(),
+            },
+            supply: Supply::Assume,
+        });
+    }
+    if let Some(wanted) = port.wanted {
+        let width = declaration.coordinates().columns().len();
+        let column = port.column.ok_or(Unmet {
+            premise: Premise::Columns { required: width, found: 0 },
+            supply: Supply::None,
+        })?;
+        let coordinate = declaration.coordinates().column(column).ok_or(Unmet {
+            premise: Premise::Columns { required: width, found: column },
+            supply: Supply::None,
+        })?;
+        admit_column(column, coordinate, wanted)?;
+        admit_target_population(column, Some(wanted), port.target_population)?;
+    }
+    if let OutcomeWorld::Counterfactual = port.world
+        && let Reading::Counterfactual { coupling } = declaration.reading()
+        && let Some(expected) = port.prior_coupling
+        && expected != coupling
+    {
+        return Err(Unmet { premise: Premise::Coupling, supply: Supply::Assume });
+    }
+    Ok(())
+}
+
+fn admit_column(
+    column: usize,
+    coordinate: &ColumnCoordinate,
+    wanted: &ScientificQuantity,
+) -> Result<(), Unmet> {
+    let denoted = coordinate_of(wanted).map_err(|_| Unmet {
+        premise: Premise::Coordinate { column, component: Component::Role },
+        supply: Supply::None,
+    })?;
+    if let Some(component) = differing_components(coordinate, &denoted).into_iter().next() {
+        return Err(component_unmet(column, component));
+    }
+    Ok(())
+}
+
+fn admit_named_quantities(
+    column: usize,
+    held: &ScientificQuantity,
+    wanted: &ScientificQuantity,
+) -> Result<(), Unmet> {
+    match held.require_same_coordinate(wanted) {
+        Ok(()) => Ok(()),
+        Err(mismatch) => Err(component_unmet(column, component_of(mismatch))),
+    }
+}
+
+fn admit_target_population(
+    column: usize,
+    wanted: Option<&ScientificQuantity>,
+    target_population: Option<&str>,
+) -> Result<(), Unmet> {
+    if let (Some(wanted), Some(target)) = (wanted, target_population)
+        && wanted.population_id != target
+    {
+        return Err(component_unmet(column, Component::Population));
+    }
+    Ok(())
+}
+
+fn component_of(mismatch: QuantityMismatch) -> Component {
+    match mismatch {
+        QuantityMismatch::InvalidCoordinate | QuantityMismatch::Variable => Component::Variable,
+        QuantityMismatch::Units => Component::Units,
+        QuantityMismatch::Population => Component::Population,
+        QuantityMismatch::Regime => Component::Regime,
+        QuantityMismatch::Horizon => Component::Horizon,
+        QuantityMismatch::Functional => Component::Functional,
+        QuantityMismatch::Conditioning => Component::Conditioning,
+        QuantityMismatch::Transform => Component::Transform,
+    }
+}
+
+fn component_unmet(column: usize, component: Component) -> Unmet {
+    let supply = component.supply();
+    let premise = if component == Component::Regime {
+        Premise::Regime
+    } else {
+        Premise::Coordinate { column, component }
+    };
+    Unmet { premise, supply }
+}
+
+/// Whether `held` and `wanted` are the same outcome coordinates.
+///
+/// This is [`admit_action_outcome`] for an interventional predictive reading with no further
+/// premise: the comparison is the column's regime, population and other coordinates.
+#[must_use]
+pub fn outcome_coordinates_match(held: &ScientificQuantity, wanted: &ScientificQuantity) -> bool {
+    admit_action_outcome(ActionPort {
+        evidence: OutcomeEvidence::Facets(LawFacets {
+            subject: Some(Subject::Outcome),
+            basis: Some(Basis::Predictive),
+            reading: Some(Reading::Interventional),
+        }),
+        world: OutcomeWorld::Interventional(None),
+        column: Some(0),
+        wanted: Some(wanted),
+        held: Some(held),
+        target_population: None,
+        prior_coupling: None,
+    })
+    .is_ok()
+}
+
 /// Whether `evidence` answers an interventional outcome input.
 ///
-/// Declarations and facets are [`outcome_input_admission`] and
-/// [`ReadingRequirement::admits_facets`]. A stored chain record answers only as a predictive
-/// carrier. None of the three reads a regime label.
+/// This is [`admit_action_outcome`] with no named column. Declarations and facets are the
+/// reading check. A stored chain record answers only as a predictive carrier. None of the three
+/// reads a regime label.
 #[must_use]
 pub fn answers_outcome_input(evidence: OutcomeEvidence<'_>) -> bool {
-    match evidence {
-        OutcomeEvidence::Declaration(None) => false,
-        OutcomeEvidence::Declaration(Some(declaration)) => {
-            outcome_input_admission(declaration, OutcomeWorld::Interventional(None)).is_ok()
-        }
-        OutcomeEvidence::Facets(facets) => {
-            outcome_input_requirement(OutcomeWorld::Interventional(None))
-                .admits_facets(&facets)
-                .is_ok()
-        }
-        OutcomeEvidence::StoredChain { predictive_carrier } => predictive_carrier,
+    admit_action_outcome(ActionPort {
+        evidence,
+        world: OutcomeWorld::Interventional(None),
+        column: None,
+        wanted: None,
+        held: None,
+        target_population: None,
+        prior_coupling: None,
+    })
+    .is_ok()
+}
+
+/// Standing a decision carries forward from `input_rank`.
+///
+/// The decide operation preserves standing. A break or an unmeasurable result carries the
+/// floor. The result is never a higher rank than the input.
+#[must_use]
+pub fn carried_decision_standing(input_rank: u32) -> u32 {
+    match TableOperation::Decide.specification().groups[0].effect.standing {
+        StandingEffect::Preserves => input_rank,
+        _ => 0,
     }
 }
 
@@ -386,6 +615,23 @@ pub fn bind_quantities(named: &NamedLaw) -> Result<NamedLaw, LawDemandRefusal> {
     Ok(NamedLaw { law, names: named.names.clone() })
 }
 
+/// Ignorability or positivity bound to the law that is being re-declared, the intervention
+/// regimes, and the conditioning events of its columns.
+fn assumption_obligation(
+    parent: &SemanticDigest,
+    kind: &str,
+    regimes: &[Regime],
+    conditioning: &[SemanticDigest],
+) -> ObligationRef {
+    let mut writer = CanonicalWriter::new(ASSUMPTION_TAG);
+    writer.bytes(parent.as_bytes()).text(kind);
+    for regime in regimes {
+        writer.bytes(regime.identity().as_bytes());
+    }
+    writer.digest_set(conditioning.iter().map(|event| *event.as_bytes()).collect());
+    ObligationRef::new(SemanticDigest::from_bytes(writer.finish()), kind)
+}
+
 /// Declare that an observational law of outcomes is the interventional law of the regimes
 /// `regime_ids` (one per column): the outcome is ignorable given the law's conditioning set,
 /// with positivity.
@@ -432,16 +678,10 @@ pub fn declare_ignorability(
     let coordinates = Coordinates::per_column(replaced)?;
     let identity = named.law.identity();
     let conditioning = conditioning_of(declaration);
-    let obligation = |kind: &'static str| {
-        let mut writer = CanonicalWriter::new(ASSUMPTION_TAG);
-        writer.bytes(identity.as_bytes()).text(kind);
-        for regime in &regimes {
-            writer.bytes(regime.identity().as_bytes());
-        }
-        writer.digest_set(conditioning.iter().map(|event| *event.as_bytes()).collect());
-        ObligationRef::new(SemanticDigest::from_bytes(writer.finish()), kind)
-    };
-    let added = [obligation(IGNORABILITY_KIND), obligation(POSITIVITY_KIND)];
+    let added = [
+        assumption_obligation(&identity, IGNORABILITY_KIND, &regimes, &conditioning),
+        assumption_obligation(&identity, POSITIVITY_KIND, &regimes, &conditioning),
+    ];
     let mut lineage = CanonicalWriter::new(ASSUMPTION_TAG);
     lineage.text("declare_ignorability");
     for regime in &regimes {
@@ -863,6 +1103,8 @@ impl<'a> LawDemand<'a> {
         column: usize,
         world: OutcomeWorld,
         wanted: &ScientificQuantity,
+        target_population: Option<&str>,
+        prior_coupling: Option<&SemanticDigest>,
     ) -> Result<(), Unmet> {
         let Some((member, local)) = self.locate(column) else {
             return Err(Unmet {
@@ -870,35 +1112,26 @@ impl<'a> LawDemand<'a> {
                 supply: Supply::None,
             });
         };
-        let declaration = member.law.declaration();
-        outcome_input_admission(declaration, world)?;
-        if declaration.coordinates().column(local).map(ColumnCoordinate::regime)
-            != Some(&regime_of(&wanted.regime_id))
-        {
-            return Err(Unmet { premise: Premise::Regime, supply: Supply::Assume });
-        }
-        Ok(())
+        admit_action_outcome(ActionPort {
+            evidence: OutcomeEvidence::Declaration(Some(member.law.declaration())),
+            world,
+            column: Some(local),
+            wanted: Some(wanted),
+            held: None,
+            target_population,
+            prior_coupling,
+        })
     }
 
     fn exact_column(&self, wanted: &ScientificQuantity) -> Option<usize> {
         self.coordinates.iter().position(|held| held.require_same_coordinate(wanted).is_ok())
     }
 
-    /// The column that is `wanted` in every coordinate but its regime.
-    fn regime_free_column(&self, wanted: &ScientificQuantity) -> Option<usize> {
-        self.coordinates.iter().position(|held| {
-            let mut probe = held.clone();
-            probe.regime_id.clone_from(&wanted.regime_id);
-            probe.require_same_coordinate(wanted).is_ok()
-        })
-    }
-
     /// Check every input of `contract` against the laws before anything is drawn.
     ///
-    /// An input that is an outcome law must be answered by a law that passes
-    /// [`outcome_input_admission`] in the regime its action names (two worlds, where the
-    /// action's utility reads two). A refusal names the unmet premise with its supply, and the
-    /// assumption that would supply it when an assumption can.
+    /// An input that is an outcome law must pass [`admit_action_outcome`] for the world its
+    /// action reads, on the column of that quantity. A refusal names the unmet premise with its
+    /// supply, and the assumption that would supply it when an assumption can.
     ///
     /// # Errors
     /// [`LawDemandRefusal::OutcomeInput`], [`LawDemandRefusal::NoCoordinate`] for an input no
@@ -914,33 +1147,27 @@ impl<'a> LawDemand<'a> {
                 let missing =
                     || LawDemandRefusal::NoCoordinate { action: action.id.clone(), input };
                 let outcome = wanted.functional_id == OUTCOME_FUNCTIONAL;
-                let column = match self.exact_column(wanted) {
-                    Some(column) => column,
-                    None if outcome => self.regime_free_column(wanted).ok_or_else(missing)?,
-                    None => return Err(missing()),
+                let column = if let Some(column) = self.exact_column(wanted) {
+                    column
+                } else if outcome {
+                    self.coordinates
+                        .iter()
+                        .position(|held| held.variable_id == wanted.variable_id)
+                        .ok_or_else(missing)?
+                } else {
+                    return Err(missing());
                 };
                 if !outcome {
                     continue;
                 }
-                let admission = self.guard_column(column, world, wanted).and_then(|()| {
-                    if world == OutcomeWorld::Counterfactual
-                        && let Some((member, _)) = self.locate(column)
-                        && let Reading::Counterfactual { coupling } =
-                            member.law.declaration().reading()
-                    {
-                        if let Some(expected) = action_coupling
-                            && expected != *coupling
-                        {
-                            return Err(Unmet {
-                                premise: Premise::Coupling,
-                                supply: Supply::Assume,
-                            });
-                        }
-                        action_coupling = Some(*coupling);
-                    }
-                    Ok(())
-                });
-                admission.map_err(|unmet| {
+                self.guard_column(
+                    column,
+                    world,
+                    wanted,
+                    Some(contract.target_population.as_str()),
+                    action_coupling.as_ref(),
+                )
+                .map_err(|unmet| {
                     let assumption = self.locate(column).and_then(|(member, _)| {
                         required_assumption(member.law.declaration(), &unmet)
                     });
@@ -951,8 +1178,11 @@ impl<'a> LawDemand<'a> {
                         assumption,
                     })
                 })?;
-                if self.exact_column(wanted).is_none() {
-                    return Err(missing());
+                if world == OutcomeWorld::Counterfactual
+                    && let Some((member, _)) = self.locate(column)
+                    && let Reading::Counterfactual { coupling } = member.law.declaration().reading()
+                {
+                    action_coupling = Some(*coupling);
                 }
             }
         }
@@ -1040,10 +1270,9 @@ impl DemandSource for LawDemand<'_> {
     }
 
     fn admits_outcome_input(&self, column: usize, action: &DecisionAction, input: usize) -> bool {
-        action
-            .inputs
-            .get(input)
-            .is_some_and(|wanted| self.guard_column(column, world_of(action, &[]), wanted).is_ok())
+        action.inputs.get(input).is_some_and(|wanted| {
+            self.guard_column(column, world_of(action, &[]), wanted, None, None).is_ok()
+        })
     }
 
     fn weights(&self) -> Option<&[f64]> {
@@ -1133,11 +1362,14 @@ pub fn decide_over_offered_laws(
 #[cfg(test)]
 mod tests {
     use antecedent_contract::{QuantityCondition, QuantityRole};
-    use antecedent_stats::result_law::{GaussianLaw, LawEvidence, NormalityBasis, ResultLaw};
+    use antecedent_stats::result_law::{
+        GaussianLaw, LawEvidence, LawParts, NormalityBasis, ResultLaw,
+    };
 
     use super::*;
     use crate::decision_contract::{ActionKind, DecisionCriterion, StructuralPolicy, UtilityExpr};
     use crate::decision_eval::Verdict;
+    use crate::law_carriage::{artifact_of_law, law_of_artifact};
     use crate::law_vocabulary::declare_law;
 
     fn quantity(variable: &str, regime: &str, functional: &str) -> ScientificQuantity {
@@ -1765,5 +1997,367 @@ mod tests {
         };
         assert!(matches!(error, LawDemandRefusal::Evaluation(EvaluationError::Admission { .. })));
         assert_eq!(error.to_refusal().code, "execution_resource_limit");
+    }
+
+    fn port(
+        evidence: OutcomeEvidence<'_>,
+        world: OutcomeWorld,
+        column: Option<usize>,
+        wanted: Option<&ScientificQuantity>,
+        held: Option<&ScientificQuantity>,
+        target_population: Option<&str>,
+        prior_coupling: Option<&SemanticDigest>,
+    ) -> Result<(), Unmet> {
+        admit_action_outcome(ActionPort {
+            evidence,
+            world,
+            column,
+            wanted,
+            held,
+            target_population,
+            prior_coupling,
+        })
+    }
+
+    /// Direct, composed, robust and retained presentations of one law.
+    fn four_forms(
+        law: &NamedLaw,
+        wanted: &ScientificQuantity,
+        world: OutcomeWorld,
+        target_population: &str,
+    ) -> [Result<(), Unmet>; 4] {
+        let declaration = law.law.declaration();
+        let composed = LawDeclaration::derived(
+            (declaration, &law.law.identity()),
+            &[],
+            &super::text_digest("compose", "decision"),
+            &[],
+        );
+        let artifact =
+            artifact_of_law(&law.law, &law.names, DrawPlan { draws: 0, seed: 1 }, &ctx()).unwrap();
+        let retained = law_of_artifact(&artifact.artifact).unwrap();
+        let facets = LawFacets {
+            subject: Some(declaration.subject()),
+            basis: Some(declaration.basis()),
+            reading: Some(*declaration.reading()),
+        };
+        [
+            port(
+                OutcomeEvidence::Declaration(Some(declaration)),
+                world,
+                Some(0),
+                Some(wanted),
+                None,
+                Some(target_population),
+                None,
+            ),
+            port(
+                OutcomeEvidence::Declaration(Some(&composed)),
+                world,
+                Some(0),
+                Some(wanted),
+                None,
+                Some(target_population),
+                None,
+            ),
+            port(
+                OutcomeEvidence::Facets(facets),
+                world,
+                Some(0),
+                Some(wanted),
+                Some(&law.names[0]),
+                Some(target_population),
+                None,
+            ),
+            port(
+                OutcomeEvidence::Declaration(Some(retained.declaration())),
+                world,
+                Some(0),
+                Some(wanted),
+                None,
+                Some(target_population),
+                None,
+            ),
+        ]
+    }
+
+    fn draws(values: Vec<f64>, width: usize) -> ResultLaw {
+        ResultLaw::Draws(DrawsLaw::new(values, width, None, AlignmentKey::Unaligned).unwrap())
+    }
+
+    #[test]
+    fn direct_composed_robust_and_retained_ports_agree() {
+        use antecedent_stats::result_law::Component;
+
+        let matched = quantity("schema:y", "do(a=1)", "outcome");
+        let law = declared(
+            draws(vec![1.0, 2.0], 1),
+            &[matched.clone()],
+            Reading::Interventional,
+            Subject::Outcome,
+            Basis::Predictive,
+        );
+        let agreed = four_forms(&law, &matched, OutcomeWorld::Interventional(None), "target");
+        assert!(agreed.iter().all(Result::is_ok), "{agreed:?}");
+
+        let mut population = matched.clone();
+        population.population_id = "other".into();
+        let population =
+            four_forms(&law, &population, OutcomeWorld::Interventional(None), "target");
+        assert!(population.iter().all(|result| {
+            matches!(
+                result,
+                Err(Unmet {
+                    premise: Premise::Coordinate { component: Component::Population, .. },
+                    supply: Supply::Assume,
+                })
+            )
+        }));
+
+        let mut regime = matched.clone();
+        regime.regime_id = "do(a=0)".into();
+        let regime = four_forms(&law, &regime, OutcomeWorld::Interventional(None), "target");
+        assert!(regime.iter().all(|result| {
+            matches!(result, Err(Unmet { premise: Premise::Regime, supply: Supply::Assume }))
+        }));
+
+        let mut variable = matched.clone();
+        variable.variable_id = "schema:w".into();
+        let variable = four_forms(&law, &variable, OutcomeWorld::Interventional(None), "target");
+        assert!(variable.iter().all(|result| {
+            matches!(
+                result,
+                Err(Unmet {
+                    premise: Premise::Coordinate { component: Component::Variable, .. },
+                    ..
+                })
+            )
+        }));
+
+        let decision_population =
+            four_forms(&law, &matched, OutcomeWorld::Interventional(None), "other");
+        assert!(decision_population.iter().all(|result| {
+            matches!(
+                result,
+                Err(Unmet {
+                    premise: Premise::Coordinate { component: Component::Population, .. },
+                    ..
+                })
+            )
+        }));
+
+        let observed_name = quantity("schema:y", "observational", "outcome");
+        let observed = declared(
+            draws(vec![1.0, 2.0], 1),
+            &[observed_name.clone()],
+            Reading::Observational,
+            Subject::Outcome,
+            Basis::Predictive,
+        );
+        let observed =
+            four_forms(&observed, &observed_name, OutcomeWorld::Interventional(None), "target");
+        assert!(observed.iter().all(|result| {
+            matches!(
+                result,
+                Err(Unmet {
+                    premise: Premise::Reading {
+                        required: ReadingKind::Interventional,
+                        found: ReadingKind::Observational,
+                    },
+                    supply: Supply::Assume,
+                })
+            )
+        }));
+    }
+
+    #[test]
+    fn an_observational_law_is_not_an_interventional_outcome_and_standing_is_not_raised() {
+        let held = [quantity("schema:y", "observational", "outcome")];
+        let law = declared(
+            gaussian(vec![0.0], &[1.0]),
+            &held,
+            Reading::Observational,
+            Subject::Outcome,
+            Basis::Predictive,
+        );
+        let asked = quantity("schema:y", "do(a=1)", "outcome");
+        let problem = contract(vec![
+            action("A", vec![asked.clone()], square()),
+            action("B", vec![asked], square()),
+        ]);
+        let context = ctx();
+        let source =
+            LawDemand::new(&context, vec![law.clone()], DrawPlan { draws: 4, seed: 1 }).unwrap();
+        let Err(LawDemandRefusal::OutcomeInput(refusal)) = source.check_inputs(&problem) else {
+            panic!("an observational law is not an interventional outcome");
+        };
+        assert_eq!(
+            refusal.unmet.premise,
+            Premise::Reading {
+                required: ReadingKind::Interventional,
+                found: ReadingKind::Observational,
+            }
+        );
+        assert!(matches!(
+            refusal.assumption,
+            Some(RequiredAssumption::IgnorabilityGivenConditioning { .. })
+        ));
+
+        let rank = 4;
+        assert_eq!(carried_decision_standing(rank), rank);
+        assert!(carried_decision_standing(rank) <= rank);
+        assert_eq!(
+            TableOperation::Decide.specification().groups[0].effect.standing,
+            StandingEffect::Preserves
+        );
+
+        let parent = law.law.identity();
+        let declared_law = declare_ignorability(&law, &["do(a=1)"]).unwrap();
+        let regimes = [regime_of("do(a=1)")];
+        let conditioning = super::conditioning_of(law.law.declaration());
+        for kind in [IGNORABILITY_KIND, POSITIVITY_KIND] {
+            let bound = super::assumption_obligation(&parent, kind, &regimes, &conditioning);
+            assert!(
+                declared_law.law.declaration().obligations().contains(&bound),
+                "{kind} is not bound to the parent, regime and conditioning"
+            );
+        }
+        let elsewhere = declare_ignorability(
+            &declared(
+                gaussian(vec![0.0], &[1.0]),
+                &[quantity("schema:y", "observational", "outcome")],
+                Reading::Observational,
+                Subject::Outcome,
+                Basis::Predictive,
+            ),
+            &["do(a=9)"],
+        )
+        .unwrap();
+        assert_ne!(
+            declared_law
+                .law
+                .declaration()
+                .obligations()
+                .iter()
+                .find(|obligation| obligation.kind() == IGNORABILITY_KIND),
+            elsewhere
+                .law
+                .declaration()
+                .obligations()
+                .iter()
+                .find(|obligation| obligation.kind() == IGNORABILITY_KIND)
+        );
+
+        let source = declared_law.law.declaration();
+        let one_sided = LawDeclaration::new(LawParts {
+            declaration: *source.declaration(),
+            coordinates: source.coordinates().clone(),
+            provider: *source.provider(),
+            source: *source.source(),
+            reading: *source.reading(),
+            subject: source.subject(),
+            basis: source.basis(),
+            evidence: source.evidence().clone(),
+        })
+        .unwrap()
+        .with_obligation(
+            source
+                .obligations()
+                .iter()
+                .find(|obligation| obligation.kind() == IGNORABILITY_KIND)
+                .unwrap()
+                .clone(),
+        );
+        let refused = port(
+            OutcomeEvidence::Declaration(Some(&one_sided)),
+            OutcomeWorld::Interventional(None),
+            None,
+            None,
+            None,
+            None,
+            None,
+        );
+        assert!(refused.is_err(), "ignorability without positivity is not a bridge");
+    }
+
+    #[test]
+    fn a_cross_world_port_needs_one_declared_coupling() {
+        let names = [
+            quantity("schema:y", "do(a=0)", "outcome"),
+            quantity("schema:y", "do(a=1)", "outcome"),
+        ];
+        let coupling = SemanticDigest::from_bytes([4; 32]);
+        let law = declared(
+            gaussian(vec![0.0, 1.0], &[1.0, 0.0, 0.0, 1.0]),
+            &names,
+            Reading::Counterfactual { coupling },
+            Subject::Outcome,
+            Basis::Predictive,
+        );
+        let composed = LawDeclaration::derived(
+            (law.law.declaration(), &law.law.identity()),
+            &[],
+            &super::text_digest("compose", "coupling"),
+            &[],
+        );
+        let world = OutcomeWorld::Counterfactual;
+        for declaration in [law.law.declaration().clone(), composed] {
+            assert!(
+                port(
+                    OutcomeEvidence::Declaration(Some(&declaration)),
+                    world,
+                    Some(0),
+                    Some(&names[0]),
+                    None,
+                    Some("target"),
+                    None,
+                )
+                .is_ok()
+            );
+            let other = SemanticDigest::from_bytes([5; 32]);
+            assert_eq!(
+                port(
+                    OutcomeEvidence::Declaration(Some(&declaration)),
+                    world,
+                    Some(0),
+                    Some(&names[0]),
+                    None,
+                    Some("target"),
+                    Some(&other),
+                )
+                .unwrap_err()
+                .premise,
+                Premise::Coupling
+            );
+        }
+        let facets = LawFacets {
+            subject: Some(Subject::Outcome),
+            basis: Some(Basis::Predictive),
+            reading: Some(Reading::Counterfactual { coupling }),
+        };
+        assert_eq!(
+            port(
+                OutcomeEvidence::Facets(facets),
+                world,
+                Some(0),
+                Some(&names[0]),
+                Some(&names[0]),
+                Some("target"),
+                None,
+            )
+            .unwrap_err()
+            .premise,
+            Premise::Coupling
+        );
+        let stored = OutcomeEvidence::StoredChain { predictive_carrier: true };
+        assert_eq!(
+            port(stored, world, None, Some(&names[0]), Some(&names[0]), Some("target"), None)
+                .unwrap_err()
+                .premise,
+            Premise::Reading {
+                required: ReadingKind::Counterfactual,
+                found: ReadingKind::Observational,
+            }
+        );
     }
 }

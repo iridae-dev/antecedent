@@ -217,7 +217,9 @@ fn prepare_robust_decision(
         .try_into()
         .map_err(|_| ChainDecisionError::Coordinate("invalid assumption-envelope coordinate"))?;
     for action in &contract.actions {
-        if action.inputs.iter().any(|input| input.require_same_coordinate(&quantity).is_err()) {
+        if action.inputs.iter().any(|input| {
+            !antecedent_design::law_demand::outcome_coordinates_match(&quantity, input)
+        }) {
             return Err(ChainDecisionError::Coordinate(
                 "every robust action input must match the retained assumption-envelope coordinate",
             ));

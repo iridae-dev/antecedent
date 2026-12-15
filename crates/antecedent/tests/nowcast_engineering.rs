@@ -1574,6 +1574,56 @@ fn check_decision_matrix_case(acceptance: &mut CompiledAcceptance) {
     assert_eq!(replayed.export().unwrap(), bytes);
 }
 
+#[test]
+fn withdrawing_upstream_evidence_invalidates_the_decision_and_history_replays() {
+    use antecedent_core::recalc::ChangeKind;
+    use antecedent_design::decision_eval::Verdict;
+
+    let context = ctx();
+    let mut plan = fitted_transport_plan();
+    plan.nodes.truncate(1);
+    for (id, value) in [("low", 1.0), ("high", 2.0)] {
+        plan.nodes.push(LawPlanNode {
+            id: id.into(),
+            operation: LawPlanOperation::Intervene {
+                input: "source".into(),
+                values: vec![("x".into(), value)],
+            },
+        });
+    }
+    plan.nodes.push(LawPlanNode {
+        id: "decision".into(),
+        operation: LawPlanOperation::Decide {
+            inputs: vec!["low".into(), "high".into()],
+            declaration: Box::new(decision_request()),
+        },
+    });
+    plan.output = "decision".into();
+    let compiled = plan.compile(&context).unwrap();
+    let result = compiled.execute(&context).unwrap();
+    let verdict = result.decision().unwrap().result().verdict.clone();
+    assert_eq!(verdict, Verdict::UniquelyOptimal("high".into()));
+    let bytes = result.export().unwrap();
+
+    let LawPlanOperation::Intervene { values, .. } = &mut plan.nodes[1].operation else {
+        unreachable!("the low regime is the second node");
+    };
+    values[0].1 = 50.0;
+    let prepared = plan.compile(&context).unwrap();
+    let recalculated = prepared.recalculate(&result, &context).unwrap();
+    let decision =
+        recalculated.recalculation().unwrap().iter().find(|entry| entry.id == "decision").unwrap();
+    assert!(matches!(
+        decision.status,
+        NodeRecalcStatus::Recomputed { ref origin, change: ChangeKind::Modified, .. }
+            if origin == "low"
+    ));
+    assert_ne!(recalculated.export().unwrap(), bytes);
+    let replayed = consume_law_plan_artifact(&bytes, Some(result.identity()), &context).unwrap();
+    assert_eq!(replayed.decision().unwrap().result().verdict, verdict);
+    assert_eq!(replayed.export().unwrap(), bytes);
+}
+
 fn assert_deferred_premise(
     operation: antecedent_stats::result_law::TableOperation,
     premise: &str,
