@@ -761,6 +761,88 @@ mod tests {
     }
 
     #[test]
+    fn unresolved_record_conversion_covers_kind_status_and_invalid_ids() {
+        use crate::ObligationKind;
+        use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
+        for kind in [
+            ObligationKind::UserAssertion,
+            ObligationKind::GraphicalImplication,
+            ObligationKind::EmpiricalDiagnostic,
+            ObligationKind::FailedCheck,
+            ObligationKind::Uncheckable,
+            ObligationKind::CheckNotRun,
+        ] {
+            for status in [
+                AssumptionStatus::Declared,
+                AssumptionStatus::Supported,
+                AssumptionStatus::Contradicted,
+                AssumptionStatus::Untestable,
+            ] {
+                for id in ["valid", "bad|id"] {
+                    let record = ObligationRecord::new(
+                        id,
+                        ObligationScope::Program,
+                        AssumptionSource::UserDeclared,
+                        kind,
+                        status,
+                        "owed",
+                    );
+                    let unresolved =
+                        matches!(kind, ObligationKind::FailedCheck | ObligationKind::CheckNotRun)
+                            || matches!(
+                                status,
+                                AssumptionStatus::Declared | AssumptionStatus::Contradicted
+                            );
+                    let converted = EvidenceObligation::from_unresolved_record(&record);
+                    assert_eq!(converted.is_some(), unresolved, "{kind:?} {status:?} {id}");
+                    if let Some(result) = converted {
+                        assert_eq!(result.is_err(), id == "bad|id");
+                        if let Ok(obligation) = result {
+                            assert_eq!(obligation.scope, record.scope);
+                            assert_eq!(obligation.reason, record.description);
+                            assert_eq!(
+                                obligation.required_slots.as_ref(),
+                                [Arc::clone(&record.id)]
+                            );
+                            assert_eq!(obligation.provenance.family.as_ref(), "assumption_record");
+                            assert_eq!(obligation.provenance.source, record.id);
+                            assert_eq!(obligation.provenance.proof_step, record.required_check);
+                            assert!(obligation.validate().is_ok());
+                        }
+                    }
+                    let strict =
+                        try_unresolved_assumption_obligations(std::slice::from_ref(&record));
+                    assert_eq!(strict.is_err(), unresolved && id == "bad|id");
+                    let retained = unresolved_assumption_obligations(std::slice::from_ref(&record));
+                    assert_eq!(retained.len(), usize::from(unresolved));
+                    if unresolved {
+                        assert_eq!(retained[0].kind, EvidenceObligationKind::EstablishAssumption);
+                        assert_eq!(retained[0].scope, record.scope);
+                        if id == "bad|id" {
+                            let source = format!(
+                                "assumption_record_{}",
+                                antecedent_core::identity::blake3_hex(id.as_bytes())
+                            );
+                            assert_eq!(
+                                retained[0].provenance.family.as_ref(),
+                                UNREPRESENTABLE_ASSUMPTION_FAMILY
+                            );
+                            assert_eq!(retained[0].provenance.source.as_ref(), source);
+                            assert_eq!(retained[0].required_slots.as_ref(), [Arc::from(source)]);
+                            assert!(retained[0].validate().is_ok());
+                        } else {
+                            assert_eq!(
+                                Some(&retained[0]),
+                                strict.as_ref().ok().and_then(|v| v.first())
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
     fn names_round_trip() {
         for kind in EvidenceObligationKind::ALL {
             assert_eq!(EvidenceObligationKind::from_name(kind.as_str()), Some(kind));

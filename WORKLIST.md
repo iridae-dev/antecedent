@@ -3509,6 +3509,7 @@ Status: [ ] · Depends on: FA-9, FA-8 · Blocks: FA-12, FA-16, FC-2, FC-7, FC-8 
 - Where: standing sites and the production claim, support, calibration, trust, domain, obligation, statement and revalidation adapters. Derive compositions from compiled units and declared laws.
 - Done when: independently enumerate tractable transitions and generate combinations of conflicting or missing evidence, propagation, weakening, persistence, invalidation and legitimate recomputation. Exercise compiled and restored outputs. Detect elevated standing, lost premises and stale authority. Record bounds and execution evidence for each applicable family.
 - Progress: pending review of the live inventory.
+- The bridge and strict and lossless converters exercised six obligation kinds by four assumption statuses. Checked bound source records, invalid identifier refusals and digest-keyed fallback provenance. Both strengthened comparisons passed under exact instrumentation.
 - Profiled all 192 parent and derived status pairs across three domain axes. Exercised mean and sampling capabilities at two provider trust levels and checked calibration and native-data standing. Both production comparisons passed.
 - Executed the real loader after replacing the contract section with resealed alternatives for each of the three domain fields. Replay, host projection, retained binding and lossy projection all refused to restore the altered standing.
 

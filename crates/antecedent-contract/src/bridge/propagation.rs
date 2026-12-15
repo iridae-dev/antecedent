@@ -1748,6 +1748,74 @@ mod tests {
     }
 
     #[test]
+    fn bridge_preserves_unresolved_source_assumptions_across_statuses() {
+        use crate::{AssumptionSlot, ObligationKind, ObligationRecord, ObligationScope};
+        use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
+        let contract = preference(
+            BridgeMapping::Affine { intercept: 0.0, slope: 2.0 },
+            vec![linkage("hypothetical-bias", "stated scales realized")],
+        );
+        for kind in [
+            ObligationKind::UserAssertion,
+            ObligationKind::GraphicalImplication,
+            ObligationKind::EmpiricalDiagnostic,
+            ObligationKind::FailedCheck,
+            ObligationKind::Uncheckable,
+            ObligationKind::CheckNotRun,
+        ] {
+            for status in [
+                AssumptionStatus::Declared,
+                AssumptionStatus::Supported,
+                AssumptionStatus::Contradicted,
+                AssumptionStatus::Untestable,
+            ] {
+                let mut claim = point_claim(0.5);
+                let record = ObligationRecord::new(
+                    "source-premise",
+                    ObligationScope::Program,
+                    AssumptionSource::UserDeclared,
+                    kind,
+                    status,
+                    "source premise",
+                );
+                claim.reasoning.assumptions =
+                    SlotAvailability::Available(AssumptionSlot::new(vec![record.clone()]));
+                let quantity = contract.source.quantity.clone();
+                let bridged = derive_bridged_claim(
+                    &contract,
+                    &BridgeSource { claim: &claim, quantity: &quantity },
+                )
+                .unwrap();
+                let SlotAvailability::Available(slot) = &bridged.claim.reasoning.assumptions else {
+                    panic!("missing assumptions")
+                };
+                let carried = slot.obligations.iter().find(|r| r.id.as_ref() == "source-premise");
+                let expected =
+                    matches!(kind, ObligationKind::FailedCheck | ObligationKind::CheckNotRun)
+                        || matches!(
+                            status,
+                            AssumptionStatus::Declared | AssumptionStatus::Contradicted
+                        );
+                assert_eq!(carried.is_some(), expected, "{kind:?} {status:?}");
+                if let Some(carried) = carried {
+                    assert!(matches!(carried.scope, ObligationScope::Bound { .. }));
+                    let mut expected_record = record.clone();
+                    expected_record.scope = carried.scope;
+                    assert_eq!(*carried, expected_record);
+                }
+                assert_eq!(
+                    bridged.claim.domains,
+                    crate::ClaimDomains::new(
+                        DomainStatus::Unknown,
+                        DomainStatus::Unknown,
+                        DomainStatus::Unknown
+                    )
+                );
+            }
+        }
+    }
+
+    #[test]
     fn a_derived_claim_names_mapping_uncertainty_and_source_dependence_in_evidence_and_receipt() {
         let bridged = derived_with_mapping_uncertainty();
         assert_eq!(bridged.value.to_bits(), 1.0_f64.to_bits());
