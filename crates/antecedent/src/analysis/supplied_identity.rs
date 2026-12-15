@@ -81,7 +81,7 @@ pub(crate) trait Canonical {
 }
 
 /// The identity of one program's declared inputs.
-pub struct Declaration {
+pub(crate) struct Declaration {
     writer: CanonicalWriter,
 }
 

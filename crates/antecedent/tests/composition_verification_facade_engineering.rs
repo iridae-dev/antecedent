@@ -733,7 +733,12 @@ fn composition_establishes_only_the_standing_the_nodes_declare() {
     assert!(decision.withdrawn_for(WithdrawalKind::ProviderTrust));
     assert_eq!(decision.calibration.state, CalibrationState::NotApplicable);
     assert!(refused.require_valid("decision").is_err());
+}
 
+#[test]
+fn unsupported_population_withdraws_inherited_calibration() {
+    let coordinate = d(4);
+    let record = d(5);
     let mut support = CompositionGraph::new();
     support
         .add_node(

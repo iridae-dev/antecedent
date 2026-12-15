@@ -2510,7 +2510,7 @@ facets = ["kind", "identification"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/decision_claims.rs::b_claims_cpdag_completions_are_graph_dependent_unweighted_atoms", "unit:crates/antecedent/tests/decision_claims.rs::b_claims_bayes_needs_declared_weights_and_never_reads_completion_counts"]
+checks = ["unit:crates/antecedent/src/analysis/decision_claims.rs::prepare_cpdag_claims_stays_graph_dependent_and_refuses_counts_as_probabilities", "unit:crates/antecedent/tests/decision_claims.rs::b_claims_cpdag_completions_are_graph_dependent_unweighted_atoms", "unit:crates/antecedent/tests/decision_claims.rs::b_claims_bayes_needs_declared_weights_and_never_reads_completion_counts"]
 
 [[sites]]
 id = "facade.native_claims.NativeResponseClaim.decision_source"
@@ -2632,7 +2632,7 @@ facets = ["obligations"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/evidence_plan_study.rs::a_refused_study_reports_its_evidence_needs_through_the_capability_report_and_host_record"]
+checks = ["unit:crates/antecedent/tests/evidence_plan_study.rs::a_refused_study_reports_its_evidence_needs_through_the_capability_report_and_host_record", "unit:crates/antecedent/tests/evidence_plan_study.rs::only_unobserved_variables_generate_measurement_actions"]
 
 [[sites]]
 id = "facade.contract.evidence_needs.derive"

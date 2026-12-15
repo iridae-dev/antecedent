@@ -315,15 +315,6 @@ fn a_verified_law_runs_under_observation_and_intervention_and_matches_the_hand_v
     assert_eq!(origin.meaning, DistributionMeaning::InterventionalPredictive);
     assert_eq!(origin.operations, ["sample", "mean"]);
     assert!(matches!(origin.trust, ExternalTrustState::ExactRequestVerified(_)));
-    let entered = |operation: &'static str| {
-        composition
-            .enter(operation, |_| {}, &ctx())
-            .expect("the family admits the shell")
-            .1
-            .identity()
-    };
-    assert_eq!(entered("sample_in"), entered("sample_in"));
-    assert_ne!(entered("sample_in"), entered("mean_in"));
 }
 
 #[test]

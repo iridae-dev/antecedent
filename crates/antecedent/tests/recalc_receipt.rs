@@ -495,6 +495,8 @@ fn entry(stage: Stage, status: StageStatus, counts: StageCounts) -> ReceiptEntry
 
 #[test]
 fn recalc_receipt_identity_is_order_independent_and_counts_must_match_status() {
+    use antecedent::analysis::recalc_receipt::Counter;
+    use antecedent_core::recalc::{RecalcCapabilities, RecalcPlan};
     let base = request();
     let first = go(&mut RecalcSession::new(), &base, SEED);
     let mut shuffled: Vec<ReceiptEntry> = first.receipt.entries().to_vec();
@@ -542,8 +544,6 @@ fn recalc_receipt_identity_is_order_independent_and_counts_must_match_status() {
         Err(ReceiptError::DuplicateStage(Stage::Graph))
     );
 
-    use antecedent::analysis::recalc_receipt::Counter;
-    use antecedent_core::recalc::{RecalcCapabilities, RecalcPlan};
     let same = StageIdentities::new()
         .with(Stage::Identification, StageIdentity::of(&Stage::Identification.label(), &[b"v1"]));
     let caps = RecalcCapabilities::in_process(RetargetSupport::Supported);

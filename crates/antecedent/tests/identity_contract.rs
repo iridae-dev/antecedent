@@ -2617,6 +2617,7 @@ fn capability_cpdag_does_not_recommend_dag_relabel() {
 
 #[test]
 fn capability_supported_cell_is_executable_and_agrees_with_prepare() {
+    use antecedent::support::CellStatus;
     let ctx = ExecutionContext::for_tests(1);
     let (data, dag, query) = confounded_scm(32, 17);
     let builder = Study::tabular(data).graph(dag).query(query).bootstrap_replicates(0);
@@ -2630,7 +2631,6 @@ fn capability_supported_cell_is_executable_and_agrees_with_prepare() {
     assert_eq!(prepared_report.applicability, SemanticApplicability::Supported);
     assert!(prepared_report.is_executable());
     assert_eq!(prepared_report.coordinate, preflight.coordinate);
-    use antecedent::support::CellStatus;
     let contract = prepared.contract().unwrap();
     let export = antecedent::analysis::operation_report(&contract, OperationKind::Export);
     assert_eq!(export.applicability, SemanticApplicability::Supported);

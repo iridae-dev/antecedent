@@ -61,6 +61,10 @@ pub fn refit_compact_model(
 }
 
 /// Compile a compact refit. A bundle node, when named, is a separate part of the question.
+///
+/// # Errors
+/// Refuses an invalid export, mismatched training data or learner, or a
+/// request that exceeds the execution budget.
 pub fn compile_refit(
     model: &[u8],
     expected_identity: &str,

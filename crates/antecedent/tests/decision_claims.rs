@@ -670,16 +670,6 @@ fn b_claims_bayes_needs_declared_weights_and_never_reads_completion_counts() {
 
     // Completions of a CPDAG carry counts, never probabilities.
     let completions = cpdag_of(two_report(), 2);
-    assert!(matches!(
-        antecedent::analysis::decision_claims::prepare_cpdag_claims(
-            &completions,
-            &binding,
-            StructuralPolicy::BayesOverStructures,
-            None,
-            &antecedent_core::ExecutionContext::for_tests(0),
-        ),
-        Err(ClaimError::ProbabilitiesNotDeclared { completion_counts: true })
-    ));
     let error = cpdag_claims_in(
         &completions,
         &binding,
@@ -730,18 +720,6 @@ fn b_claims_cpdag_completions_are_graph_dependent_unweighted_atoms() {
     let completions = cpdag_of(two_report(), 2);
     let maximin = bound(0.2, StructuralPolicy::Maximin);
     let binding = binding(&maximin);
-    let (prepared_claims, _) = antecedent::analysis::decision_claims::prepare_cpdag_claims(
-        &completions,
-        &binding,
-        StructuralPolicy::Maximin,
-        None,
-        &antecedent_core::ExecutionContext::for_tests(0),
-    )
-    .unwrap();
-    assert_eq!(prepared_claims.adapted.kind, ClaimKind::GraphDependent);
-    assert_ne!(prepared_claims.adapted.kind, ClaimKind::Point);
-    assert_ne!(prepared_claims.adapted.kind, ClaimKind::WeightedGraphPosterior);
-    assert!(!prepared_claims.declared_weights);
     let claims = cpdag_claims_in(
         &completions,
         &binding,

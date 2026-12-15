@@ -74,6 +74,8 @@ fn static_study(data: TabularData, query: AssociationQuery) -> Study {
 
 #[test]
 fn a_static_association_executes_only_from_its_retained_program_and_is_noncausal() {
+    use antecedent_contract::{IdentificationSlot, ReasoningView, SupportSlot};
+    use antecedent_core::IdentificationStatus;
     let (data, x, y) = line();
     let query = AssociationQuery::new(v(1), [v(0)]);
     let study = static_study(data.clone(), query.clone());
@@ -105,8 +107,6 @@ fn a_static_association_executes_only_from_its_retained_program_and_is_noncausal
     let result = prepared.estimate(&data, &ctx(1)).unwrap();
     assert_eq!(result.lowered_program_identity(), Some(program.identity()));
     let payload = result.association().expect("an association payload");
-    use antecedent_contract::{IdentificationSlot, ReasoningView, SupportSlot};
-    use antecedent_core::IdentificationStatus;
     let identified = ReasoningView::new(
         SlotAvailability::Available(IdentificationSlot::identified_singleton(
             IdentificationStatus::NonparametricallyIdentified,

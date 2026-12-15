@@ -451,6 +451,7 @@ pub(super) fn result_reasoning(
 
 /// The reasoning of an executed association: identification not claimed, the uncertainty the
 /// description reports, and the premises of a description.
+#[must_use]
 pub fn association_reasoning(
     association: &crate::analysis::association::AssociationPayload,
     prepared: &ReasoningView,

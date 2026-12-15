@@ -1164,7 +1164,7 @@ impl PreparedProviderComposition {
     /// Enter the provider composition unit for one operation: the question is the plan's
     /// identity and the operation's declared inputs, so a different plan or request is a
     /// different program.
-    pub fn enter(
+    fn enter(
         &self,
         operation: &'static str,
         declared: impl FnOnce(&mut Declaration),
@@ -2198,6 +2198,11 @@ mod tests {
     #[test]
     fn site_provider_composition_enter_binds_the_plan_and_the_declared_inputs() {
         let ctx = ExecutionContext::for_tests(1);
+        let operation_id = |operation: &'static str| {
+            composition_shell("plan").enter(operation, |_| {}, &ctx).unwrap().1.identity().unwrap()
+        };
+        assert_eq!(operation_id("sample_in"), operation_id("sample_in"));
+        assert_ne!(operation_id("sample_in"), operation_id("mean_in"));
         let entered = |plan: &str, pairs: &[(&str, f64)], rows: usize| {
             composition_shell(plan)
                 .enter("sample_in", |declaration| declare_sample(declaration, pairs, rows), &ctx)

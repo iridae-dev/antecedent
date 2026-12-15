@@ -87,6 +87,10 @@ impl PreparedStudy {
 
     /// The reuse layers this handle exports beside a result, advertised on the
     /// contract so the seal and the claim id cover them.
+    ///
+    /// # Errors
+    /// Returns an error if a reuse digest cannot be encoded or the checked
+    /// fit lacks the complete-case rows required to bind it.
     pub fn bind_reuse(
         &self,
         contract: &mut CausalContract,

@@ -10434,7 +10434,7 @@ item = "impl:<'a>FitInput<'a>#0/fn:compile#0"
 feeds = "NativeCohortFit question digest -> query functional and shared evidence contract of the lowered program"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_cohort_decision_engineering.rs::native_cohort_fit_program_digest_matches_the_shared_python_fixture"]
+checks = ["unit:crates/antecedent/tests/composition_cohort_decision_engineering.rs::native_cohort_fit_program_digest_matches_the_shared_python_fixture", "unit:crates/antecedent/tests/composition_cohort_decision_engineering.rs::native_cohort_fit_binds_row_bits_and_modifier_order"]
 note = "Written by FitInput::compile under antecedent.native_cohort_fit.question.v1, beside the source digest."
 [[sites.collections]]
 name = "feature quantities"
@@ -10449,7 +10449,7 @@ item = "impl:<'a>FitInput<'a>#0/fn:compile#0"
 feeds = "NativeCohortFit source digest -> scientific source_digest and the observations evidence source"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_cohort_decision_engineering.rs::native_cohort_fit_program_digest_matches_the_shared_python_fixture"]
+checks = ["unit:crates/antecedent/tests/composition_cohort_decision_engineering.rs::native_cohort_fit_program_digest_matches_the_shared_python_fixture", "unit:crates/antecedent/tests/composition_cohort_decision_engineering.rs::native_cohort_fit_binds_row_bits_and_modifier_order"]
 note = "Written by FitInput::compile under antecedent.native_cohort_fit.source.v1, beside the question digest."
 [[sites.collections]]
 name = "rows (outcome, treatment)"
@@ -10767,7 +10767,7 @@ item = "impl:PreparedProviderComposition#0/fn:enter#0"
 feeds = "the question digest of one provider composition operation -> the lowered program identity the operation runs under; the plan identity inside it already follows the declaration and receipt of every law"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/provider_law_composition.rs::a_verified_law_runs_under_observation_and_intervention_and_matches_the_hand_values"]
+checks = ["unit:crates/antecedent/src/analysis/mechanism_composition/provider.rs::site_provider_composition_enter_binds_the_plan_and_the_declared_inputs", "unit:crates/antecedent/tests/provider_law_composition.rs::a_verified_law_runs_under_observation_and_intervention_and_matches_the_hand_values"]
 note = "The execution test enters the provider and checks observed and intervened results. The separate declare_sample test compares question identity. The execution test alone cannot establish equality of all operation questions."
 [[sites.collections]]
 name = "interventions, factual row and parents (variable, value)"

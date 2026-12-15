@@ -2976,7 +2976,7 @@ fn diagnostic_optional_estimator_closure_after_builder_and_study_drop() {
             match checked_status {
                 Some((_, true)) => {}
                 Some((inspector, false)) => {
-                    checked_plan_gaps.push(format!("{coordinate}: {inspector} absent"))
+                    checked_plan_gaps.push(format!("{coordinate}: {inspector} absent"));
                 }
                 None => uninspectable.push(format!("{coordinate}: no retained checked operation")),
             }

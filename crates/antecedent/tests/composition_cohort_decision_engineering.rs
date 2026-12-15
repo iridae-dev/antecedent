@@ -270,7 +270,12 @@ fn native_cohort_fit_program_digest_matches_the_shared_python_fixture() {
     )
     .unwrap();
     assert_eq!(owned.lowered().identity().to_hex(), fixture.program_identity);
+}
 
+#[test]
+fn native_cohort_fit_binds_row_bits_and_modifier_order() {
+    use antecedent::Study;
+    use antecedent_io::quantity_wire::ScientificQuantityWire;
     let wire = |id: &str, role: &str, functional: &str| ScientificQuantityWire {
         version: 1,
         variable_id: id.into(),

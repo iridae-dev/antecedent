@@ -386,6 +386,7 @@ pub(super) fn slot_section_from_availability<T, U>(
 }
 
 /// A declared, unresolved preview obligation. The kind is kept; the status is not supported.
+#[must_use]
 pub fn preview_obligation(
     id: &'static str,
     kind: ObligationKind,

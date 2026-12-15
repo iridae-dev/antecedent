@@ -408,35 +408,11 @@ fn a_hedge_is_answered_by_an_experiment_and_a_cheaper_survey_cannot_answer_it() 
 }
 
 #[test]
-fn a_refused_study_reports_its_evidence_needs_through_the_capability_report_and_host_record() {
-    let ctx = ctx(12);
-    let instrument_study = study(zxy(), instrument(), 1, 2);
-    let report = instrument_study.failure_capability(&ctx).unwrap();
-    let absent = antecedent::analysis::derive(&instrument_study, None);
-    assert!(absent.0.is_empty() && absent.1.is_empty());
-    use antecedent_contract::EvidenceObligationKind;
-    use antecedent_core::{AssumptionSet, AverageEffectQuery, CausalQuery};
-    use antecedent_identify::{DerivationTrace, IdentificationPerformanceRecord};
-    let not_identified = antecedent_identify::IdentificationResult::not_identified(
-        CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
-            antecedent_core::VariableId::from_raw(0),
-            antecedent_core::VariableId::from_raw(1),
-        )),
-        DerivationTrace::default(),
-        AssumptionSet::new(),
-        IdentificationPerformanceRecord::default(),
-    );
-    let mut identified = not_identified.clone();
-    identified.status = antecedent_core::IdentificationStatus::NonparametricallyIdentified;
-    let promoted = antecedent::analysis::derive(&instrument_study, Some(&identified));
-    assert!(promoted.0.is_empty() && promoted.1.is_empty());
-    let owed = antecedent::analysis::derive(&instrument_study, Some(&not_identified));
-    assert!(owed.1.len() >= promoted.1.len());
+fn only_unobserved_variables_generate_measurement_actions() {
     use antecedent_contract::{
         EvidenceObligation, EvidenceObligationSpec, ObligationProvenance, ObligationRegime,
         ObligationScope,
     };
-    use std::sync::Arc;
     let measure = EvidenceObligation::try_new(EvidenceObligationSpec {
         quantities: std::collections::BTreeMap::new(),
         kind: EvidenceObligationKind::ProvideJointLaw,
@@ -506,6 +482,28 @@ fn a_refused_study_reports_its_evidence_needs_through_the_capability_report_and_
     assert!(retained.next_actions.is_empty());
     assert_eq!(retained.unmet_obligations[0].kind.as_str(), "check_not_run");
     assert_ne!(retained.unmet_obligations[0].status.as_str(), "supported");
+}
+
+#[test]
+fn a_refused_study_reports_its_evidence_needs_through_the_capability_report_and_host_record() {
+    let ctx = ctx(12);
+    let instrument_study = study(zxy(), instrument(), 1, 2);
+    let report = instrument_study.failure_capability(&ctx).unwrap();
+    let absent = antecedent::analysis::derive(&instrument_study, None);
+    assert!(absent.0.is_empty() && absent.1.is_empty());
+    let not_identified = antecedent_identify::IdentificationResult::not_identified(
+        antecedent_core::CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(v(1), v(2))),
+        antecedent_identify::DerivationTrace::default(),
+        antecedent_core::AssumptionSet::new(),
+        antecedent_identify::IdentificationPerformanceRecord::default(),
+    );
+    let mut identified = not_identified.clone();
+    identified.status = antecedent_core::IdentificationStatus::NonparametricallyIdentified;
+    let promoted = antecedent::analysis::derive(&instrument_study, Some(&identified));
+    assert!(promoted.0.is_empty() && promoted.1.is_empty());
+    let owed = antecedent::analysis::derive(&instrument_study, Some(&not_identified));
+    assert!(!owed.0.is_empty());
+    assert!(owed.1.iter().any(|action| action.id.as_ref() == "find_instrument"));
     let ids: Vec<&str> = report.next_actions.iter().map(|a| a.id.as_ref()).collect();
     assert!(ids.contains(&"find_instrument"), "{ids:?}");
     assert!(ids.contains(&"measure_variable:common_cause_of_x_y"), "{ids:?}");

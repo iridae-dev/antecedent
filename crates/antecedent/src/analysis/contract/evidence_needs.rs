@@ -60,6 +60,7 @@ fn variable_name(names: &[Arc<str>], latents: &[LatentCause], variable: Variable
 /// The obligations of a not-identified product and the actions they imply.
 /// Anything else (an identified product, no product, a graph class the
 /// identifiers here do not read, an unreadable query) derives nothing.
+#[must_use]
 pub fn derive(study: &Study, cached: Option<&IdentificationResult>) -> Needs {
     let Some(result) = cached.filter(|r| r.status == IdentificationStatus::NotIdentified) else {
         return none();
