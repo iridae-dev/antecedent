@@ -874,6 +874,32 @@ fn sampled_request(
 }
 
 #[test]
+fn sampled_transport_compilation_preserves_table_keys_and_name_positions() {
+    let case = case_named("transportable_latent_district");
+    let derivation = derive(&case, "Y_{x1}=1");
+    let ctx = ExecutionContext::for_tests(5);
+    let compile = |request, names: [&str; 2]| {
+        Study::compile_sampled_counterfactual_transport(
+            derivation.clone(),
+            request,
+            names.into_iter().map(String::from).collect(),
+            &ctx,
+        )
+        .unwrap()
+        .plan_view()
+        .identity()
+    };
+    let names = ["first", "second"];
+    let mut request = sampled_request(&case, &derivation, 1_000);
+    assert!(request.tables.len() >= 2);
+    let base = compile(request.clone(), names);
+    request.tables.reverse();
+    assert_eq!(base, compile(request.clone(), names));
+    assert_ne!(base, compile(request, ["second", "first"]));
+    assert_ne!(base, compile(sampled_request(&case, &derivation, 1_001), names));
+}
+
+#[test]
 fn sampled_counterfactual_transport_estimate_and_interval_equal_the_compiled_families() {
     let case = case_named("transportable_latent_district");
     let derivation = derive(&case, "Y_{x1}=1");

@@ -564,6 +564,19 @@ mod tests {
 
     #[test]
     fn site_supplied_identity_an_unencodable_value_refuses_and_never_hashes_error_text() {
+        struct BrokenWire;
+        impl serde::Serialize for BrokenWire {
+            fn serialize<S: serde::Serializer>(&self, _: S) -> Result<S::Ok, S::Error> {
+                Err(serde::ser::Error::custom("private serializer diagnostic"))
+            }
+        }
+        let failure = encoded("some.plan.v1", || encoded_value(&Wire(&BrokenWire)));
+        let Err(crate::CausalError::Compile { message }) = failure else {
+            panic!("a failed wire encoding must refuse compilation")
+        };
+        assert!(message.contains("cbor wire value"));
+        assert!(!message.contains("private serializer diagnostic"));
+
         let digest = |fail: bool| {
             encoded("some.plan.v1", || {
                 let mut writer = CanonicalWriter::new("antecedent.supplied_identity.test.v1");

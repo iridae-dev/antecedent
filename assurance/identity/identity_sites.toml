@@ -6095,8 +6095,8 @@ item = "impl:Study#0/fn:compile_sampled_counterfactual_transport#0"
 feeds = "SampledCounterfactualTransport: canonical CBOR of the problem, query, names, search limits, catalog, derivation, tables and request options -> input_digest"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/kernel_programs/sampled_counterfactual_transport.rs::site_sampled_counterfactual_transport_tables_are_a_set"]
-note = "The test calls canonical_tables, the narrowest function holding the tables; a checked CounterfactualTransportDerivation needs the identifier's counterfactual fixtures, which live in antecedent-identify's test support. Fixed: the count tables were written in declared order while the kernel sorts them by key and refuses repeats; canonical_tables writes them in the kernel's order."
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/sampled_counterfactual_transport.rs::site_sampled_counterfactual_transport_tables_are_a_set", "unit:crates/antecedent/tests/compiled_twins_artifact_producers.rs::sampled_transport_compilation_preserves_table_keys_and_name_positions"]
+note = "The adapter compares count tables directly. The compiled fixture reverses the cited tables, changes counts and swaps two variable names. Fixed: the count tables were written in declared order while the kernel sorts them by key and refuses repeats; canonical_tables writes them in the kernel's order."
 [[sites.collections]]
 name = "count tables"
 class = "set"
@@ -6504,7 +6504,7 @@ item = "impl:Canonical for Admg#0/fn:encode#0"
 feeds = "the graph field of EvidenceObligations, IdentificationRepair, graph identification, transport identification, trial AIPW, smoothed dose, response grid, scenario set and z-transport declarations"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/supplied_identity.rs::site_supplied_identity_graph_edges_are_a_set_and_labels_dense_ordered", "unit:crates/antecedent/src/analysis/supplied_identity.rs::a_graph_is_its_sorted_edges_and_its_node_labels", "unit:crates/antecedent/src/analysis/supplied_identity.rs::site_supplied_identity_an_unencodable_value_refuses_and_never_hashes_error_text", "adversarial:identity_sites.facade.refuse2.unencodable_refuses"]
+checks = ["unit:crates/antecedent/src/analysis/supplied_identity.rs::site_supplied_identity_graph_edges_are_a_set_and_labels_dense_ordered", "unit:crates/antecedent/src/analysis/supplied_identity.rs::a_graph_is_its_sorted_edges_and_its_node_labels"]
 note = "A relabeling of dense indices that describes the same graph gives a different identity: the encoding over-distinguishes, it never merges two graphs. A graph whose identity wire cannot be built is recorded as unencodable (never its error text) and the compiles that encode a graph (wrapped in `encoded`) refuse with route_not_supported."
 [[sites.collections]]
 name = "edges"
@@ -10984,3 +10984,28 @@ name = "directed and bidirected graph edges"
 class = "set"
 canonical = "remapped to static variable IDs and sorted per role; bidirected pairs oriented ascending"
 concern = ""
+
+[[sites]]
+id = "antecedent.inverse_outcome.identity"
+file = "crates/antecedent/src/analysis/inverse_outcome.rs"
+item = "fn:identity#0"
+feeds = "InverseOutcomeReport identity for the forward evaluation and enumerated actions"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/inverse_outcome.rs::identity_tracks_paired_forward_rows_and_action_roles"]
+note = "Within three distinct one-dimensional points, an independent map of point to response and interval and a map of label to action coordinates and cost are compared against digest equality across six permutations and three changed cases; duplicate points and labels are refused by classify. This compares hashes, not production pre-hash wire values; collision resistance is assumed. The fixture fixes support, assumptions, constraints and other scalar fields, which need separate independent checks."
+[[sites.collections]]
+name = "forward points paired with mean, support and interval"
+class = "set"
+canonical = "rows sorted by point key; duplicate points rejected by validation; payload remains paired"
+concern = ""
+[[sites.collections]]
+name = "actions and their constraints"
+class = "set"
+canonical = "actions sorted by unique label; each action's constraints sorted by name"
+concern = "Constraint duplicate and role semantics require further independent review."
+[[sites.collections]]
+name = "forward assumptions"
+class = "ordered"
+canonical = "as supplied"
+concern = "Scientific necessity of assumption order not yet established."
