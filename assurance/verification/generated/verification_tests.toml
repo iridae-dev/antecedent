@@ -6838,7 +6838,7 @@ why = "Against the exact enumerated law of `affine_law`: `E[A] = (10, 4)` and `E
 
 [[test]]
 evidence_test = "crates/antecedent/tests/preference_decision_several_outcomes.rs"
-evidence_assertion = "a_predictive_chain_answers_outcome_inputs"
+evidence_assertion = "a_predictive_chain_regime_label_does_not_answer_an_outcome_input"
 basis = ["returns"]
 fixtures = []
 
