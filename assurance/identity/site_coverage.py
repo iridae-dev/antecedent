@@ -178,6 +178,7 @@ def reconcile(name, sites, discovered, review, index):
 # Only the shared category-law adapters have a known independent finite
 # expectation. A loop or a test whose name contains 'law' is insufficient.
 HELPERS = {
+    "antecedent-design": ("identity_laws", "set_laws set_laws_restricted multiset_laws ordered_laws injective"),
     "antecedent": ("identity_laws", "set_laws set_laws_restricted multiset_laws ordered_laws ordered_array_laws ordered_swaps_laws injective all_distinct bit_exact bit_distinct_pairs"),
     "antecedent-core": ("identity_site_laws", "set_law set_law_restricted multiset_law ordered_law injective"),
     "antecedent-io-core": ("identity_site_laws", "set_laws set_laws_restricted multiset_laws ordered_laws"),
@@ -225,7 +226,11 @@ def evidence(site, index):
             crate = Path(site["file"]).parts[1]
             module, helpers = HELPERS.get(crate, ("", ""))
             laws = [law for law in helpers.split() if re.search(rf"\b{law}\s*\(", body)]
-            if laws and target.startswith(f"crates/{crate}/src/"):
+            if "identity_collection_laws::" in body:
+                shared = index.parsed("crates/antecedent-core/src/identity_collection_laws.rs")
+                bindings.append(shared.digest("", "full"))
+            if laws and (target.startswith(f"crates/{crate}/src/") or
+                         (target.startswith(f"crates/{crate}/tests/") and f"{module}::" in body)):
                 helper = index.parsed(f"crates/{crate}/src/{module}.rs")
                 bindings.append(helper.digest("", "full"))
                 if "identity_collection_laws" in helper.skel:

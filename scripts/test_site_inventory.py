@@ -169,6 +169,37 @@ class SiteInventoryTest(unittest.TestCase):
             errors = coverage.evidence_errors([row], {"mock": binding}, Index(root))
             self.assertIn("evidence changed", errors[0])
 
+    def test_design_integration_and_direct_calls_bind_the_shared_comparator(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lib = "crates/antecedent-design/src/lib.rs"
+            suite = "crates/antecedent-design/tests/suite.rs"
+            shared = root / "crates/antecedent-core/src/identity_collection_laws.rs"
+            adapter = (root / lib).with_name("identity_laws.rs")
+            for path in (root / lib, root / suite, shared):
+                path.parent.mkdir(parents=True, exist_ok=True)
+            (root / lib).write_text("fn compute() {}")
+            (root / suite).write_text(
+                "#[test] fn adapted() { antecedent_design::identity_laws::set_laws(); }"
+                "#[test] fn direct() { antecedent_core::identity_collection_laws::compare_variants(); }"
+            )
+            adapter.write_text("fn set_laws() { identity_collection_laws::compare_variants(); }")
+            shared.write_text("fn compare_variants(a: bool, b: bool) { assert_eq!(a,b); }")
+
+            def bindings():
+                index = Index(root)
+                return [coverage.evidence(dict(
+                    id="mock", file=lib, item="fn:compute#0", collections=[],
+                    checks=[f"unit:{suite}::{name}"]), index)[0] for name in ("adapted", "direct")]
+
+            adapted, direct = bindings()
+            shared.write_text("fn compare_variants(a: bool, b: bool) { assert_eq!(a,a); }")
+            changed, changed_direct = bindings()
+            self.assertNotEqual(adapted, changed)
+            self.assertNotEqual(direct, changed_direct)
+            adapter.write_text("fn set_laws() {}")
+            self.assertNotEqual(changed, bindings()[0])
+
     def test_a_duplicate_id_is_rejected(self):
         for name, inventory in sites.INVENTORIES.items():
             with self.subTest(name):

@@ -55,6 +55,19 @@ fn identity_site_receipt_lists_are_sets() {
     let mut listed = declaration();
     listed.source_populations = vec!["trial".into(), "registry".into()];
     listed.assumptions = vec!["selection acts on age only".into(), "no interference".into()];
+    // Exercise the writer independently of normalization by declared_point.
+    let response =
+        TransportedResponse::declared_point(vec![effect("clinic_b")], vec![2.0], &listed).unwrap();
+    let receipt = response.receipt();
+    let diagrams = ["diagram-1".to_owned(), "diagram-2".to_owned(), "diagram-3".to_owned()];
+    antecedent_design::identity_laws::set_laws(&diagrams, |items| {
+        let mut varied = receipt.clone();
+        varied.transport_identities = items.to_vec();
+        Some(varied.canonical_identity())
+    });
+    let mut swapped = receipt.clone();
+    std::mem::swap(&mut swapped.transport_identities, &mut swapped.assumptions);
+    assert_ne!(receipt.canonical_identity(), swapped.canonical_identity());
     let base = identity(&listed);
     let mut reordered = listed.clone();
     reordered.source_populations.reverse();
