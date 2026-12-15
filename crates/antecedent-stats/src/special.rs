@@ -252,12 +252,15 @@ pub fn regularized_incomplete_beta(x: f64, a: f64, b: f64) -> f64 {
 }
 
 /// The `p` quantile of a Beta(`a`, `b`) law, by bisection on [`regularized_incomplete_beta`],
-/// which increases in its argument: 200 halvings of `[0, 1]`, then the midpoint.
+/// which increases in its argument: bisect until the endpoints are adjacent floats.
 #[must_use]
 pub fn beta_quantile(p: f64, a: f64, b: f64) -> f64 {
     let (mut low, mut high) = (0.0_f64, 1.0_f64);
-    for _ in 0..200 {
+    for _ in 0..1075 {
         let mid = 0.5 * (low + high);
+        if mid == low || mid == high {
+            break;
+        }
         if regularized_incomplete_beta(mid, a, b) < p {
             low = mid;
         } else {
@@ -1110,6 +1113,14 @@ mod tests {
             assert!(rel < 1e-10, "identity fail at z={z}: lhs={lhs} rhs={rhs}");
             z += 0.01;
         }
+    }
+
+    #[test]
+    fn beta_quantile_reaches_small_representable_scales() {
+        let b = 2.0_f64.powi(256);
+        let expected = -(-0.5_f64).ln_1p() / b;
+        let actual = beta_quantile(0.5, 1.0, b);
+        assert!((actual / expected - 1.0).abs() < 1e-12, "{actual:e}");
     }
 
     #[test]
