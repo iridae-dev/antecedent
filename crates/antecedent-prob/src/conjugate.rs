@@ -572,26 +572,22 @@ fn posterior_nig(
 }
 
 /// Weighted residual sum of squares `Σ w_i (y_i − offset_i − x_i' m)²`.
-#[allow(
-    clippy::needless_range_loop,
-    reason = "index-based loop over parallel arrays; the subscript also names the matrix coordinate"
-)]
 fn residual_ss_from_design(design: BayesDesignRef<'_>, mean: &[f64]) -> f64 {
-    let nrows = design.nrows;
-    let ncols = mean.len();
+    use crate::likelihood_terms::{LIKELIHOOD_PANEL_ROWS, predict_panel};
     let mut rss = 0.0;
-    for r in 0..nrows {
-        let w = design.weights.map_or(1.0, |ww| ww[r]);
-        if w == 0.0 {
-            continue;
+    let mut predictions = [0.0; LIKELIHOOD_PANEL_ROWS];
+    for start in (0..design.nrows).step_by(LIKELIHOOD_PANEL_ROWS) {
+        let len = (design.nrows - start).min(LIKELIHOOD_PANEL_ROWS);
+        predict_panel(design, mean, start, &mut predictions[..len]);
+        for (local, &pred) in predictions[..len].iter().enumerate() {
+            let r = start + local;
+            let w = design.weights.map_or(1.0, |ww| ww[r]);
+            if w == 0.0 {
+                continue;
+            }
+            let resid = design.y[r] - pred;
+            rss += w * resid * resid;
         }
-        let offset = design.offsets.map_or(0.0, |oo| oo[r]);
-        let mut pred = offset;
-        for c in 0..ncols {
-            pred += design.x_colmajor[c * nrows + r] * mean[c];
-        }
-        let resid = design.y[r] - pred;
-        rss += w * resid * resid;
     }
     rss.max(0.0)
 }

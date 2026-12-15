@@ -278,3 +278,13 @@ the earlier width-32 trial did not consistently improve the fit.
 The wider path uses 8 KiB of stack scratch. Inspection of the arm64
 release loop showed eight paired double multiplies and eight paired
 adds per active update, without contracting them into fused operations.
+
+### Contiguous linear predictors
+
+The [comparison with 7577991b86](kernel-linear-samples.csv) shares an ordered predictor
+across the logit objective, derivative panels and Gaussian residual sum of
+squares. The predictor starts with each row's offset. The logit objective
+visits observations in the original order. At 20,003 × 64 median logit
+CPU time fell from 90.97 to 73.87 ms fresh and 89.87 to 72.01 ms reused.
+The corresponding Gaussian fits moved from 25.87 to 25.00 ms and 19.21 to
+17.67 ms. The 1,025 × 97 Gaussian fits measured 5–9% slower.

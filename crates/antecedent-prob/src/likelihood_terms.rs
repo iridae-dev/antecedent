@@ -300,13 +300,36 @@ pub(crate) fn accumulate_likelihood(
     Ok((ginf, separation))
 }
 
+/// Evaluate contiguous observations in parallel. Each predictor starts
+/// from its own offset and adds coefficients in the original order.
+pub(crate) fn predict_panel(
+    design: BayesDesignRef<'_>,
+    beta: &[f64],
+    start: usize,
+    out: &mut [f64],
+) {
+    let end = start + out.len();
+    if let Some(offsets) = design.offsets {
+        out.copy_from_slice(&offsets[start..end]);
+    } else {
+        out.fill(0.0);
+    }
+    for (c, &b) in beta[..design.ncols].iter().enumerate() {
+        let base = c * design.nrows;
+        let column = &design.x_colmajor[base + start..base + end];
+        for (v, &x) in out.iter_mut().zip(column) {
+            *v += x * b;
+        }
+    }
+}
+
 /// Consecutive rows copied into the tail of [`LikelihoodScratch::work_w`].
 ///
 /// 256 rows is 2 KiB of one column, read once, contiguously. A few columns then
 /// keep the staged panel in L1 while each coefficient adds those rows in order.
 /// The tail must hold that panel plus one curvature per row (scores sit just
 /// past the panel's predictors in `eta`), so a short remainder uses fewer rows.
-const LIKELIHOOD_PANEL_ROWS: usize = 256;
+pub(crate) const LIKELIHOOD_PANEL_ROWS: usize = 256;
 
 const fn panel_height(remaining: usize, ncols: usize) -> usize {
     if ncols == 0 {
@@ -440,17 +463,7 @@ impl LikelihoodPass<'_> {
         let ncols = self.design.ncols;
         let mut scores = [0.0; LIKELIHOOD_PANEL_ROWS];
         let mut active = [false; LIKELIHOOD_PANEL_ROWS];
-        for local in 0..height {
-            let r = row + local;
-            self.eta[r] = self.design.offsets.map_or(0.0, |o| o[r]);
-        }
-        for c in 0..ncols {
-            let beta = self.beta[c];
-            let column = c * nrows + row;
-            for local in 0..height {
-                self.eta[row + local] += self.design.x_colmajor[column + local] * beta;
-            }
-        }
+        predict_panel(self.design, self.beta, row, &mut self.eta[row..row + height]);
         for local in 0..height {
             let r = row + local;
             let e = self.eta[r];
@@ -699,6 +712,20 @@ pub(crate) fn log_posterior_value(
     let ncols = design.ncols;
     let inv_sigma2 = gaussian_precision(likelihood, gaussian_sigma2)?;
     let mut ll = 0.0;
+    if likelihood == BayesLikelihood::BernoulliLogit {
+        for (panel, predictors) in eta[..nrows].chunks_mut(LIKELIHOOD_PANEL_ROWS).enumerate() {
+            let start = panel * LIKELIHOOD_PANEL_ROWS;
+            predict_panel(design, beta, start, predictors);
+            for (local, &e) in predictors.iter().enumerate() {
+                let r = start + local;
+                let w = design.weights.map_or(1.0, |ww| ww[r]);
+                if w != 0.0 {
+                    ll += logit_log_value(design.y[r], e, w);
+                }
+            }
+        }
+        return Ok(ll + prec.log_kernel(&beta[..ncols], &prior.mean));
+    }
     for r in 0..nrows {
         let offset = design.offsets.map_or(0.0, |o| o[r]);
         let mut e = offset;
@@ -732,6 +759,37 @@ fn gaussian_precision(likelihood: BayesLikelihood, variance: f64) -> Result<f64,
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn panel_predictors_keep_offset_and_scalar_column_order() {
+        let nrows = 519;
+        let beta = [1., 1., 1., -0.0];
+        let offsets: Vec<_> = (0..nrows).map(|r| if r % 2 == 0 { 1e16 } else { -1e16 }).collect();
+        let mut x = vec![0.0; nrows * beta.len()];
+        for (r, &offset) in offsets.iter().enumerate() {
+            x[r] = 1.0;
+            x[nrows + r] = -offset;
+            x[2 * nrows + r] = f64::from(u32::try_from(r).unwrap()) / 7.0;
+        }
+        let design = BayesDesignRef {
+            x_colmajor: &x,
+            nrows,
+            ncols: beta.len(),
+            y: &offsets,
+            weights: None,
+            offsets: Some(&offsets),
+        };
+        let mut actual = vec![f64::NAN; nrows];
+        for (i, panel) in actual.chunks_mut(256).enumerate() {
+            super::predict_panel(design, &beta, i * 256, panel);
+        }
+        for (r, &offset) in offsets.iter().enumerate() {
+            let mut reference = offset;
+            for (c, &b) in beta.iter().enumerate() {
+                reference += x[c * nrows + r] * b;
+            }
+            assert_eq!(actual[r].to_bits(), reference.to_bits());
+        }
+    }
     #[test]
     fn weighted_stripes_keep_observation_order_and_skip_only_inactive_rows() {
         for p in [8, 9, 15, 16, 31, 64, 97] {
