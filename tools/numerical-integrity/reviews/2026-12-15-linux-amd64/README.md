@@ -20,7 +20,11 @@ carry the separate fix queue.
   ignored tests. Results were 4,277 passed,
   1 failed, 16 timed out,
   and 1 without a primary outcome. The development engineering run passed 553 named facade tests that previously refused in the release-flavored run.
-- The checkpoint omits these compiled libraries while their workloads remain pending:
+- Docker was stopped during the statistics library at the user's request.
+  Its last progress record showed 412 passes and two timeouts. The run ended
+  before publishing that library's final warning and coverage report.
+  The checkpoint includes the seven completed engineering libraries and
+  the standalone workload. These compiled libraries are outside the checkpoint:
   `antecedent_attribution`, `antecedent_contract`, `antecedent_counterfactual`,
   `antecedent_design`, `antecedent_discovery`, `antecedent_estimate`, `antecedent_expr`,
   `antecedent_graph`, `antecedent_identify`, `antecedent_kernels`, `antecedent_learn`,
