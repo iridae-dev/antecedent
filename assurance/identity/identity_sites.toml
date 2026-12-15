@@ -10969,3 +10969,18 @@ name = "graph edge endpoint pairs"
 class = "set"
 canonical = "strictly ordered and in range, with symmetric or marked endpoint pairs oriented"
 concern = ""
+
+[[sites]]
+id = "io_core.selection_graph.variable_wire"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+item = "fn:selection_graph_wire#0"
+feeds = "TransportIdentityWire selection graph; selection_nodes separately records membership"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/identity/graph.rs::selection_graph_uses_variable_space_independent_of_dense_order", "unit:crates/antecedent-io-core/src/identity.rs::selection_graph_identity_is_in_variable_space"]
+note = "The hand-derived variable-space wire is compared over all six dense orders of three static labels and a changed directed edge. This does not exhaust graph topologies, invalid labels or duplicate rules; selection_nodes, not this wire, retains isolated membership. No hash comparison is involved."
+[[sites.collections]]
+name = "directed and bidirected graph edges"
+class = "set"
+canonical = "remapped to static variable IDs and sorted per role; bidirected pairs oriented ascending"
+concern = ""

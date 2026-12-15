@@ -1731,3 +1731,53 @@ mod decoded_dense_graph_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod selection_graph_model_tests {
+    use super::{Admg, AdmgWire, NodeRef, VariableId, selection_graph_wire};
+    use antecedent_graph::DenseNodeId;
+
+    #[test]
+    fn selection_graph_uses_variable_space_independent_of_dense_order() {
+        let labels = [1_u32, 3, 7];
+        for a in 0..3 {
+            for b in 0..3 {
+                for c in 0..3 {
+                    if a == b || a == c || b == c {
+                        continue;
+                    }
+                    let order = [labels[a], labels[b], labels[c]];
+                    let mut graph = Admg::empty();
+                    for &label in &order {
+                        graph.add_node(NodeRef::Static(VariableId::from_raw(label))).unwrap();
+                    }
+                    let index = |variable| {
+                        DenseNodeId::from_raw(
+                            order.iter().position(|&x| x == variable).unwrap() as u32
+                        )
+                    };
+                    graph.insert_directed(index(1), index(7)).unwrap();
+                    graph.insert_directed(index(7), index(3)).unwrap();
+                    graph.insert_bidirected(index(3), index(1)).unwrap();
+                    assert_eq!(
+                        selection_graph_wire(&graph).unwrap(),
+                        AdmgWire {
+                            node_count: 8,
+                            directed: vec![(1, 7), (7, 3)],
+                            bidirected: vec![(1, 3)],
+                        }
+                    );
+                    graph.insert_directed(index(1), index(3)).unwrap();
+                    assert_ne!(
+                        selection_graph_wire(&graph).unwrap(),
+                        AdmgWire {
+                            node_count: 8,
+                            directed: vec![(1, 7), (7, 3)],
+                            bidirected: vec![(1, 3)],
+                        }
+                    );
+                }
+            }
+        }
+    }
+}

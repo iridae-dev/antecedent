@@ -230,7 +230,6 @@
 
 # Check the wire under variable relabelling and graph edge permutations.
 [identity.labelled_graph]
-"crates/antecedent-io-core/src/identity/graph.rs" = ["fn:selection_graph_wire#0", "impl:LabeledStaticGraphIdentityWire#0/fn:variable_space_dag#0"]
 
 # These generic framing helpers do not decide the meaning or order of their inputs.
 # Their callers still need independent equivalence review.
@@ -246,6 +245,8 @@
 
 "crates/antecedent-core/src/canonical_encode.rs" = { "fn:encode_flags#0" = "Frames a boolean slice in supplied order; query encoders select assignment, availability, history or fold roles.", "fn:encode_i64s#0" = "Frames an i64 slice in supplied order; synthetic-control, difference-in-differences and temporal-design queries select period and cohort roles.", "fn:encode_u32s#0" = "Frames a u32 slice in supplied order; query encoders select horizons, folds or clusters.", "fn:encode_usizes#0" = "Frames a usize slice in supplied order; query encoders select assignment, action, capacity or row roles." }
 
+"crates/antecedent-io-core/src/identity/graph.rs" = { "impl:LabeledStaticGraphIdentityWire#0/fn:variable_space_dag#0" = "Reconstructs a variable-space DAG solely for contract_section::carried_adjustment_is_backdoor to rerun a backdoor criterion; it does not produce or restore an identity. Its criterion and graph validity remain separate replay assurance obligations." }
+
 # Trace restored facets to retained evidence and test refusal of a stronger restored label.
 [standing.restoration]
 
@@ -257,7 +258,6 @@
 "crates/antecedent/src/analysis/graph_imputation_mix.rs" = ["fn:mix_completed_table#0"]
 "crates/antecedent/src/analysis/scientific_bridge_measurement.rs" = ["fn:derive_measurement_bridge_expecting_in#0"]
 "crates/antecedent/src/planner/plan_view.rs" = ["fn:mixture_status#0"]
-"crates/antecedent-estimate/src/temporal_response/support.rs" = ["fn:cell_against_range#0", "fn:shifted_range_against_range#0"]
 "crates/antecedent-io-core/src/cohort_decision.rs" = ["impl:CohortDecisionSource#0/fn:support_status#0"]
 "crates/antecedent-model/src/linear_solution.rs" = ["impl:FamilyCertificate#0/fn:identification#0"]
 
