@@ -1222,4 +1222,57 @@ mod question_tests {
             repeated_measures_question("p", &request(2.58))
         );
     }
+
+    #[test]
+    fn fa7_repeated_measures_keeps_arm_allocation_and_enrolment_order() {
+        use antecedent_stats::adaptive_inference::{
+            FinalAnalysis, OutcomeStructure, UnitSummary, WithinUnitCorrelation,
+        };
+        let cases = [
+            (vec![10_u32, 20], vec![0.25_f64, 0.75], 2_u32, 0.2_f64, (1_usize, 0_usize)),
+            (vec![20, 10], vec![0.25, 0.75], 2, 0.2, (1, 0)),
+            (vec![10, 20], vec![0.75, 0.25], 2, 0.2, (1, 0)),
+            (vec![10, 20], vec![0.25, 0.75], 3, 0.2, (1, 0)),
+            (vec![10, 20], vec![0.25, 0.75], 2, 0.3, (1, 0)),
+            (vec![10, 20], vec![0.25, 0.75], 2, 0.2, (0, 1)),
+            (vec![10, 10], vec![0.25, 0.75], 2, 0.2, (1, 0)),
+        ];
+        let key =
+            |(schedule, probs, n, rho, arms): &(Vec<u32>, Vec<f64>, u32, f64, (usize, usize))| {
+                (
+                    schedule.clone(),
+                    probs.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                    *n,
+                    rho.to_bits(),
+                    *arms,
+                )
+            };
+        let identity =
+            |(schedule, probs, n, rho, arms): &(Vec<u32>, Vec<f64>, u32, f64, (usize, usize))| {
+                let declaration = RepeatedMeasuresDeclaration {
+                    arms: 2,
+                    assignment: Some(UnitAssignment::Fixed { probabilities: probs.clone() }),
+                    enrolment: Some(schedule.clone()),
+                    lag_looks: 0,
+                    structure: Some(OutcomeStructure::RepeatedMeasures {
+                        measurements: *n,
+                        variance: 2.0,
+                        correlation: Some(WithinUnitCorrelation::CompoundSymmetric { rho: *rho }),
+                    }),
+                    analysis: Some(FinalAnalysis {
+                        estimator: AnalysisEstimator::ClusterRobust { summary: UnitSummary::Mean },
+                        plus: arms.0,
+                        minus: arms.1,
+                    }),
+                    stopping: Some(StoppingRule::NoStopping),
+                };
+                let spec = RepeatedMeasuresSpec::new(declaration).unwrap();
+                repeated_measures_identity(&spec).unwrap()
+            };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), identity(a) == identity(b));
+            }
+        }
+    }
 }

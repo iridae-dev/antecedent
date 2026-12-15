@@ -737,4 +737,54 @@ mod question_tests {
             )
         );
     }
+    #[test]
+    fn fa7_actions_keep_order_and_query_level_associations() {
+        let cases = [
+            vec![
+                ("a", 1.0_f64, vec![("low", 0.0_f64), ("high", 1.0)]),
+                ("b", 2.0, vec![("low", 2.0)]),
+            ],
+            vec![("b", 2.0, vec![("low", 2.0)]), ("a", 1.0, vec![("low", 0.0), ("high", 1.0)])],
+            vec![("a", 2.0, vec![("low", 0.0), ("high", 1.0)]), ("b", 1.0, vec![("low", 2.0)])],
+            vec![("a", 1.0, vec![("high", 1.0), ("low", 0.0)]), ("b", 2.0, vec![("low", 2.0)])],
+            vec![("a", 1.0, vec![("low", 1.0), ("high", 0.0)]), ("b", 2.0, vec![("low", 2.0)])],
+            vec![("a", 1.0, vec![("low", 0.0), ("low", 0.0)]), ("b", 2.0, vec![("low", 2.0)])],
+        ];
+        let key = |rows: &Vec<(&str, f64, Vec<(&str, f64)>)>| {
+            rows.iter()
+                .map(|(id, value, levels)| {
+                    (
+                        (*id).to_owned(),
+                        value.to_bits(),
+                        levels
+                            .iter()
+                            .map(|(name, n)| ((*name).to_owned(), n.to_bits()))
+                            .collect::<Vec<_>>(),
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        let digest = |rows: &Vec<(&str, f64, Vec<(&str, f64)>)>| {
+            let actions = rows
+                .iter()
+                .map(|(id, value, levels)| {
+                    let mut a = action(*value, 0.0);
+                    a.action_id = (*id).into();
+                    a.level_values = levels.iter().map(|(name, n)| ((*name).into(), *n)).collect();
+                    a
+                })
+                .collect::<Vec<_>>();
+            forward_source_question(
+                &["m"],
+                &actions,
+                None,
+                TransportedInputPolicy::NativeTargetOnly,
+            )
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
 }

@@ -14946,3 +14946,213 @@ name = "parameters and covariance"
 class = "ordered"
 canonical = "supplied parameter order and row-major covariance at this encoder"
 concern = ""
+
+[[sites]]
+id = "antecedent.decision_contract.fa7.adapted_claims"
+file = "crates/antecedent/src/analysis/decision_contract_facade.rs"
+item = "impl:Canonical for AdaptedIdentity<'_>#0/fn:encode#0"
+feeds = "Adapted structural decision claim identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/decision_contract_facade.rs::fa7_adapted_atoms_keep_probability_and_evidence_with_ids"]
+note = "Five raw claim lists compare independent ordered ID/probability/evidence tuples, including atom order, reassociations and repeats. Profile, policy and other evidence variants are fixed; admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "structural atoms"
+class = "ordered"
+canonical = "declaration order with each ID, probability and evidence retained together"
+concern = ""
+
+[[sites]]
+id = "antecedent.adaptive_procedure.fa7.identity_of"
+file = "crates/antecedent/src/analysis/adaptive_procedure_declaration.rs"
+item = "fn:identity_of#0"
+feeds = "Validated adaptive procedure declaration identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/adaptive_procedure_declaration.rs::fa7_adaptive_procedure_keeps_arm_and_look_coordinates"]
+note = "Six constructor-admitted fixed-assignment examples compare independent enrollment, per-arm allocation and exposure failure vectors and selection variant keys; examples include unequal swaps and repeated batches. Other rules and context fields remain fixed; hash collision resistance is assumed."
+[[sites.collections]]
+name = "enrollment batches and per-arm allocation and exposure vectors"
+class = "ordered"
+canonical = "enrollment is in time order; allocation and failure values retain arm-index order"
+concern = ""
+
+[[sites]]
+id = "antecedent.categorical_treatment.fa7.declared"
+file = "crates/antecedent/src/analysis/categorical_treatment.rs"
+item = "impl:crate::analysis::supplied_identity::Canonical for DeclaredIdentity<'_>#0/fn:encode#0"
+feeds = "Categorical treatment declared question identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/categorical_treatment.rs::fa7_declared_columns_and_optional_rows_keep_associations"]
+note = "Six raw declarations compare independent ordered named column and bit-exact row keys plus optional weight and cluster roles; an extra check distinguishes absent rows from present empty rows. Other fields fixed; downstream fit admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "adjustment columns and rows"
+class = "ordered"
+canonical = "design column order with each name bound to ordered values"
+concern = ""
+
+[[sites]]
+id = "antecedent.compact_export.fa7.QueryIdentity"
+file = "crates/antecedent/src/analysis/compact_export.rs"
+item = "impl:crate::analysis::supplied_identity::Canonical for QueryIdentity<'_>#0/fn:encode#0"
+feeds = "Compact-export evaluation question identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/compact_export.rs::fa7_query_inputs_are_keyed_typed_values_with_last_insert_wins"]
+note = "Seven fixture insertion sequences compare production export_question with independent name-to-typed-value maps, including insertion permutations, reassociation, variant changes and duplicate-name last insertion. Export evaluation/admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "named numeric or categorical query values"
+class = "set"
+canonical = "BTreeMap key order; repeated insertion replaces the previous value"
+concern = ""
+
+[[sites]]
+id = "antecedent.exact.fa7.mechanism_spec"
+file = "crates/antecedent/src/analysis/exact.rs"
+item = "impl:Canonical for MechanismSpecIdentity<'_>#0/fn:encode#0"
+feeds = "Exact fixed-graph sensitivity question identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/exact.rs::fa7_sensitivity_law_rows_keep_parent_probability_and_source_roles"]
+note = "Five raw declarations compare independent ordered kernel, source-parent and target-parent row keys, including row permutations, parent/probability reassociation, source/target movement and duplicate rows. Other fields fixed; admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "kernel and source/target parent rows"
+class = "ordered"
+canonical = "separately counted source-kernel, source-parent and target-parent row sequences"
+concern = ""
+
+[[sites]]
+id = "antecedent.flagship_mixed.fa7.cost_request"
+file = "crates/antecedent/src/analysis/flagship_mixed.rs"
+item = "impl:Canonical for CostRequestIdentity<'_>#0/fn:encode#0"
+feeds = "Flagship mixed retained cost request identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/flagship_mixed.rs::fa7_cost_request_keeps_column_and_treatment_outcome_roles"]
+note = "Five raw cost requests compare independent ordered named column/bit-exact row keys and treatment/outcome roles, including column permutations, reassociation and row swaps. Other settings fixed; admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "named columns and their values"
+class = "ordered"
+canonical = "column and row order with each name retained with its values"
+concern = ""
+
+[[sites]]
+id = "antecedent.imputed_graph_selection.fa7.selection"
+file = "crates/antecedent/src/analysis/imputed_graph_selection.rs"
+item = "impl:Canonical for SelectionIdentity<'_>#0/fn:encode#0"
+feeds = "Imputed graph-selection declared question identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/imputed_graph_selection.rs::fa7_prior_edges_and_tier_members_keep_scientific_associations"]
+note = "Five raw declarations compare independent ordered edge/weight and ordered tier-member keys, including permutations, reassociations and repeats. Input order is retained before validation because it selects the first refusal diagnostic; accepted numerical priors treat edge order and within-tier order as immaterial. Remaining fields fixed; hash collision resistance is assumed."
+[[sites.collections]]
+name = "edge priors and soft tiers"
+class = "ordered"
+canonical = "pre-validation edge order and tier/member order, including duplicates"
+concern = ""
+
+[[sites]]
+id = "antecedent.contract_identity.fa7.edges_digest"
+file = "crates/antecedent/src/analysis/contract_identity.rs"
+item = "fn:edges_digest#0"
+feeds = "Interference snapshot weighted network identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/contract_identity.rs::fa7_interference_snapshot_sorts_weighted_edge_triples"]
+note = "Four admitted weighted networks compare independent sorted endpoint/weight-bit triples through the production sorting caller, including insertion permutations, endpoint reversal and weight reassociation. Duplicate edges and other network fields are not varied; hash collision resistance is assumed."
+[[sites.collections]]
+name = "weighted network edges"
+class = "multiset"
+canonical = "sorted endpoint and weight-bit triples, preserving multiplicity"
+concern = ""
+
+[[sites]]
+id = "antecedent.inverse_sources.fa7.actions"
+file = "crates/antecedent/src/analysis/inverse_sources.rs"
+item = "impl:Canonical for ActionsIdentity<'_>#0/fn:encode#0"
+feeds = "Composed inverse forward source question identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/inverse_sources.rs::fa7_actions_keep_order_and_query_level_associations"]
+note = "Six raw action lists compare independent ordered action/query and level/value bit keys, including action order, query reassociation, level order and duplicate levels. Coordinate and query variant are otherwise fixed; admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "actions and level values"
+class = "ordered"
+canonical = "action declaration order and level/value pair order within each action"
+concern = ""
+
+[[sites]]
+id = "antecedent.joint_law_propagation.fa7.declared"
+file = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+item = "impl:Canonical for DeclaredIdentity<'_>#0/fn:encode#0"
+feeds = "Joint-law propagation declaration identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/joint_law_propagation.rs::fa7_declared_inputs_keep_evidence_role_alignment_and_order"]
+note = "Six raw input lists compare ordered ID/evidence/role/alignment tuples, including permutations, reassociations and duplicates; an extra check changes alignment variant. Operation and dependence fixed; downstream admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "propagation inputs"
+class = "ordered"
+canonical = "declaration order with input evidence, role and alignment retained together"
+concern = ""
+
+[[sites]]
+id = "antecedent.contract_identity.fa7.population_registry"
+file = "crates/antecedent/src/analysis/contract_identity.rs"
+item = "fn:population_registry#0"
+feeds = "Estimator population registry identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/contract_identity.rs::fa7_population_registry_keeps_members_weights_and_parent_roles"]
+note = "Six raw registries compare independent predicate-name maps and ordered row, distribution-weight and parent vectors, including insertion order, reassociation and row swaps. One fixed distribution handle; admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "predicates and distribution bindings"
+class = "set"
+canonical = "predicate names and distribution handles in map order, with row and parent vectors retained in order"
+concern = ""
+
+[[sites]]
+id = "antecedent.adaptive_report.fa7.repeated_measures_identity"
+file = "crates/antecedent/src/analysis/adaptive_procedure_report.rs"
+item = "fn:repeated_measures_identity#0"
+feeds = "Validated adaptive repeated-measures procedure identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/adaptive_procedure_report.rs::fa7_repeated_measures_keeps_arm_allocation_and_enrolment_order"]
+note = "Seven constructor-admitted fixed-assignment examples compare independent enrollment, arm probabilities, measurement count, correlation and contrast-role keys against identities, including swaps and repeated batches. Other estimators and variants are not covered; hash collision resistance is assumed."
+[[sites.collections]]
+name = "enrollment batches and per-arm allocation probabilities"
+class = "ordered"
+canonical = "enrollment is in time order; assignment probabilities are indexed by arm"
+concern = ""
+
+[[sites]]
+id = "antecedent.batch.fa7.RetargetRequestIdentity"
+file = "crates/antecedent/src/analysis/batch.rs"
+item = "impl:crate::analysis::supplied_identity::Canonical for RetargetRequestIdentity<'_>#0/fn:encode#0"
+feeds = "Prepared batch retarget question identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/batch.rs::fa7_retarget_identity_preserves_claim_and_contrast_roles"]
+note = "Seven raw requests compare question digest equality against independent ordered claim and contrast tuples, including swaps, weight/dependency reassociation, coefficient change, duplicate claim and optional snapshot. Request admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "ordered claim and contrast records"
+class = "ordered"
+canonical = "claims and contrasts retain their respective order; query index, weights and dependencies remain bound to each claim"
+concern = ""
+
+[[sites]]
+id = "antecedent.input_decision.fa7.TargetDesign"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+item = "impl:Canonical for In<'_,TargetDesign>#0/fn:encode#0"
+feeds = "Prior-signal adaptation target-design declared-input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/input_decision_programs_site_tests.rs::fa7_target_design_preserves_variable_set_and_tag_associations"]
+note = "Six fixed insertion sequences compare production target encoding with independent variable sets and tag maps, including reordering, duplicates, tag reassociation and allow_unidentified changes. The estimand is fixed; full adaptation admission and digest collision resistance remain separate assumptions."
+[[sites.collections]]
+name = "required variables and tag key/value pairs"
+class = "set"
+canonical = "variables use BTreeSet and tags use BTreeMap, with each key/value retained together"
+concern = ""

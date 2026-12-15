@@ -611,3 +611,55 @@ fn dedupe(refusals: Vec<AdaptiveInferenceRefusal>) -> Vec<AdaptiveInferenceRefus
     }
     out
 }
+
+#[cfg(test)]
+mod fa7_tests {
+    use super::*;
+
+    #[test]
+    fn fa7_adaptive_procedure_keeps_arm_and_look_coordinates() {
+        let cases = [
+            (vec![10_u32, 20], vec![0.25_f64, 0.75], vec![0.1_f64, 0.2], 0_u8),
+            (vec![20, 10], vec![0.25, 0.75], vec![0.1, 0.2], 0),
+            (vec![10, 20], vec![0.75, 0.25], vec![0.1, 0.2], 0),
+            (vec![10, 20], vec![0.25, 0.75], vec![0.2, 0.1], 0),
+            (vec![10, 20], vec![0.25, 0.75], vec![0.1, 0.2], 1),
+            (vec![10, 10], vec![0.25, 0.75], vec![0.1, 0.2], 0),
+        ];
+        let key = |(schedule, probs, failures, selection): &(Vec<u32>, Vec<f64>, Vec<f64>, u8)| {
+            (
+                schedule.clone(),
+                probs.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                failures.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                *selection,
+            )
+        };
+        let digest =
+            |(schedule, probs, failures, selection): &(Vec<u32>, Vec<f64>, Vec<f64>, u8)| {
+                let declaration = ProcedureDeclaration {
+                    arms: 2,
+                    context_probabilities: None,
+                    assignment: Some(AssignmentRule::Fixed { probabilities: probs.clone() }),
+                    enrolment: Some(schedule.clone()),
+                    observation: Some(OutcomeObservation::COMPLETE),
+                    exposure: Some(ExposureModel {
+                        failure_probability: failures.clone(),
+                        fallback_arm: 0,
+                        attribution: Attribution::Delivered,
+                    }),
+                    stopping: Some(StoppingRule::NoStopping),
+                    selection: Some(if *selection == 0 {
+                        FinalSelection::NoSelection
+                    } else {
+                        FinalSelection::HighestObservedMean
+                    }),
+                };
+                identity_of(&ProcedureSpec::new(declaration).unwrap()).unwrap()
+            };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+}

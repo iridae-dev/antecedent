@@ -1712,6 +1712,80 @@ mod retarget_question_tests {
         assert_eq!(retarget_question(&request(2.0)), retarget_question(&request(2.0)));
         assert_ne!(retarget_question(&request(2.0)), retarget_question(&request(3.0)));
     }
+
+    #[test]
+    fn fa7_retarget_identity_preserves_claim_and_contrast_roles() {
+        use crate::analysis::batch_retarget::RetargetContrast;
+        let claim = |name: &str, query_index, weights: Vec<f64>, dep: u32| RetargetClaim {
+            name: name.into(),
+            query_index,
+            weights,
+            depends_on: vec![VariableId::from_raw(dep)],
+        };
+        let base = BatchRetargetRequest {
+            claims: vec![claim("a", 0, vec![0.25, 0.75], 0), claim("b", 1, vec![0.75, 0.25], 1)],
+            contrasts: vec![RetargetContrast {
+                name: "diff".into(),
+                coefficients: vec![("a".into(), 1.0), ("b".into(), -1.0)],
+            }],
+            expected_snapshot: Some("snapshot".into()),
+        };
+        let mut reordered = base.clone();
+        reordered.claims.reverse();
+        let mut swapped_weights = base.clone();
+        swapped_weights.claims[0].weights = base.claims[1].weights.clone();
+        swapped_weights.claims[1].weights = base.claims[0].weights.clone();
+        let mut moved_dependency = base.clone();
+        moved_dependency.claims[0].depends_on = base.claims[1].depends_on.clone();
+        let mut moved_coefficient = base.clone();
+        moved_coefficient.contrasts[0].coefficients[0].1 = -1.0;
+        let mut repeated = base.clone();
+        repeated.claims.push(base.claims[0].clone());
+        let mut changed_snapshot = base.clone();
+        changed_snapshot.expected_snapshot = None;
+        let cases = [
+            base,
+            reordered,
+            swapped_weights,
+            moved_dependency,
+            moved_coefficient,
+            repeated,
+            changed_snapshot,
+        ];
+        let key = |r: &BatchRetargetRequest| {
+            let claims = r
+                .claims
+                .iter()
+                .map(|c| {
+                    (
+                        c.name.clone(),
+                        c.query_index,
+                        c.weights.iter().map(|w| w.to_bits()).collect::<Vec<_>>(),
+                        c.depends_on.iter().map(|v| v.raw()).collect::<Vec<_>>(),
+                    )
+                })
+                .collect::<Vec<_>>();
+            let contrasts = r
+                .contrasts
+                .iter()
+                .map(|c| {
+                    (
+                        c.name.clone(),
+                        c.coefficients
+                            .iter()
+                            .map(|(name, v)| (name.clone(), v.to_bits()))
+                            .collect::<Vec<_>>(),
+                    )
+                })
+                .collect::<Vec<_>>();
+            (claims, contrasts, r.expected_snapshot.clone())
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), retarget_question(a) == retarget_question(b));
+            }
+        }
+    }
 }
 
 fn batch_map_error(

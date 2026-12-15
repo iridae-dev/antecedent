@@ -365,4 +365,61 @@ mod question_tests {
             declared_question(&request(1.0), Some(&other))
         );
     }
+    #[test]
+    fn fa7_declared_columns_and_optional_rows_keep_associations() {
+        use antecedent_io::vector_treatment_artifact::AdjustmentColumnRequest;
+        let cases = [
+            (vec![("X", vec![1.0_f64, 2.0]), ("Z", vec![3.0, 4.0])], None, None),
+            (vec![("Z", vec![3.0, 4.0]), ("X", vec![1.0, 2.0])], None, None),
+            (vec![("X", vec![3.0, 4.0]), ("Z", vec![1.0, 2.0])], None, None),
+            (vec![("X", vec![2.0, 1.0]), ("Z", vec![3.0, 4.0])], None, None),
+            (vec![("X", vec![1.0, 2.0]), ("Z", vec![3.0, 4.0])], Some(vec![1.0, 2.0]), None),
+            (vec![("X", vec![1.0, 2.0]), ("Z", vec![3.0, 4.0])], None, Some(vec![1_u32, 2])),
+        ];
+        let key = |(columns, weights, clusters): &(
+            Vec<(&str, Vec<f64>)>,
+            Option<Vec<f64>>,
+            Option<Vec<u32>>,
+        )| {
+            (
+                columns
+                    .iter()
+                    .map(|(name, values)| {
+                        ((*name).to_owned(), values.iter().map(|v| v.to_bits()).collect::<Vec<_>>())
+                    })
+                    .collect::<Vec<_>>(),
+                weights.as_ref().map(|v| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>()),
+                clusters.clone(),
+            )
+        };
+        let digest = |(columns, weights, clusters): &(
+            Vec<(&str, Vec<f64>)>,
+            Option<Vec<f64>>,
+            Option<Vec<u32>>,
+        )| {
+            let mut r = request(1.0);
+            r.adjustment = columns
+                .iter()
+                .map(|(name, values)| AdjustmentColumnRequest {
+                    name: (*name).into(),
+                    values: values.clone(),
+                })
+                .collect();
+            let rows = CategoricalRowsRequest {
+                sampling_weights: weights.clone(),
+                cluster: clusters.clone(),
+                serial_lag: None,
+            };
+            declared_question(&r, Some(&rows))
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+        assert_ne!(
+            declared_question(&request(1.0), None),
+            declared_question(&request(1.0), Some(&CategoricalRowsRequest::default()))
+        );
+    }
 }

@@ -17,33 +17,12 @@
 # Identify the collection entering the digest and test its ordering and duplicate policy.
 
 [identity.collection]
-[identity.collection."crates/antecedent/src/analysis/adaptive_procedure_declaration.rs"]
-"fn:identity_of#0" = "Adaptive procedure hashes arm-indexed probabilities, enrolment order, exposure arrays and tagged policies. Compare indexed arm and look coordinates, variant changes and duplicate/admission cases independently."
-
-[identity.collection."crates/antecedent/src/analysis/adaptive_procedure_report.rs"]
-"fn:repeated_measures_identity#0" = "Repeated-measures identity writes arm design and enrollment batches in time order. Swap unequal enrollment batches, vary measurement schedule and retain treatment/allocation associations."
-
-[identity.collection."crates/antecedent/src/analysis/batch.rs"]
-"impl:crate::analysis::supplied_identity::Canonical for RetargetRequestIdentity<'_>#0/fn:encode#0" = "Retarget request encodes ordered named claims with query indices/weights/dependencies and ordered contrasts. Check indexed claim/weight and dependency roles. Test ordering and moving a coefficient across contrasts."
-
-[identity.collection."crates/antecedent/src/analysis/categorical_treatment.rs"]
-"impl:crate::analysis::supplied_identity::Canonical for DeclaredIdentity<'_>#0/fn:encode#0" = "Adjustment columns retain names and row vectors in order. Optional weights and cluster fields use separate presence tags. Compare aligned column changes and role-separated optional data."
-
-[identity.collection."crates/antecedent/src/analysis/compact_export.rs"]
-"impl:crate::analysis::supplied_identity::Canonical for QueryIdentity<'_>#0/fn:encode#0" = "Query identity frames named inputs paired with numeric or categorical values. Check input/value reassociation, variant tags, duplicates and valid ordering semantics."
-
-[identity.collection."crates/antecedent/src/analysis/contract_identity.rs"]
-"fn:edges_digest#0" = "Weighted interference edge triples are written in caller-provided sorted order. Compare graph edge permutations through the sorting caller and distinguish reversed endpoints or altered weight."
-"fn:population_registry#0" = "Predicate rows and distribution weights and parents occupy distinct registry roles. Check map order and row membership, and keep each distribution weight aligned with its row and parent."
 
 [identity.collection."crates/antecedent/src/analysis/cyclic_posterior_action_decision.rs"]
 "impl:CompiledCyclicPosteriorDecision#0/fn:decision_reliability_scope#0" = "Reliability scope counts training clamp records and writes model, parameters, worlds and outputs in distinct roles. Compare training order and clamp association, and swap distinct world/output declarations."
 
 [identity.collection."crates/antecedent/src/analysis/cyclic_target_feedback_decision.rs"]
 "impl:CompiledCyclicTargetFeedbackDecision#0/fn:decision_reliability_scope#0" = "Reliability scope deliberately excludes observed values and seed while retaining training clamp roles. Vary fixed vs baseline clamps and omitted data/seed independently. Verify scope’s consumer and ordering."
-
-[identity.collection."crates/antecedent/src/analysis/decision_contract_facade.rs"]
-"impl:Canonical for AdaptedIdentity<'_>#0/fn:encode#0" = "Adapted claims bind kind/policy and each atom ID, probability and evidence, plus profile. Compare atom permutation with probability/evidence paired. Move evidence or probability and test repeats."
 
 [identity.collection."crates/antecedent/src/analysis/design_planning_programs.rs"]
 "fn:study_candidate#0" = "Candidate levels write nested assignment lists. Intervention, measured, requirement and conflict roles are separately emitted. Compare valid reordered nested levels and reassociated assignments, including role moves and repeats."
@@ -62,26 +41,8 @@
 "fn:trial_identity#0" = "Treatment/outcome ids precede ordered binary [treatment,outcome] trial rows. Swap unequal rows and reverse a row pair. Test multiplicity and assess whether trial row order is meaningful."
 "impl:TrialCompatibilityProof#0/fn:identity#0" = "Proof retains original report, alpha, counts, source trial and ordered member indices with directed edges. Permute complete member/index pairs and change a decision or edge, checking replayed proof semantics."
 
-[identity.collection."crates/antecedent/src/analysis/exact.rs"]
-"impl:Canonical for MechanismSpecIdentity<'_>#0/fn:encode#0" = "Source kernels and source/target parent laws are separately counted rows with their levels and probabilities. Compare row and probability association and movement across source/target roles."
-
 [identity.collection."crates/antecedent/src/analysis/fallback.rs"]
 "impl:Canonical for EvidenceRequestIdentity<'_>#0/fn:encode#0" = "Evidence request writes ordered candidates and optional value studies, source IDs, costs and Monte Carlo fields. Compare candidate/study index and source/reuse roles, presence and cost/seed changes independently."
-
-[identity.collection."crates/antecedent/src/analysis/flagship_mixed.rs"]
-"impl:Canonical for CostRequestIdentity<'_>#0/fn:encode#0" = "Mixed request writes named value columns and graph/treatment/outcome/inference/utility fields. Compare column-name/value pairing and treatment/outcome role swaps with independent request model."
-
-[identity.collection."crates/antecedent/src/analysis/imputed_graph_selection.rs"]
-"impl:Canonical for SelectionIdentity<'_>#0/fn:encode#0" = "Selection request writes prior edge triples and sorted tier contents plus background declarations. Permute edges/tiers per allowed semantics while preserving endpoint/probability pairing. Test repeats."
-
-[identity.collection."crates/antecedent/src/analysis/input_decision_programs.rs"]
-"impl:Canonical for In<'_,TargetDesign>#0/fn:encode#0" = "Target variables are taken from BTreeSet and tags from BTreeMap. Key/value pairs are emitted together. Compare construction permutations, duplicates and tag key/value reassociation."
-
-[identity.collection."crates/antecedent/src/analysis/inverse_sources.rs"]
-"impl:Canonical for ActionsIdentity<'_>#0/fn:encode#0" = "Inverse-source identity writes ordered action IDs, coordinates, queries and level/value pairs. Check action ordering and level/value association. Move a level to another action and test duplicate rules."
-
-[identity.collection."crates/antecedent/src/analysis/joint_law_propagation.rs"]
-"impl:Canonical for DeclaredIdentity<'_>#0/fn:encode#0" = "Joint-law request writes input IDs, evidence IDs and roles, followed by alignment and dependence variants. Permute permitted inputs with role/evidence intact. Move evidence between roles and alter alignment."
 
 [identity.collection."crates/antecedent/src/analysis/joint_panel/experiment.rs"]
 "impl:ConditionedLaw#0/fn:enter_ranking#0" = "Ranking catalog frames ordered candidate ids with sizes, variances and costs, followed by regime identities. Compare candidates and costs jointly versus reassociated regimes, and tie order."

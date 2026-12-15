@@ -395,4 +395,52 @@ mod question_tests {
         };
         assert_ne!(base, selection_question([1; 32], &spec, &selection(params)));
     }
+    #[test]
+    fn fa7_prior_edges_and_tier_members_keep_scientific_associations() {
+        use crate::discovery::SoftTiers;
+        let cases = [
+            (vec![(0_u32, 1_u32, 0.2_f64), (1, 0, 0.8)], vec![vec![0_u32, 1], vec![2]]),
+            (vec![(1, 0, 0.8), (0, 1, 0.2)], vec![vec![1, 0], vec![2]]),
+            (vec![(0, 1, 0.8), (1, 0, 0.2)], vec![vec![0, 1], vec![2]]),
+            (vec![(0, 1, 0.2), (1, 0, 0.8)], vec![vec![0, 2], vec![1]]),
+            (vec![(0, 1, 0.2), (1, 0, 0.8)], vec![vec![0, 0, 1], vec![2]]),
+        ];
+        let key = |(edges, tiers): &(Vec<(u32, u32, f64)>, Vec<Vec<u32>>)| {
+            let edges =
+                edges.iter().map(|(from, to, p)| (*from, *to, p.to_bits())).collect::<Vec<_>>();
+            (edges, tiers.clone())
+        };
+        let digest = |(edges, tiers): &(Vec<(u32, u32, f64)>, Vec<Vec<u32>>)| {
+            let mut prior = GraphPrior::uniform();
+            prior.edge_priors = Some(EdgePriors::new(
+                edges
+                    .iter()
+                    .map(|(from, to, p)| {
+                        (VariableId::from_raw(*from), VariableId::from_raw(*to), *p)
+                    })
+                    .collect::<Vec<_>>(),
+            ));
+            let tiers: Vec<Arc<[VariableId]>> = tiers
+                .iter()
+                .map(|tier| {
+                    tier.iter().map(|id| VariableId::from_raw(*id)).collect::<Vec<_>>().into()
+                })
+                .collect();
+            prior.soft_tiers = Some(SoftTiers::with_log_penalty(tiers, 1.0));
+            let params = BayesianDiscoverParams { prior, ..BayesianDiscoverParams::default() };
+            selection_question(
+                [1; 32],
+                &ImputationSpec::new(),
+                &GraphSelectionPerImputation::new(
+                    params,
+                    (0..3).map(VariableId::from_raw).collect::<Vec<_>>(),
+                ),
+            )
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
 }

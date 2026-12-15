@@ -974,4 +974,82 @@ mod tests {
         let without = estimator_spec_identity(&EstimatorSpec::Aipw(Box::new(without)));
         assert_ne!(without, same);
     }
+    #[test]
+    fn fa7_population_registry_keeps_members_weights_and_parent_roles() {
+        use antecedent_core::{DistributionRef, PopulationRegistry, VariableId};
+        let cases = [
+            (vec![("a", vec![0_usize, 2]), ("b", vec![1])], vec![0.25_f64, 0.75], vec![1_u32, 2]),
+            (vec![("b", vec![1]), ("a", vec![0, 2])], vec![0.25, 0.75], vec![1, 2]),
+            (vec![("a", vec![1]), ("b", vec![0, 2])], vec![0.25, 0.75], vec![1, 2]),
+            (vec![("a", vec![0, 2]), ("b", vec![1])], vec![0.75, 0.25], vec![1, 2]),
+            (vec![("a", vec![0, 2]), ("b", vec![1])], vec![0.25, 0.75], vec![2, 1]),
+            (vec![("a", vec![2, 0]), ("b", vec![1])], vec![0.25, 0.75], vec![1, 2]),
+        ];
+        let key =
+            |(predicates, weights, parents): &(Vec<(&str, Vec<usize>)>, Vec<f64>, Vec<u32>)| {
+                let predicates = predicates
+                    .iter()
+                    .map(|(name, rows)| ((*name).to_owned(), rows.clone()))
+                    .collect::<std::collections::BTreeMap<_, _>>();
+                (
+                    predicates,
+                    weights.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                    parents.clone(),
+                )
+            };
+        let digest =
+            |(predicates, weights, parents): &(Vec<(&str, Vec<usize>)>, Vec<f64>, Vec<u32>)| {
+                let mut registry = PopulationRegistry::new();
+                for (name, rows) in predicates {
+                    registry.insert_predicate(*name, rows.clone());
+                }
+                registry.insert_distribution_with_dependence(
+                    DistributionRef::from_raw(7),
+                    weights.clone(),
+                    parents.iter().map(|x| VariableId::from_raw(*x)).collect::<Vec<_>>(),
+                );
+                population_registry(&registry).digest
+            };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+    #[test]
+    fn fa7_interference_snapshot_sorts_weighted_edge_triples() {
+        use antecedent_data::{NetworkData, NetworkEdge, TabularData};
+        use std::sync::Arc;
+        let cases = [
+            vec![(0_u64, 1_u64, 0.25_f64), (1, 2, 0.75)],
+            vec![(1, 2, 0.75), (0, 1, 0.25)],
+            vec![(1, 0, 0.25), (1, 2, 0.75)],
+            vec![(0, 1, 0.75), (1, 2, 0.25)],
+        ];
+        let key = |edges: &Vec<(u64, u64, f64)>| {
+            let mut e =
+                edges.iter().map(|(from, to, w)| (*from, *to, w.to_bits())).collect::<Vec<_>>();
+            e.sort_unstable();
+            e
+        };
+        let digest = |edges: &Vec<(u64, u64, f64)>| {
+            let units = TabularData::from_f64_columns([("y", &[1.0, 2.0, 3.0][..])]).unwrap();
+            let edges = edges
+                .iter()
+                .map(|(from, to, w)| NetworkEdge::new(*from, *to, *w))
+                .collect::<Vec<_>>();
+            let network = NetworkData::try_new(units, edges).unwrap();
+            interference_snapshot(&crate::InterferenceSpec {
+                network,
+                assignment: Arc::from([false, true, false]),
+            })
+            .edges
+            .digest
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
 }

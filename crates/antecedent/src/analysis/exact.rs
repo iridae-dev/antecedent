@@ -1644,4 +1644,63 @@ mod question_tests {
         );
         assert_ne!(base, exact_law_question(&identities("b"), &request, limits));
     }
+    #[test]
+    fn fa7_sensitivity_law_rows_keep_parent_probability_and_source_roles() {
+        let cases = [
+            (
+                vec![(0_usize, 0.2_f64), (1, 0.8)],
+                vec![(0_usize, 0.3_f64), (1, 0.7)],
+                vec![(0_usize, 0.4_f64), (1, 0.6)],
+            ),
+            (vec![(1, 0.8), (0, 0.2)], vec![(0, 0.3), (1, 0.7)], vec![(0, 0.4), (1, 0.6)]),
+            (vec![(0, 0.8), (1, 0.2)], vec![(0, 0.3), (1, 0.7)], vec![(0, 0.4), (1, 0.6)]),
+            (vec![(0, 0.2), (1, 0.8)], vec![(0, 0.4), (1, 0.6)], vec![(0, 0.3), (1, 0.7)]),
+            (vec![(0, 0.2), (0, 0.2)], vec![(0, 0.3), (1, 0.7)], vec![(0, 0.4), (1, 0.6)]),
+        ];
+        let key = |(kernel, source, target): &(
+            Vec<(usize, f64)>,
+            Vec<(usize, f64)>,
+            Vec<(usize, f64)>,
+        )| {
+            let bits = |rows: &Vec<(usize, f64)>| {
+                rows.iter().map(|(level, p)| (*level, p.to_bits())).collect::<Vec<_>>()
+            };
+            (bits(kernel), bits(source), bits(target))
+        };
+        let digest = |(kernel, source, target): &(
+            Vec<(usize, f64)>,
+            Vec<(usize, f64)>,
+            Vec<(usize, f64)>,
+        )| {
+            let mut s = spec(0.2);
+            s.source_kernel = kernel
+                .iter()
+                .map(|(level, p)| SourceOutcomeKernelRow {
+                    parent_levels: vec![*level],
+                    outcome_probabilities: vec![*p, 1.0 - p],
+                })
+                .collect();
+            s.source_parent_law = source
+                .iter()
+                .map(|(level, p)| SourceParentLawRow {
+                    parent_levels: vec![*level],
+                    probability: *p,
+                })
+                .collect();
+            s.target_parent_law = target
+                .iter()
+                .map(|(level, p)| TargetParentLawRow {
+                    treatment_level: 0,
+                    parent_levels: vec![*level],
+                    probability: *p,
+                })
+                .collect();
+            mechanism_sensitivity_question(&identities("a"), &s)
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
 }

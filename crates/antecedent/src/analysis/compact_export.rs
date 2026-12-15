@@ -132,4 +132,52 @@ mod question_tests {
             export_question(&ExportQuery::new().with_number("x", 1.0).with_level("g", "b"))
         );
     }
+
+    #[test]
+    fn fa7_query_inputs_are_keyed_typed_values_with_last_insert_wins() {
+        use std::collections::BTreeMap;
+        #[derive(Clone, Copy)]
+        enum Entry {
+            Number(&'static str, f64),
+            Level(&'static str, &'static str),
+        }
+        let cases = [
+            vec![Entry::Number("x", 1.0), Entry::Level("g", "a")],
+            vec![Entry::Level("g", "a"), Entry::Number("x", 1.0)],
+            vec![Entry::Number("x", 2.0), Entry::Level("g", "a")],
+            vec![Entry::Number("g", 1.0), Entry::Level("x", "a")],
+            vec![Entry::Level("x", "1"), Entry::Level("g", "a")],
+            vec![Entry::Number("x", 2.0), Entry::Number("x", 1.0), Entry::Level("g", "a")],
+            vec![Entry::Number("x", 1.0), Entry::Number("x", 2.0), Entry::Level("g", "a")],
+        ];
+        let key = |entries: &[Entry]| {
+            let mut out = BTreeMap::new();
+            for entry in entries {
+                match entry {
+                    Entry::Number(name, value) => {
+                        out.insert(*name, (0_u8, value.to_bits(), ""));
+                    }
+                    Entry::Level(name, value) => {
+                        out.insert(*name, (1_u8, 0, *value));
+                    }
+                }
+            }
+            out
+        };
+        let question = |entries: &[Entry]| {
+            let mut query = ExportQuery::new();
+            for entry in entries {
+                query = match entry {
+                    Entry::Number(name, value) => query.with_number(name, *value),
+                    Entry::Level(name, value) => query.with_level(name, value),
+                };
+            }
+            export_question(&query)
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), question(a) == question(b));
+            }
+        }
+    }
 }

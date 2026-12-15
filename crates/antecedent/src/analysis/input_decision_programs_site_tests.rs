@@ -668,3 +668,38 @@ fn site_input_decision_programs_policy_search_wraps_the_search_identity() {
     assert_eq!(search(11), search(11));
     all_distinct(&[search(11), search(12)]);
 }
+
+#[test]
+fn fa7_target_design_preserves_variable_set_and_tag_associations() {
+    use std::collections::{BTreeMap, BTreeSet};
+    let cases = [
+        (vec!["t", "y"], vec![("region", "north"), ("period", "2025")], false),
+        (vec!["y", "t", "t"], vec![("period", "2025"), ("region", "north")], false),
+        (vec!["t"], vec![("region", "north"), ("period", "2025")], false),
+        (vec!["t", "y"], vec![("region", "2025"), ("period", "north")], false),
+        (vec!["t", "y"], vec![("region", "north"), ("period", "2025")], true),
+        (vec!["t", "y"], vec![("region", "south"), ("region", "north"), ("period", "2025")], false),
+    ];
+    let key = |(variables, tags, allow): &(Vec<&str>, Vec<(&str, &str)>, bool)| {
+        let variables = variables.iter().map(|s| (*s).to_owned()).collect::<BTreeSet<_>>();
+        let tags = tags
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+            .collect::<BTreeMap<_, _>>();
+        (variables, tags, *allow)
+    };
+    let digest = |(variables, tags, allow): &(Vec<&str>, Vec<(&str, &str)>, bool)| {
+        let mut target =
+            TargetDesign::new(EstimandFingerprint::new("ate", "t", "y"), variables.iter().copied());
+        target.tags = tags.iter().map(|(k, v)| ((*k).into(), (*v).into())).collect();
+        target.allow_unidentified = *allow;
+        let mut writer = antecedent_core::CanonicalWriter::new("fa7.target-design");
+        In(&target).encode(&mut writer);
+        writer.finish()
+    };
+    for a in &cases {
+        for b in &cases {
+            assert_eq!(key(a) == key(b), digest(a) == digest(b));
+        }
+    }
+}

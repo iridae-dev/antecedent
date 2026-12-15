@@ -1974,4 +1974,44 @@ mod question_tests {
         assert_eq!(period, flagship_period_question((0, 48), &temporal, &bayesian));
         assert_ne!(period, flagship_period_question((0, 47), &temporal, &bayesian));
     }
+    #[test]
+    fn fa7_cost_request_keeps_column_and_treatment_outcome_roles() {
+        let cases = [
+            (vec![("x", vec![0.0_f64, 1.0]), ("y", vec![2.0, 3.0])], 0_u32, 1_u32),
+            (vec![("y", vec![2.0, 3.0]), ("x", vec![0.0, 1.0])], 0, 1),
+            (vec![("x", vec![2.0, 3.0]), ("y", vec![0.0, 1.0])], 0, 1),
+            (vec![("x", vec![1.0, 0.0]), ("y", vec![2.0, 3.0])], 0, 1),
+            (vec![("x", vec![0.0, 1.0]), ("y", vec![2.0, 3.0])], 1, 0),
+        ];
+        let key = |(columns, treatment, outcome): &(Vec<(&str, Vec<f64>)>, u32, u32)| {
+            (
+                columns
+                    .iter()
+                    .map(|(name, values)| {
+                        ((*name).to_owned(), values.iter().map(|v| v.to_bits()).collect::<Vec<_>>())
+                    })
+                    .collect::<Vec<_>>(),
+                *treatment,
+                *outcome,
+            )
+        };
+        let digest = |(columns, treatment, outcome): &(Vec<(&str, Vec<f64>)>, u32, u32)| {
+            let mut r = cost_request(1.0, 1.0);
+            r.columns = columns
+                .iter()
+                .map(|(name, values)| ((*name).into(), values.clone()))
+                .collect::<Vec<_>>()
+                .into();
+            r.treatment = VariableId::from_raw(*treatment);
+            r.outcome = VariableId::from_raw(*outcome);
+            let mut d = Declaration::new("fa7.flagship.cost");
+            d.field("cost", &CostRequestIdentity(&r));
+            d.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
 }
