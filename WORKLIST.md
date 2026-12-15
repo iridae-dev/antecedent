@@ -3415,6 +3415,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-12
 - Posterior standing now compares probability shares against tolerances. Five end-to-end checks passed at ordinary and tiny weight scales for ADMG and class effects and responses and cross-world mediation. Category and DBN gates also passed at large scales. Other consumers share these gates but lack individual scale tests. Atom weights and some diagnostics retain raw values.
 - GraphPosterior admission now refuses overflow of the total even when all weights are finite. A constructor regression passed for overflow, a finite near-maximum sum and a tiny positive sum.
 - The 25-test diagnostic rerun passed. Exact profiles exposed a deprecated bridge function and two deprecated claim wrappers. After rebinding, the bridge test entered the compiler and three decision tests entered the scenario or CPDAG preparation functions. The repair multiset comparison exercises shared candidate encoding. The study planning integration test separately enters the planner.
+- The pinned tools earned 17 receipts at `d9361506b7`, including scientific associations, and all 28 records were current against that source. All ten inventory tests passed. These checks do not close the remaining property and selector reviews.
 
 ## 6. Appendices
 
