@@ -160,7 +160,6 @@
 "crates/antecedent-design/src/composition_bundle.rs" = ["fn:bundle_identity#0"]
 "crates/antecedent-design/src/composition_verifiers.rs" = ["fn:content_identity#0", "fn:digest_parts#0"]
 "crates/antecedent-design/src/decision_artifact.rs" = ["fn:mean_source_digest#0", "fn:source_digest#0"]
-"crates/antecedent-design/src/decision_contract.rs" = ["fn:put_list#0"]
 "crates/antecedent-design/src/decision_evidence/mod.rs" = ["impl:JointExperimentEvidence#0/fn:estimate_identity#0", "impl:JointExperimentEvidence#0/fn:scientific_identity#0"]
 "crates/antecedent-design/src/decision_structural_artifact.rs" = ["fn:identity_binding#0"]
 "crates/antecedent-design/src/design_ranking_artifact.rs" = ["fn:stacked_structures_identity#0"]
@@ -169,7 +168,7 @@
 "crates/antecedent-design/src/scientific_source.rs" = ["impl:ScientificSourceProjection#0/fn:identity#0"]
 "crates/antecedent-design/src/sequential_evaluation/policy.rs" = ["impl:ContingentPolicy#0/fn:identity_hex#0", "impl:HistoryKey#0/fn:write#0"]
 "crates/antecedent-design/src/sequential_evaluation_artifact.rs" = ["fn:evaluation_identity#0"]
-"crates/antecedent-design/src/signal.rs" = ["fn:rows#0", "impl:SignalReceipt#0/fn:identity#0"]
+"crates/antecedent-design/src/signal.rs" = ["impl:SignalReceipt#0/fn:identity#0"]
 "crates/antecedent-design/src/study_candidate.rs" = ["fn:write_variable_set#0"]
 "crates/antecedent-design/src/transported_policy.rs" = ["impl:TargetUtility#0/fn:identity_hex#0"]
 "crates/antecedent-discovery/src/selective/identity.rs" = ["fn:identity_of#0"]
@@ -191,8 +190,8 @@
 "crates/antecedent-estimate/src/scenario_covariance.rs" = ["fn:seed_digest#0"]
 "crates/antecedent-estimate/src/sequential_crossfit.rs" = ["fn:panel_fingerprint#0"]
 "crates/antecedent-estimate/src/temporal_dependent_interval.rs" = ["fn:replicate_set_digest#0"]
-"crates/antecedent-estimate/src/temporal_refresh.rs" = ["fn:write_list#0", "impl:RefreshReceipt#0/fn:compute_digest#0"]
-"crates/antecedent-identify/src/compiled_product/render.rs" = ["fn:write_arena#0", "fn:write_assumptions#0", "fn:write_derivation#0", "fn:write_estimands#0", "fn:write_factors#0", "fn:write_obligations#0", "fn:write_vars#0", "fn:write_worlds#0"]
+"crates/antecedent-estimate/src/temporal_refresh.rs" = ["impl:RefreshReceipt#0/fn:compute_digest#0"]
+"crates/antecedent-identify/src/compiled_product/render.rs" = ["fn:write_arena#0", "fn:write_assumptions#0", "fn:write_derivation#0", "fn:write_estimands#0", "fn:write_factors#0", "fn:write_obligations#0", "fn:write_worlds#0"]
 "crates/antecedent-identify/src/recovery.rs" = ["fn:derivation_identity#0"]
 "crates/antecedent-identify/src/recovery_chain.rs" = ["impl:ChainRecoveryPlan#0/fn:digest#0"]
 "crates/antecedent-identify/src/sid/cpdag_completion.rs" = ["impl:Skeleton#0/fn:cpdag_identity#0", "impl:Skeleton#0/fn:hash_variables#0"]
@@ -213,7 +212,7 @@
 "crates/antecedent-io-core/src/patient_surrogate.rs" = ["impl:PatientSurrogateRequest#0/fn:identity#0"]
 "crates/antecedent-io-core/src/propagation_chain_record/identity.rs" = ["fn:identity_of#0"]
 "crates/antecedent-io-core/src/selective_discovery_artifact.rs" = ["fn:compute_identity#0"]
-"crates/antecedent-io-core/src/transported_counterfactual_artifact.rs" = ["fn:result_digest#0", "fn:strings#0"]
+"crates/antecedent-io-core/src/transported_counterfactual_artifact.rs" = ["fn:result_digest#0"]
 "crates/antecedent-learn/src/transported_effect.rs" = ["impl:TargetCohort#0/fn:digest#0"]
 "crates/antecedent-model/src/discretized_scm.rs" = ["fn:identity_of#0"]
 "crates/antecedent-model/src/mechanism_transport.rs" = ["fn:identity_of#0", "fn:write_dependence#0", "fn:write_mechanism_body#0"]
@@ -239,6 +238,12 @@
 [identity.excluded]
 "crates/antecedent/src/analysis/design_planning_programs.rs" = { "fn:texts#0" = "Frames its slice in the supplied order; callers choose whether constraints, requirements and conflicts are ordered.", "fn:variables#0" = "Frames its slice in the supplied order; callers choose ordering for base laws, interventions, measurements and plan coordinates." }
 "crates/antecedent/src/analysis/mechanism_revision/identity.rs" = { "fn:strings#0" = "Frames its slice in the supplied order; the callers choose variable and row coordinate ordering in each scientific object." }
+
+"crates/antecedent-design/src/decision_contract.rs" = { "fn:put_list#0" = "Frames digest slices in the caller's order. identity_with sorts the action and constraint digests before calling it; their semantics and fields need review there." }
+"crates/antecedent-design/src/signal.rs" = { "fn:rows#0" = "Frames a supplied matrix in row and column order; SignalReceipt::identity chooses the probabilities, posterior and supplied value roles." }
+"crates/antecedent-estimate/src/temporal_refresh.rs" = { "fn:write_list#0" = "Frames a tagged iterator in supplied order; TemporalWindowIdentity selects each lag, selection, regime and unit list." }
+"crates/antecedent-identify/src/compiled_product/render.rs" = { "fn:write_vars#0" = "Frames variables in supplied order; write_estimands and write_arena choose adjustment, instrument, mediator and expression coordinate roles." }
+"crates/antecedent-io-core/src/transported_counterfactual_artifact.rs" = { "fn:strings#0" = "Frames strings in supplied order; result_digest assigns checked and declared derivation roles." }
 
 # Trace restored facets to retained evidence and test refusal of a stronger restored label.
 [standing.restoration]
