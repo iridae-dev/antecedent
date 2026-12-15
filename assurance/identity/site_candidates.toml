@@ -143,31 +143,6 @@
 "impl:Canonical for DataIdentity<'_>#0/fn:encode#0" = "World-bound regimes are ordered and exact law wires are delegated separately. Compare regime order, multiplicity and law/regime role changes on valid data."
 "impl:Canonical for FunctionalIdentity<'_>#0/fn:encode#0" = "Cited sources write regime, study and population as ordered triples after separately encoded derivation and catalog. Compare permutations and triple reassociation. Test absence and duplicates."
 
-[identity.collection."crates/antecedent-design/src/composition_boundary.rs"]
-"fn:lineage_digest#0" = "Scientific source lineage distinguishes mean, joint-law and scalar providers and coordinate/status pairs. Change provider/snapshot roles, permute coordinate/status pairs and swap status without its quantity."
-
-[identity.collection."crates/antecedent-design/src/decision_artifact.rs"]
-"fn:source_digest#0" = "Distribution quantities, aligned draw matrix and optional weights are hashed under separate frames. Permute coordinates with draw columns versus misalignment. Vary draw order and weight presence."
-
-[identity.collection."crates/antecedent-design/src/decision_evidence/mod.rs"]
-"impl:JointExperimentEvidence#0/fn:estimate_identity#0" = "Estimate identity writes realized assignments and minimum probabilities in distinct ordered roles, plus means and covariance. Compare assignment and probability alignment and treated/control covariance role swaps."
-"impl:JointExperimentEvidence#0/fn:scientific_identity#0" = "Scientific premise encodes component and design sequences, including paired ids, periods and assignments. Compare each design variant using aligned versus unaligned paired changes and role separation."
-
-[identity.collection."crates/antecedent-design/src/decision_structural_artifact.rs"]
-"fn:identity_binding#0" = "Structural result binds contract to ordered atom IDs and optional evaluated contract identities. Trace atom ordering and uniqueness. Compare ID/contract pairs and evaluated-versus-unevaluated status."
-
-[identity.collection."crates/antecedent-design/src/inverse_observational_scenarios.rs"]
-"fn:identity_of#0" = "Scenario id is paired with its condition bounds. Report id is paired with output mass and counts. Compare scenario/condition and report associations, order and duplicates."
-
-[identity.collection."crates/antecedent-design/src/scientific_source.rs"]
-"impl:ScientificSourceProjection#0/fn:identity#0" = "Scientific source projection writes indexed world-variable basis and each output indexed coefficient. Permute basis with index remapping and compare misaligned terms. Vary coefficient and duplicate terms."
-
-[identity.collection."crates/antecedent-design/src/sequential_evaluation_artifact.rs"]
-"fn:evaluation_identity#0" = "Evaluation identity writes each history receipt triple in order and distinguishes off-policy and rollout branches. Compare receipt reassociation, order and moving values between branch roles."
-
-[identity.collection."crates/antecedent-design/src/transported_policy.rs"]
-"impl:TargetUtility#0/fn:identity_hex#0" = "Target utility writes provenance, terminal utility vector and action-indexed immediate/delayed values. Compare action/state coordinates and optional delayed roles, including unequal action swaps."
-
 [identity.collection."crates/antecedent-model/src/discretized_scm.rs"]
 "fn:identity_of#0" = "Discretized SCM identity binds premises then each derived node variable and support cardinality. Compare node order, label/cardinality reassociation and values already bound in premises."
 

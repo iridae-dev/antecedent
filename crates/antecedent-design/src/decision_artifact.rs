@@ -1148,4 +1148,74 @@ mod identity_collection_review {
         }
         assert_eq!(ids.len(), 4);
     }
+    #[test]
+    fn site_distribution_source_coordinate_draw_and_weight_roles() {
+        use antecedent_io_core::distribution_artifact::{
+            DistributionCalibration, DistributionIdentity, DistributionMetadata,
+            DistributionProvenance, DistributionTrust, DrawAlignment,
+        };
+        use antecedent_io_core::quantity_wire::DistributionMeaningWire;
+        let quantity = |id: &str| ScientificQuantity {
+            variable_id: id.into(),
+            variable_name: id.into(),
+            role: QuantityRole::Outcome,
+            units: "unit".into(),
+            population_id: "target".into(),
+            regime_id: "do(a=1)".into(),
+            horizon: 0,
+            functional_id: "outcome".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        };
+        let mut ids = BTreeSet::new();
+        for columns in 0..2 {
+            for rows in 0..2 {
+                for weights in 0..2 {
+                    for draw_columns in 0..2 {
+                        let mut quantities = vec![quantity("a"), quantity("b")];
+                        if columns == 1 {
+                            quantities.reverse();
+                        }
+                        let identity = DistributionIdentity::new(
+                            DistributionMeaningWire::InterventionalPredictive,
+                            &quantities,
+                            DrawAlignment::Joint,
+                            DistributionProvenance {
+                                source_id: "source".into(),
+                                provider_id: "provider".into(),
+                                rng_id: "deterministic_exact".into(),
+                                snapshot_id: "snapshot".into(),
+                                causal_contract_id: "contract".into(),
+                            },
+                        )
+                        .unwrap();
+                        let metadata = DistributionMetadata {
+                            version: 1,
+                            identity,
+                            axes: ["draw".into(), "quantity".into()],
+                            shape: [2, 2],
+                            weights: if weights == 0 { None } else { Some(vec![0.25, 0.75]) },
+                            supported: None,
+                            calibration: DistributionCalibration::Exact,
+                            trust: DistributionTrust::Unverified,
+                            legacy_posterior: None,
+                            legacy_bindings: None,
+                        };
+                        let mut draws = if rows == 0 {
+                            vec![1.0, 2.0, 3.0, 4.0]
+                        } else {
+                            vec![3.0, 4.0, 1.0, 2.0]
+                        };
+                        if draw_columns == 1 {
+                            draws.swap(0, 1);
+                            draws.swap(2, 3);
+                        }
+                        let artifact = DistributionArtifact::new(metadata, draws).unwrap();
+                        assert!(ids.insert(source_digest(&artifact)));
+                    }
+                }
+            }
+        }
+        assert_eq!(ids.len(), 16);
+    }
 }

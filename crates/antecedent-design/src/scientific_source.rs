@@ -453,3 +453,118 @@ impl ScientificDecisionSource {
         })
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use antecedent_contract::quantity::QuantityRole;
+    use antecedent_core::{
+        AssumptionSet, Conditioning, GraphFamily, InferenceSelection, Intervention,
+        InterventionContrast, InterventionWorld, ModelAssumptions, ObservationUnit,
+        OutcomeQuantity, QuantityUnits, TargetForm, TargetPopulation, TimeFrame, Value,
+        WorldAction, WorldBinding, WorldCollection,
+    };
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn site_projection_basis_and_indexed_coefficient_associations() {
+        let v = VariableId::from_raw;
+        let id = ScientificWorldId::from_raw;
+        let binding = WorldBinding::new(
+            TargetPopulation::AllObserved,
+            ObservationUnit::new("subject").unwrap(),
+            OutcomeQuantity::mean(v(1), QuantityUnits::dimensionless()).unwrap(),
+            Conditioning::unconditional(),
+        )
+        .unwrap();
+        let world = |i, level| {
+            InterventionWorld::new(
+                id(i),
+                WorldAction::at_decision([Intervention::set(v(0), Value::f64(level))]).unwrap(),
+                i == 0,
+                binding.clone(),
+                TimeFrame::static_decision(),
+            )
+            .unwrap()
+        };
+        let contrast = InterventionContrast::linear(
+            WorldCollection::new([world(0, 0.0), world(1, 1.0)]).unwrap(),
+            [(id(0), -1.0), (id(1), 1.0)],
+            id(0),
+        )
+        .unwrap();
+        let target = ScientificTarget::new(
+            TargetForm::Contrast(contrast),
+            ModelAssumptions::new(GraphFamily::Dag, AssumptionSet::new()),
+            InferenceSelection::Unspecified,
+        );
+        let quantity = |name: &str| ScientificQuantity {
+            variable_id: name.into(),
+            variable_name: name.into(),
+            role: QuantityRole::Outcome,
+            units: "unit".into(),
+            population_id: "target".into(),
+            regime_id: "obs".into(),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        };
+        let mut ids = BTreeSet::new();
+        for basis in 0..2 {
+            for indices in 0..2 {
+                for coefficients in 0..2 {
+                    for output in 0..2 {
+                        let mut rows = vec![
+                            ScientificProjectionBasis {
+                                world: id(0),
+                                variable: v(1),
+                                quantity: quantity("a"),
+                            },
+                            ScientificProjectionBasis {
+                                world: id(1),
+                                variable: v(1),
+                                quantity: quantity("b"),
+                            },
+                        ];
+                        if basis == 1 {
+                            rows.reverse();
+                        }
+                        let mut terms = vec![(0, 1.0), (1, 2.0)];
+                        if indices == 1 {
+                            terms[0].0 = 1;
+                            terms[1].0 = 0;
+                        }
+                        if coefficients == 1 {
+                            terms[0].1 = 2.0;
+                            terms[1].1 = 1.0;
+                        }
+                        let projection = ScientificSourceProjection {
+                            basis: rows,
+                            outputs: vec![ScientificProjectionOutput {
+                                quantity: quantity(if output == 0 { "a" } else { "b" }),
+                                terms,
+                            }],
+                        };
+                        assert!(ids.insert(projection.identity(&target)));
+                    }
+                }
+            }
+        }
+        assert_eq!(ids.len(), 16);
+        let mut projection = ScientificSourceProjection {
+            basis: vec![ScientificProjectionBasis {
+                world: id(0),
+                variable: v(1),
+                quantity: quantity("a"),
+            }],
+            outputs: vec![ScientificProjectionOutput {
+                quantity: quantity("a"),
+                terms: vec![(0, 1.0)],
+            }],
+        };
+        let single = projection.identity(&target);
+        projection.outputs[0].terms.push((0, 1.0));
+        assert_ne!(single, projection.identity(&target));
+    }
+}

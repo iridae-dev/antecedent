@@ -844,3 +844,57 @@ pub fn verify_transported_policy(
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn site_target_utility_action_state_and_delayed_roles() {
+        let mut ids = BTreeSet::new();
+        for action in 0..2 {
+            for terminal in 0..2 {
+                for immediate in 0..2 {
+                    for delayed in 0..2 {
+                        for source in 0..2 {
+                            let mut value = TargetUtility {
+                                provenance: UtilityProvenance {
+                                    source: if source == 0 { "a".into() } else { "b".into() },
+                                    digest: "0".repeat(64),
+                                },
+                                terminal: vec![1.0, 2.0],
+                                actions: vec![
+                                    ActionUtility {
+                                        cost: 0.1,
+                                        immediate: vec![3.0, 4.0],
+                                        delayed: Some(vec![5.0, 6.0]),
+                                    },
+                                    ActionUtility {
+                                        cost: 0.2,
+                                        immediate: vec![7.0, 8.0],
+                                        delayed: None,
+                                    },
+                                ],
+                            };
+                            if action == 1 {
+                                value.actions.reverse();
+                            }
+                            if terminal == 1 {
+                                value.terminal.reverse();
+                            }
+                            if immediate == 1 {
+                                value.actions[0].immediate.reverse();
+                            }
+                            if delayed == 1 {
+                                value.actions[0].delayed = Some(vec![9.0, 10.0]);
+                            }
+                            assert!(ids.insert(value.identity_hex()));
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(ids.len(), 32);
+    }
+}

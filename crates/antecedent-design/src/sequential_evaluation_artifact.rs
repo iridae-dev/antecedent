@@ -1205,3 +1205,103 @@ mod retained_tests {
         ));
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn site_evaluation_receipt_triples_and_branch_roles() {
+        let model = FiniteSequentialModel {
+            label: "model".into(),
+            population: "p".into(),
+            regime: "r".into(),
+            period: "t".into(),
+            state_variable: "s".into(),
+            states: vec!["a".into(), "b".into()],
+            initial: vec![0.4, 0.6],
+            horizon: 1,
+            actions: vec![ActionSpec {
+                label: "stop".into(),
+                role: ActionRole::Commit,
+                utility_cost: 0.0,
+                resource_use: 0.0,
+                transition: vec![1.0, 0.0, 0.0, 1.0],
+                channel: None,
+                immediate_utility: vec![0.0, 0.0],
+                delayed: None,
+            }],
+            terminal_utility: vec![1.0, 2.0],
+            censoring: CensoringRule::Refuse,
+            resource_budget: None,
+            stopping: vec![],
+            support: ActionSupport::everywhere(1),
+        };
+        let policy = ContingentPolicy::new("v").decide(HistoryKey::root(), 0);
+        let base = build_body(
+            &model,
+            &policy,
+            None,
+            None,
+            EvaluationLimits::default(),
+            &ExecutionContext::for_tests(0),
+        )
+        .unwrap();
+        let receipt = |a, b, c| HistoryReceiptWire {
+            history: vec![],
+            time: 0,
+            kind: "decision".into(),
+            boundary: None,
+            reach_bits: a,
+            belief_bits: vec![],
+            realized_bits: b,
+            continuation_bits: c,
+            forfeited: 0,
+        };
+        let mut ids = BTreeSet::new();
+        for order in 0..2 {
+            for association in 0..2 {
+                for rollout in 0..2 {
+                    for off in 0..2 {
+                        let mut body = base.clone();
+                        body.exact.histories = vec![receipt(1, 2, 3), receipt(4, 5, 6)];
+                        if association == 1 {
+                            body.exact.histories[0].realized_bits = 5;
+                            body.exact.histories[1].realized_bits = 2;
+                        }
+                        if order == 1 {
+                            body.exact.histories.reverse();
+                        }
+                        if rollout == 1 {
+                            body.rollout = Some(RolloutWire {
+                                seed: 1,
+                                rollouts: 2,
+                                stream_scheme: "test".into(),
+                                mean_bits: 3,
+                                standard_error_bits: 4,
+                            });
+                        }
+                        if off == 1 {
+                            body.off_policy = Some(OffPolicyWire {
+                                behaviour: body.policy.clone(),
+                                trajectories: vec![],
+                                ordinary_bits: 3,
+                                self_normalized_bits: 4,
+                                effective_sample_size_bits: 5,
+                                max_weight_bits: 6,
+                                standard_error_bits: None,
+                                interval: None,
+                                positivity_histories_checked: 0,
+                                records_counted: 0,
+                                ledger_state: "ledger".into(),
+                            });
+                        }
+                        assert!(ids.insert(evaluation_identity(&body)));
+                    }
+                }
+            }
+        }
+        assert_eq!(ids.len(), 16);
+    }
+}

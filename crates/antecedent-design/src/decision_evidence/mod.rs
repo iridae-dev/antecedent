@@ -1473,3 +1473,183 @@ mod tests {
         assert!(compiled(twice).is_err());
     }
 }
+
+#[cfg(test)]
+mod identity_collection_review {
+    use super::*;
+    use std::collections::BTreeSet;
+
+    fn fixture() -> JointExperimentEvidence {
+        let mut e = derive::tests::evidence(1.0, Exposure::Unspecified);
+        e.design_details = Some(DesignDetails::Switchback {
+            sequence_ids: vec!["a".into(), "b".into()],
+            period_ids: vec!["1".into(), "2".into()],
+            treatment_probabilities: vec![0.25, 0.75],
+            realized_assignment: vec![false, true],
+            no_carryover_assumption_id: "carry".into(),
+            washout_rule_id: "wash".into(),
+            washout_periods: 1,
+            independent_sequences_assumption_id: "independent".into(),
+            consistency_assumption_id: "consistency".into(),
+        });
+        e
+    }
+    #[test]
+    fn site_scientific_evidence_paired_design_coordinates() {
+        let mut ids = BTreeSet::new();
+        for sequence in 0..2 {
+            for period in 0..2 {
+                for probability in 0..2 {
+                    for components in 0..2 {
+                        let mut e = fixture();
+                        if let Some(DesignDetails::Switchback {
+                            sequence_ids,
+                            period_ids,
+                            treatment_probabilities,
+                            ..
+                        }) = &mut e.design_details
+                        {
+                            if sequence == 1 {
+                                sequence_ids.reverse();
+                            }
+                            if period == 1 {
+                                period_ids.reverse();
+                            }
+                            if probability == 1 {
+                                treatment_probabilities.reverse();
+                            }
+                        }
+                        if components == 1 {
+                            e.components.reverse();
+                        }
+                        assert!(ids.insert(e.scientific_identity()));
+                    }
+                }
+            }
+        }
+        assert_eq!(ids.len(), 16);
+    }
+    #[test]
+    fn site_estimate_assignment_mean_and_covariance_roles() {
+        let mut ids = BTreeSet::new();
+        for assignment in 0..2 {
+            for means in 0..2 {
+                for covariance in 0..2 {
+                    let mut e = fixture();
+                    if let Some(DesignDetails::Switchback { realized_assignment, .. }) =
+                        &mut e.design_details
+                    {
+                        if assignment == 1 {
+                            realized_assignment.reverse();
+                        }
+                    }
+                    if means == 1 {
+                        std::mem::swap(&mut e.treated_means, &mut e.control_means);
+                    }
+                    if covariance == 1 {
+                        if let Dependence::Joint { treated, control } = &mut e.dependence {
+                            std::mem::swap(treated, control);
+                        }
+                    }
+                    assert!(ids.insert(e.estimate_identity()));
+                }
+            }
+        }
+        assert_eq!(ids.len(), 8);
+    }
+    #[test]
+    fn site_evidence_design_variant_sequences_and_estimate_minima() {
+        let text = || "assumption".to_owned();
+        let variants = vec![
+            DesignDetails::MatchedPairs {
+                cluster_ids: vec!["a".into(), "b".into()],
+                pairs: vec![(0, 1)],
+                matching_variables: vec!["x".into(), "y".into()],
+                treatment_probabilities: vec![0.25, 0.75],
+                cluster_sizes: vec![1, 2],
+                realized_assignment: vec![false, true],
+                preassignment_assumption_id: text(),
+                independent_pairs_assumption_id: text(),
+                consistency_assumption_id: text(),
+            },
+            DesignDetails::TemporalExcursion {
+                unit_ids: vec!["a".into(), "b".into()],
+                periods: vec![1, 2],
+                treatment_probabilities: vec![0.25, 0.75],
+                realized_assignment: vec![false, true],
+                lag: 1,
+                min_probability: 0.1,
+                assignment_law_id: text(),
+                independent_units_assumption_id: text(),
+                administrative_followup_assumption_id: text(),
+                consistency_assumption_id: text(),
+                paired_decisions: 2,
+            },
+            DesignDetails::AdaptiveRegime {
+                subject_ids: vec!["a".into(), "b".into()],
+                periods: 2,
+                policy_prespecification_assumption_id: text(),
+                positivity_assumption_id: text(),
+                exchangeability_assumption_id: text(),
+                consistency_assumption_id: text(),
+                followup_assumption_id: text(),
+                failures: vec![None, Some("failure".into())],
+            },
+            DesignDetails::TemporalRegime {
+                unit_ids: vec!["a".into(), "b".into()],
+                periods: vec![1, 2],
+                realized_assignment: vec![false, true],
+                observed_minimum_probabilities: vec![Some(0.25), None],
+                confounder_ids: vec!["x".into(), "y".into()],
+                active_path: vec![true, false],
+                reference_path: vec![false, true],
+                method: "method".into(),
+                min_probability: 0.1,
+                positivity_assumption_id: text(),
+                exchangeability_assumption_id: text(),
+                consistency_assumption_id: text(),
+                followup_assumption_id: text(),
+                model_assumption_id: text(),
+                bootstrap_replicates: None,
+            },
+        ];
+        let mut scientific = BTreeSet::new();
+        let mut estimates = BTreeSet::new();
+        for variant in variants {
+            for change in 0..2 {
+                let mut e = fixture();
+                e.design_details = Some(variant.clone());
+                if change == 1 {
+                    match e.design_details.as_mut().unwrap() {
+                        DesignDetails::MatchedPairs { pairs, .. } => pairs[0] = (1, 0),
+                        DesignDetails::TemporalExcursion { periods, .. } => periods.reverse(),
+                        DesignDetails::AdaptiveRegime { subject_ids, .. } => subject_ids.reverse(),
+                        DesignDetails::TemporalRegime { active_path, .. } => active_path.reverse(),
+                        DesignDetails::Switchback { .. } => unreachable!(),
+                    }
+                }
+                assert!(scientific.insert(e.scientific_identity()));
+            }
+            for change in 0..2 {
+                let mut e = fixture();
+                e.design_details = Some(variant.clone());
+                if change == 1 {
+                    match e.design_details.as_mut().unwrap() {
+                        DesignDetails::MatchedPairs { realized_assignment, .. }
+                        | DesignDetails::TemporalExcursion { realized_assignment, .. } => {
+                            realized_assignment.reverse()
+                        }
+                        DesignDetails::TemporalRegime {
+                            observed_minimum_probabilities, ..
+                        } => observed_minimum_probabilities.reverse(),
+                        DesignDetails::AdaptiveRegime { failures, .. } => failures.reverse(),
+                        DesignDetails::Switchback { .. } => unreachable!(),
+                    }
+                }
+                assert!(estimates.insert(e.estimate_identity()));
+            }
+        }
+        assert_eq!(scientific.len(), 8);
+        assert_eq!(estimates.len(), 8);
+    }
+}

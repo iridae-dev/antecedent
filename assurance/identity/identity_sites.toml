@@ -14576,3 +14576,138 @@ name = "inputs, bounds and parameter names"
 class = "ordered"
 canonical = "Input and parameter order is retained, with a bound at each input position."
 concern = ""
+
+[[sites]]
+id = "design.review.lineage"
+file = "crates/antecedent-design/src/composition_boundary.rs"
+item = "fn:lineage_digest#0"
+feeds = "production identity from source kind, provenance and coordinate/status pairs"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/composition_boundary.rs::site_lineage_coordinate_status_and_source_roles"]
+note = "Twenty-four direct cases vary mean, scalar and joint-law source kinds, provider/snapshot roles, coordinate order and status reassociation."
+[[sites.collections]]
+name = "source kind, provenance and coordinate/status pairs"
+class = "ordered"
+canonical = "Sequence and field associations remain encoded: source kind, provenance and coordinate/status pairs."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.distribution"
+file = "crates/antecedent-design/src/decision_artifact.rs"
+item = "fn:source_digest#0"
+feeds = "production identity from quantity columns, draw rows and weights"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/decision_artifact.rs::site_distribution_source_coordinate_draw_and_weight_roles"]
+note = "Sixteen admitted artifacts independently vary quantity order, row order, within-row column order, and weight presence."
+[[sites.collections]]
+name = "quantity columns, draw rows and weights"
+class = "ordered"
+canonical = "Sequence and field associations remain encoded: quantity columns, draw rows and weights."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.evidence_estimate"
+file = "crates/antecedent-design/src/decision_evidence/mod.rs"
+item = "impl:JointExperimentEvidence#0/fn:estimate_identity#0"
+feeds = "production identity from assignment, mean and covariance roles"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/decision_evidence/mod.rs::site_estimate_assignment_mean_and_covariance_roles", "unit:crates/antecedent-design/src/decision_evidence/mod.rs::site_evidence_design_variant_sequences_and_estimate_minima"]
+note = "Eight switchback cases distinguish assignment, treated/control means and covariance roles; all five design variants and temporal minimum-probability ordering covered by second test."
+[[sites.collections]]
+name = "assignment, mean and covariance roles"
+class = "ordered"
+canonical = "Sequence and field associations remain encoded: assignment, mean and covariance roles."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.evidence_scientific"
+file = "crates/antecedent-design/src/decision_evidence/mod.rs"
+item = "impl:JointExperimentEvidence#0/fn:scientific_identity#0"
+feeds = "production identity from components and design sequences"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/decision_evidence/mod.rs::site_scientific_evidence_paired_design_coordinates", "unit:crates/antecedent-design/src/decision_evidence/mod.rs::site_evidence_design_variant_sequences_and_estimate_minima"]
+note = "Sixteen switchback cases independently vary sequence, period, treatment probability and component order; all five design variants checked separately."
+[[sites.collections]]
+name = "components and design sequences"
+class = "ordered"
+canonical = "Sequence and field associations remain encoded: components and design sequences."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.structural"
+file = "crates/antecedent-design/src/decision_structural_artifact.rs"
+item = "fn:identity_binding#0"
+feeds = "production identity from atom ID, evaluated status and contract pairing"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/decision_structural_artifact.rs::site_structural_atom_id_contract_and_status_associations"]
+note = "Eight direct result cases vary atom order, evaluated contract association, and evaluated status; full atom admission outside scope."
+[[sites.collections]]
+name = "atom ID, evaluated status and contract pairing"
+class = "ordered"
+canonical = "Sequence and field associations remain encoded: atom ID, evaluated status and contract pairing."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.scenario"
+file = "crates/antecedent-design/src/inverse_observational_scenarios.rs"
+item = "fn:identity_of#0"
+feeds = "production identity from scenario ID/conditions and report sequence"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/inverse_observational_scenarios.rs::site_scenario_condition_and_report_associations"]
+note = "Eight direct query/result cases vary scenario order, condition associations and report order; duplicate scenarios change identity and full query admission is outside scope."
+[[sites.collections]]
+name = "scenario ID/conditions and report sequence"
+class = "ordered"
+canonical = "Sequence and field associations remain encoded: scenario ID/conditions and report sequence."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.projection"
+file = "crates/antecedent-design/src/scientific_source.rs"
+item = "impl:ScientificSourceProjection#0/fn:identity#0"
+feeds = "production identity from basis world/variable and output term indices"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/scientific_source.rs::site_projection_basis_and_indexed_coefficient_associations"]
+note = "Sixteen direct projection cases vary basis order, term indices, coefficients and output coordinate against a real target; duplicate terms change identity, and some structures are not admitted."
+[[sites.collections]]
+name = "basis world/variable and output term indices"
+class = "ordered"
+canonical = "Sequence and field associations remain encoded: basis world/variable and output term indices."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.evaluation"
+file = "crates/antecedent-design/src/sequential_evaluation_artifact.rs"
+item = "fn:evaluation_identity#0"
+feeds = "production identity from ordered receipt triples and rollout presence"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/sequential_evaluation_artifact.rs::site_evaluation_receipt_triples_and_branch_roles"]
+note = "Sixteen synthetic body mutations vary receipt order, reassociation, rollout and off-policy presence, starting from a real built evaluation."
+[[sites.collections]]
+name = "ordered receipt triples and rollout presence"
+class = "ordered"
+canonical = "Sequence and field associations remain encoded: ordered receipt triples and rollout presence."
+concern = "Finite fixtures assume digest collision resistance."
+
+[[sites]]
+id = "design.review.target_utility"
+file = "crates/antecedent-design/src/transported_policy.rs"
+item = "impl:TargetUtility#0/fn:identity_hex#0"
+feeds = "production identity from terminal states and action utility roles"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-design/src/transported_policy.rs::site_target_utility_action_state_and_delayed_roles"]
+note = "Thirty-two direct cases vary action order, terminal and immediate-state order, delayed content and provenance; model compatibility outside scope."
+[[sites.collections]]
+name = "terminal states and action utility roles"
+class = "ordered"
+canonical = "Sequence and field associations remain encoded: terminal states and action utility roles."
+concern = "Finite fixtures assume digest collision resistance."
