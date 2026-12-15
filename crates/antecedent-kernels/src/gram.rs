@@ -146,6 +146,18 @@ pub fn gauss_jordan_solve_with_pivot(
     n: usize,
     nrhs: usize,
 ) -> Option<f64> {
+    eliminate::<true>(a, rhs, n, nrhs)
+}
+
+// Public callers observe the entire reduced matrix. Private solves discard
+// it, so they only need the active suffix: completed columns never feed
+// later pivot searches, factors, or right-hand sides.
+fn eliminate<const KEEP_MATRIX: bool>(
+    a: &mut [f64],
+    rhs: &mut [f64],
+    n: usize,
+    nrhs: usize,
+) -> Option<f64> {
     let nn = n.saturating_mul(n);
     if n == 0 || a.len() < nn || rhs.len() < nrhs.saturating_mul(n) {
         return None;
@@ -191,7 +203,7 @@ pub fn gauss_jordan_solve_with_pivot(
             }
         }
         let pivot = a[col * n + col];
-        for j in 0..n {
+        for j in (if KEEP_MATRIX { 0 } else { col })..n {
             a[col * n + j] /= pivot;
         }
         for k in 0..nrhs {
@@ -202,7 +214,8 @@ pub fn gauss_jordan_solve_with_pivot(
                 continue;
             }
             let factor = a[row * n + col];
-            for j in 0..n {
+            let first = if KEEP_MATRIX { 0 } else { col + 1 };
+            for j in first..n {
                 a[row * n + j] =
                     crate::numeric::cancel_axpy(a[row * n + j], factor, a[col * n + j]);
             }
@@ -240,9 +253,7 @@ pub fn invert_square(a_in: &[f64], n: usize) -> Option<Vec<f64>> {
     for j in 0..n {
         rhs[j * n + j] = 1.0;
     }
-    if !gauss_jordan_solve(&mut a, &mut rhs, n, n) {
-        return None;
-    }
+    eliminate::<false>(&mut a, &mut rhs, n, n)?;
     let mut inv = vec![0.0; nn];
     for i in 0..n {
         for j in 0..n {
@@ -284,9 +295,7 @@ pub fn solve_square(a_in: &[f64], n: usize, b: &[f64]) -> Option<Vec<f64>> {
     equilibrate_into(a_in, &scales, n, &mut a);
     let mut rhs: Vec<f64> =
         b[..n].iter().zip(&scales).map(|(value, scale)| value / scale).collect();
-    if !gauss_jordan_solve(&mut a, &mut rhs, n, 1) {
-        return None;
-    }
+    eliminate::<false>(&mut a, &mut rhs, n, 1)?;
     let x: Vec<f64> = rhs.iter().zip(&scales).map(|(value, scale)| value / scale).collect();
     x.iter().all(|value| value.is_finite()).then_some(x)
 }
