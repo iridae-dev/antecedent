@@ -124,17 +124,55 @@ pub fn dot(a: &[f64], b: &[f64]) -> f64 {
 pub struct CompensatedSum {
     total: f64,
     correction: f64,
+    scale: u32,
+    tiny: f64,
 }
 
 impl CompensatedSum {
     /// Add one term.
     #[inline]
     pub const fn add(&mut self, value: f64) {
-        let next = self.total + value;
-        self.correction += if self.total.abs() >= value.abs() {
-            (self.total - next) + value
+        let mut scaled_value = value;
+        let mut i = 0;
+        while i < self.scale {
+            let half = scaled_value * 0.5;
+            if half.is_subnormal() || (half == 0.0 && scaled_value != 0.0) {
+                let mut lost = scaled_value - half * 2.0;
+                let mut j = 0;
+                while j < i {
+                    lost *= 2.0;
+                    j += 1;
+                }
+                self.tiny += lost;
+            }
+            scaled_value = half;
+            i += 1;
+        }
+        let mut next = self.total + scaled_value;
+        // Keep headroom after finite partial sums overflow; the stored values
+        // represent the original sum multiplied by 2^-scale.
+        if next.is_infinite() && self.total.is_finite() && scaled_value.is_finite() {
+            self.total *= 0.5;
+            let half_correction = self.correction * 0.5;
+            if half_correction.is_subnormal() || (half_correction == 0.0 && self.correction != 0.0)
+            {
+                let mut lost = self.correction - half_correction * 2.0;
+                let mut i = 0;
+                while i < self.scale {
+                    lost *= 2.0;
+                    i += 1;
+                }
+                self.tiny += lost;
+            }
+            self.correction = half_correction;
+            scaled_value *= 0.5;
+            self.scale += 1;
+            next = self.total + scaled_value;
+        }
+        self.correction += if self.total.abs() >= scaled_value.abs() {
+            (self.total - next) + scaled_value
         } else {
-            (value - next) + self.total
+            (scaled_value - next) + self.total
         };
         self.total = next;
     }
@@ -143,7 +181,16 @@ impl CompensatedSum {
     #[inline]
     #[must_use]
     pub const fn total(self) -> f64 {
-        self.total + self.correction
+        let mut value = self.total + self.correction;
+        if self.scale == 0 {
+            return value;
+        }
+        let mut i = 0;
+        while i < self.scale {
+            value *= 2.0;
+            i += 1;
+        }
+        value + self.tiny
     }
 
     /// Sum `values` in iteration order.
@@ -568,6 +615,33 @@ fn squared_sum_overflows_f64(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn compensated_sum_survives_overflowing_partial_total() {
+        let large = 2.0_f64.powi(1023);
+        assert_eq!(
+            CompensatedSum::of([large, large, -large, -large, 2.0]).to_bits(),
+            2.0_f64.to_bits()
+        );
+        let tiny = f64::from_bits(1);
+        assert_eq!(
+            CompensatedSum::of([large, large, -large, -large, tiny]).to_bits(),
+            tiny.to_bits()
+        );
+        assert_eq!(
+            CompensatedSum::of([large, large, tiny, -large, -large]).to_bits(),
+            tiny.to_bits()
+        );
+        let boundary = f64::MIN_POSITIVE.next_up();
+        assert_eq!(
+            CompensatedSum::of([large, large, -large, -large, boundary]).to_bits(),
+            boundary.to_bits()
+        );
+        assert_eq!(
+            CompensatedSum::of([large, large, boundary, -large, -large]).to_bits(),
+            boundary.to_bits()
+        );
+    }
 
     #[test]
     fn sample_std_is_stable_under_large_exact_shift() {
