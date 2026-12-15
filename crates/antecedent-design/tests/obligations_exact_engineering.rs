@@ -44,4 +44,10 @@ fn site_identification_failure_obligations_read_observed_as_a_set() {
     assert_eq!(run(&[v(0), v(1), v(0)]), base);
     // Observing a confounder changes what is owed.
     assert_ne!(run(&[v(0), v(1), v(2)]), base);
+    let observed = [v(0), v(1), v(2)];
+    antecedent_design::identity_laws::set_laws(&observed, |items| {
+        identification_failure_obligations(&failed(0, 1), &g, items, "pop", None).ok().map(|owed| {
+            owed.into_iter().map(|obligation| obligation.provenance.proof_step).collect::<Vec<_>>()
+        })
+    });
 }

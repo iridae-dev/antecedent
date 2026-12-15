@@ -1503,5 +1503,223 @@ mod future_study_tests {
 }
 
 #[cfg(test)]
+mod direct_identity_tests {
+    use std::sync::Arc;
+
+    use antecedent_contract::{QuantityRole, ScientificQuantity};
+    use antecedent_core::ExecutionContext;
+
+    use super::{
+        CostToUtilityMap, DecisionPrior, Evaluated, EvsiCandidate, EvsiRequest, IntegrationMethod,
+        IntegrationReport, PreparedLaw, SearchReceipt, SignalReceipt, SignalTrustLabel,
+        SignalUpdateMode, SourceOverlapDiagnostics, StudyCostSpec, assemble, evaluate_in_context,
+    };
+    use crate::candidate::{CandidateDesign, DesignCost, SamplingPlan};
+    use crate::decision::{AffineUtility, DecisionProblem};
+    use crate::ranker::DesignRankConfig;
+    use crate::signal::{
+        ExternalDecisionValues, NativeBinomialSignal, SignalLimits, SignalProvider, SignalRequest,
+    };
+
+    fn quantity(id: &str) -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: id.into(),
+            variable_name: id.into(),
+            role: QuantityRole::Outcome,
+            units: "1".into(),
+            population_id: "target".into(),
+            regime_id: "observational".into(),
+            horizon: 0,
+            functional_id: "outcome".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn receipt() -> SignalReceipt {
+        SignalReceipt {
+            request_fingerprint: "fingerprint".into(),
+            candidate_id: "cand".into(),
+            prior_id: "prior".into(),
+            sample_size: 2,
+            rng_seed: 1,
+            family: "binomial".into(),
+            update_mode: SignalUpdateMode::NativeUpdate,
+            trust: SignalTrustLabel::NativeSupported,
+            attestor: None,
+            provider_identity: None,
+            evidence_lineage: vec!["lineage".into()],
+            conditional_independence: "iid_given_state".into(),
+            limits: SignalLimits::default(),
+            law_digest: "law".into(),
+        }
+    }
+
+    fn evaluated(evsi: f64, bayes_action: usize) -> Evaluated {
+        let receipt = receipt();
+        Evaluated {
+            prepared: crate::signal::PreparedSignal {
+                law: PreparedLaw::DecisionValues(ExternalDecisionValues {
+                    branch_probabilities: vec![1.0],
+                    action_ids: vec!["abstain".into(), "bet".into()],
+                    values: vec![vec![0.0, evsi]],
+                }),
+                receipt: receipt.clone(),
+                bound_states: None,
+            },
+            evsi,
+            integration: IntegrationReport {
+                method: IntegrationMethod::Exact,
+                replicates: 0,
+                stderr: 0.0,
+                ess: None,
+                converged: true,
+                early_stopped: false,
+            },
+            evpi: 0.125,
+            prior_expected_utility: 0.0,
+            bayes_action,
+            receipt,
+            overlap: SourceOverlapDiagnostics { observations_checked: 0, overlapping: Vec::new() },
+            stream_digest: None,
+        }
+    }
+
+    fn study(id: &str, evsi_unused: f64) -> EvsiCandidate {
+        let _ = evsi_unused;
+        let request = SignalRequest {
+            candidate_id: id.into(),
+            prior_id: "prior".into(),
+            state_quantity: quantity("theta"),
+            observation_quantity: quantity("signal"),
+            sample_size: 2,
+            rng_seed: 11,
+            evidence_lineage: vec!["snapshot:a".into()],
+            conditional_independence: "iid_given_state".into(),
+            limits: SignalLimits::default(),
+        };
+        EvsiCandidate {
+            semantic_id: id.into(),
+            design: CandidateDesign::IncreaseSamplingRate(SamplingPlan {
+                additional_samples: 2,
+                cost: DesignCost::zero(),
+                tag: 0,
+            }),
+            signal_request: request,
+            provider: Arc::new(NativeBinomialSignal) as Arc<dyn SignalProvider>,
+            cost: StudyCostSpec { amount: 0.0, unit: "utility".into() },
+            reused_observation_ids: Vec::new(),
+        }
+    }
+
+    fn request(action_ids: &[&str], candidates: Vec<EvsiCandidate>) -> EvsiRequest {
+        EvsiRequest {
+            decision_contract_identity: "contract".into(),
+            utility_unit: "utility".into(),
+            action_ids: action_ids.iter().map(|id| (*id).to_owned()).collect(),
+            candidates,
+            cost_map: None::<CostToUtilityMap>,
+            require_net_value: false,
+            prior_observation_ids: Vec::new(),
+            rank_config: DesignRankConfig {
+                min_batches: 1,
+                max_batches: 1,
+                batch_size: 1,
+                rank_uncertainty_threshold: 0.0,
+            },
+            rng_seed: 5,
+            mc_error_tolerance: 1e-3,
+            tie_tolerance: 1e-12,
+            max_candidates: 16,
+        }
+    }
+
+    #[test]
+    fn assemble_ranks_by_value_and_copies_action_ids_in_request_order() {
+        let prior = DecisionPrior::Draws(vec![0.5]);
+        let low = study("low", 0.0);
+        let high = study("high", 0.0);
+        let search = SearchReceipt {
+            supplied: 2,
+            evaluated: 2,
+            truncated: false,
+            unevaluated_ids: Vec::new(),
+        };
+        let forward = assemble(
+            &prior,
+            &request(&["z-stay", "a-treat"], vec![low.clone(), high.clone()]),
+            &[&low, &high],
+            &[evaluated(0.1, 1), evaluated(0.4, 0)],
+            search.clone(),
+        );
+        let backward = assemble(
+            &prior,
+            &request(&["z-stay", "a-treat"], vec![low.clone(), high.clone()]),
+            &[&high, &low],
+            &[evaluated(0.4, 0), evaluated(0.1, 1)],
+            search,
+        );
+        assert_eq!(forward.candidates[0].semantic_id, "high");
+        assert_eq!(backward.candidates[0].semantic_id, "high");
+        assert_eq!(forward.action_ids[forward.bayes_action], "a-treat");
+        let swapped_ids = assemble(
+            &prior,
+            &request(&["a-treat", "z-stay"], vec![low, high]),
+            &[],
+            &[evaluated(0.1, 1)],
+            SearchReceipt {
+                supplied: 1,
+                evaluated: 1,
+                truncated: false,
+                unevaluated_ids: Vec::new(),
+            },
+        );
+        assert_eq!(swapped_ids.bayes_action, 1);
+        assert_ne!(swapped_ids.action_ids[swapped_ids.bayes_action], "a-treat");
+    }
+
+    #[test]
+    fn evaluate_in_context_orders_tied_candidates_by_semantic_id() {
+        let utility = AffineUtility::new(vec![0.0, -0.5], vec![0.0, 1.0]).unwrap();
+        let problem = DecisionProblem::new(vec![0, 1], Arc::new(utility), vec![]);
+        let prior = DecisionPrior::Draws(vec![0.25, 0.75]);
+        let ctx = ExecutionContext::for_tests(1);
+        let make = |id: &str| study(id, 0.0);
+        let ids = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+        crate::identity_laws::set_laws(&ids, |items| {
+            if items
+                .iter()
+                .enumerate()
+                .any(|(i, id)| items[..i].iter().any(|earlier| earlier == id))
+            {
+                return None;
+            }
+            let candidates: Vec<_> = items.iter().map(|id| make(id)).collect();
+            evaluate_in_context(
+                &problem,
+                &prior,
+                &request(&["abstain", "bet"], candidates),
+                None,
+                &ctx,
+            )
+            .ok()
+            .map(|evaluated| {
+                evaluated
+                    .report
+                    .candidates
+                    .into_iter()
+                    .map(|row| row.semantic_id)
+                    .collect::<Vec<_>>()
+            })
+        });
+        let mut bounded = request(&["abstain", "bet"], vec![make("c"), make("a"), make("b")]);
+        bounded.max_candidates = 2;
+        let report = evaluate_in_context(&problem, &prior, &bounded, None, &ctx).unwrap().report;
+        assert!(report.search.truncated);
+        assert_eq!(report.search.unevaluated_ids, vec!["c".to_owned()]);
+    }
+}
+
+#[cfg(test)]
 #[path = "evsi_worker_tests.rs"]
 mod worker_admission_tests;

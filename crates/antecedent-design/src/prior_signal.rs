@@ -602,3 +602,59 @@ fn combine(
     };
     (draws, diagnostics)
 }
+
+#[cfg(test)]
+mod combine_order_tests {
+    use super::{
+        CandidateSignalSource, NativeSignalFamily, PriorSignalRequest, PriorSourceInput,
+        SourceToTarget, combine,
+    };
+
+    fn source(id: &str, draws: Vec<f64>, weight: f64) -> PriorSourceInput {
+        PriorSourceInput {
+            artifact_id: id.into(),
+            source_population: "pop".into(),
+            draws,
+            weight,
+            prior_strength: 1.0,
+            conflict_shrinkage: 0.0,
+            lineage: vec![format!("line:{id}")],
+            observation_ids: Vec::new(),
+            source_to_target: SourceToTarget::Identity,
+        }
+    }
+
+    fn request() -> PriorSignalRequest {
+        PriorSignalRequest {
+            prior_id: "prior".into(),
+            sources: Vec::new(),
+            signal: CandidateSignalSource::Native(NativeSignalFamily::Binomial),
+            target_population: "pop".into(),
+            transport: None,
+            candidate_observation_ids: Vec::new(),
+            resolution: 4,
+        }
+    }
+
+    /// `combine` writes source ids, weights and draws in the order it receives.
+    /// `adapt_prior_to_signal` sorts before calling it; this function does not.
+    #[test]
+    fn combine_writes_sources_in_the_order_it_receives() {
+        let sources =
+            [source("artifact-a", vec![0.2, 0.4], 1.0), source("artifact-b", vec![0.6, 0.8], 3.0)];
+        let request = request();
+        let digest = |items: &[PriorSourceInput]| {
+            let refs: Vec<&PriorSourceInput> = items.iter().collect();
+            let (_, diagnostics) = combine(&refs, &request, 0);
+            Some((diagnostics.source_ids, diagnostics.source_digest))
+        };
+        let forward = digest(&sources).unwrap();
+        let mut reversed = sources.clone();
+        reversed.reverse();
+        let backward = digest(&reversed).unwrap();
+        assert_eq!(forward.0, vec!["artifact-a".to_owned(), "artifact-b".to_owned()]);
+        assert_eq!(backward.0, vec!["artifact-b".to_owned(), "artifact-a".to_owned()]);
+        assert_ne!(forward.1, backward.1);
+        crate::identity_laws::ordered_laws(&sources, digest);
+    }
+}

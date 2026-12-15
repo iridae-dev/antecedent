@@ -1466,3 +1466,52 @@ mod subset_order_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod prepare_identity_tests {
+    use std::sync::Arc;
+
+    use super::prepare;
+    use crate::study_candidate::{
+        DurableStudyCandidate, StudyCostDeclaration, StudyKind, UnitRules,
+    };
+
+    fn study(sample_size: u64) -> DurableStudyCandidate {
+        DurableStudyCandidate {
+            label: format!("study-{sample_size}").into(),
+            kind: StudyKind::SampleIncrease,
+            population: "pop".into(),
+            interventions: Arc::from([]),
+            measured: Arc::from([]),
+            joint_measurement: false,
+            sample_size,
+            recruitment: "listed".into(),
+            timing: "one wave".into(),
+            unit_rules: UnitRules {
+                unit: "person".into(),
+                cluster: None,
+                whole_cluster_sampling: false,
+            },
+            cost: StudyCostDeclaration {
+                units: 1,
+                unit_label: "usd".into(),
+                sample_budget: sample_size,
+            },
+            feasible: true,
+            feasibility_notes: Arc::from([]),
+            expected_evidence: Arc::from([]),
+            external_provider: None,
+        }
+    }
+
+    /// `prepare` sorts admitted candidates by semantic id and drops a duplicate id.
+    #[test]
+    fn prepare_sorts_valid_candidates_and_refuses_a_duplicate_id() {
+        assert!(study(1).validate().is_ok());
+        let studies = [study(1), study(2), study(3)];
+        crate::identity_laws::set_laws(&studies, |items| {
+            let (valid, _) = prepare(items, &[]);
+            Some(valid.into_iter().map(|(id, _)| id.to_string()).collect::<Vec<_>>())
+        });
+    }
+}

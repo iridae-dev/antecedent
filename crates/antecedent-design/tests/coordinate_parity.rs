@@ -360,6 +360,52 @@ fn design_ranking_chain_digests_move_with_every_upstream_identity() {
         digest_of(&base, DESIGN_RANKING_CLAIM_LINK_ID)
     );
 
+    // A slash inside a provider field must not alias the neighbouring field.
+    let mut split_left = wire.clone();
+    let left = candidate_mut(&mut split_left, "cand-1").provider.as_mut().unwrap();
+    left.provider_id = "lab/signal-cand-1".into();
+    left.object_id = "x".into();
+    let mut split_right = wire.clone();
+    let right = candidate_mut(&mut split_right, "cand-1").provider.as_mut().unwrap();
+    right.provider_id = "lab".into();
+    right.object_id = "signal-cand-1/x".into();
+    let left_chain = split_left.provenance_chain().unwrap();
+    let right_chain = split_right.provenance_chain().unwrap();
+    assert_ne!(
+        left_chain.links().iter().map(|link| link.id.as_str()).collect::<Vec<_>>(),
+        right_chain.links().iter().map(|link| link.id.as_str()).collect::<Vec<_>>()
+    );
+    assert!(
+        base.links()
+            .iter()
+            .any(|link| link.id.starts_with("signal:cand-1:") && !link.id.contains('/')),
+        "an unambiguous signal link keeps signal:{{id}}:{{identity}}"
+    );
+    let mut colon_left = wire.clone();
+    let left_signal = candidate_mut(&mut colon_left, "cand-1");
+    left_signal.semantic_id = "a:b".into();
+    left_signal.signal_identity = "c".into();
+    let mut colon_right = wire.clone();
+    let right_signal = candidate_mut(&mut colon_right, "cand-1");
+    right_signal.semantic_id = "a".into();
+    right_signal.signal_identity = "b:c".into();
+    assert_ne!(
+        colon_left
+            .provenance_chain()
+            .unwrap()
+            .links()
+            .iter()
+            .map(|link| link.id.clone())
+            .collect::<Vec<_>>(),
+        colon_right
+            .provenance_chain()
+            .unwrap()
+            .links()
+            .iter()
+            .map(|link| link.id.clone())
+            .collect::<Vec<_>>()
+    );
+
     // A changed provider snapshot of one candidate moves its provider, its signal and the
     // result; the other candidate's signal is untouched.
     let mut changed = wire.clone();

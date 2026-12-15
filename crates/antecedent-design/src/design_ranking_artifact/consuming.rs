@@ -944,3 +944,111 @@ mod retained_tests {
         ));
     }
 }
+
+#[cfg(test)]
+mod check_signal_tests {
+    use super::{
+        DesignRankingArtifactError, EvsiCandidateWire, LawWire, SignalLimits, SignalReceipt,
+        SignalRequest, SignalTrustLabel, SignalUpdateMode, check_signal,
+    };
+    use crate::signal::native_law_digest;
+    use antecedent_contract::{QuantityRole, ScientificQuantity};
+
+    fn quantity(id: &str) -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: id.into(),
+            variable_name: id.into(),
+            role: QuantityRole::Outcome,
+            units: "1".into(),
+            population_id: "pop".into(),
+            regime_id: "regime".into(),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn native_binomial() -> EvsiCandidateWire {
+        let request = SignalRequest {
+            candidate_id: "cand".into(),
+            prior_id: "prior".into(),
+            state_quantity: quantity("state"),
+            observation_quantity: quantity("observation"),
+            sample_size: 4,
+            rng_seed: 1,
+            evidence_lineage: vec!["lineage-a".into()],
+            conditional_independence: "iid_given_state".into(),
+            limits: SignalLimits { max_sample_size: 100, max_support: 16 },
+        };
+        let fingerprint = request.fingerprint();
+        let law_digest = native_law_digest("binomial", &[]);
+        let receipt = SignalReceipt {
+            request_fingerprint: fingerprint.clone(),
+            candidate_id: request.candidate_id.clone(),
+            prior_id: request.prior_id.clone(),
+            sample_size: request.sample_size,
+            rng_seed: request.rng_seed,
+            family: "binomial".into(),
+            update_mode: SignalUpdateMode::NativeUpdate,
+            trust: SignalTrustLabel::NativeSupported,
+            attestor: None,
+            provider_identity: None,
+            evidence_lineage: request.evidence_lineage.clone(),
+            conditional_independence: request.conditional_independence.clone(),
+            limits: request.limits,
+            law_digest: law_digest.clone(),
+        };
+        EvsiCandidateWire {
+            semantic_id: "cand".into(),
+            sample_size: request.sample_size,
+            cost_amount: 0.0,
+            cost_unit: "utility".into(),
+            reused_observation_ids: Vec::new(),
+            request: super::super::request_wire(&request),
+            family: "binomial".into(),
+            update_mode: SignalUpdateMode::NativeUpdate.as_str().into(),
+            trust: SignalTrustLabel::NativeSupported.as_str().into(),
+            attestor: None,
+            provider: None,
+            law_digest,
+            request_fingerprint: fingerprint,
+            signal_identity: receipt.identity(),
+            law: LawWire::Binomial,
+            evsi: 0.0,
+            evpi: 0.0,
+            integration: "exact".into(),
+            replicates: 0,
+            stderr: 0.0,
+            ess: None,
+            converged: true,
+            early_stopped: false,
+            study_cost_utility: None,
+            net_value: None,
+            rank: 0,
+            rank_uncertain: false,
+            overlap_checked: 0,
+            overlapping: Vec::new(),
+            assumptions: Vec::new(),
+        }
+    }
+
+    fn slot(candidate: &EvsiCandidateWire) -> &'static str {
+        match check_signal(candidate) {
+            Err(DesignRankingArtifactError::SignalInconsistent { slot, .. }) => slot,
+            other => panic!("expected a signal slot refusal, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn check_signal_accepts_a_native_binomial_and_names_the_edited_slot() {
+        let candidate = native_binomial();
+        assert!(check_signal(&candidate).is_ok());
+        let mut mode = candidate.clone();
+        mode.update_mode = SignalUpdateMode::ExternalPosterior.as_str().into();
+        assert_eq!(slot(&mode), "update_mode");
+        let mut digest = candidate;
+        digest.law_digest = "not-the-law".into();
+        assert_eq!(slot(&digest), "law_digest");
+    }
+}

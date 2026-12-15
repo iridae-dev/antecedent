@@ -481,12 +481,21 @@ mod tests {
             ConfounderValueFrame::from_sensitivity(&switching(), prior(vec![1, 1, 1])).unwrap();
         let digests = frame.source_digests();
         assert_eq!(digests.len(), 2);
-        assert!(digests[0] <= digests[1]);
         let mut other_artifact = frame.clone();
         other_artifact.artifact_identity = "another-artifact".into();
-        assert_ne!(digests, other_artifact.source_digests());
         let other_prior =
             ConfounderValueFrame::from_sensitivity(&switching(), prior(vec![1, 2, 1])).unwrap();
-        assert_ne!(digests, other_prior.source_digests());
+        let frames = [frame.clone(), other_artifact, other_prior];
+        // The independent key is the set of the two source strings, not the sorted output.
+        crate::identity_laws::injective(
+            &frames,
+            |item| {
+                let mut sources = std::collections::BTreeSet::new();
+                sources.insert(item.artifact_identity.clone());
+                sources.insert(item.prior.identity());
+                sources
+            },
+            |item| Some(item.source_digests()),
+        );
     }
 }

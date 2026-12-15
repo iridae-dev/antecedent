@@ -878,6 +878,33 @@ fn a_support_floor_weakens_a_laws_coordinates_and_never_strengthens_them() {
     // A weaker status is kept, and a floor that is stronger changes nothing.
     let again = floored.with_support_floor(SupportStatus::Supported);
     assert!(again.support().entries().iter().all(|(_, s)| *s == SupportStatus::Extrapolative));
+    let statuses = [
+        SupportStatus::Supported,
+        SupportStatus::WeakOverlap,
+        SupportStatus::Extrapolative,
+        SupportStatus::OutsideEmpiricalSupport,
+        SupportStatus::MissingEvidence,
+    ];
+    for original in statuses {
+        let input = DecisionInput::from_distribution_artifact_with_unstated_support(
+            "law",
+            &law,
+            &TrustEvidence::None,
+            TrustRequirement::Unrestricted,
+            original,
+        )
+        .unwrap();
+        for floor in statuses {
+            let weakened = input.clone().with_support_floor(floor);
+            for (_, status) in weakened.support().entries() {
+                assert!(status.severity() >= original.severity().max(floor.severity()));
+                assert_eq!(
+                    *status,
+                    if original.severity() >= floor.severity() { original } else { floor }
+                );
+            }
+        }
+    }
 }
 
 #[test]

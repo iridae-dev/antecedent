@@ -421,10 +421,28 @@ fn derivation_digest(outcome: &RepairOutcomeWire) -> Option<String> {
     })
 }
 
+/// Provider snapshot label. Fields without `/` keep the released `provider:{id}/{snapshot}`
+/// spelling. A `/` inside either field, or a lineage entry that already equals that spelling,
+/// is written as a framed digest so the two roles cannot alias.
+fn provider_snapshot_label(provider_id: &str, snapshot_id: &str, lineage: &[String]) -> String {
+    let plain = format!("provider:{provider_id}/{snapshot_id}");
+    let ambiguous =
+        provider_id.contains('/') || snapshot_id.contains('/') || lineage.contains(&plain);
+    if ambiguous {
+        let mut writer = CanonicalWriter::new("antecedent.proposal_receipt.provider_snapshot.v2");
+        writer.text(provider_id).text(snapshot_id);
+        format!("provider:v2:{}", writer.finish_hex())
+    } else {
+        plain
+    }
+}
+
 fn snapshots_of(scored: &EvsiCandidateWire) -> Vec<String> {
     let mut snapshots = scored.request.evidence_lineage.clone();
     if let Some(provider) = &scored.provider {
-        snapshots.push(format!("provider:{}/{}", provider.provider_id, provider.snapshot_id));
+        let label =
+            provider_snapshot_label(&provider.provider_id, &provider.snapshot_id, &snapshots);
+        snapshots.push(label);
     }
     snapshots.sort();
     snapshots
@@ -1289,4 +1307,233 @@ pub fn on_arrival(
     let blocked = owner(family).unresolved_obligations().iter().any(|o| !o.satisfiable_by_study());
     let exact = signatures(&proposed) == signatures(&arrived);
     verdict_of(verdict, blocked, exact, &arrival.snapshot_id)
+}
+
+#[cfg(test)]
+mod snapshot_identity_tests {
+    use super::snapshots_of;
+    use crate::design_ranking_artifact::{
+        EvsiCandidateWire, LawWire, ProviderWire, SignalRequestWire,
+    };
+    use antecedent_io_core::quantity_wire::ScientificQuantityWire;
+
+    fn quantity() -> ScientificQuantityWire {
+        ScientificQuantityWire {
+            version: 1,
+            variable_id: "v".into(),
+            variable_name: "v".into(),
+            role: "outcome".into(),
+            units: "1".into(),
+            population_id: "pop".into(),
+            regime_id: "regime".into(),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn candidate(lineage: &[&str], provider: Option<(&str, &str)>) -> EvsiCandidateWire {
+        EvsiCandidateWire {
+            semantic_id: "cand".into(),
+            sample_size: 1,
+            cost_amount: 0.0,
+            cost_unit: "u".into(),
+            reused_observation_ids: Vec::new(),
+            request: SignalRequestWire {
+                candidate_id: "cand".into(),
+                prior_id: "prior".into(),
+                state_quantity: quantity(),
+                observation_quantity: quantity(),
+                rng_seed: 1,
+                evidence_lineage: lineage.iter().map(|item| (*item).to_owned()).collect(),
+                conditional_independence: "ci".into(),
+                max_sample_size: 10,
+                max_support: 10,
+            },
+            family: "gaussian".into(),
+            update_mode: "native".into(),
+            trust: "native".into(),
+            attestor: None,
+            provider: provider.map(|(id, snapshot)| ProviderWire {
+                provider_id: id.into(),
+                object_id: "object".into(),
+                version_id: "v1".into(),
+                snapshot_id: snapshot.into(),
+                request_id: "request".into(),
+            }),
+            law_digest: "law".into(),
+            request_fingerprint: "fp".into(),
+            signal_identity: "signal".into(),
+            law: LawWire::Binomial,
+            evsi: 0.0,
+            evpi: 0.0,
+            integration: "exact".into(),
+            replicates: 0,
+            stderr: 0.0,
+            ess: None,
+            converged: true,
+            early_stopped: false,
+            study_cost_utility: None,
+            net_value: None,
+            rank: 0,
+            rank_uncertain: false,
+            overlap_checked: 0,
+            overlapping: Vec::new(),
+            assumptions: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn snapshots_keep_lineage_multiplicity_and_separate_provider_roles() {
+        let lineage = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+        crate::identity_laws::multiset_laws(&lineage, |items| {
+            let labels: Vec<&str> = items.iter().map(String::as_str).collect();
+            Some(snapshots_of(&candidate(&labels, None)))
+        });
+        let plain = snapshots_of(&candidate(&["study"], Some(("lab", "snap"))));
+        assert!(plain.iter().any(|item| item == "provider:lab/snap"));
+        let slash_left = snapshots_of(&candidate(&[], Some(("a/b", "c"))));
+        let slash_right = snapshots_of(&candidate(&[], Some(("a", "b/c"))));
+        assert_ne!(slash_left, slash_right);
+        let aliased = snapshots_of(&candidate(&["provider:lab/snap"], Some(("lab", "snap"))));
+        assert!(
+            aliased.iter().filter(|item| item.as_str() == "provider:lab/snap").count() == 1,
+            "a lineage entry must not be counted as the provider snapshot"
+        );
+        assert!(aliased.iter().any(|item| item.starts_with("provider:v2:")));
+    }
+
+    #[test]
+    fn sorted_text_is_a_multiset() {
+        let values = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+        crate::identity_laws::multiset_laws(&values, |items| Some(super::sorted(items)));
+    }
+}
+
+#[cfg(test)]
+mod derive_receipt_tests {
+    use std::sync::Arc;
+
+    use antecedent_core::{ExecutionContext, SearchLimits, VariableId};
+    use antecedent_graph::{Dag, DenseNodeId};
+
+    use super::derive_receipt;
+    use crate::design_ranking_artifact::{
+        DecisionWire, DesignRankingArtifactWire, PriorWire, RankConfigWire, SearchWire, UtilityWire,
+    };
+    use crate::repair::{BackdoorRepairFamily, RepairLimits, RepairObjective, repair};
+    use crate::study_candidate::{
+        DurableStudyCandidate, StudyCostDeclaration, StudyKind, UnitRules,
+    };
+    use crate::{RepairFamilyRef, RepairReportArtifact};
+
+    fn study() -> DurableStudyCandidate {
+        DurableStudyCandidate {
+            label: "increase".into(),
+            kind: StudyKind::SampleIncrease,
+            population: "pop".into(),
+            interventions: Arc::from([]),
+            measured: Arc::from([]),
+            joint_measurement: false,
+            sample_size: 20,
+            recruitment: "listed".into(),
+            timing: "one wave".into(),
+            unit_rules: UnitRules {
+                unit: "person".into(),
+                cluster: None,
+                whole_cluster_sampling: false,
+            },
+            cost: StudyCostDeclaration { units: 1, unit_label: "usd".into(), sample_budget: 20 },
+            feasible: true,
+            feasibility_notes: Arc::from([]),
+            expected_evidence: Arc::from([]),
+            external_provider: None,
+        }
+    }
+
+    fn artifact() -> RepairReportArtifact {
+        let mut dag = Dag::with_variables(3);
+        for (from, to) in [(0, 1), (2, 0), (2, 1)] {
+            dag.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
+        }
+        let family = BackdoorRepairFamily::try_new(
+            dag,
+            VariableId::from_raw(0),
+            VariableId::from_raw(1),
+            "pop",
+            [VariableId::from_raw(0), VariableId::from_raw(1)],
+            &[],
+        )
+        .unwrap();
+        let candidate = study();
+        let ctx = ExecutionContext::for_tests(1);
+        let report = repair(
+            &family,
+            std::slice::from_ref(&candidate),
+            RepairObjective::MinimizeCost,
+            RepairLimits {
+                search: SearchLimits { operations: 1000, depth: 2 },
+                memory_limit_bytes: 16 * 1024 * 1024,
+            },
+            &ctx,
+        )
+        .unwrap();
+        RepairReportArtifact::build(RepairFamilyRef::Backdoor(&family), &[candidate], &report)
+            .unwrap()
+    }
+
+    fn ranking() -> DesignRankingArtifactWire {
+        DesignRankingArtifactWire {
+            version: 1,
+            kind: "design_ranking_v1".into(),
+            calibration: "not_measured".into(),
+            basis: "evsi".into(),
+            decision: DecisionWire {
+                state_quantity: None,
+                aligned_prior: None,
+                contract_identity: "contract".into(),
+                utility_unit: "utility".into(),
+                action_ids: Vec::new(),
+                prior: PriorWire::Draws { states: vec![0.0] },
+                utility: UtilityWire::Affine { coefficients: Vec::new() },
+                admissible: Vec::new(),
+            },
+            cost_map: None,
+            rng_seed: 1,
+            mc_error_tolerance: 0.01,
+            tie_tolerance: 0.0,
+            max_candidates: 8,
+            rank_config: RankConfigWire {
+                min_batches: 1,
+                max_batches: 1,
+                batch_size: 1,
+                rank_uncertainty_threshold: 1.0,
+            },
+            prior_observation_ids: Vec::new(),
+            source_digests: Vec::new(),
+            bayes_action: 0,
+            prior_expected_utility: 0.0,
+            evpi: 0.0,
+            candidates: Vec::new(),
+            ties: Vec::new(),
+            search: SearchWire {
+                supplied: 0,
+                evaluated: 0,
+                truncated: false,
+                unevaluated_ids: Vec::new(),
+            },
+            ranking_identity: String::new(),
+            digest: String::new(),
+        }
+    }
+
+    #[test]
+    fn derive_receipt_refuses_a_candidate_the_ranking_does_not_score() {
+        let error = derive_receipt(&artifact(), &ranking(), "not-scored").unwrap_err();
+        assert_eq!(
+            error.detail,
+            antecedent_core::reason_details::proposal_receipt::CANDIDATE_NOT_IN_RANKING
+        );
+    }
 }

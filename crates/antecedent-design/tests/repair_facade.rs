@@ -409,8 +409,25 @@ fn candidate_order_does_not_change_the_report() {
         RepairObjective::MinimizeCost,
         defaults(),
     );
-    let backward = run(&backdoor_family(), &[c, b, a], RepairObjective::MinimizeCost, defaults());
+    let backward = run(
+        &backdoor_family(),
+        &[c.clone(), b.clone(), a.clone()],
+        RepairObjective::MinimizeCost,
+        defaults(),
+    );
     assert_eq!(forward.outcomes, backward.outcomes);
+    let family = backdoor_family();
+    let sample = [a, c];
+    antecedent_design::identity_laws::multiset_laws(&sample, |items| {
+        let report = run(&family, items, RepairObjective::MinimizeCost, defaults());
+        let artifact = antecedent_design::RepairReportArtifact::build(
+            antecedent_design::RepairFamilyRef::Backdoor(&family),
+            items,
+            &report,
+        )
+        .ok()?;
+        Some((report.ranked_sufficient, artifact.report_digest))
+    });
     assert_eq!(forward.ranked_sufficient, backward.ranked_sufficient);
     assert_eq!(forward.receipt.explored, backward.receipt.explored);
     let first = observation("first", &[T, Y, Z1, Z2], 20);

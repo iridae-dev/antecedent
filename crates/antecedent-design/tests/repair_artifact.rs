@@ -286,6 +286,11 @@ fn assumption_obligations_survive_the_artifact_and_block_certification() {
         AssumptionStatus::Declared,
         "positivity of treatment given the adjustment set",
     );
+    let owed = antecedent_design::obligation_adapters::assumption_obligations(
+        std::slice::from_ref(&record),
+    );
+    assert_eq!(owed.len(), 1);
+    assert!(antecedent_design::obligation_adapters::assumption_obligations(&[]).is_empty());
     let family =
         BackdoorRepairFamily::try_new(dag7(), v(T), v(Y), "pop", [v(T), v(Y)], &[record]).unwrap();
     let candidates = vec![observation("c", &[T, Y, Z1, Z2], 20)];
@@ -298,6 +303,14 @@ fn assumption_obligations_survive_the_artifact_and_block_certification() {
     assert_eq!(replayed.outcomes, report.outcomes);
     assert_eq!(artifact.report.outcomes[0].classification, "not_certified");
     assert_eq!(artifact.report.outcome, "none_certified");
+    let clear =
+        BackdoorRepairFamily::try_new(dag7(), v(T), v(Y), "pop", [v(T), v(Y)], &[]).unwrap();
+    let clear_report = run(&clear, &candidates, RepairLimits::default());
+    let clear_artifact =
+        RepairReportArtifact::build(RepairFamilyRef::Backdoor(&clear), &candidates, &clear_report)
+            .unwrap();
+    assert_ne!(clear_artifact.report.outcome, "none_certified");
+    assert_eq!(consume(&clear_artifact).unwrap().outcomes, clear_report.outcomes);
 }
 
 // ------------------------------------------------------------------ replay

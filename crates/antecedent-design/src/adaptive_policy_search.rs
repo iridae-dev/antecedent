@@ -1237,6 +1237,72 @@ fn record_identity(problem: [u8; 32], source: &str, families: &[FamilySearchResu
 }
 
 #[cfg(test)]
+mod record_identity_tests {
+    use super::{FamilySearchResult, PolicyAttempt, PolicyEvaluation, SearchStop, record_identity};
+
+    fn evaluation(objective: f64) -> PolicyEvaluation {
+        PolicyEvaluation {
+            n_draws: 4,
+            objective,
+            mean_utility: objective,
+            standard_error: 0.0,
+            constraints: Vec::new(),
+            feasible: true,
+            draw_utilities: vec![objective],
+        }
+    }
+
+    fn attempt(theta: Vec<f64>, objective: f64) -> PolicyAttempt {
+        PolicyAttempt {
+            theta,
+            objective: Some(objective),
+            excess_violation: 0.0,
+            feasible: true,
+            failure: None,
+        }
+    }
+
+    fn family(id: &str, theta: Vec<f64>, attempts: Vec<PolicyAttempt>) -> FamilySearchResult {
+        FamilySearchResult {
+            family_id: id.into(),
+            family_identity: [0; 32],
+            theta,
+            in_sample: evaluation(1.0),
+            held_out: Some(evaluation(0.5)),
+            attempts,
+            evaluations: 3,
+            generations: 1,
+            stop: SearchStop::SpreadConverged,
+        }
+    }
+
+    #[test]
+    fn record_identity_keeps_family_and_attempt_order() {
+        let problem = [7; 32];
+        let first = family("a", vec![1.0, 0.0], vec![attempt(vec![1.0, 0.0], 1.0)]);
+        let second = family("b", vec![0.0, 1.0], vec![attempt(vec![0.0, 1.0], 2.0)]);
+        let listed = [first.clone(), second.clone()];
+        let identity =
+            |families: &[FamilySearchResult]| Some(record_identity(problem, "source", families));
+        crate::identity_laws::ordered_laws(&listed, identity);
+        let mut swapped_theta = listed.clone();
+        swapped_theta[0].theta = vec![0.0, 1.0];
+        swapped_theta[0].attempts[0].theta = vec![0.0, 1.0];
+        assert_ne!(
+            record_identity(problem, "source", &listed),
+            record_identity(problem, "source", &swapped_theta),
+            "a parameter vector is ordered; sorting it apart from the family would hide the swap"
+        );
+        let mut other_problem = problem;
+        other_problem[0] = 8;
+        assert_ne!(
+            record_identity(problem, "source", &listed),
+            record_identity(other_problem, "source", &listed)
+        );
+    }
+}
+
+#[cfg(test)]
 mod fractional_tail_tests {
     use super::fractional_lower_tail_mean;
 

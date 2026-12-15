@@ -2203,4 +2203,41 @@ mod tests {
         assert!(!column_differs(&[&flat], |s, i| s.fixed.get(i).copied()));
         assert!(column_differs(&[&flat, &varied], |s, i| s.fixed.get(i).copied()));
     }
+
+    #[test]
+    fn context_identity_follows_the_seed_and_the_records_digest() {
+        use crate::preference_model::{PreferenceExpr, PreferenceSet, ValueModel};
+        let model = ValueModel {
+            attributes: Vec::new(),
+            preferences: PreferenceSet {
+                parameters: Vec::new(),
+                relations: Vec::new(),
+                value_relations: Vec::new(),
+            },
+            value: PreferenceExpr::Const(0.0),
+            utility_units: "utility".into(),
+        };
+        let identity_of = |seed: u64, digest: &str| {
+            Context {
+                model: &model,
+                options: ChoiceModelOptions { seed, ..ChoiceModelOptions::default() },
+                model_identity: "model".into(),
+                records_digest: digest.into(),
+                n_parameters: 0,
+                assumptions: Vec::new(),
+                stated: BTreeSet::new(),
+                ctx: None,
+            }
+            .identity(None, CovarianceKind::Model)
+        };
+        assert_ne!(identity_of(21, "records"), identity_of(7, "records"));
+        assert_eq!(identity_of(21, "records"), identity_of(21, "records"));
+        assert_ne!(identity_of(21, "records"), identity_of(21, "other-records"));
+        let seeds = [21_u64, 7, 3];
+        crate::identity_laws::injective(
+            &seeds,
+            |seed| *seed,
+            |seed| Some(identity_of(*seed, "records")),
+        );
+    }
 }

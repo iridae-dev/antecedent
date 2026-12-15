@@ -633,9 +633,26 @@ mod tests {
         };
         let first = PolicyFeature::Lag { variable: v(1), lag: 1 };
         let second = PolicyFeature::Lag { variable: v(1), lag: 2 };
+        let third = PolicyFeature::Current(v(3));
         let base = make(vec![first, second], (-5.0, 5.0));
-        assert_eq!(base, make(vec![first, second], (-5.0, 5.0)));
         assert_ne!(base, make(vec![second, first], (-5.0, 5.0)));
         assert_ne!(base, make(vec![first, second], (-4.0, 5.0)));
+        // A lag and a current reading of the same variable are different roles.
+        let current = PolicyFeature::Current(v(1));
+        assert_ne!(base, make(vec![current, second], (-5.0, 5.0)));
+        let ranges = [(-5.0, 5.0), (-4.0, 4.0), (-3.0, 3.0), (-2.0, 2.0)];
+        let features = [first, second, third];
+        crate::identity_laws::ordered_laws(&features, |listed| {
+            AdaptivePolicyFamily::new(
+                "f",
+                listed.to_vec(),
+                &ranges[..listed.len()],
+                PolicyRule::Threshold { feature: 0 },
+                (0.0, 3.0),
+                (-2.0, 2.0),
+            )
+            .ok()
+            .map(|family| family.identity())
+        });
     }
 }

@@ -331,12 +331,30 @@ fn chain_refusal(error: &ProvenanceChainError) -> BundleError {
 // Digests and graph derivation
 // ---------------------------------------------------------------------------
 
+/// How a node digest is spelled. Current seals sort inspected pairs by key and value bits.
+/// Stored bundles sealed before that, or before framed requirements, still verify.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+struct DigestMode {
+    /// Reproduce the unframed `|` join of every reference requirement.
+    legacy_requires: bool,
+    /// Write inspected `(key, value)` pairs in canonical order.
+    sort_inspected: bool,
+}
+
+/// New seals: framed requirements when a field contains `|`, inspected pairs order-free.
+const DIGEST_CURRENT: DigestMode = DigestMode { legacy_requires: false, sort_inspected: true };
+/// Bundles sealed after framed requirements and before inspected pairs were sorted.
+const DIGEST_UNSORTED: DigestMode = DigestMode { legacy_requires: false, sort_inspected: false };
+/// Bundles sealed before reference requirements were framed.
+const DIGEST_LEGACY: DigestMode = DigestMode { legacy_requires: true, sort_inspected: false };
+
 /// Digest of one node's own content (not of its upstream nodes).
 /// One node's digest. A reference's required provider or data source is written in the v1
 /// `|`-joined form when no field contains `|` (unchanged from earlier releases) and framed
-/// otherwise; `legacy` reproduces the v1 form for every node, to verify a stored bundle
-/// sealed before the framed form.
-fn node_digest(node: &BundleNode, legacy: bool) -> String {
+/// otherwise; `legacy_requires` reproduces the v1 form for every node, to verify a stored
+/// bundle sealed before the framed form. Inspected values are a map: current seals write
+/// each pair with its value, in key order, so declaration order is not part of the digest.
+fn node_digest(node: &BundleNode, mode: DigestMode) -> String {
     let mut hasher = CanonicalWriter::new("antecedent.composition_bundle.node.v1");
     hasher.text(&node.id).text(node.kind.as_str()).text(&node.identity);
     match &node.source {
@@ -345,7 +363,7 @@ fn node_digest(node: &BundleNode, legacy: bool) -> String {
         }
         NodeSource::Reference { identity, requires } => {
             hasher.text("reference").text(identity);
-            if legacy || requires.is_v1_plain() {
+            if mode.legacy_requires || requires.is_v1_plain() {
                 hasher.text(&requires.canonical());
             } else {
                 requires.write_v2(&mut hasher);
@@ -354,9 +372,16 @@ fn node_digest(node: &BundleNode, legacy: bool) -> String {
             for (key, value) in &node.facts {
                 hasher.text(key).text(value);
             }
-            hasher.word(node.inspected.len() as u64);
-            for (key, value) in &node.inspected {
-                hasher.text(key).real(*value);
+            let mut inspected: Vec<(&str, f64)> =
+                node.inspected.iter().map(|(key, value)| (key.as_str(), *value)).collect();
+            if mode.sort_inspected {
+                inspected
+                    .sort_by(|a, b| a.0.cmp(b.0).then_with(|| a.1.to_bits().cmp(&b.1.to_bits())));
+                inspected.dedup_by(|a, b| a.0 == b.0 && a.1.to_bits() == b.1.to_bits());
+            }
+            hasher.word(inspected.len() as u64);
+            for (key, value) in inspected {
+                hasher.text(key).real(value);
             }
         }
     }
@@ -437,7 +462,7 @@ fn derive(
     nodes: &[BundleNode],
     deps: &BTreeSet<(String, String)>,
     declared: Option<&[BundleEdge]>,
-    legacy: bool,
+    mode: DigestMode,
 ) -> Result<Derived, BundleError> {
     let index = validate_nodes(nodes)?;
     let (parents, children) = adjacency(&index, deps, nodes.len())?;
@@ -453,7 +478,7 @@ fn derive(
     {
         return Err(graph_error("an edge is repeated", None));
     }
-    let node_digests: Vec<_> = nodes.iter().map(|node| node_digest(node, legacy)).collect();
+    let node_digests: Vec<_> = nodes.iter().map(|node| node_digest(node, mode)).collect();
     let mut link_ids = vec![String::new(); nodes.len()];
     let mut links = Vec::with_capacity(nodes.len());
     for &position in &order {
@@ -537,6 +562,41 @@ pub struct CompositionBundle {
     identity: String,
 }
 
+type PreparedNodes = (Vec<BundleNode>, BTreeSet<(String, String)>);
+
+fn prepare(
+    mut nodes: Vec<BundleNode>,
+    dependencies: &[(String, String)],
+    limits: &BundleLimits,
+) -> Result<PreparedNodes, BundleError> {
+    if nodes.len() > limits.max_nodes || dependencies.len() > limits.max_edges {
+        return Err(refused(BundleStage::Oversized, "too many nodes or edges", None));
+    }
+    for node in &nodes {
+        if let NodeSource::Embedded { bytes } = &node.source
+            && bytes.len() > limits.max_embedded_bytes
+        {
+            return Err(refused(
+                BundleStage::Oversized,
+                "an embedded artifact exceeds its bound",
+                Some(node.id.clone()),
+            ));
+        }
+    }
+    for node in &mut nodes {
+        if matches!(node.source, NodeSource::Embedded { .. }) {
+            node.facts.clear();
+            node.inspected.clear();
+        }
+    }
+    nodes.sort_by(|a, b| a.id.cmp(&b.id));
+    let deps: BTreeSet<(String, String)> = dependencies.iter().cloned().collect();
+    if deps.len() != dependencies.len() {
+        return Err(graph_error("an edge is repeated", None));
+    }
+    Ok((nodes, deps))
+}
+
 impl CompositionBundle {
     /// Reconstruct a bundle from its portable container, verifying its
     /// complete Merkle graph against an independently retained identity.
@@ -552,18 +612,21 @@ impl CompositionBundle {
         let decoded = decode(bytes, limits)?;
         let dependencies: Vec<_> =
             decoded.edges.iter().map(|edge| (edge.from.clone(), edge.to.clone())).collect();
-        let bundle = Self::new(decoded.nodes, &dependencies, limits)?;
-        if bundle.edges != decoded.edges
-            || bundle.identity != decoded.stored_identity
-            || bundle.identity != expected_identity
-        {
-            return Err(refused(
-                BundleStage::ExpectedIdentityMismatch,
-                "the reconstructed bundle graph differs from the retained identity or edges",
-                None,
-            ));
+        let (nodes, deps) = prepare(decoded.nodes, &dependencies, limits)?;
+        for mode in [DIGEST_CURRENT, DIGEST_UNSORTED, DIGEST_LEGACY] {
+            let bundle = Self::seal(nodes.clone(), &deps, mode)?;
+            if bundle.edges == decoded.edges
+                && bundle.identity == decoded.stored_identity
+                && bundle.identity == expected_identity
+            {
+                return Ok(bundle);
+            }
         }
-        Ok(bundle)
+        Err(refused(
+            BundleStage::ExpectedIdentityMismatch,
+            "the reconstructed bundle graph differs from the retained identity or edges",
+            None,
+        ))
     }
 
     /// [`Self::from_bytes`], admitting only the bundle the consumer retained: the bytes bind
@@ -585,43 +648,35 @@ impl CompositionBundle {
     }
 
     /// Build a bundle from nodes and dependencies `(upstream, dependent)`. Node
-    /// and edge declaration order does not affect the identity.
+    /// and edge declaration order does not affect the identity, nor does the
+    /// declaration order of a reference node's inspected values.
     ///
     /// # Errors
     /// A bound exceeded ([`BundleStage::Oversized`]); a blank or repeated node, a
     /// repeated or dangling edge, a self-dependency or a cycle
     /// ([`BundleStage::EdgeDigestMismatch`]).
     pub fn new(
-        mut nodes: Vec<BundleNode>,
+        nodes: Vec<BundleNode>,
         dependencies: &[(String, String)],
         limits: &BundleLimits,
     ) -> Result<Self, BundleError> {
-        if nodes.len() > limits.max_nodes || dependencies.len() > limits.max_edges {
-            return Err(refused(BundleStage::Oversized, "too many nodes or edges", None));
-        }
-        for node in &nodes {
-            if let NodeSource::Embedded { bytes } = &node.source
-                && bytes.len() > limits.max_embedded_bytes
-            {
-                return Err(refused(
-                    BundleStage::Oversized,
-                    "an embedded artifact exceeds its bound",
-                    Some(node.id.clone()),
-                ));
+        let (nodes, deps) = prepare(nodes, dependencies, limits)?;
+        Self::seal(nodes, &deps, DIGEST_CURRENT)
+    }
+
+    fn seal(
+        mut nodes: Vec<BundleNode>,
+        deps: &BTreeSet<(String, String)>,
+        mode: DigestMode,
+    ) -> Result<Self, BundleError> {
+        if mode.sort_inspected {
+            for node in &mut nodes {
+                node.inspected
+                    .sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.to_bits().cmp(&b.1.to_bits())));
+                node.inspected.dedup_by(|a, b| a.0 == b.0 && a.1.to_bits() == b.1.to_bits());
             }
         }
-        for node in &mut nodes {
-            if matches!(node.source, NodeSource::Embedded { .. }) {
-                node.facts.clear();
-                node.inspected.clear();
-            }
-        }
-        nodes.sort_by(|a, b| a.id.cmp(&b.id));
-        let deps: BTreeSet<(String, String)> = dependencies.iter().cloned().collect();
-        if deps.len() != dependencies.len() {
-            return Err(graph_error("an edge is repeated", None));
-        }
-        let derived = derive(&nodes, &deps, None, false)?;
+        let derived = derive(&nodes, deps, None, mode)?;
         let identity = bundle_identity(&nodes, &derived);
         Ok(Self { nodes, edges: derived.edges, digests: derived.digests, identity })
     }
@@ -1388,18 +1443,23 @@ impl BundleConsumer {
         let decoded = decode(bytes, limits)?;
         let deps: BTreeSet<(String, String)> =
             decoded.edges.iter().map(|e| (e.from.clone(), e.to.clone())).collect();
-        let attempt = |legacy: bool| {
-            derive(&decoded.nodes, &deps, Some(&decoded.edges), legacy).map(|derived| {
+        let attempt = |mode: DigestMode| {
+            derive(&decoded.nodes, &deps, Some(&decoded.edges), mode).map(|derived| {
                 let identity = bundle_identity(&decoded.nodes, &derived);
                 (derived, identity)
             })
         };
-        // A bundle sealed before references were framed verifies under the v1 node digests.
-        let mut derived_identity = attempt(false);
-        if !matches!(&derived_identity, Ok((_, identity)) if *identity == decoded.stored_identity) {
-            let legacy = attempt(true);
-            if matches!(&legacy, Ok((_, identity)) if *identity == decoded.stored_identity) {
-                derived_identity = legacy;
+        // Current seals sort inspected pairs. Older seals verify under the spelling they used:
+        // unsorted inspected pairs, then the unframed requirement join.
+        let mut derived_identity = attempt(DIGEST_CURRENT);
+        for mode in [DIGEST_UNSORTED, DIGEST_LEGACY] {
+            if matches!(&derived_identity, Ok((_, identity)) if *identity == decoded.stored_identity)
+            {
+                break;
+            }
+            let older = attempt(mode);
+            if matches!(&older, Ok((_, identity)) if *identity == decoded.stored_identity) {
+                derived_identity = older;
             }
         }
         let (derived, identity) = derived_identity?;
@@ -1757,11 +1817,38 @@ mod node_digest_tests {
     fn requires_fields_are_framed_when_they_contain_the_separator() {
         let left = reference("a|b", "c");
         let right = reference("a", "b|c");
-        assert_eq!(node_digest(&left, true), node_digest(&right, true));
-        assert_ne!(node_digest(&left, false), node_digest(&right, false));
+        assert_eq!(node_digest(&left, DIGEST_LEGACY), node_digest(&right, DIGEST_LEGACY));
+        assert_ne!(node_digest(&left, DIGEST_CURRENT), node_digest(&right, DIGEST_CURRENT));
         let plain = reference("a", "c");
-        assert_eq!(node_digest(&plain, false), node_digest(&plain, true));
-        assert_ne!(node_digest(&plain, false), node_digest(&reference("a", "d"), false));
+        assert_eq!(node_digest(&plain, DIGEST_CURRENT), node_digest(&plain, DIGEST_LEGACY));
+        assert_ne!(
+            node_digest(&plain, DIGEST_CURRENT),
+            node_digest(&reference("a", "d"), DIGEST_CURRENT)
+        );
+        let pairs = [("mean", 1.0), ("cost", 2.0), ("bound", 3.0)];
+        crate::identity_laws::set_laws(&pairs, |items| {
+            let mut node = reference("a", "c");
+            node.inspected = items.iter().map(|(key, value)| ((*key).to_owned(), *value)).collect();
+            Some(node_digest(&node, DIGEST_CURRENT))
+        });
+        let mut reassociated = reference("a", "c");
+        reassociated.inspected =
+            vec![("mean".to_owned(), 2.0), ("cost".to_owned(), 1.0), ("bound".to_owned(), 3.0)];
+        let mut associated = reference("a", "c");
+        associated.inspected =
+            vec![("mean".to_owned(), 1.0), ("cost".to_owned(), 2.0), ("bound".to_owned(), 3.0)];
+        assert_ne!(
+            node_digest(&associated, DIGEST_CURRENT),
+            node_digest(&reassociated, DIGEST_CURRENT),
+            "sorting keys apart from their values would hide the swap"
+        );
+        crate::identity_laws::set_laws(&pairs, |items| {
+            let mut node = reference("a", "c");
+            node.inspected = items.iter().map(|(key, value)| ((*key).to_owned(), *value)).collect();
+            CompositionBundle::new(vec![node], &[], &BundleLimits::default())
+                .ok()
+                .map(|bundle| bundle.identity().to_owned())
+        });
     }
 }
 

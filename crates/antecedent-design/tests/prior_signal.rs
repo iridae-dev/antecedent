@@ -223,6 +223,12 @@ fn source_order_does_not_change_the_prior_or_its_digest() {
     heavier[0].weight = 2.0;
     let other = adapt_prior_to_signal(&catalog(), &target(), &request(heavier, 4)).unwrap();
     assert_ne!(forward.diagnostics.source_digest, other.diagnostics.source_digest);
+    let sources = two_sources();
+    antecedent_design::identity_laws::multiset_laws(&sources, |items| {
+        adapt_prior_to_signal(&catalog(), &target(), &request(items.to_vec(), 4))
+            .ok()
+            .map(|result| result.diagnostics.source_digest)
+    });
 }
 
 #[test]

@@ -495,4 +495,27 @@ fn identity_site_contributions_are_a_set_of_sources() {
         sorted.sort();
         sorted
     });
+    let order = [0_usize, 1, 2];
+    antecedent_design::identity_laws::set_laws(&order, |items| {
+        if items.iter().enumerate().any(|(i, item)| items[..i].contains(item)) {
+            return None;
+        }
+        let mut ledger = EvidenceLedger::new();
+        let sources = [
+            native(&mut ledger, "registry cohort", 0, 100),
+            claim(&mut ledger, "claim one", SourceKind::ExternalClaim, 1_000, 1_100, 1),
+            claim(&mut ledger, "claim two", SourceKind::ExternalClaim, 2_000, 2_100, 2),
+        ];
+        let specs = [(1.0, 1.0, None), (2.0, 1.0, Some(0.5)), (3.0, 1.0, Some(0.25))];
+        let contributions: Vec<_> = items
+            .iter()
+            .map(|&index| {
+                let (estimate, variance, transport) = specs[index];
+                contribution(sources[index], estimate, variance, transport)
+            })
+            .collect();
+        synthesize_transported(&mut ledger, "pooled", &contributions, &pool())
+            .ok()
+            .map(|synthesis| (synthesis.estimate.to_bits(), synthesis.transport_identities))
+    });
 }

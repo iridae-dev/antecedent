@@ -1861,3 +1861,96 @@ mod retained_tests {
         ));
     }
 }
+
+#[cfg(test)]
+mod rebuild_identity_tests {
+    use std::sync::Arc;
+
+    use antecedent_contract::{ObligationKind, ObligationRecord, ObligationScope};
+    use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
+    use antecedent_core::{ExecutionContext, SearchLimits, VariableId};
+    use antecedent_graph::{Dag, DenseNodeId};
+
+    use super::{RepairReportArtifact, rebuild};
+    use crate::RepairFamilyRef;
+    use crate::repair::{
+        BackdoorRepairFamily, RepairFamily, RepairLimits, RepairObjective, repair,
+    };
+    use crate::study_candidate::{
+        DurableStudyCandidate, StudyCostDeclaration, StudyKind, UnitRules,
+    };
+
+    fn study() -> DurableStudyCandidate {
+        DurableStudyCandidate {
+            label: "increase".into(),
+            kind: StudyKind::SampleIncrease,
+            population: "pop".into(),
+            interventions: Arc::from([]),
+            measured: Arc::from([]),
+            joint_measurement: false,
+            sample_size: 20,
+            recruitment: "listed".into(),
+            timing: "one wave".into(),
+            unit_rules: UnitRules {
+                unit: "person".into(),
+                cluster: None,
+                whole_cluster_sampling: false,
+            },
+            cost: StudyCostDeclaration { units: 1, unit_label: "usd".into(), sample_budget: 20 },
+            feasible: true,
+            feasibility_notes: Arc::from([]),
+            expected_evidence: Arc::from([]),
+            external_provider: None,
+        }
+    }
+
+    fn dag() -> Dag {
+        let mut dag = Dag::with_variables(3);
+        for (from, to) in [(0, 1), (2, 0), (2, 1)] {
+            dag.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
+        }
+        dag
+    }
+
+    /// `rebuild` restores the family, including an unresolved assumption obligation.
+    #[test]
+    fn rebuild_reproduces_the_stored_family() {
+        let record = ObligationRecord::new(
+            "assume:positivity",
+            ObligationScope::Program,
+            AssumptionSource::UserDeclared,
+            ObligationKind::CheckNotRun,
+            AssumptionStatus::Declared,
+            "positivity of treatment given the adjustment set",
+        );
+        let family = BackdoorRepairFamily::try_new(
+            dag(),
+            VariableId::from_raw(0),
+            VariableId::from_raw(1),
+            "pop",
+            [VariableId::from_raw(0), VariableId::from_raw(1)],
+            &[record],
+        )
+        .unwrap();
+        let candidate = study();
+        let ctx = ExecutionContext::for_tests(1);
+        let limits = RepairLimits {
+            search: SearchLimits { operations: 1000, depth: 2 },
+            memory_limit_bytes: 16 * 1024 * 1024,
+        };
+        let report = repair(
+            &family,
+            std::slice::from_ref(&candidate),
+            RepairObjective::MinimizeCost,
+            limits,
+            &ctx,
+        )
+        .unwrap();
+        let artifact =
+            RepairReportArtifact::build(RepairFamilyRef::Backdoor(&family), &[candidate], &report)
+                .unwrap();
+        let rebuilt = rebuild(&artifact, &ctx).unwrap();
+        assert_eq!(rebuilt.family().family_id(), family.family_id());
+        assert_eq!(rebuilt.family().unresolved_obligations(), family.unresolved_obligations());
+    }
+}

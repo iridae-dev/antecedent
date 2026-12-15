@@ -214,6 +214,10 @@ fn net_values_are_three_twentieths_and_one_fortieth_in_any_input_order() {
     assert_eq!(ranking.identity(), reordered.identity());
     reordered.source_digests.push("another-source".into());
     assert_ne!(ranking.identity(), reordered.identity());
+    let sources = ["digest-a".to_owned(), "digest-b".to_owned(), "digest-c".to_owned()];
+    antecedent_design::identity_laws::set_laws(&sources, |items| {
+        RankingRecord::from_evsi(&forward, items).ok().map(|record| record.identity())
+    });
     assert_eq!(ranking.entries.iter().map(|e| e.rank).collect::<Vec<_>>(), vec![0, 1]);
 }
 
@@ -401,6 +405,21 @@ fn structural_order_is_sufficiency_then_cost_then_budget_then_id() {
         RankingRecord::from_structural(&duplicate),
         Err(RankingError::DuplicateCandidate("a".into()))
     );
+    let sample = [
+        candidate("impossible", false, 1, 1),
+        candidate("cheap", true, 2, 99),
+        candidate("repair", true, 3, 10),
+    ];
+    antecedent_design::identity_laws::set_laws(&sample, |items| {
+        if items.iter().enumerate().any(|(i, item)| {
+            items[..i].iter().any(|earlier| earlier.semantic_id == item.semantic_id)
+        }) {
+            return None;
+        }
+        RankingRecord::from_structural(items).ok().map(|ranking| {
+            ranking.structural.into_iter().map(|entry| entry.semantic_id).collect::<Vec<_>>()
+        })
+    });
 }
 
 #[test]

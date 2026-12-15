@@ -631,3 +631,119 @@ fn synthesize_checked(
         claim_class: record.claim_class,
     })
 }
+
+#[cfg(test)]
+mod identity_tests {
+    use super::{
+        TransportedContribution, TransportedSynthesisMethod, classify, synthesize_checked,
+    };
+    use antecedent_contract::evidence_ledger::{
+        EvidenceLedger, Lineage, ObservationId, SourceDeclaration, SourceId, SourceKind,
+        TransportIdentity,
+    };
+    use antecedent_core::SemanticDigest;
+
+    fn rows(start: u32, end: u32) -> Vec<ObservationId> {
+        (start..end).map(|i| ObservationId::from_key("registry", &i.to_le_bytes())).collect()
+    }
+
+    fn transport(selection: u8) -> TransportIdentity {
+        TransportIdentity {
+            source_populations: vec!["trial_a".to_owned()],
+            target_population: "registry".to_owned(),
+            selection_diagram: SemanticDigest::from_bytes([selection; 32]),
+            assumptions: vec!["outcome mechanism invariant".to_owned()],
+        }
+    }
+
+    fn sources() -> (EvidenceLedger, [SourceId; 3]) {
+        let mut ledger = EvidenceLedger::new();
+        let native = ledger
+            .add_source(
+                SourceDeclaration::new("registry cohort", SourceKind::ObservationSet)
+                    .with_observations(rows(0, 4)),
+            )
+            .unwrap();
+        let first = ledger
+            .add_source(
+                SourceDeclaration::new("claim one", SourceKind::ExternalClaim)
+                    .with_observations(rows(10, 14))
+                    .with_lineage(Lineage::Original)
+                    .with_transport(transport(1)),
+            )
+            .unwrap();
+        let second = ledger
+            .add_source(
+                SourceDeclaration::new("claim two", SourceKind::ExternalClaim)
+                    .with_observations(rows(20, 24))
+                    .with_lineage(Lineage::Original)
+                    .with_transport(transport(2)),
+            )
+            .unwrap();
+        (ledger, [native, first, second])
+    }
+
+    fn contribution(
+        source: SourceId,
+        estimate: f64,
+        transport_variance: Option<f64>,
+    ) -> TransportedContribution {
+        TransportedContribution { source, estimate, sampling_variance: 1.0, transport_variance }
+    }
+
+    fn contributions(ids: &[SourceId]) -> Vec<TransportedContribution> {
+        let specs = [(1.0, None), (2.0, Some(0.5)), (3.0, Some(0.25))];
+        ids.iter()
+            .enumerate()
+            .map(|(index, id)| {
+                let (estimate, transport) = specs[index % specs.len()];
+                contribution(*id, estimate, transport)
+            })
+            .collect()
+    }
+
+    /// `classify` sorts by source id and refuses a repeated source.
+    #[test]
+    fn classify_writes_sources_as_a_set() {
+        let (ledger, ids) = sources();
+        let listed = contributions(&ids);
+        crate::identity_laws::set_laws(&listed, |items| {
+            classify(&ledger, items)
+                .ok()
+                .map(|classified| classified.into_iter().map(|row| row.source).collect::<Vec<_>>())
+        });
+        let mut twice = listed;
+        twice.push(twice[0].clone());
+        assert!(classify(&ledger, &twice).is_err());
+    }
+
+    /// `synthesize_checked` pools a set of contributions: order does not change the estimate.
+    #[test]
+    fn synthesize_checked_pools_a_set_of_contributions() {
+        let order = [0_usize, 1, 2];
+        let method = TransportedSynthesisMethod::Pool { sampling_covariance: None };
+        crate::identity_laws::set_laws(&order, |items| {
+            if items.iter().enumerate().any(|(i, item)| items[..i].contains(item)) {
+                return None;
+            }
+            let (mut ledger, ids) = sources();
+            let specs = [(1.0, None), (2.0, Some(0.5)), (3.0, Some(0.25))];
+            let contributions: Vec<_> = items
+                .iter()
+                .map(|&index| {
+                    let (estimate, transport) = specs[index];
+                    contribution(ids[index], estimate, transport)
+                })
+                .collect();
+            synthesize_checked(&mut ledger, "pooled", &contributions, &method, None).ok().map(
+                |synthesis| {
+                    (
+                        synthesis.estimate.to_bits(),
+                        synthesis.variance.to_bits(),
+                        synthesis.transport_identities,
+                    )
+                },
+            )
+        });
+    }
+}

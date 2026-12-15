@@ -943,6 +943,42 @@ pub struct ConsumeExpectation {
 
 // -- digest, encode, decode -------------------------------------------------------------
 
+/// Released spelling when the contract id is one field.
+fn decision_link_id(contract_identity: &str) -> String {
+    format!("decision:{contract_identity}")
+}
+
+/// Released `provider:signal:{provider}/{object}@{version}#{snapshot}` when no field contains
+/// `/`, `@` or `#`. Otherwise a framed digest: the v1 join is not injective in those fields,
+/// and the framed id contains no `@` or `#`, so it cannot equal an unambiguous v1 id.
+fn provider_link_id(provider: &ProviderWire) -> String {
+    let fields = [
+        provider.provider_id.as_str(),
+        provider.object_id.as_str(),
+        provider.version_id.as_str(),
+        provider.snapshot_id.as_str(),
+    ];
+    if fields.iter().any(|field| field.contains(['/', '@', '#'])) {
+        let mut writer = CanonicalWriter::new("antecedent.design_ranking.provider_link.v2");
+        writer.texts(&fields);
+        format!("provider:signal:v2/{}", writer.finish_hex())
+    } else {
+        format!("provider:signal:{}/{}@{}#{}", fields[0], fields[1], fields[2], fields[3])
+    }
+}
+
+/// Released `signal:{semantic}:{identity}` when neither field contains `:`.
+/// The framed id has a single colon, so it cannot equal an unambiguous v1 id (which has two).
+fn signal_link_id(semantic_id: &str, signal_identity: &str) -> String {
+    if semantic_id.contains(':') || signal_identity.contains(':') {
+        let mut writer = CanonicalWriter::new("antecedent.design_ranking.signal_link.v2");
+        writer.text(semantic_id).text(signal_identity);
+        format!("signal:v2/{}", writer.finish_hex())
+    } else {
+        format!("signal:{semantic_id}:{signal_identity}")
+    }
+}
+
 impl DesignRankingArtifactWire {
     fn canonical(&self) -> Self {
         let mut body = self.clone();
@@ -984,7 +1020,7 @@ impl DesignRankingArtifactWire {
             parents,
             declared_parent_digests: None,
         };
-        let decision = format!("decision:{}", self.decision.contract_identity);
+        let decision = decision_link_id(&self.decision.contract_identity);
         let mut links = vec![link(decision.clone(), CompositionStage::DecisionContract, vec![])];
         let mut result_parents = vec![decision.clone()];
         let sources: BTreeSet<&String> = self.source_digests.iter().collect();
@@ -999,19 +1035,13 @@ impl DesignRankingArtifactWire {
         for candidate in candidates {
             let mut parents = vec![decision.clone()];
             if let Some(provider) = &candidate.provider {
-                let id = format!(
-                    "provider:signal:{}/{}@{}#{}",
-                    provider.provider_id,
-                    provider.object_id,
-                    provider.version_id,
-                    provider.snapshot_id
-                );
+                let id = provider_link_id(provider);
                 if seen_providers.insert(id.clone()) {
                     links.push(link(id.clone(), CompositionStage::ExternalProvider, vec![]));
                 }
                 parents.push(id);
             }
-            let id = format!("signal:{}:{}", candidate.semantic_id, candidate.signal_identity);
+            let id = signal_link_id(&candidate.semantic_id, &candidate.signal_identity);
             links.push(link(id.clone(), CompositionStage::StudyRankingProvider, parents));
             result_parents.push(id);
         }
@@ -1211,6 +1241,84 @@ mod retained_context_tests {
 }
 
 #[cfg(test)]
+mod request_wire_tests {
+    use super::request_wire;
+    use crate::signal::{SignalLimits, SignalRequest};
+    use antecedent_contract::{QuantityRole, ScientificQuantity};
+
+    fn quantity() -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: "v".into(),
+            variable_name: "v".into(),
+            role: QuantityRole::Outcome,
+            units: "1".into(),
+            population_id: "pop".into(),
+            regime_id: "regime".into(),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn request(lineage: Vec<String>) -> SignalRequest {
+        SignalRequest {
+            candidate_id: "cand".into(),
+            prior_id: "prior".into(),
+            state_quantity: quantity(),
+            observation_quantity: quantity(),
+            sample_size: 1,
+            rng_seed: 1,
+            evidence_lineage: lineage,
+            conditional_independence: "ci".into(),
+            limits: SignalLimits { max_sample_size: 10, max_support: 10 },
+        }
+    }
+
+    #[test]
+    fn request_wire_lineage_is_a_multiset_and_roles_stay_apart() {
+        let lineage = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+        crate::identity_laws::multiset_laws(&lineage, |items| {
+            Some(request_wire(&request(items.to_vec())).evidence_lineage)
+        });
+        let base = request_wire(&request(lineage.to_vec()));
+        let mut other_candidate = request(lineage.to_vec());
+        other_candidate.candidate_id = "other".into();
+        assert_ne!(base.candidate_id, request_wire(&other_candidate).candidate_id);
+        assert_eq!(base.evidence_lineage, request_wire(&other_candidate).evidence_lineage);
+    }
+}
+
+#[cfg(test)]
+mod link_id_tests {
+    use super::{ProviderWire, provider_link_id, signal_link_id};
+
+    fn provider(id: &str, object: &str, version: &str, snapshot: &str) -> ProviderWire {
+        ProviderWire {
+            provider_id: id.into(),
+            object_id: object.into(),
+            version_id: version.into(),
+            snapshot_id: snapshot.into(),
+            request_id: "request".into(),
+        }
+    }
+
+    #[test]
+    fn plain_provider_and_signal_links_keep_their_released_spelling() {
+        assert_eq!(
+            provider_link_id(&provider("lab", "signal-cand-1", "v1", "snap")),
+            "provider:signal:lab/signal-cand-1@v1#snap"
+        );
+        assert_eq!(signal_link_id("cand-1", "abc"), "signal:cand-1:abc");
+        assert_ne!(
+            provider_link_id(&provider("a/b", "c", "d", "e")),
+            provider_link_id(&provider("a", "b/c", "d", "e"))
+        );
+        assert_ne!(signal_link_id("a:b", "c"), signal_link_id("a", "b:c"));
+    }
+}
+
+#[cfg(test)]
 mod identity_collection_review {
     use super::*;
     use std::collections::BTreeSet;
@@ -1244,5 +1352,83 @@ mod identity_collection_review {
             stacked_structures_identity(&labels, &[0.25, 0.75], 1, &[1.0, 2.0]),
             stacked_structures_identity(&["a".into(), "b".into()], &[0.25, 0.75], 1, &[1.0, 2.0])
         );
+    }
+}
+
+#[cfg(test)]
+mod canonical_and_ranking_tests {
+    use super::{
+        DecisionWire, DesignRankingArtifactWire, PriorWire, RankConfigWire, SearchWire,
+        UtilityWire, rebuild_ranking,
+    };
+
+    fn bare() -> DesignRankingArtifactWire {
+        DesignRankingArtifactWire {
+            version: 1,
+            kind: "design_ranking_v1".into(),
+            calibration: "not_measured".into(),
+            basis: "evsi".into(),
+            decision: DecisionWire {
+                state_quantity: None,
+                aligned_prior: None,
+                contract_identity: "contract".into(),
+                utility_unit: "utility".into(),
+                action_ids: Vec::new(),
+                prior: PriorWire::Draws { states: vec![0.0] },
+                utility: UtilityWire::Affine { coefficients: Vec::new() },
+                admissible: Vec::new(),
+            },
+            cost_map: None,
+            rng_seed: 1,
+            mc_error_tolerance: 0.01,
+            tie_tolerance: 0.0,
+            max_candidates: 8,
+            rank_config: RankConfigWire {
+                min_batches: 1,
+                max_batches: 1,
+                batch_size: 1,
+                rank_uncertainty_threshold: 1.0,
+            },
+            prior_observation_ids: Vec::new(),
+            source_digests: Vec::new(),
+            bayes_action: 0,
+            prior_expected_utility: 0.0,
+            evpi: 0.0,
+            candidates: Vec::new(),
+            ties: Vec::new(),
+            search: SearchWire {
+                supplied: 0,
+                evaluated: 0,
+                truncated: false,
+                unevaluated_ids: Vec::new(),
+            },
+            ranking_identity: String::new(),
+            digest: String::new(),
+        }
+    }
+
+    /// `canonical` sorts source digests and keeps a repeated digest.
+    #[test]
+    fn canonical_sorts_source_digests_and_keeps_repeats() {
+        let digests = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+        crate::identity_laws::multiset_laws(&digests, |items| {
+            let mut wire = bare();
+            wire.source_digests = items.to_vec();
+            Some(wire.canonical().source_digests)
+        });
+    }
+
+    /// `rebuild_ranking` sorts and de-duplicates source digests before the ranking identity.
+    #[test]
+    fn rebuild_ranking_collapses_source_digests_to_a_set() {
+        let digests = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+        crate::identity_laws::set_laws(&digests, |items| {
+            let mut wire = bare();
+            wire.source_digests = items.to_vec();
+            rebuild_ranking(&wire).ok().map(|ranking| {
+                let digests = ranking.source_digests.clone();
+                (digests, ranking.identity())
+            })
+        });
     }
 }

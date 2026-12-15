@@ -182,6 +182,9 @@ fn a_selection_arrow_into_the_terminal_outcome_refuses_naming_the_premise() {
     );
     assert_eq!(refusal.offending.as_deref(), Some("transportability_premise"));
     assert!(refusal.expected.unwrap().contains("survival"));
+    // No arrow into the outcome: 0.06 + 0.92 * 0.8 = 0.796, and the premise stands.
+    let carried = bridge("children", &[]).derive(&claim(0.8)).unwrap();
+    assert!((carried.value - 0.796).abs() < 1e-12, "{}", carried.value);
 }
 
 #[test]

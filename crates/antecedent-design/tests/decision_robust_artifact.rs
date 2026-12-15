@@ -859,7 +859,7 @@ fn identity_site_robust_receipts_are_a_set_and_structures_keep_their_order() {
     assert!(
         RobustResultArtifact::new(
             &c,
-            result,
+            result.clone(),
             &claims,
             &atoms,
             vec![external("s1", attested()), external("s1", attested())],
@@ -875,4 +875,17 @@ fn identity_site_robust_receipts_are_a_set_and_structures_keep_their_order() {
     let swapped_ids: Vec<String> = reordered.atom_digests().into_iter().map(|(id, _)| id).collect();
     assert_eq!(ids, vec!["s1".to_owned(), "s2".to_owned()]);
     assert_eq!(swapped_ids, vec!["s2".to_owned(), "s1".to_owned()]);
+    let receipts = [external("s1", attested()), external("s2", attested())];
+    antecedent_design::identity_laws::set_laws(&receipts, |items| {
+        if items
+            .iter()
+            .enumerate()
+            .any(|(i, item)| items[..i].iter().any(|earlier| earlier.atom_id == item.atom_id))
+        {
+            return None;
+        }
+        RobustResultArtifact::new(&c, result.clone(), &claims, &atoms, items.to_vec())
+            .ok()
+            .and_then(|artifact| artifact.to_bytes("robust").ok())
+    });
 }

@@ -341,7 +341,18 @@ fn identity_site_prepared_search_families_are_ordered() {
         .identity()
     };
     let listed = make(vec![schedule_family(10, 0.0, 1.0), threshold_family("t")], 0);
-    assert_eq!(listed, make(vec![schedule_family(10, 0.0, 1.0), threshold_family("t")], 0));
     assert_ne!(listed, make(vec![threshold_family("t"), schedule_family(10, 0.0, 1.0)], 1));
     assert_ne!(listed, make(vec![schedule_family(10, 0.0, 1.0), threshold_family("u")], 0));
+    let families = [schedule_family(10, 0.0, 1.0), threshold_family("t"), threshold_family("u")];
+    antecedent_design::identity_laws::ordered_laws(&families, |listed| {
+        PreparedAdaptivePolicySearch::compile(
+            listed.to_vec(),
+            None,
+            PolicyConstraints::default(),
+            PolicyObjective::ExpectedUtility,
+            options(21),
+        )
+        .ok()
+        .map(|search| search.identity())
+    });
 }

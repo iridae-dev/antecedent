@@ -242,6 +242,8 @@ mod tests {
         let ev = evidence(1.0, no_interference());
         let q = margin(InputBinding::Measured("cost".into()));
         let a = StageDigests::of(&ev, &q, &frame(0.0));
+        let retained = reuse_receipt(&a, &a);
+        assert!(Stage::ALL.iter().all(|stage| retained.status(*stage) == StageStatus::Reused));
         let mut other_premise = ev.clone();
         other_premise.horizon = 9;
         assert!(
@@ -328,5 +330,22 @@ mod tests {
         let bad = ledger.unsupported_parts("exp-1+exp-2");
         assert_eq!(bad, vec![("exp-2".to_owned(), "assignment log corrupted".to_owned())]);
         assert_eq!(ledger.unsupported_parts("exp-9").len(), 1);
+        let ev = evidence(1.0, no_interference());
+        let refused = JointExperimentEvidence::new(
+            "exp-1+exp-2",
+            "pop",
+            ("ship", "hold"),
+            1,
+            ev.components.clone(),
+            (ev.treated_means.clone(), ev.control_means.clone()),
+            ev.dependence.clone(),
+            ev.design.clone(),
+            vec![],
+            no_interference(),
+        );
+        assert!(
+            matches!(refused, Err(EvidenceRefusal::Invalid(message)) if message.contains('+')),
+            "an evidence id containing '+' is a composition, not one experiment"
+        );
     }
 }

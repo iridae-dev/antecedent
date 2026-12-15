@@ -461,6 +461,20 @@ fn receipt_bundle_identity_is_invariant_to_proposal_order() {
     let mut ranking = fx.ranking.clone();
     ranking.candidates.reverse();
     assert_eq!(ProposalBundle::build(&fx.repair, &ranking).unwrap().identity, fx.bundle.identity);
+    let proposals = fx.bundle.proposals.clone();
+    antecedent_design::identity_laws::set_laws(&proposals, |items| {
+        if items.iter().enumerate().any(|(i, item)| {
+            items[..i].iter().any(|earlier| earlier.candidate_id == item.candidate_id)
+        }) {
+            return None;
+        }
+        ProposalBundle::from_receipts(items.to_vec()).ok().map(|bundle| bundle.identity)
+    });
+    antecedent_design::identity_laws::multiset_laws(&proposals, |items| {
+        let mut bundle = fx.bundle.clone();
+        bundle.proposals = items.to_vec();
+        Some(bundle.compute_identity())
+    });
 }
 
 #[test]

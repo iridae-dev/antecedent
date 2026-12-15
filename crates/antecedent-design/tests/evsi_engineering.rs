@@ -670,6 +670,16 @@ fn ties_truncation_and_cancellation_are_reported() {
     assert_eq!(report.ties, vec![("a".to_owned(), "b".to_owned())]);
     assert!(report.candidates.iter().all(|c| c.rank_uncertain));
     assert!(!report.search.truncated);
+    let ids = ["b".to_owned(), "a".to_owned(), "c".to_owned()];
+    antecedent_design::identity_laws::set_laws(&ids, |items| {
+        if items.iter().enumerate().any(|(i, id)| items[..i].iter().any(|earlier| earlier == id)) {
+            return None;
+        }
+        let candidates: Vec<_> = items.iter().map(|id| make(id)).collect();
+        run(&problem, &prior, &request(&BET_ACTIONS, candidates, None)).ok().map(|report| {
+            report.candidates.into_iter().map(|row| row.semantic_id).collect::<Vec<_>>()
+        })
+    });
 
     // A bounded search evaluates the first `max_candidates` in canonical order and says so.
     let mut bounded = request(&BET_ACTIONS, vec![make("c"), make("a"), make("b")], None);

@@ -5,6 +5,9 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+#[doc(hidden)]
+pub mod identity_laws;
+
 pub mod accepted_preferences;
 mod accepted_preferences_artifact;
 pub mod adaptive_policy;

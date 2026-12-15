@@ -685,8 +685,13 @@ impl JointExperimentEvidence {
         adjustments: Vec<ComponentAdjustment>,
         exposure: Exposure,
     ) -> Result<Self, EvidenceRefusal> {
+        let evidence_id = evidence_id.into();
         let k = components.len();
         let invalid = |m: &str| Err(EvidenceRefusal::Invalid(m.to_owned()));
+        // `+` joins composed experiment ids. An id that contains it is not one experiment.
+        if evidence_id.contains('+') {
+            return invalid("an evidence id must not contain '+'");
+        }
         if k == 0 {
             return invalid("at least one outcome component is required");
         }
@@ -775,7 +780,7 @@ impl JointExperimentEvidence {
             return invalid("the treated and control regimes must differ");
         }
         Ok(Self {
-            evidence_id: evidence_id.into(),
+            evidence_id,
             population_id: population_id.into(),
             treated_regime_id: treated_regime,
             control_regime_id: control_regime,
@@ -1360,6 +1365,22 @@ mod tests {
             a.merge_independent(&a, true),
             Err(EvidenceRefusal::DependenceUnknown { .. })
         ));
+        let refused = JointExperimentEvidence::new(
+            "exp-1+exp-2",
+            "pop",
+            ("ship", "hold"),
+            1,
+            a.components.clone(),
+            (a.treated_means.clone(), a.control_means.clone()),
+            a.dependence.clone(),
+            a.design.clone(),
+            vec![],
+            no_interference(),
+        );
+        assert!(
+            matches!(refused, Err(EvidenceRefusal::Invalid(message)) if message.contains("'+'")),
+            "an evidence id containing '+' is a composition, not one experiment"
+        );
         let m = a.merge_independent(&b, true).unwrap();
         assert_eq!(m.components.len(), 4);
         let Dependence::Joint { treated, .. } = &m.dependence else { panic!() };
@@ -1394,6 +1415,7 @@ mod tests {
         let req = derive::tests::request();
         let r = derive(&ev, &req, &q).unwrap();
         assert!(r.sampling.is_none() && r.contrast.is_some());
+        assert!(decision_interval_calibration_slot(&ev, &req, &q).is_err());
         assert!(matches!(
             r.unresolved[0],
             UnresolvedReason::TooFewIndependentUnits { required: 30, .. }
@@ -1453,6 +1475,37 @@ mod tests {
         assert_ne!(base, ev.adjustment_identity());
         ev.adjustments = vec![adjust("frequency", 0.5), adjust("value", 0.25), adjust("cost", 0.0)];
         assert_ne!(base, ev.adjustment_identity());
+        let listed_for_law = listed.clone();
+        crate::identity_laws::set_laws(&listed_for_law, |items| {
+            if items.iter().enumerate().any(|(i, item)| {
+                items[..i].iter().any(|earlier| earlier.component == item.component)
+            }) {
+                return None;
+            }
+            let mut sample = evidence(1.0, no_interference());
+            sample.adjustments = items.to_vec();
+            Some(sample.adjustment_identity())
+        });
+        crate::identity_laws::set_laws(&listed_for_law, |items| {
+            if items.iter().enumerate().any(|(i, item)| {
+                items[..i].iter().any(|earlier| earlier.component == item.component)
+            }) {
+                return None;
+            }
+            let ev = evidence(1.0, no_interference());
+            compile_joint_experiment(JointExperimentSpec {
+                outcomes: ev.components,
+                assignment_design: "cluster".into(),
+                population_id: "pop".into(),
+                treated_regime_id: "ship".into(),
+                control_regime_id: "hold".into(),
+                horizon: 4,
+                adjustments: items.to_vec(),
+                exposure: no_interference(),
+            })
+            .ok()
+            .map(|compiled| compiled.adjustment_identity)
+        });
 
         let compiled = |adjustments: Vec<ComponentAdjustment>| {
             let ev = evidence(1.0, no_interference());

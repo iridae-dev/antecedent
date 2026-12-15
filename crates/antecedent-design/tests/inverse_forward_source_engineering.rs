@@ -844,4 +844,9 @@ fn identity_site_forward_origin_assumed_mechanisms_are_a_set() {
     assert_eq!(base, with(&["v", "u", "v"]));
     assert_ne!(base, with(&["u"]));
     assert_ne!(base, with(&["u", "v", "w"]));
+    let mechanisms = ["u".to_owned(), "v".to_owned(), "w".to_owned()];
+    antecedent_design::identity_laws::set_laws(&mechanisms, |items| {
+        let labels: Vec<&str> = items.iter().map(String::as_str).collect();
+        Some(with(&labels))
+    });
 }

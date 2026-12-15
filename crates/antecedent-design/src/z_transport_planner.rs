@@ -1263,9 +1263,28 @@ mod tests {
             ZTransportPlanningError::Invalid(_)
         ));
         // Digests are insensitive to edge insertion order.
-        let mut reordered = wire;
+        let edges = wire.graph.directed.clone();
+        let obligations = wire.obligations.clone();
+        let mut reordered = wire.clone();
         reordered.graph.directed.reverse();
         assert_eq!(failure_snapshot_digest(&reordered).unwrap(), reordered.snapshot_digest);
+        if (2..=5).contains(&edges.len()) {
+            crate::identity_laws::set_laws(&edges, |items| {
+                if items.iter().enumerate().any(|(i, edge)| items[..i].contains(edge)) {
+                    return None;
+                }
+                let mut varied = wire.clone();
+                varied.graph.directed = items.to_vec();
+                failure_snapshot_digest(&varied).ok()
+            });
+        }
+        if obligations.len() >= 2 {
+            crate::identity_laws::ordered_laws(&obligations, |items| {
+                let mut varied = wire.clone();
+                varied.obligations = items.to_vec();
+                failure_snapshot_digest(&varied).ok()
+            });
+        }
     }
 
     #[test]

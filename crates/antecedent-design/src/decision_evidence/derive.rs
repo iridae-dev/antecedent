@@ -1197,7 +1197,8 @@ pub(super) mod tests {
             assumption_id: "a.cost".into(),
             shared_across_arms: true,
         };
-        let r = derive(&evidence(1.0, no_interference()), &request(), &margin(cost)).unwrap();
+        let r =
+            derive(&evidence(1.0, no_interference()), &request(), &margin(cost.clone())).unwrap();
         let range = r.assumption_range.clone().unwrap();
         assert!(
             range.exact
@@ -1207,6 +1208,22 @@ pub(super) mod tests {
         );
         assert_eq!(r.standing, Standing::AssumptionDependent);
         assert_eq!(r.sampling_at_vertices.len(), 2);
+        assert!(
+            decision_interval_calibration_slot(
+                &evidence(1.0, no_interference()),
+                &request(),
+                &margin(cost),
+            )
+            .is_err()
+        );
+        let measured = margin(InputBinding::Measured("cost".into()));
+        let slot = decision_interval_calibration_slot(
+            &evidence(1.0, no_interference()),
+            &request(),
+            &measured,
+        )
+        .unwrap();
+        assert_eq!(slot.status.as_str(), "not_measured");
     }
 
     #[test]
@@ -1272,6 +1289,8 @@ pub(super) mod tests {
             threshold: 0.0,
         };
         let measured = margin(InputBinding::Measured("cost".into()));
+        let derived = derive(&evidence(0.05, no_interference()), &request(), &measured).unwrap();
+        assert_eq!(derived.standing, Standing::Sampled);
         let r = decide(&evidence(0.05, no_interference()), &request(), &measured, &frame).unwrap();
         assert_eq!(r.verdict, Verdict::Robust { action: "ship".into() });
 
@@ -1282,6 +1301,9 @@ pub(super) mod tests {
             shared_across_arms: true,
         };
         let bar = DecisionFrame { threshold: 2.5, ..frame.clone() };
+        let assumed =
+            derive(&evidence(0.05, no_interference()), &request(), &margin(cost.clone())).unwrap();
+        assert_eq!(assumed.standing, Standing::AssumptionDependent);
         let r = decide(&evidence(0.05, no_interference()), &request(), &margin(cost.clone()), &bar)
             .unwrap();
         assert!(
@@ -1449,7 +1471,7 @@ pub(super) mod tests {
                 inputs: vec![InputBinding::Measured("frequency".into()), value, cost],
                 ..margin(InputBinding::Measured("cost".into()))
             };
-            derive(&evidence(1.0, no_interference()), &request(), &quantity)
+            derive_uncalibrated(&evidence(1.0, no_interference()), &request(), &quantity)
                 .unwrap()
                 .assumption_range
                 .unwrap()
@@ -1467,5 +1489,20 @@ pub(super) mod tests {
             ids(assumed("b.value", 4.0, 11.0), assumed("a.cost", 1.0, 2.0)),
             vec!["a.cost".to_owned(), "b.value".to_owned()]
         );
+        let names = ["a.cost".to_owned(), "b.value".to_owned(), "c.shared".to_owned()];
+        crate::identity_laws::set_laws(&names, |listed| {
+            let quantity = DerivedQuantity {
+                inputs: std::iter::once(InputBinding::Measured("frequency".into()))
+                    .chain(listed.iter().enumerate().map(|(index, id)| {
+                        let lower = index as f64;
+                        assumed(id, lower, lower + 1.0)
+                    }))
+                    .collect(),
+                ..margin(InputBinding::Measured("cost".into()))
+            };
+            derive_uncalibrated(&evidence(1.0, no_interference()), &request(), &quantity)
+                .ok()
+                .and_then(|derived| derived.assumption_range.map(|range| range.assumption_ids))
+        });
     }
 }

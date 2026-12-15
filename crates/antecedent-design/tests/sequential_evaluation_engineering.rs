@@ -1745,6 +1745,10 @@ fn identity_site_model_boundary_states_are_a_set() {
     assert_ne!(descending.identity_hex(), descending.identity_hex_v1());
     assert_ne!(ascending.identity_hex(), with_states(vec![1]).identity_hex());
     assert!(with_states(vec![1, 1]).validate().is_err());
+    antecedent_design::identity_laws::set_laws(&[0_usize, 1], |states| {
+        let model = with_states(states.to_vec());
+        model.validate().ok().map(|()| model.identity_hex())
+    });
 
     let model = build(&spec);
     let mut swapped = model.clone();
@@ -1786,6 +1790,9 @@ fn identity_site_bootstrap_reads_the_log_as_a_set() {
     let mut repeated = log.clone();
     repeated.push(log[0].clone());
     assert!(run(&repeated).is_err());
+    let mut changed = log.clone();
+    changed[0].outcome_utility += 1.0;
+    assert_ne!(listed.log_identity, run(&changed).unwrap().log_identity);
 }
 
 /// A stochastic decision is a set of (action, probability) entries: the order
@@ -1802,4 +1809,8 @@ fn identity_site_policy_distribution_is_a_set() {
     let changed = decide(vec![(WAIT, 0.5), (INSPECT, 0.5)]).unwrap();
     assert_ne!(listed.identity_hex(), changed.identity_hex());
     assert!(decide(vec![(WAIT, 0.25), (WAIT, 0.75)]).is_err());
+    let distribution = [(WAIT, 0.25), (INSPECT, 0.75)];
+    antecedent_design::identity_laws::set_laws_restricted(&distribution, |items| {
+        decide(items.to_vec()).ok().map(|policy| policy.identity_hex())
+    });
 }

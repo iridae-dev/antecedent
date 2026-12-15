@@ -492,6 +492,19 @@ fn adapter_weighted_graph_atoms_never_renormalize_unidentified_mass() {
     // and B = 2, so B leads there (0.4).
     assert!(near(decision.structural.actions[0].mass_where_best.unwrap(), 0.6));
     assert!(near(decision.structural.actions[1].mass_where_best.unwrap(), 0.4));
+    // Half of those weights is the same ratio and is not renormalized back to a unit sum.
+    let scaled = vec![
+        exact("g1", ClaimProbability::Genuine(0.3), 5.0, 3.0),
+        exact("g2", ClaimProbability::Genuine(0.2), 1.0, 2.0),
+    ];
+    let adapted =
+        adapt_weighted_graph_atoms(scaled, StructuralPolicy::BayesOverStructures).unwrap();
+    let decision =
+        evaluate_adapted(&plain(StructuralPolicy::BayesOverStructures), &adapted).unwrap();
+    assert!(near(decision.structural.evaluated_mass.unwrap(), 0.5));
+    assert!(near(decision.structural.actions[0].weighted_value.unwrap(), 1.7));
+    assert!(near(decision.structural.actions[1].weighted_value.unwrap(), 1.3));
+    assert!(matches!(decision.robust.verdict, RobustVerdict::InsufficientClaims(_)));
 }
 
 #[test]

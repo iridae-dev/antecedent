@@ -485,6 +485,17 @@ fn a_fixed_seed_gives_the_same_estimate_and_record_order_does_not_matter() {
     let reordered = record_set(&model, reversed, pooled());
     let again = pooled_estimate(estimate_choice_model(&model, &reordered, quick()).unwrap());
     assert_eq!(again.identity, first.identity);
+    let seeds = [21_u64, 7, 3];
+    antecedent_design::identity_laws::injective(
+        &seeds,
+        |seed| *seed,
+        |seed| {
+            let options = ChoiceModelOptions { seed: *seed, ..quick() };
+            estimate_choice_model(&model, &records, options)
+                .ok()
+                .map(|result| pooled_estimate(result).identity)
+        },
+    );
     assert!(close(again.consistency, first.consistency, 1e-9));
     assert!(close(again.parameters[0].estimate, first.parameters[0].estimate, 1e-9));
     assert!(close(again.parameters[0].standard_error, first.parameters[0].standard_error, 1e-8));

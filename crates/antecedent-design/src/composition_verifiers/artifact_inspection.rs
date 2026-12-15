@@ -658,5 +658,20 @@ mod evidence_digest_tests {
         assert_ne!(base, evidence_digest(&ids(&["a,b"]), &ids(&["x"]), &[]));
         assert_ne!(base, evidence_digest(&ids(&["a"]), &ids(&["b", "x"]), &[]));
         assert_ne!(base, evidence_digest(&ids(&["a", "b"]), &[], &ids(&["x"])));
+        let evidence = ["a".to_owned(), "b".to_owned(), "c".to_owned()];
+        crate::identity_laws::set_laws(&evidence, |items| {
+            Some(evidence_digest(items, &ids(&["x"]), &ids(&["q"])))
+        });
+        // Moving an id from evidence into assumptions is a different role.
+        let moved = [
+            (vec!["a".to_owned(), "b".to_owned()], vec!["x".to_owned()]),
+            (vec!["a".to_owned()], vec!["b".to_owned(), "x".to_owned()]),
+            (vec!["a".to_owned(), "b".to_owned(), "x".to_owned()], vec![]),
+        ];
+        crate::identity_laws::injective(
+            &moved,
+            |item| (item.0.clone(), item.1.clone()),
+            |item| Some(evidence_digest(&item.0, &item.1, &[])),
+        );
     }
 }

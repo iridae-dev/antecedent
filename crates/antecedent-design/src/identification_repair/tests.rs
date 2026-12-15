@@ -126,6 +126,17 @@ fn an_unidentified_query_other_than_an_average_effect_is_refused_not_owed_nothin
         refused.detail,
         antecedent_core::reason_details::identification_repair::INVALID_REQUEST
     );
+    let direct = crate::obligation_adapters::not_an_average_effect(&CausalQuery::association(
+        antecedent_core::AssociationQuery::new(v(1), vec![v(0)]),
+    ));
+    assert_eq!(direct.detail, refused.detail);
+    assert!(
+        direct.to_string().contains("association") || direct.to_string().contains("Association")
+    );
+    assert!(
+        identification_failure_obligations(&failed(0, 1), &graph, &[v(0), v(1)], "pop", None)
+            .is_ok()
+    );
     let routes = crate::failure_routes::failure_routes(&other, &graph, &[v(0), v(1)], "pop", None)
         .unwrap_err();
     assert_eq!(routes.detail, refused.detail);

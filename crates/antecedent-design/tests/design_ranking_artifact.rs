@@ -324,6 +324,29 @@ fn reordered_candidates_preserve_identity_and_bytes() {
     shuffled.candidates.reverse();
     assert_eq!(shuffled.compute_digest().unwrap(), forward.digest);
     assert!(consume_wire(&shuffled, &retained(&forward)).is_ok());
+    let candidates = forward.candidates.clone();
+    let unique = |items: &[EvsiCandidateWire]| {
+        items.iter().enumerate().any(|(i, item)| {
+            items[..i].iter().any(|earlier| earlier.semantic_id == item.semantic_id)
+        })
+    };
+    antecedent_design::identity_laws::set_laws(&candidates, |items| {
+        if unique(items) {
+            return None;
+        }
+        let mut body = forward.clone();
+        body.candidates = items.to_vec();
+        body.digest.clear();
+        body.compute_digest().ok()
+    });
+    antecedent_design::identity_laws::set_laws(&candidates, |items| {
+        if unique(items) {
+            return None;
+        }
+        let mut body = forward.clone();
+        body.candidates = items.to_vec();
+        body.to_bytes("r").ok()
+    });
 }
 
 #[test]
@@ -412,6 +435,7 @@ fn altered_request_or_law_is_refused_when_resealed(wire: &DesignRankingArtifactW
 #[test]
 fn altered_signal_or_update_is_refused_even_when_resealed() {
     let wire = seal_guess(frozen_candidates());
+    assert!(consume_wire(&wire, &open()).is_ok());
 
     // Update mode relabelled to the other mode the law could claim.
     let mut edited = wire.clone();
@@ -615,12 +639,19 @@ fn stored_order_and_search_receipt_must_follow_from_the_values() {
         matches!(&error, DesignRankingArtifactError::RankMismatch("search_receipt")),
         "{error:?}"
     );
-    let mut duplicated = wire;
+    let mut duplicated = wire.clone();
     duplicated.search.truncated = true;
     duplicated.search.unevaluated_ids = vec!["not-evaluated".into(), "not-evaluated".into()];
     duplicated.search.supplied = duplicated.search.evaluated + 2;
     let error = consume_wire(&resealed(duplicated), &open()).unwrap_err();
     assert!(matches!(error, DesignRankingArtifactError::RankMismatch("search_receipt")));
+    let digests = wire.source_digests.clone();
+    antecedent_design::identity_laws::set_laws(&digests, |items| {
+        let mut edited = wire.clone();
+        edited.source_digests = items.to_vec();
+        edited.reseal_ranking().ok()?;
+        Some(edited.ranking_identity)
+    });
 }
 
 #[test]

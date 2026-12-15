@@ -67,6 +67,16 @@ fn identity_site_receipt_lists_are_sets() {
     let mut dropped = listed;
     dropped.assumptions.pop();
     assert_ne!(base, identity(&dropped));
+    let populations = ["registry".to_owned(), "trial".to_owned(), "clinic".to_owned()];
+    antecedent_design::identity_laws::set_laws(&populations, |items| {
+        let mut declaration = declaration();
+        declaration.source_populations = items.to_vec();
+        declaration.assumptions =
+            vec!["selection acts on age only".into(), "no interference".into()];
+        TransportedResponse::declared_point(vec![effect("clinic_b")], vec![2.0], &declaration)
+            .ok()
+            .map(|response| response.receipt().canonical_identity())
+    });
 }
 
 /// `TransportedResponse::merge_points` (identity v2): the merged source identity does not
@@ -85,9 +95,14 @@ fn identity_site_merged_points_bind_member_values() {
     let merged = |members: &[TransportedResponse]| {
         TransportedResponse::merge_points(members).unwrap().receipt().source_identity.clone()
     };
+    let members = [member("r1", 2.0), member("r2", 1.0), member("r3", 0.5)];
+    antecedent_design::identity_laws::multiset_laws(&members, |items| {
+        TransportedResponse::merge_points(items)
+            .ok()
+            .map(|response| response.receipt().source_identity.clone())
+    });
     let (first, second) = (member("r1", 2.0), member("r2", 1.0));
     let base = merged(&[first.clone(), second.clone()]);
-    assert_eq!(base, merged(&[second.clone(), first.clone()]));
     assert_ne!(base, merged(&[first, member("r2", 1.5)]));
     assert_ne!(base, merged(&[member("r1", -0.0), second]));
 }

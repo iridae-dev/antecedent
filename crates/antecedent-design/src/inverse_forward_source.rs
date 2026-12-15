@@ -1240,3 +1240,71 @@ pub fn seal_per_action_on_source(
     }
     Ok(sealed)
 }
+
+#[cfg(test)]
+mod combined_identity_tests {
+    use super::{ComposedActionResponse, ComposedFamily, ComposedResponse, combined_identity};
+    use antecedent_contract::{QuantityRole, ScientificQuantity};
+    use antecedent_io_core::mechanism_composition_artifact::{
+        CompositionQueryWire, CompositionResultWire,
+    };
+
+    fn coordinate(regime: &str) -> ScientificQuantity {
+        ScientificQuantity {
+            variable_id: "y".into(),
+            variable_name: "outcome".into(),
+            role: QuantityRole::Outcome,
+            units: "1".into(),
+            population_id: "pop".into(),
+            regime_id: regime.into(),
+            horizon: 0,
+            functional_id: "mean".into(),
+            conditioning: Vec::new(),
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn action(id: &str, digest: &str) -> ComposedActionResponse {
+        ComposedActionResponse {
+            action_id: id.into(),
+            coordinate: coordinate(id),
+            premises_digest: digest.into(),
+            query: CompositionQueryWire::FiniteInterventionDistribution {
+                interventions: vec![("t".into(), id.into())],
+                outcome: "y".into(),
+            },
+            result: CompositionResultWire::FiniteDistribution {
+                probabilities: vec![
+                    ("lo".into(), 0.0_f64.to_bits()),
+                    ("hi".into(), 1.0_f64.to_bits()),
+                ],
+            },
+            level_values: vec![("lo".into(), 0.0), ("hi".into(), 1.0)],
+        }
+    }
+
+    fn response(actions: &[ComposedActionResponse]) -> ComposedResponse {
+        ComposedResponse {
+            family: ComposedFamily::Tabular,
+            assumed_mechanisms: Vec::new(),
+            transport: None,
+            actions: actions.to_vec(),
+        }
+    }
+
+    /// `combined_identity` sorts action rows and keeps a repeated row.
+    #[test]
+    fn combined_identity_is_a_multiset_of_action_rows() {
+        let actions = [action("a", "100"), action("b", "200"), action("c", "300")];
+        let listed = combined_identity(&response(&actions));
+        let mut reversed = actions.clone();
+        reversed.reverse();
+        assert_eq!(listed, combined_identity(&response(&reversed)));
+        let mut edited = actions.clone();
+        edited[1].premises_digest = "201".into();
+        assert_ne!(listed, combined_identity(&response(&edited)));
+        crate::identity_laws::multiset_laws(&actions, |items| {
+            Some(combined_identity(&response(items)))
+        });
+    }
+}

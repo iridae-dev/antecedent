@@ -1954,4 +1954,29 @@ mod tests {
         // A parameter index beyond the dimension has no decomposition.
         assert!(decompose(&P::Parameter(2), 2).is_none());
     }
+
+    fn relation(chosen: &[f64], weights: &[f64]) -> ValueRelation {
+        ValueRelation {
+            id: "r".into(),
+            origin: RelationOrigin::Declared,
+            chosen: BeliefRows { rows: chosen.to_vec(), weights: weights.to_vec() },
+            rejected: BeliefRows { rows: vec![0.0, 1.0], weights: vec![1.0, 1.0] },
+            tolerance: 0.0,
+        }
+    }
+
+    #[test]
+    fn value_relation_rows_stay_with_their_weights() {
+        let rows = [1.0, 4.0, 2.0];
+        crate::identity_laws::ordered_laws(&rows, |values| {
+            let weights: Vec<f64> = (1..=values.len()).map(|index| index as f64).collect();
+            Some(encode_value_relation(&relation(values, &weights)))
+        });
+        let paired = relation(&[1.0, 4.0], &[1.0, 3.0]);
+        let swapped = relation(&[4.0, 1.0], &[3.0, 1.0]);
+        assert_ne!(encode_value_relation(&paired), encode_value_relation(&swapped));
+        let mut roles = paired.clone();
+        std::mem::swap(&mut roles.chosen, &mut roles.rejected);
+        assert_ne!(encode_value_relation(&paired), encode_value_relation(&roles));
+    }
 }

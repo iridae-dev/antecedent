@@ -72,4 +72,21 @@ fn identity_site_decision_draws_are_keyed_by_candidate_id() {
     repeated_reversed.reverse();
     assert!(carrier(&repeated).validate().is_err());
     assert_eq!(carrier(&repeated).digest_hex(), carrier(&repeated_reversed).digest_hex());
+    let listed = columns.clone();
+    antecedent_design::identity_laws::set_laws(&listed, |items| {
+        if items
+            .iter()
+            .enumerate()
+            .any(|(i, item)| items[..i].iter().any(|earlier| earlier.0 == item.0))
+        {
+            return None;
+        }
+        let draws = carrier(items);
+        let ids: Vec<String> = draws
+            .canonical_order()
+            .iter()
+            .map(|&index| draws.candidates[index].id.clone())
+            .collect();
+        Some((ids, draws.digest_hex()))
+    });
 }

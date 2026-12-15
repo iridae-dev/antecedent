@@ -1555,6 +1555,14 @@ mod identity_site_tests {
         assert_eq!(bytes(&listed), bytes(&permuted));
         let changed = result(graph(vec![("g1", vec!["a"]), ("g2", vec!["a"])]), Vec::new());
         assert_ne!(bytes(&listed), bytes(&changed));
+        let atoms = ["g1".to_owned(), "g2".to_owned(), "g3".to_owned()];
+        crate::identity_laws::set_laws(&atoms, |items| {
+            Some(to_cbor(&result_wire(&result(tied(&["a", "b"]), items.to_vec()))).unwrap())
+        });
+        let leaders = ["c".to_owned(), "a".to_owned(), "b".to_owned()];
+        crate::identity_laws::set_laws(&leaders, |items| {
+            Some(to_cbor(&verdict_to_wire(&RobustVerdict::Tied(items.to_vec()))).unwrap())
+        });
     }
 
     /// `profile_to_wire`: support entries keyed by atom id and per-input rows keyed by
@@ -1593,6 +1601,19 @@ mod identity_site_tests {
         let changed =
             profile(vec![("g1".into(), atom(changed_rows)), ("g2".into(), atom(Vec::new()))]);
         assert_ne!(bytes(&listed), bytes(&changed));
+        // Two statuses for one input are both retained. The decision reads the weaker one,
+        // in either listing order, so canonical sorting cannot raise standing.
+        let conflicting = atom(vec![
+            row("a", 0, SupportStatus::Supported),
+            row("a", 0, SupportStatus::Extrapolative),
+        ]);
+        let reversed = atom(vec![
+            row("a", 0, SupportStatus::Extrapolative),
+            row("a", 0, SupportStatus::Supported),
+        ]);
+        assert_eq!(conflicting.status_of("a", 0), SupportStatus::Extrapolative,);
+        assert_eq!(reversed.status_of("a", 0), conflicting.status_of("a", 0));
+        assert_eq!(AtomSupport::unassessed().status_of("a", 0), SupportStatus::MissingEvidence);
     }
 }
 

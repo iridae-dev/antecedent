@@ -1318,3 +1318,38 @@ pub fn evaluate_transported_decision(
         inference: TRANSPORTED_RESPONSE_INFERENCE,
     })
 }
+
+#[cfg(test)]
+mod finalize_identity_tests {
+    use super::{
+        SupportStatus, TransportDeclaration, TransportedRepresentation, TransportedRoute, finalize,
+    };
+
+    fn declaration(populations: &[String]) -> TransportDeclaration {
+        TransportDeclaration {
+            route: TransportedRoute::CohortEffect,
+            source_identity: "source".into(),
+            source_populations: populations.to_vec(),
+            target_population: "target".into(),
+            transport_identities: vec!["diagram-1".into(), "diagram-2".into()],
+            assumptions: vec!["selection acts on age only".into(), "no interference".into()],
+            support: SupportStatus::Extrapolative,
+            uncalibrated_standard_error: None,
+            provider_id: "provider".into(),
+            snapshot_id: "snap".into(),
+            causal_contract_id: "contract".into(),
+        }
+    }
+
+    /// `finalize` writes populations, transport identities and assumptions as sets.
+    #[test]
+    fn finalize_writes_declaration_lists_as_sets() {
+        let populations = ["registry".to_owned(), "trial".to_owned(), "clinic".to_owned()];
+        crate::identity_laws::set_laws(&populations, |items| {
+            Some(
+                finalize(&declaration(items), TransportedRepresentation::PointOnly)
+                    .canonical_identity(),
+            )
+        });
+    }
+}

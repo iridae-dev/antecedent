@@ -313,6 +313,18 @@ fn wrong_candidate_prior_sample_size_or_fingerprint_refuses() {
     other.evidence_lineage = req.evidence_lineage.clone();
     // The request fingerprint covers the candidate, so the exact-request check fires first.
     assert_eq!(provider.prepare(&other).unwrap_err(), SignalError::RequestFingerprintMismatch);
+    let mut reordered = req.clone();
+    reordered.evidence_lineage.reverse();
+    assert!(provider.prepare(&reordered).is_ok());
+    let mut repeated = req.clone();
+    repeated.evidence_lineage.push(req.evidence_lineage[0].clone());
+    assert_eq!(provider.prepare(&repeated).unwrap_err(), SignalError::RequestFingerprintMismatch);
+    let labels = ["lineage-b".to_owned(), "lineage-a".to_owned(), "lineage-c".to_owned()];
+    antecedent_design::identity_laws::multiset_laws(&labels, |items| {
+        let mut varied = request("study-a", 1);
+        varied.evidence_lineage = items.to_vec();
+        Some(varied.fingerprint())
+    });
     let mut resized = request("study-a", 2);
     resized.rng_seed = req.rng_seed;
     let error = provider.prepare(&resized).unwrap_err();

@@ -78,12 +78,17 @@ impl AtomSupport {
     }
 
     /// Status of `action_id`'s input.
+    ///
+    /// Several rows for one input are conflicting reports. The weakest governs, so listing
+    /// a stronger status first, or sorting the rows, cannot raise standing.
     #[must_use]
     pub fn status_of(&self, action_id: &str, input: usize) -> SupportStatus {
         self.per_input
             .iter()
-            .find(|entry| entry.action_id == action_id && entry.input == input)
-            .map_or(self.overall, |entry| entry.status)
+            .filter(|entry| entry.action_id == action_id && entry.input == input)
+            .map(|entry| entry.status)
+            .max_by_key(|status| status.severity())
+            .unwrap_or(self.overall)
     }
 }
 

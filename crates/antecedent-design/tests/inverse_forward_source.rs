@@ -31,8 +31,8 @@ use antecedent_design::decision_transported_source::{TransportedResponse, Transp
 use antecedent_design::inverse_forward_source::{
     ComposedActionResponse, ComposedFamily, ComposedResponse, DETAIL_POINT_ONLY_LAW,
     ForwardRepresentation, ForwardSourceKind, ForwardSourceRefusal, InverseDemand,
-    cohort_forward_source, composed_forward_source, evaluate_inverse_on_source,
-    transported_forward_source,
+    cohort_forward_source, composed_forward_source, composed_forward_source_accepting,
+    evaluate_inverse_on_source, transported_forward_source,
 };
 use antecedent_design::inverse_query::{
     Comparison, FeasibilityStatus, GridScope, InverseConstraint, InverseQuery, SelectionRule,
@@ -145,18 +145,34 @@ fn composed_identity_is_order_invariant_and_follows_the_premises() {
     let base = gaussian_response([1.0, 2.5, 4.0]);
     let mut reversed = base.clone();
     reversed.actions.reverse();
-    let a = composed_forward_source(&base).unwrap();
-    let b = composed_forward_source(&reversed).unwrap();
+    let accept = |response: &ComposedResponse| {
+        composed_forward_source_accepting(response, TransportedInputPolicy::NativeTargetOnly)
+    };
+    let a = accept(&base).unwrap();
+    let b = accept(&reversed).unwrap();
     assert_eq!(a.origin().source_identity, b.origin().source_identity);
     // A changed premises digest at an unchanged shape and unchanged numbers.
     let mut edited = base.clone();
     edited.actions[1].premises_digest = format!("{:064x}", 99);
-    let c = composed_forward_source(&edited).unwrap();
+    let c = accept(&edited).unwrap();
     assert_ne!(a.origin().source_identity, c.origin().source_identity);
     assert_ne!(a.origin().claim_digest, c.origin().claim_digest);
     // A changed number changes the claim digest.
-    let d = composed_forward_source(&gaussian_response([1.0, 2.75, 4.0])).unwrap();
+    let d = accept(&gaussian_response([1.0, 2.75, 4.0])).unwrap();
     assert_ne!(a.origin().claim_digest, d.origin().claim_digest);
+    let actions = base.actions.clone();
+    antecedent_design::identity_laws::set_laws(&actions, |items| {
+        if items
+            .iter()
+            .enumerate()
+            .any(|(i, item)| items[..i].iter().any(|earlier| earlier.action_id == item.action_id))
+        {
+            return None;
+        }
+        let mut response = base.clone();
+        response.actions = items.to_vec();
+        accept(&response).ok().map(|source| source.origin().source_identity.clone())
+    });
 }
 
 fn finite_response(hi: [f64; 3]) -> ComposedResponse {
