@@ -67,8 +67,13 @@ determines.
   where none does.
   - `justification`: every check of every assurance record listing the operation, with its
     kind, tool and theorem or harness names, and whether the check's digest binds the
-    operation's item; and the checks of an identity site on the same item. Kinds stay
-    separate and are never merged into one "verified" label.
+    operation's item. Verification tests are resolved at their operation. Kinds stay
+    separate and are never merged into one "verified" label. Identity and standing
+    annotations explain the reviewed property. They cannot supply a producer,
+    verification link, support unit or verdict. Derive production reachability from
+    executed code and direct formal bindings from the checks. Entry into a function
+    does not establish that the test asserted its result. For published outputs,
+    ADRs 0031 and 0032 govern the compiler and execution evidence.
   - `implementation`: the canonical public path and facade re-exports, the compiled-path
     disposition (`assurance/support/compiled_path.toml`), the plan route with its support
     unit and entry (`assurance/support/compiled_units.toml`) and the assurance records

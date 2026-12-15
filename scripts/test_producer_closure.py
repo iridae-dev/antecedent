@@ -355,6 +355,15 @@ class HarnessCoverageTest(unittest.TestCase):
         self.assertTrue(any("served by 2 fixtures" in p for p in problems))
 
 
+class OperationProducerTest(unittest.TestCase):
+    def test_review_site_checks_are_not_operation_producers(self):
+        operations = pc._operations(pc.ROOT)
+        self.assertTrue(operations)
+        self.assertTrue(any(op["producers"] for op in operations.values()))
+        self.assertTrue(all(not producer["source"].startswith("site ")
+                            for op in operations.values() for producer in op["producers"]))
+
+
 class TreeMutationTest(unittest.TestCase):
     """The same mutations on the facts gathered from this tree."""
 

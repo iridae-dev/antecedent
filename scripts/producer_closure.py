@@ -78,7 +78,6 @@ LINKS = Path("assurance/evidence_links.json")
 SURFACES = Path("assurance/support/generated/surfaces.toml")
 PROOF_RECORDS = Path("assurance/proof_records.toml")
 OPERATION_RECORDS = Path("assurance/operation_records.toml")
-SITES = Path("assurance/identity/identity_sites.toml")
 SLOW_REGISTRY = Path("engineering/slow_correctness_tests.toml")
 UNIT_KINDS = ("matrix", "construction", "graphless", "capability")
 # The recipe-driven matrix harness: its driver, fixture registry and shard binaries.
@@ -942,7 +941,6 @@ def _operations(root: Path) -> dict[str, dict]:
     assurance = index.records
     described = {op["id"]: op for op in tomllib.loads((root / OPERATION_RECORDS).read_text(encoding="utf-8"))
                  .get("operations", [])} if (root / OPERATION_RECORDS).is_file() else {}
-    sites = tomllib.loads((root / SITES).read_text(encoding="utf-8")).get("sites", []) if (root / SITES).is_file() else []
     listed: dict[str, list[dict]] = defaultdict(list)
     for record in assurance.get("records", []):
         for op_id in record.get("operations", []):
@@ -957,14 +955,6 @@ def _operations(root: Path) -> dict[str, dict]:
             problem = index.problem(selector, ("unit", "adversarial", "kani")) if not selector.startswith("python:") \
                 else _python_test_problem(root, selector)
             producers.append({"source": selector, "missing": [problem] if problem else []})
-        if op is not None:
-            for site in sites:
-                if site.get("file") == op.get("file") and site.get("item") == op.get("item"):
-                    for ref in site.get("checks", []):
-                        if ref.startswith("assurance:"):
-                            continue
-                        problem = index.problem(ref, ("unit", "adversarial", "kani", "aeneas"))
-                        producers.append({"source": f"site {site['id']}: {ref}", "missing": [problem] if problem else []})
         item = None
         if op is None:
             item = "no operation record describes it"

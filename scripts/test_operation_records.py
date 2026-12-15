@@ -154,14 +154,23 @@ class OperationRecordsTest(unittest.TestCase):
             proofs = [e for e in op["justification"] if e["kind"] != records.TEST_KIND]
             tests = [e for e in op["justification"] if e["kind"] == records.TEST_KIND]
             self.assertTrue(proofs and len(tests) == len(op["tests"]))
-            self.assertTrue(all("record" in e and "tool" in e and "binds" in e for e in proofs if "site" not in e))
+            self.assertTrue(all("record" in e and "tool" in e and "binds" in e for e in proofs))
             self.assertTrue(all(set(e) == {"kind", "test"} for e in tests))
         for op in tests_only:
             self.assertEqual(op["implementation"]["bound_by"], [])
             kinds = {e["kind"] for e in op["justification"]}
-            # An identity site is not a proof record. It may justify the same item.
             self.assertIn(records.TEST_KIND, kinds)
-            self.assertLessEqual(kinds, {records.TEST_KIND, "identity_site"})
+            self.assertLessEqual(kinds, {records.TEST_KIND})
+
+    def test_review_annotations_do_not_supply_justification(self):
+        op = copy.deepcopy(self.ops[0])
+        expected = records.justification(self.src, op)
+        op["justification"].append({"site": "fabricated", "kind": "identity_site", "names": ["fake"]})
+        result = records.justification(self.src, op)
+        self.assertEqual(result, expected)
+        self.assertTrue(result, "proof or explicitly selected tests must still justify the operation")
+        self.assertTrue(all(entry["kind"] != "identity_site" for entry in result))
+        self.assertTrue(all("record" in entry or entry["kind"] == records.TEST_KIND for entry in result))
 
     def test_a_capability_route_supplies_inputs_output_and_transformation(self):
         src = self.src

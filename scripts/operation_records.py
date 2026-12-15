@@ -18,7 +18,7 @@ of the roadmap's operation records:
     justification   generated: every check of every assurance record listing the operation,
                     by kind (`binds`: whether the check's digest binds the operation's item
                     as code it covers or as an item its specification models, so a change to
-                    it stales the check), and the identity-site checks that run on its item
+                    it stales the check), plus explicitly listed operation tests
     implementation  generated: how the operation is reached (public path, facade re-exports,
                     compiled-path disposition, plan route and support unit) and which
                     assurance records bind its item by digest
@@ -64,7 +64,6 @@ from formal_index import Index
 
 RECORDS = Path("assurance/operation_records.toml")
 ASSURANCE = Path("assurance/proof_records.toml")
-SITES = Path("assurance/identity/identity_sites.toml")
 COMPILED_PATH = Path("assurance/support/compiled_path.toml")
 CAPABILITIES = Path("assurance/support/capability_records.toml")
 PUBLIC_API = Path("release/public_api")
@@ -119,7 +118,6 @@ class Sources:
         self.root = root
         self.index = Index(root, records=assurance)
         self.assurance = self.index.records
-        self.sites = load_toml(root / SITES).get("sites", [])
         self.campaign = self.index.names("adversarial")
         self.harnesses = self.index.names("kani")
         rows = load_toml(root / COMPILED_PATH).get("row", [])
@@ -275,8 +273,10 @@ def _check_binds(check: dict, op: dict) -> bool:
 
 
 def justification(src: Sources, op: dict) -> list[dict]:
-    """Every check of every assurance record listing the operation, by kind, and the
-    identity-site checks that run on its item. Kinds are kept apart, never merged."""
+    """Checks of assurance records listing the operation and its explicit tests.
+
+    Review annotations do not constitute operation evidence. Kinds stay distinct.
+    """
     out: list[dict] = []
     for record in src.assurance.get("records", []):
         if op["id"] not in record.get("operations", []):
@@ -297,12 +297,6 @@ def justification(src: Sources, op: dict) -> list[dict]:
                 out[-1]["model_assumptions"] = record["trusted"]
             if check["kind"] in {"bounded_model_check", "verified_implementation"}:
                 out[-1]["scope"] = record["scope"]
-    for site in src.sites:
-        if site["file"] == op.get("file") and site["item"] == op.get("item"):
-            checks = [c for c in site["checks"] if not c.startswith("assurance:")]
-            if checks:
-                # An identity site's checks run on the production item (assurance/identity/site_inventory.py).
-                out.append({"site": site["id"], "kind": "identity_site", "names": checks})
     for selector in [*op.get("tests", []), *op.get("scientific_tests", [])]:
         out.append({"kind": TEST_KIND, "test": selector})
     return out

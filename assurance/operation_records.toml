@@ -828,7 +828,6 @@ premises = []
 transformation = "length word, then the source digests sorted"
 justification = [
     { record = "identity.order_insensitive_declarations", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Identity.mergeSort_perm_eq", "Antecedent.Identity.encodeSet_perm", "Antecedent.Identity.encodeSet_inj", "Antecedent.Identity.encodeSet_eq_iff", "Antecedent.Identity.encodeTwo_inj", "Antecedent.Identity.identity_eq_iff"], model_assumptions = ["the Lean 4 kernel", "the identity hash is collision-free on the streams it is given (an explicit hypothesis of identity_eq_iff)", "write_ids and TransportIdentity::encode write the length and the sorted elements as the model states (reviewed, not machine-checked)", "the proof check binds write_ids and TransportIdentity::encode as model_items: a change to them stales this record, but the binding is to the model, not a translation"] },
-    { site = "contract.evidence_ledger.operation.write_ids", kind = "identity_site", names = ["adversarial:identity_sites.contract.synthesis_operation_sources", "adversarial:ledger.reordered_pooling_keeps_identity", "adversarial:ledger.dropped_source_changes_identity"] },
 ]
 implementation = { visibility = "crate", bound_by = ["identity.order_insensitive_declarations"] }
 obligations = []
@@ -852,7 +851,6 @@ premises = [
 transformation = "source populations sorted, then the target population and the selection-diagram digest, then the assumptions sorted"
 justification = [
     { record = "identity.order_insensitive_declarations", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.Identity.mergeSort_perm_eq", "Antecedent.Identity.encodeSet_perm", "Antecedent.Identity.encodeSet_inj", "Antecedent.Identity.encodeSet_eq_iff", "Antecedent.Identity.encodeTwo_inj", "Antecedent.Identity.identity_eq_iff"], model_assumptions = ["the Lean 4 kernel", "the identity hash is collision-free on the streams it is given (an explicit hypothesis of identity_eq_iff)", "write_ids and TransportIdentity::encode write the length and the sorted elements as the model states (reviewed, not machine-checked)", "the proof check binds write_ids and TransportIdentity::encode as model_items: a change to them stales this record, but the binding is to the model, not a translation"] },
-    { site = "contract.evidence_ledger.source.TransportIdentity.encode", kind = "identity_site", names = ["adversarial:identity_sites.contract.transport_identity_lists", "adversarial:identity_sites.contract.transport_identity_framing", "adversarial:identity.permutation_keeps_digest", "adversarial:identity.relevant_change_breaks_digest", "adversarial:identity.lists_cannot_trade_elements"] },
 ]
 implementation = { visibility = "crate", bound_by = ["identity.order_insensitive_declarations"] }
 obligations = []
@@ -876,7 +874,6 @@ transformation = "nodes sorted by label and edges remapped into that order and s
 justification = [
     { record = "identity.static_graph_and_law_identities", kind = "bounded_model_check", tool = "kani", binds = "code", names = ["dag_identity_ignores_dense_order", "dag_identity_binds_labels_and_edges", "dag_identity_keeps_the_aligned_form", "admg_identity_binds_labels_not_dense_order"], scope = "Kani symbolically checks the shared production label permutation, inverse rank, endpoint remapping, bidirected orientation, two-pass pair sorting and aligned-form selection on three distinct static variables below four, all DAG edge subsets, bidirected subsets and dense orders. The exhaustive native graph_identity_exhaustive tests cover the constructors, graph-to-pair extraction and final wire assembly. Larger graphs and exact-law identity v2 have generated adversarial checks." },
     { record = "identity.scientific_associations", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.ScientificIdentity.keyed_iff", "Antecedent.ScientificIdentity.reassignment_changes", "Antecedent.ScientificIdentity.edge_roles_iff", "Antecedent.ScientificIdentity.reindex_edges", "Antecedent.ScientificIdentity.oriented_iff", "Antecedent.ScientificIdentity.move_role_changes"], model_assumptions = ["the Lean 4 kernel", "the production writers implement the model orders, framing and endpoint labelling"] },
-    { site = "io_core.identity.graph.dag_identity", kind = "identity_site", names = ["kani:dag_identity_ignores_dense_order", "kani:dag_identity_binds_labels_and_edges", "kani:dag_identity_keeps_the_aligned_form", "adversarial:identity_sites.graph_dense_order_keeps_identity", "adversarial:identity_sites.graph_identity_binds_labels", "adversarial:identity_sites.io_graph.dag_identity"] },
 ]
 implementation = { public_path = "antecedent_io_core::dag_identity", bound_by = ["identity.scientific_associations", "identity.static_graph_and_law_identities"] }
 obligations = []
@@ -900,7 +897,6 @@ transformation = "nodes sorted by label; directed edges remapped and sorted; bid
 justification = [
     { record = "identity.static_graph_and_law_identities", kind = "bounded_model_check", tool = "kani", binds = "code", names = ["dag_identity_ignores_dense_order", "dag_identity_binds_labels_and_edges", "dag_identity_keeps_the_aligned_form", "admg_identity_binds_labels_not_dense_order"], scope = "Kani symbolically checks the shared production label permutation, inverse rank, endpoint remapping, bidirected orientation, two-pass pair sorting and aligned-form selection on three distinct static variables below four, all DAG edge subsets, bidirected subsets and dense orders. The exhaustive native graph_identity_exhaustive tests cover the constructors, graph-to-pair extraction and final wire assembly. Larger graphs and exact-law identity v2 have generated adversarial checks." },
     { record = "identity.scientific_associations", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.ScientificIdentity.keyed_iff", "Antecedent.ScientificIdentity.reassignment_changes", "Antecedent.ScientificIdentity.edge_roles_iff", "Antecedent.ScientificIdentity.reindex_edges", "Antecedent.ScientificIdentity.oriented_iff", "Antecedent.ScientificIdentity.move_role_changes"], model_assumptions = ["the Lean 4 kernel", "the production writers implement the model orders, framing and endpoint labelling"] },
-    { site = "io_core.identity.graph.admg_identity", kind = "identity_site", names = ["kani:admg_identity_binds_labels_not_dense_order", "adversarial:identity_sites.io_graph.admg_identity"] },
 ]
 implementation = { public_path = "antecedent_io_core::admg_identity", bound_by = ["identity.scientific_associations", "identity.static_graph_and_law_identities"] }
 obligations = []
@@ -3764,7 +3760,6 @@ premises = [
 ]
 transformation = "Write the target context, then the admissions and every mechanism's premise in key order under the revision version tag, and hash the encoding."
 justification = [
-    { site = "contract.review.premises", kind = "identity_site", names = ["unit:crates/antecedent-contract/src/mechanism_revision/obligations.rs::site_mechanism_premises_keyed_roles_and_pairing"] },
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_derivation_is_reused_only_while_target_and_premises_hold" },
 ]
 implementation = { public_path = "antecedent_contract::mechanism_revision::MechanismPremises::digest", bound_by = [] }
@@ -3845,7 +3840,6 @@ premises = [
 ]
 transformation = "Write the version count, then each version identity with its standing (and its successor when superseded) in identity order and hash the encoding."
 justification = [
-    { site = "contract.review.lineage", kind = "identity_site", names = ["unit:crates/antecedent-contract/src/mechanism_revision/lineage.rs::site_lineage_key_status_and_supersession_associations"] },
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::the_lineage_identity_is_stable_across_construction_order_and_binds_model_routes_only" },
     { kind = "test", test = "unit:crates/antecedent-contract/src/mechanism_revision/tests.rs::a_stored_lineage_is_rebuilt_and_a_tampered_version_is_refused" },
 ]
@@ -4546,7 +4540,6 @@ premises = []
 transformation = "Encode ordered mass bits positionally or sort intact member and mass pairs. Retain the uniform variant and wrap annotations when present."
 justification = [
     { record = "identity.scientific_associations", kind = "machine_checked_proof", tool = "lean", binds = "model", names = ["Antecedent.ScientificIdentity.keyed_iff", "Antecedent.ScientificIdentity.reassignment_changes", "Antecedent.ScientificIdentity.edge_roles_iff", "Antecedent.ScientificIdentity.reindex_edges", "Antecedent.ScientificIdentity.oriented_iff", "Antecedent.ScientificIdentity.move_role_changes"], model_assumptions = ["the Lean 4 kernel", "the production writers implement the model orders, framing and endpoint labelling"] },
-    { site = "antecedent.class_prior.ClassPrior.identity_wire", kind = "identity_site", names = ["unit:crates/antecedent/src/class_prior.rs::keyed_and_ordered_priors_match_scientific_equality", "unit:crates/antecedent/src/class_prior.rs::site_class_prior_identity_keyed_pairs_are_a_set_when_annotated", "unit:crates/antecedent/src/class_prior.rs::temporal_identities_are_unchanged", "unit:crates/antecedent/src/class_prior.rs::a_uniform_measure_names_its_assumption_and_its_draw"] },
     { kind = "test", test = "unit:crates/antecedent/src/class_prior.rs::keyed_and_ordered_priors_match_scientific_equality" },
 ]
 implementation = { visibility = "crate", bound_by = ["identity.scientific_associations"] }
