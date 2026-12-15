@@ -383,6 +383,50 @@ fn assert_evidence_mismatch_refusals(a: &Arc<str>, b: &Arc<str>) {
 }
 
 #[test]
+fn generated_cpdag_identities_track_skeleton_and_isolated_nodes() {
+    let edges = [(0_u32, 1_u32), (0, 2), (1, 2)];
+    let mut cases = Vec::new();
+    for nodes in 1_u32..8 {
+        for mask in 0_u32..8 {
+            if edges.iter().enumerate().any(|(i, &(a, b))| {
+                mask & (1 << i) != 0 && (nodes & (1 << a) == 0 || nodes & (1 << b) == 0)
+            }) {
+                continue;
+            }
+            for order in [[0, 1, 2], [2, 0, 1], [1, 2, 0]] {
+                let mut graph = Cpdag::empty();
+                let mut ids = [None; 3];
+                for n in order {
+                    if nodes & (1 << n) != 0 {
+                        ids[n] = Some(graph.add_node(NodeRef::Static(v(n as u32))).unwrap());
+                    }
+                }
+                for i in (0..3).rev() {
+                    if mask & (1 << i) != 0 {
+                        let (a, b) = edges[i];
+                        graph
+                            .insert_undirected(ids[b as usize].unwrap(), ids[a as usize].unwrap())
+                            .unwrap();
+                    }
+                }
+                let result = enumerate_cpdag_completions(
+                    &CpdagCompletionInput::new(graph),
+                    BIG,
+                    &ExecutionContext::for_tests(1),
+                )
+                .unwrap();
+                cases.push(((nodes, mask), result.cpdag_identity));
+            }
+        }
+    }
+    for (key, identity) in &cases {
+        for (other_key, other_identity) in &cases {
+            assert_eq!(key == other_key, identity == other_identity, "{key:?} vs {other_key:?}");
+        }
+    }
+}
+
+#[test]
 fn cpdag_permutation_identities() {
     // Nodes added and edges inserted in a different order: dense ids change, the
     // variable ids and so the completion identities and order do not.

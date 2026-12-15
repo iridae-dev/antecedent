@@ -403,6 +403,53 @@ mod fa7_identity_tests {
     use super::*;
     use antecedent_core::CausalSchemaBuilder;
     #[test]
+    fn generated_tier_identities_preserve_partition_and_order() {
+        let schema = CausalSchemaBuilder::new()
+            .continuous("a")
+            .finish()
+            .continuous("b")
+            .finish()
+            .continuous("c")
+            .finish()
+            .build()
+            .unwrap();
+        let names = ["a", "b", "c"];
+        let mut seen = std::collections::BTreeMap::new();
+        for a in 0..3 {
+            for b in 0..3 {
+                for c in 0..3 {
+                    let assignment = [a, b, c];
+                    if !(0..3).all(|t| {
+                        t == 0 || !assignment.contains(&t) || assignment.contains(&(t - 1))
+                    }) {
+                        continue;
+                    }
+                    let tiers: Vec<Vec<&str>> = (0..=a.max(b).max(c))
+                        .map(|t| (0..3).filter(|&n| assignment[n] == t).map(|n| names[n]).collect())
+                        .collect();
+                    let encode = |groups: &[Vec<&str>]| {
+                        let bg =
+                            TieredBackground::from_named(&schema, groups, WithinTier::CoDetermined)
+                                .unwrap();
+                        let mut writer = CanonicalWriter::new("fa7.generated.tier");
+                        bg.encode(&mut writer);
+                        writer.finish()
+                    };
+                    let identity = encode(&tiers);
+                    let reversed: Vec<Vec<&str>> =
+                        tiers.iter().map(|t| t.iter().rev().copied().collect()).collect();
+                    assert_eq!(identity, encode(&reversed), "{assignment:?}");
+                    assert!(
+                        seen.insert(identity, assignment).is_none(),
+                        "distinct ordered partitions collided: {assignment:?}"
+                    );
+                }
+            }
+        }
+        assert_eq!(seen.len(), 13);
+    }
+
+    #[test]
     fn fa7_tiers_preserve_order_and_sort_variables_within_each_tier() {
         let schema = CausalSchemaBuilder::new()
             .continuous("a")

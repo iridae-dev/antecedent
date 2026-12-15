@@ -1481,6 +1481,71 @@ mod tests {
 
     use crate::test_support::v;
 
+    #[test]
+    fn recovery_refuses_unfolded_nodes_before_signing() {
+        let (mut graph, query, catalog) = k1();
+        graph.add_node(NodeRef::Unfolded { variable: v(99), offset: -1 }).unwrap();
+        let error = decide_observation_recovery(
+            &graph,
+            &query,
+            &catalog,
+            None,
+            RecoveryLimits::default(),
+            &ExecutionContext::for_tests(1),
+        )
+        .unwrap_err();
+        assert_eq!(error.detail, RecoveryDetail::InvalidQuery);
+        assert!(error.message.contains("static nodes only"));
+    }
+
+    #[test]
+    fn graph_signatures_match_generated_node_and_edge_sets() {
+        let edges = [(0_u32, 1_u32), (0, 2), (1, 2)];
+        let mut cases = Vec::new();
+        for nodes in 1_u32..8 {
+            for mask in 0_u32..8 {
+                if edges.iter().enumerate().any(|(i, &(a, b))| {
+                    mask & (1 << i) != 0 && (nodes & (1 << a) == 0 || nodes & (1 << b) == 0)
+                }) {
+                    continue;
+                }
+                for reverse in [false, true] {
+                    let mut graph = Admg::empty();
+                    let order: Vec<_> =
+                        if reverse { (0..3).rev().collect() } else { (0..3).collect() };
+                    let mut ids = [None; 3];
+                    for n in order {
+                        if nodes & (1 << n) != 0 {
+                            ids[n] = Some(graph.add_node(NodeRef::Static(v(n as u32))).unwrap());
+                        }
+                    }
+                    let edge_order: Vec<_> =
+                        if reverse { (0..3).rev().collect() } else { (0..3).collect() };
+                    for i in edge_order {
+                        if mask & (1 << i) != 0 {
+                            let (a, b) = edges[i];
+                            graph
+                                .insert_directed(ids[a as usize].unwrap(), ids[b as usize].unwrap())
+                                .unwrap();
+                        }
+                    }
+                    cases.push(((nodes, mask), m_graph_signature(&graph)));
+                    let first = nodes.trailing_zeros();
+                    assert!(graph.add_node(NodeRef::Static(v(first))).is_err());
+                }
+            }
+        }
+        for (key, signature) in &cases {
+            for (other_key, other_signature) in &cases {
+                assert_eq!(
+                    key == other_key,
+                    signature == other_signature,
+                    "{key:?} vs {other_key:?}"
+                );
+            }
+        }
+    }
+
     const WITNESS_AT: At = At { stage: Stage::Witness, effect: false };
 
     fn identity_record() -> RecoveryDerivationRecord {
