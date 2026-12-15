@@ -2236,7 +2236,7 @@ trusted = [
 ]
 limitations = [
     "The translated kernel is not imported here. The rust package depends on this package, so this module uses admitsBool rather than the Aeneas translation. Equality of the kernel with admitsBool remains AntecedentRust.Admission.admits_spec and admits_declaration.",
-    "A distribution artifact has no counterfactual meaning, and law_of_artifact does not restore obligation refs. A retained draw of a counterfactual declaration is not a coupled port. Facets do not carry a coupling identity, so a cross-world facet port is refused. Direct and composed declarations that carry the coupling agree with each other.",
+    "A distribution artifact has no counterfactual meaning, so a counterfactual law is not exported as a retained port. A facet whose reading names the coupling is admitted on the same terms as the declaration, including a refusal when a prior coupling differs.",
     "Ignorability and positivity are not a proof that the assumption is true. Identification of the coupling, numerical utility and the scientific content of the law are outside this predicate.",
     "Standing here is the composition rank. The decide specification preserves it. This does not measure identification strength of a fitted estimate.",
 ]

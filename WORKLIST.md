@@ -3277,7 +3277,7 @@ Status: [b][a] · Depends on: FC-1, F-1–F-4, S-6, CC-2, FA-4 · Blocks: FC-12 
 - Extends: `Composition.lean`, `ArtifactAuthority.lean`, S-15 and the translated composition kernel.
 - Where: `crates/antecedent-design/src/law_demand.rs` and the direct, composed, robust and retained consumers in CC-2.
 - Done when: earn `compiler.decision_inputs_admitted`. All input forms agree on matched and mismatched cases. Withdrawing evidence invalidates current use while historical verification still succeeds. F-7 mutations must be detected.
-- Correction: a facet record and a retained distribution artifact cannot state a counterfactual coupling. They refuse a coupled port that a declaration accepts. The forms agree on the ports they can all state. Acceptance of a coupled counterfactual is not shared by those two carriers, so that case stays open.
+- Correction: a retained distribution artifact has no counterfactual meaning. Export of a counterfactual predictive law refuses, so the artifact is not a weaker port. A facet whose reading names the coupling is the same port as the declaration: it is admitted, and a different prior coupling is refused.
 - Progress: One predicate admits an action outcome. The Lean module builds with kernel `decide`, not `native_decide`. Direct, composed, robust, and retained tests passed, including withdrawal of current use with historical replay. An observational law is refused as an interventional outcome, and standing stays at the input rank. The mutation campaign was not run. The record is registered and its receipt is unearned. The mark stays short of [x].
 
 #### FC-9 Physical alternative and resource admission

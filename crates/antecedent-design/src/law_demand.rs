@@ -205,13 +205,24 @@ pub fn admit_action_outcome(port: ActionPort<'_>) -> Result<(), Unmet> {
         OutcomeEvidence::Declaration(Some(declaration)) => admit_declaration(declaration, &port),
         OutcomeEvidence::Facets(facets) => {
             outcome_input_requirement(port.world).admits_facets(&facets)?;
-            if matches!(port.world, OutcomeWorld::Counterfactual) {
-                return Err(Unmet { premise: Premise::Coupling, supply: Supply::Assume });
-            }
             if let (Some(held), Some(wanted)) = (port.held, port.wanted) {
                 admit_named_quantities(port.column.unwrap_or(0), held, wanted)?;
             }
-            admit_target_population(port.column.unwrap_or(0), port.wanted, port.target_population)
+            admit_target_population(port.column.unwrap_or(0), port.wanted, port.target_population)?;
+            match (port.world, facets.reading) {
+                (OutcomeWorld::Counterfactual, Some(Reading::Counterfactual { coupling })) => {
+                    if let Some(expected) = port.prior_coupling
+                        && *expected != coupling
+                    {
+                        return Err(Unmet { premise: Premise::Coupling, supply: Supply::Assume });
+                    }
+                    Ok(())
+                }
+                (OutcomeWorld::Counterfactual, _) => {
+                    Err(Unmet { premise: Premise::Coupling, supply: Supply::Assume })
+                }
+                _ => Ok(()),
+            }
         }
         OutcomeEvidence::StoredChain { predictive_carrier } => {
             if let (Some(held), Some(wanted)) = (port.held, port.wanted) {
@@ -2335,7 +2346,7 @@ mod tests {
             basis: Some(Basis::Predictive),
             reading: Some(Reading::Counterfactual { coupling }),
         };
-        assert_eq!(
+        assert!(
             port(
                 OutcomeEvidence::Facets(facets),
                 world,
@@ -2345,9 +2356,27 @@ mod tests {
                 Some("target"),
                 None,
             )
+            .is_ok()
+        );
+        let other = SemanticDigest::from_bytes([5; 32]);
+        assert_eq!(
+            port(
+                OutcomeEvidence::Facets(facets),
+                world,
+                Some(0),
+                Some(&names[0]),
+                Some(&names[0]),
+                Some("target"),
+                Some(&other),
+            )
             .unwrap_err()
             .premise,
             Premise::Coupling
+        );
+        let export = artifact_of_law(&law.law, &names, DrawPlan { draws: 1, seed: 1 }, &ctx());
+        assert!(
+            matches!(export, Err(CarriageRefusal::Meaning(_))),
+            "a retained artifact has no counterfactual meaning, so it is not a weaker port"
         );
         let stored = OutcomeEvidence::StoredChain { predictive_carrier: true };
         assert_eq!(
