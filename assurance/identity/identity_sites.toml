@@ -10894,3 +10894,78 @@ name = "edge endpoint pairs"
 class = "set"
 canonical = "in range, sorted and unique per role; unordered or marked endpoints are oriented ascending"
 concern = ""
+
+[[sites]]
+id = "io_core.dag.decoded_canonical"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+item = "fn:dag_wire_is_canonical#0"
+feeds = "Decoded dag graph identity admission through GraphIdentityWire"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/identity/graph.rs::decoded_dense_graph_edges_match_pair_set_model"]
+note = "The decoded wire check exhausts edge lists of length at most two on three nodes against independent role-specific pair sets, including repeats, reversals and an out-of-range endpoint. It checks canonical form only; acyclicity, legal graph structure, graph constructor and scientific fields require separate review. Hash collision resistance is assumed."
+[[sites.collections]]
+name = "graph edge endpoint pairs"
+class = "set"
+canonical = "strictly ordered and in range, with symmetric or marked endpoint pairs oriented"
+concern = ""
+
+[[sites]]
+id = "io_core.admg.decoded_canonical"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+item = "fn:admg_wire_is_canonical#0"
+feeds = "Decoded admg graph identity admission through GraphIdentityWire"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/identity/graph.rs::decoded_dense_graph_edges_match_pair_set_model"]
+note = "The decoded wire check exhausts edge lists of length at most two on three nodes against independent role-specific pair sets, including repeats, reversals and an out-of-range endpoint. It checks canonical form only; acyclicity, legal graph structure, graph constructor and scientific fields require separate review. Hash collision resistance is assumed."
+[[sites.collections]]
+name = "graph edge endpoint pairs"
+class = "set"
+canonical = "strictly ordered and in range, with symmetric or marked endpoint pairs oriented"
+concern = ""
+
+[[sites]]
+id = "io_core.cpdag.decoded_canonical"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+item = "fn:cpdag_wire_is_canonical#0"
+feeds = "Decoded cpdag graph identity admission through GraphIdentityWire"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/identity/graph.rs::decoded_dense_graph_edges_match_pair_set_model"]
+note = "The decoded wire check exhausts edge lists of length at most two on three nodes against independent role-specific pair sets, including repeats, reversals and an out-of-range endpoint. It checks canonical form only; acyclicity, legal graph structure, graph constructor and scientific fields require separate review. Hash collision resistance is assumed."
+[[sites.collections]]
+name = "graph edge endpoint pairs"
+class = "set"
+canonical = "strictly ordered and in range, with symmetric or marked endpoint pairs oriented"
+concern = ""
+
+[[sites]]
+id = "io_core.pag.decoded_canonical"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+item = "fn:pag_wire_is_canonical#0"
+feeds = "Decoded pag graph identity admission through GraphIdentityWire"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/identity/graph.rs::decoded_dense_graph_edges_match_pair_set_model"]
+note = "The decoded wire check exhausts edge lists of length at most two on three nodes against independent role-specific pair sets, including repeats, reversals and an out-of-range endpoint. It checks canonical form only; acyclicity, legal graph structure, graph constructor and scientific fields require separate review. Hash collision resistance is assumed."
+[[sites.collections]]
+name = "graph edge endpoint pairs"
+class = "set"
+canonical = "strictly ordered and in range, with symmetric or marked endpoint pairs oriented"
+concern = ""
+
+[[sites]]
+id = "io_core.temporal_dag.decoded_canonical"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+item = "fn:temporal_dag_wire_is_canonical#0"
+feeds = "Decoded temporal_dag graph identity admission through GraphIdentityWire"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/identity/graph.rs::decoded_dense_graph_edges_match_pair_set_model"]
+note = "The decoded wire check exhausts edge lists of length at most two on three nodes against independent role-specific pair sets, including repeats, reversals and an out-of-range endpoint. It checks canonical form only; acyclicity, legal graph structure, graph constructor and scientific fields require separate review. Hash collision resistance is assumed."
+[[sites.collections]]
+name = "graph edge endpoint pairs"
+class = "set"
+canonical = "strictly ordered and in range, with symmetric or marked endpoint pairs oriented"
+concern = ""

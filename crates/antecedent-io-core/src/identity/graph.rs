@@ -135,37 +135,51 @@ impl GraphIdentityWire {
     }
 }
 
-/// Directed edges of [`canonical_dag_wire`]: strictly ascending `(from, to)`.
+/// Directed edges of [`canonical_dag_wire`]: in range and strictly ascending `(from, to)`.
 fn dag_wire_is_canonical(wire: &DagWire) -> bool {
-    super::is_strictly_ascending(&wire.edges)
+    wire.edges.iter().all(|&(a, b)| a < wire.node_count && b < wire.node_count)
+        && super::is_strictly_ascending(&wire.edges)
 }
 
-/// The form of [`canonical_admg_wire`]: directed edges strictly ascending; bidirected pairs
+/// The form of [`canonical_admg_wire`]: edges in range; directed edges strictly ascending; bidirected pairs
 /// oriented to `a <= b`, strictly ascending.
 pub(super) fn admg_wire_is_canonical(wire: &AdmgWire) -> bool {
-    super::is_strictly_ascending(&wire.directed)
+    wire.directed
+        .iter()
+        .chain(&wire.bidirected)
+        .all(|&(a, b)| a < wire.node_count && b < wire.node_count)
+        && super::is_strictly_ascending(&wire.directed)
         && wire.bidirected.iter().all(|&(a, b)| a <= b)
         && super::is_strictly_ascending(&wire.bidirected)
 }
 
-/// The form of [`cpdag_identity`]: directed and undirected edges strictly ascending; undirected
+/// The form of [`cpdag_identity`]: edges in range and strictly ascending; undirected
 /// pairs oriented to `a <= b` by the wire conversion.
 fn cpdag_wire_is_canonical(wire: &CpdagWire) -> bool {
-    super::is_strictly_ascending(&wire.directed)
+    wire.directed
+        .iter()
+        .chain(&wire.undirected)
+        .all(|&(a, b)| a < wire.node_count && b < wire.node_count)
+        && super::is_strictly_ascending(&wire.directed)
         && wire.undirected.iter().all(|&(a, b)| a <= b)
         && super::is_strictly_ascending(&wire.undirected)
 }
 
-/// The form of [`pag_identity`]: each pair once as `a < b`, strictly ascending by `(a, b)`.
+/// The form of [`pag_identity`]: each in-range pair once as `a < b`, strictly ascending by `(a, b)`.
 fn pag_wire_is_canonical(wire: &PagWire) -> bool {
-    wire.edges.iter().all(|edge| edge.a < edge.b)
+    wire.edges.iter().all(|edge| edge.a < edge.b && edge.b < wire.node_count)
         && wire.edges.windows(2).all(|pair| (pair[0].a, pair[0].b) < (pair[1].a, pair[1].b))
 }
 
 /// The form of [`canonical_temporal_dag_wire`]: nodes sorted by `(variable, lag)`,
-/// directed edges (indexed into that order) strictly ascending.
+/// directed edges (indexed into that order) in range and strictly ascending.
 fn temporal_dag_wire_is_canonical(wire: &TemporalGraphWire) -> bool {
-    temporal_nodes_are_canonical(&wire.nodes) && super::is_strictly_ascending(&wire.directed)
+    temporal_nodes_are_canonical(&wire.nodes)
+        && wire
+            .directed
+            .iter()
+            .all(|&(a, b)| (a as usize) < wire.nodes.len() && (b as usize) < wire.nodes.len())
+        && super::is_strictly_ascending(&wire.directed)
 }
 
 /// Temporal DAG and ADMG nodes are only sorted by `(variable, lag)`: the graph may hold two
@@ -1634,5 +1648,86 @@ mod decoded_labeled_graph_tests {
             }
             .is_canonical()
         );
+    }
+}
+
+#[cfg(test)]
+mod decoded_dense_graph_tests {
+    use super::{
+        AdmgWire, CpdagWire, DagWire, EndpointWire, GraphIdentityWire, PagWire, TemporalGraphWire,
+        TemporalNodeKeyWire,
+    };
+    use crate::{from_cbor, to_cbor, wire::MarkedEdgeWire};
+    use std::collections::BTreeSet;
+
+    #[test]
+    fn decoded_dense_graph_edges_match_pair_set_model() {
+        let alphabet = [(0, 1), (1, 0), (1, 2), (2, 1), (0, 3)];
+        let mut sequences = vec![vec![]];
+        for &a in &alphabet {
+            sequences.push(vec![a]);
+            for &b in &alphabet {
+                sequences.push(vec![a, b]);
+            }
+        }
+        let is_set = |pairs: &[(u32, u32)]| {
+            let set: BTreeSet<_> = pairs.iter().copied().collect();
+            pairs.iter().all(|&(a, b)| a < 3 && b < 3) && set.into_iter().eq(pairs.iter().copied())
+        };
+        let nodes =
+            (0..3).map(|variable| TemporalNodeKeyWire { variable, lag: 0 }).collect::<Vec<_>>();
+        let check = |wire: GraphIdentityWire, expected: bool| {
+            let decoded: GraphIdentityWire = from_cbor(&to_cbor(&wire).unwrap()).unwrap();
+            assert_eq!(decoded, wire);
+            assert_eq!(decoded.is_canonical(), expected, "{wire:?}");
+        };
+        for directed in &sequences {
+            check(
+                GraphIdentityWire::Dag(DagWire { node_count: 3, edges: directed.clone() }),
+                is_set(directed),
+            );
+            check(
+                GraphIdentityWire::TemporalDag(TemporalGraphWire {
+                    kind: "temporal_dag.v1".into(),
+                    nodes: nodes.clone(),
+                    directed: directed.clone(),
+                }),
+                is_set(directed),
+            );
+            let edges = directed
+                .iter()
+                .map(|&(a, b)| MarkedEdgeWire {
+                    a,
+                    b,
+                    at_a: EndpointWire::Tail,
+                    at_b: EndpointWire::Arrow,
+                })
+                .collect();
+            check(
+                GraphIdentityWire::Pag(PagWire { node_count: 3, edges }),
+                is_set(directed) && directed.iter().all(|&(a, b)| a < b),
+            );
+            for undirected in &sequences {
+                let expected = is_set(directed)
+                    && is_set(undirected)
+                    && undirected.iter().all(|&(a, b)| a <= b);
+                check(
+                    GraphIdentityWire::Admg(AdmgWire {
+                        node_count: 3,
+                        directed: directed.clone(),
+                        bidirected: undirected.clone(),
+                    }),
+                    expected,
+                );
+                check(
+                    GraphIdentityWire::Cpdag(CpdagWire {
+                        node_count: 3,
+                        directed: directed.clone(),
+                        undirected: undirected.clone(),
+                    }),
+                    expected,
+                );
+            }
+        }
     }
 }

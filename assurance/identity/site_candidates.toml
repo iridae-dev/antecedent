@@ -138,7 +138,6 @@
 "crates/antecedent-contract/src/provider_verification.rs" = ["impl:ExternalScientificObject#0/fn:contract_digest#0"]
 "crates/antecedent-contract/src/rewrite_legality/frame.rs" = ["fn:row_digest#0", "impl:Lanes#0/fn:digest#0"]
 "crates/antecedent-core/src/callback.rs" = ["impl:CanonicalEncode for CallbackCall#0/fn:encode#0"]
-"crates/antecedent-core/src/canonical_encode.rs" = ["fn:encode_flags#0", "fn:encode_i64s#0", "fn:encode_u32s#0", "fn:encode_usizes#0"]
 "crates/antecedent-core/src/graph_imputation_contract.rs" = ["impl:GraphImputationParts#0/fn:contract_digest#0", "impl:GraphImputationParts#0/fn:declared_candidate_identity#0", "impl:GraphImputationParts#0/fn:source_digest#0"]
 "crates/antecedent-core/src/intervention.rs" = ["impl:CanonicalEncode for Intervention#0/fn:encode#0"]
 "crates/antecedent-core/src/measurement_model.rs" = ["fn:measurement_data_digest#0", "impl:MeasurementParameters#0/fn:write#0"]
@@ -231,7 +230,7 @@
 
 # Check the wire under variable relabelling and graph edge permutations.
 [identity.labelled_graph]
-"crates/antecedent-io-core/src/identity/graph.rs" = ["fn:admg_wire_is_canonical#0", "fn:dag_wire_is_canonical#0", "fn:selection_graph_wire#0", "impl:LabeledStaticGraphIdentityWire#0/fn:variable_space_dag#0"]
+"crates/antecedent-io-core/src/identity/graph.rs" = ["fn:selection_graph_wire#0", "impl:LabeledStaticGraphIdentityWire#0/fn:variable_space_dag#0"]
 
 # These generic framing helpers do not decide the meaning or order of their inputs.
 # Their callers still need independent equivalence review.
@@ -245,13 +244,15 @@
 "crates/antecedent-identify/src/compiled_product/render.rs" = { "fn:write_vars#0" = "Frames variables in supplied order; write_estimands and write_arena choose adjustment, instrument, mediator and expression coordinate roles." }
 "crates/antecedent-io-core/src/transported_counterfactual_artifact.rs" = { "fn:strings#0" = "Frames strings in supplied order; result_digest assigns checked and declared derivation roles." }
 
+"crates/antecedent-core/src/canonical_encode.rs" = { "fn:encode_flags#0" = "Frames a boolean slice in supplied order; query encoders select assignment, availability, history or fold roles.", "fn:encode_i64s#0" = "Frames an i64 slice in supplied order; synthetic-control, difference-in-differences and temporal-design queries select period and cohort roles.", "fn:encode_u32s#0" = "Frames a u32 slice in supplied order; query encoders select horizons, folds or clusters.", "fn:encode_usizes#0" = "Frames a usize slice in supplied order; query encoders select assignment, action, capacity or row roles." }
+
 # Trace restored facets to retained evidence and test refusal of a stronger restored label.
 [standing.restoration]
 
 # Trace emitted facets and check them against the independent input-to-output rule.
 [standing.transformation]
 "crates/antecedent/src/analysis/execute/bayesian_path/graph_posterior.rs" = ["fn:mix_graph_posterior_bayesian_envelope#0"]
-"crates/antecedent/src/analysis/execute/execute_helpers_envelope.rs" = ["fn:graph_posterior_mixture_status#0", "fn:most_conservative_identification_status#0", "fn:resolve_posterior_status#0"]
+"crates/antecedent/src/analysis/execute/execute_helpers_envelope.rs" = ["fn:graph_posterior_mixture_status#0"]
 "crates/antecedent/src/analysis/execute/execute_helpers_result.rs" = ["fn:report_subsampled_out_mass#0"]
 "crates/antecedent/src/analysis/graph_imputation_mix.rs" = ["fn:mix_completed_table#0"]
 "crates/antecedent/src/analysis/scientific_bridge_measurement.rs" = ["fn:derive_measurement_bridge_expecting_in#0"]
