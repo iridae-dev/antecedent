@@ -3404,6 +3404,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Preserved exact scale, quantile and Monte Carlo comparisons, removed temporary allocation from role framing and split long mixture checks. Refreshed the contract, design and statistics evidence bindings. Workspace rerun pending.
 - Replaced the bootstrap reason-string check with a two-horizon coefficient and mean split. Reviewed calibration, covariance and prediction helpers and retained exact binary64 regression values. Refreshed affected bindings.
 - Separated planner fixture setup from replay assertions. Kept the shared unit-scale stack fixture, added a check that a refused fingerprint collision retains its first owner and refreshed facade evidence bindings.
+- Removed an identity mapping at the declared-law Python boundary and retained the exported `into_closed_form_composition` name explicitly on the borrowing method.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12
