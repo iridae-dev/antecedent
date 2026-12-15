@@ -14,6 +14,7 @@ pub struct Welford {
     mass: f64,
     /// Sum of squared weights, for the reliability-weight variance and effective sample size.
     mass_sq: f64,
+    reliability_denom: f64,
     count: u64,
     mean: f64,
     m2: f64,
@@ -44,7 +45,15 @@ impl Welford {
     /// Empty accumulator.
     #[must_use]
     pub const fn new() -> Self {
-        Self { mass: 0.0, mass_sq: 0.0, count: 0, mean: 0.0, m2: 0.0, centered: None }
+        Self {
+            mass: 0.0,
+            mass_sq: 0.0,
+            reliability_denom: 0.0,
+            count: 0,
+            mean: 0.0,
+            m2: 0.0,
+            centered: None,
+        }
     }
 
     /// Add one observation with unit weight.
@@ -104,6 +113,9 @@ impl Welford {
                 };
             }
         }
+        let old_fraction = self.mass / total;
+        self.reliability_denom =
+            self.reliability_denom * old_fraction + 2.0 * (weight * old_fraction);
         self.mass = total;
         self.mass_sq += weight * weight;
         self.count += 1;
@@ -197,6 +209,7 @@ impl Welford {
             return None;
         }
         let denominator = self.mass - self.mass_sq / self.mass;
+        let denominator = if denominator > 0.0 { denominator } else { self.reliability_denom };
         (denominator > 0.0).then(|| (self.m2 / denominator).max(0.0))
     }
 
@@ -316,6 +329,14 @@ mod tests {
             assert_eq!(acc.mean(), 0.0);
             assert_eq!(acc.m2(), f64::INFINITY);
         }
+    }
+
+    #[test]
+    fn reliability_variance_retains_tiny_second_weight() {
+        let mut acc = Welford::new();
+        acc.try_push_weighted(1.0, 0.0).unwrap();
+        acc.try_push_weighted(1e-17, 1.0).unwrap();
+        assert_eq!(acc.reliability_sample_variance(), Some(0.5));
     }
 
     #[test]
