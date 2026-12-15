@@ -106,6 +106,14 @@ limitation report validate target fingerprints and the attribution code before
 using the snapshot. A change to an intermediate caller can require re-running
 a whole test target. This freshness check does not issue formal receipts.
 
+For an existing snapshot, run `python3 assurance/identity/site_links.py --refresh`.
+This replays every previously linked test whose build inputs changed. A change
+to the attribution tools requires replaying all targets. An unsuccessful run
+leaves the old snapshot intact. Pass additional discovery shards on the same
+command line to include new tests. The refresh alone does not discover new
+tests. Inspect dropped links, newly missed locations and changes in scientific
+scope before updating the limitation checkpoint.
+
 A passing inventory check is a consistency check. It conveys no
 scientific verdict. No generated binding should be copied by hand.
 

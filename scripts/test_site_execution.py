@@ -95,6 +95,20 @@ class ExecutionTest(unittest.TestCase):
             with patch.object(site_links, "attribution_key", return_value="changed"):
                 self.assertIn("attribution", site_links.snapshot_errors(index, snapshot, capture)[0])
 
+    def test_refresh_reexecutes_every_selector_of_a_changed_target(self):
+        capture = Mock()
+        capture.key.side_effect = lambda member: {"first/lib": "changed", "next/lib": "same"}[member]
+        refs = [f"unit:crates/{crate}/src/lib.rs::{name}" for crate, name in
+                (("first", "a"), ("first", "b"), ("next", "c"))]
+        snapshot = dict(attribution="current", targets={"first/lib": "old", "next/lib": "same"},
+                        execution={ref: [["file", "item"]] for ref in refs})
+        with patch.object(site_links, "attribution_key", return_value="current"):
+            reusable, stale = site_links.split_targets(snapshot, capture)
+            self.assertEqual(stale, refs[:2])
+            self.assertEqual(reusable, {refs[2]: {("file", "item")}})
+        with patch.object(site_links, "attribution_key", return_value="changed"):
+            self.assertEqual(site_links.split_targets(snapshot, capture), ({}, refs))
+
     def test_zero_tests_or_missing_profile_cannot_confirm_entry(self):
         ref = "unit:crates/example/src/lib.rs::checks"
         for result in [(0, "0 passed; 0 failed", {}, None),

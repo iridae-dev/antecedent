@@ -6,10 +6,13 @@ never assertion of a scientific property or eligibility of a compiled unit.
 from __future__ import annotations
 
 from collections import defaultdict
+import argparse
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import _paths  # noqa: E402,F401
@@ -121,7 +124,42 @@ def snapshot_errors(index, snapshot, capture):
     return errors
 
 
-def generate(root, profiles):
+def split_targets(snapshot, capture):
+    """Reuse only entries whose profiler and complete target inputs still match."""
+    reusable = {}
+    rerun = []
+    same_tool = snapshot["attribution"] == attribution_key(capture.root)
+    for ref, locations in snapshot["execution"].items():
+        member = member_for(ref)
+        if same_tool and snapshot["targets"].get(member) == capture.key(member):
+            reusable[ref] = set(map(tuple, locations))
+        else:
+            rerun.append(ref)
+    return reusable, rerun
+
+
+def refresh(root, extra):
+    """Re-execute stale selectors. New source discoveries can be included as shards."""
+    snapshot = load_toml(root / BINDINGS)
+    capture = execution.Capture(root)
+    reusable, rerun = split_targets(snapshot, capture)
+    capture.inputs.check_unchanged()
+    with tempfile.TemporaryDirectory() as tmp:
+        profiles = list(extra)
+        if rerun:
+            output = Path(tmp) / "refresh.jsonl"
+            command = [sys.executable, str(root / coverage.DIRECTORY / "site_execution.py"),
+                       str(output), "--discover"]
+            for ref in sorted(rerun):
+                command.extend(["--selector", ref])
+            subprocess.run(command, cwd=root, check=True)
+            profiles.append(output)
+        result = generate(root, profiles, reusable=reusable)
+        capture.inputs.check_unchanged()
+        return result
+
+
+def generate(root, profiles, *, reusable=None):
     import site_inventory as inventory
 
     index = Index(root)
@@ -131,6 +169,13 @@ def generate(root, profiles):
     relevant.update((s["file"], s["item"]) for data in reviews.values() for s in data["sites"])
     capture = execution.Capture(root)
     runs, executed = observations(index, profiles, relevant, capture)
+    if reusable:
+        for ref, locations in reusable.items():
+            if ref not in executed:
+                runs[ref] = locations & relevant
+                if not runs[ref]:
+                    del runs[ref]
+                executed.add(ref)
     if not runs:
         raise ValueError("no observed production entries")
     previous = root / BINDINGS
@@ -156,6 +201,15 @@ def generate(root, profiles):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        sys.exit("usage: python3 assurance/identity/site_links.py DISCOVERY.jsonl ...")
-    (REPO_ROOT / BINDINGS).write_text(generate(REPO_ROOT, [Path(p) for p in sys.argv[1:]]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh", action="store_true", help=refresh.__doc__)
+    parser.add_argument("profiles", type=Path, nargs="*")
+    args = parser.parse_args()
+    if not args.profiles and not args.refresh:
+        parser.error("provide discovery JSONL shards or --refresh")
+    text = (refresh if args.refresh else generate)(REPO_ROOT, args.profiles)
+    destination = REPO_ROOT / BINDINGS
+    with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
+        candidate = Path(tmp) / destination.name
+        candidate.write_text(text, encoding="utf-8")
+        candidate.replace(destination)
