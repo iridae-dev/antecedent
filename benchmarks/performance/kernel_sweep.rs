@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use antecedent_kernels::{cholesky::*, gram::*, numeric::*, portable, update_scatter};
 use std::{hint::black_box, io::Write, time::Instant};
+// Darwin clock() reports process CPU microseconds. Use this only in the
+// standalone single-threaded benchmark, never in the kernel library.
+#[cfg(target_os = "macos")]
+fn cpu_us() -> u64 {
+    unsafe extern "C" {
+        fn clock() -> std::ffi::c_ulong;
+    }
+    // SAFETY: clock has no arguments or preconditions.
+    unsafe { clock() }
+}
 fn main() {
     let mut args = std::env::args().skip(1);
     let case = args.next().unwrap();
@@ -21,10 +31,13 @@ fn main() {
     }
     let b = data(n);
     let d = data(n * 4096);
-    let l = {
+    let codes: Vec<_> = a.iter().map(|x| (x.to_bits() % 16) as u32).collect();
+    let l = if matches!(case.as_str(), "inv" | "back" | "fwd") {
         let mut l = vec![0.; n * n];
         cholesky_spd_into(&a, n, &mut l).unwrap();
         l
+    } else {
+        Vec::new()
     };
     let mut out = vec![0.; n * n];
     let mut y = vec![0.; n];
@@ -43,6 +56,14 @@ fn main() {
                 y.fill(0.);
                 update_scatter(&mut y, out, 5, &b);
             }
+            "scalar-pairs" => antecedent_kernels::scalar::pairwise_l1_fill(&b, out).unwrap(),
+            "counts" => antecedent_kernels::scalar::accumulate_contingency(
+                &codes,
+                &codes,
+                &mut out[..256],
+                16,
+            )
+            .unwrap(),
             "pairs" => portable::pairwise_l1_fill(&b, out).unwrap(),
             _ => panic!(),
         }
@@ -51,6 +72,28 @@ fn main() {
     run(&mut out);
     for x in &out {
         file.write_all(&x.to_le_bytes()).unwrap();
+    }
+    #[cfg(target_os = "macos")]
+    if args.next().as_deref() == Some("cpu") {
+        let mut times = Vec::new();
+        for _ in 0..7 {
+            let start = cpu_us();
+            let mut count = 0;
+            loop {
+                for _ in 0..4 {
+                    run(&mut out);
+                }
+                count += 4;
+                let elapsed = cpu_us() - start;
+                if elapsed >= 15000 {
+                    times.push(elapsed * 1000 / count);
+                    break;
+                }
+            }
+        }
+        times.sort();
+        println!("{}", times[3]);
+        return;
     }
     let mut times = Vec::new();
     for _ in 0..7 {

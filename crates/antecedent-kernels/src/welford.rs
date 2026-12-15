@@ -277,12 +277,40 @@ pub fn try_update_scatter(
         return Err(ScatterError::ShapeMismatch);
     }
     let correction = n_before as f64 / next as f64;
-    for i in 0..dim {
-        let delta_i = x[i] - mean[i];
-        for j in i..dim {
-            let value = m2[i * dim + j] + delta_i * (x[j] - mean[j]) * correction;
-            m2[i * dim + j] = value;
-            m2[j * dim + i] = value;
+    // Aligned strides repeatedly hit the same cache sets on mirrored writes.
+    if dim < 256 || !dim.is_multiple_of(128) {
+        for i in 0..dim {
+            let delta_i = x[i] - mean[i];
+            for j in i..dim {
+                let value = m2[i * dim + j] + delta_i * (x[j] - mean[j]) * correction;
+                m2[i * dim + j] = value;
+                m2[j * dim + i] = value;
+            }
+        }
+    } else {
+        // Update the authoritative upper triangle in contiguous runs. Mirror
+        // while both tiles are hot, without reading stale lower-triangle values.
+        const TILE: usize = 32;
+        for start in (0..dim).step_by(TILE) {
+            let end = (start + TILE).min(dim);
+            for col in (start..dim).step_by(TILE) {
+                let stop = (col + TILE).min(dim);
+                for i in start..end {
+                    let delta = x[i] - mean[i];
+                    let first = i.max(col);
+                    let row = &mut m2[i * dim + first..i * dim + stop];
+                    for ((v, &sample), &center) in
+                        row.iter_mut().zip(&x[first..stop]).zip(&mean[first..stop])
+                    {
+                        *v += delta * (sample - center) * correction;
+                    }
+                }
+                for j in col..stop {
+                    for i in start..end.min(j) {
+                        m2[j * dim + i] = m2[i * dim + j];
+                    }
+                }
+            }
         }
     }
     for (slot, value) in mean.iter_mut().zip(x) {

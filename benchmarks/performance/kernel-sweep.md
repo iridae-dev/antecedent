@@ -65,3 +65,29 @@ of a diagonally dominant fixture. Scratch is reused where the API allows.
 | square (vs a3de2a4431) | 32 | 99869 | 83861 |
 | square (vs a3de2a4431) | 99 | 2525812 | 2431059 |
 | square (vs a3de2a4431) | 192 | 18480458 | 15907166 |
+
+## Process CPU time
+
+Concurrent load caused substantial variation in wall time. The following
+comparisons use the same release settings with the driver's optional
+`cpu` argument after the output path on macOS. Each batch uses at least
+15 ms of process CPU time, sampled every four calls. The reference library
+was built from the starting kernel sources with rustc -O, one codegen
+unit, embedded bitcode and the same release antecedent-core dependency.
+Use the final driver in both builds. CPU time still includes cache contention
+and frequency changes. Ratios near one are inconclusive.
+
+Scatter updates reuse the matrix and reset the mean before each update.
+The first call's matrix is compared in full. At 193 and 257 dimensions
+the tiled prototype was 8% slower. The shipped path keeps simple loops
+except for widths of at least 256 with a whole KiB row stride.
+Counts uses N² observations and 16 levels per axis. Scalar pairs fills N²
+distances. The input setup and output file writes are outside timing.
+
+| Operation | N | Before CPU ns | After CPU ns |
+| --- | ---: | ---: | ---: |
+| scatter | 256 | 54778 | 37445 |
+| scatter | 384 | 113683 | 91284 |
+| scatter | 511 | 141222 | 139574 |
+| scatter | 512 | 634583 | 172920 |
+| scatter | 768 | 508343 | 348795 |
