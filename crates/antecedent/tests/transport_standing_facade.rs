@@ -1167,8 +1167,7 @@ fn a_selection_into_a_parent_restores_the_standing(
             justification: "separately generated fits".into(),
         },
     };
-    let restored =
-        verify_mechanism_transport(&source, &declaration, identity, &ctx()).unwrap();
+    let restored = verify_mechanism_transport(&source, &declaration, identity, &ctx()).unwrap();
     assert_eq!(&restored.claim_standing(), standing);
     let wrong =
         verify_mechanism_transport(&source, &declaration, &"0".repeat(64), &ctx()).unwrap_err();

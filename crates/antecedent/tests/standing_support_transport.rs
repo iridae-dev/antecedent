@@ -31,6 +31,39 @@ fn a_weaker_label_is_supported_only_under_its_stated_premise() {
 
 #[test]
 fn a_library_transported_node_states_its_support_premise_once() {
+    use antecedent_core::SupportStatus;
+    for status in SupportStatus::ALL {
+        let label = status.as_str();
+        let premise = format!("support_label:{label}");
+        let needs_premise = match status {
+            SupportStatus::WeakOverlap | SupportStatus::Extrapolative => true,
+            SupportStatus::Supported
+            | SupportStatus::OutsideEmpiricalSupport
+            | SupportStatus::MissingEvidence => false,
+        };
+        for present in [false, true] {
+            let mut assumptions = vec!["selection acts on age only".to_owned()];
+            if present {
+                assumptions.push(premise.clone());
+            }
+            let node = library_transported_node(
+                "carried",
+                "cohort_transport",
+                "route-identity",
+                "clinic_b",
+                label,
+                assumptions.clone(),
+            );
+            if needs_premise && !present {
+                assumptions.push(premise.clone());
+            }
+            assert_eq!(node.assumptions, assumptions, "{label}, present={present}");
+            assert_eq!(
+                node.support == SupportStanding::Supported,
+                needs_premise || status == SupportStatus::Supported,
+            );
+        }
+    }
     let node = library_transported_node(
         "carried",
         "cohort_transport",

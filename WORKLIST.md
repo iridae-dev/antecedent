@@ -3453,6 +3453,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-12
 - FA-7 and FA-8 build correction. The design library exposed a fixture adapter that imports a test-only core module, breaking default builds and LinearClaim extraction. Unit and integration tests now compile the same private source. The default library build and strict development Clippy passed. Exact profiles confirmed 64 links from 45 selectors before updating 43 bindings.
 - FA-7 and FA-8 receipts. Eight records earned at 6e2ddd225c after normal compilation was repaired. All seven Aeneas checks and nine bounded harnesses passed. Both standing properties passed on production and detected the weighted-slot mutant. Further selector edits require refreshing the inventory-dependent records.
 - FA-8 test discovery. Regenerated the facade and estimate suites and maps. All 4,835 existing registry IDs remain, with 19 target changes and 895 further map references refreshed. Added the conformal interval target, 61 Rust test sources and the execution diagnostic to reach 4,898 entries. The registry check, layout check and development build of the affected targets passed in an isolated snapshot.
+- FA-7 and FA-8 controls. The chain test checks all unequal stage swaps and missing sources or factors under a fixed declaration, then recompiles reversed source and factor orders. Transport now checks every support status with the corresponding premise absent and present. Both exact tests passed and entered all four registered sites. Rustfmt also normalized a wrapped verification call.
 
 ## 6. Appendices
 

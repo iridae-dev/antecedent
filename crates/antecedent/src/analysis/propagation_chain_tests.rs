@@ -469,6 +469,59 @@ fn site_chain_program_writes_the_dependence_status_by_its_fixed_word() {
         "the draft has a combining stage"
     );
     assert_eq!(chain_digest(program), released_chain_digest(program), "released bytes kept");
+    // Keep the declaration fixed so the plan writer must distinguish each edit.
+    let digest_plan = |plan| {
+        chain_digest(&ChainProgram::new(
+            program.draft().clone(),
+            program.deferred().cloned(),
+            plan,
+            program.declaration_identity().to_owned(),
+        ))
+    };
+    crate::identity_laws::ordered_swaps_laws(&program.plan().stages, |stages| {
+        let mut varied = program.plan().clone();
+        varied.stages = stages.to_vec();
+        Some(digest_plan(varied))
+    });
+    let base = chain_digest(program);
+    let mut missing = program.plan().clone();
+    missing.stages.iter_mut().find(|stage| stage.sources.len() > 1).unwrap().sources.remove(0);
+    assert_ne!(base, digest_plan(missing));
+
+    // Compile both source and factor orders. Compare the plans under a common
+    // declaration because the outer declaration also records the input wire.
+    let mut shared = draft(ChainReading::Spread, LawMeaning::Posterior);
+    for source in &mut shared.sources {
+        *source = source
+            .clone()
+            .with_factor(SharedFactorKind::Row, "shared-a")
+            .with_factor(SharedFactorKind::Row, "shared-b");
+    }
+    let compiled = |wire| {
+        compile_propagation_chain(wire, &ctx())
+            .unwrap()
+            .lowered()
+            .propagation_chain()
+            .unwrap()
+            .plan()
+            .clone()
+    };
+    let expected = compiled(shared.clone());
+    let mut changed = expected.clone();
+    let dependence = changed
+        .stages
+        .iter_mut()
+        .filter_map(|s| s.dependence.as_mut())
+        .find(|d| d.shared.len() == 2)
+        .unwrap();
+    dependence.shared.pop();
+    assert_ne!(digest_plan(expected.clone()), digest_plan(changed));
+    shared.sources.reverse();
+    assert_eq!(digest_plan(expected.clone()), digest_plan(compiled(shared.clone())));
+    for source in &mut shared.sources {
+        source.factors.reverse();
+    }
+    assert_eq!(digest_plan(expected), digest_plan(compiled(shared)));
     crate::identity_laws::injective(
         &statuses,
         |status| *status,

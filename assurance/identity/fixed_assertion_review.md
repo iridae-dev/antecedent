@@ -453,7 +453,7 @@ At review, 29 sites across the inventory had only fixed assertions among their R
 - **Scope** injective over Independent, Dependent, and Unknown. The test calls ChainProgram::write. Released bytes of the compiled chain still match.
 - **Control** Two statuses do not share a digest. The identity word still matches the released Debug spelling.
 - **Assumptions** The fixture chain has a dependence stage. BLAKE3 collision neglected.
-- **Limits** Stage order and the source and factor sets were not generated.
+- **Limits** The writer check swaps every unequal stage pair and removes a source or shared factor under a fixed declaration. Recompiling reversed source and factor lists preserves the plan encoding. A reordered plan need not itself be admissible.
 
 ### `antecedent.planner.lowered.decision.DecisionProgram.write`
 
@@ -1880,4 +1880,4 @@ The remaining 21 identity sites and two standing sites have the following bounds
 | Standing site | Scope and control |
 | --- | --- |
 | `facade.multi_level_treatment.publish_interval` | Check the published interval against the estimate and standard error, with a record, or require the withholding reason. The pairwise fixture separately checks unmeasured standing. Publication depends on available evidence. |
-| `facade.composition_verification.with_support_premise` | An extrapolative premise appears once whether already present or absent. Ordinary support adds none and outside support stays unsupported. The fixture checks the node constructor. |
+| `facade.composition_verification.with_support_premise` | All five support statuses with the premise present and absent. Weak overlap and extrapolation add the premise only if needed. Other statuses preserve the supplied assumptions. Outside support and missing evidence remain unsupported. |
