@@ -312,15 +312,35 @@ fn factor_design_gram<const SCALED: bool>(
         if SCALED { (value / scales[c]) / norms[c] } else { value / norms[c] }
     };
     let mut l = vec![0.0; p * p];
+    // Keep a bounded panel of normalized observations. Accumulate in the
+    // original observation order across panel boundaries, including the
+    // initial negative zero used by Iterator::sum for floating point.
+    let panel = n.min(256);
+    let mut scratch = vec![0.0; panel * p];
+    l.fill(-0.0);
+    for start in (0..n).step_by(panel.max(1)) {
+        let len = (n - start).min(panel);
+        for (c, dst) in scratch.chunks_exact_mut(panel).enumerate() {
+            for (to, &from) in dst.iter_mut().zip(&column(c)[start..start + len]) {
+                *to = normalize(from, c);
+            }
+        }
+        for i in 0..p {
+            let left = &scratch[i * panel..i * panel + len];
+            for j in 0..=i {
+                let right = &scratch[j * panel..j * panel + len];
+                let dot = &mut l[i * p + j];
+                for (&a, &b) in left.iter().zip(right) {
+                    *dot += a * b;
+                }
+            }
+        }
+    }
     let floor = n.max(p) as f64 * f64::EPSILON;
     for i in 0..p {
+        l[i * p + i + 1..(i + 1) * p].fill(0.0);
         for j in 0..=i {
-            let dot: f64 = column(i)
-                .iter()
-                .zip(column(j))
-                .map(|(&a, &b)| normalize(a, i) * normalize(b, j))
-                .sum();
-            let mut acc = dot;
+            let mut acc = l[i * p + j];
             for q in 0..j {
                 acc -= l[i * p + q] * l[j * p + q];
             }

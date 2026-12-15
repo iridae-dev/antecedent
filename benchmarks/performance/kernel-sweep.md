@@ -27,3 +27,7 @@ of a diagonally dominant fixture. Scratch is reused where the API allows.
 | inv | 32 | 49342 | 10314 |
 | inv | 129 | 7968729 | 604471 |
 | inv | 256 | 58378125 | 14458375 |
+| gram | 2 | 26170 | 26092 |
+| gram | 8 | 269069 | 176116 |
+| gram | 33 | 4256656 | 1997244 |
+| gram | 64 | 11678020 | 7799417 |
