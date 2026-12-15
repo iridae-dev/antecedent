@@ -464,6 +464,41 @@ fn preflight_returns_specific_errors_before_admission() {
 #[test]
 fn site_checked_world_point_parents_and_evidence() {
     let (target, first, second, p0, p1) = fixture();
+    use antecedent_contract::composition_claim_premises_identity;
+    use antecedent_contract::obligation::{ObligationKind, ObligationRecord, ObligationScope};
+    use antecedent_contract::reasoning::AssumptionSlot;
+    use antecedent_core::assumption::{AssumptionSource, AssumptionStatus};
+
+    // Premises retain the exact stored assumption sequence. Exercise that
+    // encoder independently of composition, which checks parent agreement.
+    let mut sequences = Vec::new();
+    for length in 0..=3 {
+        for word in 0..1_usize << length {
+            let ids: Vec<_> = (0..length).map(|i| ["a", "b"][(word >> i) & 1]).collect();
+            let obligations: Vec<_> = ids
+                .iter()
+                .map(|&id| {
+                    ObligationRecord::new(
+                        id,
+                        ObligationScope::Program,
+                        AssumptionSource::UserDeclared,
+                        ObligationKind::CheckNotRun,
+                        AssumptionStatus::Declared,
+                        "pending check",
+                    )
+                })
+                .collect();
+            let mut claim = p0.clone();
+            claim.reasoning.assumptions =
+                SlotAvailability::Available(AssumptionSlot::new(obligations));
+            let digest = composition_claim_premises_identity(&claim);
+            for (other, prior) in &sequences {
+                assert_eq!(&ids == other, &digest == prior);
+            }
+            sequences.push((ids, digest));
+        }
+    }
+    assert_eq!(sequences.len(), 15);
     let proof = |claims: [&ClaimEnvelope; 2], reversed: bool| {
         let mut parents = vec![
             WorldPointParent { claim: claims[0], target: &first },
