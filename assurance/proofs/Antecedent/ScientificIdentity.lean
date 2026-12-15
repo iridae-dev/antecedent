@@ -54,4 +54,25 @@ theorem reindex_edges (o : TotalOrder (L × L)) (lab lab' : N → L) (move : N �
   rw [List.map_map, same] at h
   exact encodeSet_perm o h
 
+/-- A canonical undirected pair retains exactly the unordered endpoints.
+This covers loops too. Whether a graph admits them is a separate question. -/
+theorem oriented_iff (o : TotalOrder L) (a b c d : L) :
+    (if o.le a b then (a,b) else (b,a)) = (if o.le c d then (c,d) else (d,c)) ↔
+      (a = c ∧ b = d) ∨ (a = d ∧ b = c) := by
+  constructor
+  · split <;> split <;> simp only [Prod.mk.injEq] <;> grind
+  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+    · rfl
+    · have h := o.total a b
+      have ha := o.antisymm a b
+      split <;> split <;> grind
+
+/-- Keeping the same endpoints while moving one occurrence across edge
+roles always changes the stream, even if the pair occurs in both roles. -/
+theorem move_role_changes (o : TotalOrder (L × L)) (d b : List (L × L)) (p : L × L) :
+    encodeTwo o (p :: d) b ≠ encodeTwo o d (p :: b) := by
+  intro eq
+  have h := (encodeTwo_inj o eq).1.length_eq
+  simp at h
+
 end Antecedent.ScientificIdentity

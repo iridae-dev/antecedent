@@ -1947,14 +1947,14 @@ replay_test = "crates/antecedent/src/planner/lowered/site_tests.rs"
 
 [[records]]
 id = "identity.scientific_associations"
-proposition = "For lists with unique keys, equal canonical streams are equivalent to equal membership of whole key/value associations. Swapping unequal values between distinct keys changes the stream. Equal directed and bidirected streams are equivalent to permutation within each role. Label-preserving reindexing leaves an edge stream unchanged."
+proposition = "For lists with unique keys, equal canonical streams are equivalent to equal membership of whole key/value associations. Swapping unequal values between distinct keys changes the stream. Equal directed and bidirected streams are equivalent to permutation within each role. Label-preserving reindexing leaves an edge stream unchanged. Canonical orientation identifies exactly unordered endpoints, and transferring one occurrence between roles changes the stream."
 scope = "Keyed class masses and the labelled edge components of DAG and ADMG identity. The stream model uses the existing total-order and framing laws."
 trusted = [
     "the Lean 4 kernel",
     "the production writers implement the model orders, framing and endpoint labelling",
 ]
 limitations = [
-    "The model assumes canonical orientation of bidirected edges and unique admitted keys. It does not prove floating point conversion, isolated-node encoding, or the Rust implementation.",
+    "The edge-stream theorem takes canonically oriented bidirected edges after deduplication. The keyed theorem requires unique admitted keys. It does not prove floating point conversion, isolated-node encoding, or the Rust implementation.",
     "The theorems concern streams. Transferring equality back from hashes requires collision freedom.",
 ]
 operations = [
@@ -1972,6 +1972,8 @@ theorems = [
     "Antecedent.ScientificIdentity.reassignment_changes",
     "Antecedent.ScientificIdentity.edge_roles_iff",
     "Antecedent.ScientificIdentity.reindex_edges",
+    "Antecedent.ScientificIdentity.oriented_iff",
+    "Antecedent.ScientificIdentity.move_role_changes",
 ]
 model_items = [
     { file = "crates/antecedent/src/class_prior.rs", items = ["impl:ClassPrior#0/fn:identity_wire#0"] },
