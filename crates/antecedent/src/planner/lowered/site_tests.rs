@@ -396,7 +396,7 @@ fn static_linear_handoff_replays_lean_cases() {
     )
     .unwrap();
     let cases = include_str!("handoff_cases.txt");
-    assert_eq!(cases.lines().count(), 17);
+    assert_eq!(cases.lines().count(), 21);
     for row in cases.lines().skip(8) {
         replay_adjusted_case(row);
     }
@@ -489,6 +489,19 @@ fn replay_adjusted_case(row: &str) {
         "control" | "active" => {
             parts.world_obligations.remove(usize::from(case == "active"));
         }
+        "reordered" => parts.world_obligations.reverse(),
+        "duplicate" => parts.world_obligations.push(parts.world_obligations[0].clone()),
+        "foreign" => {
+            let first = &parts.world_obligations[0];
+            parts.world_obligations[0] = antecedent_identify::IdentificationObligation::for_world(
+                ScientificWorldId::from_raw(9),
+                first.outcome(),
+                first.claim_class(),
+                first.unresolved().to_vec(),
+                first.numerical_value(),
+            );
+        }
+        "inference" => {}
         "contrast" => parts.assembled = None,
         "markov" => source
             .required_assumptions
@@ -513,7 +526,11 @@ fn replay_adjusted_case(row: &str) {
     } else {
         match raw.bind_target(target) {
             Ok(p) => p,
-            Err(ProductRefusal::MissingWorldObligation { .. }) => {
+            Err(
+                ProductRefusal::MissingWorldObligation { .. }
+                | ProductRefusal::DuplicateWorldObligation { .. }
+                | ProductRefusal::UnexpectedWorldObligation { .. },
+            ) => {
                 return assert_eq!(expected, "world");
             }
             Err(ProductRefusal::MissingAssembledObligation) => {
@@ -527,6 +544,16 @@ fn replay_adjusted_case(row: &str) {
         panic!("no retained product")
     };
     Arc::make_mut(retained).product = Some(product.clone());
+    if case == "inference" {
+        use crate::planner::statistical::Realization;
+        use antecedent_core::{LikelihoodModel, OrdinaryBayesianLikelihood, Prior};
+        assert!(matches!(lowered.statistical.realization(), Realization::Frequentist(_)));
+        Arc::make_mut(&mut lowered.statistical).realization =
+            Realization::Bayesian(OrdinaryBayesianLikelihood::new(
+                LikelihoodModel::new("linear").unwrap(),
+                Prior::new("normal").unwrap(),
+            ));
+    }
     match lowered.require_linear_admission(&plan, &product) {
         Ok(()) => assert_eq!(expected, "accepted", "{row}"),
         Err(e) => {

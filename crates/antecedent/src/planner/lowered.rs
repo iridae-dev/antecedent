@@ -1785,6 +1785,20 @@ const _: () = {
 };
 
 impl LoweredProgram {
+    fn linear_inference_matches(&self) -> bool {
+        use crate::planner::statistical::Realization;
+        use antecedent_core::InferenceSelection;
+
+        let ProblemTarget::Target(target) = self.scientific.target() else {
+            return false;
+        };
+        matches!(
+            (target.inference(), self.statistical.realization()),
+            (InferenceSelection::Frequentist, Realization::Frequentist(_))
+                | (InferenceSelection::Bayesian, Realization::Bayesian(_))
+        )
+    }
+
     /// Method records for the methods resolved at lowering, without running the program.
     #[deprecated(since = "3.1.0", note = "use citations()")]
     #[must_use]
@@ -1972,6 +1986,7 @@ impl LoweredProgram {
             != method.identifier.as_deref()
             || self.statistical.estimator().as_ref().map(crate::EstimatorId::as_str)
                 != method.estimator.as_deref()
+            || !self.linear_inference_matches()
         {
             "method"
         } else {

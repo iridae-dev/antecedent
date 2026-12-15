@@ -118,7 +118,7 @@ def Identifies (s : Study) (p : Problem) (i : Product) : Prop :=
   i.target = p.target ∧ i.functional = s.licensed ∧
   (i.outcome, i.claim) = linearClaim i.standing ∧ i.standing.le s.ceiling ∧
   i.outcome = .identified ∧ i.standing = .nonparametric ∧
-  i.bound = true ∧ i.worlds = [0, 1] ∧ i.assembled = true
+  i.bound = true ∧ i.worlds.Perm [0, 1] ∧ i.assembled = true
 
 /-- The target check and the complete consumer comparison are distinct. -/
 def handoff (target : Target) (retained : Option Product) (consumed : Product) : Bool :=
@@ -217,10 +217,10 @@ theorem observed_claim {s : Study} {p : Problem} {i : Product} {a : Statistical}
   exact ⟨rfl, hn, by simp [observe, statesIdentified, ho, hclass]⟩
 
 /-- Target binding checks the contrast before the estimator sees it.
-    World IDs are listed in control/active order in this fragment. -/
+    Each control and active ID must occur exactly once, in either order. -/
 def admission (s : Study) (i : Product) (consumer : Product) (method : Method) : String :=
   if !i.bound then "binding"
-  else if i.worlds != [0, 1] then "world"
+  else if ¬ i.worlds.Perm [0, 1] then "world"
   else if !i.assembled then "assembled"
   else if !handoff s.target (some i) consumer then "handoff"
   else if i.standing != .nonparametric || !statesIdentified i.outcome i.claim then "status"
@@ -232,7 +232,7 @@ def admission (s : Study) (i : Product) (consumer : Product) (method : Method) :
 
 theorem admission_sound (s : Study) (i c : Product) (m : Method)
     (ok : admission s i c m = "accepted") :
-    i = c ∧ i.target = s.target ∧ i.bound = true ∧ i.worlds = [0, 1] ∧
+    i = c ∧ i.target = s.target ∧ i.bound = true ∧ i.worlds.Perm [0, 1] ∧
     i.assembled = true ∧ i.standing = .nonparametric ∧
     statesIdentified i.outcome i.claim = true ∧ i.functional = s.licensed ∧ m = s.method := by
   unfold admission at ok

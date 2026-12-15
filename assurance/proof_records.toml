@@ -1765,7 +1765,7 @@ model_items = [
     { file = "crates/antecedent/src/analysis/lowering/static_effect.rs", items = ["fn:lower#0", "fn:identification_layer#0", "fn:physical_operators#0"] },
     { file = "crates/antecedent/src/analysis/lowering/decision.rs", items = ["fn:evidence_program#0"] },
     { file = "crates/antecedent/src/analysis/compiled_linear.rs", items = ["fn:retain_linear_gaussian#0", "fn:required_factors#0", "fn:world_obligations#0"] },
-    { file = "crates/antecedent/src/planner/lowered.rs", items = ["impl:LoweredProgram#0/fn:validate_identification_target#0", "impl:LoweredProgram#0/fn:require_consumed_identification#0", "impl:LoweredProgram#0/fn:require_linear_admission#0"] },
+    { file = "crates/antecedent/src/planner/lowered.rs", items = ["impl:LoweredProgram#0/fn:validate_identification_target#0", "impl:LoweredProgram#0/fn:require_consumed_identification#0", "impl:LoweredProgram#0/fn:require_linear_admission#0", "impl:LoweredProgram#0/fn:linear_inference_matches#0"] },
     { file = "crates/antecedent-identify/src/compiled_product/product.rs", items = ["impl:CompiledIdentificationProduct#0/fn:validate_target#0", "impl:PartialEq for CompiledIdentificationProduct#0/fn:eq#0"] },
 ]
 theorems = [

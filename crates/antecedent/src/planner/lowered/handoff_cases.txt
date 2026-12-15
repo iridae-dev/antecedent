@@ -10,6 +10,10 @@ adjusted accepted
 unbound binding
 control world
 active world
+reordered accepted
+duplicate world
+foreign world
+inference method
 contrast assembled
 restricted status
 markov premise
