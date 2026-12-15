@@ -295,15 +295,6 @@
 [identity.collection."crates/antecedent-estimate/src/temporal_dependent_interval.rs"]
 "fn:replicate_set_digest#0" = "Replicate records bind replicate id, selection digest and optional point in supplied order. Compare replicate reorderings and id/selection/point reassociation including None."
 
-[identity.collection."crates/antecedent-identify/src/compiled_product/render.rs"]
-"fn:write_arena#0" = "Indexed expression nodes, variable sets, assignment sets, lists and population names are framed in arena index order. Use valid reconstructed arenas to compare preserved references, node/list reordering and intervened variable-value pairs."
-"fn:write_assumptions#0" = "Assumption records are emitted in entry order with a length prefix. Check whether assumption order and repetition are semantic for compiled artifacts and exercise the documented rule."
-"fn:write_derivation#0" = "Derivation rule and detail are encoded in trace-step order. Swap unequal dependent steps and alter a detail. Verify a different derivation cannot replay as the original."
-"fn:write_estimands#0" = "Each estimand carries method, role-separated variable lists, functional index and optional RD parameters. Swap variables between adjustment, instrument and mediator roles. Test ordering and RD presence/value changes."
-"fn:write_factors#0" = "Factor names and their associated variable lists are emitted as ordered factors. Compare factor/name and variable association, reversal and duplicate factor handling."
-"fn:write_obligations#0" = "Obligation code and detail are written in input order with length. Vary code/detail pair, ordering and duplicates and verify replay retains each unresolved obligation."
-"fn:write_worlds#0" = "World id, outcome, claim class and nested obligations are written in world order. Vary world order and swap obligations between worlds. Compare None versus actual world identifiers."
-
 [identity.collection."crates/antecedent-identify/src/recovery.rs"]
 "fn:derivation_identity#0" = "Recovery derivation frames rule, graph and population with ordered expression/factor/margin and effect roles. Compare independently indexed derivation nodes, conditioning and graph edges. Mutate each role and duplicate rule."
 

@@ -1060,3 +1060,161 @@ fn product_identity_omits_diagnostics_and_expression_derivation_metadata() {
         assert!(functional.is_identified_claim());
     }
 }
+
+// Compare both retained equality and the public digest to the fixture's independent key.
+fn compare_products(cases: &[(u32, CompiledIdentificationProduct)]) {
+    let ids: Vec<_> = cases.iter().map(|(_, p)| p.identity()).collect();
+    for (i, (a, x)) in cases.iter().enumerate() {
+        for (j, (b, y)) in cases.iter().enumerate() {
+            assert_eq!(a == b, x == y, "product {i} vs {j}");
+            assert_eq!(a == b, ids[i] == ids[j], "digest {i} vs {j}");
+        }
+    }
+}
+
+#[test]
+fn fa7_product_trace_factor_and_assumption_sequences() {
+    for axis in 0..4 {
+        let mut cases = Vec::new();
+        for len in 0..=3 {
+            for key in 0..4u32.pow(len) {
+                let mut p = empty_product(
+                    IdentificationOutcome::Unidentified,
+                    IdentificationClaimClass::ModelConditional,
+                    None,
+                );
+                for j in 0..len {
+                    let atom = (key >> (2 * j)) & 3;
+                    let name = if atom & 1 == 0 { "a" } else { "b" };
+                    let detail = if atom & 2 == 0 { "x" } else { "y" };
+                    match axis {
+                        0 => p.derivation.push(name, detail),
+                        1 => p.required_factors.push(RequiredFactor::new(
+                            name,
+                            vec![VariableId::from_raw(atom >> 1), VariableId::from_raw(2)],
+                        )),
+                        2 => p.unresolved_obligations.push(UnresolvedObligation::new(name, detail)),
+                        _ => {
+                            p.assumptions.push(AssumptionRecord {
+                                assumption: if atom & 1 == 0 {
+                                    Assumption::Positivity
+                                } else {
+                                    Assumption::Consistency
+                                },
+                                source: AssumptionSource::UserDeclared,
+                                scope: AssumptionScope::Identification,
+                                status: if atom & 2 == 0 {
+                                    AssumptionStatus::Supported
+                                } else {
+                                    AssumptionStatus::Contradicted
+                                },
+                            });
+                        }
+                    }
+                }
+                cases.push((4u32.pow(len) + key, p));
+            }
+        }
+        compare_products(&cases);
+    }
+}
+
+#[test]
+fn fa7_product_world_associations() {
+    let mut cases = Vec::new();
+    for m in 0..32 {
+        let outcome = IdentificationOutcome::Unidentified;
+        let class = IdentificationClaimClass::ModelConditional;
+        let mut parts = CompiledProductParts::new(outcome, class);
+        for i in 0..2 {
+            let item =
+                UnresolvedObligation::new("support", if m & (1 << i) == 0 { "a" } else { "b" });
+            let mut items = vec![item.clone()];
+            if m & 4 != 0 && i == 0 {
+                items.push(item);
+            }
+            let value = if m & 16 == 0 { None } else { Some(1.) };
+            parts.world_obligations.push(IdentificationObligation::for_world(
+                ScientificWorldId::from_raw(i),
+                outcome,
+                class,
+                items,
+                value,
+            ));
+        }
+        if m & 8 != 0 {
+            parts.world_obligations.reverse();
+        }
+        let build = |parts| {
+            CompiledIdentificationProduct::new(
+                vec![],
+                CausalExprArena::new(),
+                DerivationTrace::default(),
+                AssumptionSet::new(),
+                vec![],
+                parts,
+            )
+        };
+        cases.push((m & 15, build(parts.clone()).unwrap()));
+        // The raw writer uses zero for absence. A missing ID must never reach it as world zero.
+        parts.world_obligations[0] =
+            IdentificationObligation::assembled(outcome, class, vec![], None);
+        assert_eq!(build(parts), Err(ProductRefusal::WorldObligationMissingWorld));
+    }
+    compare_products(&cases);
+}
+
+#[test]
+fn fa7_product_arena_indices_and_estimand_roles() {
+    let v = VariableId::from_raw;
+    for axis in 0..2 {
+        let mut cases = Vec::new();
+        for m in 0..64 {
+            let mut p = empty_product(
+                IdentificationOutcome::Identified,
+                IdentificationClaimClass::IdentifiedClaim,
+                None,
+            );
+            let a = &mut p.arena;
+            let vars =
+                if axis == 0 && m & 32 != 0 { vec![v(1), v(0), v(1)] } else { vec![v(0), v(1)] };
+            let x = a.intern_var_set(vars);
+            let y = a.intern_var_set([v(2)]);
+            let action =
+                a.intern_intervention_set([v(if axis == 0 && m & 1 != 0 { 4 } else { 3 })]);
+            let domain = antecedent_expr::DomainRef::Interventional;
+            let first = a.intern_distribution(x, y, action, domain);
+            let second = a.intern_distribution(y, x, action, domain);
+            if axis == 0 {
+                let mut list = vec![first, second];
+                if m & 2 != 0 {
+                    list.reverse();
+                }
+                if m & 4 != 0 {
+                    list.push(first);
+                }
+                a.intern_list(list);
+                a.intern_population(if m & 8 == 0 { "s" } else { "t" });
+                if m & 16 != 0 {
+                    a.intern_var_set([v(7)]);
+                }
+            } else {
+                let mut e = estimand();
+                e.adjustment_set = Arc::from([v(m & 1)]);
+                e.instruments = Arc::from([v((m >> 1) & 1)]);
+                e.mediators = Arc::from([v((m >> 2) & 1)]);
+                e.functional = if m & 8 == 0 { first } else { second };
+                e.method = Arc::from("other");
+                p.estimands.push(e);
+                if m & 16 != 0 {
+                    p.estimands.reverse();
+                }
+                if m & 32 != 0 {
+                    p.estimands.push(estimand());
+                }
+            }
+            cases.push((if axis == 0 { m & 31 } else { m }, p));
+        }
+        compare_products(&cases);
+    }
+}

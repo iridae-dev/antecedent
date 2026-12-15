@@ -3406,6 +3406,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified 26 contract encoders, including versioned choice rows, callback and provider evidence, composition roles and revision graphs. Same-tag withdrawals with different payloads change graph and revision identities. All 40 contract site tests passed after sharing evidence and support fixtures and auditing 13 dependent bindings. 166 candidates remain.
 - Verified six predictive assessment and conformal sites. Five tests passed, including distinct-law membership, resolved case order and separate equivalence rules for empirical rows and finite support pairs. 160 candidates remain.
 - Pinned the shared contract evidence and support comparison helper in all four callback and provider bindings. The 11 inventory tests passed, including a regression for helper recognition.
+- Verified seven compiled identification product writers against both product equality and public identity. Four families cover 85 sequences each. Arena, estimand and world tests distinguish role changes and check missing-world refusal. All 17 compiled-product tests passed. 153 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

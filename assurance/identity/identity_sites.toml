@@ -13290,3 +13290,108 @@ name = "Law identities"
 class = "set"
 canonical = "Distinct law identities sorted and deduplicated."
 concern = ""
+
+[[sites]]
+id = "identify.product.arena"
+file = "crates/antecedent-identify/src/compiled_product/render.rs"
+item = "fn:write_arena#0"
+feeds = "Compiled identification product identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-identify/src/compiled_product/tests.rs::fa7_product_arena_indices_and_estimand_roles"]
+note = "64 arenas with two distributions, varying action, list, extra set and population. Compare product equality and public digest to independent keys. No identification soundness claim."
+[[sites.collections]]
+name = "arena indices"
+class = "ordered"
+canonical = "Variable sets normalize repeated and permuted IDs. Expression lists retain order and repeats. Population names and intervention targets remain distinct."
+concern = ""
+
+[[sites]]
+id = "identify.product.assumptions"
+file = "crates/antecedent-identify/src/compiled_product/render.rs"
+item = "fn:write_assumptions#0"
+feeds = "Compiled identification product identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-identify/src/compiled_product/tests.rs::fa7_product_trace_factor_and_assumption_sequences"]
+note = "All 85 sequences over four records through length three. Source and scope fixed. Compare product equality and public digest to independent keys. No identification soundness claim."
+[[sites.collections]]
+name = "assumption entries"
+class = "ordered"
+canonical = "Each assumption keeps its status in entry order."
+concern = ""
+
+[[sites]]
+id = "identify.product.derivation"
+file = "crates/antecedent-identify/src/compiled_product/render.rs"
+item = "fn:write_derivation#0"
+feeds = "Compiled identification product identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-identify/src/compiled_product/tests.rs::fa7_product_trace_factor_and_assumption_sequences"]
+note = "All 85 sequences over four records through length three. Compare product equality and public digest to independent keys. No identification soundness claim."
+[[sites.collections]]
+name = "trace steps"
+class = "ordered"
+canonical = "Rules bind details in step order."
+concern = ""
+
+[[sites]]
+id = "identify.product.estimands"
+file = "crates/antecedent-identify/src/compiled_product/render.rs"
+item = "fn:write_estimands#0"
+feeds = "Compiled identification product identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-identify/src/compiled_product/tests.rs::fa7_product_arena_indices_and_estimand_roles"]
+note = "64 raw variants over two expression indices including reorder and duplicate. RD parameters absent. Compare product equality and public digest to independent keys. No identification soundness claim."
+[[sites.collections]]
+name = "estimands"
+class = "ordered"
+canonical = "Adjustment, instrument and mediator roles remain distinct alongside the functional index."
+concern = ""
+
+[[sites]]
+id = "identify.product.factors"
+file = "crates/antecedent-identify/src/compiled_product/render.rs"
+item = "fn:write_factors#0"
+feeds = "Compiled identification product identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-identify/src/compiled_product/tests.rs::fa7_product_trace_factor_and_assumption_sequences"]
+note = "All 85 sequences over four records through length three. Second variable fixed. Compare product equality and public digest to independent keys. No identification soundness claim."
+[[sites.collections]]
+name = "required factors"
+class = "ordered"
+canonical = "Each factor name retains its ordered variables."
+concern = ""
+
+[[sites]]
+id = "identify.product.obligations"
+file = "crates/antecedent-identify/src/compiled_product/render.rs"
+item = "fn:write_obligations#0"
+feeds = "Compiled identification product identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-identify/src/compiled_product/tests.rs::fa7_product_trace_factor_and_assumption_sequences"]
+note = "All 85 sequences over four records through length three. Compare product equality and public digest to independent keys. No identification soundness claim."
+[[sites.collections]]
+name = "unresolved obligations"
+class = "ordered"
+canonical = "Codes retain details by position."
+concern = ""
+
+[[sites]]
+id = "identify.product.worlds"
+file = "crates/antecedent-identify/src/compiled_product/render.rs"
+item = "fn:write_worlds#0"
+feeds = "Compiled identification product identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-identify/src/compiled_product/tests.rs::fa7_product_world_associations"]
+note = "32 constructed products plus missing-world refusal before encoding. Outcome and claim class fixed. Compare product equality and public digest to independent keys. No identification soundness claim."
+[[sites.collections]]
+name = "world obligations"
+class = "ordered"
+canonical = "World IDs bind nested obligations by position. Feasible numbers are omitted."
+concern = ""
