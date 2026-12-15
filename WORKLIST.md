@@ -3426,6 +3426,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Reproduced an admitted typed transport changing digest when tied invariances reversed. Sharing the full declaration order with composition fixes the permutation while retaining distinct IDs and repeats. Re-derive reverse-tied v2 receipts. 62 candidates remain.
 - Verified ten bridge sites with counted multisets, ordered contrast arms, parameter and covariance reindexing, diagrams, descriptors, dependence blocks and accepted calibration points. 52 candidates remain.
 - Verified fourteen facade sites for adaptive arms and looks, table columns, typed query inputs, registries, interference edges, decision evidence, sensitivity, action queries and joint-law roles. 38 candidates remain.
+- Verified eight policy, sequential and cyclic sites. Checks cover support, stopping, history and action associations, repeated log keys, and which clamps and observations affect compiled reliability scopes. 30 candidates remain.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

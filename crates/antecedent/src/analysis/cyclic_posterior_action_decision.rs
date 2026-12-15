@@ -1148,4 +1148,32 @@ mod tests {
             compile(prior, &outputs(), contract(), 47),
         ]);
     }
+    #[test]
+    fn fa7_reliability_scope_tracks_ordered_clamps_but_excludes_sample_values() {
+        let scope = |request| {
+            compile_cyclic_posterior_action_decision(
+                request,
+                outputs(),
+                contract(),
+                &ExecutionContext::for_tests(47),
+            )
+            .unwrap()
+            .decision_reliability_scope()
+            .unwrap()
+        };
+        let base = request();
+        let mut reordered = base.clone();
+        reordered.training.swap(0, 1);
+        let mut changed_clamp = base.clone();
+        changed_clamp.training[0].clamps[0].value = 0.6;
+        changed_clamp.training[0].values[2] = 0.6;
+        let mut changed_observation = base.clone();
+        changed_observation.training[0].values[0] += 0.5;
+        let mut changed_prior = base.clone();
+        changed_prior.prior_sd = 2.0;
+        assert_ne!(scope(base.clone()), scope(reordered));
+        assert_ne!(scope(base.clone()), scope(changed_clamp));
+        assert_eq!(scope(base.clone()), scope(changed_observation));
+        assert_ne!(scope(base), scope(changed_prior));
+    }
 }

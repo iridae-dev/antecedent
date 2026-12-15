@@ -15156,3 +15156,128 @@ name = "required variables and tag key/value pairs"
 class = "set"
 canonical = "variables use BTreeSet and tags use BTreeMap, with each key/value retained together"
 concern = ""
+
+[[sites]]
+id = "antecedent.policy_transport.fa7.encode_model"
+file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
+item = "fn:encode_model#0"
+feeds = "Sequential policy-transport source model identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/policy_transport.rs::fa7_model_keeps_state_action_boundary_and_support_roles"]
+note = "Eight raw model fixtures compare digest equality with independent state, initial, action, stopping-boundary and history-to-support keys, including display-label omission, state and boundary swaps and override insertion permutation. Most action fields and options are fixed; reachability/admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "ordered states, actions and stopping boundaries"
+class = "ordered"
+canonical = "state and action index order, and declared stopping-boundary order"
+concern = ""
+[[sites.collections]]
+name = "history-to-support overrides"
+class = "set"
+canonical = "SetOf keyed history and support flags, with default flags retained separately"
+concern = ""
+
+[[sites]]
+id = "antecedent.policy_transport.fa7.encode_utility"
+file = "crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"
+item = "fn:encode_utility#0"
+feeds = "Transported sequential-policy target utility identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/policy_transport.rs::fa7_target_utility_preserves_action_state_and_provenance_roles"]
+note = "Six raw fixtures compare digest equality with independent source, terminal-state and action-indexed cost/immediate/delayed keys, including action and state swaps, value reassociation and duplicate actions. Full model alignment/admission, provenance digest variation and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "terminal and per-action utility vectors"
+class = "ordered"
+canonical = "terminal by state index and actions by source action index; each action retains immediate and optional delayed state vectors"
+concern = ""
+
+[[sites]]
+id = "antecedent.sequential_evaluation.fa7.action_support"
+file = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
+item = "impl:Canonical for ActionSupport#0/fn:encode#0"
+feeds = "Sequential evaluation action-support identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs::fa7_action_support_binds_histories_to_action_flags"]
+note = "Five fixtures compare default action flags and history-to-flags maps independently, including insertion order, reassociation and duplicate-history replacement. Histories have one fixed action and one observation; hash collision resistance is assumed."
+[[sites.collections]]
+name = "history overrides and action flags"
+class = "ordered"
+canonical = "history-keyed overrides with action-indexed flags"
+concern = ""
+
+[[sites]]
+id = "antecedent.sequential_evaluation.fa7.contingent_policy"
+file = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
+item = "impl:Canonical for ContingentPolicy#0/fn:encode#0"
+feeds = "Sequential evaluation contingent-policy identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs::fa7_contingent_policy_keeps_history_action_probability_pairs"]
+note = "Five policies compare independent history-to-action-probability maps, including insertion permutations, reassociation, replacement and duplicate-action rejection. Histories have one fixed action and one observation; hash collision resistance is assumed."
+[[sites.collections]]
+name = "history decisions and action probabilities"
+class = "set"
+canonical = "history-keyed decisions with action-keyed probabilities"
+concern = ""
+
+[[sites]]
+id = "antecedent.sequential_evaluation.fa7.log_by_id"
+file = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
+item = "impl:Canonical for LogById<'_>#0/fn:encode#0"
+feeds = "Sequential evaluation logged trajectories identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs::fa7_log_keys_keep_trajectory_steps_and_duplicate_id_order"]
+note = "Six raw logs compare an independent ID-to-ordered-trajectory key including reordered IDs, reassociated values and repeated IDs. Each trajectory has one step with fixed observation and assignment probability; admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "trajectories and their steps"
+class = "ordered"
+canonical = "stable ID ordering with original order for duplicate IDs and ordered steps"
+concern = ""
+
+[[sites]]
+id = "antecedent.sequential_evaluation.fa7.stopping_boundary"
+file = "crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"
+item = "impl:Canonical for StoppingBoundary#0/fn:encode#0"
+feeds = "Sequential evaluation stopping-boundary identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs::fa7_boundary_states_are_counted_with_distinct_bound_roles"]
+note = "Six raw boundaries compare state multiplicity and separately tagged upper/lower bounds with independent keys. Label and stop action are fixed; admission and hash collision resistance are separate assumptions."
+[[sites.collections]]
+name = "boundary states"
+class = "multiset"
+canonical = "sorted state indices preserving multiplicity"
+concern = ""
+
+[[sites]]
+id = "antecedent.cyclic_posterior.fa7.reliability_scope"
+file = "crates/antecedent/src/analysis/cyclic_posterior_action_decision.rs"
+item = "impl:CompiledCyclicPosteriorDecision#0/fn:decision_reliability_scope#0"
+feeds = "Prospective cyclic posterior action reliability scope"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/cyclic_posterior_action_decision.rs::fa7_reliability_scope_tracks_ordered_clamps_but_excludes_sample_values"]
+note = "Five compiled declarations compare training clamp order, a fixed clamp change, observation change and prior scale. Observation values are intentionally excluded from prospective design scope. Worlds, outputs and most settings are fixed; hash collision resistance is assumed."
+[[sites.collections]]
+name = "training clamp records"
+class = "ordered"
+canonical = "training row order with each row's clamp vector"
+concern = ""
+
+[[sites]]
+id = "antecedent.cyclic_target_feedback.fa7.reliability_scope"
+file = "crates/antecedent/src/analysis/cyclic_target_feedback_decision.rs"
+item = "impl:CompiledCyclicTargetFeedbackDecision#0/fn:decision_reliability_scope#0"
+feeds = "Prospective cyclic target-feedback reliability scope"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/cyclic_target_feedback_decision.rs::fa7_target_scope_distinguishes_fixed_clamps_from_resampled_baselines"]
+note = "Five compiled designs compare fixed clamp change, row ordering, baseline-value change, target observation and seed changes. Resampled baseline values, observations and seed are intentionally omitted from the prospective design scope; other fields fixed and hash collision resistance assumed."
+[[sites.collections]]
+name = "training clamp records"
+class = "ordered"
+canonical = "training row order, fixed clamp values, and baseline clamp variable identities"
+concern = ""

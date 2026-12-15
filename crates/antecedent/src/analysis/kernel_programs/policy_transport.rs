@@ -1105,4 +1105,124 @@ mod site_tests {
             }
         }
     }
+
+    #[test]
+    fn fa7_target_utility_preserves_action_state_and_provenance_roles() {
+        type RawAction = (f64, Vec<f64>, Option<Vec<f64>>);
+        let a = (1.0, vec![1.0, 2.0], None);
+        let b = (2.0, vec![3.0, 4.0], Some(vec![5.0, 6.0]));
+        let cases: Vec<(&str, Vec<f64>, Vec<RawAction>)> = vec![
+            ("source", vec![7.0, 8.0], vec![a.clone(), b.clone()]),
+            ("source", vec![7.0, 8.0], vec![b.clone(), a.clone()]),
+            ("source", vec![8.0, 7.0], vec![a.clone(), b.clone()]),
+            ("other", vec![7.0, 8.0], vec![a.clone(), b.clone()]),
+            ("source", vec![7.0, 8.0], vec![(1.0, vec![3.0, 4.0], None), b.clone()]),
+            ("source", vec![7.0, 8.0], vec![a.clone(), a.clone()]),
+        ];
+        let key = |(source, terminal, actions): &(&str, Vec<f64>, Vec<RawAction>)| {
+            (
+                (*source).to_owned(),
+                terminal.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                actions
+                    .iter()
+                    .map(|(cost, immediate, delayed)| {
+                        (
+                            cost.to_bits(),
+                            immediate.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                            delayed
+                                .as_ref()
+                                .map(|v| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>()),
+                        )
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let digest = |(source, terminal, actions): &(&str, Vec<f64>, Vec<RawAction>)| {
+            let utility = TargetUtility {
+                provenance: antecedent_design::transported_policy::UtilityProvenance {
+                    source: (*source).into(),
+                    digest: "d".repeat(64),
+                },
+                terminal: terminal.clone(),
+                actions: actions
+                    .iter()
+                    .map(|(cost, immediate, delayed)| ActionUtility {
+                        cost: *cost,
+                        immediate: immediate.clone(),
+                        delayed: delayed.clone(),
+                    })
+                    .collect(),
+            };
+            let mut writer = CanonicalWriter::new("fa7.policy.utility");
+            encode_utility(&utility, &mut writer);
+            writer.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_model_keeps_state_action_boundary_and_support_roles() {
+        use std::collections::BTreeMap;
+        let base = model("source", "regime");
+        let mut renamed = base.clone();
+        renamed.label = "display only".into();
+        let mut states = base.clone();
+        states.states.swap(0, 1);
+        let mut initial = base.clone();
+        initial.initial = vec![0.25, 0.75];
+        let boundary = |label: &str, state| StoppingBoundary {
+            label: label.into(),
+            states: vec![state],
+            upper: Some(0.9),
+            lower: None,
+            stop_action: 0,
+        };
+        let mut boundaries = base.clone();
+        boundaries.stopping = vec![boundary("a", 0), boundary("b", 1)];
+        let mut swapped = boundaries.clone();
+        swapped.stopping.reverse();
+        let h0 = HistoryKey::from_steps([HistoryStep { action: 0, observation: 0 }]);
+        let h1 = HistoryKey::from_steps([HistoryStep { action: 0, observation: 1 }]);
+        let mut support_a = base.clone();
+        support_a.support = ActionSupport::everywhere(1)
+            .with_history(h0.clone(), vec![false])
+            .with_history(h1.clone(), vec![true]);
+        let mut support_b = base.clone();
+        support_b.support =
+            ActionSupport::everywhere(1).with_history(h1, vec![true]).with_history(h0, vec![false]);
+        let cases = [base, renamed, states, initial, boundaries, swapped, support_a, support_b];
+        let key = |m: &FiniteSequentialModel| {
+            let overrides = m
+                .support
+                .overrides()
+                .map(|(h, flags)| {
+                    (
+                        h.steps().iter().map(|s| (s.action, s.observation)).collect::<Vec<_>>(),
+                        flags.to_vec(),
+                    )
+                })
+                .collect::<BTreeMap<_, _>>();
+            (
+                m.states.clone(),
+                m.initial.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+                m.actions.iter().map(|a| a.label.clone()).collect::<Vec<_>>(),
+                m.stopping.iter().map(|b| (b.label.clone(), b.states.clone())).collect::<Vec<_>>(),
+                overrides,
+            )
+        };
+        let digest = |m: &FiniteSequentialModel| {
+            let mut writer = CanonicalWriter::new("fa7.policy.model");
+            encode_model(m, &mut writer);
+            writer.finish()
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
 }

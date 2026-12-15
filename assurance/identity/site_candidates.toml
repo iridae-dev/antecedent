@@ -5,10 +5,6 @@
 # Compare the canonical order and duplicate policy with an independent collection model.
 [identity.canonical_form]
 
-[identity.canonical_form."crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"]
-"impl:Canonical for LogById<'_>#0/fn:encode#0" = "Logs sort by ID with original index as tie-break and retain duplicate IDs. Trace duplicate-ID validation and compare reordered unique logs and changed keyed records."
-"impl:Canonical for StoppingBoundary#0/fn:encode#0" = "Stopping boundary sorts state indices without deduplicating, retaining bounds and stop action. Check duplicate rejection, permutation and moving an index against a counted state model. Vary bounds separately."
-
 [identity.canonical_form."crates/antecedent-discovery/src/selective/scope.rs"]
 "impl:ScopeReceipt#0/fn:digest#0" = "Scope digest writes affected variables and fixed statements. Separating sets are sorted but duplicates remain. Trace input canonicalization and validity. Compare fixed-edge, justification and separator sets with duplicates."
 
@@ -17,12 +13,6 @@
 # Identify the collection entering the digest and test its ordering and duplicate policy.
 
 [identity.collection]
-
-[identity.collection."crates/antecedent/src/analysis/cyclic_posterior_action_decision.rs"]
-"impl:CompiledCyclicPosteriorDecision#0/fn:decision_reliability_scope#0" = "Reliability scope counts training clamp records and writes model, parameters, worlds and outputs in distinct roles. Compare training order and clamp association, and swap distinct world/output declarations."
-
-[identity.collection."crates/antecedent/src/analysis/cyclic_target_feedback_decision.rs"]
-"impl:CompiledCyclicTargetFeedbackDecision#0/fn:decision_reliability_scope#0" = "Reliability scope deliberately excludes observed values and seed while retaining training clamp roles. Vary fixed vs baseline clamps and omitted data/seed independently. Verify scope’s consumer and ordering."
 
 [identity.collection."crates/antecedent/src/analysis/design_planning_programs.rs"]
 "fn:study_candidate#0" = "Candidate levels write nested assignment lists. Intervention, measured, requirement and conflict roles are separately emitted. Compare valid reordered nested levels and reassociated assignments, including role moves and repeats."
@@ -52,14 +42,6 @@
 
 [identity.collection."crates/antecedent/src/analysis/joint_panel/source.rs"]
 "fn:adapt_group#0" = "Joint-panel adaptation hashes unit, series snapshot and masked row indices while reading named channels. Compare role/channel alignment, mask row membership and unit/interval changes through adapted group."
-
-[identity.collection."crates/antecedent/src/analysis/kernel_programs/policy_transport.rs"]
-"fn:encode_model#0" = "Model writes positional state/action data and stopping boundaries, and support overrides via SetOf. Compare indexed vectors and stopping order with a keyed override model. Move a history or flag between roles."
-"fn:encode_utility#0" = "Target utility writes provenance, terminal values and per-action utilities in source action order. Use independently indexed action and state utilities. Swap unequal actions and change provenance."
-
-[identity.collection."crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"]
-"impl:Canonical for ActionSupport#0/fn:encode#0" = "Default support flags remain positional. Overrides are written in canonical history order with flag arrays. Compare independent history-to-flags maps, role changes and unequal default-action swaps."
-"impl:Canonical for ContingentPolicy#0/fn:encode#0" = "Policy writes version and history-keyed distributions, already action-sorted. Compare independent history-to-action/probability maps, including paired swaps and duplicate-action rejection."
 
 [identity.collection."crates/antecedent/src/analysis/law_plan/attribute.rs"]
 "fn:content#0" = "Attribution content includes ordered layers and dropped layer/column coordinates. Swap layer records with paired scores, change a dropped coordinate and test duplicate handling."
