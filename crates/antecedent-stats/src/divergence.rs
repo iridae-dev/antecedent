@@ -126,6 +126,17 @@ pub fn gaussian_kl(mu0: f64, var0: f64, mu1: f64, var1: f64) -> Result<f64, Stat
 pub fn mean_var(xs: &[f64]) -> (f64, f64) {
     let n = xs.len().max(1) as f64;
     let mean = xs.iter().sum::<f64>() / n;
+    if let Some(&origin) = xs.first() {
+        let limit = origin.abs() * (1.0 / 67_108_864.0);
+        let nearby = origin.is_finite()
+            && limit > 0.0
+            && xs.iter().all(|&x| x.is_finite() && (x - origin).abs() < limit);
+        if nearby {
+            let offset_mean = xs.iter().map(|&x| x - origin).sum::<f64>() / n;
+            let var = xs.iter().map(|&x| ((x - origin) - offset_mean).powi(2)).sum::<f64>() / n;
+            return (origin + offset_mean, var);
+        }
+    }
     let var = xs.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / n;
     (mean, var)
 }
@@ -934,6 +945,14 @@ pub fn max_abs_cusum(series: &[f64]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn population_moments_preserve_nearby_large_observations() {
+        let origin = 2.0_f64.powi(52);
+        assert_eq!(mean_var(&[origin, origin + 1.0]).1, 0.25);
+        let large = 2.0_f64.powi(1023);
+        assert_eq!(mean_var(&[large, large]), (large, 0.0));
+    }
 
     #[test]
     fn cusum_preserves_fractional_mean_after_large_shift() {
