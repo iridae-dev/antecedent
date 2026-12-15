@@ -474,6 +474,32 @@ mod tests {
     }
 
     #[test]
+    fn fa7_two_step_roles() {
+        let cases: Vec<_> = (0_u8..16).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&mask| {
+                let mut s = identity(0, 500);
+                s.sequence.push(ValueWire::from_value(&Value::Int64(1)));
+                if mask & 1 != 0 {
+                    s.actions.reverse();
+                }
+                if mask & 2 != 0 {
+                    s.sequence.reverse();
+                }
+                if mask & 4 != 0 {
+                    s.covariates.reverse();
+                }
+                if mask & 8 != 0 {
+                    std::mem::swap(&mut s.source, &mut s.target);
+                }
+                Some(two_step_question(&s))
+            },
+        );
+    }
+
+    #[test]
     fn the_two_step_question_is_deterministic_and_binds_the_premises() {
         let base = two_step_question(&identity(1, 500));
         assert_eq!(base, two_step_question(&identity(1, 500)));

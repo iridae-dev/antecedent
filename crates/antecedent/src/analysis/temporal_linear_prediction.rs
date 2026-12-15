@@ -530,6 +530,29 @@ mod tests {
     }
 
     #[test]
+    fn fa7_temporal_design_axes() {
+        let cases: Vec<_> = (0_u8..32).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&mask| {
+                let mut policy = KernelPolicy::default_policy();
+                policy.allow_portable_optimized = mask & 1 != 0;
+                policy.allow_arch_simd = mask & 2 != 0;
+                policy.force_scalar = mask & 4 != 0;
+                let mut pairs = [(0, 1), (1, 2)];
+                if mask & 8 != 0 {
+                    pairs = [(0, 2), (1, 1)];
+                }
+                if mask & 16 != 0 {
+                    pairs.reverse();
+                }
+                Some(with_parents(&pairs, 1.0, policy))
+            },
+        );
+    }
+
+    #[test]
     fn a_compiled_prediction_refuses_reentry() {
         let ctx = ExecutionContext::for_tests(0);
         let compiled = compile_temporal_prediction(request(0.0, 1.0), &ctx).unwrap();

@@ -11755,3 +11755,303 @@ name = "current variables and variable/lag history pairs"
 class = "set"
 canonical = "Bounded production comparisons check the listed collection and associated roles."
 concern = "Finite fixtures only; assumes digest collision resistance. 64 direct-field cases over four current and eight history selections, reversed and repeated spellings; exact set-key comparison."
+
+[[sites]]
+id = "antecedent.posterior_point.Columns.collection"
+file = "crates/antecedent/src/analysis/posterior_point.rs"
+item = "impl:Canonical for Columns<'_>#0/fn:encode#0"
+feeds = "named columns in posterior_point identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/posterior_point.rs::fa7_posterior_order_and_pairing"]
+note = "All sixteen assignments of two binary pairs in each encoder. Column names, snapshots and adjustment lists are fixed. No inference or validity claim."
+[[sites.collections]]
+name = "named columns"
+canonical = "Values follow row order under each name."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.posterior_point.Designs.collection"
+file = "crates/antecedent/src/analysis/posterior_point.rs"
+item = "impl:Canonical for Designs<'_>#0/fn:encode#0"
+feeds = "class design summaries in posterior_point identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/posterior_point.rs::fa7_posterior_order_and_pairing"]
+note = "All sixteen assignments of two binary pairs in each encoder. Column names, snapshots and adjustment lists are fixed. No inference or validity claim."
+[[sites.collections]]
+name = "class design summaries"
+canonical = "Each class retains its own ordered sufficient statistics."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.posterior_point.Mechanism.collection"
+file = "crates/antecedent/src/analysis/posterior_point.rs"
+item = "impl:Canonical for Mechanism<'_>#0/fn:encode#0"
+feeds = "parent names and units in posterior_point identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/posterior_point.rs::fa7_posterior_order_and_pairing"]
+note = "All sixteen assignments of two binary pairs in each encoder. Column names, snapshots and adjustment lists are fixed. No inference or validity claim."
+[[sites.collections]]
+name = "parent names and units"
+canonical = "Each parent name remains paired with its unit in parent order."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.posterior_point.Strata.collection"
+file = "crates/antecedent/src/analysis/posterior_point.rs"
+item = "impl:Canonical for Strata<'_>#0/fn:encode#0"
+feeds = "stratum outcome distributions in posterior_point identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/posterior_point.rs::fa7_posterior_order_and_pairing"]
+note = "All sixteen assignments of two binary pairs in each encoder. Column names, snapshots and adjustment lists are fixed. No inference or validity claim."
+[[sites.collections]]
+name = "stratum outcome distributions"
+canonical = "Retain treated and control axes within each stratum."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.posterior_point.Treatments.collection"
+file = "crates/antecedent/src/analysis/posterior_point.rs"
+item = "impl:Canonical for Treatments<'_>#0/fn:encode#0"
+feeds = "treatment columns in posterior_point identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/posterior_point.rs::fa7_posterior_order_and_pairing"]
+note = "All sixteen assignments of two binary pairs in each encoder. Column names, snapshots and adjustment lists are fixed. No inference or validity claim."
+[[sites.collections]]
+name = "treatment columns"
+canonical = "Names index ordered row values."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.recalc_joint_bayesian.recalculation_question.collection"
+file = "crates/antecedent/src/analysis/recalc_joint_bayesian.rs"
+item = "fn:recalculation_question#0"
+feeds = "stage identities in recalc_joint_bayesian identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/recalc_joint_bayesian.rs::fa7_stage_role_map"]
+note = "Eighteen maps assigning absence or one of two digests to graph and utility in both insertion orders."
+[[sites.collections]]
+name = "stage identities"
+canonical = "Stage labels index their own digest regardless of insertion order."
+concern = ""
+class = "set"
+
+[[sites]]
+id = "antecedent.recovery.estimate_question.collection"
+file = "crates/antecedent/src/analysis/recovery.rs"
+item = "fn:estimate_question#0"
+feeds = "request assignments in recovery identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/recovery.rs::fa7_recovery_request_order"]
+note = "Three singleton assignments with generated permutations, drops and repetitions. Limits fixed."
+[[sites.collections]]
+name = "request assignments"
+canonical = "Preserve request positions and duplicates."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.temporal_linear_prediction.encode_design.collection"
+file = "crates/antecedent/src/analysis/temporal_linear_prediction.rs"
+item = "fn:encode_design#0"
+feeds = "lagged parents in temporal_linear_prediction identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/temporal_linear_prediction.rs::fa7_temporal_design_axes", "unit:crates/antecedent/src/analysis/temporal_linear_prediction.rs::site_temporal_linear_prediction_question_orders_the_parents"]
+note = "Both assignments of two lags to two variables in both orders across eight kernel flag combinations. Encoder only."
+[[sites.collections]]
+name = "lagged parents"
+canonical = "Keep variables paired with lags in parent order."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.temporal_transport.SequenceIdentity.collection"
+file = "crates/antecedent/src/analysis/temporal_transport.rs"
+item = "impl:Canonical for SequenceIdentity#0/fn:encode#0"
+feeds = "ordered actions, values and covariate histories in temporal_transport identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/temporal_transport.rs::fa7_two_step_roles"]
+note = "Sixteen reversals of four axes. Inconsistent histories are included at the encoder boundary."
+[[sites.collections]]
+name = "ordered actions, values and covariate histories"
+canonical = "Keep history and action positions separate and distinguish source from target."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.vector_treatment.RequestIdentity.collection"
+file = "crates/antecedent/src/analysis/vector_treatment.rs"
+item = "impl:Canonical for RequestIdentity<'_>#0/fn:encode#0"
+feeds = "treatments and contrast weights in vector_treatment identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/vector_treatment.rs::fa7_vector_treatment_roles"]
+note = "Thirty-two combinations of outcome, treatment and weight reversals and one weight mutation. Adjustment list fixed."
+[[sites.collections]]
+name = "treatments and contrast weights"
+canonical = "Preserve treatment positions and named coefficient weights."
+concern = ""
+class = "ordered"
+
+[[sites]]
+id = "antecedent.gaussian.diagram_digest.collection"
+file = "crates/antecedent/src/analysis/law_plan/gaussian.rs"
+item = "fn:diagram_digest#0"
+feeds = "selection nodes with arrow targets in gaussian identity"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/law_plan/gaussian.rs::fa7_selection_diagram_nested_multisets"]
+note = "Sixty-four combinations of inner and outer reversals, repetitions, name changes and population swap. Independent nested counts include unvalidated diagrams."
+[[sites.collections]]
+name = "selection nodes with arrow targets"
+canonical = "Count each named node together with its multiset of targets."
+concern = ""
+class = "multiset"
+
+[[sites]]
+id = "antecedent.choice_inference.fa7.encode_candidates"
+file = "crates/antecedent/src/analysis/choice_inference.rs"
+item = "fn:encode_candidates#0"
+feeds = "Pooled and hierarchical study ranking question identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/choice_inference.rs::fa7_choice_ranking_candidate_records_are_ordered_and_paired"]
+note = "Six fixed raw sequences compare independent ordered label/count/cost tuples with the encoder and pooled-ranking result question, including swaps, reassociation and duplicate rows. The ranking kernel and admission of empty or repeated candidates are not exercised; digest equality assumes collision resistance."
+[[sites.collections]]
+name = "candidate study records"
+class = "ordered"
+canonical = "candidate declaration order with label, observations and cost paired"
+concern = ""
+
+[[sites]]
+id = "antecedent.design_planning.fa7.FlagsField"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "impl:Canonical for FlagsField<'_>#0/fn:encode#0"
+feeds = "Design planning and ranking declared-input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/design_planning_programs_site_tests.rs::fa7_flags_follow_ordered_graph_positions"]
+note = "All 31 sequences through length four over two flags; digest equality assumes collision resistance."
+[[sites.collections]]
+name = "identified flags in posterior sample order"
+class = "ordered"
+canonical = "length-prefixed tags retain sample positions"
+concern = ""
+
+[[sites]]
+id = "antecedent.design_planning.fa7.QueryUnlockField"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "impl:Canonical for QueryUnlockField<'_>#0/fn:encode#0"
+feeds = "Design planning and ranking declared-input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/design_planning_programs_site_tests.rs::fa7_query_unlocks_keep_outer_roles_and_inner_sets"]
+note = "Five fixtures test duplicate and order normalization, outer order and moving membership; arbitrary lengths remain unproved."
+[[sites.collections]]
+name = "query-position and unlocked variable sets"
+class = "set"
+canonical = "outer entries ordered; each inner variable set sorted and deduplicated"
+concern = ""
+
+[[sites]]
+id = "antecedent.design_planning.fa7.EnvironmentUnlockField"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "impl:Canonical for EnvironmentUnlockField<'_>#0/fn:encode#0"
+feeds = "Design planning and ranking declared-input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/design_planning_programs_site_tests.rs::fa7_environment_unlocks_keep_outer_roles_and_inner_sets"]
+note = "Five fixtures test duplicate and order normalization, outer order and moving membership; arbitrary lengths remain unproved."
+[[sites.collections]]
+name = "query-position and unlocked environment sets"
+class = "set"
+canonical = "outer entries ordered; each inner environment set sorted and deduplicated"
+concern = ""
+
+[[sites]]
+id = "antecedent.design_planning.fa7.ObjectiveField"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "impl:Canonical for ObjectiveField<'_>#0/fn:encode#0"
+feeds = "Design planning and ranking declared-input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/design_planning_programs_site_tests.rs::fa7_model_objective_preserves_model_positions_and_variant"]
+note = "Five ID sequences, including repeated IDs, and a distinct objective variant; raw encodings include inputs the ranker may refuse."
+[[sites.collections]]
+name = "ordered model IDs in a tagged ranking objective"
+class = "ordered"
+canonical = "model IDs written in declared order behind the objective variant tag"
+concern = ""
+
+[[sites]]
+id = "antecedent.design_planning.fa7.ModelLoglikField"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+item = "impl:Canonical for ModelLoglikField<'_>#0/fn:encode#0"
+feeds = "Design planning and ranking declared-input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/design_planning_programs_site_tests.rs::fa7_model_loglik_keeps_model_and_draw_coordinates"]
+note = "Five fixtures distinguish row order, model/value reassociation, draw swaps and repeats; digest comparison assumes collision resistance."
+[[sites.collections]]
+name = "model IDs and indexed log-likelihood rows"
+class = "ordered"
+canonical = "model IDs and flattened draw rows retain declared positions"
+concern = ""
+
+[[sites]]
+id = "antecedent.prior_composition.fa7.BetaCompositionInput"
+file = "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"
+item = "impl:Canonical for BetaCompositionInput#0/fn:encode#0"
+feeds = "External prior composition program declared-input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/prior_composition.rs::fa7_beta_count_sources_keep_ordered_triples"]
+note = "Six fixed sequences include unequal swaps, changed associations and duplicates; base parameters are held fixed. These finite examples compare digest equality with independent ordered tuple keys and assume collision resistance; inputs may be refused by the eventual kernel."
+[[sites.collections]]
+name = "successes, trials and power triples"
+class = "ordered"
+canonical = "count-prefixed and written in supplied order with fields kept together"
+concern = ""
+
+[[sites]]
+id = "antecedent.prior_composition.fa7.GammaCompositionInput"
+file = "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"
+item = "impl:Canonical for GammaCompositionInput#0/fn:encode#0"
+feeds = "External prior composition program declared-input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/prior_composition.rs::fa7_gamma_count_sources_keep_ordered_triples"]
+note = "Six fixed sequences include unequal swaps, changed associations and duplicates; base parameters are held fixed. These finite examples compare digest equality with independent ordered tuple keys and assume collision resistance; inputs may be refused by the eventual kernel."
+[[sites.collections]]
+name = "count, exposure and power triples"
+class = "ordered"
+canonical = "count-prefixed and written in supplied order with fields kept together"
+concern = ""
+
+[[sites]]
+id = "antecedent.prior_composition.fa7.ConflictCompositionInput"
+file = "crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"
+item = "impl:Canonical for ConflictCompositionInput#0/fn:encode#0"
+feeds = "External prior composition program declared-input identity"
+released = false
+status = "checked"
+checks = ["unit:crates/antecedent/src/analysis/kernel_programs/prior_composition.rs::fa7_conflict_signals_remain_aligned_to_sources"]
+note = "Five fixed cases vary source/signal ordering, reassociation, absent KL and repeated IDs; baseline and policy remain fixed. These finite examples compare digest equality with independent ordered tuple keys and assume collision resistance; inputs may be refused by the eventual kernel."
+[[sites.collections]]
+name = "sources and their position-aligned conflict signals"
+class = "ordered"
+canonical = "count-prefixed and written in supplied order with fields kept together"
+concern = ""

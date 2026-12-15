@@ -1178,4 +1178,100 @@ mod site_tests {
         ]);
         bit_exact(|x| Some(bandwidths(&[x, 1.0])));
     }
+
+    #[test]
+    fn fa7_beta_count_sources_keep_ordered_triples() {
+        let cases = [
+            vec![],
+            vec![(1, 4, 0.5)],
+            vec![(1, 4, 0.5), (2, 5, 0.25)],
+            vec![(2, 5, 0.25), (1, 4, 0.5)],
+            vec![(1, 4, 0.25), (2, 5, 0.5)],
+            vec![(1, 4, 0.5), (1, 4, 0.5)],
+        ];
+        let key = |rows: &[(u64, u64, f64)]| {
+            rows.iter().map(|&(s, t, a)| (s, t, a.to_bits())).collect::<Vec<_>>()
+        };
+        let digest = |rows: &Vec<(u64, u64, f64)>| {
+            canonical_identity(
+                TAG,
+                &BetaCompositionInput {
+                    base: BetaHyperparameters { alpha: 1.0, beta: 2.0 },
+                    sources: rows.clone(),
+                },
+            )
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_gamma_count_sources_keep_ordered_triples() {
+        let cases = [
+            vec![],
+            vec![(1, 4.0, 0.5)],
+            vec![(1, 4.0, 0.5), (2, 5.0, 0.25)],
+            vec![(2, 5.0, 0.25), (1, 4.0, 0.5)],
+            vec![(1, 4.0, 0.25), (2, 5.0, 0.5)],
+            vec![(1, 4.0, 0.5), (1, 4.0, 0.5)],
+        ];
+        let key = |rows: &[(u64, f64, f64)]| {
+            rows.iter().map(|&(s, e, a)| (s, e.to_bits(), a.to_bits())).collect::<Vec<_>>()
+        };
+        let digest = |rows: &Vec<(u64, f64, f64)>| {
+            canonical_identity(
+                TAG,
+                &GammaCompositionInput {
+                    base: GammaHyperparameters { shape: 1.0, rate: 2.0 },
+                    sources: rows.clone(),
+                },
+            )
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
+
+    #[test]
+    fn fa7_conflict_signals_remain_aligned_to_sources() {
+        use super::{ConflictCompositionInput, ConflictPolicy, ConflictSignals};
+        let cases = [
+            (vec!["a", "b"], vec![(Some(0.1_f64), Some(0.2_f64)), (Some(0.3), None)]),
+            (vec!["b", "a"], vec![(Some(0.3), None), (Some(0.1), Some(0.2))]),
+            (vec!["a", "b"], vec![(Some(0.3), None), (Some(0.1), Some(0.2))]),
+            (vec!["a", "b"], vec![(Some(0.1), None), (Some(0.3), None)]),
+            (vec!["a", "a"], vec![(Some(0.1), Some(0.2)), (Some(0.3), None)]),
+        ];
+        let key = |(ids, signals): &(Vec<&str>, Vec<(Option<f64>, Option<f64>)>)| {
+            (
+                ids.iter().map(|id| (*id).to_owned()).collect::<Vec<_>>(),
+                signals
+                    .iter()
+                    .map(|(p, k)| (p.map(f64::to_bits), k.map(f64::to_bits)))
+                    .collect::<Vec<_>>(),
+            )
+        };
+        let digest = |(ids, signals): &(Vec<&str>, Vec<(Option<f64>, Option<f64>)>)| {
+            let input = ConflictCompositionInput {
+                sources: ids.iter().map(|id| source(id, 0.5)).collect(),
+                baseline: prior(0.0),
+                policy: ConflictPolicy::new(),
+                signals: signals
+                    .iter()
+                    .map(|&(p_value, kl)| ConflictSignals { p_value, kl })
+                    .collect(),
+            };
+            canonical_identity(TAG, &input)
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+            }
+        }
+    }
 }

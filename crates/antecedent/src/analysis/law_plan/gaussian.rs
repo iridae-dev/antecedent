@@ -411,3 +411,60 @@ fn reserve_work(width: usize, ctx: &ExecutionContext) -> Result<(), NowcastRefus
 fn model_refusal(error: antecedent_model::compose::CompositionError) -> NowcastRefusal {
     NowcastRefusal { refusals: model_error(error).refusals }
 }
+
+#[cfg(test)]
+mod diagram_identity_tests {
+    use super::*;
+    use antecedent_model::compose::SelectionNodeDeclaration;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn fa7_selection_diagram_nested_multisets() {
+        let mut cases = Vec::new();
+        for mask in 0..64 {
+            let mut a = SelectionNodeDeclaration {
+                name: "A".into(),
+                points_into: vec!["x".into(), "y".into()],
+            };
+            if mask & 1 != 0 {
+                a.points_into.reverse();
+            }
+            if mask & 2 != 0 {
+                a.points_into.push("x".into());
+            }
+            let b = SelectionNodeDeclaration { name: "B".into(), points_into: vec!["z".into()] };
+            let mut nodes = vec![a, b];
+            if mask & 4 != 0 {
+                nodes.push(nodes[0].clone());
+            }
+            if mask & 8 != 0 {
+                nodes.reverse();
+            }
+            if mask & 16 != 0 {
+                nodes[0].name = "C".into();
+            }
+            let mut diagram = SelectionDiagramDeclaration {
+                source_population: "s".into(),
+                target_population: "t".into(),
+                selection_nodes: nodes,
+            };
+            if mask & 32 != 0 {
+                std::mem::swap(&mut diagram.source_population, &mut diagram.target_population);
+            }
+            let mut key = BTreeMap::new();
+            for node in &diagram.selection_nodes {
+                let mut counts = BTreeMap::new();
+                for v in &node.points_into {
+                    *counts.entry(v.clone()).or_insert(0) += 1;
+                }
+                *key.entry((node.name.clone(), counts)).or_insert(0) += 1;
+            }
+            cases.push(((diagram.source_population.clone(), key), diagram_digest(&diagram)));
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+    }
+}

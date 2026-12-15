@@ -517,3 +517,146 @@ fn site_design_planning_programs_graph_identification_frames_its_parts() {
         identity(Admg::with_variables(2), T, Y),
     ]);
 }
+
+// FA-7: compare the production encoders with separately built scientific keys.
+fn fa7_digest(value: &impl Canonical) -> [u8; 32] {
+    let mut writer = CanonicalWriter::new("fa7.design-planning.field.v1");
+    value.encode(&mut writer);
+    writer.finish()
+}
+
+#[test]
+fn fa7_flags_follow_ordered_graph_positions() {
+    let mut cases = Vec::new();
+    for len in 0..=4_u32 {
+        for bits in 0..2_usize.pow(len) {
+            let key = (0..len).map(|i| (bits >> i) & 1 != 0).collect::<Vec<_>>();
+            let flags = key
+                .iter()
+                .map(|&identified| {
+                    if identified {
+                        GraphIdentFlag::Identified
+                    } else {
+                        GraphIdentFlag::Unidentified
+                    }
+                })
+                .collect::<Vec<_>>();
+            cases.push((key, fa7_digest(&FlagsField(&flags))));
+        }
+    }
+    for (a, x) in &cases {
+        for (b, y) in &cases {
+            assert_eq!(a == b, x == y);
+        }
+    }
+}
+
+#[test]
+fn fa7_query_unlocks_keep_outer_roles_and_inner_sets() {
+    use std::collections::BTreeSet;
+    let q = |id| QueryId::from_raw(id);
+    let cases: Vec<Vec<QueryUnlock>> = vec![
+        vec![(q(1), vars(&[1, 2])), (q(2), vars(&[3]))],
+        vec![(q(1), vars(&[2, 1, 1])), (q(2), vars(&[3]))],
+        vec![(q(2), vars(&[3])), (q(1), vars(&[1, 2]))],
+        vec![(q(1), vars(&[3])), (q(2), vars(&[1, 2]))],
+        vec![(q(1), vars(&[1])), (q(2), vars(&[3]))],
+    ];
+    let key = |entries: &[QueryUnlock]| {
+        entries
+            .iter()
+            .map(|(query, values)| {
+                (query.raw(), values.iter().map(|value| value.raw()).collect::<BTreeSet<_>>())
+            })
+            .collect::<Vec<_>>()
+    };
+    for a in &cases {
+        for b in &cases {
+            assert_eq!(
+                key(a) == key(b),
+                fa7_digest(&QueryUnlockField(a)) == fa7_digest(&QueryUnlockField(b))
+            );
+        }
+    }
+}
+
+#[test]
+fn fa7_environment_unlocks_keep_outer_roles_and_inner_sets() {
+    use std::collections::BTreeSet;
+    let q = |id| QueryId::from_raw(id);
+    let env =
+        |xs: &[u32]| xs.iter().map(|&id| EnvironmentId::from_raw(id)).collect::<Vec<_>>().into();
+    let cases: Vec<Vec<EnvironmentUnlock>> = vec![
+        vec![(q(1), env(&[1, 2])), (q(2), env(&[3]))],
+        vec![(q(1), env(&[2, 1, 1])), (q(2), env(&[3]))],
+        vec![(q(2), env(&[3])), (q(1), env(&[1, 2]))],
+        vec![(q(1), env(&[3])), (q(2), env(&[1, 2]))],
+        vec![(q(1), env(&[1])), (q(2), env(&[3]))],
+    ];
+    let key = |entries: &[EnvironmentUnlock]| {
+        entries
+            .iter()
+            .map(|(query, values)| {
+                (query.raw(), values.iter().map(|value| value.raw()).collect::<BTreeSet<_>>())
+            })
+            .collect::<Vec<_>>()
+    };
+    for a in &cases {
+        for b in &cases {
+            assert_eq!(
+                key(a) == key(b),
+                fa7_digest(&EnvironmentUnlockField(a)) == fa7_digest(&EnvironmentUnlockField(b))
+            );
+        }
+    }
+}
+
+#[test]
+fn fa7_model_objective_preserves_model_positions_and_variant() {
+    use antecedent_core::ModelId;
+    let cases = [vec![], vec![0], vec![0, 1], vec![1, 0], vec![0, 0]];
+    for a in &cases {
+        for b in &cases {
+            let objective = |ids: &[u32]| DesignObjective::DistinguishModels {
+                models: ids.iter().map(|&id| ModelId::from_raw(id)).collect::<Vec<_>>().into(),
+            };
+            assert_eq!(
+                a == b,
+                fa7_digest(&ObjectiveField(&objective(a)))
+                    == fa7_digest(&ObjectiveField(&objective(b)))
+            );
+        }
+    }
+    assert_ne!(
+        fa7_digest(&ObjectiveField(&DesignObjective::ReduceGraphEntropy)),
+        fa7_digest(&ObjectiveField(&DesignObjective::DistinguishModels { models: Arc::from([]) }))
+    );
+}
+
+#[test]
+fn fa7_model_loglik_keeps_model_and_draw_coordinates() {
+    use antecedent_core::ModelId;
+    let cases = [
+        (vec![0, 1], vec![1.0, 2.0, 3.0, 4.0]),
+        (vec![1, 0], vec![3.0, 4.0, 1.0, 2.0]),
+        (vec![1, 0], vec![1.0, 2.0, 3.0, 4.0]),
+        (vec![0, 1], vec![2.0, 1.0, 3.0, 4.0]),
+        (vec![0, 0], vec![1.0, 2.0, 3.0, 4.0]),
+    ];
+    let digest = |(models, matrix): &(Vec<u32>, Vec<f64>)| {
+        let data = antecedent_design::ModelLoglikDraws {
+            models: models.iter().map(|&id| ModelId::from_raw(id)).collect::<Vec<_>>().into(),
+            n_draws: 2,
+            loglik: matrix.clone().into(),
+        };
+        fa7_digest(&ModelLoglikField(&data))
+    };
+    for a in &cases {
+        for b in &cases {
+            let key = |(ids, rows): &(Vec<u32>, Vec<f64>)| {
+                (ids.clone(), rows.iter().map(|v| v.to_bits()).collect::<Vec<_>>())
+            };
+            assert_eq!(key(a) == key(b), digest(a) == digest(b));
+        }
+    }
+}

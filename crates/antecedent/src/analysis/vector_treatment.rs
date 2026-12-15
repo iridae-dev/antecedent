@@ -282,6 +282,41 @@ mod question_tests {
     }
 
     #[test]
+    fn fa7_vector_treatment_roles() {
+        let cases: Vec<_> = (0_u8..32).collect();
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&mask| {
+                let mut r = request(0.5, "hc3");
+                r.treatments.push(TreatmentRequest {
+                    name: "b".into(),
+                    values: vec![0.1, 0.2, 0.3],
+                    adjustment_set: vec!["z".into()],
+                    row_snapshot: "rows".into(),
+                });
+                r.contrasts[0].weights.push(("b".into(), 2.0));
+                if mask & 1 != 0 {
+                    r.outcome.reverse();
+                }
+                if mask & 2 != 0 {
+                    r.treatments[0].values.reverse();
+                }
+                if mask & 4 != 0 {
+                    r.treatments.reverse();
+                }
+                if mask & 8 != 0 {
+                    r.contrasts[0].weights.reverse();
+                }
+                if mask & 16 != 0 {
+                    r.contrasts[0].weights[0].1 += 3.0;
+                }
+                Some(vector_treatment_question(&r))
+            },
+        );
+    }
+
+    #[test]
     fn the_vector_treatment_question_binds_columns_and_estimator() {
         let base = vector_treatment_question(&request(1.0, "hc3"));
         assert_eq!(base, vector_treatment_question(&request(1.0, "hc3")));

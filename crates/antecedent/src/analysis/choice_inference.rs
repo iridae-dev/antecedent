@@ -954,4 +954,44 @@ mod question_tests {
         assert_ne!(ranking(1.0, 3), ranking(1.5, 3));
         assert_ne!(ranking(1.0, 3), ranking(1.0, 4));
     }
+
+    #[test]
+    fn fa7_choice_ranking_candidate_records_are_ordered_and_paired() {
+        let row = |label: &str, observations, cost| StudyCandidate {
+            label: label.into(),
+            observations,
+            cost,
+        };
+        let cases = [
+            vec![],
+            vec![row("a", 10, 1.0)],
+            vec![row("a", 10, 1.0), row("b", 20, 2.0)],
+            vec![row("b", 20, 2.0), row("a", 10, 1.0)],
+            vec![row("a", 10, 2.0), row("b", 20, 1.0)],
+            vec![row("a", 10, 1.0), row("a", 10, 1.0)],
+        ];
+        let key = |rows: &[StudyCandidate]| {
+            rows.iter()
+                .map(|r| (r.label.clone(), r.observations, r.cost.to_bits()))
+                .collect::<Vec<_>>()
+        };
+        let digest = |rows: &[StudyCandidate]| {
+            let mut out = antecedent_core::CanonicalWriter::new("fa7.choice.candidates");
+            encode_candidates(&mut out, rows);
+            out.finish()
+        };
+        let question = |rows: &[StudyCandidate]| {
+            result_question(
+                "fa7",
+                ProgramCell::ChoicePooledPosterior,
+                &PooledRankingIdentity { look: 1, values: &[1.0, 2.0], candidates: rows, seed: 3 },
+            )
+        };
+        for a in &cases {
+            for b in &cases {
+                assert_eq!(key(a) == key(b), digest(a) == digest(b));
+                assert_eq!(key(a) == key(b), question(a) == question(b));
+            }
+        }
+    }
 }

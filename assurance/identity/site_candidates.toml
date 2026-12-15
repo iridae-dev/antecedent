@@ -18,9 +18,6 @@
 [identity.canonical_form."crates/antecedent/src/analysis/kernel_programs/surrogate_bridge.rs"]
 "fn:encode_bridge#0" = "Trial surrogate/terminal bit pairs are sorted together with multiplicity. Targets use SetOf and modifiers retain order. Compare independent pair multisets and reassociation, target duplicates, and ordered modifier changes."
 
-[identity.canonical_form."crates/antecedent/src/analysis/law_plan/gaussian.rs"]
-"fn:diagram_digest#0" = "Transport diagram sorts selection nodes and each target list but retains duplicate multiplicity. Test diagram and target permutations, repeated targets/nodes and labelled edges including isolated selection nodes."
-
 [identity.canonical_form."crates/antecedent/src/analysis/structure_route.rs"]
 "impl:EncodeSelectionOptions for antecedent_model::SelectionOptions#0/fn:encode_canonical#0" = "Constraints are sorted by variable. Allowed and excluded family ids are independently sorted and deduplicated. Compare constraint/family pairs, duplicates and moving a family between allowed and excluded roles."
 
@@ -103,9 +100,6 @@
 [identity.collection."crates/antecedent/src/analysis/categorical_treatment.rs"]
 "impl:crate::analysis::supplied_identity::Canonical for DeclaredIdentity<'_>#0/fn:encode#0" = "Adjustment columns retain names and row vectors in order. Optional weights and cluster fields use separate presence tags. Compare aligned column changes and role-separated optional data."
 
-[identity.collection."crates/antecedent/src/analysis/choice_inference.rs"]
-"fn:encode_candidates#0" = "Choice candidates write label, observation count and cost in declared order. Swap unequal candidates and independently vary each keyed field. Verify constructor and ranking reach encoder."
-
 [identity.collection."crates/antecedent/src/analysis/compact_export.rs"]
 "impl:crate::analysis::supplied_identity::Canonical for QueryIdentity<'_>#0/fn:encode#0" = "Query identity frames named inputs paired with numeric or categorical values. Check input/value reassociation, variant tags, duplicates and valid ordering semantics."
 
@@ -130,12 +124,7 @@
 "fn:study_candidate#0" = "Candidate levels write nested assignment lists. Intervention, measured, requirement and conflict roles are separately emitted. Compare valid reordered nested levels and reassociated assignments, including role moves and repeats."
 "impl:Canonical for ChoicePosterior#0/fn:encode#0" = "Hierarchical posterior writes respondents in order, each with a separate option-count vector. Pooled alpha is a different variant. Compare respondent swaps, option-count swaps, duplicates and variants against ordered nested keys."
 "impl:Canonical for EffectWidthField<'_>#0/fn:encode#0" = "Environment grams retain environment, sample count and Gram matrix together. Measure columns retain variable, cross-products and optional variance. Compare aligned pair reorderings and changes to individual matrices and variables, including cross-field reassociation."
-"impl:Canonical for EnvironmentUnlockField<'_>#0/fn:encode#0" = "Outer query/environment entries are written in supplied order while each environment list is reduced by raw_set. Compare independent outer ordered pairs and inner sets, including duplicate environments and cross-query moves."
-"impl:Canonical for FlagsField<'_>#0/fn:encode#0" = "Graph identification flags are emitted as an ordered length-prefixed tag sequence. Compare all short flag sequences including repeats and unequal swaps."
-"impl:Canonical for ModelLoglikField<'_>#0/fn:encode#0" = "Model ids are written in order with n_draws and flattened log likelihood. Model positions index that array. Compare model-order and corresponding matrix permutations and mismatched reassociations."
-"impl:Canonical for ObjectiveField<'_>#0/fn:encode#0" = "DistinguishModels writes each model in declared order behind its objective tag. Compare ordered model sequences, repeated ids and objective role changes."
 "impl:Canonical for PlanSpecField<'_>#0/fn:encode#0" = "The plan emits candidates in list order before the SID limits and budget. Candidate fields delegate to transport_candidate. Compare candidate permutations and changes against planner tie and output ordering, plus field omissions."
-"impl:Canonical for QueryUnlockField<'_>#0/fn:encode#0" = "Outer query/unlocked-variable pairs stay ordered while each variable collection is normalized by raw_set. Compare outer pair order and inner set equivalence, including cross-query moves and duplicates."
 
 [identity.collection."crates/antecedent/src/analysis/discovered_transport_estimate.rs"]
 "fn:identity_of#0" = "Transport estimate hashes ordered levels, targets, members and level-aligned answers. Compare member index/means and answer endpoints under independently indexed permutations and field changes."
@@ -213,11 +202,6 @@
 "fn:encode_model#0" = "Model writes positional state/action data and stopping boundaries, and support overrides via SetOf. Compare indexed vectors and stopping order with a keyed override model. Move a history or flag between roles."
 "fn:encode_utility#0" = "Target utility writes provenance, terminal values and per-action utilities in source action order. Use independently indexed action and state utilities. Swap unequal actions and change provenance."
 
-[identity.collection."crates/antecedent/src/analysis/kernel_programs/prior_composition.rs"]
-"impl:Canonical for BetaCompositionInput#0/fn:encode#0" = "Beta input writes prior alpha/beta followed by ordered success/trial/weight triples. Swap unequal triples, change success vs trial and weight association. Compare indexed records independently."
-"impl:Canonical for ConflictCompositionInput#0/fn:encode#0" = "Conflict input writes sources then baseline and signals in source-aligned order. Permute sources and matching signals together and separately. Compare source/signal pairing and duplicate rules."
-"impl:Canonical for GammaCompositionInput#0/fn:encode#0" = "Gamma input writes prior shape/rate and ordered total/exposure/weight triples. Compare independently indexed triples and vary total, exposure and weight separately."
-
 [identity.collection."crates/antecedent/src/analysis/kernel_programs/sequential_evaluation.rs"]
 "impl:Canonical for ActionSupport#0/fn:encode#0" = "Default support flags remain positional. Overrides are written in canonical history order with flag arrays. Compare independent history-to-flags maps, role changes and unequal default-action swaps."
 "impl:Canonical for ContingentPolicy#0/fn:encode#0" = "Policy writes version and history-keyed distributions, already action-sorted. Compare independent history-to-action/probability maps, including paired swaps and duplicate-action rejection."
@@ -251,25 +235,12 @@
 "impl:Canonical for DataIdentity<'_>#0/fn:encode#0" = "World-bound regimes are ordered and exact law wires are delegated separately. Compare regime order, multiplicity and law/regime role changes on valid data."
 "impl:Canonical for FunctionalIdentity<'_>#0/fn:encode#0" = "Cited sources write regime, study and population as ordered triples after separately encoded derivation and catalog. Compare permutations and triple reassociation. Test absence and duplicates."
 
-[identity.collection."crates/antecedent/src/analysis/posterior_point.rs"]
-"impl:Canonical for Columns<'_>#0/fn:encode#0" = "Each posterior column name is paired with its row vector in column order. Jointly permute named columns and compare with a names-only permutation. Change a row and duplicate a column."
-"impl:Canonical for Designs<'_>#0/fn:encode#0" = "Posterior design records are encoded in declared sequence through Design. Compare distinct design swaps and duplicates with the independent design meaning."
-"impl:Canonical for Mechanism<'_>#0/fn:encode#0" = "Mechanism label, node/protocol, ordered parent names and units, sample count and moments are bound. Swap parent name/unit associations and corresponding moment axes. Test a moment change or dropped parent."
-"impl:Canonical for Strata<'_>#0/fn:encode#0" = "Stratum mass and propensity precede treated and control value/probability vectors. Swap stratum roles, move a value across treated/control and misalign a value with its probability."
-"impl:Canonical for Treatments<'_>#0/fn:encode#0" = "Treatment names and values include each adjustment name list and row snapshot. Reorder named columns with their data, then separately move an adjustment or snapshot to another treatment."
-
 [identity.collection."crates/antecedent/src/analysis/propagation_chain_robust_decision.rs"]
 "fn:result_fingerprint#0" = "Robust decision fingerprint binds chain identity, ordered actions and each action constraint. Permute actions with constraints as allowed. Swap a constraint between actions and change chain."
 
 [identity.collection."crates/antecedent/src/analysis/recalc_external.rs"]
 "fn:quantities_digest#0" = "Callback scientific quantity coordinates are length-framed in declared order. Swap unequal output coordinates and change conditioning or role, preserving ordinal semantics."
 "impl:ExternalCallbackRequest#0/fn:digest#0" = "Callback request encodes separately named column vectors and parameter name/value pairs. Reorder equal maps only where allowed, and test name/value association, sequence order, and duplicates."
-
-[identity.collection."crates/antecedent/src/analysis/recalc_joint_bayesian.rs"]
-"fn:recalculation_question#0" = "Recalculation question serializes fixed stage labels and each stage’s own digest in stages() order. Verify stage enumeration is complete and ordered. Substitute each digest and swap values across stage labels."
-
-[identity.collection."crates/antecedent/src/analysis/recovery.rs"]
-"fn:estimate_question#0" = "Recovery question encodes each request and its variable/value entries in request order. Test request order and variable/value pairing, repeated assignments and variant tags."
 
 [identity.collection."crates/antecedent/src/analysis/sensitivity_range/vector.rs"]
 "fn:vector_range_question#0" = "Coordinate result identities are emitted in order after the sensitivity request identity. Compare coordinate order and duplicates, and request/coordinate role framing."
@@ -285,12 +256,6 @@
 
 [identity.collection."crates/antecedent/src/analysis/target_validation.rs"]
 "impl:Canonical for ResultIdentity#0/fn:encode#0" = "Target labels are ordered and emitted before target values within an optional family. Compare label/value reassociation, duplicate labels and target presence."
-
-[identity.collection."crates/antecedent/src/analysis/temporal_linear_prediction.rs"]
-"fn:encode_design#0" = "Temporal design binds series digest, target, ordered (variable, lag) parents and kernel flags. Check parent coordinate order and variable/lag pairing, duplicate policy and kernel option changes."
-
-[identity.collection."crates/antecedent/src/analysis/temporal_transport.rs"]
-"impl:Canonical for SequenceIdentity#0/fn:encode#0" = "Temporal transport uses sets for selections and baseline, grouped covariates and ordered actions/sequence. Permute within each set, swap groups or sequence steps, and test duplicate policy and role movement."
 
 [identity.collection."crates/antecedent/src/analysis/transport_identification.rs"]
 "fn:encode_two_source#0" = "Two-source query emits each source population with controllable coordinates, assignments and set-normalized selection targets. Compare source roles, assignment/target movement and target duplicates. Do not infer coverage from question selector alone."
@@ -309,9 +274,6 @@
 "impl:Canonical for ColumnsIdentity<'_>#0/fn:encode#0" = "Named transported columns retain their ordered value arrays. Jointly reorder names and values and contrast with sorting names alone. Change a single observation."
 "impl:Canonical for ContrastIdentity<'_>#0/fn:encode#0" = "Contrast outcome and arm weights precede each arm ordered variable/value interventions. Swap variable/value pairs between arms and weights. Test repeated arms and intervention ordering."
 "impl:Canonical for RequestIdentity<'_>#0/fn:encode#0" = "Request encodes source and target mechanisms separately with selection nodes, invariances and dependence blocks. Vary source versus target role, selection edges and covariance/variable alignment independently."
-
-[identity.collection."crates/antecedent/src/analysis/vector_treatment.rs"]
-"impl:Canonical for RequestIdentity<'_>#0/fn:encode#0" = "Request identity writes adjustment and treatment columns then contrast coefficient/weight pairs. Compare name/column and coefficient/weight associations, ordering and duplicates."
 
 [identity.collection."crates/antecedent/src/cross_world/mod.rs"]
 "fn:question_identity#0" = "Cross-world question writes explicit DAG wire/nodes, table digest, query wire and execution options. Compare labelled graph and ordered worlds/routes, including invalid markers and changed graph or query fields."

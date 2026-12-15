@@ -515,6 +515,33 @@ mod question_tests {
     use antecedent_core::recalc::{Stage, StageIdentities, StageIdentity};
 
     #[test]
+    fn fa7_stage_role_map() {
+        let mut cases = Vec::new();
+        for graph in 0..3_u8 {
+            for utility in 0..3_u8 {
+                for reverse in [false, true] {
+                    let mut entries = [(Stage::Graph, graph), (Stage::Utility, utility)];
+                    if reverse {
+                        entries.reverse();
+                    }
+                    let mut stages = StageIdentities::new();
+                    for (stage, value) in entries {
+                        if value != 0 {
+                            stages = stages.with(stage, StageIdentity::of("shared", &[&[value]]));
+                        }
+                    }
+                    cases.push(((graph, utility), recalculation_question(&stages)));
+                }
+            }
+        }
+        for (a, x) in &cases {
+            for (b, y) in &cases {
+                assert_eq!(a == b, x == y);
+            }
+        }
+    }
+
+    #[test]
     fn the_recalculation_question_binds_every_declared_stage() {
         let ids = |graph: &[u8], utility: &[u8]| {
             StageIdentities::new()

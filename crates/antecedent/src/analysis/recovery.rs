@@ -331,6 +331,14 @@ mod question_tests {
     }
 
     #[test]
+    fn fa7_recovery_request_order() {
+        crate::identity_laws::ordered_laws(&[0.1, 0.2, 0.3], |items| {
+            let requests = items.iter().map(|&x| request(x)).collect::<Vec<_>>();
+            Some(estimate_question(&requests, ExactEvaluationLimits::default()))
+        });
+    }
+
+    #[test]
     fn the_recovery_question_is_deterministic_and_binds_requests_and_limits() {
         let limits = ExactEvaluationLimits::default();
         let base = estimate_question(&[request(0.5)], limits);

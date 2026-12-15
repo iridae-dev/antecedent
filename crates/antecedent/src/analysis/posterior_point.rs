@@ -712,6 +712,87 @@ mod tests {
     }
 
     #[test]
+    fn fa7_posterior_order_and_pairing() {
+        let cases: Vec<_> = (0..4).flat_map(|x| (0..4).map(move |y| (x, y))).collect();
+        let pair = |i: i32| vec![1.0 + f64::from(i & 1), 1.0 + f64::from(i >> 1)];
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&(x, y)| {
+                let row = |i| DesignSummary { xty: pair(i), ..design(1.0) };
+                Some(latent_class_question(&[row(x), row(y)], NORMAL))
+            },
+        );
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&(x, y)| {
+                let law = |i| MsmOutcomeLaw {
+                    values: vec![0.0, 1.0 + f64::from(i & 1)],
+                    probabilities: if i < 2 { vec![0.2, 0.8] } else { vec![0.8, 0.2] },
+                };
+                let s = MsmStratum { mass: 1.0, propensity: 0.5, treated: law(x), control: law(y) };
+                Some(marginal_structural_model_question(&[s], NORMAL))
+            },
+        );
+        for treatments in [false, true] {
+            crate::identity_laws::injective(
+                &cases,
+                |x| *x,
+                |&(x, y)| {
+                    let rows = [("a", x), ("b", y)];
+                    let input = VectorTreatmentInput {
+                        outcome: Cow::Owned(vec![0.0, 1.0]),
+                        row_snapshot: Cow::Borrowed("rows"),
+                        adjustment: if treatments {
+                            vec![]
+                        } else {
+                            rows.iter().map(|&(n, i)| NamedColumn::new(n, pair(i))).collect()
+                        },
+                        treatments: if treatments {
+                            rows.iter()
+                                .map(|&(n, i)| TreatmentColumn {
+                                    name: Cow::Borrowed(n),
+                                    values: Cow::Owned(pair(i)),
+                                    adjustment_set: vec![],
+                                    row_snapshot: Cow::Borrowed("rows"),
+                                })
+                                .collect()
+                        } else {
+                            vec![]
+                        },
+                    };
+                    Some(vector_treatment_question(&input, NORMAL))
+                },
+            );
+        }
+        crate::identity_laws::injective(
+            &cases,
+            |x| *x,
+            |&(x, y)| {
+                let parent = |i| ParentSpec {
+                    name: format!("p{}", i & 1).into(),
+                    unit: format!("u{}", i >> 1).into(),
+                };
+                let m = MechanismSummary {
+                    label: "source".into(),
+                    measurement: MechanismMeasurement {
+                        node: "y".into(),
+                        node_unit: "mmHg".into(),
+                        parents: vec![parent(x), parent(y)],
+                        protocol_id: "protocol".into(),
+                    },
+                    n: 10,
+                    xtx: vec![1.0; 9],
+                    xty: vec![1.0; 3],
+                    yty: 4.0,
+                };
+                Some(mechanism_coefficients_question(&m, NORMAL))
+            },
+        );
+    }
+
+    #[test]
     fn scalar_and_table_questions_are_deterministic_and_bind_every_input() {
         let base = normal_mean_question(&[1.0, 2.0], NORMAL, ScalarNamespace::Refresh);
         assert_eq!(base, normal_mean_question(&[1.0, 2.0], NORMAL, ScalarNamespace::Refresh));
