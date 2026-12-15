@@ -743,6 +743,14 @@ mod tests {
 
     #[test]
     fn site_sequential_policy_reliability_report_digest_reads_the_report() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        enum Edit {
+            Base,
+            Unit,
+            Decided,
+            Draws,
+        }
+
         let (model, policies) = fixture();
         let plan = compile_sequential_policy_reliability(
             model,
@@ -752,18 +760,20 @@ mod tests {
         )
         .unwrap();
         let report = plan.execute(&ExecutionContext::for_tests(1)).unwrap().report;
-        let mut unit = report.clone();
-        unit.utility_unit = "points".into();
-        let mut decided = report.clone();
-        decided.decided_id = "another-policy".into();
-        let mut draws = report.clone();
-        draws.draws_digest = "0".repeat(64);
-        crate::identity_laws::all_distinct(&[
-            report_digest(&report).unwrap(),
-            report_digest(&unit).unwrap(),
-            report_digest(&decided).unwrap(),
-            report_digest(&draws).unwrap(),
-        ]);
+        crate::identity_laws::injective(
+            &[Edit::Base, Edit::Base, Edit::Unit, Edit::Decided, Edit::Draws],
+            |edit| *edit,
+            |edit| {
+                let mut changed = report.clone();
+                match edit {
+                    Edit::Base => {}
+                    Edit::Unit => changed.utility_unit = "points".into(),
+                    Edit::Decided => changed.decided_id = "another-policy".into(),
+                    Edit::Draws => changed.draws_digest = "0".repeat(64),
+                }
+                report_digest(&changed).ok()
+            },
+        );
     }
 
     fn logging_policy() -> ContingentPolicy {

@@ -425,7 +425,7 @@ fn published_interval(
 ) -> (Option<MultiLevelIntervalWire>, &'static str, Option<String>) {
     let status = slot.status.as_str();
     match interval {
-        Some((lower, upper)) => {
+        Some((lower, upper)) if lower.is_finite() && upper.is_finite() && lower <= upper => {
             let level = crate::result::REPORTED_SE_INTERVAL_LEVEL;
             let wire = MultiLevelIntervalWire {
                 lower,
@@ -436,11 +436,10 @@ fn published_interval(
             let reason = if slot.status == "calibrated" { None } else { slot.reason };
             (Some(wire), status, reason)
         }
-        // No interval is published, so no record can calibrate it: the status is
-        // not_measured whatever record matches the construction.
-        None => {
-            (None, MULTI_LEVEL_INTERVAL_NOT_MEASURED, Some(MULTI_LEVEL_NO_STANDARD_ERROR.into()))
-        }
+        // No finite interval is published, so no record can calibrate it: the status is
+        // not_measured whatever record matches the construction. A non-finite or
+        // inverted pair is not an interval.
+        _ => (None, MULTI_LEVEL_INTERVAL_NOT_MEASURED, Some(MULTI_LEVEL_NO_STANDARD_ERROR.into())),
     }
 }
 
@@ -606,6 +605,13 @@ mod standing_tests {
         assert_eq!(status, MULTI_LEVEL_INTERVAL_NOT_MEASURED);
         assert_eq!(interval.expect("published").coverage_record, None);
         assert_eq!(reason.as_deref(), Some("no_matching_record"));
+        // A calibrated record cannot publish a non-finite or inverted pair as an interval.
+        for bounds in [Some((f64::NAN, 0.9)), Some((0.9, 0.1))] {
+            let (interval, status, reason) = published_interval(calibrated_slot(), bounds);
+            assert!(interval.is_none());
+            assert_eq!(status, MULTI_LEVEL_INTERVAL_NOT_MEASURED);
+            assert_eq!(reason.as_deref(), Some(MULTI_LEVEL_NO_STANDARD_ERROR));
+        }
     }
 
     #[test]

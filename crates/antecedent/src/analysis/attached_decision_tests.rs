@@ -247,27 +247,29 @@ fn unit_of(view: &PlanView) -> Option<String> {
 
 #[test]
 fn the_parent_identity_is_its_children_in_declared_order_and_the_decision() {
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    struct Frame {
+        tag: &'static str,
+        decision_byte: u8,
+    }
+
     let tag = "antecedent.attached_decision.fixture.v1";
     let (a, b) = (SemanticDigest::from_bytes([1; 32]), SemanticDigest::from_bytes([2; 32]));
     let decision = [7; 32];
-    let declared = parent_identity(tag, &[Some(a), Some(b)], decision);
-    assert_eq!(declared, parent_identity(tag, &[Some(a), Some(b)], decision), "stable");
-    assert_ne!(declared, parent_identity(tag, &[Some(b), Some(a)], decision), "order");
-    assert_ne!(declared, parent_identity(tag, &[Some(a)], decision), "a dropped child");
-    assert_ne!(
-        parent_identity(tag, &[None, Some(a)], decision),
-        parent_identity(tag, &[Some(a)], decision),
-        "a declared child that compiled no program still holds its place"
-    );
-    assert_ne!(declared, parent_identity(tag, &[Some(a), Some(b)], [8; 32]), "the decision");
-    assert_ne!(
-        declared,
-        parent_identity(
-            "antecedent.attached_decision.other_fixture.v1",
-            &[Some(a), Some(b)],
-            decision
-        ),
-        "the family's tag"
+    // A missing program still occupies its declared place, so None is an element of the order.
+    crate::identity_laws::ordered_laws(&[Some(a), Some(b), None], |children| {
+        Some(parent_identity(tag, children, decision))
+    });
+    let frames = [
+        Frame { tag, decision_byte: 7 },
+        Frame { tag, decision_byte: 7 },
+        Frame { tag, decision_byte: 8 },
+        Frame { tag: "antecedent.attached_decision.other_fixture.v1", decision_byte: 7 },
+    ];
+    crate::identity_laws::injective(
+        &frames,
+        |frame| *frame,
+        |frame| Some(parent_identity(frame.tag, &[Some(a), Some(b)], [frame.decision_byte; 32])),
     );
 }
 
@@ -363,6 +365,50 @@ fn a_supported_child_under_an_unsupported_decision_unit_is_refused_or_recorded()
         child.unit_support().is_some_and(|unit| unit.supported()),
         "the child's own cell is supported"
     );
+    // The child's support does not promote the parent. A supported decision of the parent's
+    // own unit runs without that unit's refusal; not-applicable is refused on its own status.
+    let supported_decision = UnitDecision {
+        status: CellStatus::Supported,
+        unit: UnitRef::Capability(UnitId::new(EXACT_UNIT)),
+        missing_evidence: Vec::new(),
+    };
+    let opened = compiled.clone().deciding(supported_decision);
+    let open_ctx = ExecutionContext::for_tests(12);
+    let opened_run = opened.execute(None, PreferenceEvaluationOptions::default(), &open_ctx);
+    let inapplicable = UnitDecision {
+        status: CellStatus::NotApplicable { reason: "no preference on this route" },
+        unit: UnitRef::Capability(UnitId::new(EXACT_UNIT)),
+        missing_evidence: Vec::new(),
+    };
+    let blocked = compiled.clone().deciding(inapplicable);
+    let blocked_ctx = ExecutionContext::for_tests(13);
+    let blocked_run = blocked.execute(None, PreferenceEvaluationOptions::default(), &blocked_ctx);
+    if cfg!(feature = "development") {
+        let opened_run = opened_run.expect("a development build runs a supported decision");
+        let records_the_unsupported_premise = |entry: &antecedent_core::WouldRefuse| {
+            entry.detail == "PreferenceAttachedDecision"
+                && entry.missing.iter().any(|item| item == "preference_decision.exact.truth")
+        };
+        assert!(
+            open_ctx
+                .would_refuse()
+                .iter()
+                .chain(&opened_run.would_refuse)
+                .all(|entry| !records_the_unsupported_premise(entry)),
+            "a supported decision does not record the unsupported unit's missing evidence"
+        );
+        let blocked_run = blocked_run.expect("a development build records not-applicable");
+        assert!(
+            blocked_ctx.would_refuse().iter().any(|entry| {
+                entry.detail == "PreferenceAttachedDecision" && entry.code == "not_supported"
+            }),
+            "not-applicable is not promoted by the supported child"
+        );
+        assert_eq!(blocked_run.evaluation, opened_run.evaluation);
+    } else {
+        let error = blocked_run.expect_err("a release build refuses not-applicable");
+        assert_eq!(error.code(), Some("not_supported"));
+    }
     let unsupported = UnitDecision {
         status: CellStatus::NotSupported,
         unit: UnitRef::Capability(UnitId::new(EXACT_UNIT)),

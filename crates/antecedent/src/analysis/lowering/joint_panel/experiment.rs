@@ -360,10 +360,14 @@ mod tests {
 
     #[test]
     fn site_joint_panel_experiment_question_tags_the_operation_and_orders_its_parts() {
-        use crate::identity_laws::all_distinct;
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Key {
+            operation: u8,
+            parent: u8,
+            experiment: u8,
+        }
+
         use crate::planner::lowered::ProblemTarget;
-        let parent = SemanticDigest::from_bytes([1; 32]);
-        let experiment = SemanticDigest::from_bytes([2; 32]);
         let question = |operation, parent, experiment| {
             let program = lower(operation, parent, experiment, 0, None).unwrap();
             match program.scientific().target() {
@@ -371,11 +375,30 @@ mod tests {
                 _ => panic!("an experiment program answers a query functional"),
             }
         };
-        let mut questions: Vec<[u8; 32]> =
-            OPERATIONS.iter().map(|&operation| question(operation, parent, experiment)).collect();
+        let mut cases: Vec<Key> = OPERATIONS
+            .iter()
+            .enumerate()
+            .map(|(index, _)| Key {
+                operation: u8::try_from(index).expect("operation index"),
+                parent: 1,
+                experiment: 2,
+            })
+            .collect();
+        cases.push(cases[0]);
         // The parent and the experiment are two roles: exchanging them is another question.
-        questions.push(question(ExperimentOperation::Condition, experiment, parent));
-        questions.push(question(ExperimentOperation::Condition, parent, parent));
-        all_distinct(&questions);
+        cases.push(Key { operation: 0, parent: 2, experiment: 1 });
+        cases.push(Key { operation: 0, parent: 1, experiment: 1 });
+        crate::identity_laws::injective(
+            &cases,
+            |key| *key,
+            |key| {
+                let operation = OPERATIONS[usize::from(key.operation)];
+                Some(question(
+                    operation,
+                    SemanticDigest::from_bytes([key.parent; 32]),
+                    SemanticDigest::from_bytes([key.experiment; 32]),
+                ))
+            },
+        );
     }
 }

@@ -3414,24 +3414,48 @@ mod tests {
         let base = linear_form(0.5);
         let digest = closed_form_digest(&base);
         assert_eq!(digest.len(), 64);
-        assert_eq!(digest, closed_form_digest(&linear_form(0.5)));
-        assert_ne!(digest, closed_form_digest(&linear_form(0.6)));
-        let other = |intercept, coefficients: &[f64], variance| {
+        // One coefficient per parent, in declared order, by bits.
+        crate::identity_laws::ordered_laws(&[0.25, 0.5, -0.5], |coefficients| {
+            ProviderClosedForm::linear_gaussian(0.0, coefficients, 1.0)
+                .ok()
+                .map(|form| closed_form_digest(&form))
+        });
+        crate::identity_laws::bit_exact(|intercept| {
+            ProviderClosedForm::linear_gaussian(intercept, &[0.5], 1.0)
+                .ok()
+                .map(|form| closed_form_digest(&form))
+        });
+        let levels = vec!["lo".to_owned(), "mid".to_owned(), "hi".to_owned()];
+        let equal = vec![0.5, 0.25, 0.25];
+        crate::identity_laws::ordered_laws(&levels, |names| {
+            ProviderClosedForm::finite_table(names, &[(Vec::new(), equal.clone())])
+                .ok()
+                .map(|form| closed_form_digest(&form))
+        });
+        let row = |parent: &str, probability: f64| {
+            (vec![parent.to_owned()], vec![1.0 - probability, probability])
+        };
+        let binary = vec!["0".to_owned(), "1".to_owned()];
+        crate::identity_laws::ordered_laws(
+            &[row("a", 0.25), row("b", 0.5), row("c", 0.75)],
+            |rows| {
+                ProviderClosedForm::finite_table(&binary, rows)
+                    .ok()
+                    .map(|form| closed_form_digest(&form))
+            },
+        );
+        crate::identity_laws::bit_exact(|probability| {
+            let rows = [(Vec::new(), vec![probability, 1.0 - probability])];
+            ProviderClosedForm::finite_table(&binary, &rows)
+                .ok()
+                .map(|form| closed_form_digest(&form))
+        });
+        assert_ne!(
             closed_form_digest(
-                &ProviderClosedForm::linear_gaussian(intercept, coefficients, variance).unwrap(),
-            )
-        };
-        assert_ne!(digest, other(0.1, &[0.5], 1.0));
-        assert_ne!(digest, other(0.0, &[0.5], 2.0));
-        assert_ne!(digest, other(0.0, &[0.5, 0.0], 1.0));
-        let levels: Vec<String> = vec!["0".into(), "1".into()];
-        let table = |p: f64| {
-            let rows = [(vec!["0".to_owned()], vec![1.0 - p, p])];
-            closed_form_digest(&ProviderClosedForm::finite_table(&levels, &rows).unwrap())
-        };
-        assert_eq!(table(0.25), table(0.25));
-        assert_ne!(table(0.25), table(0.5));
-        assert_ne!(table(0.25), digest);
+                &ProviderClosedForm::finite_table(&binary, &[row("a", 0.25)]).unwrap()
+            ),
+            digest
+        );
     }
 
     /// A law that declares only a log probability (and, optionally, a sampler): `log` is the

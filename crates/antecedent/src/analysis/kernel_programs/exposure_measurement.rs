@@ -603,7 +603,7 @@ mod site_tests {
     use antecedent_stats::measurement_error::DetectionAnchor;
 
     use super::*;
-    use crate::identity_laws::{all_distinct, bit_exact, ordered_laws};
+    use crate::identity_laws::{all_distinct, bit_exact, injective, ordered_laws};
 
     const COUNTS: ExposureOutcomeCounts =
         ExposureOutcomeCounts { exposed_cases: 3, cases: 10, exposed_controls: 2, controls: 12 };
@@ -629,25 +629,93 @@ mod site_tests {
     /// and the by-outcome rates keep their outcome level; reals by their bits.
     #[test]
     fn site_exposure_measurement_misclassification_tags_the_structure() {
-        let shared = ExposureErrorStructure::Shared(rates(0.8));
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct CountKey {
+            exposed_cases: u64,
+            cases: u64,
+            exposed_controls: u64,
+            controls: u64,
+        }
+
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        enum StructureKey {
+            Shared(u64),
+            ByOutcome(u64, u64),
+        }
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Key {
+            counts: CountKey,
+            structure: StructureKey,
+            min_youden: u64,
+        }
         let by_outcome = |controls: f64, cases: f64| ExposureErrorStructure::ByOutcome {
             controls: rates(controls),
             cases: rates(cases),
         };
-        let swapped = ExposureOutcomeCounts {
-            exposed_cases: 2,
-            cases: 10,
-            exposed_controls: 3,
-            controls: 12,
+        let counts = |key: CountKey| ExposureOutcomeCounts {
+            exposed_cases: key.exposed_cases,
+            cases: key.cases,
+            exposed_controls: key.exposed_controls,
+            controls: key.controls,
         };
-        all_distinct(&[
-            misclassification(COUNTS, shared, 0.1),
-            misclassification(swapped, shared, 0.1),
-            misclassification(COUNTS, by_outcome(0.8, 0.8), 0.1),
-            misclassification(COUNTS, by_outcome(0.8, 0.7), 0.1),
-            misclassification(COUNTS, by_outcome(0.7, 0.8), 0.1),
-            misclassification(COUNTS, shared, 0.2),
-        ]);
+        let base_counts =
+            CountKey { exposed_cases: 3, cases: 10, exposed_controls: 2, controls: 12 };
+        let cases = [
+            Key {
+                counts: base_counts,
+                structure: StructureKey::Shared(0.8_f64.to_bits()),
+                min_youden: 0.1_f64.to_bits(),
+            },
+            Key {
+                counts: base_counts,
+                structure: StructureKey::Shared(0.8_f64.to_bits()),
+                min_youden: 0.1_f64.to_bits(),
+            },
+            Key {
+                counts: CountKey { exposed_cases: 2, exposed_controls: 3, ..base_counts },
+                structure: StructureKey::Shared(0.8_f64.to_bits()),
+                min_youden: 0.1_f64.to_bits(),
+            },
+            Key {
+                counts: base_counts,
+                structure: StructureKey::ByOutcome(0.8_f64.to_bits(), 0.8_f64.to_bits()),
+                min_youden: 0.1_f64.to_bits(),
+            },
+            Key {
+                counts: base_counts,
+                structure: StructureKey::ByOutcome(0.8_f64.to_bits(), 0.7_f64.to_bits()),
+                min_youden: 0.1_f64.to_bits(),
+            },
+            Key {
+                counts: base_counts,
+                structure: StructureKey::ByOutcome(0.7_f64.to_bits(), 0.8_f64.to_bits()),
+                min_youden: 0.1_f64.to_bits(),
+            },
+            Key {
+                counts: base_counts,
+                structure: StructureKey::Shared(0.8_f64.to_bits()),
+                min_youden: 0.2_f64.to_bits(),
+            },
+        ];
+        injective(
+            &cases,
+            |key| *key,
+            |key| {
+                let structure = match key.structure {
+                    StructureKey::Shared(bits) => {
+                        ExposureErrorStructure::Shared(rates(f64::from_bits(bits)))
+                    }
+                    StructureKey::ByOutcome(controls, cases) => {
+                        by_outcome(f64::from_bits(controls), f64::from_bits(cases))
+                    }
+                };
+                Some(misclassification(
+                    counts(key.counts),
+                    structure,
+                    f64::from_bits(key.min_youden),
+                ))
+            },
+        );
         bit_exact(|x| {
             Some(misclassification(COUNTS, ExposureErrorStructure::Shared(rates(x)), 0.1))
         });

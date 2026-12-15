@@ -1757,6 +1757,19 @@ mod authority_tests {
     }
 
     #[test]
+    fn site_claim_node_does_not_take_standing_from_its_bits() {
+        use super::super::{CalibrationDeclaration, SupportStanding, TrustStanding};
+        let low = super::claim_node("margin", super::NodeKind::Claim, 1);
+        let high = super::claim_node("margin", super::NodeKind::Claim, u64::MAX);
+        assert_ne!(low.identity, high.identity);
+        assert_eq!(low.standing(), high.standing());
+        assert_eq!(low.standing().calibration, CalibrationDeclaration::PointOnly);
+        assert_eq!(low.standing().trust, TrustStanding::NotApplicable);
+        assert_eq!(low.standing().support, SupportStanding::Supported);
+        assert_ne!(low.standing().calibration, CalibrationDeclaration::Required);
+    }
+
+    #[test]
     fn withdrawn_source_cannot_authorize_access_export_recompute_or_consumption() {
         let ctx = ExecutionContext::for_tests(0xF1A6);
         let mut workflow =

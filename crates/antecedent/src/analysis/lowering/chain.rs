@@ -3078,6 +3078,12 @@ mod site_tests {
 
     #[test]
     fn site_chain_lowered_query_binds_the_declaration() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Key {
+            swapped: bool,
+            slope: u64,
+        }
+
         let ctx = ExecutionContext::for_tests(23);
         let draft = |values: &[f64], slope: f64| {
             PropagationChain::draft(
@@ -3097,16 +3103,33 @@ mod site_tests {
             )
         };
         let identity = |values: &[f64], slope: f64| {
-            compile_propagation_chain(draft(values, slope), &ctx)
-                .expect("chain compiler")
-                .lowered()
-                .identity()
+            let compiled =
+                compile_propagation_chain(draft(values, slope), &ctx).expect("chain compiler");
+            let chain = compiled.lowered().propagation_chain().expect("the lowered chain");
+            let again = lower_chain_with_decision(
+                chain.draft().clone(),
+                chain.deferred().cloned(),
+                chain.plan().clone(),
+                None,
+            )
+            .expect("the same chain lowers again");
+            assert_eq!(again.identity(), compiled.lowered().identity());
+            compiled.lowered().identity()
         };
-        all_distinct(&[
-            identity(&[1.0, 2.0, 3.0], 2.0),
-            identity(&[2.0, 1.0, 3.0], 2.0),
-            identity(&[1.0, 2.0, 3.0], 3.0),
-        ]);
+        let cases = [
+            Key { swapped: false, slope: 2.0_f64.to_bits() },
+            Key { swapped: false, slope: 2.0_f64.to_bits() },
+            Key { swapped: true, slope: 2.0_f64.to_bits() },
+            Key { swapped: false, slope: 3.0_f64.to_bits() },
+        ];
+        crate::identity_laws::injective(
+            &cases,
+            |key| *key,
+            |key| {
+                let values: &[f64] = if key.swapped { &[2.0, 1.0, 3.0] } else { &[1.0, 2.0, 3.0] };
+                Some(identity(values, f64::from_bits(key.slope)))
+            },
+        );
     }
 }
 

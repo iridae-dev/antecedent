@@ -854,7 +854,7 @@ pub fn cpdag_claims_in(
     publication.finish(Ok(claims))
 }
 
-fn prepare_cpdag_claims(
+pub(crate) fn prepare_cpdag_claims(
     report: &CpdagScenarioReport,
     binding: &ScenarioClaimBinding,
     policy: StructuralPolicy,

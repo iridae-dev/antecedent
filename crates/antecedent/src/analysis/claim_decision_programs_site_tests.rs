@@ -301,20 +301,57 @@ fn site_claim_decision_programs_means_are_ordered_pairs_and_the_source_tagged() 
 
 #[test]
 fn site_claim_decision_programs_functional_frames_its_parts() {
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum FunctionalKey {
+        Expectation,
+        Variance,
+        Quantile(u64),
+    }
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    struct Parts {
+        action: &'static str,
+        functional: FunctionalKey,
+        last: u64,
+    }
+
     let ctx = ExecutionContext::for_tests(7);
     let identity = |action: &str, functional: DecisionFunctional, rows: &[[f64; 2]]| {
         compile_decision_functional(contract(), action, functional, law(rows), &ctx)
-            .expect("the functional compiles")
-            .identity()
+            .ok()
+            .map(|compiled| compiled.identity())
     };
     let rows = [[1.0, 2.0], [3.0, 4.0]];
-    all_distinct(&[
-        identity("A", DecisionFunctional::Expectation, &rows[..]),
-        identity("B", DecisionFunctional::Expectation, &rows[..]),
-        identity("A", DecisionFunctional::Variance, &rows[..]),
-        identity("A", DecisionFunctional::Quantile { p: 0.5 }, &rows[..]),
-        identity("A", DecisionFunctional::Quantile { p: 0.25 }, &rows[..]),
-        identity("A", DecisionFunctional::Expectation, &[[1.0, 2.0], [3.0, 5.0]][..]),
-    ]);
-    bit_exact(|p| Some(identity("A", DecisionFunctional::Quantile { p }, &rows[..])));
+    let cases = [
+        Parts { action: "A", functional: FunctionalKey::Expectation, last: 4.0_f64.to_bits() },
+        Parts { action: "A", functional: FunctionalKey::Expectation, last: 4.0_f64.to_bits() },
+        Parts { action: "B", functional: FunctionalKey::Expectation, last: 4.0_f64.to_bits() },
+        Parts { action: "A", functional: FunctionalKey::Variance, last: 4.0_f64.to_bits() },
+        Parts {
+            action: "A",
+            functional: FunctionalKey::Quantile(0.5_f64.to_bits()),
+            last: 4.0_f64.to_bits(),
+        },
+        Parts {
+            action: "A",
+            functional: FunctionalKey::Quantile(0.25_f64.to_bits()),
+            last: 4.0_f64.to_bits(),
+        },
+        Parts { action: "A", functional: FunctionalKey::Expectation, last: 5.0_f64.to_bits() },
+    ];
+    injective(
+        &cases,
+        |parts| *parts,
+        |parts| {
+            let functional = match parts.functional {
+                FunctionalKey::Expectation => DecisionFunctional::Expectation,
+                FunctionalKey::Variance => DecisionFunctional::Variance,
+                FunctionalKey::Quantile(bits) => {
+                    DecisionFunctional::Quantile { p: f64::from_bits(bits) }
+                }
+            };
+            let table = [[1.0, 2.0], [3.0, f64::from_bits(parts.last)]];
+            identity(parts.action, functional, &table)
+        },
+    );
+    bit_exact(|p| identity("A", DecisionFunctional::Quantile { p }, &rows[..]));
 }

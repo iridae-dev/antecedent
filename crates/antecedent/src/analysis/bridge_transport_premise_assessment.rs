@@ -996,6 +996,18 @@ mod tests {
 
     #[test]
     fn site_bridge_transport_premise_assessment_result_fingerprint_reads_every_field() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        enum Edit {
+            Base,
+            Intercept,
+            Slope,
+            Screen,
+            Calibration,
+            Program,
+            GridOrder,
+            Upper,
+        }
+
         let plan = CompiledBridgeTransportPremiseAssessment::compile(assessment_of(
             &trial_rows("source", 0.0),
             &trial_rows("target", 0.05),
@@ -1003,34 +1015,39 @@ mod tests {
         ))
         .expect("a valid assessment");
         let base = plan.execute(&ExecutionContext::for_tests(73)).expect("both trial fits");
-        let mut variants = vec![base.clone()];
-        let mut changed = base.clone();
-        changed.source_fit.intercept += 1.0;
-        variants.push(changed);
-        let mut changed = base.clone();
-        changed.target_fit.slope += 1.0;
-        variants.push(changed);
-        let mut changed = base.clone();
-        changed.equivalence_screen_passed = !changed.equivalence_screen_passed;
-        variants.push(changed);
-        let mut changed = base.clone();
-        changed.calibration = "measured";
-        variants.push(changed);
-        let mut changed = base.clone();
-        changed.lowered_program_identity = antecedent_core::SemanticDigest::from_bytes([1; 32]);
-        variants.push(changed);
-        // Grid points are reported in grid order.
-        let mut changed = base.clone();
-        changed.grid.swap(0, 2);
-        variants.push(changed);
-        let mut changed = base.clone();
-        changed.grid[1].upper += 1.0;
-        variants.push(changed);
-        crate::identity_laws::all_distinct(
-            &variants
-                .iter()
-                .map(|result| fingerprint(result, result.calibration))
-                .collect::<Vec<_>>(),
+        let cases = [
+            Edit::Base,
+            Edit::Base,
+            Edit::Intercept,
+            Edit::Slope,
+            Edit::Screen,
+            Edit::Calibration,
+            Edit::Program,
+            Edit::GridOrder,
+            Edit::Upper,
+        ];
+        crate::identity_laws::injective(
+            &cases,
+            |edit| *edit,
+            |edit| {
+                let mut changed = base.clone();
+                match edit {
+                    Edit::Base => {}
+                    Edit::Intercept => changed.source_fit.intercept += 1.0,
+                    Edit::Slope => changed.target_fit.slope += 1.0,
+                    Edit::Screen => {
+                        changed.equivalence_screen_passed = !changed.equivalence_screen_passed;
+                    }
+                    Edit::Calibration => changed.calibration = "measured",
+                    Edit::Program => {
+                        changed.lowered_program_identity =
+                            antecedent_core::SemanticDigest::from_bytes([1; 32]);
+                    }
+                    Edit::GridOrder => changed.grid.swap(0, 2),
+                    Edit::Upper => changed.grid[1].upper += 1.0,
+                }
+                Some(fingerprint(&changed, changed.calibration))
+            },
         );
         crate::identity_laws::bit_exact(|difference| {
             let mut changed = base.clone();

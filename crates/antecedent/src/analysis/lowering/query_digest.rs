@@ -523,15 +523,10 @@ mod tests {
                 },
             )))
         };
-        assert_eq!(ate(0, 1), ate(0, 1));
-        all_distinct(&[
-            ate(0, 1),
-            ate(1, 0),
-            ate(0, 2),
-            response(vec![0.5, 1.5]),
-            response(vec![0.5]),
-            response(vec![0.5, 2.5]),
-        ]);
+        let endpoints = [(0_u32, 1_u32), (0, 1), (1, 0), (0, 2)];
+        crate::identity_laws::injective(&endpoints, |ends| *ends, |ends| Some(ate(ends.0, ends.1)));
+        ordered_laws(&[0.5, 1.5, 2.5], |levels| Some(response(levels.to_vec())));
+        bit_exact(|level| Some(response(vec![level, 1.5])));
     }
 
     #[test]

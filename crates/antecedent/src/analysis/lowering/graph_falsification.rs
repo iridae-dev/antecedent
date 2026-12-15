@@ -176,7 +176,7 @@ mod identity_tests {
     use antecedent_model::GraphFalsificationConfig;
 
     use super::{graph_digest, query_digest};
-    use crate::identity_laws::{all_distinct, bit_exact, ordered_laws, set_laws};
+    use crate::identity_laws::{bit_exact, injective, ordered_laws, set_laws};
 
     fn dag(labels: &[u32], edges: &[(u32, u32)]) -> Dag {
         let mut dag = Dag::empty();
@@ -233,6 +233,14 @@ mod identity_tests {
 
     #[test]
     fn site_graph_falsification_query_reads_reals_by_bits_and_options_by_presence() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Key {
+            share: Option<u64>,
+            seed: Option<u64>,
+            empty_graph: bool,
+            gcm: bool,
+        }
+
         let graph = graph_digest(&dag(&[0, 1], &[(0, 1)]));
         bit_exact(|alpha| {
             Some(query_digest(graph, &GraphFalsificationConfig { alpha, ..Default::default() }))
@@ -252,26 +260,40 @@ mod identity_tests {
                 },
             ))
         });
-        let with = |share: Option<f64>, seed: Option<u64>| {
-            query_digest(
-                graph,
-                &GraphFalsificationConfig {
-                    max_equivalent_share: share,
-                    seed,
-                    ..Default::default()
-                },
-            )
-        };
-        all_distinct(&[
-            with(None, None),
-            with(Some(0.0), None),
-            with(None, Some(0)),
-            with(Some(0.0), Some(0)),
-            query_digest(graph_digest(&dag(&[0, 1], &[])), &GraphFalsificationConfig::default()),
-            query_digest(
-                graph,
-                &GraphFalsificationConfig { ci_test: Arc::from("gcm"), ..Default::default() },
-            ),
-        ]);
+        let base = Key { share: None, seed: None, empty_graph: false, gcm: false };
+        let cases = [
+            base,
+            base,
+            Key { share: Some(0.0_f64.to_bits()), ..base },
+            Key { seed: Some(0), ..base },
+            Key { share: Some(0.0_f64.to_bits()), seed: Some(0), ..base },
+            Key { empty_graph: true, ..base },
+            Key { gcm: true, ..base },
+        ];
+        injective(
+            &cases,
+            |key| *key,
+            |key| {
+                if key.empty_graph {
+                    return Some(query_digest(
+                        graph_digest(&dag(&[0, 1], &[])),
+                        &GraphFalsificationConfig::default(),
+                    ));
+                }
+                Some(query_digest(
+                    graph,
+                    &GraphFalsificationConfig {
+                        max_equivalent_share: key.share.map(f64::from_bits),
+                        seed: key.seed,
+                        ci_test: if key.gcm {
+                            Arc::from("gcm")
+                        } else {
+                            GraphFalsificationConfig::default().ci_test
+                        },
+                        ..Default::default()
+                    },
+                ))
+            },
+        );
     }
 }

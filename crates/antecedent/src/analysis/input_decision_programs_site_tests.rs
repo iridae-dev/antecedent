@@ -142,6 +142,12 @@ fn site_input_decision_programs_supported_inputs_and_coordinates_are_ordered() {
 
 #[test]
 fn site_input_decision_programs_input_functional_reads_every_part() {
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum Weakest {
+        Supported,
+        Missing,
+    }
+
     let ctx = ctx();
     let functional = |action: &str, threshold: f64, weakest: SupportStatus| {
         compile_input_functional(
@@ -152,19 +158,28 @@ fn site_input_decision_programs_input_functional_reads_every_part() {
             weakest,
             &ctx,
         )
-        .expect("compiles")
-        .identity()
+        .ok()
+        .map(|compiled| compiled.identity())
     };
-    assert_eq!(
-        functional("treat", 2.0, SupportStatus::Supported),
-        functional("treat", 2.0, SupportStatus::Supported)
+    let cases = [
+        ("treat", 2.0_f64.to_bits(), Weakest::Supported),
+        ("treat", 2.0_f64.to_bits(), Weakest::Supported),
+        ("wait", 2.0_f64.to_bits(), Weakest::Supported),
+        ("treat", 3.0_f64.to_bits(), Weakest::Supported),
+        ("treat", 2.0_f64.to_bits(), Weakest::Missing),
+    ];
+    crate::identity_laws::injective(
+        &cases,
+        |parts| *parts,
+        |parts| {
+            let weakest = match parts.2 {
+                Weakest::Supported => SupportStatus::Supported,
+                Weakest::Missing => SupportStatus::MissingEvidence,
+            };
+            functional(parts.0, f64::from_bits(parts.1), weakest)
+        },
     );
-    all_distinct(&[
-        functional("treat", 2.0, SupportStatus::Supported),
-        functional("wait", 2.0, SupportStatus::Supported),
-        functional("treat", 3.0, SupportStatus::Supported),
-        functional("treat", 2.0, SupportStatus::MissingEvidence),
-    ]);
+    bit_exact(|threshold| functional("treat", threshold, SupportStatus::Supported));
 }
 
 fn surface(name: &str, values: &[f64]) -> SurfaceQuantity {
@@ -665,8 +680,11 @@ fn site_input_decision_programs_policy_search_wraps_the_search_identity() {
     let search = |seed: u64| {
         compile_adaptive_policy_search(prepared_search(seed), &ctx).expect("compiles").identity()
     };
-    assert_eq!(search(11), search(11));
-    all_distinct(&[search(11), search(12)]);
+    crate::identity_laws::injective(
+        &[11_u64, 11, 12, 13],
+        |seed| *seed,
+        |seed| Some(search(*seed)),
+    );
 }
 
 #[test]

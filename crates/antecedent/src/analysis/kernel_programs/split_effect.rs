@@ -175,13 +175,19 @@ impl CompiledParentSetEffect {
 #[cfg(test)]
 mod site_tests {
     use super::*;
-    use crate::identity_laws::all_distinct;
+    use crate::identity_laws::injective;
 
     /// `compile_split_effect_source` / `compile_split_parent_set_effect_source`: the source
     /// artifact's bytes are the whole input, framed under each family's plan id, so a changed
     /// byte or the other family is another program.
     #[test]
     fn site_split_effect_sources_are_bound_under_their_family() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        enum Family {
+            Split,
+            ParentSet,
+        }
+
         let ctx = ExecutionContext::for_tests(0);
         let split = |bytes: &[u8]| {
             Study::compile_split_effect_source(bytes, &ctx).unwrap().lowered().identity()
@@ -189,13 +195,24 @@ mod site_tests {
         let parent_set = |bytes: &[u8]| {
             Study::compile_split_parent_set_effect_source(bytes, &ctx).unwrap().lowered().identity()
         };
-        all_distinct(&[
-            split(b"source"),
-            split(b"sourcf"),
-            split(b"sourc"),
-            split(b""),
-            parent_set(b"source"),
-            parent_set(b"sourcf"),
-        ]);
+        let cases = [
+            (Family::Split, &b"source"[..]),
+            (Family::Split, &b"source"[..]),
+            (Family::Split, &b"sourcf"[..]),
+            (Family::Split, &b"sourc"[..]),
+            (Family::Split, &b""[..]),
+            (Family::ParentSet, &b"source"[..]),
+            (Family::ParentSet, &b"sourcf"[..]),
+        ];
+        injective(
+            &cases,
+            |case| (case.0, case.1),
+            |case| {
+                Some(match case.0 {
+                    Family::Split => split(case.1),
+                    Family::ParentSet => parent_set(case.1),
+                })
+            },
+        );
     }
 }

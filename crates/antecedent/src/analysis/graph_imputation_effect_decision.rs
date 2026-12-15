@@ -2533,6 +2533,14 @@ mod site_tests {
 
     #[test]
     fn site_graph_imputation_effect_decision_question_binds_producer_source_and_contract() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Key {
+            producer: u8,
+            source: u8,
+            other_quantity: bool,
+            points: bool,
+        }
+
         let effect = quantity("do(t=1)-do(t=0)", "score");
         let other = quantity("do(t=1)-do(t=0)", "points");
         let question = |producer: u8, source: u8, quantity: &ScientificQuantity, units: &str| {
@@ -2545,15 +2553,25 @@ mod site_tests {
             .ok()
             .map(|lowered| query_of(&lowered))
         };
-        all_distinct(&[
-            question(1, 2, &effect, "score"),
-            question(3, 2, &effect, "score"),
-            question(1, 3, &effect, "score"),
+        let cases = [
+            Key { producer: 1, source: 2, other_quantity: false, points: false },
+            Key { producer: 1, source: 2, other_quantity: false, points: false },
+            Key { producer: 3, source: 2, other_quantity: false, points: false },
+            Key { producer: 1, source: 3, other_quantity: false, points: false },
             // The producer program and its source are fixed fields, never interchangeable.
-            question(2, 1, &effect, "score"),
-            question(1, 2, &other, "score"),
-            question(1, 2, &effect, "points"),
-        ]);
+            Key { producer: 2, source: 1, other_quantity: false, points: false },
+            Key { producer: 1, source: 2, other_quantity: true, points: false },
+            Key { producer: 1, source: 2, other_quantity: false, points: true },
+        ];
+        crate::identity_laws::injective(
+            &cases,
+            |key| *key,
+            |key| {
+                let quantity = if key.other_quantity { &other } else { &effect };
+                let units = if key.points { "points" } else { "score" };
+                question(key.producer, key.source, quantity, units)
+            },
+        );
     }
 
     #[test]

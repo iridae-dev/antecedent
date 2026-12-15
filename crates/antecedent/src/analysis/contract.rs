@@ -1468,6 +1468,62 @@ mod tests {
         assert!(!slot.full_mass_scope);
         assert!(slot.search_capped);
     }
+
+    #[test]
+    fn envelope_mass_is_scale_free_and_does_not_promote_status() {
+        let envelope = IdentificationEnvelope::from_cases(vec![
+            case(IdentificationStatus::NonparametricallyIdentified, 0.5, false),
+            case(IdentificationStatus::NotIdentified, 0.5, false),
+        ]);
+        let slot = slot_from_envelope(
+            IdentificationStatus::GraphDependent,
+            &envelope,
+            "completion_enumeration",
+            false,
+        );
+        assert_eq!(slot.status, IdentificationStatus::GraphDependent);
+        assert_eq!(slot.identified_mass.to_bits(), 0.5_f64.to_bits());
+        let scaled = IdentificationEnvelope::from_cases(vec![
+            case(IdentificationStatus::NonparametricallyIdentified, 2.0, false),
+            case(IdentificationStatus::NotIdentified, 2.0, false),
+        ]);
+        let scaled_slot =
+            slot_from_envelope(envelope.status, &scaled, "completion_enumeration", false);
+        assert_eq!(scaled_slot.identified_mass.to_bits(), slot.identified_mass.to_bits());
+        assert_eq!(scaled_slot.unidentified_mass.to_bits(), slot.unidentified_mass.to_bits());
+        assert_eq!(scaled_slot.full_mass_scope, slot.full_mass_scope);
+        // Identified mass does not raise a weaker supplied status.
+        let promoted = slot_from_envelope(
+            IdentificationStatus::NotIdentified,
+            &IdentificationEnvelope::from_cases(vec![case(
+                IdentificationStatus::NonparametricallyIdentified,
+                1.0,
+                false,
+            )]),
+            "completion_enumeration",
+            false,
+        );
+        assert_eq!(promoted.status, IdentificationStatus::NotIdentified);
+        assert_eq!(promoted.identified_mass.to_bits(), 1.0_f64.to_bits());
+        // Negative mass is not a proportion and is not full scope.
+        let mut negative_envelope = IdentificationEnvelope::from_cases(vec![case(
+            IdentificationStatus::NonparametricallyIdentified,
+            1.0,
+            false,
+        )]);
+        negative_envelope.identified_weight = ProbabilityMass(2.0);
+        negative_envelope.unidentified_weight = ProbabilityMass(-1.0);
+        let negative = slot_from_envelope(
+            IdentificationStatus::NonparametricallyIdentified,
+            &negative_envelope,
+            "completion_enumeration",
+            false,
+        );
+        assert!(!negative.full_mass_scope);
+        assert_eq!(negative.identified_mass.to_bits(), 0.0_f64.to_bits());
+        assert_eq!(negative.incomplete_search_mass.to_bits(), 1.0_f64.to_bits());
+        assert_eq!(negative.status, IdentificationStatus::NonparametricallyIdentified);
+    }
 }
 
 #[cfg(test)]
@@ -1536,6 +1592,62 @@ mod frontdoor_artifact_tests {
             })
             .collect();
         TabularData::new(OwnedColumnarStorage::try_new(schema, columns, None, None).unwrap())
+    }
+
+    #[test]
+    fn contract_standing_is_not_promoted_by_a_preview_or_an_identified_product() {
+        use antecedent_contract::TransformIntent;
+        use antecedent_core::IdentificationStatus;
+        let data = fixture();
+        let graph = Dag::from_named_edges(data.schema(), &[("t", "m"), ("m", "y")]).unwrap();
+        let query = AverageEffectQuery::with_levels(
+            data.schema().id_of("t").unwrap(),
+            data.schema().id_of("y").unwrap(),
+            0.0,
+            1.0,
+        );
+        let study = Study::tabular(data.clone())
+            .graph(graph)
+            .query(query)
+            .refute(RefuteSuite::None)
+            .build()
+            .unwrap();
+        let context = ExecutionContext::for_tests(7);
+        let prepared = study.prepare(&context).unwrap();
+        let contract = prepared.contract().unwrap();
+        let supported = super::reasoning::operation_report(&contract, crate::OperationKind::Export);
+        if supported.applicability != crate::SemanticApplicability::Supported {
+            assert_ne!(supported.readiness, Some(crate::OperationReadiness::Executable));
+        }
+        let unweighted = contract.preview_transform(TransformIntent::AverageUnweightedClass);
+        assert!(
+            unweighted.refused
+                || unweighted.obligations.iter().any(|item| {
+                    item.id.as_ref() == "transform.unweighted_class_prior" && item.is_unresolved()
+                })
+        );
+        let replace = contract.preview_transform(TransformIntent::CompatibleDataReplace);
+        assert!(
+            replace
+                .obligations
+                .iter()
+                .all(|item| item.id.as_ref() != "transform.unweighted_class_prior")
+        );
+        let result = prepared.estimate(&data, &context).unwrap();
+        let mut rebound = prepared.contract().unwrap();
+        let before = rebound.support_status;
+        super::bind_graphless_reasoning(&mut rebound, &result).unwrap();
+        assert_eq!(rebound.support_status, before);
+        let reuse = prepared.bind_reuse(&mut rebound, &result).unwrap();
+        assert!(reuse.target_weights.is_none());
+        let (obligations, actions) =
+            super::evidence_needs::derive(prepared.study(), Some(&result.identification));
+        if result.identification.status != IdentificationStatus::NotIdentified {
+            assert!(obligations.is_empty(), "an identified product derives no evidence needs");
+            assert!(actions.is_empty());
+        }
+        let (obligations, _) = super::evidence_needs::derive(prepared.study(), None);
+        assert!(obligations.is_empty());
     }
 
     #[test]

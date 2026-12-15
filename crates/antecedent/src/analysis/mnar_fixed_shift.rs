@@ -630,17 +630,17 @@ mod tests {
 
     #[test]
     fn declared_shift_is_bound_into_the_lowered_identity() {
-        let ctx = ExecutionContext::for_tests(17);
         let design = rows((30, 24), (40, 28));
-        let identity = |multiple: f64| {
-            *Study::prepare_mnar_fixed_shift(at_sd(multiple, design.clone()), &ctx)
-                .unwrap()
-                .lowered()
-                .identity()
-                .as_bytes()
-        };
-        assert_eq!(identity(0.5), identity(0.5));
-        assert_ne!(identity(0.5), identity(-0.5));
-        assert_ne!(identity(0.5), identity(0.6));
+        let cases = [0.5_f64.to_bits(), 0.5_f64.to_bits(), (-0.5_f64).to_bits(), 0.6_f64.to_bits()];
+        crate::identity_laws::injective(
+            &cases,
+            |bits| *bits,
+            |bits| {
+                let source = at_sd(f64::from_bits(*bits), design.clone());
+                crate::analysis::lowering::mnar_fixed_shift::lower(&source)
+                    .ok()
+                    .map(|program| *program.identity().as_bytes())
+            },
+        );
     }
 }

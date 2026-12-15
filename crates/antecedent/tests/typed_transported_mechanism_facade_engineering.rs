@@ -187,6 +187,14 @@ fn replay_binds_passing_consistency_evidence_and_its_diagnostic() {
     let replayed = verify_typed_transport(&retained, &identity, &ctx).unwrap();
     assert_eq!(replayed.dispositions()[1].consistency, Some(check));
     let standing = replayed.claim_standing();
+    assert_eq!(
+        standing.trust,
+        antecedent_contract::composition_verification::TrustStanding::NotApplicable
+    );
+    assert_eq!(
+        standing.calibration,
+        antecedent_contract::composition_verification::CalibrationDeclaration::PointOnly
+    );
     assert!(matches!(
         &standing.support,
         antecedent_contract::composition_verification::SupportStanding::Unsupported { coordinates }

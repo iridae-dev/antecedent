@@ -1163,31 +1163,43 @@ mod mar_schedule_tests {
 
     #[test]
     fn site_graph_imputation_mar_transport_question_binds_target_contract_and_schedule() {
-        let keep = |_: &mut MarTargetStandardization, _: &mut DecisionContract| {};
-        crate::identity_laws::all_distinct(&[
-            mar_question(keep, None),
-            mar_question(
-                |target: &mut MarTargetStandardization, _: &mut DecisionContract| {
-                    target.frame.weights[0] = 3.0;
-                },
-                None,
-            ),
-            mar_question(
-                |target: &mut MarTargetStandardization, _: &mut DecisionContract| {
-                    target.observation_mechanism_id = "mar-v2".into();
-                },
-                None,
-            ),
-            mar_question(
-                |_: &mut MarTargetStandardization, decision: &mut DecisionContract| {
-                    decision.utility_units = "points".into();
-                },
-                None,
-            ),
-            // The fixed frame and the cluster bootstrap carry different tags.
-            mar_question(keep, Some(MarClusterBootstrap { replicates: 40, seed: 7 })),
-            mar_question(keep, Some(MarClusterBootstrap { replicates: 40, seed: 8 })),
-            mar_question(keep, Some(MarClusterBootstrap { replicates: 41, seed: 7 })),
-        ]);
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        enum Edit {
+            Base,
+            Weight,
+            Mechanism,
+            Units,
+            Bootstrap { replicates: u32, seed: u64 },
+        }
+        let cases = [
+            Edit::Base,
+            Edit::Base,
+            Edit::Weight,
+            Edit::Mechanism,
+            Edit::Units,
+            Edit::Bootstrap { replicates: 40, seed: 7 },
+            Edit::Bootstrap { replicates: 40, seed: 8 },
+            Edit::Bootstrap { replicates: 41, seed: 7 },
+        ];
+        crate::identity_laws::injective(
+            &cases,
+            |edit| *edit,
+            |edit| {
+                mar_question(
+                    |target, decision| match edit {
+                        Edit::Weight => target.frame.weights[0] = 3.0,
+                        Edit::Mechanism => target.observation_mechanism_id = "mar-v2".into(),
+                        Edit::Units => decision.utility_units = "points".into(),
+                        Edit::Base | Edit::Bootstrap { .. } => {}
+                    },
+                    match edit {
+                        Edit::Bootstrap { replicates, seed } => {
+                            Some(MarClusterBootstrap { replicates: *replicates, seed: *seed })
+                        }
+                        _ => None,
+                    },
+                )
+            },
+        );
     }
 }

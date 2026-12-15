@@ -586,7 +586,13 @@ fn site_transported_response(draws: Vec<f64>, weights: Option<Vec<f64>>) -> Tran
 /// values and weights agree but whose retained rows differ compile to different programs.
 #[test]
 fn site_propagation_chain_decision_positive_rows_bind_the_retained_row_set() {
-    use crate::identity_laws::all_distinct;
+    #[derive(Clone, Debug, PartialEq)]
+    enum Retained {
+        Unweighted,
+        Rows(Vec<(usize, u64)>),
+    }
+
+    use crate::identity_laws::injective;
     let ctx = ExecutionContext::for_tests(19);
     let accepting = SupportPolicy {
         unsupported: UnsupportedActionPolicy::RequireAllActions,
@@ -599,18 +605,24 @@ fn site_propagation_chain_decision_positive_rows_bind_the_retained_row_set() {
             .lowered()
             .identity()
     };
-    // Choose every ordered pair of distinct rows to carry weights one and three.
+    // The independent key is the set of (row index, weight bits) with positive mass.
     // Equal draw values cannot stand in for the row indices that survived.
-    let mut identities = vec![identity(None)];
+    let mut cases = vec![(Retained::Unweighted, identity(None))];
     for first in 0..4 {
         for second in 0..4 {
             if first != second {
                 let mut weights = vec![0.0; 4];
                 weights[first] = 1.0;
                 weights[second] = 3.0;
-                identities.push(identity(Some(weights)));
+                let mut rows = vec![(first, 1.0_f64.to_bits()), (second, 3.0_f64.to_bits())];
+                rows.sort_unstable();
+                cases.push((Retained::Rows(rows), identity(Some(weights))));
             }
         }
     }
-    all_distinct(&identities);
+    cases.push((
+        Retained::Rows(vec![(0, 1.0_f64.to_bits()), (1, 3.0_f64.to_bits())]),
+        identity(Some(vec![1.0, 3.0, 0.0, 0.0])),
+    ));
+    injective(&cases, |case| case.0.clone(), |case| Some(case.1));
 }

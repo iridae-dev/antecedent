@@ -712,11 +712,14 @@ fn arm_coordinate(
 /// the evidence the refits hold, never a default: a law without a stated mask would read as
 /// missing evidence wherever a decision input reads it.
 fn refit_support(rows: &[f64], width: usize) -> Vec<bool> {
-    (0..width)
-        .map(|column| {
-            !rows.is_empty() && rows.chunks_exact(width).all(|row| row[column].is_finite())
-        })
-        .collect()
+    // A width of zero has no arm. A short or ragged row is not a complete refit: `all` on
+    // no chunks would call every arm supported, and a remainder past the last full row
+    // would be ignored. Failed refits are refused before this mask is built, so a law that
+    // reaches here with a ragged buffer states no support.
+    if width == 0 || rows.is_empty() || !rows.len().is_multiple_of(width) {
+        return vec![false; width];
+    }
+    (0..width).map(|column| rows.chunks_exact(width).all(|row| row[column].is_finite())).collect()
 }
 
 /// A refitted design law states no coverage record: its draws are realizations of the
@@ -741,11 +744,104 @@ mod standing_tests {
     fn site_a_refitted_design_law_states_support_from_its_refits() {
         // Every refit estimated both arms: both are supported, stated, not defaulted.
         assert_eq!(refit_support(&[1.0, 2.0, 1.5, 2.5], 2), vec![true, true]);
+        // A common positive scale of finite estimates keeps the same support.
+        assert_eq!(refit_support(&[1_000.0, -2_000.0, 1_500.0, 2_500.0], 2), vec![true, true]);
+        // Signed zero is a finite estimate.
+        assert_eq!(refit_support(&[0.0, -0.0], 2), vec![true, true]);
         // An arm some refit could not estimate is not supported; the other arm keeps its own.
         assert_eq!(refit_support(&[1.0, f64::NAN, 1.5, 2.5], 2), vec![true, false]);
         assert_eq!(refit_support(&[1.0, 2.0, f64::INFINITY, 2.5], 2), vec![false, true]);
-        // No refit is no evidence.
+        let other_nan = f64::from_bits(f64::NAN.to_bits() ^ 1);
+        assert_eq!(refit_support(&[other_nan, 2.0], 2), vec![false, true]);
+        // No refit is no evidence. A ragged or short buffer is not a complete refit either.
         assert_eq!(refit_support(&[], 2), vec![false, false]);
+        assert_eq!(refit_support(&[1.0], 2), vec![false, false]);
+        assert_eq!(refit_support(&[f64::NAN], 2), vec![false, false]);
+        assert_eq!(refit_support(&[1.0, 2.0, 3.0], 2), vec![false, false]);
+        assert_eq!(refit_support(&[1.0, 2.0], 0), Vec::<bool>::new());
+    }
+
+    #[test]
+    fn site_a_refitted_design_law_does_not_gain_calibration_or_verified_trust() {
+        use antecedent_estimate::joint_design::compiled::JointDesignRecipe;
+        use antecedent_estimate::joint_design::excursion::ExcursionOutcome;
+        use antecedent_estimate::joint_design::static_regime::JointStaticRegimeRecipe;
+        let ctx = ExecutionContext::for_tests(3);
+        let recipe = JointStaticRegimeRecipe {
+            population: "subjects".into(),
+            treated_regime_id: "active".into(),
+            control_regime_id: "reference".into(),
+            unit_ids: vec!["a".into(), "b".into()],
+            periods: vec![0, 0],
+            assignments: vec![true, false],
+            confounder_ids: vec!["x".into()],
+            confounders: vec![vec![0.0, 1.0]],
+            outcomes: vec![ExcursionOutcome {
+                component_name: "y".into(),
+                variable_id: "y".into(),
+                units: "score".into(),
+                values: vec![1.0, 2.0],
+            }],
+            active_path: vec![true],
+            reference_path: vec![false],
+            method: "g_formula".into(),
+            min_probability: 0.05,
+            positivity: "positive".into(),
+            exchangeability: "exchangeable".into(),
+            consistency: "consistent".into(),
+            followup: "complete".into(),
+            model_assumption: "correct model".into(),
+            isolation: "no interference".into(),
+        };
+        let design = crate::analysis::joint_panel::designs::PreparedNativeJointDesign::compile(
+            JointDesignRecipe::StaticRegime { recipe },
+            &ctx,
+        )
+        .expect("a tiny static-regime design");
+        let source = DesignSource {
+            design,
+            coordinates: vec![
+                arm_coordinate("y", "y", "score", "subjects", "active", 0),
+                arm_coordinate("y", "y", "score", "subjects", "reference", 0),
+            ],
+            inference: JointDesignInference::StaticRegimeBootstrap { replicates: 99, seed: 1 },
+            sampling: None,
+        };
+        let finite = (vec![Some(vec![1.0, 2.0]), Some(vec![1_000.0, -2_000.0])], vec![None, None]);
+        let law = source
+            .refit_law((&finite.0, &finite.1), "rng".into(), "dependency")
+            .expect("finite refits");
+        assert_eq!(law.metadata().calibration, DistributionCalibration::NotMeasured);
+        assert_eq!(law.metadata().trust, DistributionTrust::Unverified);
+        assert_eq!(law.metadata().supported.as_deref(), Some(&[true, true][..]));
+        let scaled = source
+            .refit_law((&[Some(vec![1.0, 2.0])], &[None]), "rng".into(), "dependency")
+            .expect("one finite refit");
+        assert_eq!(scaled.metadata().calibration, DistributionCalibration::NotMeasured);
+        assert_eq!(scaled.metadata().trust, DistributionTrust::Unverified);
+        let partial = source.refit_law(
+            (&[Some(vec![1.0, f64::NAN]), Some(vec![1.5, 2.5])], &[None, None]),
+            "rng".into(),
+            "dependency",
+        );
+        let partial = partial.expect("a non-finite arm is still a law");
+        assert_eq!(partial.metadata().supported.as_deref(), Some(&[true, false][..]));
+        assert_eq!(partial.metadata().calibration, DistributionCalibration::NotMeasured);
+        assert_eq!(partial.metadata().trust, DistributionTrust::Unverified);
+        assert!(
+            source
+                .refit_law(
+                    (&[Some(vec![1.0, 2.0])], &[Some("failed".into())]),
+                    "rng".into(),
+                    "dependency",
+                )
+                .is_err(),
+            "a failed refit is refused"
+        );
+        assert!(
+            source.refit_law((&[Some(vec![1.0])], &[None]), "rng".into(), "dependency").is_err(),
+            "a ragged refit row is refused and does not become supported"
+        );
     }
 }
 
@@ -782,13 +878,18 @@ fn resampling_recipe(
 #[cfg(test)]
 mod site_tests {
     use super::*;
-    use crate::identity_laws::all_distinct;
 
     /// `resampling_recipe`: the recipe's kind, its resampled unit, refits and seed each enter
     /// in a fixed, framed position; the sampling premise does not change the refits, so it
     /// enters the decision's identity, not the recipe.
     #[test]
     fn site_design_resampling_recipe_names_kind_unit_refits_and_seed() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        enum RecipeKey {
+            Static { replicates: usize, seed: u64 },
+            Unit { name: &'static str, replicates: usize, seed: u64 },
+        }
+
         let regime =
             |replicates, seed| JointDesignInference::StaticRegimeBootstrap { replicates, seed };
         let units =
@@ -797,22 +898,47 @@ mod site_tests {
                 seed,
                 sampling: sampling.to_owned(),
             };
-        let recipe = |inference: &JointDesignInference, unit| {
-            resampling_recipe(inference, unit).expect("a recipe of the declared inference")
-        };
-        all_distinct(&[
-            recipe(&regime(199, 7), None),
-            recipe(&regime(200, 7), None),
-            recipe(&regime(199, 8), None),
-            recipe(&units(199, 7, "a"), Some(IndependentUnit::Cluster)),
-            recipe(&units(199, 7, "a"), Some(IndependentUnit::Pair)),
-            recipe(&units(199, 7, "a"), Some(IndependentUnit::Sequence)),
-            recipe(&units(200, 7, "a"), Some(IndependentUnit::Pair)),
-            recipe(&units(199, 8, "a"), Some(IndependentUnit::Pair)),
-        ]);
-        assert_eq!(
-            recipe(&units(199, 7, "a"), Some(IndependentUnit::Pair)),
-            recipe(&units(199, 7, "b"), Some(IndependentUnit::Pair)),
+        let cases = [
+            (RecipeKey::Static { replicates: 199, seed: 7 }, regime(199, 7), None),
+            (RecipeKey::Static { replicates: 199, seed: 7 }, regime(199, 7), None),
+            (RecipeKey::Static { replicates: 200, seed: 7 }, regime(200, 7), None),
+            (RecipeKey::Static { replicates: 199, seed: 8 }, regime(199, 8), None),
+            (
+                RecipeKey::Unit { name: "cluster", replicates: 199, seed: 7 },
+                units(199, 7, "a"),
+                Some(IndependentUnit::Cluster),
+            ),
+            (
+                RecipeKey::Unit { name: "pair", replicates: 199, seed: 7 },
+                units(199, 7, "premise-a"),
+                Some(IndependentUnit::Pair),
+            ),
+            (
+                RecipeKey::Unit { name: "pair", replicates: 199, seed: 7 },
+                units(199, 7, "premise-b"),
+                Some(IndependentUnit::Pair),
+            ),
+            (
+                RecipeKey::Unit { name: "sequence", replicates: 199, seed: 7 },
+                units(199, 7, "a"),
+                Some(IndependentUnit::Sequence),
+            ),
+            (
+                RecipeKey::Unit { name: "pair", replicates: 200, seed: 7 },
+                units(200, 7, "a"),
+                Some(IndependentUnit::Pair),
+            ),
+            (
+                RecipeKey::Unit { name: "pair", replicates: 199, seed: 8 },
+                units(199, 8, "a"),
+                Some(IndependentUnit::Pair),
+            ),
+        ];
+        // The sampling premise is not part of the recipe: two premises share a key and a digest.
+        crate::identity_laws::injective(
+            &cases,
+            |case| case.0,
+            |case| resampling_recipe(&case.1, case.2).ok(),
         );
         assert!(resampling_recipe(&regime(199, 7), Some(IndependentUnit::Pair)).is_err());
         assert!(resampling_recipe(&units(199, 7, "a"), None).is_err());

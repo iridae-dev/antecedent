@@ -1220,28 +1220,228 @@ mod site_tests {
         assert_eq!(program(Vec::new(), None), composed(Composition::Single));
     }
 
-    fn with(edit: fn(&mut DecisionProgram)) -> SemanticDigest {
-        let mut changed = decision();
-        edit(&mut changed);
-        program(Vec::new(), Some(changed))
+    fn decision_digest(program: &DecisionProgram) -> [u8; 32] {
+        let mut writer = CanonicalWriter::new("site");
+        program.write(&mut writer);
+        writer.finish()
+    }
+
+    fn utility_digest(form: &UtilityForm) -> [u8; 32] {
+        let mut writer = CanonicalWriter::new("site");
+        form.write(&mut writer);
+        writer.finish()
+    }
+
+    fn bare_facts() -> PreferenceValueFacts {
+        PreferenceValueFacts {
+            quantities: Arc::from([]),
+            representation: Arc::from("mean"),
+            accepted: Arc::from([]),
+            parameters: Arc::from([]),
+            joint_law: None,
+            design_law: None,
+        }
+    }
+
+    #[test]
+    fn site_utility_form_orders_coefficients_and_quantities() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        enum Shape {
+            Opaque,
+            Affine,
+            Preference { means: bool, design: bool },
+        }
+        ordered_laws(&[(0.0, 1.0), (1.0, -1.0), (0.5, 0.25)], |pairs| {
+            Some(utility_digest(&DecisionProgram::utility_form(Some(pairs.to_vec()))))
+        });
+        bit_exact(|intercept| {
+            Some(utility_digest(&DecisionProgram::utility_form(Some(vec![(intercept, 1.0)]))))
+        });
+        ordered_laws(&["q1", "q2", "q3"], |ids| {
+            let form = DecisionProgram::preference_value_form(
+                ids.iter().map(|id| Arc::from(*id)).collect(),
+                true,
+                bare_facts(),
+            );
+            Some(utility_digest(&form))
+        });
+        injective(
+            &ADVERSARIAL_TEXT,
+            |parts| *parts,
+            |(left, right)| {
+                let form = DecisionProgram::preference_value_form(
+                    vec![Arc::from(*left), Arc::from(*right)],
+                    true,
+                    bare_facts(),
+                );
+                Some(utility_digest(&form))
+            },
+        );
+        let shapes = [
+            Shape::Opaque,
+            Shape::Affine,
+            Shape::Preference { means: true, design: false },
+            Shape::Preference { means: false, design: false },
+            Shape::Preference { means: true, design: true },
+        ];
+        injective(
+            &shapes,
+            |shape| *shape,
+            |shape| {
+                let form = match *shape {
+                    Shape::Opaque => UtilityForm::Opaque,
+                    Shape::Affine => DecisionProgram::utility_form(Some(vec![(0.0, 1.0)])),
+                    Shape::Preference { means, design } => {
+                        let mut facts = bare_facts();
+                        if design {
+                            facts.design_law = Some(PreferenceDesignLawFact {
+                                kind: Arc::from("static_regime_refits"),
+                                unit: Arc::from("subject"),
+                                replicates: 99,
+                                seed: 1,
+                                sampling: None,
+                            });
+                        }
+                        DecisionProgram::preference_value_form(vec![Arc::from("q")], means, facts)
+                    }
+                };
+                Some(utility_digest(&form))
+            },
+        );
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    struct Parts {
+        actions: usize,
+        constraints: usize,
+        carrier_law: bool,
+        unit: Option<&'static str>,
+        contract: Option<&'static str>,
+        scenario: Option<&'static str>,
+        information: bool,
+    }
+    fn optional_field_cases() -> Vec<Parts> {
+        vec![
+            Parts {
+                actions: 2,
+                constraints: 0,
+                carrier_law: false,
+                unit: None,
+                contract: None,
+                scenario: None,
+                information: false,
+            },
+            Parts {
+                actions: 2,
+                constraints: 0,
+                carrier_law: false,
+                unit: None,
+                contract: None,
+                scenario: None,
+                information: false,
+            },
+            Parts {
+                actions: 3,
+                constraints: 0,
+                carrier_law: false,
+                unit: None,
+                contract: None,
+                scenario: None,
+                information: false,
+            },
+            Parts {
+                actions: 2,
+                constraints: 1,
+                carrier_law: false,
+                unit: None,
+                contract: None,
+                scenario: None,
+                information: false,
+            },
+            Parts {
+                actions: 2,
+                constraints: 0,
+                carrier_law: true,
+                unit: None,
+                contract: None,
+                scenario: None,
+                information: false,
+            },
+            Parts {
+                actions: 2,
+                constraints: 0,
+                carrier_law: false,
+                unit: Some("u"),
+                contract: None,
+                scenario: None,
+                information: false,
+            },
+            Parts {
+                actions: 2,
+                constraints: 0,
+                carrier_law: false,
+                unit: None,
+                contract: Some("u"),
+                scenario: None,
+                information: false,
+            },
+            Parts {
+                actions: 2,
+                constraints: 0,
+                carrier_law: false,
+                unit: None,
+                contract: None,
+                scenario: Some("u"),
+                information: false,
+            },
+            Parts {
+                actions: 2,
+                constraints: 0,
+                carrier_law: false,
+                unit: None,
+                contract: None,
+                scenario: None,
+                information: true,
+            },
+        ]
     }
 
     #[test]
     fn site_decision_decision_program_frames_its_optional_fields() {
-        all_distinct(&[
-            program(Vec::new(), Some(decision())),
-            with(|d| d.utility_unit = Some(Arc::from("u"))),
-            with(|d| d.contract_identity = Some(Arc::from("u"))),
-            with(|d| d.scenario_source = Some(Arc::from("u"))),
-            with(|d| d.information_value = Some(evsi(&["a"], &[]))),
-            with(|d| d.carrier = CarrierDemand::OutcomeLaw),
-            with(|d| d.actions = 3),
-            with(|d| d.constraints = 1),
-        ]);
+        let cases = optional_field_cases();
+        injective(
+            &cases,
+            |parts| *parts,
+            |parts| {
+                let mut program = decision();
+                program.actions = parts.actions;
+                program.constraints = parts.constraints;
+                if parts.carrier_law {
+                    program.carrier = CarrierDemand::OutcomeLaw;
+                }
+                program.utility_unit = parts.unit.map(Arc::from);
+                program.contract_identity = parts.contract.map(Arc::from);
+                program.scenario_source = parts.scenario.map(Arc::from);
+                if parts.information {
+                    program.information_value = Some(evsi(&["a"], &[]));
+                }
+                Some(decision_digest(&program))
+            },
+        );
+        injective(
+            &ADVERSARIAL_TEXT,
+            |parts| *parts,
+            |(unit, contract)| {
+                let mut program = decision();
+                program.utility_unit = Some(Arc::from(*unit));
+                program.contract_identity = Some(Arc::from(*contract));
+                Some(decision_digest(&program))
+            },
+        );
         bit_exact(|threshold| {
             let mut changed = decision();
             changed.chance_threshold = threshold;
-            Some(program(Vec::new(), Some(changed)))
+            Some(decision_digest(&changed))
         });
     }
 

@@ -1041,37 +1041,101 @@ pub(super) fn row_factors(studies: &[BoundStudy], overlaps: &StudyOverlaps) -> V
 mod tests {
     use super::*;
 
-    fn labels(items: &[&str]) -> BTreeSet<String> {
-        items.iter().map(|item| (*item).to_owned()).collect()
+    fn bound_study(origin: &str, rows: &[u64]) -> super::super::bind::BoundStudy {
+        use antecedent_contract::ProgramBinding;
+        use antecedent_core::CausalSchemaBuilder;
+        super::super::bind::BoundStudy {
+            binding: ProgramBinding {
+                graph_id: "graph".into(),
+                contract_id: "contract".into(),
+                treatment_id: "t".into(),
+                outcome_id: "y".into(),
+                population_id: "target".into(),
+                intervention_kind: "do".into(),
+                horizon: 0,
+                dose_grid: vec![0.0, 1.0],
+                dose_units: "dose".into(),
+                outcome_units: "score".into(),
+                functional_id: "mean".into(),
+                transform_id: "identity".into(),
+            },
+            coordinates: Vec::new(),
+            schema: CausalSchemaBuilder::new()
+                .continuous("t")
+                .treatment()
+                .continuous("y")
+                .outcome()
+                .build()
+                .expect("schema"),
+            causal_target: "target".into(),
+            causal_identification: "identified".into(),
+            snapshot: "snapshot".into(),
+            rows: 8,
+            origin: origin.to_owned(),
+            origin_rows: None,
+            provenance_declared: true,
+            analysed: Some(std::sync::Arc::from(
+                rows.iter().map(|row| usize::try_from(*row).expect("row")).collect::<Vec<_>>(),
+            )),
+            units: None,
+        }
+    }
+
+    /// `ledger_of`: each analysed row is one observation of its source table, as a set.
+    #[test]
+    fn site_ledger_of_rows_are_a_set_keyed_by_the_table() {
+        let digest = |origin: &str, rows: &[u64]| {
+            let (ledger, sources) =
+                ledger_of(&[bound_study(origin, rows)], &ExecutionContext::for_tests(1)).ok()?;
+            let source = ledger.sources().iter().find(|source| source.id == sources[0])?;
+            Some(source.effective.known()?.to_vec())
+        };
+        crate::identity_laws::set_laws(&[3_u64, 1, 2], |rows| digest("table", rows));
+        crate::identity_laws::injective(
+            &crate::identity_laws::ADVERSARIAL_TEXT,
+            |parts| *parts,
+            |(origin, _)| digest(origin, &[1]),
+        );
     }
 
     /// `unit_factor`: the labels are a set (every caller hands them over from a `BTreeSet`, so
     /// sorted and each once); the namespace and each label are framed.
     #[test]
     fn site_unit_factor_labels_are_a_framed_set() {
-        let factor = |namespace: &str, set: &BTreeSet<String>| {
-            unit_factor("units", namespace, set.iter().cloned())
+        let factor = |prefix: &str, namespace: &str, items: &[String]| {
+            let set: BTreeSet<String> = items.iter().cloned().collect();
+            unit_factor(prefix, namespace, set.into_iter())
         };
-        let base = factor("patients", &labels(&["text:a", "text:b"]));
-        assert_eq!(factor("patients", &labels(&["text:b", "text:a", "text:b"])), base);
-        assert_ne!(factor("patients", &labels(&["text:a"])), base);
-        assert_ne!(factor("patient", &labels(&["stext:a", "text:b"])), base);
-        assert_ne!(factor("patients", &labels(&["text:atext:b"])), base);
+        crate::identity_laws::set_laws(
+            &["text:a".to_owned(), "text:b".to_owned(), "text:c".to_owned()],
+            |items| Some(factor("units", "patients", items)),
+        );
+        crate::identity_laws::injective(
+            &crate::identity_laws::ADVERSARIAL_TEXT,
+            |parts| *parts,
+            |(namespace, label)| Some(factor("units", namespace, &[(*label).to_owned()])),
+        );
         assert_ne!(
-            unit_factor("shared_units", "patients", labels(&["text:a", "text:b"]).into_iter()),
-            base
+            factor("shared_units", "patients", &["text:a".to_owned(), "text:b".to_owned()]),
+            factor("units", "patients", &["text:a".to_owned(), "text:b".to_owned()])
         );
     }
 
     /// `row_factor`: the rows are a set (a `BTreeSet`), counted; the source table is framed.
     #[test]
     fn site_row_factor_rows_are_a_counted_set() {
-        let rows = |items: &[u64]| items.iter().copied().collect::<BTreeSet<u64>>();
-        let base = row_factor("rows", "table", &rows(&[3, 1, 2]));
-        assert_eq!(row_factor("rows", "table", &rows(&[1, 2, 3, 2])), base);
-        assert_ne!(row_factor("rows", "table", &rows(&[1, 2])), base);
-        assert_ne!(row_factor("rows", "tabl", &rows(&[1, 2, 3])), base);
-        assert_ne!(row_factor("shared_rows", "table", &rows(&[1, 2, 3])), base);
+        let factor = |prefix: &str, origin: &str, items: &[u64]| {
+            let rows = items.iter().copied().collect::<BTreeSet<u64>>();
+            row_factor(prefix, origin, &rows)
+        };
+        crate::identity_laws::set_laws(&[3_u64, 1, 2], |items| {
+            Some(factor("rows", "table", items))
+        });
+        crate::identity_laws::injective(
+            &crate::identity_laws::ADVERSARIAL_TEXT,
+            |parts| *parts,
+            |(prefix, origin)| Some(factor(prefix, origin, &[1, 2, 3])),
+        );
     }
 
     fn table(t: &[f64], y: &[f64]) -> TabularData {

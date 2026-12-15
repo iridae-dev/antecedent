@@ -174,7 +174,7 @@ mod site_tests {
     use antecedent_graph::{Dag, DenseNodeId};
 
     use super::{OperationSource, model_digest, query_digest};
-    use crate::identity_laws::{all_distinct, ordered_laws, set_laws};
+    use crate::identity_laws::{injective, ordered_laws, set_laws};
 
     /// The DAG of `labels` and `edges`, `None` when the graph refuses an edge.
     fn try_dag(labels: &[u32], edges: &[(u32, u32)]) -> Option<Dag> {
@@ -216,6 +216,13 @@ mod site_tests {
 
     #[test]
     fn site_model_operation_query_frames_the_study_the_label_and_the_operation() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Key {
+            program: Option<u8>,
+            label: &'static str,
+            delta: Option<u64>,
+        }
+
         let graph = try_dag(&[0, 1], &[(0, 1)]).expect("a two-node DAG");
         let data = table();
         let query =
@@ -230,7 +237,6 @@ mod site_tests {
                     operation,
                 )
             };
-        let strengths = ModelOperation::ArrowStrengths(ArrowStrengthsTarget);
         let contrast = |delta: f64| {
             ModelOperation::PopulationDoContrast(PopulationDoContrastTarget {
                 parent: VariableId::from_raw(0),
@@ -240,14 +246,30 @@ mod site_tests {
                 seed: 7,
             })
         };
-        let program = Some(SemanticDigest::from_bytes([1; 32]));
-        all_distinct(&[
-            query(None, "gcm", &strengths),
-            query(program, "gcm", &strengths),
-            query(Some(SemanticDigest::from_bytes([2; 32])), "gcm", &strengths),
-            query(program, "gcm.v2", &strengths),
-            query(program, "gcm", &contrast(1.0)),
-            query(program, "gcm", &contrast(0.5)),
-        ]);
+        let base = Key { program: Some(1), label: "gcm", delta: None };
+        let cases = [
+            base,
+            base,
+            Key { program: None, ..base },
+            Key { program: Some(2), ..base },
+            Key { label: "gcm.v2", ..base },
+            Key { delta: Some(1.0_f64.to_bits()), ..base },
+            Key { delta: Some(0.5_f64.to_bits()), ..base },
+        ];
+        injective(
+            &cases,
+            |key| *key,
+            |key| {
+                let operation = match key.delta {
+                    Some(bits) => contrast(f64::from_bits(bits)),
+                    None => ModelOperation::ArrowStrengths(ArrowStrengthsTarget),
+                };
+                Some(query(
+                    key.program.map(|byte| SemanticDigest::from_bytes([byte; 32])),
+                    key.label,
+                    &operation,
+                ))
+            },
+        );
     }
 }

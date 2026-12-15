@@ -863,6 +863,11 @@ mod graph_imputation_inference_guard_tests {
         assert!(requires_composite_producer("GRAPHIMPUTATIONCOMPOSITEV1.extra"));
         assert!(!requires_composite_producer("Frequentist"));
         assert!(!requires_composite_producer("Bayesian"));
+        assert!(!requires_composite_producer(""));
+        assert!(!requires_composite_producer("graphimputation"));
+        assert!(!requires_composite_producer("xgraphimputationcomposite"));
+        assert!(!requires_composite_producer(" graphimputationcomposite"));
+        assert!(requires_composite_producer("GraphImputationComposite"));
     }
 }
 

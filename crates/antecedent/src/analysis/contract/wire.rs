@@ -498,13 +498,24 @@ pub(super) fn slot_from_envelope<G>(
 ) -> IdentificationSlot {
     let identified = envelope.identified_weight.0;
     let unidentified = envelope.unidentified_weight.0;
-    let truncated = envelope.truncated_weight().clamp(0.0, unidentified.max(0.0));
-    let total = identified + unidentified;
-    let (identified_mass, unidentified_mass, incomplete_mass) = if total > 0.0 {
-        (identified / total, (unidentified - truncated) / total, truncated / total)
+    // Negative or non-finite mass is not a proportion. It must not become a
+    // full-scope identified fraction by division.
+    let masses_are_proportions = identified.is_finite()
+        && unidentified.is_finite()
+        && identified >= 0.0
+        && unidentified >= 0.0;
+    let truncated = if masses_are_proportions {
+        envelope.truncated_weight().clamp(0.0, unidentified)
     } else {
-        (0.0, 0.0, 1.0)
+        0.0
     };
+    let total = identified + unidentified;
+    let (identified_mass, unidentified_mass, incomplete_mass) =
+        if masses_are_proportions && total > 0.0 {
+            (identified / total, (unidentified - truncated) / total, truncated / total)
+        } else {
+            (0.0, 0.0, 1.0)
+        };
     let capped = search_capped || envelope.truncated_completions > 0;
     IdentificationSlot::new(
         status,
@@ -512,7 +523,7 @@ pub(super) fn slot_from_envelope<G>(
         unidentified_mass,
         0.0,
         incomplete_mass,
-        total > 0.0 && !capped,
+        masses_are_proportions && total > 0.0 && !capped,
         Some(Arc::from(basis)),
         capped,
     )
@@ -843,7 +854,7 @@ mod obligation_scope_tests {
 
 #[cfg(test)]
 mod calibration_gate_tests {
-    use super::reports_calibrated_effect_interval;
+    use super::{preview_obligation, reports_calibrated_effect_interval};
     use crate::result::ResultPayload;
 
     /// The gate only chooses whether a basis is computed: a scalar effect reports one, and a
@@ -852,6 +863,46 @@ mod calibration_gate_tests {
     #[test]
     fn site_a_closed_calibration_gate_never_calibrates() {
         assert!(reports_calibrated_effect_interval(&ResultPayload::Scalar));
+        assert!(reports_calibrated_effect_interval(&ResultPayload::Anomaly(Vec::new())));
+        assert!(reports_calibrated_effect_interval(&ResultPayload::MechanismChange(Vec::new())));
+        let history = ResultPayload::HistoryMatch(crate::result::HistoryMatchEstimate {
+            contrast: 0.0,
+            standard_error: Some(0.1),
+            weight_total: 1.0,
+            matched_queries: std::sync::Arc::from([]),
+            matched_donors: std::sync::Arc::from([]),
+            differences: std::sync::Arc::from([]),
+            pair_weights: std::sync::Arc::from([]),
+            query_variances: std::sync::Arc::from([]),
+            donor_variances: std::sync::Arc::from([]),
+            unmatched_treated: std::sync::Arc::from([]),
+            periods_matched: 0,
+            pair_periods: std::sync::Arc::from([]),
+            serial_standard_error: Some(0.1),
+            interval_lower: Some(-0.2),
+            interval_upper: Some(0.2),
+            serial_bandwidth: 0,
+            caliper: None,
+            uncertainty: std::sync::Arc::from("none"),
+        });
+        assert!(!reports_calibrated_effect_interval(&history));
+        let declared = preview_obligation(
+            "transform.population_or_query",
+            antecedent_contract::ObligationKind::CheckNotRun,
+            "reidentify",
+            "new target requires identification",
+        );
+        assert!(declared.is_unresolved());
+        assert_eq!(declared.status, antecedent_core::AssumptionStatus::Declared);
+        assert_eq!(declared.kind, antecedent_contract::ObligationKind::CheckNotRun);
+        let failed = preview_obligation(
+            "transform.failed",
+            antecedent_contract::ObligationKind::FailedCheck,
+            "check",
+            "the check failed",
+        );
+        assert_eq!(failed.kind, antecedent_contract::ObligationKind::FailedCheck);
+        assert_ne!(failed.status, antecedent_core::AssumptionStatus::Supported);
         let closed = antecedent_io::calibration::calibration_slots(&[]);
         assert_eq!(closed.status, antecedent_io::CalibrationStatus::NotMeasured);
         assert_eq!(closed.record_id, None);

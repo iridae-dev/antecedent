@@ -370,9 +370,14 @@ mod tests {
 
     #[test]
     fn site_joint_panel_search_question_frames_its_parts_with_presence_words() {
-        use crate::identity_laws::all_distinct;
-        let parent = SemanticDigest::from_bytes([1; 32]);
-        let source = SemanticDigest::from_bytes([2; 32]);
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Key {
+            operation: u8,
+            parent: Option<u8>,
+            source: u8,
+            contract: Option<&'static str>,
+        }
+
         let question = |operation: SearchOperation,
                         parent: Option<SemanticDigest>,
                         source: SemanticDigest,
@@ -381,17 +386,39 @@ mod tests {
             declared.contract_identity = contract.map(Arc::from);
             super::question(operation, parent, source, &declared)
         };
-        all_distinct(&[
-            question(SearchOperation::Finite, Some(parent), source, Some("a")),
-            question(SearchOperation::Continuous, Some(parent), source, Some("a")),
-            question(SearchOperation::Certified, Some(parent), source, Some("a")),
-            question(SearchOperation::RandomizedSelection, Some(parent), source, Some("a")),
-            question(SearchOperation::InstrumentedSelection, Some(parent), source, Some("a")),
-            question(SearchOperation::Finite, None, source, Some("a")),
-            question(SearchOperation::Finite, Some(source), parent, Some("a")),
-            question(SearchOperation::Finite, Some(parent), source, Some("b")),
-            question(SearchOperation::Finite, Some(parent), source, Some("")),
-            question(SearchOperation::Finite, Some(parent), source, None),
-        ]);
+        let base = Key { operation: 0, parent: Some(1), source: 2, contract: Some("a") };
+        let digest = |byte: u8| SemanticDigest::from_bytes([byte; 32]);
+        let cases = [
+            base,
+            base,
+            Key { operation: 1, ..base },
+            Key { operation: 2, ..base },
+            Key { operation: 3, ..base },
+            Key { operation: 4, ..base },
+            Key { parent: None, ..base },
+            Key { parent: Some(2), source: 1, ..base },
+            Key { contract: Some("b"), ..base },
+            Key { contract: Some(""), ..base },
+            Key { contract: None, ..base },
+        ];
+        let operations = [
+            SearchOperation::Finite,
+            SearchOperation::Continuous,
+            SearchOperation::Certified,
+            SearchOperation::RandomizedSelection,
+            SearchOperation::InstrumentedSelection,
+        ];
+        crate::identity_laws::injective(
+            &cases,
+            |key| *key,
+            |key| {
+                Some(question(
+                    operations[usize::from(key.operation)],
+                    key.parent.map(digest),
+                    digest(key.source),
+                    key.contract,
+                ))
+            },
+        );
     }
 }

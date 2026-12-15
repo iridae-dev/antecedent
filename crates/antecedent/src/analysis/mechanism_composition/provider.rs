@@ -2114,16 +2114,37 @@ mod tests {
             contrast("Y", vec![arm(-1.0, &[("A", 0.0)]), arm(1.0, &[("A", 1.0), ("B", 2.0)])]);
         assert_ne!(question, interval_question("plan", &swapped, 0.95, 100));
 
-        // Every declared input is part of the question.
-        assert_ne!(question, interval_question("other plan", &base, 0.95, 100));
-        assert_ne!(question, interval_question("plan", &base, 0.9, 100));
-        assert_ne!(question, interval_question("plan", &base, 0.95, 101));
-        let other_outcome =
-            contrast("Z", vec![arm(1.0, &[("A", 1.0), ("B", 2.0)]), arm(-1.0, &[("A", 0.0)])]);
-        assert_ne!(question, interval_question("plan", &other_outcome, 0.95, 100));
-        let other_weight =
-            contrast("Y", vec![arm(1.0, &[("A", 1.0), ("B", 2.0)]), arm(-0.5, &[("A", 0.0)])]);
-        assert_ne!(question, interval_question("plan", &other_weight, 0.95, 100));
+        // Arms are ordered. Interventions of one arm are a set. The level is a bit pattern.
+        crate::identity_laws::ordered_laws(
+            &[
+                arm(1.0, &[("A", 1.0)]),
+                arm(-1.0, &[("B", 2.0)]),
+                arm(0.5, &[("A", 0.0), ("C", 3.0)]),
+            ],
+            |arms| Some(interval_question("plan", &contrast("Y", arms.to_vec()), 0.95, 100)),
+        );
+        crate::identity_laws::set_laws(&[("A", 1.0), ("B", 2.0), ("C", 0.5)], |pairs| {
+            let interventions: Vec<(String, f64)> =
+                pairs.iter().map(|(name, value)| ((*name).to_owned(), *value)).collect();
+            Some(interval_question(
+                "plan",
+                &contrast("Y", vec![arm_owned(1.0, interventions)]),
+                0.95,
+                100,
+            ))
+        });
+        crate::identity_laws::bit_exact(|level| Some(interval_question("plan", &base, level, 100)));
+        crate::identity_laws::injective(
+            &crate::identity_laws::ADVERSARIAL_TEXT,
+            |parts| *parts,
+            |(plan, outcome)| {
+                Some(interval_question(plan, &contrast(outcome, base.arms.clone()), 0.95, 100))
+            },
+        );
+    }
+
+    fn arm_owned(weight: f64, interventions: Vec<(String, f64)>) -> ContrastArm {
+        ContrastArm { weight, interventions }
     }
 
     #[test]
@@ -2147,5 +2168,53 @@ mod tests {
             declaration.finish()
         };
         assert_eq!(operation("plan"), operation("plan"));
+    }
+
+    fn composition_shell(identity: &str) -> PreparedProviderComposition {
+        use antecedent_contract::mechanism_composition::{
+            DependenceDeclaration, MechanismCompositionPlan,
+        };
+        PreparedProviderComposition {
+            plan: MechanismCompositionPlan {
+                target_population_id: "target".into(),
+                target_regime_id: "regime".into(),
+                mechanisms: Vec::new(),
+                edges: Vec::new(),
+                admissions: Vec::new(),
+                dependence: DependenceDeclaration::Unknown,
+                admit_declared_mechanisms: false,
+            },
+            variables: Vec::new(),
+            nodes: Vec::new(),
+            model: antecedent_model::compile::CompiledCausalModel::compile(
+                crate::Dag::with_variables(1),
+            )
+            .expect("an empty model"),
+            identity: identity.to_owned(),
+        }
+    }
+
+    /// `enter`: the question is the plan identity and the operation's declared inputs.
+    #[test]
+    fn site_provider_composition_enter_binds_the_plan_and_the_declared_inputs() {
+        let ctx = ExecutionContext::for_tests(1);
+        let entered = |plan: &str, pairs: &[(&str, f64)], rows: usize| {
+            composition_shell(plan)
+                .enter("sample_in", |declaration| declare_sample(declaration, pairs, rows), &ctx)
+                .ok()
+                .and_then(|(_, publication)| publication.identity())
+        };
+        crate::identity_laws::set_laws(&[("A", 1.0), ("B", 2.0), ("C", 0.5)], |pairs| {
+            entered("plan", pairs, 4)
+        });
+        crate::identity_laws::injective(
+            &crate::identity_laws::ADVERSARIAL_TEXT,
+            |parts| *parts,
+            |(plan, _)| entered(plan, &[("A", 1.0)], 4),
+        );
+        crate::identity_laws::ordered_laws(&[4_usize, 5, 6], |rows| {
+            let draws = rows.iter().fold(0, |acc, row| acc * 10 + row);
+            entered("plan", &[("A", 1.0)], draws)
+        });
     }
 }

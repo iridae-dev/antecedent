@@ -183,7 +183,7 @@ mod site_tests {
     use antecedent_core::SemanticDigest;
 
     use super::{MeasuredIntervalProgram, frequentist};
-    use crate::identity_laws::all_distinct;
+    use crate::identity_laws::injective;
     use crate::planner::lowered::{EvidenceRole, FunctionalKind, ProgramCell, UncertaintyReading};
 
     fn identity(question: [u8; 32], source: [u8; 32]) -> SemanticDigest {
@@ -209,12 +209,8 @@ mod site_tests {
 
     #[test]
     fn site_compiled_measured_interval_lower_binds_the_question_and_the_source_in_place() {
-        all_distinct(&[
-            identity([0; 32], [0; 32]),
-            identity([1; 32], [0; 32]),
-            identity([0; 32], [1; 32]),
-            identity([1; 32], [2; 32]),
-            identity([2; 32], [1; 32]),
-        ]);
+        // Question and source occupy different layers: swapping their bytes is another program.
+        let places = [(0_u8, 0_u8), (0, 0), (1, 0), (0, 1), (1, 2), (2, 1)];
+        injective(&places, |place| *place, |place| Some(identity([place.0; 32], [place.1; 32])));
     }
 }

@@ -143,13 +143,42 @@ impl UpdateObservations {
         let mut fields = Fields::new().len(self.len());
         match self {
             Self::Grouped { ids, groups, values } => {
+                let aligned = ids.len().min(groups.len()).min(values.len());
                 for ((id, group), value) in ids.iter().zip(groups).zip(values) {
                     fields = fields.word(*id).text(group).real(*value);
                 }
+                // A well-formed update writes nothing further, so its bytes stay those of the
+                // aligned triples. An unequal tail is part of the identity: zipping it away
+                // would make a longer group or value list collide with the common prefix.
+                if !self.well_formed() {
+                    fields = fields.word(groups.len() as u64).word(values.len() as u64);
+                    for group in groups.iter().skip(aligned) {
+                        fields = fields.text(group);
+                    }
+                    for value in values.iter().skip(aligned) {
+                        fields = fields.real(*value);
+                    }
+                    for id in ids.iter().skip(aligned) {
+                        fields = fields.word(*id);
+                    }
+                }
             }
             Self::Glm { ids, design, outcomes } => {
+                let aligned = ids.len().min(design.len()).min(outcomes.len());
                 for ((id, row), outcome) in ids.iter().zip(design).zip(outcomes) {
                     fields = fields.word(*id).reals(row).real(*outcome);
+                }
+                if !self.well_formed() {
+                    fields = fields.word(design.len() as u64).word(outcomes.len() as u64);
+                    for row in design.iter().skip(aligned) {
+                        fields = fields.reals(row);
+                    }
+                    for outcome in outcomes.iter().skip(aligned) {
+                        fields = fields.real(*outcome);
+                    }
+                    for id in ids.iter().skip(aligned) {
+                        fields = fields.word(*id);
+                    }
                 }
             }
         }
@@ -1091,17 +1120,51 @@ mod tests {
 
     #[test]
     fn observation_order_and_values_enter_the_snapshot_identity() {
-        let grouped =
-            |ids: Vec<u64>, groups: &[&str], values: Vec<f64>| UpdateObservations::Grouped {
-                ids,
-                groups: groups.iter().map(|g| (*g).to_owned()).collect(),
-                values,
+        #[derive(Clone, Debug, PartialEq)]
+        struct Obs {
+            id: u64,
+            group: &'static str,
+            value: f64,
+        }
+        let observations = [
+            Obs { id: 0, group: "a", value: 1.0 },
+            Obs { id: 1, group: "b", value: 2.0 },
+            Obs { id: 2, group: "a", value: 4.0 },
+        ];
+        crate::identity_laws::ordered_laws(&observations, |items| {
+            let grouped = UpdateObservations::Grouped {
+                ids: items.iter().map(|item| item.id).collect(),
+                groups: items.iter().map(|item| item.group.to_owned()).collect(),
+                values: items.iter().map(|item| item.value).collect(),
             };
-        let base = grouped(vec![0, 1], &["a", "b"], vec![1.0, 2.0]);
-        assert_eq!(base.bytes(), grouped(vec![0, 1], &["a", "b"], vec![1.0, 2.0]).bytes());
-        assert_ne!(base.bytes(), grouped(vec![1, 0], &["b", "a"], vec![2.0, 1.0]).bytes());
-        assert_ne!(base.bytes(), grouped(vec![0, 1], &["a", "b"], vec![1.0, 2.5]).bytes());
-        assert_ne!(base.bytes(), grouped(vec![0, 1], &["a", "a"], vec![1.0, 2.0]).bytes());
+            Some(grouped.bytes())
+        });
+        crate::identity_laws::bit_exact(|value| {
+            let grouped = UpdateObservations::Grouped {
+                ids: vec![0],
+                groups: vec!["a".to_owned()],
+                values: vec![value],
+            };
+            Some(grouped.bytes())
+        });
+        let aligned = UpdateObservations::Grouped {
+            ids: vec![0, 1],
+            groups: vec!["a".to_owned(), "b".to_owned()],
+            values: vec![1.0, 2.0],
+        };
+        let extra_group = UpdateObservations::Grouped {
+            ids: vec![0, 1],
+            groups: vec!["a".to_owned(), "b".to_owned(), "c".to_owned()],
+            values: vec![1.0, 2.0],
+        };
+        let short_group = UpdateObservations::Grouped {
+            ids: vec![0, 1, 2],
+            groups: vec!["a".to_owned(), "b".to_owned()],
+            values: vec![1.0, 2.0],
+        };
+        assert_ne!(aligned.bytes(), extra_group.bytes());
+        assert_ne!(aligned.bytes(), short_group.bytes());
+        assert_ne!(extra_group.bytes(), short_group.bytes());
     }
 
     #[test]

@@ -505,17 +505,35 @@ fn site_design_planning_programs_structure_samples_and_targets_are_ordered() {
 
 #[test]
 fn site_design_planning_programs_graph_identification_frames_its_parts() {
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum GraphKey {
+        Sample(u64),
+        Empty,
+    }
+
     let identity = |graph: Admg, treatment: u32, outcome: u32| {
         compile_graph_identification(graph, v(treatment), v(outcome), &ctx())
             .ok()
             .map(|program| program.identity())
     };
-    all_distinct(&[
-        identity(sample(1).graph, T, Y),
-        identity(sample(2).graph, T, Y),
-        identity(sample(1).graph, Y, T),
-        identity(Admg::with_variables(2), T, Y),
-    ]);
+    let cases = [
+        (GraphKey::Sample(1), T, Y),
+        (GraphKey::Sample(1), T, Y),
+        (GraphKey::Sample(2), T, Y),
+        (GraphKey::Sample(1), Y, T),
+        (GraphKey::Empty, T, Y),
+    ];
+    crate::identity_laws::injective(
+        &cases,
+        |parts| *parts,
+        |parts| {
+            let graph = match parts.0 {
+                GraphKey::Sample(key) => sample(key).graph,
+                GraphKey::Empty => Admg::with_variables(2),
+            };
+            identity(graph, parts.1, parts.2)
+        },
+    );
 }
 
 // FA-7: compare the production encoders with separately built scientific keys.

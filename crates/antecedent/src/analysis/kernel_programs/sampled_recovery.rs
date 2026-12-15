@@ -370,13 +370,20 @@ mod site_tests {
     /// word in its own position, and the consumer limits are read.
     #[test]
     fn site_sampled_recovery_measured_binds_the_expectation_and_limits() {
-        all_distinct(&[
-            measured(b"source", None, None, 10),
-            measured(b"source", Some("p"), None, 10),
-            measured(b"source", None, Some("p"), 10),
-            measured(b"source", Some(""), None, 10),
-            measured(b"source", None, None, 11),
-            measured(b"sourc", None, None, 10),
-        ]);
+        let cases = [
+            (b"source".as_slice(), None, None, 10_usize),
+            (b"source".as_slice(), None, None, 10),
+            (b"source".as_slice(), Some("p"), None, 10),
+            (b"source".as_slice(), None, Some("p"), 10),
+            (b"source".as_slice(), Some(""), None, 10),
+            (b"source".as_slice(), None, None, 11),
+            (b"sourc".as_slice(), None, None, 10),
+        ];
+        injective(&cases, |case| *case, |case| Some(measured(case.0, case.1, case.2, case.3)));
+        injective(
+            &ADVERSARIAL_TEXT,
+            |parts| *parts,
+            |(premises, data)| Some(measured(b"source", Some(premises), Some(data), 10)),
+        );
     }
 }

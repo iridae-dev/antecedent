@@ -879,9 +879,23 @@ mod tests {
         assert_eq!(isotropic_prior_name(10.0), "isotropic_normal(scale=10)");
         assert_eq!(isotropic_prior_name(f64::NAN), "isotropic_normal(scale=NaN)");
         bit_exact(|scale| Some(isotropic_prior_name(scale)));
-        all_distinct(
-            &[0.1, 0.2, 1e-300, f64::INFINITY, f64::NEG_INFINITY, 0.0, -0.0, f64::NAN]
-                .map(isotropic_prior_name),
+        let scales = [
+            10.0_f64,
+            10.0,
+            0.1,
+            0.2,
+            1e-300,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            0.0,
+            -0.0,
+            f64::NAN,
+            f64::from_bits(f64::NAN.to_bits() ^ 1),
+        ];
+        crate::identity_laws::injective(
+            &scales.map(f64::to_bits),
+            |bits| *bits,
+            |bits| Some(isotropic_prior_name(f64::from_bits(*bits))),
         );
         // Through the program: the prior name is the posterior plan's prior and the realization's.
         bit_exact(|scale| {

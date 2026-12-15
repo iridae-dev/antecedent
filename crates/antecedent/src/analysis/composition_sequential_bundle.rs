@@ -820,7 +820,14 @@ mod tests {
 
     #[test]
     fn site_composition_sequential_bundle_question_binds_names_program_and_graph() {
-        use crate::identity_laws::all_distinct;
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Key {
+            fit: &'static str,
+            draws: &'static str,
+            diagnostic: &'static str,
+            program: u8,
+        }
+
         let (model, policies) = fixture();
         let producer = compile_sequential_policy_reliability(
             model,
@@ -884,12 +891,19 @@ mod tests {
                 .lowered()
                 .identity()
         };
-        all_distinct(&[
-            identity(["fit", "draws", "diagnostic"], 1),
-            identity(["fit-b", "draws", "diagnostic"], 1),
-            identity(["fit", "draws-b", "diagnostic"], 1),
-            identity(["fit", "draws", "diagnostic-b"], 1),
-            identity(["fit", "draws", "diagnostic"], 2),
-        ]);
+        let base = Key { fit: "fit", draws: "draws", diagnostic: "diagnostic", program: 1 };
+        let cases = [
+            base,
+            base,
+            Key { fit: "fit-b", ..base },
+            Key { draws: "draws-b", ..base },
+            Key { diagnostic: "diagnostic-b", ..base },
+            Key { program: 2, ..base },
+        ];
+        crate::identity_laws::injective(
+            &cases,
+            |key| *key,
+            |key| Some(identity([key.fit, key.draws, key.diagnostic], key.program)),
+        );
     }
 }

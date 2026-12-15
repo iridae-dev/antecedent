@@ -342,7 +342,7 @@ mod site_tests {
     use antecedent_learn::{LearnerFactory, PredictionTask, resolve_for};
 
     use super::{JointCellsLearnersRequest, LearnerFactories, question_digest, source_digest};
-    use crate::identity_laws::{all_distinct, ordered_laws, set_laws};
+    use crate::identity_laws::{bit_exact, ordered_array_laws, ordered_laws, set_laws};
 
     fn v(raw: u32) -> VariableId {
         VariableId::from_raw(raw)
@@ -412,14 +412,38 @@ mod site_tests {
 
     #[test]
     fn site_compiled_joint_cells_learners_source_binds_the_table() {
-        let data = |shift: f64| source_digest(&table(shift));
-        all_distinct(&[data(0.0), data(1.0)]);
+        let treatment = [0.0, 1.0, 0.0, 1.0];
+        // Row order is the table's content: the i-th outcome belongs to the i-th unit.
+        ordered_array_laws(&[0.0, 1.0, 2.0, 3.0], |outcome| {
+            TabularData::from_f64_columns([
+                ("t0", &treatment[..]),
+                ("t1", &treatment[..]),
+                ("y", &outcome[..]),
+            ])
+            .ok()
+            .map(|data| source_digest(&data))
+        });
+        bit_exact(|first| {
+            let mut outcome = treatment;
+            outcome[0] = first;
+            TabularData::from_f64_columns([
+                ("t0", &treatment[..]),
+                ("t1", &treatment[..]),
+                ("y", &outcome[..]),
+            ])
+            .ok()
+            .map(|data| source_digest(&data))
+        });
         let renamed = TabularData::from_f64_columns([
             ("t0", &[0.0, 1.0, 0.0, 1.0][..]),
             ("t1", &[0.0, 1.0, 0.0, 1.0][..]),
             ("outcome", &[0.0, 1.0, 0.0, 1.0][..]),
         ])
         .expect("a table");
-        all_distinct(&[data(0.0), source_digest(&renamed)]);
+        assert_ne!(
+            source_digest(&table(0.0)),
+            source_digest(&renamed),
+            "the schema is part of the source"
+        );
     }
 }

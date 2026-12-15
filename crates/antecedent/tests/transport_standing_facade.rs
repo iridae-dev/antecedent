@@ -149,6 +149,48 @@ fn a_response_node_states_its_support_trust_and_calibration() {
     assert_eq!(node.coordinate, moved.coordinate);
     let other_target = response("effect", "trial", "clinic_c", 2.0);
     assert_ne!(node.coordinate, response_coordinate(&other_target).unwrap());
+    let cohort = TransportDeclaration {
+        route: TransportedRoute::CohortEffect,
+        source_identity: "transport:effect:trial".into(),
+        source_populations: vec!["trial".into()],
+        target_population: "clinic_b".into(),
+        transport_identities: vec!["diagram-1".into()],
+        assumptions: vec!["selection acts on age only".into()],
+        support: SupportStatus::Extrapolative,
+        uncalibrated_standard_error: None,
+        provider_id: "transport-provider".into(),
+        snapshot_id: "snapshot:effect".into(),
+        causal_contract_id: "contract-1".into(),
+    };
+    let library = TransportedResponse::declared_point(
+        vec![quantity("effect", "clinic_b")],
+        vec![2.0],
+        &cohort,
+    )
+    .unwrap();
+    let library_standing =
+        transported_claim_standing(&library, CalibrationDeclaration::PointOnly, None).unwrap();
+    assert_eq!(library_standing.trust, TrustStanding::NotApplicable);
+    assert_eq!(library_standing.calibration, CalibrationDeclaration::PointOnly);
+    assert!(
+        transported_claim_standing(&library, CalibrationDeclaration::PointOnly, VERIFIED).is_err()
+    );
+    let mut declared = cohort;
+    declared.route = TransportedRoute::Declared;
+    let undeclared = TransportedResponse::declared_point(
+        vec![quantity("effect", "clinic_b")],
+        vec![2.0],
+        &declared,
+    )
+    .unwrap();
+    let undeclared_standing =
+        transported_claim_standing(&undeclared, CalibrationDeclaration::PointOnly, None).unwrap();
+    assert_eq!(undeclared_standing.trust, TrustStanding::Undeclared);
+    assert_ne!(undeclared_standing.trust, TrustStanding::Held);
+    let node = transported_claim_node("library", &library, CalibrationDeclaration::PointOnly, None)
+        .unwrap();
+    assert_eq!(node.standing().trust, TrustStanding::NotApplicable);
+    assert_ne!(node.standing().calibration, CalibrationDeclaration::Required);
 }
 
 fn graph_of(trust_a: Option<ProviderTrust>, record_a: u8) -> CompositionGraph {

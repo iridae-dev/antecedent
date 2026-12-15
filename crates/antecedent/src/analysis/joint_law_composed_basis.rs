@@ -151,3 +151,32 @@ fn resolution(slot: antecedent_io::contract_section::CalibrationSlotWire) -> Res
         _ => Resolution::NoRecord,
     }
 }
+
+#[cfg(test)]
+mod standing_tests {
+    use super::{resolve, slot};
+    use crate::analysis::joint_law_composed_basis::composed_basis;
+    use antecedent_contract::PropagationDependence;
+
+    #[test]
+    fn an_unmeasured_composed_key_is_not_calibrated_at_any_row_count() {
+        let small = composed_basis(
+            "coordinate.unmeasured",
+            "route",
+            &PropagationDependence::DeclaredIndependent,
+            "wald",
+            100,
+        );
+        let large = composed_basis(
+            "coordinate.unmeasured",
+            "route",
+            &PropagationDependence::DeclaredIndependent,
+            "wald",
+            100_000,
+        );
+        assert_ne!(slot(&small).status.as_str(), "calibrated");
+        assert_eq!(resolve(&small), super::Resolution::NoRecord);
+        assert_eq!(resolve(&large), super::Resolution::NoRecord);
+        assert_ne!(slot(&small).basis, slot(&large).basis);
+    }
+}

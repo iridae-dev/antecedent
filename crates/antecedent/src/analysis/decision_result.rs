@@ -359,10 +359,18 @@ mod tests {
 
     #[test]
     fn supplied_child_identity_orders_program_snapshot_and_execution() {
-        let forward = supplied_child_identity("program", "snapshot", "execution");
-        let swapped = supplied_child_identity("snapshot", "program", "execution");
-        assert_ne!(forward, swapped);
-        assert_eq!(forward, supplied_child_identity("program", "snapshot", "execution"));
+        // Adjacent texts are length-prefixed, so a split across the program/snapshot boundary
+        // or the snapshot/execution boundary is a different child.
+        crate::identity_laws::injective(
+            &crate::identity_laws::ADVERSARIAL_TEXT,
+            |parts| *parts,
+            |(program, snapshot)| Some(supplied_child_identity(program, snapshot, "execution")),
+        );
+        crate::identity_laws::injective(
+            &crate::identity_laws::ADVERSARIAL_TEXT,
+            |parts| *parts,
+            |(snapshot, execution)| Some(supplied_child_identity("program", snapshot, execution)),
+        );
     }
 
     fn binary_table() -> TabularData {

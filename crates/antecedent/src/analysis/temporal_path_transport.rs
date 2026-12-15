@@ -2239,6 +2239,16 @@ mod site_tests {
 
     #[test]
     fn site_continuous_chain_transport_question_binds_rows_schedule_and_seed() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        enum Edit {
+            Base,
+            Seed,
+            Source,
+            Target,
+            Edges,
+            Replicates,
+        }
+
         let question = |request: ContinuousChainTransportRequest, seed: u64| {
             let ctx = ExecutionContext::for_tests(seed);
             compile_continuous_chain_transport(request, &ctx)
@@ -2247,26 +2257,48 @@ mod site_tests {
         };
         // Source rows and target baselines are positional: the paired bootstrap draws them by
         // index from the seeded schedule.
-        let mut source_rows = chain_request();
-        source_rows.source.swap(0, 1);
-        let mut target_rows = chain_request();
-        target_rows.target_baseline.swap(0, 1);
-        let mut edges = chain_request();
-        edges.active_treatment_edges = vec![false, true, true];
-        let mut replicates = chain_request();
-        replicates.bootstrap_replicates = 101;
-        all_distinct(&[
-            question(chain_request(), 991),
-            question(chain_request(), 992),
-            question(source_rows, 991),
-            question(target_rows, 991),
-            question(edges, 991),
-            question(replicates, 991),
-        ]);
+        let cases = [
+            Edit::Base,
+            Edit::Base,
+            Edit::Seed,
+            Edit::Source,
+            Edit::Target,
+            Edit::Edges,
+            Edit::Replicates,
+        ];
+        crate::identity_laws::injective(
+            &cases,
+            |edit| *edit,
+            |edit| {
+                let mut request = chain_request();
+                let seed = match edit {
+                    Edit::Seed => 992,
+                    _ => 991,
+                };
+                match edit {
+                    Edit::Source => request.source.swap(0, 1),
+                    Edit::Target => request.target_baseline.swap(0, 1),
+                    Edit::Edges => request.active_treatment_edges = vec![false, true, true],
+                    Edit::Replicates => request.bootstrap_replicates = 101,
+                    Edit::Base | Edit::Seed => {}
+                }
+                question(request, seed)
+            },
+        );
     }
 
     #[test]
     fn site_continuous_chain_transport_fingerprint_binds_the_numerical_result() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Numerical {
+            active: u64,
+            baseline: u64,
+            contrast: u64,
+            lower: u64,
+            upper: u64,
+            program: u8,
+        }
+
         let base = ContinuousChainTransportResult {
             active: 1.0,
             baseline: 0.5,
@@ -2275,26 +2307,40 @@ mod site_tests {
             calibration: "not_measured",
             lowered_program_identity: SemanticDigest::from_bytes([3; 32]),
         };
-        let mut variants = vec![base.clone()];
-        let mut changed = base.clone();
-        changed.active = 1.5;
-        variants.push(changed);
-        let mut changed = base.clone();
-        changed.baseline = 0.6;
-        variants.push(changed);
-        let mut changed = base.clone();
-        changed.contrast = 0.4;
-        variants.push(changed);
-        let mut changed = base.clone();
-        changed.interval = (0.75, 0.25);
-        variants.push(changed);
         let mut changed = base.clone();
         changed.calibration = "calibrated";
-        assert_eq!(continuous_chain_fingerprint(&base), continuous_chain_fingerprint(&changed));
-        let mut changed = base.clone();
-        changed.lowered_program_identity = SemanticDigest::from_bytes([4; 32]);
-        variants.push(changed);
-        all_distinct(&variants.iter().map(continuous_chain_fingerprint).collect::<Vec<_>>());
+        assert_eq!(
+            continuous_chain_fingerprint(&base),
+            continuous_chain_fingerprint(&changed),
+            "the writer fixes the calibration slot"
+        );
+        let numerical = |key: Numerical| {
+            let mut result = base.clone();
+            result.active = f64::from_bits(key.active);
+            result.baseline = f64::from_bits(key.baseline);
+            result.contrast = f64::from_bits(key.contrast);
+            result.interval = (f64::from_bits(key.lower), f64::from_bits(key.upper));
+            result.lowered_program_identity = SemanticDigest::from_bytes([key.program; 32]);
+            continuous_chain_fingerprint(&result)
+        };
+        let base_key = Numerical {
+            active: 1.0_f64.to_bits(),
+            baseline: 0.5_f64.to_bits(),
+            contrast: 0.5_f64.to_bits(),
+            lower: 0.25_f64.to_bits(),
+            upper: 0.75_f64.to_bits(),
+            program: 3,
+        };
+        let cases = [
+            base_key,
+            base_key,
+            Numerical { active: 1.5_f64.to_bits(), ..base_key },
+            Numerical { baseline: 0.6_f64.to_bits(), ..base_key },
+            Numerical { contrast: 0.4_f64.to_bits(), ..base_key },
+            Numerical { lower: 0.75_f64.to_bits(), upper: 0.25_f64.to_bits(), ..base_key },
+            Numerical { program: 4, ..base_key },
+        ];
+        crate::identity_laws::injective(&cases, |key| *key, |key| Some(numerical(*key)));
         bit_exact(|contrast| {
             let mut changed = base.clone();
             changed.contrast = contrast;

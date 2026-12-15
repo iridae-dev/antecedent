@@ -520,6 +520,38 @@ pub fn registry_resolved_calibration(
     }
 }
 
+#[cfg(test)]
+mod registry_resolution_tests {
+    use super::CalibrationDeclaration;
+    use super::registry_resolved_calibration;
+    use antecedent_core::SemanticDigest;
+
+    fn digest(byte: u8) -> SemanticDigest {
+        SemanticDigest::from_bytes([byte; 32])
+    }
+
+    #[test]
+    fn a_held_or_inherited_record_is_required_and_a_point_stays_a_point() {
+        let held = CalibrationDeclaration::Held { record: digest(1), coordinate: digest(2) };
+        let inherited = CalibrationDeclaration::Inherited {
+            from: "upstream".into(),
+            record: digest(1),
+            coordinate: digest(2),
+        };
+        assert_eq!(registry_resolved_calibration(&held), CalibrationDeclaration::Required);
+        assert_eq!(registry_resolved_calibration(&inherited), CalibrationDeclaration::Required);
+        assert_eq!(
+            registry_resolved_calibration(&CalibrationDeclaration::PointOnly),
+            CalibrationDeclaration::PointOnly
+        );
+        assert_eq!(
+            registry_resolved_calibration(&CalibrationDeclaration::Required),
+            CalibrationDeclaration::Required
+        );
+        assert_ne!(registry_resolved_calibration(&held), held);
+    }
+}
+
 /// The keys of the nodes whose held or inherited calibration record does not
 /// name a currently attesting shipped coverage record.
 #[must_use]

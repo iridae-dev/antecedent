@@ -1762,3 +1762,28 @@ mod entry_question_tests {
         assert_ne!(entry_question("a.run"), entry_question("a.resume"));
     }
 }
+
+#[cfg(test)]
+mod finish_standing {
+    use super::ReceiptRecorder;
+    use antecedent_core::recalc::{
+        RecalcCapabilities, RecalcPlan, RetargetSupport, Stage, StageIdentities, StageIdentity,
+    };
+
+    #[test]
+    fn finish_accepts_a_reused_plan_and_refuses_work_that_a_reuse_did_not_do() {
+        let ids = StageIdentities::new()
+            .with(Stage::Graph, StageIdentity::of("graph", &[b"v1"]))
+            .with(Stage::Query, StageIdentity::of("query", &[b"v1"]))
+            .with(Stage::Regime, StageIdentity::of("regime", &[b"v1"]))
+            .with(Stage::Evidence, StageIdentity::of("evidence", &[b"v1"]))
+            .with(Stage::Identification, StageIdentity::of("id", &[b"v1"]));
+        let caps = RecalcCapabilities::in_process(RetargetSupport::Supported);
+        let plan = RecalcPlan::plan(&ids, &ids, &caps);
+        let receipt = ReceiptRecorder::new().finish(&plan).expect("no work on a reused plan");
+        assert!(receipt.entries().iter().all(|entry| entry.counts.total() == 0));
+        let mut recorder = ReceiptRecorder::new();
+        recorder.record(super::Counter::Identification, 1);
+        assert!(recorder.finish(&plan).is_err());
+    }
+}

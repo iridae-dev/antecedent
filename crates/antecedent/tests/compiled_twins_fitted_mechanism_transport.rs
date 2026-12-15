@@ -191,6 +191,22 @@ fn the_compiled_transport_matches_transport_linear_gaussian() {
     );
     bits(carried.mean_contrast(&effect_of_x()).unwrap(), 2.0);
     assert_eq!(carried.identity_hex(), direct.identity_hex());
+    let standing = antecedent::analysis::composition_verification::library_transported_standing(
+        antecedent::analysis::transported_mechanism::MECHANISM_TRANSPORT_SUPPORT,
+        &[],
+    );
+    assert_eq!(
+        standing.calibration,
+        antecedent::analysis::composition_verification::CalibrationDeclaration::PointOnly
+    );
+    assert_eq!(
+        standing.trust,
+        antecedent::analysis::composition_verification::TrustStanding::NotApplicable
+    );
+    assert_ne!(
+        standing.calibration,
+        antecedent::analysis::composition_verification::CalibrationDeclaration::Required
+    );
 }
 
 #[test]

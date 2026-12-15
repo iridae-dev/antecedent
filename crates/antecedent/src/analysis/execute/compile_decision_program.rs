@@ -290,7 +290,7 @@ mod site_tests {
     use antecedent_design::AffineUtility;
 
     use super::*;
-    use crate::identity_laws::all_distinct;
+    use crate::identity_laws::injective;
     use crate::planner::lowered::CarrierDemand;
     use crate::{BayesianConfig, Dag, InferenceMode, RefuteSuite};
 
@@ -353,10 +353,20 @@ mod site_tests {
         assert_eq!(base, compiled.program_identity());
         let mut mean = compiled.program.clone();
         mean.carrier = CarrierDemand::Mean;
-        all_distinct(&[
-            base,
-            parent(compiled.program.clone(), "attached.study_evsi.v1"),
-            parent(mean, "attached.study_decision.v1"),
-        ]);
+        let cases = [
+            ("attached.study_decision.v1", false, base),
+            (
+                "attached.study_decision.v1",
+                false,
+                parent(compiled.program.clone(), "attached.study_decision.v1"),
+            ),
+            (
+                "attached.study_evsi.v1",
+                false,
+                parent(compiled.program.clone(), "attached.study_evsi.v1"),
+            ),
+            ("attached.study_decision.v1", true, parent(mean, "attached.study_decision.v1")),
+        ];
+        injective(&cases, |case| (case.0, case.1), |case| Some(case.2));
     }
 }

@@ -236,3 +236,55 @@ impl CompiledNativeCohortFit<'_> {
         }))
     }
 }
+
+#[cfg(test)]
+mod site_tests {
+    use super::*;
+    use crate::identity_laws::{bit_exact, ordered_laws};
+
+    fn wire(id: &str, role: &str, functional: &str) -> ScientificQuantityWire {
+        ScientificQuantityWire {
+            version: 1,
+            variable_id: id.into(),
+            variable_name: id.into(),
+            role: role.into(),
+            units: "unit".into(),
+            population_id: "target".into(),
+            regime_id: "observed".into(),
+            horizon: 0,
+            functional_id: functional.into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        }
+    }
+
+    fn identity(
+        outcome: &[f64],
+        features: &[Vec<f64>],
+        feature_ids: &[&str],
+    ) -> Option<SemanticDigest> {
+        let modifiers: Vec<_> =
+            feature_ids.iter().map(|id| wire(id, "covariate", "mean")).collect();
+        Study::compile_owned_native_cohort_fit(
+            outcome.to_vec(),
+            vec![0.0; outcome.len()],
+            features.to_vec(),
+            wire("y", "outcome", "conditional_mean_difference"),
+            modifiers,
+        )
+        .ok()
+        .map(|plan| plan.lowered().identity())
+    }
+
+    #[test]
+    fn site_native_cohort_fit_question_and_source_bind_quantities_and_rows() {
+        // Source rows: the outcome stays aligned with a fixed treatment and one feature column.
+        ordered_laws(&[1.0, 2.0, 3.0], |outcome| {
+            identity(outcome, &[outcome.iter().map(|value| value / 2.0).collect()], &["m"])
+        });
+        // Question quantities: feature ids move and the feature columns stay put.
+        let columns = [vec![1.0, 0.0, 0.0], vec![0.0, 1.0, 0.0], vec![0.0, 0.0, 1.0]];
+        ordered_laws(&["m1", "m2", "m3"], |ids| identity(&[1.0, 2.0, 3.0], &columns, ids));
+        bit_exact(|first| identity(&[first, 1.0, 2.0], &[vec![0.0, 1.0, 2.0]], &["m"]));
+    }
+}

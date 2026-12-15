@@ -2600,6 +2600,14 @@ mod reference_tests {
 
     #[test]
     fn site_bridge_transport_decision_question_binds_source_bridge_decision_and_seed() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Key {
+            mean: u64,
+            slope: u64,
+            seed: u64,
+            points: bool,
+        }
+
         let compile = |mean: f64, slope: f64, seed: u64, decision: DecisionContract| {
             let (source, _) = draws(mean, 0.3);
             CompiledBridgeTransportDecision::compile(
@@ -2611,48 +2619,90 @@ mod reference_tests {
             .map(|plan| query_of(plan.lowered()))
             .expect("each varied decision must compile")
         };
-        let utility = || choice(DecisionCriterion::PosteriorExpectedUtility);
-        let mut units = utility();
-        units.utility_units = "points".into();
-        crate::identity_laws::all_distinct(&[
-            compile(1.0, 2.0, 9, utility()),
-            compile(1.1, 2.0, 9, utility()),
-            compile(1.0, 2.1, 9, utility()),
-            compile(1.0, 2.0, 10, utility()),
-            compile(1.0, 2.0, 9, units),
-        ]);
+        let cases = [
+            Key { mean: 1.0_f64.to_bits(), slope: 2.0_f64.to_bits(), seed: 9, points: false },
+            Key { mean: 1.0_f64.to_bits(), slope: 2.0_f64.to_bits(), seed: 9, points: false },
+            Key { mean: 1.1_f64.to_bits(), slope: 2.0_f64.to_bits(), seed: 9, points: false },
+            Key { mean: 1.0_f64.to_bits(), slope: 2.1_f64.to_bits(), seed: 9, points: false },
+            Key { mean: 1.0_f64.to_bits(), slope: 2.0_f64.to_bits(), seed: 10, points: false },
+            Key { mean: 1.0_f64.to_bits(), slope: 2.0_f64.to_bits(), seed: 9, points: true },
+        ];
+        crate::identity_laws::injective(
+            &cases,
+            |key| *key,
+            |key| {
+                let mut decision = choice(DecisionCriterion::PosteriorExpectedUtility);
+                if key.points {
+                    decision.utility_units = "points".into();
+                }
+                Some(compile(
+                    f64::from_bits(key.mean),
+                    f64::from_bits(key.slope),
+                    key.seed,
+                    decision,
+                ))
+            },
+        );
     }
 
     #[test]
     fn site_assessed_bridge_transport_decision_question_binds_both_programs() {
         let utility = DecisionCriterion::PosteriorExpectedUtility;
-        crate::identity_laws::all_distinct(&[
-            query_of(assessed(0.05, 11, utility).lowered()),
-            query_of(assessed(0.06, 11, utility).lowered()),
-            query_of(assessed(0.05, 12, utility).lowered()),
-        ]);
+        let cases = [
+            (0.05_f64.to_bits(), 11_u64),
+            (0.05_f64.to_bits(), 11),
+            (0.06_f64.to_bits(), 11),
+            (0.05_f64.to_bits(), 12),
+        ];
+        crate::identity_laws::injective(
+            &cases,
+            |key| *key,
+            |key| Some(query_of(assessed(f64::from_bits(key.0), key.1, utility).lowered())),
+        );
     }
 
     #[test]
     fn site_assessed_bridge_robust_decision_question_binds_child_and_contract() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Key {
+            shift: u64,
+            points: bool,
+        }
+
         let robust = |target_shift: f64, contract: DecisionContract| {
             let child = assessed(target_shift, 11, DecisionCriterion::PosteriorExpectedUtility);
             let plan = CompiledAssessedBridgeRobustDecision::compile(child, contract)
                 .expect("a maximin contract on the bridge target");
             query_of(plan.lowered())
         };
-        let maximin = || choice(DecisionCriterion::MaximinOverStructures);
-        let mut units = maximin();
-        units.utility_units = "points".into();
-        crate::identity_laws::all_distinct(&[
-            robust(0.05, maximin()),
-            robust(0.06, maximin()),
-            robust(0.05, units),
-        ]);
+        let cases = [
+            Key { shift: 0.05_f64.to_bits(), points: false },
+            Key { shift: 0.05_f64.to_bits(), points: false },
+            Key { shift: 0.06_f64.to_bits(), points: false },
+            Key { shift: 0.05_f64.to_bits(), points: true },
+        ];
+        crate::identity_laws::injective(
+            &cases,
+            |key| *key,
+            |key| {
+                let mut contract = choice(DecisionCriterion::MaximinOverStructures);
+                if key.points {
+                    contract.utility_units = "points".into();
+                }
+                Some(robust(f64::from_bits(key.shift), contract))
+            },
+        );
     }
 
     #[test]
     fn site_assessed_bridge_posterior_decision_question_binds_child_premises_and_seed() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Key {
+            shift: u64,
+            design: &'static str,
+            seed: u64,
+        }
+
         let posterior = |target_shift: f64, design: &str, seed: u64| {
             let child = assessed(target_shift, 11, DecisionCriterion::ExpectedRegret);
             let premises = BridgeTargetPosteriorPremises {
@@ -2668,11 +2718,17 @@ mod reference_tests {
             .expect("an independent target-line posterior");
             query_of(plan.lowered())
         };
-        crate::identity_laws::all_distinct(&[
-            posterior(0.05, "target-validation", 43),
-            posterior(0.06, "target-validation", 43),
-            posterior(0.05, "another-validation", 43),
-            posterior(0.05, "target-validation", 44),
-        ]);
+        let cases = [
+            Key { shift: 0.05_f64.to_bits(), design: "target-validation", seed: 43 },
+            Key { shift: 0.05_f64.to_bits(), design: "target-validation", seed: 43 },
+            Key { shift: 0.06_f64.to_bits(), design: "target-validation", seed: 43 },
+            Key { shift: 0.05_f64.to_bits(), design: "another-validation", seed: 43 },
+            Key { shift: 0.05_f64.to_bits(), design: "target-validation", seed: 44 },
+        ];
+        crate::identity_laws::injective(
+            &cases,
+            |key| *key,
+            |key| Some(posterior(f64::from_bits(key.shift), key.design, key.seed)),
+        );
     }
 }

@@ -219,7 +219,7 @@ mod site_tests {
 
     use super::*;
     use crate::analysis::z_transport::tests::fixture_two_laws;
-    use crate::identity_laws::{all_distinct, bit_exact};
+    use crate::identity_laws::{bit_exact, injective};
 
     fn identity(
         reverse_laws: bool,
@@ -255,13 +255,31 @@ mod site_tests {
     /// threshold (presence word) by their bits.
     #[test]
     fn site_z_transport_sensitivity_reads_every_declared_input() {
-        all_distinct(&[
-            identity(false, 0.1, None),
-            identity(true, 0.1, None),
-            identity(false, 0.2, None),
-            identity(false, 0.1, Some(0.0)),
-            identity(false, 0.1, Some(0.5)),
-        ]);
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Key {
+            reverse: bool,
+            fraction: u64,
+            threshold: Option<u64>,
+        }
+        let cases = [
+            Key { reverse: false, fraction: 0.1_f64.to_bits(), threshold: None },
+            Key { reverse: false, fraction: 0.1_f64.to_bits(), threshold: None },
+            Key { reverse: true, fraction: 0.1_f64.to_bits(), threshold: None },
+            Key { reverse: false, fraction: 0.2_f64.to_bits(), threshold: None },
+            Key { reverse: false, fraction: 0.1_f64.to_bits(), threshold: Some(0.0_f64.to_bits()) },
+            Key { reverse: false, fraction: 0.1_f64.to_bits(), threshold: Some(0.5_f64.to_bits()) },
+        ];
+        injective(
+            &cases,
+            |key| *key,
+            |key| {
+                Some(identity(
+                    key.reverse,
+                    f64::from_bits(key.fraction),
+                    key.threshold.map(f64::from_bits),
+                ))
+            },
+        );
         bit_exact(|fraction| Some(identity(false, fraction, None)));
     }
 }

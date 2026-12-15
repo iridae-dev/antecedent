@@ -600,7 +600,6 @@ impl crate::analysis::program_handle::CompiledProgramHandle
 mod site_tests {
     use super::*;
     use crate::analysis::composition::BundleNode;
-    use crate::identity_laws::all_distinct;
     use antecedent_contract::{QuantityRole, ScientificQuantity};
     use antecedent_design::decision_contract::{
         ActionKind, DecisionAction, StructuralPolicy, UtilityExpr,
@@ -698,52 +697,38 @@ mod site_tests {
 
     #[test]
     fn site_composition_decision_terminal_question_binds_graph_contract_and_source() {
-        let identity = |bundle: CompositionBundle,
-                        terminal: &str,
-                        contract: DecisionContract,
-                        source: DistributionArtifact| {
-            compile_posterior_decision_bundle_recomputation(bundle, terminal, contract, source)
-                .expect("compiles")
-                .lowered()
-                .identity()
+        #[derive(Clone, Debug, PartialEq)]
+        struct Key {
+            terminal: &'static str,
+            byte: u8,
+            action: &'static str,
+            draws: &'static [f64],
+        }
+
+        let identity = |terminal: &str, byte: u8, action: &str, draws: Vec<f64>| {
+            compile_decision_bundle(
+                bundle(terminal, vec![byte]),
+                terminal,
+                contract(action),
+                source(draws),
+                true,
+            )
+            .expect("compiles")
+            .lowered()
+            .identity()
         };
-        all_distinct(&[
-            identity(
-                bundle("result", vec![1]),
-                "result",
-                contract("use"),
-                source(vec![1.0, 2.0, 3.0]),
-            ),
-            identity(
-                bundle("result-b", vec![1]),
-                "result-b",
-                contract("use"),
-                source(vec![1.0, 2.0, 3.0]),
-            ),
-            identity(
-                bundle("result", vec![2]),
-                "result",
-                contract("use"),
-                source(vec![1.0, 2.0, 3.0]),
-            ),
-            identity(
-                bundle("result", vec![1]),
-                "result",
-                contract("adopt"),
-                source(vec![1.0, 2.0, 3.0]),
-            ),
-            identity(
-                bundle("result", vec![1]),
-                "result",
-                contract("use"),
-                source(vec![1.0, 2.0, 4.0]),
-            ),
-            identity(
-                bundle("result", vec![1]),
-                "result",
-                contract("use"),
-                source(vec![2.0, 1.0, 3.0]),
-            ),
-        ]);
+        let base = Key { terminal: "result", byte: 1, action: "use", draws: &[1.0, 2.0, 3.0] };
+        let cases = [
+            base.clone(),
+            base.clone(),
+            Key { terminal: "result-b", ..base.clone() },
+            Key { byte: 2, ..base.clone() },
+            Key { action: "adopt", ..base.clone() },
+            Key { draws: &[1.0, 2.0, 4.0], ..base.clone() },
+            Key { draws: &[2.0, 1.0, 3.0], ..base },
+        ];
+        crate::identity_laws::injective(&cases, Clone::clone, |key| {
+            Some(identity(key.terminal, key.byte, key.action, key.draws.to_vec()))
+        });
     }
 }

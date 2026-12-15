@@ -213,7 +213,7 @@ mod identity_tests {
     use antecedent_core::SemanticDigest;
 
     use super::{ChoiceRequest, question_digest, source_digest};
-    use crate::identity_laws::{all_distinct, bit_exact, ordered_laws};
+    use crate::identity_laws::{all_distinct, bit_exact, injective, ordered_laws};
 
     #[test]
     fn site_compiled_choice_interval_question_orders_the_shapes_and_frames_the_request() {
@@ -239,10 +239,14 @@ mod identity_tests {
 
     #[test]
     fn site_compiled_choice_interval_source_binds_the_contract_identity() {
-        all_distinct(&[
-            source_digest(&SemanticDigest::from_bytes([0; 32])),
-            source_digest(&SemanticDigest::from_bytes([1; 32])),
-        ]);
+        let mut last = [0_u8; 32];
+        last[31] = 1;
+        let contracts = [[0_u8; 32], [0_u8; 32], [1_u8; 32], last];
+        injective(
+            &contracts,
+            |bytes| *bytes,
+            |bytes| Some(source_digest(&SemanticDigest::from_bytes(*bytes))),
+        );
     }
 
     fn hierarchical(shapes: Vec<f64>, log_concentration_mean: f64) -> ChoiceRequest {

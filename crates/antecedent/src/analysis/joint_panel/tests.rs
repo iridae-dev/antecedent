@@ -1790,23 +1790,34 @@ fn site_joint_panel_source_adapt_orders_roles_and_fit_dependency_binds_execution
 
 #[test]
 fn site_joint_panel_response_model_binds_the_source_and_the_fit_policy() {
-    use crate::identity_laws::all_distinct;
-    use crate::planner::lowered::NonGraphicalIdentification;
-    let model = |request: JointPanelRequest| {
-        let (source, _) = fixture();
-        let prepared =
-            Study::prepare_joint_panel(source, request, &ExecutionContext::for_tests(1)).unwrap();
-        match prepared.lowered().non_graphical_identification() {
-            Some(NonGraphicalIdentification::SpecifiedModelConditional { model }) => *model,
-            _ => panic!("the fixture's response is conditional on the specified panel model"),
-        }
-    };
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum Edit {
+        Base,
+        Lag,
+        Seasons,
+        Options,
+    }
+
+    use crate::analysis::lowering::joint_panel::response::mechanism_identity;
+    use crate::identity_laws::injective;
     let (_, request) = fixture();
-    let mut longer = request.clone();
-    longer.options.optimizer.max_iterations += 1;
-    let mut tighter = request.clone();
-    tighter.options.optimizer.gradient_tolerance = 1e-5;
-    all_distinct(&[model(request), model(longer), model(tighter)]);
+    let options = antecedent_core::SemanticDigest::from_bytes([7; 32]);
+    let cases = [Edit::Base, Edit::Base, Edit::Lag, Edit::Seasons, Edit::Options];
+    injective(
+        &cases,
+        |edit| *edit,
+        |edit| {
+            let mut changed = request.clone();
+            let mut digest = options;
+            match edit {
+                Edit::Base => {}
+                Edit::Lag => changed.lag_order += 1,
+                Edit::Seasons => changed.seasons += 1,
+                Edit::Options => digest = antecedent_core::SemanticDigest::from_bytes([8; 32]),
+            }
+            mechanism_identity(&changed, digest).ok()
+        },
+    );
 }
 
 #[test]

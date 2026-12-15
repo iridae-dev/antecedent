@@ -1057,26 +1057,40 @@ fn site_joint_panel_future_regime_orders_weights_and_mapping() {
 
 #[test]
 fn site_joint_panel_native_condition_and_component_law_bind_their_parts() {
-    use crate::identity_laws::all_distinct;
-    let binding = |units: &str| NativeExperimentBinding {
-        coefficients: vec![1.0, 2.0],
-        outcome_units: units.into(),
-        local_ratio_regularization: None,
-    };
+    use crate::identity_laws::{injective, ordered_laws};
     let evidence = SemanticDigest::from_bytes([1; 32]);
-    let swapped = NativeExperimentBinding { coefficients: vec![2.0, 1.0], ..binding("unit") };
-    all_distinct(&[
-        native_experiment_digest(&binding("unit"), evidence),
-        native_experiment_digest(&binding("other"), evidence),
-        native_experiment_digest(&swapped, evidence),
-        native_experiment_digest(&binding("unit"), SemanticDigest::from_bytes([2; 32])),
-    ]);
-    let dependency = SemanticDigest::from_bytes([3; 32]);
-    all_distinct(&[
-        super::super::joint::component_law_digest(dependency, 0),
-        super::super::joint::component_law_digest(dependency, 1),
-        super::super::joint::component_law_digest(SemanticDigest::from_bytes([4; 32]), 0),
-    ]);
+    ordered_laws(&[1.0, 2.0, 3.0], |coefficients| {
+        let binding = NativeExperimentBinding {
+            coefficients: coefficients.to_vec(),
+            outcome_units: "unit".into(),
+            local_ratio_regularization: None,
+        };
+        Some(native_experiment_digest(&binding, evidence))
+    });
+    let framed = [("unit", 1_u8), ("unit", 1), ("other", 1), ("unit", 2)];
+    injective(
+        &framed,
+        |parts| *parts,
+        |parts| {
+            let binding = NativeExperimentBinding {
+                coefficients: vec![1.0, 2.0],
+                outcome_units: parts.0.into(),
+                local_ratio_regularization: None,
+            };
+            Some(native_experiment_digest(&binding, SemanticDigest::from_bytes([parts.1; 32])))
+        },
+    );
+    let components = [(3_u8, 0_usize), (3, 0), (3, 1), (4, 0)];
+    injective(
+        &components,
+        |parts| *parts,
+        |parts| {
+            Some(super::super::joint::component_law_digest(
+                SemanticDigest::from_bytes([parts.0; 32]),
+                parts.1,
+            ))
+        },
+    );
 }
 
 /// An experiment whose bridge names the released (unframed) projection of its binding is

@@ -64,6 +64,14 @@ fn embedded(id: &str, kind: NodeKind, bytes: Vec<u8>) -> BundleNode {
 
 #[test]
 fn site_composition_chain_bundle_question_binds_graph_terminal_and_chain() {
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum Key {
+        BothAFirst,
+        BothBFirst,
+        BothASecond,
+        OneAFirst,
+    }
+
     let ctx = ExecutionContext::for_tests(23);
     let (first, bytes) = chain(2.0, &ctx);
     let (second, _) = chain(3.0, &ctx);
@@ -81,12 +89,20 @@ fn site_composition_chain_bundle_question_binds_graph_terminal_and_chain() {
             .lowered()
             .identity()
     };
-    all_distinct(&[
-        identity(&both, "a", &first),
-        identity(&both, "b", &first),
-        identity(&both, "a", &second),
-        identity(&one, "a", &first),
-    ]);
+    let cases =
+        [Key::BothAFirst, Key::BothAFirst, Key::BothBFirst, Key::BothASecond, Key::OneAFirst];
+    crate::identity_laws::injective(
+        &cases,
+        |key| *key,
+        |key| {
+            Some(match key {
+                Key::BothAFirst => identity(&both, "a", &first),
+                Key::BothBFirst => identity(&both, "b", &first),
+                Key::BothASecond => identity(&both, "a", &second),
+                Key::OneAFirst => identity(&one, "a", &first),
+            })
+        },
+    );
 }
 
 fn bridge_quantity(variable: &str, units: &str) -> ScientificQuantity {
@@ -173,6 +189,15 @@ fn bridge_contract(slope: f64) -> BridgeContract {
 
 #[test]
 fn site_composition_bridge_bundle_question_binds_graph_terminal_source_contract_and_seed() {
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    struct Key {
+        terminal: &'static str,
+        byte: u8,
+        slope: u64,
+        shift: u64,
+        seed: u64,
+    }
+
     let identity = |terminal: &str, bytes: Vec<u8>, slope: f64, shift: f64, seed: u64| {
         let bundle = graph(vec![embedded(terminal, NodeKind::ScientificBridge, bytes)], &[]);
         compile_bridge_bundle_recomputation(
@@ -186,18 +211,47 @@ fn site_composition_bridge_bundle_question_binds_graph_terminal_source_contract_
         .lowered()
         .identity()
     };
-    all_distinct(&[
-        identity("terminal", vec![1], 2.0, 1.0, 41),
-        identity("terminal-b", vec![1], 2.0, 1.0, 41),
-        identity("terminal", vec![2], 2.0, 1.0, 41),
-        identity("terminal", vec![1], 3.0, 1.0, 41),
-        identity("terminal", vec![1], 2.0, 1.5, 41),
-        identity("terminal", vec![1], 2.0, 1.0, 42),
-    ]);
+    let base = Key {
+        terminal: "terminal",
+        byte: 1,
+        slope: 2.0_f64.to_bits(),
+        shift: 1.0_f64.to_bits(),
+        seed: 41,
+    };
+    let cases = [
+        base,
+        base,
+        Key { terminal: "terminal-b", ..base },
+        Key { byte: 2, ..base },
+        Key { slope: 3.0_f64.to_bits(), ..base },
+        Key { shift: 1.5_f64.to_bits(), ..base },
+        Key { seed: 42, ..base },
+    ];
+    crate::identity_laws::injective(
+        &cases,
+        |key| *key,
+        |key| {
+            Some(identity(
+                key.terminal,
+                vec![key.byte],
+                f64::from_bits(key.slope),
+                f64::from_bits(key.shift),
+                key.seed,
+            ))
+        },
+    );
 }
 
 #[test]
 fn site_composition_cyclic_posterior_bundle_question_binds_chain_program_and_artifact() {
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum Key {
+        Producer,
+        Program,
+        Artifact,
+        Bundle,
+    }
+
     let ctx = ExecutionContext::for_tests(47);
     let (_, bytes) = chain(2.0, &ctx);
     let (_, other_bytes) = chain(3.0, &ctx);
@@ -215,12 +269,19 @@ fn site_composition_cyclic_posterior_bundle_question_binds_chain_program_and_art
         .lowered()
         .identity()
     };
-    all_distinct(&[
-        identity(&terminal, b"producer", 1),
-        identity(&terminal, b"producer", 2),
-        identity(&terminal, b"other-producer", 1),
-        identity(&other, b"producer", 1),
-    ]);
+    let cases = [Key::Producer, Key::Producer, Key::Program, Key::Artifact, Key::Bundle];
+    crate::identity_laws::injective(
+        &cases,
+        |key| *key,
+        |key| {
+            Some(match key {
+                Key::Producer => identity(&terminal, b"producer", 1),
+                Key::Program => identity(&terminal, b"producer", 2),
+                Key::Artifact => identity(&terminal, b"other-producer", 1),
+                Key::Bundle => identity(&other, b"producer", 1),
+            })
+        },
+    );
 }
 
 /// A producer node `fit` of `kind`, directly upstream of the embedded chain `terminal`.

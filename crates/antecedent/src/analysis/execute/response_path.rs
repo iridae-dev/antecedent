@@ -1327,6 +1327,49 @@ mod uncertainty_tests {
     }
 
     #[test]
+    fn cell_aipw_response_carries_identification_and_does_not_raise_it() {
+        use antecedent_core::{AssumptionSet, Value};
+        use antecedent_identify::{DerivationTrace, IdentificationPerformanceRecord};
+        let query = ResponseQuery::new(ResponseFunctional::InterventionResponse {
+            outcome: VariableId::from_raw(1),
+            interventions: Arc::from([
+                Intervention::set(VariableId::from_raw(0), Value::f64(0.0)),
+                Intervention::set(VariableId::from_raw(2), Value::f64(1.0)),
+            ]),
+        });
+        let weak = IdentificationResult::not_identified(
+            CausalQuery::Response(query.clone()),
+            DerivationTrace::default(),
+            AssumptionSet::new(),
+            IdentificationPerformanceRecord::default(),
+        );
+        let carried = cell_aipw_response(&query, &weak, 1.25, 0.2, 2, 0b01);
+        assert_eq!(carried.identification_status, IdentificationStatus::NotIdentified);
+        assert!(
+            carried.identification_status.strength_rank()
+                < IdentificationStatus::PartiallyIdentified.strength_rank()
+        );
+        let mut dependent = weak;
+        dependent.status = IdentificationStatus::GraphDependent;
+        let carried = cell_aipw_response(&query, &dependent, 1.25, 0.2, 2, 0b01);
+        assert_eq!(carried.identification_status, IdentificationStatus::GraphDependent);
+        let strong = IdentificationResult::identified(
+            CausalQuery::Response(query.clone()),
+            Vec::new(),
+            antecedent_expr::CausalExprArena::default(),
+            DerivationTrace::default(),
+            AssumptionSet::new(),
+            IdentificationPerformanceRecord::default(),
+        );
+        let carried = cell_aipw_response(&query, &strong, 1.25, 0.2, 2, 0b01);
+        assert_eq!(
+            carried.identification_status,
+            IdentificationStatus::NonparametricallyIdentified
+        );
+        assert_ne!(carried.identification_status, dependent.status);
+    }
+
+    #[test]
     fn disjoint_atom_intervals_are_not_averaged_into_a_confidence_interval() {
         let a = ResponseUncertainty::Scalar {
             standard_error: 0.1,

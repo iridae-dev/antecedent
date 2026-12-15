@@ -294,7 +294,7 @@ mod site_tests {
     use crate::RefuteSuite;
     use crate::analysis::attached_decision::parent_identity;
     use crate::analysis::program_handle::CompiledProgramHandle;
-    use crate::identity_laws::all_distinct;
+    use crate::identity_laws::injective;
     use crate::planner::lowered::{EvidenceRole, NonGraphicalIdentification};
     use antecedent_contract::{QuantityRole, ScientificQuantity};
     use antecedent_core::{AverageEffectQuery, VariableId};
@@ -516,17 +516,32 @@ mod site_tests {
                 "the question is the anchor then (decision, source) in field order"
             );
         }
-        assert_eq!(digests(&base), digests(&compile(first(), StructuralPolicy::Maximin)));
+        let rebuilt_compiled = compile(first(), StructuralPolicy::Maximin);
+        let rebuilt = digests(&rebuilt_compiled);
         let (base_joint, base_question) = digests(&base);
         let (decision_joint, decision_question) = digests(&other_decision);
         let (source_joint, source_question) = digests(&other_source);
-        assert_eq!(base_joint, decision_joint, "the source digest reads only the source");
-        all_distinct(&[base_joint, source_joint]);
-        all_distinct(&[base_question, decision_question, source_question]);
-        all_distinct(&[
-            base.decision_program_identity(),
-            other_decision.decision_program_identity(),
-            other_source.decision_program_identity(),
-        ]);
+        // The source digest reads the carrier only. The question reads the decision and the source.
+        let sources = [
+            ("two", base_joint),
+            ("two", decision_joint),
+            ("two", rebuilt.0),
+            ("one", source_joint),
+        ];
+        injective(&sources, |case| case.0, |case| Some(case.1));
+        let questions = [
+            (("maximin", "two"), base_question),
+            (("maximin", "two"), rebuilt.1),
+            (("report", "two"), decision_question),
+            (("maximin", "one"), source_question),
+        ];
+        injective(&questions, |case| case.0, |case| Some(case.1));
+        let programs = [
+            (("maximin", "two"), base.decision_program_identity()),
+            (("maximin", "two"), rebuilt_compiled.decision_program_identity()),
+            (("report", "two"), other_decision.decision_program_identity()),
+            (("maximin", "one"), other_source.decision_program_identity()),
+        ];
+        injective(&programs, |case| case.0, |case| Some(case.1));
     }
 }

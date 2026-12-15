@@ -145,6 +145,19 @@ fn live_learned_continuous_bootstrap_matches_hand_percentiles() {
     let reported = fit.interval().unwrap();
     assert!((reported.0 - expected.0).abs() < 1e-12);
     assert!((reported.1 - expected.1).abs() < 1e-12);
+    assert!(
+        fit.measurement().products().iter().all(|product| !product.is_current()),
+        "the bootstrap interval does not carry a current calibration record"
+    );
+    let below = prepare(
+        Design::IndependentSamples,
+        Scenario::Good,
+        (400, 300),
+        LearnedContinuousOptions { bootstrap: 1, ..options() },
+        2,
+    )
+    .unwrap();
+    assert!(below.bootstrap_interval(&ctx).is_err());
 }
 
 #[allow(

@@ -1567,6 +1567,16 @@ mod tests {
     #[test]
     #[allow(clippy::too_many_lines, reason = "one fixture and its comparisons read in order")]
     fn site_graph_imputation_kernel_transport_decision_question_binds_target_and_resampling() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        enum Edit {
+            Base,
+            Bandwidth,
+            Units,
+            Rows { replicates: u32, seed: u64 },
+            Paired,
+            Moved,
+        }
+
         let mut treatment = Vec::new();
         let mut outcome = Vec::new();
         let mut covariate = Vec::new();
@@ -1678,14 +1688,29 @@ mod tests {
         let mut units = decision.clone();
         units.utility_units = "points".into();
         let rows = |replicates: u32, seed: u64| Some(TargetFrameBootstrap { replicates, seed });
-        crate::identity_laws::all_distinct(&[
-            question(&target, &decision, None, None),
-            question(&bandwidth, &decision, None, None),
-            question(&target, &units, None, None),
-            question(&target, &decision, rows(40, 7), None),
-            question(&target, &decision, rows(40, 8), None),
-            question(&target, &decision, None, Some(&clusters(paired))),
-            question(&target, &decision, None, Some(&clusters(moved))),
-        ]);
+        let cases = [
+            Edit::Base,
+            Edit::Base,
+            Edit::Bandwidth,
+            Edit::Units,
+            Edit::Rows { replicates: 40, seed: 7 },
+            Edit::Rows { replicates: 40, seed: 8 },
+            Edit::Paired,
+            Edit::Moved,
+        ];
+        crate::identity_laws::injective(
+            &cases,
+            |edit| *edit,
+            |edit| match edit {
+                Edit::Base => question(&target, &decision, None, None),
+                Edit::Bandwidth => question(&bandwidth, &decision, None, None),
+                Edit::Units => question(&target, &units, None, None),
+                Edit::Rows { replicates, seed } => {
+                    question(&target, &decision, rows(*replicates, *seed), None)
+                }
+                Edit::Paired => question(&target, &decision, None, Some(&clusters(paired.clone()))),
+                Edit::Moved => question(&target, &decision, None, Some(&clusters(moved.clone()))),
+            },
+        );
     }
 }

@@ -469,22 +469,27 @@ fn site_chain_program_writes_the_dependence_status_by_its_fixed_word() {
         "the draft has a combining stage"
     );
     assert_eq!(chain_digest(program), released_chain_digest(program), "released bytes kept");
-    // Every status is its own program.
-    let with_status = |status: DependenceStatus| {
-        let mut chain_plan = program.plan().clone();
-        for stage in &mut chain_plan.stages {
-            if let Some(dependence) = stage.dependence.as_mut() {
-                dependence.status = status;
+    crate::identity_laws::injective(
+        &statuses,
+        |status| *status,
+        |status| {
+            let mut chain_plan = program.plan().clone();
+            for stage in &mut chain_plan.stages {
+                if let Some(dependence) = stage.dependence.as_mut() {
+                    dependence.status = *status;
+                }
             }
-        }
-        chain_digest(&ChainProgram::new(
-            program.draft().clone(),
-            program.deferred().cloned(),
-            chain_plan,
-            program.declaration_identity().to_owned(),
-        ))
-    };
-    crate::identity_laws::all_distinct(&statuses.map(with_status));
+            let rewritten = ChainProgram::new(
+                program.draft().clone(),
+                program.deferred().cloned(),
+                chain_plan,
+                program.declaration_identity().to_owned(),
+            );
+            let mut writer = antecedent_core::CanonicalWriter::new("antecedent.test.chain_layer");
+            rewritten.write(&mut writer);
+            Some(writer.finish())
+        },
+    );
 }
 
 #[test]

@@ -689,6 +689,15 @@ fn retained_measurement_bridge_replays_and_rejects_identity_and_coordinate_swaps
     assert!(result.source_standard_error().unwrap() > 0.0);
     assert_eq!(result.claim().calibration.status.as_ref(), "not_measured");
     assert!(result.claim().calibration.record_id.is_none());
+    let standing = measurement.claim_standing();
+    assert_eq!(
+        standing.calibration,
+        antecedent::analysis::composition_verification::CalibrationDeclaration::PointOnly
+    );
+    assert_ne!(
+        standing.calibration,
+        antecedent::analysis::composition_verification::CalibrationDeclaration::Required
+    );
     assert!(result.interval().is_err());
     assert!(
         run(&bridge, &bytes, &RetainedArtifactIdentity::new(digest(99)), &model_id, &transport_id)

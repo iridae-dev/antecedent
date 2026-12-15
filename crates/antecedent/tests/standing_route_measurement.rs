@@ -108,6 +108,7 @@ fn held_out_policy_slot_is_its_basis_read_against_the_records() {
     assert_eq!(candidate.basis.scope.row_count, candidate.report.evaluation_rows);
     assert_route_slot(&candidate.slot, &candidate.basis);
     assert_eq!(candidate.interval.calibration, candidate.slot.status.as_str());
+    assert!(plan.cross_fitted_value_candidate(&ctx).is_err());
 }
 
 #[test]
@@ -119,6 +120,7 @@ fn cross_fitted_policy_slot_is_its_basis_read_against_the_records() {
     assert_eq!(candidate.basis.key.interval_method, "cross_fitted_policy_score_wald_v1");
     assert_route_slot(&candidate.slot, &candidate.basis);
     assert_eq!(candidate.interval.calibration, candidate.slot.status.as_str());
+    assert!(plan.held_out_value_candidate(&ctx).is_err());
 }
 
 #[test]
@@ -256,6 +258,9 @@ fn fitted_dependent_measurement_slot_is_its_basis_read_against_the_records() {
     assert_eq!(basis.scope.row_count, 200);
     assert_route_slot(&slot, &basis);
     assert_eq!(interval.calibration, slot.status.as_str());
+    let other_plan = compile(2.0);
+    let other_report = other_plan.execute(&ctx).expect("the other execution");
+    assert!(plan.nominal_interval_with_calibration(&other_report, "1", 0.95).is_err());
     // Another prior is another construction: no record crosses it.
     let other = compile(2.0).calibration_basis("1", 0.95).expect("a basis");
     assert_ne!(other.key, basis.key);

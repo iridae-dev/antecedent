@@ -151,7 +151,7 @@ pub(crate) fn lower(
 
 /// Digest of the fitted mechanism beyond the source: the numerical fit policy, the mechanism
 /// family and the declared time-varying selection procedure.
-fn mechanism_identity(
+pub(crate) fn mechanism_identity(
     request: &JointPanelRequest,
     options: SemanticDigest,
 ) -> Result<SemanticDigest, CausalError> {

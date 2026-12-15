@@ -498,6 +498,90 @@ pub(super) fn association_reasoning(
 }
 
 #[cfg(test)]
+mod association_standing_tests {
+    use super::association_reasoning;
+    use crate::analysis::association::AssociationPayload;
+    use antecedent_contract::{
+        IDENTIFICATION_NOT_CLAIMED, IdentificationSlot, ReasoningView, SlotAvailability,
+        SupportSlot,
+    };
+    use antecedent_core::IdentificationStatus;
+    use antecedent_estimate::{
+        AssociationAnalysis, AssociationEstimate, AssociationSelection, AssociationTerm, Modality,
+        OutcomeKind,
+    };
+
+    fn payload(standard_error: Option<f64>) -> AssociationPayload {
+        AssociationPayload {
+            estimate: AssociationEstimate {
+                selection: AssociationSelection {
+                    rule: "test",
+                    requested: "auto",
+                    outcome_kind: OutcomeKind::Continuous,
+                    outcome_source: "declared",
+                    modality: Modality::CrossSection,
+                    analysis: AssociationAnalysis::LinearRegression,
+                    reason: "fixture",
+                    folds: None,
+                },
+                terms: vec![AssociationTerm {
+                    label: "slope".into(),
+                    scale: "outcome",
+                    estimate: 1.0,
+                    standard_error,
+                    standard_error_method: standard_error.map(|_| "analytic"),
+                    spread: None,
+                    posterior: None,
+                    conjugate: None,
+                    rows: 10,
+                }],
+                rows: 10,
+                rows_dropped: 0,
+                resampling: None,
+                posterior: None,
+                prediction: None,
+                assumptions: vec!["describes the observed law"],
+            },
+            scores: None,
+            refused_after: None,
+        }
+    }
+
+    fn prepared_identified() -> ReasoningView {
+        ReasoningView::new(
+            SlotAvailability::Available(IdentificationSlot::identified_singleton(
+                IdentificationStatus::NonparametricallyIdentified,
+            )),
+            SlotAvailability::Available(SupportSlot::new(
+                "supported",
+                None,
+                SlotAvailability::Available(std::sync::Arc::from("supported")),
+            )),
+            SlotAvailability::unavailable("omitted"),
+            SlotAvailability::unavailable("none"),
+        )
+    }
+
+    #[test]
+    fn association_reasoning_does_not_keep_identification_or_empirical_support() {
+        let prepared = prepared_identified();
+        assert!(prepared.identification.is_available());
+        let plain = association_reasoning(&payload(None), &prepared);
+        assert!(!plain.identification.is_available(), "an association kept identification");
+        if let SlotAvailability::Unavailable { reason } = &plain.identification {
+            assert_eq!(&**reason, IDENTIFICATION_NOT_CLAIMED);
+        }
+        if let SlotAvailability::Available(slot) = &plain.support {
+            assert!(!slot.empirical.is_available());
+        }
+        assert!(!plain.uncertainty.is_available());
+        let with_error = association_reasoning(&payload(Some(0.2)), &prepared);
+        assert!(with_error.uncertainty.is_available());
+        assert!(!with_error.identification.is_available());
+    }
+}
+
+#[cfg(test)]
 mod obligation_tests {
     use super::obligations_from_set;
     use antecedent_contract::ObligationKind;

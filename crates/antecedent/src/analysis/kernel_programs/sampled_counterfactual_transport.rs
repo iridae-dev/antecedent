@@ -296,7 +296,7 @@ mod site_tests {
     };
 
     use super::*;
-    use crate::identity_laws::{all_distinct, set_laws};
+    use crate::identity_laws::{ADVERSARIAL_TEXT, all_distinct, injective, set_laws};
 
     fn table(regime: u32, first: u64) -> SampledRegimeCounts {
         SampledRegimeCounts::try_new(SampledRegimeCountsParts {
@@ -362,13 +362,20 @@ mod site_tests {
     /// own position, and the consumer bounds are read.
     #[test]
     fn site_sampled_counterfactual_transport_interval_binds_the_expectation() {
-        all_distinct(&[
-            interval(b"artifact", None, None, 8),
-            interval(b"artifact", Some("d"), None, 8),
-            interval(b"artifact", None, Some("d"), 8),
-            interval(b"artifact", Some(""), None, 8),
-            interval(b"artifact", None, None, 9),
-            interval(b"artifac", None, None, 8),
-        ]);
+        let cases = [
+            (b"artifact".as_slice(), None, None, 8_usize),
+            (b"artifact".as_slice(), None, None, 8),
+            (b"artifact".as_slice(), Some("d"), None, 8),
+            (b"artifact".as_slice(), None, Some("d"), 8),
+            (b"artifact".as_slice(), Some(""), None, 8),
+            (b"artifact".as_slice(), None, None, 9),
+            (b"artifac".as_slice(), None, None, 8),
+        ];
+        injective(&cases, |case| *case, |case| Some(interval(case.0, case.1, case.2, case.3)));
+        injective(
+            &ADVERSARIAL_TEXT,
+            |parts| *parts,
+            |(premises, data)| Some(interval(b"artifact", Some(premises), Some(data), 8)),
+        );
     }
 }

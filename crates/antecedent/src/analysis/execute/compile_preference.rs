@@ -1800,21 +1800,33 @@ mod tests {
     }
 
     /// `bind::bound_identity`: the studies' causal bindings are ordered (study order indexes
-    /// the decision's sources) and each pair is framed.
+    /// the decision's sources) and each pair is framed apart from the contract identity.
     #[test]
     fn site_bound_identity_orders_and_frames_the_studies() {
         let pair =
             |target: &str, identification: &str| (target.to_owned(), identification.to_owned());
-        let causal = vec![pair("t1", "i1"), pair("t2", "i2")];
-        let base = bind::bound_identity("contract", &causal);
-        let mut swapped = causal.clone();
-        swapped.swap(0, 1);
-        assert_ne!(bind::bound_identity("contract", &swapped), base, "study order is meaning");
-        // Moving text across a field boundary is another binding.
-        let shifted = vec![pair("t1i", "1"), pair("t2", "i2")];
-        assert_ne!(bind::bound_identity("contract", &shifted), base);
-        assert_ne!(bind::bound_identity("contract", &causal[..1]), base);
-        assert_ne!(bind::bound_identity("contrac", &[pair("tt1", "i1"), pair("t2", "i2")]), base);
+        crate::identity_laws::ordered_laws(
+            &[pair("t1", "i1"), pair("t2", "i2"), pair("t3", "i3")],
+            |causal| Some(bind::bound_identity("contract", causal)),
+        );
+        // The contract text and the first target are adjacent length-prefixed fields.
+        crate::identity_laws::injective(
+            &crate::identity_laws::ADVERSARIAL_TEXT,
+            |parts| *parts,
+            |(contract, target)| {
+                Some(bind::bound_identity(contract, &[pair(target, "i1"), pair("t2", "i2")]))
+            },
+        );
+        crate::identity_laws::injective(
+            &crate::identity_laws::ADVERSARIAL_TEXT,
+            |parts| *parts,
+            |(target, identification)| {
+                Some(bind::bound_identity(
+                    "contract",
+                    &[pair(target, identification), pair("t2", "i2")],
+                ))
+            },
+        );
     }
 
     fn ordinary() -> CompiledContract {

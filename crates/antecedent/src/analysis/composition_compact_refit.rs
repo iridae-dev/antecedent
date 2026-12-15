@@ -281,3 +281,78 @@ impl Study {
         )
     }
 }
+
+#[cfg(test)]
+mod site_tests {
+    use super::*;
+    use antecedent_io::quantity_wire::ScientificQuantityWire;
+
+    fn wire(id: &str, role: &str, functional: &str) -> ScientificQuantityWire {
+        ScientificQuantityWire {
+            version: 1,
+            variable_id: id.into(),
+            variable_name: id.into(),
+            role: role.into(),
+            units: "unit".into(),
+            population_id: "target".into(),
+            regime_id: "observed".into(),
+            horizon: 0,
+            functional_id: functional.into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        }
+    }
+
+    #[test]
+    fn site_compact_refit_question_binds_compact_learner_and_bundle_node() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        enum Key {
+            Plain,
+            Bundled,
+        }
+
+        let outcome = [0.0, 1.0, 2.0, 2.0, 3.0, 4.0, 2.0, 3.5, 5.0, 4.0, 5.5, 7.0];
+        let treatment = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
+        let feature = [-1.0, 0.0, 1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0, -1.0, 0.0, 1.0];
+        let response = wire("y", "outcome", "conditional_mean_difference");
+        let modifier = wire("z", "covariate", "mean");
+        let ctx = ExecutionContext::for_tests(9);
+        let plan = Study::compile_owned_native_cohort_fit(
+            outcome.to_vec(),
+            treatment.to_vec(),
+            vec![feature.to_vec()],
+            response,
+            vec![modifier],
+        )
+        .expect("fit plan");
+        let run = plan.execute(&ctx).expect("fit");
+        let model = run.fit.export();
+        let bytes = model.to_bytes("retained-native-model").expect("bytes");
+        let rows = run.fit.rows().clone();
+        let identity = model.identity();
+        let compiled = |bundle: Option<(&str, &str)>| {
+            compile_refit(&bytes, identity, rows.clone(), FIT_PROCEDURE_ID, bundle, &ctx)
+                .ok()
+                .map(|refit| refit.lowered().identity())
+        };
+        let cases = [Key::Plain, Key::Plain, Key::Bundled];
+        crate::identity_laws::injective(
+            &cases,
+            |key| *key,
+            |key| match key {
+                Key::Plain => compiled(None),
+                Key::Bundled => compiled(Some(("bundle", "node"))),
+            },
+        );
+        let mut swapped = rows.clone();
+        swapped.outcome.swap(0, 3);
+        assert!(
+            compile_refit(&bytes, identity, swapped, FIT_PROCEDURE_ID, None, &ctx).is_err(),
+            "a reordered training snapshot is not the compact model's training"
+        );
+        assert!(
+            compile_refit(&bytes, identity, rows, "another_learner", None, &ctx).is_err(),
+            "another learner is not this model's procedure"
+        );
+    }
+}

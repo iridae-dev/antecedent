@@ -2164,19 +2164,33 @@ mod site_tests {
 
     #[test]
     fn site_observational_policy_subsampling_binds_policy_and_schedule() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Key {
+            shift: u64,
+            rows: usize,
+            replicates: usize,
+            seed: u64,
+        }
+
         let query = |shift: f64, rows: usize, replicates: usize, seed: u64| {
             let ctx = ExecutionContext::for_tests(seed);
             let plan = compile_policy_subsampling(graph_request(shift), rows, replicates, &ctx)
                 .expect("a valid subsampling schedule");
             query_of(plan.lowered())
         };
-        all_distinct(&[
-            query(1.0, 40, 100, 5),
-            query(1.5, 40, 100, 5),
-            query(1.0, 41, 100, 5),
-            query(1.0, 40, 101, 5),
-            query(1.0, 40, 100, 6),
-        ]);
+        let cases = [
+            Key { shift: 1.0_f64.to_bits(), rows: 40, replicates: 100, seed: 5 },
+            Key { shift: 1.0_f64.to_bits(), rows: 40, replicates: 100, seed: 5 },
+            Key { shift: 1.5_f64.to_bits(), rows: 40, replicates: 100, seed: 5 },
+            Key { shift: 1.0_f64.to_bits(), rows: 41, replicates: 100, seed: 5 },
+            Key { shift: 1.0_f64.to_bits(), rows: 40, replicates: 101, seed: 5 },
+            Key { shift: 1.0_f64.to_bits(), rows: 40, replicates: 100, seed: 6 },
+        ];
+        injective(
+            &cases,
+            |key| *key,
+            |key| Some(query(f64::from_bits(key.shift), key.rows, key.replicates, key.seed)),
+        );
     }
 
     fn graph_digest(edit: impl Fn(&mut ObservationalPolicyRequest)) -> Option<[u8; 32]> {
@@ -2323,30 +2337,45 @@ mod site_tests {
 
     #[test]
     fn site_observational_policy_subsampling_fingerprint_reads_every_result_field() {
-        let fingerprint = |candidate: &CrossFittedPolicyValueCandidate| {
-            policy_subsampling_fingerprint(candidate).expect("a result fingerprint")
-        };
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        enum Edit {
+            Base,
+            Scores,
+            Lower,
+            Upper,
+            Level,
+            Calibration,
+            Rows,
+        }
+
         let base = candidate();
-        let mut variants = vec![base.clone()];
-        let mut changed = base.clone();
-        changed.report.scores.swap(0, 2);
-        variants.push(changed);
-        let mut changed = base.clone();
-        changed.interval.lower = 0.7;
-        variants.push(changed);
-        let mut changed = base.clone();
-        changed.interval.upper = 1.3;
-        variants.push(changed);
-        let mut changed = base.clone();
-        changed.interval.level = 0.9;
-        variants.push(changed);
-        let mut changed = base.clone();
-        changed.interval.calibration = "measured".into();
-        variants.push(changed);
-        let mut changed = base.clone();
-        changed.basis.scope.row_count = 4;
-        variants.push(changed);
-        all_distinct(&variants.iter().map(fingerprint).collect::<Vec<_>>());
+        let cases = [
+            Edit::Base,
+            Edit::Base,
+            Edit::Scores,
+            Edit::Lower,
+            Edit::Upper,
+            Edit::Level,
+            Edit::Calibration,
+            Edit::Rows,
+        ];
+        injective(
+            &cases,
+            |edit| *edit,
+            |edit| {
+                let mut changed = base.clone();
+                match edit {
+                    Edit::Base => {}
+                    Edit::Scores => changed.report.scores.swap(0, 2),
+                    Edit::Lower => changed.interval.lower = 0.7,
+                    Edit::Upper => changed.interval.upper = 1.3,
+                    Edit::Level => changed.interval.level = 0.9,
+                    Edit::Calibration => changed.interval.calibration = "measured".into(),
+                    Edit::Rows => changed.basis.scope.row_count = 4,
+                }
+                policy_subsampling_fingerprint(&changed).ok()
+            },
+        );
         bit_exact(|lower| {
             let mut changed = base.clone();
             changed.interval.lower = lower;

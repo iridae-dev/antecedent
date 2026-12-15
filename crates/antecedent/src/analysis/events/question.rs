@@ -1475,5 +1475,16 @@ mod question_tests {
             )
             .is_err()
         );
+        let affine = super::parameter_bridge(
+            declared("observational"),
+            declared("do_one_release"),
+            Some(1.0),
+            Some(2.0),
+            "the declared kernel",
+        )
+        .unwrap();
+        assert!(matches!(affine.mapping, BridgeMapping::Affine { intercept: 1.0, slope: 2.0 }));
+        assert_eq!(affine.assumptions.len(), 1);
+        assert_eq!(affine.assumptions[0].evidence, None);
     }
 }

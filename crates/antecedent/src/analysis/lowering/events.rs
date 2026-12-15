@@ -255,11 +255,19 @@ mod site_tests {
     use antecedent_core::SemanticDigest;
 
     use super::lower;
-    use crate::identity_laws::all_distinct;
+    use crate::identity_laws::injective;
     use crate::planner::lowered::{EventProcessRoute, ProblemTarget};
 
     #[test]
     fn site_events_program_binds_the_route_operation_source_and_parent() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        struct Key {
+            marked: bool,
+            source_byte: u8,
+            operation: &'static str,
+            parent: bool,
+        }
+
         let source = SemanticDigest::from_bytes([1; 32]);
         let other = SemanticDigest::from_bytes([2; 32]);
         let identity = |route: EventProcessRoute,
@@ -271,13 +279,28 @@ mod site_tests {
                 .identity()
                 .as_bytes()
         };
-        all_distinct(&[
-            identity(EventProcessRoute::Forecast, source, "forecast", None),
-            identity(EventProcessRoute::Forecast, other, "forecast", None),
-            identity(EventProcessRoute::Forecast, source, "likelihood", None),
-            identity(EventProcessRoute::Forecast, source, "forecast", Some(other)),
-            identity(EventProcessRoute::Marked, source, "forecast", None),
-        ]);
+        let base = Key { marked: false, source_byte: 1, operation: "forecast", parent: false };
+        let cases = [
+            base,
+            base,
+            Key { source_byte: 2, ..base },
+            Key { operation: "likelihood", ..base },
+            Key { parent: true, ..base },
+            Key { marked: true, ..base },
+        ];
+        injective(
+            &cases,
+            |key| *key,
+            |key| {
+                let route = if key.marked {
+                    EventProcessRoute::Marked
+                } else {
+                    EventProcessRoute::Forecast
+                };
+                let digest = SemanticDigest::from_bytes([key.source_byte; 32]);
+                Some(identity(route, digest, key.operation, key.parent.then_some(other)))
+            },
+        );
         // The question is the source digest itself: the request's canonical encoding.
         let program =
             lower(EventProcessRoute::Forecast, source, 0, "forecast", "events.site", None, None)

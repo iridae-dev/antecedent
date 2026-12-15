@@ -359,6 +359,7 @@ fn contract_expected_utility(
 }
 
 #[test]
+#[allow(deprecated, reason = "the registered standing item is decision_source")]
 fn native_unsupported_coordinates_are_withheld_not_silently_used() {
     let labels = Some(vec![SupportStatus::Supported, SupportStatus::OutsideEmpiricalSupport]);
     let response = response_on(
@@ -371,9 +372,7 @@ fn native_unsupported_coordinates_are_withheld_not_silently_used() {
     let claim = NativeResponseClaim::from_response(&response, &schema(), &context()).unwrap();
     let contract = contract(DecisionCriterion::PosteriorExpectedUtility);
     let requirement = contract.source_requirement().unwrap().unwrap();
-    let input = claim
-        .decision_source_in(&requirement, &antecedent_core::ExecutionContext::for_tests(0))
-        .unwrap();
+    let input = claim.decision_source(&requirement).unwrap();
     assert_eq!(input.coordinates, vec![quantity("1")]);
     assert_eq!(input.point_status, vec![SupportStatus::Supported]);
     assert_eq!(input.withheld.len(), 1);

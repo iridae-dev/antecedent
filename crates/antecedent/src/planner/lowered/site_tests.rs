@@ -696,17 +696,40 @@ fn programs(plan: &str, supported: bool) -> Vec<LoweredProgram> {
     programs
 }
 
-fn identities(programs: &[LoweredProgram]) -> Vec<SemanticDigest> {
-    programs.iter().map(LoweredProgram::identity).collect()
-}
-
 #[test]
 fn site_lowered_every_builder_binds_its_cell_and_layers() {
-    // Every builder names its cell (and family, design, reading or depth), and every builder
-    // binds its scientific layer: two plan ids and every cell give as many identities.
-    let mut all = identities(&programs("a", true));
-    all.extend(identities(&programs("b", true)));
-    all_distinct(&all);
+    // Every builder names its cell (and family, design, reading or depth) and binds the
+    // scientific plan id. Rebuilding a cell agrees. A different claim reading on the same
+    // cell is a different program, so a builder that dropped the claim would collide.
+    let supported = programs("a", true);
+    let other_plan = programs("b", true);
+    let linear = supported
+        .iter()
+        .position(|program| matches!(program.cell(), ProgramCell::CyclicFamily("linear")))
+        .expect("cyclic linear");
+    let mut parts: Vec<((&str, usize, &'static str), SemanticDigest)> = Vec::new();
+    for (index, program) in supported.iter().enumerate() {
+        parts.push((("a", index, "none"), program.identity()));
+    }
+    for (index, program) in other_plan.iter().enumerate() {
+        parts.push((("b", index, "none"), program.identity()));
+    }
+    parts.push((("a", 0, "none"), programs("a", true)[0].identity()));
+    let Layers { scientific, identification, statistical, evidence, physical, mut claim } =
+        layers("a", true);
+    claim.uncertainty = UncertaintyReading::Sampling;
+    let claimed = CyclicLoweredParts {
+        family: "linear",
+        scientific,
+        identification,
+        statistical,
+        evidence,
+        physical,
+        claim,
+    }
+    .finish();
+    parts.push((("a", linear, "sampling"), claimed.identity()));
+    injective(&parts, |part| part.0, |part| Some(part.1));
 }
 
 #[test]
@@ -725,18 +748,50 @@ fn site_lowered_annotating_builders_ignore_support_promotion() {
 
 #[test]
 fn site_lowered_decision_free_identity_names_the_cell_payload() {
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    struct Attached {
+        imputation: bool,
+        actions: usize,
+    }
+
     // A named cell's name leaves out its family, design or reading; the decision-free identity
-    // writes each after a presence word, so named cells of one kind never compare as one.
-    let named = [
-        sealed!("a", true, CyclicLoweredParts { family: "linear" }),
-        sealed!("a", true, CyclicLoweredParts { family: "dynamic" }),
-        sealed!("a", true, PlanningLoweredParts { design: "linear" }),
-        sealed!("a", true, ChainLoweredParts { reading: "linear" }),
-        sealed!("a", true, GraphImputationLoweredParts {}),
+    // writes each after a presence word. The plan id is part of the same digest.
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum Named {
+        Cyclic(&'static str),
+        Planning(&'static str),
+        Chain(&'static str),
+        Imputation,
+    }
+    let program = |plan: &str, kind: Named| match kind {
+        Named::Cyclic(family) => sealed!(plan, true, CyclicLoweredParts { family: family }),
+        Named::Planning(design) => sealed!(plan, true, PlanningLoweredParts { design: design }),
+        Named::Chain(reading) => sealed!(plan, true, ChainLoweredParts { reading: reading }),
+        Named::Imputation => sealed!(plan, true, GraphImputationLoweredParts {}),
+    };
+    let kinds = [
+        Named::Cyclic("linear"),
+        Named::Cyclic("dynamic"),
+        Named::Planning("linear"),
+        Named::Chain("linear"),
+        Named::Imputation,
     ];
-    all_distinct(&named.iter().map(LoweredProgram::identity_without_decision).collect::<Vec<_>>());
-    // Attaching a decision changes the identity by exactly the decision.
-    let decision = DecisionProgram {
+    let mut free = Vec::new();
+    for kind in kinds {
+        free.push((("a", kind), program("a", kind).identity_without_decision()));
+    }
+    free.push((
+        ("b", Named::Cyclic("linear")),
+        program("b", Named::Cyclic("linear")).identity_without_decision(),
+    ));
+    free.push((
+        ("a", Named::Cyclic("linear")),
+        program("a", Named::Cyclic("linear")).identity_without_decision(),
+    ));
+    injective(&free, |item| item.0, |item| Some(item.1));
+
+    // Attaching a decision changes the identity by the decision and the program it attaches to.
+    let decision = || DecisionProgram {
         carrier: CarrierDemand::Mean,
         utility: DecisionProgram::utility_form(None),
         actions: 2,
@@ -747,13 +802,29 @@ fn site_lowered_decision_free_identity_names_the_cell_payload() {
         information_value: None,
         scenario_source: None,
     };
-    let estimate = &named[4];
-    let decided = estimate.with_decision(decision.clone()).expect("no decision yet");
-    assert_ne!(decided.identity(), estimate.identity());
-    assert!(decided.decides_over(estimate));
-    assert!(decided.with_decision(decision.clone()).is_none());
-    let other = named[3].with_decision(decision).expect("no decision yet");
-    assert!(!other.decides_over(estimate));
+    let estimate = program("a", Named::Imputation);
+    let chain = program("a", Named::Chain("linear"));
+    let attached = [
+        Attached { imputation: true, actions: 2 },
+        Attached { imputation: true, actions: 2 },
+        Attached { imputation: true, actions: 3 },
+        Attached { imputation: false, actions: 2 },
+    ];
+    injective(
+        &attached,
+        |item| *item,
+        |item| {
+            let mut decision = decision();
+            decision.actions = item.actions;
+            let base = if item.imputation { &estimate } else { &chain };
+            base.with_decision(decision).map(|program| program.identity())
+        },
+    );
+    let decided = estimate.with_decision(decision()).expect("no decision yet");
+    assert_eq!(decided.identity_without_decision(), estimate.identity_without_decision());
+    assert!(decided.decides_over(&estimate));
+    assert!(decided.with_decision(decision()).is_none());
+    assert!(!chain.with_decision(decision()).expect("no decision yet").decides_over(&estimate));
 }
 
 /// The tag `antecedent.lowered_program`, with no further suffix, is passed to

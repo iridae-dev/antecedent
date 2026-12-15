@@ -305,10 +305,14 @@ mod identity_tests {
 
     #[test]
     fn site_compiled_adaptive_interval_source_binds_the_contract_identity() {
-        all_distinct(&[
-            source_digest(&SemanticDigest::from_bytes([0; 32])),
-            source_digest(&SemanticDigest::from_bytes([1; 32])),
-        ]);
+        let mut last = [0_u8; 32];
+        last[31] = 1;
+        let contracts = [[0_u8; 32], [0_u8; 32], [1_u8; 32], last];
+        injective(
+            &contracts,
+            |bytes| *bytes,
+            |bytes| Some(source_digest(&SemanticDigest::from_bytes(*bytes))),
+        );
     }
 
     fn weighting(plus_arm: u32, minus_arm: Option<u32>, prior_mean: f64) -> AdaptiveRequest {

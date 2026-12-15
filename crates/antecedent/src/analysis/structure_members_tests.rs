@@ -66,6 +66,32 @@ fn an_unoriented_pair_has_both_orientations_as_identified_members() {
     assert_eq!(summary.envelope, Some([0.0, 1.0]));
     assert_eq!(summary.mixture, None);
     assert!((summary.identified_weight - 1.0).abs() < 1e-12);
+    let mut forward = Dag::with_variables(2);
+    forward.insert_directed(node(0), node(1)).unwrap();
+    let (status, identification) = super::identify_member(
+        &super::MemberGraph::Dag(forward),
+        super::Pair { treatment: 0, outcome: 1 },
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(status, MemberStatus::Identified);
+    assert_eq!(
+        identification,
+        Some(antecedent_core::IdentificationStatus::NonparametricallyIdentified)
+    );
+    let bow_graph = {
+        let mut bow = Admg::with_variables(2);
+        bow.insert_directed(node(0), node(1)).unwrap();
+        bow.insert_bidirected(node(0), node(1)).unwrap();
+        bow
+    };
+    let (status, _) = super::identify_member(
+        &super::MemberGraph::Admg(bow_graph),
+        super::Pair { treatment: 0, outcome: 1 },
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(status, MemberStatus::NotIdentified);
 }
 
 #[test]
@@ -99,6 +125,26 @@ fn a_weighted_candidate_set_keeps_an_unidentified_bow_out_of_the_mixture() {
     assert_eq!(summary.envelope, Some([0.0, 1.0]));
     assert!((summary.identified_weight - 0.8).abs() < 1e-12);
     assert!((summary.mixture.unwrap() - 0.625).abs() < 1e-12);
+    let scaled = DeclaredStructure::candidates(
+        vec![
+            dag(&names, &[(0, 1)]),
+            dag(&names, &[(1, 0)]),
+            AcceptedGraph::admg({
+                let mut bow = Admg::with_variables(2);
+                bow.insert_directed(node(0), node(1)).unwrap();
+                bow.insert_bidirected(node(0), node(1)).unwrap();
+                bow
+            })
+            .with_schema(&schema(&names)),
+        ],
+        Some(vec![20.0, 12.0, 8.0]),
+    );
+    let scaled_members =
+        scaled.members("release", "activity", CyclicReading::Lagged, &ctx).unwrap();
+    let scaled_summary =
+        scaled_members.summarize(|m| if m.relation().forward() { 1.0 } else { 0.0 });
+    assert_eq!(scaled_summary.identified_weight.to_bits(), summary.identified_weight.to_bits());
+    assert_eq!(scaled_summary.mixture.unwrap().to_bits(), summary.mixture.unwrap().to_bits());
 }
 
 #[test]
@@ -167,6 +213,29 @@ fn a_feedback_pair_is_identified_when_its_edges_are_lags() {
     assert_eq!(members.members().len(), 1);
     assert!(members.members()[0].relation().feedback());
     assert_eq!(members.members()[0].status(), MemberStatus::Identified);
+    let mut graph = CyclicMixedGraph::with_variables(2);
+    graph.insert_directed(node(0), node(1)).unwrap();
+    graph.insert_directed(node(1), node(0)).unwrap();
+    let (status, _) = super::identify_cyclic_member(
+        &graph,
+        super::Pair { treatment: 0, outcome: 1 },
+        premises(),
+        CyclicReading::Lagged,
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(status, MemberStatus::Identified);
+    graph.insert_bidirected(node(0), node(1)).unwrap();
+    let (status, identification) = super::identify_cyclic_member(
+        &graph,
+        super::Pair { treatment: 0, outcome: 1 },
+        premises(),
+        CyclicReading::Lagged,
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(status, MemberStatus::NotIdentified);
+    assert_eq!(identification, None);
 }
 
 #[test]

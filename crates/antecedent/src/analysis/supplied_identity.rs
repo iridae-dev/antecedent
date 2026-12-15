@@ -843,21 +843,40 @@ mod tests {
     #[test]
     fn site_supplied_identity_node_ref_variants_are_tagged() {
         use antecedent_core::{EnvironmentId, Lag};
-        let variable = VariableId::from_raw(1);
-        all_distinct(&[
-            encoded_value(&NodeRef::Static(variable)),
-            encoded_value(&NodeRef::Static(VariableId::from_raw(2))),
-            encoded_value(&NodeRef::Lagged { variable, lag: Lag::from_raw(0) }),
-            encoded_value(&NodeRef::Lagged { variable, lag: Lag::from_raw(1) }),
-            encoded_value(&NodeRef::Unfolded { variable, offset: 1 }),
-            encoded_value(&NodeRef::Unfolded { variable, offset: -1 }),
-            encoded_value(&NodeRef::Unfolded { variable, offset: 0 }),
-            encoded_value(&NodeRef::Context { variable, environment: None }),
-            encoded_value(&NodeRef::Context {
-                variable,
-                environment: Some(EnvironmentId::from_raw(0)),
-            }),
-        ]);
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        enum NodeKey {
+            Static(u32),
+            Lagged(u32, u32),
+            Unfolded(u32, i32),
+            Context(u32, Option<u32>),
+        }
+        let node = |key: &NodeKey| match *key {
+            NodeKey::Static(id) => NodeRef::Static(VariableId::from_raw(id)),
+            NodeKey::Lagged(id, lag) => {
+                NodeRef::Lagged { variable: VariableId::from_raw(id), lag: Lag::from_raw(lag) }
+            }
+            NodeKey::Unfolded(id, offset) => {
+                NodeRef::Unfolded { variable: VariableId::from_raw(id), offset }
+            }
+            NodeKey::Context(id, environment) => NodeRef::Context {
+                variable: VariableId::from_raw(id),
+                environment: environment.map(EnvironmentId::from_raw),
+            },
+        };
+        let keys = [
+            NodeKey::Static(1),
+            NodeKey::Static(1),
+            NodeKey::Static(2),
+            NodeKey::Lagged(1, 0),
+            NodeKey::Lagged(1, 1),
+            NodeKey::Unfolded(1, 0),
+            NodeKey::Unfolded(1, 1),
+            NodeKey::Unfolded(1, -1),
+            NodeKey::Context(1, None),
+            NodeKey::Context(1, Some(0)),
+            NodeKey::Context(1, Some(1)),
+        ];
+        injective(&keys, |key| *key, |key| Some(encoded_value(&node(key))));
     }
 
     #[test]

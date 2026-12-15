@@ -1152,14 +1152,26 @@ mod tests {
 
     #[test]
     fn site_structure_identity_edges_are_a_set() {
-        let identity = |edges: Vec<[usize; 2]>| {
+        let identity = |edges: &[[usize; 2]]| {
             let mut r = request(ResponseModel::ExposureCells, Dependence::NetworkDependent);
-            r.neighborhood = Some(Neighborhood::Edges(edges));
+            r.neighborhood = Some(Neighborhood::Edges(edges.to_vec()));
             validate(&r, &ExecutionContext::for_tests(0)).ok().map(|frame| frame.structure_identity)
         };
-        let forward = identity(vec![[0, 1], [1, 2], [4, 5]]).expect("valid edges");
-        assert_eq!(Some(forward.clone()), identity(vec![[4, 5], [0, 1], [1, 2]]));
-        assert_ne!(Some(forward), identity(vec![[0, 1], [1, 2], [5, 4]]));
+        // Edges are a set of directed pairs: order is irrelevant, a repeat is refused, a
+        // reversed pair is another edge.
+        crate::identity_laws::set_laws(&[[0, 1], [1, 2], [4, 5]], identity);
+        let forward = identity(&[[0, 1], [1, 2], [4, 5]]).expect("valid edges");
+        assert_ne!(Some(forward), identity(&[[0, 1], [1, 2], [5, 4]]));
+        // Cluster labels stay in unit order: the i-th label is the i-th unit's cluster.
+        crate::identity_laws::ordered_laws(&[40_u32, 41, 42, 43], |prefix| {
+            let mut r = request(ResponseModel::ExposureCells, Dependence::NetworkDependent);
+            let clusters = r.clusters.as_mut().expect("clusters");
+            if prefix.len() > clusters.len() {
+                return None;
+            }
+            clusters[..prefix.len()].copy_from_slice(prefix);
+            validate(&r, &ExecutionContext::for_tests(0)).ok().map(|frame| frame.structure_identity)
+        });
     }
 
     #[test]

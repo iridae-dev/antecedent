@@ -3499,6 +3499,13 @@ mod tests {
 
     #[test]
     fn site_cyclic_component_vector_and_bounded_questions_bind_their_parts() {
+        #[derive(Clone, Copy, Debug, PartialEq)]
+        enum Key {
+            Base,
+            Prior,
+            Units,
+        }
+
         use crate::identity_laws::all_distinct;
         let ctx = ExecutionContext::for_tests(47);
         let (schedule, outputs, contract, _) = site_fit_inputs("count", "identity");
@@ -3537,11 +3544,22 @@ mod tests {
             };
         let mut units = bounded_contract.clone();
         units.utility_units = "probability".into();
-        all_distinct(&[
-            bounded(inner(site_vector_request(), schedule.clone()), bounded_contract.clone()),
-            bounded(inner(site_vector_request(), prior), bounded_contract),
-            bounded(inner(site_vector_request(), schedule), units),
-        ]);
+        let cases = [Key::Base, Key::Base, Key::Prior, Key::Units];
+        crate::identity_laws::injective(
+            &cases,
+            |key| *key,
+            |key| {
+                let plan = match key {
+                    Key::Base | Key::Units => inner(site_vector_request(), schedule.clone()),
+                    Key::Prior => inner(site_vector_request(), prior.clone()),
+                };
+                let contract = match key {
+                    Key::Units => units.clone(),
+                    Key::Base | Key::Prior => bounded_contract.clone(),
+                };
+                Some(bounded(plan, contract))
+            },
+        );
     }
 
     #[test]

@@ -1021,3 +1021,36 @@ mod question_tests {
         assert_eq!(identities.len(), variants.len());
     }
 }
+
+#[cfg(test)]
+mod failure_capability_standing {
+    use super::failure_capability_parts;
+    use antecedent_contract::{
+        EvidenceObligationKind, ObligationKind, ObligationRecord, ObligationScope,
+        unrepresentable_assumption_obligation,
+    };
+    use antecedent_core::{AssumptionSource, AssumptionStatus, VariableId};
+
+    #[test]
+    fn failure_parts_do_not_treat_an_assumption_as_a_passed_check() {
+        let empty = failure_capability_parts(&[], &[], &[]);
+        assert!(empty.unmet_obligations.is_empty());
+        assert!(empty.neighbors.is_empty());
+        let record = ObligationRecord::new(
+            "assumption.not_a_check",
+            ObligationScope::Program,
+            AssumptionSource::UserDeclared,
+            ObligationKind::Uncheckable,
+            AssumptionStatus::Declared,
+            "the assumption is not a study",
+        );
+        let obligation = unrepresentable_assumption_obligation(&record);
+        assert_eq!(obligation.kind, EvidenceObligationKind::EstablishAssumption);
+        let parts =
+            failure_capability_parts(&[obligation], &[VariableId::from_raw(0)], &["y".into()]);
+        assert_eq!(parts.unmet_obligations.len(), 1);
+        assert_eq!(parts.unmet_obligations[0].kind, ObligationKind::Uncheckable);
+        assert_eq!(parts.unmet_obligations[0].status, AssumptionStatus::Untestable);
+        assert_ne!(parts.unmet_obligations[0].status, AssumptionStatus::Supported);
+    }
+}

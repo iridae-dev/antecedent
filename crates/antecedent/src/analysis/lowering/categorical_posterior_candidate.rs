@@ -136,7 +136,7 @@ crate::support::statement! {
 #[cfg(test)]
 mod site_tests {
     use super::lower;
-    use crate::identity_laws::all_distinct;
+    use crate::identity_laws::injective;
     use crate::planner::lowered::ProblemTarget;
 
     #[test]
@@ -147,7 +147,8 @@ mod site_tests {
                 .identity()
                 .as_bytes()
         };
-        all_distinct(&[identity(1, 1), identity(2, 1), identity(1, 2)]);
+        let cases = [(1_u8, 1_u8), (1, 1), (2, 1), (1, 2)];
+        injective(&cases, |key| *key, |key| Some(identity(key.0, key.1)));
         let program = lower([1; 32], [2; 32], 8, 2).expect("a lowered candidate");
         assert!(matches!(
             program.scientific().target(),

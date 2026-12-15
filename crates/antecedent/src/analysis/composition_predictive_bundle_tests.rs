@@ -507,7 +507,14 @@ fn site_renamed(bundle: &CompositionBundle, renames: &[(&str, &str)]) -> Composi
 
 #[test]
 fn site_composition_predictive_fit_decision_question_binds_node_names_and_graph() {
-    use crate::identity_laws::all_distinct;
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    enum Key {
+        Base,
+        Fit,
+        Chain,
+        Decision,
+    }
+
     let (diagram, query, worlds, decision) = fixture();
     let rows = TrialIpwRows {
         unit_ids: (0..80).map(|i| format!("unit-{i}")).collect(),
@@ -572,13 +579,26 @@ fn site_composition_predictive_fit_decision_question_binds_node_names_and_graph(
         .lowered()
         .identity()
     };
-    all_distinct(&[
-        identity(bundle.clone(), ["fit", "chain", "decision"]),
-        identity(site_renamed(&bundle, &[("fit", "fit-b")]), ["fit-b", "chain", "decision"]),
-        identity(site_renamed(&bundle, &[("chain", "chain-b")]), ["fit", "chain-b", "decision"]),
-        identity(
-            site_renamed(&bundle, &[("decision", "decision-b")]),
-            ["fit", "chain", "decision-b"],
-        ),
-    ]);
+    let cases = [Key::Base, Key::Base, Key::Fit, Key::Chain, Key::Decision];
+    crate::identity_laws::injective(
+        &cases,
+        |key| *key,
+        |key| {
+            Some(match key {
+                Key::Base => identity(bundle.clone(), ["fit", "chain", "decision"]),
+                Key::Fit => identity(
+                    site_renamed(&bundle, &[("fit", "fit-b")]),
+                    ["fit-b", "chain", "decision"],
+                ),
+                Key::Chain => identity(
+                    site_renamed(&bundle, &[("chain", "chain-b")]),
+                    ["fit", "chain-b", "decision"],
+                ),
+                Key::Decision => identity(
+                    site_renamed(&bundle, &[("decision", "decision-b")]),
+                    ["fit", "chain", "decision-b"],
+                ),
+            })
+        },
+    );
 }
