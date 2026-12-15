@@ -1191,7 +1191,7 @@ mod posterior_status_ladder_tests {
     fn posterior_and_horizon_statuses_match_the_bounded_independent_order() {
         use crate::result::StructuralAggregationPolicy as Policy;
         // Independent expected order, strongest to weakest. This is intentionally
-        // not computed using either production ranking function.
+        // independent of IdentificationStatus::strength_rank.
         let statuses = [
             IdentificationStatus::NonparametricallyIdentified,
             IdentificationStatus::IdentifiedUnderParametricRestrictions,

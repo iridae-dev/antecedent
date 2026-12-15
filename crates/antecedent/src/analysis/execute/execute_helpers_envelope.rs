@@ -990,18 +990,6 @@ pub(super) fn free_variables_averaged(
     antecedent_estimate::free_variables_diagnostic(&free)
 }
 
-/// Fail-closed rank: larger means less identified. Never used to upgrade a status.
-fn identification_closedness(status: IdentificationStatus) -> u8 {
-    match status {
-        IdentificationStatus::NonparametricallyIdentified => 0,
-        IdentificationStatus::IdentifiedUnderParametricRestrictions => 1,
-        IdentificationStatus::IdentifiedUnderPriorRestrictions => 2,
-        IdentificationStatus::PartiallyIdentified => 3,
-        IdentificationStatus::GraphDependent => 4,
-        IdentificationStatus::NotIdentified => 5,
-    }
-}
-
 /// Most conservative status among requested horizons. Empty input is unidentified.
 ///
 /// Priors and later identified horizons do not upgrade an earlier unidentified
@@ -1011,7 +999,7 @@ pub(super) fn most_conservative_identification_status(
 ) -> IdentificationStatus {
     statuses
         .into_iter()
-        .max_by_key(|status| identification_closedness(*status))
+        .min_by_key(|status| status.strength_rank())
         .unwrap_or(IdentificationStatus::NotIdentified)
 }
 
