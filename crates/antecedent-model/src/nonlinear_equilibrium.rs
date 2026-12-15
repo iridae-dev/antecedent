@@ -8,7 +8,7 @@
 //! Jacobian; hard clamps retain the marginal, not conditional, disturbance law.
 
 use self::invalid_equilibrium_input as invalid;
-use crate::mechanism_expr::{MechanismEvaluation, MechanismTape};
+use crate::mechanism_expr::{MechanismEvaluation, MechanismTape, tanh_derivative};
 use crate::sparse_equilibrium::{
     CsrMatrix, FactorError, SolveEvidence, SolverBudgetCode, SparseLu, infinity_condition_estimate,
     nonnegative_spectral_upper_bound,
@@ -98,7 +98,7 @@ impl Activation {
     pub(crate) fn derivative(self, x: f64) -> f64 {
         match self {
             Self::Identity => 1.0,
-            Self::Tanh => 1.0 - x.tanh().powi(2),
+            Self::Tanh => tanh_derivative(x, x.tanh()),
             Self::Sin => x.cos(),
             Self::Relu => {
                 if x > 0.0 {
@@ -1840,6 +1840,19 @@ mod tests {
         );
         assert_eq!(antecedent_core::CallbackFailure::in_chain(&error), Some(&failure));
         assert!(antecedent_core::CallbackFailure::in_chain(&EquilibriumError::Singular).is_none());
+    }
+
+    #[test]
+    fn tanh_mechanism_retains_derivatives_after_saturation() {
+        let model = model(1.0, 0.0, Activation::Tanh);
+        let equation = &model.equations[0];
+        let reference = 1.699_341_702_116_635_5e-17_f64;
+        for x in [-20.0, 20.0] {
+            let derivative = equation.input_derivatives(&[0.0, x]).unwrap()[1];
+            assert!(derivative.to_bits().abs_diff(reference.to_bits()) <= 2);
+        }
+        let derivative = equation.input_derivatives(&[0.0, 373.0]).unwrap()[1];
+        assert_eq!(derivative.to_bits(), 1);
     }
 
     fn model(a: f64, b: f64, activation: Activation) -> EquilibriumModel {

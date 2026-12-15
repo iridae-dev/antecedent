@@ -164,6 +164,18 @@ fn compile(
         }
     }
 }
+pub(crate) fn tanh_derivative(x: f64, tanh: f64) -> f64 {
+    let residual = 1.0 - tanh * tanh;
+    if residual == 0.0 {
+        // Evaluate sech(x)^2 from the input after tanh rounds to ±1. Square
+        // after doubling so the final subnormal derivative can still round up.
+        let tail = (-x.abs()).exp();
+        (2.0 * tail / (1.0 + tail * tail)).powi(2)
+    } else {
+        residual
+    }
+}
+
 fn softplus(x: f64) -> f64 {
     if x > 0.0 { x + (-x).exp().ln_1p() } else { x.exp().ln_1p() }
 }
@@ -276,7 +288,7 @@ impl MechanismTape {
                     Op::Multiply(a, b) => {
                         gradients[a * n + j] * values[b] + values[a] * gradients[b * n + j]
                     }
-                    Op::Tanh(a) => (1.0 - values[i] * values[i]) * gradients[a * n + j],
+                    Op::Tanh(a) => tanh_derivative(values[a], values[i]) * gradients[a * n + j],
                     Op::Sin(a) => values[a].cos() * gradients[a * n + j],
                     Op::Softplus(a) => logistic(values[a]) * gradients[a * n + j],
                 };
@@ -342,7 +354,7 @@ impl MechanismTape {
                 op @ (Op::Tanh(_) | Op::Sin(_) | Op::Softplus(_)) => {
                     let (a, first, second) = match op {
                         Op::Tanh(a) => {
-                            let d = 1.0 - evaluation.values[i].powi(2);
+                            let d = tanh_derivative(evaluation.values[a], evaluation.values[i]);
                             (a, d, -2.0 * evaluation.values[i] * d)
                         }
                         Op::Sin(a) => (a, evaluation.values[a].cos(), -evaluation.values[i]),
@@ -525,7 +537,7 @@ mod tests {
                     Op::Multiply(a, b) => {
                         gradients[a * n + j] * values[b] + values[a] * gradients[b * n + j]
                     }
-                    Op::Tanh(a) => (1.0 - values[i] * values[i]) * gradients[a * n + j],
+                    Op::Tanh(a) => tanh_derivative(values[a], values[i]) * gradients[a * n + j],
                     Op::Sin(a) => values[a].cos() * gradients[a * n + j],
                     Op::Softplus(a) => logistic(values[a]) * gradients[a * n + j],
                 };
@@ -576,7 +588,7 @@ mod tests {
                 op @ (Op::Tanh(_) | Op::Sin(_) | Op::Softplus(_)) => {
                     let (a, first, second) = match op {
                         Op::Tanh(a) => {
-                            let d = 1.0 - values[i].powi(2);
+                            let d = tanh_derivative(values[a], values[i]);
                             (a, d, -2.0 * values[i] * d)
                         }
                         Op::Sin(a) => (a, values[a].cos(), -values[i]),
@@ -664,6 +676,19 @@ mod tests {
         }
         assert!(compared > 300 && refused > 0, "{compared} compared, {refused} refused");
     }
+    #[test]
+    fn tanh_tape_retains_first_and_mixed_derivatives_after_saturation() {
+        let expression = MechanismExpression::Tanh {
+            argument: Box::new(MechanismExpression::Add { terms: vec![variable(0), parameter(0)] }),
+        };
+        let tape = expression.compile(1, 1).unwrap();
+        let evaluation = tape.evaluate(&[-20.0], &[0.0]).unwrap();
+        let first = 1.699_341_702_116_635_5e-17_f64;
+        assert!(evaluation.gradient()[0].to_bits().abs_diff(first.to_bits()) <= 2);
+        let score = tape.parameter_score(&evaluation, 0.0, &[1.0]).unwrap();
+        assert!(score[0].to_bits().abs_diff((2.0 * first).to_bits()) <= 2);
+    }
+
     #[test]
     fn global_bounds_do_not_turn_sampled_derivatives_into_certificates() {
         let expression = product(
