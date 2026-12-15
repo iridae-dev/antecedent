@@ -3405,6 +3405,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Replaced the bootstrap reason-string check with a two-horizon coefficient and mean split. Reviewed calibration, covariance and prediction helpers and retained exact binary64 regression values. Refreshed affected bindings.
 - Separated planner fixture setup from replay assertions. Kept the shared unit-scale stack fixture, added a check that a refused fingerprint collision retains its first owner and refreshed facade evidence bindings.
 - Removed an identity mapping at the declared-law Python boundary and retained the exported `into_closed_form_composition` name explicitly on the borrowing method.
+- Closure review after the 292-site pass. The static audit labels 21 new sites as fixed assertions only. This includes bounded enumerations such as cache counts and 32 operator variants. Compare the tested keys against both directions of each family rule, especially direct graph relabelling, tied declarations, covariance axes and rejected duplicates. Extend missing controls or narrow the stated bound with a reason. Keep admission separate from writer coverage.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12
@@ -3428,6 +3429,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-12
 - The 25-test diagnostic rerun passed. Exact profiles exposed a deprecated bridge function and two deprecated claim wrappers. After rebinding, the bridge test entered the compiler and three decision tests entered the scenario or CPDAG preparation functions. The repair multiset comparison exercises shared candidate encoding. The study planning integration test separately enters the planner.
 - The pinned tools earned 17 receipts at `d9361506b7`, including scientific associations, and all 28 records were current against that source. All ten inventory tests passed. These checks do not close the remaining property and selector reviews.
 - The 292 new sites have 272 distinct Rust selectors. Exact profiles before lint cleanup observed all 292 production items across 314 test-to-site links. Of those links, 313 entered the item directly. The non-UTF-8 path control enters the shared writer, and three real-file tests enter the table encoder. Rerun changed bindings after cleanup. The earlier identity and standing inventory still needs separate property review.
+- Review queue for the earlier 590 identity and 364 standing sites. The static audit found only fixed assertions among the Rust selectors for 142 and 156 rows respectively. It flagged at least one unconfirmed adapter path on 289 and 168 rows. These sets overlap and include previously profiled checks. Reconcile matching profiles before counting misses. For each remaining producer or consumer, trace the actual call, bind helpers, exercise a property-specific fault and record the bound or reviewed limitation. Report fixed-only rows separately. Recheck mass scaling through the remaining consumers before closing.
 
 ## 6. Appendices
 
