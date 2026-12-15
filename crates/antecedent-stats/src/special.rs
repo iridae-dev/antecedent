@@ -519,7 +519,21 @@ pub fn student_t_sf(t: f64, df: f64) -> f64 {
         return 1.0;
     }
     let (x, y) = student_t_beta_arguments(t, df);
-    let half_tail = 0.5 * regularized_incomplete_beta_with_complement(x, y, 0.5 * df, 0.5);
+    let half_tail = if x < f64::MIN_POSITIVE && t != 0.0 {
+        // Subnormal beta arguments can lose significant digits or underflow,
+        // while their power and the tail remain representable. Here
+        // I_x(a,b) = x^a / (a B(a,b)) to floating-point accuracy.
+        let a = 0.5 * df;
+        let log_x = df.ln() - 2.0 * t.abs().ln();
+        let log_normalizer = if a < 1e-8 {
+            ln_gamma(1.0 + a) + ln_gamma(0.5) - ln_gamma(0.5 + a)
+        } else {
+            a.ln() + ln_beta(a, 0.5)
+        };
+        (a * log_x - log_normalizer - std::f64::consts::LN_2).exp()
+    } else {
+        0.5 * regularized_incomplete_beta_with_complement(x, y, 0.5 * df, 0.5)
+    };
     if t >= 0.0 { half_tail } else { 1.0 - half_tail }
 }
 
@@ -1096,6 +1110,14 @@ mod tests {
             assert!(rel < 1e-10, "identity fail at z={z}: lhs={lhs} rhs={rhs}");
             z += 0.01;
         }
+    }
+
+    #[test]
+    fn student_t_extreme_cauchy_tail_remains_representable() {
+        assert_eq!(student_t_sf(2.0, f64::from_bits(1)), 0.5);
+        let t = 1e163;
+        let expected = 1.0 / (std::f64::consts::PI * t);
+        assert!((student_t_sf(t, 1.0) / expected - 1.0).abs() < 1e-12);
     }
 
     #[test]
