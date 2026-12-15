@@ -101,6 +101,8 @@ pub fn masked_variance(
     };
     let mut acc = 0.0;
     let mut n = 0usize;
+    let mut sum_d = 0.0;
+    let mut max_d = 0.0_f64;
     for i in 0..x.len() {
         if mask.is_some_and(|m| !m.get(i)) {
             continue;
@@ -108,9 +110,15 @@ pub fn masked_variance(
         // SAFETY: i < x.len()
         let d = unsafe { x.get_unchecked(i) } - mean;
         acc += d * d;
+        sum_d += d;
+        max_d = max_d.max(d.abs());
         n += 1;
     }
-    let variance = acc / n as f64;
+    let mut variance = acc / n as f64;
+    if mean.is_finite() && max_d <= mean.abs() * f64::EPSILON && variance.is_finite() {
+        let correction = sum_d / n as f64;
+        variance = (variance - correction * correction).max(0.0);
+    }
     // If every rounded square is zero, their exact average still rounds to zero.
     let variance = if variance.is_finite() && (variance != 0.0 || acc == 0.0) {
         variance
@@ -176,9 +184,21 @@ pub fn masked_covariance(
         return Ok(None);
     }
     let nf = n as f64;
-    let mx = sx / nf;
-    let my = sy / nf;
+    let raw_mx = sx / nf;
+    let raw_my = sy / nf;
+    let mx = if raw_mx.is_finite() {
+        raw_mx
+    } else {
+        crate::numeric::recover_finite_mean(included_values(x, mask), n, raw_mx)
+    };
+    let my = if raw_my.is_finite() {
+        raw_my
+    } else {
+        crate::numeric::recover_finite_mean(included_values(y, mask), n, raw_my)
+    };
     let mut acc = 0.0;
+    let (mut sum_dx, mut sum_dy) = (0.0, 0.0);
+    let (mut max_dx, mut max_dy) = (0.0_f64, 0.0_f64);
     for i in 0..x.len() {
         if mask.is_some_and(|m| !m.get(i)) {
             continue;
@@ -188,8 +208,20 @@ pub fn masked_covariance(
         // SAFETY: as above, i < y.len()
         let dy = unsafe { y.get_unchecked(i) } - my;
         acc += dx * dy;
+        sum_dx += dx;
+        sum_dy += dy;
+        max_dx = max_dx.max(dx.abs());
+        max_dy = max_dy.max(dy.abs());
     }
-    Ok(Some(acc / nf))
+    let mut covariance = acc / nf;
+    if mx.is_finite()
+        && my.is_finite()
+        && covariance.is_finite()
+        && (max_dx <= mx.abs() * f64::EPSILON || max_dy <= my.abs() * f64::EPSILON)
+    {
+        covariance -= (sum_dx / nf) * (sum_dy / nf);
+    }
+    Ok(Some(covariance))
 }
 
 /// Standardize `x` in place: subtract mean, divide by `max(sample_sd, eps)`.
@@ -481,6 +513,20 @@ fn rescaled_weighted_product(weight: f64, value: f64, scale: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn moments_recover_adjacent_shifted_values_and_constant_extremes() {
+        let base = 2.0_f64.powi(52);
+        let x = [base, base + 1.0];
+        let view = F64VectorView::contiguous(&x);
+        assert_eq!(masked_variance(view, None).unwrap(), Some(0.25));
+        assert_eq!(masked_covariance(view, view, None).unwrap(), Some(0.25));
+        let constant = [2.0_f64.powi(1023); 2];
+        assert_eq!(
+            masked_covariance(view, F64VectorView::contiguous(&constant), None).unwrap(),
+            Some(0.0)
+        );
+    }
 
     #[test]
     fn masked_mean_recovers_severely_cancelled_values() {
