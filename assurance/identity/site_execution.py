@@ -12,6 +12,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import _paths  # noqa: E402,F401
@@ -33,8 +34,13 @@ def target(ref):
     return crate, suite, prefix, leaf
 
 
-def select(names, prefix, leaf):
+def select(names, prefix, leaf, source=None):
     hits = [n for n in names if n.startswith(prefix) and n.split("::")[-1] == leaf]
+    if len(hits) > 1 and source:
+        # Distinguish same-named tests across modules. The executed source
+        # signature below must still match, including for path attributes.
+        stem = Path(source).stem
+        hits = [n for n in hits if stem in n.split("::")[:-1]]
     if len(hits) != 1:
         raise ValueError(f"{prefix}{leaf}: expected one test, found {hits}")
     return hits[0]
@@ -50,7 +56,7 @@ def entered(source, item, regions):
 
 def observe(binary, cwd, ref, sites, index, env, tools, names):
     _, _, prefix, leaf = target(ref)
-    name = select(names, prefix, leaf)
+    name = select(names, prefix, leaf, ref[5:].split("::")[0])
     code, output, regions, problem = instrumented_run(
         binary, ["--exact", name, "--include-ignored", "--test-threads", "1", "--format", "pretty"],
         cwd=cwd, env=env, tools=tools)
@@ -104,19 +110,24 @@ def main():
                     print(f"{member}: missing test binary", file=sys.stderr)
                     failed = True
                     continue
-                binary = binaries[member]
-                refs = tasks[member]
-                listed = subprocess.check_output([binary, "--list"], cwd=cwd, env=env, text=True)
-                names = [s[:-6] for s in listed.splitlines() if s.endswith(": test")]
-                for ref, sites in refs.items():
-                    try:
-                        rows = list(observe(binary, cwd, ref, sites, index, env, tools, names))
-                    except ValueError as exc:
-                        print(exc, file=sys.stderr, flush=True)
-                        failed = True
-                        continue
-                    for row in rows:
-                        print(json.dumps(row, sort_keys=True), file=stream, flush=True)
+                # Keep the instrumented executable and its coverage mapping together
+                # even if Cargo publishes a new binary at the original path.
+                built = Path(binaries[member])
+                with tempfile.TemporaryDirectory(dir=built.parent) as tmp:
+                    binary = str(Path(tmp) / built.name)
+                    os.link(built, binary)
+                    refs = tasks[member]
+                    listed = subprocess.check_output([binary, "--list"], cwd=cwd, env=env, text=True)
+                    names = [s[:-6] for s in listed.splitlines() if s.endswith(": test")]
+                    for ref, sites in refs.items():
+                        try:
+                            rows = list(observe(binary, cwd, ref, sites, index, env, tools, names))
+                        except ValueError as exc:
+                            print(exc, file=sys.stderr, flush=True)
+                            failed = True
+                            continue
+                        for row in rows:
+                            print(json.dumps(row, sort_keys=True), file=stream, flush=True)
     return int(failed)
 
 

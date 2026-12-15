@@ -18,6 +18,7 @@ class ExecutionTest(unittest.TestCase):
     def test_select_requires_one_case_in_suite(self):
         names = ["left::checks", "right::checks", "right::more_checks"]
         self.assertEqual(execution.select(names, "right::", "checks"), "right::checks")
+        self.assertEqual(execution.select(names, "", "checks", "src/left.rs"), "left::checks")
         for prefix in ("", "absent::"):
             with self.assertRaises(ValueError):
                 execution.select(names, prefix, "checks")

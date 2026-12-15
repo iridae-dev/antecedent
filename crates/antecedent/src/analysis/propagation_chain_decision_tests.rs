@@ -594,15 +594,28 @@ fn site_propagation_chain_decision_positive_rows_bind_the_retained_row_set() {
     };
     let identity = |weights: Option<Vec<f64>>| {
         let response = site_transported_response(vec![2.0, 2.0, 3.0, 3.0], weights);
-        ChainDecisionPlan::compile_transported_law(&response, decision(), &accepting, &ctx)
-            .expect("transported law compiler")
-            .lowered()
-            .identity()
+        super::propagation_chain_decision::compile_transported_law_chain_decision(
+            &response,
+            decision(),
+            &accepting,
+            &ctx,
+        )
+        .expect("transported law compiler")
+        .lowered()
+        .identity()
     };
-    all_distinct(&[
-        identity(Some(vec![0.0, 1.0, 3.0, 0.0])),
-        identity(Some(vec![1.0, 0.0, 0.0, 3.0])),
-        identity(Some(vec![1.0, 3.0, 0.0, 0.0])),
-        identity(None),
-    ]);
+    // Choose every ordered pair of distinct rows to carry weights one and three.
+    // Equal draw values cannot stand in for the row indices that survived.
+    let mut identities = vec![identity(None)];
+    for first in 0..4 {
+        for second in 0..4 {
+            if first != second {
+                let mut weights = vec![0.0; 4];
+                weights[first] = 1.0;
+                weights[second] = 3.0;
+                identities.push(identity(Some(weights)));
+            }
+        }
+    }
+    all_distinct(&identities);
 }

@@ -2570,7 +2570,7 @@ mod reference_tests {
             evidence: "study-1 is not among the source validation trials".into(),
         };
         let (source, _) = draws(0.0, 0.1);
-        CompiledBridgeTransportDecision::compile(
+        compile_bridge_transport_decision(
             bridge(
                 BridgeMapping::TrialLevelLinear(validation(0.0)),
                 Some(independent),
@@ -2591,7 +2591,7 @@ mod reference_tests {
         let assessment =
             crate::analysis::bridge_transport_premise_assessment::CompiledBridgeTransportPremiseAssessment::compile(assessment_request(0.0, target_shift))
                 .expect("a matching premise assessment");
-        CompiledAssessedBridgeTransportDecision::compile(
+        compile_assessed_bridge_transport_decision(
             assessment,
             trial_bridge(seed, choice(criterion)),
         )
@@ -2602,14 +2602,14 @@ mod reference_tests {
     fn site_bridge_transport_decision_question_binds_source_bridge_decision_and_seed() {
         let compile = |mean: f64, slope: f64, seed: u64, decision: DecisionContract| {
             let (source, _) = draws(mean, 0.3);
-            CompiledBridgeTransportDecision::compile(
+            compile_bridge_transport_decision(
                 bridge(BridgeMapping::Affine { intercept: 0.5, slope }, None, Some(premise())),
                 source,
                 seed,
                 decision,
             )
-            .ok()
             .map(|plan| query_of(plan.lowered()))
+            .expect("each varied decision must compile")
         };
         let utility = || choice(DecisionCriterion::PosteriorExpectedUtility);
         let mut units = utility();
@@ -2637,7 +2637,7 @@ mod reference_tests {
     fn site_assessed_bridge_robust_decision_question_binds_child_and_contract() {
         let robust = |target_shift: f64, contract: DecisionContract| {
             let child = assessed(target_shift, 11, DecisionCriterion::PosteriorExpectedUtility);
-            let plan = CompiledAssessedBridgeRobustDecision::compile(child, contract)
+            let plan = compile_assessed_bridge_robust_decision(child, contract)
                 .expect("a maximin contract on the bridge target");
             query_of(plan.lowered())
         };
@@ -2660,7 +2660,7 @@ mod reference_tests {
                 target_validation_independent: true,
                 source_innovation_transfers: true,
             };
-            let plan = CompiledAssessedBridgePosteriorDecision::compile(
+            let plan = compile_assessed_bridge_posterior_decision(
                 child,
                 premises,
                 &ExecutionContext::for_tests(seed),
