@@ -1499,6 +1499,92 @@ mod tests {
     }
 
     #[test]
+    fn restored_standing_labels_match_independent_variant_tables() {
+        // The wire carries a label; this does not authenticate the evidence for it.
+        let identification = [
+            (
+                IdentificationStatusWire::NonparametricallyIdentified,
+                IdentificationStatus::NonparametricallyIdentified,
+            ),
+            (
+                IdentificationStatusWire::IdentifiedUnderParametricRestrictions,
+                IdentificationStatus::IdentifiedUnderParametricRestrictions,
+            ),
+            (
+                IdentificationStatusWire::IdentifiedUnderPriorRestrictions,
+                IdentificationStatus::IdentifiedUnderPriorRestrictions,
+            ),
+            (
+                IdentificationStatusWire::PartiallyIdentified,
+                IdentificationStatus::PartiallyIdentified,
+            ),
+            (IdentificationStatusWire::GraphDependent, IdentificationStatus::GraphDependent),
+            (IdentificationStatusWire::NotIdentified, IdentificationStatus::NotIdentified),
+        ];
+        for (i, (wire, expected)) in identification.iter().enumerate() {
+            assert_eq!(status_from_wire(*wire), *expected);
+            // Every replacement by a different label is detectable by this oracle.
+            for (j, (_, wrong)) in identification.iter().enumerate() {
+                if i != j {
+                    assert_ne!(status_from_wire(*wire), *wrong);
+                }
+            }
+        }
+        let support = [
+            (SupportStatusWire::Supported, SupportStatus::Supported),
+            (SupportStatusWire::WeakOverlap, SupportStatus::WeakOverlap),
+            (SupportStatusWire::Extrapolative, SupportStatus::Extrapolative),
+            (SupportStatusWire::OutsideEmpiricalSupport, SupportStatus::OutsideEmpiricalSupport),
+            (SupportStatusWire::MissingEvidence, SupportStatus::MissingEvidence),
+        ];
+        for (i, (wire, expected)) in support.iter().enumerate() {
+            assert_eq!(support_status_from_wire(*wire), *expected);
+            for (j, (_, wrong)) in support.iter().enumerate() {
+                if i != j {
+                    assert_ne!(support_status_from_wire(*wire), *wrong);
+                }
+            }
+        }
+        // Exercise the public consumer, including its per-horizon and per-point routes.
+        for (id_wire, id_expected) in identification {
+            for (support_wire, support_expected) in support {
+                let wire = CausalResponseWire {
+                    estimand: ResponseFunctionalWire::AverageDerivative {
+                        outcome: 1,
+                        treatment: 0,
+                        weighting: DerivativeWeightingWire::Observed,
+                    },
+                    identification_status: id_wire,
+                    estimate: ResponseIdentificationWire::Unidentified { certificate: "c".into() },
+                    uncertainty: ResponseUncertaintyWire::None,
+                    support: SupportReportWire {
+                        status: support_wire,
+                        query_region: SupportRegionWire { minima: vec![0.0], maxima: vec![1.0] },
+                        diagnostics: vec![],
+                        warnings: vec![],
+                        point_status: Some(vec![support_wire]),
+                    },
+                    assumptions: vec![],
+                    provenance_id: "p".into(),
+                    horizon_identification: Some(vec![HorizonIdentificationWire {
+                        horizon: 1,
+                        identification_status: id_wire,
+                        method: "m".into(),
+                        adjustment: vec![],
+                    }]),
+                    interaction_structurally_zero: false,
+                    coordinates: None,
+                };
+                let restored = causal_response_from_wire(&wire).unwrap();
+                assert_eq!(restored.identification_status, id_expected);
+                assert_eq!(restored.horizon_identification.unwrap()[0].status, id_expected);
+                assert_eq!(restored.support.status, support_expected);
+                assert_eq!(restored.support.point_status.unwrap()[0], support_expected);
+            }
+        }
+    }
+
+    #[test]
     fn support_status_wire_spellings_are_the_core_spellings_and_stay_readable() {
         // The four earlier spellings decode as before; `missing_evidence` is additive.
         for status in [

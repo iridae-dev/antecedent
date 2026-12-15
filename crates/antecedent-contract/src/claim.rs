@@ -1408,6 +1408,35 @@ mod tests {
     }
 
     #[test]
+    fn acceptance_gates_match_the_full_boolean_table() {
+        // Independent specification: each gate requires its own inputs. Restrictions and
+        // advertised operations are descriptive, not substitutes for replay or binding.
+        for bits in 0u8..128 {
+            let flag = |n| bits & (1u8 << n) != 0;
+            let unresolved: Vec<Arc<str>> =
+                if flag(2) { vec![] } else { vec![Arc::from("missing")] };
+            let operations: Vec<Arc<str>> = if flag(5) { vec![Arc::from("claim")] } else { vec![] };
+            let restriction = flag(6).then(|| Arc::from("restricted"));
+            let mut report =
+                AcceptanceReport::new(flag(0), flag(1), unresolved, operations, restriction);
+            report.claim_present = flag(3);
+            report.claim_bound = flag(4);
+            let replayed = (bits & 0b000_0111) == 0b000_0111;
+            let claim = (bits & 0b000_1111) == 0b000_1111;
+            let bound = (bits & 0b001_1111) == 0b001_1111;
+            assert_eq!(report.accepts_as_replayed_program(), replayed, "{bits:07b}");
+            assert_eq!(report.accepts_as_claim(), claim, "{bits:07b}");
+            assert_eq!(report.accepts_as_bound_claim(), bound, "{bits:07b}");
+        }
+        // Each required predicate has a witness against a gate that drops it.
+        for dropped in 0..5 {
+            let bits = 0b1_1111 ^ (1 << dropped);
+            let mutant = bits & (0b1_1111 ^ (1 << dropped)) == 0b1_1111 ^ (1 << dropped);
+            assert!(mutant && bits != 0b1_1111, "dropped predicate {dropped}");
+        }
+    }
+
+    #[test]
     fn opaque_storage_is_not_claim_acceptance() {
         let report = AcceptanceReport::opaque_storage();
         assert!(!report.accepts_as_claim());

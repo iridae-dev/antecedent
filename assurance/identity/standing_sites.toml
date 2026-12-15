@@ -49,7 +49,9 @@ facets = ["obligations"]
 action = "check"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/src/claim.rs::opaque_storage_is_not_claim_acceptance"]
+checks = ["unit:crates/antecedent-contract/src/claim.rs::acceptance_gates_match_the_full_boolean_table", "unit:crates/antecedent-contract/src/claim.rs::opaque_storage_is_not_claim_acceptance"]
+
+note = "All 128 combinations of recognition, replay, unresolved status, claim presence, binding, advertised operations and restriction are checked against the gate conjunction. This tests the report predicates, not whether callers correctly establish those inputs."
 
 [[sites]]
 id = "contract.claim.AcceptanceReport.accepts_as_bound_claim"
@@ -59,7 +61,9 @@ facets = ["obligations"]
 action = "check"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent/tests/identity_contract.rs::claim_handoff_sender_restricted_forward_preserves_losses"]
+checks = ["unit:crates/antecedent-contract/src/claim.rs::acceptance_gates_match_the_full_boolean_table", "unit:crates/antecedent/tests/identity_contract.rs::claim_handoff_sender_restricted_forward_preserves_losses"]
+
+note = "All 128 combinations of recognition, replay, unresolved status, claim presence, binding, advertised operations and restriction are checked against the gate conjunction. This tests the report predicates, not whether callers correctly establish those inputs."
 
 [[sites]]
 id = "contract.claim.HandoffReceipt.lossless"
@@ -3541,3 +3545,25 @@ action = "transform"
 released = true
 status = "checked"
 checks = ["unit:crates/antecedent-contract/src/provider_trust.rs::trust_wire_matches_the_declared_vocabulary_under_single_ascii_edits"]
+
+[[sites]]
+id = "io_core.response_wire.status_from_wire"
+file = "crates/antecedent-io-core/src/response_wire.rs"
+item = "fn:status_from_wire#0"
+facets = ["identification"]
+action = "restore"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/response_wire.rs::restored_standing_labels_match_independent_variant_tables"]
+note = "All six wire variants are compared with an independent label table, including every wrong-label substitution. The mapping carries a stored label; it does not rederive identification from evidence."
+
+[[sites]]
+id = "io_core.response_wire.support_status_from_wire"
+file = "crates/antecedent-io-core/src/response_wire.rs"
+item = "fn:support_status_from_wire#0"
+facets = ["support"]
+action = "restore"
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-io-core/src/response_wire.rs::restored_standing_labels_match_independent_variant_tables"]
+note = "All five wire variants are compared with an independent label table, including every wrong-label substitution. The mapping carries a stored label; it does not rederive support from evidence."
