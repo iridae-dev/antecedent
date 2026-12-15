@@ -276,7 +276,7 @@ mod identity_tests {
     use super::{
         IntervalEstimand, TemporalDependentIntervalRequest, question_digest, source_digest,
     };
-    use crate::identity_laws::{all_distinct, bit_exact, ordered_laws};
+    use crate::identity_laws::{all_distinct, bit_exact, ordered_array_laws, ordered_laws};
 
     fn law(states: &[(u32, f64)]) -> Option<IntervalEstimand> {
         InitialStateLaw::new(InitialStatePopulation::Target, "law", states.to_vec())
@@ -300,7 +300,7 @@ mod identity_tests {
 
     #[test]
     fn site_compiled_temporal_interval_question_orders_the_sequence_and_the_law() {
-        ordered_laws(&[0_u32, 1], |sequence| {
+        ordered_array_laws(&[0_u32, 1], |sequence| {
             Some(question_digest(&request(
                 [sequence[0], sequence[1]],
                 IntervalEstimand::Observed,

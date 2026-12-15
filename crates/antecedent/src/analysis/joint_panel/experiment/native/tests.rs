@@ -941,7 +941,7 @@ fn site_joint_update(slots: &[usize]) -> super::super::PanelJointExperimentUpdat
 
 #[test]
 fn site_joint_panel_joint_dependency_counts_each_component_mapping() {
-    use crate::identity_laws::{all_distinct, bit_exact, ordered_laws};
+    use crate::identity_laws::{all_distinct, bit_exact};
     let source = SemanticDigest::from_bytes([9; 32]);
     let dependency = |update: &super::super::PanelJointExperimentUpdate| {
         super::super::joint::joint_dependency(source, "contract", update, &[0.5, 0.5])
@@ -970,7 +970,7 @@ fn site_joint_panel_joint_dependency_counts_each_component_mapping() {
         ),
     ]);
     // Realization `s` pairs with draw slot `s`.
-    ordered_laws(&[0.0, 1.0, 2.0], |intercepts| {
+    crate::identity_laws::ordered_array_laws(&[0.0, 1.0, 2.0], |intercepts| {
         let mut update = site_joint_update(&[3]);
         update.components[0].mapping.intercepts = intercepts.to_vec();
         Some(dependency(&update))

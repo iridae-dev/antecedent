@@ -3322,9 +3322,7 @@ union_measurement!(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::identity_laws::{
-        ADVERSARIAL_TEXT, all_distinct, bit_exact, injective, ordered_laws,
-    };
+    use crate::identity_laws::{ADVERSARIAL_TEXT, all_distinct, bit_exact, injective};
     use antecedent_contract::propagation_chain::{
         ChainReading, LawMeaning, StageKind, TableConstruction,
     };
@@ -3362,7 +3360,9 @@ mod tests {
         let identity = |request: SamplingAssumptionUnionRequest, ctx: &ExecutionContext| {
             compile_sampling_assumption_union(request, ctx).expect("compiles").lowered().identity()
         };
-        ordered_laws(&site_head(), |ids| Some(identity(request(ids), &ctx)));
+        crate::identity_laws::ordered_array_laws(&site_head(), |ids| {
+            Some(identity(request(ids), &ctx))
+        });
         let base = request(&site_head());
         let mut level = base.clone();
         level.level = 0.9;
@@ -3393,7 +3393,9 @@ mod tests {
                 .ok()
                 .map(|plan| plan.lowered().identity())
         };
-        ordered_laws(&site_head(), |ids| identity(request(ids, 0.95), &ctx));
+        crate::identity_laws::ordered_array_laws(&site_head(), |ids| {
+            identity(request(ids, 0.95), &ctx)
+        });
         bit_exact(|level| identity(request(&site_head(), level), &ctx));
         let base = request(&site_head(), 0.95);
         let mut replicates = base.clone();
@@ -3424,7 +3426,9 @@ mod tests {
                 .lowered()
                 .identity()
         };
-        ordered_laws(&site_head(), |ids| Some(identity(request(ids), &ctx)));
+        crate::identity_laws::ordered_array_laws(&site_head(), |ids| {
+            Some(identity(request(ids), &ctx))
+        });
         let base = request(&site_head());
         let mut moved = base.clone();
         moved.cluster_ids.swap(0, 2);
@@ -3456,7 +3460,9 @@ mod tests {
                 .lowered()
                 .identity()
         };
-        ordered_laws(&site_head(), |ids| Some(identity(request(ids), &ctx)));
+        crate::identity_laws::ordered_array_laws(&site_head(), |ids| {
+            Some(identity(request(ids), &ctx))
+        });
         let base = request(&site_head());
         let mut moved = base.clone();
         moved.cluster_ids.swap(0, 2);
@@ -3487,7 +3493,9 @@ mod tests {
                 .lowered()
                 .identity()
         };
-        ordered_laws(&site_head(), |ids| Some(identity(request(ids), &ctx)));
+        crate::identity_laws::ordered_array_laws(&site_head(), |ids| {
+            Some(identity(request(ids), &ctx))
+        });
         let base = request(&site_head());
         let mut block = base.clone();
         block.block_length = 6;
@@ -3519,7 +3527,9 @@ mod tests {
                 .lowered()
                 .identity()
         };
-        ordered_laws(&site_head(), |ids| Some(identity(request(ids), &ctx)));
+        crate::identity_laws::ordered_array_laws(&site_head(), |ids| {
+            Some(identity(request(ids), &ctx))
+        });
         let base = request(&site_head());
         let mut series = base.clone();
         series.stratum_ids.swap(0, 1);
@@ -3551,7 +3561,9 @@ mod tests {
                 .lowered()
                 .identity()
         };
-        ordered_laws(&site_head(), |ids| Some(identity(request(ids), &ctx)));
+        crate::identity_laws::ordered_array_laws(&site_head(), |ids| {
+            Some(identity(request(ids), &ctx))
+        });
         let base = request(&site_head());
         let mut panels = base.clone();
         panels.panel_ids.swap(0, 1);
@@ -3577,7 +3589,9 @@ mod tests {
             chain_identities: ids.to_vec(),
             lowered_program_identity: SemanticDigest::from_bytes([7; 32]),
         };
-        ordered_laws(&site_head(), |ids| Some(fingerprint(&result(ids, -1.0))));
+        crate::identity_laws::ordered_array_laws(&site_head(), |ids| {
+            Some(fingerprint(&result(ids, -1.0)))
+        });
         bit_exact(|lower| Some(fingerprint(&result(&site_head(), lower))));
         injective(
             &ADVERSARIAL_TEXT,

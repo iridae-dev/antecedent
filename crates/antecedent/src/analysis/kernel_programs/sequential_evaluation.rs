@@ -1160,12 +1160,21 @@ mod site_tests {
                 Some(g_bytes(&inspection(&["ship", "repair"], &[], 0.0), &policy))
             },
         );
-        set_laws(&[(0_usize, 0.25_f64), (1_usize, 0.75)], |distribution| {
-            let policy = ContingentPolicy::new("v")
-                .decide_stochastic(HistoryKey::root(), distribution.to_vec())
-                .ok()?;
-            Some(g_bytes(&inspection(&["ship", "repair"], &[], 0.0), &policy))
-        });
+        crate::identity_laws::set_laws_restricted(
+            &[(0_usize, 0.25_f64), (1_usize, 0.75)],
+            |distribution| {
+                let policy = ContingentPolicy::new("v")
+                    .decide_stochastic(HistoryKey::root(), distribution.to_vec())
+                    .ok()?;
+                Some(g_bytes(&inspection(&["ship", "repair"], &[], 0.0), &policy))
+            },
+        );
+        let weighted = |weights: Vec<(usize, f64)>| {
+            let policy =
+                ContingentPolicy::new("v").decide_stochastic(HistoryKey::root(), weights).unwrap();
+            g_bytes(&inspection(&["ship", "repair"], &[], 0.0), &policy)
+        };
+        assert_ne!(weighted(vec![(0, 0.25), (1, 0.75)]), weighted(vec![(0, 0.5), (1, 0.5)]));
         set_laws(&[HistoryKey::root(), HistoryKey::root().extended(0, 0)], |histories| {
             let mut support = ActionSupport::everywhere(2);
             for history in histories {

@@ -470,5 +470,12 @@ fn site_design_based_randomized_slot_names_its_covariates() {
     let covariates = [1_u32, 2, 3].map(VariableId::from_raw);
     let ancova = |items: &[VariableId]| program(base.clone().with_ancova(items.to_vec()), None);
     assert_eq!(slot_inputs(&ancova(&covariates)), covariates, "declared order");
-    ordered_laws(&covariates, |items| Some(ancova(items).identity()));
+    ordered_laws(&covariates, |items| {
+        let study = Study::tabular(data.clone())
+            .query(base.clone().with_ancova(items.to_vec()))
+            .build()
+            .ok()?;
+        let plan = study.compile(&ExecutionContext::for_tests(5)).ok()?;
+        Some(plan.lowered()?.identity())
+    });
 }

@@ -606,7 +606,7 @@ mod site_tests {
     use crate::analysis::observation_query::site_tests::{
         construct_model, dependent_request, measured_pairs, query_of, table_bits,
     };
-    use crate::identity_laws::{all_distinct, ordered_laws};
+    use crate::identity_laws::all_distinct;
 
     #[test]
     fn historical_v1_fitted_measurement_replays_without_borrowing_calibration() {
@@ -666,7 +666,9 @@ mod site_tests {
         // The counts are the row-major `[construct level][joint indicator cell]` table: a count
         // is read by its position.
         let counts = [70_u64, 10, 10, 10, 5, 5, 5, 85];
-        ordered_laws(&counts, |counts: &[u64]| identity(counts, 1.0, 100, 3));
+        crate::identity_laws::ordered_swaps_laws(&counts, |counts: &[u64]| {
+            identity(counts, 1.0, 100, 3)
+        });
         all_distinct(&[
             identity(&counts, 1.0, 100, 3),
             identity(&counts, 2.0, 100, 3),

@@ -1091,7 +1091,7 @@ mod tests {
     #[test]
     fn site_evidence_rows_digest_orders_the_rows_and_ignores_the_mask() {
         let t = [0.0, 1.0, 0.0, 1.0];
-        crate::identity_laws::ordered_laws(&[1.0, 2.0, 3.0, 4.0], |y| {
+        crate::identity_laws::ordered_array_laws(&[1.0, 2.0, 3.0, 4.0], |y| {
             rows_digest(&table(&t, y)).ok()
         });
         let base = rows_digest(&table(&t, &[1.0, 2.0, 3.0, 4.0])).unwrap();

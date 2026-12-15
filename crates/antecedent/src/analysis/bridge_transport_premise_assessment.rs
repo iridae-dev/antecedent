@@ -917,7 +917,7 @@ mod tests {
         let target = trial_rows("target", 0.05);
         // Each trial is aligned with its identity and the least-squares sums accumulate in
         // declared order, so the bit-exact fit reads the trials in that order.
-        crate::identity_laws::ordered_laws(
+        crate::identity_laws::ordered_swaps_laws(
             &trial_rows("source", 0.0),
             |source: &[(String, f64, f64)]| question_of(assessment_of(source, &target, &grid)),
         );

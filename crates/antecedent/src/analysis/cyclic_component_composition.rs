@@ -3426,7 +3426,7 @@ mod tests {
 
     #[test]
     fn site_cyclic_component_composition_identity_is_a_set_of_components_and_connections() {
-        use crate::identity_laws::{bit_exact, set_laws};
+        use crate::identity_laws::{bit_exact, set_laws_restricted};
         let ctx = ExecutionContext::for_tests(37);
         let identity = |draft: ComponentFeedbackRequest| {
             prepare_component_feedback(draft, &ctx)
@@ -3434,12 +3434,12 @@ mod tests {
                 .map(|prepared| prepared.composition_identity())
         };
         let base = request();
-        set_laws(&[0_usize, 1], |picked| {
+        set_laws_restricted(&[0_usize, 1], |picked| {
             let mut draft = request();
             draft.components = picked.iter().map(|&i| base.components[i].clone()).collect();
             identity(draft)
         });
-        set_laws(&[0_usize, 1], |picked| {
+        set_laws_restricted(&[0_usize, 1], |picked| {
             let mut draft = request();
             draft.connections = picked.iter().map(|&i| base.connections[i].clone()).collect();
             identity(draft)
@@ -3449,6 +3449,12 @@ mod tests {
             draft.components[0].equation.intercept = intercept;
             identity(draft)
         });
+        let mut changed_component = base.clone();
+        changed_component.components[0].equation.intercept += 0.25;
+        let mut changed_connection = base.clone();
+        changed_connection.connections[0].coefficient += 0.25;
+        assert_ne!(identity(base.clone()).unwrap(), identity(changed_component).unwrap());
+        assert_ne!(identity(base).unwrap(), identity(changed_connection).unwrap());
     }
 
     #[test]

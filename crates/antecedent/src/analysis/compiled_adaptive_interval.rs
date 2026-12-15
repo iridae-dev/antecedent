@@ -258,15 +258,15 @@ mod identity_tests {
 
     use super::{AdaptiveRequest, question_digest, source_digest};
     use crate::identity_laws::{
-        ADVERSARIAL_TEXT, all_distinct, bit_exact, injective, ordered_laws,
+        ADVERSARIAL_TEXT, all_distinct, bit_exact, injective, ordered_array_laws,
     };
 
     #[test]
     fn site_compiled_adaptive_interval_question_orders_the_arms_and_frames_the_request() {
-        ordered_laws(&[1_u32, 0], |arms| {
+        ordered_array_laws(&[1_u32, 0], |arms| {
             question_digest(&sequence(Some((arms[0], arms[1]))), "a").ok()
         });
-        ordered_laws(&[1_u32, 0], |arms| {
+        ordered_array_laws(&[1_u32, 0], |arms| {
             question_digest(&weighting(arms[0], Some(arms[1]), 0.5), "a").ok()
         });
         bit_exact(|prior_mean| question_digest(&weighting(1, Some(0), prior_mean), "a").ok());

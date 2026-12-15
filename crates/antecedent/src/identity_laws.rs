@@ -23,6 +23,9 @@
 
 #![allow(dead_code, reason = "each site test uses a subset of the laws")]
 
+use antecedent_core::identity_collection_laws::{
+    compare_equal_variants, compare_restricted_variants,
+};
 use std::fmt::Debug;
 
 /// Every rotation of `items` and its reversal: reorderings a set or multiset must not see.
@@ -51,6 +54,22 @@ pub(crate) fn set_laws<T: Clone + Debug + PartialEq, I: PartialEq + Debug>(
     items: &[T],
     identity: impl Fn(&[T]) -> Option<I>,
 ) {
+    set_laws_inner(items, identity, false);
+}
+
+/// Equivalence-only for declarations whose cross-field constraints refuse changes.
+pub(crate) fn set_laws_restricted<T: Clone + Debug + PartialEq, I: PartialEq + Debug>(
+    items: &[T],
+    identity: impl Fn(&[T]) -> Option<I>,
+) {
+    set_laws_inner(items, identity, true);
+}
+
+fn set_laws_inner<T: Clone + Debug + PartialEq, I: PartialEq + Debug>(
+    items: &[T],
+    identity: impl Fn(&[T]) -> Option<I>,
+    restricted: bool,
+) {
     assert!(items.len() >= 2, "a set law needs at least two elements");
     let base = accepted(identity(items), "base");
     for reordered in reorderings(items) {
@@ -63,6 +82,19 @@ pub(crate) fn set_laws<T: Clone + Debug + PartialEq, I: PartialEq + Debug>(
     }
     if let Some(smaller) = identity(&items[1..]) {
         assert_ne!(base, smaller, "dropping an element left a set unchanged");
+    }
+    let normalize = |key: &mut Vec<usize>| {
+        key.sort_unstable();
+        key.dedup();
+    };
+    if restricted {
+        assert!(
+            items.iter().enumerate().all(|(i, item)| !items[..i].contains(item)),
+            "restricted fixtures must be distinct"
+        );
+        compare_restricted_variants(items, &identity, normalize);
+    } else {
+        compare_equal_variants(items, &identity, normalize);
     }
 }
 
@@ -88,6 +120,7 @@ pub(crate) fn multiset_laws<T: Clone + Debug + PartialEq, I: PartialEq + Debug>(
     if let Some(with_repeat) = identity(&repeated) {
         assert_ne!(base, with_repeat, "a repeated element left a multiset unchanged");
     }
+    compare_equal_variants(items, &identity, |key| key.sort_unstable());
 }
 
 /// Ordered-list law: swapping any two different elements changes the identity.
@@ -98,8 +131,19 @@ pub(crate) fn ordered_laws<T: Clone + Debug + PartialEq, I: PartialEq + Debug>(
     items: &[T],
     identity: impl Fn(&[T]) -> Option<I>,
 ) {
+    ordered_swaps_laws(items, &identity);
+    compare_equal_variants(items, &identity, |_| {});
+}
+
+/// Bounded ordered law for larger fixed-size collections: compare all unequal swaps
+/// against the admitted base. This does not enumerate every permutation.
+pub(crate) fn ordered_swaps_laws<T: Clone + Debug + PartialEq, I: PartialEq + Debug>(
+    items: &[T],
+    identity: impl Fn(&[T]) -> Option<I>,
+) {
     assert!(items.len() >= 2, "an ordered law needs at least two elements");
     let base = accepted(identity(items), "base");
+    let mut admitted_swaps = 0;
     for i in 0..items.len() {
         for j in i + 1..items.len() {
             if items[i] == items[j] {
@@ -108,10 +152,27 @@ pub(crate) fn ordered_laws<T: Clone + Debug + PartialEq, I: PartialEq + Debug>(
             let mut swapped = items.to_vec();
             swapped.swap(i, j);
             if let Some(reordered) = identity(&swapped) {
+                admitted_swaps += 1;
                 assert_ne!(base, reordered, "swapping {i} and {j} left an ordered list unchanged");
             }
         }
     }
+    assert!(admitted_swaps > 0, "an ordered law needs an admitted unequal swap");
+}
+
+/// Ordered law for a fixed-size input. Other arities are outside the adapter's domain.
+pub(crate) fn ordered_array_laws<
+    T: Clone + Debug + PartialEq,
+    I: PartialEq + Debug,
+    const N: usize,
+>(
+    items: &[T; N],
+    identity: impl Fn(&[T; N]) -> Option<I>,
+) {
+    ordered_laws(items, |values| {
+        let array: &[T; N] = values.try_into().ok()?;
+        identity(array)
+    });
 }
 
 /// Framing law over every pair of `parts`: two inputs share an identity exactly when their
@@ -220,6 +281,12 @@ mod tests {
             sorted.sort_unstable();
             Some(sorted)
         });
+    }
+
+    #[test]
+    #[should_panic(expected = "an ordered law needs an admitted unequal swap")]
+    fn the_swap_law_rejects_a_fixture_with_no_admitted_alternative() {
+        ordered_swaps_laws(&[1, 2], |xs| (xs == [1, 2]).then_some(xs.to_vec()));
     }
 
     #[test]

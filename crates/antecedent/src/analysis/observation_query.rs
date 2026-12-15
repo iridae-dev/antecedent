@@ -2316,7 +2316,7 @@ pub(crate) mod site_tests {
     use crate::analysis::mechanism_composition::{
         DependenceInput, MechanismCompositionRequest, MechanismInput, MechanismSource,
     };
-    use crate::identity_laws::{all_distinct, ordered_laws, set_laws};
+    use crate::identity_laws::{all_distinct, set_laws};
     use antecedent_contract::{
         MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
     };
@@ -2537,12 +2537,15 @@ pub(crate) mod site_tests {
                 .ok()
                 .map(|plan| query_of(plan.lowered()))
         };
-        set_laws(&measured_pairs(), |measured: &[(String, String)]| {
-            identity(measured, &table_bits())
-        });
+        crate::identity_laws::set_laws_restricted(
+            &measured_pairs(),
+            |measured: &[(String, String)]| identity(measured, &table_bits()),
+        );
         // The error table is row-major over the sorted indicator identities: a cell is read by
         // its position.
-        ordered_laws(&table_bits(), |bits: &[u64]| identity(&measured_pairs(), bits));
+        crate::identity_laws::ordered_swaps_laws(&table_bits(), |bits: &[u64]| {
+            identity(&measured_pairs(), bits)
+        });
         let mut recorded = measured_pairs();
         recorded[0].1 = "0".into();
         let other_model = construct_model(0.2)

@@ -2478,7 +2478,7 @@ mod paired_world_tests {
 #[cfg(test)]
 mod site_tests {
     use super::*;
-    use crate::identity_laws::{all_distinct, bit_exact, ordered_laws};
+    use crate::identity_laws::{all_distinct, bit_exact};
     use antecedent_design::decision_contract::{
         DecisionAction, DecisionCriterion, StructuralPolicy, UtilityExpr,
     };
@@ -2558,7 +2558,7 @@ mod site_tests {
 
     #[test]
     fn site_graph_imputation_paired_world_decision_question_orders_worlds_and_tags_options() {
-        let worlds = vec![quantity("do(t=0)", "score"), quantity("do(t=1)", "score")];
+        let worlds = [quantity("do(t=0)", "score"), quantity("do(t=1)", "score")];
         let contract = decision([&worlds[0], &worlds[1]], "score");
         let policy = |variance: f64, correlation: f64, seed: u64| GaussianPredictivePolicy {
             residual_variance: variance,
@@ -2584,7 +2584,7 @@ mod site_tests {
             .map(|lowered| query_of(&lowered))
         };
         // World 0 is the untreated and world 1 the treated outcome: the order names the world.
-        ordered_laws(&worlds, |quantities: &[ScientificQuantity]| {
+        crate::identity_laws::ordered_array_laws(&worlds, |quantities| {
             question(quantities, false, None)
         });
         all_distinct(&[
