@@ -159,8 +159,14 @@ impl BetaHyperparameters {
                           distribution to have these moments",
             });
         }
-        let alpha = mean * kappa;
-        let beta = (1.0 - mean) * kappa;
+        let (alpha, beta) = if kappa.is_infinite() {
+            // Compute each shape before the concentration, which may exceed
+            // f64 even when both individual shapes are representable.
+            let bound = mean * (1.0 - mean);
+            (mean * bound / variance - mean, (1.0 - mean) * bound / variance - (1.0 - mean))
+        } else {
+            (mean * kappa, (1.0 - mean) * kappa)
+        };
         if !alpha.is_finite() || !beta.is_finite() || !(alpha > 0.0) || !(beta > 0.0) {
             return Err(ProbError::Numerical {
                 message: "beta_from_moments: alpha/beta non-finite or non-positive".into(),
@@ -212,14 +218,42 @@ impl BetaHyperparameters {
     /// Mean `α / (α + β)`.
     #[must_use]
     pub fn mean(&self) -> f64 {
-        self.alpha / (self.alpha + self.beta)
+        let total = self.alpha + self.beta;
+        if total.is_infinite() && self.alpha.is_finite() && self.beta.is_finite() {
+            (self.alpha / 2.0) / (self.alpha / 2.0 + self.beta / 2.0)
+        } else {
+            self.alpha / total
+        }
     }
 
     /// Variance `αβ / ((α + β)² (α + β + 1))`.
     #[must_use]
     pub fn variance(&self) -> f64 {
         let total = self.alpha + self.beta;
-        (self.alpha * self.beta) / (total * total * (total + 1.0))
+        let numerator = self.alpha * self.beta;
+        let denominator = total * total * (total + 1.0);
+        let ordinary = numerator / denominator;
+        if ordinary.is_finite() && numerator.is_normal() && denominator.is_normal() {
+            ordinary
+        } else if self.alpha > 0.0
+            && self.beta > 0.0
+            && self.alpha.is_finite()
+            && self.beta.is_finite()
+        {
+            // Normalize both shapes independently: subtracting a rounded mean
+            // from one can erase the smaller shape entirely.
+            let (a, b, sum, inverse) = if total.is_infinite() {
+                let a = self.alpha / 2.0;
+                let b = self.beta / 2.0;
+                let sum = a + b;
+                (a, b, sum, 0.5 / sum)
+            } else {
+                (self.alpha, self.beta, total, 1.0 / (total + 1.0))
+            };
+            (a / sum) * (b / sum) * inverse
+        } else {
+            ordinary
+        }
     }
 
     /// Prior-strength ESS under this module's convention: `α + β − 2` (see
@@ -292,8 +326,9 @@ impl GammaHyperparameters {
         // No support bound exists for Gamma beyond mean > 0, variance > 0 —
         // unlike Beta, any positive variance is achievable at a given
         // positive mean via some shape.
-        let shape = mean * mean / variance;
+        let square = mean * mean;
         let rate = mean / variance;
+        let shape = if square.is_normal() { square / variance } else { mean * rate };
         if !shape.is_finite() || !rate.is_finite() || !(shape > 0.0) || !(rate > 0.0) {
             return Err(ProbError::Numerical {
                 message: "gamma_from_moments: shape/rate non-finite or non-positive".into(),
@@ -349,7 +384,12 @@ impl GammaHyperparameters {
     /// Variance `shape / rate²`.
     #[must_use]
     pub fn variance(&self) -> f64 {
-        self.shape / (self.rate * self.rate)
+        let squared_rate = self.rate * self.rate;
+        if squared_rate.is_normal() {
+            self.shape / squared_rate
+        } else {
+            (self.shape / self.rate) / self.rate
+        }
     }
 
     /// Prior-strength ESS under this module's convention: `shape − 1` (see
@@ -385,6 +425,79 @@ mod tests {
     use super::*;
 
     const TOL: f64 = 1e-9;
+
+    #[test]
+    fn beta_matching_preserves_ordinary_bits_and_handles_extremes() {
+        for mean in [0.1, 0.25, 0.5, 0.8] {
+            for fraction in [0.1, 0.25, 0.5, 0.9] {
+                let variance = mean * (1.0 - mean) * fraction;
+                let kappa = mean * (1.0 - mean) / variance - 1.0;
+                let h = BetaHyperparameters::from_moments(mean, variance).unwrap();
+                assert_eq!(h.alpha.to_bits(), (mean * kappa).to_bits());
+                assert_eq!(h.beta.to_bits(), ((1.0 - mean) * kappa).to_bits());
+            }
+        }
+        let h = BetaHyperparameters::from_moments(0.5, f64::from_bits(1 << 48)).unwrap();
+        assert_eq!(h.alpha, 2f64.powi(1023));
+        assert_eq!(h.beta, 2f64.powi(1023));
+    }
+
+    #[test]
+    fn gamma_matching_preserves_ordinary_bits_and_handles_extremes() {
+        for mean in [0.1, 0.5, 1.0, 3.0, 20.0] {
+            for variance in [0.2, 0.8, 2.0, 11.0] {
+                let h = GammaHyperparameters::from_moments(mean, variance).unwrap();
+                assert_eq!(h.shape.to_bits(), (mean * mean / variance).to_bits());
+                assert_eq!(h.rate.to_bits(), (mean / variance).to_bits());
+            }
+        }
+        for mean in [2f64.powi(600), 2f64.powi(-600)] {
+            let h = GammaHyperparameters::from_moments(mean, mean).unwrap();
+            assert_eq!(h.shape, mean);
+            assert_eq!(h.rate, 1.0);
+        }
+    }
+
+    #[test]
+    fn gamma_variance_preserves_ordinary_bits_and_handles_extremes() {
+        for shape in [0.1, 0.5, 1.0, 3.0, 20.0] {
+            for rate in [0.2, 0.8, 2.0, 11.0] {
+                let h = GammaHyperparameters { shape, rate };
+                assert_eq!(h.variance().to_bits(), (shape / (rate * rate)).to_bits());
+            }
+        }
+        let small = 2f64.powi(-600);
+        assert_eq!(GammaHyperparameters { shape: small, rate: small }.variance(), 2f64.powi(600));
+        let large = 2f64.powi(600);
+        assert_eq!(GammaHyperparameters { shape: large, rate: large }.variance(), 2f64.powi(-600));
+    }
+
+    #[test]
+    fn beta_moments_preserve_ordinary_bits_and_handle_extremes() {
+        for alpha in [0.1, 0.5, 1.0, 3.0, 20.0] {
+            for beta in [0.2, 0.8, 2.0, 11.0] {
+                let h = BetaHyperparameters { alpha, beta };
+                let total = alpha + beta;
+                assert_eq!(h.mean().to_bits(), (alpha / total).to_bits());
+                assert_eq!(
+                    h.variance().to_bits(),
+                    ((alpha * beta) / (total * total * (total + 1.0))).to_bits()
+                );
+            }
+        }
+        for (shape, expected) in [(2f64.powi(600), 2f64.powi(-603)), (2f64.powi(-600), 0.25)] {
+            let h = BetaHyperparameters { alpha: shape, beta: shape };
+            assert_eq!(h.mean(), 0.5);
+            assert_eq!(h.variance(), expected);
+        }
+        for (alpha, beta) in [(2f64.powi(600), 2f64.powi(500)), (2f64.powi(500), 2f64.powi(600))] {
+            let h = BetaHyperparameters { alpha, beta };
+            assert_eq!(h.variance(), 2f64.powi(-700));
+        }
+        let h = BetaHyperparameters { alpha: 2f64.powi(1023), beta: 2f64.powi(1023) };
+        assert_eq!(h.mean(), 0.5);
+        assert_eq!(h.variance(), f64::from_bits(1 << 48));
+    }
 
     #[test]
     fn beta_from_moments_round_trips_input_moments() {

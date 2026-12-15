@@ -14,6 +14,7 @@ pub struct Welford {
     mass: f64,
     /// Sum of squared weights, for the reliability-weight variance and effective sample size.
     mass_sq: f64,
+    reliability_denom: f64,
     count: u64,
     mean: f64,
     m2: f64,
@@ -44,7 +45,15 @@ impl Welford {
     /// Empty accumulator.
     #[must_use]
     pub const fn new() -> Self {
-        Self { mass: 0.0, mass_sq: 0.0, count: 0, mean: 0.0, m2: 0.0, centered: None }
+        Self {
+            mass: 0.0,
+            mass_sq: 0.0,
+            reliability_denom: 0.0,
+            count: 0,
+            mean: 0.0,
+            m2: 0.0,
+            centered: None,
+        }
     }
 
     /// Add one observation with unit weight.
@@ -83,12 +92,30 @@ impl Welford {
             let delta = offset - *offset_mean;
             *offset_mean += fraction * delta;
             self.mean = *anchor + *offset_mean;
-            self.m2 += weight * delta * (offset - *offset_mean);
+            let residual = offset - *offset_mean;
+            self.m2 +=
+                if residual == 0.0 && delta.is_finite() { 0.0 } else { weight * delta * residual };
         } else {
             self.centered = None;
-            self.mean += fraction * delta;
-            self.m2 += weight * delta * (x - self.mean);
+            if !delta.is_finite() && x.is_finite() && self.mean.is_finite() && fraction.is_finite()
+            {
+                let half_gap = x * 0.5 - self.mean * 0.5;
+                let effective_weight = weight.min(self.mass) * (weight.max(self.mass) / total);
+                self.m2 += ((effective_weight * half_gap) * half_gap) * 4.0;
+                self.mean = (1.0 - fraction) * self.mean + fraction * x;
+            } else {
+                self.mean += fraction * delta;
+                let residual = x - self.mean;
+                self.m2 += if residual == 0.0 && delta.is_finite() {
+                    0.0
+                } else {
+                    weight * delta * residual
+                };
+            }
         }
+        let old_fraction = self.mass / total;
+        self.reliability_denom =
+            self.reliability_denom * old_fraction + 2.0 * (weight * old_fraction);
         self.mass = total;
         self.mass_sq += weight * weight;
         self.count += 1;
@@ -182,6 +209,7 @@ impl Welford {
             return None;
         }
         let denominator = self.mass - self.mass_sq / self.mass;
+        let denominator = if denominator > 0.0 { denominator } else { self.reliability_denom };
         (denominator > 0.0).then(|| (self.m2 / denominator).max(0.0))
     }
 
@@ -266,6 +294,50 @@ pub fn try_update_scatter(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn weighted_first_observation_has_zero_scatter() {
+        let value = 2.0_f64.powi(1023);
+        let mut acc = Welford::new();
+        acc.try_push_weighted(2.0, value).unwrap();
+        assert_eq!(acc.m2(), 0.0);
+        acc.try_push_weighted(2.0_f64.powi(-1000), value.next_up()).unwrap();
+        assert_eq!(acc.sample_variance(), Some(2.0_f64.powi(942)));
+    }
+
+    #[test]
+    fn overflowing_gap_retains_small_weight_scatter() {
+        let large = 2.0_f64.powi(1023);
+        let tiny = f64::from_bits(1);
+        for pairs in [[(1.0, large), (tiny, -large)], [(tiny, large), (1.0, -large)]] {
+            let mut acc = Welford::new();
+            for (weight, value) in pairs {
+                acc.try_push_weighted(weight, value).unwrap();
+            }
+            assert_eq!(acc.m2().to_bits(), 2.0_f64.powi(974).to_bits());
+        }
+    }
+
+    #[test]
+    fn opposite_large_values_keep_zero_mean() {
+        let value = 2.0_f64.powi(1023);
+        for pair in [[value, -value], [-value, value]] {
+            let mut acc = Welford::new();
+            for x in pair {
+                acc.try_push(x).unwrap();
+            }
+            assert_eq!(acc.mean(), 0.0);
+            assert_eq!(acc.m2(), f64::INFINITY);
+        }
+    }
+
+    #[test]
+    fn reliability_variance_retains_tiny_second_weight() {
+        let mut acc = Welford::new();
+        acc.try_push_weighted(1.0, 0.0).unwrap();
+        acc.try_push_weighted(1e-17, 1.0).unwrap();
+        assert_eq!(acc.reliability_sample_variance(), Some(0.5));
+    }
 
     #[test]
     fn under_two_units_of_mass_has_no_variance_and_infinite_stderr() {

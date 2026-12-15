@@ -55,7 +55,7 @@ pub const PSI_PSEUDOCOUNT: f64 = 0.5;
 fn pit_interval(law: &ForecastLaw, outcome: &Outcome) -> Option<(f64, f64)> {
     match (law, outcome) {
         (ForecastLaw::Gaussian { mean, sd }, Outcome::Real(y)) => {
-            let u = norm_cdf((y - mean) / sd);
+            let u = norm_cdf(antecedent_kernels::special::gaussian_residual(*y, *mean, *sd));
             Some((u, u))
         }
         (ForecastLaw::Bernoulli { probability }, Outcome::Category(c)) => {
@@ -572,4 +572,18 @@ pub fn distribution_drift(
         population_stability_index: psi,
         bins,
     })
+}
+
+#[cfg(test)]
+mod residual_tests {
+    use super::*;
+
+    #[test]
+    fn gaussian_pit_keeps_an_overflowing_finite_residual() {
+        let huge = 2.0_f64.powi(1023);
+        let pit =
+            pit_interval(&ForecastLaw::Gaussian { mean: -huge, sd: huge }, &Outcome::Real(huge))
+                .unwrap();
+        assert_eq!(pit, (norm_cdf(2.0), norm_cdf(2.0)));
+    }
 }

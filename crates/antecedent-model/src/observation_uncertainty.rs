@@ -183,12 +183,27 @@ impl GaussianSufficient {
         let column = |j: usize, r: usize| if j == 0 { 1.0 } else { parents[j - 1].1[r] };
         let mut gram = vec![0.0_f64; p * p];
         let mut xty = vec![0.0_f64; p];
+        let mut xty_largest = vec![0.0_f64; p];
         for r in 0..n {
             for a in 0..p {
                 let xa = column(a, r);
-                xty[a] += xa * y[r];
+                let term = xa * y[r];
+                xty[a] += term;
+                xty_largest[a] = xty_largest[a].max(term.abs());
                 for b in 0..p {
                     gram[a * p + b] += xa * column(b, r);
+                }
+            }
+        }
+        for a in 0..p {
+            // Preserve the usual accumulation unless cancellation has reduced
+            // it to the rounding-error scale of its largest addend.
+            if xty[a].is_finite() && xty[a].abs() <= xty_largest[a] * f64::EPSILON * n as f64 {
+                let corrected = antecedent_kernels::numeric::CompensatedSum::of(
+                    (0..n).map(|r| column(a, r) * y[r]),
+                );
+                if corrected.is_finite() {
+                    xty[a] = corrected;
                 }
             }
         }
@@ -294,16 +309,35 @@ impl ParameterDraws {
     /// Mean of one quantity over the draws.
     #[must_use]
     pub fn mean(&self, quantity: usize) -> f64 {
-        self.column(quantity).iter().sum::<f64>() / self.draws as f64
+        draw_mean(&self.column(quantity))
     }
 
     /// Sample standard deviation of one quantity over the draws.
     #[must_use]
     pub fn standard_deviation(&self, quantity: usize) -> f64 {
         let column = self.column(quantity);
-        let m = column.iter().sum::<f64>() / column.len() as f64;
+        let m = draw_mean(&column);
         let ss: f64 = column.iter().map(|v| (v - m) * (v - m)).sum();
-        (ss / (column.len() as f64 - 1.0)).sqrt()
+        let sd = (ss / (column.len() as f64 - 1.0)).sqrt();
+        if ss.is_normal() || column.len() < 2 {
+            sd
+        } else {
+            antecedent_kernels::numeric::recover_centered_sd(
+                column.iter().copied(),
+                m,
+                column.len() - 1,
+                sd,
+            )
+        }
+    }
+}
+
+fn draw_mean(column: &[f64]) -> f64 {
+    let mean = column.iter().sum::<f64>() / column.len() as f64;
+    if mean.is_finite() {
+        mean
+    } else {
+        antecedent_kernels::numeric::recover_finite_mean(column.iter().copied(), column.len(), mean)
     }
 }
 
@@ -686,6 +720,77 @@ pub fn redraw_conditional(
         values.extend(row);
     }
     Ok(ParameterDraws { quantities, draws: draws as usize, values, point })
+}
+
+#[cfg(test)]
+mod draw_precision_tests {
+    use super::*;
+
+    #[test]
+    fn summaries_preserve_ordinary_bits_and_handle_extreme_scales() {
+        for offset in [-2.0, 0.0, 4.0] {
+            for scale in [0.25, 1.0, 5.0] {
+                let values: Vec<_> = (0..20).map(|i| offset + scale * i as f64).collect();
+                let old_mean = values.iter().sum::<f64>() / values.len() as f64;
+                let old_sd = (values.iter().map(|v| (v - old_mean) * (v - old_mean)).sum::<f64>()
+                    / (values.len() as f64 - 1.0))
+                    .sqrt();
+                let draws = ParameterDraws {
+                    quantities: vec!["x".into()],
+                    draws: values.len(),
+                    values,
+                    point: vec![],
+                };
+                assert_eq!(draws.mean(0).to_bits(), old_mean.to_bits());
+                assert_eq!(draws.standard_deviation(0).to_bits(), old_sd.to_bits());
+            }
+        }
+        let large = 2f64.powi(1023);
+        let draws = ParameterDraws {
+            quantities: vec!["x".into()],
+            draws: 2,
+            values: vec![large, large],
+            point: vec![],
+        };
+        assert_eq!(draws.mean(0), large);
+        assert_eq!(draws.standard_deviation(0), 0.0);
+        for scale in [2f64.powi(600), 2f64.powi(-600)] {
+            let draws = ParameterDraws {
+                quantities: vec!["x".into()],
+                draws: 3,
+                values: vec![-scale, 0.0, scale],
+                point: vec![],
+            };
+            assert_eq!(draws.standard_deviation(0), scale);
+        }
+    }
+}
+
+#[cfg(test)]
+mod sufficient_precision_tests {
+    use super::*;
+
+    #[test]
+    fn cross_products_preserve_ordinary_bits_and_recover_cancellation() {
+        for shift in [-1.0, 0.0, 2.0] {
+            for scale in [0.25, 1.0, 5.0] {
+                let y: Vec<_> = (0..20).map(|i| shift + scale * (i as f64 + 1.0)).collect();
+                let x: Vec<_> = (0..20).map(|i| 0.25 + i as f64 * 0.1).collect();
+                let stats = GaussianSufficient::from_columns("y", &[("x", &x)], &y).unwrap();
+                let mut old = [0.0, 0.0];
+                for (&xi, &yi) in x.iter().zip(&y) {
+                    old[0] += yi;
+                    old[1] += xi * yi;
+                }
+                assert_eq!(stats.xty[0].to_bits(), old[0].to_bits());
+                assert_eq!(stats.xty[1].to_bits(), old[1].to_bits());
+            }
+        }
+        let y = [2f64.powi(53), 1.0, -2f64.powi(53), 1.0];
+        let x = [2.0; 4];
+        let stats = GaussianSufficient::from_columns("y", &[("x", &x)], &y).unwrap();
+        assert_eq!(stats.xty, [2.0, 4.0]);
+    }
 }
 
 #[cfg(test)]

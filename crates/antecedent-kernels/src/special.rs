@@ -272,7 +272,7 @@ impl std::error::Error for GaussianDensityError {}
 /// written into `out`.
 ///
 /// The single workspace owner of the per-row normal log-density with a common scale. The scale
-/// enters as `log_norm = −½ ln 2π − ln σ` and `z = (v − μ) · (1/σ)`, so a `NaN` value or mean
+/// enters as `log_norm = −½ ln 2π − ln σ` and `z = (v − μ) / σ`, so a `NaN` value or mean
 /// yields `NaN` for that row and nothing else. On error `out` is left untouched.
 ///
 /// # Errors
@@ -289,7 +289,7 @@ pub fn gaussian_log_density(
     }
     let (log_norm, inv_sigma) = gaussian_constants(sigma)?;
     for ((slot, &v), &m) in out.iter_mut().zip(values).zip(mean) {
-        let z = (v - m) * inv_sigma;
+        let z = gaussian_standardized(v, m, sigma, inv_sigma);
         *slot = log_norm - 0.5 * z * z;
     }
     Ok(())
@@ -312,10 +312,35 @@ pub fn gaussian_log_density_common_mean(
     }
     let (log_norm, inv_sigma) = gaussian_constants(sigma)?;
     for (slot, &v) in out.iter_mut().zip(values) {
-        let z = (v - mean) * inv_sigma;
+        let z = gaussian_standardized(v, mean, sigma, inv_sigma);
         *slot = log_norm - 0.5 * z * z;
     }
     Ok(())
+}
+
+/// Standardize a Gaussian residual without overflowing its intermediate difference.
+#[must_use]
+pub fn gaussian_residual(value: f64, mean: f64, sigma: f64) -> f64 {
+    let gap = value - mean;
+    if gap.is_infinite()
+        && value.is_finite()
+        && mean.is_finite()
+        && sigma.is_finite()
+        && sigma > 0.0
+    {
+        value / sigma - mean / sigma
+    } else {
+        gap / sigma
+    }
+}
+
+fn gaussian_standardized(value: f64, mean: f64, sigma: f64, inverse: f64) -> f64 {
+    let gap = value - mean;
+    if inverse.is_finite() && gap.is_finite() {
+        gap * inverse
+    } else {
+        gaussian_residual(value, mean, sigma)
+    }
 }
 
 /// `(−½ ln 2π − ln σ, 1/σ)` for a validated scale.
@@ -739,5 +764,17 @@ mod tests {
             gaussian_log_density(&values, &mean[..2], 1.0, &mut out),
             Err(GaussianDensityError::LengthMismatch)
         );
+    }
+    #[test]
+    fn gaussian_density_extreme_residuals() {
+        let tiny = f64::from_bits(1);
+        let mut out = [0.0; 2];
+        gaussian_log_density(&[0.0, tiny], &[0.0; 2], tiny, &mut out).unwrap();
+        let base = -0.5 * (2.0 * std::f64::consts::PI).ln() - tiny.ln();
+        assert_eq!(out.map(f64::to_bits), [base, base - 0.5].map(f64::to_bits));
+        let huge = 2.0_f64.powi(1023);
+        gaussian_log_density_common_mean(&[huge], -huge, huge, &mut out[..1]).unwrap();
+        let expected = -0.5 * (2.0 * std::f64::consts::PI).ln() - huge.ln() - 2.0;
+        assert_eq!(out[0].to_bits(), expected.to_bits());
     }
 }

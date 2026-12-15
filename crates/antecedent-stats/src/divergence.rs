@@ -126,6 +126,17 @@ pub fn gaussian_kl(mu0: f64, var0: f64, mu1: f64, var1: f64) -> Result<f64, Stat
 pub fn mean_var(xs: &[f64]) -> (f64, f64) {
     let n = xs.len().max(1) as f64;
     let mean = xs.iter().sum::<f64>() / n;
+    if let Some(&origin) = xs.first() {
+        let limit = origin.abs() * (1.0 / 67_108_864.0);
+        let nearby = origin.is_finite()
+            && limit > 0.0
+            && xs.iter().all(|&x| x.is_finite() && (x - origin).abs() < limit);
+        if nearby {
+            let offset_mean = xs.iter().map(|&x| x - origin).sum::<f64>() / n;
+            let var = xs.iter().map(|&x| ((x - origin) - offset_mean).powi(2)).sum::<f64>() / n;
+            return (origin + offset_mean, var);
+        }
+    }
     let var = xs.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / n;
     (mean, var)
 }
@@ -885,6 +896,23 @@ fn segment_order_seed(pooled: &[f64], n_left: usize) -> u64 {
 /// Max absolute CUSUM of demeaned `series` (interior points only).
 #[must_use]
 pub fn max_abs_cusum(series: &[f64]) -> f64 {
+    // When the common offset dwarfs the spread, a rounded absolute mean can
+    // erase the fractional part of the mean. Center before averaging instead.
+    if let Some(&origin) = series.first() {
+        let limit = origin.abs() * (1.0 / 67_108_864.0);
+        let mut varies = false;
+        let nearby = origin.is_finite()
+            && limit > 0.0
+            && series.iter().all(|&x| {
+                let distance = (x - origin).abs();
+                varies |= distance > 0.0;
+                x.is_finite() && distance < limit
+            });
+        if nearby && varies {
+            let offsets: Vec<f64> = series.iter().map(|&x| x - origin).collect();
+            return max_abs_cusum(&offsets);
+        }
+    }
     let ordinary_mean = series.iter().sum::<f64>() / series.len().max(1) as f64;
     let mean = if ordinary_mean.is_finite() {
         ordinary_mean
@@ -917,6 +945,33 @@ pub fn max_abs_cusum(series: &[f64]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn population_moments_preserve_nearby_large_observations() {
+        let origin = 2.0_f64.powi(52);
+        assert_eq!(mean_var(&[origin, origin + 1.0]).1, 0.25);
+        let large = 2.0_f64.powi(1023);
+        assert_eq!(mean_var(&[large, large]), (large, 0.0));
+    }
+
+    #[test]
+    fn cusum_preserves_fractional_mean_after_large_shift() {
+        let origin = 2.0_f64.powi(52);
+        assert_eq!(max_abs_cusum(&[origin, origin, origin, origin + 1.0]), 0.75);
+        for a in -2..=2 {
+            for b in -2..=2 {
+                for c in -2..=2 {
+                    for d in -2..=2 {
+                        let values = [a, b, c, d].map(f64::from);
+                        assert_eq!(
+                            max_abs_cusum(&values.map(|x| x + origin)),
+                            max_abs_cusum(&values)
+                        );
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn drift_moments_preserve_constant_and_widely_separated_segments() {

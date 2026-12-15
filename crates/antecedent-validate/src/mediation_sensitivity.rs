@@ -55,7 +55,35 @@ impl MediationSensitivitySummary {
         }
         let scale = self.beta_mediator * self.sigma_total / self.sigma_mediator;
         let shrink = ((1.0 - self.rho_tilde * self.rho_tilde) / (1.0 - rho * rho)).sqrt();
-        Ok(scale * (self.rho_tilde - rho * shrink))
+        let factor = self.rho_tilde - rho * shrink;
+        let value = scale * factor;
+        if value.is_nan()
+            && factor == 0.0
+            && self.beta_mediator.is_finite()
+            && self.sigma_total.is_finite()
+            && self.sigma_mediator.is_finite()
+            && self.sigma_mediator != 0.0
+        {
+            return Ok((self.beta_mediator * factor)
+                * self.sigma_total.signum()
+                * self.sigma_mediator.signum());
+        }
+        if (value.is_finite() && (value != 0.0 || scale == 0.0 || factor == 0.0))
+            && (scale.is_finite()
+                && (scale != 0.0 || self.beta_mediator == 0.0 || self.sigma_total == 0.0))
+        {
+            Ok(value)
+        } else {
+            // Pair the numerator with the denominator before multiplying by the
+            // remaining factor; this avoids an overflowing intermediate scale.
+            let a = self.beta_mediator / self.sigma_mediator;
+            let b = self.sigma_total * factor;
+            if a.is_finite() && a != 0.0 && b.is_finite() && b != 0.0 {
+                Ok(a * b)
+            } else {
+                Ok((self.sigma_total / self.sigma_mediator) * (self.beta_mediator * factor))
+            }
+        }
     }
 }
 
@@ -365,7 +393,19 @@ pub fn cross_world_noise_range(
     let mut tested = Vec::with_capacity(RHO_GRID.len());
     for &rho in &RHO_GRID {
         let g = |x: f64| x / (1.0 - x * x).sqrt();
-        let value = if r == 0.0 { effect } else { effect * (1.0 - g(rho) / g(r)) };
+        let value = if r == 0.0 {
+            effect
+        } else {
+            let ratio = g(rho) / g(r);
+            let ordinary = effect * (1.0 - ratio);
+            if ratio.is_finite() {
+                ordinary
+            } else if effect == 0.0 {
+                effect
+            } else {
+                effect - (effect / g(r)) * g(rho)
+            }
+        };
         tested.push(RangePoint { parameter: rho, target: value, test: None });
     }
     Ok(AssumptionRange::new(
@@ -382,6 +422,65 @@ pub fn cross_world_noise_range(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sensitivity_preserves_ordinary_bits_and_handles_extreme_scales() {
+        let target = RefutationTarget::scalar_average_effect(
+            crate::target_native::TargetQuadrant::STATIC_FREQUENTIST,
+            [9; 32],
+        );
+        for beta in [-2.0, 0.25, 1.0, 3.5] {
+            for sigma in [0.5, 1.0, 2.5] {
+                let s = MediationSensitivitySummary {
+                    beta_mediator: beta,
+                    sigma_total: sigma,
+                    sigma_mediator: 1.3,
+                    rho_tilde: 0.4,
+                };
+                for rho in [-0.7, 0.0, 0.3, 0.7] {
+                    let old = (beta * sigma / 1.3)
+                        * (0.4 - rho * ((1.0_f64 - 0.4_f64 * 0.4) / (1.0 - rho * rho)).sqrt());
+                    assert_eq!(s.acme(rho).unwrap().to_bits(), old.to_bits());
+                }
+            }
+        }
+        for (beta, sigma, denominator, expected) in [
+            (2f64.powi(600), 2f64.powi(600), 2f64.powi(600), 2f64.powi(599)),
+            (2f64.powi(-600), 2f64.powi(-600), 2f64.powi(-600), 2f64.powi(-601)),
+        ] {
+            let s = MediationSensitivitySummary {
+                beta_mediator: beta,
+                sigma_total: sigma,
+                sigma_mediator: denominator,
+                rho_tilde: 0.5,
+            };
+            assert_eq!(s.acme(0.0).unwrap(), expected);
+        }
+        for effect in [-2.0, 0.25, 1.0] {
+            for r in [-0.7_f64, 0.2, 0.8] {
+                let range = cross_world_noise_range(target.clone(), effect, r).unwrap();
+                let g = |x: f64| x / (1.0 - x * x).sqrt();
+                for point in range.tested {
+                    let old = effect * (1.0 - g(point.parameter) / g(r));
+                    assert_eq!(point.target.to_bits(), old.to_bits());
+                }
+            }
+        }
+        let huge = 2f64.powi(600);
+        let s = MediationSensitivitySummary {
+            beta_mediator: huge,
+            sigma_total: huge,
+            sigma_mediator: 1.0,
+            rho_tilde: 0.0,
+        };
+        assert_eq!(s.acme(0.0).unwrap(), 0.0);
+        let tiny = f64::from_bits(1);
+        let zero = cross_world_noise_range(target.clone(), 0.0, tiny).unwrap();
+        assert!(zero.tested.iter().all(|p| p.target == 0.0));
+        let range = cross_world_noise_range(target, tiny, tiny).unwrap();
+        let point = range.tested.iter().find(|p| p.parameter == 0.5).unwrap();
+        assert!((point.target + 1.0 / 3.0_f64.sqrt()).abs() < 1e-15);
+    }
 
     #[test]
     fn first_root_compares_signs_and_surfaces_nan() {

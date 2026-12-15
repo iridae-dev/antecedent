@@ -307,13 +307,15 @@ impl ConditionalIndependenceTest for Gpdc {
                 };
                 Some(factors[at].1.as_slice())
             };
-            let rx = gp_residual(request.columns[q.x], factor, self.ridge)?;
-            let ry = gp_residual(request.columns[q.y], factor, self.ridge)?;
+            let x = scaled_gpdc_target(request.columns[q.x]);
+            let y = scaled_gpdc_target(request.columns[q.y]);
+            let rx = gp_residual(&x, factor, self.ridge)?;
+            let ry = gp_residual(&y, factor, self.ridge)?;
             // A constant series, or one the GP explains completely from Z, has no distance
             // variance left: dCor is undefined, and reporting 0 (p = 1) would be an
             // independence verdict manufactured by the absence of information.
-            ensure_residual_information(request.columns[q.x], &rx)?;
-            ensure_residual_information(request.columns[q.y], &ry)?;
+            ensure_residual_information(&x, &rx)?;
+            ensure_residual_information(&y, &ry)?;
             results.push(residual_dcor_permutation_result(
                 &rx,
                 &ry,
@@ -394,6 +396,25 @@ fn dcor_reaches_observed(null: f64, observed: f64) -> bool {
     null * null >= observed * observed - 1e-12
 }
 
+/// Normalize extreme response scales before residualization and squared norms.
+/// Distance correlation and the information ratio are invariant to this scale.
+pub(super) fn scaled_gpdc_target(values: &[f64]) -> std::borrow::Cow<'_, [f64]> {
+    let magnitude = values.iter().map(|x| x.abs()).fold(0.0, f64::max);
+    if magnitude.is_finite()
+        && magnitude > 0.0
+        && !(2.0_f64.powi(-450)..=2.0_f64.powi(450)).contains(&magnitude)
+        && values.iter().all(|x| x.is_finite())
+    {
+        // A power-of-two divisor preserves adjacent representable values;
+        // an arbitrary divisor can distort their relative spacings.
+        let exponent_bits = magnitude.to_bits() & 0x7ff0_0000_0000_0000;
+        let scale = f64::from_bits(exponent_bits).max(f64::MIN_POSITIVE);
+        std::borrow::Cow::Owned(values.iter().map(|x| x / scale).collect())
+    } else {
+        std::borrow::Cow::Borrowed(values)
+    }
+}
+
 /// Refuse a residual carrying no information about its column.
 pub(super) fn ensure_residual_information(raw: &[f64], resid: &[f64]) -> Result<(), StatsError> {
     if residual_is_uninformative(raw, resid) {
@@ -455,6 +476,24 @@ pub(super) fn standardized_z(
     Ok(z_std)
 }
 
+/// RBF kernel, keeping the ordinary arithmetic when the squared scale is normal.
+pub(super) fn rbf_similarity(a: &[f64], b: &[f64], length_scale: f64, ls2: f64) -> f64 {
+    let mut d2 = 0.0;
+    if ls2.is_normal() {
+        for (a, b) in a.iter().zip(b) {
+            let diff = a - b;
+            d2 += diff * diff;
+        }
+        (-0.5 * d2 / ls2).exp()
+    } else {
+        for (a, b) in a.iter().zip(b) {
+            let diff = (a - b) / length_scale;
+            d2 += diff * diff;
+        }
+        (-0.5 * d2).exp()
+    }
+}
+
 /// Cholesky factor of `K + λI` on the standardised Z columns (row-major `n × n`).
 pub(super) fn gp_factor(
     columns: &[&[f64]],
@@ -471,12 +510,12 @@ pub(super) fn gp_factor(
     let ls2 = gp.length_scale * gp.length_scale;
     for i in 0..n {
         for j in 0..=i {
-            let mut d2 = 0.0;
-            for d in 0..zdim {
-                let diff = z_std[i * zdim + d] - z_std[j * zdim + d];
-                d2 += diff * diff;
-            }
-            let kij = (-0.5 * d2 / ls2).exp();
+            let kij = rbf_similarity(
+                &z_std[i * zdim..(i + 1) * zdim],
+                &z_std[j * zdim..(j + 1) * zdim],
+                gp.length_scale,
+                ls2,
+            );
             k[i * n + j] = kij;
             k[j * n + i] = kij;
         }
@@ -507,4 +546,38 @@ pub(super) fn gp_residual(
     let alpha = crate::gram::chol_solve(chol, n, &centered)
         .ok_or_else(|| StatsError::Backend("GPDC kernel solve failed".into()))?;
     Ok(alpha.into_iter().map(|a| ridge * a).collect())
+}
+
+#[cfg(test)]
+mod narrow_kernel_tests {
+    use super::{rbf_similarity, scaled_gpdc_target};
+
+    #[test]
+    fn extreme_gpdc_targets_are_scaled_without_changing_ordinary_inputs() {
+        let ordinary = [1.0, -2.0, 3.0];
+        assert!(matches!(scaled_gpdc_target(&ordinary), std::borrow::Cow::Borrowed(_)));
+        for scale in [1e-200, 1e200] {
+            let values = [-scale, scale];
+            let scaled = scaled_gpdc_target(&values);
+            assert_eq!(scaled[0], -scaled[1]);
+            assert!(scaled[1] >= 1.0 && scaled[1] < 2.0);
+        }
+        let base = 1.25 * 2.0_f64.powi(600);
+        let bits = base.to_bits();
+        let values = [0, 2, 2, 3].map(|offset| f64::from_bits(bits + offset));
+        let scaled = scaled_gpdc_target(&values);
+        let ulp = f64::EPSILON;
+        assert_eq!(
+            scaled.iter().map(|&x| (x - scaled[0]) / ulp).collect::<Vec<_>>(),
+            [0.0, 2.0, 2.0, 3.0]
+        );
+    }
+
+    #[test]
+    fn narrow_rbf_keeps_ties_and_resolves_scale() {
+        let ell = 1e-200;
+        assert_eq!(rbf_similarity(&[0.0], &[0.0], ell, ell * ell), 1.0);
+        assert_eq!(rbf_similarity(&[0.0], &[1.0], ell, ell * ell), 0.0);
+        assert_eq!(rbf_similarity(&[0.0], &[ell], ell, ell * ell), (-0.5_f64).exp());
+    }
 }

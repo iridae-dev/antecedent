@@ -225,6 +225,17 @@ pub fn ln_beta(a: f64, b: f64) -> f64 {
     let (big, small) = if a >= b { (a, b) } else { (b, a) };
     if big >= 15.0 {
         let sum = big + small;
+        if sum.is_infinite() && big.is_finite() && small.is_finite() {
+            // Combine the Stirling terms before adding the shapes, whose sum
+            // need not be representable even when log B is finite.
+            let ratio = small / big;
+            let log_sum = big.ln() + ratio.ln_1p();
+            let entropy = -big * ratio.ln_1p() - small * (1.0 / ratio).ln_1p();
+            return entropy
+                + 0.5 * ((2.0 * std::f64::consts::PI).ln() + log_sum - big.ln() - small.ln())
+                + stirling_error(big)
+                + stirling_error(small);
+        }
         // `ln G(w) = (w - 1/2) ln w - w + (1/2) ln 2 pi + S(w)` with the Stirling error `S`
         // (series to the `w^-9` term, below 3e-16 for `w >= 15`); the polynomial parts of the
         // difference combine through `ln1p`, and `S(sum) - S(big)` is a small difference of small
@@ -252,12 +263,15 @@ pub fn regularized_incomplete_beta(x: f64, a: f64, b: f64) -> f64 {
 }
 
 /// The `p` quantile of a Beta(`a`, `b`) law, by bisection on [`regularized_incomplete_beta`],
-/// which increases in its argument: 200 halvings of `[0, 1]`, then the midpoint.
+/// which increases in its argument: bisect until the endpoints are adjacent floats.
 #[must_use]
 pub fn beta_quantile(p: f64, a: f64, b: f64) -> f64 {
     let (mut low, mut high) = (0.0_f64, 1.0_f64);
-    for _ in 0..200 {
+    for _ in 0..1075 {
         let mid = 0.5 * (low + high);
+        if mid == low || mid == high {
+            break;
+        }
         if regularized_incomplete_beta(mid, a, b) < p {
             low = mid;
         } else {
@@ -519,7 +533,21 @@ pub fn student_t_sf(t: f64, df: f64) -> f64 {
         return 1.0;
     }
     let (x, y) = student_t_beta_arguments(t, df);
-    let half_tail = 0.5 * regularized_incomplete_beta_with_complement(x, y, 0.5 * df, 0.5);
+    let half_tail = if x < f64::MIN_POSITIVE && t != 0.0 {
+        // Subnormal beta arguments can lose significant digits or underflow,
+        // while their power and the tail remain representable. Here
+        // I_x(a,b) = x^a / (a B(a,b)) to floating-point accuracy.
+        let a = 0.5 * df;
+        let log_x = df.ln() - 2.0 * t.abs().ln();
+        let log_normalizer = if a < 1e-8 {
+            ln_gamma(1.0 + a) + ln_gamma(0.5) - ln_gamma(0.5 + a)
+        } else {
+            a.ln() + ln_beta(a, 0.5)
+        };
+        (a * log_x - log_normalizer - std::f64::consts::LN_2).exp()
+    } else {
+        0.5 * regularized_incomplete_beta_with_complement(x, y, 0.5 * df, 0.5)
+    };
     if t >= 0.0 { half_tail } else { 1.0 - half_tail }
 }
 
@@ -675,11 +703,7 @@ pub fn gamma_q(a: f64, x: f64) -> f64 {
     if a >= GAMMA_UNIFORM_EXPANSION_FROM {
         return gamma_uniform_expansion(a, x, true);
     }
-    if x < a + 1.0 {
-        (1.0 - gamma_p_series(a, x)).clamp(0.0, 1.0)
-    } else {
-        gamma_q_cf(a, x).clamp(0.0, 1.0)
-    }
+    gamma_q_split(a, x)
 }
 
 /// `P(a, x)` for `a` below [`GAMMA_UNIFORM_EXPANSION_FROM`], from the side that keeps relative
@@ -696,7 +720,30 @@ fn gamma_p_split(a: f64, x: f64) -> f64 {
 /// accuracy in its upper tail.
 fn gamma_q_split(a: f64, x: f64) -> f64 {
     if x < a + 1.0 {
-        (1.0 - gamma_p_series(a, x)).clamp(0.0, 1.0)
+        let ordinary = (1.0 - gamma_p_series(a, x)).clamp(0.0, 1.0);
+        if a > 0.0 && a < 1e-8 && x > 0.0 && ordinary < 1e-8 {
+            if x < 0.5 {
+                // P = exp(a ln x - ln Gamma(1+a)) times the alternating
+                // series. Keep its tiny logarithm before taking 1 - P.
+                let log_gamma = -0.577_215_664_901_532_9 * a + 0.822_467_033_424_113_2 * a * a;
+                let mut term = 1.0;
+                let mut series = 0.0;
+                for k in 1..=64 {
+                    let k = f64::from(k);
+                    term *= -x / k;
+                    let add = term * (a / (a + k));
+                    series += add;
+                    if add.abs() <= f64::EPSILON * series.abs() {
+                        break;
+                    }
+                }
+                (-(a * x.ln() - log_gamma + series.ln_1p()).exp_m1()).clamp(0.0, 1.0)
+            } else {
+                gamma_q_cf(a, x).clamp(0.0, 1.0)
+            }
+        } else {
+            ordinary
+        }
     } else {
         gamma_q_cf(a, x).clamp(0.0, 1.0)
     }
@@ -878,10 +925,18 @@ fn deviance_bd0(a: f64, x: f64) -> f64 {
         return s;
     }
     let ratio = a / x;
-    if ratio.is_normal() && total.is_finite() {
+    let ordinary = if ratio.is_normal() && total.is_finite() {
         a * ratio.ln() + x - a
     } else {
         a * (a.ln() - x.ln()) - difference
+    };
+    if ordinary.is_finite() {
+        ordinary
+    } else {
+        // Combine the -a term before multiplication: a*log(a/x) alone
+        // can overflow while the complete deviance remains representable.
+        let log_ratio = if ratio.is_normal() { ratio.ln() } else { a.ln() - x.ln() };
+        a * (log_ratio - 1.0) + x
     }
 }
 
@@ -1096,6 +1151,55 @@ mod tests {
             assert!(rel < 1e-10, "identity fail at z={z}: lhs={lhs} rhs={rhs}");
             z += 0.01;
         }
+    }
+
+    #[test]
+    fn poisson_log_mass_keeps_finite_large_deviance() {
+        let count = 2.0_f64.powi(1023);
+        let rate = 2.0_f64.powi(1020);
+        let expected = -count * (3.0 * std::f64::consts::LN_2 - 1.0 + 0.125);
+        let actual = poisson_log_mass(rate, count);
+        assert!((actual / expected - 1.0).abs() < 1e-15);
+    }
+
+    #[test]
+    fn log_beta_keeps_finite_normalization_when_shape_sum_overflows() {
+        let a = 2.0_f64.powi(1023);
+        let actual = ln_beta(a, a);
+        let expected = -a * std::f64::consts::LN_2 * 2.0;
+        assert_eq!(actual, expected);
+    }
+
+    #[test]
+    fn gamma_upper_tail_survives_tiny_shape() {
+        // Q(a, x) / a tends to E1(x); E1(0.5) from the convergent
+        // Euler series, independently evaluated as 0.5597735947761608.
+        let a = 2.0_f64.powi(-64);
+        let expected = a * 0.559_773_594_776_160_8;
+        assert!((gamma_q(a, 0.5) / expected - 1.0).abs() < 1e-12);
+        for (x, e1) in [
+            (1e-12, 27.053_805_451_028_012),
+            (0.099_999_999, 1.822_923_967_467_765),
+            (0.1, 1.822_923_958_419_390_6),
+        ] {
+            assert!((gamma_q(a, x) / (a * e1) - 1.0).abs() < 1e-12, "x={x}");
+        }
+    }
+
+    #[test]
+    fn beta_quantile_reaches_small_representable_scales() {
+        let b = 2.0_f64.powi(256);
+        let expected = -(-0.5_f64).ln_1p() / b;
+        let actual = beta_quantile(0.5, 1.0, b);
+        assert!((actual / expected - 1.0).abs() < 1e-12, "{actual:e}");
+    }
+
+    #[test]
+    fn student_t_extreme_cauchy_tail_remains_representable() {
+        assert_eq!(student_t_sf(2.0, f64::from_bits(1)), 0.5);
+        let t = 1e163;
+        let expected = 1.0 / (std::f64::consts::PI * t);
+        assert!((student_t_sf(t, 1.0) / expected - 1.0).abs() < 1e-12);
     }
 
     #[test]

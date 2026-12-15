@@ -92,8 +92,15 @@ pub fn sample_binomial(rng: &mut CausalRng, trials: u64, p: f64) -> u64 {
         reason = "The distribution mode is nonnegative, floored, and clamped to its support."
     )]
     let mode = (((n + 1.0) * p).floor() as u64).min(trials);
-    let ln_pmf =
-        ln_choose(trials, mode) + mode as f64 * p.ln() + (trials - mode) as f64 * (-p).ln_1p();
+    // Subtracting two large log-factorials loses the entire small-mode
+    // coefficient. Sum its factors directly when that cancellation is severe.
+    let small_mode = mode.min(trials - mode);
+    let log_choose = if trials >= (1_u64 << 32) && small_mode <= 64 {
+        (0..small_mode).map(|i| ((trials - i) as f64).ln()).sum::<f64>() - ln_factorial(small_mode)
+    } else {
+        ln_choose(trials, mode)
+    };
+    let ln_pmf = log_choose + mode as f64 * p.ln() + (trials - mode) as f64 * (-p).ln_1p();
     invert_from_mode(
         (0, trials, mode),
         ln_pmf.exp(),
@@ -220,6 +227,17 @@ mod tests {
         let d = dof as f64;
         let bound = d * (1.0 - 2.0 / (9.0 * d) + 3.72 * (2.0 / (9.0 * d)).sqrt()).powi(3);
         assert!(stat < bound, "chi-square {stat} over {dof} dof exceeds {bound}");
+    }
+
+    #[test]
+    fn binomial_large_trials_small_mode_mass() {
+        let n = 1_u64 << 45;
+        let p = 2_f64.powi(-45);
+        let expected = 0.367_879_441_171_447_55_f64;
+        let mass = ((n as f64).ln() + p.ln() + (n - 1) as f64 * (-p).ln_1p()).exp();
+        assert!((mass - expected).abs() < 2e-15);
+        let mut rng = CausalRng::from_seed(267);
+        assert_eq!(sample_binomial(&mut rng, n, p), 2);
     }
 
     #[test]

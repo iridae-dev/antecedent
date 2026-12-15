@@ -3420,6 +3420,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - Verified six discovery sites for tables, separating sets, keyed edge evidence, populations, statistic stores and marked structures. All seven discovery tests passed. 80 candidates remain.
 - Verified four model sites covering state-space matrices, missing observations, observation design and external dependency roles. All four regressions passed. 76 candidates remain.
 - Verified nine design sites across lineage, evidence, projections, structural decisions, scenarios, sequential evaluation and utility. All 20 design checks passed. 67 candidates remain.
+- Integrated the 35 signed binary64 fixes through `cd6e70fe4e` before replay. The 24 merged paths match the source branch. Recheck the combined identity inventory and affected receipts against this baseline.
 
 #### FA-8 Verify the property behind each site selector
 Status: [~] · Depends on: FA-2 · Blocks: FC-12

@@ -199,6 +199,7 @@ pub(crate) fn weighted_pearson(
 pub(crate) struct FixedSide {
     mean: f64,
     sum_squares: f64,
+    scale: f64,
 }
 
 /// [`FixedSide`] of `y`; `Ok(None)` when `y` has no weighted variance (a correlation with it is
@@ -226,7 +227,47 @@ pub(crate) fn weighted_pearson_fixed_side(
         let dy = y[i] - my;
         cyy += w * dy * dy;
     }
-    Ok((cyy > 0.0).then_some(FixedSide { mean: my, sum_squares: cyy }))
+    if cyy.is_normal() {
+        return Ok(Some(FixedSide { mean: my, sum_squares: cyy, scale: 1.0 }));
+    }
+    let Some(scale) = correlation_scale(y, weights) else { return Ok(None) };
+    let cyy: f64 = y
+        .iter()
+        .zip(weights)
+        .filter_map(|(&value, &weight)| {
+            let w = sanitize_weight(weight);
+            (w > 0.0).then(|| {
+                let dy = scaled_center(value, my, scale);
+                w * dy * dy
+            })
+        })
+        .sum();
+    Ok((cyy > 0.0 && cyy.is_finite()).then_some(FixedSide { mean: my, sum_squares: cyy, scale }))
+}
+
+/// A power-of-two scale for a nonconstant side when its unscaled scatter loses range.
+fn correlation_scale(values: &[f64], weights: &[f64]) -> Option<f64> {
+    let mut low = f64::INFINITY;
+    let mut high = f64::NEG_INFINITY;
+    for (&value, &weight) in values.iter().zip(weights) {
+        if !value.is_finite() {
+            return None;
+        }
+        if sanitize_weight(weight) > 0.0 {
+            low = low.min(value);
+            high = high.max(value);
+        }
+    }
+    if low >= high {
+        return None;
+    }
+    let magnitude = low.abs().max(high.abs());
+    Some(f64::from_bits(magnitude.to_bits() & f64::INFINITY.to_bits()).max(f64::MIN_POSITIVE))
+}
+
+fn scaled_center(value: f64, mean: f64, scale: f64) -> f64 {
+    let d = value - mean;
+    if d.is_finite() { d / scale } else { value / scale - mean / scale }
 }
 
 /// Weighted Pearson correlation of `x` against `y` whose [`FixedSide`] is already known.
@@ -258,18 +299,31 @@ pub(crate) fn weighted_pearson_against_fixed(
     let my = fixed.mean;
     let mut cxx = 0.0;
     let mut cxy = 0.0;
-    for i in 0..n {
-        let w = sanitize_weight(weights[i]);
-        let dx = x[i] - mx;
-        let dy = y[i] - my;
-        cxx += w * dx * dx;
-        cxy += w * dx * dy;
+    if fixed.scale == 1.0 {
+        for i in 0..n {
+            let w = sanitize_weight(weights[i]);
+            let dx = x[i] - mx;
+            let dy = y[i] - my;
+            cxx += w * dx * dx;
+            cxy += w * dx * dy;
+        }
+    }
+    if !cxx.is_normal() || !cxy.is_finite() {
+        let Some(scale) = correlation_scale(x, weights) else { return Ok(None) };
+        cxx = 0.0;
+        cxy = 0.0;
+        for i in 0..n {
+            let w = sanitize_weight(weights[i]);
+            if w > 0.0 {
+                let dx = scaled_center(x[i], mx, scale);
+                let dy = scaled_center(y[i], my, fixed.scale);
+                cxx += w * dx * dx;
+                cxy += w * dx * dy;
+            }
+        }
     }
     let cyy = fixed.sum_squares;
-    if !(cxx > 0.0 && cyy > 0.0) {
-        return Ok(None);
-    }
-    if !cxx.is_finite() || !cyy.is_finite() {
+    if !(cxx > 0.0 && cxx.is_finite()) {
         return Ok(None);
     }
     let product = cxx * cyy;
@@ -307,6 +361,41 @@ mod tests {
     use super::*;
 
     use crate::test_util::centered_uniform as lcg;
+
+    #[test]
+    fn weighted_and_shuffled_partial_correlations_survive_extreme_response_scales() {
+        use crate::ci::{
+            CiBatchRequest, CiQuery, CiWorkspace, ConditionalIndependenceTest, ConfidenceMethod,
+            PartialCorrelation, SignificanceMethod, WeightedPartialCorrelation,
+        };
+        use antecedent_core::ExecutionContext;
+
+        let ctx = ExecutionContext::for_tests(1);
+        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
+        let weights = vec![1.0; 40];
+        for scale in [1.0, 1e200, 1e-200] {
+            let values: Vec<_> = (0..40).map(|i| (f64::from(i) - 19.5) * scale).collect();
+            let columns = [values.as_slice(), values.as_slice()];
+            let mut request = CiBatchRequest {
+                columns: &columns,
+                queries: &queries,
+                z_flat: &[],
+                significance: SignificanceMethod::Analytic,
+                confidence: ConfidenceMethod::None,
+            };
+            let weighted = WeightedPartialCorrelation::new(weights.clone())
+                .test_batch_adhoc(&request, &mut CiWorkspace::default(), &ctx)
+                .unwrap();
+            assert!((weighted.results[0].statistic - 1.0).abs() <= f64::EPSILON);
+            request.significance =
+                SignificanceMethod::BlockShuffle { replicates: 99, block_size: 1 };
+            let shuffled = PartialCorrelation::new()
+                .test_batch_adhoc(&request, &mut CiWorkspace::default(), &ctx)
+                .unwrap();
+            assert_eq!(shuffled.results[0].statistic.to_bits(), 1.0_f64.to_bits());
+            assert_eq!(shuffled.results[0].p_value.to_bits(), 0.01_f64.to_bits());
+        }
+    }
 
     /// Ordinary least squares on `[1, z]` for one conditioner, from closed-form simple
     /// regression: `beta = cov(z,t) / var(z)`.
