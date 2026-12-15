@@ -20,6 +20,24 @@ pub enum CholeskyError {
     },
 }
 
+// Four columns share an already solved prefix. Interleave the prefix
+// reductions, then finish the dependent triangle one column at a time.
+// The caller still commits entries in scalar order, including on refusal.
+#[inline]
+fn factor_prefix(a: &[f64], l: &[f64], n: usize, i: usize, j: usize) -> [f64; 4] {
+    let dst = &a[i * n + j..i * n + j + 4];
+    let mut sums = [dst[0], dst[1], dst[2], dst[3]];
+    let row = |r: usize| &l[r * n..r * n + j];
+    let (x, b, c, d, e) = (row(i), row(j), row(j + 1), row(j + 2), row(j + 3));
+    for k in 0..j {
+        sums[0] -= x[k] * b[k];
+        sums[1] -= x[k] * c[k];
+        sums[2] -= x[k] * d[k];
+        sums[3] -= x[k] * e[k];
+    }
+    sums
+}
+
 /// Lower-triangular Cholesky factor of an SPD matrix (row-major `n×n`), written
 /// into `l` (upper triangle zeroed).
 ///
@@ -60,6 +78,17 @@ pub fn cholesky_spd_pivots_into(
     n: usize,
     l: &mut [f64],
 ) -> Result<f64, CholeskyRefusal> {
+    if n < 64 {
+        cholesky_spd_pivots_into_ordered::<false>(a, n, l)
+    } else {
+        cholesky_spd_pivots_into_ordered::<true>(a, n, l)
+    }
+}
+fn cholesky_spd_pivots_into_ordered<const BLOCK: bool>(
+    a: &[f64],
+    n: usize,
+    l: &mut [f64],
+) -> Result<f64, CholeskyRefusal> {
     let nn = n.saturating_mul(n);
     if a.len() < nn || l.len() < nn {
         return Err(CholeskyRefusal { error: CholeskyError::BufferTooShort, ratio: f64::NAN });
@@ -68,9 +97,18 @@ pub fn cholesky_spd_pivots_into(
     let rel_tol = 64.0 * f64::EPSILON;
     let mut smallest = f64::INFINITY;
     for i in 0..n {
+        let bulk = i / 4 * 4;
+        let mut sums = [0.0; 4];
         for j in 0..=i {
-            let mut sum = a[i * n + j];
-            for k in 0..j {
+            let (mut sum, start) = if BLOCK && j < bulk {
+                if j % 4 == 0 {
+                    sums = factor_prefix(a, l, n, i, j);
+                }
+                (sums[j % 4], j / 4 * 4)
+            } else {
+                (a[i * n + j], 0)
+            };
+            for k in start..j {
                 sum -= l[i * n + k] * l[j * n + k];
             }
             if i == j {
@@ -112,6 +150,18 @@ pub fn cholesky_psd_into(
     tolerance: f64,
     l: &mut [f64],
 ) -> Result<(), CholeskyError> {
+    if n < 64 {
+        cholesky_psd_into_ordered::<false>(a, n, tolerance, l)
+    } else {
+        cholesky_psd_into_ordered::<true>(a, n, tolerance, l)
+    }
+}
+fn cholesky_psd_into_ordered<const BLOCK: bool>(
+    a: &[f64],
+    n: usize,
+    tolerance: f64,
+    l: &mut [f64],
+) -> Result<(), CholeskyError> {
     let nn = n.saturating_mul(n);
     if a.len() < nn || l.len() < nn {
         return Err(CholeskyError::BufferTooShort);
@@ -123,9 +173,18 @@ pub fn cholesky_psd_into(
         return Err(CholeskyError::NotPositiveDefinite { index: 0 });
     }
     for i in 0..n {
+        let bulk = i / 4 * 4;
+        let mut sums = [0.0; 4];
         for j in 0..=i {
-            let mut sum = a[i * n + j];
-            for k in 0..j {
+            let (mut sum, start) = if BLOCK && j < bulk {
+                if j % 4 == 0 {
+                    sums = factor_prefix(a, l, n, i, j);
+                }
+                (sums[j % 4], j / 4 * 4)
+            } else {
+                (a[i * n + j], 0)
+            };
+            for k in start..j {
                 sum -= l[i * n + k] * l[j * n + k];
             }
             if !sum.is_finite() {
@@ -394,6 +453,36 @@ fn factor_design_gram<const SCALED: bool>(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn blocked_factors_preserve_pivots_and_partial_outputs() {
+        for n in 64..=71 {
+            let mut a = vec![0.0; n * n];
+            for i in 0..n {
+                for j in 0..=i {
+                    a[i * n + j] =
+                        if i == j { 10.0 } else { ((i * 11 + j * 7) % 13) as f64 / 100.0 };
+                }
+            }
+            for bad in [false, true] {
+                if bad {
+                    a[(n - 2) * n + n - 2] = -1.0;
+                }
+                let mut expected = vec![1.0; n * n];
+                let mut actual = expected.clone();
+                assert_eq!(
+                    super::cholesky_spd_pivots_into_ordered::<false>(&a, n, &mut expected),
+                    super::cholesky_spd_pivots_into(&a, n, &mut actual)
+                );
+                assert!(expected.iter().zip(&actual).all(|(x, y)| x.to_bits() == y.to_bits()));
+                assert_eq!(
+                    super::cholesky_psd_into_ordered::<false>(&a, n, 1e-12, &mut expected),
+                    super::cholesky_psd_into(&a, n, 1e-12, &mut actual)
+                );
+                assert!(expected.iter().zip(&actual).all(|(x, y)| x.to_bits() == y.to_bits()));
+            }
+        }
+    }
     use super::*;
 
     #[test]
