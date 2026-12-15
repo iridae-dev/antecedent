@@ -312,9 +312,9 @@ impl Canonical for CapacityOptionsIdentity<'_> {
                 out.presence(false);
             }
             Some(spill) => {
-                out.presence(true)
-                    .text(&spill.path.to_string_lossy())
-                    .presence(spill.pool.is_some());
+                out.presence(true);
+                encode_path(out, &spill.path);
+                out.presence(spill.pool.is_some());
             }
         }
         out.presence(options.cancellation.is_some());
@@ -918,6 +918,22 @@ mod question_tests {
             identity(std::path::Path::new("valid-utf8")),
             "existing UTF-8 framing stays unchanged"
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn fa7_spill_options_preserve_path_bytes() {
+        use antecedent_io_core::capacity_account::SpillOptions;
+        use std::{ffi::OsString, os::unix::ffi::OsStringExt};
+        let identity = |byte| {
+            let path = OsString::from_vec(vec![b's', byte]).into();
+            let mut options = CapacityOptions::new(1024, 1 << 30, OutputRetention::DiskBacked);
+            options.spill = Some(SpillOptions { path, pool: None });
+            digest(|d| {
+                d.field("options", &CapacityOptionsIdentity(&options));
+            })
+        };
+        assert_ne!(identity(0x80), identity(0x81));
     }
 
     struct Fa7Scratch(std::path::PathBuf);

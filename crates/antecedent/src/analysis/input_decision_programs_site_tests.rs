@@ -703,3 +703,24 @@ fn fa7_target_design_preserves_variable_set_and_tag_associations() {
         }
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn fa7_compiled_prior_signal_preserves_path_bytes() {
+    use std::{ffi::OsString, os::unix::ffi::OsStringExt, path::PathBuf};
+    let identity = |byte| {
+        let path = PathBuf::from(OsString::from_vec(vec![b'p', byte]));
+        let catalog = PriorCatalog::from_sources(vec![PriorSourceRef::with_path(meta("A"), path)]);
+        let target = TargetDesign::new(EstimandFingerprint::new("ate", "t", "y"), ["t", "y"]);
+        let sources = vec![prior_source("A", "target", &["l"], &["o"])];
+        compile_prior_signal_adaptation(
+            catalog,
+            target,
+            signal_request(sources, &["f"], binomial()),
+            &ctx(),
+        )
+        .expect("paths are read at execution")
+        .identity()
+    };
+    assert_ne!(identity(0x80), identity(0x81));
+}
