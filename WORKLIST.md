@@ -3438,6 +3438,7 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-12
 - FA-8 bridge review. Restored private receipt creation. The regression now checks the receipts returned by actual derivations with and without a propagated variance. The positive case declares independent validation trials and supplies a standard error. The exact profile entered all four registered bridge items.
 - FA-7 design review. Removed the public synthetic ranking fixture and restored private EVSI assembly, transport receipt finalization and synthesis internals. Bound the five direct unit checks alongside the public integration selectors. The EVSI check now pairs each candidate with a result and holds the prior action fixed across permutations. All 49 EVSI and 57 transport tests passed with development enabled.
 - FA-7 and FA-8 facade review. Restored private support classification and study binding. The registered checks reuse existing in-crate fixtures, test the mapping of masked rows to original source indices, and compile cohort inputs through Study. The nine preference integration tests, two facade integration checks and two direct unit checks passed. Exact profiles confirmed the ledger, classifier and both cohort digests.
+- FA-7 and FA-8 follow-up. Split direct signal and preference encoding checks from the artifact and certified-route scenarios. Kept the original scenarios registered. Marked returned identity and standing values for use and refreshed only reviewed contract and design bindings with observed execution. Strict Clippy passed for the selected suites.
 
 ## 6. Appendices
 

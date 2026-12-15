@@ -656,6 +656,7 @@ impl Searcher<'_> {
 
 /// Validated, sorted, distinct candidates plus an outcome per refused one.
 #[doc(hidden)]
+#[must_use]
 pub fn prepare<'a>(
     candidates: &'a [DurableStudyCandidate],
     obligations: &[EvidenceObligation],

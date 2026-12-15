@@ -1220,6 +1220,7 @@ fn standard_normal(rng: &mut CausalRng) -> f64 {
 }
 
 #[doc(hidden)]
+#[must_use]
 pub fn record_identity(
     problem: [u8; 32],
     source: &str,

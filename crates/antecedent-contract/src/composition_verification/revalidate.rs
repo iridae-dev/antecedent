@@ -761,6 +761,7 @@ fn own_withdrawals(
 /// kept only when the named upstream holds that same record at the same
 /// coordinate, and a blocked node does not pass the record on. A mismatch is
 /// lost. Point-only and required declarations are not turned into a held record.
+#[must_use]
 pub fn evaluate_calibration(
     node: &super::graph::CompositionNode,
     blocked: bool,

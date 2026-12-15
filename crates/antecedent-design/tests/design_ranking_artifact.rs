@@ -532,6 +532,11 @@ fn altered_signal_or_update_is_refused_even_when_resealed() {
         refusal_detail(&error),
         antecedent_core::reason_details::design_ranking::SIGNAL_MISMATCH
     );
+}
+
+#[test]
+fn signal_checks_bind_the_update_mode_and_lineage_to_the_candidate() {
+    let wire = seal_guess(frozen_candidates());
     let stored = wire.candidates.iter().find(|c| c.semantic_id == "cand-1").unwrap();
     assert!(antecedent_design::design_ranking_artifact::check_signal(stored).is_ok());
     let mut relabelled = stored.clone();

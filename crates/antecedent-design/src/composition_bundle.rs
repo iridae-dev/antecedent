@@ -362,6 +362,7 @@ fn canonicalize_inspected<K: Ord>(pairs: &mut Vec<(K, f64)>) {
 /// bundle sealed before the framed form. Inspected values are a map: current seals write
 /// each pair with its value, in key order, so declaration order is not part of the digest.
 #[doc(hidden)]
+#[must_use]
 pub fn node_digest(node: &BundleNode, mode: DigestMode) -> String {
     let mut hasher = CanonicalWriter::new("antecedent.composition_bundle.node.v1");
     hasher.text(&node.id).text(node.kind.as_str()).text(&node.identity);

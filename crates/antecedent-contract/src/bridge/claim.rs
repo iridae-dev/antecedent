@@ -464,6 +464,7 @@ pub(super) fn bridged_identities(
 /// The domains of a bridged claim: nothing is identified, supported or evaluated for the
 /// target quantity. A source's evaluated status is about the source quantity and stays on the
 /// source claim, which a bridged claim names but does not restate.
+#[must_use]
 pub const fn bridged_domains() -> ClaimDomains {
     ClaimDomains::new(DomainStatus::Unknown, DomainStatus::Unknown, DomainStatus::Unknown)
 }
@@ -474,6 +475,7 @@ pub const SOURCE_ASSUMPTIONS_UNAVAILABLE: &str = "bridge_source_assumptions_unav
 
 /// The unresolved obligations of the source claim, which the bridged claim rests on as well,
 /// or one obligation standing for them when the source's assumption slot is unavailable.
+#[must_use]
 pub fn source_obligations(source: &ClaimEnvelope) -> Vec<ObligationRecord> {
     match &source.reasoning.assumptions {
         SlotAvailability::Available(slot) => {
@@ -513,6 +515,7 @@ pub(super) fn transport_obligation(
 }
 
 /// `unresolved` followed by each unresolved source obligation, as `source_assumption:<id>`.
+#[must_use]
 pub fn with_source_assumptions(unresolved: &[Arc<str>], source: &ClaimEnvelope) -> Arc<[Arc<str>]> {
     let mut out = unresolved.to_vec();
     for record in source_obligations(source) {

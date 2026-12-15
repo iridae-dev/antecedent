@@ -281,29 +281,7 @@ fn linear_with_value_relation() -> ValueModel {
 }
 
 #[test]
-fn value_relations_are_checked_identified_and_sent_to_the_certified_route() {
-    let model = linear_with_value_relation();
-    model.validate().expect("valid");
-    assert!(model.contains(&[0.0], 0.0));
-    assert!(!model.contains(&[0.5], 0.0));
-    // The set alone cannot read a value relation.
-    assert!(model.preferences.contains(&[0.5], 0.0));
-    assert_eq!(model.value_relation_gap(&model.preferences.value_relations[0], &[0.5]), Ok(-0.5));
-
-    let plain = ValueModel {
-        preferences: PreferenceSet::new(model.preferences.parameters.clone(), vec![]),
-        ..model.clone()
-    };
-    let explicit = ValueModel {
-        preferences: PreferenceSet {
-            parameters: plain.preferences.parameters.clone(),
-            relations: vec![],
-            value_relations: vec![],
-        },
-        ..plain.clone()
-    };
-    assert_eq!(plain.identity().unwrap(), explicit.identity().unwrap());
-    assert_ne!(plain.identity().unwrap(), model.identity().unwrap());
+fn value_relation_encoding_distinguishes_row_order_and_roles() {
     let relation = |rows: &[f64], weights: &[f64]| ValueRelation {
         id: "r".into(),
         origin: RelationOrigin::Declared,
@@ -330,6 +308,32 @@ fn value_relations_are_checked_identified_and_sent_to_the_certified_route() {
         antecedent_design::preference_model::encode_value_relation(&paired),
         antecedent_design::preference_model::encode_value_relation(&roles),
     );
+}
+
+#[test]
+fn value_relations_are_checked_identified_and_sent_to_the_certified_route() {
+    let model = linear_with_value_relation();
+    model.validate().expect("valid");
+    assert!(model.contains(&[0.0], 0.0));
+    assert!(!model.contains(&[0.5], 0.0));
+    // The set alone cannot read a value relation.
+    assert!(model.preferences.contains(&[0.5], 0.0));
+    assert_eq!(model.value_relation_gap(&model.preferences.value_relations[0], &[0.5]), Ok(-0.5));
+
+    let plain = ValueModel {
+        preferences: PreferenceSet::new(model.preferences.parameters.clone(), vec![]),
+        ..model.clone()
+    };
+    let explicit = ValueModel {
+        preferences: PreferenceSet {
+            parameters: plain.preferences.parameters.clone(),
+            relations: vec![],
+            value_relations: vec![],
+        },
+        ..plain.clone()
+    };
+    assert_eq!(plain.identity().unwrap(), explicit.identity().unwrap());
+    assert_ne!(plain.identity().unwrap(), model.identity().unwrap());
 
     let invalid = |edit: &dyn Fn(&mut ValueRelation)| {
         let mut broken = model.clone();

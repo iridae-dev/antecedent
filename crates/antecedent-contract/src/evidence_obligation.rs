@@ -481,6 +481,7 @@ impl EvidenceObligation {
     /// An unresolved record whose id or check cannot form an obligation (for
     /// example an id containing a reserved identity separator) is refused,
     /// never dropped.
+    #[must_use]
     pub fn from_unresolved_record(
         record: &ObligationRecord,
     ) -> Option<Result<Self, EvidenceObligationError>> {

@@ -337,6 +337,7 @@ const fn amount_of(units: u64) -> f64 {
 }
 
 #[doc(hidden)]
+#[must_use]
 pub fn sorted(values: &[String]) -> Vec<String> {
     let mut out = values.to_vec();
     out.sort();
@@ -439,6 +440,7 @@ fn provider_snapshot_label(provider_id: &str, snapshot_id: &str, lineage: &[Stri
 }
 
 #[doc(hidden)]
+#[must_use]
 pub fn snapshots_of(scored: &EvsiCandidateWire) -> Vec<String> {
     let mut snapshots = scored.request.evidence_lineage.clone();
     if let Some(provider) = &scored.provider {

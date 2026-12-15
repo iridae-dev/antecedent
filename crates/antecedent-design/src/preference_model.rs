@@ -1040,6 +1040,7 @@ fn encode_origin(out: &mut CanonicalWriter, origin: &RelationOrigin) {
 }
 
 #[doc(hidden)]
+#[must_use]
 pub fn encode_value_relation(relation: &ValueRelation) -> [u8; 32] {
     let mut out = CanonicalWriter::new("antecedent.value_model.value_relation.v1");
     out.text(&relation.id);

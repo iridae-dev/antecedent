@@ -886,6 +886,7 @@ fn sorted_distinct(ids: &[String]) -> Vec<String> {
 /// Canonical wire of a result: actions, shortfalls and tied leaders are ordered
 /// by identity, so reordering the contract's actions leaves it unchanged.
 #[doc(hidden)]
+#[must_use]
 pub fn result_wire(result: &RobustDecisionResult) -> ResultWire {
     let mut actions: Vec<ActionRobustWire> = result
         .actions

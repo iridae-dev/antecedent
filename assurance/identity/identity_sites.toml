@@ -2675,7 +2675,7 @@ item = "fn:check_signal#0"
 feeds = "SignalReceipt rebuilt from the wire; receipt.identity() must equal candidate.signal_identity"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/design_ranking_artifact.rs::altered_signal_or_update_is_refused_even_when_resealed"]
+checks = ["unit:crates/antecedent-design/tests/design_ranking_artifact.rs::altered_signal_or_update_is_refused_even_when_resealed", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::signal_checks_bind_the_update_mode_and_lineage_to_the_candidate"]
 note = "evidence_lineage is a multiset by the exact-request rule of SignalRequest::fingerprint (a repeated id is a different request); no kernel reads repeats."
 [[sites.collections]]
 name = "evidence_lineage"
@@ -2709,7 +2709,7 @@ item = "fn:request_wire#0"
 feeds = "SignalRequestWire.evidence_lineage inside the sealed ranking body (canonical() sorts again)"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/design_ranking_artifact.rs::altered_signal_or_update_is_refused_even_when_resealed"]
+checks = ["unit:crates/antecedent-design/tests/design_ranking_artifact.rs::altered_signal_or_update_is_refused_even_when_resealed", "unit:crates/antecedent-design/tests/design_ranking_artifact.rs::signal_checks_bind_the_update_mode_and_lineage_to_the_candidate"]
 note = "evidence_lineage: multiset by the exact-request rule."
 [[sites.collections]]
 name = "evidence_lineage"
@@ -2973,7 +2973,7 @@ item = "fn:encode_value_relation#0"
 feeds = "per-value-relation digest inside ValueModel::identity"
 released = false
 status = "checked"
-checks = ["adversarial:identity_sites.preferences.value_model_value_relations", "unit:crates/antecedent-design/tests/preference_shape_learning_engineering.rs::value_relations_are_checked_identified_and_sent_to_the_certified_route"]
+checks = ["adversarial:identity_sites.preferences.value_model_value_relations", "unit:crates/antecedent-design/tests/preference_shape_learning_engineering.rs::value_relations_are_checked_identified_and_sent_to_the_certified_route", "unit:crates/antecedent-design/tests/preference_shape_learning_engineering.rs::value_relation_encoding_distinguishes_row_order_and_roles"]
 [[sites.collections]]
 name = "chosen and rejected belief rows and weights"
 class = "ordered"

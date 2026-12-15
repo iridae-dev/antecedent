@@ -1388,6 +1388,7 @@ fn a_reuse_of_a_stale_result_is_refused() {
 
 #[test]
 fn a_reuse_of_a_replaced_result_is_never_valid_before_the_downstream_walk() {
+    use antecedent_contract::composition_verification::{ObservedEffect, ledger_effects};
     let mut ledger = EvidenceLedger::new();
     let a = add(&mut ledger, data("a", 0..30));
     let b = add(&mut ledger, data("b", 30..50));
@@ -1410,7 +1411,6 @@ fn a_reuse_of_a_replaced_result_is_never_valid_before_the_downstream_walk() {
         .expect("result");
     // The replacement is applied, but the downstream walk has not run: the citation of the
     // replaced result must already read as needing recomputation, never as valid.
-    use antecedent_contract::composition_verification::{ObservedEffect, ledger_effects};
     let before_read = snapshot(&ledger);
     let bindings = [("citation", cite), ("successor", replacement)];
     let effects = ledger_effects(&ledger, &bindings).expect("pending effects");
