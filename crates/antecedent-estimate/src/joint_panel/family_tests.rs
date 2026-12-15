@@ -338,6 +338,40 @@ fn broader_family_round_trips_through_the_frozen_schema_with_a_distinct_identity
 }
 
 #[test]
+fn fit_policy_distinguishes_spatial_prior_bits_and_ordered_lag_coordinates() {
+    let family = PanelFamily { spatial: Some(line(4, 1.0)), ..PanelFamily::default() };
+    let data = simulate(family.clone(), &truth(&family), 4, 6, 3);
+    let mut cases = Vec::new();
+    for mean in
+        [None, Some(0.0_f64), Some(-0.0), Some(1.0), Some(f64::from_bits(1.0_f64.to_bits() + 1))]
+    {
+        let mut lag = vec![[1.0; 3]; data.channels.len()];
+        for coordinate in 0..=lag.len() * 3 {
+            if coordinate > 0 {
+                lag[(coordinate - 1) / 3][(coordinate - 1) % 3] = 2.0;
+            }
+            let mut prior = PanelPrior::default();
+            prior.family.log_spatial_range_mean = mean;
+            prior.lag.clone_from(&lag);
+            let policy = PanelFitOptions {
+                inference: PanelInference::Bayesian {
+                    prior,
+                    sampler: PanelSamplingOptions::default(),
+                },
+                ..options(None, 0)
+            };
+            cases.push(((mean.map(f64::to_bits), coordinate), policy.identity(&data).unwrap()));
+            lag.fill([1.0; 3]);
+        }
+    }
+    for (left, a) in &cases {
+        for (right, b) in &cases {
+            assert_eq!(a == b, left == right, "{left:?} versus {right:?}");
+        }
+    }
+}
+
+#[test]
 fn family_declarations_that_do_not_match_the_panel_are_refused() {
     let base_family = PanelFamily {
         adstock: PanelAdstock::Geometric,

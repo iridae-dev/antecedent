@@ -888,7 +888,17 @@ impl PanelFitOptions {
     /// Refuses invalid source/policy; execution seed and numerical kernel policy are separate caller dependencies.
     pub fn identity(&self, data: &PanelData) -> Result<SemanticDigest, PanelError> {
         validate_fit_options(data, self)?;
-        let mut writer = CanonicalWriter::new("antecedent.estimate.joint_panel.fit_policy.v3");
+        // Old explicit spatial means lost the low bit to the presence tag.
+        // Keep v3 bytes for unaffected policies and isolate all affected keys.
+        let explicit_mean = matches!(
+            &self.inference,
+            PanelInference::Bayesian { prior, .. } if prior.family.log_spatial_range_mean.is_some()
+        );
+        let mut writer = CanonicalWriter::new(if explicit_mean {
+            "antecedent.estimate.joint_panel.fit_policy.v4"
+        } else {
+            "antecedent.estimate.joint_panel.fit_policy.v3"
+        });
         writer
             .word(self.optimizer.max_iterations as u64)
             .word(self.optimizer.gradient_tolerance.to_bits());
@@ -930,8 +940,11 @@ impl PanelFitOptions {
                     ]) {
                         writer.word(value.to_bits());
                     }
-                    writer
-                        .word(family.log_spatial_range_mean.map_or(0, |value| value.to_bits() | 1));
+                    if let Some(value) = family.log_spatial_range_mean {
+                        writer.word(1).word(value.to_bits());
+                    } else {
+                        writer.word(0);
+                    }
                 }
             }
         }
