@@ -48,7 +48,7 @@ pub fn poisson_terms(y: f64, eta: f64, weight: f64) -> Result<LikelihoodTerms, P
 /// Bernoulli logit terms.
 #[must_use]
 pub fn logit_terms(y: f64, eta: f64, weight: f64) -> LikelihoodTerms {
-    let (score_eta, neg_hessian_eta) = logit_derivatives(y, eta, weight);
+    let (score_eta, neg_hessian_eta, _) = logit_derivatives(y, eta, weight);
     LikelihoodTerms { log_value: logit_log_value(y, eta, weight), score_eta, neg_hessian_eta }
 }
 
@@ -56,7 +56,7 @@ fn logit_log_value(y: f64, eta: f64, weight: f64) -> f64 {
     -weight * (y * softplus(-eta) + (1.0 - y) * softplus(eta))
 }
 
-/// Terminal HMC log density once the Bernoulli response has been validated.
+/// Log density once the Bernoulli response has been validated.
 pub(crate) fn binary_logit_log_value(y: f64, eta: f64, weight: f64) -> f64 {
     if !eta.is_finite() {
         // With an infinite predictor the zero term can multiply an infinite softplus.
@@ -66,11 +66,11 @@ pub(crate) fn binary_logit_log_value(y: f64, eta: f64, weight: f64) -> f64 {
     -weight * softplus(signed_eta)
 }
 
-/// Score and observed curvature of one Bernoulli-logit row.
+/// Score, observed curvature and fitted probability of one Bernoulli-logit row.
 ///
 /// The log-density's two `softplus` evaluations are not part of either derivative.
-/// A gradient-only sweep uses this and leaves the log-density uncomputed.
-fn logit_derivatives(y: f64, eta: f64, weight: f64) -> (f64, f64) {
+/// Derivative sweeps also reuse the probability for separation checks.
+fn logit_derivatives(y: f64, eta: f64, weight: f64) -> (f64, f64, f64) {
     let tail = (-eta.abs()).exp();
     let denominator = 1.0 + tail;
     let (mu, complement) = if eta >= 0.0 {
@@ -78,7 +78,7 @@ fn logit_derivatives(y: f64, eta: f64, weight: f64) -> (f64, f64) {
     } else {
         (tail / denominator, 1.0 / denominator)
     };
-    (weight * (y * complement - (1.0 - y) * mu), weight * (tail / denominator / denominator))
+    (weight * (y * complement - (1.0 - y) * mu), weight * (tail / denominator / denominator), mu)
 }
 
 /// Gaussian identity-link terms with residual precision `inv_sigma2`.
@@ -518,25 +518,19 @@ impl LikelihoodPass<'_> {
             return Ok(None);
         }
         let y = self.design.y[row];
-        if !self.want_hessian && self.likelihood == BayesLikelihood::BernoulliLogit {
-            let (score, curvature) = logit_derivatives(y, eta_value, w_obs);
-            self.work_w[row] = curvature;
-            return Ok(Some(score));
-        }
-        let terms = glm_observation_terms(self.likelihood, y, eta_value, w_obs, self.inv_sigma2)?;
-        // The separation flag is read only where curvature is (the mode fit);
-        // gradient-only leapfrog evaluations discard it, so skip its exp/erfc.
-        if self.want_hessian
-            && matches!(
-                self.likelihood,
-                BayesLikelihood::BernoulliLogit | BayesLikelihood::BernoulliProbit
-            )
-        {
-            let mu = if matches!(self.likelihood, BayesLikelihood::BernoulliLogit) {
-                antecedent_kernels::sigmoid(eta_value)
-            } else {
-                antecedent_kernels::norm_cdf(eta_value)
-            };
+        let (score, curvature, probability) = match self.likelihood {
+            BayesLikelihood::BernoulliLogit => {
+                let (score, curvature, mu) = logit_derivatives(y, eta_value, w_obs);
+                (score, curvature, self.want_hessian.then_some(mu))
+            }
+            family => {
+                let terms = glm_observation_terms(family, y, eta_value, w_obs, self.inv_sigma2)?;
+                let mu = (self.want_hessian && family == BayesLikelihood::BernoulliProbit)
+                    .then(|| antecedent_kernels::norm_cdf(eta_value));
+                (terms.score_eta, terms.neg_hessian_eta, mu)
+            }
+        };
+        if let Some(mu) = probability {
             // Certain on the *observed* side: a misclassified extreme row is an outlier, not
             // evidence that the labels are separable.
             let observed_one = y > 0.5;
@@ -546,8 +540,8 @@ impl LikelihoodPass<'_> {
                 self.certain_weight += w_obs;
             }
         }
-        self.work_w[row] = terms.neg_hessian_eta;
-        Ok(Some(terms.score_eta))
+        self.work_w[row] = curvature;
+        Ok(Some(score))
     }
 
     /// Add rows `[0, apply)` of a panel whose columns are staged with stride `staged`.
@@ -720,7 +714,12 @@ pub(crate) fn log_posterior_value(
                 let r = start + local;
                 let w = design.weights.map_or(1.0, |ww| ww[r]);
                 if w != 0.0 {
-                    ll += logit_log_value(design.y[r], e, w);
+                    let y = design.y[r];
+                    ll += if y == 0.0 || y.to_bits() == 1.0_f64.to_bits() {
+                        binary_logit_log_value(y, e, w)
+                    } else {
+                        logit_log_value(y, e, w)
+                    };
                 }
             }
         }

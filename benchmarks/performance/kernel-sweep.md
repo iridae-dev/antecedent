@@ -288,3 +288,14 @@ visits observations in the original order. At 20,003 × 64 median logit
 CPU time fell from 90.97 to 73.87 ms fresh and 89.87 to 72.01 ms reused.
 The corresponding Gaussian fits moved from 25.87 to 25.00 ms and 19.21 to
 17.67 ms. The 1,025 × 97 Gaussian fits measured 5–9% slower.
+
+### Logit probabilities and objective
+
+The [comparison with 3e4bfa9ec5](kernel-terms-samples.csv) reuses the fitted probability
+already computed from the stable sigmoid tail for separation checks.
+Derivative sweeps skip log-density work. The line search uses the tested
+single-softplus expression for validated binary responses and retains
+the general expression for nonfinite predictors. Fresh 20,003-row fits
+at widths 8, 32 and 64 went from 12.12, 34.65 and 73.65 ms CPU to
+7.06, 27.93 and 66.13 ms. Reused fits went from 11.71, 33.84 and
+70.99 ms to 7.02, 28.24 and 67.13 ms.
