@@ -7704,7 +7704,7 @@ concern = ""
 [[sites]]
 id = "antecedent.bridge_transport_premise_assessment.compile_bridge_transport_premise_assessment"
 file = "crates/antecedent/src/analysis/bridge_transport_premise_assessment.rs"
-item = "fn:compile_bridge_transport_premise_assessment#0"
+item = "impl:CompiledBridgeTransportPremiseAssessment#0/fn:compile#0"
 feeds = "BridgeTransportPremiseAssessment question digest, source_digest (input CBOR digest) and SharedEvidenceContract identification; the assessment identity bound by AssessedBridgeTransportDecision"
 released = true
 status = "checked"

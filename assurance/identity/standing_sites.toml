@@ -2495,7 +2495,7 @@ checks = ["unit:crates/antecedent/tests/selective_discovery_facade_engineering.r
 [[sites]]
 id = "facade.decision_claims.scenario_claims"
 file = "crates/antecedent/src/analysis/decision_claims.rs"
-item = "fn:scenario_claims#0"
+item = "fn:prepare_scenario_claims#0"
 facets = ["kind", "support", "identification"]
 action = "set"
 released = true
@@ -2505,7 +2505,7 @@ checks = ["unit:crates/antecedent/tests/decision_claims.rs::b_claims_scenario_at
 [[sites]]
 id = "facade.decision_claims.cpdag_claims"
 file = "crates/antecedent/src/analysis/decision_claims.rs"
-item = "fn:cpdag_claims#0"
+item = "fn:prepare_cpdag_claims#0"
 facets = ["kind", "identification"]
 action = "set"
 released = true
