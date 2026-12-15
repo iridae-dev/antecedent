@@ -496,7 +496,7 @@ A combined mark counts under each mark it contains. Method:
 
 | Mark | `[ ]` | `[~]` | `[w]` | `[b]` | `[r]` | `[p]` | `[a]` | `[x]` | `[!]` | `[?]` |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Items | 93 | 2 | 0 | 58 | 9 | 10 | 8 | 94 | 4 | 3 |
+| Items | 93 | 0 | 0 | 58 | 9 | 10 | 8 | 96 | 4 | 3 |
 
 Items: 255 in total. By group: S 17, X 15, P 27, C 63, F 9, W 36, Y 15, DOC 4, L 7, B 4, FX 2, BR 11, V 11, AL 5, CC 9, FC 12, FA 8.
 
@@ -3375,13 +3375,14 @@ Status: [b][a] · Depends on: none · Blocks: W-11 revalidation and FC-12
 - Progress: The loader scan and its six tests pass. Compiled study opening checks the invariant before validation. Distribution and both scope entry points now offer retained-byte forms before their semantic checks. The facade tests reject a different artifact, a changed distribution snapshot and a correctly retained record belonging to another parent. A historical assessment remains unbound until a matching scope is supplied.
 
 #### FA-7 Check the equivalence relation at each scientific identity encoding
-Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
+Status: [x] · Depends on: FA-2 · Blocks: FC-5, FC-12
 
 - What: identify the declarations whose order, multiplicity, role or graph labelling defines scientific equality. For each family state what may vary without changing meaning and which changes must distinguish two inputs.
 - Why: `Identity.lean` proves permutation equivalence including multiplicity and separation of adjacent roles. `Framing.lean` also proves ordered, set and multiset laws. Neither chooses the relevant fields for a particular encoder. Counting callers of a writer or decoder cannot measure this gap.
 - Extends: W-2, W-3, W-9, FA-3 and `identity.static_graph_and_law_identities`. Share a check for adapters that delegate unchanged. Include a decoded form if it reconstructs the canonical value.
 - Where: use the transport, exact-law and labelled-graph checks in `assurance/adversarial/tests` as examples. Compare the production wire with an independent representation of the scientific object, including paired coordinates and distinct roles.
 - Done when: each applicable family has both directions checked within its recorded scope. Exercise an irrelevant permutation, a relevant change, moving an element across roles and the applicable duplicate rule. For ordered inputs swap unequal elements. A dropped field or sorting a key apart from its value fails. Report assumptions about valid inputs and hash collisions separately.
+- Closed at `6977435e82`. The 882 identity sites resolve with no open discovery candidates. The [bounded review](assurance/identity/fixed_assertion_review.md) records the permitted variations, distinguishing edits and admission limits for the fixed examples. The earlier profile debt below is resolved. The four finite enumerations distinguish all pairs within their specified keys. Other examples only justify their recorded bounds. Valid construction and collision resistance remain separate assumptions.
 - Completed checks include Lean proofs of whole-pair membership, key reassignment, labelled edge reindexing, unordered endpoint equality and edge-role separation. The Rust prior test enumerates 820 keyed inputs and 40 positional inputs. The campaign caught independent sorting of masses. Decoded graph tests pass after correcting endpoint bounds, and the selection graph test checks six dense orders. Graph legality and collision freedom remain separate assumptions.
 - The shared comparator passed 61 core and 393 contract tests. A self-comparison mutant failed. Constrained fixtures require separately admitted changes. The retention test now varies the selection diagram through the shared study configuration.
 - The 85 selection cases now pass with both the field writer and retention key entered. Finite SCM role multisets passed their bounded comparison. Four bridge tests now call the public compiler wrappers. The transported-law test distinguishes all 12 ordered pairs of retained rows with weights one and three, plus the unweighted case.
@@ -3409,13 +3410,15 @@ Status: [~] · Depends on: FA-2 · Blocks: FC-5, FC-12
 - The earlier 590 identity IDs were filtered to the 142 whose Rust selectors were only fixed assertions. Those checks now compare the production writer with an independent key: irrelevant reorderings agree, meaningful changes and role swaps differ, and a dropped field or a key sorted apart from its value fails. Design fixed inspected-pair order, framed delimiter-bearing links, and refused an evidence id containing '+'. `prior_signal::combine` keeps the source order it receives; the public adapter sorts before calling it. Hash collision resistance stays an assumption. Selector profiles for this pass are still owed.
 
 #### FA-8 Verify the property behind each site selector
-Status: [~] · Depends on: FA-2 · Blocks: FC-12
+Status: [x] · Depends on: FA-2 · Blocks: FC-12
 
 - What: resolve unconfirmed paths between the production item and its test. Review each fixed example for missing distinctions, then add a generated comparison, scoped exhaustive check or proof where feasible.
 - Why: a pinned selector detects changes. It cannot establish that the expected answer is independent or that the test reaches the registered code.
 - Extends: FA-2 site bindings, FA-7 additions, W-3 and S-10. Prioritize consumers that authorize reuse, release a claim or restore evidence.
 - Where: for each row in the two inventories identify the constructor, varied inputs, independent expected value and asserted observation. Bind shared helpers as well as direct tests.
 - Done when: each applicable row has a demonstrated route, documented bound and property-specific negative control or an explicit reviewed limitation. Report remaining fixed examples separately. Replacing the comparator with a self-comparison must fail the negative control.
+- Closed at `6977435e82`. Both inventories resolve, including 364 standing sites. All 84 additional links have matching execution profiles. The 24 identity and 126 standing sites flagged by the unit-test scanner are reviewed examples and bounded comparisons. The [per-site review](assurance/identity/fixed_assertion_review.md) distinguishes those scopes. Eighteen inventory, execution and registry tests passed. Both production checks detected the weighted-slot mutation. The self-comparison control still fails when the comparator compares its input with itself.
+- The final receipt run renewed `identity.static_graph_and_law_identities`, `claim_standing.never_raised` and `acceptance.retained_expected_identity`. All 13 records selected for this review are current. Ten other records remain owed across artifact acceptance and authority, ledger, composition, compiler and state. No credit for those records is implied by FA-7 or FA-8.
 - The exact-test diagnostic uses the existing Cargo target and coverage tools. Four diagnostic controls and 27 trace receipt tests pass. Profiles confirmed the prior, posterior, horizon and temporal support checks. Misdirected selectors surfaced in discovery, recovery and standing. Review the remaining misses and distinguish helper-only checks from producer checks before refreshing bindings.
 - Completed checks include the 128-case claim acceptance table, a detected dropped binding predicate and the response label table. Normalization now checks graph sample shape and preserves marginals. Planner, projection and lowering changes address scale-dependent identification. Remaining work includes checking other mass consumers, replaying affected selectors, reviewing fixed examples and refreshing formal receipts.
 - The branch DCO audit found 177 missing sign-offs through `b5c0dc3702`, including 39 commits in this effort. The author certified all 177 for retrospective sign-off using the repository’s remediation procedure. The local commit-message hook is enabled.
