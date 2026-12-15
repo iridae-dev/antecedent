@@ -105,3 +105,8 @@ distances. The input setup and output file writes are outside timing.
 | diffuse | 128 | 22024 | 14803 |
 | diffuse | 256 | 88831 | 58773 |
 | diffuse | 512 | 369840 | 231808 |
+| rank | 96 | 276625 | 184357 |
+| rank | 128 | 543781 | 334187 |
+| rank | 256 | 2568750 | 1438750 |
+| rank | 384 | 6440250 | 3470500 |
+| rank | 512 | 12280250 | 7260500 |

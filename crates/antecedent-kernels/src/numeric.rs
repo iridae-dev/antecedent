@@ -568,6 +568,48 @@ pub fn midranks_into(values: &[f64], out: &mut [f64]) -> Result<(), ViewError> {
     midranks_with_order_into(values, out, &mut Vec::new(), |_| {})
 }
 
+// Stable byte passes on the unsigned equivalent of f64::total_cmp.
+// Equal NaN payloads retain input order even though they never form a tie.
+fn rank_order(values: &[f64], order: &mut [usize]) {
+    if order.len() < 8192 || values.windows(2).all(|p| p[0].total_cmp(&p[1]).is_gt()) {
+        order.sort_by(|&i, &j| values[i].total_cmp(&values[j]));
+        return;
+    }
+    if values.windows(2).all(|p| !p[0].total_cmp(&p[1]).is_gt()) {
+        return;
+    }
+    let key = |v: f64| {
+        let bits = v.to_bits();
+        if bits >> 63 == 0 { bits ^ (1 << 63) } else { !bits }
+    };
+    // A permutation cannot change a byte histogram. Count all passes
+    // together before the first scatter, while input reads are sequential.
+    let mut histograms = vec![[0usize; 256]; 8];
+    for &v in values {
+        for (hist, byte) in histograms.iter_mut().zip(key(v).to_le_bytes()) {
+            hist[usize::from(byte)] += 1;
+        }
+    }
+    let mut scratch = vec![0; order.len()];
+    let mut src = order;
+    let mut dst = scratch.as_mut_slice();
+    for (pass, offsets) in histograms.iter_mut().enumerate() {
+        let digit = |i: usize| usize::from(key(values[i]).to_le_bytes()[pass]);
+        let mut start = 0;
+        for count in offsets.iter_mut() {
+            let next = start + *count;
+            *count = start;
+            start = next;
+        }
+        for &i in src.iter() {
+            let offset = &mut offsets[digit(i)];
+            dst[*offset] = i;
+            *offset += 1;
+        }
+        std::mem::swap(&mut src, &mut dst);
+    }
+}
+
 /// Compute the same midranks as [`midranks_into`], retaining the ascending permutation in
 /// `order` and visiting the size of each group tied by ordinary floating-point equality.
 /// The visitor sees the tied groups in ascending order, omitting singletons.
@@ -589,7 +631,7 @@ pub fn midranks_with_order_into(
     let n = values.len();
     order.clear();
     order.extend(0..n);
-    order.sort_by(|&i, &j| values[i].total_cmp(&values[j]));
+    rank_order(values, order);
     let mut i = 0usize;
     while i < n {
         let mut j = i + 1;
@@ -711,6 +753,26 @@ fn squared_sum_overflows_f64(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn large_rank_order_matches_stable_total_order() {
+        let cases = [
+            0.0,
+            -0.0,
+            f64::NAN,
+            -f64::NAN,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            1.0,
+            -3.0,
+            f64::from_bits(1),
+        ];
+        let values: Vec<_> = cases.into_iter().cycle().take(9001).collect();
+        let mut order: Vec<_> = (0..values.len()).collect();
+        let mut reference = order.clone();
+        reference.sort_by(|&a, &b| values[a].total_cmp(&values[b]));
+        super::rank_order(&values, &mut order);
+        assert_eq!(order, reference);
+    }
     use super::*;
 
     #[test]
