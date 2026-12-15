@@ -527,6 +527,78 @@ fn site_simulation_target_interventions() {
     });
 }
 
+/// Both temporal variants use `encode_schedule`: order, multiplicity, and the
+/// association of each intervention with its own temporal policy are retained.
+/// This checks encoding, including repeated declarations that execution may refuse.
+#[test]
+fn site_simulation_target_temporal_schedule_matches_ordered_pairs() {
+    use crate::intervention::{InterventionSequence, SequencedIntervention, TemporalPolicy};
+
+    let atoms = [(0_u32, 0_i32), (0, 1), (1, 0), (1, 1)];
+    let mut schedules = vec![vec![]];
+    for &a in &atoms {
+        schedules.push(vec![a]);
+        for &b in &atoms {
+            schedules.push(vec![a, b]);
+            for &c in &atoms {
+                schedules.push(vec![a, b, c]);
+            }
+        }
+    }
+    let cases: Vec<_> = [false, true]
+        .into_iter()
+        .flat_map(|counterfactual| {
+            schedules.iter().cloned().map(move |steps| (counterfactual, steps))
+        })
+        .collect();
+    injective(&cases, Clone::clone, |(counterfactual, steps)| {
+        let schedule = InterventionSequence::new(
+            steps
+                .iter()
+                .map(|&(variable, at)| {
+                    SequencedIntervention::new(set(variable, 1.0), TemporalPolicy::pulse(at))
+                })
+                .collect::<Vec<_>>(),
+        );
+        let target = if *counterfactual {
+            SimulationTarget::TemporalCounterfactual {
+                schedule,
+                n_rows: 1,
+                n_steps: 2,
+                window: 0,
+                panel: Arc::from([0.0, 0.0]),
+                history: Arc::from([]),
+            }
+        } else {
+            SimulationTarget::TemporalRollout {
+                schedule,
+                n_rows: 1,
+                n_steps: 2,
+                window: 0,
+                history: Arc::from([]),
+                seed: 1,
+            }
+        };
+        Some(digest(&target))
+    });
+
+    // These controls model an encoder that sorts steps or drops the policy.
+    assert!(
+        std::panic::catch_unwind(|| injective(&cases, Clone::clone, |(variant, steps)| {
+            let mut sorted = steps.clone();
+            sorted.sort_unstable();
+            Some((*variant, sorted))
+        }))
+        .is_err()
+    );
+    assert!(
+        std::panic::catch_unwind(|| injective(&cases, Clone::clone, |(variant, steps)| {
+            Some((*variant, steps.iter().map(|(variable, _)| *variable).collect::<Vec<_>>()))
+        }))
+        .is_err()
+    );
+}
+
 #[test]
 fn site_known_censoring_columns() {
     ordered_law(&trio(), |items| {

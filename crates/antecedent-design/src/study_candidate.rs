@@ -822,4 +822,97 @@ mod semantic_id_tests {
         assert!(joined.accepts_semantic_id(&joined.semantic_id_v1()));
         assert!(!joined.accepts_semantic_id(&candidate(&["c"], "mail").semantic_id()));
     }
+
+    #[test]
+    fn expected_evidence_v2_tracks_role_sets_and_variable_levels() {
+        let mut study = candidate(&[], "mail");
+        study.kind = StudyKind::Experiment;
+        study.interventions = Arc::from([variable(0), variable(1)]);
+        study.measured = Arc::from([variable(0), variable(1), variable(2)]);
+        let base = ExpectedEvidence {
+            population: Arc::from("target"),
+            interventions: Arc::from([variable(0), variable(1)]),
+            intervention_values: Arc::from([
+                InterventionAssignment { variable: variable(0), value: Value::Int64(10) },
+                InterventionAssignment { variable: variable(1), value: Value::Int64(20) },
+            ]),
+            conditioned_on: Arc::from([variable(0)]),
+            measured: Arc::from([variable(0), variable(1), variable(2)]),
+            distribution: DistributionAvailability::Joint,
+        };
+        let mut permuted = base.clone();
+        permuted.interventions = Arc::from([variable(1), variable(0)]);
+        permuted.intervention_values =
+            Arc::from([base.intervention_values[1].clone(), base.intervention_values[0].clone()]);
+        permuted.measured = Arc::from([variable(2), variable(0), variable(1)]);
+        let mut swapped_levels = base.clone();
+        swapped_levels.intervention_values = Arc::from([
+            InterventionAssignment { variable: variable(0), value: Value::Int64(20) },
+            InterventionAssignment { variable: variable(1), value: Value::Int64(10) },
+        ]);
+        let mut moved_role = base.clone();
+        moved_role.conditioned_on = Arc::from([variable(1)]);
+        let mut marginal = base.clone();
+        marginal.distribution = DistributionAvailability::SeparateMarginals {
+            variables: Arc::from([variable(0), variable(1)]),
+        };
+        let cases = [base.clone(), permuted, swapped_levels, moved_role, marginal];
+        let key = |law: &ExpectedEvidence| {
+            let set = |xs: &[VariableId]| xs.iter().map(|x| x.raw()).collect::<BTreeSet<_>>();
+            let levels = law
+                .intervention_values
+                .iter()
+                .map(|a| {
+                    let Value::Int64(value) = &a.value else { unreachable!() };
+                    (a.variable.raw(), *value)
+                })
+                .collect::<BTreeSet<_>>();
+            let distribution = match &law.distribution {
+                DistributionAvailability::Joint => None,
+                DistributionAvailability::SeparateMarginals { variables } => Some(set(variables)),
+            };
+            (
+                set(&law.interventions),
+                levels,
+                set(&law.conditioned_on),
+                set(&law.measured),
+                distribution,
+            )
+        };
+        for left in &cases {
+            assert!(left.check_against(&study).is_ok());
+            for right in &cases {
+                assert_eq!(left.v2_digest() == right.v2_digest(), key(left) == key(right));
+            }
+        }
+        let mut duplicate = base.clone();
+        duplicate.intervention_values =
+            Arc::from([base.intervention_values[0].clone(), base.intervention_values[0].clone()]);
+        assert!(duplicate.check_against(&study).is_err());
+    }
+
+    #[test]
+    fn variable_set_writer_matches_independent_membership_sets() {
+        let mut cases = Vec::new();
+        for length in 0..=4_u32 {
+            for mut code in 0..3_usize.pow(length) {
+                let values = (0..length)
+                    .map(|_| {
+                        let raw = (code % 3) as u32;
+                        code /= 3;
+                        variable(raw)
+                    })
+                    .collect::<Vec<_>>();
+                let key = values.iter().map(|value| value.raw()).collect::<BTreeSet<_>>();
+                let mut writer = CanonicalWriter::new("study-variable-set-test");
+                write_variable_set(&mut writer, &values);
+                cases.push((key, writer.finish()));
+            }
+        }
+        for (left_key, left) in &cases {
+            for (right_key, right) in &cases {
+                assert_eq!(left == right, left_key == right_key);
+            }
+        }
+    }
 }
