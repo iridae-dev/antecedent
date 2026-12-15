@@ -431,7 +431,8 @@ pub enum ContextCoordinate {
 }
 
 /// An explicit assumption that one mechanism is invariant across contexts.
-#[derive(Clone, Debug, Eq, PartialEq)]
+/// Field order is the canonical invariance order for composed and typed transports.
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct InvarianceDeclaration {
     /// Variable whose mechanism is declared invariant.
     pub variable: String,
@@ -521,15 +522,7 @@ impl ComposedModelSpec {
         out.mechanisms = self.mechanisms.iter().map(MechanismDescriptor::canonical).collect();
         out.mechanisms.sort_by(|a, b| a.variable.cmp(&b.variable));
         out.edges.sort();
-        out.invariances.sort_by(|a, b| {
-            (&a.variable, a.coordinate, &a.source, &a.target, &a.assumption_id).cmp(&(
-                &b.variable,
-                b.coordinate,
-                &b.source,
-                &b.target,
-                &b.assumption_id,
-            ))
-        });
+        out.invariances.sort();
         for diagram in &mut out.selection_diagrams {
             for node in &mut diagram.selection_nodes {
                 node.points_into.sort();

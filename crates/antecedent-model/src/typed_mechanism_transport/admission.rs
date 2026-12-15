@@ -479,14 +479,7 @@ fn identity_of(
     }
     w.word(request.invariances.len() as u64);
     let mut invariances: Vec<&InvarianceDeclaration> = request.invariances.iter().collect();
-    invariances.sort_by(|a, b| {
-        (&a.variable, a.coordinate, &a.source, &a.target).cmp(&(
-            &b.variable,
-            b.coordinate,
-            &b.source,
-            &b.target,
-        ))
-    });
+    invariances.sort();
     for i in invariances {
         w.text(&i.variable).word(i.coordinate as u64).text(&i.source).text(&i.target);
         w.text(&i.assumption_id);
@@ -564,5 +557,68 @@ mod expression_identity_tests {
             argument: Box::new(MechanismExpression::Parameter { parameter: 0 }),
         };
         assert_ne!(digest(&sin), digest(&tanh));
+    }
+}
+
+#[cfg(test)]
+mod fa7_invariance_canonical_tests {
+    use super::*;
+    use crate::compose::{
+        MechanismContext, MechanismOrigin, MechanismProvenance, SelectionDiagramDeclaration,
+    };
+    use crate::typed_mechanism_transport::{MechanismSpec, ResponseFamily};
+    #[test]
+    fn fa7_admitted_typed_transport_canonicalizes_invariance_ties() {
+        let fit = FittedMechanism {
+            spec: MechanismSpec {
+                variable: "y".into(),
+                parents: vec![],
+                mean: MeanSpec::Polynomial { degree: 1, interactions: false },
+                family: ResponseFamily::Gaussian,
+            },
+            scaling: vec![],
+            theta: vec![0.1, 1.0],
+            mean_dim: 1,
+            covariance: vec![1.0, 0.0, 0.0, 1.0],
+            n_obs: 40,
+            context: MechanismContext { population: "target".into(), regime: "observed".into() },
+            provenance: MechanismProvenance {
+                origin: MechanismOrigin::Fitted,
+                artifact_id: "fit".into(),
+                evidence_id: "data".into(),
+            },
+            tape: None,
+        };
+        let declaration = |assumption: &str| InvarianceDeclaration {
+            variable: "y".into(),
+            coordinate: ContextCoordinate::Population,
+            source: "source".into(),
+            target: "target".into(),
+            assumption_id: assumption.into(),
+        };
+        let mut request = TypedTransportRequest {
+            target: fit.context.clone(),
+            diagram: SelectionDiagramDeclaration {
+                source_population: "source".into(),
+                target_population: "target".into(),
+                selection_nodes: vec![],
+            },
+            source_mechanisms: vec![],
+            target_mechanisms: vec![fit],
+            invariances: vec![declaration("z"), declaration("a")],
+            dependence: ParameterDependence::Unknown,
+            invariance_level: 0.05,
+        };
+        let first = transport_typed(&request).unwrap().identity();
+        request.invariances.reverse();
+        let second = transport_typed(&request).unwrap().identity();
+        assert_eq!(first, second);
+        request.invariances[1] = declaration("different");
+        assert_ne!(first, transport_typed(&request).unwrap().identity());
+        request.invariances = vec![declaration("a"), declaration("a")];
+        let repeated = transport_typed(&request).unwrap().identity();
+        assert_ne!(first, repeated);
+        request.invariances.pop();
+        assert_ne!(repeated, transport_typed(&request).unwrap().identity());
     }
 }

@@ -14771,3 +14771,18 @@ name = "target variable set and tag map"
 class = "set"
 canonical = "source and binding lists retain order; target variables and tags use ordered set/map representations"
 concern = ""
+
+[[sites]]
+id = "antecedent_model.fa7.typed_mechanism_transport.admission.identity_of"
+file = "crates/antecedent-model/src/typed_mechanism_transport/admission.rs"
+item = "fn:identity_of#0"
+feeds = "Typed transport sorts invariances and selection-node targets and writes mechanism/disposition pairs and dependence blocks. Compare paired mechanisms, source/target roles, duplicate invariances and graph node membership."
+released = true
+status = "checked"
+checks = ["unit:crates/antecedent-model/src/typed_mechanism_transport/admission.rs::fa7_admitted_typed_transport_canonicalizes_invariance_ties"]
+note = "Actual admitted native-fit transport: equal-key distinct assumption permutations, changed assumption and duplicates. Other selection, mechanism and dependence permutations remain untested; reverse-tie legacy receipts require re-derivation. Digest collision resistance assumed."
+[[sites.collections]]
+name = "Invariance declarations"
+class = "multiset"
+canonical = "Sort by variable, coordinate, source, target and assumption id, retaining repeats."
+concern = ""
