@@ -31,6 +31,7 @@ class StructureExecutionTests(unittest.TestCase):
 
     def test_exact_spans_cover_compiled_handoff_and_checked_intake(self):
         self._verify(_EXECUTION + "run", "forwarded")
+        self._verify(_EXECUTION + "run_prepared", "forwarded")
         for name in ("contract_and_claim", "accept", "accept_posterior", "accept_dag"):
             with self.subTest(name=name):
                 self._verify(_EXECUTION + name, "consumer")
@@ -38,6 +39,12 @@ class StructureExecutionTests(unittest.TestCase):
 
     def test_compiled_wrapper_must_return_the_same_executed_result(self):
         fn, definition, body = self._entry(_EXECUTION + "run")
+        handoff = "Self::run_prepared(Arc::new(prepared), ctx)"
+        self.assertIn(handoff, body)
+        self.assertIsNone(structure.classify_structure_route(
+            ROOT, fn, definition, body.replace(handoff, "Self::run_prepared(other, ctx)"),
+        ))
+        fn, definition, body = self._entry(_EXECUTION + "run_prepared")
         original = "result: Arc::new(result)"
         self.assertIn(original, body)
         self.assertIsNone(structure.classify_structure_route(

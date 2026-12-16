@@ -239,6 +239,27 @@ _DECISION_BRIDGE_PREREQUISITES = (
         pin("shared_publishers.decision_bridge.check_dependency_source")),
 )
 
+_DISCOVERY_VALIDATION_HELPERS = ((_ANALYSIS + 'discovery_validation.rs', 'Study', 'prepare_discovery_validation',
+          pin("shared_publishers.discovery_validation.Study.prepare_discovery_validation")),
+         *_COMPILED_PUBLICATION, _DISCOVERY_CHECK_PROGRAM, _LOWER_DISCOVERY_CHECK)
+
+_MULTI_LEVEL_TREATMENT_HELPERS = ((_ANALYSIS + 'multi_level_treatment.rs', 'MultiLevelTreatment', 'run_request',
+          pin("shared_publishers.multi_level_treatment.MultiLevelTreatment.run_request")),
+         (_ANALYSIS + 'multi_level_treatment.rs', 'MultiLevelTreatment', 'prepare',
+          pin("shared_publishers.multi_level_treatment.MultiLevelTreatment.prepare")),
+         _UNIT_BEGIN,
+         _UNIT_FINISH,
+         ('crates/antecedent/src/analysis/multi_level_treatment.rs', 'MultiLevelTreatment', 'evaluate_retained', pin("shared_publishers.multi_level_treatment.rs.MultiLevelTreatment.evaluate_retained")),
+         ('crates/antecedent/src/analysis/multi_level_treatment.rs', None, 'publish_interval', pin("shared_publishers.multi_level_treatment.rs.publish_interval")),)
+
+_OBSERVATIONAL_SURVIVAL_HELPERS = ((_ANALYSIS + 'observational_survival.rs', 'ObservationalSurvivalEffect', 'run_request',
+          pin("shared_publishers.observational_survival.ObservationalSurvivalEffect.run_request")),
+         (_ANALYSIS + 'observational_survival.rs', 'ObservationalSurvivalEffect', 'prepare',
+          pin("shared_publishers.observational_survival.ObservationalSurvivalEffect.prepare")),
+         _FAMILY_ENTER,
+         _FAMILY_FINISH,
+         ('crates/antecedent/src/analysis/observational_survival.rs', 'ObservationalSurvivalEffect', 'evaluate_retained', pin("shared_publishers.observational_survival.rs.ObservationalSurvivalEffect.evaluate_retained")),)
+
 _ENTRIES = {
     ('crates/antecedent/src/analysis/pag_identification.rs', 'antecedent::analysis::pag_identification::CompiledPagIdentification', 'execute'): (
         pin("shared_publishers.49"),
@@ -466,7 +487,16 @@ _ENTRIES = {
     ),
     ('crates/antecedent/src/analysis/discovery_validation.rs', 'antecedent::Study', 'validate_discovery'): (
         pin("shared_publishers.87"),
-        (*_COMPILED_PUBLICATION, _DISCOVERY_CHECK_PROGRAM, _LOWER_DISCOVERY_CHECK),
+        (*_DISCOVERY_VALIDATION_HELPERS,
+         (_ANALYSIS + 'discovery_validation.rs', 'PreparedDiscoveryValidation', 'run',
+          pin("shared_publishers.discovery_validation.PreparedDiscoveryValidation.run"))),
+        (('crates/antecedent/src/analysis/discovery_validation.rs', 'use crate::analysis::program_handle::{CompiledProgramHandle, gate_program};'),),
+        'computed',
+        'Lowers the exact new program, gates that same program, and returns its complete result',
+    ),
+    (_ANALYSIS + 'discovery_validation.rs', 'antecedent::analysis::discovery_validation::PreparedDiscoveryValidation', 'run'): (
+        pin("shared_publishers.discovery_validation.PreparedDiscoveryValidation.entry"),
+        _DISCOVERY_VALIDATION_HELPERS,
         (('crates/antecedent/src/analysis/discovery_validation.rs', 'use crate::analysis::program_handle::{CompiledProgramHandle, gate_program};'),),
         'computed',
         'Lowers the exact new program, gates that same program, and returns its complete result',
@@ -620,19 +650,32 @@ _ENTRIES.update({
     ),
     ('crates/antecedent/src/analysis/multi_level_treatment.rs', 'antecedent::analysis::multi_level_treatment::MultiLevelTreatment', 'evaluate'): (
         pin("shared_publishers.123"),
-        (_UNIT_BEGIN,
-         _UNIT_FINISH,
-         ('crates/antecedent/src/analysis/multi_level_treatment.rs', 'MultiLevelTreatment', 'evaluate_retained', pin("shared_publishers.multi_level_treatment.rs.MultiLevelTreatment.evaluate_retained")),
-         ('crates/antecedent/src/analysis/multi_level_treatment.rs', None, 'publish_interval', pin("shared_publishers.multi_level_treatment.rs.publish_interval")),),
+        (*_MULTI_LEVEL_TREATMENT_HELPERS,
+         (_ANALYSIS + 'multi_level_treatment.rs', 'PreparedMultiLevelTreatment', 'run',
+          pin("shared_publishers.multi_level_treatment.PreparedMultiLevelTreatment.run"))),
+        (),
+        'computed',
+        'Admits the declared multilevel adjustment and records its interval only when returned.',
+    ),
+    (_ANALYSIS + 'multi_level_treatment.rs', 'antecedent::analysis::multi_level_treatment::PreparedMultiLevelTreatment', 'run'): (
+        pin("shared_publishers.multi_level_treatment.PreparedMultiLevelTreatment.entry"),
+        _MULTI_LEVEL_TREATMENT_HELPERS,
         (),
         'computed',
         'Admits the declared multilevel adjustment and records its interval only when returned.',
     ),
     ('crates/antecedent/src/analysis/observational_survival.rs', 'antecedent::analysis::observational_survival::ObservationalSurvivalEffect', 'evaluate'): (
         pin("shared_publishers.126"),
-        (_FAMILY_ENTER,
-         _FAMILY_FINISH,
-         ('crates/antecedent/src/analysis/observational_survival.rs', 'ObservationalSurvivalEffect', 'evaluate_retained', pin("shared_publishers.observational_survival.rs.ObservationalSurvivalEffect.evaluate_retained")),),
+        (*_OBSERVATIONAL_SURVIVAL_HELPERS,
+         (_ANALYSIS + 'observational_survival.rs', 'PreparedObservationalSurvivalEffect', 'run',
+          pin("shared_publishers.observational_survival.PreparedObservationalSurvivalEffect.run"))),
+        (),
+        'computed',
+        'Admits the exact observational survival effect and publishes a completed point report.',
+    ),
+    (_ANALYSIS + 'observational_survival.rs', 'antecedent::analysis::observational_survival::PreparedObservationalSurvivalEffect', 'run'): (
+        pin("shared_publishers.observational_survival.PreparedObservationalSurvivalEffect.entry"),
+        _OBSERVATIONAL_SURVIVAL_HELPERS,
         (),
         'computed',
         'Admits the exact observational survival effect and publishes a completed point report.',
@@ -656,7 +699,11 @@ _ENTRIES.update({
     ),
     ('crates/antecedent/src/analysis/rpcmci_portable.rs', 'antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest', 'run'): (
         pin("shared_publishers.131"),
-        (_FAMILY_ENTER,
+        ((_ANALYSIS + 'rpcmci_portable.rs', 'LearnedRpcmciRequest', 'source_study',
+          pin("shared_publishers.rpcmci_portable.LearnedRpcmciRequest.source_study")),
+         (_ANALYSIS + 'rpcmci_portable.rs', 'LearnedRpcmciRequest', 'seal_execution',
+          pin("shared_publishers.rpcmci_portable.LearnedRpcmciRequest.seal_execution")),
+         _FAMILY_ENTER,
          _FAMILY_FINISH,
          ('crates/antecedent/src/analysis/rpcmci_portable.rs', 'LearnedRpcmciRequest', 'run_with_schema', pin("shared_publishers.rpcmci_portable.rs.LearnedRpcmciRequest.run_with_schema")),
          ('crates/antecedent/src/support/trace.rs', 'DeferredPublications', 'capture', pin("shared_publishers.trace.rs.DeferredPublications.capture#4")),),
@@ -708,7 +755,9 @@ _ENTRIES.update({
     ),
     ('crates/antecedent/src/analysis/predictive_assessment.rs', 'antecedent::PreparedPredictiveAssessment', 'assess'): (
         pin("shared_publishers.141"),
-        (_FAMILY_ENTER,
+        ((_ANALYSIS + 'predictive_assessment.rs', 'PreparedPredictiveAssessment', 'seal',
+          pin("shared_publishers.predictive_assessment.PreparedPredictiveAssessment.seal")),
+         _FAMILY_ENTER,
          _FAMILY_FINISH,),
         (),
         'computed',

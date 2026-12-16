@@ -2698,6 +2698,8 @@ Rust supplied calculations now retain the lowered question and owned inputs for 
 
 Python now exposes posterior point declarations, MSM grids and individual coordinates, reusable conditional policies and the existing panel retry diagnostics. The [supplied calculation benchmark](benchmarks/performance/workflow_hotspots/supplied_calculations.md) separates setup from execution and records the live-source and cache checks.
 
+The [execution audit](docs/architecture/preparation-audit.md) accounts for all 56 compiled terminal types once. Python retains 54 directly and reaches graph identification and declared-law decisions through enclosing plans. Replay matched repeated inspection reports bitwise for all 47 registered queries. The compiled path gate passed. One missing facade conversion and nine unverified mappings remain visible in the audit for composition. The [benchmark index](benchmarks/performance/workflow_hotspots.md#retained-operation-coverage) includes setup costs and cases with little reuse benefit. This completes the retained terminal inventory. Root preparation and composition remain separate steps.
+
 **2. Present one public lifecycle.** These examples show the intended Python idiom.
 
 ```python

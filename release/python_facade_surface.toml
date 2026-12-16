@@ -416,14 +416,14 @@ reason = "Plumbing that turns a provider contract into the identity the interval
 [[entry]]
 rust = "antecedent::analysis::decision_reliability_programs::sampled_decision_estimate"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. antecedent.decision_reliability reaches the reliability components through compile_decision_reliability_assessment and compile_decision_reliability_derivation."
+status = "bound"
+python = "antecedent.decision_reliability.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::decision_reliability_programs::selection_aware_winners_curse"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. antecedent.decision_reliability reaches the reliability components through compile_decision_reliability_assessment and compile_decision_reliability_derivation."
+status = "bound"
+python = "antecedent.decision_reliability.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::declared_law::load_distribution_expecting"
@@ -440,20 +440,20 @@ reason = "No Python entry was confirmed for deriving evidence needs from a study
 [[entry]]
 rust = "antecedent::analysis::effect_constancy_consumers::published_policy_review"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. python/src/effect_constancy_review_api.rs calls ConstancyConsumers::policy_review directly, which this function wraps with a support publication."
+status = "bound"
+python = "antecedent.effect_constancy_review.prepare_policy_review"
 
 [[entry]]
 rust = "antecedent::analysis::effect_constancy_consumers::published_prior_ranking"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. python/src/effect_constancy_review_api.rs calls ConstancyConsumers::rank_prior_sources directly, which this function wraps with a support publication."
+status = "bound"
+python = "antecedent.effect_constancy_review.prepare_prior_ranking"
 
 [[entry]]
 rust = "antecedent::analysis::effect_constancy_consumers::published_transport_diagnostic"
 kind = "fn"
-status = "missing"
-reason = "The Python transport_diagnostic calls ConstancyConsumers::transport_diagnostic directly. This Rust wrapper adds the support publication."
+status = "bound"
+python = "antecedent.effect_constancy_review.prepare_transport_diagnostic"
 
 [[entry]]
 rust = "antecedent::analysis::joint_law_propagation::consume_joint_distribution"
@@ -471,38 +471,38 @@ reason = "JointDistributionArtifact.load binds the bytes to its retained_identit
 [[entry]]
 rust = "antecedent::analysis::joint_law_propagation::published_aligned_draw_moments"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. Python reads the same artifact through antecedent.joint_distribution.JointDistributionArtifact.load and its moment accessors."
+status = "bound"
+python = "antecedent.joint_distribution.prepare_moments"
 
 [[entry]]
 rust = "antecedent::analysis::joint_law_propagation::published_interventional_probability_above"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. Python reads the same artifact through antecedent.joint_distribution.JointDistributionArtifact.load and its moment accessors."
+status = "bound"
+python = "antecedent.joint_distribution.prepare_exceedance"
 
 [[entry]]
 rust = "antecedent::analysis::joint_law_propagation::published_joint_moments"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. Python reads the same artifact through antecedent.joint_distribution.JointDistributionArtifact.load and its moment accessors."
+status = "bound"
+python = "antecedent.joint_distribution.prepare_moments"
 
 [[entry]]
 rust = "antecedent::analysis::joint_law_propagation::published_loaded_joint_moments"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. Python reads the same artifact through antecedent.joint_distribution.JointDistributionArtifact.load and its moment accessors."
+status = "bound"
+python = "antecedent.joint_distribution.prepare_loaded_moments"
 
 [[entry]]
 rust = "antecedent::analysis::joint_law_propagation::published_loaded_joint_moments_expecting"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. Python reads the same artifact through antecedent.joint_distribution.JointDistributionArtifact.load and its moment accessors."
+status = "bound"
+python = "antecedent.joint_distribution.prepare_loaded_moments"
 
 [[entry]]
 rust = "antecedent::analysis::joint_law_propagation::published_posterior_interval"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. Python reads the same artifact through antecedent.joint_distribution.JointDistributionArtifact.load and its moment accessors."
+status = "bound"
+python = "antecedent.joint_distribution.prepare_posterior_interval"
 
 [[entry]]
 rust = "antecedent::analysis::measured_exposure::PreparedMeasuredExposure"
@@ -525,8 +525,8 @@ python = "antecedent.exposure_measurement.ExposureDraws.export"
 [[entry]]
 rust = "antecedent::analysis::mechanism_discrepancy::published_mechanism_discrepancy"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. python/src/mechanism_discrepancy_api.rs calls run_mechanism_discrepancy directly, which this function wraps with a support publication."
+status = "bound"
+python = "antecedent.mechanism_discrepancy.prepare"
 
 [[entry]]
 rust = "antecedent::PooledMechanismSet::joint"
@@ -555,8 +555,8 @@ python = "antecedent.mechanism_revision.PooledMechanisms.dependence"
 [[entry]]
 rust = "antecedent::analysis::msm_sensitivity::published_msm_ate_bounds"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.msm_sensitivity.prepare_point"
 
 [[entry]]
 rust = "antecedent::analysis::law_plan::LawPlan::compile"
@@ -721,140 +721,140 @@ reason = "No Python entry was confirmed for requesting an operation report from 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::categorical_treatment"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::covariance_entries"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::dirichlet_mean"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::dirichlet_supported"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::known_variance"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::latent_class"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::learned_continuous"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::local_quadratic"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::marginal_structural_model"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::mechanism_coefficients"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::mediation_coefficients"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::normal_mean"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::score_contrast"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::smoothed_dose"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::posterior_point::vector_treatment"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.posterior_point.prepare"
 
 [[entry]]
 rust = "antecedent::analysis::predictive_assessment::calibration_diagnostics"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+status = "bound"
+python = "antecedent.predictive_assessment.prepare_calibration_diagnostics"
 
 [[entry]]
 rust = "antecedent::analysis::predictive_assessment::distribution_drift_diagnostic"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+status = "bound"
+python = "antecedent.predictive_assessment.prepare_distribution_drift"
 
 [[entry]]
 rust = "antecedent::analysis::predictive_assessment::proper_score_brier"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+status = "bound"
+python = "antecedent.predictive_assessment.prepare_case_score"
 
 [[entry]]
 rust = "antecedent::analysis::predictive_assessment::proper_score_case"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+status = "bound"
+python = "antecedent.predictive_assessment.prepare_case_score"
 
 [[entry]]
 rust = "antecedent::analysis::predictive_assessment::proper_score_crps_gaussian"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+status = "bound"
+python = "antecedent.predictive_assessment.prepare_case_score"
 
 [[entry]]
 rust = "antecedent::analysis::predictive_assessment::proper_score_energy"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+status = "bound"
+python = "antecedent.predictive_assessment.prepare_case_score"
 
 [[entry]]
 rust = "antecedent::analysis::predictive_assessment::proper_score_log_gaussian"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+status = "bound"
+python = "antecedent.predictive_assessment.prepare_case_score"
 
 [[entry]]
 rust = "antecedent::analysis::predictive_assessment::score_difference_variance"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+status = "bound"
+python = "antecedent.predictive_assessment.prepare_score_difference_variance"
 
 [[entry]]
 rust = "antecedent::analysis::preview_obligation"
@@ -865,14 +865,14 @@ reason = "No Python entry was confirmed for constructing a preview obligation fr
 [[entry]]
 rust = "antecedent::analysis::published_randomized_quantile_on_grid"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.experiment.prepare_randomized_quantile_on_grid"
 
 [[entry]]
 rust = "antecedent::analysis::published_stability_frequencies"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.selective_discovery.prepare_stability_frequencies"
 
 [[entry]]
 rust = "antecedent::analysis::randomized_missing::responder_weighted_itt"
@@ -1696,14 +1696,14 @@ python = "native:python/src/mechanism_discrepancy_api.rs"
 [[entry]]
 rust = "antecedent::analysis::mechanism_reuse::evaluate_retained_mechanism"
 kind = "fn"
-status = "missing"
-reason = "Python does not expose evaluating a newly identified attribution or simulation query against an existing fitted mechanism with matching execution identities."
+status = "bound"
+python = "native:python/src/compiled_route_api.rs"
 
 [[entry]]
 rust = "antecedent::analysis::mechanism_reuse::retain_fitted_mechanism"
 kind = "fn"
-status = "missing"
-reason = "Python does not expose a retained fit from a prepared attribution or simulation bound to its observation and data snapshot identities."
+status = "bound"
+python = "native:python/src/mechanism_reuse_api.rs"
 
 [[entry]]
 rust = "antecedent::analysis::msm_sensitivity::msm_sensitivity"
@@ -2604,8 +2604,8 @@ python = "native:python/src/cross_world_api.rs"
 [[entry]]
 rust = "antecedent::design::declare_study_candidate"
 kind = "fn"
-status = "missing"
-reason = "No call in python/src or python/antecedent; python/src/repair_api.rs builds DurableStudyCandidate values for repair but does not call this declaration function. Called only by Rust tests."
+status = "bound"
+python = "antecedent.repair.declare_study_candidate"
 
 [[entry]]
 rust = "antecedent::design::preview_design_rank"
@@ -2716,8 +2716,8 @@ reason = "composition-graph or planner plumbing executed behind the prepared stu
 [[entry]]
 rust = "antecedent::estimate::nested_markov_binary::published_nested_markov_pilot"
 kind = "fn"
-status = "missing"
-reason = "No Python entry calls it: only Rust tests do."
+status = "bound"
+python = "antecedent.transport.advanced.prepare"
 
 [[entry]]
 rust = "antecedent::estimate::require_identified"
@@ -2836,8 +2836,8 @@ reason = "composition-graph or planner plumbing executed behind the prepared stu
 [[entry]]
 rust = "antecedent::io::compiled_study::open_retained"
 kind = "fn"
-status = "missing"
-reason = "Checked python/src/compiled_study_api.rs and antecedent.compiled_study.open_study: Python opens a study with its expected invariant identity only, and no call takes a separate retained container identity."
+status = "bound"
+python = "antecedent.compiled_study.open_study"
 
 [[entry]]
 rust = "antecedent::io::decode_model_bundle_bytes"
@@ -5237,8 +5237,8 @@ reason = "A law-plan decision node compiles and runs the declared-law decision. 
 [[entry]]
 rust = "antecedent::analysis::claim_decision_programs::compile_decision_functional"
 kind = "fn"
-status = "missing"
-reason = "A compiled-program entry with no Python entry of its own yet; it computes nothing outside the compiler, and the program family it compiles is reached from Python only through the entries bound to that family."
+status = "bound"
+python = "antecedent.composition.prepare_distribution_functional"
 
 [[entry]]
 rust = "antecedent::analysis::claim_decision_programs::compile_identified_set_decision"
@@ -5267,8 +5267,8 @@ python = "native:python/src/descriptive_api.rs"
 [[entry]]
 rust = "antecedent::analysis::design_planning_programs::compile_choice_study_ranking"
 kind = "fn"
-status = "missing"
-reason = "A compiled-program entry with no Python entry of its own yet; it computes nothing outside the compiler, and the program family it compiles is reached from Python only through the entries bound to that family."
+status = "bound"
+python = "antecedent.choice_inference.prepare_ranking"
 
 [[entry]]
 rust = "antecedent::analysis::design_planning_programs::compile_design_ranking"
@@ -5438,8 +5438,8 @@ python = "native:python/src/decision_reliability_api.rs"
 [[entry]]
 rust = "antecedent::analysis::input_decision_programs::compile_evidence_obligations"
 kind = "fn"
-status = "missing"
-reason = "A compiled-program entry with no Python entry of its own yet; it computes nothing outside the compiler, and the program family it compiles is reached from Python only through the entries bound to that family."
+status = "bound"
+python = "antecedent.repair.prepare_obligations"
 
 [[entry]]
 rust = "antecedent::analysis::input_decision_programs::compile_finite_action_decision"
@@ -5992,8 +5992,8 @@ reason = "Deprecated direct facade path, kept for Rust callers until its removal
 [[entry]]
 rust = "antecedent::estimate::joint_panel::fit_panel_with_nuts_diagnostics"
 kind = "fn"
-status = "missing"
-reason = "Rust callers can request per-chain No-U-Turn diagnostics for the numerical panel fit. The Python joint-panel API uses the compiled JointPanelResponse route and does not expose this diagnostics sidecar."
+status = "bound"
+python = "antecedent.joint_panel.PreparedPanel.estimate_with_nuts_diagnostics"
 
 [[entry]]
 rust = "antecedent::estimate::joint_panel::project_panel_law"
@@ -7582,3 +7582,225 @@ kind = "type"
 status = "bound"
 python = "antecedent.selective_discovery.PreparedSelectiveSearch"
 reason = "The session lends its current statistics to the prepared static or temporal request during execution."
+
+[[entry]]
+rust = "antecedent::analysis::PreparedCalculation"
+kind = "type"
+status = "bound"
+python = "native:python/src/posterior_point_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::categorical_treatment::PreparedCategoricalTreatment"
+kind = "type"
+status = "bound"
+python = "antecedent.categorical_treatment.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::decision_reliability_programs::prepare_sampled_decision_estimate"
+kind = "fn"
+status = "bound"
+python = "antecedent.decision_reliability.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::decision_reliability_programs::prepare_selection_aware_winners_curse"
+kind = "fn"
+status = "bound"
+python = "antecedent.decision_reliability.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::dose_grid_functional::PreparedDoseGridFunctional"
+kind = "type"
+status = "bound"
+python = "antecedent.dose_grid.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::effect_constancy::PreparedEffectConstancy"
+kind = "type"
+status = "bound"
+python = "antecedent.temporal.prepare_effect_constancy"
+
+[[entry]]
+rust = "antecedent::analysis::effect_constancy_consumers::PreparedConstancyReview"
+kind = "type"
+status = "bound"
+python = "antecedent.effect_constancy_review.prepare_policy_review"
+
+[[entry]]
+rust = "antecedent::analysis::joint_law_propagation::PreparedDistributionSummary"
+kind = "type"
+status = "bound"
+python = "antecedent.joint_distribution.prepare_moments"
+
+[[entry]]
+rust = "antecedent::analysis::latent_class_effects::PreparedLatentClassEffects"
+kind = "type"
+status = "bound"
+python = "antecedent.latent_class.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::mechanism_discrepancy::PreparedMechanismDiscrepancy"
+kind = "type"
+status = "bound"
+python = "antecedent.mechanism_discrepancy.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::msm_sensitivity::prepare_msm_ate_bounds"
+kind = "fn"
+status = "bound"
+python = "antecedent.msm_sensitivity.prepare_point"
+
+[[entry]]
+rust = "antecedent::analysis::msm_sensitivity::prepare_msm_sensitivity"
+kind = "fn"
+status = "bound"
+python = "antecedent.msm_sensitivity.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::multi_level_treatment::PreparedMultiLevelTreatment"
+kind = "type"
+status = "bound"
+python = "antecedent.multi_level_treatment.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation"
+kind = "type"
+status = "bound"
+python = "antecedent.nonlinear_mediation.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::observational_survival::PreparedObservationalSurvivalEffect"
+kind = "type"
+status = "bound"
+python = "antecedent.observational_survival.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_categorical_treatment"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_covariance_entries"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_dirichlet_mean"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_dirichlet_supported"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_known_variance"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_latent_class"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_learned_continuous"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_local_quadratic"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_marginal_structural_model"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_mechanism_coefficients"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_mediation_coefficients"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_normal_mean"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_score_contrast"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_smoothed_dose"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::prepare_vector_treatment"
+kind = "fn"
+status = "bound"
+python = "antecedent.posterior_point.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::prepare_randomized_quantile_on_grid"
+kind = "fn"
+status = "bound"
+python = "antecedent.experiment.prepare_randomized_quantile_on_grid"
+
+[[entry]]
+rust = "antecedent::analysis::prepare_stability_frequencies"
+kind = "fn"
+status = "bound"
+python = "antecedent.selective_discovery.prepare_stability_frequencies"
+
+[[entry]]
+rust = "antecedent::analysis::rpcmci_portable::PreparedPortableRpcmci"
+kind = "type"
+status = "bound"
+python = "antecedent.rpcmci_portable.prepare"
+
+[[entry]]
+rust = "antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery"
+kind = "type"
+status = "bound"
+python = "antecedent.selective_discovery.prepare_split"
+
+[[entry]]
+rust = "antecedent::analysis::temporal_counterfactual::PreparedTemporalCounterfactual"
+kind = "type"
+status = "bound"
+python = "antecedent.temporal_counterfactual.prepare_fixed_population"
+
+[[entry]]
+rust = "antecedent::analysis::vector_treatment::PreparedVectorTreatment"
+kind = "type"
+status = "bound"
+python = "antecedent.vector_treatment.prepare"
+
+[[entry]]
+rust = "antecedent::estimate::nested_markov_binary::prepare_nested_markov_pilot"
+kind = "fn"
+status = "bound"
+python = "antecedent.transport.advanced.prepare"

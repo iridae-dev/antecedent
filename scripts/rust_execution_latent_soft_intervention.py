@@ -61,6 +61,16 @@ _ENTRIES = {
     (_SOURCE, _OWNER + "LatentSoftInterventionForecast", "action_marginal"): (
         pin("latent_soft_intervention.10"),
         (
+            (_PROPAGATION, "JointLawInputs", "mixture",
+             pin("latent_soft_intervention.propagation.JointLawInputs.mixture")),
+            (_PROPAGATION, "JointLawInputs", "evaluate",
+             pin("latent_soft_intervention.propagation.JointLawInputs.evaluate")),
+            (_PROPAGATION, "JointLawInputs", "new",
+             pin("latent_soft_intervention.propagation.JointLawInputs.new")),
+            (_PROPAGATION, "JointLawInputs", "compile",
+             pin("latent_soft_intervention.propagation.JointLawInputs.compile")),
+            (_PROPAGATION, "CompiledJointLawPropagation", "run",
+             pin("latent_soft_intervention.propagation.CompiledJointLawPropagation.run")),
             (_PROPAGATION, None, "propagate_mixture",
              pin("latent_soft_intervention.propagation.propagate_mixture")),
             (_PROPAGATION, None, "propagate", 

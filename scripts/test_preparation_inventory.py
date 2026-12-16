@@ -32,13 +32,20 @@ class PreparationInventoryTests(unittest.TestCase):
         table = audit.split("| Terminal types | Python boundary | Status |\n", 1)[1]
         rows = table.split("\n\n", 1)[0].splitlines()[1:]
         names = []
+        nested = set()
         for row in rows:
             types, boundary, status = (
                 row.removeprefix("| ").removesuffix(" |").split(" | ")
             )
-            self.assertIn(status, {"Retained", "Nested", "Open"})
+            self.assertIn(status, {"Retained", "Nested"}, row)
             self.assertTrue(boundary.strip())
-            names.extend(name.strip("`") for name in types.split(", "))
+            terminals = [name.strip("`") for name in types.split(", ")]
+            names.extend(terminals)
+            if status == "Nested":
+                nested.update(terminals)
+        self.assertEqual(
+            nested, {"CompiledDeclaredLawDecision", "CompiledGraphIdentification"}
+        )
         self.assertCountEqual(
             names, [name for _, name in self.index["compiled_terminals"]]
         )

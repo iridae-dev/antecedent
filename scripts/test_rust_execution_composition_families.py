@@ -6,7 +6,11 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from detail_constants import resolve_rust
-from rust_execution_composition_families import _ENTRIES, _HELPERS, classify_composition_families
+from rust_execution_composition_families import (
+    _ENTRIES,
+    _HELPERS,
+    classify_composition_families,
+)
 from test_evidence import rust_items
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +32,60 @@ class CompositionFamilyExecutionTests(unittest.TestCase):
             if result is not None:
                 witnesses.append(result)
         return witnesses
+
+    def assert_shared_mutation_rejected(self, helper, before, after):
+        """Every owner must lose its witness if the shared implementation changes."""
+        keys = [key for key, entry in _ENTRIES.items() if helper in entry[1]]
+        self.assertTrue(keys)
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            for source in {_HELPERS[name][0] for key in keys for name in _ENTRIES[key][1]}:
+                destination = root / source
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text((ROOT / source).read_text(encoding="utf-8"), encoding="utf-8")
+            for key in keys:
+                self.assertEqual(len(self.witnesses(key, root=root)), 1, key)
+            source = root / _HELPERS[helper][0]
+            text = source.read_text(encoding="utf-8")
+            self.assertIn(before, text)
+            source.write_text(text.replace(before, after), encoding="utf-8")
+            for key in keys:
+                self.assertEqual(self.witnesses(key, root=root), [], key)
+
+    def test_internal_evidence_ranking_cannot_publish_an_independent_result(self):
+        self.assert_shared_mutation_rejected(
+            "execute_routes", "Some(evaluate_for_evidence_plan(value_request(",
+            "Some(design_ranking::evaluate(value_request(",
+        )
+
+    def test_valuation_receipts_require_a_successful_ranking(self):
+        self.assert_shared_mutation_rejected(
+            "publish_valuations", "if result.is_ok() {", "if result.is_err() {",
+        )
+
+    def test_study_ranking_suppresses_nested_evsi_receipts(self):
+        self.assert_shared_mutation_rejected(
+            "run_study_evaluation", "DeferredPublications::capture(|| compiled.execute(",
+            "publish_immediately(|| compiled.execute(",
+        )
+
+    def test_split_cannot_use_the_analysis_rows_for_discovery(self):
+        self.assert_shared_mutation_rejected(
+            "discover_part", "adapter.run_kernel(contract, &split.discovery, ctx)",
+            "adapter.run_kernel(contract, &split.analysis, ctx)",
+        )
+
+    def test_retained_study_ranking_cannot_ignore_changed_admission(self):
+        key = next(key for key in _ENTRIES if (key[1] or "").endswith("::PreparedStudyEvaluation"))
+        self.assertEqual(self.witnesses(key, change=lambda text: text.replace(
+            "ctx.admission().available().bytes() == self.available", "true",
+        )), [])
+
+    def test_retained_split_cannot_claim_an_interval(self):
+        key = next(key for key in _ENTRIES if (key[1] or "").endswith("::PreparedSplitDiscovery"))
+        self.assertEqual(self.witnesses(key, change=lambda text: text.replace(
+            "publication.finish_without_interval(", "publication.finish(",
+        )), [])
 
     def test_each_reviewed_entry_resolves_only_its_concrete_span(self):
         for entry, (_, _, disposition, _) in _ENTRIES.items():

@@ -41,6 +41,36 @@ def classify_diagnostic_families(root, fn, definition, body):
 
 
 _HELPERS = {
+    'ProgramPublication.family_step': (
+        'crates/antecedent/src/analysis/program_handle.rs', 'ProgramPublication', 'family_step',
+        pin("diagnostic_families.program_handle.ProgramPublication.family_step"),
+    ),
+    'ProgramPublication.finish': (
+        'crates/antecedent/src/analysis/program_handle.rs', 'ProgramPublication', 'finish',
+        pin("diagnostic_families.program_handle.ProgramPublication.finish"),
+    ),
+    'ProgramPublication.finish_with': (
+        'crates/antecedent/src/analysis/program_handle.rs', 'ProgramPublication', 'finish_with',
+        pin("diagnostic_families.program_handle.ProgramPublication.finish_with"),
+    ),
+    'report_seal': (_DATA_KERNEL, 'DataDiagnosticsReport', 'seal',
+        pin("diagnostic_families.data_kernel.DataDiagnosticsReport.seal")),
+    'enter_family': ('crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family',
+        pin("diagnostic_families.supplied_terminal.enter_family")),
+    'nested_family': ('crates/antecedent/src/analysis/supplied_terminal.rs', None, 'nested_family',
+        pin("diagnostic_families.supplied_terminal.nested_family")),
+    'gate_with_decision': ('crates/antecedent/src/analysis/program_handle.rs', None, 'gate_with_decision',
+        pin("diagnostic_families.program_handle.gate_with_decision")),
+    'FamilyPublication.finish': ('crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish',
+        pin("diagnostic_families.supplied_terminal.FamilyPublication.finish")),
+    'FamilyPublication.returned': ('crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'returned',
+        pin("diagnostic_families.supplied_terminal.FamilyPublication.returned")),
+    'diagnose_question': (_DATA, None, 'diagnose_question',
+        pin("diagnostic_families.data_diagnostics.diagnose_question")),
+    'policy_question': (_DATA, None, 'policy_question',
+        pin("diagnostic_families.data_diagnostics.policy_question")),
+    'context': (_DATA, None, 'context',
+        pin("diagnostic_families.data_diagnostics.context")),
     'target_evaluation': (_TARGET, None, 'evaluate_prepared_target',
         pin("diagnostic_families.target.evaluate_prepared_target")),
     'automatic_target': (_FUNCTIONAL, None, 'validate',
@@ -63,8 +93,6 @@ _HELPERS = {
         pin("diagnostic_families.data_kernel.diagnose_data")),
     'data_profile_unsealed': (_DATA_KERNEL, None, 'diagnose_data_unsealed',
         pin("diagnostic_families.data_kernel.diagnose_data_unsealed")),
-    'data_context': (_DATA_KERNEL, None, 'bind_context',
-        pin("diagnostic_families.data_kernel.bind_context")),
     'data_context_unsealed': (_DATA_KERNEL, None, 'bind_context_unsealed',
         pin("diagnostic_families.data_kernel.bind_context_unsealed")),
     'prepared_profiles': (_DATA, None, 'evaluate',
@@ -87,6 +115,16 @@ _HELPERS = {
         pin("diagnostic_families.assess_kernel.assess")),
 }
 
+_EXPLICIT_DATA = (
+    'enter_family', 'nested_family', 'begin', 'gate_with_decision', 'FamilyPublication.finish',
+    'ProgramPublication.family_step', 'ProgramPublication.finish', 'ProgramPublication.finish_with',
+    'data_profile_unsealed', 'report_seal',
+)
+_STUDY_DATA = _EXPLICIT_DATA + (
+    'FamilyPublication.returned', 'policy_question', 'prepared_profiles', 'context',
+    'data_context_unsealed',
+)
+
 _ENTRIES = {
     (_TARGET, None, 'refute_prepared_target'): (
         pin("diagnostic_families.23"),
@@ -100,17 +138,17 @@ _ENTRIES = {
     ),
     (_DATA, None, 'diagnose_data'): (
         pin("diagnostic_families.25"),
-        ('begin', 'finish', 'data_profile', 'data_profile_unsealed'),
+        _EXPLICIT_DATA + ('diagnose_question', 'data_profile'),
         'The explicit table publisher admits the standalone unit and returns the diagnostic profile only after the Rust kernel succeeds.',
     ),
     (_DATA, 'antecedent::PreparedStudy', 'diagnose_data'): (
         pin("diagnostic_families.26"),
-        ('begin', 'returned', 'prepared_profiles', 'data_profile', 'data_profile_unsealed', 'data_context', 'data_context_unsealed'),
+        _STUDY_DATA,
         'The prepared publisher binds query roles through neutral shared profiling and claims only a completed table-backed diagnostic.',
     ),
     (_DATA, 'antecedent::PreparedBatch', 'diagnose_data'): (
         pin("diagnostic_families.27"),
-        ('begin', 'returned', 'batch_profiles', 'prepared_profiles', 'data_profile', 'data_profile_unsealed', 'data_context', 'data_context_unsealed'),
+        _STUDY_DATA + ('batch_profiles',),
         'The batch publisher shares only compatible profiles and claims a completed ordered batch of table-backed reports without publishing member units.',
     ),
     (_STALENESS, 'antecedent::PreparedStudy', 'staleness_baseline'): (

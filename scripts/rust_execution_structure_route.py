@@ -26,11 +26,18 @@ _CONTRACT_READ = (
     (_ANALYSIS + "contract/claim.rs", "StudyResult", "claim_with_body",
      pin("structure_route.StudyResult.claim_with_body")),
 )
-_RUN = (
-    (_ANALYSIS + "prepared/prepare.rs", "Study", "prepare",
-     pin("structure_route.Study.prepare")),
+_RETAINED = (
     (_ANALYSIS + "prepared/lifecycle.rs", "PreparedStudy", "estimate_retained",
      pin("structure_route.PreparedStudy.estimate_retained")),
+)
+_RUN = (
+    (_ROUTE, "CompiledExecution", "run_prepared",
+     pin("structure_route.route.CompiledExecution.run_prepared")),
+    (_ANALYSIS + "prepared/prepare.rs", "Study", "prepare_with_diagnostics",
+     pin("structure_route.Study.prepare_with_diagnostics")),
+    (_ANALYSIS + "prepared/prepare.rs", "Study", "prepare",
+     pin("structure_route.Study.prepare")),
+    *_RETAINED,
 )
 _QUERY_BOUND = (
     (_ACCEPTANCE, None, "query_digest",
@@ -76,6 +83,10 @@ _READS = {
     "run": (
         pin("structure_route.16"), _RUN,
         "forwarded", "Returns the exact prepared handle and the single result it executed",
+    ),
+    "run_prepared": (
+        _RUN[0][-1], _RETAINED,
+        "forwarded", "Executes the retained study and returns its exact result with that study",
     ),
     "contract_and_claim": (
         _CONTRACT_WRAPPER[-1], _CONTRACT_READ,

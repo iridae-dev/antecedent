@@ -5694,7 +5694,7 @@ witness = "self.run_unnamed(ctx)"
 path = "antecedent::PreparedStudy::reconfigure_execution"
 source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
 disposition = "forwarded"
-witness = "self.analysis.prepare_deferred_retaining(&self.plan, ctx)"
+witness = "self.analysis.prepare_deferred_retaining(&self.plan, Diagnostics::Retained(self), ctx)"
 
 [[rust_result]]
 path = "antecedent::PreparedStudy::rebind_data"
@@ -5904,7 +5904,7 @@ witness = "live.result.as_ref()"
 path = "antecedent::analysis::api::estimate_with_graph_selection_per_imputation"
 source = "crates/antecedent/src/analysis/imputed_graph_selection.rs"
 disposition = "computed"
-witness = "publication.finish(Ok(result))"
+witness = "PreparedGraphSelectionPerImputation::bind(data, spec, selection, question)?.execute( ctx, effect_study, publication, )"
 
 [[rust_result]]
 path = "antecedent::analysis::events::PreparedEventForecast::count_coverage_candidate"
@@ -6071,7 +6071,7 @@ witness = "publication.finish(self.evaluate(&scoped).map_err(CausalError::from))
 path = "antecedent::Study::seal_dose_grid_bias_aware"
 source = "crates/antecedent/src/analysis/compiled_dose_grid_bias_aware.rs"
 disposition = "computed"
-witness = "let artifact = DoseGridArtifactWire::seal_bias_aware_fit(request, &run.fit)?; publication.finish(Ok(SealedDoseGridBiasAware"
+witness = "let (sealed, run) = compiled.seal_retained(request, ctx)?; Ok(SealedDoseGridBiasAware { sealed, run, compiled })"
 
 [[rust_result]]
 path = "antecedent::Study::identify_only"
@@ -6209,7 +6209,7 @@ witness = "sources.finish("
 path = "antecedent::analysis::joint_law_propagation::propagate"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "forwarded"
-witness = "program.execute(ctx)"
+witness = "JointLawInputs::new(declared.clone(), numbers).compile(ctx)?.run(ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::published_aligned_draw_moments"
@@ -6700,12 +6700,6 @@ disposition = "consumer"
 witness = "source.write(&invariant, Some(&claim_bytes))"
 
 [[rust_result]]
-path = "antecedent::Study::validate_discovery"
-source = "crates/antecedent/src/analysis/discovery_validation.rs"
-disposition = "computed"
-witness = "publication.finish_without_interval(Ok(DiscoveryValidation { lowered, check, report }))"
-
-[[rust_result]]
 path = "antecedent::analysis::ParticipantProcedure::run"
 source = "crates/antecedent/src/analysis/adaptive_participant_procedure.rs"
 disposition = "computed"
@@ -6865,7 +6859,7 @@ witness = "let (obligations, actions) = failure_evidence_needs(self, &inputs.res
 path = "antecedent::Study::prepare"
 source = "crates/antecedent/src/analysis/prepared/prepare.rs"
 disposition = "forwarded"
-witness = "antecedent_estimate::prepare::with_preparation_budget("
+witness = "self.prepare_with_diagnostics(ctx, Diagnostics::Evaluate)"
 
 [[rust_result]]
 path = "antecedent::Study::prepare_deferred"
@@ -6913,73 +6907,73 @@ witness = "consume_joint_distribution_in(bound, expected, ctx)"
 path = "antecedent::analysis::joint_law_propagation::propagate_aligned_functional"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "forwarded"
-witness = "propagate(&declared, PropagationRequestWire::AlignedFunctional {"
+witness = "JointLawInputs::aligned_functional(operation, x, y, functional)?.evaluate(ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::propagate_aligned_linear"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "forwarded"
-witness = "propagate(&declared, PropagationRequestWire::AlignedLinearCombination {"
+witness = "JointLawInputs::aligned_linear(operation, coefficients, x, y)?.evaluate(ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::propagate_aligned_linear_spread"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "forwarded"
-witness = "propagate(&declared, PropagationRequestWire::AlignedLinearCombination {"
+witness = "JointLawInputs::aligned_linear_spread(operation, coefficients, x, y)?.evaluate(ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::propagate_composed_exceedance"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "forwarded"
-witness = "propagate(&declared, PropagationRequestWire::AlignedExceedance {"
+witness = "JointLawInputs::composed_exceedance(operation, x, y, functional, query)?.evaluate(ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::propagate_correlation_range"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "forwarded"
-witness = "propagate(&declared, PropagationRequestWire::CorrelationRange {"
+witness = "JointLawInputs::correlation_range(operation, x, y, summary, rho_lo, rho_hi)?.evaluate(ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::propagate_dependence_envelope"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "forwarded"
-witness = "propagate(&declared, PropagationRequestWire::FrechetEnvelope {"
+witness = "JointLawInputs::dependence_envelope(operation, query, x, y)?.evaluate(ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::propagate_mixture_exceedance"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "forwarded"
-witness = "propagate(&declared, PropagationRequestWire::MixtureExceedance {"
+witness = "JointLawInputs::mixture_exceedance(components, threshold)?.evaluate(ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::propagate_spread"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "forwarded"
-witness = "propagate(&declared, PropagationRequestWire::AlignedFunctionalSpread {"
+witness = "JointLawInputs::spread(operation, x, y, functional)?.evaluate(ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::propagate_linear_moments"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "forwarded"
-witness = "linear_moments_reading(RequestedReading::Point,"
+witness = "JointLawInputs::linear_moments(operation, inputs, coefficients, covariance, dependence)? .evaluate(ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::propagate_linear_moments_spread"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "forwarded"
-witness = "linear_moments_reading(RequestedReading::Spread,"
+witness = "JointLawInputs::linear_moments_spread(operation, inputs, coefficients, covariance, dependence)? .evaluate(ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::propagate_transported_spread"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "forwarded"
-witness = "linear_moments_reading(RequestedReading::Spread,"
+witness = "JointLawInputs::transported_spread(pieces, coefficients, covariance, covariance_id)? .evaluate(ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::propagate_transported_spread_aligned"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "forwarded"
-witness = "check_propagation(&declared).map_err(Refusal::one)?"
+witness = "JointLawInputs::transported_spread_aligned( source_sampling, target_sampling, transport_functional, coefficients, )? .evaluate(ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::latent_soft_intervention::LatentSoftInterventionForecast::declared_action_law"
@@ -7042,12 +7036,6 @@ disposition = "consumer"
 witness = "let (producer, fit) = JointBayesianArtifactWire::consume_with_limits("
 
 [[rust_result]]
-path = "antecedent::analysis::latent_soft_intervention::LatentSoftInterventionForecast::action_marginal"
-source = "crates/antecedent/src/analysis/latent_soft_intervention.rs"
-disposition = "forwarded"
-witness = "propagate_mixture(&components, ctx)"
-
-[[rust_result]]
 path = "antecedent::analysis::latent_soft_intervention::replay_forecast"
 source = "crates/antecedent/src/analysis/latent_soft_intervention/artifact.rs"
 disposition = "consumer"
@@ -7064,18 +7052,6 @@ path = "antecedent::analysis::recalc_joint_bayesian::execute_joint_bayesian_with
 source = "crates/antecedent/src/analysis/recalc_joint_bayesian.rs"
 disposition = "computed"
 witness = "publication.returned();"
-
-[[rust_result]]
-path = "antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest::run"
-source = "crates/antecedent/src/analysis/rpcmci_portable.rs"
-disposition = "computed"
-witness = "publication.finish_without_interval(self.run_with_schema("
-
-[[rust_result]]
-path = "antecedent::analysis::sample_split_analysis::discover_on_split"
-source = "crates/antecedent/src/analysis/sample_split_analysis.rs"
-disposition = "computed"
-witness = "publication.finish_without_interval(Ok(SplitDiscovery {"
 
 [[rust_result]]
 path = "antecedent::analysis::sensitivity_source::SourceBackedSensitivity::checked_with_limits"
@@ -7330,8 +7306,8 @@ witness = "self.derive_with_standard_error_in("
 [[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::propagate_mixture"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
-disposition = "computed"
-witness = "operation: PropagationOperation::Mixture,"
+disposition = "forwarded"
+witness = "JointLawInputs::mixture(components)?.evaluate(ctx)"
 
 [[rust_result]]
 path = "antecedent::analysis::checked_arrival_decision::checked_fixed_trial_arrival_expecting"
@@ -8639,9 +8615,6 @@ disposition = "forwarder"
 unit = "ScientificBridgeInterval"
 direct = true
 [[row]]
-path = "antecedent::analysis::api::consume_admg_conditional_transport_artifact"
-disposition = "consumer"
-[[row]]
 path = "antecedent::analysis::api::consume_mz_transport_artifact"
 disposition = "consumer"
 [[row]]
@@ -8987,7 +8960,7 @@ witness = "let program = Arc::new(design_lowering::lower("
 path = "antecedent::analysis::mechanism_reuse::admit_retained_mechanism"
 source = "crates/antecedent/src/analysis/mechanism_reuse.rs"
 disposition = "consumer"
-witness = "let prepared = query.prepare(ctx)?;"
+witness = "let mut admitted = install_prefit(query, &retained.program, &retained.fitted)?;"
 
 [[rust_result]]
 path = "antecedent::analysis::mechanism_revision::StackedDecisionPrior::from_structures"
@@ -9328,3 +9301,435 @@ path = "antecedent_validate::PriorSensitivity::evaluate_external_alpha"
 source = "crates/antecedent-validate/src/bayesian_checks/prior_sensitivity.rs"
 disposition = "computed"
 witness = "for &mult in self.alphas.iter()"
+
+[[rust_result]]
+path = "antecedent::analysis::rpcmci_portable::PreparedPortableRpcmci::run"
+source = "crates/antecedent/src/analysis/rpcmci_portable.rs"
+disposition = "computed"
+witness = "publication.finish_without_interval(execution.map_err(search_error).and_then("
+
+[[rust_result]]
+path = "antecedent::analysis::selective_discovery::PreparedSelectiveSearch::run"
+source = "crates/antecedent/src/analysis/structure_route/selective_session.rs"
+disposition = "forwarded"
+witness = "let result = CompiledExecution::run_prepared(Arc::clone(&self.study), ctx);"
+
+[[rust_result]]
+path = "antecedent::analysis::design_ranking::prepare_for_study"
+source = "crates/antecedent/src/analysis/design_ranking.rs"
+disposition = "prepared"
+witness = "Ok(PreparedStudyEvaluation { lowered, study: study.clone(), inputs, compiled, available })"
+
+[[rust_result]]
+path = "antecedent::analysis::PreparedCalculation<T, E>::run"
+source = "crates/antecedent/src/analysis/prepared_calculation.rs"
+disposition = "computed"
+witness = "publication.finish(antecedent_core::numerical_admission::with_context(&scoped, || { (self.evaluate)(&scoped) }))"
+
+[[rust_result]]
+path = "antecedent::analysis::decision_reliability_programs::prepare_sampled_decision_estimate"
+source = "crates/antecedent/src/analysis/decision_reliability_programs.rs"
+disposition = "prepared"
+witness = "PreparedCalculation::bind(ctx, ProgramCell::DecisionReliabilityAssessment,"
+
+[[rust_result]]
+path = "antecedent::analysis::decision_reliability_programs::prepare_selection_aware_winners_curse"
+source = "crates/antecedent/src/analysis/decision_reliability_programs.rs"
+disposition = "prepared"
+witness = "PreparedCalculation::bind(ctx, ProgramCell::DecisionReliabilitySelectionAwareEvaluation,"
+
+[[rust_result]]
+path = "antecedent::analysis::msm_sensitivity::prepare_msm_ate_bounds"
+source = "crates/antecedent/src/analysis/msm_sensitivity.rs"
+disposition = "prepared"
+witness = "PreparedCalculation::bind(ctx, crate::planner::lowered::ProgramCell::MsmBoundsEstimate,"
+
+[[rust_result]]
+path = "antecedent::analysis::msm_sensitivity::prepare_msm_sensitivity"
+source = "crates/antecedent/src/analysis/msm_sensitivity.rs"
+disposition = "prepared"
+witness = "PreparedCalculation::bind(ctx, crate::planner::lowered::ProgramCell::MsmBoundsEstimate,"
+
+[[rust_result]]
+path = "antecedent::analysis::prepare_randomized_quantile_on_grid"
+source = "crates/antecedent/src/analysis/execute/randomized_quantile_path.rs"
+disposition = "prepared"
+witness = "PreparedCalculation::bind(ctx, crate::planner::lowered::ProgramCell::RandomizedQuantileGrid,"
+
+[[rust_result]]
+path = "antecedent::analysis::prepare_stability_frequencies"
+source = "crates/antecedent/src/analysis/structure_stability.rs"
+disposition = "prepared"
+witness = "PreparedCalculation::bind(ctx, crate::planner::lowered::ProgramCell::StructureStabilityFrequencies,"
+
+[[rust_result]]
+path = "antecedent::estimate::nested_markov_binary::prepare_nested_markov_pilot"
+source = "crates/antecedent/src/analysis/surface/estimate.rs"
+disposition = "prepared"
+witness = "PreparedCalculation::bind(ctx, crate::planner::lowered::ProgramCell::BinaryNestedMarkovPilot,"
+
+[[rust_result]]
+path = "antecedent::analysis::effect_constancy::PreparedEffectConstancy::run"
+source = "crates/antecedent/src/analysis/effect_constancy.rs"
+disposition = "computed"
+witness = "EffectConstancy::run_request(&self.request, ctx, Some(&self.family))"
+
+[[rust_result]]
+path = "antecedent::analysis::effect_constancy_consumers::ConstancyConsumers::prepare_policy_review"
+source = "crates/antecedent/src/analysis/effect_constancy_consumers.rs"
+disposition = "prepared"
+witness = "policy_review_question(&self, &contract, &effect);"
+
+[[rust_result]]
+path = "antecedent::analysis::effect_constancy_consumers::ConstancyConsumers::prepare_prior_ranking"
+source = "crates/antecedent/src/analysis/effect_constancy_consumers.rs"
+disposition = "prepared"
+witness = "prior_ranking_question(&self, &catalog, &target, &target_partition, &bindings);"
+
+[[rust_result]]
+path = "antecedent::analysis::effect_constancy_consumers::ConstancyConsumers::prepare_transport_diagnostic"
+source = "crates/antecedent/src/analysis/effect_constancy_consumers.rs"
+disposition = "prepared"
+witness = "transport_diagnostic_question(&self, &left, &right);"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<[f64; 4]>::loaded_joint_moments"
+source = "crates/antecedent/src/analysis/joint_law_propagation/summary.rs"
+disposition = "prepared"
+witness = "let mut prepared = Self::bind(artifact, ProgramCell::LoadedJointMoments,"
+
+[[rust_result]]
+path = "antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest::prepare"
+source = "crates/antecedent/src/analysis/rpcmci_portable.rs"
+disposition = "prepared"
+witness = "crate::support::DeferredPublications::capture(|| study.prepare(&portable))"
+
+[[rust_result]]
+path = "antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery::new"
+source = "crates/antecedent/src/analysis/sample_split_analysis.rs"
+disposition = "prepared"
+witness = "let family = super::supplied_terminal::PreparedFamily::new(ProgramCell::SampleSplitDiscovery,"
+
+[[rust_result]]
+path = "antecedent::analysis::selective_discovery::SelectiveDiscoverySession::prepare_static"
+source = "crates/antecedent/src/analysis/structure_route/selective_session.rs"
+disposition = "prepared"
+witness = "let prepared = study.prepare(ctx).map_err(|error| CompiledExecution::stage_error(error, true))?"
+
+[[rust_result]]
+path = "antecedent::analysis::selective_discovery::SelectiveDiscoverySession::prepare_temporal"
+source = "crates/antecedent/src/analysis/structure_route/selective_session.rs"
+disposition = "prepared"
+witness = "let prepared = study.prepare(ctx).map_err(|error| CompiledExecution::stage_error(error, true))?"
+
+[[rust_result]]
+path = "antecedent::analysis::categorical_treatment::CategoricalTreatment::prepare"
+source = "crates/antecedent/src/analysis/categorical_treatment.rs"
+disposition = "prepared"
+witness = "Ok(PreparedCategoricalTreatment { request, rows, family })"
+
+[[rust_result]]
+path = "antecedent::analysis::dose_grid_functional::DoseGridFunctional::prepare"
+source = "crates/antecedent/src/analysis/dose_grid_functional.rs"
+disposition = "prepared"
+witness = "Ok(PreparedDoseGridFunctional { request, program })"
+
+[[rust_result]]
+path = "antecedent::analysis::effect_constancy::EffectConstancy::prepare"
+source = "crates/antecedent/src/analysis/effect_constancy.rs"
+disposition = "prepared"
+witness = "Ok(PreparedEffectConstancy { request, family })"
+
+[[rust_result]]
+path = "antecedent::analysis::latent_class_effects::LatentClassEffects::prepare"
+source = "crates/antecedent/src/analysis/latent_class_effects.rs"
+disposition = "prepared"
+witness = "Ok(PreparedLatentClassEffects { request, family })"
+
+[[rust_result]]
+path = "antecedent::analysis::multi_level_treatment::MultiLevelTreatment::prepare"
+source = "crates/antecedent/src/analysis/multi_level_treatment.rs"
+disposition = "prepared"
+witness = "Ok(PreparedMultiLevelTreatment { request, family })"
+
+[[rust_result]]
+path = "antecedent::analysis::nonlinear_mediation::NonlinearMediation::prepare"
+source = "crates/antecedent/src/analysis/nonlinear_mediation.rs"
+disposition = "prepared"
+witness = "Ok(PreparedNonlinearMediation { request, family })"
+
+[[rust_result]]
+path = "antecedent::analysis::observational_survival::ObservationalSurvivalEffect::prepare"
+source = "crates/antecedent/src/analysis/observational_survival.rs"
+disposition = "prepared"
+witness = "Ok(PreparedObservationalSurvivalEffect { request, family })"
+
+[[rust_result]]
+path = "antecedent::analysis::temporal_counterfactual::TemporalCounterfactual::prepare"
+source = "crates/antecedent/src/analysis/temporal_counterfactual.rs"
+disposition = "prepared"
+witness = "Ok(PreparedTemporalCounterfactual { request, family })"
+
+[[rust_result]]
+path = "antecedent::analysis::vector_treatment::VectorTreatment::prepare"
+source = "crates/antecedent/src/analysis/vector_treatment.rs"
+disposition = "prepared"
+witness = "Ok(PreparedVectorTreatment { request, family })"
+
+[[rust_result]]
+path = "antecedent::PreparedPredictiveAssessment::bind_scope_record"
+source = "crates/antecedent/src/analysis/predictive_assessment.rs"
+disposition = "consumer"
+witness = "self.artifact.bind_scope_record(bytes, ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedPredictiveAssessment::bind_scope_record_expecting"
+source = "crates/antecedent/src/analysis/predictive_assessment.rs"
+disposition = "consumer"
+witness = "antecedent_io::bind_retained_artifact(bytes, retained)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::prepare_evidence_plan"
+source = "crates/antecedent/src/analysis/evidence_plan.rs"
+disposition = "prepared"
+witness = "prepare_over_routes(routes, names, request, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::evidence_plan::prepare_over_routes"
+source = "crates/antecedent/src/analysis/evidence_plan.rs"
+disposition = "prepared"
+witness = "Ok(PreparedEvidencePlan { lowered, routes, names, request })"
+
+[[rust_result]]
+path = "antecedent::analysis::predictive_assessment::CompiledCalibrationDiagnostics::prepare"
+source = "crates/antecedent/src/analysis/predictive_assessment/preparation.rs"
+disposition = "prepared"
+witness = "PreparedFamily::new(ProgramCell::PredictiveCalibrationDiagnostics,"
+
+[[rust_result]]
+path = "antecedent::analysis::predictive_assessment::CompiledCaseScore::prepare"
+source = "crates/antecedent/src/analysis/predictive_assessment/preparation.rs"
+disposition = "prepared"
+witness = "PreparedFamily::new(ProgramCell::PredictiveProperScores,"
+
+[[rust_result]]
+path = "antecedent::analysis::predictive_assessment::CompiledDistributionDrift::prepare"
+source = "crates/antecedent/src/analysis/predictive_assessment/preparation.rs"
+disposition = "prepared"
+witness = "PreparedFamily::new(ProgramCell::PredictiveDistributionDrift,"
+
+[[rust_result]]
+path = "antecedent::analysis::predictive_assessment::CompiledPredictiveAssessment::prepare"
+source = "crates/antecedent/src/analysis/predictive_assessment/preparation.rs"
+disposition = "prepared"
+witness = "PreparedFamily::new(ProgramCell::PredictiveAssessmentSealedReport,"
+
+[[rust_result]]
+path = "antecedent::analysis::predictive_assessment::CompiledScoreDifferenceVariance::prepare"
+source = "crates/antecedent/src/analysis/predictive_assessment/preparation.rs"
+disposition = "prepared"
+witness = "PreparedFamily::new(ProgramCell::PredictiveScoreDifferences,"
+
+[[rust_result]]
+path = "antecedent::GraphSelectionPerImputation::prepare"
+source = "crates/antecedent/src/analysis/imputed_graph_selection.rs"
+disposition = "prepared"
+witness = "PreparedGraphSelectionPerImputation::bind(data, spec, self, question)"
+
+[[rust_result]]
+path = "antecedent::PreparedBatch::rebind_data"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "prepared"
+witness = "self.branch_bound(Some(data), ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedBatch::reconfigure_execution"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "prepared"
+witness = ".map(|plan| plan.requote_batch_execution(ctx))"
+
+[[rust_result]]
+path = "antecedent::Study::prepare_discovery_validation"
+source = "crates/antecedent/src/analysis/discovery_validation.rs"
+disposition = "prepared"
+witness = "Ok(PreparedDiscoveryValidation { data: self.data.clone(), query: query.clone(), spec: Arc::clone(spec), check, lowered, })"
+
+[[rust_result]]
+path = "antecedent::Study::prepare_nowcast"
+source = "crates/antecedent/src/analysis/nowcast.rs"
+disposition = "prepared"
+witness = "Ok(PreparedNowcast { lowered, compiled, _lease: lease })"
+
+[[rust_result]]
+path = "antecedent::analysis::api::verify_provider_law"
+source = "crates/antecedent/src/analysis/provider_law.rs"
+disposition = "forwarded"
+witness = "verify_published(declaration, executor, plan, ctx, None)"
+
+[[rust_result]]
+path = "antecedent::analysis::api::verify_provider_law_with_closed_form"
+source = "crates/antecedent/src/analysis/provider_law.rs"
+disposition = "forwarded"
+witness = "verify_published(declaration, executor, plan, ctx, Some(form))"
+
+[[rust_result]]
+path = "antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::compile"
+source = "crates/antecedent/src/analysis/compiled_discovered_transport.rs"
+disposition = "prepared"
+witness = "Ok(CompiledDiscoveredClassTransport { request, search, search_program, lowered })"
+
+[[rust_result]]
+path = "antecedent::analysis::declared_law::assess_gaussian"
+source = "crates/antecedent/src/analysis/declared_law.rs"
+disposition = "forwarded"
+witness = "PreparedPredictiveAssessment::assess(&spec, ctx).map_err(|error| error.to_string())?"
+
+[[rust_result]]
+path = "antecedent::analysis::declared_law::conformal_gaussian"
+source = "crates/antecedent/src/analysis/declared_law.rs"
+disposition = "forwarded"
+witness = "super::conformal_interval::fixed_split(&law, target, outcomes, alpha, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::declared_law::decide_gaussian"
+source = "crates/antecedent/src/analysis/declared_law.rs"
+disposition = "forwarded"
+witness = "let result = compiled.execute(ctx).map_err(|error| error.to_string())?;"
+
+[[rust_result]]
+path = "antecedent::analysis::declared_law::gaussian_state_family"
+source = "crates/antecedent/src/analysis/declared_law.rs"
+disposition = "consumer"
+witness = "let at = family.at(&law).map_err(|error| error.to_string())?;"
+
+[[rust_result]]
+path = "antecedent::analysis::declared_law::load_distribution"
+source = "crates/antecedent/src/analysis/declared_law.rs"
+disposition = "consumer"
+witness = "let artifact = DistributionArtifact::from_bytes_in(bytes, identity, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::declared_law::load_distribution_expecting"
+source = "crates/antecedent/src/analysis/declared_law.rs"
+disposition = "consumer"
+witness = "antecedent_io_core::bind_retained_artifact(bytes, retained).map_err(|error| error.to_string())?; load_distribution(bytes, identity, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::declared_law::store_gaussian"
+source = "crates/antecedent/src/analysis/declared_law.rs"
+disposition = "forwarded"
+witness = "let stored = artifact_of_law(&law, &names, DrawPlan { draws, seed }, ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::design_ranking::prepare"
+source = "crates/antecedent/src/analysis/design_ranking.rs"
+disposition = "prepared"
+witness = "Ok(PreparedDesignRanking { lowered, inputs })"
+
+[[rust_result]]
+path = "antecedent::analysis::law_plan::RollForwardDeclaration::without_initial_state"
+source = "crates/antecedent/src/analysis/law_plan/roll_forward.rs"
+disposition = "prepared"
+witness = ".and_then(|family| family.with_initial_template(template.declaration()))"
+
+[[rust_result]]
+path = "antecedent::analysis::observation_query::ConditionalLaw::empirical_mean"
+source = "crates/antecedent/src/analysis/observation_query.rs"
+disposition = "forwarded"
+witness = "draws.mean_statement( &LinearFunctional::coordinate(self.variables.len(), index)?, &EmpiricalSettings::new(confidence)?, ctx, )"
+
+[[rust_result]]
+path = "antecedent::analysis::observational_policy::ObservationalPolicyValue::prepare"
+source = "crates/antecedent/src/analysis/observational_policy.rs"
+disposition = "prepared"
+witness = "compile_observational_policy(request.clone(), ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_vector_treatment"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, ProgramCell::VectorTreatmentBayesian,"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_categorical_treatment"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, ProgramCell::CategoricalTreatmentBayesian,"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_local_quadratic"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, quadratic_cell(namespace),"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_dirichlet_mean"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, dirichlet_cell(namespace),"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_dirichlet_supported"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, dirichlet_cell(namespace),"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_normal_mean"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, scalar_cell(namespace),"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_known_variance"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, scalar_cell(namespace),"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_covariance_entries"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, ProgramCell::SharedScenarioCovarianceBayesian,"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_score_contrast"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, score_cell(namespace),"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_mechanism_coefficients"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, ProgramCell::MechanismDiscrepancyBayesian,"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_learned_continuous"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, ProgramCell::LearnedContinuousTrialBayesian,"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_smoothed_dose"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, ProgramCell::SmoothedDoseResponseBayesian,"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_latent_class"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, ProgramCell::LatentClassEffectsBayesian,"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_mediation_coefficients"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, ProgramCell::NonlinearMediationBayesian,"
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::prepare_marginal_structural_model"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "prepared"
+witness = "super::PreparedCalculation::bind(ctx, ProgramCell::MarginalStructuralModelBayesian,"

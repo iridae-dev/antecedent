@@ -21,6 +21,8 @@ _SCORE = (
     (None, "compile_observational_policy_as", pin("observational_policy.compile_observational_policy_as")),
 )
 _LIVE = (
+    (_VALUE, "prepare", pin("observational_policy.value.prepare")),
+    (None, "compile_observational_policy", pin("observational_policy.compile_observational_policy")),
     (_POLICY, "execute", pin("observational_policy.policy.execute")),
     *_SCORE,
 )

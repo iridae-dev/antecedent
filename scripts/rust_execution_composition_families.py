@@ -33,6 +33,98 @@ def classify_composition_families(root, fn, definition, body):
 _ANALYSIS = "crates/antecedent/src/analysis/"
 
 _HELPERS = {
+    'ProgramPublication.family_step': (
+        'crates/antecedent/src/analysis/program_handle.rs', 'ProgramPublication', 'family_step',
+        pin("composition_families.program_handle.ProgramPublication.family_step"),
+    ),
+    'ProgramPublication.finish': (
+        'crates/antecedent/src/analysis/program_handle.rs', 'ProgramPublication', 'finish',
+        pin("composition_families.program_handle.ProgramPublication.finish"),
+    ),
+    'ProgramPublication.finish_with': (
+        'crates/antecedent/src/analysis/program_handle.rs', 'ProgramPublication', 'finish_with',
+        pin("composition_families.program_handle.ProgramPublication.finish_with"),
+    ),
+    'ProgramPublication.finish_without_interval': (
+        'crates/antecedent/src/analysis/program_handle.rs', 'ProgramPublication', 'finish_without_interval',
+        pin("composition_families.program_handle.ProgramPublication.finish_without_interval"),
+    ),
+    'enter_lowered_program': (
+        _ANALYSIS + 'supplied_terminal.rs', None, 'enter_lowered_program',
+        pin("composition_families.supplied_terminal.enter_lowered_program"),
+    ),
+    'enter_lowered': (
+        _ANALYSIS + 'supplied_terminal.rs', None, 'enter_lowered',
+        pin("composition_families.supplied_terminal.enter_lowered"),
+    ),
+    'PreparedFamily.new': (
+        _ANALYSIS + 'supplied_terminal.rs', 'PreparedFamily', 'new',
+        pin("composition_families.supplied_terminal.PreparedFamily.new"),
+    ),
+    'PreparedFamily.enter': (
+        _ANALYSIS + 'supplied_terminal.rs', 'PreparedFamily', 'enter',
+        pin("composition_families.supplied_terminal.PreparedFamily.enter"),
+    ),
+    'FamilyPublication.finish_without_interval': (
+        _ANALYSIS + 'supplied_terminal.rs', 'FamilyPublication', 'finish_without_interval',
+        pin("composition_families.supplied_terminal.FamilyPublication.finish_without_interval"),
+    ),
+    'FamilyPublication.returned': (
+        _ANALYSIS + 'supplied_terminal.rs', 'FamilyPublication', 'returned',
+        pin("composition_families.supplied_terminal.FamilyPublication.returned"),
+    ),
+    'gate_with_decision': (
+        _ANALYSIS + 'program_handle.rs', None, 'gate_with_decision',
+        pin("composition_families.program_handle.gate_with_decision"),
+    ),
+    'execute_routes': (
+        _ANALYSIS + 'evidence_plan.rs', None, 'execute_routes',
+        pin("composition_families.evidence_plan.execute_routes"),
+    ),
+    'route_question': (
+        _ANALYSIS + 'evidence_plan.rs', None, 'route_question',
+        pin("composition_families.evidence_plan.route_question"),
+    ),
+    'prepare_over_routes': (
+        _ANALYSIS + 'evidence_plan.rs', None, 'prepare_over_routes',
+        pin("composition_families.evidence_plan.prepare_over_routes"),
+    ),
+    'run_ranking': (
+        _ANALYSIS + 'design_ranking.rs', None, 'run_ranking',
+        pin("composition_families.design_ranking.run_ranking"),
+    ),
+    'run_study_evaluation': (
+        _ANALYSIS + 'design_ranking.rs', None, 'run_study_evaluation',
+        pin("composition_families.design_ranking.run_study_evaluation"),
+    ),
+    'Prepared.enter_valuations': (
+        _ANALYSIS + 'design_ranking.rs', 'Prepared', 'enter_valuations',
+        pin("composition_families.design_ranking.Prepared.enter_valuations"),
+    ),
+    'publish_valuations': (
+        _ANALYSIS + 'design_ranking.rs', None, 'publish_valuations',
+        pin("composition_families.design_ranking.publish_valuations"),
+    ),
+    'prepare': (
+        _ANALYSIS + 'design_ranking.rs', None, 'prepare',
+        pin("composition_families.design_ranking.prepare"),
+    ),
+    'prepare_for_study': (
+        _ANALYSIS + 'design_ranking.rs', None, 'prepare_for_study',
+        pin("composition_families.design_ranking.prepare_for_study"),
+    ),
+    'split_question': (
+        _ANALYSIS + 'sample_split_analysis.rs', None, 'split_question',
+        pin("composition_families.sample_split_analysis.split_question"),
+    ),
+    'discover_part': (
+        _ANALYSIS + 'sample_split_analysis.rs', None, 'discover_part',
+        pin("composition_families.sample_split_analysis.discover_part"),
+    ),
+    'PreparedSplitDiscovery.new': (
+        _ANALYSIS + 'sample_split_analysis.rs', 'PreparedSplitDiscovery', 'new',
+        pin("composition_families.sample_split_analysis.PreparedSplitDiscovery.new"),
+    ),
     'enter_family': (
         'crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family',
         pin("composition_families.supplied_terminal.rs.enter_family"),
@@ -239,27 +331,72 @@ _HELPERS = {
     ),
 }
 
+_PROGRAM = (
+    'nested_family', 'begin_publication', 'gate_with_decision', 'ProgramPublication.family_step',
+    'ProgramPublication.finish', 'ProgramPublication.finish_with',
+)
+_FRESH = _PROGRAM + ('enter_family',)
+_RETAINED = _PROGRAM + ('enter_lowered_program', 'enter_lowered')
+_VALUATIONS = ('Prepared.enter_valuations', 'publish_valuations', 'FamilyPublication.returned',
+               'FamilyPublication.finish', 'seal_prepared')
+_RANKING = _VALUATIONS + ('run_ranking', 'evaluate_prepared')
+_STUDY_RANKING = _VALUATIONS + ('run_study_evaluation', 'capture', 'CompiledEvsiProgram.execute')
+_EVIDENCE = _VALUATIONS + ('execute_routes', 'route_question', 'evaluate_for_evidence_plan',
+                            'evaluate_prepared')
+_SPLIT = (
+    'split_question', 'contract_on_part', 'discover_part',
+    'FamilyPublication.finish_without_interval', 'ProgramPublication.finish_without_interval',
+)
+
 _ENTRIES = {
+    (_ANALYSIS + 'evidence_plan.rs', 'antecedent::analysis::evidence_plan::PreparedEvidencePlan', 'run'): (
+        pin("composition_families.PreparedEvidencePlan.run"),
+        _RETAINED + _EVIDENCE + ('prepare_over_routes',),
+        'computed',
+        ('The retained program verifies repairs and evaluates any requested ranking before '
+        'publishing the plan. The internal ranking cannot issue a sibling receipt.'),
+    ),
+    (_ANALYSIS + 'design_ranking.rs', 'antecedent::analysis::design_ranking::PreparedDesignRanking', 'run'): (
+        pin("composition_families.PreparedDesignRanking.run"),
+        _RETAINED + _RANKING + ('prepare',),
+        'computed',
+        ('The retained ranking evaluates its bound candidates and publishes valuations only '
+        'after the artifact is sealed.'),
+    ),
+    (_ANALYSIS + 'design_ranking.rs', 'antecedent::analysis::design_ranking::PreparedStudyEvaluation', 'run'): (
+        pin("composition_families.PreparedStudyEvaluation.run"),
+        _RETAINED + _STUDY_RANKING + ('prepare_for_study',),
+        'computed',
+        ('The retained study ranking checks the current budget and cancellation, verifies '
+        'the compiled EVSI identity and suppresses the private EVSI receipt.'),
+    ),
+    (_ANALYSIS + 'sample_split_analysis.rs', 'antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery', 'run'): (
+        pin("composition_families.PreparedSplitDiscovery.run"),
+        _RETAINED + _SPLIT + ('PreparedSplitDiscovery.new', 'PreparedFamily.new', 'PreparedFamily.enter'),
+        'computed',
+        ('The split program fits only the fixed discovery partition and publishes its retained '
+        'result without an interval.'),
+    ),
     (_ANALYSIS + 'choice_inference.rs', 'antecedent::ChoiceInferenceSession', 'operating_characteristics'): (
         pin("composition_families.48"),
         ('enter_family', 'FamilyPublication.finish', 'choice_operating_characteristics'),
         'computed',
-        'The checked choice contract supplies this exact procedure or ranking. Its distinct Rust '
-        'unit admits and returns its own successful computation.',
+        ('The checked choice contract supplies this exact procedure or ranking. Its distinct Rust '
+        'unit admits and returns its own successful computation.'),
     ),
     (_ANALYSIS + 'choice_inference.rs', 'antecedent::ChoiceInferenceSession', 'rank_studies'): (
         pin("composition_families.49"),
         ('enter_family', 'FamilyPublication.finish', 'rank_studies_with_context'),
         'computed',
-        'The checked choice contract supplies this exact procedure or ranking. Its distinct Rust '
-        'unit admits and returns its own successful computation.',
+        ('The checked choice contract supplies this exact procedure or ranking. Its distinct Rust '
+        'unit admits and returns its own successful computation.'),
     ),
     (_ANALYSIS + 'choice_inference.rs', 'antecedent::ChoiceInferenceSession', 'rank_hierarchical_studies'): (
         pin("composition_families.50"),
         ('enter_family', 'FamilyPublication.finish', 'rank_hierarchical_studies'),
         'computed',
-        'The checked choice contract supplies this exact procedure or ranking. Its distinct Rust '
-        'unit admits and returns its own successful computation.',
+        ('The checked choice contract supplies this exact procedure or ranking. Its distinct Rust '
+        'unit admits and returns its own successful computation.'),
     ),
     (_ANALYSIS + 'evidence_ledger.rs', 'antecedent::EvidenceLedgerSession', 'pool_gaussian_studies'): (
         pin("composition_families.51"),
@@ -288,36 +425,35 @@ _ENTRIES = {
     ),
     (_ANALYSIS + 'evidence_plan.rs', None, 'plan_over_routes'): (
         pin("composition_families.54"),
-        ('enter_family', 'FamilyPublication.finish', 'evaluate_for_evidence_plan'),
+        _FRESH + _EVIDENCE,
         'computed',
         'The admitted plan owns fresh theorem-checked structure repairs and optionally ranks '
         'their value. Ranking is internal and emits no unreturned sibling receipt.',
     ),
     (_ANALYSIS + 'evidence_plan.rs', 'antecedent::PreparedStudy', 'evidence_plan'): (
         pin("composition_families.55"),
-        ('plan_over_routes', 'evaluate_for_evidence_plan', 'enter_family', 'FamilyPublication.finish', 'failure'),
+        _FRESH + _EVIDENCE + ('plan_over_routes', 'failure'),
         'computed',
         'Reads the prepared identification failure and forwards the completed plan unchanged from '
         'its admitted plan publisher.',
     ),
     (_ANALYSIS + 'evidence_plan.rs', 'antecedent::Study', 'evidence_plan'): (
         pin("composition_families.56"),
-        ('plan_over_routes', 'evaluate_for_evidence_plan', 'enter_family', 'FamilyPublication.finish',
-         'retained_failure'),
+        _FRESH + _EVIDENCE + ('plan_over_routes', 'retained_failure'),
         'computed',
         'Reads the lowered identification failure and forwards the completed plan unchanged from '
         'its admitted plan publisher.',
     ),
     (_ANALYSIS + 'design_ranking.rs', None, 'evaluate'): (
         pin("composition_families.57"),
-        ('enter_family', 'FamilyPublication.finish', 'evaluate_prepared', 'seal_prepared'),
+        _FRESH + _RANKING,
         'computed',
         'The ranking artifact owner gates the Rust evaluator and records a return only after '
         'sealing succeeds.',
     ),
     (_ANALYSIS + 'design_ranking.rs', None, 'evaluate_for_study'): (
         pin("composition_families.58"),
-        ('begin_publication', 'finish', 'capture', 'seal_prepared', 'CompiledEvsiProgram.execute'),
+        _FRESH + _STUDY_RANKING,
         'computed',
         'The ranking artifact owner gates the ranking and verifies the compiled EVSI identity. '
         'Its nested EVSI receipt is discarded; only the sealed artifact earns.',
@@ -425,7 +561,7 @@ _ENTRIES = {
     ),
     (_ANALYSIS + 'sample_split_analysis.rs', None, 'discover_on_split'): (
         pin("composition_families.72"),
-        ('enter_family', 'FamilyPublication.finish', 'contract_on_part'),
+        _FRESH + _SPLIT,
         'computed',
         'The exact split-discovery owner fits only the discovery partition and returns after its '
         'retained outcome is verified.',

@@ -769,6 +769,8 @@ impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::recalc_d
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::recalc_receipt::RecalcSession [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::recalc_static::MzRecalcSession [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::recalc_static::StaticResponseSession [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::rpcmci_portable::PreparedPortableRpcmci [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::sample_split_analysis::SplitDiscovery [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::selective_discovery::PreparedSelectiveSearch [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::temporal_linear_prediction::CompiledTemporalPrediction [auto]
@@ -870,6 +872,8 @@ impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::recalc_dr::
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::recalc_receipt::RecalcSession [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::recalc_static::MzRecalcSession [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::recalc_static::StaticResponseSession [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::rpcmci_portable::PreparedPortableRpcmci [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::sample_split_analysis::SplitDiscovery [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::selective_discovery::PreparedSelectiveSearch [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::temporal_linear_prediction::CompiledTemporalPrediction [auto]
@@ -1726,6 +1730,7 @@ impl core::clone::Clone for antecedent::analysis::inverse_sources::ForwardSource
 impl core::clone::Clone for antecedent::analysis::inverse_sources::ObservationalScenarioInspection
 impl core::clone::Clone for antecedent::analysis::joint_law_composed_basis::Resolution
 impl core::clone::Clone for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation
+impl core::clone::Clone for antecedent::analysis::joint_law_propagation::JointLawInputs
 impl core::clone::Clone for antecedent::analysis::joint_panel::CheckedReferenceDecomposition
 impl core::clone::Clone for antecedent::analysis::joint_panel::DesignAdaptiveReference
 impl core::clone::Clone for antecedent::analysis::joint_panel::DesignArtifactLimits
@@ -1958,6 +1963,7 @@ impl core::clone::Clone for antecedent::analysis::measured_exposure::PreparedMea
 impl core::clone::Clone for antecedent::analysis::mechanism_composition::ProviderInterval
 impl core::clone::Clone for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation
 impl core::clone::Clone for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal
+impl core::clone::Clone for antecedent::analysis::mechanism_discrepancy::PreparedMechanismDiscrepancy
 impl core::clone::Clone for antecedent::analysis::mechanism_revision::StackedDecisionPrior
 impl core::clone::Clone for antecedent::analysis::mechanism_revision::StackedDecisionState
 impl core::clone::Clone for antecedent::analysis::mechanism_revision::StackedPriorConfig
@@ -2016,6 +2022,11 @@ impl core::clone::Clone for antecedent::analysis::observational_survival::Observ
 impl core::clone::Clone for antecedent::analysis::pag_identification::CompiledPagIdentification
 impl core::clone::Clone for antecedent::analysis::planning::PlannedExperiment
 impl core::clone::Clone for antecedent::analysis::planning::PlanningPlan
+impl core::clone::Clone for antecedent::analysis::predictive_assessment::CompiledCalibrationDiagnostics
+impl core::clone::Clone for antecedent::analysis::predictive_assessment::CompiledCaseScore
+impl core::clone::Clone for antecedent::analysis::predictive_assessment::CompiledDistributionDrift
+impl core::clone::Clone for antecedent::analysis::predictive_assessment::CompiledPredictiveAssessment
+impl core::clone::Clone for antecedent::analysis::predictive_assessment::CompiledScoreDifferenceVariance
 impl core::clone::Clone for antecedent::analysis::preference_decision::BoundPreferenceContract
 impl core::clone::Clone for antecedent::analysis::preference_decision::ClassMember
 impl core::clone::Clone for antecedent::analysis::preference_decision::ClassSampling
@@ -2123,8 +2134,10 @@ impl core::clone::Clone for antecedent::analysis::repeated_measures_posterior_re
 impl core::clone::Clone for antecedent::analysis::rpcmci_portable::LearnedRpcmciRegimeScope
 impl core::clone::Clone for antecedent::analysis::rpcmci_portable::LearnedRpcmciReport
 impl core::clone::Clone for antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest
+impl core::clone::Clone for antecedent::analysis::rpcmci_portable::PreparedPortableRpcmci
 impl core::clone::Clone for antecedent::analysis::sample_split_analysis::AnalysisBinding
 impl core::clone::Clone for antecedent::analysis::sample_split_analysis::AnalysisEffectRequest
+impl core::clone::Clone for antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery
 impl core::clone::Clone for antecedent::analysis::sample_split_analysis::SplitAnalysisEffect
 impl core::clone::Clone for antecedent::analysis::sample_split_analysis::SplitEffectInterval
 impl core::clone::Clone for antecedent::analysis::sample_split_effect::SplitEffect
@@ -4874,6 +4887,7 @@ impl core::fmt::Debug for antecedent::analysis::inverse_sources::ForwardSourceIn
 impl core::fmt::Debug for antecedent::analysis::inverse_sources::ObservationalScenarioInspection
 impl core::fmt::Debug for antecedent::analysis::joint_law_composed_basis::Resolution
 impl core::fmt::Debug for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation
+impl core::fmt::Debug for antecedent::analysis::joint_law_propagation::JointLawInputs
 impl core::fmt::Debug for antecedent::analysis::joint_panel::CheckedReferenceDecomposition
 impl core::fmt::Debug for antecedent::analysis::joint_panel::DesignAdaptiveReference
 impl core::fmt::Debug for antecedent::analysis::joint_panel::DesignArtifactLimits
@@ -5112,6 +5126,7 @@ impl core::fmt::Debug for antecedent::analysis::measured_exposure::PreparedMeasu
 impl core::fmt::Debug for antecedent::analysis::mechanism_composition::ProviderInterval
 impl core::fmt::Debug for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation
 impl core::fmt::Debug for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal
+impl core::fmt::Debug for antecedent::analysis::mechanism_discrepancy::PreparedMechanismDiscrepancy
 impl core::fmt::Debug for antecedent::analysis::mechanism_reuse::RetainedFittedMechanism
 impl core::fmt::Debug for antecedent::analysis::mechanism_revision::StackedDecisionPrior
 impl core::fmt::Debug for antecedent::analysis::mechanism_revision::StackedDecisionState
@@ -5170,6 +5185,11 @@ impl core::fmt::Debug for antecedent::analysis::observational_survival::Observat
 impl core::fmt::Debug for antecedent::analysis::pag_identification::CompiledPagIdentification
 impl core::fmt::Debug for antecedent::analysis::planning::PlannedExperiment
 impl core::fmt::Debug for antecedent::analysis::planning::PlanningPlan
+impl core::fmt::Debug for antecedent::analysis::predictive_assessment::CompiledCalibrationDiagnostics
+impl core::fmt::Debug for antecedent::analysis::predictive_assessment::CompiledCaseScore
+impl core::fmt::Debug for antecedent::analysis::predictive_assessment::CompiledDistributionDrift
+impl core::fmt::Debug for antecedent::analysis::predictive_assessment::CompiledPredictiveAssessment
+impl core::fmt::Debug for antecedent::analysis::predictive_assessment::CompiledScoreDifferenceVariance
 impl core::fmt::Debug for antecedent::analysis::preference_decision::BoundPreferenceContract
 impl core::fmt::Debug for antecedent::analysis::preference_decision::ClassMember
 impl core::fmt::Debug for antecedent::analysis::preference_decision::ClassSampling
@@ -5285,9 +5305,11 @@ impl core::fmt::Debug for antecedent::analysis::repeated_measures_posterior_repo
 impl core::fmt::Debug for antecedent::analysis::rpcmci_portable::LearnedRpcmciRegimeScope
 impl core::fmt::Debug for antecedent::analysis::rpcmci_portable::LearnedRpcmciReport
 impl core::fmt::Debug for antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest
+impl core::fmt::Debug for antecedent::analysis::rpcmci_portable::PreparedPortableRpcmci
 impl core::fmt::Debug for antecedent::analysis::rpcmci_portable::RpcmciReplayError
 impl core::fmt::Debug for antecedent::analysis::sample_split_analysis::AnalysisBinding
 impl core::fmt::Debug for antecedent::analysis::sample_split_analysis::AnalysisEffectRequest
+impl core::fmt::Debug for antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery
 impl core::fmt::Debug for antecedent::analysis::sample_split_analysis::SplitAnalysisEffect
 impl core::fmt::Debug for antecedent::analysis::sample_split_analysis::SplitDiscovery
 impl core::fmt::Debug for antecedent::analysis::sample_split_analysis::SplitEffectInterval
@@ -6540,6 +6562,7 @@ impl core::marker::Freeze for antecedent::analysis::categorical_posterior_candid
 impl core::marker::Freeze for antecedent::analysis::categorical_posterior_candidate::CategoricalPosteriorCompileReceipt [auto]
 impl core::marker::Freeze for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::marker::Freeze for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::marker::Freeze for antecedent::analysis::categorical_treatment::PreparedCategoricalTreatment [auto]
 impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire [auto]
 impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest [auto]
 impl core::marker::Freeze for antecedent::analysis::checked_arrival_decision::AdaptiveChoiceArrivalRequest [auto]
@@ -6796,7 +6819,9 @@ impl core::marker::Freeze for antecedent::analysis::discretized_composition::Dis
 impl core::marker::Freeze for antecedent::analysis::discretized_composition::DiscretizedCompositionInspection [auto]
 impl core::marker::Freeze for antecedent::analysis::discretized_composition::PreparedDiscretizedComposition [auto]
 impl core::marker::Freeze for antecedent::analysis::dose_grid_functional::DoseGridFunctional [auto]
+impl core::marker::Freeze for antecedent::analysis::dose_grid_functional::PreparedDoseGridFunctional [auto]
 impl core::marker::Freeze for antecedent::analysis::effect_constancy::EffectConstancy [auto]
+impl core::marker::Freeze for antecedent::analysis::effect_constancy::PreparedEffectConstancy [auto]
 impl core::marker::Freeze for antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError [auto]
 impl core::marker::Freeze for antecedent::analysis::effect_constancy_consumers::ConstancyConsumers [auto]
 impl core::marker::Freeze for antecedent::analysis::effect_constancy_consumers::ConstancyEvidence [auto]
@@ -6921,6 +6946,7 @@ impl core::marker::Freeze for antecedent::analysis::inverse_sources::ForwardSour
 impl core::marker::Freeze for antecedent::analysis::inverse_sources::ObservationalScenarioInspection [auto]
 impl core::marker::Freeze for antecedent::analysis::joint_law_composed_basis::Resolution [auto]
 impl core::marker::Freeze for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation [auto]
+impl core::marker::Freeze for antecedent::analysis::joint_law_propagation::JointLawInputs [auto]
 impl core::marker::Freeze for antecedent::analysis::joint_panel::CheckedReferenceDecomposition [auto]
 impl core::marker::Freeze for antecedent::analysis::joint_panel::DesignAdaptiveReference [auto]
 impl core::marker::Freeze for antecedent::analysis::joint_panel::DesignArtifactLimits [auto]
@@ -7110,6 +7136,7 @@ impl core::marker::Freeze for antecedent::analysis::kernel_programs::surrogate_b
 impl core::marker::Freeze for antecedent::analysis::kernel_programs::transported_synthesis::CompiledTransportedSynthesis [auto]
 impl core::marker::Freeze for antecedent::analysis::kernel_programs::z_transport::CompiledZTransport [auto]
 impl core::marker::Freeze for antecedent::analysis::latent_class_effects::LatentClassEffects [auto]
+impl core::marker::Freeze for antecedent::analysis::latent_class_effects::PreparedLatentClassEffects [auto]
 impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionComponent [auto]
 impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionDiscovery [auto]
 impl core::marker::Freeze for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionExport [auto]
@@ -7162,6 +7189,7 @@ impl core::marker::Freeze for antecedent::analysis::measured_exposure::PreparedM
 impl core::marker::Freeze for antecedent::analysis::mechanism_composition::ProviderInterval [auto]
 impl core::marker::Freeze for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation [auto]
 impl core::marker::Freeze for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal [auto]
+impl core::marker::Freeze for antecedent::analysis::mechanism_discrepancy::PreparedMechanismDiscrepancy [auto]
 impl core::marker::Freeze for antecedent::analysis::mechanism_reuse::RetainedFittedMechanism [auto]
 impl core::marker::Freeze for antecedent::analysis::mechanism_revision::StackedDecisionPrior [auto]
 impl core::marker::Freeze for antecedent::analysis::mechanism_revision::StackedDecisionState [auto]
@@ -7181,12 +7209,14 @@ impl core::marker::Freeze for antecedent::analysis::multi_level_treatment::Multi
 impl core::marker::Freeze for antecedent::analysis::multi_level_treatment::MultiLevelTargetWire [auto]
 impl core::marker::Freeze for antecedent::analysis::multi_level_treatment::MultiLevelTreatment [auto]
 impl core::marker::Freeze for antecedent::analysis::multi_level_treatment::MultiLevelTreatmentRequest [auto]
+impl core::marker::Freeze for antecedent::analysis::multi_level_treatment::PreparedMultiLevelTreatment [auto]
 impl core::marker::Freeze for antecedent::analysis::native_claims::NativeDecisionInput [auto]
 impl core::marker::Freeze for antecedent::analysis::native_claims::NativeDecisionSource [auto]
 impl core::marker::Freeze for antecedent::analysis::native_claims::NativeResponseClaim [auto]
 impl core::marker::Freeze for antecedent::analysis::native_claims::NativeResponseContext [auto]
 impl core::marker::Freeze for antecedent::analysis::native_claims::WithheldCoordinate [auto]
 impl core::marker::Freeze for antecedent::analysis::nonlinear_mediation::NonlinearMediation [auto]
+impl core::marker::Freeze for antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation [auto]
 impl core::marker::Freeze for antecedent::analysis::observation_posterior::FiniteBayesInput [auto]
 impl core::marker::Freeze for antecedent::analysis::observation_query::AggregateObservationRequest [auto]
 impl core::marker::Freeze for antecedent::analysis::observation_query::AggregateSampling [auto]
@@ -7221,9 +7251,15 @@ impl core::marker::Freeze for antecedent::analysis::observational_survival::Obse
 impl core::marker::Freeze for antecedent::analysis::observational_survival::ObservationalSurvivalReportWire [auto]
 impl core::marker::Freeze for antecedent::analysis::observational_survival::ObservationalSurvivalRequest [auto]
 impl core::marker::Freeze for antecedent::analysis::observational_survival::ObservationalSurvivalSpecWire [auto]
+impl core::marker::Freeze for antecedent::analysis::observational_survival::PreparedObservationalSurvivalEffect [auto]
 impl core::marker::Freeze for antecedent::analysis::pag_identification::CompiledPagIdentification [auto]
 impl core::marker::Freeze for antecedent::analysis::planning::PlannedExperiment [auto]
 impl core::marker::Freeze for antecedent::analysis::planning::PlanningPlan [auto]
+impl core::marker::Freeze for antecedent::analysis::predictive_assessment::CompiledCalibrationDiagnostics [auto]
+impl core::marker::Freeze for antecedent::analysis::predictive_assessment::CompiledCaseScore [auto]
+impl core::marker::Freeze for antecedent::analysis::predictive_assessment::CompiledDistributionDrift [auto]
+impl core::marker::Freeze for antecedent::analysis::predictive_assessment::CompiledPredictiveAssessment [auto]
+impl core::marker::Freeze for antecedent::analysis::predictive_assessment::CompiledScoreDifferenceVariance [auto]
 impl core::marker::Freeze for antecedent::analysis::preference_decision::BoundPreferenceContract [auto]
 impl core::marker::Freeze for antecedent::analysis::preference_decision::ClassMember [auto]
 impl core::marker::Freeze for antecedent::analysis::preference_decision::ClassSampling [auto]
@@ -7357,9 +7393,11 @@ impl core::marker::Freeze for antecedent::analysis::rpcmci_portable::LearnedRpcm
 impl core::marker::Freeze for antecedent::analysis::rpcmci_portable::LearnedRpcmciRegimeScope [auto]
 impl core::marker::Freeze for antecedent::analysis::rpcmci_portable::LearnedRpcmciReport [auto]
 impl core::marker::Freeze for antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest [auto]
+impl core::marker::Freeze for antecedent::analysis::rpcmci_portable::PreparedPortableRpcmci [auto]
 impl core::marker::Freeze for antecedent::analysis::rpcmci_portable::RpcmciReplayError [auto]
 impl core::marker::Freeze for antecedent::analysis::sample_split_analysis::AnalysisBinding [auto]
 impl core::marker::Freeze for antecedent::analysis::sample_split_analysis::AnalysisEffectRequest [auto]
+impl core::marker::Freeze for antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery [auto]
 impl core::marker::Freeze for antecedent::analysis::sample_split_analysis::SplitAnalysisEffect [auto]
 impl core::marker::Freeze for antecedent::analysis::sample_split_analysis::SplitEffectInterval [auto]
 impl core::marker::Freeze for antecedent::analysis::sample_split_effect::SplitEffect [auto]
@@ -7445,6 +7483,7 @@ impl core::marker::Freeze for antecedent::analysis::target_validation::TargetRef
 impl core::marker::Freeze for antecedent::analysis::target_validation::TargetRefutationOutcomeView [auto]
 impl core::marker::Freeze for antecedent::analysis::target_validation::WithinClassDistribution [auto]
 impl core::marker::Freeze for antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual [auto]
+impl core::marker::Freeze for antecedent::analysis::temporal_counterfactual::PreparedTemporalCounterfactual [auto]
 impl core::marker::Freeze for antecedent::analysis::temporal_counterfactual::TemporalCounterfactual [auto]
 impl core::marker::Freeze for antecedent::analysis::temporal_linear_prediction::CompiledTemporalPrediction [auto]
 impl core::marker::Freeze for antecedent::analysis::temporal_linear_prediction::TemporalPredictionError [auto]
@@ -7514,6 +7553,7 @@ impl core::marker::Freeze for antecedent::analysis::typed_transported_mechanism:
 impl core::marker::Freeze for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport [auto]
 impl core::marker::Freeze for antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt [auto]
 impl core::marker::Freeze for antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition [auto]
+impl core::marker::Freeze for antecedent::analysis::vector_treatment::PreparedVectorTreatment [auto]
 impl core::marker::Freeze for antecedent::analysis::vector_treatment::VectorTreatment [auto]
 impl core::marker::Freeze for antecedent::analysis::z_transport_sensitivity_program::CompiledZTransportMechanismSensitivity [auto]
 impl core::marker::Freeze for antecedent::bootstrap_retention::RetainedBootstrap [auto]
@@ -8199,6 +8239,7 @@ impl core::marker::Send for antecedent::analysis::categorical_posterior_candidat
 impl core::marker::Send for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::marker::Send for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::marker::Send for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::marker::Send for antecedent::analysis::categorical_treatment::PreparedCategoricalTreatment [auto]
 impl core::marker::Send for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire [auto]
 impl core::marker::Send for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest [auto]
 impl core::marker::Send for antecedent::analysis::checked_arrival_decision::AdaptiveChoiceArrivalRequest [auto]
@@ -8459,7 +8500,9 @@ impl core::marker::Send for antecedent::analysis::discretized_composition::Discr
 impl core::marker::Send for antecedent::analysis::discretized_composition::DiscretizedCompositionInspection [auto]
 impl core::marker::Send for antecedent::analysis::discretized_composition::PreparedDiscretizedComposition [auto]
 impl core::marker::Send for antecedent::analysis::dose_grid_functional::DoseGridFunctional [auto]
+impl core::marker::Send for antecedent::analysis::dose_grid_functional::PreparedDoseGridFunctional [auto]
 impl core::marker::Send for antecedent::analysis::effect_constancy::EffectConstancy [auto]
+impl core::marker::Send for antecedent::analysis::effect_constancy::PreparedEffectConstancy [auto]
 impl core::marker::Send for antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError [auto]
 impl core::marker::Send for antecedent::analysis::effect_constancy_consumers::ConstancyConsumers [auto]
 impl core::marker::Send for antecedent::analysis::effect_constancy_consumers::ConstancyEvidence [auto]
@@ -8624,6 +8667,7 @@ impl core::marker::Send for antecedent::analysis::inverse_sources::ForwardSource
 impl core::marker::Send for antecedent::analysis::inverse_sources::ObservationalScenarioInspection [auto]
 impl core::marker::Send for antecedent::analysis::joint_law_composed_basis::Resolution [auto]
 impl core::marker::Send for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation [auto]
+impl core::marker::Send for antecedent::analysis::joint_law_propagation::JointLawInputs [auto]
 impl core::marker::Send for antecedent::analysis::joint_panel::CheckedReferenceDecomposition [auto]
 impl core::marker::Send for antecedent::analysis::joint_panel::DesignAdaptiveReference [auto]
 impl core::marker::Send for antecedent::analysis::joint_panel::DesignArtifactLimits [auto]
@@ -8813,6 +8857,7 @@ impl core::marker::Send for antecedent::analysis::kernel_programs::surrogate_bri
 impl core::marker::Send for antecedent::analysis::kernel_programs::transported_synthesis::CompiledTransportedSynthesis [auto]
 impl core::marker::Send for antecedent::analysis::kernel_programs::z_transport::CompiledZTransport [auto]
 impl core::marker::Send for antecedent::analysis::latent_class_effects::LatentClassEffects [auto]
+impl core::marker::Send for antecedent::analysis::latent_class_effects::PreparedLatentClassEffects [auto]
 impl core::marker::Send for antecedent::analysis::latent_soft_intervention::FittedLatentSoftIntervention [auto]
 impl core::marker::Send for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionComponent [auto]
 impl core::marker::Send for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionDiscovery [auto]
@@ -8867,6 +8912,7 @@ impl core::marker::Send for antecedent::analysis::measured_exposure::PreparedMea
 impl core::marker::Send for antecedent::analysis::mechanism_composition::ProviderInterval [auto]
 impl core::marker::Send for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation [auto]
 impl core::marker::Send for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal [auto]
+impl core::marker::Send for antecedent::analysis::mechanism_discrepancy::PreparedMechanismDiscrepancy [auto]
 impl core::marker::Send for antecedent::analysis::mechanism_reuse::RetainedFittedMechanism [auto]
 impl core::marker::Send for antecedent::analysis::mechanism_revision::StackedDecisionPrior [auto]
 impl core::marker::Send for antecedent::analysis::mechanism_revision::StackedDecisionState [auto]
@@ -8886,12 +8932,14 @@ impl core::marker::Send for antecedent::analysis::multi_level_treatment::MultiLe
 impl core::marker::Send for antecedent::analysis::multi_level_treatment::MultiLevelTargetWire [auto]
 impl core::marker::Send for antecedent::analysis::multi_level_treatment::MultiLevelTreatment [auto]
 impl core::marker::Send for antecedent::analysis::multi_level_treatment::MultiLevelTreatmentRequest [auto]
+impl core::marker::Send for antecedent::analysis::multi_level_treatment::PreparedMultiLevelTreatment [auto]
 impl core::marker::Send for antecedent::analysis::native_claims::NativeDecisionInput [auto]
 impl core::marker::Send for antecedent::analysis::native_claims::NativeDecisionSource [auto]
 impl core::marker::Send for antecedent::analysis::native_claims::NativeResponseClaim [auto]
 impl core::marker::Send for antecedent::analysis::native_claims::NativeResponseContext [auto]
 impl core::marker::Send for antecedent::analysis::native_claims::WithheldCoordinate [auto]
 impl core::marker::Send for antecedent::analysis::nonlinear_mediation::NonlinearMediation [auto]
+impl core::marker::Send for antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation [auto]
 impl core::marker::Send for antecedent::analysis::nowcast::PreparedNowcast [auto]
 impl core::marker::Send for antecedent::analysis::observation_posterior::FiniteBayesInput [auto]
 impl core::marker::Send for antecedent::analysis::observation_query::AggregateObservationRequest [auto]
@@ -8927,9 +8975,15 @@ impl core::marker::Send for antecedent::analysis::observational_survival::Observ
 impl core::marker::Send for antecedent::analysis::observational_survival::ObservationalSurvivalReportWire [auto]
 impl core::marker::Send for antecedent::analysis::observational_survival::ObservationalSurvivalRequest [auto]
 impl core::marker::Send for antecedent::analysis::observational_survival::ObservationalSurvivalSpecWire [auto]
+impl core::marker::Send for antecedent::analysis::observational_survival::PreparedObservationalSurvivalEffect [auto]
 impl core::marker::Send for antecedent::analysis::pag_identification::CompiledPagIdentification [auto]
 impl core::marker::Send for antecedent::analysis::planning::PlannedExperiment [auto]
 impl core::marker::Send for antecedent::analysis::planning::PlanningPlan [auto]
+impl core::marker::Send for antecedent::analysis::predictive_assessment::CompiledCalibrationDiagnostics [auto]
+impl core::marker::Send for antecedent::analysis::predictive_assessment::CompiledCaseScore [auto]
+impl core::marker::Send for antecedent::analysis::predictive_assessment::CompiledDistributionDrift [auto]
+impl core::marker::Send for antecedent::analysis::predictive_assessment::CompiledPredictiveAssessment [auto]
+impl core::marker::Send for antecedent::analysis::predictive_assessment::CompiledScoreDifferenceVariance [auto]
 impl core::marker::Send for antecedent::analysis::preference_decision::BoundPreferenceContract [auto]
 impl core::marker::Send for antecedent::analysis::preference_decision::ClassMember [auto]
 impl core::marker::Send for antecedent::analysis::preference_decision::ClassSampling [auto]
@@ -9064,9 +9118,11 @@ impl core::marker::Send for antecedent::analysis::rpcmci_portable::LearnedRpcmci
 impl core::marker::Send for antecedent::analysis::rpcmci_portable::LearnedRpcmciRegimeScope [auto]
 impl core::marker::Send for antecedent::analysis::rpcmci_portable::LearnedRpcmciReport [auto]
 impl core::marker::Send for antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest [auto]
+impl core::marker::Send for antecedent::analysis::rpcmci_portable::PreparedPortableRpcmci [auto]
 impl core::marker::Send for antecedent::analysis::rpcmci_portable::RpcmciReplayError [auto]
 impl core::marker::Send for antecedent::analysis::sample_split_analysis::AnalysisBinding [auto]
 impl core::marker::Send for antecedent::analysis::sample_split_analysis::AnalysisEffectRequest [auto]
+impl core::marker::Send for antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery [auto]
 impl core::marker::Send for antecedent::analysis::sample_split_analysis::SplitAnalysisEffect [auto]
 impl core::marker::Send for antecedent::analysis::sample_split_analysis::SplitDiscovery [auto]
 impl core::marker::Send for antecedent::analysis::sample_split_analysis::SplitEffectInterval [auto]
@@ -9156,6 +9212,7 @@ impl core::marker::Send for antecedent::analysis::target_validation::TargetRefut
 impl core::marker::Send for antecedent::analysis::target_validation::TargetRefutationOutcomeView [auto]
 impl core::marker::Send for antecedent::analysis::target_validation::WithinClassDistribution [auto]
 impl core::marker::Send for antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual [auto]
+impl core::marker::Send for antecedent::analysis::temporal_counterfactual::PreparedTemporalCounterfactual [auto]
 impl core::marker::Send for antecedent::analysis::temporal_counterfactual::TemporalCounterfactual [auto]
 impl core::marker::Send for antecedent::analysis::temporal_linear_prediction::CompiledTemporalPrediction [auto]
 impl core::marker::Send for antecedent::analysis::temporal_linear_prediction::TemporalPredictionError [auto]
@@ -9225,6 +9282,7 @@ impl core::marker::Send for antecedent::analysis::typed_transported_mechanism::C
 impl core::marker::Send for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport [auto]
 impl core::marker::Send for antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt [auto]
 impl core::marker::Send for antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition [auto]
+impl core::marker::Send for antecedent::analysis::vector_treatment::PreparedVectorTreatment [auto]
 impl core::marker::Send for antecedent::analysis::vector_treatment::VectorTreatment [auto]
 impl core::marker::Send for antecedent::analysis::z_transport_sensitivity_program::CompiledZTransportMechanismSensitivity [auto]
 impl core::marker::Send for antecedent::bootstrap_retention::RetainedBootstrap [auto]
@@ -10712,6 +10770,7 @@ impl core::marker::Sync for antecedent::analysis::categorical_posterior_candidat
 impl core::marker::Sync for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::marker::Sync for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::marker::Sync for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::marker::Sync for antecedent::analysis::categorical_treatment::PreparedCategoricalTreatment [auto]
 impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire [auto]
 impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest [auto]
 impl core::marker::Sync for antecedent::analysis::checked_arrival_decision::AdaptiveChoiceArrivalRequest [auto]
@@ -10972,7 +11031,9 @@ impl core::marker::Sync for antecedent::analysis::discretized_composition::Discr
 impl core::marker::Sync for antecedent::analysis::discretized_composition::DiscretizedCompositionInspection [auto]
 impl core::marker::Sync for antecedent::analysis::discretized_composition::PreparedDiscretizedComposition [auto]
 impl core::marker::Sync for antecedent::analysis::dose_grid_functional::DoseGridFunctional [auto]
+impl core::marker::Sync for antecedent::analysis::dose_grid_functional::PreparedDoseGridFunctional [auto]
 impl core::marker::Sync for antecedent::analysis::effect_constancy::EffectConstancy [auto]
+impl core::marker::Sync for antecedent::analysis::effect_constancy::PreparedEffectConstancy [auto]
 impl core::marker::Sync for antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError [auto]
 impl core::marker::Sync for antecedent::analysis::effect_constancy_consumers::ConstancyConsumers [auto]
 impl core::marker::Sync for antecedent::analysis::effect_constancy_consumers::ConstancyEvidence [auto]
@@ -11137,6 +11198,7 @@ impl core::marker::Sync for antecedent::analysis::inverse_sources::ForwardSource
 impl core::marker::Sync for antecedent::analysis::inverse_sources::ObservationalScenarioInspection [auto]
 impl core::marker::Sync for antecedent::analysis::joint_law_composed_basis::Resolution [auto]
 impl core::marker::Sync for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation [auto]
+impl core::marker::Sync for antecedent::analysis::joint_law_propagation::JointLawInputs [auto]
 impl core::marker::Sync for antecedent::analysis::joint_panel::CheckedReferenceDecomposition [auto]
 impl core::marker::Sync for antecedent::analysis::joint_panel::DesignAdaptiveReference [auto]
 impl core::marker::Sync for antecedent::analysis::joint_panel::DesignArtifactLimits [auto]
@@ -11326,6 +11388,7 @@ impl core::marker::Sync for antecedent::analysis::kernel_programs::surrogate_bri
 impl core::marker::Sync for antecedent::analysis::kernel_programs::transported_synthesis::CompiledTransportedSynthesis [auto]
 impl core::marker::Sync for antecedent::analysis::kernel_programs::z_transport::CompiledZTransport [auto]
 impl core::marker::Sync for antecedent::analysis::latent_class_effects::LatentClassEffects [auto]
+impl core::marker::Sync for antecedent::analysis::latent_class_effects::PreparedLatentClassEffects [auto]
 impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::FittedLatentSoftIntervention [auto]
 impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionComponent [auto]
 impl core::marker::Sync for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionDiscovery [auto]
@@ -11380,6 +11443,7 @@ impl core::marker::Sync for antecedent::analysis::measured_exposure::PreparedMea
 impl core::marker::Sync for antecedent::analysis::mechanism_composition::ProviderInterval [auto]
 impl core::marker::Sync for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation [auto]
 impl core::marker::Sync for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal [auto]
+impl core::marker::Sync for antecedent::analysis::mechanism_discrepancy::PreparedMechanismDiscrepancy [auto]
 impl core::marker::Sync for antecedent::analysis::mechanism_reuse::RetainedFittedMechanism [auto]
 impl core::marker::Sync for antecedent::analysis::mechanism_revision::StackedDecisionPrior [auto]
 impl core::marker::Sync for antecedent::analysis::mechanism_revision::StackedDecisionState [auto]
@@ -11399,12 +11463,14 @@ impl core::marker::Sync for antecedent::analysis::multi_level_treatment::MultiLe
 impl core::marker::Sync for antecedent::analysis::multi_level_treatment::MultiLevelTargetWire [auto]
 impl core::marker::Sync for antecedent::analysis::multi_level_treatment::MultiLevelTreatment [auto]
 impl core::marker::Sync for antecedent::analysis::multi_level_treatment::MultiLevelTreatmentRequest [auto]
+impl core::marker::Sync for antecedent::analysis::multi_level_treatment::PreparedMultiLevelTreatment [auto]
 impl core::marker::Sync for antecedent::analysis::native_claims::NativeDecisionInput [auto]
 impl core::marker::Sync for antecedent::analysis::native_claims::NativeDecisionSource [auto]
 impl core::marker::Sync for antecedent::analysis::native_claims::NativeResponseClaim [auto]
 impl core::marker::Sync for antecedent::analysis::native_claims::NativeResponseContext [auto]
 impl core::marker::Sync for antecedent::analysis::native_claims::WithheldCoordinate [auto]
 impl core::marker::Sync for antecedent::analysis::nonlinear_mediation::NonlinearMediation [auto]
+impl core::marker::Sync for antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation [auto]
 impl core::marker::Sync for antecedent::analysis::nowcast::PreparedNowcast [auto]
 impl core::marker::Sync for antecedent::analysis::observation_posterior::FiniteBayesInput [auto]
 impl core::marker::Sync for antecedent::analysis::observation_query::AggregateObservationRequest [auto]
@@ -11440,9 +11506,15 @@ impl core::marker::Sync for antecedent::analysis::observational_survival::Observ
 impl core::marker::Sync for antecedent::analysis::observational_survival::ObservationalSurvivalReportWire [auto]
 impl core::marker::Sync for antecedent::analysis::observational_survival::ObservationalSurvivalRequest [auto]
 impl core::marker::Sync for antecedent::analysis::observational_survival::ObservationalSurvivalSpecWire [auto]
+impl core::marker::Sync for antecedent::analysis::observational_survival::PreparedObservationalSurvivalEffect [auto]
 impl core::marker::Sync for antecedent::analysis::pag_identification::CompiledPagIdentification [auto]
 impl core::marker::Sync for antecedent::analysis::planning::PlannedExperiment [auto]
 impl core::marker::Sync for antecedent::analysis::planning::PlanningPlan [auto]
+impl core::marker::Sync for antecedent::analysis::predictive_assessment::CompiledCalibrationDiagnostics [auto]
+impl core::marker::Sync for antecedent::analysis::predictive_assessment::CompiledCaseScore [auto]
+impl core::marker::Sync for antecedent::analysis::predictive_assessment::CompiledDistributionDrift [auto]
+impl core::marker::Sync for antecedent::analysis::predictive_assessment::CompiledPredictiveAssessment [auto]
+impl core::marker::Sync for antecedent::analysis::predictive_assessment::CompiledScoreDifferenceVariance [auto]
 impl core::marker::Sync for antecedent::analysis::preference_decision::BoundPreferenceContract [auto]
 impl core::marker::Sync for antecedent::analysis::preference_decision::ClassMember [auto]
 impl core::marker::Sync for antecedent::analysis::preference_decision::ClassSampling [auto]
@@ -11577,9 +11649,11 @@ impl core::marker::Sync for antecedent::analysis::rpcmci_portable::LearnedRpcmci
 impl core::marker::Sync for antecedent::analysis::rpcmci_portable::LearnedRpcmciRegimeScope [auto]
 impl core::marker::Sync for antecedent::analysis::rpcmci_portable::LearnedRpcmciReport [auto]
 impl core::marker::Sync for antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest [auto]
+impl core::marker::Sync for antecedent::analysis::rpcmci_portable::PreparedPortableRpcmci [auto]
 impl core::marker::Sync for antecedent::analysis::rpcmci_portable::RpcmciReplayError [auto]
 impl core::marker::Sync for antecedent::analysis::sample_split_analysis::AnalysisBinding [auto]
 impl core::marker::Sync for antecedent::analysis::sample_split_analysis::AnalysisEffectRequest [auto]
+impl core::marker::Sync for antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery [auto]
 impl core::marker::Sync for antecedent::analysis::sample_split_analysis::SplitAnalysisEffect [auto]
 impl core::marker::Sync for antecedent::analysis::sample_split_analysis::SplitDiscovery [auto]
 impl core::marker::Sync for antecedent::analysis::sample_split_analysis::SplitEffectInterval [auto]
@@ -11669,6 +11743,7 @@ impl core::marker::Sync for antecedent::analysis::target_validation::TargetRefut
 impl core::marker::Sync for antecedent::analysis::target_validation::TargetRefutationOutcomeView [auto]
 impl core::marker::Sync for antecedent::analysis::target_validation::WithinClassDistribution [auto]
 impl core::marker::Sync for antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual [auto]
+impl core::marker::Sync for antecedent::analysis::temporal_counterfactual::PreparedTemporalCounterfactual [auto]
 impl core::marker::Sync for antecedent::analysis::temporal_counterfactual::TemporalCounterfactual [auto]
 impl core::marker::Sync for antecedent::analysis::temporal_linear_prediction::CompiledTemporalPrediction [auto]
 impl core::marker::Sync for antecedent::analysis::temporal_linear_prediction::TemporalPredictionError [auto]
@@ -11738,6 +11813,7 @@ impl core::marker::Sync for antecedent::analysis::typed_transported_mechanism::C
 impl core::marker::Sync for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport [auto]
 impl core::marker::Sync for antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt [auto]
 impl core::marker::Sync for antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition [auto]
+impl core::marker::Sync for antecedent::analysis::vector_treatment::PreparedVectorTreatment [auto]
 impl core::marker::Sync for antecedent::analysis::vector_treatment::VectorTreatment [auto]
 impl core::marker::Sync for antecedent::analysis::z_transport_sensitivity_program::CompiledZTransportMechanismSensitivity [auto]
 impl core::marker::Sync for antecedent::bootstrap_retention::RetainedBootstrap [auto]
@@ -12425,6 +12501,7 @@ impl core::marker::Unpin for antecedent::analysis::categorical_posterior_candida
 impl core::marker::Unpin for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::marker::Unpin for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::marker::Unpin for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::marker::Unpin for antecedent::analysis::categorical_treatment::PreparedCategoricalTreatment [auto]
 impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire [auto]
 impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest [auto]
 impl core::marker::Unpin for antecedent::analysis::checked_arrival_decision::AdaptiveChoiceArrivalRequest [auto]
@@ -12685,7 +12762,9 @@ impl core::marker::Unpin for antecedent::analysis::discretized_composition::Disc
 impl core::marker::Unpin for antecedent::analysis::discretized_composition::DiscretizedCompositionInspection [auto]
 impl core::marker::Unpin for antecedent::analysis::discretized_composition::PreparedDiscretizedComposition [auto]
 impl core::marker::Unpin for antecedent::analysis::dose_grid_functional::DoseGridFunctional [auto]
+impl core::marker::Unpin for antecedent::analysis::dose_grid_functional::PreparedDoseGridFunctional [auto]
 impl core::marker::Unpin for antecedent::analysis::effect_constancy::EffectConstancy [auto]
+impl core::marker::Unpin for antecedent::analysis::effect_constancy::PreparedEffectConstancy [auto]
 impl core::marker::Unpin for antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError [auto]
 impl core::marker::Unpin for antecedent::analysis::effect_constancy_consumers::ConstancyConsumers [auto]
 impl core::marker::Unpin for antecedent::analysis::effect_constancy_consumers::ConstancyEvidence [auto]
@@ -12850,6 +12929,7 @@ impl core::marker::Unpin for antecedent::analysis::inverse_sources::ForwardSourc
 impl core::marker::Unpin for antecedent::analysis::inverse_sources::ObservationalScenarioInspection [auto]
 impl core::marker::Unpin for antecedent::analysis::joint_law_composed_basis::Resolution [auto]
 impl core::marker::Unpin for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation [auto]
+impl core::marker::Unpin for antecedent::analysis::joint_law_propagation::JointLawInputs [auto]
 impl core::marker::Unpin for antecedent::analysis::joint_panel::CheckedReferenceDecomposition [auto]
 impl core::marker::Unpin for antecedent::analysis::joint_panel::DesignAdaptiveReference [auto]
 impl core::marker::Unpin for antecedent::analysis::joint_panel::DesignArtifactLimits [auto]
@@ -13039,6 +13119,7 @@ impl core::marker::Unpin for antecedent::analysis::kernel_programs::surrogate_br
 impl core::marker::Unpin for antecedent::analysis::kernel_programs::transported_synthesis::CompiledTransportedSynthesis [auto]
 impl core::marker::Unpin for antecedent::analysis::kernel_programs::z_transport::CompiledZTransport [auto]
 impl core::marker::Unpin for antecedent::analysis::latent_class_effects::LatentClassEffects [auto]
+impl core::marker::Unpin for antecedent::analysis::latent_class_effects::PreparedLatentClassEffects [auto]
 impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::FittedLatentSoftIntervention [auto]
 impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionComponent [auto]
 impl core::marker::Unpin for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionDiscovery [auto]
@@ -13093,6 +13174,7 @@ impl core::marker::Unpin for antecedent::analysis::measured_exposure::PreparedMe
 impl core::marker::Unpin for antecedent::analysis::mechanism_composition::ProviderInterval [auto]
 impl core::marker::Unpin for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation [auto]
 impl core::marker::Unpin for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal [auto]
+impl core::marker::Unpin for antecedent::analysis::mechanism_discrepancy::PreparedMechanismDiscrepancy [auto]
 impl core::marker::Unpin for antecedent::analysis::mechanism_reuse::RetainedFittedMechanism [auto]
 impl core::marker::Unpin for antecedent::analysis::mechanism_revision::StackedDecisionPrior [auto]
 impl core::marker::Unpin for antecedent::analysis::mechanism_revision::StackedDecisionState [auto]
@@ -13112,12 +13194,14 @@ impl core::marker::Unpin for antecedent::analysis::multi_level_treatment::MultiL
 impl core::marker::Unpin for antecedent::analysis::multi_level_treatment::MultiLevelTargetWire [auto]
 impl core::marker::Unpin for antecedent::analysis::multi_level_treatment::MultiLevelTreatment [auto]
 impl core::marker::Unpin for antecedent::analysis::multi_level_treatment::MultiLevelTreatmentRequest [auto]
+impl core::marker::Unpin for antecedent::analysis::multi_level_treatment::PreparedMultiLevelTreatment [auto]
 impl core::marker::Unpin for antecedent::analysis::native_claims::NativeDecisionInput [auto]
 impl core::marker::Unpin for antecedent::analysis::native_claims::NativeDecisionSource [auto]
 impl core::marker::Unpin for antecedent::analysis::native_claims::NativeResponseClaim [auto]
 impl core::marker::Unpin for antecedent::analysis::native_claims::NativeResponseContext [auto]
 impl core::marker::Unpin for antecedent::analysis::native_claims::WithheldCoordinate [auto]
 impl core::marker::Unpin for antecedent::analysis::nonlinear_mediation::NonlinearMediation [auto]
+impl core::marker::Unpin for antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation [auto]
 impl core::marker::Unpin for antecedent::analysis::nowcast::PreparedNowcast [auto]
 impl core::marker::Unpin for antecedent::analysis::observation_posterior::FiniteBayesInput [auto]
 impl core::marker::Unpin for antecedent::analysis::observation_query::AggregateObservationRequest [auto]
@@ -13153,9 +13237,15 @@ impl core::marker::Unpin for antecedent::analysis::observational_survival::Obser
 impl core::marker::Unpin for antecedent::analysis::observational_survival::ObservationalSurvivalReportWire [auto]
 impl core::marker::Unpin for antecedent::analysis::observational_survival::ObservationalSurvivalRequest [auto]
 impl core::marker::Unpin for antecedent::analysis::observational_survival::ObservationalSurvivalSpecWire [auto]
+impl core::marker::Unpin for antecedent::analysis::observational_survival::PreparedObservationalSurvivalEffect [auto]
 impl core::marker::Unpin for antecedent::analysis::pag_identification::CompiledPagIdentification [auto]
 impl core::marker::Unpin for antecedent::analysis::planning::PlannedExperiment [auto]
 impl core::marker::Unpin for antecedent::analysis::planning::PlanningPlan [auto]
+impl core::marker::Unpin for antecedent::analysis::predictive_assessment::CompiledCalibrationDiagnostics [auto]
+impl core::marker::Unpin for antecedent::analysis::predictive_assessment::CompiledCaseScore [auto]
+impl core::marker::Unpin for antecedent::analysis::predictive_assessment::CompiledDistributionDrift [auto]
+impl core::marker::Unpin for antecedent::analysis::predictive_assessment::CompiledPredictiveAssessment [auto]
+impl core::marker::Unpin for antecedent::analysis::predictive_assessment::CompiledScoreDifferenceVariance [auto]
 impl core::marker::Unpin for antecedent::analysis::preference_decision::BoundPreferenceContract [auto]
 impl core::marker::Unpin for antecedent::analysis::preference_decision::ClassMember [auto]
 impl core::marker::Unpin for antecedent::analysis::preference_decision::ClassSampling [auto]
@@ -13290,9 +13380,11 @@ impl core::marker::Unpin for antecedent::analysis::rpcmci_portable::LearnedRpcmc
 impl core::marker::Unpin for antecedent::analysis::rpcmci_portable::LearnedRpcmciRegimeScope [auto]
 impl core::marker::Unpin for antecedent::analysis::rpcmci_portable::LearnedRpcmciReport [auto]
 impl core::marker::Unpin for antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest [auto]
+impl core::marker::Unpin for antecedent::analysis::rpcmci_portable::PreparedPortableRpcmci [auto]
 impl core::marker::Unpin for antecedent::analysis::rpcmci_portable::RpcmciReplayError [auto]
 impl core::marker::Unpin for antecedent::analysis::sample_split_analysis::AnalysisBinding [auto]
 impl core::marker::Unpin for antecedent::analysis::sample_split_analysis::AnalysisEffectRequest [auto]
+impl core::marker::Unpin for antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery [auto]
 impl core::marker::Unpin for antecedent::analysis::sample_split_analysis::SplitAnalysisEffect [auto]
 impl core::marker::Unpin for antecedent::analysis::sample_split_analysis::SplitDiscovery [auto]
 impl core::marker::Unpin for antecedent::analysis::sample_split_analysis::SplitEffectInterval [auto]
@@ -13382,6 +13474,7 @@ impl core::marker::Unpin for antecedent::analysis::target_validation::TargetRefu
 impl core::marker::Unpin for antecedent::analysis::target_validation::TargetRefutationOutcomeView [auto]
 impl core::marker::Unpin for antecedent::analysis::target_validation::WithinClassDistribution [auto]
 impl core::marker::Unpin for antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual [auto]
+impl core::marker::Unpin for antecedent::analysis::temporal_counterfactual::PreparedTemporalCounterfactual [auto]
 impl core::marker::Unpin for antecedent::analysis::temporal_counterfactual::TemporalCounterfactual [auto]
 impl core::marker::Unpin for antecedent::analysis::temporal_linear_prediction::CompiledTemporalPrediction [auto]
 impl core::marker::Unpin for antecedent::analysis::temporal_linear_prediction::TemporalPredictionError [auto]
@@ -13451,6 +13544,7 @@ impl core::marker::Unpin for antecedent::analysis::typed_transported_mechanism::
 impl core::marker::Unpin for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport [auto]
 impl core::marker::Unpin for antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt [auto]
 impl core::marker::Unpin for antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition [auto]
+impl core::marker::Unpin for antecedent::analysis::vector_treatment::PreparedVectorTreatment [auto]
 impl core::marker::Unpin for antecedent::analysis::vector_treatment::VectorTreatment [auto]
 impl core::marker::Unpin for antecedent::analysis::z_transport_sensitivity_program::CompiledZTransportMechanismSensitivity [auto]
 impl core::marker::Unpin for antecedent::bootstrap_retention::RetainedBootstrap [auto]
@@ -14127,6 +14221,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::categoric
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::categorical_treatment::PreparedCategoricalTreatment [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::checked_arrival_decision::AdaptiveChoiceArrivalRequest [auto]
@@ -14359,7 +14454,9 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::discretiz
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::discretized_composition::DiscretizedCompositionInspection [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::discretized_composition::PreparedDiscretizedComposition [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::dose_grid_functional::DoseGridFunctional [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::dose_grid_functional::PreparedDoseGridFunctional [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::effect_constancy::EffectConstancy [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::effect_constancy::PreparedEffectConstancy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::effect_constancy_consumers::ConstancyConsumers [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::effect_constancy_consumers::ConstancyEvidence [auto]
@@ -14514,6 +14611,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::inverse_s
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::inverse_sources::ObservationalScenarioInspection [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_law_composed_basis::Resolution [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_law_propagation::JointLawInputs [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_panel::CheckedReferenceDecomposition [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_panel::DesignArtifactLimits [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_panel::HistoricalJointExperiment [auto]
@@ -14688,6 +14786,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_pr
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::transported_synthesis::CompiledTransportedSynthesis [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::z_transport::CompiledZTransport [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_class_effects::LatentClassEffects [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_class_effects::PreparedLatentClassEffects [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_soft_intervention::FittedLatentSoftIntervention [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionComponent [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionDiscovery [auto]
@@ -14741,6 +14840,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::measured_
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mechanism_composition::ProviderInterval [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mechanism_discrepancy::PreparedMechanismDiscrepancy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mechanism_revision::StackedDecisionPrior [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mechanism_revision::StackedDecisionState [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mechanism_revision::StackedPriorConfig [auto]
@@ -14758,12 +14858,14 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::multi_lev
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::multi_level_treatment::MultiLevelTargetWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::multi_level_treatment::MultiLevelTreatment [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::multi_level_treatment::MultiLevelTreatmentRequest [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::multi_level_treatment::PreparedMultiLevelTreatment [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::native_claims::NativeDecisionInput [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::native_claims::NativeDecisionSource [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::native_claims::NativeResponseClaim [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::native_claims::NativeResponseContext [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::native_claims::WithheldCoordinate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::nonlinear_mediation::NonlinearMediation [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::nowcast::PreparedNowcast [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::observation_posterior::FiniteBayesInput [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::observation_query::AggregateObservationRequest [auto]
@@ -14799,9 +14901,15 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::observati
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::observational_survival::ObservationalSurvivalReportWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::observational_survival::ObservationalSurvivalRequest [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::observational_survival::ObservationalSurvivalSpecWire [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::observational_survival::PreparedObservationalSurvivalEffect [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::pag_identification::CompiledPagIdentification [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::planning::PlannedExperiment [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::planning::PlanningPlan [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::predictive_assessment::CompiledCalibrationDiagnostics [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::predictive_assessment::CompiledCaseScore [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::predictive_assessment::CompiledDistributionDrift [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::predictive_assessment::CompiledPredictiveAssessment [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::predictive_assessment::CompiledScoreDifferenceVariance [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::preference_decision::BoundPreferenceContract [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::preference_decision::ClassMember [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::preference_decision::ClassSampling [auto]
@@ -15016,6 +15124,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::target_va
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::target_validation::TargetRefutationOutcomeView [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::target_validation::WithinClassDistribution [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::temporal_counterfactual::PreparedTemporalCounterfactual [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::temporal_counterfactual::TemporalCounterfactual [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::temporal_linear_prediction::TemporalPredictionError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::temporal_linear_prediction::TemporalPredictionOutcome [auto]
@@ -15082,6 +15191,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::typed_tra
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::vector_treatment::PreparedVectorTreatment [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::vector_treatment::VectorTreatment [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::z_transport_sensitivity_program::CompiledZTransportMechanismSensitivity [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::bootstrap_retention::RetainedBootstrap [auto]
@@ -15739,6 +15849,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::categorical_
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::categorical_posterior_candidate::CategoricalSamplingPremise [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::categorical_treatment::CategoricalTreatment [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::categorical_treatment::PreparedCategoricalTreatment [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::checked_arrival_decision::AdaptiveChoiceArrivalRequest [auto]
@@ -15971,7 +16082,9 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::discretized_
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::discretized_composition::DiscretizedCompositionInspection [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::discretized_composition::PreparedDiscretizedComposition [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::dose_grid_functional::DoseGridFunctional [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::dose_grid_functional::PreparedDoseGridFunctional [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::effect_constancy::EffectConstancy [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::effect_constancy::PreparedEffectConstancy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::effect_constancy_consumers::ConstancyConsumers [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::effect_constancy_consumers::ConstancyEvidence [auto]
@@ -16126,6 +16239,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::inverse_sour
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::inverse_sources::ObservationalScenarioInspection [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_law_composed_basis::Resolution [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_law_propagation::JointLawInputs [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_panel::CheckedReferenceDecomposition [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_panel::DesignArtifactLimits [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_panel::HistoricalJointExperiment [auto]
@@ -16300,6 +16414,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_progr
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::transported_synthesis::CompiledTransportedSynthesis [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::z_transport::CompiledZTransport [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_class_effects::LatentClassEffects [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_class_effects::PreparedLatentClassEffects [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_intervention::FittedLatentSoftIntervention [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionComponent [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::latent_soft_intervention::LatentSoftInterventionDiscovery [auto]
@@ -16353,6 +16468,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::measured_exp
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mechanism_composition::ProviderInterval [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mechanism_composition::ProviderIntervalSimulation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mechanism_discrepancy::PreparedMechanismDiscrepancy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mechanism_revision::StackedDecisionPrior [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mechanism_revision::StackedDecisionState [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mechanism_revision::StackedPriorConfig [auto]
@@ -16370,12 +16486,14 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::multi_level_
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::multi_level_treatment::MultiLevelTargetWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::multi_level_treatment::MultiLevelTreatment [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::multi_level_treatment::MultiLevelTreatmentRequest [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::multi_level_treatment::PreparedMultiLevelTreatment [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::native_claims::NativeDecisionInput [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::native_claims::NativeDecisionSource [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::native_claims::NativeResponseClaim [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::native_claims::NativeResponseContext [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::native_claims::WithheldCoordinate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::nonlinear_mediation::NonlinearMediation [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::nowcast::PreparedNowcast [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::observation_posterior::FiniteBayesInput [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::observation_query::AggregateObservationRequest [auto]
@@ -16411,9 +16529,15 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::observationa
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::observational_survival::ObservationalSurvivalReportWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::observational_survival::ObservationalSurvivalRequest [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::observational_survival::ObservationalSurvivalSpecWire [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::observational_survival::PreparedObservationalSurvivalEffect [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::pag_identification::CompiledPagIdentification [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::planning::PlannedExperiment [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::planning::PlanningPlan [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::predictive_assessment::CompiledCalibrationDiagnostics [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::predictive_assessment::CompiledCaseScore [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::predictive_assessment::CompiledDistributionDrift [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::predictive_assessment::CompiledPredictiveAssessment [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::predictive_assessment::CompiledScoreDifferenceVariance [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::preference_decision::BoundPreferenceContract [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::preference_decision::ClassMember [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::preference_decision::ClassSampling [auto]
@@ -16628,6 +16752,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::target_valid
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::target_validation::TargetRefutationOutcomeView [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::target_validation::WithinClassDistribution [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::temporal_counterfactual::PreparedTemporalCounterfactual [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::temporal_counterfactual::TemporalCounterfactual [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::temporal_linear_prediction::TemporalPredictionError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::temporal_linear_prediction::TemporalPredictionOutcome [auto]
@@ -16694,6 +16819,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::typed_transp
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::vector_treatment::PreparedVectorTreatment [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::vector_treatment::VectorTreatment [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::z_transport_sensitivity_program::CompiledZTransportMechanismSensitivity [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::bootstrap_retention::RetainedBootstrap [auto]
@@ -17683,6 +17809,12 @@ impl<S> core::marker::Sync for antecedent::PreparedStudy<S> where S: core::marke
 impl<S> core::marker::Unpin for antecedent::PreparedStudy<S> where S: core::marker::Unpin [auto]
 impl<S> core::panic::unwind_safe::RefUnwindSafe for antecedent::PreparedStudy<S> where S: core::panic::unwind_safe::RefUnwindSafe [auto]
 impl<S> core::panic::unwind_safe::UnwindSafe for antecedent::PreparedStudy<S> where S: core::panic::unwind_safe::UnwindSafe [auto]
+impl<T, E> !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::PreparedCalculation<T, E> [auto]
+impl<T, E> !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::PreparedCalculation<T, E> [auto]
+impl<T, E> core::marker::Freeze for antecedent::analysis::PreparedCalculation<T, E> [auto]
+impl<T, E> core::marker::Send for antecedent::analysis::PreparedCalculation<T, E> [auto]
+impl<T, E> core::marker::Sync for antecedent::analysis::PreparedCalculation<T, E> [auto]
+impl<T, E> core::marker::Unpin for antecedent::analysis::PreparedCalculation<T, E> [auto]
 impl<T: 'static> core::marker::StructuralPartialEq for antecedent::support::AxisScope<T>
 impl<T: core::clone::Clone + 'static> core::clone::Clone for antecedent::support::AxisScope<T>
 impl<T: core::clone::Clone> core::clone::Clone for antecedent::analysis::joint_panel::JointResponseReading<T>
@@ -17692,10 +17824,22 @@ impl<T: core::cmp::PartialEq> core::cmp::PartialEq for antecedent::analysis::joi
 impl<T: core::fmt::Debug + 'static> core::fmt::Debug for antecedent::support::AxisScope<T>
 impl<T: core::fmt::Debug> core::fmt::Debug for antecedent::analysis::joint_panel::JointResponseReading<T>
 impl<T: core::marker::Copy + 'static> core::marker::Copy for antecedent::support::AxisScope<T>
+impl<T> !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::effect_constancy_consumers::PreparedConstancyReview<T> [auto]
+impl<T> !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<T> [auto]
+impl<T> !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::effect_constancy_consumers::PreparedConstancyReview<T> [auto]
+impl<T> !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<T> [auto]
+impl<T> core::marker::Freeze for antecedent::analysis::effect_constancy_consumers::PreparedConstancyReview<T> [auto]
+impl<T> core::marker::Freeze for antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<T> [auto]
 impl<T> core::marker::Freeze for antecedent::analysis::joint_panel::JointResponseReading<T> where T: core::marker::Freeze [auto]
+impl<T> core::marker::Send for antecedent::analysis::effect_constancy_consumers::PreparedConstancyReview<T> [auto]
+impl<T> core::marker::Send for antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<T> [auto]
 impl<T> core::marker::Send for antecedent::analysis::joint_panel::JointResponseReading<T> where T: core::marker::Send [auto]
 impl<T> core::marker::StructuralPartialEq for antecedent::analysis::joint_panel::JointResponseReading<T>
+impl<T> core::marker::Sync for antecedent::analysis::effect_constancy_consumers::PreparedConstancyReview<T> [auto]
+impl<T> core::marker::Sync for antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<T> [auto]
 impl<T> core::marker::Sync for antecedent::analysis::joint_panel::JointResponseReading<T> where T: core::marker::Sync [auto]
+impl<T> core::marker::Unpin for antecedent::analysis::effect_constancy_consumers::PreparedConstancyReview<T> [auto]
+impl<T> core::marker::Unpin for antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<T> [auto]
 impl<T> core::marker::Unpin for antecedent::analysis::joint_panel::JointResponseReading<T> where T: core::marker::Unpin [auto]
 impl<T> core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_panel::JointResponseReading<T> where T: core::panic::unwind_safe::RefUnwindSafe [auto]
 impl<T> core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_panel::JointResponseReading<T> where T: core::panic::unwind_safe::UnwindSafe [auto]
@@ -24436,6 +24580,8 @@ pub fn <antecedent::analysis::ParticipantProcedure>::fn retained_declaration(&se
 pub fn <antecedent::analysis::ParticipantProcedure>::fn run(&self, truth: &[f64], true_correlation: core::option::Option<f64>, seed: u64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::ParticipantRunReport, antecedent::AdaptiveInferenceRefusal>
 pub fn <antecedent::analysis::ParticipantProcedure>::fn simulate(&self, truth: &[f64], request: &antecedent_stats::adaptive_inference::participant_procedure::ParticipantSimulationRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::ParticipantSimulationReport, antecedent::AdaptiveInferenceRefusal>
 pub fn <antecedent::analysis::ParticipantProcedure>::fn simulate_history(&self, truth: &[f64], true_correlation: core::option::Option<f64>, seed: u64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_stats::adaptive_inference::participant_procedure::ParticipantHistory, antecedent::AdaptiveInferenceRefusal>
+pub fn <antecedent::analysis::PreparedCalculation<T, E>>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::PreparedCalculation<T, E>>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<T, E>
 pub fn <antecedent::analysis::PreparedComponentFeedback>::const fn composition_identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::PreparedComponentFeedback>::const fn prepared(&self) -> &antecedent::PreparedStudy<antecedent::analysis::cyclic::CyclicPreparedState>
 pub fn <antecedent::analysis::PreparedComponentFeedback>::fn component_order(&self) -> &[alloc::string::String]
@@ -24649,10 +24795,13 @@ pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn f
 pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn identity(&self) -> &antecedent_io::categorical_treatment_artifact::CategoricalTreatmentIdentity
 pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn posterior(&self) -> core::option::Option<&antecedent_io::categorical_treatment_artifact::posterior::CategoricalPosteriorWire>
+pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn prepare(request: antecedent_io::categorical_treatment_artifact::declaration::CategoricalTreatmentRequest, rows: antecedent_io::categorical_treatment_artifact::declaration::CategoricalRowsRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::categorical_treatment::PreparedCategoricalTreatment, antecedent::CausalError>
 pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn report(&self) -> antecedent_io::categorical_treatment_artifact::CategoricalTreatmentReportWire
 pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn verify_data(&self, request: &antecedent_io::categorical_treatment_artifact::declaration::CategoricalTreatmentRequest) -> core::result::Result<(), antecedent_io::categorical_treatment_artifact::CategoricalTreatmentArtifactError>
 pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn verify_data_declared(&self, request: &antecedent_io::categorical_treatment_artifact::declaration::CategoricalTreatmentRequest, rows: &antecedent_io::categorical_treatment_artifact::declaration::CategoricalRowsRequest) -> core::result::Result<(), antecedent_io::categorical_treatment_artifact::CategoricalTreatmentArtifactError>
 pub fn <antecedent::analysis::categorical_treatment::CategoricalTreatment>::fn with_posterior(self, declaration: &antecedent_io::categorical_treatment_artifact::posterior::CategoricalPosteriorDeclaration) -> core::result::Result<Self, antecedent_io::categorical_treatment_artifact::CategoricalTreatmentArtifactError>
+pub fn <antecedent::analysis::categorical_treatment::PreparedCategoricalTreatment>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::categorical_treatment::PreparedCategoricalTreatment>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::categorical_treatment::CategoricalTreatment, antecedent_io::categorical_treatment_artifact::CategoricalTreatmentArtifactError>
 pub fn <antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire>::fn identity(&self) -> core::result::Result<alloc::string::String, antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
 pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn consume_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, expected_proposal: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(Self, antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::ContractSource), antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
 pub fn <antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt>::fn produce_adaptive_choice_expecting(request: antecedent::analysis::checked_arrival_decision::AdaptiveChoiceArrivalRequest, expected_proposal: &str, contract: antecedent_design::decision_contract::DecisionContract, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent::analysis::checked_arrival_decision::CheckedArrivalDecisionReceipt, antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::ContractSource), antecedent::analysis::checked_arrival_decision::CheckedArrivalError>
@@ -24940,6 +25089,7 @@ pub fn <antecedent::analysis::composition_integrated_schedule::CompiledIntegrate
 pub fn <antecedent::analysis::composition_integrated_schedule::CompiledIntegratedScheduleDecision>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::composition_integrated_schedule::CompiledIntegratedScheduleDecision>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits>::fn in_context(ctx: &antecedent_core::execution::context::ExecutionContext) -> Self
+pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyPolicy>::fn run(&self, session: &antecedent::analysis::recalc_composite::CompositeSession, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn consume_expecting_in(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, session: &antecedent::analysis::recalc_composite::CompositeSession, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn consume_in(bytes: &[u8], session: &antecedent::analysis::recalc_composite::CompositeSession, expected_identity: core::option::Option<&str>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
 pub fn <antecedent::analysis::conditional_study_ranking::ConditionalStudyRanking>::fn consume_with_limits(bytes: &[u8], session: &antecedent::analysis::recalc_composite::CompositeSession, expected_identity: core::option::Option<&str>, limits: antecedent::analysis::conditional_study_ranking::ConditionalRankingLimits) -> core::result::Result<Self, antecedent::analysis::conditional_study_ranking::ConditionalRankingError>
@@ -25133,6 +25283,7 @@ pub fn <antecedent::analysis::descriptive_programs::DescriptiveOutcome>::fn meas
 pub fn <antecedent::analysis::design_planning_programs::CompiledChoiceStudyRanking>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<antecedent_design::choice_evsi::StudyRank>, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::choice_evsi::ChoiceEvsiError>>
 pub fn <antecedent::analysis::design_planning_programs::CompiledChoiceStudyRanking>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::design_planning_programs::CompiledChoiceStudyRanking>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::design_planning_programs::CompiledChoiceStudyRanking>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent::analysis::design_planning_programs::CompiledChoiceStudyRanking>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::design_planning_programs::CompiledDesignRanking>::fn execute<A, O>(&self, eval: &antecedent_design::ranker::DesignEvaluationContext<'_, A, O>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::result::ScoredDesignRanking, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::error::DesignError>> where A: core::clone::Clone + core::marker::Sync, O: core::clone::Clone + core::marker::Sync
 pub fn <antecedent::analysis::design_planning_programs::CompiledDesignRanking>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
@@ -25250,20 +25401,32 @@ pub fn <antecedent::analysis::dose_grid_functional::DoseGridFunctional>::fn dige
 pub fn <antecedent::analysis::dose_grid_functional::DoseGridFunctional>::fn evaluate(request: antecedent_io::dose_grid_functional_artifact::DoseGridRequestWire) -> core::result::Result<Self, antecedent_io::dose_grid_functional_artifact::DoseGridArtifactError>
 pub fn <antecedent::analysis::dose_grid_functional::DoseGridFunctional>::fn evaluate_with_context(request: antecedent_io::dose_grid_functional_artifact::DoseGridRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io::dose_grid_functional_artifact::DoseGridArtifactError>
 pub fn <antecedent::analysis::dose_grid_functional::DoseGridFunctional>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io::dose_grid_functional_artifact::DoseGridArtifactError>
+pub fn <antecedent::analysis::dose_grid_functional::DoseGridFunctional>::fn prepare(request: antecedent_io::dose_grid_functional_artifact::DoseGridRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::dose_grid_functional::PreparedDoseGridFunctional, antecedent_io::dose_grid_functional_artifact::DoseGridArtifactError>
 pub fn <antecedent::analysis::dose_grid_functional::DoseGridFunctional>::fn request(&self) -> &antecedent_io::dose_grid_functional_artifact::DoseGridRequestWire
 pub fn <antecedent::analysis::dose_grid_functional::DoseGridFunctional>::fn result(&self) -> &antecedent_io::dose_grid_functional_artifact::DoseGridResultWire
+pub fn <antecedent::analysis::dose_grid_functional::PreparedDoseGridFunctional>::fn bias_aware_program(&self) -> core::option::Option<(&antecedent::analysis::compiled_dose_grid_bias_aware::CompiledDoseGridBiasAware, &'static str)>
+pub fn <antecedent::analysis::dose_grid_functional::PreparedDoseGridFunctional>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::dose_grid_functional::PreparedDoseGridFunctional>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::dose_grid_functional::DoseGridFunctional, antecedent_io::dose_grid_functional_artifact::DoseGridArtifactError>
 pub fn <antecedent::analysis::effect_constancy::EffectConstancy>::fn artifact(&self) -> &antecedent_io::effect_constancy_artifact::EffectConstancyArtifact
 pub fn <antecedent::analysis::effect_constancy::EffectConstancy>::fn consume(bytes: &[u8], expected: core::option::Option<&antecedent_io::effect_constancy_artifact::EffectConstancyIdentity>) -> core::result::Result<Self, antecedent_io::effect_constancy_artifact::EffectConstancyArtifactError>
 pub fn <antecedent::analysis::effect_constancy::EffectConstancy>::fn evaluate_in(request: &antecedent_io::effect_constancy_artifact::EffectConstancyRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io::effect_constancy_artifact::EffectConstancyArtifactError>
 pub fn <antecedent::analysis::effect_constancy::EffectConstancy>::fn export(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io::effect_constancy_artifact::EffectConstancyArtifactError>
 pub fn <antecedent::analysis::effect_constancy::EffectConstancy>::fn identity(&self) -> &antecedent_io::effect_constancy_artifact::EffectConstancyIdentity
 pub fn <antecedent::analysis::effect_constancy::EffectConstancy>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
+pub fn <antecedent::analysis::effect_constancy::EffectConstancy>::fn prepare(request: antecedent_io::effect_constancy_artifact::EffectConstancyRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::effect_constancy::PreparedEffectConstancy, antecedent::CausalError>
 pub fn <antecedent::analysis::effect_constancy::EffectConstancy>::fn report(&self) -> antecedent_io::effect_constancy_artifact::EffectConstancyReportWire
 pub fn <antecedent::analysis::effect_constancy::EffectConstancy>::fn result(&self) -> &antecedent_estimate::effect_constancy::EffectConstancyResult
+pub fn <antecedent::analysis::effect_constancy::PreparedEffectConstancy>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::effect_constancy::PreparedEffectConstancy>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::effect_constancy::EffectConstancy, antecedent_io::effect_constancy_artifact::EffectConstancyArtifactError>
 pub fn <antecedent::analysis::effect_constancy_consumers::ConstancyConsumers>::fn consume(bytes: &[u8], expected: &antecedent_io::effect_constancy_artifact::EffectConstancyIdentity) -> core::result::Result<Self, antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError>
 pub fn <antecedent::analysis::effect_constancy_consumers::ConstancyConsumers>::fn policy_review(&self, contract: &antecedent_design::decision_contract::DecisionContract, effect: &antecedent_contract::quantity::ScientificQuantity) -> core::result::Result<antecedent::analysis::effect_constancy_consumers::ConstancyPolicyReview, antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError>
+pub fn <antecedent::analysis::effect_constancy_consumers::ConstancyConsumers>::fn prepare_policy_review(self, contract: antecedent_design::decision_contract::DecisionContract, effect: antecedent_contract::quantity::ScientificQuantity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::effect_constancy_consumers::PreparedConstancyReview<antecedent::analysis::effect_constancy_consumers::ConstancyPolicyReview>, antecedent::CausalError>
+pub fn <antecedent::analysis::effect_constancy_consumers::ConstancyConsumers>::fn prepare_prior_ranking(self, catalog: antecedent_io_core::prior_bank::PriorCatalog, target: antecedent_io_core::prior_bank::TargetDesign, target_partition: alloc::string::String, bindings: alloc::vec::Vec<antecedent::analysis::effect_constancy_consumers::PriorPartitionBinding>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::effect_constancy_consumers::PreparedConstancyReview<antecedent::analysis::effect_constancy_consumers::ConstancyPriorRanking>, antecedent::CausalError>
+pub fn <antecedent::analysis::effect_constancy_consumers::ConstancyConsumers>::fn prepare_transport_diagnostic(self, left: alloc::string::String, right: alloc::string::String, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::effect_constancy_consumers::PreparedConstancyReview<antecedent::analysis::effect_constancy_consumers::TransportConstancyDiagnostic>, antecedent::CausalError>
 pub fn <antecedent::analysis::effect_constancy_consumers::ConstancyConsumers>::fn rank_prior_sources(&self, catalog: &antecedent_io_core::prior_bank::PriorCatalog, target: &antecedent_io_core::prior_bank::TargetDesign, target_partition: &str, bindings: &[antecedent::analysis::effect_constancy_consumers::PriorPartitionBinding]) -> core::result::Result<antecedent::analysis::effect_constancy_consumers::ConstancyPriorRanking, antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError>
 pub fn <antecedent::analysis::effect_constancy_consumers::ConstancyConsumers>::fn transport_diagnostic(&self, left: &str, right: &str) -> core::result::Result<antecedent::analysis::effect_constancy_consumers::TransportConstancyDiagnostic, antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError>
+pub fn <antecedent::analysis::effect_constancy_consumers::PreparedConstancyReview<T>>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::effect_constancy_consumers::PreparedConstancyReview<T>>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<T, antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError>
 pub fn <antecedent::analysis::events::AcceptedExcitation>::const fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::events::AcceptedExcitation>::fn catalog_parameters(&self) -> core::option::Option<&antecedent::analysis::events::HawkesParameters>
 pub fn <antecedent::analysis::events::AcceptedExcitation>::fn intervened_law(&self, continuation: antecedent::analysis::events::Continuation<'_>, draw: antecedent::analysis::events::ReleaseDraw, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::EventLaw, antecedent::analysis::events::EventError>
@@ -25483,6 +25646,28 @@ pub fn <antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation
 pub fn <antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PropagationClaim, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn aligned_functional(operation: antecedent_contract::joint_law_rule::PropagationOperation, x: &antecedent::analysis::PropagationDraws, y: &antecedent::analysis::PropagationDraws, functional: antecedent_stats::joint_law::ValueFunctional) -> core::result::Result<Self, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn aligned_linear(operation: antecedent_contract::joint_law_rule::PropagationOperation, coefficients: (f64, f64), x: &antecedent::analysis::PropagationDraws, y: &antecedent::analysis::PropagationDraws) -> core::result::Result<Self, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn aligned_linear_spread(operation: antecedent_contract::joint_law_rule::PropagationOperation, coefficients: (f64, f64), x: &antecedent::analysis::PropagationDraws, y: &antecedent::analysis::PropagationDraws) -> core::result::Result<Self, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn compile(self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn composed_exceedance(operation: antecedent_contract::joint_law_rule::PropagationOperation, x: &antecedent::analysis::PropagationDraws, y: &antecedent::analysis::PropagationDraws, functional: antecedent_stats::joint_law::ValueFunctional, query: antecedent::analysis::ExceedanceQuery) -> core::result::Result<Self, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn correlation_range(operation: antecedent_contract::joint_law_rule::PropagationOperation, x: (&str, &str), y: (&str, &str), summary: antecedent::analysis::CorrelationRangeSummary, rho_lo: f64, rho_hi: f64) -> core::result::Result<Self, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn dependence_envelope(operation: antecedent_contract::joint_law_rule::PropagationOperation, query: antecedent_io_core::joint_law_propagation_artifact::wire::EnvelopeQueryWire, x: &antecedent::analysis::PropagationDraws, y: &antecedent::analysis::PropagationDraws) -> core::result::Result<Self, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn linear_moments(operation: antecedent_contract::joint_law_rule::PropagationOperation, inputs: &[antecedent::analysis::MomentInput], coefficients: &[f64], covariance: &[f64], dependence: &antecedent::analysis::LinearDependence) -> core::result::Result<Self, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn linear_moments_spread(operation: antecedent_contract::joint_law_rule::PropagationOperation, inputs: &[antecedent::analysis::MomentInput], coefficients: &[f64], covariance: &[f64], dependence: &antecedent::analysis::LinearDependence) -> core::result::Result<Self, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn mixture(components: &[antecedent::analysis::MixtureComponent]) -> core::result::Result<Self, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn mixture_exceedance(components: &[antecedent::analysis::MixtureDraws], threshold: f64) -> core::result::Result<Self, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn new(declared: antecedent_contract::joint_law_rule::PropagationRequest, numbers: antecedent_io_core::joint_law_propagation_artifact::wire::PropagationRequestWire) -> Self
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn spread(operation: antecedent_contract::joint_law_rule::PropagationOperation, x: &antecedent::analysis::PropagationDraws, y: &antecedent::analysis::PropagationDraws, functional: antecedent_stats::joint_law::ValueFunctional) -> core::result::Result<Self, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn transported_spread(pieces: &[antecedent::analysis::MomentInput], coefficients: &[f64], covariance: &[f64], covariance_id: &str) -> core::result::Result<Self, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::JointLawInputs>::fn transported_spread_aligned(source_sampling: &antecedent::analysis::PropagationDraws, target_sampling: &antecedent::analysis::PropagationDraws, transport_functional: &antecedent::analysis::PropagationDraws, coefficients: [f64; 3]) -> core::result::Result<Self, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<(f64, f64)>>::fn posterior_interval(artifact: antecedent_io_core::distribution_artifact::DistributionArtifact, column: usize, mass: f64) -> core::result::Result<Self, antecedent_io_core::error::IoError>
+pub fn <antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<T>>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<T, antecedent_io_core::error::IoError>
+pub fn <antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<[f64; 4]>>::fn joint_moments(artifact: antecedent_io_core::distribution_artifact::DistributionArtifact) -> core::result::Result<Self, antecedent_io_core::error::IoError>
+pub fn <antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<[f64; 4]>>::fn loaded_joint_moments(bytes: &[u8], expected: &antecedent_io_core::distribution_artifact::DistributionIdentity, retained: core::option::Option<&antecedent_io_core::retained_artifact::RetainedArtifactIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::error::IoError>
+pub fn <antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<[f64; 5]>>::fn aligned_draw_moments(artifact: antecedent_io_core::distribution_artifact::DistributionArtifact, exceedance: (usize, f64)) -> core::result::Result<Self, antecedent_io_core::error::IoError>
+pub fn <antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<f64>>::fn interventional_probability_above(artifact: antecedent_io_core::distribution_artifact::DistributionArtifact, column: usize, threshold: f64) -> core::result::Result<Self, antecedent_io_core::error::IoError>
 pub fn <antecedent::analysis::joint_panel::CheckedReferenceDecomposition>::fn is_identified_reference(&self) -> bool
 pub fn <antecedent::analysis::joint_panel::CheckedReferenceDecomposition>::fn require_identified_reference(&self) -> core::result::Result<(), antecedent::analysis::joint_panel::JointPanelError>
 pub fn <antecedent::analysis::joint_panel::DesignAdaptiveReference>::fn is_complete(&self) -> bool
@@ -25978,8 +26163,11 @@ pub fn <antecedent::analysis::latent_class_effects::LatentClassEffects>::fn expo
 pub fn <antecedent::analysis::latent_class_effects::LatentClassEffects>::fn fit_with(request: &antecedent_io::latent_class_artifact::LatentClassRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io::latent_class_artifact::LatentClassArtifactError>
 pub fn <antecedent::analysis::latent_class_effects::LatentClassEffects>::fn identity(&self) -> &antecedent_io::latent_class_artifact::LatentClassIdentity
 pub fn <antecedent::analysis::latent_class_effects::LatentClassEffects>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
+pub fn <antecedent::analysis::latent_class_effects::LatentClassEffects>::fn prepare(request: antecedent_io::latent_class_artifact::LatentClassRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::latent_class_effects::PreparedLatentClassEffects, antecedent::CausalError>
 pub fn <antecedent::analysis::latent_class_effects::LatentClassEffects>::fn report(&self) -> antecedent_io::latent_class_artifact::LatentClassReportWire
 pub fn <antecedent::analysis::latent_class_effects::LatentClassEffects>::fn result(&self) -> &antecedent_estimate::latent_class_effects::LatentClassResult
+pub fn <antecedent::analysis::latent_class_effects::PreparedLatentClassEffects>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::latent_class_effects::PreparedLatentClassEffects>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::latent_class_effects::LatentClassEffects, antecedent_io::latent_class_artifact::LatentClassArtifactError>
 pub fn <antecedent::analysis::latent_soft_intervention::FittedLatentSoftIntervention>::const fn discovery(&self) -> &antecedent::analysis::latent_soft_intervention::LatentSoftInterventionDiscovery
 pub fn <antecedent::analysis::latent_soft_intervention::FittedLatentSoftIntervention>::fn export_forecast(&self, context: &[f64], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::latent_soft_intervention::LatentSoftInterventionExport, antecedent::CausalError>
 pub fn <antecedent::analysis::latent_soft_intervention::FittedLatentSoftIntervention>::fn forecast(&self, values: &[f64], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::latent_soft_intervention::LatentSoftInterventionForecast, antecedent::CausalError>
@@ -26052,6 +26240,8 @@ pub fn <antecedent::analysis::mechanism_composition::ProviderIntervalSimulation>
 pub fn <antecedent::analysis::mechanism_composition::ProviderIntervalSimulation>::const fn upper_bracket(&self) -> core::option::Option<(f64, f64)>
 pub fn <antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal>::fn from_artifact_error(error: &antecedent_io::mechanism_discrepancy_artifact::MechanismDiscrepancyArtifactError) -> Self
 pub fn <antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal>::fn from_estimation(error: &antecedent_estimate::error::EstimationError) -> Self
+pub fn <antecedent::analysis::mechanism_discrepancy::PreparedMechanismDiscrepancy>::fn new(request: antecedent_io::mechanism_discrepancy_artifact::MechanismDiscrepancyRequestWire, source_ids: &[alloc::string::String], target_ids: &[alloc::string::String]) -> core::result::Result<Self, antecedent_io::mechanism_discrepancy_artifact::MechanismDiscrepancyArtifactError>
+pub fn <antecedent::analysis::mechanism_discrepancy::PreparedMechanismDiscrepancy>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::mechanism_discrepancy_artifact::MechanismDiscrepancyArtifact, antecedent_io::mechanism_discrepancy_artifact::MechanismDiscrepancyArtifactError>
 pub fn <antecedent::analysis::mechanism_reuse::RetainedFittedMechanism>::const fn data_snapshot(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::mechanism_reuse::RetainedFittedMechanism>::const fn observation(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::mechanism_reuse::RetainedFittedMechanism>::const fn score_reuse(&self) -> core::option::Option<antecedent_core::identity::SemanticDigest>
@@ -26076,6 +26266,9 @@ pub fn <antecedent::analysis::model_operation::CompiledModelOperation>::fn mecha
 pub fn <antecedent::analysis::model_operation::CompiledModelOperation>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::multi_level_treatment::MultiLevelTreatment>::fn evaluate(request: &antecedent::analysis::multi_level_treatment::MultiLevelTreatmentRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::multi_level_treatment::MultiLevelReportWire, antecedent::CausalError>
 pub fn <antecedent::analysis::multi_level_treatment::MultiLevelTreatment>::fn measurement() -> antecedent_io_core::unit_measurement::Measurement
+pub fn <antecedent::analysis::multi_level_treatment::MultiLevelTreatment>::fn prepare(request: antecedent::analysis::multi_level_treatment::MultiLevelTreatmentRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::multi_level_treatment::PreparedMultiLevelTreatment, antecedent::CausalError>
+pub fn <antecedent::analysis::multi_level_treatment::PreparedMultiLevelTreatment>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::multi_level_treatment::PreparedMultiLevelTreatment>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::multi_level_treatment::MultiLevelReportWire, antecedent::CausalError>
 pub fn <antecedent::analysis::native_claims::NativeResponseClaim>::const fn calibration(&self) -> antecedent_io_core::distribution_artifact::DistributionCalibration
 pub fn <antecedent::analysis::native_claims::NativeResponseClaim>::const fn has_joint_law(&self) -> bool
 pub fn <antecedent::analysis::native_claims::NativeResponseClaim>::const fn support_status(&self) -> antecedent_core::response::SupportStatus
@@ -26097,8 +26290,11 @@ pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn expor
 pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn export_within(&self, artifact_id: &str, export_budget: usize) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io::nonlinear_mediation_artifact::NonlinearMediationArtifactError>
 pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn identity(&self) -> &antecedent_io::nonlinear_mediation_artifact::NonlinearMediationIdentity
 pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
+pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn prepare(request: antecedent_io::nonlinear_mediation_artifact::NonlinearMediationRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation, antecedent::CausalError>
 pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn report(&self) -> &antecedent_io::nonlinear_mediation_artifact::NonlinearMediationMeta
 pub fn <antecedent::analysis::nonlinear_mediation::NonlinearMediation>::fn result(&self) -> &antecedent_estimate::nonlinear_mediation::NonlinearMediationEstimate
+pub fn <antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::nonlinear_mediation::NonlinearMediation, antecedent_io::nonlinear_mediation_artifact::NonlinearMediationArtifactError>
 pub fn <antecedent::analysis::nowcast::PreparedNowcast>::const fn declaration(&self) -> &antecedent_io_core::nowcast_artifact::declaration::NowcastDeclaration
 pub fn <antecedent::analysis::nowcast::PreparedNowcast>::const fn plan_identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::nowcast::PreparedNowcast>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::nowcast_artifact::result::NowcastResult, antecedent_io_core::nowcast_artifact::refusal::NowcastRefusal>
@@ -26162,6 +26358,9 @@ pub fn <antecedent::analysis::observational_policy::ObservationalPolicyValue>::f
 pub fn <antecedent::analysis::observational_policy::ObservationalPolicyValue>::fn prepare(request: &antecedent::analysis::observational_policy::ObservationalPolicyRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observational_policy::CompiledObservationalPolicy, antecedent::CausalError>
 pub fn <antecedent::analysis::observational_survival::ObservationalSurvivalEffect>::fn evaluate(request: &antecedent::analysis::observational_survival::ObservationalSurvivalRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observational_survival::ObservationalSurvivalReportWire, antecedent::CausalError>
 pub fn <antecedent::analysis::observational_survival::ObservationalSurvivalEffect>::fn measurement() -> antecedent_io_core::unit_measurement::Measurement
+pub fn <antecedent::analysis::observational_survival::ObservationalSurvivalEffect>::fn prepare(request: antecedent::analysis::observational_survival::ObservationalSurvivalRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observational_survival::PreparedObservationalSurvivalEffect, antecedent::CausalError>
+pub fn <antecedent::analysis::observational_survival::PreparedObservationalSurvivalEffect>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::observational_survival::PreparedObservationalSurvivalEffect>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observational_survival::ObservationalSurvivalReportWire, antecedent::CausalError>
 pub fn <antecedent::analysis::pag_identification::CompiledPagIdentification>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::pag_identification::PagIdentificationArtifact, antecedent_io_core::pag_identification::PagReplayError>
 pub fn <antecedent::analysis::pag_identification::CompiledPagIdentification>::fn execute_retaining_stop(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io_core::pag_identification::PagIdentificationArtifact, antecedent_io_core::pag_identification::PagReplayError>
 pub fn <antecedent::analysis::pag_identification::CompiledPagIdentification>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
@@ -26173,6 +26372,21 @@ pub fn <antecedent::analysis::planning::PlanningPlan>::fn identity(&self) -> ant
 pub fn <antecedent::analysis::planning::PlanningPlan>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::planning::PlanningPlan>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::planning::PlanningPlan>::fn request(&self) -> &antecedent_design::planning::request::PlanningRequest
+pub fn <antecedent::analysis::predictive_assessment::CompiledCalibrationDiagnostics>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::predictive_assessment::CompiledCalibrationDiagnostics>::fn prepare(spec: antecedent_validate::predictive_assessment::assess::PredictiveAssessmentSpec, rolling: core::option::Option<(&antecedent_contract::evidence_ledger::ledger::EvidenceLedger, alloc::vec::Vec<antecedent_contract::evidence_ledger::ids::SourceId>)>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::analysis::claim_decision_programs::TerminalError<antecedent::PredictiveAssessmentRefusal>>
+pub fn <antecedent::analysis::predictive_assessment::CompiledCalibrationDiagnostics>::fn run(&self, ledger: core::option::Option<&antecedent_contract::evidence_ledger::ledger::EvidenceLedger>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::predictive_assessment::assess::PredictiveAssessmentReport, antecedent::PredictiveAssessmentRefusal>
+pub fn <antecedent::analysis::predictive_assessment::CompiledCaseScore>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::predictive_assessment::CompiledCaseScore>::fn prepare(kind: antecedent_validate::predictive_assessment::score::ScoreKind, form: antecedent_validate::predictive_assessment::score::EnsembleCrpsForm, law: antecedent_validate::predictive_assessment::law::ForecastLaw, outcome: antecedent_validate::predictive_assessment::law::Outcome, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::CausalError>
+pub fn <antecedent::analysis::predictive_assessment::CompiledCaseScore>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<f64, antecedent_validate::predictive_assessment::refusal::PredictiveAssessmentError>
+pub fn <antecedent::analysis::predictive_assessment::CompiledDistributionDrift>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::predictive_assessment::CompiledDistributionDrift>::fn prepare(reference: alloc::vec::Vec<f64>, comparison: alloc::vec::Vec<f64>, bins: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::CausalError>
+pub fn <antecedent::analysis::predictive_assessment::CompiledDistributionDrift>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::predictive_assessment::calibration::DistributionDrift, antecedent_validate::predictive_assessment::refusal::PredictiveAssessmentError>
+pub fn <antecedent::analysis::predictive_assessment::CompiledPredictiveAssessment>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::predictive_assessment::CompiledPredictiveAssessment>::fn prepare(spec: antecedent_validate::predictive_assessment::assess::PredictiveAssessmentSpec, rolling: core::option::Option<(&antecedent_contract::evidence_ledger::ledger::EvidenceLedger, alloc::vec::Vec<antecedent_contract::evidence_ledger::ids::SourceId>)>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::analysis::claim_decision_programs::TerminalError<antecedent::PredictiveAssessmentRefusal>>
+pub fn <antecedent::analysis::predictive_assessment::CompiledPredictiveAssessment>::fn run(&self, ledger: core::option::Option<&antecedent_contract::evidence_ledger::ledger::EvidenceLedger>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::PreparedPredictiveAssessment, antecedent::PredictiveAssessmentRefusal>
+pub fn <antecedent::analysis::predictive_assessment::CompiledScoreDifferenceVariance>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::predictive_assessment::CompiledScoreDifferenceVariance>::fn prepare(differences: alloc::vec::Vec<f64>, dependence: antecedent_validate::predictive_assessment::design::DependenceDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::analysis::claim_decision_programs::TerminalError<antecedent::PredictiveAssessmentRefusal>>
+pub fn <antecedent::analysis::predictive_assessment::CompiledScoreDifferenceVariance>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<f64, antecedent_validate::predictive_assessment::refusal::PredictiveAssessmentError>
 pub fn <antecedent::analysis::preference_decision::BoundPreferenceContract>::const fn contract(&self) -> &antecedent_design::preference_contract::PreferenceContract
 pub fn <antecedent::analysis::preference_decision::BoundPreferenceContract>::fn causal_bindings(&self) -> alloc::vec::Vec<(alloc::string::String, alloc::string::String)>
 pub fn <antecedent::analysis::preference_decision::BoundPreferenceContract>::fn coordinates(&self, source: usize) -> core::option::Option<&[antecedent_contract::quantity::ScientificQuantity]>
@@ -26470,9 +26684,13 @@ pub fn <antecedent::analysis::rpcmci_portable::LearnedRpcmciArtifact>::fn regime
 pub fn <antecedent::analysis::rpcmci_portable::LearnedRpcmciArtifact>::fn report(&self) -> &antecedent::analysis::rpcmci_portable::LearnedRpcmciReport
 pub fn <antecedent::analysis::rpcmci_portable::LearnedRpcmciArtifact>::fn result(&self) -> &antecedent_discovery::rpcmci::RpcmciDiscoveryResult
 pub fn <antecedent::analysis::rpcmci_portable::LearnedRpcmciArtifact>::fn to_bytes(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::rpcmci_portable::RpcmciReplayError>
+pub fn <antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest>::fn prepare(self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::rpcmci_portable::PreparedPortableRpcmci, antecedent::analysis::rpcmci_portable::RpcmciReplayError>
 pub fn <antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest>::fn run(self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::rpcmci_portable::LearnedRpcmciArtifact, antecedent::analysis::rpcmci_portable::RpcmciReplayError>
+pub fn <antecedent::analysis::rpcmci_portable::PreparedPortableRpcmci>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::rpcmci_portable::LearnedRpcmciArtifact, antecedent::analysis::rpcmci_portable::RpcmciReplayError>
 pub fn <antecedent::analysis::sample_split_analysis::AnalysisBinding>::const fn conditional_on_selected_graph(&self) -> bool
 pub fn <antecedent::analysis::sample_split_analysis::AnalysisBinding>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
+pub fn <antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery>::fn new(contract: &antecedent_discovery::selective::contract::StaticDiscoveryContract, data: &antecedent_data::dataset::TabularData, rule: antecedent_discovery::selective::reuse::SplitRule) -> core::result::Result<Self, antecedent_discovery::selective::refusal::SelectiveDiscoveryError>
+pub fn <antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::sample_split_analysis::SplitDiscovery, antecedent_discovery::selective::refusal::SelectiveDiscoveryError>
 pub fn <antecedent::analysis::sample_split_analysis::SplitAnalysisEffect>::const fn interval(&self) -> antecedent::analysis::sample_split_analysis::SplitEffectInterval
 pub fn <antecedent::analysis::sample_split_analysis::SplitAnalysisEffect>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent::analysis::sample_split_analysis::SplitDiscovery>::const fn analysis_rows(&self) -> &antecedent_data::dataset::TabularData
@@ -26701,11 +26919,14 @@ pub fn <antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfac
 pub fn <antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual>::fn receipt(&self) -> &antecedent_counterfactual::temporal_cross_world::general::GeneralAbductionReceipt
 pub fn <antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual>::fn report(&self) -> antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalReportWire
 pub fn <antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual>::fn result(&self) -> &antecedent_counterfactual::temporal_cross_world::general::GeneralTemporalResult
+pub fn <antecedent::analysis::temporal_counterfactual::PreparedTemporalCounterfactual>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::temporal_counterfactual::PreparedTemporalCounterfactual>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::temporal_counterfactual::TemporalCounterfactual, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
 pub fn <antecedent::analysis::temporal_counterfactual::TemporalCounterfactual>::fn artifact(&self) -> &antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifact
 pub fn <antecedent::analysis::temporal_counterfactual::TemporalCounterfactual>::fn consume(bytes: &[u8], expected: core::option::Option<&antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
 pub fn <antecedent::analysis::temporal_counterfactual::TemporalCounterfactual>::fn evaluate(request: &antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
 pub fn <antecedent::analysis::temporal_counterfactual::TemporalCounterfactual>::fn export(&self, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualArtifactError>
 pub fn <antecedent::analysis::temporal_counterfactual::TemporalCounterfactual>::fn identity(&self) -> &antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualIdentity
+pub fn <antecedent::analysis::temporal_counterfactual::TemporalCounterfactual>::fn prepare(request: antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::temporal_counterfactual::PreparedTemporalCounterfactual, antecedent::CausalError>
 pub fn <antecedent::analysis::temporal_counterfactual::TemporalCounterfactual>::fn receipt(&self) -> &antecedent_counterfactual::temporal_cross_world::SharedAbductionReceipt
 pub fn <antecedent::analysis::temporal_counterfactual::TemporalCounterfactual>::fn report(&self) -> antecedent_io_core::temporal_counterfactual_artifact::TemporalCounterfactualReportWire
 pub fn <antecedent::analysis::temporal_counterfactual::TemporalCounterfactual>::fn result(&self) -> &antecedent_counterfactual::temporal_cross_world::TemporalCounterfactualResult
@@ -26911,6 +27132,8 @@ pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedCompo
 pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn dispositions(&self) -> &[antecedent_model::typed_mechanism_transport::TypedDisposition]
 pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn identity_hex(&self) -> alloc::string::String
 pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn transported_variables(&self) -> alloc::vec::Vec<&str>
+pub fn <antecedent::analysis::vector_treatment::PreparedVectorTreatment>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::vector_treatment::PreparedVectorTreatment>::fn run(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::vector_treatment::VectorTreatment, antecedent_io::vector_treatment_artifact::VectorTreatmentArtifactError>
 pub fn <antecedent::analysis::vector_treatment::VectorTreatment>::fn artifact(&self) -> &antecedent_io::vector_treatment_artifact::VectorTreatmentArtifact
 pub fn <antecedent::analysis::vector_treatment::VectorTreatment>::fn consume(bytes: &[u8], expected: core::option::Option<&antecedent_io::vector_treatment_artifact::VectorTreatmentIdentity>) -> core::result::Result<Self, antecedent_io::vector_treatment_artifact::VectorTreatmentArtifactError>
 pub fn <antecedent::analysis::vector_treatment::VectorTreatment>::fn consume_with(bytes: &[u8], expected: core::option::Option<&antecedent_io::vector_treatment_artifact::VectorTreatmentIdentity>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io::vector_treatment_artifact::VectorTreatmentArtifactError>
@@ -26920,6 +27143,7 @@ pub fn <antecedent::analysis::vector_treatment::VectorTreatment>::fn export_with
 pub fn <antecedent::analysis::vector_treatment::VectorTreatment>::fn fit(&self) -> &antecedent_estimate::vector_treatment::VectorTreatmentFit
 pub fn <antecedent::analysis::vector_treatment::VectorTreatment>::fn identity(&self) -> &antecedent_io::vector_treatment_artifact::VectorTreatmentIdentity
 pub fn <antecedent::analysis::vector_treatment::VectorTreatment>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
+pub fn <antecedent::analysis::vector_treatment::VectorTreatment>::fn prepare(request: antecedent_io::vector_treatment_artifact::VectorTreatmentRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::vector_treatment::PreparedVectorTreatment, antecedent::CausalError>
 pub fn <antecedent::analysis::vector_treatment::VectorTreatment>::fn report(&self) -> antecedent_io::vector_treatment_artifact::VectorTreatmentReportWire
 pub fn <antecedent::analysis::vector_treatment::VectorTreatment>::fn verify_data(&self, request: &antecedent_io::vector_treatment_artifact::VectorTreatmentRequest) -> core::result::Result<(), antecedent_io::vector_treatment_artifact::VectorTreatmentArtifactError>
 pub fn <antecedent::analysis::z_transport_sensitivity_program::CompiledZTransportMechanismSensitivity>::const fn decision_threshold(&self) -> core::option::Option<f64>
@@ -27653,6 +27877,8 @@ pub fn antecedent::analysis::decision_reliability_programs::compile_decision_rel
 pub fn antecedent::analysis::decision_reliability_programs::compile_decision_reliability_derivation(draws: antecedent_design::decision_reliability::draws::DecisionDraws, validation: core::option::Option<antecedent_design::decision_reliability::draws::DecisionDraws>, request: antecedent_design::decision_reliability::report::ReliabilityRequest, interval: antecedent_design::decision_reliability::interval::IntervalRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::decision_reliability_programs::CompiledDecisionReliabilityDerivation, antecedent::CausalError>
 pub fn antecedent::analysis::decision_reliability_programs::compile_producer_carrier_assessment(carrier: antecedent_design::decision_reliability::producer::ProducerCarrier, validation: core::option::Option<antecedent_design::decision_reliability::draws::DecisionDraws>, request: antecedent_design::decision_reliability::report::ReliabilityRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::decision_reliability_programs::CompiledProducerCarrierAssessment, antecedent::CausalError>
 pub fn antecedent::analysis::decision_reliability_programs::compile_producer_carrier_derivation(carrier: antecedent_design::decision_reliability::producer::ProducerCarrier, validation: core::option::Option<antecedent_design::decision_reliability::draws::DecisionDraws>, request: antecedent_design::decision_reliability::report::ReliabilityRequest, interval: antecedent_design::decision_reliability::interval::IntervalRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::decision_reliability_programs::CompiledProducerCarrierDerivation, antecedent::CausalError>
+pub fn antecedent::analysis::decision_reliability_programs::prepare_sampled_decision_estimate(values: alloc::vec::Vec<f64>, weights: core::option::Option<alloc::vec::Vec<f64>>, dependence: antecedent_design::decision_reliability::draws::WithinStreamDependence, plan: antecedent_design::decision_reliability::mc_error::BatchPlan, functional: antecedent_design::decision_reliability::mc_error::Functional, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<antecedent_design::decision_reliability::mc_error::FunctionalEstimate, antecedent_design::decision_reliability::ReliabilityError>, antecedent::CausalError>
+pub fn antecedent::analysis::decision_reliability_programs::prepare_selection_aware_winners_curse(estimates: alloc::vec::Vec<antecedent_design::decision_reliability::mc_error::McEstimate>, n_considered: u64, noise_dependence: antecedent_design::decision_reliability::selection::NoiseDependence, in_sample_value: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<antecedent_design::decision_reliability::selection::WinnersCurseBound, antecedent_design::decision_reliability::ReliabilityError>, antecedent::CausalError>
 pub fn antecedent::analysis::decision_reliability_programs::sampled_decision_estimate(values: &[f64], weights: core::option::Option<&[f64]>, dependence: antecedent_design::decision_reliability::draws::WithinStreamDependence, plan: antecedent_design::decision_reliability::mc_error::BatchPlan, functional: &antecedent_design::decision_reliability::mc_error::Functional, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_reliability::mc_error::FunctionalEstimate, antecedent_design::decision_reliability::ReliabilityError>
 pub fn antecedent::analysis::decision_reliability_programs::selection_aware_winners_curse(estimates: &[antecedent_design::decision_reliability::mc_error::McEstimate], n_considered: u64, noise_dependence: antecedent_design::decision_reliability::selection::NoiseDependence, in_sample_value: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_reliability::selection::WinnersCurseBound, antecedent_design::decision_reliability::ReliabilityError>
 pub fn antecedent::analysis::decision_result::apply_decision(contract: &antecedent_design::decision_contract::DecisionContract, result: &antecedent::StudyResult, schema: &antecedent_core::schema::CausalSchema, execution: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::preference_decision::CompiledPreferenceEvaluation, antecedent::analysis::decision_result::DecisionProjectionError>
@@ -27864,6 +28090,8 @@ pub fn antecedent::analysis::model_operation::model_operation_on_fit(fitted: &an
 pub fn antecedent::analysis::msm_sensitivity::msm_sensitivity(strata: &[antecedent_validate::msm_sensitivity::MsmStratum], spec: &antecedent_validate::msm_sensitivity::MsmSensitivitySpec, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::msm_sensitivity::MsmSensitivityResult, antecedent_validate::msm_sensitivity::MsmSensitivityError>
 pub fn antecedent::analysis::msm_sensitivity::msm_sensitivity_artifact(result: &antecedent_validate::msm_sensitivity::MsmSensitivityResult, effect: &antecedent_contract::quantity::ScientificQuantity, point_quantities: &[(antecedent_contract::quantity::ScientificQuantity, alloc::vec::Vec<f64>)], actions: alloc::vec::Vec<antecedent_io_core::sensitivity_artifact::ActionUtility>, causal_contract_id: &str) -> core::result::Result<antecedent_io_core::sensitivity_artifact::SensitivityArtifact, antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::msm_sensitivity::msm_sensitivity_artifact_bytes(result: &antecedent_validate::msm_sensitivity::MsmSensitivityResult, effect: &antecedent_contract::quantity::ScientificQuantity, point_quantities: &[(antecedent_contract::quantity::ScientificQuantity, alloc::vec::Vec<f64>)], actions: alloc::vec::Vec<antecedent_io_core::sensitivity_artifact::ActionUtility>, causal_contract_id: &str, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
+pub fn antecedent::analysis::msm_sensitivity::prepare_msm_ate_bounds(strata: alloc::vec::Vec<antecedent_validate::msm_sensitivity::MsmStratum>, lambda: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<antecedent_validate::msm_sensitivity::MsmPoint, antecedent_validate::msm_sensitivity::MsmSensitivityError>, antecedent::CausalError>
+pub fn antecedent::analysis::msm_sensitivity::prepare_msm_sensitivity(strata: alloc::vec::Vec<antecedent_validate::msm_sensitivity::MsmStratum>, spec: antecedent_validate::msm_sensitivity::MsmSensitivitySpec, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<antecedent_validate::msm_sensitivity::MsmSensitivityResult, antecedent_validate::msm_sensitivity::MsmSensitivityError>, antecedent::CausalError>
 pub fn antecedent::analysis::msm_sensitivity::published_msm_ate_bounds(strata: &[antecedent_validate::msm_sensitivity::MsmStratum], lambda: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_validate::msm_sensitivity::MsmPoint, antecedent_validate::msm_sensitivity::MsmSensitivityError>
 pub fn antecedent::analysis::multi_level_treatment::multi_level_interval_basis(target: antecedent::analysis::multi_level_treatment::MultiLevelTargetWire, levels: usize, folds: usize, row_count: u64) -> antecedent_io_core::calibration::CalibrationBasisWire
 pub fn antecedent::analysis::multi_level_treatment::multi_level_normal_interval(effect: f64, se: f64) -> core::option::Option<(f64, f64)>
@@ -27912,6 +28140,21 @@ pub fn antecedent::analysis::posterior_point::marginal_structural_model(strata: 
 pub fn antecedent::analysis::posterior_point::mechanism_coefficients(summary: &antecedent_estimate::mechanism_discrepancy::MechanismSummary, request: antecedent_estimate::posterior_mean::PosteriorRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_estimate::error::EstimationError>
 pub fn antecedent::analysis::posterior_point::mediation_coefficients(mediator: &antecedent_estimate::vector_treatment::DesignSummary, outcome: &antecedent_estimate::vector_treatment::DesignSummary, request: antecedent_estimate::posterior_mean::PosteriorRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(alloc::vec::Vec<f64>, alloc::vec::Vec<f64>), antecedent_estimate::error::EstimationError>
 pub fn antecedent::analysis::posterior_point::normal_mean(values: &[f64], request: antecedent_estimate::posterior_mean::PosteriorRequest, namespace: antecedent_estimate::posterior_mean::ScalarNamespace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<f64, antecedent_estimate::error::EstimationError>
+pub fn antecedent::analysis::posterior_point::prepare_categorical_treatment(input: antecedent_estimate::categorical_treatment::CategoricalTreatmentInput<'static>, spec: antecedent_estimate::categorical_treatment::CategoricalTreatmentSpec, request: antecedent_estimate::posterior_mean::PosteriorRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<alloc::vec::Vec<f64>, antecedent_estimate::error::EstimationError>, antecedent::CausalError>
+pub fn antecedent::analysis::posterior_point::prepare_covariance_entries(entries: alloc::vec::Vec<f64>, sampling_variances: alloc::vec::Vec<f64>, request: antecedent_estimate::posterior_mean::PosteriorRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<alloc::vec::Vec<f64>, antecedent_estimate::error::EstimationError>, antecedent::CausalError>
+pub fn antecedent::analysis::posterior_point::prepare_dirichlet_mean(weights: alloc::vec::Vec<f64>, request: antecedent_estimate::posterior_mean::PosteriorRequest, namespace: antecedent_estimate::posterior_mean::DirichletNamespace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<alloc::vec::Vec<f64>, antecedent_estimate::error::EstimationError>, antecedent::CausalError>
+pub fn antecedent::analysis::posterior_point::prepare_dirichlet_supported(probabilities: alloc::vec::Vec<f64>, request: antecedent_estimate::posterior_mean::PosteriorRequest, namespace: antecedent_estimate::posterior_mean::DirichletNamespace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<alloc::vec::Vec<f64>, antecedent_estimate::error::EstimationError>, antecedent::CausalError>
+pub fn antecedent::analysis::posterior_point::prepare_known_variance(point: f64, variance: f64, request: antecedent_estimate::posterior_mean::PosteriorRequest, namespace: antecedent_estimate::posterior_mean::ScalarNamespace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<f64, antecedent_estimate::error::EstimationError>, antecedent::CausalError>
+pub fn antecedent::analysis::posterior_point::prepare_latent_class(designs: alloc::vec::Vec<antecedent_estimate::vector_treatment::DesignSummary>, request: antecedent_estimate::posterior_mean::PosteriorRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<alloc::vec::Vec<f64>, antecedent_estimate::error::EstimationError>, antecedent::CausalError>
+pub fn antecedent::analysis::posterior_point::prepare_learned_continuous(scores: alloc::vec::Vec<f64>, request: antecedent_estimate::posterior_mean::PosteriorRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<f64, antecedent_estimate::error::EstimationError>, antecedent::CausalError>
+pub fn antecedent::analysis::posterior_point::prepare_local_quadratic(dose: alloc::vec::Vec<f64>, outcome: alloc::vec::Vec<f64>, at: f64, bandwidth: f64, request: antecedent_estimate::posterior_mean::PosteriorRequest, namespace: antecedent_estimate::posterior_mean::LocalQuadraticNamespace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<(f64, f64), antecedent_estimate::error::EstimationError>, antecedent::CausalError>
+pub fn antecedent::analysis::posterior_point::prepare_marginal_structural_model(strata: alloc::vec::Vec<antecedent_validate::msm_sensitivity::MsmStratum>, request: antecedent_estimate::posterior_mean::PosteriorRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<f64, antecedent_estimate::error::EstimationError>, antecedent::CausalError>
+pub fn antecedent::analysis::posterior_point::prepare_mechanism_coefficients(summary: antecedent_estimate::mechanism_discrepancy::MechanismSummary, request: antecedent_estimate::posterior_mean::PosteriorRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<alloc::vec::Vec<f64>, antecedent_estimate::error::EstimationError>, antecedent::CausalError>
+pub fn antecedent::analysis::posterior_point::prepare_mediation_coefficients(mediator: antecedent_estimate::vector_treatment::DesignSummary, outcome: antecedent_estimate::vector_treatment::DesignSummary, request: antecedent_estimate::posterior_mean::PosteriorRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<(alloc::vec::Vec<f64>, alloc::vec::Vec<f64>), antecedent_estimate::error::EstimationError>, antecedent::CausalError>
+pub fn antecedent::analysis::posterior_point::prepare_normal_mean(values: alloc::vec::Vec<f64>, request: antecedent_estimate::posterior_mean::PosteriorRequest, namespace: antecedent_estimate::posterior_mean::ScalarNamespace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<f64, antecedent_estimate::error::EstimationError>, antecedent::CausalError>
+pub fn antecedent::analysis::posterior_point::prepare_score_contrast(control: alloc::vec::Vec<f64>, treated: alloc::vec::Vec<f64>, request: antecedent_estimate::posterior_mean::PosteriorRequest, namespace: antecedent_estimate::posterior_mean::ScoreNamespace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<f64, antecedent_estimate::error::EstimationError>, antecedent::CausalError>
+pub fn antecedent::analysis::posterior_point::prepare_smoothed_dose(grids: alloc::vec::Vec<alloc::vec::Vec<f64>>, request: antecedent_estimate::posterior_mean::PosteriorRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<alloc::vec::Vec<f64>, antecedent_estimate::error::EstimationError>, antecedent::CausalError>
+pub fn antecedent::analysis::posterior_point::prepare_vector_treatment(input: antecedent_estimate::vector_treatment::VectorTreatmentInput<'static>, request: antecedent_estimate::posterior_mean::PosteriorRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<alloc::vec::Vec<f64>, antecedent_estimate::error::EstimationError>, antecedent::CausalError>
 pub fn antecedent::analysis::posterior_point::score_contrast(control: &[f64], treated: &[f64], request: antecedent_estimate::posterior_mean::PosteriorRequest, namespace: antecedent_estimate::posterior_mean::ScoreNamespace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<f64, antecedent_estimate::error::EstimationError>
 pub fn antecedent::analysis::posterior_point::smoothed_dose(grids: &[alloc::vec::Vec<f64>], request: antecedent_estimate::posterior_mean::PosteriorRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_estimate::error::EstimationError>
 pub fn antecedent::analysis::posterior_point::vector_treatment(input: &antecedent_estimate::vector_treatment::VectorTreatmentInput<'_>, request: antecedent_estimate::posterior_mean::PosteriorRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_estimate::error::EstimationError>
@@ -27946,6 +28189,8 @@ pub fn antecedent::analysis::preference_learning_programs::compile_choice_model(
 pub fn antecedent::analysis::preference_learning_programs::compile_choice_model_relearn(accepted: antecedent_design::accepted_preferences::AcceptedPreferences, records: antecedent_design::choice_record::ChoiceRecordSet, options: antecedent_design::preference_choice_model::ChoiceModelOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::preference_learning_programs::CompiledPreferenceChoiceModel, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::preference_choice_model::ChoiceModelError>>
 pub fn antecedent::analysis::preference_learning_programs::compile_compatible_set(model: antecedent_design::preference_model::ValueModel, records: antecedent_design::choice_record::ChoiceRecordSet, options: antecedent_design::preference_set_learning::SetLearningOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::preference_learning_programs::CompiledPreferenceCompatibleSet, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::preference_set_learning::SetLearningError>>
 pub fn antecedent::analysis::preference_learning_programs::compile_compatible_set_relearn(accepted: antecedent_design::accepted_preferences::AcceptedPreferences, records: antecedent_design::choice_record::ChoiceRecordSet, options: antecedent_design::preference_set_learning::SetLearningOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::preference_learning_programs::CompiledPreferenceCompatibleSet, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::preference_set_learning::SetLearningError>>
+pub fn antecedent::analysis::prepare_randomized_quantile_on_grid(outcome: alloc::vec::Vec<f64>, treated: alloc::vec::Vec<bool>, thresholds: alloc::vec::Vec<f64>, tau: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<antecedent_estimate::randomized_quantile::RandomizedQuantileEffect, antecedent::CausalError>, antecedent::CausalError>
+pub fn antecedent::analysis::prepare_stability_frequencies(reference: antecedent_discovery::selective::structure::DiscoveredStructure, resamples: alloc::vec::Vec<antecedent_discovery::selective::structure::DiscoveredStructure>, requested: u32, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<antecedent_discovery::stability::StructureStability, antecedent::CausalError>, antecedent::CausalError>
 pub fn antecedent::analysis::preview_obligation(id: &'static str, kind: antecedent_contract::obligation::ObligationKind, check: &'static str, message: &'static str) -> antecedent_contract::obligation::ObligationRecord
 pub fn antecedent::analysis::project_transported_response(result: &antecedent::StudyResult) -> core::result::Result<antecedent_design::decision_transported_source::TransportedResponse, antecedent_design::decision_transported_source::TransportedRefusal>
 pub fn antecedent::analysis::propagation_chain::compile_deferred_propagation_chain(draft: antecedent_io_core::propagation_chain_record::wire::PropagationChainDraftWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::propagation_chain::PropagationChainPlan, antecedent_contract::propagation_chain::ChainRefusal>
@@ -28164,6 +28409,7 @@ pub fn antecedent::discovery_defaults::static_pc_constraints(alpha: f64, max_con
 pub fn antecedent::estimate::estimand_compatible_with_estimator(method: antecedent_expr::estimand::EstimandMethod, estimator: &antecedent::EstimatorId) -> bool
 pub fn antecedent::estimate::identification_status_acceptable(status: antecedent_core::identification::IdentificationStatus) -> bool
 pub fn antecedent::estimate::joint_panel::fit_panel_with_nuts_diagnostics(data: &antecedent_estimate::joint_panel::PanelData, options: &antecedent_estimate::joint_panel::PanelFitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(antecedent_estimate::joint_panel::PanelFit, core::option::Option<antecedent_estimate::joint_panel::PanelNutsDiagnostics>), antecedent_estimate::joint_panel::PanelError>
+pub fn antecedent::estimate::nested_markov_binary::prepare_nested_markov_pilot(input: antecedent_estimate::nested_markov_binary::NestedMarkovInput, options: antecedent_estimate::nested_markov_binary::FitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PreparedCalculation<antecedent_estimate::nested_markov_binary::PilotReport, alloc::boxed::Box<antecedent_estimate::nested_markov_binary::NestedMarkovRefusal>>, antecedent::CausalError>
 pub fn antecedent::estimate::nested_markov_binary::published_nested_markov_pilot(input: &antecedent_estimate::nested_markov_binary::NestedMarkovInput, options: &antecedent_estimate::nested_markov_binary::FitOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::nested_markov_binary::PilotReport, alloc::boxed::Box<antecedent_estimate::nested_markov_binary::NestedMarkovRefusal>>
 pub fn antecedent::estimate::require_identified(result: &antecedent_identify::result::IdentificationResult) -> core::result::Result<(), antecedent::CausalError>
 pub fn antecedent::estimate::select_estimand(identification: &antecedent_identify::result::IdentificationResult, estimator: antecedent::EstimatorId) -> core::result::Result<antecedent_expr::estimand::IdentifiedEstimand, antecedent::CausalError>
@@ -29222,6 +29468,8 @@ pub struct antecedent::analysis::ParticipantRunReport
 pub struct antecedent::analysis::ParticipantSimulationReport
 pub struct antecedent::analysis::PeriodReplay
 pub struct antecedent::analysis::PooledInterval
+pub struct antecedent::analysis::PreparedCalculation has private fields
+pub struct antecedent::analysis::PreparedCalculation<T, E>
 pub struct antecedent::analysis::PreparedComponentFeedback
 pub struct antecedent::analysis::PreparedComponentFeedback has private fields
 pub struct antecedent::analysis::PreparedDecisionReliability
@@ -29322,6 +29570,8 @@ pub struct antecedent::analysis::categorical_posterior_candidate::PreparedCatego
 pub struct antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate has private fields
 pub struct antecedent::analysis::categorical_treatment::CategoricalTreatment
 pub struct antecedent::analysis::categorical_treatment::CategoricalTreatment has private fields
+pub struct antecedent::analysis::categorical_treatment::PreparedCategoricalTreatment
+pub struct antecedent::analysis::categorical_treatment::PreparedCategoricalTreatment has private fields
 pub struct antecedent::analysis::checked_arrival_decision::AdaptiveArrivalPlanWire
 pub struct antecedent::analysis::checked_arrival_decision::AdaptiveArrivalRequest
 pub struct antecedent::analysis::checked_arrival_decision::AdaptiveChoiceArrivalRequest
@@ -29622,8 +29872,12 @@ pub struct antecedent::analysis::discretized_composition::PreparedDiscretizedCom
 pub struct antecedent::analysis::discretized_composition::PreparedDiscretizedComposition has private fields
 pub struct antecedent::analysis::dose_grid_functional::DoseGridFunctional
 pub struct antecedent::analysis::dose_grid_functional::DoseGridFunctional has private fields
+pub struct antecedent::analysis::dose_grid_functional::PreparedDoseGridFunctional
+pub struct antecedent::analysis::dose_grid_functional::PreparedDoseGridFunctional has private fields
 pub struct antecedent::analysis::effect_constancy::EffectConstancy
 pub struct antecedent::analysis::effect_constancy::EffectConstancy has private fields
+pub struct antecedent::analysis::effect_constancy::PreparedEffectConstancy
+pub struct antecedent::analysis::effect_constancy::PreparedEffectConstancy has private fields
 pub struct antecedent::analysis::effect_constancy_consumers::ConstancyConsumerError
 pub struct antecedent::analysis::effect_constancy_consumers::ConstancyConsumers
 pub struct antecedent::analysis::effect_constancy_consumers::ConstancyConsumers has private fields
@@ -29631,6 +29885,8 @@ pub struct antecedent::analysis::effect_constancy_consumers::ConstancyEvidence
 pub struct antecedent::analysis::effect_constancy_consumers::ConstancyPolicyPartition
 pub struct antecedent::analysis::effect_constancy_consumers::ConstancyPolicyReview
 pub struct antecedent::analysis::effect_constancy_consumers::ConstancyPriorRanking
+pub struct antecedent::analysis::effect_constancy_consumers::PreparedConstancyReview has private fields
+pub struct antecedent::analysis::effect_constancy_consumers::PreparedConstancyReview<T>
 pub struct antecedent::analysis::effect_constancy_consumers::PriorPartitionBinding
 pub struct antecedent::analysis::effect_constancy_consumers::TransportConstancyDiagnostic
 pub struct antecedent::analysis::events::AcceptedExcitation
@@ -29811,6 +30067,10 @@ pub struct antecedent::analysis::inverse_sources::ForwardSourceInspection
 pub struct antecedent::analysis::inverse_sources::ObservationalScenarioInspection
 pub struct antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation
 pub struct antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation has private fields
+pub struct antecedent::analysis::joint_law_propagation::JointLawInputs
+pub struct antecedent::analysis::joint_law_propagation::JointLawInputs has private fields
+pub struct antecedent::analysis::joint_law_propagation::PreparedDistributionSummary has private fields
+pub struct antecedent::analysis::joint_law_propagation::PreparedDistributionSummary<T>
 pub struct antecedent::analysis::joint_panel::CheckedReferenceDecomposition
 pub struct antecedent::analysis::joint_panel::DesignAdaptiveReference
 pub struct antecedent::analysis::joint_panel::DesignArtifactLimits
@@ -30064,6 +30324,8 @@ pub struct antecedent::analysis::kernel_programs::z_transport::CompiledZTranspor
 pub struct antecedent::analysis::kernel_programs::z_transport::CompiledZTransport has private fields
 pub struct antecedent::analysis::latent_class_effects::LatentClassEffects
 pub struct antecedent::analysis::latent_class_effects::LatentClassEffects has private fields
+pub struct antecedent::analysis::latent_class_effects::PreparedLatentClassEffects
+pub struct antecedent::analysis::latent_class_effects::PreparedLatentClassEffects has private fields
 pub struct antecedent::analysis::latent_soft_intervention::FittedLatentSoftIntervention
 pub struct antecedent::analysis::latent_soft_intervention::FittedLatentSoftIntervention has private fields
 pub struct antecedent::analysis::latent_soft_intervention::LatentSoftInterventionComponent
@@ -30124,6 +30386,8 @@ pub struct antecedent::analysis::mechanism_composition::ProviderInterval
 pub struct antecedent::analysis::mechanism_composition::ProviderIntervalSimulation
 pub struct antecedent::analysis::mechanism_composition::ProviderIntervalSimulation has private fields
 pub struct antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal
+pub struct antecedent::analysis::mechanism_discrepancy::PreparedMechanismDiscrepancy
+pub struct antecedent::analysis::mechanism_discrepancy::PreparedMechanismDiscrepancy has private fields
 pub struct antecedent::analysis::mechanism_reuse::RetainedFittedMechanism
 pub struct antecedent::analysis::mechanism_reuse::RetainedFittedMechanism has private fields
 pub struct antecedent::analysis::mechanism_revision::StackedDecisionPrior
@@ -30142,6 +30406,8 @@ pub struct antecedent::analysis::multi_level_treatment::MultiLevelReportWire
 pub struct antecedent::analysis::multi_level_treatment::MultiLevelSpecWire
 pub struct antecedent::analysis::multi_level_treatment::MultiLevelTreatment
 pub struct antecedent::analysis::multi_level_treatment::MultiLevelTreatmentRequest
+pub struct antecedent::analysis::multi_level_treatment::PreparedMultiLevelTreatment
+pub struct antecedent::analysis::multi_level_treatment::PreparedMultiLevelTreatment has private fields
 pub struct antecedent::analysis::native_claims::NativeDecisionInput
 pub struct antecedent::analysis::native_claims::NativeResponseClaim
 pub struct antecedent::analysis::native_claims::NativeResponseClaim has private fields
@@ -30149,6 +30415,8 @@ pub struct antecedent::analysis::native_claims::NativeResponseContext
 pub struct antecedent::analysis::native_claims::WithheldCoordinate
 pub struct antecedent::analysis::nonlinear_mediation::NonlinearMediation
 pub struct antecedent::analysis::nonlinear_mediation::NonlinearMediation has private fields
+pub struct antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation
+pub struct antecedent::analysis::nonlinear_mediation::PreparedNonlinearMediation has private fields
 pub struct antecedent::analysis::nowcast::PreparedNowcast
 pub struct antecedent::analysis::nowcast::PreparedNowcast has private fields
 pub struct antecedent::analysis::observation_posterior::FiniteBayesInput
@@ -30191,11 +30459,23 @@ pub struct antecedent::analysis::observational_survival::ObservationalSurvivalEf
 pub struct antecedent::analysis::observational_survival::ObservationalSurvivalReportWire
 pub struct antecedent::analysis::observational_survival::ObservationalSurvivalRequest
 pub struct antecedent::analysis::observational_survival::ObservationalSurvivalSpecWire
+pub struct antecedent::analysis::observational_survival::PreparedObservationalSurvivalEffect
+pub struct antecedent::analysis::observational_survival::PreparedObservationalSurvivalEffect has private fields
 pub struct antecedent::analysis::pag_identification::CompiledPagIdentification
 pub struct antecedent::analysis::pag_identification::CompiledPagIdentification has private fields
 pub struct antecedent::analysis::planning::PlannedExperiment
 pub struct antecedent::analysis::planning::PlanningPlan
 pub struct antecedent::analysis::planning::PlanningPlan has private fields
+pub struct antecedent::analysis::predictive_assessment::CompiledCalibrationDiagnostics
+pub struct antecedent::analysis::predictive_assessment::CompiledCalibrationDiagnostics has private fields
+pub struct antecedent::analysis::predictive_assessment::CompiledCaseScore
+pub struct antecedent::analysis::predictive_assessment::CompiledCaseScore has private fields
+pub struct antecedent::analysis::predictive_assessment::CompiledDistributionDrift
+pub struct antecedent::analysis::predictive_assessment::CompiledDistributionDrift has private fields
+pub struct antecedent::analysis::predictive_assessment::CompiledPredictiveAssessment
+pub struct antecedent::analysis::predictive_assessment::CompiledPredictiveAssessment has private fields
+pub struct antecedent::analysis::predictive_assessment::CompiledScoreDifferenceVariance
+pub struct antecedent::analysis::predictive_assessment::CompiledScoreDifferenceVariance has private fields
 pub struct antecedent::analysis::preference_decision::BoundPreferenceContract
 pub struct antecedent::analysis::preference_decision::BoundPreferenceContract has private fields
 pub struct antecedent::analysis::preference_decision::ClassMember
@@ -30329,8 +30609,12 @@ pub struct antecedent::analysis::rpcmci_portable::LearnedRpcmciArtifact has priv
 pub struct antecedent::analysis::rpcmci_portable::LearnedRpcmciRegimeScope
 pub struct antecedent::analysis::rpcmci_portable::LearnedRpcmciReport
 pub struct antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest
+pub struct antecedent::analysis::rpcmci_portable::PreparedPortableRpcmci
+pub struct antecedent::analysis::rpcmci_portable::PreparedPortableRpcmci has private fields
 pub struct antecedent::analysis::sample_split_analysis::AnalysisBinding
 pub struct antecedent::analysis::sample_split_analysis::AnalysisEffectRequest
+pub struct antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery
+pub struct antecedent::analysis::sample_split_analysis::PreparedSplitDiscovery has private fields
 pub struct antecedent::analysis::sample_split_analysis::SplitAnalysisEffect
 pub struct antecedent::analysis::sample_split_analysis::SplitDiscovery
 pub struct antecedent::analysis::sample_split_analysis::SplitDiscovery has private fields
@@ -30422,6 +30706,8 @@ pub struct antecedent::analysis::target_validation::TargetRefutationOutcome has 
 pub struct antecedent::analysis::target_validation::TargetRefutationOutcomeView
 pub struct antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual
 pub struct antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual has private fields
+pub struct antecedent::analysis::temporal_counterfactual::PreparedTemporalCounterfactual
+pub struct antecedent::analysis::temporal_counterfactual::PreparedTemporalCounterfactual has private fields
 pub struct antecedent::analysis::temporal_counterfactual::TemporalCounterfactual
 pub struct antecedent::analysis::temporal_counterfactual::TemporalCounterfactual has private fields
 pub struct antecedent::analysis::temporal_linear_prediction::CompiledTemporalPrediction
@@ -30502,6 +30788,8 @@ pub struct antecedent::analysis::typed_transported_mechanism::CompiledTypedMecha
 pub struct antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt
 pub struct antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition
 pub struct antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition has private fields
+pub struct antecedent::analysis::vector_treatment::PreparedVectorTreatment
+pub struct antecedent::analysis::vector_treatment::PreparedVectorTreatment has private fields
 pub struct antecedent::analysis::vector_treatment::VectorTreatment
 pub struct antecedent::analysis::vector_treatment::VectorTreatment has private fields
 pub struct antecedent::analysis::z_transport_sensitivity_program::CompiledZTransportMechanismSensitivity
@@ -31135,6 +31423,7 @@ pub use antecedent::analysis::ProposedMechanism = mechanism_revision::ProposedMe
 pub use antecedent::analysis::ProviderClosedForm = antecedent::ProviderClosedForm
 pub use antecedent::analysis::ProviderFailure = antecedent_model::ProviderFailure
 pub use antecedent::analysis::ProviderLawDeclaration = antecedent_contract::ProviderLawDeclaration
+pub use antecedent::analysis::RandomizedQuantileEffect = antecedent_estimate::randomized_quantile::RandomizedQuantileEffect
 pub use antecedent::analysis::RankDropEstimate = antecedent::RankDropEstimate
 pub use antecedent::analysis::RankDropPlan = antecedent::RankDropPlan
 pub use antecedent::analysis::RankDropPolicy = antecedent::RankDropPolicy
@@ -32065,13 +32354,16 @@ pub use antecedent::analysis::decision_reliability::DerivedStanding = super::des
 pub use antecedent::analysis::decision_reliability::DerivedUncertainty = super::design_exports::design_crate::decision_reliability::DerivedUncertainty
 pub use antecedent::analysis::decision_reliability::DrawSegment = super::design_exports::design_crate::decision_reliability::DrawSegment
 pub use antecedent::analysis::decision_reliability::Functional = super::design_exports::design_crate::decision_reliability::Functional
+pub use antecedent::analysis::decision_reliability::FunctionalEstimate = super::design_exports::design_crate::decision_reliability::FunctionalEstimate
 pub use antecedent::analysis::decision_reliability::IntervalMultiplicity = super::design_exports::design_crate::decision_reliability::IntervalMultiplicity
 pub use antecedent::analysis::decision_reliability::IntervalRequest = super::design_exports::design_crate::decision_reliability::IntervalRequest
 pub use antecedent::analysis::decision_reliability::JointLawDeclaration = super::design_exports::design_crate::decision_reliability::JointLawDeclaration
 pub use antecedent::analysis::decision_reliability::JointLawStanding = super::design_exports::design_crate::decision_reliability::JointLawStanding
 pub use antecedent::analysis::decision_reliability::KnownOptimumDesign = super::design_exports::design_crate::decision_reliability::KnownOptimumDesign
 pub use antecedent::analysis::decision_reliability::MIN_NORMAL_ESS = super::design_exports::design_crate::decision_reliability::MIN_NORMAL_ESS
+pub use antecedent::analysis::decision_reliability::McEstimate = super::design_exports::design_crate::decision_reliability::McEstimate
 pub use antecedent::analysis::decision_reliability::NoiseCoupling = super::design_exports::design_crate::decision_reliability::NoiseCoupling
+pub use antecedent::analysis::decision_reliability::NoiseDependence = super::design_exports::design_crate::decision_reliability::NoiseDependence
 pub use antecedent::analysis::decision_reliability::NumericalComponent = super::design_exports::design_crate::decision_reliability::NumericalComponent
 pub use antecedent::analysis::decision_reliability::NumericalInterval = super::design_exports::design_crate::decision_reliability::NumericalInterval
 pub use antecedent::analysis::decision_reliability::NumericalIntervalMethod = super::design_exports::design_crate::decision_reliability::NumericalIntervalMethod
@@ -32105,8 +32397,10 @@ pub use antecedent::analysis::decision_reliability::UncertaintyReporting = super
 pub use antecedent::analysis::decision_reliability::UtilityInterval = super::design_exports::design_crate::decision_reliability::UtilityInterval
 pub use antecedent::analysis::decision_reliability::ValidationKind = super::design_exports::design_crate::decision_reliability::ValidationKind
 pub use antecedent::analysis::decision_reliability::ValidationPlan = super::design_exports::design_crate::decision_reliability::ValidationPlan
+pub use antecedent::analysis::decision_reliability::WinnersCurseBound = super::design_exports::design_crate::decision_reliability::WinnersCurseBound
 pub use antecedent::analysis::decision_reliability::WithinStreamDependence = super::design_exports::design_crate::decision_reliability::WithinStreamDependence
 pub use antecedent::analysis::decision_reliability::consume_decision_reliability_artifact = antecedent::analysis::consume_decision_reliability_artifact
+pub use antecedent::analysis::design_planning_programs::HierarchicalChoicePrior = antecedent_stats::adaptive_inference::HierarchicalChoicePrior
 pub use antecedent::analysis::design_planning_programs::TerminalError = antecedent::analysis::claim_decision_programs::TerminalError
 pub use antecedent::analysis::design_ranking::ConsumeExpectation = antecedent_design::design_ranking_artifact::ConsumeExpectation
 pub use antecedent::analysis::design_ranking::ConsumedCandidate = antecedent_design::design_ranking_artifact::ConsumedCandidate
@@ -32793,6 +33087,19 @@ pub use antecedent::analysis::posterior_boundaries::TrajectoryBootstrapIntervals
 pub use antecedent::analysis::posterior_boundaries::TrajectoryRows = antecedent_estimate::trajectory_survival::TrajectoryRows
 pub use antecedent::analysis::posterior_boundaries::TrajectorySurvivalContrast = antecedent_estimate::trajectory_survival::TrajectorySurvivalContrast
 pub use antecedent::analysis::posterior_boundaries::temporal_curve_posterior_meaning = antecedent_estimate::temporal_curve_posterior_meaning::temporal_curve_posterior_meaning
+pub use antecedent::analysis::posterior_point::CategoricalTreatmentInput = antecedent_estimate::categorical_treatment::CategoricalTreatmentInput
+pub use antecedent::analysis::posterior_point::CategoricalTreatmentSpec = antecedent_estimate::categorical_treatment::CategoricalTreatmentSpec
+pub use antecedent::analysis::posterior_point::DesignSummary = antecedent_estimate::vector_treatment::DesignSummary
+pub use antecedent::analysis::posterior_point::DirichletNamespace = antecedent_estimate::posterior_mean::DirichletNamespace
+pub use antecedent::analysis::posterior_point::LevelScale = antecedent_estimate::categorical_treatment::LevelScale
+pub use antecedent::analysis::posterior_point::LocalQuadraticNamespace = antecedent_estimate::posterior_mean::LocalQuadraticNamespace
+pub use antecedent::analysis::posterior_point::MonotonicityDirection = antecedent_estimate::categorical_treatment::MonotonicityDirection
+pub use antecedent::analysis::posterior_point::NamedColumn = antecedent_estimate::vector_treatment::NamedColumn
+pub use antecedent::analysis::posterior_point::PosteriorRequest = antecedent_estimate::posterior_mean::PosteriorRequest
+pub use antecedent::analysis::posterior_point::ScalarNamespace = antecedent_estimate::posterior_mean::ScalarNamespace
+pub use antecedent::analysis::posterior_point::ScoreNamespace = antecedent_estimate::posterior_mean::ScoreNamespace
+pub use antecedent::analysis::posterior_point::TreatmentColumn = antecedent_estimate::vector_treatment::TreatmentColumn
+pub use antecedent::analysis::posterior_point::VectorTreatmentInput = antecedent_estimate::vector_treatment::VectorTreatmentInput
 pub use antecedent::analysis::posterior_predictive_predictor = antecedent::analysis::api::posterior_predictive_predictor
 pub use antecedent::analysis::predictive_assessment::AssessmentIdentity = antecedent_validate::predictive_assessment::AssessmentIdentity
 pub use antecedent::analysis::predictive_assessment::AssessmentUse = antecedent_validate::predictive_assessment::AssessmentUse
@@ -34543,8 +34850,15 @@ pub use antecedent::estimate::multiple_imputation::PooledVectorEstimate = antece
 pub use antecedent::estimate::nested_markov_bayesian::Options = antecedent_learn::nested_markov_bayesian::Options
 pub use antecedent::estimate::nested_markov_bayesian::Prior = antecedent_learn::nested_markov_bayesian::Prior
 pub use antecedent::estimate::nested_markov_binary::AdmgDeclaration = antecedent_estimate::nested_markov_binary::AdmgDeclaration
+pub use antecedent::estimate::nested_markov_binary::ConstraintStatus = antecedent_estimate::nested_markov_binary::ConstraintStatus
+pub use antecedent::estimate::nested_markov_binary::FitDiagnostics = antecedent_estimate::nested_markov_binary::FitDiagnostics
+pub use antecedent::estimate::nested_markov_binary::FitMethod = antecedent_estimate::nested_markov_binary::FitMethod
 pub use antecedent::estimate::nested_markov_binary::FitOptions = antecedent_estimate::nested_markov_binary::FitOptions
+pub use antecedent::estimate::nested_markov_binary::IdentificationStanding = antecedent_estimate::nested_markov_binary::IdentificationStanding
+pub use antecedent::estimate::nested_markov_binary::InferenceStanding = antecedent_estimate::nested_markov_binary::InferenceStanding
+pub use antecedent::estimate::nested_markov_binary::LikelihoodFitStanding = antecedent_estimate::nested_markov_binary::LikelihoodFitStanding
 pub use antecedent::estimate::nested_markov_binary::NestedMarkovInput = antecedent_estimate::nested_markov_binary::NestedMarkovInput
+pub use antecedent::estimate::nested_markov_binary::NestedMarkovRefusal = antecedent_estimate::nested_markov_binary::NestedMarkovRefusal
 pub use antecedent::estimate::nested_markov_binary::PilotReport = antecedent_estimate::nested_markov_binary::PilotReport
 pub use antecedent::estimate::nested_markov_binary::Regime = antecedent_estimate::nested_markov_binary::Regime
 pub use antecedent::estimate::nested_markov_binary::RegimeCounts = antecedent_estimate::nested_markov_binary::RegimeCounts

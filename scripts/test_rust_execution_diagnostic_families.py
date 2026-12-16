@@ -35,6 +35,42 @@ class DiagnosticFamilyExecutionTests(unittest.TestCase):
                 witnesses.append(witness)
         return witnesses
 
+    def test_explicit_diagnostics_cannot_claim_another_family(self):
+        for owner, family in (
+            (None, "RetainedDataDiagnostics"),
+            ("antecedent::PreparedStudy", "PreparedDataDiagnostics"),
+            ("antecedent::PreparedBatch", "BatchDataDiagnostics"),
+        ):
+            key = (_DATA, owner, "diagnose_data")
+            with self.subTest(owner=owner):
+                self.assertEqual(self.witnesses(key, change=lambda text, family=family: text.replace(
+                    f"ProgramCell::{family}", "ProgramCell::PredictiveCalibrationDiagnostics",
+                )), [])
+
+    def test_explicit_study_diagnostics_cannot_use_automatic_resource_fallback(self):
+        key = (_DATA, "antecedent::PreparedStudy", "diagnose_data")
+        self.assertEqual(self.witnesses(key, change=lambda text: text.replace(
+            "evaluate(self.study(), policy, &scoped, false)",
+            "evaluate(self.study(), policy, &scoped, true)",
+        )), [])
+
+    def test_diagnostics_cannot_record_a_refusal_as_a_return(self):
+        keys = [entry for entry in _ENTRIES if entry[0] == _DATA]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for source in {_HELPERS[name][0] for key in keys for name in _ENTRIES[key][1]}:
+                destination = root / source
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text((ROOT / source).read_text(encoding="utf-8"), encoding="utf-8")
+            for key in keys:
+                self.assertEqual(len(self.witnesses(key, root=root)), 1)
+            source = root / _HELPERS["ProgramPublication.finish_with"][0]
+            text = source.read_text(encoding="utf-8")
+            self.assertIn("result.inspect(|_|", text)
+            source.write_text(text.replace("result.inspect(|_|", "result.inspect_err(|_|"), encoding="utf-8")
+            for key in keys:
+                self.assertEqual(self.witnesses(key, root=root), [])
+
     def test_every_explicit_diagnostic_requires_its_exact_entry(self):
         for entry in _ENTRIES:
             with self.subTest(entry=entry):

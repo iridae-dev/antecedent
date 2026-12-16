@@ -1380,3 +1380,26 @@ binding. The median rose 20% against the previous process. The large-grid
 work is still evaluated and rendered on every run. The tests cover
 cancellation and reuse, subranges, unsupported sampling composition and
 invalid prior length.
+
+### Retained operation coverage
+
+The following reports separate binding from repeated execution on macOS
+arm64. Python measurements use CPython 3.11 and focused optimized native
+bindings. For a single request compare the fresh columns. For a fixed
+declaration used repeatedly, include binding once and the run cost for
+each execution. Changes to live sources still require validation.
+
+- [Supplied calculations and live sessions](workflow_hotspots/supplied_calculations.md)
+  measured the 10,000-observation Rust normal mean at 216.73 µs published,
+  196.00 µs to bind and 26.03 µs per retained run. Python took 324.26 µs
+  fresh and 75.76 µs per retained run. Conditional ranking stayed near parity.
+- [Evidence and predictive operations](workflow_hotspots/evidence_and_predictive.md)
+  measured 1,000-case empirical CRPS at 1,197.21 µs fresh, 1,204.71 µs
+  to bind and 18.96 µs to run. The first call costs more with preparation.
+- [Joint laws and supplied requests](workflow_hotspots/joint_and_supplied.md)
+  includes discovery, diagnostics and comparisons of result identities.
+- [Supplied decisions](workflow_hotspots/supplied_decisions.md) records
+  how much time remains in ranking after binding.
+- [Transport and supplied requests](workflow_hotspots/transport_and_supplied_requests.md)
+  includes the projected likelihood pilot, where repeated execution gained
+  only 1.01×. The scientific calculation still runs on each request.
