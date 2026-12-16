@@ -701,6 +701,36 @@ struct Projector<'a> {
     m: usize,
 }
 
+// A single total over an identity block makes both sparse products
+// contiguous. Keep the two triangular solves and the row addition order.
+fn project_total<const M: usize>(
+    draws: &[f64],
+    factor: &[f64],
+    all: &mut [f64],
+    bottom: &mut [f64],
+    ctx: &ExecutionContext,
+) -> Result<(), ReconcileError> {
+    for ((draw, output), rhs) in
+        draws.chunks_exact(M + 1).zip(all.chunks_exact_mut(M + 1)).zip(bottom.chunks_exact_mut(M))
+    {
+        poll(ctx)?;
+        let mut b = [0.0; M];
+        for i in 0..M {
+            b[i] = (0.0 + draw[0]) + draw[i + 1];
+        }
+        solve_lower(factor, M, &mut b);
+        solve_lower_transpose(factor, M, &mut b);
+        let mut total = 0.0;
+        for i in 0..M {
+            total += b[i];
+            output[i + 1] = 0.0 + b[i];
+        }
+        output[0] = total;
+        rhs.copy_from_slice(&b);
+    }
+    Ok(())
+}
+
 impl Projector<'_> {
     /// Overwrite `y` (length `n`, destroyed) and write `G y` into `rhs` (length `m`).
     fn solve(&self, y: &mut [f64], rhs: &mut [f64]) -> Result<(), ReconcileError> {
@@ -898,30 +928,50 @@ pub fn reconcile(
     };
     let mut all = vec![0.0_f64; big_n * n];
     let mut bottom = vec![0.0_f64; big_n * m];
-    let mut y = vec![0.0_f64; n];
-    for d in 0..big_n {
-        poll(ctx)?;
-        let draw = draw_row(base_draws, d);
-        for (slot, &column) in y.iter_mut().zip(&column_of_row) {
-            *slot = draw[column];
-        }
-        let rhs = &mut bottom[d * m..(d + 1) * m];
-        projector.solve(&mut y, rhs)?;
-        let output = &mut all[d * n..(d + 1) * n];
-        if projector.identity_tail {
-            let (aggregates, inputs) = output.split_at_mut(n - m);
-            for (i, slot) in aggregates.iter_mut().enumerate() {
-                *slot = operator.row(i).fold(0.0, |acc, (j, w)| acc + w * rhs[j]);
+    let total = projector.identity_tail
+        && n == m + 1
+        && matches!(weighting, Weighting::Diagonal(None))
+        && column_of_row.iter().copied().eq(0..n)
+        && operator.row(0).eq((0..m).map(|j| (j, 1.0)));
+    type TotalKernel =
+        fn(&[f64], &[f64], &mut [f64], &mut [f64], &ExecutionContext) -> Result<(), ReconcileError>;
+    const SMALL_TOTALS: [TotalKernel; 8] = [
+        project_total::<1>,
+        project_total::<2>,
+        project_total::<3>,
+        project_total::<4>,
+        project_total::<5>,
+        project_total::<6>,
+        project_total::<7>,
+        project_total::<8>,
+    ];
+    if total && let Some(kernel) = SMALL_TOTALS.get(m - 1) {
+        kernel(base_draws.values(), &gram_factor, &mut all, &mut bottom, ctx)?;
+    } else {
+        let mut y = vec![0.0_f64; n];
+        for d in 0..big_n {
+            poll(ctx)?;
+            let draw = draw_row(base_draws, d);
+            for (slot, &column) in y.iter_mut().zip(&column_of_row) {
+                *slot = draw[column];
             }
-            // Keep the initial addition for negative zero.
-            for (slot, &v) in inputs.iter_mut().zip(rhs.iter()) {
-                *slot = 0.0 + v;
+            let rhs = &mut bottom[d * m..(d + 1) * m];
+            projector.solve(&mut y, rhs)?;
+            let output = &mut all[d * n..(d + 1) * n];
+            if projector.identity_tail {
+                let (aggregates, inputs) = output.split_at_mut(n - m);
+                for (i, slot) in aggregates.iter_mut().enumerate() {
+                    *slot = operator.row(i).fold(0.0, |acc, (j, w)| acc + w * rhs[j]);
+                }
+                // Keep the initial addition for negative zero.
+                for (slot, &v) in inputs.iter_mut().zip(rhs.iter()) {
+                    *slot = 0.0 + v;
+                }
+            } else {
+                operator.apply(rhs, output)?;
             }
-        } else {
-            operator.apply(rhs, output)?;
         }
     }
-
     // G S = I once for the structure, through the same solve the draws went through.
     let tolerance = projection_tolerance(n, &gram_factor, m);
     let projection_residual = {
@@ -1187,6 +1237,44 @@ mod tests {
         let n = base_names.len();
         let law = base_law(data, n);
         reconcile(structure, &law, &declaration(1), base_names, covariance, &ctx())
+    }
+
+    #[test]
+    fn small_totals_match_generic_unit_variance_projection_bits() {
+        for m in 1..=9 {
+            let names: Vec<_> = (0..m).map(|i| format!("b{i}")).collect();
+            let op = AggregateOperator::from_rows(
+                m,
+                vec![crate::aggregate::RowSpec::new(
+                    "total",
+                    crate::aggregate::RowKind::Flow,
+                    (0..m).map(|i| (i, 1.0)).collect(),
+                )],
+            )
+            .unwrap();
+            let structure = SummingStructure::from_aggregates(&op, &names).unwrap();
+            let values: Vec<_> = (0..(m + 1) * 129)
+                .map(|i| match i % 5 {
+                    0 => -0.0,
+                    1 => 1e-100,
+                    2 => -1e9,
+                    _ => (i as f64).sin(),
+                })
+                .collect();
+            let law = base_law(&values, m + 1);
+            let run = |cov| {
+                reconcile(&structure, &law, &declaration(1), structure.row_names(), &cov, &ctx())
+                    .unwrap()
+            };
+            let fast = run(ErrorCovariance::Identity);
+            let generic = run(ErrorCovariance::VarianceScaling(vec![1.0; m + 1]));
+            for (a, b) in
+                [(fast.all_levels(), generic.all_levels()), (fast.bottom(), generic.bottom())]
+            {
+                assert!(a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits()));
+            }
+            assert_eq!(fast.coherence(), generic.coherence());
+        }
     }
 
     #[test]

@@ -341,3 +341,30 @@ Against 99e760be23 with one worker and caching enabled. Eight calls per batch. N
 | draw-512x25 | 1832 | 445 | 4.12× |
 | project-512x25 | 3417 | 3355 | 1.02× |
 | combined-512x25 | 5308 | 3624 | 1.46× |
+
+## Single-total reconciliation
+
+Against 7bc0739db5. The same one-worker probe measures eight calls per batch. For one unweighted total above one to eight children in identity order, contiguous products replace sparse indexing. The triangular solves and independent compensated coherence checks still run. All 52 focused tests passed, including bit comparisons with the generic unit variance solver for one through nine children. The 25-series case retains the general path. These times exclude the nowcast facade and Python export.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| new-seed-1000x3 | 513 | 514 | 1.00× |
+| draw-1000x3 | 84 | 85 | 0.99× |
+| project-1000x3 | 357 | 173 | 2.06× |
+| combined-1000x3 | 392 | 204 | 1.92× |
+| new-seed-10000x3 | 4895 | 4858 | 1.01× |
+| draw-10000x3 | 271 | 264 | 1.03× |
+| project-10000x3 | 3244 | 1307 | 2.48× |
+| combined-10000x3 | 3505 | 1546 | 2.27× |
+| new-seed-4096x5 | 3271 | 3296 | 0.99× |
+| draw-4096x5 | 581 | 581 | 1.00× |
+| project-4096x5 | 2363 | 946 | 2.50× |
+| combined-4096x5 | 2558 | 1125 | 2.27× |
+| new-seed-2048x9 | 2847 | 2847 | 1.00× |
+| draw-2048x9 | 532 | 530 | 1.00× |
+| project-2048x9 | 3086 | 1291 | 2.39× |
+| combined-2048x9 | 3246 | 1457 | 2.23× |
+| new-seed-512x25 | 2002 | 2011 | 1.00× |
+| draw-512x25 | 451 | 450 | 1.00× |
+| project-512x25 | 3374 | 3410 | 0.99× |
+| combined-512x25 | 3611 | 3601 | 1.00× |
