@@ -104,9 +104,12 @@ from ._reliability_records import (
     CalibrationCoordinate,
     CandidateRankStatement,
     DependenceStatement,
+    FunctionalEstimate,
+    McEstimate,
     MonteCarloErrorReport,
     SelectionUncertainty,
     SourceUncertainty,
+    WinnersCurseBound,
 )
 from ._scientific import ScientificResult
 from ._unit_support import read_unit_support
@@ -128,6 +131,11 @@ if TYPE_CHECKING:
 
 __all__ = [
     "PreparedReliability",
+    "FunctionalEstimate",
+    "McEstimate",
+    "WinnersCurseBound",
+    "sampled_decision_estimate",
+    "selection_aware_winners_curse",
     "prepare",
     "MonteCarloErrorReport",
     "SourceUncertainty",
@@ -1438,15 +1446,152 @@ class PreparedReliability(Generic[_Result]):
         return self._render(value)
 
 
+def _utility_vector(values: Any, label: str) -> list[float]:
+    array = np.asarray(values, dtype=np.float64)
+    if array.ndim != 1 or not np.all(np.isfinite(array)):
+        raise CausalValueError(f"{label} must be a finite one-dimensional array")
+    return cast(list[float], array.tolist())
+
+
+def _sampled_request(
+    values: Any,
+    *,
+    dependence: str,
+    weights: Any | None,
+    functional: Functional | None,
+    batch_plan: BatchPlan | None,
+) -> str:
+    if functional is not None and not isinstance(functional, Functional):
+        raise CausalTypeError("functional must be a Functional")
+    if batch_plan is not None and not isinstance(batch_plan, BatchPlan):
+        raise CausalTypeError("batch_plan must be a BatchPlan")
+    return _dumps(
+        {
+            "operation": "sampled",
+            "values": _utility_vector(values, "values"),
+            "weights": None if weights is None else _utility_vector(weights, "weights"),
+            "dependence": _check_choice(dependence, _WITHIN, "dependence"),
+            "functional": (functional or Functional.expected_utility()).to_wire(),
+            "plan": (batch_plan or BatchPlan()).to_wire(),
+        }
+    )
+
+
+def _selection_request(
+    estimates: Sequence[McEstimate],
+    *,
+    n_considered: int,
+    noise_dependence: str,
+    in_sample_value: float,
+) -> str:
+    estimates = tuple(estimates)
+    if not all(isinstance(item, McEstimate) for item in estimates):
+        raise CausalTypeError("estimates must contain McEstimate records")
+    return _dumps(
+        {
+            "operation": "selection",
+            "estimates": estimates,
+            "n_considered": _count(
+                n_considered,
+                "n_considered",
+                minimum=0,
+                maximum=2**64 - 1,
+                reason_code="invalid_argument",
+            ),
+            "noise_dependence": _check_choice(
+                noise_dependence,
+                ("independent_streams", "sample_covariances_non_negative", "unassessed"),
+                "noise_dependence",
+            ),
+            "in_sample_value": _real(in_sample_value, "in_sample_value"),
+        }
+    )
+
+
+def _calculation(request: str, execution: Execution | None) -> Any:
+    policy = _execution_policy(execution)
+    text, refusal = policy._call(
+        _native.decision_reliability_calculation, request, policy.seed, policy.cancel
+    )
+    _refuse(refusal)
+    assert text is not None
+    return json.loads(text)
+
+
+@outcome_operation
+def sampled_decision_estimate(
+    values: Any,
+    *,
+    dependence: str,
+    weights: Any | None = None,
+    functional: Functional | None = None,
+    batch_plan: BatchPlan | None = None,
+    execution: Execution | None = None,
+) -> FunctionalEstimate:
+    """Estimate a functional and its Monte Carlo error from one utility stream.
+
+    Declare dependence as ``independent`` or ``autocorrelated``. An ``unknown``
+    declaration refuses estimation. The default functional is expected utility.
+    """
+    request = _sampled_request(
+        values, dependence=dependence, weights=weights, functional=functional, batch_plan=batch_plan
+    )
+    return cast(FunctionalEstimate, FunctionalEstimate.from_wire(_calculation(request, execution)))
+
+
+@outcome_operation
+def selection_aware_winners_curse(
+    estimates: Sequence[McEstimate],
+    *,
+    n_considered: int,
+    noise_dependence: str,
+    in_sample_value: float,
+    execution: Execution | None = None,
+) -> WinnersCurseBound:
+    """Bound selection optimism using candidate estimates and the full search size.
+
+    Supply the ``estimate`` records from sampled utility calculations. Declare
+    ``independent_streams``, ``sample_covariances_non_negative`` or ``unassessed``
+    for the noise dependence across candidates. The bound is a diagnostic.
+    """
+    request = _selection_request(
+        estimates,
+        n_considered=n_considered,
+        noise_dependence=noise_dependence,
+        in_sample_value=in_sample_value,
+    )
+    return cast(WinnersCurseBound, WinnersCurseBound.from_wire(_calculation(request, execution)))
+
+
 def prepare(
     operation: Callable[_Args, Outcome[_Result]], /, *args: _Args.args, **kwargs: _Args.kwargs
 ) -> PreparedReliability[_Result]:
-    """Prepare assess, rank, derive_uncertainty or sequential_policy_reliability.
+    """Prepare assessment, ranking, uncertainty, sampling, selection or policy evaluation.
 
     Pass a bound method for producer evidence, for example
     ``prepare(carrier.rank, request)``. Preparing directly from draws uses
     ``prepare(rank, draws, request)``. A run returns a fresh Outcome.
     """
+    if operation is sampled_decision_estimate or operation is selection_aware_winners_curse:
+        bound = signature(operation).bind(*args, **kwargs)
+        bound.apply_defaults()
+        options = bound.arguments
+        policy = _execution_policy(options.pop("execution"))
+        if operation is sampled_decision_estimate:
+            request_text = _sampled_request(**options)
+            record = FunctionalEstimate.from_wire
+        else:
+            request_text = _selection_request(**options)
+            record = WinnersCurseBound.from_wire
+        plan, refusal = policy._call(
+            _native.decision_reliability_calculation,
+            request_text,
+            policy.seed,
+            policy.cancel,
+            prepare_only=True,
+        )
+        _refuse(refusal)
+        return PreparedReliability(plan, policy, lambda text: record(json.loads(text)))
     if operation is sequential_policy_reliability:
         build: Callable[..., Any] = _sequential_policy_reliability
         return cast(PreparedReliability[_Result], build(True, *args, **kwargs))

@@ -9,21 +9,25 @@
 
 use std::fmt::Write as _;
 
+use antecedent::analysis::PreparedCalculation;
 use antecedent::analysis::decision_reliability::{
-    CalibrationCoordinate, CohortUtilityDraws, DecisionDraws, DecisionReliabilityExpectation,
-    DecisionReliabilityInspection, DecisionReliabilityRefusal, DerivedUncertainty, IntervalRequest,
-    JointLawDeclaration, JointLawStanding, OffPolicyReturnDraws, PointOnlyOutput, ProducerCarrier,
-    ProducerOutput, PublishedRoute, ReliabilityReport, ReliabilityRequest, RolloutNoise,
-    RolloutUtilityDraws, SelectionUncertainty, SourceParadigm, SourceUncertainty, StreamId,
-    StreamPurpose, WithinStreamDependence, consume_decision_reliability_artifact,
-    consume_derived_uncertainty, decision_reliability_coverage_design, publish_derived_route,
-    reach_decision_carrier,
+    BatchPlan, CalibrationCoordinate, CohortUtilityDraws, DecisionDraws,
+    DecisionReliabilityExpectation, DecisionReliabilityInspection, DecisionReliabilityRefusal,
+    DerivedUncertainty, Functional, FunctionalEstimate, IntervalRequest, JointLawDeclaration,
+    JointLawStanding, McEstimate, NoiseDependence, OffPolicyReturnDraws, PointOnlyOutput,
+    ProducerCarrier, ProducerOutput, PublishedRoute, ReliabilityReport, ReliabilityRequest,
+    RolloutNoise, RolloutUtilityDraws, SelectionUncertainty, SourceParadigm, SourceUncertainty,
+    StreamId, StreamPurpose, WinnersCurseBound, WithinStreamDependence,
+    consume_decision_reliability_artifact, consume_derived_uncertainty,
+    decision_reliability_coverage_design, publish_derived_route, reach_decision_carrier,
 };
 use antecedent::analysis::decision_reliability_programs::{
     CompiledDecisionReliabilityAssessment, CompiledDecisionReliabilityDerivation,
     CompiledProducerCarrierAssessment, CompiledProducerCarrierDerivation,
     compile_decision_reliability_assessment, compile_decision_reliability_derivation,
     compile_producer_carrier_assessment, compile_producer_carrier_derivation,
+    prepare_sampled_decision_estimate, prepare_selection_aware_winners_curse,
+    sampled_decision_estimate, selection_aware_winners_curse,
 };
 use antecedent::analysis::input_decision_programs::{
     CompiledDecisionDrawsRanking, CompiledProducerCarrierRanking, TerminalError,
@@ -279,7 +283,111 @@ fn parse_expectation(text: &str) -> Result<DecisionReliabilityExpectation, Strin
     })
 }
 
+#[derive(serde::Deserialize)]
+#[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
+enum Calculation {
+    Sampled {
+        values: Vec<f64>,
+        weights: Option<Vec<f64>>,
+        dependence: WithinStreamDependence,
+        plan: BatchPlan,
+        functional: Functional,
+    },
+    Selection {
+        estimates: Vec<McEstimate>,
+        n_considered: u64,
+        noise_dependence: NoiseDependence,
+        in_sample_value: f64,
+    },
+}
+
+fn calculation_result<T: serde::Serialize>(
+    result: Result<T, ReliabilityError>,
+) -> Refused<ReliabilityOutput> {
+    match result {
+        Ok(value) => match serde_json::to_string(&value) {
+            Ok(text) => (Some(ReliabilityOutput::Text(text)), None),
+            Err(error) => (None, Some(invalid_json(error.to_string()))),
+        },
+        Err(error) => (None, Some(error_json(&error))),
+    }
+}
+
+#[pyfunction]
+#[pyo3(signature=(request_json, seed=0, cancel=None, *, prepare_only=false))]
+fn decision_reliability_calculation(
+    py: Python<'_>,
+    request_json: &str,
+    seed: u64,
+    cancel: Option<PyCancellationToken>,
+    prepare_only: bool,
+) -> PyResult<Refused<ReliabilityOutput>> {
+    let ctx = execution_context(seed, None, cancel);
+    let refused = std::sync::Mutex::new(None);
+    let outcome = run_worker(py, ctx, |ctx| {
+        let request: Calculation = match parse(request_json, "calculation") {
+            Ok(value) => value,
+            Err(error) => return (None, Some(error)),
+        };
+        let program = match request {
+            Calculation::Sampled { values, weights, dependence, plan, functional } => {
+                if !prepare_only {
+                    return calculation_result(sampled_decision_estimate(
+                        &values,
+                        weights.as_deref(),
+                        dependence,
+                        plan,
+                        &functional,
+                        ctx,
+                    ));
+                }
+                prepare_sampled_decision_estimate(
+                    values, weights, dependence, plan, functional, ctx,
+                )
+                .map(ReliabilityProgram::Sampled)
+            }
+            Calculation::Selection {
+                estimates,
+                n_considered,
+                noise_dependence,
+                in_sample_value,
+            } => {
+                if !prepare_only {
+                    return calculation_result(selection_aware_winners_curse(
+                        &estimates,
+                        n_considered,
+                        noise_dependence,
+                        in_sample_value,
+                        ctx,
+                    ));
+                }
+                prepare_selection_aware_winners_curse(
+                    estimates,
+                    n_considered,
+                    noise_dependence,
+                    in_sample_value,
+                    ctx,
+                )
+                .map(ReliabilityProgram::Selection)
+            }
+        };
+        match program {
+            Ok(program) => program.dispatch(true, ctx, &refused),
+            Err(error) => {
+                store_compiler(&refused, error);
+                (None, None)
+            }
+        }
+    })?;
+    match compiler_error(refused) {
+        Some(error) => Err(crate::py_err(error)),
+        None => Ok(outcome),
+    }
+}
+
 enum ReliabilityProgram {
+    Sampled(PreparedCalculation<FunctionalEstimate, ReliabilityError>),
+    Selection(PreparedCalculation<WinnersCurseBound, ReliabilityError>),
     Assess {
         check: Option<Box<CompiledProducerCarrierAssessment>>,
         seal: Box<CompiledDecisionReliabilityAssessment>,
@@ -374,6 +482,8 @@ impl ReliabilityProgram {
                     refusal,
                 )
             }
+            Self::Sampled(program) => calculation_result(program.run(ctx)),
+            Self::Selection(program) => calculation_result(program.run(ctx)),
             Self::Rank(program) => ranking(program.execute(ctx)),
             Self::RankProducer(program) => ranking(program.execute(ctx)),
             Self::Derive(program) => derivation(program.execute(ctx)),
@@ -1004,6 +1114,7 @@ fn decision_reliability_derive_producer(
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PreparedReliability>()?;
+    module.add_function(wrap_pyfunction!(decision_reliability_calculation, module)?)?;
     module.add_function(wrap_pyfunction!(decision_reliability_assess, module)?)?;
     module.add_function(wrap_pyfunction!(decision_reliability_consume, module)?)?;
     module.add_function(wrap_pyfunction!(decision_reliability_rank, module)?)?;

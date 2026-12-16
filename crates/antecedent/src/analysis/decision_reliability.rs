@@ -40,10 +40,12 @@
 pub use super::design_exports::design_crate::decision_reliability::{
     BatchPlan, CalibrationCoordinate, CandidateCoupling, CandidateDraws, CandidateOrigin,
     CandidateSearchRecord, DecisionChoice, DecisionDraws, DecisionReliabilityArtifact,
-    DecisionReliabilityExpectation, DrawSegment, Functional, KnownOptimumDesign, NoiseCoupling,
-    PublishedRoute, RankingRequest, ReliabilityReport, ReliabilityRequest, RiskTail, SelectionRule,
-    SelectionUncertainty, SourceParadigm, SourceUncertainty, StreamId, StreamPurpose,
-    ThresholdSide, UncertaintyReporting, ValidationKind, ValidationPlan, WithinStreamDependence,
+    DecisionReliabilityExpectation, DrawSegment, Functional, FunctionalEstimate,
+    KnownOptimumDesign, McEstimate, NoiseCoupling, NoiseDependence, PublishedRoute, RankingRequest,
+    ReliabilityReport, ReliabilityRequest, RiskTail, SelectionRule, SelectionUncertainty,
+    SourceParadigm, SourceUncertainty, StreamId, StreamPurpose, ThresholdSide,
+    UncertaintyReporting, ValidationKind, ValidationPlan, WinnersCurseBound,
+    WithinStreamDependence,
 };
 pub use super::design_exports::design_crate::decision_reliability::{
     CohortUtilityDraws, ConfidenceSetBasis, CoverageCell, DERIVED_UNCERTAINTY_VERSION,

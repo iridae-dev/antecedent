@@ -69,7 +69,7 @@ from ._refusal import StructuredRefusal, raise_refusal
 from ._scientific import ScientificResult
 from ._validate import count as _count
 from ._validate import name as _name
-from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError
+from .errors import CausalCancelledError, CausalTypeError, CausalUnsupportedError, CausalValueError
 from .execution import Execution, native_controls, resolve_execution
 from .measurement import Measurement, measurement_of
 
@@ -99,6 +99,10 @@ __all__ = [
     "PredictiveReport",
     "Predictor",
     "PredictorScope",
+    "PreparedAssessment",
+    "PreparedCalibration",
+    "PreparedScore",
+    "PreparedDrift",
     "ReplicateBounds",
     "ScoreDifference",
     "ScoreInterval",
@@ -112,6 +116,12 @@ __all__ = [
     "ledger_observations",
     "observation_key",
     "posterior_replicates",
+    "prepare",
+    "prepare_calibration_diagnostics",
+    "prepare_case_score",
+    "prepare_exact_expected_score",
+    "prepare_score_difference_variance",
+    "prepare_distribution_drift",
     "replicate_laws",
     "score_case",
 ]
@@ -1364,7 +1374,7 @@ class PredictiveAssessment(ScientificResult):
 # --------------------------------------------------------------------------- entry points
 
 
-def assess(
+def _inputs(
     observations: Observations,
     predictors: Sequence[Predictor],
     design: ValidationDesign,
@@ -1381,24 +1391,7 @@ def assess(
     ledger: EvidenceLedger | None = None,
     rolling_sources: Sequence[str] | None = None,
     execution: Execution | None = None,
-) -> PredictiveAssessment:
-    """Assess predictive laws against realized observations.
-
-    ``scores`` names the scores to compute for every predictor (``log_score``, ``crps``,
-    ``brier``, ``energy_score``). ``comparisons`` is a list of ``(candidate, reference)`` names;
-    empty compares every other predictor with the first. ``require_held_out`` refuses an
-    in-sample or unverified predictor instead of labelling it. ``score_interval`` is a
-    ``(level, method)`` request that is always refused. Supply ``ledger`` and one
-    ``rolling_sources`` ID per predictor to resolve each fit from the registered origins.
-    The observation keys must follow the test rows in each source's registered order.
-
-    Raises:
-        PredictiveAssessmentRefusal: a target or horizon mismatch
-            (``quantity_semantics_mismatch``), a callback law (``route_not_supported``), an iid
-            declaration for a temporal or clustered design (``sampling_dependence_unknown``), an
-            unmet held-out requirement (``evidence_double_counted`` / ``evidence_overlap_unknown``)
-            or a requested interval (``not_supported``).
-    """
+) -> tuple[Execution, str, _native.EvidenceLedgerHandle | None, list[str] | None]:
     execution = resolve_execution(execution)
     ledger_handle = getattr(ledger, "_handle", None)
     if ledger is not None and ledger_handle is None:
@@ -1434,12 +1427,72 @@ def assess(
         if score_interval is None
         else {"level": float(score_interval[0]), "method": str(score_interval[1])},
     }
+    return (
+        execution,
+        _dumps(spec),
+        ledger_handle,
+        None if rolling_sources is None else list(rolling_sources),
+    )
+
+
+def assess(
+    observations: Observations,
+    predictors: Sequence[Predictor],
+    design: ValidationDesign,
+    *,
+    scores: Sequence[str],
+    dependence: Dependence | None = None,
+    fair: bool = False,
+    pit_bins: int = 10,
+    reliability_bins: int = 10,
+    interval_levels: Sequence[float] = (0.5, 0.9),
+    comparisons: Sequence[tuple[str, str]] = (),
+    require_held_out: bool = False,
+    score_interval: tuple[float, str] | None = None,
+    ledger: EvidenceLedger | None = None,
+    rolling_sources: Sequence[str] | None = None,
+    execution: Execution | None = None,
+) -> PredictiveAssessment:
+    """Assess predictive laws against realized observations.
+
+    ``scores`` names the scores to compute for every predictor (``log_score``, ``crps``,
+    ``brier``, ``energy_score``). ``comparisons`` is a list of ``(candidate, reference)`` names;
+    empty compares every other predictor with the first. ``require_held_out`` refuses an
+    in-sample or unverified predictor instead of labelling it. ``score_interval`` is a
+    ``(level, method)`` request that is always refused. Supply ``ledger`` and one
+    ``rolling_sources`` ID per predictor to resolve each fit from the registered origins.
+    The observation keys must follow the test rows in each source's registered order.
+
+    Raises:
+        PredictiveAssessmentRefusal: a target or horizon mismatch
+            (``quantity_semantics_mismatch``), a callback law (``route_not_supported``), an iid
+            declaration for a temporal or clustered design (``sampling_dependence_unknown``), an
+            unmet held-out requirement (``evidence_double_counted`` / ``evidence_overlap_unknown``)
+            or a requested interval (``not_supported``).
+    """
+    execution, payload, ledger_handle, sources = _inputs(
+        observations,
+        predictors,
+        design,
+        scores=scores,
+        dependence=dependence,
+        fair=fair,
+        pit_bins=pit_bins,
+        reliability_bins=reliability_bins,
+        interval_levels=interval_levels,
+        comparisons=comparisons,
+        require_held_out=require_held_out,
+        score_interval=score_interval,
+        ledger=ledger,
+        rolling_sources=rolling_sources,
+        execution=execution,
+    )
     handle = _unwrap(
         execution._call(
             _native.predictive_assessment_assess,
-            _dumps(spec),
+            payload,
             ledger=ledger_handle,
-            rolling_sources=None if rolling_sources is None else list(rolling_sources),
+            rolling_sources=sources,
             seed=_count(
                 execution.seed, "seed", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"
             ),
@@ -1447,6 +1500,165 @@ def assess(
         )
     )
     return PredictiveAssessment(handle)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedAssessment:
+    """A fixed predictive assessment with live rolling-evidence checks."""
+
+    _program: _native.CompiledPredictiveAssessment
+    _ledger: _native.EvidenceLedgerHandle | None
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> PredictiveAssessment:
+        """Check evidence, score all cases and seal a new artifact."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        return PredictiveAssessment(
+            _unwrap(
+                policy._call(
+                    self._program.run,
+                    ledger=self._ledger,
+                    seed=_count(
+                        policy.seed,
+                        "seed",
+                        minimum=0,
+                        maximum=2**64 - 1,
+                        reason_code="invalid_argument",
+                    ),
+                    **native_controls(policy, cancel="cancel", memory="memory_limit_bytes"),
+                )
+            )
+        )
+
+
+def prepare(
+    observations: Observations,
+    predictors: Sequence[Predictor],
+    design: ValidationDesign,
+    *,
+    scores: Sequence[str],
+    dependence: Dependence | None = None,
+    fair: bool = False,
+    pit_bins: int = 10,
+    reliability_bins: int = 10,
+    interval_levels: Sequence[float] = (0.5, 0.9),
+    comparisons: Sequence[tuple[str, str]] = (),
+    require_held_out: bool = False,
+    score_interval: tuple[float, str] | None = None,
+    ledger: EvidenceLedger | None = None,
+    rolling_sources: Sequence[str] | None = None,
+    execution: Execution | None = None,
+) -> PreparedAssessment:
+    """Bind the same inputs as assess without scoring or publishing a report.
+
+    Every run checks the current rolling ledger against the bound fit and observation keys.
+    A change of those premises requires a new preparation.
+    """
+    execution, payload, ledger_handle, sources = _inputs(
+        observations,
+        predictors,
+        design,
+        scores=scores,
+        dependence=dependence,
+        fair=fair,
+        pit_bins=pit_bins,
+        reliability_bins=reliability_bins,
+        interval_levels=interval_levels,
+        comparisons=comparisons,
+        require_held_out=require_held_out,
+        score_interval=score_interval,
+        ledger=ledger,
+        rolling_sources=rolling_sources,
+        execution=execution,
+    )
+    program = _unwrap(
+        execution._call(
+            _native.prepare_predictive_assessment,
+            payload,
+            ledger=ledger_handle,
+            rolling_sources=sources,
+        )
+    )
+    return PreparedAssessment(program, ledger_handle, execution)
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedCalibration:
+    """A retained diagnostics-only assessment, without an artifact."""
+
+    _program: _native.CompiledCalibrationDiagnostics
+    _ledger: _native.EvidenceLedgerHandle | None
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> PredictiveReport:
+        """Check evidence and calculate the predictive diagnostics."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        payload = _unwrap(
+            policy._call(
+                self._program.run,
+                ledger=self._ledger,
+                seed=_count(
+                    policy.seed,
+                    "seed",
+                    minimum=0,
+                    maximum=2**64 - 1,
+                    reason_code="invalid_argument",
+                ),
+                **native_controls(policy, cancel="cancel", memory="memory_limit_bytes"),
+            )
+        )
+        return _report(json.loads(payload))
+
+
+def prepare_calibration_diagnostics(
+    observations: Observations,
+    predictors: Sequence[Predictor],
+    design: ValidationDesign,
+    *,
+    scores: Sequence[str],
+    dependence: Dependence | None = None,
+    fair: bool = False,
+    pit_bins: int = 10,
+    reliability_bins: int = 10,
+    interval_levels: Sequence[float] = (0.5, 0.9),
+    comparisons: Sequence[tuple[str, str]] = (),
+    require_held_out: bool = False,
+    score_interval: tuple[float, str] | None = None,
+    ledger: EvidenceLedger | None = None,
+    rolling_sources: Sequence[str] | None = None,
+    execution: Execution | None = None,
+) -> PreparedCalibration:
+    """Bind a calibration diagnostic on the same inputs as assess, without sealing an artifact.
+
+    Every run checks the current rolling ledger against the bound fit and observation keys.
+    A change of those premises requires a new preparation.
+    """
+    execution, payload, ledger_handle, sources = _inputs(
+        observations,
+        predictors,
+        design,
+        scores=scores,
+        dependence=dependence,
+        fair=fair,
+        pit_bins=pit_bins,
+        reliability_bins=reliability_bins,
+        interval_levels=interval_levels,
+        comparisons=comparisons,
+        require_held_out=require_held_out,
+        score_interval=score_interval,
+        ledger=ledger,
+        rolling_sources=rolling_sources,
+        execution=execution,
+    )
+    program = _unwrap(
+        execution._call(
+            _native.prepare_calibration_diagnostics,
+            payload,
+            ledger=ledger_handle,
+            rolling_sources=sources,
+        )
+    )
+    return PreparedCalibration(program, ledger_handle, execution)
 
 
 @artifact_consumer(
@@ -1505,12 +1717,7 @@ def consume_predictive_assessment_artifact(
     return PredictiveAssessment(handle)
 
 
-def score_case(kind: str, law: Law, outcome: Any, *, fair: bool = False) -> float:
-    """One proper score of one law at one realized outcome.
-
-    ``outcome`` is a number for a real law, a category index for a Bernoulli or categorical law
-    and a vector for a joint law.
-    """
+def _case_inputs(kind: str, law: Law, outcome: Any, fair: bool) -> tuple[str, str, str, str]:
     if kind not in SCORES:
         raise CausalValueError(f"unknown score `{kind}`; use one of {', '.join(SCORES)}")
     wire: dict[str, Any]
@@ -1520,13 +1727,59 @@ def score_case(kind: str, law: Law, outcome: Any, *, fair: bool = False) -> floa
         wire = {"family": "category", "values": _counts([outcome], "an outcome")}
     else:
         wire = {"family": "real", "values": _floats([outcome], "an outcome")}
+    return kind, "fair" if fair else "empirical_law", _dumps(law.to_wire()), _dumps(wire)
+
+
+def score_case(kind: str, law: Law, outcome: Any, *, fair: bool = False) -> float:
+    """One proper score of one law at one realized outcome.
+
+    ``outcome`` is a number for a real law, a category index for a Bernoulli or categorical law
+    and a vector for a joint law.
+    """
     return float(
-        _unwrap(
-            _native.predictive_assessment_score_case(
-                kind, "fair" if fair else "empirical_law", _dumps(law.to_wire()), _dumps(wire)
-            )
-        )
+        _unwrap(_native.predictive_assessment_score_case(*_case_inputs(kind, law, outcome, fair)))
     )
+
+
+def _diagnostic(policy: Execution, operation: Any) -> Any:
+    token = policy.cancel
+    if token is not None and token.is_cancelled():
+        raise CausalCancelledError("cancelled before predictive diagnostic")
+    value = _unwrap(policy._call(operation))
+    if token is not None and token.is_cancelled():
+        raise CausalCancelledError("cancelled during predictive diagnostic")
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedScore:
+    """A retained scalar score, finite expectation or paired variance."""
+
+    _program: (
+        _native.CompiledCaseScore | _native.PreparedExpectedScore | _native.PreparedScoreVariance
+    )
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> float:
+        """Evaluate the declared quantity under the current execution policy."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        return float(_diagnostic(policy, self._program.run))
+
+
+def prepare_case_score(
+    kind: str, law: Law, outcome: Any, *, fair: bool = False, execution: Execution | None = None
+) -> PreparedScore:
+    """Bind a law and an observation. Execution requires the proper-score unit."""
+    policy = resolve_execution(execution)
+    return PreparedScore(
+        policy._call(_native.prepare_case_score, *_case_inputs(kind, law, outcome, fair)), policy
+    )
+
+
+def _truth_inputs(kind: str, law: Law, truth: Mapping[str, Any]) -> tuple[str, str, str]:
+    if kind not in SCORES:
+        raise CausalValueError(f"unknown score `{kind}`; use one of {', '.join(SCORES)}")
+    return kind, _dumps(law.to_wire()), _dumps(dict(truth))
 
 
 def exact_expected_score(kind: str, law: Law, truth: Mapping[str, Any]) -> float:
@@ -1537,14 +1790,52 @@ def exact_expected_score(kind: str, law: Law, truth: Mapping[str, Any]) -> float
     ``{"kind": "vector", "dimension": d, "atoms": [...], "probabilities": [...]}``. There is no
     sampling, so no sampling interval exists or is reported.
     """
-    if kind not in SCORES:
-        raise CausalValueError(f"unknown score `{kind}`; use one of {', '.join(SCORES)}")
     return float(
         _unwrap(
-            _native.predictive_assessment_exact_expected_score(
-                kind, _dumps(law.to_wire()), _dumps(dict(truth))
-            )
+            _native.predictive_assessment_exact_expected_score(*_truth_inputs(kind, law, truth))
         )
+    )
+
+
+def prepare_exact_expected_score(
+    kind: str, law: Law, truth: Mapping[str, Any], *, execution: Execution | None = None
+) -> PreparedScore:
+    """Retain the forecast and finite truth for exact expected scoring."""
+    policy = resolve_execution(execution)
+    return PreparedScore(
+        policy._call(_native.prepare_expected_score, *_truth_inputs(kind, law, truth)), policy
+    )
+
+
+def prepare_score_difference_variance(
+    differences: Sequence[float], dependence: Dependence, *, execution: Execution | None = None
+) -> PreparedScore:
+    """Bind paired differences in case order, ordered by time for serial dependence.
+
+    Execution computes the variance of the mean difference under the supplied dependence.
+    """
+    if not isinstance(dependence, Dependence):
+        raise CausalTypeError("dependence must be a Dependence")
+    policy = resolve_execution(execution)
+    return PreparedScore(
+        _unwrap(
+            policy._call(
+                _native.prepare_score_variance,
+                _floats(differences, "differences"),
+                _dumps(dependence.wire),
+            )
+        ),
+        policy,
+    )
+
+
+def _drift_inputs(
+    reference: Sequence[float], comparison: Sequence[float], bins: int
+) -> tuple[list[float], list[float], int]:
+    return (
+        _floats(reference, "reference"),
+        _floats(comparison, "comparison"),
+        _count(bins, "bins", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"),
     )
 
 
@@ -1555,13 +1846,35 @@ def distribution_drift(
 
     A separate route labelled ``diagnostic``; no significance level is attached.
     """
-    wire = json.loads(
-        _unwrap(
-            _native.predictive_assessment_drift(
-                _floats(reference, "reference"),
-                _floats(comparison, "comparison"),
-                _count(bins, "bins", minimum=0, maximum=2**64 - 1, reason_code="invalid_argument"),
-            )
-        )
+    wire = _unwrap(_native.predictive_assessment_drift(*_drift_inputs(reference, comparison, bins)))
+    return _drift(json.loads(wire))
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedDrift:
+    """The two distribution windows and bin count, before diagnostic computation."""
+
+    _program: _native.CompiledDistributionDrift
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> DistributionDrift:
+        """Check support and compute both drift measures."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        return _drift(json.loads(_diagnostic(policy, self._program.run)))
+
+
+def prepare_distribution_drift(
+    reference: Sequence[float],
+    comparison: Sequence[float],
+    bins: int = 10,
+    *,
+    execution: Execution | None = None,
+) -> PreparedDrift:
+    """Bind PIT windows. Execution requires the distribution drift unit."""
+    policy = resolve_execution(execution)
+    return PreparedDrift(
+        policy._call(
+            _native.prepare_distribution_drift, *_drift_inputs(reference, comparison, bins)
+        ),
+        policy,
     )
-    return _drift(wire)

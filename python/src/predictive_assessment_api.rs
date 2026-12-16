@@ -12,13 +12,16 @@
 //! back as the typed refusals of the contract.
 
 use antecedent::analysis::evidence_ledger::SourceId;
+use antecedent::analysis::input_decision_programs::TerminalError;
 use antecedent::analysis::predictive_assessment::{
-    AssessmentIdentity, AssessmentUse, DependenceDeclaration, EnsembleCrpsForm, FiniteTruth,
-    FitDeclaration, ForecastLaw, Horizon, LawSource, ObservationKey, Outcome, OverlapPolicy,
-    OverlapStatus, PredictiveAssessmentConsumeLimits, PredictiveAssessmentRefusal,
-    PredictiveAssessmentReport, PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws,
-    PredictorScope, PreparedPredictiveAssessment, ProviderIdentity, ProviderTrustLabel,
-    RealizedObservations, ScoreIntervalQuery, ScoreIntervalRequest, ScoreKind, ValidationDesign,
+    AssessmentIdentity, AssessmentUse, CompiledCalibrationDiagnostics, CompiledCaseScore,
+    CompiledDistributionDrift, CompiledPredictiveAssessment, CompiledScoreDifferenceVariance,
+    DependenceDeclaration, EnsembleCrpsForm, FiniteTruth, FitDeclaration, ForecastLaw, Horizon,
+    LawSource, ObservationKey, Outcome, OverlapPolicy, OverlapStatus,
+    PredictiveAssessmentConsumeLimits, PredictiveAssessmentRefusal, PredictiveAssessmentReport,
+    PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws, PredictorScope,
+    PreparedPredictiveAssessment, ProviderIdentity, ProviderTrustLabel, RealizedObservations,
+    ScoreIntervalQuery, ScoreIntervalRequest, ScoreKind, ValidationDesign,
     consume_predictive_assessment_artifact, distribution_drift, exact_expected_score,
     fit_declaration_from_ledger, observation_keys_from_ledger,
 };
@@ -723,6 +726,215 @@ impl PredictiveAssessmentHandle {
 // Entry points.
 // ---------------------------------------------------------------------------
 
+fn rolling_ids(
+    ledger: Option<&EvidenceLedgerHandle>,
+    sources: Option<Vec<String>>,
+) -> PyResult<Option<Vec<SourceId>>> {
+    match (ledger, sources) {
+        (None, None) => Ok(None),
+        (Some(_), Some(sources)) => sources
+            .iter()
+            .map(|source| crate::evidence_ledger_api::source_id(source))
+            .collect::<PyResult<Vec<_>>>()
+            .map(Some),
+        _ => Err(crate::value_err("supply the ledger and rolling sources together")),
+    }
+}
+
+fn check_declaration(len: usize, what: &str) -> PyResult<()> {
+    crate::bridge::check_declared_len_for(
+        len,
+        what,
+        Some(antecedent::reason::reason_details::predictive_assessment::RESOURCE_LIMIT_EXCEEDED),
+    )
+}
+
+#[pyclass(frozen, name = "CompiledPredictiveAssessment", module = "antecedent._native")]
+struct PreparedReport {
+    program: CompiledPredictiveAssessment,
+    declaration_len: usize,
+}
+
+#[pyfunction]
+#[pyo3(signature = (spec_json, *, ledger=None, rolling_sources=None))]
+fn prepare_predictive_assessment(
+    spec_json: &str,
+    ledger: Option<PyRef<'_, EvidenceLedgerHandle>>,
+    rolling_sources: Option<Vec<String>>,
+) -> PyResult<Refused<PreparedReport>> {
+    crate::catch_ffi(|| {
+        let spec = parse_spec(&parse(spec_json, "predictive assessment")?)?;
+        let ids = rolling_ids(ledger.as_deref(), rolling_sources)?;
+        let rolling =
+            ledger.as_deref().zip(ids).map(|(ledger, sources)| (ledger.ledger(), sources));
+        let ctx = execution_context(0, None, None);
+        match CompiledPredictiveAssessment::prepare(spec, rolling, &ctx) {
+            Ok(program) => {
+                Ok((Some(PreparedReport { program, declaration_len: spec_json.len() }), None))
+            }
+            Err(TerminalError::Kernel(error)) => Ok((None, Some(refusal_json(&error)))),
+            Err(TerminalError::Refused(error)) => Err(crate::py_err(error)),
+        }
+    })
+}
+
+#[pymethods]
+impl PreparedReport {
+    #[pyo3(signature = (*, ledger=None, seed=0, cancel=None, memory_limit_bytes=None))]
+    fn run(
+        &self,
+        ledger: Option<PyRef<'_, EvidenceLedgerHandle>>,
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+    ) -> PyResult<Refused<PredictiveAssessmentHandle>> {
+        crate::catch_ffi(|| {
+            check_declaration(self.declaration_len, "predictive assessment declaration")?;
+            let ctx =
+                execution_context(seed, memory_limit_bytes.map(crate::bridge::Limit::get), cancel);
+            let current = ledger.as_deref().map(EvidenceLedgerHandle::ledger);
+            Ok(match self.program.run(current, &ctx) {
+                Ok(inner) => (Some(PredictiveAssessmentHandle { inner }), None),
+                Err(refusal) => (None, Some(refusal_json(&refusal))),
+            })
+        })
+    }
+}
+
+#[pyclass(frozen, name = "CompiledCalibrationDiagnostics", module = "antecedent._native")]
+struct PreparedCalibration {
+    program: CompiledCalibrationDiagnostics,
+    declaration_len: usize,
+}
+
+#[pyfunction]
+#[pyo3(signature = (spec_json, *, ledger=None, rolling_sources=None))]
+fn prepare_calibration_diagnostics(
+    spec_json: &str,
+    ledger: Option<PyRef<'_, EvidenceLedgerHandle>>,
+    rolling_sources: Option<Vec<String>>,
+) -> PyResult<Refused<PreparedCalibration>> {
+    crate::catch_ffi(|| {
+        let spec = parse_spec(&parse(spec_json, "predictive assessment")?)?;
+        let ids = rolling_ids(ledger.as_deref(), rolling_sources)?;
+        let rolling =
+            ledger.as_deref().zip(ids).map(|(ledger, sources)| (ledger.ledger(), sources));
+        let ctx = execution_context(0, None, None);
+        match CompiledCalibrationDiagnostics::prepare(spec, rolling, &ctx) {
+            Ok(program) => {
+                Ok((Some(PreparedCalibration { program, declaration_len: spec_json.len() }), None))
+            }
+            Err(TerminalError::Kernel(error)) => Ok((None, Some(refusal_json(&error)))),
+            Err(TerminalError::Refused(error)) => Err(crate::py_err(error)),
+        }
+    })
+}
+
+#[pymethods]
+impl PreparedCalibration {
+    #[pyo3(signature = (*, ledger=None, seed=0, cancel=None, memory_limit_bytes=None))]
+    fn run(
+        &self,
+        ledger: Option<PyRef<'_, EvidenceLedgerHandle>>,
+        seed: u64,
+        cancel: Option<crate::PyCancellationToken>,
+        memory_limit_bytes: Option<crate::bridge::Limit<u64>>,
+    ) -> PyResult<Refused<String>> {
+        crate::catch_ffi(|| {
+            check_declaration(self.declaration_len, "predictive assessment declaration")?;
+            let ctx =
+                execution_context(seed, memory_limit_bytes.map(crate::bridge::Limit::get), cancel);
+            let current = ledger.as_deref().map(EvidenceLedgerHandle::ledger);
+            Ok(match self.program.run(current, &ctx) {
+                Ok(inner) => (Some(report_json(&inner).to_string()), None),
+                Err(refusal) => (None, Some(refusal_json(&refusal))),
+            })
+        })
+    }
+}
+
+fn parse_case(
+    kind: &str,
+    form: &str,
+    law_json: &str,
+    outcome_json: &str,
+) -> PyResult<(ScoreKind, EnsembleCrpsForm, ForecastLaw, Outcome)> {
+    let kind = parse_score(kind)?;
+    let form = parse_form(form)?;
+    let law = parse_law(&parse(law_json, "predictive law")?)?;
+    let outcomes = parse_outcomes(&parse(outcome_json, "outcome")?)?;
+    let [outcome]: [Outcome; 1] = outcomes
+        .try_into()
+        .map_err(|_| crate::value_err("score_case takes exactly one outcome"))?;
+    Ok((kind, form, law, outcome))
+}
+
+#[pyclass(frozen, name = "CompiledCaseScore", module = "antecedent._native")]
+struct PreparedCaseScore {
+    program: CompiledCaseScore,
+    law_len: usize,
+    outcome_len: usize,
+}
+
+#[pyfunction]
+fn prepare_case_score(
+    kind: &str,
+    form: &str,
+    law_json: &str,
+    outcome_json: &str,
+) -> PyResult<PreparedCaseScore> {
+    crate::catch_ffi(|| {
+        let (kind, form, law, outcome) = parse_case(kind, form, law_json, outcome_json)?;
+        let ctx = execution_context(0, None, None);
+        let program =
+            CompiledCaseScore::prepare(kind, form, law, outcome, &ctx).map_err(crate::py_err)?;
+        Ok(PreparedCaseScore { program, law_len: law_json.len(), outcome_len: outcome_json.len() })
+    })
+}
+
+#[pymethods]
+impl PreparedCaseScore {
+    fn run(&self) -> PyResult<Refused<f64>> {
+        crate::catch_ffi(|| {
+            check_declaration(self.law_len, "predictive law declaration")?;
+            check_declaration(self.outcome_len, "outcome declaration")?;
+            let ctx = execution_context(0, None, None);
+            Ok(match self.program.run(&ctx) {
+                Ok(value) => (Some(value), None),
+                Err(error) => (None, Some(contract_refusal(&error))),
+            })
+        })
+    }
+}
+
+#[pyclass(frozen, name = "CompiledDistributionDrift", module = "antecedent._native")]
+struct PreparedDrift {
+    program: CompiledDistributionDrift,
+}
+
+#[pyfunction]
+fn prepare_distribution_drift(
+    reference: Vec<f64>,
+    comparison: Vec<f64>,
+    bins: usize,
+) -> PyResult<PreparedDrift> {
+    let ctx = execution_context(0, None, None);
+    let program = CompiledDistributionDrift::prepare(reference, comparison, bins, &ctx)
+        .map_err(crate::py_err)?;
+    Ok(PreparedDrift { program })
+}
+
+#[pymethods]
+impl PreparedDrift {
+    fn run(&self) -> Refused<String> {
+        let ctx = execution_context(0, None, None);
+        match self.program.run(&ctx) {
+            Ok(drift) => (Some(drift_json(&drift).to_string()), None),
+            Err(error) => (None, Some(contract_refusal(&error))),
+        }
+    }
+}
+
 /// Assess the declared laws against the realized observations.
 #[pyfunction]
 #[pyo3(signature = (spec_json, *, ledger=None, rolling_sources=None, seed=0, cancel=None, memory_limit_bytes=None))]
@@ -738,16 +950,12 @@ fn predictive_assessment_assess(
     crate::catch_ffi(|| {
         let spec = parse_spec(&parse(spec_json, "predictive assessment")?)?;
         let ctx = execution_context(seed, memory_limit_bytes, cancel);
-        let assessed = match (ledger.as_deref(), rolling_sources) {
-            (None, None) => PreparedPredictiveAssessment::assess(&spec, &ctx),
-            (Some(ledger), Some(sources)) => {
-                let sources = sources
-                    .iter()
-                    .map(|source| crate::evidence_ledger_api::source_id(source))
-                    .collect::<PyResult<Vec<_>>>()?;
+        let sources = rolling_ids(ledger.as_deref(), rolling_sources)?;
+        let assessed = match ledger.as_deref().zip(sources) {
+            None => PreparedPredictiveAssessment::assess(&spec, &ctx),
+            Some((ledger, sources)) => {
                 PreparedPredictiveAssessment::assess_rolling(spec, ledger.ledger(), &sources, &ctx)
             }
-            _ => return Err(crate::value_err("supply the ledger and rolling sources together")),
         };
         Ok(match assessed {
             Ok(inner) => (Some(PredictiveAssessmentHandle { inner }), None),
@@ -797,27 +1005,29 @@ fn predictive_assessment_score_case(
     outcome_json: &str,
 ) -> PyResult<Refused<f64>> {
     crate::catch_ffi(|| {
-        let kind = parse_score(kind)?;
-        let form = parse_form(form)?;
-        let law = parse_law(&parse(law_json, "predictive law")?)?;
-        let outcomes = parse_outcomes(&parse(outcome_json, "outcome")?)?;
-        let [outcome] = outcomes.as_slice() else {
-            return Err(crate::value_err("score_case takes exactly one outcome"));
-        };
-        Ok(match law.validate().and_then(|()| score_case(kind, form, &law, outcome)) {
+        let (kind, form, law, outcome) = parse_case(kind, form, law_json, outcome_json)?;
+        Ok(match law.validate().and_then(|()| score_case(kind, form, &law, &outcome)) {
             Ok(value) => (Some(value), None),
             Err(error) => (None, Some(contract_refusal(&error))),
         })
     })
 }
 
-/// The exact expected score of a forecast under a finite true law.
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedExpectedScore {
+    kind: ScoreKind,
+    law: ForecastLaw,
+    truth: FiniteTruth,
+    law_len: usize,
+    truth_len: usize,
+}
+
 #[pyfunction]
-fn predictive_assessment_exact_expected_score(
+fn prepare_expected_score(
     kind: &str,
     law_json: &str,
     truth_json: &str,
-) -> PyResult<Refused<f64>> {
+) -> PyResult<PreparedExpectedScore> {
     crate::catch_ffi(|| {
         let kind = parse_score(kind)?;
         let law = parse_law(&parse(law_json, "predictive law")?)?;
@@ -837,11 +1047,78 @@ fn predictive_assessment_exact_expected_score(
             },
             other => return Err(crate::value_err(format!("unknown finite truth `{other}`"))),
         };
-        Ok(match exact_expected_score(kind, &law, &truth) {
-            Ok(value) => (Some(value), None),
-            Err(error) => (None, Some(contract_refusal(&error))),
+        Ok(PreparedExpectedScore {
+            kind,
+            law,
+            truth,
+            law_len: law_json.len(),
+            truth_len: truth_json.len(),
         })
     })
+}
+
+#[pymethods]
+impl PreparedExpectedScore {
+    fn run(&self) -> PyResult<Refused<f64>> {
+        crate::catch_ffi(|| {
+            check_declaration(self.law_len, "predictive law declaration")?;
+            check_declaration(self.truth_len, "finite truth declaration")?;
+            Ok(match exact_expected_score(self.kind, &self.law, &self.truth) {
+                Ok(value) => (Some(value), None),
+                Err(error) => (None, Some(contract_refusal(&error))),
+            })
+        })
+    }
+}
+
+/// The exact expected score of a forecast under a finite true law.
+#[pyfunction]
+fn predictive_assessment_exact_expected_score(
+    kind: &str,
+    law_json: &str,
+    truth_json: &str,
+) -> PyResult<Refused<f64>> {
+    prepare_expected_score(kind, law_json, truth_json)?.run()
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedScoreVariance {
+    program: CompiledScoreDifferenceVariance,
+    declaration_len: usize,
+}
+
+#[pyfunction]
+fn prepare_score_variance(
+    differences: Vec<f64>,
+    dependence_json: &str,
+) -> PyResult<Refused<PreparedScoreVariance>> {
+    crate::catch_ffi(|| {
+        let dependence = parse_dependence(&parse(dependence_json, "dependence")?)?
+            .ok_or_else(|| crate::value_err("declare the dependence of the paired differences"))?;
+        let ctx = execution_context(0, None, None);
+        match CompiledScoreDifferenceVariance::prepare(differences, dependence, &ctx) {
+            Ok(program) => Ok((
+                Some(PreparedScoreVariance { program, declaration_len: dependence_json.len() }),
+                None,
+            )),
+            Err(TerminalError::Kernel(error)) => Ok((None, Some(refusal_json(&error)))),
+            Err(TerminalError::Refused(error)) => Err(crate::py_err(error)),
+        }
+    })
+}
+
+#[pymethods]
+impl PreparedScoreVariance {
+    fn run(&self) -> PyResult<Refused<f64>> {
+        crate::catch_ffi(|| {
+            check_declaration(self.declaration_len, "dependence declaration")?;
+            let ctx = execution_context(0, None, None);
+            Ok(match self.program.run(&ctx) {
+                Ok(value) => (Some(value), None),
+                Err(error) => (None, Some(contract_refusal(&error))),
+            })
+        })
+    }
 }
 
 /// The separately labelled drift of the PIT between two windows.
@@ -1020,6 +1297,18 @@ fn predictive_assessment_attest(
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(predictive_assessment_attest, module)?)?;
     module.add_class::<PredictiveAssessmentHandle>()?;
+    module.add_class::<PreparedReport>()?;
+    module.add_class::<PreparedCalibration>()?;
+    module.add_class::<PreparedExpectedScore>()?;
+    module.add_class::<PreparedScoreVariance>()?;
+    module.add_function(wrap_pyfunction!(prepare_calibration_diagnostics, module)?)?;
+    module.add_function(wrap_pyfunction!(prepare_expected_score, module)?)?;
+    module.add_function(wrap_pyfunction!(prepare_score_variance, module)?)?;
+    module.add_class::<PreparedCaseScore>()?;
+    module.add_class::<PreparedDrift>()?;
+    module.add_function(wrap_pyfunction!(prepare_predictive_assessment, module)?)?;
+    module.add_function(wrap_pyfunction!(prepare_case_score, module)?)?;
+    module.add_function(wrap_pyfunction!(prepare_distribution_drift, module)?)?;
     module.add_class::<PredictiveReplicateLaws>()?;
     module.add_function(wrap_pyfunction!(predictive_assessment_assess, module)?)?;
     module.add_function(wrap_pyfunction!(predictive_assessment_consume, module)?)?;

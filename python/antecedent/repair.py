@@ -64,7 +64,13 @@ from ._artifact_protocol import (
 )
 from ._columns import coerce_fields
 from ._validate import count, names, text
-from .errors import CausalTypeError, CausalUnsupportedError, CausalValueError, StructuredRefusal
+from .errors import (
+    CausalCancelledError,
+    CausalTypeError,
+    CausalUnsupportedError,
+    CausalValueError,
+    StructuredRefusal,
+)
 from .execution import Execution, resolve_execution
 from .graph import Admg, Dag
 from .joint_distribution import ScientificQuantity
@@ -1571,6 +1577,41 @@ def _contract_of(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class PreparedObligations:
+    """A retained obligations program for a verified identification failure."""
+
+    _program: _native.PreparedObligations
+    _execution: Execution
+
+    def run(self, *, execution: Execution | None = None) -> tuple[EvidenceObligation, ...]:
+        """Rederive every route's obligations under the current execution policy."""
+        policy = self._execution if execution is None else resolve_execution(execution)
+        token = policy.cancel
+        if token is not None and token.is_cancelled():
+            raise CausalCancelledError("cancelled before evidence obligation derivation")
+        rows = _call(policy._call, self._program.run)
+        if token is not None and token.is_cancelled():
+            raise CausalCancelledError("cancelled during evidence obligation derivation")
+        return tuple(EvidenceObligation._from_native(row) for row in rows)
+
+
+def prepare_obligations(
+    contract: FailureContract, *, execution: Execution | None = None
+) -> PreparedObligations:
+    """Compile the derivation of all obligations for a checked failure.
+
+    The failure contract has already checked identification on the observed
+    projection. The program binds the original graph, observed variables and
+    any sensitivity finding. Use ``obligations(contract)`` to read the existing
+    routes directly when no new compiled derivation is needed.
+    """
+    if not isinstance(contract, FailureContract):
+        raise CausalTypeError("prepare_obligations requires a FailureContract")
+    policy = resolve_execution(execution)
+    return PreparedObligations(_call(policy._call, contract._stage.prepare_obligations), policy)
+
+
 def obligations(
     contract_failure: Contract | FailedIdentification,
     *,
@@ -2084,6 +2125,7 @@ __all__ = [
     "HedgeContract",
     "InstrumentContract",
     "ObligationCoordinate",
+    "PreparedObligations",
     "RepairArtifactRefusal",
     "RepairBudgetRefusal",
     "RepairFamily",
@@ -2108,5 +2150,6 @@ __all__ = [
     "declare_study_candidate",
     "generate_candidates",
     "obligations",
+    "prepare_obligations",
     "repair",
 ]

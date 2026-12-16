@@ -20,6 +20,9 @@ use antecedent::analysis::evidence_plan::{
     plan_over_routes, prepare_over_routes, variable_names,
 };
 use antecedent::analysis::fallback::{failure_capability_parts, failure_next_actions};
+use antecedent::analysis::input_decision_programs::{
+    CompiledEvidenceObligations, compile_evidence_obligations,
+};
 use antecedent::analysis::repair::{
     RepairConsumeLimits, RepairLimits, RepairObjective, SensitivityFinding, SensitivityMethod,
 };
@@ -219,6 +222,8 @@ fn unlocks_json(
 /// A failed identification and the theorem routes a study could repair.
 #[pyclass(skip_from_py_object)]
 pub(crate) struct FailureStage {
+    graph: CoreAdmg,
+    finding: Option<SensitivityFinding>,
     pub(crate) routes: FailureRoutes,
     pub(crate) observed: Vec<VariableId>,
     pub(crate) names: Vec<String>,
@@ -261,6 +266,23 @@ impl FailureStage {
     #[getter]
     fn variable_names(&self) -> Vec<String> {
         self.names.clone()
+    }
+
+    /// Bind the checked failure to the compiled obligations terminal. The
+    /// identification gate has already checked the observed projection, while
+    /// obligation derivation needs the original graph and its latent variables.
+    fn prepare_obligations(&self) -> PyResult<PreparedObligations> {
+        let ctx = execution_context(0, None, None);
+        let program = compile_evidence_obligations(
+            failed_effect(self.treatment, self.outcome),
+            self.graph.clone(),
+            self.observed.clone(),
+            &self.population,
+            self.finding,
+            &ctx,
+        )
+        .map_err(crate::py_err)?;
+        Ok(PreparedObligations { program, names: self.names.clone() })
     }
 
     /// The unresolved obligations of every route, each with its proof step.
@@ -529,17 +551,52 @@ fn failure_stage(
             Err(error) => return Err(structure_refusal(error)),
         }
     }
-    let result = IdentificationResult::not_identified(
-        CausalQuery::average_effect(AverageEffectQuery::binary_ate(t, y)),
-        DerivationTrace::default(),
-        AssumptionSet::new(),
-        IdentificationPerformanceRecord::default(),
-    );
+    let result = failed_effect(t, y);
     let routes = failure_routes(&result, &graph, &observed_ids, &population, finding.as_ref())
         .map_err(|e| crate::refusal(e.code, format!("{}: {}", e.detail, e.message)))?;
     let study_names: Vec<Arc<str>> = graph_names.iter().map(|n| Arc::from(n.as_str())).collect();
     let names = variable_names(&study_names, &routes, &graph);
-    Ok(FailureStage { routes, observed: observed_ids, names, population, treatment: t, outcome: y })
+    Ok(FailureStage {
+        graph,
+        finding,
+        routes,
+        observed: observed_ids,
+        names,
+        population,
+        treatment: t,
+        outcome: y,
+    })
+}
+
+fn failed_effect(t: VariableId, y: VariableId) -> IdentificationResult {
+    IdentificationResult::not_identified(
+        CausalQuery::average_effect(AverageEffectQuery::binary_ate(t, y)),
+        DerivationTrace::default(),
+        AssumptionSet::new(),
+        IdentificationPerformanceRecord::default(),
+    )
+}
+
+#[pyclass(frozen, module = "antecedent._native")]
+struct PreparedObligations {
+    program: CompiledEvidenceObligations,
+    names: Vec<String>,
+}
+
+#[pymethods]
+impl PreparedObligations {
+    fn run(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let ctx = execution_context(0, None, None);
+        let obligations =
+            py.detach(|| self.program.execute(&ctx)).map_err(|error| match error {
+                TerminalError::Kernel(e) => {
+                    crate::refusal(e.code, format!("{}: {}", e.detail, e.message))
+                }
+                TerminalError::Refused(e) => crate::py_err(e),
+            })?;
+        let values = obligations.iter().map(|o| obligation_json(o, &self.names)).collect();
+        crate::transport_z_api::to_py_json(py, &Value::Array(values))
+    }
 }
 
 /// Freeze the failed identification of a directed graph.
@@ -799,6 +856,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<PreparedEvidenceSearch>()?;
     module.add_class::<PreparedStructurePosterior>()?;
     module.add_function(wrap_pyfunction!(prepare_structure_posterior, module)?)?;
+    module.add_class::<PreparedObligations>()?;
     module.add_class::<FailureStage>()?;
     module.add_class::<EvidencePlanStage>()?;
     module.add_function(wrap_pyfunction!(evidence_failure_dag, module)?)?;

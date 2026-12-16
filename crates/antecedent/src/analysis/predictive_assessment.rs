@@ -35,6 +35,12 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+mod preparation;
+pub use preparation::{
+    CompiledCalibrationDiagnostics, CompiledCaseScore, CompiledDistributionDrift,
+    CompiledPredictiveAssessment, CompiledScoreDifferenceVariance,
+};
+
 use antecedent_contract::evidence_ledger::{
     EffectiveObservations, EvidenceLedger, LedgerError, ObservationId, RefusalKind, SourceId,
 };
@@ -485,14 +491,19 @@ impl PreparedPredictiveAssessment {
         .map_err(|error| {
             PredictiveAssessmentRefusal::new(error.code(), error.detail, error.message())
         })?;
-        publication.finish(
-            PredictiveAssessmentArtifact::seal(spec, &scoped)
-                .map(|artifact| {
-                    let scope = ScopedAssessment::of_spec(artifact.spec(), artifact.identity());
-                    Self { artifact, scope }
-                })
-                .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error)),
-        )
+        publication.finish(Self::seal(spec, &scoped))
+    }
+
+    fn seal(
+        spec: &PredictiveAssessmentSpec,
+        scoped: &ExecutionContext,
+    ) -> Result<Self, PredictiveAssessmentRefusal> {
+        PredictiveAssessmentArtifact::seal(spec, scoped)
+            .map(|artifact| {
+                let scope = ScopedAssessment::of_spec(artifact.spec(), artifact.identity());
+                Self { artifact, scope }
+            })
+            .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error))
     }
 
     /// Assess with a registered rolling source for each predictor, in predictor order.
@@ -508,21 +519,7 @@ impl PreparedPredictiveAssessment {
         sources: &[SourceId],
         ctx: &ExecutionContext,
     ) -> Result<Self, PredictiveAssessmentRefusal> {
-        if sources.len() != spec.predictors.len() {
-            return Err(PredictiveAssessmentRefusal::rolling_shape(
-                "declare one rolling source per predictor",
-            ));
-        }
-        for (predictor, &source) in spec.predictors.iter_mut().zip(sources) {
-            let cases = rolling_cases_from_ledger(ledger, source)?;
-            if cases.observations != spec.observations.ids {
-                return Err(PredictiveAssessmentRefusal::rolling_shape(format!(
-                    "predictor `{}` must follow its rolling source's test observation order",
-                    predictor.name
-                )));
-            }
-            predictor.fit = cases.fit;
-        }
+        preparation::bind_rolling(&mut spec, ledger, sources)?;
         Self::assess(&spec, ctx)
     }
 
