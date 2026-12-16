@@ -4,6 +4,7 @@
 import contextlib
 import copy
 import io
+import json
 import shutil
 import subprocess
 import tempfile
@@ -24,6 +25,47 @@ class AdversarialCheckTest(unittest.TestCase):
 
     def test_the_committed_campaign_is_declared_correctly(self):
         self.assertEqual(adversarial.errors(self.root), [])
+
+    def test_kernel_schemata_routes_cargo_artifacts_by_package_and_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("one", "two"):
+                package = root / "crates" / name
+                package.mkdir(parents=True)
+                (package / "Cargo.toml").write_text(f'[package]\nname = "{name}"\n')
+            artifacts = [
+                {"reason": "compiler-artifact", "manifest_path": str(root / "crates" / package / "Cargo.toml"),
+                 "target": {"name": target, "kind": [kind]}, "executable": str(root / executable)}
+                for package, target, kind, executable in [
+                    ("one", "shared", "test", "one-test"),
+                    ("two", "shared", "test", "two-test"),
+                    ("one", "one", "lib", "one-lib"),
+                    ("one", "one", "bin", "unrelated-bin"),
+                    ("one", "lib", "test", "named-lib-test"),
+                ]
+            ]
+            build = adversarial.SchemataBuild(root, {"cases": [], "runners": {}}, root, set())
+            process = mock.Mock(returncode=0, stdout="\n".join(map(json.dumps, artifacts)), stderr="")
+            with mock.patch.object(build, "commands", return_value=[("kernel", ["cargo"], root)]), \
+                 mock.patch.object(adversarial.subprocess, "run", return_value=process):
+                self.assertEqual(build.build(), [])
+            for key, executable in [("kernel:one:test:shared", "one-test"),
+                                    ("kernel:two:test:shared", "two-test"),
+                                    ("kernel:one:lib", "one-lib"),
+                                    ("kernel:one:test:lib", "named-lib-test")]:
+                self.assertEqual([exe for _, exe in build.executables[key]], [root / executable])
+
+    def test_kernel_integration_targets_follow_cargo_suite_discovery(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package = root / "crates" / "example"
+            tests = package / "tests"
+            tests.mkdir(parents=True)
+            (package / "Cargo.toml").write_text('[package]\nname = "real"\n')
+            (tests / "suite_small.rs").write_text('#[path = "member.rs"] mod member;')
+            (tests / "member.rs").write_text('#[test] fn check_scope() {}')
+            case = {"id": "test", "test": "check_scope", "assertion": "property"}
+            self.assertEqual(adversarial._kernel_target(root, case), ("real", "suite_small", "member::"))
 
     def test_a_broken_campaign_fails(self):
         def kind(c):
@@ -199,6 +241,16 @@ class AdversarialCheckTest(unittest.TestCase):
                 run.reset_mock()
                 self.assertEqual(adversarial._run_group(root, "kernel", spec, [case]), {"test": "not run"})
                 run.assert_not_called()
+
+                integration = package / "tests" / "nested.rs"
+                resolve.return_value = (integration,)
+                process.communicate.return_value = (report, "")
+                with mock.patch.object(adversarial, "test_target", return_value=("suite", "nested::")):
+                    self.assertEqual(adversarial._run_group(root, "kernel", spec, [case]), {"test": "not run"})
+                    process.communicate.return_value = (report.replace("child::", "nested::"), "")
+                    self.assertEqual(adversarial._run_group(root, "kernel", spec, [case]), {"test": "failed"})
+                    self.assertEqual(run.call_args.args[0],
+                                     ["cargo", "test", "-p", "real-package", "--test", "suite", "--", "target"])
 
     def test_timeout_cannot_count_as_detection(self):
         proc = mock.Mock(pid=123)

@@ -62,14 +62,14 @@ from pathlib import Path
 
 import _paths  # noqa: F401
 import formal_receipts
-from _repo import REPO_ROOT, load_toml
+from _repo import REPO_ROOT, load_toml, test_target
 from formal_receipts import clean_environment, committed_source
 
 CAMPAIGN = Path("assurance/adversarial/adversarial_campaign.toml")
 KINDS = {"preserving", "changing", "invalid", "bound"}
 # Where each runner's case names are declared, for the static check.
 SOURCES = {
-    "kernel": ("crates", "*/src/**/*.rs", r"#\[test\][^{{]*?fn\s+{name}\b"),
+    "kernel": ("crates", "**/*.rs", r"#\[test\][^{{]*?fn\s+{name}\b"),
     "rust": ("assurance/adversarial/tests", "*.rs", r"fn\s+{name}\b"),
     "python": ("python/tests", "test_adversarial_*.py", r"def\s+{name}\b"),
     "kani": ("assurance/proofs/kani/src", "*.rs", r"#\[kani::proof\][^{{]*?fn\s+{name}\b"),
@@ -88,8 +88,11 @@ def load(root: Path) -> dict:
 def _runner_sources(root: Path, runner: str) -> tuple[tuple[Path, str], ...]:
     """Every source file a runner declares its cases in, read once per process."""
     directory, pattern, _ = SOURCES[runner]
-    return tuple((path, path.read_text(encoding="utf-8"))
-                 for path in sorted((root / directory).glob(pattern)))
+    paths = sorted((root / directory).glob(pattern))
+    if runner == "kernel":
+        paths = [path for path in paths if len(path.relative_to(root / directory).parts) >= 3
+                 and path.relative_to(root / directory).parts[1] in {"src", "tests"}]
+    return tuple((path, path.read_text(encoding="utf-8")) for path in paths)
 
 
 @cache
@@ -134,9 +137,9 @@ def validate(root: Path, campaign: dict) -> list[str]:
         elif not _case_files(root, case["runner"], case["test"]):
             errors.append(f"{case['id']}: test {case['test']} is not declared for runner {case['runner']}")
         elif case["runner"] == "kernel":
-            paths = _case_files(root, "kernel", case["test"])
-            marker = case.get("assertion")
-            if len(paths) != 1 or not isinstance(marker, str) or not marker.strip():
+            try:
+                _kernel_target(root, case)
+            except (ValueError, KeyError, OSError):
                 errors.append(f"{case['id']}: kernel case needs one test source and an assertion marker")
     if (root / "assurance/proof_records.toml").is_file():
         errors.extend(_replay_errors(cases, runners))
@@ -201,7 +204,8 @@ def _rust_assertion(output: str, full: str, marker: str = "") -> bool:
 
 
 
-def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, marker: str = "") -> dict[str, str]:
+def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, marker: str = "",
+              prefix: str = "") -> dict[str, str]:
     """passed / failed / not run, per required case name, from one runner's output."""
     if returncode < 0:
         return dict.fromkeys(names, "not run")
@@ -209,6 +213,9 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str], *, ma
         # A filter may run similarly named tests, and multiple binaries can
         # report the same leaf. Never attribute those failures by substring.
         reports = re.findall(r"^test (\S+) \.\.\. (ok|FAILED|ignored)\b", output, re.M)
+        if prefix and any(not full.startswith(prefix) and full.split("::")[-1] in names
+                          for full, _ in reports):
+            return dict.fromkeys(names, "not run")
         if returncode not in (0, 101) or re.search(r"^error: could not compile", output, re.M):
             return dict.fromkeys(names, "not run")
         if any(outcome == "FAILED" and (not returncode or full.split("::")[-1] not in names)
@@ -374,29 +381,37 @@ def setup(command: list[str], directory: Path, env: dict[str, str] | None = None
         return False
 
 
-def _kernel_package(root: Path, case: dict) -> str:
+def _kernel_target(root: Path, case: dict) -> tuple[str, str | None, str]:
+    """Resolve the Cargo package, optional integration target and required module prefix."""
     paths = _case_files(root, "kernel", case["test"])
-    if len(paths) != 1 or not case.get("assertion", "").strip():
+    marker = case.get("assertion")
+    if len(paths) != 1 or not isinstance(marker, str) or not marker.strip():
         raise ValueError(f"{case['id']}: cannot resolve kernel assertion")
-    crate = paths[0].relative_to(root).parts[1]
-    return load_toml(root / "crates" / crate / "Cargo.toml")["package"]["name"]
+    parts = paths[0].relative_to(root).parts
+    crate = parts[1]
+    package = load_toml(root / "crates" / crate / "Cargo.toml")["package"]["name"]
+    if parts[2] == "src":
+        return package, None, ""
+    if parts[2] != "tests" or len(parts) != 4:
+        raise ValueError(f"{case['id']}: cannot resolve integration target")
+    return package, *test_target(crate, paths[0].stem, root)
 
 
 def _run_group(root: Path, runner: str, spec: dict, cases: list[dict],
                env: dict[str, str] | None = None) -> dict[str, str]:
     command = list(spec["command"])
-    marker = ""
+    marker = prefix = ""
     if runner == "kernel":
         # Derive the package from the unique Rust test source. The selector
         # and a property-specific assertion must both survive the substitution.
         if len(cases) != 1:
             return {case["id"]: "not run" for case in cases}
         try:
-            package = _kernel_package(root, cases[0])
+            package, target, prefix = _kernel_target(root, cases[0])
         except (ValueError, KeyError, OSError):
             return {cases[0]["id"]: "not run"}
         marker = cases[0]["assertion"]
-        command += ["-p", package, "--lib"]
+        command += ["-p", package] + (["--test", target] if target else ["--lib"])
     if "case_args" in spec:
         test = cases[0]["test"]
         command += [arg.format(test=test, module=test.replace(".", "/") + ".lean")
@@ -420,7 +435,7 @@ def _run_group(root: Path, runner: str, spec: dict, cases: list[dict],
         print(f"adversarial: runner {runner} exceeded {spec['timeout']} s on {names}", file=sys.stderr)
         return {c["id"]: "not run" for c in cases}
     output = stdout + stderr
-    names = _outcomes(runner, output, proc.returncode, [c["test"] for c in cases], marker=marker)
+    names = _outcomes(runner, output, proc.returncode, [c["test"] for c in cases], marker=marker, prefix=prefix)
     if proc.returncode != 0 and not any(outcome == "failed" for outcome in names.values()):
         names = dict.fromkeys(names, "not run")
         print(f"adversarial: runner {runner} failed before running its cases:\n{output[-3000:]}", file=sys.stderr)
@@ -597,7 +612,8 @@ def _binaries(root: Path, case: dict) -> tuple[str, ...]:
     if case["runner"] == "rust":
         return tuple(sorted(path.stem for path in _case_files(root, "rust", case["test"]))) or ("rust",)
     if case["runner"] == "kernel":
-        return (_kernel_package(root, case),)
+        package, target, _ = _kernel_target(root, case)
+        return (f"{package}:{'test:' + target if target is not None else 'lib'}",)
     return (case["runner"],)
 
 
@@ -1323,13 +1339,19 @@ class SchemataBuild:
             spec = runners["facade"]
             out.append(("facade", spec["command"] + ["--no-run", "--message-format=json"],
                         self.copy / spec["directory"]))
-        packages = sorted({_kernel_package(self.root, case) for case in self.cases.values()
-                           if case["runner"] == "kernel"})
+        targets = sorted({_kernel_target(self.root, case)[:2] for case in self.cases.values()
+                          if case["runner"] == "kernel"}, key=lambda item: (item[0], item[1] or ""))
+        packages = sorted({package for package, target in targets if target is None})
         if packages:
             spec = runners["kernel"]
             select = [arg for package in packages for arg in ("-p", package)]
             out.append(("kernel", spec["command"] + select + ["--lib", "--no-run", "--message-format=json"],
                         self.copy / spec["directory"]))
+        for package, target in targets:
+            if target is not None:
+                spec = runners["kernel"]
+                out.append(("kernel", spec["command"] + ["-p", package, "--test", target,
+                            "--no-run", "--message-format=json"], self.copy / spec["directory"]))
         return out
 
     def build(self) -> list[tuple[list[tuple[str, int, int]], str]]:
@@ -1354,7 +1376,12 @@ class SchemataBuild:
                     package = Path(message["manifest_path"]).parent
                     key = runner if runner == "facade" else f"rust:{message['target']['name']}"
                     if runner == "kernel":
-                        key = "kernel:" + load_toml(package / "Cargo.toml")["package"]["name"]
+                        name = load_toml(package / "Cargo.toml")["package"]["name"]
+                        target = message["target"]
+                        if not {"lib", "test"}.intersection(target["kind"]):
+                            continue
+                        suffix = "test:" + target["name"] if "test" in target["kind"] else "lib"
+                        key = f"kernel:{name}:{suffix}"
                     self.executables.setdefault(key, []).append((package, Path(message["executable"])))
                 elif (message.get("reason") == "compiler-message"
                       and message["message"].get("level") == "error"):
@@ -1426,11 +1453,11 @@ class SchemataBuild:
         for cid in case_ids:
             case = self.cases[cid]
             if case["runner"] == "kernel":
-                key = "kernel:" + _kernel_package(self.root, case)
+                key = "kernel:" + _binaries(self.root, case)[0]
                 groups.append((self.executables.get(key, []), "kernel", [case]))
         for executables, runner, cases in groups:
             names = sorted({case["test"] for case in cases})
-            if not executables:
+            if not executables or (runner == "kernel" and len(executables) != 1):
                 outcomes.update((case["id"], "not run") for case in cases)
                 continue
             output, code = "", 0
@@ -1442,7 +1469,8 @@ class SchemataBuild:
                     break
                 code = code or returncode
             marker = cases[0]["assertion"] if runner == "kernel" else ""
-            found = _outcomes(runner, output, code, names, marker=marker)
+            prefix = _kernel_target(self.root, cases[0])[2] if runner == "kernel" else ""
+            found = _outcomes(runner, output, code, names, marker=marker, prefix=prefix)
             if code != 0 and not any(v == "failed" for v in found.values()):
                 found = dict.fromkeys(found, "not run")
             outcomes.update((case["id"], found[case["test"]]) for case in cases)
