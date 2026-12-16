@@ -285,6 +285,14 @@ fn hypergeometric(population: usize, drawn: usize, treated: usize) -> Vec<(usize
     weights.into_iter().enumerate().map(|(i, w)| (lo + i, w / sum)).collect()
 }
 
+// Within one level call the population and remaining treated count
+// are fixed. Keep only the last degree so irregular networks stay bounded.
+#[derive(Default)]
+struct CountLaw {
+    degree: Option<usize>,
+    masses: Vec<(usize, f64)>,
+}
+
 /// The exact probability that `unit` realizes `level`, or `None` when its law would exceed
 /// [`STATE_CAP`] states.
 #[allow(
@@ -299,6 +307,7 @@ fn unit_probability(
     level: ExposureLevel,
     wanted_own: bool,
     ln_fact: &[f64],
+    count_law: &mut CountLaw,
 ) -> Option<f64> {
     let neighbourhood = Neighbourhood::new(unit, edges, blocks, mapping);
     let exchangeable = matches!(blocks.law, BlockLaw::Exchangeable { .. });
@@ -349,11 +358,15 @@ fn unit_probability(
             if remaining > count - 1 {
                 return Some(0.0);
             }
-            let by_count = hypergeometric(count - 1, others, remaining);
+            if count_law.degree != Some(others) {
+                count_law.masses = hypergeometric(count - 1, others, remaining);
+                count_law.degree = Some(others);
+            }
+            let by_count = &count_law.masses;
             // A single value group has just one state per count. Its
             // log weight is its own normalizer, so the factor is exp(0).
             if let [(value, _)] = neighbourhood.others.as_slice() {
-                for (r, mass) in by_count {
+                for &(r, mass) in by_count {
                     if mass > 0.0 && matches(0.0 + r as f64 * value) {
                         probability += mass;
                     }
@@ -383,7 +396,7 @@ fn unit_probability(
                 normalizers[r] = ln_add(normalizers[r], log_weight);
             }
             let mut pmf = vec![0.0; others + 1];
-            for (r, mass) in by_count {
+            for &(r, mass) in by_count {
                 pmf[r] = mass;
             }
             for ((r, bits), log_weight) in states {
@@ -418,10 +431,20 @@ pub(super) fn exact_exposure_probabilities(
     };
     let max_degree = incoming.iter().map(Vec::len).max().unwrap_or(0);
     let ln_fact = ln_factorials(max_degree);
+    let mut count_law = CountLaw::default();
     let mut probabilities = Vec::with_capacity(n);
     for (unit, edges) in incoming.iter().enumerate() {
         super::check_exposure_cancelled()?;
-        match unit_probability(unit, edges, &blocks, mapping, level, wanted_own, &ln_fact) {
+        match unit_probability(
+            unit,
+            edges,
+            &blocks,
+            mapping,
+            level,
+            wanted_own,
+            &ln_fact,
+            &mut count_law,
+        ) {
             Some(probability) => probabilities.push(probability.clamp(0.0, 1.0)),
             None => return Ok(None),
         }

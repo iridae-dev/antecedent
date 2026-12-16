@@ -12,3 +12,6 @@ Baseline 8e551259a1. The [native measurements](native-results.md) put the 10,000
 | cluster-quote | 2766 | 2805 | 0.99× |
 | cluster-0 | 12993 | 7827 | 1.66× |
 | cluster-1 | 10103 | 8416 | 1.20× |
+| **2. reuse the treated count law across equal neighborhood sizes** | | | |
+| count-0 | 16023 | 13922 | 1.15× |
+| count-1 | 19082 | 13690 | 1.39× |
