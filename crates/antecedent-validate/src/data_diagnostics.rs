@@ -640,15 +640,23 @@ pub fn diagnose_data_unsealed(
         n,
         false,
     );
+    profile_columns(data, &views, &missing, &sample, context, ctx, &mut report)?;
+    // A single fully distinct column proves that no two sampled rows
+    // are equal. Complete data has just the empty missingness pattern.
+    let need_keys = policy.duplicate_rows && !report.columns.iter().any(|c| c.sample_distinct == k);
+    let need_patterns = policy.missingness && complete != n;
     let mut row_keys: Vec<Vec<Option<CellKey>>> = Vec::new();
     let mut patterns: BTreeMap<Vec<String>, usize> = BTreeMap::new();
-    if policy.duplicate_rows || policy.missingness {
+    if policy.missingness && !need_patterns && k > 0 {
+        patterns.insert(Vec::new(), k);
+    }
+    if need_keys || need_patterns {
         for (sample_index, &row) in sample.iter().enumerate() {
             if sample_index % 1024 == 0 && ctx.cancellation.is_cancelled() {
                 return Err(DataDiagnosticsError::Cancelled);
             }
             let key = views.iter().map(|v| cell(*v, row)).collect::<Vec<_>>();
-            if policy.missingness {
+            if need_patterns {
                 let pattern = key
                     .iter()
                     .zip(data.schema().variables())
@@ -657,7 +665,7 @@ pub fn diagnose_data_unsealed(
                     .collect::<Vec<_>>();
                 *patterns.entry(pattern).or_default() += 1;
             }
-            if policy.duplicate_rows {
+            if need_keys {
                 row_keys.push(key);
             }
         }
@@ -674,7 +682,7 @@ pub fn diagnose_data_unsealed(
     if policy.duplicate_rows {
         row_keys.sort_unstable();
         row_keys.dedup();
-        let duplicates = k - row_keys.len();
+        let duplicates = if need_keys { k - row_keys.len() } else { 0 };
         report.duplicate_rows = Some(duplicates);
         if duplicates > 0 {
             report.finding("data.duplicate_rows", "review", data.schema().variables().iter().map(|v| v.name.to_string()).collect(),
@@ -691,7 +699,7 @@ pub fn diagnose_data_unsealed(
         if policy.duplicate_rows { k } else { 0 },
         sampled,
     );
-    diagnose_columns(data, &views, &missing, &sample, policy, context, ctx, &mut report)?;
+    diagnose_columns(data, &views, policy, &mut report);
     bind_context_unsealed(data, &mut report, context, ctx)?;
     report.check(
         "data.relationships",
@@ -716,24 +724,15 @@ fn frequencies<T: Ord>(keys: &mut [T]) -> (usize, usize, usize) {
 }
 
 /// Profile each column of the already admitted sample, preserving report order.
-#[allow(
-    clippy::too_many_arguments,
-    clippy::too_many_lines,
-    reason = "one column profiling pass shares the sampled rows and report ordering"
-)]
-fn diagnose_columns(
+fn profile_columns(
     data: &TabularData,
     views: &[ColumnView<'_>],
     missing: &[usize],
     sample: &[usize],
-    policy: &DataDiagnostics,
     context: &DataDiagnosticContext,
     ctx: &ExecutionContext,
     report: &mut DataDiagnosticsReport,
 ) -> Result<(), DataDiagnosticsError> {
-    let n = data.row_count();
-    let k = sample.len();
-    let sampled = k < n;
     for (index, (variable, view)) in data.schema().variables().iter().zip(views).enumerate() {
         let name = variable.name.to_string();
         let mut scalars = Vec::new();
@@ -773,16 +772,40 @@ fn diagnose_columns(
             skewness: skew,
             excess_kurtosis: kurtosis,
         });
+    }
+    Ok(())
+}
+
+// Emit findings after the row checks, preserving the sealed report order.
+#[allow(clippy::too_many_lines, reason = "ordered findings for a single column")]
+fn diagnose_columns(
+    data: &TabularData,
+    views: &[ColumnView<'_>],
+    policy: &DataDiagnostics,
+    report: &mut DataDiagnosticsReport,
+) {
+    let n = data.row_count();
+    let k = report.sample_rows;
+    let sampled = k < n;
+    for (index, (variable, view)) in data.schema().variables().iter().zip(views).enumerate() {
+        let column = &report.columns[index];
+        let name = column.column.clone();
+        let missing = column.non_finite;
+        let observed = column.sample_observed;
+        let distinct = column.sample_distinct;
+        let modal = column.modal_share;
+        let skew = column.skewness;
+        let kurtosis = column.excess_kurtosis;
         if policy.missingness
             && n > 0
-            && missing[index] > 0
-            && missing[index] as f64 / n as f64 >= policy.missing_share
+            && missing > 0
+            && missing as f64 / n as f64 >= policy.missing_share
         {
             report.finding(
                 "data.missingness",
                 "review",
                 vec![name.clone()],
-                observation("missing_share", missing[index] as f64 / n as f64),
+                observation("missing_share", missing as f64 / n as f64),
                 format!("missing_share >= {}", policy.missing_share),
                 "Missing or non-finite observations reduce available information.",
                 "Inspect collection failures and the declared missing-data policy.",
@@ -890,7 +913,7 @@ fn diagnose_columns(
             ("data.heavy_tails", kurtosis, policy.excess_kurtosis),
         ] {
             if numeric_scale
-                && values.len() >= policy.min_observations
+                && observed >= policy.min_observations
                 && value.is_some_and(|v| v > threshold)
             {
                 report.finding(
@@ -907,19 +930,18 @@ fn diagnose_columns(
             report.check(
                 code,
                 Some(name.clone()),
-                if values.len() >= policy.min_observations && value.is_some() {
+                if observed >= policy.min_observations && value.is_some() {
                     "evaluated"
                 } else {
                     "not_evaluated"
                 },
-                (values.len() < policy.min_observations || value.is_none())
+                (observed < policy.min_observations || value.is_none())
                     .then_some("insufficient observations or undefined moment"),
                 k,
                 sampled,
             );
         }
     }
-    Ok(())
 }
 
 /// Bind an existing profile to new scientific roles and contrasts without repeating profiling.
@@ -1121,6 +1143,23 @@ mod tests {
             &ExecutionContext::for_tests(1),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn a_distinct_column_proves_unique_rows_even_with_missing_neighbors() {
+        let x = [0.0, -0.0, f64::NAN, f64::INFINITY];
+        for (y, expected) in [([1., 2., 3., 4.], 0), ([1., 1., 2., 2.], 2)] {
+            let data = TabularData::from_f64_columns([("x", &x[..]), ("y", &y[..])]).unwrap();
+            let report = diagnose_data(
+                &data,
+                &DataDiagnostics::default(),
+                &DataDiagnosticContext::default(),
+                &ExecutionContext::for_tests(1),
+            )
+            .unwrap();
+            assert_eq!(report.duplicate_rows, Some(expected));
+            assert_eq!(report.missing_patterns, vec![(vec![], 2), (vec!["x".to_owned()], 2)]);
+        }
     }
 
     #[test]

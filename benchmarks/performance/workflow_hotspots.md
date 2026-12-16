@@ -60,3 +60,20 @@ The diagnostics probe measures six complete sealed reports with default policy, 
 | profile-100000x4-1 | 11085 | 10740 | 1.03× |
 | profile-4096x12-0 | 12756 | 9311 | 1.37× |
 | profile-4096x12-1 | 12563 | 11297 | 1.11× |
+
+## Infer unique rows from column frequencies
+
+Against 9984abd6f7, a fully distinct sampled column proves uniqueness. Complete samples have only the empty missing pattern. Preserve finding order and fall back for ambiguous cases. All nine focused tests passed and serialized reports matched.
+
+| Batch | Before µs | After µs | Speedup |
+| --- | ---: | ---: | ---: |
+| profile-1000x3-0 | 913 | 452 | 2.02× |
+| profile-1000x3-1 | 948 | 941 | 1.01× |
+| profile-10000x3-0 | 4026 | 2000 | 2.01× |
+| profile-10000x3-1 | 3964 | 3999 | 0.99× |
+| profile-10000x6-0 | 6232 | 3679 | 1.69× |
+| profile-10000x6-1 | 6613 | 6912 | 0.96× |
+| profile-100000x4-0 | 10810 | 8472 | 1.28× |
+| profile-100000x4-1 | 10987 | 11049 | 0.99× |
+| profile-4096x12-0 | 9377 | 6073 | 1.54× |
+| profile-4096x12-1 | 11792 | 11924 | 0.99× |
