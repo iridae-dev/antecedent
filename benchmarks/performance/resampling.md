@@ -27,3 +27,8 @@ python3 benchmarks/performance/pair_resampling.py /tmp/baseline /tmp/candidate '
 | wide-rmst-band | 167405 | 96345 | 1.74× |
 | wide-cif-interval | 212395 | 79381 | 2.68× |
 | wide-cif-band | 276674 | 106009 | 2.61× |
+| **4. accumulate weighted risk sets without materializing row lists** | | | |
+| wide-rmst-interval | 76541 | 51886 | 1.48× |
+| wide-rmst-band | 100243 | 71624 | 1.40× |
+| wide-cif-interval | 76281 | 57718 | 1.32× |
+| wide-cif-band | 99828 | 71978 | 1.39× |

@@ -949,7 +949,7 @@ fn ipcw_curve(
             (duration[x] + 0.0).total_cmp(&(duration[y] + 0.0)).then_with(|| x.cmp(&y))
         });
         let mut cursor = 0;
-        let mut at_risk: Vec<usize> = Vec::new();
+
         let mut event_rows: Vec<usize> = Vec::new();
         for (j, &time) in times.iter().enumerate() {
             restricted_means[arm_index] += (time - previous_time) * survival;
@@ -967,17 +967,34 @@ fn ipcw_curve(
                     .filter(|&i| delayed_entry.is_none_or(|entry| entry[i] < time)),
             );
             if !event_rows.is_empty() {
-                at_risk.clear();
-                at_risk.extend(arm_rows.iter().copied().filter(|&i| {
-                    duration[i] >= time && delayed_entry.is_none_or(|entry| entry[i] < time)
-                }));
-            }
-            if !event_rows.is_empty() {
                 let weight = |i: usize| match bootstrap {
                     Some((w, indices)) => w.0[j * n + indices[i]],
                     None => 1.0 / censoring_survival[i * m + j],
                 };
-                let risk_weight = at_risk.iter().map(|&i| weight(i)).sum::<f64>();
+                // Risk weights are strictly positive. Adding zero for an excluded
+                // row preserves the sum while avoiding a data-dependent branch.
+                let mut risk_count = 0;
+                let mut risk_weight = 0.0;
+                if let Some((w, indices)) = bootstrap {
+                    // Both arms are contiguous in a stratified resample.
+                    let start = arm_rows[0];
+                    let range = start..start + arm_rows.len();
+                    let weights = &w.0[j * n..(j + 1) * n];
+                    for i in range {
+                        let included = (duration[i] >= time)
+                            & delayed_entry.is_none_or(|entry| entry[i] < time);
+                        risk_count += usize::from(included);
+                        risk_weight += if included { weights[indices[i]] } else { 0.0 };
+                    }
+                } else {
+                    for &i in &arm_rows {
+                        if duration[i] >= time && delayed_entry.is_none_or(|entry| entry[i] < time)
+                        {
+                            risk_count += 1;
+                            risk_weight += weight(i);
+                        }
+                    }
+                }
                 let event_weight = event_rows.iter().map(|&i| weight(i)).sum::<f64>();
                 if !risk_weight.is_finite()
                     || risk_weight <= 0.0
@@ -997,10 +1014,10 @@ fn ipcw_curve(
                 }
                 survival *= 1.0 - hazard;
                 minimum_risk_set =
-                    Some(minimum_risk_set.map_or(at_risk.len(), |old| old.min(at_risk.len())));
+                    Some(minimum_risk_set.map_or(risk_count, |old| old.min(risk_count)));
                 minimum_risk_set_by_arm[arm_index] = Some(
                     minimum_risk_set_by_arm[arm_index]
-                        .map_or(at_risk.len(), |old: usize| old.min(at_risk.len())),
+                        .map_or(risk_count, |old: usize| old.min(risk_count)),
                 );
             }
             curves[arm_index].push(if endpoint == SurvivalEndpoint::Survival {
