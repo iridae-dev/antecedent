@@ -823,7 +823,9 @@ def _panel_did_payload(
         if query.cluster is None
         else identifier_strings(raw[query.cluster], f"cluster={query.cluster!r}")
     )
-    if any(not value.strip() for value in (*subjects, *clusters)):
+    if any(not value.strip() for value in subjects) or (
+        clusters is not subjects and any(not value.strip() for value in clusters)
+    ):
         raise CausalValueError("subject and cluster IDs must be non-empty")
     design = {
         "subjects": subjects,

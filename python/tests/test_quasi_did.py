@@ -744,3 +744,17 @@ def test_event_study_clustered_se_matches_known_cohort_event_variance():
     adoption = next(e for e in result.effects if (e.cohort, e.period) == (3, 3))
     assert adoption.estimate == pytest.approx(7.0)
     assert adoption.standard_error == pytest.approx((20.0 / 7.0) ** 0.5)
+
+
+def test_panel_columns_preserve_identifier_spelling_and_binary_validation():
+    from antecedent._columns import identifier_strings
+    from antecedent.quasi import _binary
+
+    for ids in (np.array([-(2**63), 0, 7]), np.array([2**64 - 1, 0, 9], dtype=np.uint64)):
+        assert identifier_strings(ids[::-1], "subject") == tuple(map(str, ids[::-1]))
+    for dtype in (bool, np.int64, np.uint32, np.float64):
+        flags = np.array([1, 0, 0, 1], dtype=dtype)[::2]
+        assert _binary(flags, "treated") == [True, False]
+    for invalid in (np.nan, np.inf, -1, 0.1, 2):
+        with pytest.raises(CausalValueError, match="encoded as 0/1"):
+            _binary(np.array([1.0, invalid]), "treated")

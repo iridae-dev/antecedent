@@ -34,6 +34,12 @@ from .execution import Execution
 
 
 def _binary(values: Iterable[Any], name: str) -> list[bool]:
+    if type(values) is np.ndarray and values.ndim == 1 and values.dtype.kind in "biuf":
+        # Convert the same snapshot we checked, including strided input.
+        column = values.copy()
+        if np.all((column == 0) | (column == 1)):
+            return list[bool](column.astype(bool, copy=False).tolist())
+        values = column
     encoded: list[bool] = []
     for value in values:
         if (

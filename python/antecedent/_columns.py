@@ -201,6 +201,10 @@ def _is_missing_scalar(value: Any) -> bool:
 
 def identifier_strings(values: Iterable[Any], what: str) -> tuple[str, ...]:
     """Identifiers as text; an absent value is refused, never spelled ``nan`` or ``None``."""
+    # Integer arrays cannot contain missing values. Python integers have
+    # identical decimal spelling, even for unsigned IDs above 2**63.
+    if type(values) is np.ndarray and values.ndim == 1 and values.dtype.kind in "iu":
+        return tuple(map(str, values.tolist()))
     out: list[str] = []
     for index, value in enumerate(values):
         if _is_missing_scalar(value):
