@@ -475,7 +475,20 @@ fn decode_prior_source(
             .and_then(|meta| meta.declared_mapping.as_ref().map(hydrate_mapping_from_io)),
     };
     let (wire, draws) = decode_posterior_artifact(&artifact)?;
+    require_complete_posterior(&wire)?;
     Ok(DecodedPriorSource { wire, draws, declared_mapping })
+}
+
+fn require_complete_posterior(wire: &CausalPosteriorWire) -> Result<(), CausalError> {
+    if !antecedent_io::prior_bank::identification_ok_for_prior(&wire.identification, false)
+        || !wire.has_complete_mass()
+        || !wire.converged
+    {
+        return Err(CausalError::Compile {
+            message: "prior artifact requires a converged posterior with known zero unidentified, unevaluable and subsampled-out mass".into(),
+        });
+    }
+    Ok(())
 }
 
 /// Choose hydrate mapping when the caller left `prior_mapping` unset.
@@ -891,6 +904,7 @@ pub fn decode_prior_hydrate_source(
         return Ok(None);
     };
     let wire = decode_posterior_meta_from_bytes(bytes)?;
+    require_complete_posterior(&wire)?;
     Ok(Some(DecodedPriorHydrate {
         mapping: hydrate_mapping_from_io(mapping),
         quantities: wire_quantities_to_kinds(&wire.quantities),
@@ -1798,4 +1812,53 @@ pub mod metropolis {
 /// Summary-data synthesis: covariance-preserving pooling.
 pub mod synthesis {
     pub use antecedent_stats::synthesis::{BetweenStudyMethod, MeanPrior, TauPrior};
+}
+
+#[cfg(test)]
+mod posterior_prior_completeness_tests {
+    use super::*;
+
+    #[test]
+    fn hydration_refuses_unreported_and_incomplete_mass() {
+        let wire = CausalPosteriorWire {
+            quantities: vec![PosteriorQuantityWire::Effect { name: "ate".into() }],
+            n_draws: 2,
+            mean: vec![1.0],
+            sd: vec![0.0],
+            q025: vec![1.0],
+            q975: vec![1.0],
+            identification: "NonparametricallyIdentified".into(),
+            unidentified_mass: 0.0,
+            unevaluable_mass: Some(0.0),
+            subsampled_out_mass: 0.0,
+            backend_id: "test".into(),
+            converged: true,
+            hessian_condition: 1.0,
+            draws_encoding: "none".into(),
+            treatment_contrast: None,
+            preparation: None,
+        };
+        let admit = |meta: &CausalPosteriorWire| {
+            let artifact =
+                antecedent_io::encode_posterior_artifact(meta, &[], "transfer", "0.1.0").unwrap();
+            let mut bytes = Vec::new();
+            artifact.write_to(&mut bytes).unwrap();
+            decode_prior_source(&bytes, MappingDeclaration::CallerSupplied)
+        };
+        assert!(admit(&wire).is_ok());
+        for field in 0..5 {
+            let mut changed = wire.clone();
+            match field {
+                0 => changed.unevaluable_mass = None,
+                1 => changed.unevaluable_mass = Some(0.1),
+                2 => changed.unidentified_mass = 0.1,
+                3 => changed.subsampled_out_mass = 0.1,
+                _ => changed.converged = false,
+            }
+            assert!(admit(&changed).is_err(), "field {field}");
+        }
+        let mut unidentified = wire;
+        unidentified.identification = "NotIdentified".into();
+        assert!(admit(&unidentified).is_err());
+    }
 }

@@ -211,10 +211,7 @@ fn load_sources(
                     "design_signal_invalid",
                 )));
             }
-            if posterior.unidentified_mass > 0.0
-                || posterior.subsampled_out_mass > 0.0
-                || !posterior.converged
-            {
+            if !posterior.has_complete_mass() || !posterior.converged {
                 return Ok(Err(refusal(
                     antecedent::reason::reason_details::prior_signal::INCOMPLETE_POSTERIOR,
                     "design_signal_invalid",

@@ -33,7 +33,8 @@ def quantity(name="state", population="target"):
 
 
 def catalog(
-    *, summary=False, name="ate", states=(0.25, 0.75), identification="NonparametricallyIdentified"
+    *, summary=False, name="ate", states=(0.25, 0.75), identification="NonparametricallyIdentified",
+    unevaluable_mass=0.0,
 ):
     mean = sum(states) / 2
     delta = states[1] - states[0]
@@ -46,6 +47,7 @@ def catalog(
         backend_id="conjugate",
         identification=identification,
         quantity_names=[name],
+        unevaluable_mass=unevaluable_mass,
     )
     posterior = (
         ac.inference.PosteriorArtifact.from_moments(**kwargs)
@@ -290,6 +292,13 @@ def test_catalog_metadata_cannot_upgrade_original_unidentified_posterior():
     with pytest.raises(dr.DesignRankingRefusal) as error:
         adapt(catalog=catalog(identification="NotIdentified"))
     assert error.value.detail == reason_details.prior_signal.ORIGINAL_POSTERIOR_UNIDENTIFIED
+
+
+@pytest.mark.parametrize("mass", [None, 0.25])
+def test_unknown_or_unevaluable_posterior_cannot_become_a_checked_prior(mass):
+    with pytest.raises(dr.DesignRankingRefusal) as error:
+        adapt(catalog=catalog(unevaluable_mass=mass))
+    assert error.value.detail == reason_details.prior_signal.INCOMPLETE_POSTERIOR
 
 
 def test_original_population_tag_cannot_be_relabelled():
