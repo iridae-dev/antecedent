@@ -594,6 +594,19 @@ fn rank_order(values: &[f64], order: &mut [usize]) {
     if values.windows(2).all(|p| !p[0].total_cmp(&p[1]).is_gt()) {
         return;
     }
+    // The stable comparison sort exploits repeated keys. Probe a
+    // spread of values without changing their order or mutating the
+    // output permutation. A missed tie affects only dispatch, never ranks.
+    let mut sample = [0_u64; 256];
+    let step = values.len() / sample.len();
+    for (slot, &value) in sample.iter_mut().zip(values.iter().step_by(step)) {
+        *slot = value.to_bits();
+    }
+    sample.sort_unstable();
+    if sample.windows(2).filter(|p| p[0] == p[1]).take(4).count() == 4 {
+        order.sort_by(|&i, &j| values[i].total_cmp(&values[j]));
+        return;
+    }
     let key = |v: f64| {
         let bits = v.to_bits();
         if bits >> 63 == 0 { bits ^ (1 << 63) } else { !bits }
@@ -782,12 +795,18 @@ mod tests {
             -3.0,
             f64::from_bits(1),
         ];
-        let values: Vec<_> = cases.into_iter().cycle().take(9001).collect();
-        let mut order: Vec<_> = (0..values.len()).collect();
-        let mut reference = order.clone();
-        reference.sort_by(|&a, &b| values[a].total_cmp(&values[b]));
-        super::rank_order(&values, &mut order);
-        assert_eq!(order, reference);
+        let repeated: Vec<_> = cases.into_iter().cycle().take(9001).collect();
+        let mut distinct: Vec<_> = (0..9001).map(|i| f64::from((i * 97) % 9001)).collect();
+        for tail in distinct.chunks_mut(1024) {
+            tail[1..=cases.len()].copy_from_slice(&cases);
+        }
+        for values in [repeated, distinct] {
+            let mut order: Vec<_> = (0..values.len()).collect();
+            let mut reference = order.clone();
+            reference.sort_by(|&a, &b| values[a].total_cmp(&values[b]));
+            super::rank_order(&values, &mut order);
+            assert_eq!(order, reference);
+        }
     }
     use super::*;
 

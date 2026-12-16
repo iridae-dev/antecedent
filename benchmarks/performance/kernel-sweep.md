@@ -407,3 +407,22 @@ in this pair. The complete 40,341,020-byte parity record still matched.
 | inv | 128 | 274821 | 221382 |
 | inv | 256 | 2885375 | 2264250 |
 | inv | 512 | 26147250 | 17609000 |
+
+## Tie-heavy ranks
+
+The [rank stress test](kernel-rank-samples.csv) uses the CPU driver
+with `rank-K` for K available levels, or `rank` for the continuous design.
+For each width N it compares N² output words from the original build,
+the unconditional large-input radix path at a9cdbebd8a and the adaptive
+path. All 15 three-way comparisons matched. A stable comparison sort
+handles low-cardinality keys well. Four or more repeated bit patterns
+among 256 regularly spaced probes now select that sort. The threshold
+is a dispatch heuristic and cannot change the permutation.
+
+At 262,144 values the binary case took 1.28 ms originally, 6.98 ms
+with unconditional radix passes and 1.18 ms after dispatch. The
+continuous case took 9.48, 6.06 and 6.53 ms respectively. The 2,048-level
+case at 65,536 values took 1.42, 1.71 and 1.77 ms. The heuristic addresses
+the severe binary regression but does not guarantee a win at every
+cardinality. This follow-up only changes rank sorting. The complete fit
+benchmarks above do not call it.

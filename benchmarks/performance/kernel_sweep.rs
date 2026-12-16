@@ -29,6 +29,14 @@ fn main() {
     for i in 0..n {
         a[i * n + i] = n as f64;
     }
+    // rank-K keeps the same sample size with only K distinct levels.
+    let levels = case.strip_prefix("rank-").map(|k| k.parse::<u32>().unwrap());
+    if let Some(k) = levels {
+        assert!(k > 0);
+        for value in &mut a {
+            *value = f64::from(((value.to_bits() >> 20) % u64::from(k)) as u32);
+        }
+    }
     let b = data(n);
     let d = data(n * 4096);
     let other: Vec<_> = a.iter().map(|x| ((x.to_bits() >> 20) % 16) as u32).collect();
@@ -52,7 +60,7 @@ fn main() {
             "gram" => *out = design_gram_cholesky(&d, 4096, n).unwrap(),
             "square" => *out = invert_square(&a, n).unwrap(),
             "solve" => *out = solve_square(&a, n, &b).unwrap(),
-            "rank" => midranks_into(&a, out).unwrap(),
+            _ if case == "rank" || levels.is_some() => midranks_into(&a, out).unwrap(),
             "scatter" => {
                 y.fill(0.);
                 update_scatter(&mut y, out, 5, &b);
