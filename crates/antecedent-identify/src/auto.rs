@@ -791,6 +791,53 @@ mod tests {
     }
 
     #[test]
+    fn finish_reports_the_strongest_listed_strategy_and_empty_refusal() {
+        let (graph, query) = context_search_fixture();
+        let auto = AutoIdentifier::new();
+        let prepared = auto.prepare(&graph).unwrap();
+        let identified =
+            auto.identify(&prepared, &query, &mut IdentificationWorkspace::default()).unwrap();
+        let empty = AutoIdentifier::finish(&query, AutoRun::default(), AssumptionSet::new());
+        assert_eq!(empty.status, IdentificationStatus::NotIdentified);
+        assert!(empty.estimands.is_empty());
+        use IdentificationStatus::*;
+        let statuses = [
+            NotIdentified,
+            GraphDependent,
+            PartiallyIdentified,
+            IdentifiedUnderPriorRestrictions,
+            IdentifiedUnderParametricRestrictions,
+            NonparametricallyIdentified,
+        ];
+        for (i, first) in statuses.iter().copied().enumerate() {
+            for (j, second) in statuses.iter().copied().enumerate() {
+                let run = AutoRun {
+                    arena: identified.arena.clone(),
+                    estimands: vec![
+                        identified.estimands[0].clone(),
+                        identified.estimands[0].clone(),
+                    ],
+                    claims: vec![
+                        EstimandClaim { status: first, required_assumptions: AssumptionSet::new() },
+                        EstimandClaim {
+                            status: second,
+                            required_assumptions: AssumptionSet::new(),
+                        },
+                    ],
+                    ..AutoRun::default()
+                };
+                let result = AutoIdentifier::finish(&query, run, AssumptionSet::new());
+                assert_eq!(result.status, statuses[i.max(j)]);
+                assert_eq!(
+                    result.estimand_claims.iter().map(|c| c.status).collect::<Vec<_>>(),
+                    vec![first, second]
+                );
+                assert_eq!(result.estimands.len(), 2);
+            }
+        }
+    }
+
+    #[test]
     fn auto_propagates_resource_interruptions_from_each_bounded_strategy() {
         use antecedent_core::ExecutionContext;
         use antecedent_core::execution::AdmissionPool;
