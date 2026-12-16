@@ -509,6 +509,8 @@ class CompiledDecision(ScientificResult):
         source = self if law is None else JointDistributionArtifact._from_native(law)
         return TradeoffDecision(self._contract, source, json.loads(body), measure_wire, options)
 
+    run = execute
+
     def execute_supplied(
         self, results: Sequence[object], execution: Execution | None = None
     ) -> Any:

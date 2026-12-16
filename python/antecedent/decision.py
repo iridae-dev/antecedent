@@ -1119,6 +1119,34 @@ class Contract:
         assert result is not None
         return Decision(contract, source, json.loads(result), declared=declared)
 
+    def prepare(
+        self,
+        source: Any,
+        *,
+        draws: int | None = None,
+        seed: int | None = None,
+        shared: Mapping[tuple[int, int], Any] | None = None,
+        refits: int | None = None,
+        sampling: str | None = None,
+        execution: Any = None,
+    ) -> CompiledDecision:
+        """Bind a prepared study or design before fitting and return a reusable plan.
+
+        Raise the original refusal if binding fails. Use compile to inspect the
+        outcome directly. Each plan.run() executes the checked plans afresh.
+        """
+        return require_success(
+            self.compile(
+                source,
+                draws=draws,
+                seed=seed,
+                shared=shared,
+                refits=refits,
+                sampling=sampling,
+                execution=execution,
+            )
+        )
+
     @outcome_operation
     def compile(
         self,

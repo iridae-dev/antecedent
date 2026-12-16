@@ -785,3 +785,19 @@ The compiled program retains the catalog and candidate declarations. Every
 run repeats the budgeted search. All 180 exports matched their reference
 outside the timed regions. The three-candidate export also matched the prior
 binding byte for byte. The focused extension reused optimized dependencies.
+
+### Contract preparation on an already prepared study
+
+Run `python benchmarks/performance/workflow_hotspots/python_contract.py` with
+`python/tests` on PYTHONPATH. Median µs across 24 rotating triples with a fixed
+study seed. The full decision payload matched in every case. The mean-grid
+source still refuses export. The two retained methods share one implementation.
+
+| Rows | Compile + execute | Retained execute | Retained run | Fresh / run |
+| --- | ---: | ---: | ---: | ---: |
+| 240 | 912.6 | 667.1 | 660.1 | 1.38× |
+| 10,000 | 1375.5 | 1067.9 | 1072.8 | 1.28× |
+
+These are the repeat after linking. During linking the respective triples
+were 3034/2029/1113 and 3728/2938/2310 µs. The large spread between identical
+methods makes the concurrent figures unreliable for estimating gains.

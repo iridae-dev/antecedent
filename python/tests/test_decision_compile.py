@@ -134,6 +134,18 @@ def test_an_ordinary_contract_compiles_with_a_prepared_study():
     assert receipt.bound_identity == compiled.bound_identity
     assert receipt.executed
 
+    import json
+
+    retained = contract.prepare(prepared)
+    assert retained.inspect() == described
+    assert retained.bound_identity == compiled.bound_identity
+    for _ in range(2):
+        result = require_success(retained.run())
+        assert json.dumps(result._body, sort_keys=True) == json.dumps(decided._body, sort_keys=True)
+        with pytest.raises(decision.DecisionRefusal) as refused:
+            result.export()
+        assert refused.value.reason_code == "route_not_supported"
+
 
 def test_ordinary_compile_across_studies_and_design():
     key = ant.UnitKey("patient", namespace="hospital_mrn")
@@ -296,6 +308,10 @@ def test_ordinary_compile_refuses_a_quantity_the_study_does_not_estimate():
     )
     with pytest.raises(decision.DecisionRefusal) as refused:
         require_success(contract.compile(_prepared(_dose_table())))
+    with pytest.raises(decision.DecisionRefusal) as repeated:
+        contract.prepare(_prepared(_dose_table()))
+    assert repeated.value.detail == refused.value.detail
+    assert repeated.value.reason_code == refused.value.reason_code
     assert refused.value.reason_code == "quantity_semantics_mismatch"
     assert refused.value.detail == reason_details.program_binding.DOSE_GRID_CHANGED
     assert "action high" in str(refused.value) and "input 0" in str(refused.value)

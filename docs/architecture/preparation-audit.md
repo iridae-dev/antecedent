@@ -111,3 +111,12 @@ candidate universe and search limits to Rust's `CompiledStudyAdditionPlan`.
 Each `run()` searches under the declared budget. A proposal still requires
 actual evidence through `receive`. Replaying an artifact still rechecks its
 bindings and replans under the stored limits.
+
+### Decision contracts over studies
+
+Call `contract.prepare(study)` to check quantity bindings and obtain the same
+plan as `require_success(contract.compile(study))`. The inputs can also be
+several prepared studies or a joint design. Use `plan.run()` to execute under
+the original outcome rules. Mean-grid decisions still refuse joint-draw export.
+Supplying replacement results still requires `execute_supplied` and its identity
+checks. Direct evaluation of already supplied claims is a separate path.
