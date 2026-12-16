@@ -685,10 +685,7 @@ impl DistributionArtifact {
         container_max_bytes: Option<usize>,
     ) -> Result<Vec<u8>, IoError> {
         validate(&self.metadata, &self.draws, limits)?;
-        let mut draw_bytes = Vec::with_capacity(self.draws.len() * 8);
-        for value in &self.draws {
-            draw_bytes.extend_from_slice(&value.to_le_bytes());
-        }
+        let draw_bytes = crate::artifact_codec::f64s_to_le_bytes(&self.draws);
         let mut sections = vec![crate::OutSection {
             id: DRAW_SECTION,
             content_type: crate::CONTENT_BYTES,

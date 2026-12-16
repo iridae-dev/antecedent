@@ -276,10 +276,7 @@ pub fn encode_posterior_artifact(
         }
     }
     let meta_bytes = to_cbor(meta)?;
-    let mut draw_bytes = Vec::with_capacity(draws_colmajor.len() * 8);
-    for &v in draws_colmajor {
-        draw_bytes.extend_from_slice(&v.to_le_bytes());
-    }
+    let draw_bytes = crate::artifact_codec::f64s_to_le_bytes(draws_colmajor);
     let meta_desc = section_descriptor("posterior.meta", "application/cbor", &meta_bytes);
     let draw_desc = section_descriptor("posterior.draws", "application/octet-stream", &draw_bytes);
     Ok(EncodedArtifact {
@@ -562,6 +559,32 @@ mod tests {
             treatment_contrast: None,
             preparation: None,
         }
+    }
+
+    #[test]
+    #[ignore = "native posterior serialization microbenchmark"]
+    fn serialization_benchmark_posterior() {
+        let mut meta = valid_meta();
+        meta.n_draws = 131072;
+        meta.sd[0] = 0.0;
+        meta.q025[0] = 1.0;
+        meta.q975[0] = 1.0;
+        let draws = vec![1.0; meta.n_draws as usize];
+        let save = || {
+            let artifact = encode_posterior_artifact(&meta, &draws, "test-post", "0.1.0").unwrap();
+            let mut bytes = Vec::new();
+            artifact.write_to(&mut bytes).unwrap();
+            bytes
+        };
+        let file = save();
+        let mut samples = [0; 21];
+        for elapsed in &mut samples {
+            let start = std::time::Instant::now();
+            std::hint::black_box(save());
+            *elapsed = start.elapsed().as_nanos();
+        }
+        samples.sort_unstable();
+        println!("BENCH posterior {} {} {}", samples[10], file.len(), blake3::hash(&file));
     }
 
     #[test]

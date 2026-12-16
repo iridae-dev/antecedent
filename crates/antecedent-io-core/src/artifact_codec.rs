@@ -13,9 +13,9 @@ use serde::Deserialize;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::container::{ArtifactManifest, EncodedArtifact, SectionBytes, section_descriptor};
+use crate::container::{self, ArtifactManifest};
 use crate::error::IoError;
-use crate::reader::ArtifactReader;
+use crate::reader::scan_sections;
 use crate::wire::{ArtifactKind, ProvenanceWire, SemanticVersion};
 
 /// Preserve a structured refusal's code and detail while selecting its artifact-specific message.
@@ -978,31 +978,20 @@ pub fn encode_container(
     if header.artifact_id.trim().is_empty() {
         return Err(CodecError::MissingArtifactId);
     }
-    let encoded = EncodedArtifact {
-        manifest: ArtifactManifest {
-            format_version: crate::migrate::STABLE_FORMAT,
-            minimum_reader_version: crate::migrate::STABLE_FORMAT,
-            artifact_kind: ArtifactKind::Other(header.kind.into()),
-            library_version: SemanticVersion::from_crate_version(header.library_version)
-                .map_err(CodecError::Encode)?,
-            artifact_id: header.artifact_id.into(),
-            sections: sections
-                .iter()
-                .map(|section| section_descriptor(section.id, section.content_type, section.bytes))
-                .collect(),
-            provenance: ProvenanceWire { note: header.note.into() },
-        },
-        sections: sections
-            .iter()
-            .map(|section| SectionBytes::new(section.id, section.bytes.to_vec()))
-            .collect(),
+    let manifest = ArtifactManifest {
+        format_version: crate::migrate::STABLE_FORMAT,
+        minimum_reader_version: crate::migrate::STABLE_FORMAT,
+        artifact_kind: ArtifactKind::Other(header.kind.into()),
+        library_version: SemanticVersion::from_crate_version(header.library_version)
+            .map_err(CodecError::Encode)?,
+        artifact_id: header.artifact_id.into(),
+        sections: Vec::with_capacity(sections.len()),
+        provenance: ProvenanceWire { note: header.note.into() },
     };
-    let mut bytes = Vec::new();
-    encoded.write_to(&mut bytes).map_err(CodecError::Encode)?;
-    if header.max_bytes.is_some_and(|max| bytes.len() > max) {
-        return Err(CodecError::FileTooLarge);
-    }
-    Ok(bytes)
+    let payloads = sections.iter().map(|s| (s.id, s.content_type, s.bytes));
+    container::encode_borrowed(manifest, payloads, header.max_bytes)
+        .map_err(CodecError::Encode)?
+        .ok_or(CodecError::FileTooLarge)
 }
 
 /// Read a container whose kind and section ids match `section_ids` in order.
@@ -1023,8 +1012,12 @@ pub fn decode_container(
     if bytes.len() > max_bytes {
         return Err(CodecError::FileTooLarge);
     }
-    let mut reader = ArtifactReader::open_seek(Cursor::new(bytes)).map_err(CodecError::Decode)?;
-    let manifest = reader.manifest();
+    let mut cursor = Cursor::new(bytes);
+    let (manifest, r) =
+        container::read_header_and_manifest(&mut cursor).map_err(CodecError::Decode)?;
+    let mut offsets = Vec::with_capacity(manifest.sections.len());
+    scan_sections(r, &manifest, |_, start, len| offsets.push((start, len)))
+        .map_err(CodecError::Decode)?;
     let stable = crate::migrate::STABLE_FORMAT;
     let minimum = manifest.minimum_reader_version;
     if minimum.major > stable.major
@@ -1042,7 +1035,7 @@ pub fn decode_container(
             minor: version.minor,
         }));
     }
-    let layout_ok = manifest.artifact_kind == ArtifactKind::Other(kind.into())
+    let layout_ok = matches!(&manifest.artifact_kind, ArtifactKind::Other(label) if label == kind)
         && manifest.sections.len() == section_ids.len()
         && manifest.sections.iter().zip(section_ids).all(|(section, id)| section.id == *id);
     if !layout_ok {
@@ -1056,10 +1049,37 @@ pub fn decode_container(
         return Err(CodecError::SectionsTooLarge);
     }
     let mut payloads = Vec::with_capacity(section_ids.len());
-    for id in section_ids {
-        payloads.push(reader.load_section_owned(id).map_err(CodecError::Decode)?);
+    for (desc, (start, len)) in manifest.sections.iter().zip(offsets) {
+        payloads.push(decode_indexed_section(bytes, desc, start, len).map_err(CodecError::Decode)?);
     }
     Ok(payloads)
+}
+
+// A one-shot read needs neither an Arc cache nor an owned copy of compressed input.
+fn decode_indexed_section(
+    bytes: &[u8],
+    desc: &crate::wire::SectionDescriptor,
+    start: u64,
+    len: u32,
+) -> Result<Vec<u8>, IoError> {
+    let start = usize::try_from(start).map_err(|_| IoError::TooLarge)?;
+    let len = usize::try_from(len).map_err(|_| IoError::TooLarge)?;
+    if len > container::MAX_SECTION_BYTES {
+        return Err(IoError::TooLarge);
+    }
+    let wire = bytes.get(start..).and_then(|rest| rest.get(..len)).ok_or_else(|| {
+        std::io::Error::new(std::io::ErrorKind::UnexpectedEof, "failed to fill whole buffer")
+    })?;
+    if blake3::hash(wire).as_bytes() != &desc.blake3 {
+        return Err(IoError::ChecksumMismatch { section: desc.id.clone() });
+    }
+    container::decode_on_wire_with(
+        wire,
+        desc.compression.as_deref(),
+        &desc.id,
+        desc.uncompressed_size,
+        container::MAX_SECTION_BYTES,
+    )
 }
 
 /// The `ArtifactKind::Other` label of a container, or `None` for bytes that are
@@ -1069,9 +1089,11 @@ pub fn decode_container(
 /// still routes to the kind's own decoder, which refuses a corrupt body.
 #[must_use]
 pub fn container_kind(bytes: &[u8]) -> Option<String> {
-    let reader = ArtifactReader::open_seek(Cursor::new(bytes)).ok()?;
-    match &reader.manifest().artifact_kind {
-        ArtifactKind::Other(kind) => Some(kind.clone()),
+    let mut cursor = Cursor::new(bytes);
+    let (manifest, r) = container::read_header_and_manifest(&mut cursor).ok()?;
+    scan_sections(r, &manifest, |_, _, _| {}).ok()?;
+    match manifest.artifact_kind {
+        ArtifactKind::Other(kind) => Some(kind),
         _ => None,
     }
 }
@@ -1123,13 +1145,7 @@ fn cbor_value(bytes: &[u8]) -> Result<ciborium::Value, IoError> {
 #[must_use]
 #[doc(hidden)]
 pub fn f64s_from_le_bytes(bytes: &[u8]) -> Vec<f64> {
-    let mut values = Vec::with_capacity(bytes.len() / 8);
-    for chunk in bytes.chunks_exact(8) {
-        let mut word = [0_u8; 8];
-        word.copy_from_slice(chunk);
-        values.push(f64::from_le_bytes(word));
-    }
-    values
+    bytes.as_chunks::<8>().0.iter().copied().map(f64::from_le_bytes).collect()
 }
 
 /// Encode `f64` values as little-endian IEEE-754 words.
@@ -1138,23 +1154,19 @@ pub fn f64s_from_le_bytes(bytes: &[u8]) -> Vec<f64> {
 #[must_use]
 #[doc(hidden)]
 pub fn f64s_to_le_bytes(values: &[f64]) -> Vec<u8> {
-    let mut bytes = Vec::with_capacity(values.len().saturating_mul(8));
-    for value in values {
-        bytes.extend_from_slice(&value.to_le_bytes());
-    }
-    bytes
+    values.iter().copied().map(f64::to_le_bytes).collect::<Vec<_>>().into_flattened()
 }
 
 /// Encode `u32` values as little-endian words.
 #[must_use]
 pub(crate) fn u32s_to_le_bytes(values: &[u32]) -> Vec<u8> {
-    values.iter().flat_map(|value| value.to_le_bytes()).collect()
+    values.iter().copied().map(u32::to_le_bytes).collect::<Vec<_>>().into_flattened()
 }
 
 /// Encode `u64` values as little-endian words.
 #[must_use]
 pub(crate) fn u64s_to_le_bytes(values: &[u64]) -> Vec<u8> {
-    values.iter().flat_map(|value| value.to_le_bytes()).collect()
+    values.iter().copied().map(u64::to_le_bytes).collect::<Vec<_>>().into_flattened()
 }
 
 /// Next `len` values of a decoded real section.
@@ -1261,6 +1273,49 @@ mod sectioned_io_tests {
     }
 
     #[test]
+    fn one_shot_codec_matches_owned_writer_and_checks_every_section() {
+        use super::{CodecError, decode_container, encode_container};
+        use crate::container::{EncodedArtifact, SectionBytes, section_descriptor};
+        let raw = [0u8, 255, 1, 2];
+        let repeated = vec![42; 8192];
+        let sections = [
+            OutSection { id: "empty", content_type: CONTENT_BYTES, bytes: &[] },
+            OutSection { id: "raw", content_type: CONTENT_BYTES, bytes: &raw },
+            OutSection { id: "packed", content_type: CONTENT_BYTES, bytes: &repeated },
+        ];
+        let mut h = header("mixed");
+        let bytes = encode_container(&h, &sections).unwrap();
+        let mut owned = EncodedArtifact::read_from(bytes.as_slice()).unwrap();
+        for (i, section) in sections.iter().enumerate() {
+            assert_eq!(owned.sections[i].data.as_ref(), section.bytes);
+            let desc = section_descriptor(section.id, section.content_type, section.bytes);
+            assert_eq!(owned.manifest.sections[i], desc);
+            owned.sections[i] = SectionBytes::new(section.id, section.bytes);
+        }
+        let mut reference = Vec::new();
+        owned.write_to(&mut reference).unwrap();
+        assert_eq!(reference, bytes);
+        h.max_bytes = Some(bytes.len());
+        assert_eq!(encode_container(&h, &sections).unwrap(), bytes);
+        h.max_bytes = Some(bytes.len() - 1);
+        assert!(matches!(encode_container(&h, &sections), Err(CodecError::FileTooLarge)));
+        let read = |file: &[u8]| decode_container(KIND, 1 << 16, &["empty", "raw", "packed"], file);
+        assert_eq!(read(&bytes).unwrap(), [vec![], raw.to_vec(), repeated]);
+        assert!(read(&bytes[..bytes.len() - 1]).is_err());
+        let index = crate::reader::ArtifactReader::open_seek(std::io::Cursor::new(&bytes)).unwrap();
+        for entry in &index.index()[1..] {
+            let mut damaged = bytes.clone();
+            let at = usize::try_from(entry.file_offset).unwrap();
+            damaged[at] ^= 1;
+            assert!(
+                matches!(read(&damaged), Err(CodecError::Decode(IoError::ChecksumMismatch { section })) if section == entry.id)
+            );
+            damaged[at - 1] ^= 1;
+            assert!(super::container_kind(&damaged).is_none());
+        }
+    }
+
+    #[test]
     fn round_trip_returns_metadata_and_payloads_in_order() {
         let bytes = encode(1);
         let (meta, [payload]): (Meta, _) =
@@ -1343,6 +1398,7 @@ mod identity_difference_tests {
 #[cfg(test)]
 mod outer_version_tests {
     use super::*;
+    use crate::container::{EncodedArtifact, SectionBytes, section_descriptor};
     use crate::{FormatVersion, IoError};
 
     fn encoded(format: FormatVersion, minimum: FormatVersion) -> Vec<u8> {
@@ -1438,3 +1494,6 @@ mod consume_limit_tests {
         assert_eq!(derived.budget(&ctx, ops, depth, 1, 2), Some("law count"));
     }
 }
+
+#[cfg(test)]
+mod serialization_benchmark;

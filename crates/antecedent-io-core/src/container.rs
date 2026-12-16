@@ -279,7 +279,6 @@ pub struct EncodedArtifact {
 struct PreparedSection<'a> {
     logical: &'a [u8],
     encoded: Option<Arc<Vec<u8>>>,
-    compressed_size: u64,
 }
 
 impl PreparedSection<'_> {
@@ -303,6 +302,59 @@ pub enum CompressPolicy {
     Always,
 }
 
+/// Frame a manifest or section with its on-wire length.
+fn write_block(w: &mut impl Write, bytes: &[u8]) -> Result<(), IoError> {
+    let len = u32::try_from(bytes.len()).map_err(|_| IoError::TooLarge)?;
+    w.write_all(&len.to_le_bytes())?;
+    w.write_all(bytes)?;
+    Ok(())
+}
+
+fn write_header(w: &mut impl Write, manifest: &ArtifactManifest) -> Result<(), IoError> {
+    w.write_all(MAGIC)?;
+    w.write_all(&CONTAINER_VERSION.to_le_bytes())?;
+    write_block(w, &crate::convert::to_cbor(&*manifest.sealed()?)?)
+}
+
+/// One-shot encoding. Descriptors and payloads are produced together from
+/// immutable inputs, so there is no independently supplied checksum to validate.
+/// Only sections that actually compress need temporary payload storage.
+pub(crate) fn encode_borrowed<'a>(
+    mut manifest: ArtifactManifest,
+    sections: impl ExactSizeIterator<Item = (&'a str, &'a str, &'a [u8])>,
+    max_bytes: Option<usize>,
+) -> Result<Option<Vec<u8>>, IoError> {
+    debug_assert!(manifest.sections.is_empty());
+    let mut payloads = Vec::with_capacity(sections.len());
+    let mut body_len = 0usize;
+    for (id, content_type, logical) in sections {
+        let (desc, compressed) =
+            descriptor_and_on_wire(id, content_type, logical, CompressPolicy::Auto);
+        let data = match compressed {
+            Some(data) => std::borrow::Cow::Owned(data),
+            None => std::borrow::Cow::Borrowed(logical),
+        };
+        u32::try_from(data.len()).map_err(|_| IoError::TooLarge)?;
+        body_len = body_len
+            .checked_add(size_of::<u32>())
+            .and_then(|n| n.checked_add(data.len()))
+            .ok_or(IoError::TooLarge)?;
+        manifest.sections.push(desc);
+        payloads.push(data);
+    }
+    let mut bytes = Vec::new();
+    write_header(&mut bytes, &manifest)?;
+    let total = bytes.len().checked_add(body_len).ok_or(IoError::TooLarge)?;
+    if max_bytes.is_some_and(|max| total > max) {
+        return Ok(None);
+    }
+    bytes.reserve_exact(body_len);
+    for payload in payloads {
+        write_block(&mut bytes, &payload)?;
+    }
+    Ok(Some(bytes))
+}
+
 impl EncodedArtifact {
     /// Serialize to the sectioned container format.
     ///
@@ -314,20 +366,9 @@ impl EncodedArtifact {
     /// CBOR or IO failures; section/manifest inconsistency.
     pub fn write_to<W: Write>(&self, mut w: W) -> Result<(), IoError> {
         let prepared = self.prepare_on_wire()?;
-        w.write_all(MAGIC)?;
-        w.write_all(&CONTAINER_VERSION.to_le_bytes())?;
-        let mut manifest_buf = Vec::new();
-        ciborium::into_writer(&*self.manifest.sealed()?, &mut manifest_buf)
-            .map_err(IoError::cbor_encode)?;
-        let manifest_len = u32::try_from(manifest_buf.len()).map_err(|_| IoError::TooLarge)?;
-        w.write_all(&manifest_len.to_le_bytes())?;
-        w.write_all(&manifest_buf)?;
+        write_header(&mut w, &self.manifest)?;
         for section in &prepared {
-            let on_wire = section.on_wire();
-            let len = u32::try_from(on_wire.len()).map_err(|_| IoError::TooLarge)?;
-            debug_assert_eq!(u64::from(len), section.compressed_size);
-            w.write_all(&len.to_le_bytes())?;
-            w.write_all(on_wire)?;
+            write_block(&mut w, section.on_wire())?;
         }
         Ok(())
     }
@@ -362,11 +403,7 @@ impl EncodedArtifact {
                         encode_on_wire_owned(sec.data.as_ref(), compression)?.map(Arc::new)
                     }
                 };
-            let section = PreparedSection {
-                logical: sec.data.as_ref(),
-                encoded,
-                compressed_size: desc.compressed_size,
-            };
+            let section = PreparedSection { logical: sec.data.as_ref(), encoded };
             let expected_comp =
                 usize::try_from(desc.compressed_size).map_err(|_| IoError::TooLarge)?;
             let on_wire = section.on_wire();

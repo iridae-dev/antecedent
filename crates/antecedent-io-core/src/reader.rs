@@ -311,22 +311,6 @@ impl<R: Read + Seek> ArtifactReader<R> {
         Ok(on_wire)
     }
 
-    /// Load one section's logical bytes as an owned buffer.
-    ///
-    /// An uncompressed section hands over the buffer it was read into, so the bytes are
-    /// copied once (out of the source) rather than again into a shared `Arc`
-    /// (`Arc::<[u8]>::from(Vec)` allocates and copies) and again out of that.
-    pub(crate) fn load_section_owned(&mut self, id: &str) -> Result<Vec<u8>, IoError> {
-        let pos = self.lookup_pos(id)?;
-        if self.manifest.sections[pos].compression.is_some() || self.decoded[pos].is_some() {
-            return Ok(self.load_section(id)?.as_bytes().to_vec());
-        }
-        let on_wire_len = self.index[pos].on_wire_len;
-        let on_wire = self.read_verified_on_wire(pos, id)?;
-        note_loaded(&mut self.stats, &mut self.loaded[pos], on_wire_len, false);
-        Ok(on_wire)
-    }
-
     /// Load several sections by id; others remain skipped.
     ///
     /// # Errors
@@ -833,7 +817,19 @@ fn index_seekable<R: Read + Seek>(
 ) -> Result<(ArtifactManifest, Vec<SectionIndexEntry>, SectionLoadStats), IoError> {
     let (manifest, r) = read_header_and_manifest_with(r, limits)?;
     let mut index = Vec::with_capacity(manifest.sections.len());
-    let stats = SectionLoadStats::default();
+    scan_sections(r, &manifest, |id, file_offset, on_wire_len| {
+        index.push(SectionIndexEntry { id: id.to_owned(), file_offset, on_wire_len });
+    })?;
+    Ok((manifest, index, SectionLoadStats::default()))
+}
+
+/// Validate the same section framing for random access, ordered decode
+/// and kind inspection. Only random access needs a named index.
+pub(crate) fn scan_sections<R: Read + Seek>(
+    r: &mut R,
+    manifest: &ArtifactManifest,
+    mut visit: impl FnMut(&str, u64, u32),
+) -> Result<(), IoError> {
     for desc in &manifest.sections {
         let mut len_buf = [0u8; 4];
         r.read_exact(&mut len_buf).map_err(IoError::from)?;
@@ -844,9 +840,9 @@ fn index_seekable<R: Read + Seek>(
         }
         let file_offset = r.stream_position().map_err(IoError::from)?;
         r.seek(SeekFrom::Current(i64::from(on_wire_len))).map_err(IoError::from)?;
-        index.push(SectionIndexEntry { id: desc.id.clone(), file_offset, on_wire_len });
+        visit(&desc.id, file_offset, on_wire_len);
     }
-    Ok((manifest, index, stats))
+    Ok(())
 }
 
 #[cfg(test)]

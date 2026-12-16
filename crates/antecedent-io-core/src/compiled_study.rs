@@ -33,7 +33,9 @@ use antecedent_data::OwnedColumnarStorage;
 use serde::{Deserialize, Serialize};
 
 use crate::catalog_role::{self, RETAINED_SUMMARY, SOURCE_ROWS};
-use crate::container::{ArtifactManifest, EncodedArtifact, SectionBytes, section_descriptor};
+use crate::container::{
+    ArtifactManifest, CompressPolicy, EncodedArtifact, SectionBytes, pack_section_shared,
+};
 use crate::convert::{from_cbor, to_cbor};
 use crate::error::IoError;
 use crate::retained_artifact::{
@@ -291,9 +293,7 @@ fn source_shape(witness: &SourceWitnessWire) -> Result<(u64, u64), IoError> {
 }
 
 fn section(id: &str, bytes: &[u8]) -> (crate::wire::SectionDescriptor, SectionBytes) {
-    let descriptor = section_descriptor(id, "application/octet-stream", bytes);
-    let stored = SectionBytes::new(id, bytes.to_vec());
-    (descriptor, stored)
+    pack_section_shared(id, "application/octet-stream", bytes.into(), CompressPolicy::Auto)
 }
 
 fn admit_catalog_role<'a>(roles: &mut BTreeSet<&'a str>, role: &'a str) -> Result<(), IoError> {
@@ -412,8 +412,9 @@ fn write_parts(
     entries.sort_by(|left, right| left.role.cmp(&right.role));
     inline.sort_by_key(|&(role, _)| role);
     let catalog = to_cbor(&CatalogWire { version: CATALOG_VERSION, entries, estimate_bits: None })?;
-    let mut descriptors = Vec::new();
-    let mut sections = Vec::new();
+    let count = 2 + usize::from(parts.claim.is_some()) + inline.len();
+    let mut descriptors = Vec::with_capacity(count);
+    let mut sections = Vec::with_capacity(count);
     for (id, bytes) in [(INVARIANT_SECTION, parts.invariant), (CATALOG_SECTION, catalog.as_slice())]
     {
         let (descriptor, stored) = section(id, bytes);
